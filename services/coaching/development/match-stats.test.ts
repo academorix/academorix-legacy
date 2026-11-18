@@ -106,10 +106,14 @@ describe("development match-events subscriber", () => {
       { idempotencyKey: idem(), fixtureId, version },
       { authData: w.coach },
     );
+    // confirmFullTime publishes full_time_confirmed itself, and the subscriber of this service (delivered in tests)
+    // runs it too: whichever of the two runs first awards the milestone, the other finds it awarded. So this call
+    // may return the award or nothing (train 9, item 36: the subscriber had already won the race). What must hold
+    // either way is that the milestone exists exactly once and a repeat delivery awards nothing.
     const first = await onMatchEvents(msg("full_time_confirmed"));
-    expect(first.milestones).toEqual([
-      expect.objectContaining({ athleteId: a, kind: "first_goal" }),
-    ]);
+    expect(first.milestones.length).toBeLessThanOrEqual(1);
+    for (const m of first.milestones)
+      expect(m).toEqual(expect.objectContaining({ athleteId: a, kind: "first_goal" }));
     const second = await onMatchEvents(msg("full_time_confirmed"));
     expect(second.milestones).toEqual([]);
     const extras = await development.playerCardExtras({ athleteId: a! }, { authData: w.coach });

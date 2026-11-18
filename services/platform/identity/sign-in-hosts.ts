@@ -91,6 +91,14 @@ export function isUnlistedSignInUrl(url: string | null | undefined, origins: rea
     return false;
   }
   if (origins.includes(u.origin)) return false;
+  // `host.academorix.com.` (a trailing dot) is the same host to DNS but matches no entry as
+  // written: refused here when it falls under a trusted wildcard, not left to Better Auth.
+  const bare = u.hostname.replace(/\.+$/, "");
+  if (bare !== u.hostname)
+    return origins.some((o) => {
+      const star = o.indexOf("://*.");
+      return star >= 0 && bare.endsWith(o.slice(star + 4));
+    });
   for (const o of origins) {
     const star = o.indexOf("://*.");
     if (star < 0) continue;

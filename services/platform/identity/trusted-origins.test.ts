@@ -113,8 +113,13 @@ describe("only the named hosts may sign in (F45)", () => {
       "https://x.falcons.academorix.com/", // two labels deep
       "https://falcons.academorix.com:8443/", // a port
       "https://academorix-sandbox.academorix.com/", // a reserved word's sandbox host
+      "https://oversight-demo.academorix.com/", // a Worker host of ours
+      "https://pitch.academorix.com./", // a trailing dot
+      "https://falcons.academorix.com./",
     ])
       expect(trusted(prod, url), url).toBe(false);
+    // The guard itself refuses the trailing-dot form (check 081049's note), not only Better Auth.
+    expect(isSiteOrigin("https://pitch.academorix.com.", [], originsOf(prod))).toBe(true);
     for (const url of [
       "https://360.academorix.online/",
       "https://pitch.academorix.online/deck",

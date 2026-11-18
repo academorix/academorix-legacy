@@ -25,6 +25,7 @@ export function useWorkspaceHintSwitch() {
   useEffect(() => {
     if (hint === null || status !== "ready") return;
     const next = hintSwitchTarget(hint, memberships, tenant?.id ?? null);
+    // oxlint-disable-next-line react/set-state-in-effect -- decided with the address rewrite below, a navigation render must not do
     setTarget(next);
     if (!next) setParams((p) => withoutWorkspaceHint(p.toString()), { replace: true });
   }, [hint, status, memberships, tenant, setParams]);

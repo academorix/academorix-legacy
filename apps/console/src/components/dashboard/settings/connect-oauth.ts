@@ -57,7 +57,7 @@ export function useConnectOAuthReturn() {
         onError: (e) => notify.apiError(e),
       },
     );
-    // Runs once per return: the params are cleared above.
-  }, [code, state, denied]); // eslint-disable-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps, react/exhaustive-effect-dependencies -- runs once per return from the provider (the params are cleared above); the mutation and t are not triggers
+  }, [code, state, denied]);
   return { isPending: complete.isPending };
 }

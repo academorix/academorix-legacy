@@ -17,7 +17,7 @@ import {
   TriangleExclamation,
 } from "@gravity-ui/icons";
 import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
-import { Button, Description, Input, Label, Switch, TextField, Tooltip } from "@heroui/react";
+import { Button, Chip, Description, Input, Label, Switch, TextField, Tooltip } from "@heroui/react";
 import { useMemo, useState } from "react";
 
 import { DetailDrawer } from "@/components/detail-drawer";
@@ -139,7 +139,8 @@ export function WebsiteProvidersScreen() {
   const [saved, setSaved] = useState<{ title: string; body: string; key: string } | null>(null);
   const [historyOf, setHistoryOf] = useState<string | null>(null);
   const [preview, setPreview] = useState(false);
-  const list = q.data?.providers ?? [];
+  // One array per answer (a fresh [] each render would rebuild the counts every time).
+  const list = useMemo(() => q.data?.providers ?? [], [q.data]);
   const counts = useMemo(() => providerCounts(list), [list]);
   const savedProvider = saved ? list.find((p) => p.key === saved.key) : undefined;
 
@@ -626,9 +627,9 @@ function GroupSection({
     <section aria-label={groupName(w, group)} className="space-y-2">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <h2 className="text-xs font-semibold uppercase tracking-wide">{groupName(w, group)}</h2>
-        <span className="rounded-full bg-surface-secondary px-2 py-0.5 text-xs tabular-nums">
+        <Chip className="tabular-nums" size="sm" variant="soft">
           {providers.length}
-        </span>
+        </Chip>
         {hint ? <span className="text-xs text-muted">{hint}</span> : null}
       </div>
       <DataGrid<WebsiteProvider>

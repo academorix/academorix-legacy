@@ -713,15 +713,22 @@ function PreviewCard({
   const deviceWord = device === "desktop" ? w("dDesktop") : w("dPhone");
   const themeWord = theme === "light" ? w("tLight") : w("tDark");
 
-  // A new address (language, device, theme, retry) starts a new load and its own clock.
-  useEffect(() => {
+  // A new address (language, device, theme, retry) starts a new load (set while rendering; the
+  // seen key starts empty, so the first render sets it as the effect did on mount) and its own clock.
+  const loadKey = `${src ?? ""}|${attempt}`;
+  const [seenLoad, setSeenLoad] = useState<string | null>(null);
+  if (seenLoad !== loadKey) {
+    setSeenLoad(loadKey);
     setState(src ? "loading" : "failed");
+  }
+  useEffect(() => {
     if (!src) return;
     const timer = setTimeout(
       () => setState((s) => (s === "loading" ? "failed" : s)),
       PREVIEW_TIMEOUT_MS,
     );
     return () => clearTimeout(timer);
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- attempt is the retry's restart signal: a retry of the same address gets its own clock
   }, [src, attempt]);
 
   return (
@@ -838,6 +845,7 @@ function PreviewCard({
                 key={`${src}:${attempt}`}
                 className="size-full border-0 bg-background"
                 referrerPolicy="no-referrer"
+                // oxlint-disable-next-line react/iframe-missing-sandbox -- the frame is the landing's own https origin (previewOrigin, isSafeOrigin), never Ops': scripts with same-origin cannot reach this page
                 sandbox="allow-scripts allow-same-origin allow-popups"
                 src={src}
                 title={w("previewFrame", {
@@ -1138,8 +1146,11 @@ function ScheduleDialog({
     toDubaiInput(page.scheduledFor ?? new Date(Date.now() + 3_600_000).toISOString()),
   );
   const [tried, setTried] = useState(false);
+  // "Later than now" is judged against the moment the dialog opened (a clock read while rendering
+  // is impure); the server checks the time again when it schedules.
+  const [openedAt] = useState(() => Date.now());
   const iso = fromDubaiInput(value);
-  const inFuture = iso !== null && new Date(iso).getTime() > Date.now();
+  const inFuture = iso !== null && new Date(iso).getTime() > openedAt;
   return (
     <ActionDialog
       body={w("scheduleBody")}

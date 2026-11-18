@@ -31,6 +31,7 @@ export function useOpenRecord<T>(
     notify.warning(t("console.records.notFoundTitle"), {
       description: t("console.records.notInList"),
     });
+    // oxlint-disable-next-line react/set-state-in-effect -- closes with the toast, a side effect render must not do (and must not repeat)
     setOpenId(null);
   }, [missing, t]);
   return [openId, setOpenId, selected] as const;

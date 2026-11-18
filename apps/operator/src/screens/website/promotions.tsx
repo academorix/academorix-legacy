@@ -17,7 +17,7 @@ import {
 } from "@gravity-ui/icons";
 import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
 import { Button, Dropdown, Label, Modal, ToggleButton, ToggleButtonGroup } from "@heroui/react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
 
 import { Picker } from "@/components/picker";
@@ -182,7 +182,14 @@ function PromotionsBoard({
   );
   const live = counts.live;
   const pages = useMemo(() => pageOptions(promotions), [promotions]);
-  const now = new Date();
+  // The board's clock: read in the state initialiser and then once a minute (a clock read while
+  // rendering is impure), so a board left open still moves a promotion from live to ended.
+  const [openedAt, setOpenedAt] = useState(() => Date.now());
+  useEffect(() => {
+    const tick = setInterval(() => setOpenedAt(Date.now()), 60_000);
+    return () => clearInterval(tick);
+  }, []);
+  const now = useMemo(() => new Date(openedAt), [openedAt]);
   const kindLabel = (k: PromotionKind) => c(PROMOTION_KIND_KEY[k]);
 
   const where = (p: WebsitePromotion): string => targetsText(p.targets) ?? w("allPages");
@@ -328,7 +335,7 @@ function PromotionsBoard({
     },
   ];
 
-  const win = useMemo(() => timelineWindow(Date.now()), []);
+  const win = useMemo(() => timelineWindow(openedAt), [openedAt]);
   const rows = useMemo(() => timelineRows(promotions, clashes, win), [promotions, clashes, win]);
   const firstClash = clashes[0];
 

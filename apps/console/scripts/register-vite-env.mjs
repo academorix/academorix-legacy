@@ -1,0 +1,26 @@
+/*
+ * Test-only module hook for `node --test` (loaded by run-node-tests.mjs after tools/scripts/ts-resolve.mjs). Vite defines
+ * `import.meta.env` at build time; plain Node does not, so a console source file that reads `import.meta.env.VITE_*` at module
+ * top crashed its test before it ran (src/lib/config.ts, src/lib/error-reporting.ts). This hook rewrites `import.meta.env` to
+ * `(import.meta.env ?? {})` in the console's own source files while they load for a test: every VITE_* value reads as
+ * undefined, as in an unconfigured local build. The app build never uses this file.
+ *
+ * It uses the in-thread `registerHooks`, like ts-resolve.mjs: an off-thread `register()` hook would load modules without the
+ * repo's resolver and miss the workspace packages' `src/`.
+ */
+import { registerHooks } from "node:module";
+
+const SRC = "/apps/console/src/";
+
+registerHooks({
+  load(url, context, nextLoad) {
+    const result = nextLoad(url, context);
+    if (!url.startsWith("file:") || !url.includes(SRC) || result.source == null) return result;
+    const text =
+      typeof result.source === "string"
+        ? result.source
+        : Buffer.from(result.source).toString("utf8");
+    if (!text.includes("import.meta.env")) return result;
+    return { ...result, source: text.replaceAll("import.meta.env", "(import.meta.env ?? {})") };
+  },
+});

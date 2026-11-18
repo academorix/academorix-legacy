@@ -20,6 +20,9 @@ import {
  * Venue in 3D, the live page (L1 to L3): what is on each drawn space of a venue at one moment. Pure: the
  * caller passes the moment and the data, nothing here reads a clock or a database. Places and counts only: a
  * hire shows as "Hired" whoever the hirer is (a person is never a line), and no field carries a name.
+ * L2: a free-text title (a session's, a staff hold's) can say anything, including a person ("Birthday for
+ * Jane's son"), so it never reaches the wire: a session's line is its team / group name (or "Session"), a
+ * hold's is "Held", a hire's is "Hired".
  */
 
 const MINUTE = 60_000;
@@ -33,9 +36,23 @@ export const UPCOMING_MAX = 4;
 /** Floodlights go on at dusk, before true sunset: once the sun is under 6 degrees (the engine fades its lamps in from 9). */
 const LIGHTS_SUN_DEG = 6;
 
+/** The fixed words a line falls back to; a title is never used. */
+export const LINE_SESSION = "Session";
+export const LINE_HELD = "Held";
+export const LINE_HIRED = "Hired";
+
+const LINE_MAX = 60;
+/** A group name is shown only if it cannot be a way to reach a person (no address, no phone number). */
+export function groupLine(name: string | null | undefined): string {
+  const t = (name ?? "").replace(/\s+/g, " ").trim();
+  if (!t || t.length > LINE_MAX || /[@<>]/.test(t) || (t.match(/\d/g) ?? []).length >= 7)
+    return LINE_SESSION;
+  return t;
+}
+
 export interface LiveSession {
   id: string;
-  title: string;
+  /** The session's own free-text title is deliberately not part of this input (L2). */
   teamId: string;
   start: string;
   end: string;
@@ -56,6 +73,8 @@ export interface LiveInput {
   sessions: readonly LiveSession[];
   /** Roster size per team id (counts only). */
   rosterSizes: Readonly<Record<string, number>>;
+  /** Team / group name per team id: the only name a session's line can carry; absent reads "Session". */
+  teamNames?: Readonly<Record<string, string>>;
   bookings: readonly LiveBooking[];
   blocks: readonly FacilityBlock[];
   /** The branch's IANA zone, for the local sunset. */
@@ -68,7 +87,7 @@ export type UpcomingKind = "session" | "hire" | "hold" | "closed";
 
 export interface UpcomingWire {
   kind: UpcomingKind;
-  /** The session title, a staff hold's title, or null (a hire and a closure carry no name). */
+  /** A team / group name or a fixed word ("Session", "Held"), or null (a hire and a closure carry no name). */
   line: string | null;
   startsAt: string;
   endsAt: string;
@@ -76,7 +95,7 @@ export interface UpcomingWire {
 
 export interface VenueLiveSpaceWire {
   status: VenueLiveStatus;
-  /** The session title, or "Hired"; never a hirer's name. */
+  /** A team / group name or a fixed word ("Session", "Held", "Hired"); never a title or a hirer's name. */
   line?: string;
   /** Arrived of expected (counts only); null when the space is not counted. */
   count: { in: number; expected: number } | null;
@@ -113,12 +132,10 @@ interface Item {
   teamId: string | null;
 }
 
-const HIRED = "Hired";
-
-/** A hire never names anyone; a staff hold shows its own title; a hold made for a person reads "Hired". */
-function lineOf(b: LiveBooking): string | null {
-  if (b.kind === "hire") return HIRED;
-  return b.customer.kind === "internal" ? b.title : HIRED;
+/** A hire never names anyone; a staff hold reads "Held" (never its title); a hold made for a person reads "Hired". */
+function lineOf(b: LiveBooking): string {
+  if (b.kind === "hire") return LINE_HIRED;
+  return b.customer.kind === "internal" ? LINE_HELD : LINE_HIRED;
 }
 
 /** Dusk or later at the venue's pin, on the branch's clock: the sun under LIGHTS_SUN_DEG. */
@@ -164,7 +181,7 @@ export function computeVenueLive(input: LiveInput): VenueLiveState {
         .map<Item>((s) => ({
           key: `s:${s.id}`,
           kind: "session",
-          line: s.title,
+          line: groupLine(input.teamNames?.[s.teamId]),
           start: Date.parse(s.start),
           end: Date.parse(s.end),
           teamId: s.teamId,

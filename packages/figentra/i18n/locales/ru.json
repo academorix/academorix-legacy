@@ -18467,6 +18467,8 @@
   "setting.appearance.reduceMotion.description": "Спокойнее экраны, меньше анимаций. По умолчанию как на устройстве.",
   "setting.appearance.haptics": "Тактильный отклик",
   "setting.appearance.haptics.description": "Лёгкая вибрация при подтверждении, выборе или ошибке.",
+  "setting.appearance.recordOpen": "Записи открываются",
+  "setting.appearance.recordOpen.description": "Где открывается запись, когда вы её выбираете. Рабочие поверхности, мастера и создание новой записи сохраняют свою раскладку.",
   "setting.notifications.smsCredentials.unifonic": "Учётные данные Unifonic",
   "setting.notifications.smsCredentials.twilio": "Учётные данные Twilio",
   "setting.notifications.smsCredentials.description": "Собственный SMS-аккаунт вашей академии. Хранится в зашифрованном виде и больше не показывается.",
@@ -18543,6 +18545,8 @@
   "setting.locale.timeFormat.description": "12- или 24-часовой формат.",
   "setting.locale.timezone": "Часовой пояс",
   "setting.locale.timezone.description": "Время показывается в этом поясе. «academy» — по региону академии.",
+  "setting.locale.numberFormat": "Числа",
+  "setting.locale.numberFormat.description": "Как группируются цифры и где стоит десятичный разделитель. Меняет только то, что видите вы: экспорт и всё, что отправляется другим людям, сохраняет свой формат.",
   "setting.minor.messaging.guardianCopy": "Копия опекунам в переписке с детьми",
   "setting.minor.messaging.guardianCopy.description": "Опекун всегда включается в переписку сотрудников с ребёнком младше 18 лет. Это правило защиты нельзя отключить.",
   "setting.messaging.editWindowMinutes": "Время на редактирование сообщений",
@@ -18646,6 +18650,7 @@
   "setting.option.dateFormat.locale": "Как в моём языке",
   "setting.option.dateFormat.mdy": "12/31/2026",
   "setting.option.dateFormat.ymd": "2026-12-31",
+  "setting.option.dateFormat.dMonY": "31 дек. 2026",
   "setting.option.reduceMotion.system": "Как на устройстве",
   "setting.option.reduceMotion.reduce": "Меньше анимаций",
   "setting.option.reduceMotion.full": "Все анимации",
@@ -24734,5 +24739,11 @@
   "console.settings.organization.region": "Регион данных",
   "console.settings.organization.allRegions": "Все регионы",
   "ops.tenants.col.region": "Регион данных",
-  "ops.tenants.allRegions": "Все регионы"
+  "ops.tenants.allRegions": "Все регионы",
+  "setting.option.numberFormat.locale": "Как в моём языке",
+  "setting.option.numberFormat.commaDot": "1,234.56",
+  "setting.option.numberFormat.dotComma": "1.234,56",
+  "setting.option.numberFormat.spaceComma": "1 234,56",
+  "setting.option.recordOpen.panel": "В боковой панели",
+  "setting.option.recordOpen.page": "На всю страницу"
 }

@@ -187,11 +187,17 @@ export const useVenueModel = (venueId: Id<"resource"> | null, opts: { draft?: bo
   });
 };
 /**
- * What is on across a venue's spaces at a moment (the live Venue page): "now" polls every 15 s (a change of
- * a session, booking or block also refreshes it through the app's record-changed stream); a moment of the day
- * is fetched once. Keeps the last state while the next arrives or a refetch fails (L3).
+ * What is on across a venue's spaces at a moment (the live Venue page): "now" polls every 5 s (L1) while the
+ * page is visible (React Query's `refetchIntervalInBackground` is off, so a hidden tab does not poll); a change
+ * of a session, booking, block, check-in or shape also refreshes it through the app's record-changed stream; a
+ * moment of the day is fetched once. Keeps the last state while the next arrives or a refetch fails (L3).
+ *
+ * `networkMode: "always"`: with the default ("online") a poll made while the browser is offline is paused, not
+ * failed, so `isError` never turned true and the stale banner never showed. "always" lets the request run and
+ * fail, so `isError` becomes true with the last data kept (after the app's two quick retries). `isPaused` /
+ * `fetchStatus` are returned unchanged by `useQuery` for any screen that wants them.
  */
-export const VENUE_LIVE_POLL_MS = 15_000;
+export const VENUE_LIVE_POLL_MS = 5_000;
 export const useVenueLive = (
   venueId: Id<"resource"> | null,
   at: string | "now" = "now",
@@ -203,6 +209,8 @@ export const useVenueLive = (
     queryFn: () => api.venueLive({ venueId: venueId!, ...(at === "now" ? {} : { at }) }),
     enabled: Boolean(venueId) && opts.enabled !== false,
     refetchInterval: at === "now" ? VENUE_LIVE_POLL_MS : false,
+    refetchIntervalInBackground: false,
+    networkMode: "always",
     placeholderData: (prev) => (prev && prev.venueId === venueId ? prev : undefined),
   });
 };

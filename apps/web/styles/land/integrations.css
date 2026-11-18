@@ -445,6 +445,12 @@
     width: 100%;
     min-width: 0;
   }
+  /* The panel's list box is the wide screens' category choice; the picker is the phone's (below). */
+  @media (min-width: 768px) {
+    .ig-sel {
+      display: none;
+    }
+  }
   .ig-help {
     display: flex;
     flex-direction: column;

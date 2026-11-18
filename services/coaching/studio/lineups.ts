@@ -179,29 +179,29 @@ export const saveStudioLineup = api(
               ...content.bench,
             ];
             if (req.id) {
-              const l = await em.findOne(LineupRow, { id: req.id as never, archivedAt: null });
-              if (!l) throw coded.notFound("studio_lineup_not_found", "lineup not found");
-              checkVersion(l, req.version, "lineup");
-              if (l.teamId !== t.id)
+              const row = await em.findOne(LineupRow, { id: req.id as never, archivedAt: null });
+              if (!row) throw coded.notFound("studio_lineup_not_found", "lineup not found");
+              checkVersion(row, req.version, "lineup");
+              if (row.teamId !== t.id)
                 throw coded.failedPrecondition(
                   "studio_lineup_cannot_change_team",
                   "a lineup can't change team",
                 );
-              const from = l.eventId ?? null;
-              Object.assign(l, {
+              const previousEventId = row.eventId ?? null;
+              Object.assign(row, {
                 title,
                 eventId: req.eventId,
                 surfaceId: req.surfaceId,
                 content,
                 athleteIds,
                 sharedWithAthletes: req.sharedWithAthletes,
-                version: l.version + 1,
+                version: row.version + 1,
                 updatedAt: now,
               });
               await em.flush();
-              return { l, from };
+              return { l: row, from: previousEventId };
             }
-            const l = em.create(LineupRow, {
+            const row = em.create(LineupRow, {
               id: newPublicId("lineup"),
               tenantId: a.tenantID as never,
               teamId: t.id,
@@ -219,7 +219,7 @@ export const saveStudioLineup = api(
               archivedAt: null,
             });
             await em.flush();
-            return { l, from: null };
+            return { l: row, from: null };
           });
           await linkEvent("lineup", l.id, from, l.eventId ?? null, t.id);
           await recordAudit(a, a.tenantID, {

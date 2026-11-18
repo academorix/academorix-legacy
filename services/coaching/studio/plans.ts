@@ -131,21 +131,21 @@ export const saveStudioPlan = api(
           const now = new Date();
           const p = await withTenant(orm, a, async (em) => {
             if (req.id) {
-              const p = await em.findOne(PlanRow, { id: req.id as never, archivedAt: null });
+              const plan = await em.findOne(PlanRow, { id: req.id as never, archivedAt: null });
               if (
-                !p ||
+                !plan ||
                 !canReadItem(a, {
-                  teamId: p.teamId ?? null,
-                  scopePath: p.scopePath ?? null,
-                  ownerUserId: p.ownerUserId,
+                  teamId: plan.teamId ?? null,
+                  scopePath: plan.scopePath ?? null,
+                  ownerUserId: plan.ownerUserId,
                 })
               )
                 throw coded.notFound("studio_session_plan_not_found", "session plan not found");
               if (
                 !canEditItem(a, {
-                  teamId: p.teamId ?? null,
-                  scopePath: p.scopePath ?? null,
-                  ownerUserId: p.ownerUserId,
+                  teamId: plan.teamId ?? null,
+                  scopePath: plan.scopePath ?? null,
+                  ownerUserId: plan.ownerUserId,
                 })
               )
                 throw coded.permissionDenied(
@@ -157,30 +157,30 @@ export const saveStudioPlan = api(
                   "studio_you_cannot_move_plan",
                   "you can't move a plan to that team",
                 );
-              if (p.eventId && (t?.id ?? null) !== (p.teamId ?? null))
+              if (plan.eventId && (t?.id ?? null) !== (plan.teamId ?? null))
                 throw coded.failedPrecondition(
                   "studio_detach_plan_from_its_session_before",
                   "detach the plan from its session before changing team",
                 );
-              checkVersion(p, req.version, "plan");
-              Object.assign(p, {
+              checkVersion(plan, req.version, "plan");
+              Object.assign(plan, {
                 title,
                 sportKey: req.sportKey,
                 teamId: t?.id ?? null,
                 scopePath: t?.scopePath ?? null,
                 content: parsed.data,
-                version: p.version + 1,
+                version: plan.version + 1,
                 updatedAt: now,
               });
               await em.flush();
-              return p;
+              return plan;
             }
             if (t && !canEditTeam(a, t))
               throw coded.permissionDenied(
                 "studio_you_cannot_plan_for_this_team",
                 "you can't plan for this team",
               );
-            const p = em.create(PlanRow, {
+            const plan = em.create(PlanRow, {
               id: newPublicId("sessionPlan"),
               tenantId: a.tenantID as never,
               teamId: t?.id ?? null,
@@ -195,7 +195,7 @@ export const saveStudioPlan = api(
               archivedAt: null,
             });
             await em.flush();
-            return p;
+            return plan;
           });
           await recordAudit(a, a.tenantID, {
             action: "session_plan.saved",

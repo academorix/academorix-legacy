@@ -751,12 +751,12 @@ export const settleFacilityDeposit = api(
         },
         async () => {
           // 1. Mark it settled under the booking lock, so a second decision can't race this one.
-          const { b, view } = await setDeposit(a, req.bookingId, async (b, em) => {
-            let lastEnd = b.endsAt;
-            let cancelled = b.status === "cancelled";
-            if (b.seriesId) {
+          const { b, view } = await setDeposit(a, req.bookingId, async (booking, em) => {
+            let lastEnd = booking.endsAt;
+            let cancelled = booking.status === "cancelled";
+            if (booking.seriesId) {
               const live = await em.find(BookingRow, {
-                seriesId: b.seriesId,
+                seriesId: booking.seriesId,
                 status: { $ne: "cancelled" },
               });
               cancelled = live.length === 0;
@@ -764,7 +764,7 @@ export const settleFacilityDeposit = api(
             }
             const blocker = depositDecisionBlocker(
               {
-                status: b.depositStatus as DepositStatus,
+                status: booking.depositStatus as DepositStatus,
                 lastEnd: lastEnd.toISOString() as Iso,
                 cancelled,
               },
@@ -774,11 +774,11 @@ export const settleFacilityDeposit = api(
             );
             if (blocker)
               throw coded.failedPrecondition("facilities_series_failed_precondition", blocker);
-            b.depositStatus = decision === "release" ? "released" : "kept";
-            b.depositSettledAt = new Date();
-            b.depositSettledBy = a.userID as never;
-            b.depositNote = reason || null;
-            b.version += 1;
+            booking.depositStatus = decision === "release" ? "released" : "kept";
+            booking.depositSettledAt = new Date();
+            booking.depositSettledBy = a.userID as never;
+            booking.depositNote = reason || null;
+            booking.version += 1;
           });
           // 2. A deposit charged on a paid order goes back through commerce (idempotent per
           //    booking). If that fails the deposit is held again, so it can be retried.

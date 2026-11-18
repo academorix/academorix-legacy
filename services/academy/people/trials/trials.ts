@@ -295,8 +295,8 @@ export const createTrialSlot = api(
         async () => {
           const orm = await getOrm();
           const { s, t, view } = await withTenant(orm, a, async (em) => {
-            const t = await teamOr404(em, reach, req.teamId);
-            if (!runs(a, t))
+            const team = await teamOr404(em, reach, req.teamId);
+            if (!runs(a, team))
               throw coded.permissionDenied(
                 "people_your_role_cannot_schedule_trials",
                 "your role can't schedule trials",
@@ -314,13 +314,13 @@ export const createTrialSlot = api(
               invalid("30 minutes to 3 hours", "durationMinutes");
             if (!Number.isInteger(req.capacity) || req.capacity < 1 || req.capacity > 40)
               invalid("Capacity is 1–40", "capacity", "1–40");
-            const s = em.create(TrialSlotRow, {
+            const slot = em.create(TrialSlotRow, {
               id: newPublicId("trialSlot"),
               tenantId: a.tenantID as never,
-              scopeId: t.scopeId,
-              scopePath: t.scopePath,
-              teamId: t.id,
-              venue: req.venue?.trim() || t.branchName || "Main venue",
+              scopeId: team.scopeId,
+              scopePath: team.scopePath,
+              teamId: team.id,
+              venue: req.venue?.trim() || team.branchName || "Main venue",
               startsAt: new Date(start),
               endsAt: new Date(start + req.durationMinutes * 60_000),
               capacity: req.capacity,
@@ -328,7 +328,7 @@ export const createTrialSlot = api(
               createdAt: now,
             });
             await em.flush();
-            return { s, t, view: slotView(s, t, [], now) };
+            return { s: slot, t: team, view: slotView(slot, team, [], now) };
           });
           await recordAudit(a, a.tenantID, {
             action: "trial_booking.saved",
@@ -390,8 +390,8 @@ export const inviteTrialCandidate = api(
         async () => {
           const orm = await getOrm();
           const { c, t, view } = await withTenant(orm, a, async (em) => {
-            const { s, t } = await slotOr404(em, reach, req.slotId, true);
-            if (!runs(a, t))
+            const { s, t: team } = await slotOr404(em, reach, req.slotId, true);
+            if (!runs(a, team))
               throw coded.permissionDenied(
                 "people_your_role_cannot_invite_trialists",
                 "your role can't invite trialists",
@@ -425,13 +425,13 @@ export const inviteTrialCandidate = api(
                 "people_already_invited_to_this_session",
                 "already invited to this session",
               );
-            const c = em.create(TrialCandidateRow, {
+            const candidate = em.create(TrialCandidateRow, {
               id: newPublicId("trialCandidate"),
               tenantId: a.tenantID as never,
               scopeId: s.scopeId,
               scopePath: s.scopePath,
               slotId: s.id,
-              teamId: t.id,
+              teamId: team.id,
               child: {
                 firstName: req.child.firstName.trim(),
                 lastName: req.child.lastName.trim(),
@@ -454,7 +454,7 @@ export const inviteTrialCandidate = api(
               videoConsent: null,
             });
             await em.flush();
-            return { c, t, view: candidateView(a, c, s, t, now) };
+            return { c: candidate, t: team, view: candidateView(a, candidate, s, team, now) };
           });
           await recordAudit(a, a.tenantID, {
             action: "trial_booking.saved",
@@ -503,10 +503,10 @@ export const recordTrialAttendance = api(
         async () => {
           const orm = await getOrm();
           const { c, t, before, view } = await withTenant(orm, a, async (em) => {
-            const { c, s, t } = await candidateOr404(em, reach, req.candidateId);
+            const { c: candidate, s, t: team } = await candidateOr404(em, reach, req.candidateId);
             const now = new Date();
-            if (!candidateView(a, c, s, t, now).can.attend) {
-              if (!judges(a, t))
+            if (!candidateView(a, candidate, s, team, now).can.attend) {
+              if (!judges(a, team))
                 throw coded.permissionDenied(
                   "people_only_team_s_coach",
                   "only the team's coach or the front desk can record this trial",
@@ -521,12 +521,17 @@ export const recordTrialAttendance = api(
                 "this candidate can't be marked any more",
               );
             }
-            const before = { status: c.status, decision: c.decision ?? null };
-            c.status = req.attended ? "attended" : "no_show";
-            if (!req.attended) c.decision = null;
-            c.updatedAt = now;
+            const prior = { status: candidate.status, decision: candidate.decision ?? null };
+            candidate.status = req.attended ? "attended" : "no_show";
+            if (!req.attended) candidate.decision = null;
+            candidate.updatedAt = now;
             await em.flush();
-            return { c, t, before, view: candidateView(a, c, s, t, now) };
+            return {
+              c: candidate,
+              t: team,
+              before: prior,
+              view: candidateView(a, candidate, s, team, now),
+            };
           });
           await recordAudit(a, a.tenantID, {
             action: "trial_booking.saved",
@@ -582,29 +587,34 @@ export const decideTrialCandidate = api(
         async () => {
           const orm = await getOrm();
           const { c, t, before, view } = await withTenant(orm, a, async (em) => {
-            const { c, s, t } = await candidateOr404(em, reach, req.candidateId);
+            const { c: candidate, s, t: team } = await candidateOr404(em, reach, req.candidateId);
             const now = new Date();
-            if (!candidateView(a, c, s, t, now).can.decide) {
-              if (!judges(a, t))
+            if (!candidateView(a, candidate, s, team, now).can.decide) {
+              if (!judges(a, team))
                 throw coded.permissionDenied(
                   "people_your_role_cannot_decide_this",
                   "your role can't decide this trial",
                 );
               throw coded.failedPrecondition(
                 "people_failed_precondition",
-                c.registrationId
+                candidate.registrationId
                   ? "this candidate has already been converted"
                   : "record attendance first — outcomes follow a trial",
               );
             }
             if (req.decision === "decline" && !req.note?.trim())
               invalid("Give the family a reason", "note", "Required when declining");
-            const before = { decision: c.decision ?? null, note: c.note ?? null };
-            c.decision = req.decision;
-            c.note = req.note?.trim() || c.note || null;
-            c.updatedAt = now;
+            const prior = { decision: candidate.decision ?? null, note: candidate.note ?? null };
+            candidate.decision = req.decision;
+            candidate.note = req.note?.trim() || candidate.note || null;
+            candidate.updatedAt = now;
             await em.flush();
-            return { c, t, before, view: candidateView(a, c, s, t, now) };
+            return {
+              c: candidate,
+              t: team,
+              before: prior,
+              view: candidateView(a, candidate, s, team, now),
+            };
           });
           await recordAudit(a, a.tenantID, {
             action: "trial_booking.saved",

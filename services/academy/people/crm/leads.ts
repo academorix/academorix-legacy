@@ -218,7 +218,7 @@ export const createLead = api(
           const now = new Date();
           const by = actorOf(a);
           const { l, view } = await withTenant(orm, a, async (em) => {
-            const l = em.create(LeadRow, {
+            const leadRow = em.create(LeadRow, {
               id: newPublicId("lead"),
               tenantId: a.tenantID as never,
               scopeId: scope.scopeId as never,
@@ -262,10 +262,11 @@ export const createLead = api(
               updatedAt: now,
               stageChangedAt: now,
             });
-            logActivity(em, a.tenantID, l.id, "system", `Lead added by ${a.displayName}`, by);
-            if (req.note?.trim()) logActivity(em, a.tenantID, l.id, "note", req.note.trim(), by);
+            logActivity(em, a.tenantID, leadRow.id, "system", `Lead added by ${a.displayName}`, by);
+            if (req.note?.trim())
+              logActivity(em, a.tenantID, leadRow.id, "note", req.note.trim(), by);
             await em.flush();
-            return { l, view: await oneView(em, l, a) };
+            return { l: leadRow, view: await oneView(em, leadRow, a) };
           });
           await publishLeadChanged(a.tenantID, l.id);
           await recordAudit(a, a.tenantID, {
@@ -325,8 +326,8 @@ export const updateLead = api(
           const orm = await getOrm();
           const by = actorOf(a);
           const { l, view, changes } = await withScope(orm, a, async (em) => {
-            const l = await leadOr404(em, req.id);
-            requirePermission(a, "leads.manage", l.scopePath);
+            const leadRow = await leadOr404(em, req.id);
+            requirePermission(a, "leads.manage", leadRow.scopePath);
             const changesInner: {
               field: string;
               before?: unknown;
@@ -335,11 +336,11 @@ export const updateLead = api(
             }[] = [];
             if (p.contact) {
               const errors = validateLeadDraft({
-                source: l.source as LeadDraft["source"],
+                source: leadRow.source as LeadDraft["source"],
                 contact: p.contact,
-                marketingConsent: l.consent.marketing,
-                sourceDetail: l.sourceDetail,
-                referredByUserId: (l.referredByUserId ?? null) as never,
+                marketingConsent: leadRow.consent.marketing,
+                sourceDetail: leadRow.sourceDetail,
+                referredByUserId: (leadRow.referredByUserId ?? null) as never,
               });
               if (errors.length)
                 throw withCode(
@@ -348,11 +349,11 @@ export const updateLead = api(
                 );
               changesInner.push({
                 field: "contact",
-                before: l.contact,
+                before: leadRow.contact,
                 after: p.contact,
                 class: "pii",
               });
-              l.contact = {
+              leadRow.contact = {
                 firstName: p.contact.firstName.trim(),
                 lastName: p.contact.lastName.trim(),
                 email: p.contact.email?.trim().toLowerCase() || null,
@@ -362,33 +363,40 @@ export const updateLead = api(
             if (p.ownerUserId !== undefined) {
               changesInner.push({
                 field: "ownerUserId",
-                before: l.ownerUserId,
+                before: leadRow.ownerUserId,
                 after: p.ownerUserId,
                 class: "internal",
               });
-              l.ownerUserId = (p.ownerUserId ?? null) as never;
-              l.ownerName =
-                p.ownerUserId === a.userID ? a.displayName : p.ownerUserId ? l.ownerName : null;
+              leadRow.ownerUserId = (p.ownerUserId ?? null) as never;
+              leadRow.ownerName =
+                p.ownerUserId === a.userID
+                  ? a.displayName
+                  : p.ownerUserId
+                    ? leadRow.ownerName
+                    : null;
             }
             if (p.followUpOn !== undefined) {
               changesInner.push({
                 field: "followUpOn",
-                before: l.followUpOn,
+                before: leadRow.followUpOn,
                 after: p.followUpOn,
                 class: "public",
               });
-              l.followUpOn = p.followUpOn;
+              leadRow.followUpOn = p.followUpOn;
             }
-            if (p.sourceDetail !== undefined) l.sourceDetail = p.sourceDetail?.trim() || null;
-            if (p.sportKey !== undefined) l.sportKey = p.sportKey;
-            if (p.marketingConsent !== undefined && p.marketingConsent !== l.consent.marketing) {
+            if (p.sourceDetail !== undefined) leadRow.sourceDetail = p.sourceDetail?.trim() || null;
+            if (p.sportKey !== undefined) leadRow.sportKey = p.sportKey;
+            if (
+              p.marketingConsent !== undefined &&
+              p.marketingConsent !== leadRow.consent.marketing
+            ) {
               changesInner.push({
                 field: "marketingConsent",
-                before: l.consent.marketing,
+                before: leadRow.consent.marketing,
                 after: p.marketingConsent,
                 class: "public",
               });
-              l.consent = {
+              leadRow.consent = {
                 marketing: p.marketingConsent,
                 recordedAt: new Date().toISOString(),
                 via: "in_person",
@@ -396,15 +404,15 @@ export const updateLead = api(
               logActivity(
                 em,
                 a.tenantID,
-                l.id,
+                leadRow.id,
                 "system",
                 p.marketingConsent ? "Marketing consent recorded" : "Opted out of marketing",
                 by,
               );
             }
-            l.updatedAt = new Date();
+            leadRow.updatedAt = new Date();
             await em.flush();
-            return { l, view: await oneView(em, l, a), changes: changesInner };
+            return { l: leadRow, view: await oneView(em, leadRow, a), changes: changesInner };
           });
           await publishLeadChanged(a.tenantID, l.id);
           await recordAudit(a, a.tenantID, {
@@ -448,21 +456,21 @@ export const moveLead = api(
         async () => {
           const orm = await getOrm();
           const { l, from, view } = await withScope(orm, a, async (em) => {
-            const l = await leadOr404(em, req.id);
-            requirePermission(a, "leads.manage", l.scopePath);
-            const booking = l.trialBookingId
-              ? await em.findOne(TrialBookingRow, { id: l.trialBookingId as never })
+            const leadRow = await leadOr404(em, req.id);
+            requirePermission(a, "leads.manage", leadRow.scopePath);
+            const booking = leadRow.trialBookingId
+              ? await em.findOne(TrialBookingRow, { id: leadRow.trialBookingId as never })
               : null;
-            const why = checkLeadMove({ stage: l.stage as LeadStage }, req.to as LeadStage, {
+            const why = checkLeadMove({ stage: leadRow.stage as LeadStage }, req.to as LeadStage, {
               trial: (booking?.status ?? null) as TrialBookingStatus | null,
               lostReason: (req.lostReason ?? null) as LostReason | null,
             });
             if (why) throw coded.failedPrecondition("people_failed_precondition", why);
-            const from = l.stage;
-            setStage(em, l, req.to as LeadStage, actorOf(a), req.note?.trim());
-            if (req.to === "lost") l.lostReason = req.lostReason!;
+            const fromStage = leadRow.stage;
+            setStage(em, leadRow, req.to as LeadStage, actorOf(a), req.note?.trim());
+            if (req.to === "lost") leadRow.lostReason = req.lostReason!;
             await em.flush();
-            return { l, from, view: await oneView(em, l, a) };
+            return { l: leadRow, from: fromStage, view: await oneView(em, leadRow, a) };
           });
           await publishLeadChanged(a.tenantID, l.id);
           await recordAudit(a, a.tenantID, {
@@ -530,15 +538,16 @@ export const logLeadActivity = api(
         async () => {
           const orm = await getOrm();
           const { l, out } = await withScope(orm, a, async (em) => {
-            const l = await leadOr404(em, req.id);
-            requirePermission(a, "leads.manage", l.scopePath);
+            const leadRow = await leadOr404(em, req.id);
+            requirePermission(a, "leads.manage", leadRow.scopePath);
             const by = actorOf(a);
-            logActivity(em, a.tenantID, l.id, req.kind, body, by);
-            if (req.followUpOn !== undefined) l.followUpOn = req.followUpOn;
-            if (l.stage === "new" && req.kind !== "note") setStage(em, l, "contacted", by);
-            l.updatedAt = new Date();
+            logActivity(em, a.tenantID, leadRow.id, req.kind, body, by);
+            if (req.followUpOn !== undefined) leadRow.followUpOn = req.followUpOn;
+            if (leadRow.stage === "new" && req.kind !== "note")
+              setStage(em, leadRow, "contacted", by);
+            leadRow.updatedAt = new Date();
             await em.flush();
-            return { l, out: await detail(em, l, a) };
+            return { l: leadRow, out: await detail(em, leadRow, a) };
           });
           await recordAudit(a, a.tenantID, {
             action: "lead.updated",
@@ -608,8 +617,8 @@ export const messageLeads = api(
           const orm = await getOrm();
           const by = actorOf(a);
           const { sent, skipped, recipients, scopePath } = await withScope(orm, a, async (em) => {
-            const sent: string[] = [];
-            const skipped: { leadId: string; name: string; reason: string }[] = [];
+            const sentIds: string[] = [];
+            const skippedLeads: { leadId: string; name: string; reason: string }[] = [];
             const recipientsInner: {
               leadId: string;
               name: string;
@@ -617,12 +626,16 @@ export const messageLeads = api(
               phone: string | null;
               unsubscribeUrl: string | null;
             }[] = [];
-            let scopePath = a.grantedPaths[0] ?? "";
+            let lastScopePath = a.grantedPaths[0] ?? "";
             for (const id of ids) {
               const l = await leadOr404(em, id);
-              scopePath = l.scopePath;
+              lastScopePath = l.scopePath;
               if (!can(a, "leads.message", l.scopePath)) {
-                skipped.push({ leadId: l.id, name: leadName(l), reason: "Outside your access" });
+                skippedLeads.push({
+                  leadId: l.id,
+                  name: leadName(l),
+                  reason: "Outside your access",
+                });
                 continue;
               }
               const why = contactBlocker(
@@ -631,13 +644,13 @@ export const messageLeads = api(
                 req.channel === "email" ? "email" : "phone",
               );
               if (why) {
-                skipped.push({ leadId: l.id, name: leadName(l), reason: why });
+                skippedLeads.push({ leadId: l.id, name: leadName(l), reason: why });
                 continue;
               }
               logActivity(em, a.tenantID, l.id, req.channel, body, by, req.purpose);
               if (l.stage === "new") setStage(em, l, "contacted", by);
               l.updatedAt = new Date();
-              sent.push(l.id);
+              sentIds.push(l.id);
               recipientsInner.push({
                 leadId: l.id,
                 name: leadName(l),
@@ -650,7 +663,12 @@ export const messageLeads = api(
               });
             }
             await em.flush();
-            return { sent, skipped, recipients: recipientsInner, scopePath };
+            return {
+              sent: sentIds,
+              skipped: skippedLeads,
+              recipients: recipientsInner,
+              scopePath: lastScopePath,
+            };
           });
           if (recipients.length)
             await leadMessageRequested.publish({
@@ -755,9 +773,9 @@ export const bookTrial = api(
         async () => {
           const orm = await getOrm();
           const { l, b, view } = await withTenant(orm, a, async (em) => {
-            const l = await leadOr404(em, req.id);
-            requirePermission(a, "leads.manage", l.scopePath);
-            if (l.stage === "won" || l.stage === "lost")
+            const leadRow = await leadOr404(em, req.id);
+            requirePermission(a, "leads.manage", leadRow.scopePath);
+            if (leadRow.stage === "won" || leadRow.stage === "lost")
               throw coded.failedPrecondition(
                 "people_reopen_lead_before_booking",
                 "reopen the lead before booking a trial",
@@ -776,38 +794,38 @@ export const bookTrial = api(
             const booked = (await bookedOn(em, [s.id])).get(s.id) ?? 0;
             const why = sessionView(s, booked, null).blocker;
             if (why) throw coded.failedPrecondition("people_failed_precondition", why);
-            const prev = l.trialBookingId
-              ? await em.findOne(TrialBookingRow, { id: l.trialBookingId as never })
+            const prev = leadRow.trialBookingId
+              ? await em.findOne(TrialBookingRow, { id: leadRow.trialBookingId as never })
               : null;
             if (prev && prev.status === "booked") prev.status = "cancelled";
             const by = actorOf(a);
-            const b = em.create(TrialBookingRow, {
+            const bookingRow = em.create(TrialBookingRow, {
               id: newPublicId("trialBooking"),
               tenantId: a.tenantID as never,
               eventId: s.id as never,
-              leadId: l.id as never,
-              registrationId: l.registrationId ?? null,
-              childName: `${l.child?.firstName ?? l.contact.firstName} ${l.contact.lastName}`,
+              leadId: leadRow.id as never,
+              registrationId: leadRow.registrationId ?? null,
+              childName: `${leadRow.child?.firstName ?? leadRow.contact.firstName} ${leadRow.contact.lastName}`,
               status: "booked",
               outcome: null,
               note: null,
               bookedAt: new Date(),
               bookedByUserId: a.userID as never,
             });
-            l.trialBookingId = b.id as never;
+            leadRow.trialBookingId = bookingRow.id as never;
             logActivity(
               em,
               a.tenantID,
-              l.id,
+              leadRow.id,
               "trial",
               `Trial booked: ${s.title}${prev ? " (rebooked)" : ""}`,
               by,
             );
-            if (["new", "contacted", "trial_done"].includes(l.stage))
-              setStage(em, l, "trial_booked", by);
-            l.updatedAt = new Date();
+            if (["new", "contacted", "trial_done"].includes(leadRow.stage))
+              setStage(em, leadRow, "trial_booked", by);
+            leadRow.updatedAt = new Date();
             await em.flush();
-            return { l, b, view: await oneView(em, l, a) };
+            return { l: leadRow, b: bookingRow, view: await oneView(em, leadRow, a) };
           });
           await publishLeadChanged(a.tenantID, l.id);
           await recordAudit(a, a.tenantID, {
@@ -861,47 +879,48 @@ export const recordTrial = api(
         async () => {
           const orm = await getOrm();
           const { l, b, view } = await withTenant(orm, a, async (em) => {
-            const b = await em.findOne(TrialBookingRow, { id: req.bookingId as never });
-            if (!b)
+            const bookingRow = await em.findOne(TrialBookingRow, { id: req.bookingId as never });
+            if (!bookingRow)
               throw coded.notFound("people_trial_booking_not_found", "trial booking not found");
-            if (!b.leadId)
+            if (!bookingRow.leadId)
               throw coded.failedPrecondition(
                 "people_this_trial_is_not_linked",
                 "this trial isn't linked to a lead",
               );
-            const l = await leadOr404(em, b.leadId);
-            requirePermission(a, "leads.manage", l.scopePath);
+            const leadRow = await leadOr404(em, bookingRow.leadId);
+            requirePermission(a, "leads.manage", leadRow.scopePath);
             const s = await em.findOne(
               TrialSessionRow,
-              { id: b.eventId as never },
+              { id: bookingRow.eventId as never },
               { filters: { scope: false } },
             );
             if (!s)
               throw coded.notFound("people_trial_session_not_found", "trial session not found");
             const why = checkTrialOutcome(
-              { status: b.status as TrialBookingStatus },
+              { status: bookingRow.status as TrialBookingStatus },
               { startsAt: s.startsAt.toISOString() },
               new Date(),
             );
             if (why) throw coded.failedPrecondition("people_failed_precondition", why);
-            b.status = req.attended ? "attended" : "no_show";
-            b.outcome = req.attended ? (req.outcome ?? null) : null;
-            b.note = req.note?.trim() || null;
+            bookingRow.status = req.attended ? "attended" : "no_show";
+            bookingRow.outcome = req.attended ? (req.outcome ?? null) : null;
+            bookingRow.note = req.note?.trim() || null;
             const by = actorOf(a);
             logActivity(
               em,
               a.tenantID,
-              l.id,
+              leadRow.id,
               "trial",
               req.attended
-                ? `Attended the trial${b.note ? ` — ${b.note}` : ""}`
+                ? `Attended the trial${bookingRow.note ? ` — ${bookingRow.note}` : ""}`
                 : "Didn't attend the trial",
               by,
             );
-            if (req.attended && l.stage === "trial_booked") setStage(em, l, "trial_done", by);
-            l.updatedAt = new Date();
+            if (req.attended && leadRow.stage === "trial_booked")
+              setStage(em, leadRow, "trial_done", by);
+            leadRow.updatedAt = new Date();
             await em.flush();
-            return { l, b, view: await oneView(em, l, a) };
+            return { l: leadRow, b: bookingRow, view: await oneView(em, leadRow, a) };
           });
           await publishLeadChanged(a.tenantID, l.id);
           await recordAudit(a, a.tenantID, {

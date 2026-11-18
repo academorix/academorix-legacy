@@ -244,12 +244,12 @@ export async function weeklyDigestsFor(tenantId: string, now: Date, force = fals
   const orm = await getOrm();
   const schedule = await scheduleFor(tenantId);
   const ctx = await withTenant(orm, { tenantID: tenantId }, async (em) => {
-    const settings = await em.findOne(RptSettingsRow, {});
-    const tz = settings?.timeZone ?? "Asia/Dubai";
+    const rptSettings = await em.findOne(RptSettingsRow, {});
+    const tz = rptSettings?.timeZone ?? "Asia/Dubai";
     const { due, localDate } = digestDue(now, tz, schedule);
     if (!due && !force) return null;
-    const people = (await em.find(RptPersonRow, {})).filter((p) => p.email);
-    return { localDate, people, all: await loadStore(em, () => true) };
+    const rptPeople = (await em.find(RptPersonRow, {})).filter((p) => p.email);
+    return { localDate, people: rptPeople, all: await loadStore(em, () => true) };
   });
   if (!ctx) return 0;
   const guarded = new Map<string, string[]>();

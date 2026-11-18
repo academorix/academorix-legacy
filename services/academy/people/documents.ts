@@ -134,7 +134,7 @@ export const addDocument = api(
             const { athlete: athleteInner7 } = await visibleAthlete(em, v, req.athleteId);
             guardianOrStaff(v, athleteInner7, "documents.manage", "add documents");
             const now = new Date();
-            const d = em.create(DocumentRow, {
+            const doc = em.create(DocumentRow, {
               id: newPublicId("document"),
               tenantId: a.tenantID as never,
               athleteId: athleteInner7.id as never,
@@ -158,7 +158,11 @@ export const addDocument = api(
               updatedAt: now,
             });
             await em.flush();
-            return { view: documentView(d, v, athleteInner7.scopePath), d, athlete: athleteInner7 };
+            return {
+              view: documentView(doc, v, athleteInner7.scopePath),
+              d: doc,
+              athlete: athleteInner7,
+            };
           });
           await recordAudit(a, a.tenantID, {
             action: "document.added",
@@ -206,43 +210,44 @@ export const updateDocument = api(
           const orm = await getOrm();
           const { view, d, athlete, before } = await withTenant(orm, a, async (em) => {
             const v = await loadViewer(em, a);
-            const { d, athlete: athleteInner6 } = await documentFor(em, v, req.documentId);
-            const own = v.childIds.has(d.athleteId) && d.uploadedBy === a.userID && !d.verifiedAt;
+            const { d: doc, athlete: athleteInner6 } = await documentFor(em, v, req.documentId);
+            const own =
+              v.childIds.has(doc.athleteId) && doc.uploadedBy === a.userID && !doc.verifiedAt;
             if (!can(a, "documents.manage", athleteInner6.scopePath) && !own)
               throw coded.permissionDenied(
                 "people_only_staff_can_change_this_document",
                 "only staff can change this document",
               );
             const next: DocumentDraft = {
-              type: (req.type ?? d.type) as DocumentDraft["type"],
-              label: req.label !== undefined ? req.label : (d.label ?? null),
-              number: req.number !== undefined ? req.number : (d.number ?? null),
-              issuedOn: req.issuedOn !== undefined ? req.issuedOn : (d.issuedOn ?? null),
-              expiresOn: req.expiresOn !== undefined ? req.expiresOn : (d.expiresOn ?? null),
+              type: (req.type ?? doc.type) as DocumentDraft["type"],
+              label: req.label !== undefined ? req.label : (doc.label ?? null),
+              number: req.number !== undefined ? req.number : (doc.number ?? null),
+              issuedOn: req.issuedOn !== undefined ? req.issuedOn : (doc.issuedOn ?? null),
+              expiresOn: req.expiresOn !== undefined ? req.expiresOn : (doc.expiresOn ?? null),
             };
             const why = validateDocumentDraft(next, today());
             if (why) throw coded.invalidArgument("people_invalid_argument", why);
             const beforeInner = {
-              type: d.type,
-              expiresOn: d.expiresOn ?? null,
-              verified: !!d.verifiedAt,
+              type: doc.type,
+              expiresOn: doc.expiresOn ?? null,
+              verified: !!doc.verifiedAt,
             };
-            d.type = next.type;
-            d.label = next.label?.trim() || null;
-            d.number = next.number?.trim() || null;
-            d.issuedOn = next.issuedOn || null;
-            d.expiresOn = next.expiresOn || null;
-            d.verifiedBy = null;
-            d.verifiedByName = null;
-            d.verifiedAt = null;
-            d.rejectedBy = null;
-            d.rejectedAt = null;
-            d.rejectionReason = null;
-            d.updatedAt = new Date();
+            doc.type = next.type;
+            doc.label = next.label?.trim() || null;
+            doc.number = next.number?.trim() || null;
+            doc.issuedOn = next.issuedOn || null;
+            doc.expiresOn = next.expiresOn || null;
+            doc.verifiedBy = null;
+            doc.verifiedByName = null;
+            doc.verifiedAt = null;
+            doc.rejectedBy = null;
+            doc.rejectedAt = null;
+            doc.rejectionReason = null;
+            doc.updatedAt = new Date();
             await em.flush();
             return {
-              view: documentView(d, v, athleteInner6.scopePath),
-              d,
+              view: documentView(doc, v, athleteInner6.scopePath),
+              d: doc,
               athlete: athleteInner6,
               before: beforeInner,
             };
@@ -293,26 +298,26 @@ export const verifyDocument = api(
           const orm = await getOrm();
           const { view, d, athlete, changed } = await withTenant(orm, a, async (em) => {
             const v = await loadViewer(em, a);
-            const { d, athlete: athleteInner5 } = await documentFor(em, v, req.documentId);
+            const { d: doc, athlete: athleteInner5 } = await documentFor(em, v, req.documentId);
             if (!can(a, "documents.manage", athleteInner5.scopePath))
               throw coded.permissionDenied(
                 "people_your_role_cannot_verify_documents",
                 "your role can't verify documents",
               );
-            const changedInner2 = !d.verifiedAt;
+            const changedInner2 = !doc.verifiedAt;
             if (changedInner2) {
-              d.verifiedBy = a.userID as never;
-              d.verifiedByName = a.displayName;
-              d.verifiedAt = new Date();
-              d.rejectedBy = null;
-              d.rejectedAt = null;
-              d.rejectionReason = null;
-              d.updatedAt = d.verifiedAt;
+              doc.verifiedBy = a.userID as never;
+              doc.verifiedByName = a.displayName;
+              doc.verifiedAt = new Date();
+              doc.rejectedBy = null;
+              doc.rejectedAt = null;
+              doc.rejectionReason = null;
+              doc.updatedAt = doc.verifiedAt;
               await em.flush();
             }
             return {
-              view: documentView(d, v, athleteInner5.scopePath),
-              d,
+              view: documentView(doc, v, athleteInner5.scopePath),
+              d: doc,
               athlete: athleteInner5,
               changed: changedInner2,
             };
@@ -365,22 +370,26 @@ export const rejectDocument = api(
           const orm = await getOrm();
           const { view, d, athlete } = await withTenant(orm, a, async (em) => {
             const v = await loadViewer(em, a);
-            const { d, athlete: athleteInner4 } = await documentFor(em, v, req.documentId);
+            const { d: doc, athlete: athleteInner4 } = await documentFor(em, v, req.documentId);
             if (!can(a, "documents.manage", athleteInner4.scopePath))
               throw coded.permissionDenied(
                 "people_your_role_cannot_review_documents",
                 "your role can't review documents",
               );
             const now = new Date();
-            d.verifiedBy = null;
-            d.verifiedByName = null;
-            d.verifiedAt = null;
-            d.rejectedBy = a.userID as never;
-            d.rejectedAt = now;
-            d.rejectionReason = reason;
-            d.updatedAt = now;
+            doc.verifiedBy = null;
+            doc.verifiedByName = null;
+            doc.verifiedAt = null;
+            doc.rejectedBy = a.userID as never;
+            doc.rejectedAt = now;
+            doc.rejectionReason = reason;
+            doc.updatedAt = now;
             await em.flush();
-            return { view: documentView(d, v, athleteInner4.scopePath), d, athlete: athleteInner4 };
+            return {
+              view: documentView(doc, v, athleteInner4.scopePath),
+              d: doc,
+              athlete: athleteInner4,
+            };
           });
           await recordAudit(a, a.tenantID, {
             action: "document.rejected",
@@ -420,21 +429,21 @@ export const archiveDocument = api(
           const orm = await getOrm();
           const { view, d, athlete, changed } = await withTenant(orm, a, async (em) => {
             const v = await loadViewer(em, a);
-            const { d, athlete: athleteInner3 } = await documentFor(em, v, req.documentId);
+            const { d: doc, athlete: athleteInner3 } = await documentFor(em, v, req.documentId);
             if (!can(a, "documents.manage", athleteInner3.scopePath))
               throw coded.permissionDenied(
                 "people_your_role_cannot_archive_documents",
                 "your role can't archive documents",
               );
-            const changedInner = !!d.archivedAt !== req.archived;
+            const changedInner = !!doc.archivedAt !== req.archived;
             if (changedInner) {
-              d.archivedAt = req.archived ? new Date() : null;
-              d.updatedAt = new Date();
+              doc.archivedAt = req.archived ? new Date() : null;
+              doc.updatedAt = new Date();
               await em.flush();
             }
             return {
-              view: documentView(d, v, athleteInner3.scopePath),
-              d,
+              view: documentView(doc, v, athleteInner3.scopePath),
+              d: doc,
               athlete: athleteInner3,
               changed: changedInner,
             };
@@ -492,16 +501,16 @@ export const replaceDocument = api(
           const orm = await getOrm();
           const { view, old, next, athlete } = await withTenant(orm, a, async (em) => {
             const v = await loadViewer(em, a);
-            const { d: old, athlete: athleteInner2 } = await documentFor(em, v, req.documentId);
+            const { d: oldDoc, athlete: athleteInner2 } = await documentFor(em, v, req.documentId);
             guardianOrStaff(v, athleteInner2, "documents.manage", "replace documents");
-            if (old.archivedAt)
+            if (oldDoc.archivedAt)
               throw coded.failedPrecondition(
                 "people_this_document_was_already_replaced",
                 "this document was already replaced or archived",
               );
             const draft: DocumentDraft = {
-              type: (req.type ?? old.type) as DocumentDraft["type"],
-              label: req.label !== undefined ? req.label : (old.label ?? null),
+              type: (req.type ?? oldDoc.type) as DocumentDraft["type"],
+              label: req.label !== undefined ? req.label : (oldDoc.label ?? null),
               number: req.number ?? null,
               issuedOn: req.issuedOn ?? null,
               expiresOn: req.expiresOn ?? null,
@@ -509,7 +518,7 @@ export const replaceDocument = api(
             const why = replacementProblem(draft, today());
             if (why) throw coded.invalidArgument("people_invalid_argument", why);
             const now = new Date();
-            const next = em.create(DocumentRow, {
+            const newDoc = em.create(DocumentRow, {
               id: newPublicId("document"),
               tenantId: a.tenantID as never,
               athleteId: athleteInner2.id as never,
@@ -532,14 +541,14 @@ export const replaceDocument = api(
               replacedById: null,
               updatedAt: now,
             });
-            old.archivedAt = now;
-            old.replacedById = next.id as never;
-            old.updatedAt = now;
+            oldDoc.archivedAt = now;
+            oldDoc.replacedById = newDoc.id as never;
+            oldDoc.updatedAt = now;
             await em.flush();
             return {
-              view: documentView(next, v, athleteInner2.scopePath),
-              old,
-              next,
+              view: documentView(newDoc, v, athleteInner2.scopePath),
+              old: oldDoc,
+              next: newDoc,
               athlete: athleteInner2,
             };
           });
@@ -591,16 +600,17 @@ export const deleteDocument = api(
           const orm = await getOrm();
           const { d, athlete } = await withTenant(orm, a, async (em) => {
             const v = await loadViewer(em, a);
-            const { d, athlete: athleteInner } = await documentFor(em, v, req.documentId);
-            const own = v.childIds.has(d.athleteId) && d.uploadedBy === a.userID && !d.verifiedAt;
+            const { d: doc, athlete: athleteInner } = await documentFor(em, v, req.documentId);
+            const own =
+              v.childIds.has(doc.athleteId) && doc.uploadedBy === a.userID && !doc.verifiedAt;
             if (!can(a, "documents.manage", athleteInner.scopePath) && !own)
               throw coded.permissionDenied(
                 "people_only_staff_can_delete_this_document",
                 "only staff can delete this document",
               );
-            em.remove(d);
+            em.remove(doc);
             await em.flush();
-            return { d, athlete: athleteInner };
+            return { d: doc, athlete: athleteInner };
           });
           await recordAudit(a, a.tenantID, {
             action: "document.deleted",

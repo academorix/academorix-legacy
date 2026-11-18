@@ -433,35 +433,36 @@ export const setGuardianPreferences = api(
           const orm = await getOrm();
           const { athlete, target, before } = await withTenant(orm, a, async (em) => {
             const v = await loadViewer(em, a);
-            const { athlete } = await visibleAthlete(em, v, req.athleteId);
+            const { athlete: athleteRow } = await visibleAthlete(em, v, req.athleteId);
             const as = guardianOrStaff(
               v,
-              athlete,
+              athleteRow,
               "guardians.manage",
               "change contact preferences",
             );
-            const target =
+            const targetId =
               as === "guardian" ? (req.guardianUserId ?? a.userID) : req.guardianUserId;
-            if (as === "guardian" && target !== a.userID)
+            if (as === "guardian" && targetId !== a.userID)
               throw coded.permissionDenied(
                 "people_guardians_change_their_own_preferences_only",
                 "guardians change their own preferences only",
               );
-            if (!target) throw coded.invalidArgument("people_choose_guardian", "choose a guardian");
+            if (!targetId)
+              throw coded.invalidArgument("people_choose_guardian", "choose a guardian");
             const link = await em.findOne(GuardianLinkRow, {
-              athleteId: athlete.id as never,
-              userId: target as never,
+              athleteId: athleteRow.id as never,
+              userId: targetId as never,
             });
             if (!link)
               throw coded.notFound(
                 "people_guardian_not_linked_to_this_athlete",
                 "guardian not linked to this athlete",
               );
-            const before = { ...link.communication };
+            const previousComm = { ...link.communication };
             link.communication = toComm(req.communication as CommunicationPrefs);
             link.updatedAt = new Date();
             await em.flush();
-            return { athlete, target, before };
+            return { athlete: athleteRow, target: targetId, before: previousComm };
           });
           await recordAudit(a, a.tenantID, {
             action: "guardian_link.saved",

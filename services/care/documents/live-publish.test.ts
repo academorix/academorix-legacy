@@ -8,7 +8,6 @@ import { careFiles } from "../../platform/files/bucket";
 import { onFileUploaded } from "../../platform/files/scan";
 import { buildTestWorld, draft, type TestWorld } from "../../academy/people/testing";
 import { onDocumentChanged } from "./api";
-import { getOrm } from "./orm";
 import * as events from "../../platform/live/events";
 
 /**
@@ -523,9 +522,6 @@ describe("live publish", () => {
 
   it("permission denied publishes nothing", async () => {
     const spy = vi.spyOn(events.recordChanged, "publish").mockResolvedValue("msg");
-    const desk = { authData: w.W.frontDesk };
-    const templateBody =
-      "I agree that {athlete} may take part in training and matches at {academy}.";
     const result = await documents
       .saveDocumentTemplate(
         {

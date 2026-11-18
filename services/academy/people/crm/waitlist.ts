@@ -267,7 +267,7 @@ export const joinWaitlist = api(
             );
             if (clash) throw coded.failedPrecondition("people_failed_precondition", clash);
             const now = new Date();
-            const e = em.create(WaitlistEntryRow, {
+            const entry = em.create(WaitlistEntryRow, {
               id: newPublicId("waitlistEntry"),
               tenantId: a.tenantID as never,
               scopeId: team.scopeId as never,
@@ -290,7 +290,7 @@ export const joinWaitlist = api(
             });
             await markSweepDue(em, a.tenantID, now);
             await em.flush();
-            return { e, view: await entryViewOf(em, a, e) };
+            return { e: entry, view: await entryViewOf(em, a, entry) };
           });
           await recordAudit(a, a.tenantID, {
             action: "waitlist_entry.saved",
@@ -338,29 +338,29 @@ export const removeFromWaitlist = api(
           const orm = await getOrm();
           const fx = new Effects(a.tenantID, a);
           const { e, view } = await withTenant(orm, a, async (em) => {
-            const e = await entryOr404(em, req.entryId);
-            requirePermission(a, "waitlist.manage", e.scopePath);
-            if (e.status !== "waiting" && e.status !== "offered")
+            const entry = await entryOr404(em, req.entryId);
+            requirePermission(a, "waitlist.manage", entry.scopePath);
+            if (entry.status !== "waiting" && entry.status !== "offered")
               throw coded.failedPrecondition(
                 "people_this_child_is_no_longer_waiting",
                 "this child is no longer waiting",
               );
             const now = new Date();
-            if (e.offerId) {
+            if (entry.offerId) {
               const o = await em.findOne(
                 OfferRow,
-                { id: e.offerId as never },
+                { id: entry.offerId as never },
                 { filters: { scope: false } },
               );
               if (o && o.status === "sent")
                 await closeOffer(em, o, "withdrawn", actorOf(a), req.reason.trim(), now);
             }
-            e.status = "removed";
-            e.note = req.reason.trim();
-            e.updatedAt = now;
+            entry.status = "removed";
+            entry.note = req.reason.trim();
+            entry.updatedAt = now;
             await markSweepDue(em, a.tenantID, now);
             await em.flush();
-            return { e, view: await entryViewOf(em, a, e) };
+            return { e: entry, view: await entryViewOf(em, a, entry) };
           });
           await fx.run();
           await recordAudit(a, a.tenantID, {

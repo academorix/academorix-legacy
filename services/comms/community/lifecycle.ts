@@ -1428,7 +1428,7 @@ export async function onAccountErased(msg: AccountErasedV1): Promise<{ tenants: 
           pg(keepRows.map((m) => m.id)),
         ],
       );
-      const [{ n: posts } = { n: 0 }] = await em.execute<{ n: number }[]>(
+      const [{ n: deletedPosts } = { n: 0 }] = await em.execute<{ n: number }[]>(
         `WITH gone AS (DELETE FROM posts WHERE tenant_id = ?::uuid AND author_user_id = ?::uuid
                          AND NOT (id = ANY(?::uuid[]))
                          RETURNING id)
@@ -1466,7 +1466,7 @@ export async function onAccountErased(msg: AccountErasedV1): Promise<{ tenants: 
         );
         rest += r[0]?.n ?? 0;
       }
-      return { kept, posts, comments, rest };
+      return { kept, posts: deletedPosts, comments, rest };
     });
     if (touched.kept + touched.posts + touched.comments + touched.rest > 0) {
       tenants++;

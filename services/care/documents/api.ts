@@ -497,16 +497,16 @@ export const rejectDocument = api(
             reason: req.reason.trim(),
           });
           const d = await withTenant(await getOrm(), a, async (em) => {
-            const d = await em.findOneOrFail(DocRow, { id: req.documentId as never });
-            d.state = "rejected";
-            d.rejection = {
+            const doc = await em.findOneOrFail(DocRow, { id: req.documentId as never });
+            doc.state = "rejected";
+            doc.rejection = {
               rejectedBy: a.userID,
               rejectedByName: a.displayName,
               rejectedAt: new Date().toISOString(),
               reason: req.reason.trim(),
             };
-            d.updatedAt = new Date();
-            return d;
+            doc.updatedAt = new Date();
+            return doc;
           });
           const guardians =
             (await careAthletes([d.athleteId])).get(d.athleteId)?.guardianUserIds ?? [];
@@ -579,13 +579,13 @@ export const attachDocumentFile = api(
             purposes: ["document"],
           });
           const d = await withTenant(await getOrm(), a, async (em) => {
-            const d = await em.findOneOrFail(DocRow, { id: req.documentId as never });
-            d.fileId = req.fileId as never;
+            const doc = await em.findOneOrFail(DocRow, { id: req.documentId as never });
+            doc.fileId = req.fileId as never;
             // A new copy goes back to the review queue.
-            if (d.state === "rejected") d.state = "pending";
-            d.rejection = null;
-            d.updatedAt = new Date();
-            return d;
+            if (doc.state === "rejected") doc.state = "pending";
+            doc.rejection = null;
+            doc.updatedAt = new Date();
+            return doc;
           });
           await recordAudit(a, a.tenantID, {
             action: "document.file_attached",
@@ -887,7 +887,6 @@ export const saveDocumentTemplate = api(
                 })
               : prev!;
             await em.flush();
-            const isNew = !req.templateId;
             await recordAudit(a, a.tenantID, {
               action: "document_template.saved",
               scopePath: a.grantedPaths[0] ?? "",

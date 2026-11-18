@@ -580,25 +580,26 @@ export const acceptFamilyInvite = api(
           const now = new Date();
           const { inv, fresh, scopePath } = await retryOnDeadlock(() =>
             withTenant(orm, bound, async (em) => {
-              const inv = await em.findOne(FamilyInviteRow, { id: req.id as never });
-              if (!inv || inv.guardianUserId !== a.userID)
+              const invite = await em.findOne(FamilyInviteRow, { id: req.id as never });
+              if (!invite || invite.guardianUserId !== a.userID)
                 throw coded.notFound("people_invite_not_found", "invite not found");
               const athletes = await em.find(
                 AthleteRow,
-                { id: { $in: inv.athleteIds.map((u) => toPublicId("athlete", u)) as never[] } },
+                { id: { $in: invite.athleteIds.map((u) => toPublicId("athlete", u)) as never[] } },
                 { filters: { scope: false } },
               );
-              const scopePath = athletes[0]?.scopePath ?? "";
-              if (inv.status === "accepted") return { inv, fresh: false, scopePath };
-              if (effectiveStatus(inv, now) !== "sent") {
-                if (inv.status === "sent") {
-                  inv.status = "expired";
-                  inv.updatedAt = now;
+              const athletesScope = athletes[0]?.scopePath ?? "";
+              if (invite.status === "accepted")
+                return { inv: invite, fresh: false, scopePath: athletesScope };
+              if (effectiveStatus(invite, now) !== "sent") {
+                if (invite.status === "sent") {
+                  invite.status = "expired";
+                  invite.updatedAt = now;
                   await em.flush();
                 }
                 throw coded.notFound("people_invite_not_found", "invite not found");
               }
-              const needsDob = inv.kind === "athlete_self";
+              const needsDob = invite.kind === "athlete_self";
               if (needsDob && !req.dateOfBirth)
                 throw coded.invalidArgument(
                   "people_enter_your_date_of_birth",
@@ -633,7 +634,7 @@ export const acceptFamilyInvite = api(
                 o.updatedAt = now;
               }
               await em.flush();
-              return { inv, fresh: true, scopePath };
+              return { inv: invite, fresh: true, scopePath: athletesScope };
             }),
           );
           if (fresh) {
@@ -947,35 +948,35 @@ export const resendFamilyInvite = api(
           const now = new Date();
           const token = newToken(a.tenantID);
           const { inv, scopePath } = await withTenant(orm, a, async (em) => {
-            const { inv, scopePath } = await managedInvite(em, a, req.id);
-            if (inv.status === "accepted" || inv.status === "revoked")
+            const { inv: invite, scopePath: inviteScope } = await managedInvite(em, a, req.id);
+            if (invite.status === "accepted" || invite.status === "revoked")
               throw coded.failedPrecondition(
                 "people_this_invite_was_already_answered",
                 "This invite was already answered",
               );
             const today = isoDay(now);
-            const count = inv.resendDay === today ? inv.resendCount : 0;
+            const count = invite.resendDay === today ? invite.resendCount : 0;
             if (count >= MAX_RESENDS_PER_DAY)
               throw coded.resourceExhausted(
                 "people_this_invite_was_resent_5_times",
                 "This invite was resent 5 times today. Try again tomorrow.",
               );
-            inv.tokenHash = hash(token);
-            inv.expiresAt = new Date(now.getTime() + TTL_DAYS * DAY);
-            inv.status = "sent";
-            inv.channel = "email";
-            inv.resendCount = count + 1;
-            inv.resendDay = today;
-            inv.updatedAt = now;
-            const has = await em.count(FamilyInviteInboxRow, { inviteId: inv.id as never });
+            invite.tokenHash = hash(token);
+            invite.expiresAt = new Date(now.getTime() + TTL_DAYS * DAY);
+            invite.status = "sent";
+            invite.channel = "email";
+            invite.resendCount = count + 1;
+            invite.resendDay = today;
+            invite.updatedAt = now;
+            const has = await em.count(FamilyInviteInboxRow, { inviteId: invite.id as never });
             if (!has)
               em.create(FamilyInviteInboxRow, {
-                inviteId: inv.id,
+                inviteId: invite.id,
                 tenantId: a.tenantID as never,
-                userId: inv.guardianUserId,
+                userId: invite.guardianUserId,
               });
             await em.flush();
-            return { inv, scopePath };
+            return { inv: invite, scopePath: inviteScope };
           });
           await deliver(a.tenantID, inv, token);
           await recordAudit(a, a.tenantID, {
@@ -1373,14 +1374,14 @@ async function setLinkStatus(
       const orm = await getOrm();
       const athlete = await withTenant(orm, a, async (em) => {
         const v = await loadViewer(em, a);
-        const { athlete } = await visibleAthlete(em, v, req.athleteId);
-        if (!can(a, "guardians.manage", athlete.scopePath))
+        const { athlete: visible } = await visibleAthlete(em, v, req.athleteId);
+        if (!can(a, "guardians.manage", visible.scopePath))
           throw coded.permissionDenied(
             "people_your_role_cannot_manage_guardians",
             "your role can't manage guardians",
           );
         const link = await em.findOne(GuardianLinkRow, {
-          athleteId: athlete.id as never,
+          athleteId: visible.id as never,
           userId: req.userId as never,
         });
         if (!link)
@@ -1388,7 +1389,7 @@ async function setLinkStatus(
             "people_guardian_not_linked_to_this_athlete",
             "guardian not linked to this athlete",
           );
-        if (link.status === to) return athlete;
+        if (link.status === to) return visible;
         if (link.status !== from)
           throw coded.failedPrecondition(
             "people_failed_precondition",
@@ -1399,7 +1400,7 @@ async function setLinkStatus(
         link.status = to;
         link.updatedAt = new Date();
         await em.flush();
-        return athlete;
+        return visible;
       });
       await publishAthleteUpdated(a.tenantID, athlete.id);
       await afterGuardianLinked(

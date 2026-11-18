@@ -31,16 +31,16 @@ export function TipLine({ slides, stopped }: { slides: readonly Slide[]; stopped
   return (
     <aside
       aria-label={t("auth.tipLine.label")}
-      className="flex items-start gap-3 rounded-md border border-separator bg-surface/80 p-3"
+      className="flex items-start gap-3 rounded-surface border border-separator bg-surface/80 p-3"
     >
       <div className="min-w-0 flex-1">
-        <p className="type-small font-semibold">{t(slide.title)}</p>
-        <p className="type-small text-muted">{t(slide.body)}</p>
+        <p className="type-small font-semibold">{slide.title}</p>
+        <p className="type-small text-muted">{slide.body}</p>
       </div>
       {slides.length > 1 && !stopped && !reducedMotion ? (
         <button
           aria-label={t(paused ? "auth.carousel.play" : "auth.carousel.pause")}
-          className="grid size-8 shrink-0 place-items-center rounded-full text-muted outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-focus"
+          className="grid size-8 shrink-0 place-items-center rounded-control text-muted outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-focus"
           type="button"
           onClick={() => setPaused((p) => !p)}
         >

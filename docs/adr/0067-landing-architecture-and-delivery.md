@@ -1,10 +1,10 @@
-# 0050 — The landing: architecture and delivery
+# 0067 — The landing: architecture and delivery
 
-- Status: Proposed. The number may need adjusting at merge: `build/integrate-2026-11-15` already holds 0047 to 0049; the landing branch (`claude/landing-revamp-accc1b`) takes 0050 to 0053 together.
+- Status: Proposed. Renumbered on 2026-11-17 from 0050 (a duplicate of the path A ADR 0050, API catalogue from code) by owner decision; the landing set is now 0067 to 0070.
 - Date: 2026-11-16
 - Deciders: the owner (direction 15 Nov 2026 "grounds B", lime primary action, external-link mark, numbers, frames, Arabic pages; 16 Nov 2026 website control from Ops); Claude (record)
 - Builds on: ADR 0008 (Sentry), ADR 0014 (hosts), ADR 0046 (residency), `docs/standards/ui.md`
-- Related: ADR 0051 (languages), ADR 0052 (live-shot frames), ADR 0053 (Ops website control), `apps/web/AGENTS.md`
+- Related: ADR 0068 (languages), ADR 0069 (live-shot frames), ADR 0070 (Ops website control), `apps/web/AGENTS.md`
 
 ## Context
 
@@ -34,7 +34,7 @@ these limits:
   `@academorix/theming/theme.css`) or a `--ld-*` alias of one. No hex, `rgb()` or `oklch()` literal in layout, text or
   control styles. Literals are allowed in token files and in four kinds of artwork, each commented where it is used:
   the player card (`player-card.css`), an invented academy's skin on the white-label page
-  (`addons-white-label.css`), device hardware (`land.css`), and generated product frames (ADR 0052); provider marks
+  (`addons-white-label.css`), device hardware (`land.css`), and generated product frames (ADR 0069); provider marks
   (`kit/provider-marks.ts`) and flag drawings (`util/preferences/flag.tsx`) are the same case.
 - **The dark lifted set is a bridge.** `land.css` section 0c copies the brand's approved `dark-lifted` values for
   `.dark` because `@academorix/brand` does not carry them yet; the block is deleted when the package does.
@@ -54,7 +54,7 @@ these limits:
 tests (`SANITY_DISABLED=1`), plus the "redesign defaults" that cover documents the dataset does not have yet
 (`content-boundary.test.mjs` forbids components importing it). A price is a token resolved from the price book in code
 overlaid by the public catalogue; one money function prints it (`lib/marketing/prices`). Public website reads are cached
-60 seconds and fall back to the code price book when the backend does not answer; the fallback is reported (ADR 0053).
+60 seconds and fall back to the code price book when the backend does not answer; the fallback is reported (ADR 0070).
 
 **3. Delivery.** Next.js 16 on Cloudflare Workers through OpenNext: prerendered pages in KV, tag cache in D1, a
 Sanity webhook to `/api/revalidate`. `build:cf` then `smoke:cf` (local workerd, includes on-demand languages and a

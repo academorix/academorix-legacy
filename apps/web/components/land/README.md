@@ -150,7 +150,7 @@ with `git show build/integrate-2026-11-15:docs/standards/ui.md` until the branch
 the rules index, section 4's spacing table, "Where a menu opens" and section 5f). The owner's decisions
 of 14 and 15 Nov that the file records are summarised in `.claude/worktrees/UI-STANDARD-NOTICE.md`; the
 landing's own additions are proposed in `.claude/worktrees/LANDING-UI-STANDARD-PROPOSALS.md` and in
-ADR 0050. For the website that means, beyond the rules above:
+ADR 0067. For the website that means, beyond the rules above:
 
 - Menus: a small menu opens 8px below its button, lined up with it (end edge in the end half of a
   bar), never covering it; a select opens 4px below its field; a tooltip 6px above. At phone width

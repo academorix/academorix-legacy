@@ -1,15 +1,15 @@
 # apps/web — agent guide (the landing, academorix.com)
 
 Read this file, `README.md` (environment, deploy), `components/land/README.md` (how a page is built, the owner's
-page rules) and `docs/standards/ui.md` first. Decisions are in `docs/adr/0050` to `0053` (Proposed; numbers may
-change at merge). Design source: the design lane's `PAGE-TYPES.md` (sections 11 to 25) and the canvas boards.
+page rules) and `docs/standards/ui.md` first. Decisions are in `docs/adr/0067` to `0070` (Proposed; renumbered
+from 0050 to 0053 on 17 Nov). Design source: the design lane's `PAGE-TYPES.md` (sections 11 to 25) and the canvas boards.
 
 ## What it is
 
 Next.js 16 (App Router, React 19) on Cloudflare Workers through OpenNext (`wrangler.jsonc`, `open-next.config.ts`:
 prerendered pages in KV, tag cache in D1). Words and sections live in Sanity (project `8h1qe8ww`, dataset
 `production`); prices, status chips, promotions and the price catalogue come from the `services/platform/website`
-public endpoints (`lib/website`). Ops > Website is the one door for editing them (ADR 0053).
+public endpoints (`lib/website`). Ops > Website is the one door for editing them (ADR 0070).
 
 ## Structure
 
@@ -29,10 +29,10 @@ components/land/
 components/pay/           the invoice pay page (pay-route.tsx, pay-form.tsx, pay-notice.tsx)
 lib/marketing/content/    loader (index.ts), schema/ (types), docs/ (English snapshot), ar/ + ru/ (TypeScript
                           dictionaries), dictionaries.ts (the twelve asset languages), translate.ts, local.ts
-lib/marketing/prices/     price tokens, the price table, the one money function (ADR 0050)
+lib/marketing/prices/     price tokens, the price table, the one money function (ADR 0067)
 lib/marketing/live-shots/ GENERATED frames (index.ts + generated/): never edit
 lib/website/              the public website endpoints (client.ts: 60 s Next cache, 4 s timeout, fallback report)
-lib/i18n/locale.ts        the fifteen locales and their URL helpers (ADR 0051)
+lib/i18n/locale.ts        the fifteen locales and their URL helpers (ADR 0068)
 lib/pay/                  the pay link client (api.ts) and the pure page state (state.ts)
 lib/recognition/          the public certificate check: client.ts (typed, never throws), server.ts (origin + edge
                           headers), format.ts, private-path.ts (masks /c/<token> and /check/<number>)
@@ -73,14 +73,14 @@ scripts/                  generators, guards and node tests (see Tests)
    `styles/land.css` sections 0b to 0d. Dark uses the lifted surfaces: they are a local copy of the brand set until
    `@academorix/brand` carries it (`land.css` 0c: delete the block then).
 5. **Tokens only** in components and layout CSS: `bg-surface`, `text-muted`, `bg-accent`, `text-mark`,
-   `border-separator`. Colour literals are allowed only in token files and the artwork named in ADR 0050 (the player
+   `border-separator`. Colour literals are allowed only in token files and the artwork named in ADR 0067 (the player
    card, an invented academy's skin on the white-label page, device hardware, provider marks and flags,
    generated frames). Lime is a fill with ink on it, never text on a light ground (`text-mark` / `text-link`).
 6. **External links go through `SiteLink`** (`kit/link.tsx`), `More` or `Cta`: new tab, `rel="noopener noreferrer"`,
    the external mark, sr-only "(opens in a new tab)" (owner, 15 Nov night). Never `<a href="https://…">` in a
    component; `mailto:`, `tel:`, `sms:` stay plain. A server component imports `isExternal` from `kit/link-host`.
 7. **Frames come from generated live shots.** A product screen is `<Shot>` / `<LiveShot name="<area>/<name>">`
-   (markup captured from the design canvas, ADR 0052); never port canvas markup by hand and never draw a console
+   (markup captured from the design canvas, ADR 0069); never port canvas markup by hand and never draw a console
    screen in JSX. Frames follow `components/land/README.md` "Frames" (anchor body, own first line, no bezel on a
    lifted element, no chips in a toolbar). People in frames are the fictional cast.
 8. **Motion plays once, in view, and respects reduced motion.** Everything moves without a hover (owner, 16 Nov):
@@ -100,8 +100,8 @@ scripts/                  generators, guards and node tests (see Tests)
     lines (`.claude/worktrees/LANDING-ILLUSTRATION-ALLOWLIST-LINES.md`); lint is red at that check until they are added.
 11. **Native elements.** Pressables are HeroUI, a kit part, or a real `a` / `button` / `summary`: never a clickable
     `div`, `span` or `li`, no `cursor-pointer` (`check-cursors`). A native `<dialog>` with `showModal()` and the
-    `.ld-scrim` is allowed for overlays (ADR 0050). A select is the searchable picker, not a raw `<select>`.
-12. **Locales** (ADR 0051): English unprefixed, then `ar` and `ru` (TypeScript dictionaries, prerendered) and twelve
+    `.ld-scrim` is allowed for overlays (ADR 0067). A select is the searchable picker, not a raw `<select>`.
+12. **Locales** (ADR 0068): English unprefixed, then `ar` and `ru` (TypeScript dictionaries, prerendered) and twelve
     on-demand languages from `public/i18n/<code>.json`, all but English and Arabic flagged Beta
     (`lib/i18n/locale.ts` `LOCALE_META`). The list is also in `next.config.mjs`; `locale-table.test.mjs` keeps
     them equal, and `services/platform/website/locales.test.ts` keeps the service's `SITE_LOCALES`,
@@ -304,7 +304,7 @@ node scripts/check-states.mjs components/land/sections/<area>    # every link / 
 
 Not in `lint` today: `check-states`, `check-pickers`. The axe scan (`tests/e2e/landing/a11y.spec.ts`) is report only.
 Budgets: Lighthouse accessibility 95 and SEO 100 (`figentra.yaml`); there is no per-route CSS or JS budget yet
-(`globals.css` imports every area stylesheet for every route; ADR 0050 sets the goal).
+(`globals.css` imports every area stylesheet for every route; ADR 0067 sets the goal).
 
 ## Regenerating things
 

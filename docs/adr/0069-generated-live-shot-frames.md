@@ -1,9 +1,9 @@
-# 0052 — Landing product frames are generated live HTML
+# 0069 — Landing product frames are generated live HTML
 
-- Status: Proposed. The number may need adjusting at merge (integrate holds 0047 to 0049; this branch adds 0050 to 0053).
+- Status: Proposed. Renumbered on 2026-11-17 from 0052 (a duplicate of the path A ADR 0052, shared platform packages stay local) by owner decision; the landing set is now 0067 to 0070.
 - Date: 2026-11-16
 - Deciders: the owner (15 Nov 2026, relayed in `PAGE-TYPES.md` section 7: "frames are real components (HTML), never a picture of a screen"; frame rules of 15 Nov night, section 21); Claude (design)
-- Builds on: ADR 0050; `docs/standards/ui.md` section 5e "Frames: how a screen is presented", section 4 "Tokens only"
+- Builds on: ADR 0067; `docs/standards/ui.md` section 5e "Frames: how a screen is presented", section 4 "Tokens only"
 - Related: `apps/web/components/land/README.md` ("Frames", "From a board to code")
 
 ## Context
@@ -39,7 +39,7 @@ inert.
   picture; an image uploaded in Sanity always wins; the WebP is the fallback.
 - **Invariants.** A frame is never interactive and never read by assistive technology (the page's text says what it
   shows); it contains no personal data, only the fictional cast; its colour literals are the canvas's own values
-  (250 `oklch()` and 22 hex in `live-shots.css`) and are exempt from "tokens only", listed as artwork in ADR 0050;
+  (250 `oklch()` and 22 hex in `live-shots.css`) and are exempt from "tokens only", listed as artwork in ADR 0067;
   `check-illustrations` skips folders named `generated`, so the inline `<svg>` drawings in the markup (in 519 of the 602 modules) are not flagged.
 - **Regeneration** needs the design canvas on the machine (`LAND_CANVAS`, default
   `~/Projects/figentra/academorix-landing-design/canvas-v21-4/project`, and `LAND_BLOBS`) and Playwright; it runs from
@@ -51,11 +51,11 @@ inert.
 - Frames are sharp, themed and can move (`data-live` loops target `[data-live] .axl .<board-class>`), with no
   PNG weight and no per-theme screenshots.
 - The repo carries 602 generated modules (about 4 MB of TypeScript-wrapped HTML) and a 362 KB stylesheet that every
-  route imports (ADR 0050 budget goal). A page loads only the modules it uses.
+  route imports (ADR 0067 budget goal). A page loads only the modules it uses.
 - The frames are not console components: when the console's look changes, frames change only when the board is
   redrawn and recaptured. Owner of regeneration: the landing build lane with the design lane's canvas; the canvas
   location should be archived somewhere durable (it is a folder on one machine today).
-- Frames show the board's English text. Translating them is a later dictionary job (ADR 0051); `PAGE-TYPES.md`
+- Frames show the board's English text. Translating them is a later dictionary job (ADR 0068); `PAGE-TYPES.md`
   section 25 expects Arabic frames in Arabic.
 - Review should treat `generated/**` as output: review the generator and the manifest, not the markup.
 

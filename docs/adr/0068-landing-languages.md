@@ -1,9 +1,9 @@
-# 0051 — Landing languages: fifteen, three prerendered, twelve served from static dictionaries
+# 0068 — Landing languages: fifteen, three prerendered, twelve served from static dictionaries
 
-- Status: Proposed. The number may need adjusting at merge (integrate holds 0047 to 0049; this branch adds 0050 to 0053).
+- Status: Proposed. Renumbered on 2026-11-17 from 0051 (a duplicate of the path A ADR 0051, service and package structure) by owner decision; the landing set is now 0067 to 0070.
 - Date: 2026-11-16
 - Deciders: the owner (15 Nov 2026 night: "translate 15 lang … most common ones"; 16 Nov 2026: fifteen languages at launch, marked Beta on every screen, the rest of the language job deferred until everything else is finished); Claude (design)
-- Builds on: ADR 0050; `.claude/worktrees/LANGUAGES-15.md` (the design lane's plan: which fifteen, type per script)
+- Builds on: ADR 0067; `.claude/worktrees/LANGUAGES-15.md` (the design lane's plan: which fifteen, type per script)
 - Related: `PAGE-TYPES.md` sections 24 and 25, `docs/standards/ui.md` 5g.9
 
 ## Context
@@ -66,7 +66,7 @@ consistency review, frame dictionaries and native readers are the deferred langu
   static assets per deploy.
 - A missing translation is invisible to a visitor (English), so quality is tracked by the assembler's report and
   `scripts/land-i18n.mjs`, not by errors. Translations are about 90 percent complete per language at the time of writing.
-- Product frames (ADR 0052) show the text of the canvas board they were captured from (three are right-to-left
+- Product frames (ADR 0069) show the text of the canvas board they were captured from (three are right-to-left
   captures); they are not translated per language until frame dictionaries exist, which `PAGE-TYPES.md` section 25 requires
   for Arabic and the deferred language job covers for the rest.
 - Adding a language is a table row in two files, a script group, an asset and a Beta flag.

@@ -426,6 +426,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "platform/support",
   },
   {
+    name: "tenancy-custom-domain-health",
+    title: "Check that live custom domains still have their records and certificate",
+    schedule: "0 2 * * *",
+    service: "platform/tenancy",
+  },
+  {
     name: "tenancy-custom-domain-sweep",
     title: "Re-check custom domains that aren't live yet",
     schedule: "every 10m",

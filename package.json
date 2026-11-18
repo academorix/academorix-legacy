@@ -39,7 +39,7 @@
     "api:inventory": "node tools/scripts/api-inventory.mjs",
     "api:inventory:test": "node --test tools/scripts/api-inventory.test.mjs",
     "merge:drivers": "node tools/scripts/json-merge.mjs --install",
-    "merge:tools:test": "node --test tools/scripts/json-merge.test.mjs tools/scripts/regen-after-merge.test.mjs",
+    "merge:tools:test": "node --test tools/scripts/json-merge.test.mjs tools/scripts/regen-after-merge.test.mjs tools/scripts/catalogize.test.mjs",
     "regen:after-merge": "node tools/scripts/regen-after-merge.mjs",
     "gen:hooks": "pnpm --filter @academorix/api gen:hooks",
     "gen:hooks:check": "pnpm --filter @academorix/api gen:hooks:check",

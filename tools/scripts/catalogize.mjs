@@ -32,6 +32,21 @@ const files = execFileSync("git", ["ls-files", "-z", "--", "*package.json"], {
       f && !f.includes("node_modules/") && !/(^|\/)(templates?|fixtures?|__fixtures__)\//.test(f),
   );
 
+/**
+ * Dependencies that keep their own version, by file and name, each with its reason. Neither the guard nor the
+ * writer touches them.
+ */
+const EXEMPT = {
+  "services/package.json": {
+    // The Encore CLI (`encore gen`, `encore run`) writes this dependency itself as `^<its version>` and rewrites
+    // the file (dropping its final newline): a `catalog:` here is undone by the next Encore command, so
+    // regen-after-merge could never end clean (lead, train 6 dry run, 18 Nov). Its version stays aligned with
+    // the catalog's `encore.dev` by hand.
+    "encore.dev": "written by the Encore CLI itself",
+  },
+};
+const exempt = (f, n) => Boolean(EXEMPT[f]?.[n]);
+
 const isFree = (v) => typeof v === "string" && !/^(workspace:|catalog:)/.test(v);
 const isCatalogable = (v) => isFree(v) && !/^(link:|file:|git[+:]|github:|https?:)/.test(v);
 
@@ -46,7 +61,7 @@ if (mode === "check") {
   for (const { f, json } of manifests)
     for (const field of FIELDS)
       for (const [n, v] of Object.entries(json[field] ?? {}))
-        if (isFree(v)) bad.push(`${f}: ${field}.${n} = ${v}`);
+        if (isFree(v) && !exempt(f, n)) bad.push(`${f}: ${field}.${n} = ${v}`);
   if (bad.length) {
     console.error(
       `catalog rule broken: ${bad.length} dependencies hold a version in a package.json (must be "catalog:" or "workspace:"):\n  ${bad.slice(0, 40).join("\n  ")}${bad.length > 40 ? `\n  ... and ${bad.length - 40} more` : ""}`,
@@ -76,7 +91,7 @@ const skipped = [];
 for (const { f, json } of manifests)
   for (const field of FIELDS)
     for (const [n, v] of Object.entries(json[field] ?? {})) {
-      if (!isFree(v)) continue;
+      if (!isFree(v) || exempt(f, n)) continue;
       if (!isCatalogable(v)) {
         skipped.push(`${f}: ${field}.${n} = ${v}`);
         continue;
@@ -127,7 +142,7 @@ const out = [];
 for (const m of manifests) {
   for (const field of FIELDS)
     for (const [n, v] of Object.entries(m.json[field] ?? {})) {
-      if (!isCatalogable(v)) continue;
+      if (!isCatalogable(v) || exempt(m.f, n)) continue;
       const r = refFor(n, v);
       if (!r) throw new Error(`no catalog slot for ${n}@${v}`);
       if (mode === "write") m.json[field][n] = r;
@@ -147,21 +162,26 @@ if (mode === "report") process.exit(0);
 
 for (const m of manifests) {
   const indent = /^\{\n( +)"/.exec(m.raw)?.[1]?.length ?? 2;
-  writeFileSync(
-    `${root}/${m.f}`,
-    JSON.stringify(m.json, null, indent) + (m.raw.endsWith("\n") ? "\n" : ""),
-  );
+  const next = JSON.stringify(m.json, null, indent) + (m.raw.endsWith("\n") ? "\n" : "");
+  // Only a file whose dependencies moved is written: an unchanged one keeps its bytes as they are.
+  if (JSON.stringify(JSON.parse(m.raw)) !== JSON.stringify(m.json))
+    writeFileSync(`${root}/${m.f}`, next);
 }
-const setMap = (key, obj) => {
-  if (!Object.keys(obj).length) return;
-  const map = new YAMLMap();
-  for (const [k, v] of Object.entries(obj)) map.set(k, v);
-  doc.set(key, map);
-};
-const defaults = doc.get("catalog"); // keep the existing block's position and comments; rewrite its items sorted
+// The existing block keeps its position, its items' order and every comment (a held version's reason sits on its
+// key): a version is changed in place and a new package is added in its sorted place, nothing is rebuilt.
+const defaults = doc.get("catalog");
 if (defaults) {
-  defaults.items = [];
-  for (const [k, v] of Object.entries(plan.default)) defaults.set(k, v);
+  const keyOf = (pair) => String(pair.key?.value ?? pair.key);
+  for (const [k, v] of Object.entries(plan.default)) {
+    if (defaults.has(k)) {
+      if (String(defaults.get(k)) !== String(v)) defaults.set(k, v);
+      continue;
+    }
+    defaults.set(k, v);
+    const added = defaults.items.pop();
+    const at = defaults.items.findIndex((p) => keyOf(p).localeCompare(k) > 0);
+    defaults.items.splice(at < 0 ? defaults.items.length : at, 0, added);
+  }
 }
 const legacy = {
   ...(Object.keys(plan.legacy).length ? { legacy: plan.legacy } : {}),
@@ -172,5 +192,6 @@ for (const [name, o] of Object.entries(legacy)) {
   for (const [k, v] of Object.entries(o)) mm.set(k, v);
   doc.setIn(["catalogs", name], mm);
 }
-writeFileSync(wsPath, String(doc));
+const wsText = String(doc);
+if (wsText !== readFileSync(wsPath, "utf8")) writeFileSync(wsPath, wsText);
 console.log("written: package.json files and pnpm-workspace.yaml");

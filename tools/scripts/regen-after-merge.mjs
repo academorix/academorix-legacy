@@ -21,6 +21,10 @@ import { fileURLToPath } from "node:url";
  * `check` must exit non-zero when the committed output differs from what `gen` writes.
  */
 export const STEPS = [
+  // The pnpm catalog first: it rewrites package.json version specifiers, which nothing below generates from.
+  { id: "catalog", pkg: null, gen: "catalog:fix", check: "catalog:check" },
+  // The public id kinds (id-types.ts) before the generators that read the packages that import them.
+  { id: "id-types", pkg: null, gen: "ids:types", check: "ids:types:check" },
   { id: "settings", pkg: null, gen: "settings:gen", check: "settings:gen:check" },
   { id: "encore-client", pkg: null, gen: "gen:client", check: "gen:client:check" },
   { id: "contract-client", pkg: null, gen: "gen:contract", check: "gen:contract:check" },
@@ -31,6 +35,14 @@ export const STEPS = [
   { id: "addon-facts", pkg: null, gen: "addons:facts", check: "addons:facts:check" },
   { id: "events-catalogue", pkg: null, gen: "events:catalogue", check: "events:catalogue:check" },
   { id: "measures", pkg: null, gen: "measures", check: "measures:check" },
+  // The field classification reads the entities and the merged privacy table; the guide anchors read the screens.
+  {
+    id: "field-classes",
+    pkg: null,
+    gen: "privacy:field-classes",
+    check: "privacy:field-classes:check",
+  },
+  { id: "guide-anchors", pkg: null, gen: "guides:gen", check: "guides:check" },
   {
     id: "oversight-spec",
     pkg: "@academorix/oversight-api",

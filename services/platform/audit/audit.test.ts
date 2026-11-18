@@ -213,16 +213,18 @@ describe("audit log", () => {
     ] as const) {
       const body = JSON.stringify(page);
       expect(body, name).not.toContain(special);
-      if (!page.canReveal.special) expect(body, name).not.toContain("sentinel-special-");
-      if (!page.canReveal.pii) expect(body, name).not.toContain("sentinel-pii-");
+      const withheld = [
+        ...(page.canReveal.special ? [] : ["sentinel-special-"]),
+        ...(page.canReveal.pii ? [] : ["sentinel-pii-"]),
+      ];
+      for (const marker of withheld) expect(body, name).not.toContain(marker);
       const ev = page.items[0]!;
-      for (const ch of ev.changes) {
-        const may = ch.class === "special" ? page.canReveal.special : page.canReveal.pii;
-        if (!may) {
-          expect(ch.masked, `${name} ${ch.field}`).toBe(true);
-          for (const v of [ch.before, ch.after])
-            expect(v === undefined || v === "••••••").toBe(true);
-        }
+      const masked = ev.changes.filter(
+        (ch) => !(ch.class === "special" ? page.canReveal.special : page.canReveal.pii),
+      );
+      for (const ch of masked) {
+        expect(ch.masked, `${name} ${ch.field}`).toBe(true);
+        for (const v of [ch.before, ch.after]) expect(v === undefined || v === "••••••").toBe(true);
       }
     }
     expect(log.canReveal.special).toBe(false);

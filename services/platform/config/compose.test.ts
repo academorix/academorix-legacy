@@ -101,7 +101,8 @@ describe("Property 9: degradation is per section, never whole", () => {
       for (const s of ["academy", "modules", "plan", "payments", "locale"] as const)
         expect([s, m[s]!.status]).toEqual([s, down.has(s) ? "unavailable" : "ok"]);
       expect(m.flags.status).toBe("ok");
-      if (!down.has("payments")) expect(m.payments.publishableKey).toBe("pk_test_123");
+      const publishableKeys = down.has("payments") ? [] : [m.payments.publishableKey];
+      for (const key of publishableKeys) expect(key).toBe("pk_test_123");
     }
   });
 

@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { claimOrThrow } from "./claim-result";
+import { classifyError, failureSentence } from "../../platform/errors";
+import { ClaimRefused, claimOrThrow } from "./claim-result";
 
 describe("claimOrThrow (X13: a refused claim is not approved or paid)", () => {
   it("passes an accepted claim through", async () => {
@@ -26,6 +27,16 @@ describe("claimOrThrow (X13: a refused claim is not approved or paid)", () => {
         }),
       ),
       (e: Error) => e.message === "Over the limit",
+    );
+  });
+  it("is a refusal the toast words with the server's reason, not 'something went wrong'", async () => {
+    const refused = { ok: [], failed: [{ id: "exp_1", message: "Already paid" }] };
+    const e = await claimOrThrow(Promise.resolve(refused)).catch((x: unknown) => x);
+    assert.ok(e instanceof ClaimRefused);
+    assert.equal(classifyError(e), "validation");
+    assert.equal(
+      failureSentence(e, classifyError(e), (_k, fallback) => fallback),
+      "Already paid",
     );
   });
 });

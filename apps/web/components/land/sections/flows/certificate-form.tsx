@@ -183,10 +183,11 @@ export function CertificateForm({
         <Description>{words.hint}</Description>
       </TextField>
       <Button
-        className="ld-cert-submit h-12 rounded-(--radius) px-5 text-base shadow-[0_0_0_1.5px_var(--keyline)]"
+        className="ld-cert-submit"
         data-volt=""
         isDisabled={blocked}
         isPending={checking}
+        size="lg"
         type="submit"
       >
         {label}

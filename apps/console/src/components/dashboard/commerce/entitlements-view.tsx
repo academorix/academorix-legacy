@@ -36,10 +36,9 @@ import {
   ENTITLEMENT_FILTERS,
   type EntitlementFilter,
   filterPlayers,
-  heldLots,
-  holdingSummary,
   isEntitlementFilter,
 } from "./session-money-model";
+import { nextToLapse, splitLots } from "./holdings-model";
 
 /*
  * Spec 058 E.27 — Finance › Entitlements: session units per player (entitlements.view).
@@ -230,11 +229,12 @@ const KIND_KEY: Record<string, string> = {
 const sourceLabel = (t: T, s: string) => t.dynamic(`console.entitlements.source.${s}`, s);
 
 /** What the family can still use, in words: the total, the first lot to lapse, then lot by lot. */
-function Holdings({ lots }: { lots: readonly EntitlementLot[] }) {
+function Holdings({ lots, available }: { lots: readonly EntitlementLot[]; available: number }) {
   const t = useT();
-  const held = heldLots(lots);
-  const sum = holdingSummary(lots);
-  if (!held.length)
+  const [today] = useState(() => new Date().toISOString().slice(0, 10));
+  const { held, waiting } = splitLots(lots, today);
+  const sum = { left: available, next: nextToLapse(held) };
+  if (!held.length && !waiting.length && available <= 0)
     return <p className="type-small text-muted">{t("console.money.r164.holds.none")}</p>;
   return (
     <div className="space-y-2">
@@ -270,6 +270,15 @@ function Holdings({ lots }: { lots: readonly EntitlementLot[] }) {
               : t("console.money.r164.holds.never")}
           </li>
         ))}
+        {waiting.map((l) => (
+          <li key={l.id} className="text-muted">
+            {t("console.money.r164.holds.waiting", {
+              units: l.units,
+              source: sourceLabel(t, l.source),
+              date: l.validFrom,
+            })}
+          </li>
+        ))}
       </ul>
     </div>
   );
@@ -296,7 +305,7 @@ function PlayerDrawer({ athleteId }: { athleteId: string }) {
         {c ? (
           <div className="space-y-6">
             <DrawerSection title={t("console.money.r164.holds.title")}>
-              <Holdings lots={c.lots} />
+              <Holdings available={c.available} lots={c.lots} />
             </DrawerSection>
             <DrawerSection title={t("console.entitlements.cycle")}>
               <p className="type-small">

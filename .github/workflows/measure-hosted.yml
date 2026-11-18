@@ -1,0 +1,88 @@
+# Measurement, not a gate (item 40): where does the time of a serial Postgres / Encore test chain go on a GitHub-hosted runner?
+#
+# The dev-seed test took about 66 s on 4 pinned cores of box 1 and 312.5 s on academorix-shards-4core (train 11 shard 2). The
+# Encore test cluster is started with `-c fsync=off` already (checked on box 1: Config.Cmd [-c fsync=off]), so the disk is
+# not the obvious cost; this job measures instead of guessing, on three runner kinds side by side:
+#   1. tests/e2e/ci/pg-probe.sh: one container, pgbench with one client: write transactions with fsync on and off, and
+#      select-only (CPU + docker network path), the host's CPU model, steal, and the disk's synchronous 4k write latency;
+#   2. the dev-seed test (services/platform/tenancy/dev-seed.test.ts, "loads Elite + Ace") as `encore test` runs it, while
+#      tests/e2e/ci/sample-host.sh records us / sy / idle / iowait / steal once a second: RUN A, the default;
+#   3. the same test again with tests/e2e/ci/relax-test-pg.sh running (synchronous_commit off on the test cluster, hosted only):
+#      RUN B. A against B says whether the relaxation closes any of the gap.
+# Runs only when a branch named measure/** is pushed or by hand (workflow_dispatch): it is never part of a pull request, a train
+# or a gate. Nothing in it changes a setting of any environment, the app or the repository.
+name: measure-hosted
+
+on:
+  push:
+    branches: ["measure/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  measure:
+    name: measure ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The runner of the backend shards (the label the lead names: academorix-shards-4core), the larger runner of the demo
+          # world / pilot, and GitHub's standard 2-core runner as the plain baseline. An unset variable falls back to the standard
+          # runner, so a row then repeats the baseline instead of failing.
+          - { name: "shards", runner: "${{ vars.CI_TEST_RUNNER || 'ubuntu-latest' }}" }
+          - { name: "run-4core", runner: "${{ vars.RUN_JOBS_RUNNER || 'ubuntu-latest' }}" }
+          - { name: "standard", runner: "ubuntu-latest" }
+    env:
+      CI: "1"
+      TURBO_TELEMETRY_DISABLED: 1
+      npm_config_confirm_modules_purge: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Machine (proof lines)
+        run: |
+          echo "proof: runner ${RUNNER_NAME:-?} (${RUNNER_ENVIRONMENT:-?}), label row ${{ matrix.name }}, ${RUNNER_OS:-?} ${RUNNER_ARCH:-?}, image ${ImageOS:-?} ${ImageVersion:-?}"
+          echo "proof: nproc $(nproc)"
+          free -g | sed 's/^/proof: free -g: /'
+          df -h / "$GITHUB_WORKSPACE" | sed 's/^/proof: df: /'
+          echo "proof: $(docker --version 2>&1)"; docker info --format 'proof: docker storage driver {{.Driver}}, root {{.DockerRootDir}}' 2>&1
+      - name: Postgres probe (pgbench, disk, steal)
+        run: bash tests/e2e/ci/pg-probe.sh
+      - uses: ./.github/actions/setup
+        with:
+          turbo-cache: "false"
+      - uses: ./.github/actions/encore-cli
+      - name: dev-seed test, RUN A (default durability)
+        working-directory: services
+        run: |
+          sed -i -E 's/"id":[[:space:]]*"[^"]*"/"id": ""/' encore.app
+          unset ENCORE_APP ENCORE_APP_ID
+          bash ../tests/e2e/ci/sample-host.sh start runA
+          start=$SECONDS
+          rc=0
+          encore test platform/tenancy/dev-seed.test.ts 2>&1 | tee "$RUNNER_TEMP/runA.log" || rc=$?
+          echo "proof: RUN A (default) ${{ matrix.name }}: $((SECONDS - start)) s wall, exit $rc"
+          bash ../tests/e2e/ci/sample-host.sh stop runA
+          grep -E "loads Elite|Duration|Tests |Test Files" "$RUNNER_TEMP/runA.log" | sed 's/^/proof: RUN A log: /' | head -8
+          exit "$rc"
+      - name: "dev-seed test, RUN B (the test cluster relaxed, synchronous_commit off)"
+        working-directory: services
+        env:
+          ENCORE_TEST_PG_RELAX: "1"
+        run: |
+          unset ENCORE_APP ENCORE_APP_ID
+          bash ../tests/e2e/ci/relax-test-pg.sh > "$RUNNER_TEMP/relax.log" 2>&1 &
+          relax_pid=$!
+          bash ../tests/e2e/ci/sample-host.sh start runB
+          start=$SECONDS
+          rc=0
+          encore test platform/tenancy/dev-seed.test.ts 2>&1 | tee "$RUNNER_TEMP/runB.log" || rc=$?
+          echo "proof: RUN B (relaxed) ${{ matrix.name }}: $((SECONDS - start)) s wall, exit $rc"
+          bash ../tests/e2e/ci/sample-host.sh stop runB
+          kill "$relax_pid" 2> /dev/null || true
+          sed 's/^/  /' "$RUNNER_TEMP/relax.log"
+          grep -E "loads Elite|Duration|Tests |Test Files" "$RUNNER_TEMP/runB.log" | sed 's/^/proof: RUN B log: /' | head -8
+          exit "$rc"

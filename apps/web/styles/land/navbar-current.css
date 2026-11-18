@@ -8,3 +8,9 @@
   color: var(--accent-soft-foreground);
   font-weight: 600;
 }
+
+/* A visible focus ring on every menu item (ui 5g.10): the library's own item draws none. */
+.navbar__item:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}

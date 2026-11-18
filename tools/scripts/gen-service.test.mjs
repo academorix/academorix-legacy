@@ -5720,6 +5720,24 @@ describe("task G: new-service needs (keyless writes, internal endpoints, tags, t
     );
   });
 
+  test("none: meta (app), finish, before and afterCommit are each refused (they need a caller)", () => {
+    const withKey = (key, value) =>
+      NONE_QUERY((t) =>
+        swap(
+          t,
+          `      handler: { file: "./things", export: "listThingsHandler" },`,
+          `      ${key}: ${value},\n      handler: { file: "./things", export: "listThingsHandler" },`,
+        ),
+      );
+    for (const [key, value] of [
+      ["meta", `{ app: "things" }`],
+      ["finish", `{ file: "./things", export: "listThingsHandler" }`],
+      ["before", `{ file: "./things", export: "listThingsHandler" }`],
+      ["afterCommit", `{ file: "./things", export: "listThingsHandler" }`],
+    ])
+      rejects(withKey(key, value), `has no caller, so ${key} is refused`, "G4");
+  });
+
   test("an internal endpoint with no session needs permission none (the footgun is closed)", () => {
     rejects(
       (t) =>

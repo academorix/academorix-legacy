@@ -1,4 +1,4 @@
-import type { withTenant } from "@academorix/db";
+import type { withGlobal, withTenant } from "@academorix/db";
 
 import type { AuditInput } from "../audit";
 import type { AuthData } from "../auth-data";
@@ -20,6 +20,18 @@ export type Caller = AuthData & { tenantID: string };
 export interface ActionContext {
   a: Caller;
   em: Em;
+}
+
+/** The EntityManager of a global transaction (`withGlobal`: no tenant is set). */
+export type GlobalEm = Parameters<Parameters<typeof withGlobal>[1]>[0];
+
+/**
+ * What the handler of an endpoint with `permission: "none"` gets (an internal endpoint with no session,
+ * such as a cron target): no `a`, because there is no caller, and no tenant. `em` comes from one
+ * `withGlobal` transaction; it is absent when the declaration says `db: false` (a read that opens none).
+ */
+export interface NoCallerContext {
+  em?: GlobalEm;
 }
 
 /**

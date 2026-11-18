@@ -174,7 +174,8 @@ before relying on them. Read from the code, not yet through a conversion:
   refused: the wrapper would start with `tenantCaller()` and fail at run time). Its wrapper has no session, no permission line and no
   tenant: `const orm = await getOrm(); return withGlobal(orm, (em) => handler({ em }, req))`, or `handler({}, req)` with `db: false`
   (a read). `permission: "none"` is refused for an exposed endpoint or one with `auth: true`, and with `prepare`, `before`, `afterCommit`,
-  `finish` or `meta` (they take the caller); a write with it has `idempotency: null` and `audit: null`.
+  `finish` or `meta` (they take the caller); a write with it has `idempotency: null` and `audit: null`. The handler's first argument has
+  the type `NoCallerContext` (`services/lib/kit/action.ts`: `{ em?: GlobalEm }`, no `a`).
 - `generated.topics[].file: "./events"`: the generated file a topic is written to (without extension; default `topics.ts`), for a service
   whose events other services already import. Topics that name the same file share it.
 - Two more `http.tags`: `writes-as-caller` and `operator-system`.

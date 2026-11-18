@@ -510,8 +510,9 @@ describe("scouting (restricted)", () => {
       { authData: w.owner },
     );
     expect(invited.invite?.trialOn).toBe(trialOn);
-    if ((await development.scoutingOverview({ authData: w.owner })).crm)
-      expect(invited.invite?.leadHref).toMatch(/^\/enrollment\/leads\//);
+    const { crm } = await development.scoutingOverview({ authData: w.owner });
+    const leadHrefs = crm ? [invited.invite?.leadHref] : [];
+    for (const leadHref of leadHrefs) expect(leadHref).toMatch(/^\/enrollment\/leads\//);
   });
 });
 

@@ -46,7 +46,7 @@ describe("stripe key guard: environment kind x key kind", () => {
       for (const k of LIVE) {
         const v = checkStripeKey(k, "primary", ENVS[e]);
         expect(v.ok).toBe(false);
-        if (!v.ok) expect(v.reason).toBe("live_outside_production");
+        expect(v.ok ? "" : v.reason).toBe("live_outside_production");
       }
     });
   }
@@ -56,7 +56,7 @@ describe("stripe key guard: environment kind x key kind", () => {
       for (const k of TEST) {
         const v = checkStripeKey(k, "primary", ENVS[e]);
         expect(v.ok).toBe(false);
-        if (!v.ok) expect(v.reason).toBe("test_in_production");
+        expect(v.ok ? "" : v.reason).toBe("test_in_production");
       }
     });
   }
@@ -64,12 +64,12 @@ describe("stripe key guard: environment kind x key kind", () => {
     for (const e of Object.values(ENVS)) {
       const v = checkStripeKey("sentinel-weird-never-printed", "primary", e);
       expect(v.ok).toBe(false);
-      if (!v.ok) expect(v.message).not.toContain("sentinel");
+      expect(v.ok ? "" : v.message).not.toContain("sentinel");
     }
     for (const e of Object.values(ENVS))
       for (const k of LIVE) {
         const v = checkStripeKey(k, "primary", e);
-        if (!v.ok) expect(v.message).not.toContain("sentinel");
+        expect(v.ok ? "" : v.message).not.toContain("sentinel");
       }
   });
   it("the sandbox key is test-only in every environment, production included", () => {

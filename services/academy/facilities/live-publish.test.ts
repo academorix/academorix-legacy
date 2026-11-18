@@ -312,8 +312,8 @@ describe("live publish: facility_booking", () => {
 describe("live publish: permission denied", () => {
   it("publishes nothing on permission denied", async () => {
     const spy = vi.spyOn(recordChanged, "publish").mockResolvedValue("msg");
-    try {
-      await facilities.updateFacility(
+    await expect(
+      facilities.updateFacility(
         {
           idempotencyKey: idem(),
           resourceId: w.resources.pitch1,
@@ -321,10 +321,8 @@ describe("live publish: permission denied", () => {
           notes: "Should fail",
         },
         { authData: w.coach },
-      );
-    } catch (e) {
-      expect((e as { code?: string }).code).toBe("permission_denied");
-    }
+      ),
+    ).rejects.toMatchObject({ code: "permission_denied" });
     expect(spy).not.toHaveBeenCalled();
     spy.mockRestore();
   });

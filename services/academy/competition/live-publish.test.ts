@@ -119,12 +119,9 @@ describe("live publish", () => {
 
   it("permission denied publishes nothing", async () => {
     const spy = vi.spyOn(events.recordChanged, "publish").mockResolvedValue("msg");
-    try {
-      await competition.createCompetition(draftFor(w), { authData: w.coach });
-      expect.fail("should have thrown");
-    } catch (e) {
-      expect((e as { code?: string }).code).toBe("permission_denied");
-    }
+    await expect(
+      competition.createCompetition(draftFor(w), { authData: w.coach }),
+    ).rejects.toMatchObject({ code: "permission_denied" });
     expect(spy).not.toHaveBeenCalled();
     spy.mockRestore();
   });

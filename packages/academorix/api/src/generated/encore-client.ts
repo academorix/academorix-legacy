@@ -2644,6 +2644,9 @@ export namespace facilities {
          */
         draftVersion: number
 
+        /**
+         * A short remark about the change; at most 1,000 characters (see `NOTE_INPUT_MAX`), cut to 160 when kept.
+         */
         note?: string
     }
 
@@ -2674,6 +2677,12 @@ export namespace facilities {
 
     export interface RestoreVenueVersionRequest {
         idempotencyKey: string
+        /**
+         * The draft version the person saw. When given it must still be the current one (else the draft changed
+         * and nothing is lost silently). When left out, the restore is refused unless the draft equals the live
+         * published shape (nothing unpublished to lose).
+         */
+        draftVersion?: number
     }
 
     export interface SaveVenueDraftRequest {
@@ -2723,7 +2732,7 @@ export namespace facilities {
     export interface UpcomingWire {
         kind: UpcomingKind
         /**
-         * The session title, a staff hold's title, or null (a hire and a closure carry no name).
+         * A team / group name or a fixed word ("Session", "Held"), or null (a hire and a closure carry no name).
          */
         line: string | null
 
@@ -2793,7 +2802,7 @@ export namespace facilities {
     export interface VenueLiveSpaceWire {
         status: src.VenueLiveStatus
         /**
-         * The session title, or "Hired"; never a hirer's name.
+         * A team / group name or a fixed word ("Session", "Held", "Hired"); never a title or a hirer's name.
          */
         line?: string
 
@@ -12127,6 +12136,7 @@ export namespace safety {
             this.accessLog = this.accessLog.bind(this)
             this.acknowledgeEmergency = this.acknowledgeEmergency.bind(this)
             this.adminAccessLog = this.adminAccessLog.bind(this)
+            this.adminIncidentReporting = this.adminIncidentReporting.bind(this)
             this.adminIncidents = this.adminIncidents.bind(this)
             this.adminPickupEvents = this.adminPickupEvents.bind(this)
             this.advanceRtp = this.advanceRtp.bind(this)
@@ -12220,6 +12230,20 @@ export namespace safety {
             const resp = await this.baseClient.callTypedAPI("GET", `/safety/admin/access-log`, undefined, {query})
             return await resp.json() as {
     rows: AdminAccessLogRowWire[]
+}
+        }
+
+        /**
+         * Whether the caller could report an incident for at least one athlete: attendance.take on one
+         * of the athletes' teams, decided as `reportIncident` decides it (`coachesTeam`). One query.
+         */
+        public async adminIncidentReporting(): Promise<{
+    canReport: boolean
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/safety/admin/incidents/reporting`)
+            return await resp.json() as {
+    canReport: boolean
 }
         }
 

@@ -140,11 +140,11 @@ managed:
     note: landing content and the hosted studio (project 8h1qe8ww); region not stated in any file, so the check does not rule on it
   cloudflare-stream:
     vendor: Cloudflare
-    data: personal
+    data: none
     secrets: [CloudflareStream]
     owner: build-lane
     backup: vendor
-    note: community clips and replays of children (consent-gated, video off while the CloudflareStream secret is `off`); where it is stored is for the owner and the community privacy assessment to confirm
+    note: OFF (owner, 18 Nov). Stream cannot store in the UAE, so it stays off for UAE academies under the residency rule of 12 Nov and nothing is stored there (data none, no region to configure); the community clips and replays of children stay disabled while the CloudflareStream secret is `off`. If it is ever switched on, this entry becomes data personal with an explicit exception and a region first
   infisical:
     vendor: Infisical
     region: eu

@@ -96,6 +96,12 @@ export interface IdentityClient {
   /** … or with the emailed code, typed into the tab that asked. */
   operatorSignInWithCode(input: { email: string; code: string; verifier: string }): Promise<void>;
   /**
+   * The academy console's typed sign-in code (identity sign-in-code.ts, Better Auth's emailOTP
+   * route): finish a sign-in with the six digits the magic-link email carries, in the browser that
+   * asked. One refusal answer for a wrong, expired, used or unknown code.
+   */
+  signInWithEmailCode(input: { email: string; code: string }): Promise<void>;
+  /**
    * Sign-in on an academy's custom domain (ADR 0014 §4): a one-time code (60 s, single use) for
    * `host`, bound to the custom host's PKCE `codeChallenge`. A host that isn't a verified domain
    * of an academy the caller belongs to rejects with `not_found`.

@@ -30,7 +30,16 @@ export interface MySecurityWire {
   enrolmentDue: boolean;
   /** Factors that satisfy the requirement (both when nothing is required). */
   accepted: AcceptedFactor[];
+  /**
+   * The account has a password (a credential account with one set). False for passkey-only, SSO
+   * and magic-link accounts: turning on two-step asks for the password, so they add a passkey or
+   * set a password first.
+   */
+  hasPassword: boolean;
 }
+
+/** The factor part of the status; the endpoint adds `hasPassword`. */
+export type FactorStatusWire = Omit<MySecurityWire, "hasPassword">;
 
 export interface PolicyValues {
   requireFor: readonly string[];
@@ -45,7 +54,7 @@ export function securityStatusFrom(input: {
   factors: { passkeys: number; totp: boolean };
   backupCodesRemaining: number | null;
   now: Date;
-}): MySecurityWire {
+}): FactorStatusWire {
   const base = {
     passkeys: input.factors.passkeys,
     totp: input.factors.totp,

@@ -7,7 +7,7 @@ deliberately absent: tenancy, IAM and audit are ours.
 
 | Endpoint             | Method | Path                                | Auth     | Notes                                                                                                                                                                                                                                |
 | -------------------- | ------ | ----------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `betterAuth`         | *      | `/auth/*path`                       | none     | Better Auth: email + password, magic link, passkey, 2FA, bearer, JWT + `/auth/jwks`                                                                                                                                                  |
+| `betterAuth`         | *      | `/auth/*path`                       | none     | Better Auth: email + password, magic link, typed email code (`POST /auth/sign-in/email-otp`, below), passkey, 2FA, bearer, JWT + `/auth/jwks`                                                                                                                                                  |
 | `lookup`             | POST   | `/identity/lookup`                  | none     | identifier-first; same shape for every address; rate-limited                                                                                                                                                                         |
 | `rotateApiKey`       | PUT    | `/identity/api-keys/:keyId/rotate`  | yes      | new secret shown once, same name / scope / permissions / expiry; the old key is revoked in the same transaction; audited (revoked + created, reason "rotated") |
 | `resetOperatorFactor` | POST  | `/internal/identity/operator-factor-reset` | internal | support only: deletes the target's TOTP + passkeys, ends their sessions, emails `factor_removed` |
@@ -41,7 +41,7 @@ secret and its `*_CLIENT_ID` are set), `TwilioAccountSid`, `TwilioAuthToken`,
 `TwilioVerifyServiceSid` (phone sign-in is off unless all three are set).
 
 **Sign-up emails** (`mailer.ts`): Better Auth's verification (24 h, `autoSignInAfterVerification`)
-and magic-link (15 min) emails go through notifications' internal `sendTransactionalEmail` (Resend,
+and magic-link (15 min; with the six-digit code, 10 min, for an existing account) emails go through notifications' internal `sendTransactionalEmail` (Resend,
 `ResendApiKey` — declared in notifications; without it the email is skipped and logged redacted).
 Locally and in `encore test` the link is also kept in an in-memory dev outbox read by
 `GET /dev/signup-outbox`. Links are credentials: never logged. The email's `callbackURL` must be
@@ -78,3 +78,51 @@ verified owner gets one `sign-in-attempts` email. Keyed on the hashed email only
 **switch-tenant and the mobile app:** the JWT carries `sid` (the session it was minted from), so
 `POST /identity/switch-tenant` works with the app's JWT; it only moves a live session of the
 caller (a signed-out session's JWT answers `unauthenticated`), and the app re-mints its JWT.
+
+## Sign-in by emailed code (console revamp R1-07)
+
+Beside the link, "a link or a manual 6-digit code". One request (the magic link's,
+`POST /auth/sign-in/magic-link`), one email: for an existing account the mail carries the link and a
+six-digit code; the person opens the link or types the code in the tab where they started
+(`POST /auth/sign-in/email-otp`, body `{ email, otp }`, Better Auth's `emailOTP` plugin, sign-in type only).
+
+- Code: 6 digits, valid 10 minutes, single use, 5 wrong tries then dead (the 6th is refused whatever it
+  carries), a new request replaces it. Stored in `verification` as `<HMAC-SHA-256>:<tries>`, never in the
+  clear. The link keeps its 15 minutes. Using either retires the other.
+- One refusal: wrong, expired, dead after 5 tries, never issued and "no such account" all answer
+  `400 { code: "INVALID_OTP", message: "Invalid OTP" }` (the plugin's `OTP_EXPIRED` and `TOO_MANY_ATTEMPTS`
+  are folded into it, `sign-in-code.ts`), because those two exist only for an address holding a code and
+  would show, in an invite-only academy, whether an address has an account. A rate limit is `429`.
+- Protections as for the link: invite-only (an unknown address gets no mail, no code, no account and the
+  same neutral answer), the code never creates an account, per-address limit (10 tries / 15 min,
+  `auth-code-email`) and per-network limit (10 / min), the password lockout neither blocks nor counts it,
+  the session records no second factor (the member is asked for it as after a link), history row and
+  new-sign-in mail as for a link.
+- The plugin's other routes (verify-email, password reset by code, email change, send a code) answer 404.
+- Local / test: the code is in `GET /dev/signup-outbox` (`entry.code`), `not_found` elsewhere.
+- Password sign-in is unchanged and stays a permanent option.
+
+## Ops sign-in: a passkey or a work-email code (R1-14)
+
+An operator signs in to Ops with a passkey, or with a code sent to the work email; there is no password
+and no sign-up.
+
+- `POST /auth/operator-sign-in/request` `{ email, locale? }`: always `200 { ok, expiresInSeconds,
+  resendInSeconds }` after the same time (700 ms floor) for every address. Only an account on the operator
+  roster gets a code (the console's, above, replacing an earlier one) and an email that carries the code
+  alone and no link: a link opened in another browser cannot give an `ops.` session through the Ops
+  Worker's cookie proxy (`apps/operator/AGENTS.md` rule 7). Limits: 1 per 45 s and 5 per 15 min per
+  address, 20 per 15 min per network.
+- The code is typed on the Ops origin at `POST /auth/sign-in/email-otp` (through the Worker, so the cookie
+  is the Ops host's). With the Ops `Origin` it works for the roster only; a refusal is the console's one
+  `400 INVALID_OTP`.
+- The session has no second factor. Support's `operatorWith` refuses every operator action until one is
+  proved, so a new operator cannot skip "Add a second step": the gate offers `POST /identity/me/step-up`
+  (an account that has a factor) or enrolment (an account that has none).
+- Password: a roster account at `POST /auth/sign-in/email` is refused on every origin with Better Auth's
+  wrong-password answer (`401 INVALID_EMAIL_OR_PASSWORD`), after the same hashing work. From the Ops origin
+  the other session routes (link, social, username, phone, sign-up, reset) answer `403 OPS_IS_PASSWORDLESS`.
+- Enrolment: an operator may add a passkey or turn on two-step verification only when the session already
+  proved a factor, or the account has none and its roster entry is inside `enrol_until` (support migration
+  9; 7 days from an invite or a factor reset). So the inbox alone never gives a factor. A finished
+  enrolment stamps that session with the factor.

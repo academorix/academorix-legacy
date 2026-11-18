@@ -26,6 +26,17 @@ export const signupAttempts = new IntKeyspace<RateLimitKey>(cluster, {
 });
 
 /**
+ * The typed sign-in code's rolling 24-hour cap per address (auth-rate-limit.ts CODE_TRIES_PER_DAY).
+ * Its own keyspace, kept for the current AND the previous 24-hour window the rolling estimate
+ * reads (48 h, plus a margin), lead verdict Z8: in `signupAttempts` (2 hours) the day's count was
+ * forgotten after two hours and capped nothing over a day.
+ */
+export const codeTriesDaily = new IntKeyspace<RateLimitKey>(cluster, {
+  keyPattern: "identity/code-day/:bucket/:key/:window",
+  defaultExpiry: expireInHours(50),
+});
+
+/**
  * Previews only (row 14.25): the fake Twilio Verify's pending phone codes (phone-verify.ts).
  * Keyed by the SHA-256 of the number; holds the SHA-256 of number + code, never the code itself.
  */

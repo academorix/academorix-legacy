@@ -2644,6 +2644,9 @@ export namespace facilities {
          */
         draftVersion: number
 
+        /**
+         * A short remark about the change; at most 1,000 characters (see `NOTE_INPUT_MAX`), cut to 160 when kept.
+         */
         note?: string
     }
 

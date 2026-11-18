@@ -75,7 +75,7 @@ DAEMON_LOG="${ENCORE_CI_LOG:-$(dirname "$SOCKET")/daemon.log}"
 # 1 = dead (no socket, or the connection was refused; curl exit 7).
 probe() {
   [ -S "$SOCKET" ] || return 1
-  curl -s --max-time 3 --unix-socket "$SOCKET" http://localhost/ -o /dev/null
+  curl -s --max-time "${ENCORE_CI_PROBE_TIMEOUT:-3}" --unix-socket "$SOCKET" http://localhost/ -o /dev/null
   case $? in
     7) return 1 ;;
     28) return 2 ;;

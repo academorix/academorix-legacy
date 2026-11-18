@@ -279,8 +279,14 @@ pkill -f "$work/stub.py"; sleep 1
 
 # (23) a freshly started daemon that gained a client before it owned every port is NOT killed after START_WAIT
 rm -f "$work/home/encored.sock" "$work/home/ensure-generation" "$work/home/ensure-failed"
-( sleep 1.5; python3 -c "import socket,time;s=socket.socket(socket.AF_UNIX);s.connect('$work/home/encored.sock');time.sleep(20)" ) & c23=$!
-out=$(STUB_PORT_DELAY=9 ENCORE_CI_START_WAIT=3 ensure 2>&1); rc=$?
+# the client waits for the socket to exist (the start is preceded by the dead probes), then stays attached
+python3 -c "
+import os,socket,time
+p='$work/home/encored.sock'
+t=time.time()
+while not os.path.exists(p) and time.time()-t<30: time.sleep(0.1)
+s=socket.socket(socket.AF_UNIX); s.connect(p); time.sleep(25)" & c23=$!
+out=$(STUB_PORT_DELAY=9 ENCORE_CI_START_WAIT=3 ENCORE_CI_PROBE_TIMEOUT=1 ensure 2>&1); rc=$?
 fpid=$(pgrep -f "$work/stub.py" | head -1)
 [ "$rc" = 0 ] && [ -n "$fpid" ] && echo "$out" | grep -q "client(s) attached: left alone" && ok "23: a daemon with a client attached was not killed after START_WAIT (it owned the ports later)" || bad "23: rc=$rc pid=$fpid $out"
 kill "$c23" 2>/dev/null; pkill -f "$work/stub.py"; sleep 1

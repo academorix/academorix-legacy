@@ -200,7 +200,7 @@
     }
     .button.button--primary:is(:active, [data-pressed="true"], [data-pending="true"]),
     .button.button--danger:is(:active, [data-pressed="true"], [data-pending="true"]) {
-      transform: none;
+      border-width: 0;
     }
     .input[data-invalid="true"],
     .textarea[data-invalid="true"],

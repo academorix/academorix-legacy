@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { availableSteps, pnpmArgs, regenerate, STEPS } from "./regen-after-merge.mjs";
+import { availableSteps, pnpmArgs, regenerate, scriptsOf, STEPS } from "./regen-after-merge.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 
@@ -48,6 +48,75 @@ test("a step runs only when its generator and its check exist on the branch", ()
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+/*
+ * The checks full-checks runs (tools/scripts/full-checks.sh, static_checks) that prove a committed generated file
+ * is current, and the ones it runs that check something else. Train 6: regen said "current" while catalog:check,
+ * ids:types:check and privacy:field-classes:check failed, because regen had no step for them.
+ */
+const FULL_CHECKS_GENERATED = [
+  "catalog:check",
+  "settings:gen:check",
+  "gen:client:check",
+  "gen:contract:check",
+  "gen:hooks:check",
+  "gen:spec:check",
+  "api:inventory",
+  "api:catalogue:check",
+  "events:catalogue:check",
+  "ids:types:check",
+  "measures:check",
+  "privacy:field-classes:check",
+  "addons:facts:check",
+  "guides:check",
+];
+const FULL_CHECKS_OTHER = [
+  "repo:check",
+  "structure:check",
+  "api:registry:check",
+  "events:check",
+  "queries:check",
+  "ai-deps:check",
+];
+
+test("every generated-file check full-checks runs has a regen step (the list cannot drift)", () => {
+  const stepChecks = new Set(STEPS.map((s) => (Array.isArray(s.check) ? s.check[0] : s.check)));
+  // A root generator found by its scripts alone: `<check>` runs exactly `<gen>` plus ` --check`.
+  const scripts = scriptsOf(root, null);
+  const byCommand = new Map(Object.entries(scripts).map(([name, cmd]) => [cmd, name]));
+  const rootGenerated = Object.entries(scripts)
+    .filter(
+      ([, cmd]) => cmd.endsWith(" --check") && byCommand.has(cmd.slice(0, -" --check".length)),
+    )
+    .map(([name]) => name);
+  assert.ok(rootGenerated.includes("catalog:check"), "the scan finds the root generators");
+  // full-checks.sh (where present on the branch): every check it runs is classified here, so a new line there
+  // cannot slip past as "not a generator".
+  const sh = join(root, "tools/scripts/full-checks.sh");
+  if (existsSync(sh)) {
+    const text = readFileSync(sh, "utf8");
+    const body = text.slice(
+      text.indexOf("static_checks() {"),
+      text.indexOf("\n}", text.indexOf("static_checks() {")),
+    );
+    const run = [...body.matchAll(/^\s*run "[^"]*" pnpm (?:--filter \S+ )?(\S+)/gm)].map(
+      (m) => m[1],
+    );
+    assert.ok(run.length > 0, "the scan reads full-checks.sh's static checks");
+    const known = new Set([...FULL_CHECKS_GENERATED, ...FULL_CHECKS_OTHER]);
+    assert.deepEqual(
+      run.filter((c) => !known.has(c)),
+      [],
+      "a check full-checks runs is in neither list: put it in FULL_CHECKS_GENERATED (and add a step) or FULL_CHECKS_OTHER",
+    );
+  }
+  for (const other of FULL_CHECKS_OTHER)
+    assert.ok(!rootGenerated.includes(other), `${other} checks a generated file: it needs a step`);
+  const missing = [...new Set([...FULL_CHECKS_GENERATED, ...rootGenerated])].filter(
+    (c) => !stepChecks.has(c),
+  );
+  assert.deepEqual(missing, [], "generated-file checks with no regen-after-merge step");
 });
 
 test("this repository has every step's scripts", () => {

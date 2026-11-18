@@ -215,12 +215,69 @@ const TEXT_PATTERN = new RegExp(
   "i",
 );
 
-/** True when a field or key name looks medical or safeguarding-related (substring match). */
-export function isSensitiveAssistantKey(key: string): boolean {
-  return KEY_PATTERN.test(key);
+/**
+ * The same refusal for Arabic (and Persian) script, which the Latin list above cannot read.
+ * Arabic words take prefixes and suffixes ("الطبية", "وبالإصابة"), so these are stems matched as
+ * substrings of the NORMALISED text (`normaliseArabic`), the broad way keys are matched: a false
+ * positive costs a missing field, a false negative leaks. Each stem is written already normalised.
+ */
+export const ASSISTANT_SENSITIVE_STEMS_AR = [
+  "طبي", // medical
+  "علاج", // treatment
+  "دوا", // medicine (دواء)
+  "ادويه", // medicines
+  "حساسي", // allergy
+  "اصاب", // injury
+  "جرح", // wound
+  "سلامه", // safety, safeguarding
+  "حمايه", // protection
+  "صحه", // health
+  "صحي", // healthy, health-related
+  "تشخيص", // diagnosis
+  "مرض", // illness
+  "حاله", // case, condition
+  "بلاغ", // report, disclosure
+  "افصاح", // disclosure
+  "قلق", // concern
+  "حادث", // incident
+  "رعايه", // welfare, care
+  "رفاه", // welfare
+  "اعتداء", // abuse
+  "اساءه", // abuse
+  "تحرش", // harassment
+] as const;
+
+/**
+ * Arabic and Persian letters to one spelling, so a stem matches however the word was typed: marks
+ * (tashkeel, dagger alef) and tatweel removed; alef with hamza or madda to a bare alef; alef maqsura
+ * and Persian yeh to yeh; teh marbuta to heh; Persian kaf to kaf; hamza on waw or yeh to the letter.
+ */
+export function normaliseArabic(text: string): string {
+  return text
+    .normalize("NFKC")
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, "")
+    .replace(/[\u0622\u0623\u0625\u0671]/g, "\u0627")
+    .replace(/[\u0649\u06CC]/g, "\u064A")
+    .replace(/\u0629/g, "\u0647")
+    .replace(/\u06A9/g, "\u0643")
+    .replace(/\u0624/g, "\u0648")
+    .replace(/\u0626/g, "\u064A");
 }
 
-/** True when free text (a label, a topic) reads as medical or safeguarding talk (word match). */
+const ARABIC_SCRIPT = /[\u0600-\u06FF\u0750-\u077F]/;
+
+function arabicHit(text: string): boolean {
+  if (!ARABIC_SCRIPT.test(text)) return false;
+  const t = normaliseArabic(text);
+  return ASSISTANT_SENSITIVE_STEMS_AR.some((stem) => t.includes(stem));
+}
+
+/** True when a field or key name looks medical or safeguarding-related (substring match). */
+export function isSensitiveAssistantKey(key: string): boolean {
+  return KEY_PATTERN.test(key) || arabicHit(key);
+}
+
+/** True when free text (a label, a topic) reads as medical or safeguarding talk (word match; Arabic by stem). */
 export function isSensitiveAssistantText(text: string): boolean {
-  return TEXT_PATTERN.test(text);
+  return TEXT_PATTERN.test(text) || arabicHit(text);
 }

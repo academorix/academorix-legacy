@@ -8,7 +8,9 @@ import {
   assistantToolKey,
   groupAssistantBlocks,
   isSafeAssistantRecordId,
+  ASSISTANT_SENSITIVE_STEMS_AR,
   isSensitiveAssistantKey,
+  normaliseArabic,
   isSensitiveAssistantText,
 } from "./assistant-view";
 
@@ -187,5 +189,56 @@ describe("sensitive words", () => {
     expect(isSensitiveAssistantText("clearances")).toBe(true);
     expect(isSensitiveAssistantText("welfares")).toBe(true);
     expect(isSensitiveAssistantText("incidents")).toBe(true);
+  });
+});
+
+describe("the refusal list reads Arabic too (lead F68)", () => {
+  const sensitive = [
+    "تقرير طبي لللاعب", // a medical report
+    "الحالة الصحية", // the health condition
+    "إصابة في الركبة", // a knee injury
+    "وبالإصابات", // with prefixes
+    "بلاغ حماية الطفل", // a child-protection report
+    "ملاحظات عن السلامة", // notes on safety
+    "تَشْخِيص", // with diacritics
+    "حساسيّة", // allergy, shadda
+    "حساسیت", // Persian spelling
+    "ﻋﻼج", // presentation forms
+    "ـطـبـي", // with tatweel
+  ];
+  const fine = ["عمر", "أحمد العلي", "فاطمة", "جدول التمرين", "موعد المباراة", "Omar Ali"];
+
+  it("refuses Arabic medical and safeguarding talk, however it is spelled", () => {
+    for (const text of sensitive) {
+      expect(isSensitiveAssistantText(text), text).toBe(true);
+      expect(isSensitiveAssistantKey(text), text).toBe(true);
+    }
+  });
+
+  it("lets ordinary Arabic names and schedule words through", () => {
+    for (const text of fine) {
+      expect(isSensitiveAssistantText(text), text).toBe(false);
+      expect(isSensitiveAssistantKey(text), text).toBe(false);
+    }
+  });
+
+  it("the stems are written already normalised, so every one matches itself", () => {
+    for (const stem of ASSISTANT_SENSITIVE_STEMS_AR) {
+      expect(normaliseArabic(stem), stem).toBe(stem);
+      expect(isSensitiveAssistantText(`عن ${stem} اليوم`), stem).toBe(true);
+    }
+  });
+
+  it("normalises hamza, maqsura, marbuta, Persian letters, marks and tatweel", () => {
+    expect(normaliseArabic("أإآ")).toBe("ااا");
+    expect(normaliseArabic("ىی")).toBe("يي");
+    expect(normaliseArabic("ة")).toBe("ه");
+    expect(normaliseArabic("ک")).toBe("ك");
+    expect(normaliseArabic("طِـبِّـي")).toBe("طبي");
+  });
+
+  it("the English behaviour is unchanged", () => {
+    expect(isSensitiveAssistantText("Omar – injury update")).toBe(true);
+    expect(isSensitiveAssistantText("Casey and Showcase")).toBe(false);
   });
 });

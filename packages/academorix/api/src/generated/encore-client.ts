@@ -2644,9 +2644,6 @@ export namespace facilities {
          */
         draftVersion: number
 
-        /**
-         * A short remark about the change; at most 1,000 characters (see `NOTE_INPUT_MAX`), cut to 160 when kept.
-         */
         note?: string
     }
 
@@ -2677,12 +2674,6 @@ export namespace facilities {
 
     export interface RestoreVenueVersionRequest {
         idempotencyKey: string
-        /**
-         * The draft version the person saw. When given it must still be the current one (else the draft changed
-         * and nothing is lost silently). When left out, the restore is refused unless the draft equals the live
-         * published shape (nothing unpublished to lose).
-         */
-        draftVersion?: number
     }
 
     export interface SaveVenueDraftRequest {
@@ -2732,7 +2723,7 @@ export namespace facilities {
     export interface UpcomingWire {
         kind: UpcomingKind
         /**
-         * A team / group name or a fixed word ("Session", "Held"), or null (a hire and a closure carry no name).
+         * The session title, a staff hold's title, or null (a hire and a closure carry no name).
          */
         line: string | null
 
@@ -2802,7 +2793,7 @@ export namespace facilities {
     export interface VenueLiveSpaceWire {
         status: src.VenueLiveStatus
         /**
-         * A team / group name or a fixed word ("Session", "Held", "Hired"); never a title or a hirer's name.
+         * The session title, or "Hired"; never a hirer's name.
          */
         line?: string
 
@@ -26502,6 +26493,10 @@ export namespace commerce {
         status: string
         arrivalDate: string
         createdAt: string
+        /**
+         * Why a failed payout failed: Stripe's code as a fixed union; null when it did not fail.
+         */
+        failureCode: PayoutFailureCode | null
     }
 
     export interface ConnectStatusWire {
@@ -26542,6 +26537,21 @@ export namespace commerce {
          * The countries where Connect is offered (ISO alpha-2).
          */
         connectCountries: string[]
+
+        /**
+         * The payout bank account: last 4 and bank name, read from Stripe for this response only. Null
+         * when not connected, no bank is attached yet, or Stripe was not read (`GET …/connect` and
+         * `GET …/connect/payouts` read it; other responses carry null).
+         */
+        payoutBank: {
+            last4: string
+            bankName: string | null
+        } | null
+
+        /**
+         * The payout schedule (read only; changed on Stripe); null as for `payoutBank`.
+         */
+        payoutSchedule: PayoutSchedule | null
     }
 
     export interface CreateCaseRequest {
@@ -27235,6 +27245,35 @@ export namespace commerce {
          * Stripe's balance minus the ledger's at that run (0 = reconciled; null: never ran).
          */
         driftMinor: number | null
+
+        /**
+         * The connected account's Stripe balance that can be paid out now (null: Stripe not read).
+         */
+        availableMinor: number | null
+
+        /**
+         * Stripe's pending balance, on the way to the bank (null: Stripe not read).
+         */
+        onTheWayMinor: number | null
+
+        /**
+         * Open card disputes (needs response or under review), summed; from our own records.
+         */
+        heldMinor: number
+
+        /**
+         * The earliest payout not yet paid (pending or in transit); null: none, or Stripe not read.
+         */
+        nextPayout: {
+            amountMinor: number
+            arrivalDate: string
+            status: string
+        } | null
+
+        /**
+         * The current month (UTC) from the ledger.
+         */
+        statement: PeriodStatement
     }
 
     export interface MethodChange {
@@ -27497,6 +27536,74 @@ export namespace commerce {
         url: string
         expiresAt: string
         tokenHint: string
+    }
+
+    /**
+     * Stripe's payout `failure_code` as a fixed set the console words; anything new is `other`.
+     */
+    export type PayoutFailureCode = "account_closed" | "account_frozen" | "bank_account_restricted" | "bank_ownership_changed" | "could_not_process" | "debit_not_authorized" | "declined" | "incorrect_account_holder_address" | "incorrect_account_holder_name" | "incorrect_account_holder_tax_id" | "insufficient_funds" | "invalid_account_number" | "invalid_currency" | "no_account" | "unsupported_card" | "other"
+
+    export interface PayoutSchedule {
+        interval: "manual" | "daily" | "weekly" | "monthly"
+        /**
+         * Working days between a payment and its payout (`delay_days`); null when manual.
+         */
+        delayDays: number | null
+
+        /**
+         * `monday` … `friday`, for a weekly schedule.
+         */
+        weeklyAnchor: string | null
+
+        /**
+         * 1 to 31, for a monthly schedule.
+         */
+        monthlyAnchor: number | null
+    }
+
+    export interface PeriodStatement {
+        /**
+         * First day of the month (UTC), `YYYY-MM-DD`.
+         */
+        periodStart: string
+
+        /**
+         * First day of the next month (UTC), `YYYY-MM-DD`; the period is `[start, end)`.
+         */
+        periodEnd: string
+
+        /**
+         * The ledger balance carried over from before the month.
+         */
+        openingMinor: number
+
+        collectedMinor: number
+        /**
+         * Academorix Pay fees.
+         */
+        feesMinor: number
+
+        /**
+         * Stripe's processing fees.
+         */
+        stripeFeesMinor: number
+
+        refundedMinor: number
+        /**
+         * Disputes open now (as `heldMinor`).
+         */
+        heldMinor: number
+
+        paidOutMinor: number
+        /**
+         * Everything else that moved the balance (dispute funds, reversals, adjustments).
+         */
+        otherMinor: number
+
+        /**
+         * The ledger balance at the end of the period so far: opening + collected − fees − … + other.
+         */
+        closingMinor: number
     }
 
     export interface PlanOutWire {
@@ -27780,6 +27887,11 @@ export namespace commerce {
          */
         note?: string
     }
+
+    /**
+     * `ok`; `unavailable` when a Stripe read failed (Stripe figures null); `not_connected`.
+     */
+    export type StripeReadState = "ok" | "unavailable" | "not_connected"
 
     export interface TaxRegime {
         country: string
@@ -28961,17 +29073,21 @@ export namespace commerce {
 
         /**
          * `GET /commerce/admin/connect/balance` — the merchant wallet (D6): derived from the ledger per
-         * currency, never a stored balance. `finance.manage`.
+         * currency, never a stored balance, plus Stripe's available / on-the-way figures, the open
+         * disputes held, the next payout and this month's statement. `finance.manage`. A Stripe read
+         * that fails answers the ledger figures with the Stripe ones null and `stripe: "unavailable"`.
          */
         public async connectBalance(): Promise<{
     balances: MerchantBalanceWire[]
     feeBps: number
+    stripe: StripeReadState
 }> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/connect/balance`)
             return await resp.json() as {
     balances: MerchantBalanceWire[]
     feeBps: number
+    stripe: StripeReadState
 }
         }
 
@@ -35278,6 +35394,13 @@ export namespace identity {
          * Factors that satisfy the requirement (both when nothing is required).
          */
         accepted: core.AcceptedFactor[]
+
+        /**
+         * The account has a password (a credential account with one set). False for passkey-only, SSO
+         * and magic-link accounts: turning on two-step asks for the password, so they add a passkey or
+         * set a password first.
+         */
+        hasPassword: boolean
     }
 
     /**
@@ -35581,12 +35704,12 @@ export namespace identity {
 
     export interface SignupOutboxResponse {
         /**
-         * `code`: the Ops sign-in email's six-digit code (kind `operator_sign_in` only).
+         * `code`: the sign-in code of a magic link or of an Ops sign-in email (`operator_sign_in`, no link).
          */
         entry: {
             kind: "verify_email" | "magic_link" | "operator_sign_in"
             url: string
-            code?: string
+            code?: string | null
         } | null
     }
 
@@ -37022,6 +37145,11 @@ export namespace notifications {
         read: number
         archived: number
         unreadByCategory: { [key: string]: number }
+        /**
+         * Notices waiting on the caller in the active academy: a needs-you kind not yet archived and
+         * not yet answered by an inline action. The only count the console's Activity badge shows.
+         */
+        needsYou: number
     }
 
     export interface NotificationTemplateWire {
@@ -37060,6 +37188,16 @@ export namespace notifications {
             navigates: boolean
         }[]
         actedWith: string | null
+        /**
+         * Waits on the reader (R1-08 "Needs you"): derived from the kind (`NEEDS_YOU` in domain).
+         */
+        needsYou: boolean
+
+        /**
+         * The time limit of a needs-you notice whose kind has one (ISO time), else null.
+         */
+        deadline: string | null
+
         data: { [key: string]: string | number | boolean | null }
         /**
          * "Let AI draft this" (plan ai-full-scope §5): present only while `ai.hints` is on and the
@@ -37535,6 +37673,11 @@ export namespace notifications {
         public async notifications(params: {
     folder?: string
     category?: string
+    /**
+     * `needs-you`: waiting on the caller (unanswered); `updates`: everything else.
+     */
+    tab?: string
+
     athleteId?: string
     cursor?: string
     limit?: number
@@ -37550,6 +37693,7 @@ export namespace notifications {
                 cursor:    params.cursor,
                 folder:    params.folder,
                 limit:     params.limit === undefined ? undefined : String(params.limit),
+                tab:       params.tab,
             })
 
             // Now make the actual call to the API

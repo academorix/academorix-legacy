@@ -18,8 +18,6 @@ import {
   ArrowDown,
   ArrowRotateRight,
   ArrowUp,
-  ChevronDown,
-  ChevronRight,
   CircleCheck,
   CircleExclamation,
   Ellipsis,
@@ -31,6 +29,7 @@ import {
 import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
 import {
   Button,
+  Chip,
   Description,
   Disclosure,
   Dropdown,
@@ -823,9 +822,9 @@ function GroupBlock({
         >
           <Disclosure.Indicator className="ms-0 shrink-0" />
           <span className="font-heading text-base font-bold uppercase">{group.label}</span>
-          <span className="rounded-full bg-surface-secondary px-2 text-xs tabular-nums">
+          <Chip className="tabular-nums" size="sm" variant="soft">
             {group.pages.length}
-          </span>
+          </Chip>
           <span className="text-xs text-muted">
             {group.kind === "menu" ? w("groupMenu") : w("groupSingle")}
           </span>

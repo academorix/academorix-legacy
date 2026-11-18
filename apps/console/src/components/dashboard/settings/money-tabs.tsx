@@ -42,10 +42,16 @@ export function MoneyTabs({ tab }: { tab: MoneyTab }) {
   );
 }
 
-/** The plain line every money rule carries: what a change does and does not touch. */
-export function AppliesToNewInvoices() {
+/**
+ * What a change to the invoice settings does and does not touch. True for the invoice settings
+ * only, so it is drawn only where `for="invoicing"` says so: nothing on the Payments tab, and not
+ * over the exchange rates, which convert movements already written (the server's answer says how
+ * many). A sentence about what will happen is taken from the server or it is not written.
+ */
+export function AppliesToNewInvoices({ for: scope }: { for?: "invoicing" } = {}) {
   const { t } = useI18n();
-  return <p className="type-small text-muted">{t("console.money.r119.appliesNew")}</p>;
+  if (scope !== "invoicing") return null;
+  return <p className="type-small text-muted">{t("console.money.r119.appliesInvoiceSettings")}</p>;
 }
 
 /**

@@ -33,6 +33,7 @@ import { CreateFlow, defineCreateFlow } from "../flows";
 import { formatDate, formatBps } from "../format";
 import { NoAccess, Pill, useCommerceCan, useCommerceLabels, useCommerceToasts } from "./kit";
 import { fieldHelp } from "../help/registry";
+import { discountSentences, hasOtherEligibility } from "../memberships/finance-r163-model";
 
 type Translate = ReturnType<typeof useT>;
 type Labels = ReturnType<typeof useCommerceLabels>;
@@ -492,6 +493,53 @@ function buildFlow(t: Translate, L: Labels, server: ServerErrors, edit: boolean)
           if (v.kind === "fixed" && v.fixedMinor !== null && v.fixedMinor <= 0)
             e.fixedMinor = t("console.commerce.discounts.error.positiveAmount");
           return server.current.sig === sigOf(v) ? { ...e, ...server.current.errors } : e;
+        },
+      },
+      {
+        id: "words",
+        title: t("console.finance.r163.promo.stepWords"),
+        description: t("console.finance.r163.promo.stepWordsHint"),
+        render: ({ values: v, data: d }) => {
+          const cur = v.kind === "fixed" ? (v.currency ?? d.currency) : d.currency;
+          const rows = discountSentences(
+            {
+              kind: v.kind as Discount["kind"],
+              value:
+                v.kind === "percent" ? Math.round((v.percent ?? 0) * 100) : (v.fixedMinor ?? 0),
+              currency: cur,
+              appliesTo: v.appliesTo,
+              code: v.code.trim() ? v.code.trim().toUpperCase().replace(/\s+/g, "") : null,
+              validFrom: v.validFrom || null,
+              validUntil: v.validUntil || null,
+              maxRedemptions: v.maxRedemptions ?? null,
+              redemptions: d.existing?.redemptions ?? 0,
+              perPayerLimit: v.perPayerLimit ?? null,
+              minSubtotalMinor: v.minSubtotalMinor ?? 0,
+              stacksWithSibling: v.stacksWithSibling,
+              active: v.active,
+              weekdays: v.appliesTo.includes("payg") ? v.paygWeekdays.map(Number) : [],
+              moreRules: hasOtherEligibility(d.existing?.sessionEligibility),
+            },
+            {
+              value:
+                v.kind === "percent"
+                  ? pct(Math.round((v.percent ?? 0) * 100))
+                  : formatMoney({ amountMinor: v.fixedMinor ?? 0, currency: cur }),
+              targets: v.appliesTo.map((k) => L.orderKind(k as DiscountTarget)).join(", "),
+              money: (minor) => formatMoney({ amountMinor: minor, currency: cur }),
+              date: formatDate,
+              weekday: (n) => t.dynamic(`console.commerce.discounts.weekday.${n}`, String(n)),
+            },
+          );
+          return (
+            <ul className="divide-y divide-separator">
+              {rows.map((s) => (
+                <li key={s.key} className="type-small py-2">
+                  {t.dynamic(s.key, s.key, s.params)}
+                </li>
+              ))}
+            </ul>
+          );
         },
       },
     ],

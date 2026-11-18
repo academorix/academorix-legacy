@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { checkVenue, tally } from "./checks";
 import { specKeysOf } from "./kinds";
 import { choosableSpaces, parseVenueModel, validateForWrite } from "./model";
-import { holdsContact } from "./privacy";
+import { GUARD_MAX_INPUT, holdsContact } from "./privacy";
 import { campus, SAMPLE_VENUES } from "./samples/index";
 
 describe("sample venues (T1)", () => {
@@ -101,6 +101,47 @@ describe("holdsContact (D7)", () => {
       "050 - 123 - 4567",
     ])
       expect(holdsContact(text), text).toBe(true);
+  });
+});
+
+describe("holdsContact: dates, long texts (V2)", () => {
+  it("exempts only a REAL calendar date; a date-shaped number is a number", () => {
+    for (const ok of [
+      "Opens 2026-11-17",
+      "Opens 17.11.2026",
+      "Opens 11/17/2026",
+      "Opens 2028-02-29", // a leap day
+      "Opens 31.12.2026",
+    ])
+      expect(holdsContact(ok), ok).toBe(false);
+    for (const bad of [
+      "1234-56-78", // eight digits, not a date
+      "12.34.5678",
+      "2026-13-40",
+      "2027-02-29", // not a leap year
+      "31.04.2026", // April has 30 days
+      "0000-00-00",
+      "call 1234-56-78",
+    ])
+      expect(holdsContact(bad), bad).toBe(true);
+  });
+
+  it("refuses a text longer than the guard examines at once, however it is made, and fast", () => {
+    expect(GUARD_MAX_INPUT).toBe(2000);
+    for (const text of [
+      "a".repeat(80_000),
+      "a ".repeat(40_000),
+      "1".repeat(100_000),
+      "x".repeat(2_000_000),
+    ]) {
+      const started = performance.now();
+      expect(holdsContact(text), `${text.length} characters`).toBe(true);
+      expect(performance.now() - started).toBeLessThan(50);
+    }
+    // at the limit the patterns still run (and a long run of letters is still quick there)
+    const started = performance.now();
+    expect(holdsContact("a".repeat(GUARD_MAX_INPUT))).toBe(false);
+    expect(performance.now() - started).toBeLessThan(50);
   });
 });
 

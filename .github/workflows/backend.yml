@@ -575,11 +575,19 @@ jobs:
         name: Provider smoke test (staging)
         env:
           SMOKE_PROVIDERS: ${{ vars.SMOKE_PROVIDERS }}
-        # `staging`: its custom domain, as before. staging-aws: api.academorix.online once the
-        # owner has attached it (review-loop.md §4.2), else Encore's own URL of the environment.
+          SHA: ${{ inputs.sha || github.sha }}
+        # `staging`: its custom domain, as before. The staging run moved to staging-aws by
+        # STAGING_ENCORE_ENV: api.academorix.online once the owner has attached it (review-loop.md
+        # §4.2), else Encore's own URL of the environment. A manual run with env=staging-aws (the
+        # UAE rehearsal, uae-environment-checklist.md step 11b): Encore's own URL ONLY, and only
+        # after its /health reports the commit just rolled out, so the test never reaches another host.
         run: |
           API_URL=https://staging.api.academorix.com
-          if [ "$ENCORE_ENV" != staging ]; then
+          if [ "$DEPLOY_TARGET" = staging-aws ]; then
+            API_URL="https://$ENCORE_ENV-academorix-xt52.encr.app"
+            bash tools/scripts/wait-for-revision.sh "$API_URL/health" "$SHA" 600 10 \
+              || { echo "::error::$API_URL never reported build $SHA; smoke test not run."; exit 1; }
+          elif [ "$ENCORE_ENV" != staging ]; then
             API_URL=https://api.academorix.online
             if [ "$(curl -s -o /dev/null -m 10 -w '%{http_code}' "$API_URL/health" || true)" != 200 ]; then
               echo "::notice::api.academorix.online does not answer yet; smoke test on Encore's own URL."

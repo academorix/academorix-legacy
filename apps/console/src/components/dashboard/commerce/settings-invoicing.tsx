@@ -777,7 +777,7 @@ function FxRatesCard() {
 
   return (
     <SettingsCard
-      helper={t("console.commerce.settings.invoicing.fx.helper", {
+      helper={t("console.commerce.settings.invoicing.fx.helperConverts", {
         currency: v.reportingCurrency,
       })}
       title={t("console.commerce.settings.invoicing.fx.title")}
@@ -929,7 +929,7 @@ export function InvoicingSettingsPage() {
       {v2 ? (
         <>
           <MoneyTabs tab="invoicing" />
-          <AppliesToNewInvoices />
+          <AppliesToNewInvoices for="invoicing" />
         </>
       ) : null}
       <VatStatusCard editable={s.can.edit} />

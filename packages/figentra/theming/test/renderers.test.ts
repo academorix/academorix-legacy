@@ -11,12 +11,14 @@ import {
   contrastRatio,
   RuntimeApplyError,
 } from "../src";
+import { fontsCss } from "../src/build/fonts-css";
 import { toEmailPalette } from "../src/email";
 import { applyNativeTheme, NATIVE_TEXT_SIZES, toNativeVariables } from "../src/native";
 import {
   applyTheme,
   createThemeStorage,
   cssVariables,
+  FONT_ATTRIBUTE,
   MANAGED_VARS,
   prePaintRecord,
   prePaintScript,
@@ -48,6 +50,7 @@ function fakeRoot() {
       remove: (...c) => c.forEach((x) => classes.delete(x)),
     },
     setAttribute: (n, v) => void attrs.set(n, v),
+    removeAttribute: (n) => void attrs.delete(n),
   };
   return root;
 }
@@ -215,19 +218,35 @@ describe("Property 7: pre-paint equals computed (5.1–5.3, 5.7)", () => {
 describe("Property 8: motion iff not reduced (5.4, 5.5, 6.3, 6.4)", () => {
   it("adds the transition class for 240 ms only without reduced motion", () => {
     const out = computeTheme({ ...EMPTY_TENANT_THEME, primary: "#1d4ed8" }, null, defs);
-    for (const reducedMotion of [false, true]) {
-      const root = fakeRoot();
-      const schedule = vi.fn();
-      const ran = applyTheme(root, out, { mode: "light", animate: true, reducedMotion, schedule });
-      expect(ran).toBe(!reducedMotion);
-      expect(root.classes.has("theme-transition")).toBe(!reducedMotion);
-      expect(schedule).toHaveBeenCalledTimes(reducedMotion ? 0 : 1);
-      if (!reducedMotion) {
-        expect(schedule.mock.calls[0]![1]).toBeGreaterThanOrEqual(240);
-        schedule.mock.calls[0]![0]();
-        expect(root.classes.has("theme-transition")).toBe(false);
-      }
-    }
+    const root = fakeRoot();
+    const schedule = vi.fn();
+    const ran = applyTheme(root, out, {
+      mode: "light",
+      animate: true,
+      reducedMotion: false,
+      schedule,
+    });
+    expect(ran).toBe(true);
+    expect(root.classes.has("theme-transition")).toBe(true);
+    expect(schedule).toHaveBeenCalledTimes(1);
+    expect(schedule.mock.calls[0]![1]).toBeGreaterThanOrEqual(240);
+    schedule.mock.calls[0]![0]();
+    expect(root.classes.has("theme-transition")).toBe(false);
+  });
+
+  it("adds no transition and schedules nothing under reduced motion", () => {
+    const out = computeTheme({ ...EMPTY_TENANT_THEME, primary: "#1d4ed8" }, null, defs);
+    const root = fakeRoot();
+    const schedule = vi.fn();
+    const ran = applyTheme(root, out, {
+      mode: "light",
+      animate: true,
+      reducedMotion: true,
+      schedule,
+    });
+    expect(ran).toBe(false);
+    expect(root.classes.has("theme-transition")).toBe(false);
+    expect(schedule).toHaveBeenCalledTimes(0);
   });
 });
 
@@ -297,7 +316,7 @@ describe("email palette (4.3, 4.4)", () => {
 });
 
 describe("cssVariables", () => {
-  it("sets every token and the fonts for a branded theme, never the radius (R1-01)", () => {
+  it("sets every token for a branded theme, never the radius (R1-01) or a font (R1-38c)", () => {
     const out = computeTheme(
       { ...EMPTY_TENANT_THEME, primary: "#1d4ed8", radius: "lg" },
       null,
@@ -306,6 +325,8 @@ describe("cssVariables", () => {
     const v = cssVariables(out, "light");
     expect(v["--radius"]).toBeUndefined();
     expect(v["--field-radius"]).toBeUndefined();
+    for (const n of ["sans", "display", "arabic", "arabic-display"])
+      expect(v[`--font-${n}` as const], n).toBeUndefined();
     expect(v["--accent"]).toBe(out.light.accent);
     // The fill is the card's own colour from roles.css; an inline value would beat it.
     expect(v["--field-background"]).toBeUndefined();
@@ -320,18 +341,72 @@ describe("cssVariables", () => {
     expect(MANAGED_VARS).toContain("--field-background");
   });
 
-  it("the stored record is version 2; a version 1 record is ignored (storage and pre-paint)", () => {
+  it("the stored record is version 3; version 1 and 2 records are ignored (storage and pre-paint)", () => {
     const out = computeTheme({ ...EMPTY_TENANT_THEME, primary: "#1d4ed8" }, null, defs);
-    expect(prePaintRecord(out).v).toBe(2);
+    expect(prePaintRecord(out).v).toBe(3);
+    const script = prePaintScript({ prefix: "test", defaultMode: "dark" });
+    for (const old of [1, 2]) {
+      const kv = memoryKv();
+      const store = createThemeStorage("test", kv);
+      store.write("ten_a", { ...prePaintRecord(out), v: old } as never);
+      store.setActive("ten_a");
+      expect(store.read("ten_a")).toBeNull();
+      expect(runPrePaint(script, kv, false).props.size).toBe(0);
+    }
     const kv = memoryKv();
     const store = createThemeStorage("test", kv);
-    store.write("ten_a", { ...prePaintRecord(out), v: 1 } as never);
     store.setActive("ten_a");
-    expect(store.read("ten_a")).toBeNull();
-    const script = prePaintScript({ prefix: "test", defaultMode: "dark" });
-    expect(runPrePaint(script, kv, false).props.size).toBe(0);
     store.write("ten_a", prePaintRecord(out));
     expect(store.read("ten_a")).not.toBeNull();
     expect(runPrePaint(script, kv, false).props.size).toBeGreaterThan(0);
+  });
+});
+
+describe("the academy font is an attribute, not a variable (R1-38c)", () => {
+  const branded = computeTheme({ ...EMPTY_TENANT_THEME, primary: "#1d4ed8" }, null, defs);
+  const withFont = { ...branded, fontId: "both" };
+
+  it("applyTheme sets data-academy-font and no font variable; baseline removes both", () => {
+    const root = fakeRoot();
+    root.props.set("--font-sans", "old inline");
+    applyTheme(root, withFont, { mode: "light", animate: false, reducedMotion: true });
+    expect(root.attrs.get(FONT_ATTRIBUTE)).toBe("both");
+    for (const n of ["--font-sans", "--font-display", "--font-arabic", "--font-arabic-display"])
+      expect(root.props.has(n), n).toBe(false);
+    applyTheme(root, computeTheme(null, null, defs), {
+      mode: "light",
+      animate: false,
+      reducedMotion: true,
+    });
+    expect(root.attrs.has(FONT_ATTRIBUTE)).toBe(false);
+  });
+
+  it("the record carries the font and the pre-paint script sets the same attribute", () => {
+    expect(prePaintRecord(branded).font).toBeNull();
+    expect(prePaintRecord(withFont).font).toBe("both");
+    const kv = memoryKv();
+    const store = createThemeStorage("test", kv);
+    store.setActive("ten_a");
+    store.write("ten_a", prePaintRecord(withFont));
+    const painted = runPrePaint(prePaintScript({ prefix: "test", defaultMode: "dark" }), kv, false);
+    expect(painted.attrs.get(FONT_ATTRIBUTE)).toBe("both");
+    expect([...painted.props.keys()].some((k) => k.startsWith("--font-"))).toBe(false);
+  });
+
+  it("the generated rules map each vetted id; Arabic rules win by the cascade", () => {
+    const css = fontsCss(defs.fonts);
+    for (const f of defs.fonts.list) expect(css).toContain(`[${FONT_ATTRIBUTE}="${f.id}"]`);
+    expect(css).toContain(`[${FONT_ATTRIBUTE}="both"]:lang(ar)`);
+    expect(css).toContain('--font-sans: "Both Face", "Base Sans"');
+    // Z6: a Latin-only face never takes Arabic away. In Arabic its own :lang(ar) rule (one class
+    // more specific than its id rule) puts the baseline Arabic stacks back; in Latin text the
+    // baseline's Arabic face stays right after it.
+    const b = defs.fonts.baseline;
+    expect(css).toContain(
+      `[${FONT_ATTRIBUTE}="latin-only"]:lang(ar) {\n  --font-sans: ${b.arabic};\n  --font-display: ${b.arabicDisplay};\n}`,
+    );
+    expect(css).toMatch(
+      /\[data-academy-font="latin-only"\] \{\n {2}--font-sans: "[^"]+", "Base Arabic", "Base Sans"/,
+    );
   });
 });

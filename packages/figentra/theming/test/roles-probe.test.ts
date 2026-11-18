@@ -9,8 +9,9 @@ import {
   HEROUI_RADIUS_RULES,
   type RadiusRole,
 } from "../src/build/radius-role-map";
-import { renderWebRolesCss } from "../src/build/theme-css";
+import { renderWebRolesFile } from "../src/build/theme-css";
 import { AVATAR_RADIUS, RADIUS_ROLES } from "../src";
+import { CONSOLE_FONT_STACKS, VETTED_FONTS } from "./vetted-fonts";
 import {
   installedStylesheets,
   isNeutralRadius,
@@ -24,7 +25,7 @@ import {
 /*
  * docs/plans/radius-and-field-unification.md 8.1: a probe of the built stylesheet. The console's
  * own pipeline is used (Tailwind 4 from `apps/console`, then its minifier): HeroUI, HeroUI Pro,
- * the theme and `roles.css`, in the order `apps/console/src/styles.css` imports them. The probe
+ * the theme, `roles.css` and `controls.css`, in the order `apps/console/src/styles.css` imports them. The probe
  * reads what each part's corner ends up as (the last declaration in the components layer wins),
  * so a part the map missed, or a HeroUI rule that came after ours, shows up here.
  */
@@ -56,7 +57,7 @@ describe("css/roles.css as written", () => {
   const roles = readFileSync(at("../css/roles.css"), "utf8");
 
   it("is the generator's output", () => {
-    expect(roles).toBe(renderWebRolesCss());
+    expect(roles).toBe(renderWebRolesFile(VETTED_FONTS, CONSOLE_FONT_STACKS));
   });
 
   it("holds the tokens, the fold and the component layer, in that order", () => {
@@ -132,6 +133,8 @@ describe("the built stylesheet (skips when HeroUI Pro or @tailwindcss/node is no
         '@import "@heroui-pro/react/css";',
         '@import "@academorix/theming/theme.css";',
         '@import "@academorix/theming/roles.css";',
+        '@import "@academorix/theming/controls.css";',
+        '@import "@academorix/theming/controls-rows.css";',
       ].join("\n"),
       { base: `${consoleDir}src`, onDependency() {} },
     );

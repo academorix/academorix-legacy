@@ -57,9 +57,13 @@ export interface ConsentFormInput {
   settingsLoaded: boolean;
 }
 
-/** The option shown selected: the pick, else the server's own preset, else none while loading. */
+/**
+ * The option shown selected: only the person's own pick. The form asks someone who has not
+ * answered, and the server's preset for them is a default, not their choice, so nothing is chosen
+ * (and Save stays off) until they choose (lead verdict N5(a)).
+ */
 export function consentSelection(i: ConsentFormInput): AiPermissionPreset | null {
-  return i.picked ?? i.loadedPreset ?? null;
+  return i.picked;
 }
 
 /** Saving needs a chosen option and both answers loaded, so no preset is written blind. */

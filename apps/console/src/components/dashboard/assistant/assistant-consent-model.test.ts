@@ -40,8 +40,9 @@ describe("consent form", () => {
     assert.equal(consentSelection(f), null);
     assert.equal(canSaveConsent(f), false);
   });
-  it("shows the server's preset once loaded, a pick wins", () => {
-    assert.equal(consentSelection({ ...f, loadedPreset: "read_only" }), "read_only");
+  it("never preselects the server's default for someone who has not answered (N5a)", () => {
+    assert.equal(consentSelection({ ...f, loadedPreset: "read_and_act" }), null);
+    assert.equal(canSaveConsent({ ...f, loadedPreset: "read_and_act" }), false);
     assert.equal(consentSelection({ ...f, loadedPreset: "read_only", picked: "custom" }), "custom");
   });
   it("saves nothing until the settings have loaded", () => {

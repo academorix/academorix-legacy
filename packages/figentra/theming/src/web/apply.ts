@@ -6,7 +6,14 @@
 import { toHex, toOklch } from "../core/color";
 import type { ThemeOutput } from "../core/compute";
 import type { ColorMode } from "../core/tokens";
-import { cssVariables, MANAGED_VARS, rootFontSize } from "./vars";
+import {
+  cssVariables,
+  FONT_ATTRIBUTE,
+  fontIdOf,
+  MANAGED_VARS,
+  rootFontSize,
+  type ThemeOutputWithFont,
+} from "./vars";
 
 /** The parts of `document.documentElement` the runtime touches (a fake in tests). */
 export interface RootLike {
@@ -18,6 +25,8 @@ export interface RootLike {
   };
   classList: { add(...c: string[]): void; remove(...c: string[]): void };
   setAttribute(name: string, value: string): void;
+  /** Optional so a minimal fake root still works; the real element always has it. */
+  removeAttribute?(name: string): void;
 }
 
 export const THEME_TRANSITION_MS = 240;
@@ -47,7 +56,7 @@ export interface ApplyOptions {
 let clearTimer: unknown = null;
 
 /** Apply; returns whether a transition ran (Property 8). */
-export function applyTheme(root: RootLike, output: ThemeOutput, o: ApplyOptions): boolean {
+export function applyTheme(root: RootLike, output: ThemeOutputWithFont, o: ApplyOptions): boolean {
   const animated = o.animate && !o.reducedMotion;
   const schedule = o.schedule ?? ((fn, ms) => setTimeout(fn, ms));
   if (animated) root.classList.add(TRANSITION_CLASS);
@@ -61,6 +70,10 @@ export function applyTheme(root: RootLike, output: ThemeOutput, o: ApplyOptions)
     else root.style.setProperty(name, v);
   }
   root.style.fontSize = rootFontSize(output.textScale);
+  // The academy font is one attribute; the stylesheet maps it to the font variables (R1-38c).
+  const font = fontIdOf(output);
+  if (font === null) root.removeAttribute?.(FONT_ATTRIBUTE);
+  else root.setAttribute(FONT_ATTRIBUTE, font);
   root.setAttribute("data-theme-hash", output.hash);
   if (animated) {
     if (clearTimer !== null && typeof clearTimeout === "function")

@@ -1,0 +1,42 @@
+import { readFileSync } from "node:fs";
+
+import { describe, expect, it } from "vitest";
+
+/*
+ * The lead's clarifications to the C look (UI-STANDARD-NOTICE.md, "Lead's clarifications", 17 to 18
+ * Nov 2026) as they apply to css/controls.css, the web layer. L1 (no ledge in the native app) is
+ * native.css's: this file is web only and keeps the ledge at every width.
+ */
+// The C look is one file split in two (controls.css, then controls-rows.css): read as one.
+const css = ["../css/controls.css", "../css/controls-rows.css"]
+  .map((f) => readFileSync(new URL(f, import.meta.url), "utf8"))
+  .join("\n");
+const native = readFileSync(new URL("../css/native.css", import.meta.url), "utf8");
+const rules = css.replace(/\/\*[\s\S]*?\*\//g, "");
+
+describe("controls.css follows L1 to L13", () => {
+  it("L1: the web keeps the ledge at every width; the native theme has none", () => {
+    // No width query takes the ledge away (the phone-width block sets 44 px targets only).
+    for (const m of rules.matchAll(/@media \([^)]*width[^{]*\{([\s\S]*?)\n  \}/g))
+      expect(m[1]).not.toMatch(/--ledge|translateY/);
+    expect(native).not.toMatch(/--ledge/);
+  });
+
+  it("L2: no key on a row's own actions, but a form or panel opened in a row keeps its key", () => {
+    expect(rules).toMatch(
+      /\.button--primary:not\(:is\(\.table__cell, \[role="gridcell"\], td\) :is\(form, \[role="dialog"\]\) \*\)/,
+    );
+  });
+
+  it("L5: the tab list has no inline padding, so the lit block lines up with the content", () => {
+    expect(rules).toMatch(/\.tabs__list \{\s*padding-inline: 0;/);
+  });
+
+  it("L6: no recipe sets a font family, so Arabic screens keep the Arabic font", () => {
+    expect(rules).not.toMatch(/font-family|(^|[\s;{])font:/m);
+  });
+
+  it("L9: no line between unchosen segments", () => {
+    expect(rules).toMatch(/\.segment__separator \{\s*opacity: 0;/);
+  });
+});

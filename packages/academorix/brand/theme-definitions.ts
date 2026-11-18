@@ -72,3 +72,30 @@ export const ACADEMORIX_VETTED_FONTS: readonly ThemeFontEntry[] = [
     licence: "OFL-1.1",
   },
 ];
+
+/**
+ * The console's and Ops's font stacks (@academorix/theming css/roles.css), declared once. The faces are self-hosted
+ * through @fontsource under these family names (apps' main.tsx). Roboto and Roboto Condensed are the
+ * Cyrillic fallback (Barlow has none); the brand kit's Arabic faces follow Barlow, so an Arabic
+ * name in an English screen never falls to the OS font. In Arabic the kit's Arabic stacks lead.
+ * An academy's own vetted font is chosen by the run time through `data-academy-font`, which is
+ * one attribute more specific than these `:root` rules. The names are `--font-sans`,
+ * `--font-display`, `--font-endorse`, `--font-mono`; the runtime also knows `--font-arabic` and
+ * `--font-arabic-display` (the brand file's).
+ */
+export const ACADEMORIX_CONSOLE_FONT_STACKS = {
+  base: {
+    "font-sans": '"Barlow", "Tajawal", "Roboto", ui-sans-serif, system-ui, sans-serif',
+    "font-display":
+      '"Barlow Condensed", "Roboto Condensed", "Changa", "Barlow", "Roboto", ui-sans-serif, system-ui, sans-serif',
+    "font-endorse":
+      '"Geist", "IBM Plex Sans Arabic", "Roboto", ui-sans-serif, system-ui, sans-serif',
+    "font-mono": '"Geist Mono", ui-monospace, "SFMono-Regular", "Menlo", monospace',
+  },
+  arabic: {
+    "font-sans": '"Tajawal", "Barlow", "Roboto", ui-sans-serif, system-ui, sans-serif',
+    "font-display": '"Changa", "Tajawal", "Barlow Condensed", ui-sans-serif, system-ui, sans-serif',
+    "font-endorse":
+      '"IBM Plex Sans Arabic", "Geist", "Tajawal", ui-sans-serif, system-ui, sans-serif',
+  },
+} as const;

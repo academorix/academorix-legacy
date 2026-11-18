@@ -98,8 +98,9 @@ export function completeDerived(tokens: Partial<TokenMap>, mode: ColorMode): Tok
   const o = (n: TokenName) => toOklch(t[n]);
   const f = formatOklch;
   t["scrollbar"] ??= f(mixOklab(o("foreground"), 15, "transparent", 85));
-  t["segment"] ??= mode === "light" ? t["surface"] : t["surface-tertiary"];
-  t["segment-foreground"] ??= t["foreground"];
+  // C2/C3: the selected segment thumb is the academy's own accent-soft pair, lit and flat.
+  t["segment"] ??= t["accent-soft"];
+  t["segment-foreground"] ??= t["accent-soft-foreground"];
   t["default-hover"] ??= f(mixOklab(o("default"), 96, o("default-foreground"), 4));
   t["field-border-hover"] ??= f(mixOklab(o("field-border"), 90, o("foreground"), 10));
   t["field-border-focus"] ??= f(mixOklab(o("field-border"), 75, o("foreground"), 25));

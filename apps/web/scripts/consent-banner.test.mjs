@@ -303,7 +303,8 @@ describe("the banner's source", () => {
   it("makes Accept and Reject the same flat secondary button and Choose the quiet one", () => {
     const acts = [
       ...src.matchAll(
-        /<Button className=\{ACT\} variant="(\w+)" onPress=\{([^}]+)\}>\s*\{copy\.(\w+)\}/g,
+        // an optional ref, and an onPress that is a handler name or an inline block ("Choose")
+        /<Button\s+(?:ref=\{\w+\}\s+)?className=\{ACT\}\s+variant="(\w+)"\s+onPress=\{(\(\) => \{[\s\S]*?\n\s*\}|[^}]+)\}\s*>\s*\{copy\.(\w+)\}/g,
       ),
     ].map((m) => ({ variant: m[1], press: m[2], label: m[3] }));
     // the banner's three actions come first in the source, the sheet's three after the switches

@@ -52,6 +52,9 @@ export function CodeStep({
     if (error) form.current?.querySelector<HTMLInputElement>("input")?.focus();
   }, [error]);
   const [now, setNow] = useState(() => Date.now());
+  // One new code per press: locked until the new send moves `sentAt`, so a double tap sends once.
+  const [pressedFor, setPressedFor] = useState<number | null>(null);
+  const resending = pressedFor === sentAt;
   const left = resendLeft(now, sentAt);
   useEffect(() => {
     if (left === 0) return;
@@ -102,7 +105,17 @@ export function CodeStep({
           </ExternalLink>
         ))}
       </div>
-      <Button fullWidth isDisabled={left > 0} size="sm" variant="secondary" onPress={onResend}>
+      <Button
+        fullWidth
+        isDisabled={left > 0 || resending}
+        size="sm"
+        variant="secondary"
+        onPress={() => {
+          if (resending) return;
+          setPressedFor(sentAt);
+          onResend();
+        }}
+      >
         {left > 0
           ? t("console.signIn.codeResendIn", { seconds: left })
           : t("console.signIn.codeResend")}

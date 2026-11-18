@@ -38,6 +38,10 @@ export function FactorStep({
 }) {
   const t = useT();
   const totp = factor === "totp";
+  // One check at a time: the sixth digit and a quick Enter must not send the same code twice.
+  const verify = (value: string) => {
+    if (!busy) onVerify(value);
+  };
   // Spec 044, 10.2: an error moves focus back to the field it is about (lead follow-up, wave 6),
   // so a keyboard or screen-reader user is not left on the Verify button.
   const form = useRef<HTMLFormElement>(null);
@@ -60,7 +64,7 @@ export function FactorStep({
         className="space-y-4"
         onSubmit={(e: FormEvent) => {
           e.preventDefault();
-          onVerify(code);
+          verify(code);
         }}
       >
         <OtpField
@@ -71,7 +75,7 @@ export function FactorStep({
           status={totp ? status : undefined}
           value={code}
           onChange={onCode}
-          onComplete={onVerify}
+          onComplete={verify}
         />
         <Checkbox isSelected={trust} onChange={onTrust}>
           <Checkbox.Content>

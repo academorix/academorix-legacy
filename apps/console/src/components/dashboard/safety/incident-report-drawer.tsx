@@ -118,7 +118,7 @@ function ReportSteps() {
         ...(files.length ? { attachmentFileIds: files.map((f) => f.id) } : {}),
       });
       notify.success(t("console.care.safety.incidentReport.sent"), {
-        description: t("console.care.safety.incidentReport.sentDescription", {
+        description: t("console.care.safety.incidentReport.sentDescriptionIfGuardian", {
           name: sent.athleteName,
         }),
       });
@@ -165,12 +165,22 @@ function ReportSteps() {
         </div>
       }
     >
-      <OverlayForm className="space-y-4" id={id} isDirty={isDirty(v, start)} onSubmit={submit}>
+      <OverlayForm
+        className="space-y-4"
+        id={id}
+        isDirty={isDirty(v, start) || files.length > 0}
+        onSubmit={submit}
+      >
         {step === "who" ? (
           <>
             <EntityCombobox
               isRequired
-              errorMessage={say(errors.athleteId)}
+              errorMessage={
+                say(errors.athleteId) ??
+                (athletes.isError
+                  ? t("console.care.safety.incidentReport.athletesFailed")
+                  : undefined)
+              }
               isLoading={athletes.isPending}
               label={t("console.care.safety.incidentReport.athlete")}
               options={(athletes.data ?? []).map((a) => ({
@@ -283,7 +293,11 @@ function ReportSteps() {
               <ul className="list-disc space-y-1 ps-5 type-small">
                 {followUps(v).map((f) => (
                   <li key={f}>
-                    {t.dynamic(`console.care.safety.incidentReport.followUp.${f}`, f)}
+                    {t.dynamic(
+                      // The console cannot see whether the athlete has a guardian on record: say "if".
+                      `console.care.safety.incidentReport.followUp.${f === "guardian_sign_off" ? "guardian_sign_off_if_any" : f}`,
+                      f,
+                    )}
                   </li>
                 ))}
               </ul>

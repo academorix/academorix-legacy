@@ -1,3 +1,5 @@
+import { PageState } from "@/components/platform/page-states";
+import { InlineDisclosure } from "@/components/platform/disclosure-section";
 import { EmptyState } from "@/components/platform/empty-state";
 import { useReport, useReportCatalog, useSaveReport, useSavedReports } from "@academorix/api/react";
 import {
@@ -18,7 +20,7 @@ import { useAcademyDefaults } from "@/lib/use-academy-defaults";
 import { KpiStrip, MetricKpi } from "../analytics";
 import { ModuleChip, runWithToast } from "../crud";
 import { PageShell } from "../layout";
-import { ErrorNote, Panel, RowsSkeleton } from "../ui";
+import { Panel } from "../ui";
 import {
   ExportButtons,
   PeriodSelect,
@@ -159,85 +161,91 @@ export function ReportView() {
           {r ? <p className="type-small text-muted">{r.scopeLabel}</p> : null}
         </div>
 
-        {q.isError ? (
-          <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
-        ) : !r ? (
-          <RowsSkeleton label={t("console.ops.reports.view.running")} rows={8} />
-        ) : (
-          <>
-            <KpiStrip label={t("console.ops.reports.view.keyFigures")}>
-              {r.highlights.map((h) => (
-                <MetricKpi
-                  key={h.label}
-                  display={h.value}
-                  label={h.label}
-                  tone={h.tone}
-                  value={null}
-                />
-              ))}
-            </KpiStrip>
-            <Panel title={r.title}>
-              <ReportChart currency={currency} data={r.data} />
-              <details className="mt-4 type-small" open={r.data.key === "enrollment_funnel"}>
-                <summary className="type-small cursor-pointer text-muted select-none print:hidden">
-                  {t("console.ops.reports.showAsTable")}
-                </summary>
-                <div className="mt-2">
-                  <ReportDataTable caption={r.title} table={r.table} />
-                </div>
-              </details>
-            </Panel>
-            {r.data.key === "arrears" ? (
-              <Panel
-                action={
-                  <Link
-                    className="type-small text-link underline-offset-4 hover:underline print:hidden"
-                    to="/finance/invoices"
-                  >
-                    {t("console.ops.reports.view.chase")}
-                  </Link>
-                }
-                title={t("console.ops.reports.view.whoOwes")}
-              >
-                {r.data.payers.length ? (
-                  <ArrearsPayers data={r.data} />
-                ) : (
-                  <EmptyState
-                    illustration="pennant-win"
-                    title={t("console.ops.reports.view.nothingOverdue")}
-                    why={t("console.ops.reports.view.nothingOverdueWhy")}
+        <PageState
+          error={q.error}
+          isPending={!r}
+          label={t("console.ops.reports.view.running")}
+          onRetry={() => void q.refetch()}
+          rows={8}
+        >
+          {r ? (
+            <>
+              <KpiStrip label={t("console.ops.reports.view.keyFigures")}>
+                {r.highlights.map((h) => (
+                  <MetricKpi
+                    key={h.label}
+                    display={h.value}
+                    label={h.label}
+                    tone={h.tone}
+                    value={null}
                   />
-                )}
+                ))}
+              </KpiStrip>
+              <Panel title={r.title}>
+                <ReportChart currency={currency} data={r.data} />
+                <InlineDisclosure
+                  className="mt-4 type-small"
+                  defaultExpanded={r.data.key === "enrollment_funnel"}
+                  label={t("console.ops.reports.showAsTable")}
+                  triggerClassName="text-muted print:hidden"
+                >
+                  <div className="mt-2">
+                    <ReportDataTable caption={r.title} table={r.table} />
+                  </div>
+                </InlineDisclosure>
               </Panel>
-            ) : null}
-            {r.data.key === "enrollment_funnel" && r.data.bySource.length ? (
-              <Panel title={t("console.ops.reports.view.bySource")}>
-                <ReportDataTable
-                  caption={t("console.ops.reports.view.leadsBySource")}
-                  table={{
-                    currency: null,
-                    columns: [
-                      { key: "s", label: t("console.ops.reports.view.source"), kind: "text" },
-                      { key: "l", label: t("console.ops.reports.view.leads"), kind: "number" },
-                      { key: "w", label: t("console.ops.reports.view.enrolled"), kind: "number" },
-                      {
-                        key: "c",
-                        label: t("console.ops.reports.view.conversion"),
-                        kind: "percent",
-                      },
-                    ],
-                    rows: r.data.bySource.map((s) => [
-                      s.source.replace(/_/g, " "),
-                      s.leads,
-                      s.won,
-                      s.leads ? s.won / s.leads : null,
-                    ]),
-                  }}
-                />
-              </Panel>
-            ) : null}
-          </>
-        )}
+              {r.data.key === "arrears" ? (
+                <Panel
+                  action={
+                    <Link
+                      className="type-small text-link underline-offset-4 hover:underline print:hidden"
+                      to="/finance/invoices"
+                    >
+                      {t("console.ops.reports.view.chase")}
+                    </Link>
+                  }
+                  title={t("console.ops.reports.view.whoOwes")}
+                >
+                  {r.data.payers.length ? (
+                    <ArrearsPayers data={r.data} />
+                  ) : (
+                    <EmptyState
+                      illustration="pennant-win"
+                      title={t("console.ops.reports.view.nothingOverdue")}
+                      why={t("console.ops.reports.view.nothingOverdueWhy")}
+                    />
+                  )}
+                </Panel>
+              ) : null}
+              {r.data.key === "enrollment_funnel" && r.data.bySource.length ? (
+                <Panel title={t("console.ops.reports.view.bySource")}>
+                  <ReportDataTable
+                    caption={t("console.ops.reports.view.leadsBySource")}
+                    table={{
+                      currency: null,
+                      columns: [
+                        { key: "s", label: t("console.ops.reports.view.source"), kind: "text" },
+                        { key: "l", label: t("console.ops.reports.view.leads"), kind: "number" },
+                        { key: "w", label: t("console.ops.reports.view.enrolled"), kind: "number" },
+                        {
+                          key: "c",
+                          label: t("console.ops.reports.view.conversion"),
+                          kind: "percent",
+                        },
+                      ],
+                      rows: r.data.bySource.map((s) => [
+                        s.source.replace(/_/g, " "),
+                        s.leads,
+                        s.won,
+                        s.leads ? s.won / s.leads : null,
+                      ]),
+                    }}
+                  />
+                </Panel>
+              ) : null}
+            </>
+          ) : null}
+        </PageState>
       </div>
     </PageShell>
   );

@@ -347,7 +347,7 @@ describe("add-on prices by plan (table 2.4)", () => {
     expect(ADD_ONS.branded_app.billing).toBe("year");
     expect(ADD_ONS.sms_sender_ae.launchState).toBe("unlisted");
     expect(ADD_ONS.sms_sender_sa.launchState).toBe("unlisted");
-    expect(ADD_ONS.ads_connector.launchState).toBe("after_launch");
+    expect(ADD_ONS.ads_connector.launchState).toBe("live");
   });
 
   it("every amount is a non-negative integer in every currency", () => {
@@ -700,16 +700,17 @@ describe("fix round (review 2026-11-14)", () => {
 });
 
 describe("launch state tells the truth (review 2026-11-14)", () => {
-  it("no add-on with a price is live: priced add-ons are coming until they can be bought", () => {
+  it("only the Ads connector is live with a price (owner: Ads app on day 1); other priced add-ons are coming until they can be bought", () => {
     const priced = ADD_ON_IDS.filter((id) =>
       Object.values(ADD_ONS[id].perPlan).some((on) => on.kind === "price"),
     );
     expect(priced.length).toBeGreaterThan(0);
-    expect(priced.filter((id) => ADD_ONS[id].launchState === "live")).toEqual([]);
+    expect(priced.filter((id) => ADD_ONS[id].launchState === "live")).toEqual(["ads_connector"]);
     expect(ADD_ON_IDS.filter((id) => ADD_ONS[id].launchState === "live")).toEqual([
       "basic_look",
       "e_signatures",
       "developer_api",
+      "ads_connector",
     ]);
   });
 });

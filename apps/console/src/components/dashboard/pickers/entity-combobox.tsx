@@ -2,10 +2,11 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { SelectField } from "./select-field";
 import type { PickerFieldProps, PickerOption } from "./types";
+import { useLatest } from "@/lib/use-latest";
 
 /*
  * A record picker: athletes, guardians, teams, staff, vendors. Either a loaded list
- * (`options`, filtered locally) or an async search (`load(query)`, debounced 200ms, stale
+ * (`options`, filtered locally) or an async search (`load(query)`, debounced 250ms, stale
  * responses dropped). Grouped sections via `option.group`, a description line, loading and
  * empty states, clearable, single or `multiple` (chips).
  */
@@ -51,23 +52,23 @@ export function EntityCombobox(props: EntityComboboxProps | EntityMultiComboboxP
   const [loading, setLoading] = useState(false);
   const seq = useRef(0);
   // Callers pass inline functions; search on query changes, not on identity changes.
-  const loadRef = useRef(load);
-  loadRef.current = load;
+  const loadRef = useLatest(load);
   const hasLoad = Boolean(load);
 
   useEffect(() => {
-    const load = loadRef.current;
-    if (!load) return;
+    const loadFn = loadRef.current;
+    if (!loadFn) return;
     const n = ++seq.current;
     setLoading(true);
     const t = setTimeout(() => {
-      load(query)
+      loadFn(query)
         .then((r) => n === seq.current && setFound(r))
         .catch(() => n === seq.current && setFound([]))
         .finally(() => n === seq.current && setLoading(false));
-    }, 200);
+    }, 250);
     return () => clearTimeout(t);
-  }, [hasLoad, query]);
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- hasLoad is the trigger: a loader that appears later runs the search
+  }, [loadRef, hasLoad, query]);
 
   const list = [...(selectedOptions ?? []), ...(load ? found : (options ?? []))];
   const dedup = [...new Map(list.map((o) => [o.id, o])).values()];

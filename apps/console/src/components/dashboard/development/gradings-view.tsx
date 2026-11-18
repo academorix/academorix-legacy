@@ -1,3 +1,4 @@
+import { PageState } from "@/components/platform/page-states";
 import { EmptyState } from "@/components/platform/empty-state";
 import { notify } from "@/components/platform";
 import { SummaryTable } from "@/components/platform/summary-table";
@@ -40,7 +41,7 @@ import { CreateFlow, defineCreateFlow } from "../flows";
 import { formatDate } from "../format";
 import { PageShell } from "../layout";
 import { ReasonDialog } from "../reason-dialog";
-import { DetailSkeleton, ErrorNote, RowsSkeleton } from "../ui";
+import { DetailSkeleton, ErrorNote } from "../ui";
 import { PickSelect } from "./kit";
 
 /*
@@ -204,33 +205,38 @@ export function GradingsView() {
           onChange={setTeamId}
         />
         {teamId !== "all" ? <ReadyToGrade teamId={teamId as Id<"team">} /> : null}
-        {q.isError ? (
-          <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
-        ) : q.isPending || teams.isPending ? (
-          <RowsSkeleton label={t("console.gradings.loading")} rows={4} />
-        ) : rows.length === 0 ? (
-          <Card>
-            <EmptyState
-              pictogram="exam"
-              title={t("console.gradings.empty")}
-              why={
-                graded.length ? t("console.gradings.emptyWhy") : t("console.gradings.noGradedTeams")
-              }
+        <PageState
+          error={q.error}
+          isPending={q.isPending || teams.isPending}
+          label={t("console.gradings.loading")}
+          onRetry={() => void q.refetch()}
+        >
+          {rows.length === 0 ? (
+            <Card>
+              <EmptyState
+                pictogram="exam"
+                title={t("console.gradings.empty")}
+                why={
+                  graded.length
+                    ? t("console.gradings.emptyWhy")
+                    : t("console.gradings.noGradedTeams")
+                }
+              />
+            </Card>
+          ) : (
+            <ResourceTable
+              ariaLabel={t("console.gradings.title")}
+              columns={columns}
+              csvFilename="gradings"
+              empty={{ title: t("console.gradings.empty") }}
+              getRowId={(s) => s.id}
+              initialSort={{ column: "heldOn", direction: "descending" }}
+              resource={list}
+              selectable={false}
+              onView={(s) => void navigate(s.id)}
             />
-          </Card>
-        ) : (
-          <ResourceTable
-            ariaLabel={t("console.gradings.title")}
-            columns={columns}
-            csvFilename="gradings"
-            empty={{ title: t("console.gradings.empty") }}
-            getRowId={(s) => s.id}
-            initialSort={{ column: "heldOn", direction: "descending" }}
-            resource={list}
-            selectable={false}
-            onView={(s) => void navigate(s.id)}
-          />
-        )}
+          )}
+        </PageState>
       </div>
     </PageShell>
   );
@@ -240,13 +246,30 @@ export function GradingsView() {
 function ReadyToGrade({ teamId }: { teamId: Id<"team"> }) {
   const t = useT();
   const q = useGradingReadiness(teamId);
-  if (q.isError) return <ErrorNote error={q.error} onRetry={() => void q.refetch()} />;
-  if (q.isPending) return <RowsSkeleton label={t("console.gradings.loadingReady")} rows={3} />;
-  const ready = q.data.students.filter((s) => s.readyToGrade);
+  return (
+    <PageState
+      error={q.error}
+      isPending={q.isPending}
+      label={t("console.gradings.loadingReady")}
+      rows={3}
+      onRetry={() => void q.refetch()}
+    >
+      {q.data ? <ReadyToGradeBody data={q.data} /> : null}
+    </PageState>
+  );
+}
+
+function ReadyToGradeBody({
+  data,
+}: {
+  data: NonNullable<ReturnType<typeof useGradingReadiness>["data"]>;
+}) {
+  const t = useT();
+  const ready = data.students.filter((s) => s.readyToGrade);
   return (
     <Card className="space-y-3 p-4">
       <p className="font-semibold">{t("console.gradings.readyTitle", { count: ready.length })}</p>
-      {q.data.students.length === 0 ? (
+      {data.students.length === 0 ? (
         <p className="type-small text-muted">{t("console.gradings.noStudents")}</p>
       ) : (
         <SummaryTable
@@ -290,7 +313,7 @@ function ReadyToGrade({ teamId }: { teamId: Id<"team"> }) {
             },
           ]}
           getRowId={(s) => s.enrollmentId}
-          rows={q.data.students}
+          rows={data.students}
         />
       )}
     </Card>
@@ -385,7 +408,7 @@ export function GradingDetailRoute() {
   const { gradingId } = useParams();
   const q = useGrading(gradingId as Id<"gradingSession">);
   return (
-    <RouteDrawer ariaLabel={t("console.gradings.col.grading")} size="xl">
+    <RouteDrawer kind="grading" ariaLabel={t("console.gradings.col.grading")} size="xl">
       {q.isError ? (
         <ResourceDrawer
           cancelLabel={t("console.rest.common.close")}
@@ -651,43 +674,41 @@ function EnterStudents({
       }
       title={t("console.gradings.readyToEnter")}
     >
-      {q.isError ? (
-        <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
-      ) : q.isPending ? (
-        <RowsSkeleton rows={2} />
-      ) : ready.length === 0 ? (
-        <p className="type-small text-muted">{t("console.gradings.noneReady")}</p>
-      ) : (
-        <ul className="space-y-2">
-          {ready.map((s) => (
-            <li key={s.enrollmentId}>
-              <Checkbox
-                isSelected={picked.has(s.enrollmentId)}
-                onChange={(on) =>
-                  setPicked((p) => {
-                    const next = new Set(p);
-                    if (on) next.add(s.enrollmentId);
-                    else next.delete(s.enrollmentId);
-                    return next;
-                  })
-                }
-              >
-                <Checkbox.Content>
-                  <Checkbox.Control>
-                    <Checkbox.Indicator />
-                  </Checkbox.Control>
-                  <span className="type-small">
-                    {s.athleteName}
-                    <span className="type-small ms-2 text-muted">
-                      {s.grade} → {s.next ?? "—"}
+      <PageState error={q.error} isPending={q.isPending} onRetry={() => void q.refetch()} rows={2}>
+        {ready.length === 0 ? (
+          <p className="type-small text-muted">{t("console.gradings.noneReady")}</p>
+        ) : (
+          <ul className="space-y-2">
+            {ready.map((s) => (
+              <li key={s.enrollmentId}>
+                <Checkbox
+                  isSelected={picked.has(s.enrollmentId)}
+                  onChange={(on) =>
+                    setPicked((p) => {
+                      const next = new Set(p);
+                      if (on) next.add(s.enrollmentId);
+                      else next.delete(s.enrollmentId);
+                      return next;
+                    })
+                  }
+                >
+                  <Checkbox.Content>
+                    <Checkbox.Control>
+                      <Checkbox.Indicator />
+                    </Checkbox.Control>
+                    <span className="type-small">
+                      {s.athleteName}
+                      <span className="type-small ms-2 text-muted">
+                        {s.grade} → {s.next ?? "—"}
+                      </span>
                     </span>
-                  </span>
-                </Checkbox.Content>
-              </Checkbox>
-            </li>
-          ))}
-        </ul>
-      )}
+                  </Checkbox.Content>
+                </Checkbox>
+              </li>
+            ))}
+          </ul>
+        )}
+      </PageState>
     </DrawerSection>
   );
 }

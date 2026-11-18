@@ -1,3 +1,4 @@
+import { PageState } from "@/components/platform/page-states";
 import { EmptyState } from "@/components/platform/empty-state";
 import type { AdminAthleteRow, AthleteAssessment } from "@academorix/api";
 import { useAdminAthletes, useAthleteAssessments } from "@academorix/api/react";
@@ -20,7 +21,6 @@ import { DrawerSection, ResourceDrawer, RouteDrawer } from "../drawer";
 import { formatDate } from "../format";
 import { FromTo } from "../from-to";
 import { PageShell } from "../layout";
-import { ErrorNote, RowsSkeleton } from "../ui";
 import { Sparkline, TrendMark } from "./kit";
 
 /*
@@ -72,11 +72,13 @@ function AthletesPage({ mode }: { mode: Mode }) {
       title={title}
       variant="list"
     >
-      {q.isError ? (
-        <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
-      ) : q.isPending ? (
-        <RowsSkeleton label={t("console.development.skills.loading")} rows={6} />
-      ) : (
+      <PageState
+        error={q.error}
+        isPending={q.isPending}
+        label={t("console.development.skills.loading")}
+        onRetry={() => void q.refetch()}
+        rows={6}
+      >
         <ResourceTable
           ariaLabel={title}
           columns={columns}
@@ -89,7 +91,7 @@ function AthletesPage({ mode }: { mode: Mode }) {
           onView={(r) => void navigate(r.athlete.id)}
           resource={list}
         />
-      )}
+      </PageState>
     </PageShell>
   );
 }
@@ -130,24 +132,27 @@ function AthleteDrawer({
   const title = row ? name(row) : t(`console.development.skills.${mode}.drawer`);
   const groups = useMemo(() => bySport(q.data ?? []), [q.data]);
   return (
-    <RouteDrawer ariaLabel={t(`console.development.skills.${mode}.drawer`)} size="lg">
+    <RouteDrawer kind="skill" ariaLabel={t(`console.development.skills.${mode}.drawer`)} size="lg">
       <ResourceDrawer
         cancelLabel={t("console.development.skills.close")}
         subtitle={row?.teams.map((team) => team.name).join(", ")}
         title={title}
       >
-        {q.isError ? (
-          <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
-        ) : q.isPending ? (
-          <RowsSkeleton label={t("console.development.skills.loading")} rows={4} />
-        ) : groups.length === 0 ? (
-          <EmptyState
-            title={t("console.development.skills.noAssessments")}
-            why={t("console.development.skills.noAssessmentsWhy")}
-          />
-        ) : (
-          <div className="space-y-6">{children(groups, id)}</div>
-        )}
+        <PageState
+          error={q.error}
+          isPending={q.isPending}
+          label={t("console.development.skills.loading")}
+          onRetry={() => void q.refetch()}
+        >
+          {groups.length === 0 ? (
+            <EmptyState
+              title={t("console.development.skills.noAssessments")}
+              why={t("console.development.skills.noAssessmentsWhy")}
+            />
+          ) : (
+            <div className="space-y-6">{children(groups, id)}</div>
+          )}
+        </PageState>
         <div className="mt-6">
           <Button
             size="sm"

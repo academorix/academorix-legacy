@@ -8,7 +8,8 @@ import { useT } from "@/lib/i18n";
 
 import { DrawerFacts, DrawerSection, OverlaySheet, ResourceDrawer } from "../drawer";
 import { formatDate, formatTime, formatTimeRange } from "../format";
-import { ErrorNote, DetailSkeleton } from "../ui";
+import { DetailSkeleton } from "../ui";
+import { recordRouteGate } from "../crud/record-route";
 import { SplitsChart } from "./charts";
 import { EptsChip } from "./chips";
 import { EptsCostDrawer, EptsSection } from "./epts";
@@ -58,25 +59,14 @@ export function WearableSessionDrawer({
 function SessionBody({ id }: { id: Id<"wearableSession"> }) {
   const t = useT();
   const q = useWearableSession(id);
-  if (q.isError)
-    return (
-      <ResourceDrawer
-        cancelLabel={t("console.development.footbar.session.close")}
-        title={t("console.development.footbar.session.title")}
-      >
-        <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
-      </ResourceDrawer>
-    );
-  if (!q.data)
-    return (
-      <ResourceDrawer
-        cancelLabel={t("console.development.footbar.session.close")}
-        title={t("console.development.footbar.session.title")}
-      >
-        <DetailSkeleton label={t("console.development.footbar.session.loading")} rows={6} />
-      </ResourceDrawer>
-    );
-  return <SessionDetail session={q.data} />;
+  const gate = recordRouteGate({
+    q,
+    title: t("console.development.footbar.session.title"),
+    cancelLabel: t("console.development.footbar.session.close"),
+    skeleton: <DetailSkeleton label={t("console.development.footbar.session.loading")} rows={6} />,
+  });
+  if (gate) return gate;
+  return <SessionDetail session={q.data!} />;
 }
 
 function SessionDetail({ session: s }: { session: WearableSessionDetail }) {

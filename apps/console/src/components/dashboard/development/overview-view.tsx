@@ -1,3 +1,4 @@
+import { PageState } from "@/components/platform/page-states";
 import { EmptyState } from "@/components/platform/empty-state";
 import { useDevelopmentOverview } from "@academorix/api/react";
 import { sport, type DashboardWidgetInstance, type SkillCategory } from "@academorix/domain";
@@ -11,7 +12,7 @@ import { MetricKpi } from "../analytics/metric-kpi";
 import { formatDate } from "../format";
 import { FromTo } from "../from-to";
 import { DashboardStudio, type DashboardWidget } from "../studio/dashboard-studio";
-import { ErrorNote, PageHeader, Panel, RowsSkeleton } from "../ui";
+import { PageHeader, Panel } from "../ui";
 
 /*
  * Development › Overview (plan §26–27, spec 051): direction and evidence, not "excellent in X".
@@ -67,14 +68,21 @@ export function DevelopmentOverviewView() {
 function Kpis() {
   const t = useT();
   const q = useDevelopmentOverview();
-  if (q.isError)
-    return (
-      <Panel title={t("console.development.overview.kpis")}>
-        <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
-      </Panel>
-    );
-  if (!q.data) return <KpiStripSkeleton count={3} label={t("console.development.overview.kpis")} />;
-  const o = q.data;
+  return (
+    <PageState
+      error={q.error}
+      isPending={!q.data}
+      label={t("console.development.overview.kpis")}
+      skeleton={<KpiStripSkeleton count={3} label={t("console.development.overview.kpis")} />}
+      onRetry={() => void q.refetch()}
+    >
+      {q.data ? <KpisBody o={q.data} /> : null}
+    </PageState>
+  );
+}
+
+function KpisBody({ o }: { o: NonNullable<ReturnType<typeof useDevelopmentOverview>["data"]> }) {
+  const t = useT();
   if (o.athletes === 0)
     return (
       <Panel title={t("console.development.overview.kpis")}>
@@ -115,47 +123,47 @@ function Skills() {
   const title = t("console.development.overview.skills");
   return (
     <Panel description={t("console.development.overview.skills.description")} title={title}>
-      {q.isError ? (
-        <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
-      ) : !q.data ? (
-        <RowsSkeleton label={title} rows={4} />
-      ) : q.data.categories.every((c) => c.rated === 0) ? (
-        <EmptyState
-          title={t("console.development.overview.noRatings")}
-          why={t("console.development.overview.noRatingsWhy")}
-        />
-      ) : (
-        <ul className="divide-y divide-border">
-          {q.data.categories.map((c) => (
-            <li className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2" key={c.category}>
-              <span className="w-24 font-semibold">
-                {t(`console.development.skills.category.${c.category satisfies SkillCategory}`)}
-              </span>
-              <span className="w-28 tabular-nums">
-                {c.current === null ? (
-                  <span className="text-muted">{t("console.development.skills.notRated")}</span>
-                ) : c.previous === null ? (
-                  c.current
-                ) : (
-                  <FromTo
-                    from={c.previous}
-                    label={t("console.development.skills.to")}
-                    to={<span className="font-semibold">{c.current}</span>}
-                  />
-                )}
-              </span>
-              <span className="type-small text-muted">
-                {t("console.development.overview.movement", {
-                  rated: c.rated,
-                  improving: c.improving,
-                  steady: c.steady,
-                  declining: c.declining,
-                })}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
+      <PageState error={q.error} isPending={!q.data} label={title} onRetry={() => void q.refetch()}>
+        {q.data ? (
+          q.data.categories.every((c) => c.rated === 0) ? (
+            <EmptyState
+              title={t("console.development.overview.noRatings")}
+              why={t("console.development.overview.noRatingsWhy")}
+            />
+          ) : (
+            <ul className="divide-y divide-border">
+              {q.data.categories.map((c) => (
+                <li className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2" key={c.category}>
+                  <span className="w-24 font-semibold">
+                    {t(`console.development.skills.category.${c.category satisfies SkillCategory}`)}
+                  </span>
+                  <span className="w-28 tabular-nums">
+                    {c.current === null ? (
+                      <span className="text-muted">{t("console.development.skills.notRated")}</span>
+                    ) : c.previous === null ? (
+                      c.current
+                    ) : (
+                      <FromTo
+                        from={c.previous}
+                        label={t("console.development.skills.to")}
+                        to={<span className="font-semibold">{c.current}</span>}
+                      />
+                    )}
+                  </span>
+                  <span className="type-small text-muted">
+                    {t("console.development.overview.movement", {
+                      rated: c.rated,
+                      improving: c.improving,
+                      steady: c.steady,
+                      declining: c.declining,
+                    })}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )
+        ) : null}
+      </PageState>
     </Panel>
   );
 }
@@ -176,33 +184,33 @@ function Recent() {
       }
       title={title}
     >
-      {q.isError ? (
-        <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
-      ) : !q.data ? (
-        <RowsSkeleton label={title} rows={4} />
-      ) : q.data.recent.length === 0 ? (
-        <EmptyState
-          title={t("console.development.skills.noAssessments")}
-          why={t("console.development.skills.noAssessmentsWhy")}
-        />
-      ) : (
-        <ul className="divide-y divide-border">
-          {q.data.recent.map((r) => (
-            <li className="py-2" key={r.id}>
-              <Link
-                className="font-semibold underline-offset-4 hover:underline"
-                to={`/development/assessments/${r.athleteId}`}
-              >
-                {r.athleteName}
-              </Link>
-              <p className="type-small text-muted">
-                {`${formatDate(r.assessedAt.slice(0, 10))} · ${sport(r.sportKey).name} · `}
-                {t("console.development.skills.assessedBy", { name: r.assessedByName })}
-              </p>
-            </li>
-          ))}
-        </ul>
-      )}
+      <PageState error={q.error} isPending={!q.data} label={title} onRetry={() => void q.refetch()}>
+        {q.data ? (
+          q.data.recent.length === 0 ? (
+            <EmptyState
+              title={t("console.development.skills.noAssessments")}
+              why={t("console.development.skills.noAssessmentsWhy")}
+            />
+          ) : (
+            <ul className="divide-y divide-border">
+              {q.data.recent.map((r) => (
+                <li className="py-2" key={r.id}>
+                  <Link
+                    className="font-semibold underline-offset-4 hover:underline"
+                    to={`/development/assessments/${r.athleteId}`}
+                  >
+                    {r.athleteName}
+                  </Link>
+                  <p className="type-small text-muted">
+                    {`${formatDate(r.assessedAt.slice(0, 10))} · ${sport(r.sportKey).name} · `}
+                    {t("console.development.skills.assessedBy", { name: r.assessedByName })}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )
+        ) : null}
+      </PageState>
     </Panel>
   );
 }

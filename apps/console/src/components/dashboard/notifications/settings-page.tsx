@@ -12,7 +12,7 @@ import {
   type NotificationChannel,
 } from "@academorix/domain";
 import { Checkbox, Label, Switch } from "@heroui/react";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "react-router";
 
 import { useI18n, useT } from "@/lib/i18n";
@@ -23,6 +23,7 @@ import { ErrorNote, FormSkeleton } from "../ui";
 import { useCategoryOffered, useNotificationLabels } from "./labels";
 import { EnumCombobox } from "../pickers";
 import { ChannelsCard } from "./channels-card";
+import { WeeklyDigestsCard } from "./weekly-digests-card";
 
 /*
  * /settings/notifications — the academy's defaults (category × channel, instant vs digest,
@@ -114,7 +115,12 @@ function Editor({ settings }: { settings: AdminNotificationSettings }) {
   const save = useUpdateNotificationDefaults();
   const initial = useMemo(() => toDraft(settings), [settings]);
   const [draft, setDraft] = useState<Draft>(initial);
-  useEffect(() => setDraft(initial), [initial]);
+  // New saved settings replace the draft (adjusted while rendering, not in an effect).
+  const [seenInitial, setSeenInitial] = useState(initial);
+  if (seenInitial !== initial) {
+    setSeenInitial(initial);
+    setDraft(initial);
+  }
   const dirty = JSON.stringify(draft) !== JSON.stringify(initial);
   const channels = settings.channels.filter((c) => c.available);
   const readOnly = !settings.canEdit;
@@ -342,6 +348,8 @@ function Editor({ settings }: { settings: AdminNotificationSettings }) {
           </div>
         </div>
       </SettingsCard>
+
+      <WeeklyDigestsCard />
 
       {/* FOLLOWUP-B and NS11: academy switches kept in the settings framework. */}
       <FrameworkCards

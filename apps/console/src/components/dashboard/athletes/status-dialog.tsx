@@ -1,19 +1,9 @@
 import type { AthleteStatusAction } from "@academorix/domain";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
-import {
-  AlertDialog,
-  Button,
-  Description,
-  FieldError,
-  Label,
-  TextArea,
-  TextField,
-} from "@heroui/react";
-import { useEffect, useState } from "react";
 
 import { useT } from "@/lib/i18n";
 
-import { describeError } from "../refine/http-error";
+import { DecisionDialog } from "../crud/decision-dialog";
 
 /*
  * Suspend / reactivate / archive — one confirmation for a single athlete (profile) and
@@ -58,86 +48,29 @@ export function StatusActionDialog({
   onConfirm: (reason: string) => Promise<void>;
 }) {
   const t = useT();
-  const [reason, setReason] = useState("");
-  const [tried, setTried] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (isOpen) {
-      setReason("");
-      setTried(false);
-      setError(null);
-    }
-  }, [isOpen]);
-
   if (!action) return null;
   const label = t(STATUS_ACTION_LABEL[action]);
-  const missing = reasonRequired && !reason.trim();
-  const danger = action !== "reactivate";
-
-  const confirm = async () => {
-    setTried(true);
-    if (missing) return;
-    setBusy(true);
-    setError(null);
-    try {
-      await onConfirm(reason.trim());
-      onOpenChange(false);
-    } catch (e) {
-      setError(describeError(e));
-    } finally {
-      setBusy(false);
-    }
-  };
-
   return (
-    <AlertDialog.Backdrop isOpen={isOpen} onOpenChange={onOpenChange}>
-      <AlertDialog.Container>
-        <AlertDialog.Dialog className="sm:max-w-[440px]">
-          <AlertDialog.Header>
-            <AlertDialog.Icon status={danger ? "danger" : "accent"} />
-            <AlertDialog.Heading>
-              {t("console.athletes.statusAction.heading", { action: label, subject })}
-            </AlertDialog.Heading>
-          </AlertDialog.Header>
-          <AlertDialog.Body className="space-y-3">
-            <p className="type-small text-muted">{t(BODY[action])}</p>
-            {action !== "reactivate" ? (
-              <TextField
-                className="w-full"
-                isInvalid={tried && missing}
-                isRequired={reasonRequired}
-                name="reason"
-                value={reason}
-                onChange={setReason}
-              >
-                <Label>{t("console.athletes.statusAction.reason")}</Label>
-                <TextArea className="w-full" rows={3} />
-                <Description>{t("console.athletes.statusAction.reasonHint")}</Description>
-                <FieldError>{t("console.athletes.statusAction.reasonRequired")}</FieldError>
-              </TextField>
-            ) : null}
-            {error ? (
-              <p className="type-small text-danger" role="alert">
-                {error}
-              </p>
-            ) : null}
-          </AlertDialog.Body>
-          <AlertDialog.Footer>
-            <Button slot="close" variant="tertiary">
-              {t("console.athletes.common.cancel")}
-            </Button>
-            <Button
-              isPending={busy}
-              variant={danger ? "danger" : "secondary"}
-              onPress={() => void confirm()}
-            >
-              {label}
-            </Button>
-          </AlertDialog.Footer>
-        </AlertDialog.Dialog>
-      </AlertDialog.Container>
-    </AlertDialog.Backdrop>
+    <DecisionDialog
+      body={t(BODY[action])}
+      cancelLabel={t("console.athletes.common.cancel")}
+      confirmLabel={label}
+      isOpen={isOpen}
+      neutralVariant="secondary"
+      note={
+        action === "reactivate"
+          ? undefined
+          : {
+              label: t("console.athletes.statusAction.reason"),
+              hint: t("console.athletes.statusAction.reasonHint"),
+              required: reasonRequired,
+              requiredMessage: t("console.athletes.statusAction.reasonRequired"),
+            }
+      }
+      title={t("console.athletes.statusAction.heading", { action: label, subject })}
+      tone={action === "reactivate" ? "default" : "danger"}
+      onConfirm={onConfirm}
+      onOpenChange={onOpenChange}
+    />
   );
 }

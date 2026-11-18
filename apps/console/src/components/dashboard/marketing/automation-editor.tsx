@@ -63,7 +63,7 @@ export function AutomationEditorRoute() {
   const existing = automationId ? q.data?.items.find((x) => x.id === automationId) : null;
   const error = q.error ?? templates.error;
   return (
-    <RouteDrawer ariaLabel={t("marketing.automation.editorTitle")} size="xl">
+    <RouteDrawer kind="automation" ariaLabel={t("marketing.automation.editorTitle")} size="xl">
       {error ? (
         <ResourceDrawer hideCancel title={t("marketing.automation.editorTitle")}>
           <ErrorNote

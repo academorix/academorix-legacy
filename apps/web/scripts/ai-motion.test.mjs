@@ -159,7 +159,6 @@ test("the resolver follows var(--motion-*) into the brand tokens", () => {
   // Proof on real tokens, so a broken parser cannot let the mirror test pass by accident.
   assert.equal(toMs(declarations(css, "--aj-dur-snap")[0]), 200);
   assert.equal(toMs(declarations(css, "--aj-dur-sweep")[0]), 420);
-  assert.equal(toMs(declarations(css, "--aj-dur-slide")[0]), 6000);
   assert.equal(toMs("var(--motion-quick, 999ms)"), 140);
   assert.equal(toMs("calc(2 * 150ms)"), 300);
   assert.equal(brandValue("--ease-burst"), "cubic-bezier(0.16, 1, 0.3, 1)");

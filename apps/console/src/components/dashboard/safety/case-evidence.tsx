@@ -1,13 +1,11 @@
 import type { FileRef } from "@academorix/api";
 import { useCaseEvidenceUrl, useUpdateSafeguardingCase } from "@academorix/api/react";
-import type { Id } from "@academorix/domain";
 import { Paperclip } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { useState } from "react";
 
 import { placeActions, useActionRunner, type ActionDef } from "@/components/platform/actions";
 import { FileDropzone } from "@/components/platform/files/file-dropzone";
-import { FileScanChip, fileScanHelpKey, useFileScan } from "@/components/platform/files/file-scan";
 import { useT } from "@/lib/i18n";
 
 import { DrawerSection } from "../drawer";
@@ -95,12 +93,12 @@ export function CaseEvidence({
 
 function EvidenceLink({ caseId, fileId, n }: { caseId: string; fileId: string; n: number }) {
   const t = useT();
+  // The case's own evidence link (safety caseEvidenceUrl) is the one answer: the server signs it
+  // only for the case's readers and only for a file the scan found clean ("This file is not
+  // ready" otherwise). The generic file-status route answers not found to case readers, so it is
+  // not asked (lead verdict N5(b)): no link that never opens, no query asked again for ever.
   const url = useCaseEvidenceUrl(caseId, fileId);
-  const scan = useFileScan(fileId as Id<"file">);
-  const help = fileScanHelpKey(scan.state);
-  // Only a file the scan found clean opens (ui.md; platform/files/file-scan): a file still being
-  // checked, or one whose state could not be read, stays closed.
-  const held = !scan.canOpen;
+  const held = !url.data;
   const cls =
     "inline-flex items-center gap-1 rounded-control border border-separator px-2 py-1 type-caption";
   const label = (
@@ -111,7 +109,7 @@ function EvidenceLink({ caseId, fileId, n }: { caseId: string; fileId: string; n
   );
   return (
     <span className="inline-flex flex-wrap items-center gap-2">
-      {url.data && !held ? (
+      {!held ? (
         <a
           aria-label={t("console.care.safety.safeguarding.evidenceA11y", { n })}
           className={`${cls} hover:bg-surface-secondary`}
@@ -124,8 +122,9 @@ function EvidenceLink({ caseId, fileId, n }: { caseId: string; fileId: string; n
       ) : (
         <span className={`${cls} text-muted`}>{label}</span>
       )}
-      <FileScanChip state={scan.state} />
-      {help && held ? <span className="type-small text-muted">{t(help)}</span> : null}
+      {url.error ? (
+        <span className="type-small text-muted">{(url.error as Error).message}</span>
+      ) : null}
     </span>
   );
 }

@@ -150,10 +150,11 @@
     box-shadow: none;
     padding: 0;
   }
+  /* L14: the group draws the one edge; the chosen item shows by fill and weight, never a second edge. */
   .segment__indicator,
   .segment__indicator--ghost {
     background-color: var(--accent-soft);
-    box-shadow: inset 0 0 0 1px var(--lit-edge);
+    box-shadow: none;
     transition-duration: 200ms;
   }
   /* L9: the group's own edge is enough; no line between unchosen segments. */

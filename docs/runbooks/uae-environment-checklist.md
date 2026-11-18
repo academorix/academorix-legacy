@@ -967,6 +967,21 @@ production. Order (lead and owner, 18 Nov 2026): **`staging-aws` first; `prod-aw
 1. app.encore.dev → **academorix-xt52** → **Environments** → **Create environment**.
 2. Name `staging-aws`, type **Development**, cloud **Amazon Web Services**, the KS account connection, region
    **me-central-1**.
+   *Why Development and not Production:* in your own AWS account the two types build the same thing.
+   Encore's docs say "Both environment types offer the same infrastructure options when deployed using your own
+   cloud account" ([environments](https://encore.dev/docs/platform/deploy/environments#environment-types)).
+   The AWS page lists one set of defaults for every environment, with no difference by type: VPC across two
+   zones, NAT gateway, load balancer, Fargate, RDS with Multi-AZ, 7-day backups, encryption at rest, deletion
+   protection, ElastiCache Multi-AZ, SQS/SNS, S3, and CloudFront for public buckets
+   ([AWS infrastructure](https://encore.dev/docs/platform/infrastructure/aws)). So every resource that could fail
+   on the first deploy, CloudFront included, is created here exactly as for `prod-aws`, at the step-11 sizes.
+   What the type does change is the app, not the infrastructure:
+   - secret values are kept per type;
+   - `services/lib/env-config.ts` gives a Production-type environment the production values;
+   - the fake providers are allowed only in Development.
+   A Production-type rehearsal would therefore read the production secrets and point a test environment at the
+   live providers. So the rehearsal stays Development. It does not prove the production secrets or values;
+   step 12 checks those on `prod-aws`.
 3. Before any deploy, open its **Infrastructure** page and pick the small sizes, as for `prod-aws` (step 11).
 4. Do **not** set `STAGING_ENCORE_ENV`: that variable would move the staging frontends to it.
 

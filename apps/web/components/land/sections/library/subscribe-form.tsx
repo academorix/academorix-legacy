@@ -9,9 +9,9 @@
  * title and a line of the same height; an error under the field with the button turned into
  * "Try again". The address the visitor typed is never thrown away.
  */
-import { Spinner } from "@heroui/react";
-import { buttonVariants, cn } from "@heroui/styles";
-import { useId, useState, type FormEvent } from "react";
+import { Button, FieldError, Input, Label, Spinner, TextField } from "@heroui/react";
+import { cn } from "@heroui/styles";
+import { useState, type FormEvent } from "react";
 
 import { Honeypot } from "@/components/land/util/honeypot";
 import { postForm } from "@/lib/forms/post";
@@ -40,7 +40,6 @@ export function SubscribeForm({
   showLabel?: boolean;
   className?: string;
 }) {
-  const id = useId();
   const [email, setEmail] = useState("");
   const [trap, setTrap] = useState("");
   const [state, setState] = useState<State>("idle");
@@ -110,43 +109,39 @@ export function SubscribeForm({
       className={cn("rs-form relative", className)}
       onSubmit={submit}
     >
-      <div className="rs-field">
-        <label className={showLabel ? "text-sm font-medium" : "sr-only"} htmlFor={`${id}-e`}>
-          {words.label}
-        </label>
-        <input
-          aria-describedby={error ? `${id}-err` : undefined}
-          aria-invalid={error ? true : undefined}
-          autoComplete="email"
-          dir="ltr"
-          disabled={sending}
-          id={`${id}-e`}
-          inputMode="email"
-          name="email"
-          placeholder={words.placeholder}
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-        />
+      <TextField
+        autoComplete="email"
+        className="rs-field"
+        isDisabled={sending}
+        isInvalid={Boolean(error)}
+        name="email"
+        type="email"
+        validationBehavior="aria"
+        value={email}
+        variant="secondary"
+        onChange={setEmail}
+      >
+        <Label className={showLabel ? undefined : "sr-only"}>{words.label}</Label>
+        <Input dir="ltr" inputMode="email" placeholder={words.placeholder} />
         {error ? (
-          <p className="rs-err" id={`${id}-err`} role="alert">
-            <FieldNote>{error}</FieldNote>
-          </p>
+          <FieldError>
+            <span role="alert">
+              <FieldNote>{error}</FieldNote>
+            </span>
+          </FieldError>
         ) : null}
         <span aria-live="polite" className="sr-only">
           {sending ? st.sending : ""}
         </span>
-      </div>
+      </TextField>
       <Honeypot label={words.label} value={trap} onChange={setTrap} />
-      <button
+      <Button
         aria-busy={sending || undefined}
-        className={cn(
-          String(buttonVariants({ variant: "secondary", size: "lg" })),
-          "relative h-12 flex-none rounded-(--radius) px-5 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
-          showLabel && "min-[768px]:mt-[26px]",
-        )}
-        disabled={sending}
+        className={cn("relative flex-none", showLabel && "min-[768px]:mt-[26px]")}
+        isDisabled={sending}
+        size="lg"
         type="submit"
+        variant="secondary"
       >
         <span className={cn("inline-flex items-center gap-2", sending && "invisible")}>
           {retry ? <RetryIcon /> : null}
@@ -157,7 +152,7 @@ export function SubscribeForm({
             <Spinner color="current" size="sm" />
           </span>
         ) : null}
-      </button>
+      </Button>
     </form>
   );
 }

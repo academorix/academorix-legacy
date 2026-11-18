@@ -129,7 +129,7 @@
     gap: 5px;
     height: 26px;
     padding: 0 9px;
-    border-radius: var(--radius);
+    border-radius: var(--radius-lg);
     box-shadow: inset 0 0 0 1px var(--border);
     background: var(--surface);
     color: var(--foreground);
@@ -492,7 +492,7 @@
     gap: 8px;
     height: 48px;
     padding: 0 20px;
-    border-radius: var(--radius);
+    border-radius: var(--radius-lg);
     background: var(--surface);
     box-shadow: inset 0 0 0 1px var(--border);
     color: var(--foreground);
@@ -615,7 +615,7 @@
     gap: 6px;
     height: 36px;
     padding: 0 12px;
-    border-radius: var(--radius);
+    border-radius: var(--radius-lg);
     background: var(--default);
     color: var(--default-foreground);
     font: 600 14px/1 var(--font-sans);
@@ -720,31 +720,6 @@
     gap: 6px;
     flex: 1 1 auto;
     min-width: 0;
-  }
-  .rs-form input[type="email"] {
-    height: 48px;
-    width: 100%;
-    padding: 0 14px;
-    border-radius: var(--radius);
-    background: var(--field-background, var(--surface));
-    box-shadow: inset 0 0 0 1px var(--field-border, var(--border));
-    color: var(--foreground);
-    font-size: 16px;
-    transition: box-shadow 140ms;
-  }
-  .rs-form input[type="email"]:hover {
-    box-shadow: inset 0 0 0 1px var(--muted);
-  }
-  .rs-form input[type="email"]:focus-visible {
-    outline: 2px solid var(--focus);
-    outline-offset: 2px;
-  }
-  .rs-form input[aria-invalid="true"] {
-    box-shadow: inset 0 0 0 1.5px var(--danger);
-  }
-  .rs-form .rs-err {
-    font-size: 13.5px;
-    color: var(--danger);
   }
 
   /* ------------------------------------------------------------------ article */
@@ -1326,7 +1301,7 @@
     gap: 10px;
     min-height: 42px;
     padding: 0 10px;
-    border-radius: var(--radius);
+    border-radius: var(--radius-lg);
     color: var(--foreground);
     font: 500 14.5px/1.3 var(--font-sans);
     transition: background-color 140ms;
@@ -1512,7 +1487,7 @@
     gap: 6px;
     height: 32px;
     padding: 0 12px;
-    border-radius: var(--radius);
+    border-radius: var(--radius-lg);
     background: var(--default);
     color: var(--default-foreground);
     font: 600 14px/1 var(--font-sans);

@@ -1,15 +1,17 @@
 import { PageState } from "@/components/platform/page-states";
 import { useConnectBalance, useConnectPayouts, useReport } from "@academorix/api/react";
+import { Button } from "@heroui/react";
 import { Link } from "react-router";
 
 import { EmptyState } from "@/components/platform/empty-state";
-import { classifyError } from "@/components/platform/errors";
+import { classifyError, isSecondFactorRequired } from "@/components/platform/errors";
 import { Kpi, KpiGroup, type KpiState } from "@/components/platform/kpi";
+import { openSecurityPrompt } from "@/components/platform/security-prompt";
 import { MONO } from "@/components/platform/figure";
 import { useI18n } from "@/lib/i18n";
 
 import { Panel } from "../ui";
-import { nextPayout, worstOverdue } from "./finance-home-model";
+import { nextPayoutsByCurrency, worstOverdue } from "./finance-home-model";
 
 /*
  * Finance home widgets that read beyond the finance stats (R1-20): the money on its way to the
@@ -32,8 +34,10 @@ export function PayoutWidget() {
   const { t, format } = useI18n();
   const balance = useConnectBalance();
   const payouts = useConnectPayouts();
-  const wallet = balance.data?.balances[0] ?? null;
-  const next = payouts.data ? nextPayout(payouts.data.payouts) : null;
+  // Every currency the wallet holds, not the first only.
+  const wallets = balance.data?.balances ?? [];
+  const nexts = payouts.data ? nextPayoutsByCurrency(payouts.data.payouts) : [];
+  const next = nexts[0] ?? null;
   const money = (minor: number, currency: string) => format.money({ amountMinor: minor, currency });
   const label = t("console.home.finance.payout.label");
   return (
@@ -54,16 +58,20 @@ export function PayoutWidget() {
               ? "loading"
               : balance.isError
                 ? failedState(balance.error)
-                : wallet
+                : wallets.length
                   ? "ready"
                   : "empty"
           }
-          value={wallet ? money(wallet.balanceMinor, wallet.currency) : null}
+          value={
+            wallets.length
+              ? wallets.map((w) => money(w.balanceMinor, w.currency)).join(" · ")
+              : null
+          }
           onRetry={() => void balance.refetch()}
         />
         <Kpi
           detail={
-            next
+            next && nexts.length === 1
               ? t("console.home.finance.payout.arrives", {
                   date: format.date(next.arrivalDate, { dateStyle: "medium" }),
                 })
@@ -84,10 +92,23 @@ export function PayoutWidget() {
                   ? "ready"
                   : "empty"
           }
-          value={next ? money(next.amount.amountMinor, next.amount.currency) : null}
+          value={
+            nexts.length
+              ? nexts.map((n) => money(n.amount.amountMinor, n.amount.currency)).join(" · ")
+              : null
+          }
           onRetry={() => void payouts.refetch()}
         />
       </KpiGroup>
+      {isSecondFactorRequired(balance.error) || isSecondFactorRequired(payouts.error) ? (
+        // A retry cannot succeed without a second factor: offer the enrolment instead.
+        <div className="flex flex-wrap items-center gap-3 pt-3" role="status">
+          <p className="type-small m-0 text-muted">{t("console.error.secondFactor.body")}</p>
+          <Button size="sm" variant="primary" onPress={openSecurityPrompt}>
+            {t("console.error.secondFactor.setUp")}
+          </Button>
+        </div>
+      ) : null}
     </Panel>
   );
 }

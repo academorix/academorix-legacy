@@ -2,7 +2,7 @@ import { fromPublicId, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 
 import { guard, coded } from "../../lib/errors";
-import { careFiles } from "./bucket";
+import { careFiles, errorClass, isObjectNotFound } from "./bucket";
 import { FileRow } from "./entities";
 import { getOrm } from "./orm";
 import { FAKE_PART_BYTES, MATCH_VIDEO_PURPOSE } from "./video-storage";
@@ -40,13 +40,45 @@ export const videoJobsPrefix = (tenantId: string) =>
 const jobPrefix = (tenantId: string, jobId: string) =>
   `${videoJobsPrefix(tenantId)}${fromPublicId("videoJob", jobId)}`;
 
-/** Remove every object under a prefix (a listing of our own keyed prefix; idempotent). */
-export async function removePrefix(prefix: string): Promise<number> {
+/**
+ * The two bucket calls a prefix pass needs. Encore's parser only accepts a bucket used through its
+ * own methods, so a bucket is never passed as a value: callers hand in these thin wrappers.
+ */
+export interface PrefixBucket {
+  remove(key: string): Promise<void>;
+  list(query: { prefix: string }): AsyncGenerator<{ name: string }>;
+}
+export const careFilesOps: PrefixBucket = {
+  remove: (key) => careFiles.remove(key),
+  list: (query) => careFiles.list(query),
+};
+
+/**
+ * Remove every object under a prefix (a listing of our own keyed prefix; idempotent). An object
+ * already gone counts as removed. Any other failure is reported, never swallowed: every entry is
+ * still tried, then this throws with the failure count and the error class names only, so the
+ * caller keeps its record and retries (erasure's redelivery, the video sweep). Returns the
+ * number of entries removed.
+ */
+export async function removePrefix(
+  prefix: string,
+  bucket: PrefixBucket = careFilesOps,
+): Promise<number> {
   let removed = 0;
-  for await (const entry of careFiles.list({ prefix })) {
-    await careFiles.remove(entry.name).catch(() => undefined);
-    removed++;
+  const failed: string[] = [];
+  for await (const entry of bucket.list({ prefix })) {
+    try {
+      await bucket.remove(entry.name);
+      removed++;
+    } catch (e) {
+      if (isObjectNotFound(e)) removed++;
+      else failed.push(errorClass(e));
+    }
   }
+  if (failed.length)
+    throw new Error(
+      `files: ${failed.length} object removals failed under a prefix (${[...new Set(failed)].join(", ")})`,
+    );
   return removed;
 }
 

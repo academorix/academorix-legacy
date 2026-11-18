@@ -126,7 +126,7 @@
     display: flex;
     min-width: 0;
     overflow: hidden;
-    border-radius: calc(var(--radius) * 3);
+    border-radius: var(--radius-lg);
     background: var(--surface);
     box-shadow: var(--surface-shadow);
     color: var(--foreground);

@@ -368,7 +368,7 @@
   /* ── add-on price table ──────────────────────────────────────────────────────────────────── */
   .tg-book {
     overflow-x: auto;
-    border-radius: var(--radius);
+    border-radius: var(--radius-lg);
     transition: box-shadow 140ms ease-out;
   }
   .tg-book:focus-visible {
@@ -513,7 +513,7 @@
     margin: 0;
     padding: 16px;
     overflow-x: auto;
-    border-radius: var(--radius);
+    border-radius: var(--radius-lg);
     background: var(--surface-secondary);
     font: 400 12.5px/1.6 var(--font-mono);
     white-space: pre;

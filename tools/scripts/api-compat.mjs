@@ -7,6 +7,10 @@
 //   --all            include endpoints that are not exposed (service to service)
 //   --format json    the findings document
 //   --strict         exit 1 when a breaking change is found (report-only without it)
+//   --conversion     V2, the gate of a service conversion: every finding is an error (warnings too),
+//                    and every catalogue row must be unchanged except where its code lives
+//                    (CONVERSION_FREE_FIELDS); implies --strict
+//   --service <svc>  with --conversion: only that Encore service's endpoints (e.g. competition)
 //
 // It compares tests/e2e/api/inventory.json (the wire facts of every endpoint) at the base with
 // the working tree, and docs/api/actions.json (the permission of every endpoint) when the base
@@ -266,6 +270,56 @@ export function compareApi({
   return out;
 }
 
+/**
+ * Catalogue fields a conversion may change (V2, the wire contract of a service conversion): where
+ * the code lives and how the permission is stated (a helper call becomes the declaration's field),
+ * never what any of it is.
+ */
+export const CONVERSION_FREE_FIELDS = ["source", "permissionSource"];
+
+/**
+ * Conversion mode (V2): every catalogue row of the endpoints in scope (one service, or all) is
+ * unchanged apart from CONVERSION_FREE_FIELDS. A row that is gone or differs in any other field
+ * is an error naming the fields, so a pull request that converts a service shows exactly what it
+ * changed, and nothing may.
+ */
+export function compareCatalogueRows({ baseCatalogue, headCatalogue, service = null }) {
+  const out = [];
+  const head = new Map(headCatalogue.actions.map((a) => [a.key, a]));
+  const free = new Set(CONVERSION_FREE_FIELDS);
+  for (const b of baseCatalogue.actions) {
+    if (service && b.service !== service) continue;
+    const h = head.get(b.key);
+    if (!h) {
+      out.push(
+        finding({
+          check: CHECK,
+          rule: "catalogue-row-removed",
+          severity: "error",
+          path: b.source,
+          message: `${b.key}: the catalogue row is gone.`,
+        }),
+      );
+      continue;
+    }
+    const fields = [...new Set([...Object.keys(b), ...Object.keys(h)])]
+      .filter((f) => !free.has(f) && JSON.stringify(b[f]) !== JSON.stringify(h[f]))
+      .sort();
+    if (fields.length)
+      out.push(
+        finding({
+          check: CHECK,
+          rule: "catalogue-row-changed",
+          severity: "error",
+          path: h.source,
+          message: `${b.key}: a conversion changed ${fields.join(", ")}.`,
+          fix: "A conversion keeps every row as it was; change behaviour in a separate pull request.",
+        }),
+      );
+  }
+  return out;
+}
+
 // ---- command line --------------------------------------------------------------------------
 function gitShow(ref, path) {
   try {
@@ -312,15 +366,31 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     label = ref;
   }
   const headCataloguePath = join(root, CATALOGUE);
-  const findings = compareApi({
+  const baseCatalogue = baseCatalogueText ? JSON.parse(baseCatalogueText) : null;
+  const headCatalogue = existsSync(headCataloguePath)
+    ? JSON.parse(readFileSync(headCataloguePath, "utf8"))
+    : null;
+  let findings = compareApi({
     base: JSON.parse(baseText),
     head: JSON.parse(readFileSync(join(root, INVENTORY), "utf8")),
-    baseCatalogue: baseCatalogueText ? JSON.parse(baseCatalogueText) : null,
-    headCatalogue: existsSync(headCataloguePath)
-      ? JSON.parse(readFileSync(headCataloguePath, "utf8"))
-      : null,
+    baseCatalogue,
+    headCatalogue,
     all: argv.includes("--all"),
   });
+  if (argv.includes("--conversion")) {
+    // V2: a conversion changes nothing on the wire and no catalogue row. Every finding counts,
+    // a warning included (a renamed endpoint changes the generated client), and the run fails.
+    if (!baseCatalogue || !headCatalogue) {
+      console.error(`api-compat: --conversion needs ${CATALOGUE} at the base and in the tree`);
+      process.exit(2);
+    }
+    const service = argValue(argv, "--service") ?? null;
+    findings = [
+      ...findings.filter((f) => !service || f.message.startsWith(`${service}.`)),
+      ...compareCatalogueRows({ baseCatalogue, headCatalogue, service }),
+    ].map((f) => ({ ...f, severity: "error" }));
+    if (!argv.includes("--strict")) argv.push("--strict");
+  }
   const json = argv.includes("--format") || argv.some((a) => a.startsWith("--format="));
   if (!json)
     console.log(

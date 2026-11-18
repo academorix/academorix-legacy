@@ -1,7 +1,7 @@
 // node --test tools/scripts/api-compat.test.mjs  (pnpm api:compat:test)
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { compareApi } from "./api-compat.mjs";
+import { compareApi, compareCatalogueRows, CONVERSION_FREE_FIELDS } from "./api-compat.mjs";
 
 const str = { type: "string" };
 const num = { type: "number" };
@@ -234,4 +234,64 @@ test("a changed permission is reported from the catalogues", () => {
     ["permission-changed"],
   );
   assert.match(f[0].message, /was things\.manage and is things\.admin/);
+});
+
+// V2: a service conversion keeps every catalogue row except where its code lives.
+const row = (key, service, over = {}) => ({
+  key,
+  service,
+  endpoint: { expose: true },
+  permission: ["things.manage"],
+  permissionSource: "helper",
+  risk: "L1",
+  sensitive: false,
+  resource: "things",
+  invalidates: ["things"],
+  source: `services/${service}/api.ts`,
+  ...over,
+});
+const catalogue = (...actions) => ({ actions });
+
+test("a conversion that only moves code and states the permission in the declaration passes", () => {
+  assert.deepEqual(CONVERSION_FREE_FIELDS, ["source", "permissionSource"]);
+  const f = compareCatalogueRows({
+    baseCatalogue: catalogue(row("things.create", "things")),
+    headCatalogue: catalogue(
+      row("things.create", "things", {
+        source: "services/things/actions/create.action.ts",
+        permissionSource: "declaration",
+      }),
+    ),
+  });
+  assert.deepEqual(f, []);
+});
+
+test("a conversion that changes a row, or drops one, fails and names the fields", () => {
+  const f = compareCatalogueRows({
+    baseCatalogue: catalogue(row("things.create", "things"), row("things.list", "things")),
+    headCatalogue: catalogue(
+      row("things.create", "things", { sensitive: true, invalidates: ["things", "other"] }),
+    ),
+  });
+  assert.deepEqual(
+    f.map((x) => [x.rule, x.severity]),
+    [
+      ["catalogue-row-changed", "error"],
+      ["catalogue-row-removed", "error"],
+    ],
+  );
+  assert.match(f[0].message, /things\.create: a conversion changed invalidates, sensitive\./);
+  assert.match(f[1].message, /things\.list: the catalogue row is gone\./);
+});
+
+test("--service limits the rows compared to that service", () => {
+  const f = compareCatalogueRows({
+    baseCatalogue: catalogue(row("things.create", "things"), row("other.create", "other")),
+    headCatalogue: catalogue(
+      row("things.create", "things"),
+      row("other.create", "other", { risk: "L3" }),
+    ),
+    service: "things",
+  });
+  assert.deepEqual(f, []);
 });

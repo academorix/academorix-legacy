@@ -76,6 +76,13 @@ output is byte-identical (except the app slug); migrations are untouched. The se
 `lane-test`, one service at a time, and in the check lane. The first conversion of a service passes `--adopt` (a write refuses to
 replace a file that has no GENERATED header).
 
+## Golden test
+
+`tools/scripts/gen-service.test.mjs` ends with a test that runs `node tools/scripts/gen-service.mjs --all --check` on the repository
+itself: it fails when a generated file no longer matches its declaration or the generator (a changed generator, a hand edit, a
+declaration changed without a regeneration). The fix is always `node tools/scripts/gen-service.mjs --all` and a commit of the
+regenerated files. Run it with `node --test --test-name-pattern golden tools/scripts/gen-service.test.mjs`.
+
 ## Known limits
 
 - A subscription whose handler is hand-written and driven by tests stays hand-written: a subscription in a generated file is not

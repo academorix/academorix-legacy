@@ -5786,3 +5786,17 @@ describe("review R1 warn 2: a generated topics file never collides by case or wi
     assert.deepEqual(editTopicsFile("./widget-topics").findings, []);
   });
 });
+
+describe("golden: the committed generated files of the repository", () => {
+  test("every converted service is up to date: a changed generator or declaration without a regeneration fails here", () => {
+    const x = spawnSync(process.execPath, [join(here, "gen-service.mjs"), "--all", "--check"], {
+      cwd: root,
+      encoding: "utf8",
+    });
+    assert.equal(
+      x.status,
+      0,
+      `${x.stdout}${x.stderr}\nrun: node tools/scripts/gen-service.mjs --all`,
+    );
+  });
+});

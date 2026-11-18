@@ -364,6 +364,11 @@ jobs:
           # deadline exceeded") before any test runs. Retry once for that case only. pipefail keeps
           # a failing `encore test` failing through the tee.
           set -o pipefail
+          # Who is the daemon at the start and at the end of this step: a swap inside the shard (the CLI removes a socket it
+          # cannot dial in 500 ms and starts a new daemon, which ends the old one and its docker children) shows as a
+          # different socket inode or process id. Read only, never fails the step.
+          bash ../.github/actions/encore-cli/daemon-state.sh start
+          trap 'bash ../.github/actions/encore-cli/daemon-state.sh end' EXIT
           if ! encore test "${files[@]}" 2>&1 | tee "$RUNNER_TEMP/encore-test.log"; then
             if grep -q "dialing daemon" "$RUNNER_TEMP/encore-test.log"; then
               echo "::warning::Encore daemon did not start; retrying once"
@@ -391,9 +396,14 @@ jobs:
           for c in $(docker ps -a -q --filter name=sqldb- 2>/dev/null | head -10); do
             docker inspect -f '{{.Name}} exit={{.State.ExitCode}} oomkilled={{.State.OOMKilled}} started={{.State.StartedAt}} finished={{.State.FinishedAt}} error={{.State.Error}}' "$c" 2>&1
           done
-          echo "== kernel (oom)"; (journalctl -k --since "-20 min" --no-pager 2>/dev/null || dmesg -T 2>/dev/null) | grep -i -E "out of memory|oom|killed process" | tail -15
-          echo "== earlyoom"; journalctl -u earlyoom --since "-20 min" --no-pager 2>/dev/null | tail -15
-          echo "== top memory"; ps -eo pid,rss,comm --sort=-rss 2>/dev/null | head -8
+          # Every grep below ends in `|| true`: an empty match must not stop the step (it only prints, so a missing line
+          # hides nothing that failed).
+          kern() { journalctl -k --since "-20 min" --no-pager 2>/dev/null || dmesg -T 2>/dev/null || true; }
+          echo "== kernel (oom)"; kern | grep -i -E "out of memory|oom|killed process" | tail -15 || true
+          echo "== kernel (waiting for writeback)"; kern | grep -i "waiting for writeback" | tail -15 || true
+          echo "== earlyoom"; journalctl -u earlyoom --since "-20 min" --no-pager 2>/dev/null | tail -15 || true
+          echo "== disk (iostat -dxm 1 3)"; iostat -dxm 1 3 2>&1 || echo "(iostat is not installed on this runner)"
+          echo "== top memory"; ps -eo pid,rss,comm --sort=-rss 2>/dev/null | head -8 || true
           true
 
   # The one gate check (listed as required in main's ruleset, which GitHub Free does not enforce on

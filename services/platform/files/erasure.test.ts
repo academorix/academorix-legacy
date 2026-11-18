@@ -3,7 +3,8 @@ import type { MikroORM } from "@mikro-orm/postgresql";
 import { beforeAll, describe, expect, it } from "vitest";
 
 import type { TenantErasureRequestedV1 } from "../../platform/tenancy/events";
-import { careFiles } from "./bucket";
+import { careFiles, variantKey } from "./bucket";
+import { SITE_IMAGE_VARIANTS } from "./derive";
 import { onTenantErasure } from "./erasure";
 import { getOrm } from "./orm";
 
@@ -57,7 +58,37 @@ beforeAll(async () => {
   await seed(B);
 });
 
+/** A website picture with its original and all five widths in the private bucket (Y11). */
+const seedSitePicture = async (tenantId: string) => {
+  const uuid = fromPublicId("tenant", tenantId);
+  const fileId = fromPublicId("file", newPublicId("file"));
+  const key = `${uuid}/${fileId}`;
+  await withTenant(orm, { tenantID: tenantId }, (em) =>
+    em.execute(
+      `INSERT INTO files (id, tenant_id, purpose, name, mime, size_bytes, object_key, status, uploaded_by, created_at)
+       VALUES (?::uuid, ?::uuid, 'site_image', 'team.jpg', 'image/jpeg', 10, ?, 'clean', ?::uuid, now())`,
+      [fileId, uuid, key, fromPublicId("user", newPublicId("user"))],
+    ),
+  );
+  const keys = [key, ...SITE_IMAGE_VARIANTS.map((w) => variantKey(key, w))];
+  for (const k of keys) await careFiles.upload(k, Buffer.from("x"));
+  return keys;
+};
+
 describe("files tenant erasure", () => {
+  it("a website picture goes with every width, not only the standard two (Y11)", async () => {
+    // Two academies of their own, so the other tests' counts stay as they are.
+    const C = newPublicId("tenant");
+    const D = newPublicId("tenant");
+    const mine = await seedSitePicture(C);
+    const theirs = await seedSitePicture(D);
+    for (const k of [...mine, ...theirs]) expect(await careFiles.exists(k)).toBe(true);
+    await onTenantErasure(msg(C, "due"));
+    for (const k of mine) expect([k, await careFiles.exists(k)]).toEqual([k, false]);
+    for (const k of theirs) expect([k, await careFiles.exists(k)]).toEqual([k, true]);
+    for (const k of theirs) await careFiles.remove(k);
+  });
+
   it("requested and cancelled delete nothing", async () => {
     await onTenantErasure(msg(A, "requested"));
     await onTenantErasure(msg(A, "cancelled"));

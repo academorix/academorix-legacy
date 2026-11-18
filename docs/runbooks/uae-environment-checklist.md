@@ -987,8 +987,10 @@ production. Order (lead and owner, 18 Nov 2026): **`staging-aws` first; `prod-aw
 
 **B. Deploy it (CI only; nothing for you to type):** tell the build lane "11b A done". The build lane starts
 the backend workflow with **env `staging-aws`** (#968; the runway's `staging-aws` entry in `services/runway.yaml`
-names this trigger). That rolls out to `staging-aws` alone; `staging` and the frontends do not move, and the
-provider smoke test runs on its own URL. No deploy by hand: not from a terminal and not from the Encore
+names this trigger). The run deploys whatever branch it is started from, so it is started from the launch base
+(or from `main` once #905 has merged), never from a lane branch. That rolls out to `staging-aws` alone; `staging`
+and the frontends do not move. The provider smoke test uses only the environment's own Encore address, and only
+after its `/health` reports the commit just rolled out. No deploy by hand: not from a terminal and not from the Encore
 dashboard (the owner's rule, 18 Nov). If the run fails, the build lane fixes the pipeline and runs it again.
 
 **What you should see:** the deploy ends **Success**, and the Infrastructure page shows compute, the database,

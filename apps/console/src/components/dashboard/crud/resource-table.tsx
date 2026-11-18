@@ -21,8 +21,7 @@ import {
 } from "@heroui/react";
 import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
 import { clsx } from "clsx";
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import React from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router";
 
 import { ColumnCustomizer, ContextMenu, type ContextMenuSpec } from "@/components/platform";

@@ -38,7 +38,7 @@ import { saveFile } from "@/lib/save-file";
 
 import { KpiStrip, MetricKpi } from "../analytics";
 import { useHolds } from "@/lib/access";
-import { ResourceColumn, ResourceTable, runBulk, useResource, type BulkAction } from "../crud";
+import { type ResourceColumn, ResourceTable, runBulk, useResource, type BulkAction } from "../crud";
 import { ReasonDialog } from "../reason-dialog";
 import type { FormField, FormValues } from "../crud/types";
 import {

@@ -21,12 +21,11 @@ import {
   Plus,
   TrashBin,
 } from "@gravity-ui/icons";
-import { Button } from "@heroui/react";
+import { Button, Label, Switch } from "@heroui/react";
 
 import { useT } from "@/lib/i18n";
 
 import { NumberInput, PlayerStatus, SelectInput, TextArea, TextInput } from "./studio-kit";
-import { Label, Switch } from "@heroui/react";
 
 /** Zone colours; the label is a catalog key. */
 const TONES = [

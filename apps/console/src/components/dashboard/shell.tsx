@@ -35,15 +35,13 @@ import {
   usePageCommandGroups,
   usePreferences,
   useShortcuts,
-} from "@/components/platform";
-import { BrandLogo } from "@/components/appearance/brand-logo";
-import { PoweredBy } from "@/components/appearance/powered-by";
-import {
   CommandCenter,
   RouteBoundary,
   ShortcutsSheet,
   rememberRecent,
 } from "@/components/platform";
+import { BrandLogo } from "@/components/appearance/brand-logo";
+import { PoweredBy } from "@/components/appearance/powered-by";
 import { useSupportChat } from "@/lib/support-chat";
 import { AcademyNotice } from "@/components/help/academy-notice";
 import { HelpButton } from "@/components/help/help-panel";

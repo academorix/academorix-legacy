@@ -22,14 +22,13 @@ import { signStripePayload } from "../stripe";
 import { linkFamily, linkedAthletes } from "../../../academy/people/testing";
 import { makeWorld, type World } from "../test-world";
 import { handleStripeWebhook } from "../webhook";
-import { heldInvoiceRefusal } from "./exceptions";
+import { heldInvoiceRefusal, sweepUnresolved } from "./exceptions";
 import {
   onAttendanceCorrected,
   onAttendanceRecorded,
   onSessionBookingChanged,
 } from "./consumption";
 import { expireHold, expireHolds, PAY_SHEET, type FundingQuoteRequest } from "./funding";
-import { sweepUnresolved } from "./exceptions";
 
 /*
  * Billing day 1, slice 1 (owner decisions 2026-11-14): charge safety and pay as you go.

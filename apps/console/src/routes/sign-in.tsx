@@ -24,6 +24,7 @@ import { EmailStep } from "@/components/auth/sign-in/email-step";
 import { FactorStep } from "@/components/auth/sign-in/factor-step";
 import { MethodStep } from "@/components/auth/sign-in/method-step";
 import {
+  afterLookup,
   codeFailure,
   codeComplete,
   methodPlan,
@@ -231,7 +232,8 @@ function WebSignInPage() {
       step$("email", "none", "success");
       // Whether an account exists is never said here: a known address, a mobile-only one and an
       // unknown one all reach the method step. The proof is the sign-in itself.
-      if (route.next === "workspace") setStep({ kind: "workspace", email: address, workspaces });
+      if (afterLookup(route) === "workspace")
+        setStep({ kind: "workspace", email: address, workspaces });
       else
         setStep({
           kind: "method",
@@ -354,8 +356,10 @@ function WebSignInPage() {
       step$(screen, factor, "failure");
       if (r.reason === "no_console") {
         setCodeStatus("idle");
-        setAppOnly(r.name);
-        setStep({ kind: "method", ...target });
+        // One Tap and passkey autofill carry no address: the method step has nothing to show.
+        if (!target.email) setError(t("auth.signIn.useMobile", { name: r.name }));
+        else setAppOnly(r.name);
+        setStep(target.email ? { kind: "method", ...target } : { kind: "identify" });
         return;
       }
       setCodeStatus(r.reason === "network" || r.reason === "error" ? "idle" : "invalid");
@@ -611,7 +615,9 @@ function WebSignInPage() {
           setError(null);
           setCodeStatus("idle");
         }}
-        onResend={() => void sendCode(chosen)}
+        onResend={() => {
+          if (busy !== "code") void sendCode(chosen);
+        }}
         onUsePassword={() => backTo({ kind: "method", ...chosen })}
         onVerify={(v) => void verifyEmailCode(chosen, v)}
       />,

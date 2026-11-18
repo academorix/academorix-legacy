@@ -341,6 +341,10 @@ export const LeadRow = defineEntity({
     ownerUserId: publicIdRef("user").nullable(),
     ownerName: p.text().nullable(),
     consent: p.json<{ marketing: boolean; recordedAt: string | null; via: string | null }>(),
+    /** What the family answered on the website's registration form (SI20 e); moves to the registration. */
+    websiteAnswers: p
+      .json<{ key: string | null; version: number | null; answers: Record<string, unknown> }>()
+      .nullable(),
     followUpOn: p.date().nullable(),
     lostReason: p.text().nullable(),
     trialBookingId: publicIdRef("trialBooking").nullable(),

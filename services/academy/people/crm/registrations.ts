@@ -372,9 +372,11 @@ export async function submit(
     message: req.message?.trim() || null,
     // A family the academy already knows isn't a referral.
     referralCode: own ? null : normalizeReferralCode(req.referralCode),
-    formKey: answered?.key ?? null,
-    formVersion: answered?.version ?? null,
-    formAnswers: answered?.answers ?? null,
+    // The answers a family gave on the academy's website form are kept on the lead (never in its
+    // activity text) and travel here when this request comes from that lead (SI20 e).
+    formKey: answered?.key ?? lead?.websiteAnswers?.key ?? null,
+    formVersion: answered?.version ?? lead?.websiteAnswers?.version ?? null,
+    formAnswers: answered?.answers ?? lead?.websiteAnswers?.answers ?? null,
     leadId: (lead?.id ?? null) as never,
     decidedAt: null,
     decidedByUserId: null,

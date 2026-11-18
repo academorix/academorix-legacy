@@ -206,4 +206,40 @@ describe("files tenant erasure", () => {
     expect(new Set(keys.map((k) => k.split("/v/")[0])).size).toBe(1);
     vi.restoreAllMocks();
   });
+  it("deletes this academy's object_cleanup entries only, after the objects are gone", async () => {
+    const T = newPublicId("tenant");
+    const other = newPublicId("tenant");
+    await seed(T);
+    const entry = (t: string, key: string) =>
+      withGlobal(orm, (em) =>
+        em.execute(
+          `INSERT INTO object_cleanup (bucket, object_key, tenant_id, reason)
+           VALUES ('care-files', ?, ?::uuid, 'removed_owned')`,
+          [key, fromPublicId("tenant", t)],
+        ),
+      );
+    const left = (t: string) =>
+      withGlobal(orm, async (em) => {
+        const [r] = await em.execute<{ n: number }[]>(
+          `SELECT count(*)::int AS n FROM object_cleanup WHERE tenant_id = ?::uuid`,
+          [fromPublicId("tenant", t)],
+        );
+        return r!.n;
+      });
+    await entry(T, `${fromPublicId("tenant", T)}/stuck-a`);
+    await entry(other, `${fromPublicId("tenant", other)}/stuck-a`);
+    // A failing bucket: the pass throws before any table is touched, the entry stays.
+    vi.spyOn(careFiles, "remove").mockRejectedValue(new Error("bucket unavailable"));
+    await expect(onTenantErasure(msg(T, "due"))).rejects.toBeInstanceOf(Error);
+    expect(await left(T)).toBe(1);
+    vi.restoreAllMocks();
+    await onTenantErasure(msg(T, "due"));
+    expect(await left(T)).toBe(0);
+    expect(await left(other)).toBe(1);
+    await withGlobal(orm, (em) =>
+      em.execute(`DELETE FROM object_cleanup WHERE tenant_id = ?::uuid`, [
+        fromPublicId("tenant", other),
+      ]),
+    );
+  });
 });

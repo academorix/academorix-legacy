@@ -32,6 +32,9 @@ import { setChecked } from "../support/ui";
  */
 
 const SPORT = "football";
+// The demo academy has more than one branch (Downtown Sports Park, Marina Aquatics Centre), and a team row with an
+// empty `branch` reads "Name the branch" there: the file names it. Both teams go to the branch the athletes train at.
+const BRANCH = "Downtown Sports Park";
 const stamp = Date.now().toString(36);
 const surname = uniqueSurname("Oryx");
 
@@ -43,8 +46,8 @@ const csv = (...lines: string[]) => lines.join("\n");
 
 const TEAMS_CSV = csv(
   "name,branch,sport,age_group,level,capacity,season",
-  `${TEAM_A},,${SPORT},Open,development,18,`,
-  `${TEAM_B},,${SPORT},Open,advanced,20,`,
+  `${TEAM_A},${BRANCH},${SPORT},Open,development,18,`,
+  `${TEAM_B},${BRANCH},${SPORT},Open,advanced,20,`,
 );
 
 const ATHLETES = {

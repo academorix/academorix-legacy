@@ -40,3 +40,20 @@ export function worstOverdue<T extends ArrearsLineLike>(lines: readonly T[], lim
     .sort((a, b) => b.daysOverdue - a.daysOverdue || b.amountDueMinor - a.amountDueMinor)
     .slice(0, limit);
 }
+
+/**
+ * The next payout in each currency (a wallet holds one balance per currency, and the server's own
+ * rule is per currency): the earliest arrival among those still on their way, in the order the
+ * currencies first appear.
+ */
+export function nextPayoutsByCurrency<T extends PayoutLike>(payouts: readonly T[]): T[] {
+  const out: T[] = [];
+  const seen = new Set<string>();
+  for (const p of payouts) {
+    if (seen.has(p.amount.currency)) continue;
+    seen.add(p.amount.currency);
+    const next = nextPayout(payouts.filter((x) => x.amount.currency === p.amount.currency));
+    if (next) out.push(next);
+  }
+  return out;
+}

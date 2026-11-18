@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { nextPayout, worstOverdue } from "./finance-home-model";
+import { nextPayout, nextPayoutsByCurrency, worstOverdue } from "./finance-home-model";
 
 const p = (
   id: string,
@@ -14,6 +14,17 @@ const p = (
   arrivalDate,
   createdAt,
   amount: { amountMinor: 1000, currency: "AED" },
+});
+
+describe("nextPayoutsByCurrency", () => {
+  it("is the earliest arrival in each currency, never across them", () => {
+    const usd = { ...p("u", "pending", "2026-11-25"), amount: { amountMinor: 5, currency: "USD" } };
+    const list = [p("a", "pending", "2026-11-20"), usd, p("b", "pending", "2026-11-18")];
+    assert.deepEqual(
+      nextPayoutsByCurrency(list).map((x) => x.id),
+      ["b", "u"],
+    );
+  });
 });
 
 describe("nextPayout", () => {

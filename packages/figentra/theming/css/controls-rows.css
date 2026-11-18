@@ -164,8 +164,8 @@
   }
 
   /* C9. 44 px touch targets on phones and tablets (K5): a narrow screen OR a touch pointer, so a
-     tablet held either way gets them too. The console density block (con/styles.css:394-440) must
-     sit in min-width: 768px. */
+     tablet held either way gets them too. The compact and dense control and row rules (roles.css,
+     from console-look.ts) apply only at min-width 768px with a fine pointer, so they never undo this. */
   @media (max-width: 767px), (pointer: coarse) {
     .button,
     .toggle-button,

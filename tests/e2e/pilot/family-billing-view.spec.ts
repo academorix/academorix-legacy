@@ -168,15 +168,5 @@ test.describe("Sara reads her family's invoices", () => {
   });
 });
 
-/*
- * WIRING FOR THE OWNING LANE (not done here: tests/e2e/pilot is a new folder and
- * playwright.config.ts is outside this lane's file list). Add, beside `mobileContractProjects` and
- * with the same `only` switch, a project that runs these specs without a browser:
- *
- *   { name: "pilot-api", testDir: "./pilot", testMatch: /family-billing-view\.spec\.ts/,
- *     timeout: 120_000, retries: 0, use: { baseURL: API_URL, trace: "off", screenshot: "off" } }
- *
- * and the same E2E_ONLY value as mobile-contract (`E2E_ONLY=mobile-contract`), or a new
- * `E2E_ONLY=pilot` script in tests/e2e/package.json. The import spec needs the console project
- * (see import.spec.ts).
- */
+// Runs as the browserless Playwright project "pilot-api" (E2E_ONLY=pilot, `pnpm test:pilot` or
+// tools/scripts/full-checks.sh pilot).

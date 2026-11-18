@@ -25,8 +25,8 @@ import { setChecked } from "../support/ui";
  * has it, so no invite is sent (the local providers are fakes anyway). Writes persist in the local
  * database like the other console journeys (re-seed for a clean slate).
  *
- * FOR THE TESTBED: needs `encore run` seeded and the console project (owner persona). The `pilot`
- * folder needs a Playwright project: see the wiring note at the end of this file. The teams use
+ * FOR THE TESTBED: needs `encore run` seeded; runs as the Playwright project "pilot" (E2E_ONLY=pilot,
+ * `pnpm test:pilot` or tools/scripts/full-checks.sh pilot), owner persona from console-setup. The teams use
  * football and the age group "Open" (no age rule), so the athletes' birth dates cannot fail an age
  * check; if the seed academy has football switched off, change SPORT below.
  */
@@ -164,11 +164,3 @@ test("3. guardians linked by athlete name: a bad email and an unknown athlete re
 
   await finish(drawer, next, /1 guardian linked/);
 });
-
-/*
- * WIRING FOR THE OWNING LANE (not done here: playwright.config.ts is outside this lane's file
- * list). This spec needs the console project's server, owner login and viewport, but its folder is
- * new. Add a project beside "console" with the same `dependencies: ["console-setup"]` and `use`,
- * and `testDir: "./pilot"`, `testMatch: /import\.spec\.ts/` (the family billing spec in this
- * folder needs the separate browserless `pilot-api` project described in its own file).
- */

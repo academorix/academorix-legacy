@@ -154,6 +154,34 @@ const mobileContractProjects: Project[] = [
 ];
 
 /**
+ * The pilot projects exist only when asked for (E2E_ONLY=pilot; tools/scripts/full-checks.sh pilot,
+ * full-checks.yml): `encore run` (:4000, seeded) must already be up. "pilot" is the people import
+ * through the console (a fresh build, started below, owner persona from console-setup); "pilot-api"
+ * reads the family billing view without a browser.
+ */
+const pilotProjects: Project[] = [
+  {
+    name: "pilot",
+    testDir: "./pilot",
+    testMatch: /import\.spec\.ts/,
+    dependencies: ["console-setup"],
+    use: {
+      ...devices["Desktop Chrome"],
+      baseURL: CONSOLE_URL,
+      viewport: { width: 1440, height: 900 },
+    },
+  },
+  {
+    name: "pilot-api",
+    testDir: "./pilot",
+    testMatch: /family-billing-view\.spec\.ts/,
+    timeout: 120_000,
+    retries: 0,
+    use: { baseURL: API_URL, trace: "off", screenshot: "off" },
+  },
+];
+
+/**
  * The preview project exists only when asked for (E2E_ONLY=preview, row 14.25): a pull request's
  * Encore preview environment, where every provider is fake (services/lib/provider-mode.ts). It
  * reads codes and links from the recorded inbox and replays signed provider webhooks; no browser,
@@ -264,6 +292,7 @@ export default defineConfig({
     ...(only === "smoke" ? smokeProjects : []),
     ...(only === "preview" ? previewProjects : []),
     ...(only === "journeys" ? journeyProjects : []),
+    ...(only === "pilot" ? pilotProjects : []),
     {
       name: "console-setup",
       testDir: "./console",
@@ -360,7 +389,7 @@ export default defineConfig({
     only === "mobile-contract" ||
     only === "preview"
       ? []
-      : only === "console" || a11yOnly
+      : only === "console" || only === "pilot" || a11yOnly
         ? [consoleServer]
         : only === "landing"
           ? [landingServer]

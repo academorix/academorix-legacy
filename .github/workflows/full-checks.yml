@@ -1,0 +1,184 @@
+# full-checks — the full run's checks that no other job runs, on every push to integrate/** and train/**.
+#
+#   checks   the repository, catalogue and generator checks (catalog:check, repo:check, structure:check,
+#            settings:gen:check, gen:client:check, api:registry:check, the API / action / event
+#            catalogues, field classes ...) and the tools' own tests (repo:check:test ...)
+#   secrets  gitleaks over the whole git history with .gitleaks.toml (lefthook scans staged files
+#            only when gitleaks is installed; this is the scan it points at)
+#   pilot    the two pilot specs (tests/e2e/pilot: the people import through the console, the family
+#            billing view) against a seeded local backend, as e2e.yml's backend rows start it
+#
+# Every job runs tools/scripts/full-checks.sh, which box 2 runs locally the same way. Format, lint,
+# typecheck, unit tests and builds stay in ci.yml, the Encore suite in backend.yml, the other
+# Playwright projects in e2e.yml. Test only: nothing here deploys.
+# Secrets (names only): HEROUI_AUTH_TOKEN, UNIWIND_AUTH_TOKEN for the licensed installs, as ci.yml.
+name: full-checks
+
+on:
+  push:
+    branches: ["integrate/**", "train/**"]
+
+permissions:
+  contents: read
+
+concurrency:
+  # Every pushed commit is checked: one group per sha, never cancelled.
+  group: full-checks-${{ github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    name: full-checks checks
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 30
+    env:
+      TURBO_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          heroui-token: ${{ secrets.HEROUI_AUTH_TOKEN }}
+          uniwind-token: ${{ secrets.UNIWIND_AUTH_TOKEN }}
+      - name: Encore CLI
+        # gen:client:check runs `encore gen client`.
+        uses: ./.github/actions/encore-cli
+      - name: Repository, catalogue and generator checks
+        run: bash tools/scripts/full-checks.sh static
+      - name: Tools tests
+        if: ${{ !cancelled() }}
+        run: bash tools/scripts/full-checks.sh tools
+
+  secrets:
+    name: full-checks secrets
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the whole history, as .gitleaks.toml says
+          persist-credentials: false
+      - name: gitleaks (the version mise.toml pins, checked against its release checksum)
+        env:
+          GITLEAKS_VERSION: 8.30.1
+          GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+        run: |
+          dir="$RUNNER_TEMP/gitleaks"
+          mkdir -p "$dir"
+          tgz="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -sSfL -o "$dir/$tgz" "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/$tgz"
+          echo "$GITLEAKS_SHA256  $dir/$tgz" | sha256sum --check --strict
+          tar -xzf "$dir/$tgz" -C "$dir" gitleaks
+          echo "$dir" >> "$GITHUB_PATH"
+      - name: Secret scan
+        run: bash tools/scripts/full-checks.sh secrets
+
+  pilot:
+    name: full-checks pilot
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    # Setup + start (~10 min) + the seed (≤ 45 min) + the two specs, as e2e.yml's backend rows.
+    timeout-minutes: 110
+    env:
+      CI: "1"
+      TURBO_TELEMETRY_DISABLED: 1
+      E2E_ONLY: pilot
+      E2E_API_URL: http://localhost:4000
+      API_URL: http://localhost:4000
+      # Encore runs its own pnpm install; pnpm asks before it rebuilds node_modules, and fails
+      # without a terminal in CI.
+      npm_config_confirm_modules_purge: "false"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          heroui-token: ${{ secrets.HEROUI_AUTH_TOKEN }}
+          uniwind-token: ${{ secrets.UNIWIND_AUTH_TOKEN }}
+      - name: Chromium
+        shell: bash
+        # As e2e.yml: on a shared self-hosted machine the system libraries install under one lock and
+        # the browser goes into this runner's own temp folder.
+        run: |
+          if [ "$RUNNER_ENVIRONMENT" = "self-hosted" ]; then
+            echo "PLAYWRIGHT_BROWSERS_PATH=$RUNNER_TEMP/ms-playwright" >> "$GITHUB_ENV"
+            export PLAYWRIGHT_BROWSERS_PATH="$RUNNER_TEMP/ms-playwright"
+            flock -w 900 /tmp/academorix-ci-apt.lock pnpm --filter @academorix/e2e exec playwright install-deps chromium
+            pnpm --filter @academorix/e2e exec playwright install chromium
+          else
+            pnpm --filter @academorix/e2e exec playwright install --with-deps chromium
+          fi
+      - name: Encore CLI
+        uses: ./.github/actions/encore-cli
+      - name: Start the backend and seed the demo world
+        # The same start and seed as e2e.yml's backend rows (read the comments there).
+        run: |
+          pw="$(openssl rand -hex 24)"
+          echo "::add-mask::$pw"
+          echo "ACADEMORIX_DEMO_PASSWORD=$pw" >> "$GITHUB_ENV"
+          export ACADEMORIX_DEMO_PASSWORD="$pw"
+
+          sed -i -E 's/"id":[[:space:]]*"[^"]*"/"id": ""/' services/encore.app
+
+          log="$RUNNER_TEMP/encore-run.log"
+          (cd services && exec encore run) > "$log" 2>&1 &
+          encore_pid=$!
+
+          ready() {
+            [ "$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "$API_URL/health" || true)" = 200 ]
+          }
+          deadline=$((SECONDS + 600))
+          until ready; do
+            if ! kill -0 "$encore_pid" 2>/dev/null; then
+              echo "::error::encore run exited before /health answered"; tail -n 60 "$log"; exit 1
+            fi
+            if [ "$SECONDS" -ge "$deadline" ]; then
+              echo "::error::/health did not answer 200 within 10 minutes"; tail -n 60 "$log"; exit 1
+            fi
+            sleep 3
+          done
+          echo "backend ready after ${SECONDS}s"
+
+          pg="$(docker ps --format '{{.Names}}' | grep '^sqldb-' | grep -v -- '-test-' | head -n 1 || true)"
+          if [ -n "$pg" ] && docker exec "$pg" psql -U postgres -qAt \
+              -c "ALTER SYSTEM SET fsync = off" -c "ALTER SYSTEM SET synchronous_commit = off" \
+              -c "SELECT pg_reload_conf()" > /dev/null; then
+            echo "postgres ($pg): fsync and synchronous_commit off"
+          else
+            echo "::warning::could not relax durability on the local postgres; the seed runs slower"
+          fi
+
+          body="$(node -e 'process.stdout.write(JSON.stringify({demoPassword: process.env.ACADEMORIX_DEMO_PASSWORD}))')"
+          out="$RUNNER_TEMP/seed-world.json"
+          started=$SECONDS
+          set +e
+          code="$(curl -sS -o "$out" -w '%{http_code}' --max-time 2700 -X POST "$API_URL/dev/seed-world" \
+            -H 'content-type: application/json' -d "$body")"
+          rc=$?
+          set -e
+          took=$(( (SECONDS - started) / 60 ))
+          if [ "$rc" -ne 0 ]; then
+            echo "::error::POST /dev/seed-world: curl exit $rc after ${took} min"; tail -n 60 "$log"; exit 1
+          fi
+          case "$code" in
+            2*) echo "seeded in ${took} min" ;;
+            *) echo "::error::POST /dev/seed-world answered $code after ${took} min: $(head -c 2000 "$out")"; exit 1 ;;
+          esac
+      - name: Pilot specs
+        # The config builds and serves the console itself (webServer for E2E_ONLY=pilot).
+        run: bash tools/scripts/full-checks.sh pilot
+      - name: Backend log
+        if: failure()
+        run: |
+          [ -f "$RUNNER_TEMP/encore-run.log" ] && tail -n 100 "$RUNNER_TEMP/encore-run.log"
+          exit 0
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: full-checks-pilot
+          path: |
+            tests/e2e/playwright-report
+            tests/e2e/test-results
+          if-no-files-found: warn
+          retention-days: 7

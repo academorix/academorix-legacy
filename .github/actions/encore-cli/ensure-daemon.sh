@@ -23,14 +23,18 @@
 #
 # Environment (all optional): ENCORE_BIN (encore), ENCORE_CI_LOCK (/tmp/encore-ci-daemon.lock), ENCORE_CI_PORTS
 # ("9400 9500 9600 9700 9800 9900"), ENCORE_CI_SOCKET (the socket path, from `encore daemon env`),
-# ENCORE_CI_LOG (the daemon's log file), ENCORE_CI_START_WAIT (seconds to wait for a started daemon, 60),
+# ENCORE_CI_LOG (the daemon's log file), ENCORE_CI_START_WAIT (seconds to wait for a started daemon, 120: a machine under 24 starting shards starts it slowly),
 # ENCORE_CI_DEAD_PROBES (5) and ENCORE_CI_DEAD_GAP (2 s): the probes that must all be refused to call it dead.
 set -uo pipefail
 
 ENCORE_BIN="${ENCORE_BIN:-encore}"
 LOCK="${ENCORE_CI_LOCK:-/tmp/encore-ci-daemon.lock}"
 PORTS="${ENCORE_CI_PORTS:-9400 9500 9600 9700 9800 9900}"
-START_WAIT="${ENCORE_CI_START_WAIT:-60}"
+START_WAIT="${ENCORE_CI_START_WAIT:-120}"
+# Written next to the socket when this script starts a daemon. A daemon without it (or with another value) was started
+# by an older version of this script or by a CLI call: it may hold apps registered with their ids, so it is replaced
+# once, when idle. Bump the value when a daemon started by an older version must not be kept.
+GENERATION="${ENCORE_CI_GENERATION:-ensure-3}"
 DEAD_PROBES="${ENCORE_CI_DEAD_PROBES:-5}"
 DEAD_GAP="${ENCORE_CI_DEAD_GAP:-2}"
 
@@ -48,6 +52,7 @@ if [ -z "${ENCORE_CI_SOCKET:-}" ]; then
   ENCORE_CI_LOG="${ENCORE_CI_LOG:-$logpath}"
 fi
 SOCKET="$ENCORE_CI_SOCKET"
+GENERATION_FILE="$(dirname "$SOCKET")/ensure-generation"
 DAEMON_LOG="${ENCORE_CI_LOG:-$(dirname "$SOCKET")/daemon.log}"
 
 # One probe of the socket: 0 = a daemon answered, 2 = busy (the connection was accepted or timed out: never dead),
@@ -160,6 +165,7 @@ stale_reason() {
   local pid exe inst
   pid=$(port_pids | head -n1)
   [ -n "$pid" ] && own_daemon "$pid" || return 0
+  if [ "$(cat "$GENERATION_FILE" 2>/dev/null)" != "$GENERATION" ]; then echo "it was not started by this version of the check (it may hold apps registered with their ids)"; return; fi
   exe=$(readlink "/proc/$pid/exe" 2>/dev/null)
   case "$exe" in *"(deleted)") echo "its program file is deleted"; return ;; esac
   inst=$(tr '\0' '\n' <"/proc/$pid/environ" 2>/dev/null | sed -n 's/^ENCORE_INSTALL=//p')
@@ -180,9 +186,20 @@ if alive; then
 fi
 mkdir -p "$(dirname "$LOCK")" 2>/dev/null
 exec 9>"$LOCK"; chmod 666 "$LOCK" 2>/dev/null || true
-if ! flock -x -w 300 9; then log "::error::no lock after 300 s"; exit 1; fi
-# Someone else may have started it while we waited.
-if [ -z "$STALE" ] && alive; then log "a daemon was started by another job"; exit 0; fi
+# Wait for the lock in short turns: the moment a healthy daemon is up (another job's start succeeded) nobody still
+# queued needs the lock (train 2: nine shards queued behind slow starts and died on "no lock after 300 s").
+lock_waited=0
+until flock -x -w 5 9; do
+  if alive && [ -z "$(stale_reason)" ]; then log "a daemon was started by another job"; exit 0; fi
+  lock_waited=$((lock_waited + 5))
+  if [ "$lock_waited" -ge "${ENCORE_CI_LOCK_WAIT:-900}" ]; then log "::error::no lock after ${lock_waited} s"; exit 1; fi
+done
+# Judge again with the lock held: another job may have started or replaced it while we waited.
+STALE=""
+if alive; then
+  STALE=$(stale_reason)
+  if [ -z "$STALE" ]; then log "a daemon was started by another job"; exit 0; fi
+fi
 if [ -n "$STALE" ]; then
   # Stale but answering: replaced only when idle (start_daemon refuses a daemon with clients attached; then the job
   # goes on with the old daemon, which is what it had before).
@@ -192,7 +209,7 @@ else
   # Several probes, spread over time, must all find it dead (a refused connection or no socket).
   if ! confirmed_dead; then log "the daemon answered a later probe: not dead, not touched"; exit 0; fi
 fi
-if start_daemon; then exit 0; fi
+if start_daemon; then echo "$GENERATION" >"$GENERATION_FILE" 2>/dev/null; exit 0; fi
 log "::error::no Encore daemon could be started"
 tail -n 30 "${DAEMON_LOG}.start" "$DAEMON_LOG" 2>/dev/null
 exit 1

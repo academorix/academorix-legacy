@@ -146,5 +146,24 @@ out=$(ensure 2>&1); rc=$?
 [ "$rc" = 0 ] && kill -0 "$old" 2>/dev/null && echo "$out" | grep -q "clients attached: left alone" && ok "9b: a stale daemon with a client attached was left alone" || bad "9b: rc=$rc $out"
 kill "$client" 2>/dev/null; pkill -f "$work/stub.py"; sleep 1
 
+# (10) a daemon started before this version of the check (no generation file): replaced once when idle, then left alone
+pkill -f "$work/stub.py"; sleep 1; rm -f "$work/home/encored.sock" "$work/home/ensure-generation"
+setsid "$work/encore" daemon -f >/dev/null 2>&1 &
+sleep 1.5
+old=$(pgrep -f "$work/stub.py" | head -1)
+out=$(ensure 2>&1); rc=$?; new=$(pgrep -f "$work/stub.py" | head -1)
+[ "$rc" = 0 ] && echo "$out" | grep -q "not started by this version" && [ "$new" != "$old" ] && [ -f "$work/home/ensure-generation" ] && ok "10a: a daemon of an older version was replaced once" || bad "10a: rc=$rc old=$old new=$new $out"
+out=$(ensure 2>&1); again=$(pgrep -f "$work/stub.py" | head -1)
+[ "$again" = "$new" ] && echo "$out" | grep -q "not touched" && ok "10b: and then left alone" || bad "10b: $out"
+
+# (11) waiters leave the lock queue as soon as a healthy daemon is up (the lock is held by a slow start elsewhere)
+pkill -f "$work/stub.py"; sleep 1; rm -f "$work/home/encored.sock"
+( flock -x 9; sleep 14 ) 9>"$work/lock" &
+sleep 1
+( sleep 3; echo ensure-3 >"$work/home/ensure-generation"; setsid "$work/encore" daemon -f >/dev/null 2>&1 ) &
+start=$SECONDS; out=$(ensure 2>&1); rc=$?; took=$((SECONDS - start))
+[ "$rc" = 0 ] && [ "$took" -lt 12 ] && echo "$out" | grep -q "started by another job" && ok "11: a waiter left the queue ${took}s in, while the lock was still held (14 s)" || bad "11: rc=$rc took=$took $out"
+pkill -f "$work/stub.py"; sleep 1
+
 [ "$fail" = 0 ] && echo "ALL PASS" || echo "FAILED"
 exit "$fail"

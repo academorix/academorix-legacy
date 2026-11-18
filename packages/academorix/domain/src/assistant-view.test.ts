@@ -253,6 +253,41 @@ describe("the refusal list reads Arabic too (lead F68)", () => {
     }
   });
 
+  it("refuses the plurals: the sound -at plurals and the broken ones (lead Z3b)", () => {
+    const plurals = [
+      "حالات", // cases
+      "حوادث", // incidents
+      "أمراض", // illnesses
+      "أطباء", // doctors
+      "جروح", // wounds
+      "شكاوى", // complaints
+      "وقائع", // incidents
+      "عقاقير", // drugs
+      "عيادات", // clinics
+      "جراحات", // surgeries
+      "أعراض", // symptoms
+      "مصابين", // injured people
+      "كسور", // fractures
+      "مستشفيات", // hospitals
+      "إصابات", // injuries
+      "أدوية", // medicines
+    ];
+    for (const text of plurals) {
+      expect(isSensitiveAssistantText(text), text).toBe(true);
+      expect(isSensitiveAssistantKey(text), text).toBe(true);
+      // Also with a prefix (and, "وال"), as they appear in a sentence.
+      expect(isSensitiveAssistantText(`عن ${"وال" + text}`), text).toBe(true);
+    }
+  });
+
+  it("every stem that ends in the feminine ending also matches its -at plural", () => {
+    for (const stem of ASSISTANT_SENSITIVE_STEMS_AR) {
+      if (!stem.endsWith("\u0647")) continue;
+      const plural = `${stem.slice(0, -1)}\u0627\u062A`;
+      expect(isSensitiveAssistantText(plural), plural).toBe(true);
+    }
+  });
+
   it("lets ordinary Arabic names and schedule words through", () => {
     for (const text of fine) {
       expect(isSensitiveAssistantText(text), text).toBe(false);

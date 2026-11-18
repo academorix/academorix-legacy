@@ -28,7 +28,7 @@ export function directQueries(source) {
 
 /** Whether a path (relative to services/) is an endpoint file the guard covers. */
 export function isEndpointFile(name) {
-  return /(^|\/)api[\w-]*\.ts$/.test(name) && !/\.test\.ts$/.test(name);
+  return /(^|\/)api[\w-]*\.ts$/.test(name) && !name.endsWith(".test.ts");
 }
 
 function* walk(dir) {

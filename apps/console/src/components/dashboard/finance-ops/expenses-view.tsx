@@ -72,6 +72,7 @@ import { claimOrThrow } from "./claim-result";
 import { expenseStatusLabel, ExpenseStatusPill, percentBps, useFinanceCan } from "./kit";
 import { fieldHelp } from "../help/registry";
 import { useAllOfLevel } from "@academorix/tenancy";
+import { academyToday } from "../datetime";
 /*
  * /finance/expenses — the money-out side. Tabs: Expenses (approval queue first; bulk
  * approve / reject / pay), Recurring (templates that raise an expense each period), and
@@ -1122,7 +1123,7 @@ interface ExpenseValues extends Record<string, unknown> {
   idempotencyKey: string;
 }
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => academyToday();
 const rateOf = (s: FinanceSetup, id: string) => s.vatRates.find((r) => r.id === id)?.bps ?? 0;
 
 /** The receipt slot: uploads straight to the private bucket (purpose `expense_receipt`), keeps only a reference. */

@@ -71,6 +71,7 @@ import {
   useMonthLabel,
 } from "./kit";
 import { fieldHelp } from "../help/registry";
+import { academyToday } from "../datetime";
 /*
  * /finance/payroll — coaches and staff. Pay runs: a draft is computed from each pay
  * profile (salary, per-session from delivered sessions in the schedule + registers,
@@ -1155,7 +1156,7 @@ function profileFlow(t: Translate, edit: boolean) {
     initialValues: ({ profile: p }) => ({
       staffId: p?.staff.id ?? null,
       branchScopeId: p?.branch.id ?? null,
-      startsOn: p?.startsOn ?? new Date().toISOString().slice(0, 10),
+      startsOn: p?.startsOn ?? academyToday(),
       endsOn: p?.endsOn ?? null,
       salaryMinor: p?.salaryMonthly.amountMinor ?? null,
       housingMinor: p ? allowance(p.allowances, "Housing") : null,

@@ -156,7 +156,7 @@ export function DemoAckEmail({
                 ))}
               </ol>
               {info.reference ? (
-                <span className="flex items-center gap-3 rounded-(--radius) bg-surface-secondary px-3.5 py-2.5 text-[14px]">
+                <span className="flex items-center gap-3 rounded-(--radius-lg) bg-surface-secondary px-3.5 py-2.5 text-[14px]">
                   <span className="text-muted">{ack.reference}</span>
                   <b className="font-mono" dir="ltr">
                     {info.reference}

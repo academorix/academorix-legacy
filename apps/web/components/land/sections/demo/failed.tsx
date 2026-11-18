@@ -85,7 +85,7 @@ export const DemoFailed = forwardRef<
     );
   } else if (failure === "wait" && waiting) {
     action = (
-      <Button className="rounded-(--radius) whitespace-nowrap" isDisabled variant="secondary">
+      <Button className="whitespace-nowrap" isDisabled size="lg" variant="secondary">
         <Clock aria-hidden="true" className="size-4" />
         {words.action}
       </Button>
@@ -93,8 +93,9 @@ export const DemoFailed = forwardRef<
   } else {
     action = (
       <Button
-        className="rounded-(--radius) whitespace-nowrap"
+        className="whitespace-nowrap"
         isPending={pending}
+        size="lg"
         variant="secondary"
         onPress={onRetry}
       >
@@ -126,7 +127,7 @@ export const DemoFailed = forwardRef<
         ))}
       </dl>
       <p
-        className="flex items-start gap-2 rounded-(--radius) bg-danger-soft px-3 py-2.5 text-[14px] leading-snug text-danger-soft-foreground"
+        className="flex items-start gap-2 rounded-(--radius-lg) bg-danger-soft px-3 py-2.5 text-[14px] leading-snug text-danger-soft-foreground"
         role="alert"
       >
         <TriangleExclamation aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
@@ -140,7 +141,7 @@ export const DemoFailed = forwardRef<
       </div>
       <p className="ld-fine">{fillNodes(words.fine, { address: addressLink })}</p>
       <div className="border-t border-separator pt-4">
-        <Button className="rounded-(--radius)" size="sm" variant="ghost" onPress={onEdit}>
+        <Button size="sm" variant="ghost" onPress={onEdit}>
           {failed.edit}
         </Button>
       </div>

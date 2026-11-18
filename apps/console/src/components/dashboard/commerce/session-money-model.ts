@@ -5,7 +5,12 @@
  * Nothing here invents a figure: every number comes from what the server returned.
  */
 
+import { EXCEPTION_RESOLUTIONS } from "@academorix/domain";
+
 // --- Entitlements --------------------------------------------------------------------------
+
+/** The page size of the entitlement players list (`GET /entitlements/players`): 500 players. */
+export const ENTITLEMENT_LIST_CAP = 500;
 
 export const ENTITLEMENT_FILTERS = ["all", "expiring", "waiting", "none_left"] as const;
 export type EntitlementFilter = (typeof ENTITLEMENT_FILTERS)[number];
@@ -122,7 +127,7 @@ export const MONEY_KINDS: readonly ExceptionKindId[] = [
   "payment_pending",
 ];
 
-export type ResolutionCost = "reversible" | "people" | "money";
+export type ResolutionCost = "reversible" | "people" | "money" | "writeOff" | "closes";
 
 /**
  * What each answer costs, by consequence (ui.md, action system): invoicing moves money and takes a
@@ -141,14 +146,28 @@ export const RESOLUTION_COST: Readonly<Record<string, ResolutionCost>> = {
 export const resolutionCost = (resolution: string): ResolutionCost =>
   RESOLUTION_COST[resolution] ?? "people";
 
-/** What staff may answer for each kind: the same table the server enforces. */
-export const PANEL_RESOLUTIONS: Readonly<Record<ExceptionKindId, readonly string[]>> = {
-  attendance_conflict: ["keep", "corrected"],
-  unresolved_reservation: ["release", "forfeit"],
-  payg_held: ["invoice", "waive"],
-  pack_reversed: ["keep"],
-  payment_pending: ["keep"],
-};
+/**
+ * What an answer costs for one kind: waiving writes off what the academy was owed, and keeping a
+ * pack or payment result closes the only queue entry about that money for good.
+ */
+export function resolutionCostFor(kind: string, resolution: string): ResolutionCost {
+  if (resolution === "waive") return "writeOff";
+  if (resolution === "keep" && (kind === "pack_reversed" || kind === "payment_pending"))
+    return "closes";
+  return resolutionCost(resolution);
+}
+
+/** What staff may answer for each kind: the domain's table, the one the server enforces. */
+export const PANEL_RESOLUTIONS: Readonly<Record<ExceptionKindId, readonly string[]>> =
+  EXCEPTION_RESOLUTIONS;
+
+/** The selected ids that are still on the list (a refetch or another person can remove rows). */
+export function liveSelection(
+  selected: ReadonlySet<string>,
+  rows: readonly { id: string }[],
+): string[] {
+  return rows.filter((r) => selected.has(r.id)).map((r) => r.id);
+}
 
 interface ExceptionLike {
   kind: string;
@@ -333,8 +352,9 @@ export function sessionFunding(
 }
 
 /** The day window the report needs to hold one session: its day, a day either side (time zones). */
-export function reportWindow(startIso: string): { from: string; to: string } {
+export function reportWindow(startIso: string): { from: string; to: string } | null {
   const d = new Date(startIso);
+  if (Number.isNaN(d.getTime())) return null;
   const day = (offset: number) => {
     const x = new Date(d.getTime() + offset * 86_400_000);
     return x.toISOString().slice(0, 10);

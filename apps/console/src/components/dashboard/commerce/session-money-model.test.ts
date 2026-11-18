@@ -12,7 +12,9 @@ import {
   PANEL_KINDS,
   PANEL_RESOLUTIONS,
   reportWindow,
+  liveSelection,
   resolutionCost,
+  resolutionCostFor,
   sessionFunding,
   sumAmounts,
   sumUnits,
@@ -246,5 +248,25 @@ describe("reportWindow", () => {
       from: "2026-11-19",
       to: "2026-11-21",
     });
+  });
+
+  it("is null for a start that is not a date", () => {
+    assert.equal(reportWindow("not a date"), null);
+  });
+});
+
+describe("answer costs and selection", () => {
+  it("names what waive and keep really do", () => {
+    assert.equal(resolutionCostFor("payg_held", "waive"), "writeOff");
+    assert.equal(resolutionCostFor("pack_reversed", "keep"), "closes");
+    assert.equal(resolutionCostFor("payment_pending", "keep"), "closes");
+    assert.equal(resolutionCostFor("attendance_conflict", "keep"), "reversible");
+    assert.equal(resolutionCostFor("payg_held", "invoice"), "money");
+  });
+  it("keeps only the selected ids still on the list", () => {
+    assert.deepEqual(
+      liveSelection(new Set(["a", "gone", "c"]), [{ id: "a" }, { id: "b" }, { id: "c" }]),
+      ["a", "c"],
+    );
   });
 });

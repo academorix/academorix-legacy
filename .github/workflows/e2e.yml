@@ -115,6 +115,13 @@ jobs:
       # This job's own Encore namespace: backend.sh finds its Postgres container by it and by nothing else
       # (never another job's), and removes it at the end.
       E2E_ENCORE_NAMESPACE: e2e-world-${{ github.run_id }}-${{ github.run_attempt }}
+      # The seed of the made-up demo world, measured at 15 to 30 minutes. Two CI-only switches, set on THIS job only (the demo
+      # seed's own bounds protect a 512 MiB production instance; a hosted box has no instance to protect): 8 internal RPCs in
+      # flight instead of 2 (the box has 4 cores and one Postgres; 16 only if 8 is clean and the job's CPU and memory lines
+      # show headroom), and no pause between the seed's writes. The pause switch is REFUSED by the code in any Encore cloud
+      # environment (services/lib/seed/breathe.ts: fail closed).
+      DEMO_RPC_LIMIT: "8"
+      ACADEMORIX_CI_SKIP_BREATHE: "1"
       # Encore runs its own pnpm install; pnpm asks before it rebuilds node_modules, and fails
       # without a terminal in CI.
       npm_config_confirm_modules_purge: "false"

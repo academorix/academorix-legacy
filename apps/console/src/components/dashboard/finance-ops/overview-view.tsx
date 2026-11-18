@@ -2,18 +2,21 @@ import { isApiError, type FinanceOverview, type FinanceSetup } from "@academorix
 import type { PnlFigures } from "@academorix/domain";
 import {
   useCreditForecast,
+  useAdminInvoices,
   useExportLedgerJournal,
   useFinanceOverview,
   useFinanceSetup,
   useSaveBudget,
 } from "@academorix/api/react";
 import { currencyExponent, expenseAccount, formatMoney } from "@academorix/domain";
-import { CircleCheck, CircleExclamation } from "@gravity-ui/icons";
+import { CircleCheck, CircleExclamation, Clock } from "@gravity-ui/icons";
 import { BarChart } from "@heroui-pro/react/bar-chart";
 import { Button } from "@heroui/react";
 import { useState } from "react";
+import { useNavigate } from "react-router";
 
 import { SummaryTable } from "@/components/platform";
+import { InlineDisclosure } from "@/components/platform/disclosure-section";
 import { StatusChip } from "@/components/platform/status";
 import { notify } from "@/components/platform/notify";
 import { useT } from "@/lib/i18n";
@@ -27,7 +30,9 @@ import { Bound, NoAccess, Pill, useCommerceToasts } from "../commerce/kit";
 import { exportQueuedMessage } from "../notifications/running-jobs";
 import { recentMonths, useFinanceCan, useMonthLabel } from "./kit";
 import { useAllOfLevel } from "@academorix/tenancy";
+import { invoiceAttention } from "./finance-model";
 import { FinanceAlertsPanel, useTaxExport } from "./money-alerts";
+import { Mark } from "@/components/platform/mark";
 
 /*
  * /finance/overview — a P&L-style view per branch and period, read straight off the
@@ -172,6 +177,8 @@ export function FinanceOverviewView() {
           ) : null}
         </div>
 
+        <ReceivablesPanel />
+
         <FinanceAlertsPanel />
 
         {q.isError ? (
@@ -271,10 +278,7 @@ export function FinanceOverviewView() {
                   <ul aria-hidden className="type-small mt-2 flex flex-wrap gap-4 text-muted">
                     {SERIES.map((s) => (
                       <li key={s.key} className="inline-flex items-center gap-1.5">
-                        <span
-                          className="inline-block size-2.5 rounded-sm"
-                          style={{ background: s.color }}
-                        />
+                        <Mark className="inline-block size-2.5" style={{ background: s.color }} />
                         {t(s.label)}
                       </li>
                     ))}
@@ -353,6 +357,82 @@ export function FinanceOverviewView() {
         )}
       </div>
     </PageShell>
+  );
+}
+
+/**
+ * R1-62, what needs attention on the money side: invoices past due, invoices falling due this week
+ * and part-paid ones, each with the amount still owed, summed from the invoice list the server
+ * returns (nothing here is a stored figure). Each line opens the invoice list filtered the same way.
+ */
+function ReceivablesPanel() {
+  const t = useT();
+  const navigate = useNavigate();
+  const q = useAdminInvoices();
+  const [today] = useState(() => new Date().toISOString().slice(0, 10));
+  if (isApiError(q.error, "permission_denied")) return null;
+  const a = q.data ? invoiceAttention(q.data, today) : null;
+  const cur = a?.currency ?? "";
+  const m = (n: number) => formatMoney({ amountMinor: n, currency: cur });
+  const lines = a
+    ? [
+        {
+          id: "overdue",
+          count: a.overdueCount,
+          label: t("console.finance.r162.receivables.overdue", { count: a.overdueCount }),
+          amount: m(a.overdueMinor),
+          tone: "danger" as const,
+        },
+        {
+          id: "soon",
+          count: a.dueSoonCount,
+          label: t("console.finance.r162.receivables.dueSoon", { count: a.dueSoonCount }),
+          amount: m(a.dueSoonMinor),
+          tone: "warning" as const,
+        },
+        {
+          id: "partPaid",
+          count: a.partPaidCount,
+          label: t("console.finance.r162.receivables.partPaid", { count: a.partPaidCount }),
+          amount: null,
+          tone: "default" as const,
+        },
+      ].filter((l) => l.count > 0)
+    : [];
+  return (
+    <Panel
+      action={
+        <Button size="sm" variant="secondary" onPress={() => void navigate("/finance/invoices")}>
+          {t("console.finance.r162.receivables.open")}
+        </Button>
+      }
+      description={t("console.finance.r162.receivables.description")}
+      title={t("console.finance.r162.receivables.title")}
+    >
+      {q.isError ? (
+        <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
+      ) : !a ? (
+        <KpiSkeleton label={t("console.finance.r162.receivables.loading")} rows={2} />
+      ) : lines.length === 0 ? (
+        <p className="type-small text-muted">{t("console.finance.r162.receivables.clear")}</p>
+      ) : (
+        <ul className="divide-y divide-separator">
+          {lines.map((l) => (
+            <li key={l.id} className="flex items-center justify-between gap-3 py-2 type-small">
+              <span className="flex items-center gap-2">
+                <Pill
+                  icon={l.tone === "default" ? Clock : CircleExclamation}
+                  label={String(l.count)}
+                  tone={l.tone}
+                />
+                {l.label}
+              </span>
+              {l.amount ? <span className="type-data">{l.amount}</span> : null}
+            </li>
+          ))}
+        </ul>
+      )}
+    </Panel>
   );
 }
 
@@ -673,11 +753,8 @@ function PnlTable({
   );
   if (visible) return table;
   return (
-    <details className="mt-2 type-small">
-      <summary className="type-small cursor-pointer text-muted select-none">
-        {t("console.finance.overview.showTable")}
-      </summary>
+    <InlineDisclosure className="mt-2 type-small" label={t("console.finance.overview.showTable")}>
       {table}
-    </details>
+    </InlineDisclosure>
   );
 }

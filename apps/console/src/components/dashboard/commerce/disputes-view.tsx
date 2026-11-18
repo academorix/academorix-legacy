@@ -1,5 +1,6 @@
 import { ResourceKpis, Notice } from "@/components/platform";
 import { FileDropzone } from "@/components/platform/files/file-dropzone";
+import { FileScanChip, fileScanHelpKey, useFileScan } from "@/components/platform/files/file-scan";
 import { notify } from "@/components/platform/notify";
 import type { DisputeView, FileRef } from "@academorix/api";
 import {
@@ -31,9 +32,11 @@ import {
   RouteDrawer,
   RouteOverlayForm,
 } from "../drawer";
-import { ErrorNote, RowsSkeleton } from "../ui";
+import { RowsSkeleton } from "../ui";
+import { recordRouteGate } from "../crud/record-route";
 import {
   Bound,
+  DeadlineStrip,
   DISPUTE_STATUS,
   DisputeStatusPill,
   EVIDENCE_LABEL,
@@ -279,7 +282,7 @@ export function DisputeDetailRoute() {
   const t = useT();
   const { id } = useParams();
   return (
-    <RouteDrawer ariaLabel={t("console.commerce.disputes.dispute")} size="lg">
+    <RouteDrawer kind="dispute" ariaLabel={t("console.commerce.disputes.dispute")} size="lg">
       <DisputeDetail id={id} />
     </RouteDrawer>
   );
@@ -302,34 +305,17 @@ function DisputeDetail({ id }: { id: string | undefined }) {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [confirmAccept, setConfirmAccept] = useState(false);
 
-  if (q.isError)
-    return (
-      <ResourceDrawer
-        cancelLabel={t("console.commerce.disputes.close")}
-        title={t("console.commerce.disputes.dispute")}
-      >
-        <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
-      </ResourceDrawer>
-    );
-  if (!q.data)
-    return (
-      <ResourceDrawer
-        cancelLabel={t("console.commerce.disputes.close")}
-        title={t("console.commerce.disputes.dispute")}
-      >
-        <RowsSkeleton label={t("console.commerce.disputes.loading")} rows={6} />
-      </ResourceDrawer>
-    );
-  const d = q.data.find((x) => x.id === id);
-  if (!d)
-    return (
-      <ResourceDrawer
-        cancelLabel={t("console.commerce.disputes.close")}
-        title={t("console.commerce.disputes.dispute")}
-      >
-        <p className="text-muted">{t("console.commerce.disputes.notFound")}</p>
-      </ResourceDrawer>
-    );
+  const found = q.data?.find((x) => x.id === id);
+  const gate = recordRouteGate({
+    q,
+    found: Boolean(found),
+    title: t("console.commerce.disputes.dispute"),
+    cancelLabel: t("console.commerce.disputes.close"),
+    skeleton: <RowsSkeleton label={t("console.commerce.disputes.loading")} rows={6} />,
+    notFound: t("console.commerce.disputes.notFound"),
+  });
+  if (gate) return gate;
+  const d = found!;
 
   const open = d.status === "needs_response";
   const addEvidence = async () => {
@@ -406,6 +392,7 @@ function DisputeDetail({ id }: { id: string | undefined }) {
         title={t("console.commerce.disputes.detailTitle", { amount: money(d.amount) })}
       >
         <div className="space-y-6">
+          <DeadlineStrip deadline={d.deadline} dueBy={d.evidenceDueBy} openedAt={d.openedAt} />
           {open && d.submitBlocker ? (
             <Notice kind="warning">
               {t("console.commerce.disputes.cantSubmit", { reason: d.submitBlocker })}
@@ -459,7 +446,7 @@ function DisputeDetail({ id }: { id: string | undefined }) {
             title={t("console.commerce.disputes.evidenceCount", { count: d.evidence.length })}
           >
             {d.evidence.length ? (
-              <ul className="divide-y divide-separator rounded-md border border-separator">
+              <ul className="divide-y divide-separator rounded-surface border border-separator">
                 {d.evidence.map((e, i) => (
                   <li
                     key={`${e.name}-${i}`}
@@ -578,20 +565,32 @@ function DisputeDetail({ id }: { id: string | undefined }) {
   );
 }
 
-/** Opens an evidence file through a short-lived signed URL (`disputes.manage` may read it). */
+/**
+ * An evidence file: its scan state as an icon and a word; only a file the scan found clean opens
+ * (through a short-lived signed URL; `disputes.manage` may read it). A file still being checked,
+ * or one the scan refused, shows what that means instead of a link.
+ */
 function EvidenceFile({ fileId, name }: { fileId: Id<"file">; name: string }) {
   const t = useT();
-  const u = useFileDownloadUrl(fileId);
-  if (!u.data) return null;
+  const scan = useFileScan(fileId);
+  const u = useFileDownloadUrl(scan.canOpen ? fileId : null);
+  const help = fileScanHelpKey(scan.state);
   return (
-    <a
-      aria-label={t("console.commerce.disputes.viewFileNamed", { name })}
-      className="type-small font-semibold text-link underline-offset-4 hover:underline"
-      href={u.data.url}
-      rel="noopener noreferrer"
-      target="_blank"
-    >
-      {t("console.commerce.disputes.viewFile")}
-    </a>
+    <span className="inline-flex flex-wrap items-center gap-2">
+      <FileScanChip state={scan.state} />
+      {scan.canOpen && u.data ? (
+        <a
+          aria-label={t("console.commerce.disputes.viewFileNamed", { name })}
+          className="type-small font-semibold text-link underline-offset-4 hover:underline"
+          href={u.data.url}
+          rel="noopener noreferrer"
+          target="_blank"
+        >
+          {t("console.commerce.disputes.viewFile")}
+        </a>
+      ) : help ? (
+        <span className="type-small text-muted">{t(help)}</span>
+      ) : null}
+    </span>
   );
 }

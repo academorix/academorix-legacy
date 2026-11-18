@@ -18,6 +18,7 @@ describe("ROUTE_MODULES", () => {
     }
 
     // Check ordering: if prefix A is a prefix of prefix B, then B must appear before A
+    const misordered: string[] = [];
     for (let i = 0; i < ROUTE_MODULES.length; i++) {
       const [prefixA] = ROUTE_MODULES[i]!;
       for (let j = i + 1; j < ROUTE_MODULES.length; j++) {
@@ -25,10 +26,13 @@ describe("ROUTE_MODULES", () => {
         // If B starts with A + "/", then B is more specific and should appear BEFORE A
         // Since i < j, A appears before B, so this would be wrong
         if (prefixB.startsWith(`${prefixA}/`)) {
-          expect.fail(`More specific prefix ${prefixB} appears after shorter prefix ${prefixA}`);
+          misordered.push(
+            `More specific prefix ${prefixB} appears after shorter prefix ${prefixA}`,
+          );
         }
       }
     }
+    expect(misordered).toEqual([]);
   });
 
   it("only globalIds, wearables and community are disabled in production (owner decisions 2026-11-14 and 2026-11-15)", () => {
@@ -46,15 +50,15 @@ describe("ROUTE_MODULES", () => {
   });
 
   it("for every enabled module, moduleForPath returns the key and does not redirect", () => {
-    for (const [prefix, key] of ROUTE_MODULES) {
-      if (moduleEnabled(key, "production")) {
-        // Direct path matches
-        expect(moduleForPath(prefix)).toBe(key);
-        // Subpath also matches
-        expect(moduleForPath(`${prefix}/x`)).toBe(key);
-        // Module is enabled in production
-        expect(moduleEnabled(key, "production")).toBe(true);
-      }
+    const enabled = ROUTE_MODULES.filter(([_prefix, key]) => moduleEnabled(key, "production"));
+    expect(enabled.length).toBeGreaterThan(0);
+    for (const [prefix, key] of enabled) {
+      // Direct path matches
+      expect(moduleForPath(prefix)).toBe(key);
+      // Subpath also matches
+      expect(moduleForPath(`${prefix}/x`)).toBe(key);
+      // Module is enabled in production
+      expect(moduleEnabled(key, "production")).toBe(true);
     }
   });
 

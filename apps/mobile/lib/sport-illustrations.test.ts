@@ -11,10 +11,12 @@ describe("sport illustrations", () => {
   it("every sport, surface and format drawing exists in the brand set", () => {
     const names: readonly string[] = ILLUSTRATION_NAMES;
     for (const { key, illustration } of Object.values(SPORTS)) {
-      expect(names, key).toContain(illustration.sport);
-      if (illustration.surface) expect(names, key).toContain(illustration.surface);
-      for (const name of Object.values(illustration.formats ?? {}))
-        expect(names, key).toContain(name);
+      const drawings = [
+        illustration.sport,
+        illustration.surface,
+        ...Object.values(illustration.formats ?? {}),
+      ].filter((n): n is NonNullable<typeof n> => Boolean(n));
+      for (const name of drawings) expect(names, key).toContain(name);
     }
   });
 

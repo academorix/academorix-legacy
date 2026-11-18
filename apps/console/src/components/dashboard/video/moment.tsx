@@ -14,6 +14,7 @@ import { useNavigate } from "react-router";
 import { AiAction } from "@/components/platform/ai-action";
 import { notify } from "@/components/platform/notify";
 import { useT } from "@/lib/i18n";
+import { registerVideoPlayer } from "@/lib/video-seek";
 
 import { useAssistantContext, useOptionalAssistant } from "../assistant";
 import { ErrorNote, Panel } from "../ui";
@@ -59,6 +60,13 @@ function Moment({ matchId, durationS }: { matchId: Id<"videoMatch">; durationS: 
     if (video.current) video.current.currentTime = next / 1000;
   };
   const time = videoClock(tMs);
+
+  // An answer about this match ("Ask about this match") can jump here: its clip times become buttons.
+  const goRef = useRef(go);
+  useEffect(() => {
+    goRef.current = go;
+  });
+  useEffect(() => registerVideoPlayer((ms) => goRef.current(ms)), []);
 
   const submit = async () => {
     try {

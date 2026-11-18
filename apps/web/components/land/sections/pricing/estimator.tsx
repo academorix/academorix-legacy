@@ -274,7 +274,7 @@ export function PricingEstimator({
                 price={formatPrice(best.total)}
                 roll={false}
               />
-              <dl className="pr-bill-rows rounded-(--radius) border border-separator">
+              <dl className="pr-bill-rows rounded-(--radius-lg) border border-separator">
                 <div>
                   <dt>
                     {land

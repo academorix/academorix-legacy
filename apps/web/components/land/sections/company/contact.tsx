@@ -48,7 +48,7 @@ export function ContactRoutes({ section, site }: SectionProps<ContactRoutesSecti
               <H className="ld-h3">{r.title}</H>
               <p className="ld-small">{r.body}</p>
               {r.notice ? (
-                <div className="flex w-full items-start gap-2 rounded-(--radius) bg-warning-soft px-3 py-2.5 text-sm leading-snug text-warning-soft-foreground">
+                <div className="flex w-full items-start gap-2 rounded-(--radius-lg) bg-warning-soft px-3 py-2.5 text-sm leading-snug text-warning-soft-foreground">
                   <TriangleExclamation aria-hidden="true" className="mt-0.5 size-4 flex-none" />
                   <span>{r.notice}</span>
                 </div>

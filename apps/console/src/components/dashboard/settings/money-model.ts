@@ -69,20 +69,24 @@ export const zatcaStateView = (status: string): ZatcaStateView =>
 
 export interface SubmissionLike {
   documentId: string;
+  /** `invoice` or `creditNote`; a row without it is taken as an invoice's. */
+  documentKind?: string;
   number: string;
   status: string;
 }
 
 /**
  * The submission of each invoice, found by its id or its number. The server returns a row only for
- * documents it signed, so an invoice without one has no ZATCA state to show. Where a document has
- * several rows the last one wins (the queue is oldest first).
+ * documents it signed, so an invoice without one has no ZATCA state to show. The queue is newest
+ * first, so the first row of a document wins. A credit note's row is found by its own id only: its
+ * number may equal an invoice's and must never give that invoice a state.
  */
 export function zatcaStateIndex(rows: readonly SubmissionLike[] | undefined): Map<string, string> {
   const out = new Map<string, string>();
   for (const r of rows ?? []) {
-    out.set(r.documentId, r.status);
-    if (r.number) out.set(r.number, r.status);
+    if (!out.has(r.documentId)) out.set(r.documentId, r.status);
+    const isInvoice = !r.documentKind || r.documentKind === "invoice";
+    if (isInvoice && r.number && !out.has(r.number)) out.set(r.number, r.status);
   }
   return out;
 }
@@ -128,6 +132,9 @@ export function sandboxWords(r: SandboxResultLike): SandboxWords {
     return { outcome: "error", tone: "danger", icon: "alert", messages };
   if (status === "WARNING") return { outcome: "warning", tone: "warning", icon: "alert", messages };
   // Only a status the console knows is a pass; anything else is "unknown", never a green tick (Y2).
+  // Accepted with messages is accepted with warnings (an error would not be a 2xx answer).
+  if ((status === "PASS" || status === "CLEARED" || status === "REPORTED") && messages.length > 0)
+    return { outcome: "warning", tone: "warning", icon: "alert", messages };
   if (status === "PASS" || status === "CLEARED" || status === "REPORTED")
     return { outcome: "ok", tone: "success", icon: "check", messages };
   return { outcome: "unknown", tone: "default", icon: "clock", messages };

@@ -48,9 +48,12 @@ describe("zatca states", () => {
   });
   it("finds an invoice by id or number, and says nothing when the server has no row", () => {
     const idx = zatcaStateIndex([
-      { documentId: "inv_1", number: "INV-1", status: "pending" },
+      // Newest first: the first row of a document wins.
       { documentId: "inv_1", number: "INV-1", status: "cleared" },
+      { documentId: "inv_1", number: "INV-1", status: "pending" },
+      { documentId: "cn_1", documentKind: "creditNote", number: "INV-3", status: "rejected" },
     ]);
+    assert.equal(zatcaStateOf(idx, { id: "inv_3", number: "INV-3" }), null);
     assert.equal(zatcaStateOf(idx, { id: "inv_1", number: "x" })?.state, "cleared");
     assert.equal(zatcaStateOf(idx, { id: "other", number: "INV-1" })?.state, "cleared");
     assert.equal(zatcaStateOf(idx, { id: "inv_2", number: "INV-2" }), null);
@@ -68,6 +71,10 @@ describe("zatca states", () => {
 describe("sandbox words", () => {
   it("separates pass, warning and error", () => {
     assert.equal(sandboxWords({ status: "PASS", httpStatus: 200, messages: [] }).outcome, "ok");
+    assert.equal(
+      sandboxWords({ status: "REPORTED", httpStatus: 202, messages: ["note"] }).outcome,
+      "warning",
+    );
     assert.equal(
       sandboxWords({ status: "WARNING", httpStatus: 202, messages: [" a ", ""] }).messages[0],
       "a",

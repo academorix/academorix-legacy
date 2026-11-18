@@ -302,9 +302,17 @@ describe("station lookup rate limit (N9)", () => {
   });
 
   it("a session may search 30 times a minute; the 31st is refused, and another session isn't affected", async () => {
-    // The limit counts fixed one-minute windows, and 31 searches take ~15 s on CI: at the real
-    // clock they can straddle a minute boundary and the 31st lands in a fresh window. Hold the
-    // clock still so every search counts in the same window.
+    // The limit counts fixed one-minute windows (lib/rate-limit.ts `rateLimitKey`:
+    // Math.floor(now / windowMs)), and 31 searches take ~15 s on CI: at the real clock they can
+    // straddle a minute boundary and the 31st lands in a fresh window (train 9: "expected
+    // resource_exhausted, got ok"). The handler reads its own `Date.now()`, so the test cannot hand it a
+    // fixed `now`, and holding the test's Date still did not reach it. So start at a window
+    // start: if less than 30 s (twice the longest run seen) are left in the current window, wait
+    // for the next one, on the REAL clock, before anything else.
+    const windowMs = 60_000;
+    const needMs = 30_000;
+    const leftMs = windowMs - (Date.now() % windowMs);
+    if (leftMs < needMs) await new Promise((resolve) => setTimeout(resolve, leftMs + 100));
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date());
     const busy = authAs({ tenantID: w.tenantId, grants: w.frontDesk.grants });
@@ -314,7 +322,7 @@ describe("station lookup rate limit (N9)", () => {
     );
     const other = authAs({ tenantID: w.tenantId, grants: w.frontDesk.grants });
     expect(await code(frontdesk.stationLookup({ q: "Adam H" }, { authData: other }))).toBe("ok");
-  });
+  }, 120_000);
 });
 
 describe("an arrival typed in at the station is marked on the reception board (P5)", () => {

@@ -378,7 +378,7 @@ function QueueRow({ item, tab }: { item: QueueItem; tab: QueueTab }) {
   return (
     <ListBox.Item
       aria-label={w("openRequest", { name: title })}
-      className="h-auto min-w-0 items-start gap-3 whitespace-normal p-3 text-start"
+      className="h-auto min-w-0 items-start gap-3 whitespace-normal border border-transparent p-3 text-start data-[selected=true]:border-mark data-[selected=true]:bg-surface-secondary"
       id={item.id}
       textValue={title}
     >
@@ -397,6 +397,7 @@ function QueueRow({ item, tab }: { item: QueueItem; tab: QueueTab }) {
           {relativeAge(item.at, now, formatLocale)}
         </span>
       )}
+      <ListBox.ItemIndicator />
     </ListBox.Item>
   );
 }

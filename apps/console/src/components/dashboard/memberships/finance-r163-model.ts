@@ -97,19 +97,42 @@ export interface TermsLike {
   validityDays?: number;
 }
 
-/** What a plan, pack or pay-as-you-go rate gives, in one sentence. */
+/**
+ * What a plan, pack or pay-as-you-go rate gives, in one sentence. The words come from the terms
+ * the request sends (lead verdict Y6). A missing value is "not stated": the server's terms do not
+ * say that an absent allowance means "no limit" or an absent validity "no expiry", so neither is
+ * written.
+ */
 export function offerSentence(kind: "plan" | "pack" | "payg", terms: TermsLike | null): Sentence {
   if (kind === "pack") {
     return terms?.validityDays
       ? { key: `${P}offer.pack`, params: { credits: terms.credits ?? 0, days: terms.validityDays } }
-      : { key: `${P}offer.packOpen`, params: { credits: terms?.credits ?? 0 } };
+      : { key: `${P}offer.packNotStated`, params: { credits: terms?.credits ?? 0 } };
   }
   if (kind === "payg") return { key: `${P}offer.payg` };
   if (terms?.sessionsPerCycle)
     return { key: `${P}offer.planCycle`, params: { sessions: terms.sessionsPerCycle } };
   if (terms?.sessionsPerWeek)
     return { key: `${P}offer.planWeek`, params: { sessions: terms.sessionsPerWeek } };
-  return { key: `${P}offer.planOpen` };
+  return { key: `${P}offer.planNotStated` };
+}
+
+/**
+ * The first price version the server already holds that starts after `from` (and not after the
+ * new version's own `until`). It replaces the new price on that day, so the price does not hold
+ * open-ended. Null when the server's list has none. Archived versions are ignored.
+ */
+export function laterVersionFrom(
+  scheduled: readonly { effectiveFrom: string; archivedAt?: string | null }[],
+  from: string,
+  until: string,
+): string | null {
+  if (!from) return null;
+  const days = scheduled
+    .filter((v) => !v.archivedAt && v.effectiveFrom > from && (!until || v.effectiveFrom < until))
+    .map((v) => v.effectiveFrom)
+    .sort();
+  return days[0] ?? null;
 }
 
 export type PriceDirection = "up" | "down" | "same";

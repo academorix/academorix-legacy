@@ -9,6 +9,7 @@ import {
   freezeReview,
   hasOtherEligibility,
   inclusiveDays,
+  laterVersionFrom,
   offerSentence,
   policySentences,
   priceChange,
@@ -67,8 +68,11 @@ describe("offers and prices", () => {
       offerSentence("plan", { sessionsPerCycle: 8 }).key,
       "console.finance.r163.offer.planCycle",
     );
-    assert.equal(offerSentence("plan", null).key, "console.finance.r163.offer.planOpen");
-    assert.equal(offerSentence("pack", { credits: 10 }).key, "console.finance.r163.offer.packOpen");
+    assert.equal(offerSentence("plan", null).key, "console.finance.r163.offer.planNotStated");
+    assert.equal(
+      offerSentence("pack", { credits: 10 }).key,
+      "console.finance.r163.offer.packNotStated",
+    );
     assert.deepEqual(offerSentence("pack", { credits: 10, validityDays: 90 }).params, {
       credits: 10,
       days: 90,
@@ -206,5 +210,32 @@ describe("discountSentences", () => {
       "stack.adds",
       "off",
     ]);
+  });
+});
+
+describe("a later scheduled version", () => {
+  const v = (effectiveFrom: string, archivedAt: string | null = null) => ({
+    effectiveFrom,
+    archivedAt,
+  });
+  it("finds the first version after the from-date", () => {
+    assert.equal(
+      laterVersionFrom([v("2027-03-01"), v("2027-02-01")], "2027-01-01", ""),
+      "2027-02-01",
+    );
+  });
+  it("ignores earlier, same-day and archived versions", () => {
+    assert.equal(
+      laterVersionFrom([v("2026-12-01"), v("2027-01-01"), v("2027-02-01", "x")], "2027-01-01", ""),
+      null,
+    );
+  });
+  it("ignores versions at or after the new version's own end", () => {
+    assert.equal(laterVersionFrom([v("2027-03-01")], "2027-01-01", "2027-03-01"), null);
+    assert.equal(laterVersionFrom([v("2027-02-01")], "2027-01-01", "2027-03-01"), "2027-02-01");
+  });
+  it("says nothing without a from-date or a list", () => {
+    assert.equal(laterVersionFrom([v("2027-02-01")], "", ""), null);
+    assert.equal(laterVersionFrom([], "2027-01-01", ""), null);
   });
 });

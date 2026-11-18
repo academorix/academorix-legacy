@@ -1,8 +1,13 @@
 import type { Id, LeadId, RegistrationId } from "@academorix/domain";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import type { AcademorixClient } from "../client";
 import type { LeadQuery, OfferQuery, RegistrationQuery } from "../enrollment";
+import {
+  useLeadDetail,
+  useRegistrationDetail,
+  useWaitlistBoard,
+} from "../generated/hooks/enrollment";
 import { newIdempotencyKey } from "../idempotency";
 import { useApi } from "./api-context";
 
@@ -10,7 +15,40 @@ import { useApi } from "./api-context";
  * M4 Enrollment & CRM hooks. Every key sits under "enrollment". A write refreshes every
  * enrollment read plus what a placement touches (athletes, rosters, invoices, the family
  * overview, the audit log) — accepting an offer creates an athlete and its first invoice.
+ *
+ * Generated (D5): 24 of the 26 hooks come from `generated/hooks/enrollment.ts` (`pnpm gen:hooks`);
+ * this file keeps the names screens import. The writes refresh the ten roots above (the registry
+ * says `enrollment`, `hooks.config.json` adds the other nine); the waitlist, the offers and the
+ * family overview poll each minute for the offer countdown (the server's clock).
+ *
+ * Stays here: `useCreateLead` (the input carries `branchScopeId`) and
+ * `useSubmitPublicRegistration` (the tenant id is in the path of a public endpoint with no
+ * session); neither is a registry write.
  */
+
+export {
+  useAdminLeads,
+  useAdminOffers,
+  useAdminRegistrations,
+  useBookTrialMutation as useBookTrial,
+  useDecideRegistrationMutation as useDecideRegistration,
+  useExtendOfferMutation as useExtendOffer,
+  useFamilyEnrollment,
+  useJoinWaitlistMutation as useJoinWaitlist,
+  useLogLeadActivityMutation as useLogLeadActivity,
+  useMessageLeadsMutation as useMessageLeads,
+  useMoveLeadMutation as useMoveLead,
+  useRecordTrialMutation as useRecordTrial,
+  useRegistrationOptions,
+  useRemoveFromWaitlistMutation as useRemoveFromWaitlist,
+  useRespondOfferMutation as useRespondOffer,
+  useRunWaitlistMutation as useRunWaitlist,
+  useSendOfferMutation as useSendOffer,
+  useSubmitRegistrationMutation as useSubmitRegistration,
+  useTrialSessions,
+  useUpdateLeadMutation as useUpdateLead,
+  useWithdrawOfferMutation as useWithdrawOffer,
+} from "../generated/hooks/enrollment";
 
 export const enrollmentKeys = {
   leads: (q?: LeadQuery) => ["enrollment", "leads", q ?? {}] as const,
@@ -45,7 +83,7 @@ const ROOTS = [
   "audit",
 ] as const;
 
-/** An enrollment write: adds an idempotency key (reuse it when retrying), refreshes reads. */
+/** An enrollment write that is not a registry endpoint: adds an idempotency key, refreshes reads. */
 function useEnrollmentWrite<K extends keyof AcademorixClient>(method: K) {
   const api = useApi();
   const qc = useQueryClient();
@@ -61,95 +99,16 @@ function useEnrollmentWrite<K extends keyof AcademorixClient>(method: K) {
   });
 }
 
-// --- console reads -------------------------------------------------------------------------------
-/** The offer countdown ticks on the server's clock; refetch each minute while open. */
-const LIVE = 60_000;
+// --- console reads that keep a loose argument ----------------------------------------------------
+/** A lead (an empty id fetches nothing). */
+export const useAdminLead = (id: LeadId | undefined) => useLeadDetail(id || undefined);
+/** A registration with its answers (an empty id fetches nothing). */
+export const useAdminRegistration = (id: RegistrationId | undefined) =>
+  useRegistrationDetail(id || undefined);
+/** The waitlist board, one team or all of them; refetched each minute (the offer countdown). */
+export const useAdminWaitlist = (teamId?: Id<"team">) =>
+  useWaitlistBoard(teamId ? { teamId } : undefined);
 
-export const useAdminLeads = (q?: LeadQuery) => {
-  const api = useApi();
-  return useQuery({ queryKey: enrollmentKeys.leads(q), queryFn: () => api.adminLeads(q) });
-};
-export const useAdminLead = (id: LeadId | undefined) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: enrollmentKeys.lead(id ?? ""),
-    queryFn: () => api.adminLead(id!),
-    enabled: !!id,
-  });
-};
-export const useTrialSessions = (enabled = true) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: enrollmentKeys.trialSessions,
-    queryFn: () => api.trialSessions(),
-    enabled,
-  });
-};
-export const useAdminRegistrations = (q?: RegistrationQuery) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: enrollmentKeys.registrations(q),
-    queryFn: () => api.adminRegistrations(q),
-  });
-};
-export const useAdminRegistration = (id: RegistrationId | undefined) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: enrollmentKeys.registration(id ?? ""),
-    queryFn: () => api.adminRegistration(id!),
-    enabled: !!id,
-  });
-};
-export const useAdminWaitlist = (teamId?: Id<"team">) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: enrollmentKeys.waitlist(teamId),
-    queryFn: () => api.adminWaitlist(teamId ? { teamId } : undefined),
-    refetchInterval: LIVE,
-  });
-};
-export const useAdminOffers = (q?: OfferQuery) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: enrollmentKeys.offers(q),
-    queryFn: () => api.adminOffers(q),
-    refetchInterval: LIVE,
-  });
-};
-
-// --- family / public reads -------------------------------------------------------------------------
-export const useFamilyEnrollment = (enabled = true) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: enrollmentKeys.family,
-    queryFn: () => api.familyEnrollment(),
-    enabled,
-    refetchInterval: LIVE,
-  });
-};
-export const useRegistrationOptions = () => {
-  const api = useApi();
-  return useQuery({
-    queryKey: enrollmentKeys.registrationOptions,
-    queryFn: () => api.registrationOptions(),
-  });
-};
-
-// --- writes ---------------------------------------------------------------------------------------
+// --- writes that stay hand-written -----------------------------------------------------------------
 export const useCreateLead = () => useEnrollmentWrite("createLead");
-export const useUpdateLead = () => useEnrollmentWrite("updateLead");
-export const useMoveLead = () => useEnrollmentWrite("moveLead");
-export const useLogLeadActivity = () => useEnrollmentWrite("logLeadActivity");
-export const useMessageLeads = () => useEnrollmentWrite("messageLeads");
-export const useBookTrial = () => useEnrollmentWrite("bookTrial");
-export const useRecordTrial = () => useEnrollmentWrite("recordTrial");
-export const useSubmitRegistration = () => useEnrollmentWrite("submitRegistration");
 export const useSubmitPublicRegistration = () => useEnrollmentWrite("submitPublicRegistration");
-export const useDecideRegistration = () => useEnrollmentWrite("decideRegistration");
-export const useJoinWaitlist = () => useEnrollmentWrite("joinWaitlist");
-export const useRemoveFromWaitlist = () => useEnrollmentWrite("removeFromWaitlist");
-export const useSendOffer = () => useEnrollmentWrite("sendOffer");
-export const useRunWaitlist = () => useEnrollmentWrite("runWaitlist");
-export const useWithdrawOffer = () => useEnrollmentWrite("withdrawOffer");
-export const useExtendOffer = () => useEnrollmentWrite("extendOffer");
-export const useRespondOffer = () => useEnrollmentWrite("respondOffer");

@@ -2091,5 +2091,203 @@
     "method": "GET",
     "path": "/website/public/redirects",
     "resource": "websitePublic"
+  },
+  "people.leadBoard": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/people/leads",
+    "resource": "enrollment"
+  },
+  "people.getLead": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/people/leads/:id",
+    "resource": "enrollment"
+  },
+  "people.trialSessions": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/people/trial-sessions",
+    "resource": "enrollment"
+  },
+  "people.listRegistrations": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/people/registrations",
+    "resource": "enrollment"
+  },
+  "people.getRegistration": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/people/registrations/:id",
+    "resource": "enrollment"
+  },
+  "people.waitlistBoard": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/people/waitlist",
+    "resource": "enrollment"
+  },
+  "people.listOffers": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/people/offers",
+    "resource": "enrollment"
+  },
+  "people.familyEnrollment": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/people/family/enrollment",
+    "resource": "enrollment"
+  },
+  "people.registrationOptions": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/people/registration-options",
+    "resource": "enrollment"
+  },
+  "people.updateLead": {
+    "expose": true,
+    "auth": true,
+    "method": "PATCH",
+    "path": "/people/leads/:id",
+    "resource": "enrollment",
+    "invalidates": ["enrollment"],
+    "idempotent": true
+  },
+  "people.moveLead": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/people/leads/:id/stage",
+    "resource": "enrollment",
+    "invalidates": ["enrollment"],
+    "idempotent": true
+  },
+  "people.logLeadActivity": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/people/leads/:id/activities",
+    "resource": "enrollment",
+    "invalidates": ["enrollment"],
+    "idempotent": true
+  },
+  "people.messageLeads": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/people/leads/message",
+    "resource": "enrollment",
+    "invalidates": ["enrollment"],
+    "idempotent": true
+  },
+  "people.bookTrial": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/people/leads/:id/trial",
+    "resource": "enrollment",
+    "invalidates": ["enrollment"],
+    "idempotent": true
+  },
+  "people.recordTrial": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/people/trial-bookings/:bookingId",
+    "resource": "enrollment",
+    "invalidates": ["enrollment"],
+    "idempotent": true
+  },
+  "people.submitRegistration": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/people/registrations",
+    "resource": "enrollment",
+    "invalidates": ["enrollment"],
+    "idempotent": true
+  },
+  "people.decideRegistration": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/people/registrations/:id/decision",
+    "resource": "enrollment",
+    "invalidates": ["enrollment"],
+    "idempotent": true
+  },
+  "people.joinWaitlist": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/people/waitlist",
+    "resource": "enrollment",
+    "invalidates": ["enrollment"],
+    "idempotent": true
+  },
+  "people.removeFromWaitlist": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/people/waitlist/:entryId/remove",
+    "resource": "enrollment",
+    "invalidates": ["enrollment"],
+    "idempotent": true
+  },
+  "people.sendOffer": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/people/waitlist/:entryId/offer",
+    "resource": "enrollment",
+    "invalidates": ["enrollment"],
+    "idempotent": true
+  },
+  "people.runWaitlist": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/people/waitlist/run",
+    "resource": "enrollment",
+    "invalidates": ["enrollment"],
+    "idempotent": true
+  },
+  "people.withdrawOffer": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/people/offers/:offerId/withdraw",
+    "resource": "enrollment",
+    "invalidates": ["enrollment"],
+    "idempotent": true
+  },
+  "people.extendOffer": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/people/offers/:offerId/extend",
+    "resource": "enrollment",
+    "invalidates": ["enrollment"],
+    "idempotent": true
+  },
+  "people.respondOffer": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/people/offers/:offerId/respond",
+    "resource": "enrollment",
+    "invalidates": ["enrollment"],
+    "idempotent": true
   }
 }

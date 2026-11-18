@@ -33,16 +33,18 @@
 - Not built (Phase 1): the directory Worker, edge routing, region-tagged tokens, per-region
   cookies, the peer API, the CI matrix, mobile multi-session, processor enforcement.
 
-**Interim rule on where Encore Cloud `staging` runs (lead, 17 Nov 2026; the owner has not yet confirmed it).**
-The repo contradicts itself: `docs/staging.md` and `services/figentra.yaml` say `me-central-1`;
-`docs/runbooks/ops-integrations-uae.md` and `docs/adr/0004-malware-scanning-guardduty.md` say the
-current API and its processors are in Ireland (`eu-west-1`); the paragraph under Context below calls it open.
-Until the owner has read the region in the Encore dashboard (academorix-xt52 → Environments → staging) and it is written
-here, **treat Encore Cloud `staging` as not in the UAE.** The rule holds wherever it runs:
+**Where Encore Cloud `staging` runs (read in the Encore dashboard by the owner, 18 Nov 2026).**
+App `academorix-xt52` → Environments → `staging` → Infrastructure shows: environment type Encore Cloud (hosted by Encore,
+not our AWS account); compute in the Encore Cloud region **`euw1`** (Europe, not the UAE); databases on **Neon Serverless
+Postgres** ("outside your cloud", 38 databases; the dashboard does not show Neon's region); two Redis caches; three object-storage
+buckets; the Cloudflare edge. **Staging is therefore not in the UAE.** `docs/staging.md` and `services/figentra.yaml`, which say
+`me-central-1` for staging, are wrong about it and must be corrected (the AWS environments `staging-aws` and `prod-aws` are the
+ones in `me-central-1`, and both are still "Inactive, never deployed"). The rule that follows:
 
 - Encore Cloud `staging` (and every demo or preview environment) holds **made-up data only**.
 - Real academy data, including the Oryx import, goes **only to production in `me-central-1`** (`prod-aws`).
-- When the owner confirms the region, replace this paragraph with the answer and correct the files listed above.
+- Still to read: where Encore Cloud `prod` (`api.academorix.com`, live) keeps its data. Until it is read, `prod` holds no real academy data.
+- Staging also reports "Could not complete latest infra changes... Redeploy to apply changes" (seen 18 Nov); a redeploy of staging is needed.
 
 ## Context
 

@@ -14,11 +14,13 @@ import { guard, coded } from "../../lib/errors";
 import { assertStorageRoom } from "../../lib/plan-limits";
 import { fileWire, type StoredFileWire } from "./api";
 import { FileRow } from "./entities";
+import { attemptCleanup, cleanupRows, recordCleanup, type CleanupKey } from "./object-cleanup";
 import { getOrm } from "./orm";
 import { SKILL_CLIP_PURPOSE } from "./skill-clip-purpose";
 import {
   FAKE_PART_BYTES,
   MATCH_VIDEO_PURPOSE,
+  videoPartKeys,
   videoStorage,
   type VideoUploadPart,
 } from "./video-storage";
@@ -57,13 +59,28 @@ async function storedBytes(em: EntityManager): Promise<number> {
 }
 
 /**
- * Remove the owner's pending uploads of one purpose, parts and rows (inside `withTenant`). Parts
- * already uploaded are removed from storage before the row goes; a missing part is ignored.
+ * The care-files keys of a stored video's parts, as cleanup entries (`removeObjectsStrict`
+ * treats a part that never arrived as already gone).
+ */
+export const videoPartCleanup = (f: { objectKey: string; sizeBytes: number }): CleanupKey[] =>
+  videoPartKeys(f.objectKey, f.sizeBytes, FAKE_PART_BYTES).map((objectKey) => ({
+    bucket: "care-files" as const,
+    objectKey,
+  }));
+
+/**
+ * Remove the owner's pending uploads of one purpose, rows now and parts after the commit (inside
+ * `withTenant`). The parts' keys are recorded in `object_cleanup` in the SAME transaction as the
+ * row delete (C-12), and also pushed onto `sink`: the caller tries the removal with
+ * `attemptCleanup(sink)` once its transaction has committed; a failure leaves the entry for the
+ * hourly sweep. A part that never arrived counts as already gone.
  */
 export async function removePending(
   em: EntityManager,
+  tenantId: string,
   ownerId: string,
   purpose: string,
+  sink: CleanupKey[],
   createdBefore?: Date,
 ): Promise<number> {
   const rows = await em.find(FileRow, {
@@ -72,9 +89,22 @@ export async function removePending(
     status: "pending",
     ...(createdBefore ? { createdAt: { $lt: createdBefore } } : {}),
   });
-  for (const f of rows) await videoStorage().remove(f.objectKey, f.sizeBytes, FAKE_PART_BYTES);
+  await recordVideoParts(em, tenantId, rows, sink);
   if (rows.length) await em.nativeDelete(FileRow, { id: { $in: rows.map((f) => f.id) } });
   return rows.length;
+}
+
+/** Record the parts of these video rows (reason `video_purge`) and queue them on `sink`. */
+export async function recordVideoParts(
+  em: EntityManager,
+  tenantId: string,
+  rows: readonly { objectKey: string; sizeBytes: number }[],
+  sink: CleanupKey[],
+): Promise<void> {
+  const keys = rows.flatMap(videoPartCleanup);
+  if (!keys.length) return;
+  await recordCleanup(em, cleanupRows(tenantId, "video_purge", keys));
+  sink.push(...keys);
 }
 
 export interface VideoUploadWire {
@@ -123,10 +153,11 @@ export const requestVideoUpload = api(
       const allowance = storageRefusalBytes((await tenancy.planLimits()).plan);
       const id = newPublicId("file");
       const objectKey = `${fromPublicId("tenant", a.tenantID)}/video/${fromPublicId("file", id)}`;
+      const stale: CleanupKey[] = [];
       const f = await withTenant(await getOrm(), a, async (em) => {
         // A pending upload for the same match is replaced: its uploaded parts go with its row, or
         // they would stay in the bucket with no row any purge could find (children on video).
-        await removePending(em, req.ownerId, MATCH_VIDEO_PURPOSE);
+        await removePending(em, a.tenantID, req.ownerId, MATCH_VIDEO_PURPOSE, stale);
         if (allowance !== null) assertStorageRoom(allowance, await storedBytes(em), req.sizeBytes);
         return em.create(FileRow, {
           id: id as never,
@@ -148,6 +179,7 @@ export const requestVideoUpload = api(
           scannedAt: null,
         });
       });
+      await attemptCleanup(stale);
       const up = await storage.createUpload({
         objectKey,
         mime: req.mime,
@@ -295,15 +327,26 @@ export const purgeMatchVideo = api(
           "files_pendingbefore_must_be_date",
           "pendingBefore must be a date",
         );
-      return withTenant(await getOrm(), { tenantID: req.tenantId }, async (em) => {
+      const parts: CleanupKey[] = [];
+      const answer = await withTenant(await getOrm(), { tenantID: req.tenantId }, async (em) => {
         if (before)
-          return { removed: await removePending(em, req.ownerId, MATCH_VIDEO_PURPOSE, before) };
+          return {
+            removed: await removePending(
+              em,
+              req.tenantId,
+              req.ownerId,
+              MATCH_VIDEO_PURPOSE,
+              parts,
+              before,
+            ),
+          };
         const rows = await em.find(FileRow, { ownerId: req.ownerId, purpose: MATCH_VIDEO_PURPOSE });
-        for (const f of rows)
-          await videoStorage().remove(f.objectKey, f.sizeBytes, FAKE_PART_BYTES);
+        await recordVideoParts(em, req.tenantId, rows, parts);
         if (rows.length) await em.nativeDelete(FileRow, { id: { $in: rows.map((f) => f.id) } });
         return { removed: rows.length };
       });
+      await attemptCleanup(parts);
+      return answer;
     }),
 );
 

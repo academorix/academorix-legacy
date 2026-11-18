@@ -16,20 +16,21 @@ import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { assertStorageRoom } from "../../lib/plan-limits";
 import { readOnlyError, suspendedError } from "../../lib/read-only";
 import { recordAudit } from "./audit-publish";
-import { brandAssetUrl, publishBrandAsset } from "./brand-assets";
+import { brandAssetUrl, isBrandAsset, publishBrandAsset } from "./brand-assets";
 import { careFiles, variantKey } from "./bucket";
-import { isDerivable, isVariant, removeVariants } from "./derive";
+import { isDerivable, isVariant } from "./derive";
 import { idempotencyStore } from "./cache";
 import { FileRow, type FileEntity } from "./entities";
 import { fileDerive, fileUploaded, type FileUploadedV1 } from "./events";
 import { EXPORT_PURPOSE, scheduleExportExpiry } from "./exports";
+import { attemptCleanup, cleanupRows, recordCleanup, type CleanupKey } from "./object-cleanup";
 import { getOrm } from "./orm";
 import { isReusable, reuseFingerprint, reuseSince, sha256Of } from "./reuse";
 import { dequeueScan, enqueueScan, SCANNING_UNAVAILABLE_MESSAGE, scanAvailable } from "./scan";
 import { isSanitizedSvg, MAX_SVG_BYTES, SVG_MIME } from "./svg-sanitize";
 import { issueUploadUrl } from "./upload";
 import { SKILL_CLIP_PURPOSE } from "./skill-clip-purpose";
-import { FAKE_PART_BYTES, MATCH_VIDEO_PURPOSE, videoStorage } from "./video-storage";
+import { FAKE_PART_BYTES, MATCH_VIDEO_PURPOSE, videoPartKeys } from "./video-storage";
 
 /** Highlight clips and reels (video.highlights): private, signed only through their owner. */
 export const HIGHLIGHT_PURPOSES: ReadonlySet<string> = new Set([
@@ -727,6 +728,30 @@ async function removeObjectStrict(key: string) {
   }
 }
 
+/**
+ * Every bucket object a file row stands for, so `removeOwnedFiles` can record them before the row
+ * goes: the original (a video is stored only as parts under it, `video-storage.ts`), the derived
+ * variants, and, for an academy logo, the public `brand-assets` copy (the original unless it is an
+ * SVG, which is never published, and its variants: `brand-assets.ts`).
+ */
+function fileObjectKeys(
+  f: Pick<FileEntity, "purpose" | "ownerId" | "objectKey" | "mime" | "sizeBytes" | "variants">,
+): CleanupKey[] {
+  const keys: CleanupKey[] = [];
+  const care = (objectKey: string) => keys.push({ bucket: "care-files", objectKey });
+  if (f.purpose === MATCH_VIDEO_PURPOSE || f.purpose === SKILL_CLIP_PURPOSE)
+    for (const k of videoPartKeys(f.objectKey, f.sizeBytes, FAKE_PART_BYTES)) care(k);
+  else care(f.objectKey);
+  const variants = f.variants.filter(isVariant);
+  for (const v of variants) care(variantKey(f.objectKey, v));
+  if (isBrandAsset(f)) {
+    const brand = (objectKey: string) => keys.push({ bucket: "brand-assets", objectKey });
+    if (f.mime !== SVG_MIME) brand(f.objectKey);
+    for (const v of variants) brand(variantKey(f.objectKey, v));
+  }
+  return keys;
+}
+
 /** Attach uploaded files to a record and grant its readers (messaging, documents). */
 export const attachFiles = api(
   {
@@ -842,17 +867,16 @@ export const removeOwnedFiles = api(
       const a = tenantCaller();
       if (req.fileIds?.length === 0) return { removed: 0 };
       for (const id of req.fileIds ?? []) fromPublicId("file", id);
-      return withTenant(await getOrm(), a, async (em) => {
+      const strict = STRICT_REMOVAL_PURPOSES.has(req.purpose);
+      const outbox: CleanupKey[] = [];
+      const answer = await withTenant(await getOrm(), a, async (em) => {
         const rows = await em.find(FileRow, {
           ownerId: req.ownerId,
           purpose: req.purpose,
           ...(req.fileIds ? { id: { $in: req.fileIds as never[] } } : {}),
         });
         for (const f of rows) {
-          // A match video is stored in parts (video-storage.ts).
-          if (f.purpose === MATCH_VIDEO_PURPOSE || f.purpose === SKILL_CLIP_PURPOSE)
-            await videoStorage().remove(f.objectKey, f.sizeBytes, FAKE_PART_BYTES);
-          if (STRICT_REMOVAL_PURPOSES.has(f.purpose)) {
+          if (strict) {
             // Reported, not swallowed: the error rolls back and every row stays, so the owner
             // keeps its record of the deletion and retries; an object already gone counts as
             // removed, so the retry finishes (review 2026-11-14, H4).
@@ -860,16 +884,21 @@ export const removeOwnedFiles = api(
             for (const v of f.variants.filter(isVariant))
               await removeObjectStrict(variantKey(f.objectKey, v));
           } else {
-            await careFiles
-              .remove(f.objectKey)
-              .catch((e) => warn("files: remove failed", { fileId: f.id, error: String(e) }));
-            await removeVariants(f.objectKey, f.variants);
+            // Every key is recorded in this transaction, so the row delete and the intent to
+            // remove the objects commit together (C-12); the removal is tried after the commit.
+            outbox.push(...fileObjectKeys(f));
           }
           await dequeueScan(f.objectKey);
         }
+        if (outbox.length)
+          await recordCleanup(em, cleanupRows(a.tenantID, "removed_owned", outbox));
         if (rows.length) await em.nativeDelete(FileRow, { id: { $in: rows.map((f) => f.id) } });
         return { removed: rows.length };
       });
+      // The rows are gone and committed: a failed removal leaves its `object_cleanup` entry for
+      // the hourly sweep, and the answer does not change.
+      await attemptCleanup(outbox);
+      return answer;
     }),
 );
 

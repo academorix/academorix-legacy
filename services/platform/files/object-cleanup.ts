@@ -23,7 +23,8 @@ import { careFilesOps, type PrefixBucket } from "./video-job-files";
  * `object_cleanup` is global by design (like `scan_queue` and `export_expiry`): bucket, object
  * key, tenant uuid, a reason word and an error class name only.
  *
- * DARK in step 2: nothing writes the table yet; the callers switch in step 3.
+ * Step 3: `removeOwnedFiles` (every purpose but the strict ones), the video purges and the quarantine
+ * write the table (`recordCleanup` inside their transaction, `attemptCleanup` after the commit).
  */
 
 /** Why an object is to be removed (the migration's `reason` column). */
@@ -97,6 +98,66 @@ export async function recordCleanup(em: EntityManager, rows: CleanupRow[]): Prom
      ON CONFLICT (bucket, object_key) DO NOTHING`,
     rows.flatMap((r) => [r.bucket, r.objectKey, fromPublicId("tenant", r.tenantId), r.reason]),
   );
+}
+
+/** An object to remove: its bucket and key (the tenant and reason are given when it is recorded). */
+export interface CleanupKey {
+  bucket: CleanupBucketName;
+  objectKey: string;
+}
+
+/** Cleanup rows for keys, all for one academy and one reason. */
+export const cleanupRows = (
+  tenantId: string,
+  reason: CleanupReason,
+  keys: readonly CleanupKey[],
+): CleanupRow[] => keys.map((k) => ({ ...k, tenantId, reason }));
+
+/**
+ * After the transaction that recorded `keys` has committed: try each removal and delete the
+ * `object_cleanup` entry of every key that is gone (`ObjectNotFound` counts as gone). A failure
+ * leaves its entry for the hourly sweep; this never throws, so the caller's answer does not change.
+ * Logs carry counts and error class names only.
+ */
+export async function attemptCleanup(
+  keys: readonly CleanupKey[],
+  buckets: Record<CleanupBucketName, RemoveOnlyBucket> = BUCKETS,
+): Promise<{ removed: number; failed: number }> {
+  let removed = 0;
+  let failed = 0;
+  try {
+    const done: CleanupKey[] = [];
+    for (const name of ["care-files", "brand-assets"] as const) {
+      const ofBucket = keys.filter((k) => k.bucket === name);
+      if (!ofBucket.length) continue;
+      const { failed: f } = await removeObjectsStrict(
+        buckets[name],
+        ofBucket.map((k) => k.objectKey),
+      );
+      const bad = new Set(f.map((x) => x.key));
+      failed += f.length;
+      for (const k of ofBucket) if (!bad.has(k.objectKey)) done.push(k);
+      if (f.length)
+        warn("files: object removal failed; the sweep retries it", {
+          bucket: name,
+          count: f.length,
+          errors: [...new Set(f.map((x) => x.error))],
+        });
+    }
+    removed = done.length;
+    if (done.length)
+      await withGlobal(await getOrm(), async (em) => {
+        for (const k of done)
+          await em.execute("DELETE FROM object_cleanup WHERE bucket = ? AND object_key = ?", [
+            k.bucket,
+            k.objectKey,
+          ]);
+      });
+  } catch (e) {
+    // The entries stay; the sweep finishes the job.
+    warn("files: object cleanup attempt failed; the sweep retries it", { error: errorClass(e) });
+  }
+  return { removed, failed };
 }
 
 interface DueRow {

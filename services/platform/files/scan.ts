@@ -17,7 +17,9 @@ import { isDerivable } from "./derive";
 import { careFiles } from "./bucket";
 import { FileRow, type FileEntity } from "./entities";
 import { fileDerive, fileQuarantined, fileUploaded, type FileUploadedV1 } from "./events";
+import { cleanupRows, recordCleanup, removeObjectsStrict } from "./object-cleanup";
 import { getOrm } from "./orm";
+import { careFilesOps } from "./video-job-files";
 import { deleteObject, objectTags, putObject, type S3Target } from "./s3";
 import { assertFakesAllowed, fakeProviders } from "../../lib/provider-mode";
 import {
@@ -328,10 +330,24 @@ async function settle(
         tenantId,
         fileId: f.id,
       });
-    if (verdict !== "clean")
-      await careFiles
-        .remove(f.objectKey)
-        .catch((e) => warn("files: quarantine remove failed", { fileId: f.id, error: String(e) }));
+    if (verdict !== "clean") {
+      // The unsafe object goes now; a failed removal is recorded in `object_cleanup` (C-12), so the
+      // hourly sweep retries it and the queue entry can still go. If even the record cannot be
+      // written this throws, the queue entry stays and the next replay tries again.
+      const { failed } = await removeObjectsStrict(careFilesOps, [f.objectKey]);
+      if (failed.length) {
+        warn("files: quarantine remove failed; recorded for the sweep", {
+          fileId: f.id,
+          error: failed[0]!.error,
+        });
+        await withGlobal(await getOrm(), (em) =>
+          recordCleanup(
+            em,
+            cleanupRows(tenantId, "quarantine", [{ bucket: "care-files", objectKey: f.objectKey }]),
+          ),
+        );
+      }
+    }
     await recordSystemAudit(tenantId, "Virus scan", {
       action: verdict === "clean" ? "file.scanned" : "file.quarantined",
       scopePath: "",

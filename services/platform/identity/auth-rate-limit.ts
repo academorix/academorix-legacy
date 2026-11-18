@@ -2,6 +2,7 @@ import type { IncomingHttpHeaders, ServerResponse } from "node:http";
 
 import { normalizeEmail } from "@academorix/identity";
 import type { BetterAuthPlugin, BetterAuthRateLimitOptions } from "better-auth";
+import { warn } from "encore.dev/log";
 import type { IntKeyspace } from "encore.dev/storage/cache";
 
 import {
@@ -115,19 +116,27 @@ export const CODE_TRIES_PER_DAY: RateLimitRule = {
 /**
  * Count one hit on `value` and decide over a ROLLING window: the current fixed window's count
  * plus the previous window's, weighted by the share of it that still falls inside the last
- * `windowMs` (the usual two-window estimate). Fails open when the cache errors, like `consume`.
+ * `windowMs` (the usual two-window estimate). When the cache errors it logs a warning, like
+ * `consume`, and lets the try through unless `failClosed` (the typed code's caps use it).
  */
 export async function consumeRolling(
   counter: IntKeyspace<RateLimitKey>,
   rule: RateLimitRule,
   value: string,
   now = Date.now(),
+  failClosed = false,
 ): Promise<{ allowed: boolean; retryAfter: number }> {
   let current: number;
   try {
     current = await counter.increment(rateLimitKey(rule, value, now), 1);
-  } catch {
-    return { allowed: true, retryAfter: 0 };
+  } catch (err) {
+    warn(`rate limit: cache unavailable, request ${failClosed ? "refused" : "let through"}`, {
+      bucket: rule.bucket,
+      error: err instanceof Error ? err.message : String(err),
+    });
+    return failClosed
+      ? { allowed: false, retryAfter: secondsLeft(rule, now) }
+      : { allowed: true, retryAfter: 0 };
   }
   let previous = 0;
   try {
@@ -191,11 +200,14 @@ export function emailRateLimitPlugin(
             ? normalizeEmail(body.email)
             : "";
       if (!key) return;
-      const d = await consume(counter, rule, key);
+      // The typed code is guarded by counters alone, so while the cache is down its caps refuse
+      // instead of letting guesses through (the link in the same mail still works).
+      const isCode = new URL(request.url).pathname.endsWith(CODE_SIGN_IN_PATH);
+      const d = await consume(counter, rule, key, Date.now(), isCode);
       if (!d.allowed) return { response: tooManyResponse(d.retryAfter) };
       // CR2: the typed code also has a rolling 24-hour cap per address.
-      if (new URL(request.url).pathname.endsWith(CODE_SIGN_IN_PATH)) {
-        const day = await consumeRolling(dayCounter, CODE_TRIES_PER_DAY, key);
+      if (isCode) {
+        const day = await consumeRolling(dayCounter, CODE_TRIES_PER_DAY, key, Date.now(), true);
         if (!day.allowed) return { response: tooManyResponse(day.retryAfter) };
       }
     },

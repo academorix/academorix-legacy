@@ -294,6 +294,31 @@ describe("Better Auth per-address limits (L.6)", () => {
     expect(await run(plugin, post("/sign-in/magic-link", { email }))).toBeUndefined();
   });
 
+  it("a cache that errors: the typed code is refused, a password route is let through", async () => {
+    const broken = {
+      async increment() {
+        throw new Error("cache down");
+      },
+      async get() {
+        throw new Error("cache down");
+      },
+    } as unknown as IntKeyspace<RateLimitKey>;
+    expect((await consumeRolling(broken, CODE_TRIES_PER_DAY, "a@example.test")).allowed).toBe(true);
+    expect(
+      (await consumeRolling(broken, CODE_TRIES_PER_DAY, "a@example.test", Date.now(), true))
+        .allowed,
+    ).toBe(false);
+    const plugin = emailRateLimitPlugin(broken, true, memoryCounter());
+    const code = await run(
+      plugin,
+      post("/sign-in/email-otp", { email: "a@example.test", otp: "1" }),
+    );
+    expect((code as { response: Response }).response.status).toBe(429);
+    expect(
+      await run(plugin, post("/sign-in/email", { email: "a@example.test", password: "x" })),
+    ).toBeUndefined();
+  });
+
   it("N9: the plugin refuses to start without its own day store (fails on a defaulted parameter)", () => {
     expect(() => emailRateLimitPlugin(signupAttempts, true, undefined as never)).toThrow(
       /day store/,

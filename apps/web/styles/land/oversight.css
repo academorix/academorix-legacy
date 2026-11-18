@@ -250,6 +250,12 @@
   .ov-aud b {
     font: 600 16px/1.35 var(--font-sans);
   }
+  .ov-aud > li > span:last-child {
+    grid-column: 2;
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--muted);
+  }
   [lang="ar"] .ov-aud :is(b, span) {
     font-family: var(--font-arabic);
   }

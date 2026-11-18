@@ -12,8 +12,7 @@
  * primitives to @academorix/brand/tokens.css.
  *
  * Fields carry a real edge colour in both modes (`field-border`, `-hover`, `-focus`, 3:1 against
- * the page and the fill). The console's own look draws it 1 px wide (C4, css/roles.css); the
- * shared css/theme.css and css/native.css keep the edge at 0 px (lead verdicts W7, Z5). In those
+ * the page and the fill). Every theme draws it 1 px wide (C4). In css/theme.css and css/native.css
  * (the landing, the academy sites, the app) the fill is also visibly distinct from both the page
  * (`background`) and a card (`surface`), ΔL ≥ 0.06. css/roles.css (console and Ops only) sets the
  * fill to `var(--surface)` (FIELD_LOOK), so there the edge does the work and an academy's field
@@ -205,14 +204,9 @@ export const DARK_SHADOWS = {
   "overlay-shadow": "0 0 0 1px var(--border), 0 16px 32px -8px oklch(0 0 0 / 0.55)",
 } as const;
 
-/**
- * Non-colour variables every web/native theme block also carries (css/theme.css, css/native.css:
- * the landing, the academy sites and the phone app read them). The field edge stays 0 px there;
- * the 1 px edge (C4) is the console's own look only (FIELD_LOOK → roles.css, console and Ops),
- * lead verdicts W7 and Z5.
- */
+/** Non-colour variables every web/native theme block also carries (one even 1 px edge, C4: css/theme.css, css/native.css). */
 export const FIELD_CHROME = {
-  "field-border-width": "0px",
+  "field-border-width": "1px",
   "field-shadow": "0 0 0 0 transparent inset",
 } as const;
 

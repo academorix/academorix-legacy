@@ -22,10 +22,37 @@ runs:
     - uses: pnpm/action-setup@v4 # reads packageManager from package.json
       with:
         dest: ${{ runner.temp }}/setup-pnpm
+    # ONE pnpm store per machine that outlives the job (self-hosted runners). pnpm/action-setup puts PNPM_HOME, and with it
+    # the store ("Content-addressable store is at: .../_work/_temp/setup-pnpm/node_modules/.bin/store/v11"), in the job's
+    # temp folder, which the runner empties after every job: 22 of 24 shards of train 5 printed "reused 0, downloaded
+    # 2584, added 2742" (the whole tree downloaded and written every job, 4 to 6.8 GB a minute of disk writes in the failing
+    # waves). The store folder is chosen on the SAME filesystem as the work folders (pnpm hard-links out of the store, which
+    # needs one filesystem), first the user's home, else beside the runner folder, and handed to every later step, Encore's
+    # own `pnpm install` included, by pnpm's config variable PNPM_CONFIG_STORE_DIR (checked on this pnpm: it prints the
+    # given store path; PNPM_STORE_DIR is ignored). PNPM_CI_STORE overrides the choice.
+    - name: One pnpm store per machine
+      if: runner.environment == 'self-hosted'
+      shell: bash
+      run: |
+        ws_dev=$(stat -c %d "$GITHUB_WORKSPACE")
+        for cand in "${PNPM_CI_STORE:-}" "$HOME/.pnpm-ci-store" "$(dirname "$(dirname "$RUNNER_WORKSPACE")")/.pnpm-ci-store"; do
+          [ -n "$cand" ] || continue
+          mkdir -p "$cand" 2>/dev/null || { echo "store candidate $cand: cannot create"; continue; }
+          [ -w "$cand" ] || { echo "store candidate $cand: not writable"; continue; }
+          [ "$(stat -c %d "$cand")" = "$ws_dev" ] || { echo "store candidate $cand: not on the work folders' filesystem"; continue; }
+          echo "PNPM_CONFIG_STORE_DIR=$cand" >> "$GITHUB_ENV"
+          echo "pnpm store for this machine: $cand"
+          exit 0
+        done
+        echo "::warning::no pnpm store folder on the work folders' filesystem: pnpm keeps its default store in the job's temp folder (every job downloads the tree)"
+    # The Actions cache for pnpm only on GitHub-hosted runners (note the expression: `a && '' || b` would give b, an empty
+    # string is false): on ours it printed "pnpm cache is not found" 22 times in
+    # train 5 and hit twice, and even a hit unpacks gigabytes into the job's temp folder every job; the machine store above
+    # replaces it.
     - uses: actions/setup-node@v4
       with:
         node-version: 24
-        cache: pnpm
+        cache: ${{ runner.environment == 'github-hosted' && 'pnpm' || '' }}
     # The Pro installers keep their verified download here and re-check it on restore. Without this
     # every hosted run downloads again and the licences' download limits are reached within a day.
     - uses: actions/cache@v4
@@ -62,7 +89,14 @@ runs:
       env:
         HEROUI_AUTH_TOKEN: ${{ inputs.heroui-token || env.HEROUI_AUTH_TOKEN }}
         UNIWIND_AUTH_TOKEN: ${{ inputs.uniwind-token || env.UNIWIND_AUTH_TOKEN }}
-      run: pnpm install --frozen-lockfile --config.side-effects-cache=false
+      # The proof lines of the machine store: the install time, the store used and pnpm's own "reused N, downloaded M" line
+      # (a warm store reads "reused 2742, downloaded 0").
+      run: |
+        start=$SECONDS
+        pnpm install --frozen-lockfile --config.side-effects-cache=false 2>&1 | tee "$RUNNER_TEMP/pnpm-install.log" || rc=$?
+        echo "pnpm install: $((SECONDS - start)) s; store: $(pnpm store path 2>/dev/null || echo unknown)"
+        grep -E "reused [0-9]+, downloaded [0-9]+" "$RUNNER_TEMP/pnpm-install.log" | tail -n 1 || echo "(no 'reused N, downloaded M' line in the install output)"
+        exit "${rc:-0}"
     # Turbo's local cache, kept in the Actions cache (no remote cache, no account). Jobs that run no
     # turbo task skip it: the Encore shards used to restore and re-save a 53 MB copy each run, which
     # pushed the repository over its 10 GB cache limit and evicted the caches that matter.

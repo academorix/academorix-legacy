@@ -1061,6 +1061,7 @@ export function ResourceTable<T extends object>({
   const searchField =
     search !== false ? (
       <SearchFilter
+        compact
         label={t("console.table.search")}
         placeholder={
           searchPlaceholder ?? t("console.table.searchPlaceholder", { plural: resource.plural })

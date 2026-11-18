@@ -158,9 +158,14 @@ test.describe("self-serve sign-up (15-day trial)", () => {
   test("renders right-to-left in Arabic", async ({ page }) => {
     await page.goto("/sign-up");
     await dismissConsent(page);
-    // The sign-in frame's language control is a menu now (LanguageMenu): open it, pick Arabic.
+    // The sign-in frame's language control (LanguageMenu): a menu of radio items up to
+    // LANGUAGE_MENU_MAX languages, past it a searchable dialog list of options. Pick Arabic in either.
     await page.getByTestId("language-menu").click();
-    await page.getByRole("menuitemradio", { name: /العربية/ }).click();
+    await page
+      .getByRole("option", { name: /العربية/ })
+      .or(page.getByRole("menuitemradio", { name: /العربية/ }))
+      .first()
+      .click();
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
     await expect(page.getByRole("heading", { name: "أنشئ أكاديميتك", level: 1 })).toBeVisible();
     await expect(page.getByRole("button", { name: "إنشاء الحساب" })).toBeVisible();

@@ -28,6 +28,8 @@ describe("controls.css follows L1 to L13", () => {
     );
     expect(block, "touch OR width, not touch AND width").toBeTruthy();
     expect(block![1]).toMatch(/\.tabs__tab/);
+    // L16: a search box or grouped field in a toolbar is as tall as the buttons beside it.
+    expect(block![1]).toMatch(/\.input-group,\s*\.search-field__group,/);
     expect(block![1]).toMatch(/\.close-button \{\s*min-width: 44px;\s*min-height: 44px;/);
     expect(rules).not.toMatch(/@media \(max-width: 767px\) and \(pointer: coarse\)/);
   });

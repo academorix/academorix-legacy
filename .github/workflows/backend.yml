@@ -279,13 +279,24 @@ jobs:
     # Full-mode shards are named "encore test (n/24)": the push-to-main proof above counts them.
     name: encore test ${{ needs.changes.outputs.mode == 'affected' && 'affected ' || '' }}(${{ matrix.shard }}/${{ strategy.job-total }})
     runs-on: ${{ vars.CI_TEST_RUNNER || vars.CI_RUNNER || 'ubuntu-latest' }}
-    timeout-minutes: 30
+    # Up to 30 minutes of work after at most 25 minutes of waiting for a slot (test-slot.sh ENCORE_CI_SLOT_WAIT, 1500 s)
+    # on a shared machine: 55 minutes fit the 60.
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
         shard: ${{ fromJSON(needs.changes.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v4
+      # CI never fetches the app's secrets: the app id is blanked for the tests (a linked app makes `encore test`
+      # call api.encore.dev for the development secrets, which failed shard 17 of train 1, "fetch secrets for
+      # academorix-xt52"). Done first, before any other step can run an Encore command in services/, and
+      # checked again right before `encore test` below.
+      - name: Unlink the Encore app (tests need no secrets)
+        shell: bash
+        run: |
+          sed -i -E 's/"id":[[:space:]]*"[^"]*"/"id": ""/' services/encore.app
+          grep -q '"id": ""' services/encore.app || { echo "::error::services/encore.app is still linked"; exit 1; }
       # No licence tokens here: the backend needs neither Pro package, and without a token the
       # installers skip (tools/scripts/heroui-pro-install.mjs), so this job spends no licence downloads.
       # No Turbo cache either: the shards run no turbo task.
@@ -293,6 +304,26 @@ jobs:
         with:
           turbo-cache: "false"
       - uses: ./.github/actions/encore-cli
+      # `encore test` starts a Postgres container (about 1.3 GiB) beside a build and Vitest. All the shards of a
+      # run start together on the shared machines, memory ran out and the container was killed ("could not start
+      # sql database as docker container: signal: killed", 20 of 24 shards on 17 Nov). A slot per ~10 GiB of the
+      # machine's memory (vars.CI_TEST_SLOTS overrides); the others wait here, inside the timeout below.
+      - name: Wait for a test slot on this machine
+        if: runner.os == 'Linux'
+        env:
+          ENCORE_CI_SLOTS: ${{ vars.CI_TEST_SLOTS }}
+        run: bash .github/actions/encore-cli/test-slot.sh acquire
+      # Encore starts its test database from this image (encoredotdev/postgres:18 for the pinned CLI). Every shard of a
+      # fresh machine pulled it at the same moment, which makes the container start slow on a shared runner (a start
+      # that runs past Encore's wait is killed: "signal: killed"). Pulled once per machine, under a lock; a failure
+      # here never fails the job (Encore pulls it itself then).
+      - name: Pull the Postgres image once per machine
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          img=encoredotdev/postgres:18
+          docker image inspect "$img" >/dev/null 2>&1 && { echo "$img is present"; exit 0; }
+          flock -w 900 /tmp/encore-ci-pull.lock bash -c "docker image inspect $img >/dev/null 2>&1 || docker pull $img" || echo "::warning::could not pre-pull $img"
       - name: Log the pnpm install that Encore runs
         # Encore runs its own `pnpm install` and prints only the exit code. A pnpm shim first on
         # PATH records Encore's arguments and the full output, shown in the next step on failure.
@@ -320,6 +351,8 @@ jobs:
         # in the same test databases (dev-seed, care flows) when it shares the run.
         run: |
           sed -i -E 's/"id":[[:space:]]*"[^"]*"/"id": ""/' encore.app
+          grep -q '"id": ""' encore.app || { echo "::error::encore.app is still linked: encore test would fetch the app's secrets"; exit 1; }
+          unset ENCORE_APP ENCORE_APP_ID
           read -r -a files <<<"$ENCORE_TEST_FILES"
           case "$MODE" in
             full) [ "${#files[@]}" -eq 0 ] || { echo "::error::full mode with a file list"; exit 1; } ;;
@@ -343,6 +376,25 @@ jobs:
       - name: The pnpm install Encore ran
         if: failure()
         run: tail -80 "$RUNNER_TEMP/encore-pnpm.log" 2>/dev/null || echo "Encore did not call pnpm"
+      # Who killed the SQL container ("could not start sql database as docker container: signal: killed")? A
+      # container the kernel's cgroup killed says OOMKilled=true and exit 137; one stopped from outside (earlyoom
+      # names postgres in its prefer list, or Encore's own timeout) says OOMKilled=false. The machine's memory at
+      # this moment and the kernel / earlyoom log for the last 20 minutes are printed beside it. Read-only.
+      - name: Why was it killed (memory, containers, kernel, earlyoom)
+        if: failure()
+        shell: bash
+        run: |
+          grep -q "signal: killed" "$RUNNER_TEMP/encore-test.log" 2>/dev/null || echo "(no 'signal: killed' in this shard's log; printing anyway)"
+          echo "== memory"; free -m; echo "== runner host: $(hostname)"
+          echo "== SQL containers (all, newest first)"
+          docker ps -a --filter name=sqldb- --format '{{.ID}} {{.Names}} {{.Status}}' 2>&1 | head -20
+          for c in $(docker ps -a -q --filter name=sqldb- 2>/dev/null | head -10); do
+            docker inspect -f '{{.Name}} exit={{.State.ExitCode}} oomkilled={{.State.OOMKilled}} started={{.State.StartedAt}} finished={{.State.FinishedAt}} error={{.State.Error}}' "$c" 2>&1
+          done
+          echo "== kernel (oom)"; (journalctl -k --since "-20 min" --no-pager 2>/dev/null || dmesg -T 2>/dev/null) | grep -i -E "out of memory|oom|killed process" | tail -15
+          echo "== earlyoom"; journalctl -u earlyoom --since "-20 min" --no-pager 2>/dev/null | tail -15
+          echo "== top memory"; ps -eo pid,rss,comm --sort=-rss 2>/dev/null | head -8
+          true
 
   # The one gate check (listed as required in main's ruleset, which GitHub Free does not enforce on
   # this private repo): its name doesn't change with the shard count or mode.

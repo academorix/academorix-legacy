@@ -641,7 +641,11 @@ export function WalletAdjustRoute() {
             waiting.current = resolve;
             setAsking(v);
           });
-          if (!ok) throw new Error(t("console.money.r118.adjust.cancelled"));
+          // X14(c): a cancelled confirm sent nothing; the code tells CreateFlow it is not a failure.
+          if (!ok)
+            throw Object.assign(new Error(t("console.money.r118.adjust.cancelled")), {
+              code: "cancelled" as const,
+            });
           const amount = v.direction === "debit" ? -(v.amountMinor ?? 0) : (v.amountMinor ?? 0);
           const row = await adjust.mutateAsync({
             payerUserId: v.payerUserId as Id<"user">,

@@ -163,7 +163,8 @@ function Match({ m }: { m: WalkInMatch }) {
               void Haptics.selectionAsync();
               router.push({
                 pathname: "/staff/payment",
-                params: { payerUserId: m.payerUserId as string },
+                // The name only feeds the server's payer search; the payer card shows the server's own name for the id.
+                params: { payerUserId: m.payerUserId as string, name: m.name },
               });
             }}
           >

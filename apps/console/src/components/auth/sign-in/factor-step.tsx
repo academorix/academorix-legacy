@@ -1,5 +1,5 @@
 import { Button, Checkbox } from "@heroui/react";
-import type { FormEvent } from "react";
+import { useEffect, useRef, type FormEvent } from "react";
 
 import { OtpField } from "@/components/auth/otp-field";
 import type { CodeStatus } from "@/components/platform";
@@ -38,6 +38,12 @@ export function FactorStep({
 }) {
   const t = useT();
   const totp = factor === "totp";
+  // Spec 044, 10.2: an error moves focus back to the field it is about (lead follow-up, wave 6),
+  // so a keyboard or screen-reader user is not left on the Verify button.
+  const form = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (error) form.current?.querySelector<HTMLInputElement>("input")?.focus();
+  }, [error]);
   return (
     <StepCard testId="two-factor" onBack={onBack}>
       <div className="min-w-0">
@@ -49,6 +55,7 @@ export function FactorStep({
         </p>
       </div>
       <form
+        ref={form}
         noValidate
         className="space-y-4"
         onSubmit={(e: FormEvent) => {

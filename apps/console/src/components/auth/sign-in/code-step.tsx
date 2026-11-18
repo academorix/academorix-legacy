@@ -1,6 +1,6 @@
 import { Envelope } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { CodeField, ExternalLink, type CodeStatus } from "@/components/platform";
 import { useT } from "@/lib/i18n";
@@ -46,6 +46,11 @@ export function CodeStep({
   onUsePassword: () => void;
 }) {
   const t = useT();
+  // Spec 044, 10.2: an error moves focus back to the code field (lead follow-up, wave 6).
+  const form = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (error) form.current?.querySelector<HTMLInputElement>("input")?.focus();
+  }, [error]);
   const [now, setNow] = useState(() => Date.now());
   const left = resendLeft(now, sentAt);
   useEffect(() => {
@@ -68,6 +73,7 @@ export function CodeStep({
         </p>
       ) : null}
       <form
+        ref={form}
         noValidate
         onSubmit={(e) => {
           e.preventDefault();

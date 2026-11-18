@@ -16,6 +16,7 @@ import { Link, useSearchParams } from "react-router";
 
 import { notify } from "@/components/platform";
 import { EmptyState } from "@/components/platform/empty-state";
+import { ListCutNote, listCut } from "@/components/platform/list-cut";
 import { SummaryTable } from "@/components/platform/summary-table";
 import { useT } from "@/lib/i18n";
 
@@ -34,6 +35,7 @@ import { SettingsFields } from "../settings/kit";
 import { NoAccess, useCommerceToasts } from "./kit";
 import {
   ENTITLEMENT_FILTERS,
+  ENTITLEMENT_LIST_CAP,
   type EntitlementFilter,
   filterPlayers,
   isEntitlementFilter,
@@ -60,8 +62,8 @@ export function EntitlementsView() {
   const [params] = useSearchParams();
   const players = useEntitlementPlayers();
   const deferred = useDeferredRevenue();
-  // The search and the filter live in the address, so a reload or a shared link keeps them.
-  const search = params.get("q") ?? "";
+  // The filter lives in the address; the typed name never does (ui.md 5g: no name in an address).
+  const [search, setSearch] = useState("");
   const rawShow = params.get("show");
   const show: EntitlementFilter = isEntitlementFilter(rawShow) ? rawShow : "all";
   const [open, setOpen] = useSheetTarget("athleteId");
@@ -106,7 +108,7 @@ export function EntitlementsView() {
             label={t("console.entitlements.search")}
             placeholder={t("console.entitlements.searchPlaceholder")}
             value={search}
-            onChange={(v) => change({ q: v })}
+            onChange={setSearch}
           />
           <FilterSelect
             allLabel={t("console.money.r164.filter.all")}
@@ -126,12 +128,34 @@ export function EntitlementsView() {
           rows={6}
         >
           {!rows.length ? (
-            <EmptyState
-              title={t("console.entitlements.empty")}
-              why={t("console.entitlements.emptyWhy")}
-            />
+            players.data?.length ? (
+              <EmptyState
+                action={
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onPress={() => {
+                      setSearch("");
+                      change({ show: null });
+                    }}
+                  >
+                    {t("console.money.fu.clearFilters")}
+                  </Button>
+                }
+                title={t("console.money.fu.noMatch")}
+                why={t("console.money.fu.noMatchWhy")}
+              />
+            ) : (
+              <EmptyState
+                title={t("console.entitlements.empty")}
+                why={t("console.entitlements.emptyWhy")}
+              />
+            )
           ) : (
-            <PlayersTable rows={rows} onOpen={setOpen} />
+            <>
+              <ListCutNote cut={listCut(players.data?.length ?? 0, ENTITLEMENT_LIST_CAP)} />
+              <PlayersTable rows={rows} onOpen={setOpen} />
+            </>
           )}
         </PageState>
       </div>

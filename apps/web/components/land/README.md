@@ -33,15 +33,10 @@ components/land/
   routes/      route glue (certificate-route.tsx: /check, /check/<number>, /c/<token>)
 styles/land.css            the marketing layer (`ld-*` classes), responsive
 styles/land/<area>.css     only what utilities and land.css cannot do (keyframes, a bespoke drawing)
-lib/marketing/content/     schema/land.ts + schema/land/<area>.ts (types) · docs/land/<area>.ts
-                           (documents) · ar/land/<area>.ts and ru/land/<area>.ts (dictionaries)
-apps/studio/schemaTypes/sections/land(.ts|/<area>.ts)   the Sanity mirror of every new type
-public/shots/<area>/       product shots · public/photos/ + lib/marketing/photos.ts  the photo library
-scripts/land-shot.mjs        captures a shot from a canvas board
-scripts/land-i18n.mjs      lists strings a locale's dictionary still lacks
-scripts/land-i18n-assemble.mjs  builds public/i18n/<code>.json from a translation run
-scripts/shadow-sweep.mjs   finds shadows a clipping ancestor cuts (needs a running server)
 ```
+
+The rest of the app's layout (content per area, the Studio mirror, shots and photos, scripts) is the "Structure"
+section of `apps/web/AGENTS.md`; the script one-liners are in its "Regenerating things" and "Shadow sweep".
 
 ## How a page is built
 

@@ -28,7 +28,9 @@ components/land/
   routes/ doc-page.tsx page-route.tsx      the route glue (routes/certificate-route.tsx: the three check addresses)
 components/pay/           the invoice pay page (pay-route.tsx, pay-form.tsx, pay-notice.tsx)
 lib/marketing/content/    loader (index.ts), schema/ (types), docs/ (English snapshot), ar/ + ru/ (TypeScript
-                          dictionaries), dictionaries.ts (the twelve asset languages), translate.ts, local.ts
+                          dictionaries), dictionaries.ts (the twelve asset languages), translate.ts, local.ts;
+                          per area: schema/land.ts + schema/land/<area>.ts, docs/land/<area>.ts, ar/land/<area>.ts, ru/land/<area>.ts
+lib/marketing/photos.ts   the photo library (public/photos/img-NNN.webp; `<Photo id>`)
 lib/marketing/prices/     price tokens, the price table, the one money function (ADR 0067)
 lib/marketing/live-shots/ GENERATED frames (index.ts + generated/): never edit
 lib/website/              the public website endpoints (client.ts: 60 s Next cache, 4 s timeout, fallback report)
@@ -40,6 +42,8 @@ lib/edge-headers.ts       the edge proof the Worker sends to the API (server onl
 lib/sanity/               GROQ queries, normalisers, generated sanity.types.ts
 styles/globals.css        imports brand tokens, theme, patterns, fonts, then land.css and styles/land/<area>.css
 public/i18n/<code>.json   the twelve asset-language dictionaries (static assets, never bundled; 10,496 strings each)
+public/shots/<area>/      product shots; public/photos/ the photo library
+apps/studio/schemaTypes/sections/land(.ts|/<area>.ts)   the Sanity mirror of every new section type (outside this app)
 scripts/                  generators, guards and node tests (see Tests)
 ```
 

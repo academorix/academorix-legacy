@@ -4,11 +4,14 @@
  * failure still throws. Run: `pnpm --filter @academorix/web test`.
  */
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { beforeEach, test } from "node:test";
 
 import "../../../tools/scripts/ts-resolve.mjs";
 
-const { isUnreachable, mayServeSnapshot, orSnapshot } = await import("../lib/sanity/snapshot.ts");
+const { isUnreachable, mayServeSnapshot, orSnapshot, resetSnapshotState } =
+  await import("../lib/sanity/snapshot.ts");
+
+beforeEach(() => resetSnapshotState());
 
 const timeout = () => new DOMException("The operation was aborted due to timeout", "TimeoutError");
 const quiet = (fn) => {
@@ -127,4 +130,42 @@ test("source guard: every Sanity read of the content loader runs inside orSnapsh
     [],
     "a Sanity read outside orSnapshot would fail the build when Sanity times out",
   );
+});
+
+test("after the first unreachable read the build stops asking: one timeout, not one per page", async () => {
+  await quiet(async () => {
+    let reads = 0;
+    const read = () => {
+      reads += 1;
+      return Promise.reject(timeout());
+    };
+    assert.equal(await orSnapshot(read, () => "snapshot", true), "snapshot");
+    for (let page = 0; page < 50; page += 1) {
+      assert.equal(await orSnapshot(read, () => "snapshot", true), "snapshot");
+    }
+    assert.equal(reads, 1);
+  });
+});
+
+test("the stop applies to the build only: a runtime read is still attempted and still throws", async () => {
+  await quiet(async () => {
+    await orSnapshot(
+      () => Promise.reject(timeout()),
+      () => "snapshot",
+      true,
+    );
+    let reads = 0;
+    await assert.rejects(
+      orSnapshot(
+        () => {
+          reads += 1;
+          return Promise.reject(timeout());
+        },
+        () => "snapshot",
+        false,
+      ),
+      { name: "TimeoutError" },
+    );
+    assert.equal(reads, 1);
+  });
 });

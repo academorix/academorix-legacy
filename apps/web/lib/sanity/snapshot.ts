@@ -60,20 +60,33 @@ export function isUnreachable(error: unknown, depth = 0): boolean {
 }
 
 let announced = false;
+/** Set by the first unreachable read of a build: the rest of that build does not try again. */
+let tripped = false;
+
+/** Forget that Sanity was unreachable (for the test; a build is one process and never resets). */
+export function resetSnapshotState(): void {
+  announced = false;
+  tripped = false;
+}
 
 /**
  * Run a Sanity read. In `next build`, when Sanity is unreachable, answer `snapshot()` instead and
  * log one line per process; every other failure, and every failure at runtime, is rethrown.
+ * After the first unreachable read the build stops asking (a build that cannot reach Sanity would
+ * otherwise wait out the client's timeout once for every page and every language), so a build
+ * with no network costs one timeout, not hundreds.
  */
 export async function orSnapshot<T>(
   read: () => Promise<T>,
   snapshot: () => Promise<T> | T,
   building: boolean = mayServeSnapshot(),
 ): Promise<T> {
+  if (building && tripped) return snapshot();
   try {
     return await read();
   } catch (error) {
     if (!building || !isUnreachable(error)) throw error;
+    tripped = true;
     if (!announced) {
       announced = true;
       console.warn(

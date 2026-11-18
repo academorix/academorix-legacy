@@ -1,0 +1,51 @@
+# check-4 state, 18 Nov
+
+check-4 is a check lane: it builds nothing and owns no product branch. Its only branch is `check/work-check-4-2026-11-17` (no product commits; a checkpoint commit of this page and the hand-over is on it). Its work is the answers in `/work/state/checks/results/<request>.json|.md` (outside git, about 200 files) and the hand-over `.claude/worktrees/handover/check-4.md` (sections 3, 5, 9, 12). PR state of the branches below is the build lane's and is not known to me.
+
+## Steps
+| step | branch | tip (9 chars) | state: landed #PR / open PR #n / not yet a PR |
+|---|---|---|---|
+| sites-revamp 01+02 | fix/sites-revamp-01-02-build-2026-11-18 | 1c3fa62ca | PASS 063809; PR state not known to me |
+| sites-revamp 15 | land/sites-revamp/15-lint-seed | acb9d52f5 | BLOCK 080751 (lockfile); not yet a PR |
+| member-standard 04-lb3 | land/member-standard/04-six-kitless-moves-lb3 | 6b888b138 | PASS 065352 |
+| member-standard 05-lb2 | land/member-standard/05-website-move-lb2 | c8d0c28ae | PASS 065701 |
+| member-standard 10-lb3 | land/member-standard/10-kitless-headers-readmes-lb3 | 15fa9fd60 | BLOCK 065801 (inventory) |
+| member-standard 11 | land/member-standard/11-move-nine-kit-services | 334aaa23f | BLOCK (earlier answer) |
+| member-standard F42 | feat/member-standard-2026-11-17 | 6dc52b3fc | PASS 065101, HIGH RISK with the lead |
+| encore-gen 02 | land/encore-gen/02 | 4b3d17789 | BLOCK (earlier answer) |
+| oversight 15 | land/oversight/15-real-use-gate-items | d614fd75a | BLOCK 065212 (since) |
+| oversight 16 | land/oversight/16-refused-number-hint | a98d08f21 | PASS 074805 |
+| oversight beta demo | feat/oversight-beta-demo | 3a6a03a7b | PASS 081715 |
+| venue-build 03, 04, 09 | land/venue-build/03-contact-guard, 04-checked-in-counts, 09-hire-rules | d6bddd69a, a68c483e1, f11b37c51 | PASS 070025, 070528, 070854 |
+| venue-build bundle | land/venue-build/05-console-venue-lb, 04-checked-in-counts-lb2 | 01a5c9b3a, 882686eba | PASS 081022, 081144 |
+| venue-build 12-v2 | land/venue-build/12-lint-and-visual-spec-v2 | 588154935 | PASS 072603 (regenerates the generated files) |
+| video-day1 21, 22 | land/video-day1/21-review-and-deletion-fixes, 22-retention-purge-and-tests | da1533a57, 90f3b72dd | PASS 071216, 072534 |
+| video-day1 feat | feat/video-day1-2026-11-17 | dae6525bf | PASS 064817 |
+| landing-revamp 02 | land/landing-revamp/02-intercom-out-coming-decisions-translations | a9e70715c | PASS 080736 |
+| landing public pages | claude/landing-public-pages | a271c24e5 | PASS 080940 |
+| frontend-shared 20, 40 | land/frontend-shared/20-operator-lint-and-c-list-v2, 40-console-lint-skiplist | e6adea20c, 0b55191ca | PASS 080015, 082607 |
+| frontend-shared | chore/frontend-shared-2026-11-17 | 290f92fdb | PASS 074048 |
+| console-revamp 03, 09, 33 | land/console-revamp/03-theme-sweep, 09-signup-region-ops-screens, 33-console-follow-ups | c5dc133b6, 41b253ea7, 2cb315d67 | PASS 073816, 074114 (HIGH RISK), 090839; steps 04 to 08 and 10 to 32 not answered by me |
+| mobile-revamp 18, 19, 20, 22 | land/mobile-revamp/18-pilot-state-tests ... 22-pilot-state-contracts-2 | 42c7bfaa1, ec1da5681, b5d9bb030, 8a86ffcaf | PASS 071651, 074440, 083104, 090011 (22 covers 21, HIGH RISK content) |
+| mobile-revamp | claude/mobile-revamp-5a407b | 2f1194f3d | PASS 072253, HIGH RISK M4 to M17 with the lead |
+| platform-foundations | claude/platform-foundations-c7c5a4 | 4399b7ec5 | PASS 082157, HIGH RISK (F45) with the lead |
+
+## Open fix items
+- MS10 member-standard/10-lb3: run `pnpm api:inventory` then `pnpm api:catalogue`, commit tests/e2e/api/inventory.json (148 source lines shifted by the headers)
+- MS11 member-standard/11 (334aaa23f): the conversion replay regresses 4 existing tests and the order and wiring tests
+- EG02 encore-gen/02 (4b3d17789): same replay; people-event tests
+- O15 land/oversight/15 (d614fd75a): the raised worry alert's `since` is a UTC instant plus offset (Invalid Date, Intl throws); apply `since: LOCAL_NOW` and the parse-every-row test that feat/oversight-beta-demo already carries
+- SI15 land/sites-revamp/15 (acb9d52f5): pnpm-lock.yaml lacks @academorix/brand for apps/sites, frozen install fails; `pnpm install --lockfile-only`, commit, then run `lane-test platform/tenancy dev-seed`
+- V12 venue-build: the inventory, action and event catalogues and field classes are stale on every venue step before 12-v2; regenerate once when the series lands
+- LR-base video-day1 and member-standard land series: generated catalogues stale on the series base; one regeneration at landing
+- CR-lead console-revamp: the ten red console node tests from step 06 are fixed by the series tip (1837/1837 at 33); the lead decides whether intermediate steps land in order or as one
+- BASE-RLS the RLS audit exits 1 with 9 databases flagged on the base (known_tenants in ai and assistant, invoice_pay_links, export_expiry, console_handoff_tokens, custom_host_codes, desktop_sign_in_codes, short_link_codes, workflow_queue, operator_tenant_log, custom_domain_index, founding_offer_grants, staff_photo_purge_schedule, staff_transfer_schedule, tenant_erasure_receipts): each owner adds RLS or lists the table with its reason
+- BASE-FANOUT care/safety emergency-fanout.test.ts is red (4 tests, the over-500-recipient hand-off) on the base c25504857: its owner checks box versus code
+- HR-lead HIGH RISK with the lead: member-standard F42, mobile-revamp M4 to M17 and 21 (child-protective sends), console-revamp 09 (Ops sign-in), platform-foundations F45
+- R-device browser and device looks owed to the testbed and the design lane for every console, mobile, web and operator step above (tests not run: testbed not connected)
+
+## In flight
+None. Nothing claimed, no worktree of mine open (all `/work/worktrees/check-4-*` removed), no workflow or agent running, no background poll running. My worktree `/work/worktrees/check-4` has no uncommitted file. The two stashes in the shared stack ("lefthook auto backup - landing-revamp") are not mine and are untouched.
+
+## Next
+Run `check-claim check-4` and take the next request (land-* steps and BLOCK re-requests first): frozen install first on every re-cut land tip, then the delta over the last answer, the three generator `--check`s when a service, contract or root file changes, the 965 runner on every console tip, `data-count` only on library parts; answer in `/work/state/checks/results/`, `lane nudge`, remove the worktree, claim again.

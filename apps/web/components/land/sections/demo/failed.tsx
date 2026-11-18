@@ -78,7 +78,7 @@ export const DemoFailed = forwardRef<
   let action: ReactNode;
   if (failure === "mail") {
     action = (
-      <Cta href={mail} track="demo.failed.mail" variant="secondary">
+      <Cta href={mail} size="lg" track="demo.failed.mail" variant="secondary">
         <Envelope aria-hidden="true" className="size-4" />
         {fill(words.action, { address })}
       </Cta>

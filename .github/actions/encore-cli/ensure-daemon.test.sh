@@ -58,6 +58,9 @@ chmod +x "$work/encore"
 export ENCORE_BIN="$work/encore" ENCORE_CI_PORTS="19400 19500" ENCORE_CI_LOCK="$work/lock" ENCORE_CI_START_WAIT=15
 export STUB_SOCKET="$work/home/encored.sock" ENCORE_CI_SOCKET="$work/home/encored.sock" ENCORE_CI_LOG="$work/home/daemon.log"
 export STUB_PORTS="19400 19500" ENCORE_CI_DEAD_PROBES=3 ENCORE_CI_DEAD_GAP=1
+export ENCORE_CI_GENERATION=test-gen ENCORE_CI_CLI_VERSION=1.0.0 ENCORE_CI_FAIL_MEMORY=5
+# The marker the script writes: generation, the daemon's process id, the CLI version (the test writes it for stubs it starts itself).
+mark() { echo "test-gen $1 ${2:-1.0.0}" >"$work/home/ensure-generation"; }
 mkdir -p "$work/home"
 daemons() { pgrep -f "$work/stub.py" | wc -l; }
 ensure() { bash "$here/ensure-daemon.sh"; }
@@ -98,7 +101,7 @@ python3 -c "import socket,time;s=socket.socket();s.bind(('127.0.0.1',19500));s.l
 sleep 1
 out=$(ensure 2>&1); rc=$?
 [ "$rc" != 0 ] && kill -0 "$other" 2>/dev/null && echo "$out" | grep -q "not an Encore daemon" && ok "5: a foreign process on a port is never killed; the call fails clearly" || bad "5: rc=$rc $out"
-kill "$other" 2>/dev/null; sleep 1
+kill "$other" 2>/dev/null; rm -f "$work/home/ensure-failed"; sleep 1
 
 # (6) a slow start
 pkill -f "$work/stub.py"; sleep 1; rm -f "$work/home/encored.sock"
@@ -130,7 +133,7 @@ pkill -f "$work/stub.py"; sleep 1; rm -f "$work/home/encored.sock"
 mkdir -p "$work/inst"
 ENCORE_INSTALL="$work/inst" setsid "$work/encore" daemon -f >/dev/null 2>&1 &
 sleep 1.5
-old=$(pgrep -f "$work/stub.py" | head -1)
+old=$(pgrep -f "$work/stub.py" | head -1); mark "$old"
 rm -rf "$work/inst"
 out=$(ensure 2>&1); rc=$?
 new=$(pgrep -f "$work/stub.py" | head -1)
@@ -139,11 +142,11 @@ pkill -f "$work/stub.py"; sleep 1; rm -f "$work/home/encored.sock"
 mkdir -p "$work/inst"
 ENCORE_INSTALL="$work/inst" STUB_HOLD=1 setsid "$work/encore" daemon -f >/dev/null 2>&1 &
 sleep 1.5
-old=$(pgrep -f "$work/stub.py" | head -1)
+old=$(pgrep -f "$work/stub.py" | head -1); mark "$old"
 python3 -c "import socket,time;s=socket.socket(socket.AF_UNIX);s.connect('$work/home/encored.sock');time.sleep(20)" & client=$!
 sleep 1; rm -rf "$work/inst"
 out=$(ensure 2>&1); rc=$?
-[ "$rc" = 0 ] && kill -0 "$old" 2>/dev/null && echo "$out" | grep -q "clients attached: left alone" && ok "9b: a stale daemon with a client attached was left alone" || bad "9b: rc=$rc $out"
+[ "$rc" = 0 ] && kill -0 "$old" 2>/dev/null && echo "$out" | grep -q -E "clients attached: left alone|busy: not touched" && ok "9b: a stale daemon with a client attached was left alone (held connections make it busy, never replaced)" || bad "9b: rc=$rc $out"
 kill "$client" 2>/dev/null; pkill -f "$work/stub.py"; sleep 1
 
 # (10) a daemon started before this version of the check (no generation file): replaced once when idle, then left alone
@@ -160,30 +163,77 @@ out=$(ensure 2>&1); again=$(pgrep -f "$work/stub.py" | head -1)
 pkill -f "$work/stub.py"; sleep 1; rm -f "$work/home/encored.sock"
 ( flock -x 9; sleep 14 ) 9>"$work/lock" &
 sleep 1
-( sleep 3; echo ensure-3 >"$work/home/ensure-generation"; setsid "$work/encore" daemon -f >/dev/null 2>&1 ) &
+( sleep 3; setsid "$work/encore" daemon -f >/dev/null 2>&1 & sleep 1; mark "$(pgrep -f "$work/stub.py" | head -1)" ) &
 start=$SECONDS; out=$(ensure 2>&1); rc=$?; took=$((SECONDS - start))
-[ "$rc" = 0 ] && [ "$took" -lt 12 ] && echo "$out" | grep -q "started by another job" && ok "11: a waiter left the queue ${took}s in, while the lock was still held (14 s)" || bad "11: rc=$rc took=$took $out"
+[ "$rc" = 0 ] && [ "$took" -lt 13 ] && echo "$out" | grep -q "started by another job" && ok "11: a waiter left the queue ${took}s in, while the lock was still held (14 s)" || bad "11: rc=$rc took=$took $out"
 pkill -f "$work/stub.py"; sleep 1
 
-# (12) the lock file of another runner user (box 2: three users share /tmp, fs.protected_regular=2 refuses O_CREAT on
+# (12) the tool check: a missing tool skips the check, and the annotation starts the line (GitHub reads a command only there)
+out=$(ENCORE_CI_TOOLS="ss flock curl no-such-tool-xyz" ensure 2>&1); rc=$?
+[ "$rc" = 0 ] && [ "$(echo "$out" | head -1 | cut -c1-11)" = "::warning::" ] && echo "$out" | grep -q "no-such-tool-xyz is missing" && ok "12: a missing tool skips the check; the ::warning:: starts the line" || bad "12: rc=$rc $out"
+
+# (13) the version reason: a daemon started by another CLI version, idle, is replaced (no `encore version` is run)
+pkill -f "$work/stub.py"; sleep 1; rm -f "$work/home/encored.sock"
+setsid "$work/encore" daemon -f >/dev/null 2>&1 &
+sleep 1.5
+old=$(pgrep -f "$work/stub.py" | head -1); mark "$old" 0.9.0
+out=$(ensure 2>&1); rc=$?; new=$(pgrep -f "$work/stub.py" | head -1)
+[ "$rc" = 0 ] && echo "$out" | grep -q "started by CLI 0.9.0, this job pins 1.0.0" && [ "$new" != "$old" ] && ok "13: a daemon of another CLI version was replaced when idle" || bad "13: rc=$rc old=$old new=$new $out"
+grep -q " 1.0.0$" "$work/home/ensure-generation" && ok "13b: the marker names the version" || bad "13b: $(cat "$work/home/ensure-generation")"
+
+# (14) the pid reason: the marker names another process (a CLI call started the daemon after ours died)
+pkill -f "$work/stub.py"; sleep 1; rm -f "$work/home/encored.sock"
+setsid "$work/encore" daemon -f >/dev/null 2>&1 &
+sleep 1.5
+old=$(pgrep -f "$work/stub.py" | head -1); mark 999999
+out=$(ensure 2>&1); rc=$?; new=$(pgrep -f "$work/stub.py" | head -1)
+[ "$rc" = 0 ] && echo "$out" | grep -q "not the one this check started" && [ "$new" != "$old" ] && ok "14: a daemon the marker does not name was replaced when idle" || bad "14: rc=$rc old=$old new=$new $out"
+
+# (15) M1: a stale daemon gains a client between the check and the start: the job goes on with it, exit 0
+pkill -f "$work/stub.py"; sleep 1; rm -f "$work/home/encored.sock"
+setsid "$work/encore" daemon -f >/dev/null 2>&1 &
+sleep 1.5
+old=$(pgrep -f "$work/stub.py" | head -1); mark "$old" 0.9.0
+echo "0 1" >"$work/attached.seq"
+out=$(ENCORE_CI_TEST_ATTACHED_FILE="$work/attached.seq" ensure 2>&1); rc=$?
+[ "$rc" = 0 ] && kill -0 "$old" 2>/dev/null && echo "$out" | grep -q "gained clients while we looked: left alone" && ok "15: a client that attached between the two checks did not fail the job" || bad "15: rc=$rc $out"
+
+# (16) a failed start leaves a note: the next job fails at once (does not try for minutes), and the note ages out
+pkill -f "$work/stub.py"; sleep 1; rm -f "$work/home/encored.sock" "$work/home/ensure-generation"
+printf '%s\n%s\n' "$(date +%s)" "start failed (code 1); test" >"$work/home/ensure-failed"
+python3 -c "import socket,time;s=socket.socket();s.bind(('127.0.0.1',19400));s.listen(1);time.sleep(30)" & blocker=$!
+( flock -x 9; sleep 12 ) 9>"$work/lock" &
+sleep 1
+start=$SECONDS; out=$(ENCORE_CI_FAIL_MEMORY=60 ensure 2>&1); rc=$?; took=$((SECONDS - start))
+[ "$rc" != 0 ] && [ "$took" -lt 10 ] && echo "$out" | grep -q "an earlier job could not start the daemon" && ok "16a: a job that found a fresh failure note failed in ${took}s, not after a queue" || bad "16a: rc=$rc took=$took $out"
+echo "$out" | head -1 | grep -q "^::error::" && ok "16b: the ::error:: starts the line" || bad "16b: $(echo "$out" | head -2)"
+kill "$blocker" 2>/dev/null; rm -f "$work/home/ensure-failed"; sleep 1
+
+# (17) the lock file of another runner user (box 2: three users share /tmp, fs.protected_regular=2 refuses O_CREAT on
 # a file another user owns). The test cannot become another user; it models the two ways that file can look to us:
-# (12a) read-only (mode 444): a read-only descriptor is enough for flock, nothing is created or written.
+# (17a) read-only (mode 444): a read-only descriptor is enough for flock, nothing is created or written.
 pkill -f "$work/stub.py"; sleep 1; rm -f "$work/home/encored.sock" "$work/home/ensure-generation"
 ro="$work/readonly.lock"; : >"$ro"; chmod 444 "$ro"
 out=$(ENCORE_CI_LOCK="$ro" ensure 2>&1); rc=$?
-[ "$rc" = 0 ] && [ "$(daemons)" = 1 ] && ! echo "$out" | grep -q "cannot open the lock" && ok "12a: a read-only lock file was opened without creating it; a daemon was started" || bad "12a: rc=$rc $out"
-# (12b) not even readable (mode 000): reported with file, owner, mode and user; a lock file of our own is used; the job goes on.
+[ "$rc" = 0 ] && [ "$(daemons)" = 1 ] && ! echo "$out" | grep -q "cannot open the lock" && ok "17a: a read-only lock file was opened without creating it; a daemon was started" || bad "17a: rc=$rc $out"
+# (17b) not even readable (mode 000): reported with file, owner, mode and user; a lock file of our own is used; the job goes on.
 pkill -f "$work/stub.py"; sleep 1; rm -f "$work/home/encored.sock" "$work/home/ensure-generation"
 nr="$work/unreadable.lock"; : >"$nr"; chmod 000 "$nr"
 out=$(ENCORE_CI_LOCK="$nr" ensure 2>&1); rc=$?
-[ "$rc" = 0 ] && [ "$(daemons)" = 1 ] && echo "$out" | grep -q "cannot open the lock $nr owner $(id -un):$(id -gn) mode 0, running as $(id -un)" && [ -f "$nr.$(id -u)" ] && ok "12b: an unreadable lock was reported (file, owner, mode, user) and replaced by a lock of this user" || bad "12b: rc=$rc $out"
-# (12c) no lock can be opened at all: fails at once with the reason, not after a wait loop.
+[ "$rc" = 0 ] && [ "$(daemons)" = 1 ] && echo "$out" | grep -q "cannot open the lock $nr owner $(id -un):$(id -gn) mode 0, running as $(id -un)" && [ -f "$nr.$(id -u)" ] && ok "17b: an unreadable lock was reported (file, owner, mode, user) and replaced by a lock of this user" || bad "17b: rc=$rc $out"
+# (17c) no lock can be opened at all: fails at once with the reason, not after a wait loop.
 pkill -f "$work/stub.py"; sleep 1; rm -f "$work/home/encored.sock" "$work/home/ensure-generation"
 start=$SECONDS; out=$(ENCORE_CI_LOCK="/nonexistent/dir/encore.lock" ensure 2>&1); rc=$?; took=$((SECONDS - start))
-[ "$rc" != 0 ] && [ "$took" -lt 5 ] && echo "$out" | grep -q "cannot open the lock file" && ok "12c: no usable lock path failed in ${took}s with the reason (it used to loop: 'no lock after 900 s' in 43 ms)" || bad "12c: rc=$rc took=$took $out"
+[ "$rc" != 0 ] && [ "$took" -lt 5 ] && echo "$out" | grep -q "cannot open the lock file" && ok "17c: no usable lock path failed in ${took}s with the reason (it used to loop: 'no lock after 900 s' in 43 ms)" || bad "17c: rc=$rc took=$took $out"
 chmod 600 "$nr" 2>/dev/null; pkill -f "$work/stub.py"; sleep 1
 
-# (13) the previous daemon's logs are kept (.1 newest, .2, .3: three) when a new daemon starts, not overwritten
+# (18) M6: two users both find no lock file; the loser of the creation finds it there and opens it read-only before it
+# falls back to a lock of its own (the hook makes the creation lose)
+pkill -f "$work/stub.py"; sleep 1; rm -f "$work/home/encored.sock" "$work/home/ensure-generation" "$work/m6.lock" "$work/m6.lock.$(id -u)"
+out=$(ENCORE_CI_TEST_LOSE_CREATE=1 ENCORE_CI_LOCK="$work/m6.lock" ensure 2>&1); rc=$?
+[ "$rc" = 0 ] && [ "$(daemons)" = 1 ] && ! echo "$out" | grep -q "cannot open the lock" && [ ! -e "$work/m6.lock.$(id -u)" ] && ok "18: the loser of the lock creation opened the winner's file read-only (no own-lock fallback, no warning)" || bad "18: rc=$rc $out"
+chmod 600 "$work/m6.lock" 2>/dev/null; pkill -f "$work/stub.py"; sleep 1
+# (19) the previous daemon's logs are kept (.1 newest, .2, .3: three) when a new daemon starts, not overwritten
 rm -f "$work/home/daemon.log"* "$work/home/ensure-failed"
 for n in A B C D; do
   pkill -f "$work/stub.py"; sleep 1; rm -f "$work/home/encored.sock"
@@ -192,16 +242,16 @@ for n in A B C D; do
 done
 l1=$(cat "$work/home/daemon.log.1" 2>/dev/null); l2=$(cat "$work/home/daemon.log.2" 2>/dev/null); l3=$(cat "$work/home/daemon.log.3" 2>/dev/null)
 s1=$(cat "$work/home/daemon.log.start.1" 2>/dev/null)
-[ "$l1" = log-D ] && [ "$l2" = log-C ] && [ "$l3" = log-B ] && [ ! -e "$work/home/daemon.log.4" ] && [ "$s1" = start-D ] && ok "13: after four starts the logs of the last three daemons are kept (.1 D, .2 C, .3 B; A is gone; .start rotated too)" || bad "13: .1=$l1 .2=$l2 .3=$l3 start.1=$s1"
+[ "$l1" = log-D ] && [ "$l2" = log-C ] && [ "$l3" = log-B ] && [ ! -e "$work/home/daemon.log.4" ] && [ "$s1" = start-D ] && ok "19: after four starts the logs of the last three daemons are kept (.1 D, .2 C, .3 B; A is gone; .start rotated too)" || bad "19: .1=$l1 .2=$l2 .3=$l3 start.1=$s1"
 
-# (14) daemon-state.sh names the socket's inode and the daemon's process id; it never fails
+# (20) daemon-state.sh names the socket's inode and the daemon's process id; it never fails
 pkill -f "$work/stub.py"; sleep 1; rm -f "$work/home/encored.sock"; ensure >/dev/null 2>&1
 out=$(ENCORE_CI_STATE_PORT=19500 bash "$here/daemon-state.sh" start 2>&1); rc=$?
 pid=$(pgrep -f "$work/stub.py" | head -1)
-[ "$rc" = 0 ] && echo "$out" | grep -q "daemon-state start: socket $work/home/encored.sock inode [0-9]*, daemon pid $pid," && ok "14: daemon-state names the socket inode and the daemon pid" || bad "14: rc=$rc pid=$pid $out"
+[ "$rc" = 0 ] && echo "$out" | grep -q "daemon-state start: socket $work/home/encored.sock inode [0-9]*, daemon pid $pid," && ok "20: daemon-state names the socket inode and the daemon pid" || bad "20: rc=$rc pid=$pid $out"
 rm -f "$work/home/encored.sock"; pkill -f "$work/stub.py"; sleep 1
 out=$(ENCORE_CI_STATE_PORT=19500 bash "$here/daemon-state.sh" end 2>&1); rc=$?
-[ "$rc" = 0 ] && echo "$out" | grep -q "inode none, daemon pid none" && ok "14b: with no daemon it says so and still exits 0" || bad "14b: rc=$rc $out"
+[ "$rc" = 0 ] && echo "$out" | grep -q "inode none, daemon pid none" && ok "20b: with no daemon it says so and still exits 0" || bad "20b: rc=$rc $out"
 
 [ "$fail" = 0 ] && echo "ALL PASS" || echo "FAILED"
 exit "$fail"

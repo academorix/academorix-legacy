@@ -38,11 +38,17 @@ GENERATION="${ENCORE_CI_GENERATION:-ensure-3}"
 DEAD_PROBES="${ENCORE_CI_DEAD_PROBES:-5}"
 DEAD_GAP="${ENCORE_CI_DEAD_GAP:-2}"
 
-log() { echo "encore-daemon: $*"; }
+# A workflow command (::warning::, ::error::) is read only at the START of a line: print it first, with our name inside.
+log() {
+  case "$1" in
+    ::*) echo "${1}encore-daemon: ${*:2}" ;;
+    *) echo "encore-daemon: $*" ;;
+  esac
+}
 
 # A tool this check needs is missing: skip the check and let the job go on as it did before (never a new failure).
-for tool in ss flock curl; do
-  command -v "$tool" >/dev/null 2>&1 || { log "::warning::$tool is missing: the daemon check is skipped"; exit 0; }
+for tool in ${ENCORE_CI_TOOLS:-ss flock curl}; do
+  command -v "$tool" >/dev/null 2>&1 || { log "::warning::" "$tool is missing: the daemon check is skipped (a fault that this check would have cured is back)"; exit 0; }
 done
 
 if [ -z "${ENCORE_CI_SOCKET:-}" ]; then
@@ -53,6 +59,12 @@ if [ -z "${ENCORE_CI_SOCKET:-}" ]; then
 fi
 SOCKET="$ENCORE_CI_SOCKET"
 GENERATION_FILE="$(dirname "$SOCKET")/ensure-generation"
+FAILED_FILE="$(dirname "$SOCKET")/ensure-failed"
+# The CLI version of this job comes from the action (the pinned version), never from `encore version`: that call
+# checks for updates on the network. The marker holds: generation, the daemon's process id, the CLI version that
+# started it.
+CLI_VERSION="${ENCORE_CI_CLI_VERSION:-}"
+write_marker() { echo "$GENERATION $1 ${CLI_VERSION:-unknown}" >"$GENERATION_FILE" 2>/dev/null; }
 DAEMON_LOG="${ENCORE_CI_LOG:-$(dirname "$SOCKET")/daemon.log}"
 
 # One probe of the socket: 0 = a daemon answered, 2 = busy (the connection was accepted or timed out: never dead),
@@ -98,6 +110,9 @@ own_daemon() {
 # above zero means a job is using it.
 attached() {
   local pid=$1 n=0 path
+  if [ -n "${ENCORE_CI_TEST_ATTACHED_FILE:-}" ] && [ -s "$ENCORE_CI_TEST_ATTACHED_FILE" ]; then
+    local first rest; read -r first rest <"$ENCORE_CI_TEST_ATTACHED_FILE"; echo "$rest" >"$ENCORE_CI_TEST_ATTACHED_FILE"; echo "$first"; return
+  fi
   for path in $(ss -xlnpH 2>/dev/null | grep "pid=$pid," | awk '{print $5}'); do
     n=$((n + $(ss -xnpH 2>/dev/null | grep "pid=$pid," | awk -v p="$path" '$5 == p' | wc -l)))
   done
@@ -144,21 +159,22 @@ start_daemon() {
     # daemon with clients attached is never ended; anything that is not an Encore daemon of ours is not touched.
     for pid in $(port_pids); do
       if ! own_daemon "$pid"; then
-        log "::error::a port is held by process $pid, which is not an Encore daemon of this user"
+        log "::error::" "a port is held by process $pid, which is not an Encore daemon of this user"
         return 1
       fi
       if [ "$(attached "$pid")" -gt 0 ]; then
-        log "::error::daemon $pid holds the ports with $(attached "$pid") client(s) attached and is not on $SOCKET: not ended"
-        return 1
+        log "::error::" "daemon $pid holds the ports with $(attached "$pid") client(s) attached and is not on $SOCKET: not ended"
+        return 3
       fi
-      log "ending idle daemon $pid: it holds the ports, no client is attached and nothing answers on $SOCKET"
+      if [ -n "$STALE" ]; then log "ending idle stale daemon $pid ($STALE): no client is attached"
+      else log "ending idle daemon $pid: it holds the ports, no client is attached and nothing answers on $SOCKET"; fi
       kill "$pid" 2>/dev/null || true
     done
     for _ in $(seq 1 40); do [ -z "$(port_pids)" ] && break; sleep 0.5; done
     for pid in $(port_pids); do
       [ "$(attached "$pid")" -eq 0 ] && kill -9 "$pid" 2>/dev/null || true
     done
-    [ -z "$(port_pids)" ] || { log "::error::the ports are still held after the wait: not forcing"; return 1; }
+    [ -z "$(port_pids)" ] || { log "::error::" "the ports are still held after the wait: not forcing"; return 1; }
     rm -f "$SOCKET"
     mkdir -p "$(dirname "$SOCKET")"
     rotate_logs
@@ -179,36 +195,47 @@ stale_reason() {
   local pid exe inst
   pid=$(port_pids | head -n1)
   [ -n "$pid" ] && own_daemon "$pid" || return 0
-  if [ "$(cat "$GENERATION_FILE" 2>/dev/null)" != "$GENERATION" ]; then echo "it was not started by this version of the check (it may hold apps registered with their ids)"; return; fi
+  local mgen="" mpid="" mver=""
+  if [ -r "$GENERATION_FILE" ]; then read -r mgen mpid mver <"$GENERATION_FILE" || true; fi
+  if [ "$mgen" != "$GENERATION" ]; then echo "it was not started by this version of the check (it may hold apps registered with their ids)"; return; fi
+  if [ "$mpid" != "$pid" ]; then echo "the daemon on the ports (process $pid) is not the one this check started (process ${mpid:-none}): a CLI call started it"; return; fi
+  if [ -n "$CLI_VERSION" ] && [ -n "$mver" ] && [ "$mver" != "unknown" ] && [ "$mver" != "$CLI_VERSION" ]; then echo "it was started by CLI $mver, this job pins $CLI_VERSION"; return; fi
   exe=$(readlink "/proc/$pid/exe" 2>/dev/null)
   case "$exe" in *"(deleted)") echo "its program file is deleted"; return ;; esac
   inst=$(tr '\0' '\n' <"/proc/$pid/environ" 2>/dev/null | sed -n 's/^ENCORE_INSTALL=//p')
   if [ -n "$inst" ] && [ ! -d "$inst" ]; then echo "its install folder $inst is gone"; return; fi
-  case "$(basename "$exe")" in
-    encore*)
-      if [ "$("$exe" version 2>/dev/null | head -n1)" != "$("$ENCORE_BIN" version 2>/dev/null | head -n1)" ]; then
-        echo "its version differs from this job's CLI"
-      fi ;;
-  esac
 }
 
+# A daemon that is BUSY (the probe timed out) is never judged stale or replaced: only one that answered is.
+usable() { probe; case $? in 0) [ -z "$(stale_reason)" ] ;; 2) return 0 ;; *) return 1 ;; esac; }
 STALE=""
-if alive; then
+probe; pr=$?
+if [ "$pr" -eq 2 ]; then log "a daemon on $SOCKET is busy: not touched"; exit 0; fi
+if [ "$pr" -eq 0 ]; then
   STALE=$(stale_reason)
-  if [ -z "$STALE" ]; then log "a daemon answers (or is busy) on $SOCKET: not touched"; exit 0; fi
+  if [ -z "$STALE" ]; then log "a daemon answers on $SOCKET: not touched"; exit 0; fi
   log "the daemon on $SOCKET is stale: $STALE; it is replaced if no client is attached"
 fi
 mkdir -p "$(dirname "$LOCK")" 2>/dev/null
 # Open the lock WITHOUT creating it when it exists: a read-only descriptor is enough for flock, and creating it
 # (O_CREAT) on a file another runner user owns is refused in a sticky /tmp with fs.protected_regular=2 (box 2: runners
-# of three users; the first run died on "Permission denied" and "flock: 9: Bad file descriptor"). A lock this user
-# cannot open at all is reported (file, owner, mode, user) and replaced by a lock file of its own.
+# of three users; the first run died on "Permission denied" and "flock: 9: Bad file descriptor"). When two users both
+# find no file, the one that loses the creation finds it there a moment later and opens it read-only before it falls
+# back (M6). A lock this user cannot open at all is reported (file, owner, mode, user) and replaced by a lock file of its
+# own.
 describe_lock() { echo "$1 owner $(stat -c '%U:%G' "$1" 2>/dev/null || echo '?') mode $(stat -c '%a' "$1" 2>/dev/null || echo '?'), running as $(id -un)"; }
 open_lock() {
+  if [ ! -e "$LOCK" ]; then
+    if [ -n "${ENCORE_CI_TEST_LOSE_CREATE:-}" ]; then
+      # test hook: another user wins the creation (the file appears, ours is refused)
+      : >"$LOCK"; chmod 444 "$LOCK"
+    else
+      { exec 9>"$LOCK"; } 2>/dev/null && { chmod 666 "$LOCK" 2>/dev/null || true; return 0; }
+    fi
+  fi
+  # exists now (or already did): read-only, never creating
   if [ -e "$LOCK" ]; then
     { exec 9<"$LOCK"; } 2>/dev/null && return 0
-  else
-    { exec 9>"$LOCK"; } 2>/dev/null && { chmod 666 "$LOCK" 2>/dev/null || true; return 0; }
   fi
   log "::warning::" "cannot open the lock $(describe_lock "$LOCK"); using a lock file of this user instead (daemons of other users cannot be shared anyway)"
   LOCK="${LOCK}.$(id -u)"
@@ -219,20 +246,36 @@ open_lock() {
 open_lock || exit 1
 # Wait for the lock in short turns: the moment a healthy daemon is up (another job's start succeeded) nobody still
 # queued needs the lock (train 2: nine shards queued behind slow starts and died on "no lock after 300 s").
+# A start that failed leaves a note (the reason and the time); a job that finds a fresh one fails at once instead of
+# taking the lock and trying for minutes in turn (24 jobs would otherwise hold a machine that cannot start a daemon).
+failed_note() {
+  local ts reason now; [ -f "$FAILED_FILE" ] || return 1
+  { read -r ts; read -r reason; } <"$FAILED_FILE"
+  now=$(date +%s)
+  if [ -n "$ts" ] && [ $((now - ts)) -lt "${ENCORE_CI_FAIL_MEMORY:-180}" ]; then
+    log "::error::" "an earlier job could not start the daemon $((now - ts)) s ago: $reason"
+    return 0
+  fi
+  return 1
+}
 lock_waited=0
-# flock -E 99: 99 means "still locked after the 5 s"; any other failure is an error and ends the wait at once (it
-# used to loop without sleeping: "no lock after 900 s" within 43 ms).
+# flock -E 99: 99 means "still locked after the 5 s"; any other failure is an error and ends the wait at once (it used
+# to loop without sleeping: "no lock after 900 s" within 43 ms).
 while :; do
   flock -x -w 5 -E 99 9; rc=$?
   [ "$rc" -eq 0 ] && break
   if [ "$rc" -ne 99 ]; then log "::error::" "flock failed (exit $rc) on $(describe_lock "$LOCK")"; exit 1; fi
-  if alive && [ -z "$(stale_reason)" ]; then log "a daemon was started by another job"; exit 0; fi
+  if usable; then log "a daemon was started by another job"; exit 0; fi
+  if ! alive && failed_note; then exit 1; fi
   lock_waited=$((lock_waited + 5))
-  if [ "$lock_waited" -ge "${ENCORE_CI_LOCK_WAIT:-900}" ]; then log "::error::no lock after ${lock_waited} s"; exit 1; fi
+  if [ "$lock_waited" -ge "${ENCORE_CI_LOCK_WAIT:-900}" ]; then log "::error::" "no lock after ${lock_waited} s"; exit 1; fi
 done
 # Judge again with the lock held: another job may have started or replaced it while we waited.
 STALE=""
-if alive; then
+if ! alive && failed_note; then exit 1; fi
+probe; pr=$?
+if [ "$pr" -eq 2 ]; then log "a daemon on $SOCKET is busy: not touched"; exit 0; fi
+if [ "$pr" -eq 0 ]; then
   STALE=$(stale_reason)
   if [ -z "$STALE" ]; then log "a daemon was started by another job"; exit 0; fi
 fi
@@ -245,7 +288,15 @@ else
   # Several probes, spread over time, must all find it dead (a refused connection or no socket).
   if ! confirmed_dead; then log "the daemon answered a later probe: not dead, not touched"; exit 0; fi
 fi
-if start_daemon; then echo "$GENERATION" >"$GENERATION_FILE" 2>/dev/null; exit 0; fi
-log "::error::no Encore daemon could be started"
+start_daemon; start_rc=$?
+if [ "$start_rc" -eq 0 ]; then
+  rm -f "$FAILED_FILE"
+  write_marker "$(port_pids | head -n1)"
+  exit 0
+fi
+# A stale daemon that gained a client between the check and the start: the old daemon works, the job goes on with it.
+if [ "$start_rc" -eq 3 ] && [ -n "$STALE" ]; then log "the stale daemon gained clients while we looked: left alone"; exit 0; fi
+printf '%s\n%s\n' "$(date +%s)" "start failed (code $start_rc); see the log below" >"$FAILED_FILE" 2>/dev/null
+log "::error::" "no Encore daemon could be started"
 tail -n 30 "${DAEMON_LOG}.start" "$DAEMON_LOG" 2>/dev/null
 exit 1

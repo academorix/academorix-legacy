@@ -201,7 +201,7 @@ function ChoiceForm({
             picked: picked.join(", "),
           })}
         </p>
-        <Button className="self-start rounded-(--radius)" variant="ghost" onPress={form.reset}>
+        <Button className="self-start" variant="ghost" onPress={form.reset}>
           {common.startAgain}
         </Button>
       </div>
@@ -349,10 +349,11 @@ function ChoiceForm({
         <p className="ld-fine text-muted">{common.allRequired}</p>
         {/* loading: the spinner takes the label's place and the button keeps its size */}
         <Button
-          className="relative h-12 rounded-(--radius) px-5 text-base active:scale-[0.98] motion-reduce:active:scale-100"
+          className="relative"
           isPending={pending}
+          size="lg"
           type="submit"
-          variant="outline"
+          variant="secondary"
         >
           <span className={cn(pending && "invisible")}>{spec.submitLabel}</span>
           {pending ? (

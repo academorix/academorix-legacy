@@ -56,6 +56,7 @@ import { initiallyOpen } from "./sport-open";
 import { SportTeamsRow } from "./sport-teams-row";
 import type { StepContext } from "./journey-runner";
 import { ContextNote, StepShell } from "./wizard-frame";
+import { academyToday } from "../dashboard/datetime";
 
 /*
  * The structure step (map 3.2, M15 M6 T6 M5 M7): three settled rows, each editable on demand.
@@ -817,6 +818,6 @@ function safeDate(iso: string) {
   try {
     return parseDate(iso);
   } catch {
-    return parseDate(new Date().toISOString().slice(0, 10));
+    return parseDate(academyToday());
   }
 }

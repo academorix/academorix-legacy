@@ -55,6 +55,7 @@ import {
   type NormDraft,
 } from "./norm-draft";
 import { useNow } from "@/lib/use-now";
+import { academyToday } from "../datetime";
 
 /*
  * Development → Performance tests
@@ -1138,7 +1139,7 @@ export function RecordResultsRoute() {
       teams: preset
         ? [...list.filter((t) => t.id === preset), ...list.filter((t) => t.id !== preset)]
         : list,
-      today: new Date(openedAt).toISOString().slice(0, 10),
+      today: academyToday(new Date(openedAt)),
     };
   }, [openedAt, teams.data, preset]);
 

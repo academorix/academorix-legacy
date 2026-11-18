@@ -77,6 +77,7 @@ import {
 import { useT } from "@/lib/i18n";
 import { useAllOfLevel } from "@academorix/tenancy";
 import { useNow } from "@/lib/use-now";
+import { academyToday } from "../datetime";
 
 /*
  * Competition
@@ -1017,7 +1018,7 @@ function FixtureDayFocus({ onClose }: { onClose: () => void }) {
     const all = [...(results.data ?? []), ...(upcoming.data ?? [])];
     const byId = new Map(all.map((x) => [x.id, x]));
     const now = new Date(openedAt);
-    return fixtureDayFocus([...byId.values()], now.toISOString().slice(0, 10), now.getTime());
+    return fixtureDayFocus([...byId.values()], academyToday(now), now.getTime());
   }, [openedAt, upcoming.data, results.data]);
   return (
     <FocusModeShell

@@ -42,6 +42,7 @@ import {
   type ShortLinkFormValues,
 } from "./short-links-model";
 import { useNow } from "@/lib/use-now";
+import { academyToday } from "../datetime";
 
 /*
  * /marketing/short-links (row 11.7, slice 3) — the academy's signed short links: make one
@@ -285,7 +286,7 @@ function ScansDialog({ link, onClose }: { link: ShortLink | null; onClose: () =>
   const q = useShortLinkScans(link?.id, SCAN_DAYS);
   // Server days are UTC, so "today" is the UTC date too.
   const series = useMemo(
-    () => scanSeries(q.data?.items ?? [], SCAN_DAYS, new Date(openedAt).toISOString().slice(0, 10)),
+    () => scanSeries(q.data?.items ?? [], SCAN_DAYS, academyToday(new Date(openedAt))),
     [openedAt, q.data],
   );
   const total = series.reduce((sum, d) => sum + d.scans, 0);
@@ -490,7 +491,7 @@ function shortLinkFlow(t: Translate) {
           },
         ],
         validate: (v): Record<string, string> => {
-          const found = shortLinkFormErrors(v, new Date().toISOString().slice(0, 10));
+          const found = shortLinkFormErrors(v, academyToday());
           const e: Record<string, string> = {};
           if (found.label) e.label = t("marketing.shortLinks.error.label");
           if (found.targetUrl) e.targetUrl = t("marketing.shortLinks.error.target");

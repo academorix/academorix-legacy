@@ -48,6 +48,7 @@ import { FromTo } from "../from-to";
 import { ReasonDialog } from "../reason-dialog";
 import { describeError } from "../refine/http-error";
 import { ToneChip, type ChipTone } from "../tone-chip";
+import { academyToday } from "../datetime";
 
 /*
  * Goals — the pieces the athlete drawer's Goals tab and the team overview
@@ -512,7 +513,7 @@ function GoalTimeline({ events }: { events: readonly GoalEventView[] }) {
   );
 }
 
-const todayIso = () => new Date().toISOString().slice(0, 10) as IsoDate;
+const todayIso = () => academyToday() as IsoDate;
 
 /** `validateCheckIn`'s English answers → their catalog keys (`console.goals.checkIn.problem.*`). */
 const CHECK_IN_PROBLEM: Readonly<Record<string, string>> = {

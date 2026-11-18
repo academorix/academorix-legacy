@@ -2,10 +2,9 @@ import { useVenueLive, useVenueModel, useVenues } from "@academorix/api/react";
 import { useTenant } from "@academorix/tenancy";
 import { choosableSpaces } from "@academorix/venue";
 import type { Quality } from "@academorix/venue/scene";
-import { ArrowLeft, TriangleExclamation } from "@gravity-ui/icons";
-import { Link } from "@heroui/react";
+import { TriangleExclamation } from "@gravity-ui/icons";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
-import { useNavigate, useSearchParams } from "react-router";
+import { useSearchParams } from "react-router";
 
 import { useMediaQuery } from "@/components/dashboard/crud/use-media-query";
 import { formatTime } from "@/components/dashboard/datetime";
@@ -33,21 +32,20 @@ import { WallPlan } from "./wall-plan";
  * 3D the engine's wall mode orbits slowly; with reduced motion or no 3D the Plan shows with the same large
  * labels and one plain line why. Each space carries its name, a status word and counts: never what is on and
  * never a person. The live state refreshes by itself (the hook polls every 5 s), the sun follows the academy's
- * own clock, and when the data stops arriving a one-line "Updated hh:mm" says when it last did. Escape, or a
- * small "Back to Venue" link that shows on focus, on hover and for 3 s after the mouse moves, returns to the
- * live page. It is made to stay open for a day: it creates the view once, updates it in place, and every
- * timer and listener is removed on unmount.
+ * own clock, and when the data stops arriving a one-line "Updated hh:mm" says when it last did. It has no way
+ * out of its own: no Back link and no Escape. The wall runs unattended on a held device, and a way into the live
+ * page would be a way into the whole console; leaving is the browser's own navigation, by a person at the
+ * device, and the runbook (docs/runbooks/venue-wall.md) says the device holds a limited account (facilities view
+ * only), never an owner's session. It is made to stay open for a day: it creates the view once, updates it in
+ * place, and every timer and listener is removed on unmount.
  */
 
 type NoThreeD = "unavailable" | "lost" | null;
 const QUALITIES: readonly (Quality | "auto")[] = ["auto", "high", "medium", "low"];
 /** The clock that moves the sun and re-checks the stamp: the sun's hour only changes by the minute. */
 const CLOCK_MS = 15_000;
-/** How long the way back stays visible after the mouse moves. */
+/** How long the pointer stays visible after the mouse moves. */
 const CHROME_MS = 3_000;
-
-/** The route of the live Venue page (where Back and Escape go). */
-export const VENUE_PAGE = "/venue";
 
 function useNow(ms: number): number {
   const [now, setNow] = useState(() => Date.now());
@@ -60,7 +58,6 @@ function useNow(ms: number): number {
 
 export function VenueWallView() {
   const t = useT();
-  const navigate = useNavigate();
   const { branding } = useTenant();
   const [params] = useSearchParams();
   const wanted = params.get("venue");
@@ -138,14 +135,7 @@ export function VenueWallView() {
     failing: live.isError || !online,
   });
 
-  // --- the way back: Escape, and a link that shows on focus, hover and for 3 s after the mouse moves -------
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !e.defaultPrevented) void navigate(VENUE_PAGE);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [navigate]);
+  // --- the pointer: hidden while nobody moves the mouse (the wall has no controls and no way out) ----------
   const [awake, setAwake] = useState(false);
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -245,18 +235,6 @@ export function VenueWallView() {
           ))}
         </ul>
       ) : null}
-
-      <div
-        className={`absolute start-4 top-4 z-10 transition-opacity motion-reduce:transition-none ${awake ? "opacity-100" : "opacity-0 focus-within:opacity-100 hover:opacity-100"}`}
-      >
-        <Link
-          className="inline-flex items-center gap-1.5 rounded-control bg-overlay px-3 py-1.5 type-small text-foreground"
-          href={VENUE_PAGE}
-        >
-          <ArrowLeft aria-hidden className="size-3.5 rtl:-scale-x-100" />
-          {t("console.venueWall.back")}
-        </Link>
-      </div>
 
       {why && model ? (
         <p

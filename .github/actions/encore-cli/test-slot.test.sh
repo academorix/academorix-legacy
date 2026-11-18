@@ -55,5 +55,22 @@ kill "$(cat "$work/x.pid")"; sleep 4
 [ "$rc" != 0 ] && grep -q "no free slot" "$work/q.out" && ok "3: a full machine makes the waiting job fail with a clear message after its wait" || bad "3: rc=$rc $(cat "$work/q.out")"
 kill "$(cat "$work/p.pid")" 2>/dev/null
 
+# (4) a holder that cannot take a slot or dies before it reports: the job fails at once, not after the wait
+( export RUNNER_TEMP="$work/h-tmp" ENCORE_CI_SLOT_STATE="$work/h-state" ENCORE_CI_SLOT_DIR="/nonexistent/slots" ENCORE_CI_SLOT_WAIT=600; mkdir -p "$RUNNER_TEMP"
+  sleep 60 & export ENCORE_CI_WORKER_PID=$!
+  start=$SECONDS; bash "$here/test-slot.sh" acquire >"$work/h.out" 2>&1; rc=$?; took=$((SECONDS - start)); kill "$ENCORE_CI_WORKER_PID"
+  echo "$rc $took" >"$work/h.res" )
+read -r hrc htook <"$work/h.res"
+[ "$hrc" != 0 ] && [ "$htook" -lt 15 ] && grep -q -E "holder died before it reported|cannot open" "$work/h.out" && ok "4: a holder that died before reporting failed the job in ${htook}s (wait was 600 s)" || bad "4: rc=$hrc took=$htook $(cat "$work/h.out")"
+
+# (5) no runner process found: the slot is held for the short fallback lifetime, never hours
+( export RUNNER_TEMP="$work/n-tmp" ENCORE_CI_SLOT_STATE="$work/n-state" ENCORE_CI_NO_WORKER_LIFETIME=5; mkdir -p "$RUNNER_TEMP"
+  unset ENCORE_CI_WORKER_PID
+  bash "$here/test-slot.sh" acquire >"$work/n.out" 2>&1; echo $? >"$work/n.rc" )
+[ "$(cat "$work/n.rc")" = 0 ] && grep -q "no runner worker found: the slot ends after" "$work/n.out" && ok "5a: no worker found: acquire works and says when the slot ends" || bad "5a: $(cat "$work/n.out")"
+sleep 8
+( export RUNNER_TEMP="$work/m-tmp" ENCORE_CI_SLOT_STATE="$work/m-state" ENCORE_CI_SLOT_WAIT=3; mkdir -p "$RUNNER_TEMP"; sleep 30 & export ENCORE_CI_WORKER_PID=$!
+  bash "$here/test-slot.sh" acquire >"$work/m.out" 2>&1; rc=$?; kill "$ENCORE_CI_WORKER_PID"; exit $rc ) && ok "5b: the slot of a job without a worker is free after the fallback lifetime" || bad "5b: $(cat "$work/m.out")"
+
 [ "$fail" = 0 ] && echo "ALL PASS" || echo "FAILED"
 exit "$fail"

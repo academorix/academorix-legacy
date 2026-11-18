@@ -12,11 +12,15 @@
 # process that ends with the runner worker of the job (cancelled, crashed or finished), so no slot stays taken.
 #
 # Environment (optional): ENCORE_CI_SLOTS (slots per machine; default (MemTotal GiB - 8) / 10, at least 1),
-# ENCORE_CI_SLOT_DIR (/tmp), ENCORE_CI_SLOT_WAIT (seconds to wait, 3300), ENCORE_CI_WORKER_PID (the pid to watch).
+# ENCORE_CI_SLOT_DIR (/tmp), ENCORE_CI_SLOT_WAIT (seconds to wait, 1500), ENCORE_CI_WORKER_PID (the pid to watch).
+# The numbers fit the shard job's 60-minute limit (backend.yml): up to 30 minutes of work after at most 25 minutes of
+# waiting for a slot. A holder that dies before it reports fails the job at once (the kernel frees its lock), and a
+# job whose runner process cannot be found holds its slot for at most 65 minutes, never hours.
 set -uo pipefail
 
 DIR="${ENCORE_CI_SLOT_DIR:-/tmp}"
-WAIT="${ENCORE_CI_SLOT_WAIT:-3300}"
+WAIT="${ENCORE_CI_SLOT_WAIT:-1500}"
+NO_WORKER_LIFETIME="${ENCORE_CI_NO_WORKER_LIFETIME:-3900}"
 STATE="${ENCORE_CI_SLOT_STATE:-${RUNNER_TEMP:-/tmp}/encore-ci-slot-${GITHUB_RUN_ID:-local}-${GITHUB_JOB:-job}-${ENCORE_CI_JOB_KEY:-0}}"
 log() { echo "encore-slot: $*"; }
 
@@ -44,7 +48,7 @@ hold() { # hold <worker pid or empty>: take one slot, signal, keep it until the 
   mkdir -p "$STATE"
   while :; do
     for i in $(seq 1 "$n"); do
-      exec 9>"$DIR/encore-ci-slot.$i"
+      { exec 9>"$DIR/encore-ci-slot.$i"; } 2>/dev/null || { echo "cannot open $DIR/encore-ci-slot.$i" >"$STATE/failed"; return 1; }
       chmod 666 "$DIR/encore-ci-slot.$i" 2>/dev/null || true
       if flock -n 9; then
         echo "$i of $n" >"$STATE/ready"
@@ -62,13 +66,19 @@ hold() { # hold <worker pid or empty>: take one slot, signal, keep it until the 
 acquire() {
   mkdir -p "$STATE"
   echo "$STATE" >"${RUNNER_TEMP:-/tmp}/encore-ci-slot.state"
-  local worker="${ENCORE_CI_WORKER_PID:-$(find_worker)}"
-  [ -n "$worker" ] || log "no runner worker found: the slot ends after 3 h or at 'release'"
+  local worker="${ENCORE_CI_WORKER_PID:-$(find_worker)}" holder
+  [ -n "$worker" ] || log "no runner worker found: the slot ends after $((NO_WORKER_LIFETIME / 60)) minutes or at 'release'"
   if [ -n "$worker" ]; then setsid "$0" _hold "$worker" >"$STATE/holder.out" 2>&1 </dev/null &
-  else setsid timeout 10800 "$0" _hold "" >"$STATE/holder.out" 2>&1 </dev/null &
+  else setsid timeout "$NO_WORKER_LIFETIME" "$0" _hold "" >"$STATE/holder.out" 2>&1 </dev/null &
   fi
+  holder=$!
   local waited=0
   while [ ! -e "$STATE/ready" ] && [ ! -e "$STATE/failed" ]; do
+    # A holder that died before it reported (it never will): fail now, its lock (if any) died with it.
+    if ! kill -0 "$holder" 2>/dev/null && [ ! -e "$STATE/ready" ] && [ ! -e "$STATE/failed" ]; then
+      echo "the slot holder died before it reported: $(tail -n 3 "$STATE/holder.out" 2>/dev/null | tr '\n' ' ')" >"$STATE/failed"
+      break
+    fi
     waited=$((waited + 1))
     [ $((waited % 120)) -eq 0 ] && log "waiting for a free slot ($((waited / 2)) s; $(slots) per machine)"
     sleep 0.5

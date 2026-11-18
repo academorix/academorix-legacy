@@ -1,4 +1,4 @@
-import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 
 import { toPublicId, uuidv7 } from "@academorix/db";
 import { normalizeEmail } from "@academorix/identity";
@@ -269,12 +269,19 @@ export async function enrolmentDecisionFor(session: {
   });
 }
 
+/** The signature Better Auth puts on a session token: HMAC-SHA-256 of the token, base64url without padding. */
+export function sessionTokenSignature(secret: string, token: string): string {
+  return createHmac("sha256", secret).update(token).digest("base64url");
+}
+
 /**
- * The session token of a `Bearer` request. Better Auth's `bearer` plugin turns the header into a session cookie
- * in its own before-hook, but every before-hook of one request sees the ORIGINAL headers, so a guard of ours
+ * The session token a `Bearer` request names, accepted the way Better Auth's `bearer` plugin accepts it: a token
+ * with a signature (`token.signature`) only when the signature is right, a bare token as it is (the plugin signs it
+ * itself unless `requireSignature` is set, which this app does not). The plugin turns the header into a session
+ * cookie in its own before-hook, but every before-hook of one request sees the ORIGINAL headers, so a guard of ours
  * that only looked at the cookie would see "no session" for a Bearer caller and let it through (found by
- * console-revamp, 83b6d9b3d). The signature is not checked here: a guard only ever refuses, and the endpoint
- * itself still demands a valid signed session.
+ * console-revamp, 83b6d9b3d). A wrong signature gives null, exactly as the plugin sends such a caller on without a
+ * session. For the BEFORE guard only (it only refuses); a hook that writes uses `verifiedSessionRow`.
  */
 function bearerToken(c: GenericEndpointContext): string | null {
   const header = c.request?.headers.get("authorization") ?? c.headers?.get("authorization");
@@ -287,20 +294,37 @@ function bearerToken(c: GenericEndpointContext): string | null {
   } catch {
     // keep the raw value
   }
-  return decoded.split(".")[0] || null;
+  const dot = decoded.indexOf(".");
+  if (dot === -1) return decoded;
+  const token = decoded.slice(0, dot);
+  const signature = decoded.split(".")[1] ?? "";
+  const wanted = sessionTokenSignature(c.context.secret, token);
+  const a = Buffer.from(signature);
+  const b = Buffer.from(wanted);
+  return token && a.length === b.length && timingSafeEqual(a, b) ? token : null;
 }
 
-/** The session row behind a Better Auth request context, with our own columns. */
-async function sessionRow(
-  c: GenericEndpointContext,
-): Promise<{ id: string; userId: string; secondFactor: string | null } | null> {
+type SessionRow = { id: string; userId: string; secondFactor: string | null };
+
+/**
+ * The session the library itself verified for this request (a cookie, or a Bearer token its plugin turned into
+ * one): the only session a hook that WRITES may act on (the second-factor stamp). A session named by a Bearer
+ * header that the library did not accept is never this one.
+ */
+async function verifiedSessionRow(c: GenericEndpointContext): Promise<SessionRow | null> {
   const s = await getSessionFromCtx(c).catch(() => null);
-  if (s)
-    return db.queryRow<{ id: string; userId: string; secondFactor: string | null }>`
-      SELECT id, "userId", "secondFactor" FROM session WHERE id = ${s.session.id}`;
+  if (!s) return null;
+  return db.queryRow<SessionRow>`
+    SELECT id, "userId", "secondFactor" FROM session WHERE id = ${s.session.id}`;
+}
+
+/** The session row a REFUSING guard judges: the verified session, else the one a Bearer header names correctly. */
+async function sessionRow(c: GenericEndpointContext): Promise<SessionRow | null> {
+  const verified = await verifiedSessionRow(c);
+  if (verified) return verified;
   const token = bearerToken(c);
   if (!token) return null;
-  return db.queryRow<{ id: string; userId: string; secondFactor: string | null }>`
+  return db.queryRow<SessionRow>`
     SELECT id, "userId", "secondFactor" FROM session
     WHERE token = ${token} AND "expiresAt" > now()`;
 }
@@ -502,7 +526,9 @@ export function operatorSignInPlugin(opts: {
           handler: createAuthMiddleware(async (ctx) => {
             const returned = ctx.context.returned as { statusCode?: unknown } | undefined;
             if (returned instanceof Error || typeof returned?.statusCode === "number") return;
-            const s = await sessionRow(ctx);
+            // Only a session the library verified: this hook WRITES, so a Bearer header the library did not
+            // accept (a wrong signature) must never lead it to some other session.
+            const s = await verifiedSessionRow(ctx);
             // A sign-in's own verify step has no session yet (it creates one, stamped by the
             // session hook); a session that already has a factor needs nothing.
             if (!s || s.secondFactor) return;

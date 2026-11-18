@@ -64,6 +64,9 @@
 @import "./land/motion.css";
 /* The progress line in a tab of an auto-advancing carousel or rail (components/land/util/tab-progress.tsx). */
 @import "./land/tab-progress.css";
+/* The theme switch and the header menu items: chosen and current states (ui 5g.10). */
+@import "./land/theme-switch.css";
+@import "./land/navbar-current.css";
 /* The generic entrance of frames, cards and numbers: counts, bars, charts, rows (kit/enter-client.ts). */
 @import "./land/enter.css";
 @import "./land/help-chat.css";

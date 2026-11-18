@@ -397,30 +397,3 @@ a:is(:hover, :focus-visible) .ld-more svg {
   opacity: 0.5;
   cursor: not-allowed;
 }
-
-/* The theme switch (shell/theme-switch.tsx, the library Segment): the chosen option is lit (accent-soft
-   fill, bold, ink-on-tint type: never an underline or a one-sided bar) and every option is a 44 px
-   touch target on phones (docs/standards/ui.md 5g.10). Nothing is chosen before mount. */
-.ld-theme-switch .segment__indicator {
-  background-color: var(--accent-soft);
-}
-.ld-theme-switch .segment__item[data-selected="true"] {
-  color: var(--accent-soft-foreground);
-  font-weight: 600;
-}
-@media (max-width: 767px) {
-  .ld-theme-switch .segment__item {
-    min-block-size: 44px;
-  }
-}
-
-/* The header's menu items (the library Navbar): the current page and an open menu are LIT (accent-soft
-   fill, bold, ink-on-tint type), distinct from the neutral wash of a hover (docs/standards/ui.md 5g.10:
-   colour is never the only signal, and a state must not look like another). */
-.navbar__item[data-current="true"],
-.navbar__item[aria-current="page"],
-.navbar__item[aria-expanded="true"] {
-  background-color: var(--accent-soft);
-  color: var(--accent-soft-foreground);
-  font-weight: 600;
-}

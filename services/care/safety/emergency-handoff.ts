@@ -379,5 +379,10 @@ export async function onEmergencyHandoff(m: EmergencyHandoffV1): Promise<void> {
 
 export const _emergencyHandoff = new Subscription(emergencyHandoff, "safety-emergency-handoff", {
   handler: onEmergencyHandoff,
+  // The job hands off 500 recipients per run and a large academy takes minutes: with the default ack
+  // deadline Pub/Sub redelivers the message while the first run is still going (the alert dedupe keeps
+  // that from sending twice, but it repeats the work). A failed run still retries at once (the throw
+  // above); only a run that dies without answering waits the deadline.
+  ackDeadline: "10m",
   retryPolicy: { minBackoff: "5s", maxBackoff: "5m", maxRetries: 50 },
 });

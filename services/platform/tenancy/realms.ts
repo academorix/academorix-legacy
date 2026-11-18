@@ -48,7 +48,7 @@ import {
 import { AccountMemberRow, TenantRow } from "./entities";
 import { realmHostRemoved } from "./events";
 import { getOrm } from "./orm";
-import { lockSlugNamespace, slugHeld } from "./workspace-slug";
+import { hubSlugHeld, lockSlugNamespace, slugHeld } from "./workspace-slug";
 
 /*
  * Sign-in by realm, step a (docs/plans/signin-by-realm-2026-11-16.md).
@@ -572,6 +572,9 @@ export async function slugTakenAnywhere(
   exceptAccountUuid?: string,
 ): Promise<boolean> {
   if (await slugHeld(em, slug, undefined, new Date(), { ignoreOrganizations: true })) return true;
+  // An organization's hub (saved or published) holds its label in the same namespace; the
+  // organization's own hub does not count against it (SI15).
+  if (await hubSlugHeld(em, slug, exceptAccountUuid)) return true;
   // Another organization's address, or one it left in the last 90 days.
   const [a] = await em.execute<{ id: string }[]>(
     `SELECT id FROM accounts

@@ -3,10 +3,15 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { api } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
 import { warn } from "encore.dev/log";
+import { settings } from "~encore/clients";
 
 import { recordSystemAudit } from "./audit-publish";
 import { brandAssets, errorClass, isObjectNotFound } from "./bucket";
 import { getOrm } from "./orm";
+import {
+  CLEANUP_STUCK_ATTEMPTS_RANGE,
+  DEFAULT_CLEANUP_STUCK_ATTEMPTS,
+} from "./settings-definitions";
 import { careFilesOps, type PrefixBucket } from "./video-job-files";
 
 /*
@@ -61,8 +66,27 @@ const BUCKETS: Record<CleanupBucketName, RemoveOnlyBucket> = {
 
 /** Rows one sweep takes. */
 export const CLEANUP_BATCH = 100;
-/** The attempt at which a row is audited and warned about, once. */
-export const STUCK_ATTEMPTS = 5;
+/** The attempt at which a row is audited and warned about, once (the default of the setting below). */
+export const STUCK_ATTEMPTS = DEFAULT_CLEANUP_STUCK_ATTEMPTS;
+
+/**
+ * The platform's `files.cleanup.stuckAttempts` (Ops only, 2 to 20), read once per sweep; the default
+ * when the Settings Service can't answer or holds a value out of range, so the sweep never stops.
+ */
+async function stuckAttempts(): Promise<number> {
+  try {
+    const { values } = await settings.platformValues({ keys: ["files.cleanup.stuckAttempts"] });
+    const v = values["files.cleanup.stuckAttempts"];
+    return typeof v === "number" &&
+      Number.isInteger(v) &&
+      v >= CLEANUP_STUCK_ATTEMPTS_RANGE.min &&
+      v <= CLEANUP_STUCK_ATTEMPTS_RANGE.max
+      ? v
+      : STUCK_ATTEMPTS;
+  } catch {
+    return STUCK_ATTEMPTS;
+  }
+}
 /** Backoff after the Nth failed attempt: 5 min, 15 min, 1 h, 6 h, then daily. */
 const BACKOFF_MS = [5 * 60_000, 15 * 60_000, 60 * 60_000, 6 * 60 * 60_000];
 const DAILY_MS = 24 * 60 * 60_000;
@@ -185,6 +209,8 @@ export async function sweepObjectCleanup(
   buckets: Record<CleanupBucketName, RemoveOnlyBucket> = BUCKETS,
 ): Promise<{ removed: number; failed: number; stuck: number }> {
   const orm = await getOrm();
+  // Read before the transaction opens, so its row locks are never held across a service call.
+  const stuckAt = await stuckAttempts();
   return withGlobal(orm, async (em) => {
     const due = await em.execute<DueRow[]>(
       `SELECT id::text, bucket, object_key, tenant_id::text, attempts, stuck_audited
@@ -206,7 +232,7 @@ export async function sweepObjectCleanup(
       const attempts = r.attempts + 1;
       const error = f[0]!.error;
       let audited = r.stuck_audited;
-      if (attempts >= STUCK_ATTEMPTS && !audited) {
+      if (attempts >= stuckAt && !audited) {
         try {
           await recordSystemAudit(toPublicId("tenant", r.tenant_id), "File cleanup", {
             action: "file.object_cleanup_stuck",
@@ -235,7 +261,7 @@ export async function sweepObjectCleanup(
     if (stuck > 0)
       warn("files: object removals are stuck after repeated attempts", {
         count: stuck,
-        attempts: STUCK_ATTEMPTS,
+        attempts: stuckAt,
       });
     return { removed, failed, stuck };
   });

@@ -110,6 +110,7 @@ export type SettingKey =
   | "extras.mode"
   | "facilities.currency"
   | "facilities.publicBooking.enabled"
+  | "files.cleanup.stuckAttempts"
   | "finance.expenses.approvalThresholdMinor"
   | "finance.expenses.receiptRequiredOverMinor"
   | "finance.payroll.wpsEmployerId"
@@ -437,6 +438,7 @@ export interface SettingValues {
   "extras.mode": "preauthorized" | "review" | "strict";
   "facilities.currency": string;
   "facilities.publicBooking.enabled": boolean;
+  "files.cleanup.stuckAttempts": number;
   "finance.expenses.approvalThresholdMinor": number;
   "finance.expenses.receiptRequiredOverMinor": number;
   "finance.payroll.wpsEmployerId": string;
@@ -4568,6 +4570,43 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "stricterOnly": null,
     "perTenantUser": false,
     "operatorOnly": false
+  },
+  "files.cleanup.stuckAttempts": {
+    "key": "files.cleanup.stuckAttempts",
+    "module": "files",
+    "type": "integer",
+    "default": 5,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.files.cleanup.stuckAttempts",
+    "description": "setting.files.cleanup.stuckAttempts.description",
+    "keywords": [
+      "file",
+      "delete",
+      "cleanup",
+      "stuck",
+      "bucket",
+      "retention"
+    ],
+    "page": "platform",
+    "group": "retention",
+    "order": 3,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 2,
+    "max": 20,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
   },
   "finance.expenses.approvalThresholdMinor": {
     "key": "finance.expenses.approvalThresholdMinor",
@@ -13806,7 +13845,8 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         "keys": [
           "platform.legacySettings.delete.enabled",
           "retention.purge.enabled",
-          "studio.eventMaps.purge.enabled"
+          "studio.eventMaps.purge.enabled",
+          "files.cleanup.stuckAttempts"
         ]
       },
       {
@@ -14265,6 +14305,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.facilities.currency.description",
   "setting.facilities.publicBooking.enabled",
   "setting.facilities.publicBooking.enabled.description",
+  "setting.files.cleanup.stuckAttempts",
+  "setting.files.cleanup.stuckAttempts.description",
   "setting.finance.expenses.approvalThresholdMinor",
   "setting.finance.expenses.approvalThresholdMinor.description",
   "setting.finance.expenses.receiptRequiredOverMinor",

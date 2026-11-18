@@ -2,7 +2,7 @@
 // (G3). The sun's compass azimuth is turned into the plan's frame by the plot's bearing.
 import { Sky } from "three/addons/objects/Sky.js";
 
-import { DEFAULT_PIN, sunPosition } from "../sun";
+import { dayOfYear, DEFAULT_PIN, sunPosition, type SunPosition } from "../sun";
 import { THREE } from "./three";
 
 const HORIZON: [number, number][] = [
@@ -71,6 +71,19 @@ export interface Place {
   utcOffset: number;
 }
 
+/** The sun for a place and a clock time, with its azimuth turned into the plan's frame (plan up = the bearing). */
+export function sunFor(hour: number, place: Place): SunPosition & { azPlan: number } {
+  const pin = place.pin ?? DEFAULT_PIN;
+  const s = sunPosition({
+    lat: pin.lat,
+    lng: pin.lng,
+    day: dayOfYear(place.date),
+    hour,
+    utcOffset: place.utcOffset,
+  });
+  return { ...s, azPlan: s.az - (place.bearingDeg * Math.PI) / 180 };
+}
+
 export function createLighting(scene: THREE.Scene, renderer: THREE.WebGLRenderer) {
   const sky = new Sky();
   sky.scale.setScalar(4000);
@@ -116,17 +129,11 @@ export function createLighting(scene: THREE.Scene, renderer: THREE.WebGLRenderer
   }
 
   function update(hour: number, place: Place, force = false): LightState {
-    const pin = place.pin ?? DEFAULT_PIN;
-    const day = Math.round(
-      (Date.UTC(+place.date.slice(0, 4), +place.date.slice(5, 7) - 1, +place.date.slice(8, 10)) -
-        Date.UTC(+place.date.slice(0, 4), 0, 0)) /
-        86_400_000,
-    );
-    const s = sunPosition({ lat: pin.lat, lng: pin.lng, day, hour, utcOffset: place.utcOffset });
+    const s = sunFor(hour, place);
     const el = s.elDeg;
     state.elDeg = el;
     // compass azimuth into the plan's frame: plan up is the bearing, world -Z is plan up
-    const az = s.az - (place.bearingDeg * Math.PI) / 180;
+    const az = s.azPlan;
     const dirOf = (e: number) =>
       new THREE.Vector3(
         Math.sin(az) * Math.cos(e),
@@ -197,9 +204,19 @@ export function createLighting(scene: THREE.Scene, renderer: THREE.WebGLRenderer
     },
     dispose() {
       envRT?.dispose();
+      envRT = null;
       pmrem.dispose();
-      sky.material.dispose();
-      sky2.material.dispose();
+      scene.environment = null;
+      scene.fog = null;
+      sun.shadow.map?.dispose();
+      sun.shadow.map = null;
+      for (const l of [sun, moon, hemi]) l.dispose();
+      for (const s of [sky, sky2]) {
+        s.geometry.dispose();
+        s.material.dispose();
+      }
+      scene.remove(sky, sun, sun.target, moon, hemi);
+      skyScene.remove(sky2);
     },
   };
 }

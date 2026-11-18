@@ -35,9 +35,18 @@ runs:
       run: |
         echo "ENCORE_INSTALL=${{ runner.temp }}/encore" >> "$GITHUB_ENV"
         # The daemon (its socket encored.sock), the build cache and the objects live in the user cache folder
-        # (~/.cache/encore). The four self-hosted runners share one home, so parallel jobs talked to one
-        # daemon ("dialing daemon: context deadline exceeded" in `encore gen wrappers`). XDG_CACHE_HOME moves
-        # that folder to this job's own temp folder: one daemon per job, a cold build cache (about 16 s).
-        echo "XDG_CACHE_HOME=${{ runner.temp }}/xdg-cache" >> "$GITHUB_ENV"
+        # (~/.cache/encore), which the self-hosted runners of one machine share, and that is right: the
+        # daemon binds FIXED ports (9400 to 9900), so a second daemon (a per-job XDG_CACHE_HOME gave every
+        # job its own socket, so its own daemon) serves for about 4.6 s and exits, taking the stream of a
+        # running `encore gen wrappers` / `encore test` / `encore run` with it ("error reading from server:
+        # EOF", "encore run exited before /health answered", "dialing daemon"). One daemon per machine,
+        # started once by the next step.
         echo "${{ runner.temp }}/encore/bin" >> "$GITHUB_PATH"
         "${{ runner.temp }}/encore/bin/encore" version
+    # One healthy daemon on the machine's socket, started explicitly (not by whichever CLI call comes first,
+    # eight at once each start one and seven die) under a lock held only for the seconds the start takes.
+    # Never ended by a job: the other jobs of the machine share it. Proof with a stub daemon:
+    # bash .github/actions/encore-cli/ensure-daemon.test.sh
+    - if: runner.os == 'Linux'
+      shell: bash
+      run: bash "${{ github.action_path }}/ensure-daemon.sh"

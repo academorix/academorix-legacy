@@ -288,6 +288,80 @@ describe("the refusal list reads Arabic too (lead F68)", () => {
     }
   });
 
+  it("reads through zero-width and bidi marks inside a word (follow-up 3)", () => {
+    for (const text of [
+      "ح\u200Cساسي",
+      "إصا\u200Fبة",
+      "ط\u200Dبي",
+      "ط\u061Cبي",
+      "\u200Fعلاج\u200F",
+    ]) {
+      expect(isSensitiveAssistantText(text), text).toBe(true);
+      expect(isSensitiveAssistantKey(text), text).toBe(true);
+    }
+  });
+
+  it("reads Persian and the Arabic gaps (follow-ups 2 and 6)", () => {
+    for (const text of [
+      "گزارش پزشکی", // medical report
+      "آسیب دیدگی", // injury
+      "درمان", // treatment
+      "بیماری‌ها", // illnesses (ZWNJ)
+      "سلامت", // health
+      "بیمارستان", // hospital
+      "داروها", // medicines
+      "اورژانس", // emergency
+      "طوارئ", // emergency
+      "كسر في الساق", // a fracture
+      "ارتجاج", // concussion
+      "تنمر", // bullying
+      "مستشفى", // hospital
+      "طبيب الفريق", // the team doctor
+      "ممرضة", // nurse
+      "الدواء", // the medicine
+    ]) {
+      expect(isSensitiveAssistantText(text), text).toBe(true);
+    }
+  });
+
+  it("free text matches on words: ordinary words that contain a stem pass (follow-ups 4 and 5)", () => {
+    for (const text of [
+      "تطبيق", // app
+      "دوام", // working hours
+      "محادثة", // conversation
+      "صحيح", // correct
+      "طبيعة", // nature
+      "طبيعي", // natural
+      "أصابع", // fingers
+      "تطبيق الجدول", // the schedule app
+      "عمر أحمد", // names
+    ]) {
+      expect(isSensitiveAssistantText(text), text).toBe(false);
+    }
+  });
+
+  it("free text still refuses real words with ordinary prefixes and suffixes", () => {
+    for (const text of [
+      "الطبية",
+      "وبالإصابات",
+      "حالاتهم",
+      "للطبيب",
+      "بالمستشفى",
+      "وسلامتهم",
+      "رعايتك",
+    ]) {
+      expect(isSensitiveAssistantText(text), text).toBe(true);
+    }
+  });
+
+  it("a surname that is itself a listed word stays refused (the accepted cost, follow-up 4)", () => {
+    expect(isSensitiveAssistantText("محمد سلامة")).toBe(true);
+  });
+
+  it("keys stay broad: a stem anywhere in a key refuses it", () => {
+    expect(isSensitiveAssistantKey("تطبيق")).toBe(true);
+  });
+
   it("lets ordinary Arabic names and schedule words through", () => {
     for (const text of fine) {
       expect(isSensitiveAssistantText(text), text).toBe(false);

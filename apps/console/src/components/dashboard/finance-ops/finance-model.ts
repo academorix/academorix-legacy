@@ -4,6 +4,8 @@
  * No figure is invented: every number is a sum of what the server returned.
  */
 
+import { INVOICE_LIST_CAP, listCut } from "../../platform/list-cut-model.ts";
+
 const OPEN = new Set(["issued", "partially_paid", "overdue"]);
 
 export interface InvoiceLike {
@@ -47,6 +49,8 @@ export interface Attention {
   dueSoonMinor: number;
   partPaidCount: number;
   currency: string | null;
+  /** The list reached the server's page size: every figure covers those rows only (N1). */
+  cut: number | null;
 }
 
 /** What needs a person: overdue invoices, invoices falling due within `soonDays`, part-paid ones. */
@@ -62,6 +66,7 @@ export function invoiceAttention(
     dueSoonMinor: 0,
     partPaidCount: 0,
     currency: rows[0]?.total.currency ?? null,
+    cut: listCut(rows.length, INVOICE_LIST_CAP),
   };
   for (const r of rows) {
     if (!OPEN.has(r.status)) continue;
@@ -83,6 +88,8 @@ export interface FamilyView<T extends InvoiceLike> {
   openCount: number;
   openMinor: number;
   currency: string;
+  /** The list reached the server's page size: "no other invoices" and the sum cover those only (N1). */
+  cut: number | null;
 }
 
 /** The other invoices of the same payer (the household), and what they still owe in all. */
@@ -96,6 +103,7 @@ export function familyOf<T extends InvoiceLike>(rows: readonly T[], invoice: T):
     openCount: open.length,
     openMinor: open.reduce((s, r) => s + r.amountDue.amountMinor, 0),
     currency: invoice.total.currency,
+    cut: listCut(rows.length, INVOICE_LIST_CAP),
   };
 }
 

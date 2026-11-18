@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
+import { EXCEPTION_LIST_CAP, INVOICE_LIST_CAP, listCut } from "../../platform/list-cut-model.ts";
 import {
   dueWords,
   familyOf,
@@ -59,6 +60,27 @@ describe("invoiceAttention", () => {
     assert.equal(a.dueSoonCount, 1);
     assert.equal(a.dueSoonMinor, 200);
     assert.equal(a.partPaidCount, 1);
+    assert.equal(a.cut, null);
+  });
+
+  it("says the totals are over a cut list when the server's page is full (N1)", () => {
+    const rows = Array.from({ length: INVOICE_LIST_CAP }, (_, n) =>
+      inv(`i${n}`, "paid", "2026-11-01", 0),
+    );
+    // Nothing open in the newest 200 is not "all clear": the note must show.
+    const a = invoiceAttention(rows, "2026-11-17");
+    assert.equal(a.overdueCount, 0);
+    assert.equal(a.cut, INVOICE_LIST_CAP);
+    assert.equal(familyOf(rows, rows[0]!).cut, INVOICE_LIST_CAP);
+    assert.equal(familyOf(rows.slice(1), rows[1]!).cut, null);
+  });
+});
+
+describe("listCut", () => {
+  it("names the cap only when the list reached it", () => {
+    assert.equal(listCut(199, 200), null);
+    assert.equal(listCut(200, 200), 200);
+    assert.equal(listCut(0, EXCEPTION_LIST_CAP), null);
   });
 });
 

@@ -8,6 +8,7 @@ import type { ComponentProps } from "react";
 import { Link } from "react-router";
 
 import { SummaryTable } from "@/components/platform";
+import { ListCutNote } from "@/components/platform/list-cut";
 import { useT } from "@/lib/i18n";
 
 import { formatDate } from "../format";
@@ -114,9 +115,6 @@ export function InvoicePlanSection({ invoice }: { invoice: AdminInvoiceRow }) {
   );
 }
 
-/** The most invoices the admin invoice list answers (the server's own page size). */
-export const INVOICE_LIST_CAP = 200;
-
 export function InvoiceFamilySection({
   invoice,
   rows,
@@ -128,11 +126,15 @@ export function InvoiceFamilySection({
 }) {
   const t = useT();
   const f = familyOf(rows, invoice);
-  // The list answers at most INVOICE_LIST_CAP invoices: at the cap the sum covers only those, and
-  // says so (lead verdict Y5) instead of reading as everything the payer owes.
-  const capped = rows.length >= INVOICE_LIST_CAP;
+  // At the server's page size "no other invoices" and the sum cover only those rows, and say so
+  // (lead verdicts Y5, N1) instead of reading as everything the payer owes.
   if (f.others.length === 0)
-    return <p className="type-small text-muted">{t("console.finance.r162.family.none")}</p>;
+    return (
+      <div className="space-y-1">
+        <p className="type-small text-muted">{t("console.finance.r162.family.none")}</p>
+        <ListCutNote cut={f.cut} />
+      </div>
+    );
   return (
     <div className="space-y-3">
       <p className="type-small">
@@ -142,11 +144,7 @@ export function InvoiceFamilySection({
           amount: formatMoney({ amountMinor: f.openMinor, currency: f.currency }),
         })}
       </p>
-      {capped ? (
-        <p className="type-small text-muted">
-          {t("console.finance.r162.family.capped", { count: INVOICE_LIST_CAP })}
-        </p>
-      ) : null}
+      <ListCutNote cut={f.cut} />
       <SummaryTable
         caption={t("console.finance.r162.family.caption", { payer: invoice.payerName })}
         columns={[

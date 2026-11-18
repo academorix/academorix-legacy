@@ -18,6 +18,7 @@ import {
   mergeCandidates,
   proveCascade,
   readSheets,
+  resolveSource,
   specificity,
   subjectOf,
 } from "./css-cascade-proof.mjs";
@@ -218,5 +219,16 @@ describe("command line", () => {
     assert.equal(r.status, 0, r.stderr);
     assert.match(r.stdout, /1 groups of identical rules/);
     assert.match(r.stdout, /safe\s+1 groups/);
+  });
+
+  it("resolves a git ref without a shell: an option-looking ref is refused, a command in a ref is only a bad ref", () => {
+    const cleanup = [];
+    try {
+      assert.throws(() => resolveSource("--help", cleanup), /not a folder or a git ref/);
+      assert.throws(() => resolveSource("HEAD; echo injected", cleanup), /Command failed: git/);
+      assert.ok(resolveSource("HEAD", cleanup).endsWith("apps/web/styles"));
+    } finally {
+      for (const d of cleanup) rmSync(d, { recursive: true, force: true });
+    }
   });
 });

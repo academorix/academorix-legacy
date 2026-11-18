@@ -485,13 +485,14 @@ export function resolveSource(arg, cleanup) {
   const top = execFileSync("git", ["rev-parse", "--show-toplevel"], { encoding: "utf8" }).trim();
   const tmp = mkdtempSync(join(tmpdir(), "css-proof-"));
   cleanup.push(tmp);
-  execFileSync(
-    "sh",
-    ["-c", `git -C "${top}" archive "${arg}" apps/web/styles | tar -x -C "${tmp}"`],
-    {
-      stdio: ["ignore", "ignore", "inherit"],
-    },
-  );
+  // No shell: the ref is an argument of `git` (never text inside a command line), and a ref that
+  // starts with "-" is refused so it cannot be read as an option.
+  if (arg.startsWith("-")) throw new Error(`not a folder or a git ref: ${arg}`);
+  const archive = execFileSync("git", ["-C", top, "archive", arg, "apps/web/styles"], {
+    stdio: ["ignore", "pipe", "inherit"],
+    maxBuffer: 256 * 1024 * 1024,
+  });
+  execFileSync("tar", ["-x", "-C", tmp], { input: archive, stdio: ["pipe", "ignore", "inherit"] });
   return join(tmp, "apps/web/styles");
 }
 

@@ -31,6 +31,6 @@
   "packages/figentra/tenancy": 0,
   "packages/figentra/theming": 0,
   "packages/figentra/workflows": 0,
-  "services": 146,
+  "services": 18,
   "tests/e2e": 0
 }

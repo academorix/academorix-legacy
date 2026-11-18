@@ -10,7 +10,7 @@
  * The academies choice is one radio group: a segmented row on wide screens, stacked choices with
  * their dot on phones (CSS decides; the group and its keyboard behaviour are the same).
  */
-import { CircleCheck } from "@gravity-ui/icons";
+import { Check, CircleCheck } from "@gravity-ui/icons";
 import {
   Button,
   Checkbox,
@@ -19,13 +19,12 @@ import {
   Input,
   Label,
   ListBox,
-  Radio,
-  RadioGroup,
   Select,
   Spinner,
   TextArea,
   TextField,
 } from "@heroui/react";
+import { RadioButtonGroup } from "@heroui-pro/react/radio-button-group";
 import { cn } from "@heroui/styles";
 
 import { submitLeadForm } from "@/lib/forms/submit";
@@ -118,7 +117,7 @@ export function EnterpriseForm({
             email: <strong className="text-foreground">{done.values.email.trim()}</strong>,
           })}
         </p>
-        <Button className="self-start rounded-(--radius)" variant="ghost" onPress={form.reset}>
+        <Button className="self-start" variant="ghost" onPress={form.reset}>
           {common.sendAnother}
         </Button>
       </div>
@@ -219,33 +218,32 @@ export function EnterpriseForm({
         </Select>
       </div>
 
-      <RadioGroup
+      <RadioButtonGroup
         isRequired
-        className="flex flex-col gap-2"
+        className="grid-cols-1 gap-2 sm:grid-cols-2"
         data-field="academies"
         isInvalid={Boolean(errors.academies)}
+        layout="grid"
         name="academies"
-        orientation="horizontal"
         value={values.academies ?? ""}
         variant="secondary"
         onChange={(v) => set("academies", v || null)}
       >
-        <Label>{copy.academies}</Label>
-        <div className="en-acad">
-          {copy.academyOptions.map((o) => (
-            <Radio key={o.id} className="en-acad-o" value={o.id}>
-              <Radio.Content className="en-acad-c">
-                <Radio.Control className="en-acad-dot">
-                  <Radio.Indicator />
-                </Radio.Control>
-                <span className="en-acad-long">{o.label}</span>
-                <span className="en-acad-short">{o.short ?? o.label}</span>
-              </Radio.Content>
-            </Radio>
-          ))}
-        </div>
-        {errors.academies ? <p className="text-sm text-danger">{errors.academies}</p> : null}
-      </RadioGroup>
+        <Label className="col-span-full">{copy.academies}</Label>
+        {copy.academyOptions.map((o) => (
+          <RadioButtonGroup.Item key={o.id} value={o.id}>
+            <RadioButtonGroup.Indicator>
+              <Check aria-hidden="true" />
+            </RadioButtonGroup.Indicator>
+            <RadioButtonGroup.ItemContent>
+              <Label>{o.label}</Label>
+            </RadioButtonGroup.ItemContent>
+          </RadioButtonGroup.Item>
+        ))}
+        {errors.academies ? (
+          <p className="col-span-full text-sm text-danger">{errors.academies}</p>
+        ) : null}
+      </RadioButtonGroup>
 
       <TextField
         className={fieldCls}
@@ -280,12 +278,13 @@ export function EnterpriseForm({
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 max-sm:flex-col max-sm:items-stretch">
         {/* loading: the spinner takes the label's place and the button keeps its size */}
-        {/* the page's one lime action is the hero's "Talk to us": the form's own is the outline */}
+        {/* the page's one lime action is the hero's "Talk to us": the form's own is the flat secondary */}
         <Button
-          className="relative h-12 rounded-(--radius) px-5 text-base active:scale-[0.98] motion-reduce:active:scale-100"
+          className="relative"
           isPending={pending}
+          size="lg"
           type="submit"
-          variant="outline"
+          variant="secondary"
         >
           <span className={cn(pending && "invisible")}>{copy.submit}</span>
           {pending ? (

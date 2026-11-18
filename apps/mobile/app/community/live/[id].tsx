@@ -3,7 +3,7 @@ import { useTrack } from "@academorix/analytics/native";
 import { useCommunityComments, useEndLiveSession, useLiveSession } from "@academorix/api/react";
 import type { Id } from "@academorix/domain";
 import { router, Stack, useLocalSearchParams } from "expo-router";
-import { Flag, Radio, SquareX, Video, X, type LucideIcon } from "lucide-react-native";
+import { Flag, SquareX, Video, X, type LucideIcon } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
 import { Alert, Pressable, Text, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";

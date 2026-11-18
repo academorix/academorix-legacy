@@ -13,14 +13,7 @@ import { recordAudit } from "./admin-state";
 import { BOUNCING_ACADEMY, deliveryView, latestDeliveries, queueDeliveries } from "./deliveries";
 import { pillarsOf } from "./academies";
 import { alertEntity } from "./alerts";
-import {
-  ACADEMY_STANDING,
-  LEAF_OFFICE,
-  LOCAL_NOW,
-  LOCAL_TODAY,
-  OFFICES,
-  type LeafSlot,
-} from "./base";
+import { LEAF_OFFICE, LOCAL_NOW, LOCAL_TODAY, OFFICES, type LeafSlot } from "./base";
 import { caseEntity, caseIdOf, casesOfAcademy } from "./cases";
 import { caseFigures } from "./cases-data";
 import { lastInspectionNow, standingNow } from "./field-standing";
@@ -32,7 +25,6 @@ import {
   hiddenUntilArrival,
   inspectionFigures,
   inspectionLeaf,
-  lastInspectionOf,
   nextInspectionOf,
 } from "./inspections-data";
 import { academyRow, namedIn, participationOf } from "./map";

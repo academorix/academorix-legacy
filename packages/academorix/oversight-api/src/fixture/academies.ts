@@ -21,7 +21,7 @@ import type {
   StandardKey,
   StandardValue,
 } from "../contracts/academies";
-import type { Band, LicenceStatus, Rate, TextRef } from "../contracts/common";
+import type { LicenceStatus, Rate, TextRef } from "../contracts/common";
 import type { PillarScore } from "../contracts/entities";
 import { ApiError } from "../core/errors";
 import { decodeCursor, encodeCursor } from "./paging";
@@ -91,7 +91,7 @@ import { caseIdOf, casesOfAcademy } from "./cases";
 import { appealPending } from "./appeals-data";
 import { licenceAfterAppeal, openCasesOf } from "./cases-data";
 import { lastInspectionNow, standingNow } from "./field-standing";
-import { figuresOf, LEAF_CLUSTERS } from "./figures";
+import { figuresOf } from "./figures";
 import { inspectionNumber, inspectionRow, visibleInspections } from "./inspections";
 import {
   allInspections,

@@ -2,7 +2,6 @@ import type { StudioPlayer } from "@academorix/api";
 import {
   ARROW_LABEL,
   ARROW_TYPES,
-  ARROW_STYLES,
   EQUIPMENT_KINDS,
   EQUIPMENT_LABEL,
   findElement,

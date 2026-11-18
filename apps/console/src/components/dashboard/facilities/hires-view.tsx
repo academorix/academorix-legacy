@@ -15,7 +15,7 @@ import {
 import type { DayOfWeek, DepositStatus, Id } from "@academorix/domain";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { Plus } from "@gravity-ui/icons";
-import { Button, Card, Checkbox, Chip, Input, Label, TextField } from "@heroui/react";
+import { Button, Checkbox, Chip, Input, Label, TextField } from "@heroui/react";
 import { useDeferredValue, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 

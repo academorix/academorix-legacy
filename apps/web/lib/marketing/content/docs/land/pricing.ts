@@ -29,11 +29,9 @@ import {
   ACADEMY_PLANS,
   ADD_ONS,
   ANNUAL_MONTHS_CHARGED,
-  cappedMonth,
   currencyExponent,
   FOUNDING_OFFERS,
   MOST_POPULAR_PLAN,
-  offerPriceFor,
   PLAN_CATALOGUE,
   TRIAL_DAYS,
   TRIAL_PLAN,
@@ -43,11 +41,9 @@ import {
   quotableVersionAt,
   quotedMonthlyMinor,
   quotedPeriodMinor,
-  rateMonth,
   VIDEO_PACKS,
   type AcademyPlanId,
   type AddOnId,
-  type MonthUsage,
   type PriceQuote,
 } from "@academorix/domain";
 

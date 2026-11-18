@@ -2,22 +2,9 @@ import { useCan } from "@refinedev/core";
 import { useScopeLevels, useTenant } from "@academorix/tenancy";
 import { Outlet } from "react-router";
 
-import type { SettingsValues } from "@academorix/api";
-
-import { initialsOf } from "../labels";
 import { useConsoleList, type StaffRecord } from "../refine";
-import { ErrorNote, InitialsAvatar, FormSkeleton } from "../ui";
-import {
-  ContextualSaveBar,
-  ReadOnlyNote,
-  SettingsCard,
-  SettingsFields,
-  SettingsPage,
-  SettingsRow,
-  SettingsRows,
-  useSettingsDraft,
-} from "./kit";
-import { useSettingsScope } from "./scope";
+import { ErrorNote, FormSkeleton } from "../ui";
+import { ReadOnlyNote, SettingsFields, SettingsPage, SettingsRows } from "./kit";
 import { StructureLevelsCard, StructureTreeCard } from "./structure-builder";
 import { UsersAccessContent } from "./users-access-page";
 import { useT } from "@/lib/i18n";

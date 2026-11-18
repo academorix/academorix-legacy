@@ -1,4 +1,4 @@
-import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId } from "@academorix/db";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { documents, files, people, safety } from "~encore/clients";
 
@@ -8,10 +8,8 @@ import { careFiles } from "../../platform/files/bucket";
 import { onFileUploaded } from "../../platform/files/scan";
 import { buildTestWorld, draft, type TestWorld } from "../../academy/people/testing";
 import { onDocumentChanged } from "./api";
-import { DocRow } from "./entities";
 import { getOrm } from "./orm";
 import * as events from "../../platform/live/events";
-import * as changes from "../../lib/realtime/changes";
 
 /**
  * Spec: documents announces record-changed v1 after each committed write.

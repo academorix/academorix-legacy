@@ -49,6 +49,9 @@ export const PAIRS: readonly ContrastPair[] = [
   p("academy-accent-soft-foreground", "academy-accent-soft"),
   p("link", "background"),
   p("link", "surface"),
+  // Amber text, icons and a count's digits (R1-22), on the page and on a card.
+  p("warning-text", "background"),
+  p("warning-text", "surface"),
   p("focus", "background", 3),
   p("focus", "field-background", 3),
   p("mark", "background", 3),

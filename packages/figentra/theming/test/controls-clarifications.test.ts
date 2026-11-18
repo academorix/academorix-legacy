@@ -22,6 +22,20 @@ describe("controls.css follows L1 to L13", () => {
     expect(native).not.toMatch(/--ledge/);
   });
 
+  it("L18: the key's ledge sits inside its height, so it shares one outer box with its flat neighbour", () => {
+    const key = rules.match(/\.button--primary,\s*\.button--danger \{([\s\S]*?)\n  \}/);
+    expect(key, "one rule draws both keys").toBeTruthy();
+    // The ledge is the key's own bottom border (inside the fixed height), the keyline is inset.
+    expect(key![1]).toMatch(/border-width: 0 0 var\(--ledge\) 0;/);
+    expect(key![1]).toMatch(/background-clip: padding-box;/);
+    expect(key![1]).toMatch(/--tw-shadow: inset 0 0 0 1\.5px var\(--key-ledge\);/);
+    // Nothing draws outside the box: no offset ledge shadow, no travel by transform.
+    expect(rules).not.toMatch(/0 var\(--ledge\) 0 1\.5px/);
+    expect(rules).not.toMatch(/translateY\(var\(--ledge\)\)/);
+    // Pressed, the face travels down into the space: the ledge becomes a clear top border.
+    expect(rules).toMatch(/\[data-pending="true"\]\)\s*\{\s*border-width: var\(--ledge\) 0 0 0;/);
+  });
+
   it("K5: 44 px targets on a narrow screen or a touch pointer, the close button included", () => {
     const block = rules.match(
       /@media \(max-width: 767px\), \(pointer: coarse\) \{([\s\S]*?)\n  \}/,

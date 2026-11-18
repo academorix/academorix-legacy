@@ -60,7 +60,12 @@
       var(--tw-shadow, 0 0 #0000);
   }
 
-  /* C1. Buttons. The main action is a key: keyline all round, a ledge below, travels down when pressed. */
+  /* C1. Buttons. The main action is a key: keyline all round, a ledge below, travels down when pressed.
+     L18: the ledge sits INSIDE the button's height. A key and its flat neighbour share one outer box
+     (the same top and bottom): the ledge is the key's own bottom border (inside the fixed height the
+     library sets for every size and the 44 px touch rule), so the face is shorter by the ledge, and
+     the keyline is inset like the flat button's edge. Pressed, the ledge moves to a clear top border
+     and the face travels down into the space; the box never moves and never grows. */
   .button {
     --ledge: 3px;
   }
@@ -70,34 +75,29 @@
   .button--lg {
     --ledge: 4px;
   }
-  .button--primary {
-    --tw-shadow: 0 0 0 1.5px var(--key-edge), 0 var(--ledge) 0 1.5px var(--key-edge);
-  }
-  .button--danger {
-    --tw-shadow: 0 0 0 1.5px var(--key-edge-danger), 0 var(--ledge) 0 1.5px var(--key-edge-danger);
-  }
   .button--primary,
   .button--danger {
+    --key-ledge: var(--key-edge);
+    border-style: solid;
+    border-color: transparent transparent var(--key-ledge) transparent;
+    border-width: 0 0 var(--ledge) 0;
+    background-clip: padding-box;
+    --tw-shadow: inset 0 0 0 1.5px var(--key-ledge);
     transition:
-      transform 90ms var(--ease-press, ease-out),
+      border-width 90ms var(--ease-press, ease-out),
       background-color 100ms var(--ease-out),
       box-shadow 90ms var(--ease-out);
   }
-  .button.button--primary:is(:active, [data-pressed="true"], [data-pending="true"]) {
-    transform: translateY(var(--ledge));
-    --tw-shadow: 0 0 0 1.5px var(--key-edge);
+  .button--danger {
+    --key-ledge: var(--key-edge-danger);
   }
+  .button.button--primary:is(:active, [data-pressed="true"], [data-pending="true"]),
   .button.button--danger:is(:active, [data-pressed="true"], [data-pending="true"]) {
-    transform: translateY(var(--ledge));
-    --tw-shadow: 0 0 0 1.5px var(--key-edge-danger);
+    border-width: var(--ledge) 0 0 0;
   }
-  .button.button--primary:is(:disabled, [aria-disabled="true"]) {
-    transform: none;
-    --tw-shadow: 0 0 0 1.5px var(--key-edge);
-  }
+  .button.button--primary:is(:disabled, [aria-disabled="true"]),
   .button.button--danger:is(:disabled, [aria-disabled="true"]) {
-    transform: none;
-    --tw-shadow: 0 0 0 1.5px var(--key-edge-danger);
+    border-width: 0;
   }
   /* No key inside a table cell: keyline only, no travel. */
   /* L2: a row's own actions only. A form or panel opened inside a row keeps its key. */

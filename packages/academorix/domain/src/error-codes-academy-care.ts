@@ -148,6 +148,7 @@ export const ACADEMY_CARE_ERROR_CODES = [
   "facilities_venue_model_invalid",
   "facilities_venue_not_found",
   "facilities_venue_note_has_contact",
+  "facilities_venue_note_too_long",
   "facilities_venue_space_link_invalid",
   "facilities_venue_version_not_found",
   "facilities_you_book_for_yourself",

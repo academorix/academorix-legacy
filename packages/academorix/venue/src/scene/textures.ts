@@ -52,7 +52,15 @@ export function toTexture(
   t.minFilter = THREE.LinearMipmapLinearFilter;
   t.magFilter = THREE.LinearFilter;
   t.needsUpdate = true;
+  // A canvas keeps its pixel buffer until it is resized: free it with the texture (a disposed texture is not reused).
+  t.addEventListener("dispose", () => releaseCanvas(canvas));
   return t;
+}
+
+/** Drops a canvas's pixel buffer (a zero-size canvas holds none). */
+export function releaseCanvas(c: Canvas2D) {
+  c.width = 0;
+  c.height = 0;
 }
 
 const ctx2d = (c: Canvas2D) => {

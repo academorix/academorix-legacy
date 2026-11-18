@@ -13,7 +13,7 @@ import { CountValue, DataBar, Panel, QueryState, usePrivacyText } from "@/compon
 import { Notice } from "@/components/notice";
 import { ActionLink } from "@/components/pressable";
 import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, type OversightI18nValue } from "@/lib/i18n";
 import { useNames } from "@/lib/names";
 import { Code } from "@/components/public-layout";
 
@@ -23,6 +23,10 @@ import { Code } from "@/components/public-layout";
  * the academies and the nominations. A nominated athlete is a reference: the name is in the
  * federation's own registration system, reached by a link that leaves the product.
  */
+
+type Translate = OversightI18nValue["t"];
+type Fmt = ReturnType<typeof useFmt>;
+type SquadRow = PathwayView["squads"][number];
 
 const STAGES: readonly PathwayStage[] = [
   "academy",
@@ -76,20 +80,19 @@ function Stages({ view }: { view: PathwayView }) {
   );
 }
 
-function Squads({ view }: { view: PathwayView }) {
-  const { t } = useI18n();
-  type Row = PathwayView["squads"][number];
-  const columns: SummaryColumn<Row>[] = [
+/** The squads table's columns. Module-level: its cells are not components defined during render. */
+function squadColumns(t: Translate, bands: PathwayView["squadBands"]): SummaryColumn<SquadRow>[] {
+  return [
     {
       id: "stage",
       header: t("oversight.pathway.squads.stage"),
       cell: (r) => t(`oversight.pathway.stage.${r.stage}`),
     },
-    ...view.squadBands.map((b, i) => ({
+    ...bands.map((b, i) => ({
       id: b,
       header: t(`oversight.age.${b}`),
       align: "end" as const,
-      cell: (r: Row) => <CountValue value={r.cells[i]!} />,
+      cell: (r: SquadRow) => <CountValue value={r.cells[i]!} />,
     })),
     {
       id: "total",
@@ -98,6 +101,11 @@ function Squads({ view }: { view: PathwayView }) {
       cell: (r) => <CountValue value={r.total} />,
     },
   ];
+}
+
+function Squads({ view }: { view: PathwayView }) {
+  const { t } = useI18n();
+  const columns = squadColumns(t, view.squadBands);
   return (
     <Panel title={t("oversight.pathway.squads.title")}>
       <p className="mb-3 text-xs text-muted">{t("oversight.pathway.squads.sub")}</p>
@@ -218,10 +226,14 @@ function Academies({ view }: { view: PathwayView }) {
   );
 }
 
-function Nominations({ view }: { view: PathwayView }) {
-  const { t, text } = useI18n();
-  const { date, n } = useFmt();
-  const columns: SummaryColumn<PathwayNomination>[] = [
+/** The nominations table's columns. Module-level: its cells are not components defined during render. */
+function nominationColumns(
+  t: Translate,
+  text: OversightI18nValue["text"],
+  date: Fmt["date"],
+  registrationUrl: string,
+): SummaryColumn<PathwayNomination>[] {
+  return [
     {
       id: "nomination",
       header: t("oversight.pathway.nominations.col.nomination"),
@@ -262,12 +274,18 @@ function Nominations({ view }: { view: PathwayView }) {
       header: t("oversight.pathway.nominations.col.action"),
       cell: (r) =>
         r.registration.status === "registered" ? (
-          <ActionLink newTab href={view.registrationUrl}>
+          <ActionLink newTab href={registrationUrl}>
             {t("oversight.pathway.nominations.open")}
           </ActionLink>
         ) : null,
     },
   ];
+}
+
+function Nominations({ view }: { view: PathwayView }) {
+  const { t, text } = useI18n();
+  const { date, n } = useFmt();
+  const columns = nominationColumns(t, text, date, view.registrationUrl);
   const nom = view.nominations;
   return (
     <Panel

@@ -140,6 +140,16 @@ describe("LIVE_RESOURCE_KEYS — resource → query key prefixes", () => {
     expect(hits("facility", queryKeys.adminSeasons)).toBe(false);
   });
 
+  it("the live Venue page redraws on a venue, a check-in, an attendance or a session change (L1)", () => {
+    const live = facilityKeys.venueLive("res_1", "2026-11-17T17:00:00Z");
+    expect(hits("venue", live)).toBe(true);
+    expect(hits("venue", facilityKeys.venueModel("res_1", false))).toBe(true);
+    expect(hits("checkin", live)).toBe(true);
+    expect(hits("attendance", live)).toBe(true);
+    expect(hits("event", live)).toBe(true);
+    expect(hits("athlete", live)).toBe(false);
+  });
+
   it("document, document_template and signature_request changes reach documents", () => {
     expect(hits("document", documentsKeys.queue())).toBe(true);
     expect(hits("document_template", documentsKeys.queue())).toBe(true);

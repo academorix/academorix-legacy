@@ -45,6 +45,14 @@ import { ReadOnlyNote, SettingsCard, SettingsFields, SettingsPage } from "../set
 import { ErrorNote, FormSkeleton } from "../ui";
 import { NoAccess, useCommerceToasts } from "./kit";
 import { academyToday } from "../datetime";
+import { useAcademyDefaults } from "@/lib/use-academy-defaults";
+import { ArchiveButton } from "./archive-button";
+import {
+  badPolicyNumbers,
+  POLICY_NUMBER_BOUNDS,
+  sentTermsFor,
+  versionInEffectOn,
+} from "./pricing-terms-model";
 
 /*
  * Spec 058 E.26 — Settings › Pricing and Settings › Booking policies (pricing.manage).
@@ -107,6 +115,7 @@ export function PricingSettingsPage() {
   const [schedule, setSchedule] = useState<PricingOffer | null>(null);
   const [newRate, setNewRate] = useState(false);
   const [rule, setRule] = useState<{ ruleId: string | null; units: number } | null>(null);
+  const academyCurrency = useAcademyDefaults().currency;
   const title = t("console.pricing.title");
 
   if (offers.isError && denied(offers.error))
@@ -123,7 +132,7 @@ export function PricingSettingsPage() {
     );
   const list = offers.data ?? [];
   const currency =
-    settings.data?.currency ?? list.find((o) => o.current)?.current?.currency ?? "AED";
+    settings.data?.currency ?? list.find((o) => o.current)?.current?.currency ?? academyCurrency;
   const byKind = (k: PricingOffer["kind"]) => list.filter((o) => o.kind === k);
 
   return (
@@ -172,7 +181,11 @@ export function PricingSettingsPage() {
         </PageState>
       </SettingsCard>
       <TimelineDrawer offer={timeline} onClose={() => setTimeline(null)} />
-      <ScheduleDrawer currency={currency} offer={schedule} onClose={() => setSchedule(null)} />
+      <ScheduleDrawer
+        currency={currency}
+        offer={schedule ? (list.find((o) => o.id === schedule.id) ?? schedule) : null}
+        onClose={() => setSchedule(null)}
+      />
       <RateDrawer isOpen={newRate} onClose={() => setNewRate(false)} />
       <RuleDrawer rule={rule} onClose={() => setRule(null)} />
     </SettingsPage>
@@ -201,16 +214,19 @@ function OfferTable({
           id: "name",
           header: t("console.pricing.col.name"),
           cell: (o) => {
-            const words = offerSentence(o.kind, o.current?.terms ?? null);
+            // No published version, no terms to put in words (never a made-up "0 sessions").
+            const words = o.current ? offerSentence(o.kind, o.current.terms) : null;
             return (
               <span className="block min-w-0">
                 <span className={o.active ? "" : "text-muted"}>
                   {o.name}
                   {o.active ? "" : ` · ${t("console.pricing.inactive")}`}
                 </span>
-                <span className="type-small block text-muted">
-                  {t.dynamic(words.key, words.key, words.params)}
-                </span>
+                {words ? (
+                  <span className="type-small block text-muted">
+                    {t.dynamic(words.key, words.key, words.params)}
+                  </span>
+                ) : null}
               </span>
             );
           },
@@ -341,19 +357,15 @@ function Timeline({ offer }: { offer: PricingOffer }) {
                   align: "end",
                   cell: (v) =>
                     v.archivedAt ? null : (
-                      <Button
+                      <ArchiveButton
                         isPending={archive.isPending}
-                        size="sm"
-                        variant="danger-soft"
-                        onPress={() =>
+                        onConfirm={() =>
                           archive
                             .mutateAsync({ id: v.id })
                             .then(() => notify.success(t("console.pricing.versionArchived")))
                             .catch((e: unknown) => toastError(e))
                         }
-                      >
-                        {t("console.pricing.archive")}
-                      </Button>
+                      />
                     ),
                 },
               ]}
@@ -476,20 +488,12 @@ function ScheduleForm({ offer, currency }: { offer: PricingOffer; currency: stri
   };
   // The terms the request sends, built once: the review's "What it includes" words come from this
   // same object, never from other values (lead verdict Y6).
-  const sentTerms =
-    offer.kind === "plan"
-      ? {
-          ...cur?.terms,
-          allowanceMode: cur?.terms.allowanceMode ?? "fixed_cycle",
-          sessionsPerCycle: num(values.sessionsPerCycle),
-          reserveOnBooking: values.reserveOnBooking === true,
-        }
-      : offer.kind === "pack"
-        ? {
-            credits: num(values.credits) ?? 1,
-            ...(num(values.validityDays) ? { validityDays: num(values.validityDays)! } : {}),
-          }
-        : null;
+  const sentTerms = sentTermsFor(offer.kind, cur?.terms ?? null, {
+    sessionsPerCycle: num(values.sessionsPerCycle),
+    reserveOnBooking: values.reserveOnBooking === true,
+    credits: num(values.credits),
+    validityDays: num(values.validityDays),
+  });
   const save = async () => {
     const from = String(values.effectiveFrom ?? "");
     const until = String(values.effectiveUntil ?? "");
@@ -514,8 +518,10 @@ function ScheduleForm({ offer, currency }: { offer: PricingOffer; currency: stri
     }
   };
   const nextMinor = num(values.priceMinor) ?? 0;
-  const change = priceChange(cur?.priceMinor ?? null, nextMinor);
   const fromDay = String(values.effectiveFrom ?? "");
+  // The price this one replaces on its day: today's, or a later version already scheduled.
+  const replaced = versionInEffectOn(cur, offer.scheduled, fromDay);
+  const change = priceChange(replaced?.priceMinor ?? null, nextMinor);
   const untilDay = String(values.effectiveUntil ?? "");
   const words = offerSentence(offer.kind, sentTerms);
   // From the server's own list of scheduled versions: a later one replaces this price on its day.
@@ -547,7 +553,7 @@ function ScheduleForm({ offer, currency }: { offer: PricingOffer; currency: stri
                 name: offer.name,
                 price: formatMoney(money(nextMinor, currency)),
                 date: fromDay,
-                was: cur ? formatMoney(money(cur.priceMinor, cur.currency)) : "",
+                was: replaced ? formatMoney(money(replaced.priceMinor, replaced.currency)) : "",
                 delta: change ? formatMoney(money(Math.abs(change.deltaMinor), currency)) : "",
               },
             )}
@@ -987,19 +993,15 @@ export function BookingPoliciesPage() {
                 align: "end",
                 cell: (v) =>
                   v.archivedAt ? null : (
-                    <Button
+                    <ArchiveButton
                       isPending={archive.isPending}
-                      size="sm"
-                      variant="danger-soft"
-                      onPress={() =>
+                      onConfirm={() =>
                         archive
                           .mutateAsync({ id: v.id })
                           .then(() => notify.success(t("console.pricing.versionArchived")))
                           .catch((e: unknown) => toastError(e))
                       }
-                    >
-                      {t("console.pricing.archive")}
-                    </Button>
+                    />
                   ),
               },
             ]}
@@ -1153,11 +1155,15 @@ function PolicyForm({ base }: { base: BookingPolicy }) {
   ];
   const check = () => {
     const from = String(values.effectiveFrom ?? "");
-    if (!from || from < today()) {
-      setErrors({ effectiveFrom: t("console.pricing.form.fromPast") });
-      return false;
+    const e: Record<string, string> = {};
+    if (!from || from < today()) e.effectiveFrom = t("console.pricing.form.fromPast");
+    // A blank or out-of-range number is never read back as a policy in the review.
+    for (const name of badPolicyNumbers(values)) {
+      const [min, max] = POLICY_NUMBER_BOUNDS[name]!;
+      e[name] = t("console.money.fu.policy.number", { min, max });
     }
-    return true;
+    setErrors(e);
+    return Object.keys(e).length === 0;
   };
   const save = async () => {
     const from = String(values.effectiveFrom ?? "");

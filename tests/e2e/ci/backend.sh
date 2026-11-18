@@ -44,6 +44,19 @@ psql_in() { docker exec -i "$PG" psql -U postgres -qAt -v ON_ERROR_STOP=1 "$@"; 
 
 port_listening() { ss -ltnH "sport = :$PORT" 2>/dev/null | grep -q .; }
 
+# This job's Encore namespace must exist before `encore run --namespace`. Namespaces belong to the app, so the command
+# runs inside services/ (where encore.app is: from the repository root it finds no app and the run later fails with
+# "namespace not found", run 44313529678). A failure stops the job with the command's own output; "already exists"
+# (the second start of a restore) is fine.
+ensure_namespace() {
+  local out
+  if (cd services && encore namespace list 2>/dev/null) | grep -qw -- "$NAMESPACE"; then return 0; fi
+  if ! out="$(cd services && encore namespace create "$NAMESPACE" 2>&1)"; then
+    if printf '%s' "$out" | grep -qi "already exists"; then return 0; fi
+    echo "::error::encore namespace create $NAMESPACE failed:"; printf '%s\n' "$out"; return 1
+  fi
+}
+
 cmd_start() {
   # A linked app fetches its secrets from Encore Cloud; unlink it for the run.
   sed -i -E 's/"id":[[:space:]]*"[^"]*"/"id": ""/' services/encore.app
@@ -54,7 +67,7 @@ cmd_start() {
   while port_listening && [ "$waited" -lt 30 ]; do sleep 1; waited=$((waited + 1)); done
   if port_listening; then echo "::error::port $PORT is already in use by another process"; return 1; fi
 
-  encore namespace create "$NAMESPACE" > /dev/null 2>&1 || true
+  ensure_namespace || return 1
   (cd services && exec encore run --browser=never --port "$PORT" --namespace "$NAMESPACE") > "$LOG" 2>&1 &
   local encore_pid=$!
   echo "$encore_pid" > "$TMP/encore-run.pid"
@@ -95,8 +108,12 @@ cmd_cleanup() {
   pid="$(cat "$TMP/console-dev.pid" 2>/dev/null || true)"
   if [ -n "$pid" ]; then kill -TERM -- "-$pid" 2>/dev/null || kill -TERM "$pid" 2>/dev/null || true; fi
   pg="$(postgres_container 2>/dev/null || true)"
-  if [ -n "$pg" ]; then docker rm --force --volumes "$pg" > /dev/null 2>&1 || true; fi
-  encore namespace delete "$NAMESPACE" > /dev/null 2>&1 || true
+  if [ -n "$pg" ]; then
+    docker rm --force --volumes "$pg" > /dev/null 2>&1 || echo "::warning::cleanup: could not remove container $pg"
+  fi
+  # Inside services/ (the app's folder), and a failure is reported, not hidden (it never fails the job).
+  (cd services && encore namespace delete "$NAMESPACE" < /dev/null 2>&1) \
+    || echo "::warning::cleanup: could not delete namespace $NAMESPACE (its containers are removed above)"
   echo "cleanup: app stopped, namespace $NAMESPACE removed${pg:+ with $pg}"
 }
 

@@ -18,6 +18,7 @@ import { DrawerFacts, OverlayForm, OverlaySheet, ResourceDrawer, useOverlayLayer
 import { formatDate } from "../format";
 import { ViewSegment } from "../layout";
 import { freezeIssues, freezeReview } from "./finance-r163-model";
+import { academyToday } from "../datetime";
 
 /*
  * Freeze a membership or pause it for an injury (spec 058 E.37), in two steps: the dates and the
@@ -31,7 +32,7 @@ import { freezeIssues, freezeReview } from "./finance-r163-model";
 
 const STEPS = ["dates", "review"] as const;
 type Step = (typeof STEPS)[number];
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => academyToday();
 
 export function FreezeSheet({
   row,

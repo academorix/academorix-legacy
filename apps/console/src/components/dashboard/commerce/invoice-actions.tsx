@@ -25,6 +25,7 @@ import { ReasonDialog } from "../reason-dialog";
 import { Bound, fieldErrors, money, useCommerceToasts } from "./kit";
 import { fieldHelp } from "../help/registry";
 import { moneyTotals } from "../labels";
+import { academyToday } from "../datetime";
 
 /*
  * Finance › Invoices writes: issue a one-off invoice, record a bank-transfer / cash payment
@@ -68,7 +69,7 @@ interface InvoiceData {
   currency: string;
 }
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => academyToday();
 
 function useInvoiceFlow() {
   const t = useT();

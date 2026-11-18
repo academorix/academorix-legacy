@@ -179,6 +179,10 @@ describe("computeVenueLive", () => {
     for (const bad of [
       "Jane's mum jane@example.com",
       "Call 0501234567",
+      "٠٥٠١٢٣٤٥٦٧ team",
+      "०५० १२३ ४५६७",
+      "0\u200b5\u200b0 123 4567",
+      "050/123/4567",
       "<b>x</b>",
       "x".repeat(80),
       "  ",

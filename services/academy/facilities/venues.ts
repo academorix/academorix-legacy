@@ -2,7 +2,7 @@ import { isDeepStrictEqual } from "node:util";
 
 import { resourceAncestors, type Id, type SchedulingResource } from "@academorix/domain";
 import { withTenant } from "@academorix/db";
-import { checkVenue, parseVenueModel, type VenueModel } from "@academorix/venue";
+import { checkVenue, holdsContact, parseVenueModel, type VenueModel } from "@academorix/venue";
 import { UniqueConstraintViolationException } from "@mikro-orm/core";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Query } from "encore.dev/api";
@@ -272,19 +272,15 @@ export const DRAFT_AUDIT_WINDOW_MS = 10 * MINUTE;
 
 const NOTE_MAX = 160;
 /**
- * The longest note the endpoint reads at all (the request type says the same). The contact patterns below
- * are not linear in the length of their input, so a note over this is refused BEFORE any pattern runs.
+ * The longest note the endpoint reads at all (the request type says the same). The contact guard's patterns
+ * (`holdsContact`) are not linear in the length of their input, so a note over this is refused BEFORE any pattern runs.
  */
 export const NOTE_INPUT_MAX = 1_000;
-const EMAIL = /[^\s@]+@[^\s@]+\.[^\s@]+/;
-const ISO_DATE = /\b\d{4}-\d{2}-\d{2}\b/g;
-const PHONE_RUN = /\+?\d[\d\s().-]{5,}\d/g;
 
 /**
- * A publish note is a short remark about the change, never a contact (the table promises no personal
- * data). Trimmed and cut to 160 characters; refused when it holds an email address or a phone number:
- * `x@y.z`, or a run of digits with spaces, dashes, dots or brackets that has 8 or more digits (ISO dates
- * are not numbers). Best effort, not proof; a person still shouldn't type one.
+ * A publish note is a short remark about the change, never a contact (the table promises no personal data). Trimmed and cut
+ * to 160 characters; refused when `holdsContact` (the venue package's one rule, also used for names) finds an email address,
+ * a link with credentials or a phone number, in Latin, Arabic-Indic or Persian digits. Best effort, not proof.
  */
 export function cleanVersionNote(raw: string | undefined): string | null {
   if (raw !== undefined && raw.length > NOTE_INPUT_MAX)
@@ -294,10 +290,7 @@ export function cleanVersionNote(raw: string | undefined): string | null {
     );
   const text = raw?.trim() ?? "";
   if (!text) return null;
-  const phone = (text.replace(ISO_DATE, " ").match(PHONE_RUN) ?? []).some(
-    (run) => run.replace(/\D/g, "").length >= 8,
-  );
-  if (EMAIL.test(text) || phone)
+  if (holdsContact(text))
     throw coded.invalidArgument(
       "facilities_venue_note_has_contact",
       "the note holds an email address or phone number: say what changed, without contact details",

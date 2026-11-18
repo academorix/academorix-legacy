@@ -1,7 +1,7 @@
 import type { BetterAuthPlugin } from "better-auth";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 
-import { ALL_SITE_APEXES } from "../../lib/env-config";
+import { ALL_SITE_APEXES, envConfig } from "../../lib/env-config";
 import {
   hasSessionCookie,
   isOpaqueOriginWithSession,
@@ -32,24 +32,39 @@ import {
 export const SITE_ORIGIN_REFUSAL = "This origin can't use Academorix sign-in.";
 export const SITE_CALLBACK_REFUSAL = "That return address isn't allowed.";
 
-/** True when an `Origin` header value is an academy website. */
-export const isSiteOrigin = (origin: string | null | undefined): boolean =>
-  isSiteUrl(origin, ALL_SITE_APEXES);
+/**
+ * The hosts refused as an Origin or a return address: every academy-website apex, plus this
+ * environment's `untrustedHosts` (staging-aws's internal `360.` and `pitch.` sites, which a
+ * `*.academorix.online` wildcard would otherwise let in). `denied` is injectable for tests.
+ */
+const refusedHosts = (denied: readonly string[]): readonly string[] => [
+  ...ALL_SITE_APEXES,
+  ...denied,
+];
+
+/** True when an `Origin` header value is an academy website or a denied internal host. */
+export const isSiteOrigin = (
+  origin: string | null | undefined,
+  denied: readonly string[] = envConfig().untrustedHosts,
+): boolean => isSiteUrl(origin, refusedHosts(denied));
 
 /** `Origin: null` sent with the session cookie: a page hiding where it came from (review R5). */
 export const isOpaqueSessionOrigin = isOpaqueOriginWithSession;
 
 /** Why an auth request is refused, or null: its Origin, then any redirect field it carries. */
-export function siteRefusal(input: {
-  origin?: string | null;
-  cookie?: string | null;
-  body?: unknown;
-  query?: unknown;
-}): "origin" | "callback" | null {
-  if (isSiteOrigin(input.origin) || isOpaqueOriginWithSession(input.origin, input.cookie))
+export function siteRefusal(
+  input: {
+    origin?: string | null;
+    cookie?: string | null;
+    body?: unknown;
+    query?: unknown;
+  },
+  denied: readonly string[] = envConfig().untrustedHosts,
+): "origin" | "callback" | null {
+  const hosts = refusedHosts(denied);
+  if (isSiteOrigin(input.origin, denied) || isOpaqueOriginWithSession(input.origin, input.cookie))
     return "origin";
-  if (siteRedirectIn(input.body, ALL_SITE_APEXES) || siteRedirectIn(input.query, ALL_SITE_APEXES))
-    return "callback";
+  if (siteRedirectIn(input.body, hosts) || siteRedirectIn(input.query, hosts)) return "callback";
   return null;
 }
 
@@ -66,13 +81,16 @@ export function siteRefusal(input: {
  *              Public endpoints answer normally; authenticated ones answer 401.
  *   proceed    everything else: judged on its credentials as before.
  */
-export function apiOriginRule(p: {
-  origin?: string | null;
-  cookie?: string | null;
-  authorization?: string | null;
-}): "refuse" | "anonymous" | "proceed" {
+export function apiOriginRule(
+  p: {
+    origin?: string | null;
+    cookie?: string | null;
+    authorization?: string | null;
+  },
+  denied: readonly string[] = envConfig().untrustedHosts,
+): "refuse" | "anonymous" | "proceed" {
   const credential = !!p.authorization?.trim() || hasSessionCookie(p.cookie);
-  if (isSiteOrigin(p.origin)) return credential ? "refuse" : "anonymous";
+  if (isSiteOrigin(p.origin, denied)) return credential ? "refuse" : "anonymous";
   if (!p.authorization?.trim() && isOpaqueOriginWithSession(p.origin, p.cookie)) return "anonymous";
   return "proceed";
 }

@@ -4,6 +4,7 @@ import {
   useWebsiteProviderHistory,
   useWebsiteProviders,
 } from "@academorix/api/react";
+import { capitalise } from "@academorix/logic";
 import {
   ArrowDownToLine,
   ArrowUpRightFromSquare,
@@ -90,8 +91,7 @@ const GROUP_WORDS: Readonly<Record<string, readonly [ProvidersKey, ProvidersKey]
   infrastructure: ["groupInfrastructure", "groupInfrastructureHint"],
 };
 
-const humanise = (key: string): string =>
-  key.replace(/_/g, " ").replace(/^./, (ch) => ch.toUpperCase());
+const humanise = (key: string): string => capitalise(key.replace(/_/g, " "));
 
 const groupName = (w: W, group: string): string => {
   const words = GROUP_WORDS[group];

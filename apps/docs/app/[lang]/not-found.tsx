@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "fumadocs-core/link";
+import { buttonVariants } from "fumadocs-ui/components/ui/button";
 import { DocsPage, DocsTitle } from "fumadocs-ui/layouts/docs/page";
 import { usePathname } from "next/navigation";
 
@@ -19,7 +20,13 @@ export default function NotFound() {
       <DocsTitle>{copy.notFoundTitle}</DocsTitle>
       <p className="text-fd-muted-foreground">{copy.notFoundBody}</p>
       <p>
-        <Link className="font-semibold text-fd-primary underline" href={langPath("/", lang)}>
+        <Link
+          className={`${buttonVariants({ variant: "outline" })} gap-2`}
+          href={langPath("/", lang)}
+        >
+          <span aria-hidden className="rtl:rotate-180">
+            ←
+          </span>
           {copy.backHome}
         </Link>
       </p>

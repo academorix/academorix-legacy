@@ -95,9 +95,7 @@ export default function MembershipSuspendedEmail(p: MembershipSuspendedEmailProp
         </>
       ) : null}
       <Paragraph>{t.how}</Paragraph>
-      <Cta href={p.payUrl} tone="danger">
-        {t.cta}
-      </Cta>
+      <Cta href={p.payUrl}>{t.cta}</Cta>
     </Layout>
   );
 }

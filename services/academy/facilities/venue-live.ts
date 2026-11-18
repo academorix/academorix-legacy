@@ -1,7 +1,7 @@
 import type { Id, SchedulingResource } from "@academorix/domain";
 import { withTenant } from "@academorix/db";
 import { api, type Query } from "encore.dev/api";
-import { scheduling } from "~encore/clients";
+import { attendance, scheduling } from "~encore/clients";
 
 import { tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
@@ -9,6 +9,7 @@ import { blockOf, bookingOf } from "./api";
 import { BlockRow, BookingRow } from "./entities";
 import { getOrm } from "./orm";
 import {
+  allCounted,
   computeVenueLive,
   type VenueLiveSpaceWire,
   type VenueLiveTotals,
@@ -87,6 +88,21 @@ async function teamNamesOf(
   return out;
 }
 
+/**
+ * How many athletes are observed in at each of these sessions (L1), from attendance: counts only. Null when attendance
+ * cannot answer: the page then says "expected" and not "in" (`checkInsCounted: false`), never a wrong zero. A session
+ * attendance leaves out of the answer is unknown too (no observed mark yet, or the caller lacks `attendance.view`).
+ */
+async function checkedInOf(sessionIds: readonly string[]): Promise<Record<string, number> | null> {
+  const ids = [...new Set(sessionIds)];
+  if (!ids.length) return {};
+  try {
+    return (await attendance.checkedInCountsFor({ eventIds: ids })).counts;
+  } catch {
+    return null;
+  }
+}
+
 /** `at` is an ISO 8601 moment; absent means now. */
 function momentOf(at: string | undefined): number {
   if (at == null || at === "" || at === "now") return Date.now();
@@ -137,8 +153,7 @@ export const venueLive = api(
       const base = {
         venueId: venue.id,
         at: new Date(at).toISOString(),
-        // Missing contract: attendance exposes no internal "athletes checked in per session" read
-        // (services/academy/attendance has none), so "in" stays 0 and this stays false (L1 open item).
+        // false until attendance has answered for the sessions running now (set below)
         checkInsCounted: false,
         timeZone: occ.timeZone,
         updatedAt: new Date().toISOString(),
@@ -154,6 +169,11 @@ export const venueLive = api(
 
       const rosterSizes: Record<string, number> = {};
       for (const s of occ.sessions) rosterSizes[s.teamId] = s.rosterSize;
+      // Check-ins matter for the sessions on now only; counts per session, never an athlete (L1).
+      const running = occ.sessions.filter(
+        (x) => Date.parse(x.start) <= at && at < Date.parse(x.end),
+      );
+      const checkedIn = await checkedInOf(running.map((x) => x.id));
       const live = computeVenueLive({
         at,
         model,
@@ -174,8 +194,16 @@ export const venueLive = api(
         bookings,
         blocks,
         timeZone: occ.timeZone,
-        // `checkedIn` is not passed: no attendance contract gives checked-in counts per session yet.
+        ...(checkedIn ? { checkedIn } : {}),
       });
-      return { ...base, ...live };
+      // "in" is claimed only when attendance knows every running session: a missing one is unknown, never zero (V3)
+      return {
+        ...base,
+        checkInsCounted: allCounted(
+          running.map((x) => x.id),
+          checkedIn,
+        ),
+        ...live,
+      };
     }),
 );

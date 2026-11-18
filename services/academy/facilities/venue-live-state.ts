@@ -10,6 +10,7 @@ import {
   dayOfYear,
   DEFAULT_PIN,
   flag,
+  holdsContact,
   specOf,
   sunPosition,
   type VenueLiveStatus,
@@ -45,7 +46,16 @@ const LINE_MAX = 60;
 /** A group name is shown only if it cannot be a way to reach a person (no address, no phone number). */
 export function groupLine(name: string | null | undefined): string {
   const t = (name ?? "").replace(/\s+/g, " ").trim();
-  if (!t || t.length > LINE_MAX || /[@<>]/.test(t) || (t.match(/\d/g) ?? []).length >= 7)
+  // The wall and the live page are public-ish screens, so this is the strictest of the rules: any "@" (a handle,
+  // an address), markup, and 7 or more digits in total in ANY script (so "Ring 0501 or 234567" cannot slip through
+  // as two short runs), then the venue package's own rule (an email, a link with credentials, a phone number).
+  if (
+    !t ||
+    t.length > LINE_MAX ||
+    /[@<>]/.test(t) ||
+    (t.match(/\p{Nd}/gu) ?? []).length >= 7 ||
+    holdsContact(t)
+  )
     return LINE_SESSION;
   return t;
 }
@@ -79,8 +89,24 @@ export interface LiveInput {
   blocks: readonly FacilityBlock[];
   /** The branch's IANA zone, for the local sunset. */
   timeZone: string;
-  /** Checked-in athletes per session id, when an attendance read exists; absent counts as none. */
+  /**
+   * Observed-in athletes per session id, when an attendance read exists. A session missing here is UNKNOWN (no
+   * observed mark, or not visible to the caller), not zero: the caller must not claim "in" for it (`allCounted`).
+   */
   checkedIn?: Readonly<Record<string, number>>;
+}
+
+/**
+ * True only when attendance has a number for EVERY session running now. One session missing from the answer is
+ * unknown, not zero, so the page then says "expected" and never "N in" (`checkInsCounted: false`). No session
+ * running means there is nothing to count wrongly.
+ */
+export function allCounted(
+  runningIds: readonly string[],
+  checkedIn: Readonly<Record<string, number>> | null,
+): boolean {
+  if (checkedIn === null) return false;
+  return runningIds.every((id) => Object.hasOwn(checkedIn, id));
 }
 
 export type UpcomingKind = "session" | "hire" | "hold" | "closed";

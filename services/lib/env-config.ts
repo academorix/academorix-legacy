@@ -70,6 +70,12 @@ export interface EnvConfig {
    */
   readonly trustedOrigins: readonly string[];
   /**
+   * Hosts (and every host under them) refused as an origin or a sign-in return address even when a
+   * wildcard in `trustedOrigins` would match them: the internal sites behind Access that share the
+   * staging-aws apex (`STAGING_AWS_DENIED_HOSTS`). Checked before the wildcard. [] = none.
+   */
+  readonly untrustedHosts: readonly string[];
+  /**
    * The session cookie's `Domain` (ADR 0014 §4): `academorix.com` in production so `auth.`, `app.`
    * and every `<slug>.` host share one sign-in. "" = host-only — staging shares the registrable
    * domain with production until it has its own (§3), so its cookie must never widen.
@@ -324,6 +330,16 @@ const FOOTBAR_LOCAL_CLIENT_ID = "academorix-local";
 export const STAGING_AWS_APEX = "academorix.online";
 
 /**
+ * Internal sites behind Cloudflare Access (360 = the internal hub, pitch = the pitch site) that
+ * share staging-aws's apex. They are not academy hosts, so `https://*.academorix.online` must not
+ * make them a trusted origin; their slugs are in `RESERVED_WORKSPACE_SLUGS` too. staging-aws only.
+ */
+export const STAGING_AWS_DENIED_HOSTS: readonly string[] = [
+  `360.${STAGING_AWS_APEX}`,
+  `pitch.${STAGING_AWS_APEX}`,
+];
+
+/**
  * Custom API domains (Encore → Settings → Custom Domains, CNAME → custom-domain.encr.app). The
  * browser console needs the API on the same site as itself: a cookie set by *.encr.app is a
  * third-party cookie and is blocked. "" = Encore's own URL (dev and previews, which the console
@@ -530,6 +546,7 @@ interface Origins {
   /** The WebAuthn relying-party id: the registrable domain the console runs on. */
   rpId: string;
   trustedOrigins: readonly string[];
+  untrustedHosts: readonly string[];
 }
 
 const DEV_CONSOLE = workerOrigin("academorix-console-dev");
@@ -547,6 +564,7 @@ function originsFor(hosts: HostSet, encoreEnvName: string, apiBaseUrl: string): 
         sessionCookieDomain: "",
         rpId: "localhost",
         trustedOrigins: [],
+        untrustedHosts: [],
       };
     // ADR 0014 §3: staging keeps today's hosts (host-only cookie: it shares the registrable
     // domain with production, so its cookie must never widen).
@@ -559,6 +577,7 @@ function originsFor(hosts: HostSet, encoreEnvName: string, apiBaseUrl: string): 
         sessionCookieDomain: "",
         rpId: "academorix.com",
         trustedOrigins: [],
+        untrustedHosts: [],
       };
     // The production host map on its own registrable domain (owner direction 2026-11-13): the
     // session cookie is `Domain=academorix.online`, shared by `auth.`, `app.` and `<slug>.`, and
@@ -573,6 +592,7 @@ function originsFor(hosts: HostSet, encoreEnvName: string, apiBaseUrl: string): 
         sessionCookieDomain: STAGING_AWS_APEX,
         rpId: STAGING_AWS_APEX,
         trustedOrigins: [`https://*.${STAGING_AWS_APEX}`],
+        untrustedHosts: STAGING_AWS_DENIED_HOSTS,
       };
     // ADR 0014 §1: `console.` 301s to `app.`; every sign-in screen lives on `auth.`.
     case "production":
@@ -584,6 +604,7 @@ function originsFor(hosts: HostSet, encoreEnvName: string, apiBaseUrl: string): 
         sessionCookieDomain: "academorix.com",
         rpId: "academorix.com",
         trustedOrigins: [],
+        untrustedHosts: [],
       };
     // workers.dev is a public suffix: host-only cookies, the console's own host as the passkey
     // RP id, and exact origins only.
@@ -596,6 +617,7 @@ function originsFor(hosts: HostSet, encoreEnvName: string, apiBaseUrl: string): 
         sessionCookieDomain: "",
         rpId: new URL(DEV_CONSOLE).hostname,
         trustedOrigins: [DEV_CONSOLE, DEV_OPS],
+        untrustedHosts: [],
       };
     case "preview": {
       const n = previewNumber(encoreEnvName, apiBaseUrl);
@@ -612,6 +634,7 @@ function originsFor(hosts: HostSet, encoreEnvName: string, apiBaseUrl: string): 
         sessionCookieDomain: "",
         rpId: new URL(app).hostname,
         trustedOrigins: n === null ? [] : [app],
+        untrustedHosts: [],
       };
     }
   }
@@ -676,6 +699,7 @@ export function configFor(
     authUrl: origins.authUrl,
     opsUrl: origins.opsUrl,
     trustedOrigins: origins.trustedOrigins,
+    untrustedHosts: origins.untrustedHosts,
     sessionCookieDomain: origins.sessionCookieDomain,
     siteUrl: origins.siteUrl,
     passkeyRpId: origins.rpId,

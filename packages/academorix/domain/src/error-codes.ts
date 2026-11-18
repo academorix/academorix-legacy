@@ -32,6 +32,7 @@ export const ERROR_CODES = [
   "idempotency_key_required",
   "idempotency_key_invalid",
   "step_up_required",
+  "step_up_authenticator_required",
   // operator authority (services/lib/operator-authority.ts, lib/support-access.ts)
   "operator_step_up_required",
   "operator_reason_must_be_characters",

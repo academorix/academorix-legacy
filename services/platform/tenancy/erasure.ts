@@ -3,12 +3,12 @@ import { LockMode } from "@mikro-orm/core";
 import { api, type Header } from "encore.dev/api";
 import { info } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
-import { settings } from "~encore/clients";
+import { identity, settings } from "~encore/clients";
 
 import { requirePermission, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
-import { requireFreshSecondFactor } from "../../lib/step-up";
+import { requireFreshStrongSecondFactor } from "../../lib/step-up";
 import { systemAuditMessage } from "../../lib/system-audit";
 import { parseVatPeriod } from "../../lib/vat-period";
 import { auditRecorded } from "../audit/events";
@@ -44,8 +44,10 @@ import { getOrm } from "./orm";
  * subscription below records a receipt per service (tenant_erasure_receipts) and, once every
  * service in ERASURE_SERVICES has one, flips `erasing` → `erased` (audited, idempotent).
  *
- * The owner path also needs a fresh second factor (lib/step-up.ts): one proved at sign-in or with
- * POST /identity/me/step-up in the last ten minutes. The operator path is checked by support.
+ * The owner path also needs a fresh STRONG second factor (`requireFreshStrongSecondFactor`,
+ * lib/step-up.ts): an authenticator app, a backup code or a passkey proved at sign-in or with
+ * POST /identity/me/step-up in the last ten minutes; a code emailed to the member does not count.
+ * The operator path is checked by support.
  */
 
 export const GRACE_DAYS = 30;
@@ -131,8 +133,10 @@ export const closeAcademy = api(
     guard(async () => {
       const a = tenantCaller();
       requirePermission(a, "settings.ownership.transfer", null);
-      // A fresh second factor: at sign-in or POST /identity/me/step-up, in the last few minutes.
-      requireFreshSecondFactor(a);
+      // A fresh second factor from an authenticator app, a backup code or a passkey (sign-in or
+      // POST /identity/me/step-up, in the last few minutes). A code mailed to the member's own
+      // address is not enough to close an academy; a member with none is told to turn one on.
+      await requireFreshStrongSecondFactor(a, () => identity.secondFactorEnrolled());
       return idempotent(
         idempotencyStore,
         {

@@ -6,6 +6,7 @@ import { facilities } from "~encore/clients";
 import { idem } from "../../lib/testing";
 import { at, oneOff, opsWorld, type OpsWorld } from "../scheduling/test-world";
 import {
+  allCounted,
   computeVenueLive,
   groupLine,
   type LiveBooking,
@@ -190,6 +191,14 @@ describe("computeVenueLive", () => {
       const r = run({ teamNames: { team_u10: bad }, sessions: [session("a", R.p2, -30, 30)] });
       expect(r.spaces["pitch-2"]!.line).toBe("Session");
     }
+    // the strict rules of the old guard stay: any "@", and 7 or more digits in total, in any script (V2)
+    for (const bad of [
+      "@jane_coach",
+      "Ring 0501 or 234567",
+      "Coach ٠٥٠ or ١٢٣٤",
+      "Room 1 2 3 4 5 6 7",
+    ])
+      expect(groupLine(bad), bad).toBe("Session");
     expect(groupLine("U10 Boys")).toBe("U10 Boys");
     expect(groupLine("Elite Squad 2026")).toBe("Elite Squad 2026");
   });
@@ -273,6 +282,14 @@ describe("computeVenueLive", () => {
     });
     expect(r.spaces["pitch-2"]!.count).toEqual({ in: 14, expected: 14 });
     expect(r.totals).toMatchObject({ in: 14, expected: 14 });
+  });
+
+  it("a session attendance has no number for is unknown: the page claims no 'in' (V3)", () => {
+    expect(allCounted(["a", "b"], { a: 3, b: 0 })).toBe(true); // a true 0 is known
+    expect(allCounted(["a", "b"], { a: 3 })).toBe(false); // b is missing: unknown, not 0
+    expect(allCounted(["a"], {})).toBe(false);
+    expect(allCounted(["a"], null)).toBe(false); // attendance could not answer
+    expect(allCounted([], {})).toBe(true); // nothing running, nothing to get wrong
   });
 
   it("a shape with no schedule link is never listed", () => {
@@ -368,6 +385,7 @@ describe("GET /facilities/venues/:venueId/live", () => {
     expect(during.spaces["pitch-1"]).toMatchObject({ status: "live", line: "U10 Boys" });
     expect(during.spaces["pitch-1"]!.count!.expected).toBeGreaterThan(0);
     expect(during.spaces["pitch-1"]!.count!.in).toBe(0);
+    // attendance has no observed mark for the session yet: unknown, so the page says "expected", never "0 in" (V3)
     expect(during.checkInsCounted).toBe(false);
     expect(during.totals.sessions).toBe(1);
     // the hire is within 60 minutes: next, and "Hired" without the hirer

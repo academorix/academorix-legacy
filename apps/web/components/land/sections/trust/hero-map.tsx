@@ -113,7 +113,7 @@ export function ResidencyHeroMap({
       focusPop.current = false;
       closeBtn.current?.focus();
     }
-  }, [pinned]);
+  }, [pinned, focusPop]);
 
   useEffect(() => {
     if (!shown) return;

@@ -415,7 +415,7 @@ the typed fields of generated topics, subscriptions and crons `dfb335a58`. Kit: 
   and line stripped); `gen-service --all --check`, `api:compat --strict`, `repo:check` (0 blocking), backend typecheck and the tool tests
   (235 gen-service tests and 20 inventory and events tests) pass. Findings 1, 2, 4 and 5 are fixed in `c5b4d1c3b`; finding 3 (subscription
   parameters only key-checked) stayed open at that sha and is fixed in `dfb335a58`, after the checked sha.
-- The next check request covers `dfb335a58`, `9f099dff1`, `4fb15f97e`, `314db976c` and `59425bcad` (the replay tool) and `806ed7475` (new-service shapes); none of them is checked yet. Full suite and browser tests were not run in
+- The next check request covers `dfb335a58`, `9f099dff1`, `4fb15f97e`, `314db976c` and `59425bcad` (the replay tool) `806ed7475` (new-service shapes) and `3501a36bd` (a generated topics file may not collide by case or with the action folders); none of them is checked yet. Full suite and browser tests were not run in
   either check.
 
 ### 13.4 The lead's order of 17 Nov evening
@@ -429,6 +429,8 @@ their conversion changes no data handling (surface equal, client byte-identical)
 (provider secrets), `platform/webhooks` (money payloads, signing secrets).
 
 ### 13.5 The first real lane-test results (17 Nov, 17:27 to 18:32)
+
+lane-test results: see hand-over (the table below is the first round only; later rounds are collected there, not repeated here).
 
 These were the first runs of the lane's `order.test.ts` files and of the services' own tests (`lane-test <service>`, one service at a time,
 logs in the lane's scratchpad). First round, tests failed / total:
@@ -524,7 +526,7 @@ Raised by the lead as a go/no-go item ("Maximum call stack size exceeded" with 5
   strongest evidence so far that the twelve conversions change nothing a client or Encore sees; the byte-identical `encore gen client` comparison
   was run on the box for the pilot (section 13.1); for the other eleven it is recorded in each conversion's commit and in the lane's hand-over, not
   re-run for this page (not verified here).
-- **Generator tests.** `node --test tools/scripts/gen-service.test.mjs`: 239 of 239 pass at HEAD `dfb335a58` (21:03 UTC; not re-run after the new-service edits, which brought the file to 267 passing at `806ed7475`), 22 suites, about 235 s (run for this page on
+- **Generator tests.** `node --test tools/scripts/gen-service.test.mjs`: 239 of 239 pass at HEAD `dfb335a58` (21:03 UTC; not re-run after the new-service edits, which brought the file to 267 passing at `806ed7475`; the count at `3501a36bd`, which added tests for the topics-file collision rule, is not verified: a run on 17 Nov was interrupted while another agent was editing the generator and its test file), 22 suites, about 235 s (run for this page on
   17 Nov in the working tree, which at that moment also held uncommitted generator edits for new services; the lane's own run at `dfb335a58`
   also gave 239 of 239). Check-3 counted 235 at `2f505da11`, before the typed-field tests of `dfb335a58`. `gen-service --all --check` exits 0
   for the 12 services (96 generated files up to date).

@@ -19,7 +19,7 @@ the waves and the proof; every number below comes from `git log`, the generator'
 - **Checked (check-3):** PASS `5619edd60` (review only) and PASS `2f505da11` (report `/work/state/checks/results/20261117-190353-encore-gen.md`):
   the wire inventory (151,067 facts) and the event catalogue (1,847 facts) are identical to the base, `gen-service --all --check`,
   `api:compat --strict`, `repo:check` and the backend typecheck pass. HIGH RISK because the range includes the emergency-alert change. Not yet checked:
-  `dfb335a58`, `9f099dff1`, `4fb15f97e`, `314db976c`, `59425bcad`, `806ed7475`. No full suite or browser test has been run on the branch.
+  `dfb335a58`, `9f099dff1`, `4fb15f97e`, `314db976c`, `59425bcad`, `806ed7475`, `3501a36bd`. No full suite or browser test has been run on the branch.
 - **ADR 0050 amended**, **audit and reports** conversions saved as a patch outside git (nothing committed), **competition and community held, not started**.
 
 ### What the first real test runs showed (17 Nov, `lane-test`, one service at a time)
@@ -54,7 +54,9 @@ Report: `/work/handover/reports/encore-gen-p1-emergency-fanout-2026-11-17.md`.
 1. The lead's call on what, if anything, of the 12 lands before launch (none by the standing order).
 2. P1: first chunk 50 as built, a smaller first chunk (about 20), or straight to (b); the ack deadline of the hand-off subscription; the 5,000 re-run.
 3. The documents defect (subscription in a generated file) and a generator refusal for it.
-4. The next check request (`dfb335a58`, `9f099dff1`, `4fb15f97e`, `314db976c`, `59425bcad`, `806ed7475`).
+4. The next check request (`dfb335a58`, `9f099dff1`, `4fb15f97e`, `314db976c`, `59425bcad`, `806ed7475`, `3501a36bd`).
+
+lane-test results: see hand-over.
 
 ---
 

@@ -137,7 +137,7 @@ and `read-service.mjs`:
 | G18 | the declaration has `endpoints` and also an `order` or a define file (`format_mixed`) |
 | G19 | the declaration lists `endpoints` inline while the inline format is switched off (`endpoints_inline`; only the codemod's proof switches it off today) |
 | G20 | `cache.ts` is hand-written and holds more than `idempotencyStore`; the generator would overwrite it, move the other keyspace to its own file |
-| G21 | a topic's `file` that is the name of another generated file, or that holds a hand-written topic (`resources.topics`): a generated topics file may not replace either. Present since `806ed7475`; in the working tree with the new-service work (section 6); not in the last commit `4fb15f97e` |
+| G21 | a topic's `file` that is the name of another generated file, or that holds a hand-written topic (`resources.topics`): a generated topics file may not replace either. Committed in `806ed7475`; case-insensitive match and the `./actions` and `./queries` folder names added in `3501a36bd` |
 | `shape` | a field of the wrong type or value (a name that is not a word, a `typeImports` name nothing uses, an unknown key inside `permission`, `idempotency`, `audit`, an unknown HTTP method, a missing summary, `database.access` outside its two values, the typed fields of generated topics, subscriptions and crons: `ackDeadline` and `every` as durations, `maxConcurrency` a whole number of 1 or more, `delivery` one of Encore's two guarantees, a cron `schedule` of five fields) |
 
 `--check` adds `missing`, `stale`, `hand-edited` and `orphan` (section 2; an orphan is any top-level `.ts` of the folder that carries the GENERATED header and that the declaration no longer produces, so a topics file named with `file` is found too).
@@ -162,7 +162,7 @@ Never stage `services/encore.app` when `lane-test` has touched it.
 
 ## 6. Shapes added for new services
 
-Added for what a new service needs, committed as `806ed7475` (before it: `4fb15f97e`); check `git log`
+Added for what a new service needs, committed as `806ed7475` (the topics-file collision rule fixed in `3501a36bd`); check `git log`
 before relying on them. Read from the code, not yet through a conversion:
 
 - `idempotency: null` with `audit: null`: a write with no key and no audit line. The wrapper is the guard, the session, the permission,
@@ -193,7 +193,7 @@ before relying on them. Read from the code, not yet through a conversion:
 - The 12 converted services on the branch still use the inline `endpoints: [...]` form. The per-action reader, printer and codemod are built
   and tested on fixtures (`45f63d0d1`); no service has been run through the codemod with `--write`.
 
-## 7. Re-making the 12 conversions on another base: `replay-conversion.mjs`
+## 8. Re-making the 12 conversions on another base: `replay-conversion.mjs`
 
 The 12 service conversions are not landed by hand; they are replayed on the launch base after the other lanes land (commits `314db976c`, `59425bcad`).
 
@@ -206,4 +206,4 @@ node tools/scripts/codemods/replay-conversion.mjs --export --from <branch> --sin
 
 It needs the generator and the kit (`services/lib/kit`) already on the base and a clean `services/`. The bundle is `tools/scripts/codemods/conversions/` (one patch per service, `_lib.patch`, `conversions.json`).
 Exit 0 means: nothing needs a hand merge, a second regeneration changed no file, `gen-service --all --check` is clean. The sections of this README that describe the generator describe the committed code
-at `806ed7475` (the new-service shapes of section 6 included).
+at `3501a36bd` (the new-service shapes of section 6 included). Lane-test results of the 12 services: see the lane's hand-over, not repeated here.

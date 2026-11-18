@@ -227,20 +227,28 @@ test.describe("the journey: Academorix AI at work", () => {
       "Controls",
       "Safety",
     ]);
-    const chapters: [string, string][] = [
-      ["sidekick", "Sidekick"],
-      ["agents", "Agents"],
-      ["vision", "Vision"],
-      ["controls", "Controls"],
-      ["safety", "Safety"],
+    // [address, the product bar's topic, the rail's link text for the same chapter]
+    const chapters: [string, string, string][] = [
+      ["sidekick", "Sidekick", "Sidekick"],
+      ["agents", "Agents", "Agents"],
+      ["vision", "Vision", "Vision"],
+      ["controls", "Controls", "Your controls"],
+      ["safety", "Safety", "Safety"],
     ];
-    for (const [id, label] of chapters) {
+    const rail = page.locator(".sj-rail-link[data-current]");
+    for (const [id, label, railText] of chapters) {
       await page.goto(`/ai#${id}`);
+      // Wait for the state the test is about: the journey has settled on the chapter the address
+      // names (its rail marks it), before the wheel moves anything. A hash-only goto does not
+      // reload, so the chapter changes by the journey's own hash handling, which takes a moment.
+      await expect(rail).toContainText(railText);
       await page.mouse.wheel(0, 300);
+      // The wheel stays inside the chapter's stage: still the same chapter.
+      await expect(rail).toContainText(railText);
       // Exactly one topic is lit (the chapter), never Sidekick left on from an earlier one.
       const lit = bar.locator(".lk-pbar-topics [aria-current=location] .lk-pbar-tl");
-      await expect(lit).toHaveText(label);
       await expect(lit).toHaveCount(1);
+      await expect(lit).toHaveText(label);
     }
   });
 });

@@ -156,7 +156,7 @@ function AcademyHeader({ compact = false }: { compact?: boolean }) {
 }
 
 function NavPanel({ rail = false }: { rail?: boolean }) {
-  const t = useT();
+  useT();
   return (
     <>
       <Sidebar.Header>

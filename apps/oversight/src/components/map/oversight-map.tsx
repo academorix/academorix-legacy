@@ -314,14 +314,14 @@ function FitView({
     // On a phone the bottom sheet covers the lower half once something is chosen: fly so the
     // place lands in the part of the map that stays in view.
     const sheet = map.getContainer().closest("[data-slot=surface]")?.querySelector(".bottom-sheet");
-    const padding = {
+    const flyPadding = {
       top: 0,
       left: 0,
       right: 0,
       bottom: sheet ? Math.round(map.getContainer().clientHeight * 0.5) : 0,
     };
-    if (prefersReducedMotion()) map.jumpTo({ ...target, padding });
-    else map.flyTo({ ...target, padding, duration: motionMs("sweep") });
+    if (prefersReducedMotion()) map.jumpTo({ ...target, padding: flyPadding });
+    else map.flyTo({ ...target, padding: flyPadding, duration: motionMs("sweep") });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- a new key is a new request
   }, [map, isLoaded, focusKey]);
   return null;

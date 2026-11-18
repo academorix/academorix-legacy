@@ -299,47 +299,45 @@ export function ElementInspector({
         </>
       ) : null}
       {el.el === "note" ? (
-        <>
-          {el.style === "marker" ? (
-            <>
-              <TextInput
-                disabled={readOnly}
-                label={t("console.studio.inspector.markerLabel")}
-                maxLength={3}
-                value={el.text}
-                onChange={(v) => v && upd({ text: v }, `text:${el.id}`)}
-              />
-              {onMarkerKind ? (
-                <div className="flex gap-2">
-                  <Button
-                    isDisabled={readOnly}
-                    size="sm"
-                    variant={markerKind === "number" ? "primary" : "ghost"}
-                    onPress={() => onMarkerKind("number")}
-                  >
-                    {t("console.studio.inspector.markerNumber")}
-                  </Button>
-                  <Button
-                    isDisabled={readOnly}
-                    size="sm"
-                    variant={markerKind === "letter" ? "primary" : "ghost"}
-                    onPress={() => onMarkerKind("letter")}
-                  >
-                    {t("console.studio.inspector.markerLetter")}
-                  </Button>
-                </div>
-              ) : null}
-            </>
-          ) : (
-            <TextArea
+        el.style === "marker" ? (
+          <>
+            <TextInput
               disabled={readOnly}
-              label={t("console.studio.inspector.text")}
-              maxLength={280}
+              label={t("console.studio.inspector.markerLabel")}
+              maxLength={3}
               value={el.text}
               onChange={(v) => v && upd({ text: v }, `text:${el.id}`)}
             />
-          )}
-        </>
+            {onMarkerKind ? (
+              <div className="flex gap-2">
+                <Button
+                  isDisabled={readOnly}
+                  size="sm"
+                  variant={markerKind === "number" ? "primary" : "ghost"}
+                  onPress={() => onMarkerKind("number")}
+                >
+                  {t("console.studio.inspector.markerNumber")}
+                </Button>
+                <Button
+                  isDisabled={readOnly}
+                  size="sm"
+                  variant={markerKind === "letter" ? "primary" : "ghost"}
+                  onPress={() => onMarkerKind("letter")}
+                >
+                  {t("console.studio.inspector.markerLetter")}
+                </Button>
+              </div>
+            ) : null}
+          </>
+        ) : (
+          <TextArea
+            disabled={readOnly}
+            label={t("console.studio.inspector.text")}
+            maxLength={280}
+            value={el.text}
+            onChange={(v) => v && upd({ text: v }, `text:${el.id}`)}
+          />
+        )
       ) : null}
       {layerSelect}
       {/* Per-step patches: visible, zone size, note text */}

@@ -621,7 +621,6 @@ export function CaseDetailRoute() {
 function CaseDetail({ id }: { id: CaseId | undefined }) {
   const t = useT();
   const L = useCommerceLabels();
-  const { toastError } = useCommerceToasts();
   const q = useResolutionCase(id ?? null);
   const manage = useCommerceCan("cases.manage");
   const update = useUpdateCase();

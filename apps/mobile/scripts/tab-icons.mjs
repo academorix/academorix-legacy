@@ -71,7 +71,7 @@ glyphs.plans.push(
   ].map(([x, y, h]) => ({ tag: "rect", x, y, width: 3, height: h, fill: true, activeOnly: true })),
 );
 
-const el = ({ tag, fill, cut, activeOnly, ...attrs }, extra = "") =>
+const el = ({ tag, fill: _fill, cut: _cut, activeOnly: _activeOnly, ...attrs }, extra = "") =>
   `<${tag} ${Object.entries(attrs)
     .map(([k, v]) => `${k}="${v}"`)
     .join(" ")}${extra}/>`;

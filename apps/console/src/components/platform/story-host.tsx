@@ -22,13 +22,14 @@ import { moduleOn } from "@/lib/config";
 import { useConsoleSession } from "@/lib/console-session";
 import { useDeferredCatalog } from "@/lib/i18n";
 import { runStoryAction, storyActionAvailable } from "@/walkthroughs/actions";
+import type * as StoriesModule from "@/walkthroughs/stories";
 import type { ConsoleRoleKey, ConsoleStory, ConsoleSurface } from "@/walkthroughs/model";
 import { useConsoleTours } from "@/walkthroughs/use-console-tours";
 
 import { OPEN_HELP_EVENT } from "./events";
-
-type StoryList = (typeof import("@/walkthroughs/stories"))["CONSOLE_STORIES"];
 import type { StoryEnd } from "./story-dialog";
+
+type StoryList = (typeof StoriesModule)["CONSOLE_STORIES"];
 
 // Loaded on demand (spec 053 Req 10.2): the dialog is not in the shell chunk.
 const StoryDialog = lazy(() => import("./story-dialog").then((m) => ({ default: m.StoryDialog })));

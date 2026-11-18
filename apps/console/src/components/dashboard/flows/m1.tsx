@@ -387,7 +387,7 @@ export const seasonFlow = (t: Translate) =>
         id: "details",
         title: t("console.goals.fact.description"),
         description: t("console.flows.m1.theOrganizationTheDatesAnd"),
-        fields: (d) => [
+        fields: (_d) => [
           {
             name: "organizationScopeId",
             label: t("console.settings.organization.title"),

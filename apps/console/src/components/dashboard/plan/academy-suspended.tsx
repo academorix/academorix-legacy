@@ -15,7 +15,7 @@ export function SuspendedGate({ children }: { children: ReactNode }) {
   const t = useT();
   const navigate = useNavigate();
   const { me, signOut } = useConsoleSession();
-  if (!me?.academySuspended) return <>{children}</>;
+  if (!me?.academySuspended) return children;
   const academy = me.memberships.find((m) => m.tenant.id === me.activeTenantId)?.tenant.name;
   return (
     <EmptyState

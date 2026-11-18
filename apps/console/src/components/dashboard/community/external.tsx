@@ -174,7 +174,9 @@ function ExternalShareBody({ post, onClose }: { post: CommunityPostView; onClose
                 channelIds: [...chosen],
                 mode,
                 textConfirmed,
-                ...([...chosen].some((id) => unconfirmed.has(id)) ? { resend: true } : {}),
+                ...([...chosen].some((channelId) => unconfirmed.has(channelId))
+                  ? { resend: true }
+                  : {}),
               });
               notify.success(t("console.community.external.done"));
               setChosen(new Set());

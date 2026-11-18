@@ -3,6 +3,7 @@ import { isReportableError } from "@academorix/api/http";
 import type { ErrorEvent } from "@sentry/react";
 
 import { APP_ENV, APP_VERSION } from "./config";
+import type * as SentrySdk from "./sentry-sdk";
 
 /*
  * Error reporting (backlog 1.3), mirror of the mobile rules (docs/adr/0008-sentry-mobile-errors.md).
@@ -37,7 +38,7 @@ export function scrubEvent<T extends ErrorEvent>(event: T): T {
   return scrubErrorEvent(event);
 }
 
-type SentryModule = typeof import("./sentry-sdk");
+type SentryModule = typeof SentrySdk;
 type Pending = { error: unknown; context: Record<string, string> };
 
 /** Errors seen before the SDK loaded; capped so a crash loop can't grow it. */

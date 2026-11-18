@@ -1856,7 +1856,6 @@ const THING_WORD = {
 
 function SubmitDialog({
   draft,
-  validation,
   blocked,
   base,
   name,

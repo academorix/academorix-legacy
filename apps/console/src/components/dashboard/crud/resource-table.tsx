@@ -395,18 +395,18 @@ export function ResourceTable<T extends object>({
   useEffect(() => {
     if (!ownsUrl) return;
     const { pathname } = location;
-    const search = location.search.replace(/^\?/, "");
+    const urlSearch = location.search.replace(/^\?/, "");
     const came = lastPath.current !== null && lastPath.current !== pathname;
     lastPath.current = pathname;
     if (home.current === null) {
       home.current = pathname;
-      applyUrl(new URLSearchParams(search), true);
-      written.current = search;
+      applyUrl(new URLSearchParams(urlSearch), true);
+      written.current = urlSearch;
       setHydrated(true);
       return;
     }
     if (pathname !== home.current) return;
-    const params = new URLSearchParams(search);
+    const params = new URLSearchParams(urlSearch);
     const ours = [...params.keys()].some(
       (k) => k === "q" || k === "sort" || k === "page" || k.startsWith("f."),
     );
@@ -414,8 +414,8 @@ export function ResourceTable<T extends object>({
       restoring.current = true; // closed a drawer with navigate(".."): write the view back
       return;
     }
-    if (search === written.current) return;
-    written.current = search;
+    if (urlSearch === written.current) return;
+    written.current = urlSearch;
     applyUrl(params, false);
   }, [ownsUrl, location.pathname, location.search]);
   const filterSig = filters.map((f) => `${f.id}=${filterValue(f)}`).join("&");

@@ -130,7 +130,7 @@ export default function GoLive() {
         </View>
       ) : (
         <QueryState query={home}>
-          {(h) => (
+          {(_h) => (
             <View className="gap-4">
               <AudiencePicker
                 paths={livePaths}

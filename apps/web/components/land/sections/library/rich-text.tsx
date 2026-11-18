@@ -82,12 +82,12 @@ export function RichInline({
     <PortableText
       components={{
         ...base,
-        block: { normal: ({ children }) => <>{children}</> },
+        block: { normal: ({ children }) => children },
         list: {
-          bullet: ({ children }) => <>{children}</>,
-          number: ({ children }) => <>{children}</>,
+          bullet: ({ children }) => children,
+          number: ({ children }) => children,
         },
-        listItem: ({ children }) => <>{children}</>,
+        listItem: ({ children }) => children,
       }}
       value={value.map((b) => ({
         ...b,

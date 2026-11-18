@@ -18,7 +18,6 @@ import {
   ArrowDown,
   ArrowRotateRight,
   ArrowUp,
-  ChevronRight,
   CircleCheck,
   CircleExclamation,
   Ellipsis,

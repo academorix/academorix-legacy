@@ -9,6 +9,7 @@ import {
   readAllMemory,
   subscribeMemory,
   writeMemory,
+  type TableMemory,
 } from "@/components/dashboard/crud/table-memory";
 
 /*
@@ -55,10 +56,7 @@ export function TableLayoutSync({
         ? (
             entry.value as {
               v: 1;
-              tables: Record<
-                string,
-                import("@/components/dashboard/crud/table-memory").TableMemory
-              >;
+              tables: Record<string, TableMemory>;
             }
           ).tables
         : {};

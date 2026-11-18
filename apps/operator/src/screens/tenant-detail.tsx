@@ -750,9 +750,9 @@ function ActionDialog({
                 label={t("ops.tenants.col.plan")}
                 options={ACADEMY_PLAN_IDS.map((p) => ({ id: p, label: ACADEMY_PLANS[p].name }))}
                 value={plan}
-                onChange={(id) => {
+                onChange={(picked) => {
                   // A plan is a money change: only a listed plan id, and clearing keeps the pick.
-                  if (isAcademyPlanId(id)) setPlan(id);
+                  if (isAcademyPlanId(picked)) setPlan(picked);
                 }}
               />
             ) : null}

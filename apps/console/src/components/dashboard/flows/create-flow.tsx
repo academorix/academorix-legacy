@@ -522,7 +522,7 @@ function FlowBody<V extends FlowValues, D>({
                           error={showErrors || touched.has(f.name) ? errors[f.name] : undefined}
                           field={f}
                           value={(values[f.name] ?? null) as FieldValue}
-                          onBlur={() => setTouched((t) => new Set(t).add(f.name))}
+                          onBlur={() => setTouched((prev) => new Set(prev).add(f.name))}
                           onChange={(v) =>
                             set(f.name as keyof V & string, v as V[keyof V & string])
                           }

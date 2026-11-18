@@ -40,7 +40,7 @@ export function StudioContextMenu({
   onAction,
   onClose,
 }: StudioContextMenuProps) {
-  const t = useT();
+  useT();
   const ref = useRef<HTMLDivElement>(null);
   const [position, setPosition] = useState({ left: x, top: y });
   const [focusIndex, setFocusIndex] = useState(() => {

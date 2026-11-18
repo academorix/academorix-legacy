@@ -128,13 +128,13 @@ export function relativeAge(iso: string, nowMs: number, locale: string): string 
   const seconds = Math.max(0, Math.round((nowMs - Date.parse(iso)) / 1000));
   if (seconds < 60)
     return new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(0, "second");
-  const unit = (value: number, unit: "minute" | "hour" | "day") =>
+  const formatUnit = (value: number, unit: "minute" | "hour" | "day") =>
     new Intl.NumberFormat(locale, { style: "unit", unit, unitDisplay: "short" }).format(value);
   const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return unit(minutes, "minute");
+  if (minutes < 60) return formatUnit(minutes, "minute");
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return unit(hours, "hour");
-  return unit(Math.floor(hours / 24), "day");
+  if (hours < 24) return formatUnit(hours, "hour");
+  return formatUnit(Math.floor(hours / 24), "day");
 }
 
 /* ------------------------------------------------------------------------------------------ */

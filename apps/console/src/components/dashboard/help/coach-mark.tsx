@@ -51,7 +51,7 @@ export function CoachMark({
         {action}
       </span>
     ) : (
-      <>{action}</>
+      action
     );
   return (
     <div className="relative inline-flex max-sm:flex-1" {...guideAttrs(guideId)}>

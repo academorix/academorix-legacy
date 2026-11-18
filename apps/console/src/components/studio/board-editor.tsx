@@ -1368,7 +1368,7 @@ function BoardEditor({
         // Copy selection to clipboard
         const els = selection
           .map((id) => findElement(content, id))
-          .filter((e): e is BoardElement => !!e);
+          .filter((el): el is BoardElement => !!el);
         clipboard.current = els;
         return;
       }

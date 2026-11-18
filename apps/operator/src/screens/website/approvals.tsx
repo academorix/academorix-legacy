@@ -890,7 +890,7 @@ function useKeyWords(content: unknown): KeyWords {
 
 function PriceBody({ item, inForceVersion }: { item: PriceItem; inForceVersion: number }) {
   const w = useWebsiteT(approvalsStrings);
-  const { formatLocale, locale } = useI18n();
+  const { locale } = useI18n();
   const version = item.version.version;
   const diff = useWebsiteCatalogueDiff({ version });
   const checks = useWebsiteCatalogueChecks({ version });

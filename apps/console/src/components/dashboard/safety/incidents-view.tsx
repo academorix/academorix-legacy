@@ -389,8 +389,8 @@ function IncidentDetail({ id }: { id: string | undefined }) {
         {i.attachmentFileIds.length ? (
           <DrawerSection title={t("console.care.safety.incidents.photos")}>
             <div className="flex flex-wrap gap-2">
-              {i.attachmentFileIds.map((id, n) => (
-                <IncidentPhotoLink key={id} incidentId={i.id} fileId={id} n={n + 1} />
+              {i.attachmentFileIds.map((photoId, n) => (
+                <IncidentPhotoLink key={photoId} incidentId={i.id} fileId={photoId} n={n + 1} />
               ))}
             </div>
           </DrawerSection>

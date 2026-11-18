@@ -3,6 +3,7 @@ import { useCommunityHome, useSetReaction } from "@academorix/api/react";
 import type { CommunityReactionSummary } from "@academorix/domain";
 import { COMMUNITY_QUICK_REACTIONS } from "@academorix/domain";
 import { useScopeLabel, useScopeLevels } from "@academorix/tenancy";
+import type { UseQueryResult } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useCallback, useMemo } from "react";
 
@@ -101,4 +102,4 @@ export const targetOfPost = (p: Pick<CommunityPostView, "kind">) =>
  * `QueryState` takes a `UseQueryResult`; an infinite query has the same loading / error / refetch
  * surface it reads (`data`, `isError`, `error`, `fetchStatus`, `refetch`), so it is passed as one.
  */
-export const asQuery = <T>(q: unknown) => q as import("@tanstack/react-query").UseQueryResult<T>;
+export const asQuery = <T>(q: unknown) => q as UseQueryResult<T>;

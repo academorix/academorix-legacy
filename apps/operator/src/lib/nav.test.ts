@@ -155,7 +155,7 @@ test("without the website capability Approvals is read only; nothing else is", (
   assert.equal(isReadOnlyItem(approvals, []), true);
   assert.equal(isReadOnlyItem(approvals, ["support", "roster"]), true);
   assert.equal(isReadOnlyItem(approvals, ["website"]), false);
-  for (const i of items.filter((i) => i.id !== "websiteApprovals"))
+  for (const i of items.filter((item) => item.id !== "websiteApprovals"))
     assert.equal(isReadOnlyItem(i, []), false, i.id);
 });
 

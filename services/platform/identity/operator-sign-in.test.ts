@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, createHmac, randomBytes } from "node:crypto";
 
 import { fromPublicId } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -24,7 +24,9 @@ import {
   OPERATOR_SIGN_IN_LIMITS,
   redeemOperatorCode,
   redeemOperatorLink,
+  bearerSessionToken,
   refusedOnOps,
+  sessionTokenSignature,
 } from "./operator-sign-in";
 
 /*
@@ -56,9 +58,19 @@ async function account(label: string, name: string) {
 
 type Api = Record<string, (input: unknown) => Promise<unknown>>;
 const api = () => getAuth().api as unknown as Api;
-/** Call a plugin route as a browser would; the answer as a Response (status, body, cookies). */
-const call = (name: string, body: unknown, headers?: Headers) =>
-  api()[name]!({ body, headers, asResponse: true }) as Promise<Response>;
+/**
+ * Call a plugin route as a browser would; the answer as a Response (status, body, cookies). Better Auth 1.7 throws its
+ * APIError for a refusal even with `asResponse`, so the refusal is read as the answer it would be over HTTP.
+ */
+const call = async (name: string, body: unknown, headers?: Headers): Promise<Response> => {
+  try {
+    return (await api()[name]!({ body, headers, asResponse: true })) as Response;
+  } catch (e) {
+    const err = e as { statusCode?: number; body?: unknown };
+    if (typeof err.statusCode !== "number") throw e;
+    return new Response(JSON.stringify(err.body ?? {}), { status: err.statusCode });
+  }
+};
 const errorCode = async (r: Response) => ((await r.json()) as { code?: string }).code;
 /** The session token a sign-in answer set (the cookie value before its signature). */
 const tokenOf = (r: Response): string | null => {
@@ -66,6 +78,25 @@ const tokenOf = (r: Response): string | null => {
   const v = c?.split(";")[0]?.split("=").slice(1).join("=");
   return v ? decodeURIComponent(v).split(".")[0]! : null;
 };
+
+/**
+ * The six-digit code an authenticator app shows now for the `secret` of a totpURI (RFC 6238, SHA-1, 30 s). The URI
+ * carries the secret base32-encoded; Better Auth's own `generateTOTP` takes the RAW secret, so feeding it the URI's
+ * value yields a code that is "Invalid" (the test did that and failed at verify).
+ */
+function totpNow(base32: string, at = Date.now()): string {
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  let bits = "";
+  for (const ch of base32.replace(/=+$/, "").toUpperCase())
+    bits += alphabet.indexOf(ch).toString(2).padStart(5, "0");
+  const key = Buffer.from((bits.match(/.{8}/g) ?? []).map((byte) => Number.parseInt(byte, 2)));
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(at / 30_000)));
+  const mac = createHmac("sha1", key).update(counter).digest();
+  const offset = mac[mac.length - 1]! & 0xf;
+  const value = mac.readUInt32BE(offset) & 0x7fffffff;
+  return String(value % 1_000_000).padStart(6, "0");
+}
 
 describe("passwordless Ops sign-in", () => {
   let op: Awaited<ReturnType<typeof account>>;
@@ -352,6 +383,155 @@ describe("passwordless Ops sign-in", () => {
     expect(enrolmentDecision({ ...base, hasFactor: true, sessionFactor: "passkey" })).toBe("allow");
   });
 
+  describe("a Bearer header names a session: the guard may read it, the stamp may not (verdict O1)", () => {
+    const cookiesOf = (r: Response) =>
+      r.headers
+        .getSetCookie()
+        .map((c) => c.split(";")[0])
+        .join("; ");
+    const secondFactorOf = async (token: string) =>
+      (await db.queryRow<{
+        f: string | null;
+      }>`SELECT "secondFactor" AS f FROM session WHERE token = ${token}`)!.f;
+
+    /** An ordinary account with a password and an authenticator, signed out again: what the attacker owns. */
+    async function attacker() {
+      const email = `${testSlug("atk")}@example.test`;
+      const password = "Correct-horse-battery-1";
+      await identity.createUser({
+        email,
+        name: "Ann Attacker",
+        password,
+        givenName: "Ann",
+        familyName: "Attacker",
+      });
+      const first = await call("signInEmail", { email, password });
+      const cookie = new Headers({ cookie: cookiesOf(first) });
+      const enable = await call("enableTwoFactor", { password }, cookie);
+      expect(enable.status).toBe(200);
+      const { totpURI } = (await enable.json()) as { totpURI: string };
+      const secret = new URL(totpURI).searchParams.get("secret")!;
+      expect((await call("verifyTOTP", { code: totpNow(secret) }, cookie)).status).toBe(200);
+      return { email, password, secret };
+    }
+
+    async function operatorSession(who: { email: string } = op) {
+      const b = browser();
+      const r = (await issue(who.email, b.challenge))!;
+      const signedIn = await call("operatorSignInWithLink", {
+        token: r.token,
+        verifier: b.verifier,
+      });
+      return { token: tokenOf(signedIn)!, cookie: cookiesOf(signedIn) };
+    }
+
+    /**
+     * An operator who HAS a second factor, so the stamp's own check ("the factor is on the account") passes: the
+     * case that matters, because only then could a wrongly aimed stamp upgrade an email-link session.
+     */
+    async function operatorWithAuthenticator(label: string) {
+      const target = await account(label, "Ora Authenticator");
+      await support.ensurePreviewOperator({ userId: target.userId });
+      await db.exec`UPDATE "user" SET "twoFactorEnabled" = true WHERE id = ${target.uuid}`;
+      await db.exec`INSERT INTO "twoFactor" (id, secret, "backupCodes", "userId", verified)
+        VALUES (${`tf-${target.uuid}`}, ${"sentinel-secret"}, ${"sentinel-codes"}, ${target.uuid}, true)`;
+      return target;
+    }
+
+    it("(1) a wrong-signature Bearer of an operator's session leaves that session unstamped", async () => {
+      const atk = await attacker();
+      const victim = await operatorSession(await operatorWithAuthenticator("opauth1"));
+      expect(await secondFactorOf(victim.token)).toBeNull();
+      // The attacker's own sign-in stops at the second factor (a two-factor cookie), then finishes it with their own
+      // correct code while the header names the operator's session with a signature that is wrong.
+      const step1 = await call("signInEmail", { email: atk.email, password: atk.password });
+      const twoFactorCookie = cookiesOf(step1);
+      const headers = new Headers({
+        cookie: twoFactorCookie,
+        authorization: `Bearer ${victim.token}.${sha("not the signature")}`,
+      });
+      const done = await call("verifyTOTP", { code: totpNow(atk.secret) }, headers);
+      expect(done.status).toBe(200); // the attacker's own sign-in completes
+      expect(await secondFactorOf(victim.token)).toBeNull(); // the operator's session is not stamped
+    });
+
+    it("(2) the same call with a correctly signed token of that session, when the operator has an authenticator, still stamps nothing", async () => {
+      // The attacker holds the operator's emailed-link session and their own authenticator.
+      const atk = await attacker();
+      const victim = await operatorSession(await operatorWithAuthenticator("opauth2"));
+      const secret = (await getAuth().$context).secret;
+      const signed = `${victim.token}.${sessionTokenSignature(secret, victim.token)}`;
+      const step1 = await call("signInEmail", { email: atk.email, password: atk.password });
+      const headers = new Headers({
+        cookie: cookiesOf(step1),
+        authorization: `Bearer ${signed}`,
+      });
+      await call("verifyTOTP", { code: totpNow(atk.secret) }, headers);
+      // Whatever the endpoint answered, the code proven was the attacker's, not the operator's: no stamp.
+      expect(await secondFactorOf(victim.token)).toBeNull();
+    });
+
+    it("(3) the before guard still refuses a Bearer caller who may not enrol, signed or bare, and sends a bad signature on", async () => {
+      const victim = await operatorSession();
+      const secret = (await getAuth().$context).secret;
+      const signed = `${victim.token}.${sessionTokenSignature(secret, victim.token)}`;
+      for (const bearer of [victim.token, signed]) {
+        const refused = await call(
+          "enableTwoFactor",
+          {},
+          new Headers({ authorization: `Bearer ${bearer}` }),
+        );
+        expect(refused.status, bearer).toBe(403);
+        expect(await errorCode(refused)).toBe("OPERATOR_ENROLMENT_NOT_INVITED");
+      }
+      // A wrong signature is no session, as for the library: the guard has nothing to judge and the endpoint
+      // answers "not signed in" (it never gets a 200).
+      const bad = await call(
+        "enableTwoFactor",
+        {},
+        new Headers({ authorization: `Bearer ${victim.token}.${sha("wrong")}` }),
+      );
+      expect(bad.status).toBe(401);
+    });
+
+    it("(4) the guard takes a token the library signed: the session cookie of a real sign-in, sent as a Bearer header (verdict O2)", async () => {
+      const b = browser();
+      const r = (await issue(op.email, b.challenge))!;
+      const signedIn = await call("operatorSignInWithLink", {
+        token: r.token,
+        verifier: b.verifier,
+      });
+      // The cookie value exactly as the library signed it: the signature is standard base64 WITH padding.
+      const cookie = signedIn.headers.getSetCookie().find((x) => /session_token=/.test(x))!;
+      const value = decodeURIComponent(cookie.split(";")[0]!.split("=").slice(1).join("="));
+      expect(value).toMatch(/\.[A-Za-z0-9+/]+=*$/);
+      const refused = await call(
+        "enableTwoFactor",
+        {},
+        new Headers({ authorization: `Bearer ${value}` }),
+      );
+      expect(refused.status).toBe(403);
+      expect(await errorCode(refused)).toBe("OPERATOR_ENROLMENT_NOT_INVITED");
+    });
+
+    it("bearerSessionToken: a bare token, a token with its signature in base64 or base64url, never a wrong, missing or extra one", async () => {
+      const secret = (await getAuth().$context).secret;
+      const standard = createHmac("sha256", secret).update("tok").digest("base64"); // padded
+      const url = sessionTokenSignature(secret, "tok");
+      expect(bearerSessionToken("Bearer tok", secret)).toBe("tok");
+      expect(bearerSessionToken(`Bearer tok.${standard}`, secret)).toBe("tok");
+      expect(bearerSessionToken(`Bearer tok.${url}`, secret)).toBe("tok");
+      expect(bearerSessionToken(`bearer ${encodeURIComponent(`tok.${standard}`)}`, secret)).toBe(
+        "tok",
+      );
+      expect(bearerSessionToken(`Bearer tok.${sha("wrong")}`, secret)).toBeNull();
+      expect(bearerSessionToken("Bearer tok.", secret)).toBeNull();
+      expect(bearerSessionToken(`Bearer tok.${url}.extra`, secret)).toBeNull();
+      expect(bearerSessionToken(null, secret)).toBeNull();
+      expect(bearerSessionToken("Basic abc", secret)).toBeNull();
+    });
+  });
+
   it("an established operator without a factor cannot enrol by email alone; an invited one can, and the enrolment upgrades the session", async () => {
     // `op` was put on the roster directly: established (no invite window), no factor.
     const b = browser();
@@ -367,6 +547,8 @@ describe("passwordless Ops sign-in", () => {
     const refused = await call("enableTwoFactor", {}, headers);
     expect(refused.status).toBe(403);
     expect(await errorCode(refused)).toBe("OPERATOR_ENROLMENT_NOT_INVITED");
+    // (`headers` above is a Bearer token, a phone or a script: Better Auth turns the header into a cookie only after
+    // every before-hook has run, so the guard reads the token itself.)
     // The same guard stands in front of adding a passkey.
     expect(ENROL_START_PATHS).toEqual(
       expect.arrayContaining([
@@ -397,9 +579,7 @@ describe("passwordless Ops sign-in", () => {
       backupCodes: string[];
     };
     expect(backupCodes.length).toBeGreaterThan(0);
-    const secret = new URL(totpURI).searchParams.get("secret")!;
-    const generated = await call("generateTOTP", { secret });
-    const { code } = (await generated.json()) as { code: string };
+    const code = totpNow(new URL(totpURI).searchParams.get("secret")!);
     // Before the code is confirmed the session is still without a factor.
     forgetSupportCaches();
     await forgetOperatorSession();

@@ -6,7 +6,7 @@ import { config, files } from "~encore/clients";
 import { opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
 import { authAs, idem } from "../../lib/testing";
 import { brandAssets, careFiles, variantKey } from "./bucket";
-import { deriveFile } from "./derive";
+import { deriveFile, removeVariants } from "./derive";
 import { FileRow } from "./entities";
 import { getOrm } from "./orm";
 import { onFileUploaded } from "./scan";
@@ -218,9 +218,24 @@ describe("SVG academy logos (branding.svgLogo)", () => {
       { idempotencyKey: idem(), fileId: r.file.id },
       { authData: w.owner },
     );
-    await scanned(r.file.id, null);
-    const row = await rowOf(w, r.file.id);
-    // The object is swapped after the checks (it cannot be through our API; belt and braces).
+    // The upload itself starts the scan and then the derive subscriber (Pub/Sub is delivered in tests), and they
+    // render the CLEAN upload, which is the sanitiser's output, so its variants are right. Let that chain finish
+    // before the swap: otherwise its rendering lands in the middle of this test, whenever the box is slow enough
+    // (train 8, hosted runners: the 256 variant appeared after the swap although it came from the clean file).
+    let row = await rowOf(w, r.file.id);
+    for (let i = 0; i < 300 && !row.variants.length; i++) {
+      await new Promise((res) => setTimeout(res, 100));
+      row = await rowOf(w, r.file.id);
+    }
+    expect(row.variants).toContain("256");
+    // Start from a file with no copies, then swap the object after the checks (it cannot be through our API;
+    // belt and braces) and ask for a rendering again.
+    await removeVariants(row.objectKey, row.variants);
+    await withTenant(await getOrm(), w.owner, async (em) => {
+      const f = await em.findOneOrFail(FileRow, { id: r.file.id as never });
+      f.variants = [];
+    });
+    expect(await careFiles.exists(variantKey(row.objectKey, "256"))).toBe(false);
     await careFiles.upload(row.objectKey, HOSTILE, { contentType: SVG });
     expect(await deriveFile(w.tenantId, r.file.id)).toEqual([]);
     expect(await careFiles.exists(variantKey(row.objectKey, "256"))).toBe(false);

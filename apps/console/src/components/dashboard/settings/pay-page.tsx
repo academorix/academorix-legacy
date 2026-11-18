@@ -31,12 +31,7 @@ import {
   SettingsRow,
   SettingsRows,
 } from "./kit";
-import {
-  AppliesToNewInvoices,
-  MoneyFrameworkSections,
-  MoneyTabs,
-  useMoneyTabsOn,
-} from "./money-tabs";
+import { MoneyFrameworkSections, MoneyTabs, useMoneyTabsOn } from "./money-tabs";
 import { heroOf, isBusinessVerified, scheduleParts, weekdayKey } from "./pay-model";
 import { cardPaymentsOn, HeroChip, OnOffChip, SetupSteps, useForgetBankReads } from "./pay-parts";
 
@@ -94,12 +89,7 @@ export function PayPage() {
       itemId={v2 ? "payments" : undefined}
       title={title}
     >
-      {v2 ? (
-        <>
-          <MoneyTabs tab="payments" />
-          <AppliesToNewInvoices />
-        </>
-      ) : null}
+      {v2 ? <MoneyTabs tab="payments" /> : null}
       {status.isPending ? (
         <FormSkeleton label={t("console.settings.connect.loading")} rows={4} />
       ) : status.isError ? (

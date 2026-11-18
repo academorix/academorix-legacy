@@ -301,7 +301,13 @@ export const connectStatus = api(
     guard(async () => {
       const a = me();
       staff(a, "finance.manage");
-      const wire = await connectStatusOf(a);
+      const full = await connectStatusOf(a);
+      // The payout bank follows the rule of GET …/connect/payouts: with no passkey or two-step
+      // verification on the account the status still answers, without the bank and schedule.
+      const wire = await requireEnrolledSecondFactor(a, () => identity.secondFactorEnrolled()).then(
+        () => full,
+        () => withPayout(full, null),
+      );
       // Not connected and the academy's country has no Stripe Connect yet: the console hides the
       // Connect button and says cash / bank transfer recording still works.
       return wire.connected
@@ -785,7 +791,7 @@ export interface MerchantBalanceWire {
   driftMinor: number | null;
   /** The connected account's Stripe balance that can be paid out now (null: Stripe not read). */
   availableMinor: number | null;
-  /** Stripe's pending balance, on the way to the bank (null: Stripe not read). */
+  /** Stripe's pending balance: card money not yet available to pay out. Money in a payout already in transit is in neither figure (null: Stripe not read). */
   onTheWayMinor: number | null;
   /** Open card disputes (needs response or under review), summed; from our own records. */
   heldMinor: number;

@@ -145,3 +145,14 @@ description = "the Stripe placeholder words of the payment tests"
 targetRules = ["stripe-access-token"]
 regexes = ['''^sk_(live|test)_placeholder$''']
 # END exact values
+
+# BEGIN old commit
+[[allowlists]]
+# One commit, by its full sha, for the stripe-access-token rule only: 2df9b62c1 is the first draft of the allowlist's own test
+# (ci/scripts/gitleaks-allowlist.test.mjs, lines 173, 175 and 176 held made-up Stripe-shaped samples as literals; the test builds
+# them at run time since the v2 commit). That draft was pushed to GitHub on a branch, and CI's checkout (fetch-depth 0) scans
+# every branch, so the three samples were reported on every train (18 Nov). No value is in this file; nothing else is excused.
+description = "the first draft of the allowlist test (commit 2df9b62c1, samples now built at run time)"
+targetRules = ["stripe-access-token"]
+commits = ["2df9b62c1e7de8f21b52870df02e6122890e2abd"]
+# END old commit

@@ -72,5 +72,29 @@ sleep 8
 ( export RUNNER_TEMP="$work/m-tmp" ENCORE_CI_SLOT_STATE="$work/m-state" ENCORE_CI_SLOT_WAIT=3; mkdir -p "$RUNNER_TEMP"; sleep 30 & export ENCORE_CI_WORKER_PID=$!
   bash "$here/test-slot.sh" acquire >"$work/m.out" 2>&1; rc=$?; kill "$ENCORE_CI_WORKER_PID"; exit $rc ) && ok "5b: the slot of a job without a worker is free after the fallback lifetime" || bad "5b: $(cat "$work/m.out")"
 
+# (6) slot files of another runner user (box 2: three users share a sticky /tmp with fs.protected_regular=2). The test cannot
+# become another user; it models the two ways such a file can look to us. (6a) an existing slot file we can only read
+# (mode 444) is opened without creating it: a read-only descriptor is enough for flock.
+sd="$work/slots6"; mkdir -p "$sd"; : >"$sd/encore-ci-slot.1"; chmod 444 "$sd/encore-ci-slot.1"
+( export ENCORE_CI_SLOT_DIR="$sd" ENCORE_CI_SLOTS=1 RUNNER_TEMP="$work/s6a-tmp" ENCORE_CI_SLOT_STATE="$work/s6a-state"; mkdir -p "$RUNNER_TEMP"
+  sleep 30 & export ENCORE_CI_WORKER_PID=$!
+  bash "$here/test-slot.sh" acquire >"$work/s6a.out" 2>&1; rc=$?; kill "$ENCORE_CI_WORKER_PID"; exit $rc ) \
+  && grep -q "slot 1 of 1" "$work/s6a.out" && ok "6a: a read-only slot file was opened without creating it" || bad "6a: $(cat "$work/s6a.out")"
+# (6b) a slot file we cannot open at all (mode 000) moves on to the next slot.
+sd="$work/slots6b"; mkdir -p "$sd"; : >"$sd/encore-ci-slot.1"; chmod 000 "$sd/encore-ci-slot.1"
+( export ENCORE_CI_SLOT_DIR="$sd" ENCORE_CI_SLOTS=2 RUNNER_TEMP="$work/s6b-tmp" ENCORE_CI_SLOT_STATE="$work/s6b-state"; mkdir -p "$RUNNER_TEMP"
+  sleep 30 & export ENCORE_CI_WORKER_PID=$!
+  bash "$here/test-slot.sh" acquire >"$work/s6b.out" 2>&1; rc=$?; kill "$ENCORE_CI_WORKER_PID"; exit $rc ) \
+  && grep -q "slot 2 of 2" "$work/s6b.out" && ok "6b: an unopenable slot file moved on to the next slot" || bad "6b: $(cat "$work/s6b.out")"
+# (6c) no slot file can be opened: fails at once, naming the file, owner, mode and user (not a guess at memory).
+sd="$work/slots6c"; mkdir -p "$sd"; : >"$sd/encore-ci-slot.1"; chmod 000 "$sd/encore-ci-slot.1"
+( export ENCORE_CI_SLOT_DIR="$sd" ENCORE_CI_SLOTS=1 ENCORE_CI_SLOT_WAIT=600 RUNNER_TEMP="$work/s6c-tmp" ENCORE_CI_SLOT_STATE="$work/s6c-state"; mkdir -p "$RUNNER_TEMP"
+  sleep 60 & export ENCORE_CI_WORKER_PID=$!
+  start=$SECONDS; bash "$here/test-slot.sh" acquire >"$work/s6c.out" 2>&1; rc=$?; took=$((SECONDS - start)); kill "$ENCORE_CI_WORKER_PID"
+  echo "$rc $took" >"$work/s6c.res" )
+read -r crc ctook <"$work/s6c.res"
+[ "$crc" != 0 ] && [ "$ctook" -lt 15 ] && grep -q "cannot open any slot file" "$work/s6c.out" && grep -q "owner $(id -un):$(id -gn) mode 0, running as $(id -un)" "$work/s6c.out" && ok "6c: no openable slot file failed in ${ctook}s with file, owner, mode and user" || bad "6c: rc=$crc took=$ctook $(cat "$work/s6c.out")"
+chmod 600 "$work/slots6b/encore-ci-slot.1" "$work/slots6c/encore-ci-slot.1" 2>/dev/null
+
 [ "$fail" = 0 ] && echo "ALL PASS" || echo "FAILED"
 exit "$fail"

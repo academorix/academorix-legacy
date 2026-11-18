@@ -43,13 +43,24 @@ find_worker() {
 }
 
 hold() { # hold <worker pid or empty>: take one slot, signal, keep it until the worker is gone or `release`
-  local worker=$1 n i waited=0
+  local worker=$1 n i waited=0 f openable
   n=$(slots)
   mkdir -p "$STATE"
   while :; do
+    openable=0
     for i in $(seq 1 "$n"); do
-      { exec 9>"$DIR/encore-ci-slot.$i"; } 2>/dev/null || { echo "cannot open $DIR/encore-ci-slot.$i" >"$STATE/failed"; return 1; }
-      chmod 666 "$DIR/encore-ci-slot.$i" 2>/dev/null || true
+      f="$DIR/encore-ci-slot.$i"
+      # A slot file that exists is opened WITHOUT creating it (a read-only descriptor is enough for flock): the file of
+      # a slot taken first by another runner user cannot be created over by us in a sticky /tmp with
+      # fs.protected_regular=2 (box 2: three runner users; "cannot open /tmp/encore-ci-slot.1"). It is created only
+      # when absent. A file this user cannot open at all moves on to the next slot.
+      if [ -e "$f" ]; then
+        { exec 9<"$f"; } 2>/dev/null || continue
+      else
+        { exec 9>"$f"; } 2>/dev/null || continue
+        chmod 666 "$f" 2>/dev/null || true
+      fi
+      openable=$((openable + 1))
       if flock -n 9; then
         echo "$i of $n" >"$STATE/ready"
         while [ ! -e "$STATE/release" ] && { [ -z "$worker" ] || kill -0 "$worker" 2>/dev/null; }; do sleep 2; done
@@ -57,6 +68,10 @@ hold() { # hold <worker pid or empty>: take one slot, signal, keep it until the 
       fi
       exec 9>&-
     done
+    if [ "$openable" -eq 0 ]; then
+      echo "cannot open any slot file under $DIR (the first: $f owner $(stat -c '%U:%G' "$f" 2>/dev/null || echo '?') mode $(stat -c '%a' "$f" 2>/dev/null || echo '?'), running as $(id -un))" >"$STATE/failed"
+      return 1
+    fi
     waited=$((waited + 2))
     if [ "$waited" -ge "$WAIT" ]; then echo "no free slot after ${WAIT}s" >"$STATE/failed"; return 1; fi
     sleep 2

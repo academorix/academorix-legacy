@@ -113,6 +113,31 @@
     "Authorization: Bearer amx_…"
   ],
   "shellDirs": ["apps/mobile/app", "apps/mobile/components", "apps/mobile/lib", "apps/console/src"],
+  "keyDirs": [
+    {
+      "dir": "apps/operator/src",
+      "why": "the Ops console: t(\"ops.*\") against locales/en.json. Only the keys are checked (its screens are not a shell tree: no hard-coded-string rule)."
+    },
+    {
+      "dir": "apps/oversight/src",
+      "source": "locales/en/oversight.json",
+      "why": "Oversight has its own catalogue (locales/<lang>/oversight.json; coverage per language by scripts/oversight-catalogs.mjs): its t() keys are checked against locales/en/oversight.json, not forced into en.json."
+    }
+  ],
+  "notCatalogueCalls": [
+    {
+      "dir": "apps/web",
+      "why": "no call against these locales: the landing's t(...) / at(...) are local scene helpers and its copy lives in lib/marketing/content (its own content files, not locales/en.json)."
+    },
+    {
+      "dir": "packages/academorix/oversight-api/src",
+      "why": "its local t(key, params) builds a TextRef (a text key the Oversight app resolves); the keys are the contract's own (contracts/text-keys.ts), not locale keys."
+    },
+    {
+      "dir": "apps/sites, apps/studio, apps/docs, apps/pitch, packages/figentra/*, packages/academorix/{api,brand,domain,emails,venue,footbar}",
+      "why": "no t(\"key\") or <T k=\"key\"> literal call at the time of writing (checked by scanning with the check's own usedKeys). A new app or package that starts calling t() against these locales is added to keyDirs in the same change."
+    }
+  ],
   "shellFiles": [
     "apps/mobile/app/coach/_layout.tsx",
     "apps/mobile/app/family/_layout.tsx",

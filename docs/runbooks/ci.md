@@ -118,6 +118,29 @@ data) to no package and would verify nothing, so those, odd paths and every pull
 everything. Turbo itself fails rather than narrows when it cannot read the base. Format, the `ci/scripts` tests and
 the illustration check always run in full. Pushes verify everything.
 
+### The i18n check, and the routine for a reviewer or check lane
+
+`pnpm i18n:check` runs `packages/figentra/i18n/scripts/check.mjs` (the same script the console's `lint`, the i18n
+package's `lint` and the train precheck run). It fails when a catalogue misses a key, an ICU argument differs, a shell
+file (all of `apps/console/src` and `apps/mobile`) has a hard-coded string, or a literal `t("key")` / `<T k="key">`
+names a key that is not in the catalogue. `packages/figentra/i18n/check.config.json` says what it covers: `shellDirs` /
+`shellFiles` (keys and hard-coded strings), `keyDirs` (keys only: the Ops console, and Oversight against its own
+catalogue `locales/en/oversight.json`) and `notCatalogueCalls` (folders that call something named `t` that is not this
+catalogue, each with its reason). A new app or package that calls `t()` against these locales is added to `keyDirs` in
+the same change.
+
+**Routine, on any piece that touches `apps/*/src`, `apps/mobile` or the locale files (`packages/figentra/i18n/locales`):**
+run `pnpm i18n:check` in an INSTALLED worktree (it needs `@formatjs/icu-messageformat-parser`; in an uninstalled one it
+stops with `ERR_MODULE_NOT_FOUND`, which is "not run", not "passed"), and read its exit status directly:
+
+```bash
+pnpm i18n:check; echo "exit=$?"          # 0 = clean; 1 = errors, listed one per line
+# if its output must be piped (tail, tee), keep the status: set -o pipefail first, or read ${PIPESTATUS[0]}
+```
+
+A piece whose keys live in a sibling piece reads red alone: say so in the verdict instead of passing it. Copy the exit
+status and the first error lines into the verdict.
+
 ## 4. Push to main: one full run gating the deploy
 
 The deploy job needs **encore tests** green on the pushed commit. **By default every push to `main` runs the full

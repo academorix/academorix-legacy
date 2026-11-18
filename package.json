@@ -92,6 +92,7 @@
     "ci:gate": "bash tools/ci/gate-local.sh",
     "catalog:fix": "node tools/scripts/catalogize.mjs",
     "catalog:check": "node tools/scripts/catalogize.mjs --check",
+    "i18n:check": "node packages/figentra/i18n/scripts/check.mjs",
     "check": "turbo run format:check lint typecheck"
   },
   "devDependencies": {

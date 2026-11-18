@@ -40,8 +40,10 @@ import { CONSOLE_URL as LIVE_CONSOLE_URL } from "./support/live/env";
 
 const CI = Boolean(process.env.CI);
 const CONSOLE_DEV = process.env.E2E_CONSOLE_DEV === "1";
-const CONSOLE_PORT = CONSOLE_DEV ? 4201 : 4200;
-const LANDING_PORT = 4100;
+// E2E_CONSOLE_PORT / E2E_LANDING_PORT give a CI row its own ports, so rows on one machine do not
+// share :4200 / :4100. Rows that call the API keep the console on 4200 (a local origin the API allows).
+const CONSOLE_PORT = Number(process.env.E2E_CONSOLE_PORT) || (CONSOLE_DEV ? 4201 : 4200);
+const LANDING_PORT = Number(process.env.E2E_LANDING_PORT) || 4100;
 const consoleDist = "../../tests/e2e/.cache/console";
 
 export const CONSOLE_URL = `http://localhost:${CONSOLE_PORT}`;

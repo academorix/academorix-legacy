@@ -157,6 +157,10 @@ export function computeTheme(
         t.focus = formatOklch(focusFor(fam, mode));
         for (const g of ["surfaces", "default", "fields"] as const)
           for (const n of TOKEN_GROUPS[g]) t[n] = tint(t[n], primary);
+        // The selected segment thumb is the academy's own accent-soft pair, set after the tint so
+        // the surfaces' chroma limit does not wash it out (derive.ts: "the academy's own pair").
+        t.segment = t["accent-soft"];
+        t["segment-foreground"] = t["accent-soft-foreground"];
       }
       if (accent) {
         const fam = accentFamily(accent, mode);
@@ -229,6 +233,7 @@ export function computeTheme(
       TOKEN_NAMES.map((n) => out.dark[n]),
       radius,
       fonts,
+      fontId,
       textScale,
       mode,
       isBaseline,

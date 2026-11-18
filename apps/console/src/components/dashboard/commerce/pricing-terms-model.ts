@@ -6,6 +6,7 @@
  */
 
 import type { PriceTerms } from "@academorix/api";
+import { BOOKING_POLICY_LIMITS } from "@academorix/domain";
 
 type TermsIn = PriceTerms;
 
@@ -69,16 +70,13 @@ export function versionInEffectOn<T extends VersionLike>(
 export const numberInRange = (v: unknown, min: number, max: number): boolean =>
   typeof v === "number" && Number.isInteger(v) && v >= min && v <= max;
 
-/** The booking-policy number fields and their bounds (the form's own min and max). */
-export const POLICY_NUMBER_BOUNDS: Readonly<Record<string, readonly [number, number]>> = {
-  cancelWindowHours: [0, 168],
-  holdMinutes: [1, 60],
-  creditExpiryDays: [1, 730],
-};
-
-/** The policy number fields that are blank or out of range. */
+/**
+ * The policy number fields that are blank or out of range. The bounds are the domain's own
+ * (BOOKING_POLICY_LIMITS: the settings definitions and every published version use them), never
+ * restated here (check-5).
+ */
 export function badPolicyNumbers(values: Readonly<Record<string, unknown>>): string[] {
-  return Object.entries(POLICY_NUMBER_BOUNDS)
-    .filter(([name, [min, max]]) => !numberInRange(values[name], min, max))
+  return Object.entries(BOOKING_POLICY_LIMITS)
+    .filter(([name, { min, max }]) => !numberInRange(values[name], min, max))
     .map(([name]) => name);
 }

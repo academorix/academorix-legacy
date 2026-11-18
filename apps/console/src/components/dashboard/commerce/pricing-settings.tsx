@@ -20,7 +20,7 @@ import {
   usePublishPolicyVersion,
   usePublishPriceVersion,
 } from "@academorix/api/react";
-import { formatMoney, money, type BookingPolicy } from "@academorix/domain";
+import { BOOKING_POLICY_LIMITS, formatMoney, money, type BookingPolicy } from "@academorix/domain";
 import { Button } from "@heroui/react";
 import { ArrowRight } from "@gravity-ui/icons";
 import { useMemo, useState } from "react";
@@ -47,12 +47,7 @@ import { NoAccess, useCommerceToasts } from "./kit";
 import { academyToday } from "../datetime";
 import { useAcademyDefaults } from "@/lib/use-academy-defaults";
 import { ArchiveButton } from "./archive-button";
-import {
-  badPolicyNumbers,
-  POLICY_NUMBER_BOUNDS,
-  sentTermsFor,
-  versionInEffectOn,
-} from "./pricing-terms-model";
+import { badPolicyNumbers, sentTermsFor, versionInEffectOn } from "./pricing-terms-model";
 
 /*
  * Spec 058 E.26 — Settings › Pricing and Settings › Booking policies (pricing.manage).
@@ -1159,7 +1154,7 @@ function PolicyForm({ base }: { base: BookingPolicy }) {
     if (!from || from < today()) e.effectiveFrom = t("console.pricing.form.fromPast");
     // A blank or out-of-range number is never read back as a policy in the review.
     for (const name of badPolicyNumbers(values)) {
-      const [min, max] = POLICY_NUMBER_BOUNDS[name]!;
+      const { min, max } = BOOKING_POLICY_LIMITS[name as keyof typeof BOOKING_POLICY_LIMITS];
       e[name] = t("console.money.fu.policy.number", { min, max });
     }
     setErrors(e);

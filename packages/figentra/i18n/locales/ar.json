@@ -2445,6 +2445,8 @@
   "console.policies.value.strict": "الرفض عند الحجز",
   "console.policies.yes": "نعم",
   "console.pricing.archive": "أرشفة",
+  "console.money.fu.archive.title": "أتريد أرشفة هذا الإصدار؟",
+  "console.money.fu.archive.body": "إذا أرشفتَ الإصدار الساري الآن، يسري الإصدار الذي قبله فورًا. ولا يمكن استعادة الإصدار المؤرشف بعد ذلك.",
   "console.pricing.col.actions": "الإجراءات",
   "console.pricing.col.from": "السريان",
   "console.pricing.col.name": "الاسم",

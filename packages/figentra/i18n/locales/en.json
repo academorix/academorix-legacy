@@ -2445,6 +2445,8 @@
   "console.policies.value.strict": "refuse at booking",
   "console.policies.yes": "Yes",
   "console.pricing.archive": "Archive",
+  "console.money.fu.archive.title": "Archive this version?",
+  "console.money.fu.archive.body": "Archiving the version in effect makes the one before it apply at once. An archived version cannot be brought back.",
   "console.pricing.col.actions": "Actions",
   "console.pricing.col.from": "Effective",
   "console.pricing.col.name": "Name",

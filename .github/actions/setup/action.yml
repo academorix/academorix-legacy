@@ -55,30 +55,26 @@ runs:
         cache: ${{ runner.environment == 'github-hosted' && 'pnpm' || '' }}
     # The Pro installers keep their verified download here and re-check it on restore. Without this
     # every hosted run downloads again and the licences' download limits are reached within a day.
-    - uses: actions/cache@v4
+    # ONLY on GitHub-hosted runners. On ours the two folders live in the user's home and outlive the job, per user and
+    # machine, like the pnpm store: the Actions cache stores them under the home of the user that saved them, and a
+    # restore by another user failed ("tar: ../../../../../home/runner/.heroui/cache/...: Cannot mkdir: No such file or
+    # directory": saved on the runner box as /home/runner, restored on box 2 as runner1), so every job there downloaded again.
+    - if: runner.environment == 'github-hosted'
+      uses: actions/cache@v4
       with:
         path: |
           ~/.heroui/cache
           ~/.uniwind/cache/pro
         key: pro-payloads-${{ runner.environment }}-${{ runner.os }}-${{ hashFiles('pnpm-workspace.yaml') }}
-    # Seed the Uniwind Pro cache from this repo's private `ci-cache-uniwind-pro-<version>` release
-    # when the Actions cache missed. The installer still checks the file against Uniwind's published
-    # checksum, and a cache hit spends none of the licence's monthly downloads.
+    # Seed the Uniwind Pro cache from this repo's private `ci-cache-uniwind-pro-<version>` release when this user's
+    # folder has no copy (the Actions cache no longer fills it on our runners). The installer still checks the file against
+    # Uniwind's published checksum, and a copy that is there spends none of the licence's monthly downloads. The download
+    # is made in a temporary folder and moved in, so two jobs of one user never see a half-written file.
     - name: Uniwind Pro cache from the repo's CI release
       shell: bash
       env:
         GH_TOKEN: ${{ github.token }}
-      run: |
-        version="$(node -p "require('./apps/mobile/node_modules/uniwind/package.json').version" 2>/dev/null \
-          || grep -o 'uniwind-pro@[0-9.]*' pnpm-workspace.yaml | head -1 | cut -d@ -f2)"
-        dir="$HOME/.uniwind/cache/pro/$version"
-        if [ -n "$version" ] && [ ! -f "$dir/uniwind-pro-$version.tgz" ]; then
-          mkdir -p "$dir"
-          gh release download "ci-cache-uniwind-pro-$version" --repo "$GITHUB_REPOSITORY" \
-            --pattern "uniwind-pro-$version.tgz*" --dir "$dir" \
-            && echo "Uniwind Pro $version cache seeded from the CI release" \
-            || echo "::notice::No ci-cache-uniwind-pro-$version release; the installer will download"
-        fi
+      run: bash "${{ github.action_path }}/seed-uniwind-cache.sh"
     - name: Install (frozen lockfile)
       shell: bash
       # No side-effects cache: HeroUI Pro / Uniwind Pro download their real build in an install

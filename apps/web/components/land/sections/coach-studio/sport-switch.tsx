@@ -40,12 +40,22 @@ export function SportSwitch({
   rest?: readonly { key: string; node: ReactNode }[];
 }) {
   const [on, setOn] = useState(initial);
+  // The pill (Tabs.Indicator) is drawn only once the page is hydrated: the library hands an
+  // indicator over from the instance it replaced, and at hydration the server's tab list is
+  // replaced as a whole, so the new pill slid in from (in dev, stayed at) the old one's place, 40 px
+  // left of a tab that is not the first. Until then the CSS paints the selected tab itself.
+  const [ready, setReady] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const track = useRef<HTMLDivElement>(null);
   const picked = useRef(false);
   const keys = sports.map((s) => s.key).join("|");
 
   useScrollScrub(track);
+
+  useEffect(() => {
+    const frame = window.requestAnimationFrame(() => setReady(true));
+    return () => window.cancelAnimationFrame(frame);
+  }, []);
 
   // The live moment: step through the sports while the box is `data-live`; stop when picked.
   useEffect(() => {
@@ -78,7 +88,7 @@ export function SportSwitch({
   };
 
   return (
-    <div ref={box} className="csl-switch" data-motion="live">
+    <div ref={box} className="csl-switch" data-motion="live" data-ready={ready ? "" : undefined}>
       <div ref={track} className="csl-scrub">
         <div className="csl-scrub-pin" data-scrub-pin="">
           <SliderLocale>
@@ -88,7 +98,7 @@ export function SportSwitch({
                   {sports.map((s) => (
                     <Tabs.Tab key={s.key} id={s.key} onPress={() => pick(s.key)}>
                       {s.label}
-                      <Tabs.Indicator />
+                      {ready ? <Tabs.Indicator /> : null}
                     </Tabs.Tab>
                   ))}
                 </Tabs.List>

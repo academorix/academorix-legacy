@@ -1365,6 +1365,12 @@
     gap: 24px;
   }
 }
+/* before hydration the sport tabs have no pill yet (sport-switch.tsx draws it once ready): the
+   selected tab carries the pill's own look, so the hand-over to the pill changes nothing */
+.csl-switch:not([data-ready]) .tabs__tab[data-selected="true"] {
+  background-color: var(--segment);
+  box-shadow: var(--surface-shadow);
+}
 
 :root[data-motion-ready] .csl-drive[data-motion~="rise"]:not([data-in]) {
   --p: 1;

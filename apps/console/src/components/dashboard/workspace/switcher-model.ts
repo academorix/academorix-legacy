@@ -1,4 +1,5 @@
 import type { Season } from "@academorix/domain";
+import { academyToday } from "../datetime.ts";
 
 /*
  * The two-column switcher's rules (R1-04, board ShellMenus), pure so a test can read them:
@@ -14,7 +15,7 @@ export const showSearch = (count: number): boolean => count > SEARCH_ABOVE;
 /** A past season is closed or archived, or ended before today. It opens read only. */
 export function isPastSeason(
   season: Pick<Season, "status" | "endsOn">,
-  today: string = new Date().toISOString().slice(0, 10),
+  today: string = academyToday(),
 ): boolean {
   return season.status === "closed" || season.status === "archived" || season.endsOn < today;
 }

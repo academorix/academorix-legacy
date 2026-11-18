@@ -23,6 +23,7 @@ import { useAllOfLevel } from "@academorix/tenancy";
 import { registerFigures } from "./registers-model";
 import { SessionRegisterSheet } from "./session-register";
 import { useNow } from "@/lib/use-now";
+import { academyToday } from "../datetime";
 
 /*
  * /attendance/registers — every session's register by date, team and status (open, late,
@@ -52,7 +53,7 @@ const STATUS_KEY = {
   confirmed: "console.registers.status.confirmed",
 } as const satisfies Record<RegisterStatus, AcademorixMessageKey>;
 
-const isoDay = (d: Date) => d.toISOString().slice(0, 10);
+const isoDay = (d: Date) => academyToday(d);
 
 export function RegistersView() {
   const openedAt = useNow();

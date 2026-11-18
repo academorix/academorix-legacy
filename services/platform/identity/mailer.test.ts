@@ -124,3 +124,35 @@ describe("password_changed email", () => {
     );
   });
 });
+
+describe("sign-in mails that carry a typed code", () => {
+  const code = "482916";
+  const inputs: AuthEmail[] = [
+    { kind: "magic_link", to: "t@example.test", url: "https://auth.example.test/l?t=abc", code },
+    {
+      kind: "operator_sign_in",
+      to: "t@example.test",
+      url: "https://ops.example.test/sign-in/link#t=abc",
+      code,
+      expiresInMinutes: 10,
+    },
+  ];
+  for (const input of inputs)
+    for (const locale of ["en", "ar", "ru"] as const)
+      it(`${input.kind} in ${locale}: the code is in the body, never in the subject`, async () => {
+        const out = await renderAuthEmail(input, locale);
+        expect(out.subject).not.toContain(code);
+        // The magic-link mail shows the code in two groups of three ("482 916").
+        const shown = new RegExp(`${code.slice(0, 3)} ?${code.slice(3)}`);
+        expect(out.html).toMatch(shown);
+        expect(out.text).toMatch(shown);
+      });
+
+  it("a magic link without a code renders no code block", async () => {
+    const out = await renderAuthEmail(
+      { kind: "magic_link", to: "t@example.test", url: "https://auth.example.test/l?t=abc" },
+      "en",
+    );
+    expect(out.text).not.toMatch(/\b\d{6}\b/);
+  });
+});

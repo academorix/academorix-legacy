@@ -33,7 +33,9 @@ export interface MySecurityWire {
   /**
    * The account has a password (a credential account with one set). False for passkey-only, SSO
    * and magic-link accounts: turning on two-step asks for the password, so they add a passkey or
-   * set a password first.
+   * set a password first. An account on the operator roster is the one
+   * exception (N8): it manages its authenticator with no password while
+   * `security.factor.passwordlessOperators` is on.
    */
   hasPassword: boolean;
 }

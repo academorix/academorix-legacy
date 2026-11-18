@@ -464,10 +464,11 @@ function create() {
       // passkey or an emailed code) can still turn two-step verification on; an account that has
       // a password is still asked for it. Kept because operators have no password: dropping it
       // would close the authenticator to every operator. For an operator, operator-sign-in.ts
-      // decides first: enrolment only when invited or after a proved factor, and backup codes,
-      // the secret URI and turning it off only after a proved factor (FACTOR_MANAGE_PATHS).
-      // Nobody else with no password gets it (N8, PASSWORDLESS_FACTOR_PATHS): a roster member
-      // only, while the platform setting `security.factor.passwordlessOperators` is on.
+      // decides first: starting an enrolment (ENROL_START_PATHS) only when invited or after a
+      // proved factor. Turning two-step on or off, reading its secret URI and making backup codes
+      // (PASSWORDLESS_FACTOR_PATHS) are open to an account with no password only for a roster
+      // member, while the platform setting `security.factor.passwordlessOperators` is on (N8);
+      // nothing here asks a proved factor first for those routes.
       twoFactor({ issuer: "Academorix", allowPasswordless: true }),
       magicLink({
         expiresIn: 15 * 60,

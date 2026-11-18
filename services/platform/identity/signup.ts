@@ -364,7 +364,7 @@ export const signupOutbox = api(
         e && (e.kind === "verify_email" || e.kind === "magic_link")
           ? { kind: e.kind, url: e.url, code: e.code }
           : e && e.kind === "operator_sign_in"
-            ? { kind: e.kind, url: "", code: e.code }
+            ? { kind: e.kind, url: e.url, code: e.code }
             : null,
     };
   },

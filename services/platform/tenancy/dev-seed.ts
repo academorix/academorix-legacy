@@ -1,5 +1,5 @@
 import { ACADEMORIX_ROLES, fromDomainRole, isTeamScopedConsoleRole } from "@academorix/iam";
-import { newPublicId, withGlobal, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
 import { ACADEMORIX_SCOPE_PRESETS } from "@academorix/domain";
 import { appMeta } from "encore.dev";
 import { api, APIError } from "encore.dev/api";
@@ -294,8 +294,11 @@ export async function seedDemoTenancy(
     // guard (you can only give a restricted permission you hold) lets it recreate the demo
     // grants, restricted roles included (medical, dsl). The production guard is unchanged;
     // no real caller is ever built this way.
+    // One stable caller per academy: commerce hashes the caller into its idempotency check, so a
+    // resume that replays a key (the demo world's plans) from a new random caller is refused.
     const seeder = authAs({
       tenantID: tenantId,
+      userID: toPublicId("user", fromPublicId("tenant", tenantId)),
       grants: Object.keys(ACADEMORIX_ROLES).map((r) => grant(r, root.path)),
       name: "Dev seed",
     });

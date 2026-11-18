@@ -57,6 +57,8 @@ export const RESERVED_WORKSPACE_SLUGS: ReadonlySet<string> = new Set([
   "design",
   "brand",
   "hub",
+  // The Oversight demo's own Worker host (apps/oversight/wrangler.jsonc).
+  "oversight-demo",
   // Self-hosted support, CRM and error tracking hosts (ADR 0044).
   "crm",
   "errors",

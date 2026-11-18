@@ -1,3 +1,6 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -72,6 +75,27 @@ describe("workspace slugs", () => {
       expect(workspaceSlugProblem(slug)).toBe("reserved");
     }
     expect(workspaceSlugProblem("pitch-fc")).toBe(null);
+  });
+
+  it("every one-label host our Workers route under the apexes is a reserved slug (F45)", () => {
+    // A trusted wildcard lets an unreserved one-label host sign in as an academy, so every host of
+    // ours under academorix.com / .online must be reserved. Read from every app's wrangler.jsonc
+    // (routes and custom domains), plus the internal Worker's hosts, which live outside this repo.
+    const apps = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../apps");
+    const labels = new Set(["360", "pitch", "design", "brand", "hub"]);
+    for (const app of readdirSync(apps)) {
+      let text: string;
+      try {
+        text = readFileSync(join(apps, app, "wrangler.jsonc"), "utf8");
+      } catch {
+        continue;
+      }
+      for (const m of text.matchAll(/"([a-z0-9-]+)\.academorix\.(?:com|online)(?:\/\*)?"/g))
+        labels.add(m[1]!);
+    }
+    expect(labels.size).toBeGreaterThan(8);
+    const open = [...labels].filter((l) => workspaceSlugProblem(l) === null);
+    expect(open, "Worker hosts an academy could claim").toEqual([]);
   });
 
   it("keeps our own hosts: nobody can take the download or media host as a workspace", () => {

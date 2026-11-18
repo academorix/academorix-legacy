@@ -41,3 +41,14 @@ runs:
         echo "XDG_CACHE_HOME=${{ runner.temp }}/xdg-cache" >> "$GITHUB_ENV"
         echo "${{ runner.temp }}/encore/bin" >> "$GITHUB_PATH"
         "${{ runner.temp }}/encore/bin/encore" version
+    # A daemon of its own is not enough: the daemon also holds FIXED ports (9500 database proxy, 9400), so a
+    # second daemon on the machine cannot start while another holds them (an orphan of an earlier job, or a
+    # job running at the same time), and the CLI waits on a socket that never appears ("dialing daemon:
+    # context deadline exceeded"). Daemons were never stopped at the end of a job. daemon.sh holds one lock
+    # per machine for the job, ends an orphan that holds the ports, starts `encore daemon -f` owned by the
+    # job (in this job's cache folder, above) and waits until it listens; the daemon and the lock end with
+    # the job's runner worker. Jobs that use Encore therefore queue per machine instead of failing.
+    # Proof with a stub daemon: bash .github/actions/encore-cli/daemon.test.sh
+    - if: runner.os == 'Linux'
+      shell: bash
+      run: bash "${{ github.action_path }}/daemon.sh" start

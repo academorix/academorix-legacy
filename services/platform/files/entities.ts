@@ -14,7 +14,8 @@ export const FileRow = defineEntity({
     ownerId: p.text().nullable(),
     name: p.text(),
     mime: p.text(),
-    sizeBytes: p.integer(),
+    /** Up to 8 GB for a match video: a 64-bit column, read as a JS number (safe below 2^53). */
+    sizeBytes: p.bigint("number"),
     sha256: p.text().nullable(),
     /** Voice notes only (`purpose: "message"`, audio): the recording's length in seconds. */
     durationSeconds: p.integer().nullable(),

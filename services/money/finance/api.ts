@@ -573,13 +573,14 @@ export const submitExpense = api(
       const ownClaimOnly = !can(a, "expenses.view", scope.path);
       if (ownClaimOnly && req.payee.kind === "staff") {
         // Every staff record of the caller counts (a person can hold more than one), not only the first.
+        const claimedStaffId = req.payee.staffId;
         const ownRecords = d.staff.filter((s) => s.userId === a.userID);
         if (!ownRecords.length)
           throw coded.permissionDenied(
             "finance_claim_for_yourself_only",
             "You have no staff record to file a claim for",
           );
-        if (!ownRecords.some((s) => s.id === req.payee.staffId))
+        if (!ownRecords.some((s) => s.id === claimedStaffId))
           throw coded.permissionDenied(
             "finance_claim_for_yourself_only",
             "You can only file a claim for yourself",

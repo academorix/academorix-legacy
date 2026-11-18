@@ -20,7 +20,7 @@ The open follow-ups are rows in `/REMAINING-TASKS.md`.
 | D-4 | Self and peer assessment | Build now with coach reconciliation. Per-team setting. Peer assessment off by default under 13. Peers never see each other's ratings. Guardians see the child's self assessment and the coach's final. | 2.57 |
 | D-8 | NFC | Android (`expo-nfc`) and iOS (Core NFC) now, plus fixed gate readers (academy API key) and a QR fallback. | 2.42, 4.41 |
 | 8.13 | Billing model | One subscription per organization. The plan sets limits (academies, branches, active athletes, staff seats) and features (single plan catalogue). Extra branches or academies are add-on seats, billed automatically and shown before checkout. One invoice per organization with a line per academy / branch. Optional separate billing entity per academy (own VAT / CR, own invoice). Usage credits (AI, SMS, WhatsApp) are pooled per organization with per-academy caps. | 2.72 |
-| 8.7 | Intercom region | EU. | 8.7 |
+| 8.7 | Intercom region | EU. Superseded: Intercom was removed (owner, 15 Nov 2026, ADR 0055). | 8.7 |
 | 054 OD-1 | One app or two | One app with a staff persona. | 15.10 |
 | 054 OD-2 | First open with several personas | Ask once per device, then remember per academy. | 15.10 |
 | 054 OD-3 | Modules off in staging / production | Complete and turn on all of them now: `frontDesk`, `expenses`, `medicalRecords`, `messages`. `messages` is a full chat system end to end: 1:1, group and team threads; typing indicators; read receipts; delivery states; online presence; replies / threads; reactions; mentions; edit / delete; attachments; voice notes; image and link previews; search; pin / mute / archive; push with preview; offline send queue. The safeguarding rules stay: guardian copied on staff-to-under-18 threads, staff cannot delete, 7 y / 2 y retention, DSL oversight. | 2.70, 4.37 |
@@ -35,7 +35,7 @@ The open follow-ups are rows in `/REMAINING-TASKS.md`.
 | 3D.1 | Desktop OS | macOS universal (notarized) + Windows x64 / arm64 (signed). Linux later. | 3D.1 |
 | 3.8 | Bundle budget | Lock the current size (~1080 KiB initial) in CI; ratchet down 5 % per release. | 3.8 |
 | 12.5 | Injuries | Link incidents to injuries. The injury keeps clinical data in `medical`; the incident keeps the event in `safety`. | 12.5 |
-| 5.12 | SOC 2 | A Trust and security page listing only what is true (EU hosting, encryption, per-academy database isolation, 2FA / passkeys, audit logs, backups + PITR, DPA + sub-processors on request, security contact), plus "SOC 2 Type I: planned" (no date) and "security questionnaire on request". | 5.12, 5.15 |
+| 5.12 | SOC 2 | A Trust and security page listing only what is true (EU hosting, since superseded by UAE `me-central-1` (see "Later decisions"); encryption, per-academy database isolation, 2FA / passkeys, audit logs, backups + PITR, DPA + sub-processors on request, security contact), plus "SOC 2 Type I: planned" (no date) and "security questionnaire on request". | 5.12, 5.15 |
 | 5.11 | AI on the landing | Show as Beta, with credits per plan and an EU-inference note. | 5.11 |
 | 8.12 | Stricter-only settings | Yes, tighten-only for security, safeguarding and retention keys. | 049 Q4 |
 | 5.10 | Gulf prices | Convert the AED prices at today's rate and round to clean local price points for BHD / KWD / QAR / OMR. Editable in Studio. | 5.10, 5.16 |
@@ -81,7 +81,7 @@ The owner answered these in chat. Every policy value is still an academy setting
 | Play target age | 13+ recommended (13–15, 16–17, 18+), so the Families policy doesn't apply. The owner confirms this in Play Console. |
 | Expo Insights / Observe | Insights is added (anonymous). **Observe is rejected** because of children's data (ADR 0028). |
 | Settings | Build all 13 slices of the settings audit (#593), on stacked branches. |
-| Test infrastructure | Heavy tests run on 4 EC2 boxes via `ci-box`. Upgrade to 16 vCPU when the quota increase lands. |
+| Test infrastructure | Heavy tests run on 4 EC2 boxes via `ci-box`. Upgrade to 16 vCPU when the quota increase lands. Superseded: the EC2 test boxes were retired on 2026-11-10 (CI on GitHub-hosted runners, see `docs/HANDOVER.md` header); checks now run on the testbed. |
 | Old run-4 draft PRs | Keep them; land them phase by phase through merge trains after launch. |
 | Agents | **Always delegate to subagents** and keep the main session clean. One builder at a time by default. |
 

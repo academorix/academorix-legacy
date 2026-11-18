@@ -31,9 +31,11 @@ export const signupAttempts = new IntKeyspace<RateLimitKey>(cluster, {
  * reads (48 h, plus a margin), lead verdict Z8: in `signupAttempts` (2 hours) the day's count was
  * forgotten after two hours and capped nothing over a day.
  */
+export const CODE_TRIES_DAILY_KEEP_HOURS = 50;
+
 export const codeTriesDaily = new IntKeyspace<RateLimitKey>(cluster, {
   keyPattern: "identity/code-day/:bucket/:key/:window",
-  defaultExpiry: expireInHours(50),
+  defaultExpiry: expireInHours(CODE_TRIES_DAILY_KEEP_HOURS),
 });
 
 /**

@@ -524,7 +524,9 @@ export function operatorSignInPlugin(opts: {
           matcher: (ctx) =>
             ctx.path === "/passkey/verify-registration" || ctx.path === "/two-factor/verify-totp",
           handler: createAuthMiddleware(async (ctx) => {
-            const returned = ctx.context.returned as { statusCode?: unknown } | undefined;
+            const returned = ctx.context.returned as
+              | { statusCode?: unknown; user?: { id?: string }; userId?: string }
+              | undefined;
             if (returned instanceof Error || typeof returned?.statusCode === "number") return;
             // Only a session the library verified: this hook WRITES, so a Bearer header the library did not
             // accept (a wrong signature) must never lead it to some other session.
@@ -532,6 +534,12 @@ export function operatorSignInPlugin(opts: {
             // A sign-in's own verify step has no session yet (it creates one, stamped by the
             // session hook); a session that already has a factor needs nothing.
             if (!s || s.secondFactor) return;
+            // The code or passkey that was just proven must be the SESSION'S OWN person's. A request can carry
+            // somebody's session (a link session, a Bearer header) and finish its own two-factor sign-in with its own
+            // correct code: the answer then names that other person, not the session's, and nothing is stamped.
+            const provenFor =
+              ctx.path === "/passkey/verify-registration" ? returned?.userId : returned?.user?.id;
+            if (provenFor !== s.userId) return;
             if (!(await onRoster(s.userId))) return;
             const factor = ctx.path === "/passkey/verify-registration" ? "passkey" : "totp";
             const f = await factorsOf(s.userId);

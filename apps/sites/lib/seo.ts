@@ -1,5 +1,7 @@
 import type { SiteDocument, SiteLocale, SitePage } from "@academorix/domain";
 
+import { classicTable } from "./labels.ts";
+
 /*
  * Search and share rules for an academy site (SEO / GEO audit 2026-11-11). Pure, type-only
  * imports, so scripts/site-seo.test.mjs loads this file directly.
@@ -70,7 +72,7 @@ export function languageAlternates(
 }
 
 /** Open Graph territory when the academy's country is unknown. */
-const DEFAULT_TERRITORY: Record<SiteLocale, string> = { en: "AE", ar: "AE", ru: "RU" };
+const DEFAULT_TERRITORY = classicTable<string>({ en: "AE", ar: "AE", ru: "RU" });
 
 /** `og:locale` in `language_TERRITORY` form (`en_AE`) from the academy's ISO country. */
 export function ogLocale(locale: SiteLocale, country: string | null | undefined): string {

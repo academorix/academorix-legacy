@@ -1,5 +1,7 @@
 import type { SiteLocale } from "@academorix/domain";
 
+import { classicTable } from "./labels.ts";
+
 /*
  * Pure helpers for rendering an academy site (ADR-0021). No I/O and type-only imports, so
  * scripts/site-url.test.mjs loads this file directly.
@@ -95,7 +97,7 @@ export function paragraphs(body: string): string[] {
 }
 
 /** The separator between the parts of an address or a place, in the visited language. */
-const LIST_SEPARATOR: Record<SiteLocale, string> = { en: ", ", ar: "، ", ru: ", " };
+const LIST_SEPARATOR = classicTable<string>({ en: ", ", ar: "، ", ru: ", " });
 
 /** The non-empty parts as one line: "12 Al Wasl Road, Dubai" / "شارع الوصل، دبي". */
 export function joinParts(parts: readonly string[], locale: SiteLocale): string {

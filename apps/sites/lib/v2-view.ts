@@ -281,7 +281,10 @@ const V1_KINDS = new Set(["hero", "text", "features", "cta", "contact", "events"
  */
 export function classicShell(doc: PublicSiteDocument): SiteDocument {
   return {
-    defaultLocale: doc.defaultLocale,
+    // A classic shell has three languages; a document whose default is another language reads as English here.
+    defaultLocale: ["en", "ar", "ru"].includes(doc.defaultLocale)
+      ? (doc.defaultLocale as "en" | "ar" | "ru")
+      : "en",
     menus: { header: doc.header.links, footer: doc.footer.links },
     pages: doc.pages.map((p) => ({
       path: p.path,

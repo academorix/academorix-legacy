@@ -278,7 +278,10 @@ function Unavailable({ ctx }: { ctx: V2Ctx }) {
 /** A sport's name in the visited language, from the registry; null for a key it doesn't know. */
 const sportName = (ctx: V2Ctx, key: string): string | null =>
   (REGISTRY_SPORTS as readonly string[]).includes(key)
-    ? shareSportName(key as SportKey, ctx.locale)
+    ? shareSportName(
+        key as SportKey,
+        ctx.locale === "ar" || ctx.locale === "ru" ? ctx.locale : "en",
+      )
     : null;
 
 const money = (ctx: V2Ctx, f: { amountMinor: number; currency: string; cadence: string | null }) =>

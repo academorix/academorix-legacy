@@ -203,5 +203,16 @@ rm -f "$work/home/encored.sock"; pkill -f "$work/stub.py"; sleep 1
 out=$(ENCORE_CI_STATE_PORT=19500 bash "$here/daemon-state.sh" end 2>&1); rc=$?
 [ "$rc" = 0 ] && echo "$out" | grep -q "inode none, daemon pid none" && ok "14b: with no daemon it says so and still exits 0" || bad "14b: rc=$rc $out"
 
+# (15) the daemon is started WITHOUT the job's RUNNER_TRACKING_ID (the runner kills a job's leftovers by that variable)
+pkill -f "$work/stub.py"; sleep 1; rm -f "$work/home/encored.sock" "$work/home/ensure-generation" "$work/home/ensure-failed"
+out=$(RUNNER_TRACKING_ID=github_test_job ensure 2>&1); rc=$?
+dpid=$(pgrep -f "$work/stub.py" | head -1)
+has=$(tr '\0' '\n' </proc/$dpid/environ 2>/dev/null | grep -c '^RUNNER_TRACKING_ID=')
+RUNNER_TRACKING_ID=github_test_job setsid sleep 30 & sib=$!; sleep 0.3
+sibhas=$(tr '\0' '\n' </proc/$sib/environ 2>/dev/null | grep -c '^RUNNER_TRACKING_ID=github_test_job')
+kill "$sib" 2>/dev/null
+[ "$rc" = 0 ] && [ -n "$dpid" ] && [ "$has" = 0 ] && [ "$sibhas" = 1 ] && ok "15: the daemon started by ensure carries no RUNNER_TRACKING_ID (a sibling started the same way does)" || bad "15: rc=$rc dpid=$dpid has=$has sibling=$sibhas $out"
+pkill -f "$work/stub.py"; sleep 1
+
 [ "$fail" = 0 ] && echo "ALL PASS" || echo "FAILED"
 exit "$fail"

@@ -162,8 +162,19 @@ start_daemon() {
     rm -f "$SOCKET"
     mkdir -p "$(dirname "$SOCKET")"
     rotate_logs
-    # Detached on purpose: the daemon is the machine's, not this step's, and outlives it.
-    setsid nohup "$ENCORE_BIN" daemon -f >>"${DAEMON_LOG:-/dev/null}.start" 2>&1 9>&- </dev/null &
+    # Detached on purpose: the daemon is the machine's, not this step's, and outlives it. `setsid nohup` is not enough: the
+    # runner ends a job's leftovers by an environment variable, not by session. Source (actions/runner,
+    # src/Runner.Worker/JobExtension.cs): `_processLookupId = $"github_{Guid.NewGuid()}"` (line 51); at job start
+    # `Environment.SetEnvironmentVariable(Constants.ProcessTrackingId, _processLookupId)` (593) so every step inherits
+    # RUNNER_TRACKING_ID (Constants.ProcessTrackingId = "RUNNER_TRACKING_ID"); at "Complete job" every process that was NOT
+    # running at job start is read with `GetEnvironmentVariable(HostContext, Constants.ProcessTrackingId)` (916) and
+    # `if (string.Equals(lookupId, _processLookupId, ...)) { "Terminate orphan process: pid (..) (..)"; proc.Value.Kill(); }`
+    # (924 to 928). The daemon started here, and every docker command it runs for OTHER jobs, carried this job's id and
+    # was killed with it (train 6: "Terminate orphan process: pid (891902) (encore)" and "(893487) (docker)"). A process
+    # whose environment has no such variable (or another value) does not match: the daemon is started WITHOUT it, so its
+    # children have none either. Only this start is changed: a job's own background work (io-pressure, the slot holder, an
+    # `encore run`) keeps the id and is cleaned up with its job, as it should be.
+    env -u RUNNER_TRACKING_ID setsid nohup "$ENCORE_BIN" daemon -f >>"${DAEMON_LOG:-/dev/null}.start" 2>&1 9>&- </dev/null &
     pid=$!
     if wait_ready "$pid"; then log "daemon $pid started (attempt $attempt)"; return 0; fi
     log "attempt $attempt: the daemon did not come up"

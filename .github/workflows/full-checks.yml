@@ -84,7 +84,10 @@ jobs:
 
   pilot:
     name: full-checks pilot
-    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    # The owner's decision (18 Nov): this job and e2e.yml's demo world job run on a GitHub-hosted 4-core larger runner
+    # (label academorix-run-4core). The repository variable RUN_JOBS_RUNNER holds the label; empty falls back to today's
+    # machines, so switching back is one variable, not a commit. No other job of this file reads it.
+    runs-on: ${{ vars.RUN_JOBS_RUNNER || vars.CI_RUNNER || 'ubuntu-latest' }}
     # Setup + start (~10 min) + the seed (≤ 45 min) + the two specs, as e2e.yml's backend rows.
     timeout-minutes: 110
     # One pilot job at a time in the repository; a newer one waits, none is cancelled.
@@ -130,6 +133,14 @@ jobs:
           fi
       - name: Encore CLI
         uses: ./.github/actions/encore-cli
+      - name: Machine (proof lines)
+        # Size, memory, disk and Docker of the machine this job got: the first run on the larger runner prints them.
+        run: |
+          echo "proof: runner ${RUNNER_NAME:-?} (${RUNNER_ENVIRONMENT:-?}), ${RUNNER_OS:-?} ${RUNNER_ARCH:-?}, image ${ImageOS:-?} ${ImageVersion:-?}"
+          echo "proof: nproc $(nproc)"
+          free -g | sed 's/^/proof: free -g: /'
+          df -h / "$RUNNER_TEMP" | sed 's/^/proof: df: /'
+          echo "proof: $(docker --version 2>&1)"
       - name: Machine lock (one pilot run per machine)
         # A second pilot run on the same self-hosted machine waits here for the first. A lock older
         # than the job's own time limit belongs to a run that died, and is taken over.
@@ -158,6 +169,7 @@ jobs:
           # below fails loudly by itself if the namespace really is missing.
           (cd services && encore namespace create "$PILOT_NAMESPACE") ||
             echo "::warning::encore namespace create $PILOT_NAMESPACE failed (see above); encore run decides"
+          t_run=$SECONDS; cluster_seen=""; cluster_ready=""; cluster_c=""
           (cd services && exec encore run --browser=never --namespace "$PILOT_NAMESPACE" \
             --port "$PILOT_API_PORT") > "$log" 2>&1 &
           encore_pid=$!
@@ -173,9 +185,19 @@ jobs:
             if [ "$SECONDS" -ge "$deadline" ]; then
               echo "::error::/health did not answer 200 within 10 minutes"; tail -n 60 "$log"; exit 1
             fi
+            # Proof lines: when this namespace's Postgres cluster container appears, and when it accepts connections.
+            if [ -z "$cluster_seen" ]; then
+              cluster_c="$(docker ps --format '{{.Names}}' | grep '^sqldb-' | grep -- "-$PILOT_NAMESPACE-" | head -n 1 || true)"
+              [ -n "$cluster_c" ] && cluster_seen=$((SECONDS - t_run))
+            fi
+            if [ -n "$cluster_seen" ] && [ -z "$cluster_ready" ] && docker exec "$cluster_c" pg_isready -U postgres -q 2>/dev/null; then
+              cluster_ready=$((SECONDS - t_run))
+            fi
             sleep 3
           done
           echo "backend ready after ${SECONDS}s"
+          echo "proof: encore run to /health: $((SECONDS - t_run)) s; PostgreSQL cluster container (${cluster_c:-none seen while polling}) visible after ${cluster_seen:-unknown} s, accepting connections after ${cluster_ready:-unknown} s (polled every 3 s)"
+          grep -i "postgresql" "$log" | head -n 6 | sed 's/^/proof: encore log: /' || true
           # No ALTER SYSTEM here: the machine's Postgres is shared with other jobs, so the seed runs
           # at normal durability (slower, inside the 45-minute budget).
 

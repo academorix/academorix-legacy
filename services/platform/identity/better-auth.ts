@@ -466,6 +466,8 @@ function create() {
       // would close the authenticator to every operator. For an operator, operator-sign-in.ts
       // decides first: enrolment only when invited or after a proved factor, and backup codes,
       // the secret URI and turning it off only after a proved factor (FACTOR_MANAGE_PATHS).
+      // Nobody else with no password gets it (N8, PASSWORDLESS_FACTOR_PATHS): a roster member
+      // only, while the platform setting `security.factor.passwordlessOperators` is on.
       twoFactor({ issuer: "Academorix", allowPasswordless: true }),
       magicLink({
         expiresIn: 15 * 60,

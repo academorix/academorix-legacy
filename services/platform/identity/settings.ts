@@ -773,6 +773,29 @@ export default defineSettings("identity", {
     ui: { min: 1, max: 168, unit: "setting.unit.hours" },
     surfaces: ["console"],
   },
+  /**
+   * N8: an account with no password may manage its authenticator (turn it on or off, read its
+   * secret, make backup codes) only when it is on the Ops roster and this is on. Everyone else
+   * with no password is refused (operator-sign-in.ts `passwordlessFactorDecision`). A security
+   * rule: platform only, no academy override; turning it off only tightens.
+   */
+  "security.factor.passwordlessOperators": {
+    type: "boolean",
+    default: true,
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    sensitivity: "public",
+    i18n: {
+      label: "setting.security.factor.passwordlessOperators",
+      description: "setting.security.factor.passwordlessOperators.description",
+    },
+    keywords: ["2fa", "authenticator", "operator", "ops", "passwordless"],
+    page: "security",
+    group: "factor",
+    order: 3,
+    surfaces: ["console"],
+  },
   "tours.autoplay": {
     type: "boolean",
     default: true,

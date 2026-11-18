@@ -104,3 +104,4 @@ export * from "./app-icons";
 export * from "./search";
 // Video analysis (phase 5a, ADR 0041): result schema, plan vs actual, statuses.
 export * from "./video";
+export * from "./metric-delta";

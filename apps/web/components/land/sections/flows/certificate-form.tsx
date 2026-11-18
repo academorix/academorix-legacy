@@ -38,6 +38,9 @@ const clock = (total: number) => `${Math.floor(total / 60)}:${String(total % 60)
 
 const subscribe = () => () => {};
 
+/** How long a started page load may take before the form is free again (a stopped or cancelled load). */
+const LOAD_GIVE_UP_MS = 8000;
+
 /**
  * The live region's text: the countdown about every 30 seconds, and the ready button at zero; it
  * keeps what it last said in between. It speaks once the region is in the DOM, never in the
@@ -137,6 +140,11 @@ export function CertificateForm({
     window.addEventListener("pageshow", back);
     return () => window.removeEventListener("pageshow", back);
   }, []);
+  // A load the visitor stops (Stop, Esc) or the browser cancels leaves this page on screen: after a
+  // while the form is free again, so the visitor can edit or press the button once more. A load
+  // that goes on replaces the page, so the timer never fires there.
+  const release = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(release.current), []);
 
   const { region, spoken } = useAnnouncement(limited, left, wait, words.button, words.countdown);
 
@@ -156,6 +164,8 @@ export function CertificateForm({
           router.refresh();
         } else {
           setLeaving(true);
+          window.clearTimeout(release.current);
+          release.current = window.setTimeout(() => setLeaving(false), LOAD_GIVE_UP_MS);
           window.location.assign(target);
         }
       } catch (err) {

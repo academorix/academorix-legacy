@@ -41,7 +41,7 @@ jobs:
       TURBO_TELEMETRY_DISABLED: 1
       npm_config_confirm_modules_purge: "false"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Machine (proof lines)
         run: |
           echo "proof: runner ${RUNNER_NAME:-?} (${RUNNER_ENVIRONMENT:-?}), label row ${{ matrix.name }}, ${RUNNER_OS:-?} ${RUNNER_ARCH:-?}, image ${ImageOS:-?} ${ImageVersion:-?}"

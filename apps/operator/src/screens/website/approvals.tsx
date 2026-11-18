@@ -20,7 +20,7 @@ import {
   Tag,
   TriangleExclamation,
 } from "@gravity-ui/icons";
-import { Button, Tabs } from "@heroui/react";
+import { Button, ListBox, Tabs } from "@heroui/react";
 import { useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 
@@ -240,21 +240,23 @@ function Board({
                     : w("emptyList")}
               </p>
             ) : (
-              <ul className="space-y-2">
+              <ListBox
+                aria-label={w("queueTitle")}
+                className="gap-2"
+                disallowEmptySelection
+                selectedKeys={current ? [current.id] : []}
+                selectionMode="single"
+                onSelectionChange={(keys) => {
+                  const id = [...keys][0];
+                  if (id === undefined) return;
+                  setPick(String(id));
+                  setNotice(null);
+                }}
+              >
                 {items.map((item) => (
-                  <li key={item.id}>
-                    <QueueRow
-                      item={item}
-                      selected={item.id === current?.id}
-                      tab={tab}
-                      onPick={() => {
-                        setPick(item.id);
-                        setNotice(null);
-                      }}
-                    />
-                  </li>
+                  <QueueRow key={item.id} item={item} tab={tab} />
                 ))}
-              </ul>
+              </ListBox>
             )}
           </section>
           <HowApprovalWorks />
@@ -364,17 +366,7 @@ function useAskedLine(item: QueueItem, tab: QueueTab): string {
       });
 }
 
-function QueueRow({
-  item,
-  selected,
-  tab,
-  onPick,
-}: {
-  item: QueueItem;
-  selected: boolean;
-  tab: QueueTab;
-  onPick: () => void;
-}) {
+function QueueRow({ item, tab }: { item: QueueItem; tab: QueueTab }) {
   const w = useWebsiteT(approvalsStrings);
   const { formatLocale } = useI18n();
   const [now] = useState(() => Date.now());
@@ -382,14 +374,11 @@ function QueueRow({
   const line = useAskedLine(item, tab);
   const Icon = item.kind === "price" ? Tag : Megaphone;
   return (
-    <Button
-      aria-current={selected ? "true" : undefined}
+    <ListBox.Item
       aria-label={w("openRequest", { name: title })}
-      className={`h-auto w-full min-w-0 items-start justify-start gap-3 whitespace-normal border p-3 text-start font-normal ${
-        selected ? "border-mark bg-surface-secondary" : "border-separator bg-surface"
-      }`}
-      variant="ghost"
-      onPress={onPick}
+      className="h-auto min-w-0 items-start gap-3 whitespace-normal p-3 text-start"
+      id={item.id}
+      textValue={title}
     >
       <Icon aria-hidden className="mt-0.5 size-4 shrink-0 text-muted" />
       <span className="min-w-0 flex-1 space-y-1.5">
@@ -406,7 +395,7 @@ function QueueRow({
           {relativeAge(item.at, now, formatLocale)}
         </span>
       )}
-    </Button>
+    </ListBox.Item>
   );
 }
 

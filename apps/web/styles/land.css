@@ -2531,12 +2531,18 @@
   }
   /* row: the phone menu's taller row after Pricing */
   .lk-ovs-card.row {
-    display: flex;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
-    gap: 12px;
+    gap: 8px 12px;
     min-height: 72px;
     padding: 12px;
     background: var(--surface-secondary);
+  }
+  /* the chip sits under the words, so the words keep the row's width on a phone */
+  .lk-ovs-card.row .lk-ovs-chip {
+    grid-column: 2;
+    justify-self: start;
   }
   .lk-ovs-card.row .lk-ovs-b {
     font-size: 13px;

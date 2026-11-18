@@ -76,7 +76,8 @@ async function run<T>(
 
 /** The stored record for a key, or null (nothing stored, or the store is not available). */
 export function loadUnderlay(key: string): Promise<unknown> {
-  return run<unknown>("readonly", (s) => s.get(key), null);
+  // IndexedDB answers undefined for a key it does not hold: that is "nothing stored" too
+  return run<unknown>("readonly", (s) => s.get(key), null).then((v) => v ?? null);
 }
 
 /** Stores a record; false when it could not be kept (no store, quota, an error). */

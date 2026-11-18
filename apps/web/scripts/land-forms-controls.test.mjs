@@ -119,7 +119,7 @@ test("the demo and founding pickers are library Select / Autocomplete, no hand-b
     assert.ok(!/<dialog\b/.test(src), `${f}: no hand-built dialog`);
     assert.ok(!/showModal/.test(src), `${f}: no showModal`);
     assert.ok(!/useRef|requestAnimationFrame/.test(src), `${f}: no focus bookkeeping`);
-    assert.ok(/<Select\b/.test(src), `${f}: Select`);
+    assert.ok(/<(Select|Autocomplete)\b/.test(src), `${f}: Select or Autocomplete`);
   }
   const demo = read("demo/pickers.tsx");
   assert.ok(!/matchMedia\(/.test(demo) && !/addEventListener\(/.test(demo), "demo: no phone check");
@@ -142,8 +142,21 @@ test("the founding picker opens as the library's bottom sheet on a phone (ui.md:
   // the form passes the shared "Close" word and keeps the field's posted value (the id) untouched
   const form = read("founding/apply-form.tsx");
   assert.ok(
-    /closeLabel=\{common\.close\}/.test(form),
-    "the close word comes from the shared form words",
+    /closeLabel=\{form\.close\}/.test(form),
+    "the close word is the founding form's own `close` field (Studio schema and dataset already have it)",
+  );
+  assert.ok(
+    /<Autocomplete\b/.test(src) && !/<Select\b/.test(src),
+    "desktop: Autocomplete, no Select",
+  );
+  assert.ok(/SEARCH_FROM = 8/.test(src) && /<SearchField\b/.test(src), "search from eight options");
+  assert.ok(
+    /aria-labelledby=\{`\$\{labelId\} \$\{valueId\}`\}/.test(src),
+    "the phone trigger's name holds label and value",
+  );
+  assert.ok(
+    /min-h-11/.test(src) && /data-\[selected=true\]:bg-accent-soft/.test(src),
+    "44 px rows, chosen row tinted",
   );
   assert.ok(
     /onChange\(String\(k\)\)/.test(src),

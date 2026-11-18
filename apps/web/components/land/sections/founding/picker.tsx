@@ -13,10 +13,23 @@
  * on one line).
  */
 import { ChevronDown, TriangleExclamation } from "@gravity-ui/icons";
-import { Button, Drawer, FieldError, Label, ListBox, Select } from "@heroui/react";
-import { useId, useState, useSyncExternalStore, type ReactNode } from "react";
+import {
+  Autocomplete,
+  Button,
+  Drawer,
+  FieldError,
+  Label,
+  ListBox,
+  SearchField,
+} from "@heroui/react";
+import { useId, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 
 import type { LabeledOption } from "@/lib/marketing/content";
+
+import { matches } from "../demo/picker-match";
+
+/** A list longer than this gets the search field at the top of its popover or sheet (ui.md). */
+const SEARCH_FROM = 8;
 
 /** A field's message under it: the danger icon and the words on one line. */
 export function FieldMessage({ id, children }: { id?: string; children: ReactNode }) {
@@ -99,6 +112,13 @@ export function Picker({
   const [open, setOpen] = useState(false);
   const labelId = useId();
   const errorId = useId();
+  const valueId = useId();
+  const [query, setQuery] = useState("");
+  const shownOptions = useMemo(
+    () => (query.trim() ? options.filter((o) => matches(o.label, query)) : options),
+    [options, query],
+  );
+  const withSearch = options.length >= SEARCH_FROM;
   if (phone) {
     const chosen = options.find((o) => o.id === value)?.label;
     return (
@@ -109,13 +129,15 @@ export function Picker({
         <Button
           aria-describedby={error ? errorId : undefined}
           aria-invalid={error ? true : undefined}
-          aria-labelledby={labelId}
-          className={`w-full justify-between font-normal ${error ? "border border-danger" : ""}`}
+          aria-labelledby={`${labelId} ${valueId}`}
+          className={`min-h-11 w-full justify-between font-normal ${error ? "border border-danger" : ""}`}
           isDisabled={isDisabled}
           variant="secondary"
           onPress={() => setOpen(true)}
         >
-          <span className={chosen ? "" : "text-muted"}>{chosen ?? placeholder}</span>
+          <span className={chosen ? "" : "text-muted"} id={valueId}>
+            {chosen ?? placeholder}
+          </span>
           <ChevronDown aria-hidden="true" className="size-4 shrink-0 text-muted" />
         </Button>
         {error ? <FieldMessage id={errorId}>{error}</FieldMessage> : null}
@@ -149,7 +171,12 @@ export function Picker({
                   }}
                 >
                   {options.map((o) => (
-                    <ListBox.Item key={o.id} id={o.id} textValue={o.label}>
+                    <ListBox.Item
+                      key={o.id}
+                      className="min-h-11 data-[selected=true]:bg-accent-soft data-[selected=true]:font-semibold"
+                      id={o.id}
+                      textValue={o.label}
+                    >
                       {o.label}
                       <ListBox.ItemIndicator />
                     </ListBox.Item>
@@ -164,42 +191,76 @@ export function Picker({
   }
   return (
     <div className="flex min-w-0 flex-col gap-1.5" data-field={field}>
-      <Select
+      <Autocomplete<object, "single">
+        allowsEmptyCollection
         className="w-full"
         isDisabled={isDisabled}
         isInvalid={Boolean(error)}
         placeholder={placeholder}
-        selectedKey={value}
+        selectionMode="single"
+        value={value}
         variant="secondary"
         onBlur={onBlur}
-        onSelectionChange={(k) => {
-          if (k !== null) onChange(String(k));
+        onChange={(k) => {
+          if (k !== null && !Array.isArray(k)) onChange(String(k));
+        }}
+        onOpenChange={(o) => {
+          if (o && query) setQuery("");
         }}
       >
         <Label>
           <FieldLabel label={label} optional={optional} />
         </Label>
-        <Select.Trigger>
-          <Select.Value />
-          <Select.Indicator />
-        </Select.Trigger>
+        {/* tabIndex -1: a press with the mouse puts focus on the trigger, so the library gives it back there when the list closes */}
+        <Autocomplete.Trigger tabIndex={-1}>
+          <Autocomplete.Value />
+          <Autocomplete.Indicator />
+        </Autocomplete.Trigger>
         {error ? (
           <FieldError className="flex items-start gap-1.5 px-0 text-[13px] leading-snug font-medium">
             <TriangleExclamation aria-hidden="true" className="mt-px size-3.5 shrink-0" />
             <span>{error}</span>
           </FieldError>
         ) : null}
-        <Select.Popover>
-          <ListBox>
-            {options.map((o) => (
-              <ListBox.Item key={o.id} id={o.id} textValue={o.label}>
-                {o.label}
-                <ListBox.ItemIndicator />
-              </ListBox.Item>
-            ))}
-          </ListBox>
-        </Select.Popover>
-      </Select>
+        <Autocomplete.Popover className="min-w-64">
+          {withSearch ? (
+            <Autocomplete.Filter filter={() => true} inputValue={query} onInputChange={setQuery}>
+              <SearchField autoFocus aria-label={label} fullWidth variant="secondary">
+                <SearchField.Group>
+                  <SearchField.SearchIcon />
+                  <SearchField.Input className="text-base sm:text-sm" placeholder={placeholder} />
+                  <SearchField.ClearButton />
+                </SearchField.Group>
+              </SearchField>
+              <ListBox
+                aria-label={label}
+                className="max-h-80 overflow-y-auto"
+                renderEmptyState={() => (
+                  <div className="px-3 py-2 text-sm text-muted" role="status">
+                    {"—"}
+                  </div>
+                )}
+              >
+                {shownOptions.map((o) => (
+                  <ListBox.Item key={o.id} id={o.id} textValue={o.label}>
+                    {o.label}
+                    <ListBox.ItemIndicator />
+                  </ListBox.Item>
+                ))}
+              </ListBox>
+            </Autocomplete.Filter>
+          ) : (
+            <ListBox aria-label={label}>
+              {options.map((o) => (
+                <ListBox.Item key={o.id} id={o.id} textValue={o.label}>
+                  {o.label}
+                  <ListBox.ItemIndicator />
+                </ListBox.Item>
+              ))}
+            </ListBox>
+          )}
+        </Autocomplete.Popover>
+      </Autocomplete>
     </div>
   );
 }

@@ -104,7 +104,6 @@ export const SITE_SETTINGS: SiteSettingsDoc = {
       allRequired: "All fields are required.",
       requiredUnlessOptional: "All fields are required unless marked optional.",
       chooseOne: "Choose one",
-      close: "Close",
       chooseAll: "(choose all that apply)",
       attentionOne: "1 field needs attention.",
       attentionMany: "{count} fields need attention.",

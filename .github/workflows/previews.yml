@@ -86,7 +86,7 @@ jobs:
       web: ${{ steps.web.outcome }}
       skipped: ${{ steps.guard.outputs.ok != 'true' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - id: guard
         run: |
           if [ -n "${CLOUDFLARE_API_TOKEN:-}" ]; then echo "ok=true" >> "$GITHUB_OUTPUT"
@@ -131,14 +131,14 @@ jobs:
             echo "ok=false" >> "$GITHUB_OUTPUT"; echo "why=skipped" >> "$GITHUB_OUTPUT"
           else echo "ok=true" >> "$GITHUB_OUTPUT"; fi
       - if: steps.guard.outputs.ok == 'true'
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - if: steps.guard.outputs.ok == 'true'
         uses: ./.github/actions/setup
         with:
           heroui-token: ${{ secrets.HEROUI_AUTH_TOKEN }}
           uniwind-token: ${{ secrets.UNIWIND_AUTH_TOKEN }}
       - if: steps.guard.outputs.ok == 'true'
-        uses: expo/expo-github-action@v8
+        uses: expo/expo-github-action@v9
         with:
           eas-version: latest
           token: ${{ env.EXPO_TOKEN }}
@@ -265,7 +265,7 @@ jobs:
           ### Review links retired
           This pull request is closed: Encore removed its preview API, so the preview links no longer work. Merged work shows on dev: https://academorix-console-dev.$WORKERS_DEV" >/dev/null
       - if: env.EXPO_TOKEN != ''
-        uses: expo/expo-github-action@v8
+        uses: expo/expo-github-action@v9
         with:
           eas-version: latest
           token: ${{ env.EXPO_TOKEN }}

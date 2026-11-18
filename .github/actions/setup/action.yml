@@ -19,7 +19,7 @@ runs:
     # Each runner gets its own pnpm: the self-hosted runners share one machine and one home, and the default
     # ~/setup-pnpm made parallel jobs overwrite each other's install (ENOTEMPTY, "self-installer exits with
     # code 1", then "Unable to locate executable file: pnpm" in setup-node). runner.temp is per runner and per job.
-    - uses: pnpm/action-setup@v4 # reads packageManager from package.json
+    - uses: pnpm/action-setup@v6 # reads packageManager from package.json
       with:
         dest: ${{ runner.temp }}/setup-pnpm
     # ONE pnpm store per machine that outlives the job (self-hosted runners). pnpm/action-setup puts PNPM_HOME, and with it
@@ -49,13 +49,13 @@ runs:
     # string is false): on ours it printed "pnpm cache is not found" 22 times in
     # train 5 and hit twice, and even a hit unpacks gigabytes into the job's temp folder every job; the machine store above
     # replaces it.
-    - uses: actions/setup-node@v4
+    - uses: actions/setup-node@v7
       with:
         node-version: 24
         cache: ${{ runner.environment == 'github-hosted' && 'pnpm' || '' }}
     # The Pro installers keep their verified download here and re-check it on restore. Without this
     # every hosted run downloads again and the licences' download limits are reached within a day.
-    - uses: actions/cache@v4
+    - uses: actions/cache@v6
       with:
         path: |
           ~/.heroui/cache
@@ -102,7 +102,7 @@ runs:
     # turbo task skip it: the Encore shards used to restore and re-save a 53 MB copy each run, which
     # pushed the repository over its 10 GB cache limit and evicted the caches that matter.
     - if: inputs.turbo-cache == 'true'
-      uses: actions/cache@v4
+      uses: actions/cache@v6
       with:
         path: .turbo/cache
         key: turbo-${{ runner.os }}-${{ github.job }}-${{ github.sha }}

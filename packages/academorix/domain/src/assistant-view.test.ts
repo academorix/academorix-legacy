@@ -215,6 +215,44 @@ describe("the refusal list reads Arabic too (lead F68)", () => {
     }
   });
 
+  it("reads presentation forms (they only become letters after normalising), even with no base letter", () => {
+    // "طبي" and "حساسية" written entirely in presentation forms (U+FB50 to U+FEFF), no base letter.
+    const medical = "\uFEC1\uFE8F\uFEF1";
+    const allergy = "\uFEA1\uFEB1\uFE8D\uFEB1\uFEF1\uFE93";
+    for (const text of [medical, allergy]) {
+      expect(/[\u0600-\u06FF\u0750-\u077F]/.test(text), text).toBe(false);
+      expect(isSensitiveAssistantText(text), text).toBe(true);
+      expect(isSensitiveAssistantKey(text), text).toBe(true);
+    }
+  });
+
+  it("covers the case, concern, medical and welfare nouns the first list missed", () => {
+    for (const text of [
+      "قضية الطفل", // a case
+      "قضايا مفتوحة", // cases
+      "لدينا مخاوف", // we have concerns
+      "قلقنا على اللاعب", // our concern
+      "واقعة في الملعب", // an incident
+      "نُقل إلى المستشفى", // taken to hospital
+      "موعد العيادة", // the clinic
+      "إسعاف أولي", // first aid
+      "ارتجاج", // concussion
+      "لقاح الحصبة", // measles vaccine
+      "رفاهية اللاعبين", // players' welfare
+      "العافية", // wellbeing
+      "جراحة الركبة", // knee surgery
+    ]) {
+      expect(isSensitiveAssistantText(text), text).toBe(true);
+    }
+  });
+
+  it("matches a feminine-ending word that takes a suffix (teh instead of the ending)", () => {
+    for (const text of ["سلامتك", "حالتي", "صحتها", "إصابتهم", "حمايتنا", "رعايتكم"]) {
+      expect(isSensitiveAssistantText(text), text).toBe(true);
+      expect(isSensitiveAssistantKey(text), text).toBe(true);
+    }
+  });
+
   it("lets ordinary Arabic names and schedule words through", () => {
     for (const text of fine) {
       expect(isSensitiveAssistantText(text), text).toBe(false);

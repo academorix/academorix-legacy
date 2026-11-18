@@ -222,30 +222,55 @@ const TEXT_PATTERN = new RegExp(
  * positive costs a missing field, a false negative leaks. Each stem is written already normalised.
  */
 export const ASSISTANT_SENSITIVE_STEMS_AR = [
-  "طبي", // medical
+  // medical
+  "طبي", // medical, doctor (طبيب)
   "علاج", // treatment
   "دوا", // medicine (دواء)
   "ادويه", // medicines
+  "عقار", // drug
+  "لقاح", // vaccine
   "حساسي", // allergy
   "اصاب", // injury
   "جرح", // wound
-  "سلامه", // safety, safeguarding
-  "حمايه", // protection
-  "صحه", // health
-  "صحي", // healthy, health-related
+  "جراحه", // surgery
+  "ارتجاج", // concussion
+  "اسعاف", // first aid, ambulance
+  "مستشفي", // hospital
+  "عياده", // clinic
+  "صيدلي", // pharmacy
   "تشخيص", // diagnosis
   "مرض", // illness
+  "صحه", // health
+  "صحي", // healthy, health-related
+  // case, condition, incident, concern, disclosure
   "حاله", // case, condition
+  "قضيه", // case (a matter)
+  "قضايا", // cases
+  "واقعه", // incident
+  "حادث", // incident
+  "قلق", // concern, worry
+  "مخاوف", // concerns
+  "شكوي", // complaint
   "بلاغ", // report, disclosure
   "افصاح", // disclosure
-  "قلق", // concern
-  "حادث", // incident
+  // safety, welfare, safeguarding
+  "سلامه", // safety
+  "حمايه", // protection, safeguarding
   "رعايه", // welfare, care
-  "رفاه", // welfare
+  "رفاه", // welfare, wellbeing
+  "عافيه", // wellbeing
   "اعتداء", // abuse
   "اساءه", // abuse
   "تحرش", // harassment
 ] as const;
+
+/**
+ * A stem written with the feminine ending (heh after normalisation) also matches the form that
+ * takes a suffix, where the ending turns into a plain teh ("سلامتك", "حالتي", "صحتها").
+ */
+const STEM_FORMS: readonly string[] = ASSISTANT_SENSITIVE_STEMS_AR.flatMap((stem) =>
+  stem.endsWith("\u0647") ? [stem, `${stem.slice(0, -1)}\u062A`] : [stem],
+);
 
 /**
  * Arabic and Persian letters to one spelling, so a stem matches however the word was typed: marks
@@ -267,9 +292,10 @@ export function normaliseArabic(text: string): string {
 const ARABIC_SCRIPT = /[\u0600-\u06FF\u0750-\u077F]/;
 
 function arabicHit(text: string): boolean {
-  if (!ARABIC_SCRIPT.test(text)) return false;
+  // Normalise first: presentation forms (U+FB50 to U+FEFF) only become Arabic letters then.
   const t = normaliseArabic(text);
-  return ASSISTANT_SENSITIVE_STEMS_AR.some((stem) => t.includes(stem));
+  if (!ARABIC_SCRIPT.test(t)) return false;
+  return STEM_FORMS.some((stem) => t.includes(stem));
 }
 
 /** True when a field or key name looks medical or safeguarding-related (substring match). */

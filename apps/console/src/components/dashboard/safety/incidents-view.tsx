@@ -180,10 +180,17 @@ function useIncidentActions(declare = true): {
       subject: ([i]) => i?.athleteName ?? "",
       appliesTo: (i) => Boolean(i.rtp && !i.rtp.status.cleared),
       notNow: ([i]) =>
-        i?.rtp && !i.rtp.status.canAdvance ? (i.rtp.status.blockedReason ?? null) : null,
+        i?.rtp && !i.rtp.status.canAdvance
+          ? (i.rtp.status.blockedReason ?? t("console.care.safety.incidents.cantAdvanceNow"))
+          : null,
       confirm: ([i]) => ({
         title: t("console.care.safety.incidents.advanceTitle", { name: i!.athleteName }),
-        body: t("console.care.safety.incidents.advanceBody"),
+        // Names the stage the athlete moves to; on the last stage the plain text says they are cleared.
+        body: RTP_STAGES[(i!.rtp?.status.index ?? 0) + 1]
+          ? t("console.care.safety.incidents.advanceBodyTo", {
+              stage: stageLabel(t, RTP_STAGES[(i!.rtp?.status.index ?? 0) + 1]!),
+            })
+          : t("console.care.safety.incidents.advanceBody"),
         confirmLabel: t("console.care.safety.incidents.advanceStage"),
         tone: "default",
       }),
@@ -252,7 +259,7 @@ export function IncidentsView() {
         status="live"
         title={t("console.care.safety.incidents.title")}
       />
-      {online ? null : (
+      {online || !canReport ? null : (
         <Notice icon={CloudSlash} kind="warning">
           {t("console.care.safety.incidentReport.offline")}
         </Notice>

@@ -423,6 +423,8 @@ function CaseDetail({ id }: { id: string | null }) {
   const t = useT();
   const labels = useSafetyLabels();
   const q = useSafeguardingCase(id);
+  // The rota is told as well as the readers and the assignee: the same list the log page shows.
+  const rota = useSafeguardingCases().data?.dslNames;
   const settings = useSafetySettings();
   const update = useUpdateSafeguardingCase();
   // Moving a case is an action asked by cost (R1-11): referring and closing reach the readers.
@@ -534,7 +536,15 @@ function CaseDetail({ id }: { id: string | null }) {
       needs: "one",
       cost: transitionCost(target),
       subject: () => caseTypedName(c),
-      audience: () => Math.max(1, c.readers.length),
+      audience: () =>
+        Math.max(
+          1,
+          new Set(
+            [...c.readers.map((r) => r.name), ...(rota ?? []), c.assignedToName ?? ""].filter(
+              Boolean,
+            ),
+          ).size,
+        ),
       done: () =>
         t("console.care.safety.safeguarding.caseMoved", { status: labels.caseStatus(target) }),
       run: async () => {

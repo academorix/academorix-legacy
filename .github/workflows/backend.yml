@@ -369,9 +369,15 @@ jobs:
           # different socket inode or process id. Read only, never fails the step.
           bash ../.github/actions/encore-cli/daemon-state.sh start
           trap 'bash ../.github/actions/encore-cli/daemon-state.sh end' EXIT
+          # Encore gives the whole start of a test cluster 15 s; when it runs out the docker command is killed ("signal:
+          # killed") and the container stays Created, and the next start asks for the same name and gets "Conflict". This
+          # job's own never-started container (the names of THIS app's local id only, never another job's) is removed
+          # before the first attempt (a leftover of this runner folder) and before the retry. Not a cure for the 15 s.
+          bash ../.github/actions/encore-cli/remove-own-created-container.sh .
           if ! encore test "${files[@]}" 2>&1 | tee "$RUNNER_TEMP/encore-test.log"; then
             if grep -q "dialing daemon" "$RUNNER_TEMP/encore-test.log"; then
               echo "::warning::Encore daemon did not start; retrying once"
+              bash ../.github/actions/encore-cli/remove-own-created-container.sh .
               sleep 20
               encore test "${files[@]}"
             else

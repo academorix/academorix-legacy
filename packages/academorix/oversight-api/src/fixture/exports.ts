@@ -29,6 +29,7 @@ import {
 import { filesOf, nextId, objectStoreOf, type StoredExportJob } from "./files-data";
 import type { Caller, FixtureRuntime } from "./runtime";
 import { surfaceExportOf } from "./surface-exports";
+import { formatMinor } from "../money";
 
 /*
  * EXPORTS domain on sample data (docs/specs/oversight-api.md, "Files and exports"). A job is
@@ -371,7 +372,7 @@ const SURFACES: Record<ExportSurfaceId, (c: Ctx) => Promise<ExportTable>> = {
   async export_contract(c) {
     const p = await c.api.getPlan();
     const q = p.quote;
-    const money = (minor: number) => `${p.currency} ${(minor / 100).toFixed(2)}`;
+    const money = (minor: number) => formatMinor(minor, p.currency);
     const band = p.bands.find((b) => b.id === p.band);
     const lines: [string, string][] = [
       ["Reference", q.reference],

@@ -283,26 +283,35 @@ export function sessionTokenSignature(secret: string, token: string): string {
  * console-revamp, 83b6d9b3d). A wrong signature gives null, exactly as the plugin sends such a caller on without a
  * session. For the BEFORE guard only (it only refuses); a hook that writes uses `verifiedSessionRow`.
  */
-function bearerToken(c: GenericEndpointContext): string | null {
-  const header = c.request?.headers.get("authorization") ?? c.headers?.get("authorization");
+export function bearerSessionToken(
+  header: string | null | undefined,
+  secret: string,
+): string | null {
   if (!header || header.slice(0, 7).toLowerCase() !== "bearer ") return null;
   const raw = header.slice(7).trim();
   if (!raw) return null;
+  if (!raw.includes(".")) return raw;
   let decoded = raw;
-  try {
-    decoded = decodeURIComponent(raw);
-  } catch {
-    // keep the raw value
-  }
-  const dot = decoded.indexOf(".");
-  if (dot === -1) return decoded;
-  const token = decoded.slice(0, dot);
-  const signature = decoded.split(".")[1] ?? "";
-  const wanted = sessionTokenSignature(c.context.secret, token);
-  const a = Buffer.from(signature);
-  const b = Buffer.from(wanted);
-  return token && a.length === b.length && timingSafeEqual(a, b) ? token : null;
+  if (raw.includes("%"))
+    try {
+      decoded = decodeURIComponent(raw);
+    } catch {
+      return null;
+    }
+  const [token, signature, ...rest] = decoded.split(".");
+  if (!token || !signature || rest.length) return null;
+  // Compared as BYTES, as the library's verify does: the token a client holds comes from the session cookie, whose
+  // signature is standard base64 with padding, while a header may carry it base64url; both decode to the same bytes.
+  const expected = createHmac("sha256", secret).update(token).digest();
+  const given = Buffer.from(signature, "base64");
+  return given.length === expected.length && timingSafeEqual(given, expected) ? token : null;
 }
+
+const bearerToken = (c: GenericEndpointContext): string | null =>
+  bearerSessionToken(
+    c.request?.headers.get("authorization") ?? c.headers?.get("authorization"),
+    c.context.secret,
+  );
 
 type SessionRow = { id: string; userId: string; secondFactor: string | null };
 

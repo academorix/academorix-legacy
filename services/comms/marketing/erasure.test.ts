@@ -1,5 +1,6 @@
-import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, withGlobal, withTenant } from "@academorix/db";
 import type { MikroORM } from "@mikro-orm/postgresql";
+import { randomBytes } from "node:crypto";
 import { beforeAll, describe, expect, it } from "vitest";
 
 import type { TenantErasureRequestedV1 } from "../../platform/tenancy/events";
@@ -50,7 +51,47 @@ beforeAll(async () => {
   orm = await getOrm();
   await seed(A);
   await seed(B);
+  // A connect request an admin of each academy approved: global by design, but it names its academy.
+  await withGlobal(orm, async (em) => {
+    for (const t of [A, B])
+      await em.execute(
+        `INSERT INTO site_connect_requests (code_hash, poll_hash, platform, shop, state, expires_at,
+           tenant_id, key_id, approved_by, decided_at)
+         VALUES (?, ?, 'wordpress', 'https://shop.example', 'approved', now() + interval '1 hour',
+           ?::uuid, 'wk_test', ?::uuid, now())`,
+        [
+          randomBytes(32).toString("hex"),
+          randomBytes(32).toString("hex"),
+          fromPublicId("tenant", t),
+          fromPublicId("user", newPublicId("user")),
+        ],
+      );
+    // The academy's due-schedule row (global by design too: an id and a time).
+    for (const t of [A, B])
+      await em.execute(
+        `INSERT INTO site_schedule_due (tenant_id, run_at) VALUES (?::uuid, now() + interval '1 hour')`,
+        [fromPublicId("tenant", t)],
+      );
+  });
 });
+
+const connectRequests = (tenantId: string) =>
+  withGlobal(orm, async (em) => {
+    const [r] = await em.execute<{ n: number }[]>(
+      `SELECT count(*)::int AS n FROM site_connect_requests WHERE tenant_id = ?::uuid`,
+      [fromPublicId("tenant", tenantId)],
+    );
+    return r!.n;
+  });
+
+const dueRows = (tenantId: string) =>
+  withGlobal(orm, async (em) => {
+    const [r] = await em.execute<{ n: number }[]>(
+      `SELECT count(*)::int AS n FROM site_schedule_due WHERE tenant_id = ?::uuid`,
+      [fromPublicId("tenant", tenantId)],
+    );
+    return r!.n;
+  });
 
 describe("marketing tenant erasure", () => {
   it("requested and cancelled delete nothing", async () => {
@@ -65,5 +106,11 @@ describe("marketing tenant erasure", () => {
     await onTenantErasure(msg(A, "due"));
     expect(await count(A)).toBe(0);
     expect(await count(B)).toBe(1);
+    // The global connect requests of the academy go with it; the other academy's stay.
+    expect(await connectRequests(A)).toBe(0);
+    expect(await connectRequests(B)).toBe(1);
+    // So does its due-schedule row.
+    expect(await dueRows(A)).toBe(0);
+    expect(await dueRows(B)).toBe(1);
   });
 });

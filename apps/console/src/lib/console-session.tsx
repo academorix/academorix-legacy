@@ -174,11 +174,11 @@ export async function desktopSessionSettled(): Promise<boolean> {
  * person's unsaved work and the same person comes back to it. Loaded only now, so the editor's code is not part of
  * the first load.
  */
-const forgetVenueLocalData = (): void => {
-  void import("@/components/dashboard/venue/editor/local-data-core")
+const forgetVenueLocalData = (): Promise<void> =>
+  import("@/components/dashboard/venue/editor/local-data-core")
     .then((m) => m.clearVenueLocalData())
+    .then(() => undefined)
     .catch(() => undefined);
-};
 
 /** A person signed in: whatever the editor kept for anybody else goes; this person's own (any academy) stays. */
 const forgetOthersVenueLocalData = (userId: string): void => {
@@ -414,7 +414,8 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
     } finally {
       setEnded("signed_out");
       clearAcademyBrand();
-      forgetVenueLocalData();
+      // Sign-out WAITS for the editor's local data to be cleared (never a failure: a blocked store is logged nowhere).
+      await forgetVenueLocalData();
       clear();
       // Remote config (spec 042): the academies' Member Configs go; the Bootstrap Config stays.
       clearMemberCaches();

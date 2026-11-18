@@ -147,8 +147,11 @@ test("the venue editor's browser data ends with an explicit sign-out and when an
   // explicit sign-out: cleared
   assert.match(
     code,
-    /setEnded\("signed_out"\);\s*clearAcademyBrand\(\);\s*forgetVenueLocalData\(\)/,
+    /setEnded\("signed_out"\);\s*clearAcademyBrand\(\);[\s\S]*?await forgetVenueLocalData\(\);\s*clear\(\);/,
   );
+  // ...and the sign-out WAITS for it (F38): the clearing returns a promise that never rejects
+  assert.match(code, /const forgetVenueLocalData = \(\): Promise<void> =>/);
+  assert.match(code, /\.then\(\(\) => undefined\)\s*\.catch\(\(\) => undefined\)/);
   // a person signing in: whatever belongs to anybody else goes, this person's own stays
   assert.match(code, /forgetOthersVenueLocalData\(who\.user\.id\)/);
   assert.match(code, /m\.purgeOthersLocalData\(userId\)/);

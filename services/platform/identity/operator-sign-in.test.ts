@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, createHmac, randomBytes } from "node:crypto";
 
 import { fromPublicId } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -56,9 +56,19 @@ async function account(label: string, name: string) {
 
 type Api = Record<string, (input: unknown) => Promise<unknown>>;
 const api = () => getAuth().api as unknown as Api;
-/** Call a plugin route as a browser would; the answer as a Response (status, body, cookies). */
-const call = (name: string, body: unknown, headers?: Headers) =>
-  api()[name]!({ body, headers, asResponse: true }) as Promise<Response>;
+/**
+ * Call a plugin route as a browser would; the answer as a Response (status, body, cookies). Better Auth 1.7 throws its
+ * APIError for a refusal even with `asResponse`, so the refusal is read as the answer it would be over HTTP.
+ */
+const call = async (name: string, body: unknown, headers?: Headers): Promise<Response> => {
+  try {
+    return (await api()[name]!({ body, headers, asResponse: true })) as Response;
+  } catch (e) {
+    const err = e as { statusCode?: number; body?: unknown };
+    if (typeof err.statusCode !== "number") throw e;
+    return new Response(JSON.stringify(err.body ?? {}), { status: err.statusCode });
+  }
+};
 const errorCode = async (r: Response) => ((await r.json()) as { code?: string }).code;
 /** The session token a sign-in answer set (the cookie value before its signature). */
 const tokenOf = (r: Response): string | null => {
@@ -66,6 +76,25 @@ const tokenOf = (r: Response): string | null => {
   const v = c?.split(";")[0]?.split("=").slice(1).join("=");
   return v ? decodeURIComponent(v).split(".")[0]! : null;
 };
+
+/**
+ * The six-digit code an authenticator app shows now for the `secret` of a totpURI (RFC 6238, SHA-1, 30 s). The URI
+ * carries the secret base32-encoded; Better Auth's own `generateTOTP` takes the RAW secret, so feeding it the URI's
+ * value yields a code that is "Invalid" (the test did that and failed at verify).
+ */
+function totpNow(base32: string, at = Date.now()): string {
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  let bits = "";
+  for (const ch of base32.replace(/=+$/, "").toUpperCase())
+    bits += alphabet.indexOf(ch).toString(2).padStart(5, "0");
+  const key = Buffer.from((bits.match(/.{8}/g) ?? []).map((byte) => Number.parseInt(byte, 2)));
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(at / 30_000)));
+  const mac = createHmac("sha1", key).update(counter).digest();
+  const offset = mac[mac.length - 1]! & 0xf;
+  const value = mac.readUInt32BE(offset) & 0x7fffffff;
+  return String(value % 1_000_000).padStart(6, "0");
+}
 
 describe("passwordless Ops sign-in", () => {
   let op: Awaited<ReturnType<typeof account>>;
@@ -367,6 +396,8 @@ describe("passwordless Ops sign-in", () => {
     const refused = await call("enableTwoFactor", {}, headers);
     expect(refused.status).toBe(403);
     expect(await errorCode(refused)).toBe("OPERATOR_ENROLMENT_NOT_INVITED");
+    // (`headers` above is a Bearer token, a phone or a script: Better Auth turns the header into a cookie only after
+    // every before-hook has run, so the guard reads the token itself.)
     // The same guard stands in front of adding a passkey.
     expect(ENROL_START_PATHS).toEqual(
       expect.arrayContaining([
@@ -397,9 +428,7 @@ describe("passwordless Ops sign-in", () => {
       backupCodes: string[];
     };
     expect(backupCodes.length).toBeGreaterThan(0);
-    const secret = new URL(totpURI).searchParams.get("secret")!;
-    const generated = await call("generateTOTP", { secret });
-    const { code } = (await generated.json()) as { code: string };
+    const code = totpNow(new URL(totpURI).searchParams.get("secret")!);
     // Before the code is confirmed the session is still without a factor.
     forgetSupportCaches();
     await forgetOperatorSession();

@@ -26,7 +26,9 @@
 #                          (see `changes`: same tree, the tested base contained in the head, the
 #                          run's proof artifact, all 24 shards green)
 #   manual run   → full suite → deploy staging / dev (or deploy only: skip-tests input, for a redeploy
-#                                                  of a commit that already passed)
+#                  of a commit that already passed); env=staging-aws deploys the UAE rehearsal env ALONE
+#                  (KS, me-central-1) without STAGING_ENCORE_ENV, so staging and the frontends do not move
+#                  (docs/runbooks/uae-environment-checklist.md step 11b)
 #   rollback     → deploy only `sha`         (tools/scripts/rollback-backend.sh: a commit on main that
 #                                             already passed; docs/runbooks/incident.md §3)
 #
@@ -82,9 +84,9 @@ on:
         type: boolean
         default: false
       env:
-        description: Where to roll out (staging; dev = the integrate/launch env, from integrate/launch only; prod waits for the owner's /approve on the approval issue)
+        description: Where to roll out (staging; staging-aws = the UAE rehearsal env alone; dev = the integrate/launch env, from integrate/launch only; prod waits for the owner's /approve on the approval issue)
         type: choice
-        options: [staging, dev, prod]
+        options: [staging, staging-aws, dev, prod]
         default: staging
       sha:
         description: Roll out this full commit SHA from main instead of the branch HEAD (rollback; tests are skipped)
@@ -111,6 +113,7 @@ env:
   # NO default: without DEV_ENCORE_ENV the dev job skips (it must never land on `staging`).
   ENCORE_ENV: >-
     ${{ inputs.env == 'prod' && (vars.PROD_ENCORE_ENV || 'prod') ||
+    inputs.env == 'staging-aws' && 'staging-aws' ||
     (inputs.env || (github.ref == 'refs/heads/integrate/launch' && 'dev' || 'staging')) == 'dev' && (vars.DEV_ENCORE_ENV || 'dev-not-set') ||
     (vars.STAGING_ENCORE_ENV || 'staging') }}
   # The variable itself: the dev guard reads it, never the fallback above.
@@ -568,15 +571,23 @@ jobs:
           echo "::error::Encore rollout $rollout still running after 40 minutes"; exit 1
       # Provider smoke test (row 15.39): the API answers and the sign-in providers listed in the
       # SMOKE_PROVIDERS repo variable (e.g. google,apple) are enabled, i.e. their secrets are set.
-      - if: steps.guard.outputs.ok == 'true' && env.DEPLOY_TARGET == 'staging'
+      - if: steps.guard.outputs.ok == 'true' && (env.DEPLOY_TARGET == 'staging' || env.DEPLOY_TARGET == 'staging-aws')
         name: Provider smoke test (staging)
         env:
           SMOKE_PROVIDERS: ${{ vars.SMOKE_PROVIDERS }}
-        # `staging`: its custom domain, as before. staging-aws: api.academorix.online once the
-        # owner has attached it (review-loop.md §4.2), else Encore's own URL of the environment.
+          SHA: ${{ inputs.sha || github.sha }}
+        # `staging`: its custom domain, as before. The staging run moved to staging-aws by
+        # STAGING_ENCORE_ENV: api.academorix.online once the owner has attached it (review-loop.md
+        # §4.2), else Encore's own URL of the environment. A manual run with env=staging-aws (the
+        # UAE rehearsal, uae-environment-checklist.md step 11b): Encore's own URL ONLY, and only
+        # after its /health reports the commit just rolled out, so the test never reaches another host.
         run: |
           API_URL=https://staging.api.academorix.com
-          if [ "$ENCORE_ENV" != staging ]; then
+          if [ "$DEPLOY_TARGET" = staging-aws ]; then
+            API_URL="https://$ENCORE_ENV-academorix-xt52.encr.app"
+            bash tools/scripts/wait-for-revision.sh "$API_URL/health" "$SHA" 600 10 \
+              || { echo "::error::$API_URL never reported build $SHA; smoke test not run."; exit 1; }
+          elif [ "$ENCORE_ENV" != staging ]; then
             API_URL=https://api.academorix.online
             if [ "$(curl -s -o /dev/null -m 10 -w '%{http_code}' "$API_URL/health" || true)" != 200 ]; then
               echo "::notice::api.academorix.online does not answer yet; smoke test on Encore's own URL."

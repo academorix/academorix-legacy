@@ -309,6 +309,17 @@ jobs:
         env:
           ENCORE_CI_SLOTS: ${{ vars.CI_TEST_SLOTS }}
         run: bash .github/actions/encore-cli/test-slot.sh acquire
+      # Encore starts its test database from this image (encoredotdev/postgres:18 for the pinned CLI). Every shard of a
+      # fresh machine pulled it at the same moment, which makes the container start slow on a shared runner (a start
+      # that runs past Encore's wait is killed: "signal: killed"). Pulled once per machine, under a lock; a failure
+      # here never fails the job (Encore pulls it itself then).
+      - name: Pull the Postgres image once per machine
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          img=encoredotdev/postgres:18
+          docker image inspect "$img" >/dev/null 2>&1 && { echo "$img is present"; exit 0; }
+          flock -w 900 /tmp/encore-ci-pull.lock bash -c "docker image inspect $img >/dev/null 2>&1 || docker pull $img" || echo "::warning::could not pre-pull $img"
       - name: Log the pnpm install that Encore runs
         # Encore runs its own `pnpm install` and prints only the exit code. A pnpm shim first on
         # PATH records Encore's arguments and the full output, shown in the next step on failure.

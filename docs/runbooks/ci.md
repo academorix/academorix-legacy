@@ -233,7 +233,7 @@ When a `ci`, `backend` or `e2e` run fails, `machine-fault-retry.yml` (on a GitHu
 the failed jobs' logs. If at least one shows a fault listed in `ci/machine-faults.json`, it re-runs the run's failed
 jobs once, with one "re-run failed jobs" call, so every machine-fault job gets its retry. A real failure in the same
 run runs again with them; the summary names it as real, and its second result is final. A run whose failures match no
-listed fault is never re-run, and a second attempt is never re-run again. Each decision is in the retry run's summary:
+listed fault is never re-run, and a second attempt is never re-run again. A job that failed without a listed fault and passes only on the second attempt is written as flaky, and the retry job ends red, so a second-run pass never hides it. Each decision is in the retry run's summary:
 the job, the fault, the result. No person re-runs anything. Adding or widening a fault in the list is a pull request
 the lead reads.
 

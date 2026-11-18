@@ -59,11 +59,21 @@ async function ghFetch(path, init = {}) {
  * One completed run: decide, re-run at most once (one call for the whole run), and return the summary lines.
  * `gh(path, init)` is the GitHub API call (stubbed in the tests).
  */
+/** Every job of one attempt, page by page (a page holds at most 100). */
+async function attemptJobs(gh, runId, attempt) {
+  const all = [];
+  for (let page = 1; ; page++) {
+    const { jobs } = await (
+      await gh(`/actions/runs/${runId}/attempts/${attempt}/jobs?per_page=100&page=${page}`)
+    ).json();
+    all.push(...jobs);
+    if (jobs.length < 100) return all;
+  }
+}
+
 export async function retryRun(runId, { gh, faults, dryRun = false }) {
   const run = await (await gh(`/actions/runs/${runId}`)).json();
-  const jobs = (
-    await (await gh(`/actions/runs/${runId}/attempts/${run.run_attempt}/jobs?per_page=100`)).json()
-  ).jobs;
+  const jobs = await attemptJobs(gh, runId, run.run_attempt);
   const failed = jobs.filter((j) => j.conclusion === "failure");
   for (const j of failed) j.log = await (await gh(`/actions/jobs/${j.id}/logs`)).text();
   const decisions = decide(run.run_attempt, failed, faults);
@@ -95,13 +105,29 @@ export async function retryRun(runId, { gh, faults, dryRun = false }) {
       );
     }
   }
+  let red = false;
   if (run.run_attempt > 1) {
     const ok = jobs
       .filter((j) => j.conclusion === "success" && j.run_attempt === run.run_attempt)
       .map((j) => `\`${j.name}\``);
     if (ok.length) lines.push(`- result after the retry: passed: ${ok.join(", ")}`);
+    // A job that failed on the first attempt with NO listed fault and passed now is flaky: say so and end red,
+    // so a pass on the second run never hides a real failure.
+    const before = (await attemptJobs(gh, runId, run.run_attempt - 1)).filter(
+      (j) => j.conclusion === "failure",
+    );
+    for (const b of before) {
+      const now = jobs.find((j) => j.name === b.name);
+      if (!now || now.conclusion !== "success") continue;
+      const log = await (await gh(`/actions/jobs/${b.id}/logs`)).text();
+      if (matchFault(log, faults)) continue;
+      lines.push(
+        `- passed only on its second run, no machine fault: flaky: \`${b.name}\` (job ${b.id})`,
+      );
+      red = true;
+    }
   }
-  return lines;
+  return { lines, red };
 }
 
 async function main() {
@@ -110,7 +136,7 @@ async function main() {
     throw new Error(
       "usage: GITHUB_TOKEN=… GITHUB_REPOSITORY=owner/repo machine-fault-retry.mjs <run-id>",
     );
-  const lines = await retryRun(runId, {
+  const { lines, red } = await retryRun(runId, {
     gh: ghFetch,
     faults: loadFaults(),
     dryRun: process.env.DRY_RUN === "1",
@@ -118,6 +144,10 @@ async function main() {
   const out = lines.join("\n") + "\n";
   process.stdout.write(out);
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, out);
+  if (red) {
+    console.error("A job passed only on its second run without a listed machine fault: flaky.");
+    process.exit(1);
+  }
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

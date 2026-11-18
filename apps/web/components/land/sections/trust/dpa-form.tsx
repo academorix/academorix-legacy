@@ -117,7 +117,7 @@ export function DpaForm({
             email: <strong className="text-foreground">{done.values.email.trim()}</strong>,
           })}
         </p>
-        <Button className="self-start rounded-(--radius)" variant="ghost" onPress={form.reset}>
+        <Button className="self-start" variant="ghost" onPress={form.reset}>
           {common.sendAnother}
         </Button>
       </div>
@@ -238,12 +238,7 @@ export function DpaForm({
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         {/* loading: the spinner takes the label's place and the button keeps its size */}
-        <Button
-          className="relative h-12 rounded-(--radius) px-5 text-base shadow-[0_0_0_1.5px_var(--keyline)] active:scale-[0.98] motion-reduce:active:scale-100"
-          data-volt=""
-          isPending={pending}
-          type="submit"
-        >
+        <Button className="relative" data-volt="" isPending={pending} size="lg" type="submit">
           <span className={cn(pending && "invisible")}>{dpa.submit}</span>
           {pending ? (
             <span className="absolute inset-0 flex items-center justify-center">

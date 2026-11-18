@@ -12,11 +12,12 @@
  * primitives to @academorix/brand/tokens.css.
  *
  * Fields carry a real edge colour in both modes (`field-border`, `-hover`, `-focus`, 3:1 against
- * the page and the fill). Where `field-border-width` is 0 px (css/theme.css and css/native.css:
- * the landing, the academy sites, the app) the edge draws nothing and the fill is visibly distinct
- * from both the page (`background`) and a card (`surface`), ΔL ≥ 0.06. css/roles.css (console and
- * Ops only) sets the width to 1 px and the fill to `var(--surface)` (FIELD_LOOK), so there the
- * edge does the work and an academy's field follows its own surface. Radius roles live below (RADIUS_ROLES): see
+ * the page and the fill). The console's own look draws it 1 px wide (C4, css/roles.css); the
+ * shared css/theme.css and css/native.css keep the edge at 0 px (lead verdicts W7, Z5). In those
+ * (the landing, the academy sites, the app) the fill is also visibly distinct from both the page
+ * (`background`) and a card (`surface`), ΔL ≥ 0.06. css/roles.css (console and Ops only) sets the
+ * fill to `var(--surface)` (FIELD_LOOK), so there the edge does the work and an academy's field
+ * follows its own surface. Radius roles live below (RADIUS_ROLES): see
  * docs/plans/radius-and-field-unification.md.
  */
 
@@ -25,6 +26,7 @@ import type { ColorMode, TokenName } from "./tokens";
 /** Brand primitives (oklch of the brand kit's hex values). */
 export const BRAND_PRIMITIVES = {
   volt: "oklch(0.92 0.209 130)",
+  amber: "oklch(0.83 0.15 82)",
   "volt-700": "oklch(0.5 0.14 136)",
   "volt-900": "oklch(0.33 0.09 138)",
   ink: "oklch(0.135 0.006 125)",
@@ -87,8 +89,9 @@ export const SEMANTIC_TOKENS_BY_MODE: Record<ColorMode, Partial<Record<TokenName
     muted: "oklch(0.46 0.012 120)",
     border: "oklch(0.87 0.008 120)",
     separator: "oklch(0.92 0.008 120)",
-    segment: P.white,
-    "segment-foreground": P.graphite,
+    // C2/C3 (theme layer item 26): the selected thumb is lit and flat, the accent-soft pair.
+    segment: "oklch(0.95 0.08 130)",
+    "segment-foreground": P["volt-900"],
     default: "oklch(0.93 0.008 120)",
     "default-foreground": P.graphite,
     // Where the edge is 0 px (landing, app): a filled field, 0.065 below paper, 0.08 below a white card.
@@ -112,14 +115,21 @@ export const SEMANTIC_TOKENS_BY_MODE: Record<ColorMode, Partial<Record<TokenName
     success: "oklch(0.37 0.067 180)",
     "success-foreground": P.white,
     "success-soft": "oklch(0.95 0.03 180)",
+    // Soft hover (theming.md finding 10): a step stronger than the soft fill, same hue.
+    "success-soft-hover": "oklch(0.92 0.038 180)",
     "success-soft-foreground": "oklch(0.41 0.085 180)",
     warning: "oklch(0.645 0.148 62)",
     "warning-foreground": P.graphite,
     "warning-soft": "oklch(0.95 0.042 65)",
+    "warning-soft-hover": "oklch(0.92 0.053 65)",
     "warning-soft-foreground": "oklch(0.43 0.119 65)",
+    // Amber as text, an icon or a count's digits on Paper: warning itself is 3.4:1 there, so light
+    // takes the deep amber (the soft foreground). R1-22; docs/standards/theming.md section 4.
+    "warning-text": "oklch(0.43 0.119 65)",
     danger: "oklch(0.53 0.2 25)",
     "danger-foreground": P.white,
     "danger-soft": "oklch(0.95 0.045 25)",
+    "danger-soft-hover": "oklch(0.92 0.056 25)",
     "danger-soft-foreground": "oklch(0.43 0.13 25)",
     backdrop: "oklch(0.135 0.006 125 / 0.4)",
   },
@@ -141,7 +151,8 @@ export const SEMANTIC_TOKENS_BY_MODE: Record<ColorMode, Partial<Record<TokenName
     border: "oklch(0.39 0.008 125)",
     separator: "oklch(0.3 0.008 125)",
     // Equal to surface-tertiary, as before.
-    segment: "oklch(0.295 0.008 125)",
+    // Item 26: was surface-tertiary (about 1.09:1 against its track); now the accent-soft pair.
+    segment: "oklch(0.3 0.07 130)",
     "segment-foreground": P.chalk,
     // Stays above surface-tertiary (0.295); the canvas draws 0.32.
     default: "oklch(0.32 0.008 125)",
@@ -161,18 +172,24 @@ export const SEMANTIC_TOKENS_BY_MODE: Record<ColorMode, Partial<Record<TokenName
     focus: P.volt,
     link: P.volt,
     mark: P.volt,
-    keyline: P.volt,
+    // The main action's dark edge: a volt ring on a volt key draws nothing (mobile C list, landing OK).
+    keyline: "oklch(0.52 0.15 134)",
     success: "oklch(0.74 0.13 178)",
     "success-foreground": P.ink,
     "success-soft": "oklch(0.3 0.05 178)",
+    "success-soft-hover": "oklch(0.34 0.06 178)",
     "success-soft-foreground": P.chalk,
     warning: "oklch(0.82 0.13 70)",
     "warning-foreground": P.ink,
     "warning-soft": "oklch(0.3 0.05 70)",
+    "warning-soft-hover": "oklch(0.34 0.06 70)",
     "warning-soft-foreground": P.chalk,
+    // On a dark ground the warning colour itself reads (6:1 or better).
+    "warning-text": "oklch(0.82 0.13 70)",
     danger: "oklch(0.7 0.19 25)",
     "danger-foreground": P.ink,
     "danger-soft": "oklch(0.3 0.05 25)",
+    "danger-soft-hover": "oklch(0.34 0.06 25)",
     "danger-soft-foreground": P.chalk,
     backdrop: "oklch(0.08 0.004 125 / 0.6)",
   },
@@ -188,8 +205,118 @@ export const DARK_SHADOWS = {
   "overlay-shadow": "0 0 0 1px var(--border), 0 16px 32px -8px oklch(0 0 0 / 0.55)",
 } as const;
 
-/** Non-colour variables every web/native theme block also carries (0 px edge: css/theme.css, css/native.css). */
+/**
+ * Non-colour variables every web/native theme block also carries (css/theme.css, css/native.css:
+ * the landing, the academy sites and the phone app read them). The field edge stays 0 px there;
+ * the 1 px edge (C4) is the console's own look only (FIELD_LOOK → roles.css, console and Ops),
+ * lead verdicts W7 and Z5.
+ */
 export const FIELD_CHROME = {
   "field-border-width": "0px",
   "field-shadow": "0 0 0 0 transparent inset",
 } as const;
+
+/**
+ * Row states of tables, lists and menus (R1-38b). Calculated from the live `foreground`, `accent` and
+ * `surface`, so an academy's colours carry through: hover is the foreground over the card, selected
+ * the accent over it (Volt is nearly as light as white, so its chroma carries the selection).
+ * Percentages of the mixed-in colour, in oklab. Web writes the `color-mix`; mobile gets the written
+ * result for the baseline (css/native.css). `surface-row-hover` is ours: `--surface-hover` is HeroUI's
+ * own (8 percent) and stays HeroUI's. Gated in test/status-contrast.test.ts.
+ */
+export const ROW_STATES = {
+  light: { hover: 6, selected: 28 },
+  dark: { hover: 9, selected: 24 },
+} as const satisfies Record<ColorMode, { hover: number; selected: number }>;
+
+/**
+ * Colours of ours that are not part of a Theme Output, so an academy's colours never move them:
+ * the product mark (the Academorix brand, never the academy's), the settings page accents and the
+ * certificate print colours. Same names on web (css/theme.css) and mobile (css/native.css). The
+ * print colours are a document's, the same in light and dark (spec 051 D15).
+ */
+export const ROLE_COLOURS: Record<ColorMode, Record<string, string>> = {
+  light: {
+    "brand-mark": P["volt-700"],
+    "certificate-gold": "#c9a227",
+    "certificate-silver": "#9aa4ad",
+    "certificate-bronze": "#b87333",
+    "certificate-navy": "#1f3a5f",
+    "settings-accent-account": P.volt,
+    "settings-accent-people": P["volt-700"],
+    "settings-accent-money": P.amber,
+    "settings-accent-communication": P.ink,
+    "settings-accent-safety": P.amber,
+    "settings-accent-data": P.graphite,
+  },
+  dark: {
+    "brand-mark": P.volt,
+    "certificate-gold": "#c9a227",
+    "certificate-silver": "#9aa4ad",
+    "certificate-bronze": "#b87333",
+    "certificate-navy": "#1f3a5f",
+    "settings-accent-account": P.volt,
+    "settings-accent-people": P["volt-700"],
+    "settings-accent-money": P.amber,
+    // Ink and graphite vanish on a dark surface.
+    "settings-accent-communication": P.chalk,
+    "settings-accent-safety": P.amber,
+    "settings-accent-data": P.chalk,
+  },
+};
+
+/** Names of the variables above and of the row states, for the contract and drift tests. */
+export const EXTRA_COLOUR_NAMES = [
+  "surface-selected",
+  "surface-row-hover",
+  ...Object.keys(ROLE_COLOURS.light),
+] as const;
+
+/**
+ * The three densities (spec 051 D14), one token set read through `<html data-density>`: comfortable
+ * is the default (`:root`), compact and dense override it. Not colours, so web only (css/roles.css).
+ * Mirrors DENSITY_TOKENS in apps/console/src/components/platform/density-tokens.ts
+ * (apps/console/scripts/density-tokens.test.mjs keeps them in step).
+ */
+export const DENSITY_LEVELS = {
+  comfortable: {
+    "density-stack": "1rem",
+    "density-control-h": "2.5rem",
+    "density-row-h": "3rem",
+    "density-card-p": "1rem",
+    "density-text": "0.875rem",
+    "density-row-py": "0.75rem",
+    "density-cell-px": "1rem",
+    "density-nav-py": "0.375rem",
+  },
+  compact: {
+    "density-stack": "0.75rem",
+    "density-control-h": "2.25rem",
+    "density-row-h": "2.5rem",
+    "density-card-p": "0.75rem",
+    "density-text": "0.8125rem",
+    "density-row-py": "0.5rem",
+    "density-cell-px": "0.75rem",
+    "density-nav-py": "0.25rem",
+  },
+  dense: {
+    "density-stack": "0.5rem",
+    "density-control-h": "2rem",
+    "density-row-h": "2rem",
+    "density-card-p": "0.5rem",
+    "density-text": "0.75rem",
+    "density-row-py": "0.25rem",
+    "density-cell-px": "0.5rem",
+    "density-nav-py": "0.125rem",
+  },
+} as const;
+
+/**
+ * The console's and Ops's font stacks (css/roles.css). The values are the brand's
+ * (`ACADEMORIX_CONSOLE_FONT_STACKS` in @academorix/brand/theme-definitions), passed in by the build:
+ * this package names no typeface. `base` is the `:root` rule, `arabic` the `:root:lang(ar)` one.
+ */
+export interface ConsoleFontStacks {
+  base: Readonly<Record<"font-sans" | "font-display" | "font-endorse" | "font-mono", string>>;
+  arabic: Readonly<Record<"font-sans" | "font-display" | "font-endorse", string>>;
+}

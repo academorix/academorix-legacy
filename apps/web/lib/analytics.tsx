@@ -57,7 +57,12 @@ import { isPrivatePath, maskClickHref, maskPrivatePath } from "@/lib/recognition
  * `watchHistoryNavigation` (installed in `buildAnalytics`, before any destination can load) listens
  * to `popstate` and `pageshow` in the capture phase and applies the opt-out flags and the reload
  * synchronously, before a destination's own history listener runs. The adapters already ask for no
- * automatic page view (GA4 `send_page_view: false`, Meta `autoConfig` off).
+ * automatic page view (GA4 `send_page_view: false`, Meta `autoConfig` off and `disablePushState`, so
+ * the pixel does not hook `history.pushState` for a page view of its own). A form that goes to a
+ * private address (the certificate check) does a full page load, never a router push. A destination
+ * that was loaded and then withdrawn stays `loaded`: its opt-out flag is set at the withdrawal and a
+ * private path still forces the full load. PostHog has no such flag from outside the package: for
+ * posthog-js the full page load is the only control on a private path.
  *
  * Residual risk (owed to the analytics package lane, owner checklist item 18): a destination that
  * is already loaded can still read the private address in the instant between the history change
@@ -151,7 +156,7 @@ function PrivatePathGuard({ guards }: { guards: readonly GuardedDestination[] })
     const onClick = (e: MouseEvent) => {
       if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)
         return;
-      if (!guards.some((g) => g.started)) return;
+      if (!guards.some((g) => g.loaded)) return;
       const a = (e.target as Element | null)?.closest?.<HTMLAnchorElement>("a[href]");
       if (!a || (a.target && a.target !== "_self") || a.hasAttribute("download")) return;
       let url: URL;

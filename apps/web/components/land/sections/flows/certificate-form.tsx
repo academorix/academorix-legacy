@@ -101,6 +101,11 @@ export function CertificateForm({
   const [checking, startChecking] = useTransition();
   // Set at once in `submit`: the transition state only changes on the next render, so a fast second press could slip in.
   const inFlight = useRef(false);
+  // The address of a certificate check is private (a token in the path): it is reached by a FULL PAGE
+  // LOAD, never a router push, so a destination that is already loaded (analytics, an ad pixel) is
+  // gone before the private address is shown (`lib/analytics-private-guard.ts`, F31). The page is
+  // leaving until the load starts; a restore from the back-forward cache brings the form back.
+  const [leaving, setLeaving] = useState(false);
   const limited = wait !== undefined;
   const blocked = limited && left > 0;
 
@@ -123,14 +128,21 @@ export function CertificateForm({
 
   // The transition has ended (the answer page arrived, or it failed): the next press may go.
   useEffect(() => {
-    if (!checking) inFlight.current = false;
-  }, [checking]);
+    if (!checking && !leaving) inFlight.current = false;
+  }, [checking, leaving]);
+  useEffect(() => {
+    const back = (e: PageTransitionEvent) => {
+      if (e.persisted) setLeaving(false);
+    };
+    window.addEventListener("pageshow", back);
+    return () => window.removeEventListener("pageshow", back);
+  }, []);
 
   const { region, spoken } = useAnnouncement(limited, left, wait, words.button, words.countdown);
 
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (blocked || checking || inFlight.current) return;
+    if (blocked || checking || leaving || inFlight.current) return;
     const n = clean(number);
     if (!n) {
       input.current?.focus();
@@ -140,8 +152,12 @@ export function CertificateForm({
     inFlight.current = true;
     startChecking(() => {
       try {
-        if (typeof window !== "undefined" && window.location.pathname === target) router.refresh();
-        else router.push(target);
+        if (typeof window !== "undefined" && window.location.pathname === target) {
+          router.refresh();
+        } else {
+          setLeaving(true);
+          window.location.assign(target);
+        }
       } catch (err) {
         inFlight.current = false;
         throw err;
@@ -186,7 +202,7 @@ export function CertificateForm({
         className="ld-cert-submit"
         data-volt=""
         isDisabled={blocked}
-        isPending={checking}
+        isPending={checking || leaving}
         size="lg"
         type="submit"
       >

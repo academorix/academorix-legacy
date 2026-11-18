@@ -384,6 +384,76 @@ describe("analytics only after consent", () => {
     assert.equal(g.started, false);
   });
 
+  it("F31: a destination that was loaded and then withdrawn stays loaded, its opt-out flag is set, and a private path still forces the full page load", () => {
+    let privateNow = false;
+    const flags = [];
+    const consents = [];
+    const g = guardDestination(
+      {
+        id: "ga4",
+        category: "analytics",
+        track: () => {},
+        setConsent: (c) => consents.push(c.analytics),
+      },
+      { isPrivate: () => privateNow, setOptOut: (o) => flags.push(o) },
+    );
+    const yes = { necessary: true, analytics: true, replay: false, advertising: false };
+    g.setConsent(yes);
+    assert.equal(g.started, true);
+    assert.equal(g.loaded, true);
+    // Withdrawn on a public page: the flag is set at once, the library is still loaded.
+    g.setConsent({ ...yes, analytics: false });
+    assert.equal(g.started, false);
+    assert.equal(g.loaded, true);
+    assert.deepEqual(flags, [true]);
+    // A private path: nothing is started, but the loaded script is still there: a full page load.
+    privateNow = true;
+    let reloads = 0;
+    assert.equal(
+      enforcePrivatePath([g], { isPrivate: () => privateNow, reload: () => reloads++ }),
+      true,
+    );
+    assert.equal(reloads, 1);
+    // A destination that never loaded asks for no reload.
+    const idle = guardDestination(
+      { id: "ph", category: "analytics", track: () => {} },
+      { isPrivate: () => true },
+    );
+    assert.equal(idle.loaded, false);
+    assert.equal(
+      enforcePrivatePath([idle], { isPrivate: () => true, reload: () => reloads++ }),
+      false,
+    );
+    // Re-granted on a public page: the flag is lifted and the adapter is told again.
+    privateNow = false;
+    g.setConsent(yes);
+    assert.deepEqual(flags, [true, false]);
+    assert.equal(g.started, true);
+  });
+
+  it("F31: the Meta pixel switches off the page view it fires on history.pushState, before init", async () => {
+    const calls = [];
+    const win = {};
+    const { metaPixelAdapter } = await import(join(PKG, "adapters/meta-pixel.ts"));
+    const meta = metaPixelAdapter({ pixelId: "123", win, loadScript: false });
+    meta.setConsent({ necessary: true, analytics: false, replay: false, advertising: true });
+    assert.equal(win.fbq.disablePushState, true);
+    const names = win.fbq.queue.map((a) => a.slice(0, 2).join(":"));
+    assert.ok(names.indexOf("set:autoConfig") < names.indexOf("init:123"), names.join(","));
+    void calls;
+  });
+
+  it("F31: the certificate form reaches its private address by a full page load, never a router push", () => {
+    const src = readFileSync(
+      join(WEB, "components/land/sections/flows/certificate-form.tsx"),
+      "utf8",
+    );
+    assert.match(src, /window\.location\.assign\(target\)/);
+    assert.ok(!/router\.push\(/.test(src), "no router.push to the private address");
+    assert.match(src, /setLeaving\(true\)/);
+    assert.match(src, /pageshow/);
+  });
+
   it("guardDestination: an advertising destination follows the advertising answer", () => {
     const calls = [];
     const g = guardDestination(

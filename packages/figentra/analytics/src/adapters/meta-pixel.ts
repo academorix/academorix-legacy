@@ -5,6 +5,8 @@ type Fbq = ((...args: unknown[]) => void) & {
   queue?: unknown[];
   loaded?: boolean;
   version?: string;
+  /** Meta's switch for the page view the pixel fires on every `history.pushState`. */
+  disablePushState?: boolean;
 };
 interface FbqWindow {
   fbq?: Fbq;
@@ -61,6 +63,9 @@ export function metaPixelAdapter({
         document.head.appendChild(s);
       }
     }
+    // No automatic page view: neither the configuration's nor the one the pixel fires on every
+    // `history.pushState` (`disablePushState`); the app sends `page_view` itself, with a masked route.
+    g.fbq.disablePushState = true;
     g.fbq("set", "autoConfig", false, pixelId);
     g.fbq("init", pixelId);
   };

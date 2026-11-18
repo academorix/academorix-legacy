@@ -18,6 +18,13 @@ import type { AnalyticsAdapter, ConsentChoices } from "@academorix/analytics";
  * capture phase, before any destination's own listener, and applies the opt-out flags and the full
  * reload synchronously in the handler (`enforcePrivatePath`).
  *
+ * A destination that was loaded and then withdrawn is still loaded: `loaded` stays true, its opt-out
+ * flag is set at the withdrawal, and a private path still forces the full page load.
+ *
+ * PostHog has no opt-out flag this guard can set from outside the package: for posthog-js the full
+ * page load is the ONLY control on a private path (its own `opt_out_capturing` is called by the
+ * adapter at a withdrawal, which stops capture but not the read of the address).
+ *
  * Residual risk, owed to the analytics package lane (owner checklist item 18): the landing cannot
  * stop a destination that is already loaded from reading `location.href` in the instant between the
  * history change and its own handler. The package adapters already ask for no automatic page view
@@ -30,6 +37,12 @@ import type { AnalyticsAdapter, ConsentChoices } from "@academorix/analytics";
 export interface GuardedDestination extends AnalyticsAdapter {
   /** Has the library been started (consent given and not held back by a private path)? */
   readonly started: boolean;
+  /**
+   * Has the library EVER been started in this page life? Stays true after a withdrawal: a script that
+   * was loaded keeps reading `location.href` whatever the visitor answered later, so only a full page
+   * load ends it (`enforcePrivatePath` asks for one on a private path).
+   */
+  readonly loaded: boolean;
   /** The path changed: start the destination on a public path, switch it off on a private one. */
   sync(): void;
 }
@@ -47,9 +60,12 @@ export function guardDestination(
 ): GuardedDestination {
   let last: ConsentChoices | null = null;
   let started = false;
+  let loaded = false;
   const wants = (c: ConsentChoices) =>
     inner.category === "advertising" ? c.advertising : c.analytics;
+  let flagged = false; // the opt-out flag is set (a private path, or a withdrawal)
   const optOut = (off: boolean) => {
+    flagged = off;
     try {
       setOptOut?.(off);
     } catch {
@@ -68,13 +84,16 @@ export function guardDestination(
       }
       return;
     }
-    if (heldOff) {
-      heldOff = false;
+    if (heldOff) heldOff = false;
+    if (flagged && wants(last)) {
       optOut(false);
       changed = true; // the adapter re-grants what the opt-out revoked
     }
     if (changed || (!started && wants(last))) inner.setConsent?.(last);
-    if (wants(last)) started = true;
+    if (wants(last)) {
+      started = true;
+      loaded = true;
+    }
   };
 
   return {
@@ -82,6 +101,9 @@ export function guardDestination(
     category: inner.category,
     get started() {
       return started;
+    },
+    get loaded() {
+      return loaded;
     },
     track(e) {
       if (isPrivate()) return;
@@ -97,9 +119,12 @@ export function guardDestination(
     setConsent(c) {
       last = c;
       if (!wants(c) && started) {
-        // A withdrawal is passed on at once, on any path: opting out is never held back.
+        // A withdrawal is passed on at once, on any path: opting out is never held back. The library
+        // stays loaded (only a page load removes it), so its opt-out flag is set as well: nothing more
+        // is sent whatever it still reads.
         inner.setConsent?.(c);
         started = false;
+        if (!flagged) optOut(true);
         return;
       }
       apply(true);
@@ -137,7 +162,7 @@ export function enforcePrivatePath(
   { isPrivate, reload }: { isPrivate: () => boolean; reload: () => void },
 ): boolean {
   for (const g of guards) g.sync();
-  if (!isPrivate() || !guards.some((g) => g.started)) return false;
+  if (!isPrivate() || !guards.some((g) => g.loaded)) return false;
   reload();
   return true;
 }

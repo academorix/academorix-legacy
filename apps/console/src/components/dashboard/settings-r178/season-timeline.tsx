@@ -7,6 +7,7 @@ import { useT } from "@/lib/i18n";
 import { formatDate } from "../format";
 import { SeasonChip } from "../structure-kit";
 import { buildTimeline, type TimelineSeason } from "./model";
+import { academyToday } from "../datetime";
 
 /*
  * The season calendar: the seasons the server returned, one lane each, on a shared date axis with a
@@ -20,7 +21,7 @@ export interface TimelineRow extends TimelineSeason {
 
 export function SeasonTimeline({ rows }: { rows: readonly TimelineRow[] }) {
   const t = useT();
-  const [today] = useState(() => new Date().toISOString().slice(0, 10));
+  const [today] = useState(() => academyToday());
   const tl = useMemo(() => buildTimeline(rows, today), [rows, today]);
   if (!tl) return null;
   const byId = new Map(rows.map((r) => [r.id, r]));

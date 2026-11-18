@@ -70,6 +70,7 @@ import { ErrorNote, RowsSkeleton } from "../ui";
 import { PickSelect } from "./kit";
 import { FromTo } from "../from-to";
 import { useNow } from "@/lib/use-now";
+import { academyToday } from "../datetime";
 
 /*
  * Development → Pathways & scouting
@@ -389,7 +390,7 @@ function usePromoteFlow() {
         draft: false,
         initialValues: (d) => ({
           toTeamId: d.candidate.toStage.teams[0]?.id ?? null,
-          effectiveOn: new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10),
+          effectiveOn: academyToday(new Date(Date.now() + 7 * 86_400_000)),
           overrideReason: "",
         }),
         steps: [
@@ -1268,7 +1269,7 @@ export function TrialInviteRoute() {
         ? {
             name: `${p.firstName} ${p.lastName}`,
             contact: p.contactEmail,
-            today: new Date(openedAt).toISOString().slice(0, 10),
+            today: academyToday(new Date(openedAt)),
           }
         : undefined,
     [openedAt, p],

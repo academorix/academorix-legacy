@@ -19,6 +19,7 @@ import { useI18n, useT } from "@/lib/i18n";
 import type { FieldValue } from "../crud/types";
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { fieldHelp } from "../help/registry";
+import { academyToday } from "../datetime";
 
 /*
  * New goal — a CreateFlow stacked over the athlete drawer: type → target (from the athlete's
@@ -73,7 +74,7 @@ function targetOf(v: GoalFlowValues, o: GoalOptions): GoalTarget {
   });
 }
 
-const todayIso = () => new Date().toISOString().slice(0, 10) as IsoDate;
+const todayIso = () => academyToday() as IsoDate;
 
 function useGoalFlow() {
   const t = useT();

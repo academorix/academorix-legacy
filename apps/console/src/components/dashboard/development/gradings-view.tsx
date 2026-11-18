@@ -43,6 +43,7 @@ import { PageShell } from "../layout";
 import { ReasonDialog } from "../reason-dialog";
 import { DetailSkeleton, ErrorNote } from "../ui";
 import { PickSelect } from "./kit";
+import { academyToday } from "../datetime";
 
 /*
  * Development → Gradings (row 2.34)
@@ -347,7 +348,7 @@ export function GradingCreateRoute() {
         initialValues: () => ({
           teamId: null,
           title: "",
-          heldOn: new Date().toISOString().slice(0, 10),
+          heldOn: academyToday(),
           examinerName: "",
         }),
         steps: [

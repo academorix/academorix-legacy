@@ -14,6 +14,7 @@ import { visualEditingEnabled } from "@/lib/sanity/fetch";
 import { MotionRuntime } from "../kit/motion";
 import { JsonLd } from "../util/json-ld";
 import { SiteCopyProvider } from "../util/site-copy";
+import { SliderLocale } from "../util/slider-locale";
 import { AnnouncementBar } from "./announcement-bar";
 import { LandFooter } from "./footer";
 import { FontPreload } from "./font-preload";
@@ -102,53 +103,57 @@ export async function RootShell({ locale, children }: { locale: Locale; children
       >
         <FontPreload locale={locale} />
         <SiteCopyProvider value={{ locale, settings }}>
-          <Providers>
-            <div className="ld-page min-h-screen overflow-x-clip">
-              {/* states: the skip link shows only on keyboard focus */}
-              <a
-                className="sr-only z-50 rounded-(--radius) bg-accent px-4 py-2 font-semibold text-accent-foreground focus:not-sr-only focus:fixed focus:start-4 focus:top-3 focus:outline-2 focus:outline-offset-2 focus:outline-focus"
-                href="#main"
-              >
-                {settings.chrome.skipToContent}
-              </a>
-              {/* Order of a page: announcement bar, header, hero (PAGE-TYPES section 11). */}
-              <AnnouncementBar locale={locale} />
-              <LandHeader
-                locale={locale}
-                nav={headerNav}
-                pages={pages}
-                panels={panels}
-                phonePanels={phonePanels}
-              />
-              <main className="flex-1 focus:outline-none" id="main" tabIndex={-1}>
-                <ProductBar nav={nav} settings={settings} />
-                {children}
-              </main>
-              <LandFooter
-                darkPaths={darkPaths}
-                locale={locale}
-                nav={headerNav}
-                settings={settings}
-              />
-              <HelpChat />
-              <MotionRuntime />
-              <JsonLd data={organizationLd(settings, areaServed)} />
-              <JsonLd
-                data={websiteLd({
-                  name: SITE_NAME,
-                  url: SITE_URL,
-                  inLanguage: LOCALE_META[locale].htmlLang,
-                  publisherId: organizationId(SITE_URL),
-                })}
-              />
-              {editing && (
-                <>
-                  <VisualEditing />
-                  <DraftModeToolbar />
-                </>
-              )}
-            </div>
-          </Providers>
+          {/* React Aria reads the browser's language, not <html dir>: every control (arrow keys,
+              popover side, number format) follows the page's language, not the visitor's browser. */}
+          <SliderLocale>
+            <Providers>
+              <div className="ld-page min-h-screen overflow-x-clip">
+                {/* states: the skip link shows only on keyboard focus */}
+                <a
+                  className="sr-only z-50 rounded-(--radius) bg-accent px-4 py-2 font-semibold text-accent-foreground focus:not-sr-only focus:fixed focus:start-4 focus:top-3 focus:outline-2 focus:outline-offset-2 focus:outline-focus"
+                  href="#main"
+                >
+                  {settings.chrome.skipToContent}
+                </a>
+                {/* Order of a page: announcement bar, header, hero (PAGE-TYPES section 11). */}
+                <AnnouncementBar locale={locale} />
+                <LandHeader
+                  locale={locale}
+                  nav={headerNav}
+                  pages={pages}
+                  panels={panels}
+                  phonePanels={phonePanels}
+                />
+                <main className="flex-1 focus:outline-none" id="main" tabIndex={-1}>
+                  <ProductBar nav={nav} settings={settings} />
+                  {children}
+                </main>
+                <LandFooter
+                  darkPaths={darkPaths}
+                  locale={locale}
+                  nav={headerNav}
+                  settings={settings}
+                />
+                <HelpChat />
+                <MotionRuntime />
+                <JsonLd data={organizationLd(settings, areaServed)} />
+                <JsonLd
+                  data={websiteLd({
+                    name: SITE_NAME,
+                    url: SITE_URL,
+                    inLanguage: LOCALE_META[locale].htmlLang,
+                    publisherId: organizationId(SITE_URL),
+                  })}
+                />
+                {editing && (
+                  <>
+                    <VisualEditing />
+                    <DraftModeToolbar />
+                  </>
+                )}
+              </div>
+            </Providers>
+          </SliderLocale>
         </SiteCopyProvider>
       </body>
     </html>

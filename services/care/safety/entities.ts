@@ -374,7 +374,7 @@ export const BroadcastRow = defineEntity({
     closedAt: ts().nullable(),
     /** The first recipients were handed off: live for coaches and families. Null = "Not sent". */
     notifiedAt: ts().nullable(),
-    /** Recipients confirmed handed off so far (recipient order, chunks of 500). */
+    /** Recipients confirmed handed off so far (recipient order: a chunk of 50 by the request, then 500 by the job). */
     handedOff: p.integer().default(0),
     /** Every recipient was handed off ("Sent"). */
     handoffCompletedAt: ts().nullable(),

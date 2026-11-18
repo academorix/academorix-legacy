@@ -23,8 +23,8 @@ import { getOrm } from "./orm";
 
 /*
  * The emergency alert hand-off (reviews of 731d34208 and de33507fa). A stored broadcast's
- * recipients go to notifications in recipient order, in chunks of 500 (the first chunk of a new alert,
- * handed off by the request, is 50: INTENTS_FIRST_CHUNK), each chunk keyed per
+ * recipients go to notifications in recipient order, in chunks of 500 (the chunk the request hands off,
+ * for a new alert or a resend, is 50: INTENTS_FIRST_CHUNK), each chunk keyed per
  * broadcast and recipient (so a repeat sends nobody anything twice):
  *
  *   - the request (send, Send again) hands off the FIRST chunk itself, so the alert is live at
@@ -139,10 +139,9 @@ export async function runHandOff(
       // Closing the alert stops the rest of the hand-off.
       if (n > 0 && (await isClosed(a, uuid))) return { first, complete: true };
       const start = from;
-      // A NEW alert's request (nothing handed off yet, a bounded number of chunks) answers after a
-      // small first chunk; every later chunk, a resend and the job use the full size.
-      const size =
-        start === 0 && Number.isFinite(maxChunks) ? INTENTS_FIRST_CHUNK : INTENTS_PER_HANDOFF;
+      // The request (a bounded number of chunks), for a new alert or a resend, answers after a small
+      // chunk so the coach is not kept waiting; the job (no bound) uses the full size.
+      const size = Number.isFinite(maxChunks) ? INTENTS_FIRST_CHUNK : INTENTS_PER_HANDOFF;
       const chunk = intents.slice(start, start + size);
       attempted = chunk;
       await emitIntentsOrThrow(chunk, a);

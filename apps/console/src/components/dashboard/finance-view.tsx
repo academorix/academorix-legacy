@@ -1,19 +1,24 @@
 import { invoicePdfBytes, invoicePdfLang, type AdminInvoiceRow } from "@academorix/api";
-import { useInvoicePdf } from "@academorix/api/react";
+import { useInvoicePdf, useZatcaSubmissions } from "@academorix/api/react";
 import { formatMoney, type InvoiceStatus } from "@academorix/domain";
 import {
   ArrowDownToLine,
   ArrowUpFromLine,
   Bell,
+  CircleCheck,
+  CircleExclamation,
   CircleXmark,
+  Clock,
   CreditCard,
+  Eye,
   Xmark,
 } from "@gravity-ui/icons";
 import { Button, Chip } from "@heroui/react";
 import { useNavigate, useSearchParams } from "react-router";
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 
 import { SummaryTable } from "@/components/platform";
+import { StatusChip } from "@/components/platform/status";
 import { GuideAnchor } from "@/components/platform/guide-anchor";
 import { useOpenRecord } from "@/components/platform/records/use-open-record";
 import { useI18n } from "@/lib/i18n";
@@ -43,6 +48,14 @@ import {
   useRemind,
 } from "./commerce/invoice-actions";
 import { CreditBalanceDialog, InvoicePaymentsSection } from "./commerce/invoice-money";
+import { InvoiceFamilySection, InvoicePlanSection } from "./commerce/invoice-plan";
+import { dueWords, invoiceActionsByCost } from "./finance-ops/finance-model";
+import {
+  ZATCA_LIST_CAP,
+  zatcaStateIndex,
+  zatcaStateOf,
+  type ZatcaStateView,
+} from "./settings/money-model";
 
 const STATUSES: readonly InvoiceStatus[] = [
   "overdue",
@@ -59,6 +72,49 @@ const money = (m: { amountMinor: number; currency: string }) => formatMoney(m);
 type Translate = ReturnType<typeof useI18n>["t"];
 
 // --- invoices ---------------------------------------------------------------------------
+
+const todayIso = () => new Date().toISOString().slice(0, 10);
+
+/** The due date with how far off it is in words ("3 days overdue"); words only on open invoices. */
+function DueCell({ row }: { row: AdminInvoiceRow }) {
+  const { t } = useI18n();
+  const [today] = useState(todayIso);
+  const w = dueWords(row.dueOn, today, row.status);
+  const words =
+    w.kind === "overdue"
+      ? t("console.finance.r162.due.overdue", { count: w.days })
+      : w.kind === "today"
+        ? t("console.finance.r162.due.today")
+        : w.kind === "tomorrow"
+          ? t("console.finance.r162.due.tomorrow")
+          : w.kind === "soon"
+            ? t("console.finance.r162.due.soon", { count: w.days })
+            : null;
+  return (
+    <span className="block whitespace-nowrap">
+      <span className="type-data">{formatDate(row.dueOn)}</span>
+      {words ? (
+        <span className={`type-small block ${w.kind === "overdue" ? "text-danger" : "text-muted"}`}>
+          {words}
+        </span>
+      ) : null}
+    </span>
+  );
+}
+
+const ZATCA_ICON = { check: CircleCheck, clock: Clock, alert: CircleExclamation } as const;
+
+/** The ZATCA state of an invoice as an icon and a word (R1-68): cleared, reported, pending, rejected, failed. */
+function ZatcaChip({ view }: { view: ZatcaStateView }) {
+  const { t } = useI18n();
+  return (
+    <StatusChip
+      icon={ZATCA_ICON[view.icon]}
+      label={t(`console.money.r119.zatca.state.${view.state}`)}
+      tone={view.tone}
+    />
+  );
+}
 
 const invoiceColumns = (t: Translate): readonly ResourceColumn<AdminInvoiceRow>[] => [
   {
@@ -80,6 +136,7 @@ const invoiceColumns = (t: Translate): readonly ResourceColumn<AdminInvoiceRow>[
     id: "payer",
     header: t("console.finance.invoices.col.payer"),
     sortable: true,
+    group: (r) => r.payerName,
     value: (r) => r.payerName,
   },
   {
@@ -87,6 +144,7 @@ const invoiceColumns = (t: Translate): readonly ResourceColumn<AdminInvoiceRow>[
     header: t("console.finance.invoices.col.team"),
     sortable: true,
     defaultHidden: true,
+    group: (r) => r.teamName ?? "",
     value: (r) => r.teamName ?? "",
   },
   {
@@ -103,7 +161,7 @@ const invoiceColumns = (t: Translate): readonly ResourceColumn<AdminInvoiceRow>[
     sortable: true,
     card: "field",
     value: (r) => r.dueOn,
-    cell: (r) => <span className="type-data">{formatDate(r.dueOn)}</span>,
+    cell: (r) => <DueCell row={r} />,
   },
   {
     id: "total",
@@ -128,6 +186,7 @@ const invoiceColumns = (t: Translate): readonly ResourceColumn<AdminInvoiceRow>[
     header: t("console.finance.invoices.col.status"),
     sortable: true,
     card: "status",
+    group: (r) => INVOICE_LABEL(r.status),
     value: (r) => INVOICE_LABEL(r.status),
     cell: (r) => <InvoiceChip status={r.status} />,
   },
@@ -138,15 +197,19 @@ function InvoiceDetail({
   onClose,
   onRecord,
   onVoid,
+  allRows,
+  onOpen,
 }: {
   row: AdminInvoiceRow;
   onClose: () => void;
   onRecord: (r: AdminInvoiceRow) => void;
   onVoid: (r: AdminInvoiceRow) => void;
+  /** Every invoice the screen holds: the household's other invoices come from it. */
+  allRows: readonly AdminInvoiceRow[];
+  onOpen: (id: string) => void;
 }) {
   const { t, locale } = useI18n();
   const can = useInvoiceCan();
-  const open = OPEN.has(row.status);
   const remind = useRemind();
   const pdf = useInvoicePdf();
   const [crediting, setCrediting] = useState(false);
@@ -159,52 +222,70 @@ function InvoiceDetail({
       toastError(e, t("console.finance.invoices.downloadFailed"));
     }
   };
+  const actionIds = invoiceActionsByCost({
+    status: row.status,
+    canManage: can.manage,
+    canRecord: can.record,
+  });
+  const actionButton = (id: (typeof actionIds)[number]["id"]) => {
+    switch (id) {
+      case "pdf":
+        return (
+          <Button
+            isPending={pdf.isPending}
+            size="sm"
+            variant="secondary"
+            onPress={() => void downloadPdf()}
+          >
+            <ArrowDownToLine aria-hidden className="size-4" />
+            {t("console.finance.invoices.downloadPdf")}
+          </Button>
+        );
+      case "remind":
+        return (
+          // A guide step on it waits for the person's own press (the AI never sends it).
+          <GuideAnchor guideId="invoices.sendReminder">
+            <Button
+              isPending={remind.isPending}
+              size="sm"
+              variant="secondary"
+              onPress={() => void remind([row])}
+            >
+              {t("console.finance.invoices.sendReminder")}
+            </Button>
+          </GuideAnchor>
+        );
+      case "record":
+        return (
+          <Button size="sm" variant="secondary" onPress={() => onRecord(row)}>
+            {t("console.finance.invoices.recordPayment")}
+          </Button>
+        );
+      case "credit":
+        return (
+          <Button size="sm" variant="secondary" onPress={() => setCrediting(true)}>
+            {t("console.money.creditBalance.action")}
+          </Button>
+        );
+      case "void":
+        return (
+          <Button size="sm" variant="danger-soft" onPress={() => onVoid(row)}>
+            {t("console.finance.invoices.void")}
+          </Button>
+        );
+    }
+  };
   return (
     <>
       <ResourceDetail
         isOpen
         actions={
-          open || can.manage ? (
+          actionIds.length ? (
+            // Ordered by cost: free, people, money, then the one that cannot be taken back.
             <>
-              {can.manage ? (
-                <Button
-                  isPending={pdf.isPending}
-                  size="sm"
-                  variant="secondary"
-                  onPress={() => void downloadPdf()}
-                >
-                  <ArrowDownToLine aria-hidden className="size-4" />
-                  {t("console.finance.invoices.downloadPdf")}
-                </Button>
-              ) : null}
-              {open && can.record ? (
-                <Button size="sm" variant="secondary" onPress={() => onRecord(row)}>
-                  {t("console.finance.invoices.recordPayment")}
-                </Button>
-              ) : null}
-              {open && can.manage ? (
-                // A guide step on it waits for the person's own press (the AI never sends it).
-                <GuideAnchor guideId="invoices.sendReminder">
-                  <Button
-                    isPending={remind.isPending}
-                    size="sm"
-                    variant="secondary"
-                    onPress={() => void remind([row])}
-                  >
-                    {t("console.finance.invoices.sendReminder")}
-                  </Button>
-                </GuideAnchor>
-              ) : null}
-              {row.status === "partially_paid" && can.manage ? (
-                <Button size="sm" variant="secondary" onPress={() => setCrediting(true)}>
-                  {t("console.money.creditBalance.action")}
-                </Button>
-              ) : null}
-              {open && can.manage ? (
-                <Button size="sm" variant="danger-soft" onPress={() => onVoid(row)}>
-                  {t("console.finance.invoices.void")}
-                </Button>
-              ) : null}
+              {actionIds.map((a) => (
+                <Fragment key={a.id}>{actionButton(a.id)}</Fragment>
+              ))}
             </>
           ) : undefined
         }
@@ -297,6 +378,18 @@ function InvoiceDetail({
                 },
               ]
             : []),
+          ...(can.manage
+            ? [
+                {
+                  title: t("console.finance.r162.plan.title"),
+                  content: <InvoicePlanSection invoice={row} />,
+                },
+              ]
+            : []),
+          {
+            title: t("console.finance.r162.family.title"),
+            content: <InvoiceFamilySection invoice={row} rows={allRows} onOpen={onOpen} />,
+          },
         ]}
         record={{ type: "invoice", id: row.id, history: "invoice" }}
         subtitle={`${row.athleteName} · ${row.payerName}`}
@@ -322,7 +415,12 @@ function invoiceActions(
 ): RowAction<AdminInvoiceRow>[] {
   const open = (r: AdminInvoiceRow) => OPEN.has(r.status);
   return [
-    { id: "view", label: t("console.finance.invoices.view"), onAction: h.view },
+    {
+      id: "view",
+      label: t("console.finance.invoices.view"),
+      icon: <Eye aria-hidden className="size-4" />,
+      onAction: h.view,
+    },
     ...(can.record
       ? [
           {
@@ -355,7 +453,36 @@ function invoiceActions(
 
 export function FinanceView() {
   const { t } = useI18n();
-  const INVOICE_COLUMNS = useMemo(() => invoiceColumns(t), [t]);
+  // R1-68: the ZATCA state, only where the server returns a clearance / reporting row (a KSA issuer).
+  // A role that may not read the queue, or an academy without one, simply gets no column.
+  const zatca = useZatcaSubmissions();
+  const zatcaIndex = useMemo(() => zatcaStateIndex(zatca.data), [zatca.data]);
+  // At its cap the queue may leave out older submissions: a missing invoice is then unknown (Y5).
+  const zatcaComplete = (zatca.data?.length ?? 0) < ZATCA_LIST_CAP;
+  const INVOICE_COLUMNS = useMemo(
+    (): readonly ResourceColumn<AdminInvoiceRow>[] => [
+      ...invoiceColumns(t),
+      ...(zatcaIndex.size
+        ? [
+            {
+              id: "zatca",
+              header: t("console.money.r119.zatca.col"),
+              sortable: true,
+              card: "field" as const,
+              value: (r: AdminInvoiceRow) => {
+                const v = zatcaStateOf(zatcaIndex, r, zatcaComplete);
+                return v ? t(`console.money.r119.zatca.state.${v.state}`) : "";
+              },
+              cell: (r: AdminInvoiceRow) => {
+                const v = zatcaStateOf(zatcaIndex, r, zatcaComplete);
+                return v ? <ZatcaChip view={v} /> : <span className="text-muted">—</span>;
+              },
+            },
+          ]
+        : []),
+    ],
+    [t, zatcaIndex, zatcaComplete],
+  );
   const everyInvoice = useConsoleList<InvoiceRecord>("invoices");
   // `/finance/invoices?payer=<userId>` — "All invoices" from a guardian opens the list for that payer.
   const [params, setParams] = useSearchParams();
@@ -386,7 +513,11 @@ export function FinanceView() {
   // `?open=<invoice id>` (record links, ⌘K, QR codes) or `?invoice=` (the phone) opens its drawer.
   const [paying, setPaying] = useState<AdminInvoiceRow | null>(null);
   const [voiding, setVoiding] = useState<readonly AdminInvoiceRow[]>([]);
-  const [status, setStatus] = useState<string>(ALL);
+  const [status, setStatus] = useState<string>(() => {
+    // `?status=open|overdue|…` (from the overview and the payments page) starts the list filtered.
+    const asked = params.get("status");
+    return asked === "open" || STATUSES.includes(asked as InvoiceStatus) ? asked! : ALL;
+  });
   const toggle = filterToggle(status, setStatus);
   const [, setOpenId, selected] = useOpenRecord(invoices.rows, (r) => r.id, "invoice");
 
@@ -557,13 +688,28 @@ export function FinanceView() {
           void: (r) => setVoiding([r]),
         })}
         searchPlaceholder={t("console.finance.invoices.search")}
+        totals={(rows) => [
+          {
+            id: "total",
+            label: t("console.finance.invoices.col.total"),
+            value: moneyTotals(rows.map((r) => r.total)),
+          },
+          {
+            id: "due",
+            label: t("console.finance.invoices.col.amountDue"),
+            // Only invoices still owed count (lead verdict Y5): a draft or a voided invoice is not due.
+            value: moneyTotals(rows.filter((r) => OPEN.has(r.status)).map((r) => r.amountDue)),
+          },
+        ]}
         onView={(r) => setOpenId(r.id)}
       />
 
       {selected ? (
         <InvoiceDetail
+          allRows={everyInvoice.data ?? []}
           row={selected}
           onClose={() => setOpenId(null)}
+          onOpen={setOpenId}
           onRecord={setPaying}
           onVoid={(r) => setVoiding([r])}
         />
@@ -707,8 +853,10 @@ export function PaymentsView() {
       />
       {selected ? (
         <InvoiceDetail
+          allRows={list.data ?? []}
           row={selected}
           onClose={() => setOpenId(null)}
+          onOpen={setOpenId}
           onRecord={setPaying}
           onVoid={(r) => setVoiding([r])}
         />

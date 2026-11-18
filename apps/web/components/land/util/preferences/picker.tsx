@@ -93,7 +93,8 @@ export function PreferencePicker({
         }}
       >
         <Label className="sr-only">{label}</Label>
-        <Select.Trigger id={id}>
+        {/* The library's own trigger; on a phone it is a 44 px touch target (5g.10), 36 px from 768 px up. */}
+        <Select.Trigger className="max-md:min-h-11" id={id}>
           <Select.Value className="flex items-center gap-2 text-sm">
             {() =>
               current ? (

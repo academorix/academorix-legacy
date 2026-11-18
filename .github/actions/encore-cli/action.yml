@@ -41,7 +41,3 @@ runs:
         echo "XDG_CACHE_HOME=${{ runner.temp }}/xdg-cache" >> "$GITHUB_ENV"
         echo "${{ runner.temp }}/encore/bin" >> "$GITHUB_PATH"
         "${{ runner.temp }}/encore/bin/encore" version
-        # Start this job's daemon now, while the machine is quiet, so the first `encore gen wrappers` does not wait on a cold start
-        # under load (18 Nov: "context deadline exceeded" on busy runners). Up to three tries; a failure here is reported, not fatal.
-        export XDG_CACHE_HOME="${{ runner.temp }}/xdg-cache"
-        for i in 1 2 3; do timeout 60 "${{ runner.temp }}/encore/bin/encore" daemon >/dev/null 2>&1 && { echo "encore daemon up (try $i)"; break; }; sleep 5; done || true

@@ -33,12 +33,17 @@ export interface AppSources {
 
 export type AppGateAnswer =
   | { ok: true; via: "provisioned" | "plan" | "purchased" | "trial" | "operator_grant" }
-  | { ok: false; reason: "unknown_app" | "not_included" };
+  | { ok: false; reason: "unknown_app" | "not_included" | "not_launched" };
 
 /** Pure: does this plan include the app? `null` (no plan record) never blocks, as plan limits. */
 export function appIncludedInPlan(app: AddOnId, plan: string | null): AppGateAnswer {
   const def = ADD_ONS[app];
   if (!def) return { ok: false, reason: "unknown_app" };
+  // An app that is not launched, or that must be named in a signed DPIA before it is sold (ADD_ONS launchState,
+  // needsDpia: the catalogue decides, not this file), is refused to EVERY academy, whatever its plan says: a plan
+  // that lists a feature does not launch it (a `soon` app included on Enterprise, live streaming with no signed DPIA).
+  if (def.launchState !== "live" || def.needsDpia === true)
+    return { ok: false, reason: "not_launched" };
   if (plan === null) return { ok: true, via: "provisioned" };
   if (!isAcademyPlanId(plan)) return { ok: false, reason: "not_included" };
   return def.perPlan[plan].kind === "included"
@@ -53,7 +58,9 @@ export async function appGate(
   sources: AppSources = {},
 ): Promise<AppGateAnswer> {
   const byPlan = appIncludedInPlan(app, (await readPlan()).plan);
-  if (byPlan.ok || byPlan.reason === "unknown_app") return byPlan;
+  // The seams (purchase, trial, operator grant) only widen "not included"; an unknown or not launched app stays refused.
+  if (byPlan.ok || byPlan.reason === "unknown_app" || byPlan.reason === "not_launched")
+    return byPlan;
   if (await sources.purchased?.(app)) return { ok: true, via: "purchased" };
   if (await sources.trial?.(app)) return { ok: true, via: "trial" };
   if (await sources.operatorGrant?.(app)) return { ok: true, via: "operator_grant" };
@@ -72,7 +79,9 @@ export async function assertApp(
     APIError.failedPrecondition(
       answer.reason === "unknown_app"
         ? `unknown app "${app}"`
-        : `your plan does not include ${ADD_ONS[app].name}`,
+        : answer.reason === "not_launched"
+          ? `${ADD_ONS[app].name} is not available yet`
+          : `your plan does not include ${ADD_ONS[app].name}`,
     ).withDetails({ fields: [{ field: PLAN_FEATURE_FIELD, message: app }] }),
     "plan_feature_not_included",
   );

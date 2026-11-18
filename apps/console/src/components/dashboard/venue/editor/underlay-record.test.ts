@@ -6,6 +6,8 @@ import {
   MAX_IMAGE_BYTES,
   toRecord,
   underlayKey,
+  underlayKeysOfOthers,
+  underlayPersonOf,
   UNDERLAY_RECORD_VERSION,
 } from "./underlay-record.ts";
 
@@ -124,4 +126,23 @@ test("a record of another version, or a damaged one, reads as nothing", () => {
 test("opacity read back stays inside the slider's range", () => {
   assert.equal(fromRecord({ ...toRecord(dxf(), 1)!, opacity: 5 })!.opacity, 1);
   assert.equal(fromRecord({ ...toRecord(dxf(), 1)!, opacity: 0 })!.opacity, 0.1);
+});
+
+test("a picture's key names its person; the same person's other academy is kept, others and personless keys go", () => {
+  assert.equal(underlayPersonOf("ten_1:usr_1:res_9"), "usr_1");
+  assert.equal(underlayPersonOf("res_9"), null);
+  assert.equal(underlayPersonOf("ten_1::res_9"), null);
+  const keys = [
+    "ten_1:usr_1:res_9",
+    "ten_2:usr_1:res_4",
+    "ten_1:usr_7:res_9",
+    "ten_2:usr_7:res_4",
+    "old-key",
+  ];
+  assert.deepEqual(underlayKeysOfOthers(keys, "usr_1"), [
+    "ten_1:usr_7:res_9",
+    "ten_2:usr_7:res_4",
+    "old-key",
+  ]);
+  assert.deepEqual(underlayKeysOfOthers(keys, null), keys);
 });

@@ -7,7 +7,9 @@ import {
   mirrorClear,
   mirrorKeyOf,
   mirrorOwnerOf,
+  mirrorPersonOf,
   mirrorPurge,
+  mirrorPurgeOthers,
   mirrorRead,
   mirrorWrite,
   offersMirror,
@@ -134,4 +136,34 @@ test("purging with no owner removes every mirrored draft and nothing else", () =
 test("a store that cannot list its keys, or throws, purges nothing and never throws", () => {
   assert.equal(mirrorPurge(null, null), 0);
   assert.equal(mirrorPurge(null, brokenStore), 0);
+});
+
+test("a mirror key names its person, an older key names none", () => {
+  assert.equal(mirrorPersonOf("academorix.venue-draft.ten_1.usr_2.res_1"), "usr_2");
+  assert.equal(mirrorPersonOf("academorix.venue-draft.ten_1.res_1"), null);
+  assert.equal(mirrorPersonOf("academorix.other.ten_1.usr_2.res_1"), null);
+});
+
+test("purging others keeps the same person in every academy and removes other people and keys with no person", () => {
+  const s = fakeStore();
+  s.data.set("academorix.venue-draft.ten_1.usr_2.res_1", "mine");
+  s.data.set("academorix.venue-draft.ten_2.usr_2.res_4", "mine, other academy");
+  s.data.set("academorix.venue-draft.ten_1.usr_9.res_1", "theirs");
+  s.data.set("academorix.venue-draft.ten_2.usr_9.res_4", "theirs, other academy");
+  s.data.set("academorix.venue-draft.ten_1.res_1", "an older key");
+  s.data.set("academorix.other.thing", "not ours");
+  assert.equal(mirrorPurgeOthers("usr_2", s), 3);
+  assert.deepEqual([...s.data.keys()].sort(), [
+    "academorix.other.thing",
+    "academorix.venue-draft.ten_1.usr_2.res_1",
+    "academorix.venue-draft.ten_2.usr_2.res_4",
+  ]);
+});
+
+test("purging others with no person removes every mirrored draft, and a broken store never throws", () => {
+  const s = fakeStore();
+  s.data.set("academorix.venue-draft.ten_1.usr_2.res_1", "a");
+  assert.equal(mirrorPurgeOthers(null, s), 1);
+  assert.equal(mirrorPurgeOthers("usr_2", null), 0);
+  assert.equal(mirrorPurgeOthers("usr_2", brokenStore), 0);
 });

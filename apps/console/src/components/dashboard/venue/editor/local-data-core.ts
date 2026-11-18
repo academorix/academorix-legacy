@@ -1,5 +1,6 @@
-import { mirrorOwnerOf, mirrorPurge } from "./draft-mirror";
+import { mirrorPurge, mirrorPurgeOthers } from "./draft-mirror";
 import { clearAllUnderlays, deleteUnderlay, listUnderlayKeys } from "./underlay-db";
+import { underlayKeysOfOthers } from "./underlay-record";
 
 /*
  * What the venue editor keeps in this browser (the tracing picture in IndexedDB, mirrored drafts in localStorage) belongs to
@@ -13,13 +14,12 @@ export async function clearVenueLocalData(): Promise<void> {
   await clearAllUnderlays();
 }
 
-/** Removes the stored pictures and drafts that are not this academy's and this person's. */
-export async function purgeOthersLocalData(
-  tenantId: string | null | undefined,
-  userId: string | null | undefined,
-): Promise<void> {
-  mirrorPurge(mirrorOwnerOf(tenantId, userId));
-  const own = tenantId && userId ? `${tenantId}:${userId}:` : null;
-  for (const key of await listUnderlayKeys())
-    if (!own || !key.startsWith(own)) await deleteUnderlay(key);
+/**
+ * Removes the stored pictures and drafts that belong to somebody else than this person: another person's, or one with no
+ * person. The same person's data for ANOTHER academy stays (two tabs on two academies are allowed).
+ */
+export async function purgeOthersLocalData(userId: string | null | undefined): Promise<void> {
+  mirrorPurgeOthers(userId);
+  for (const key of underlayKeysOfOthers(await listUnderlayKeys(), userId))
+    await deleteUnderlay(key);
 }

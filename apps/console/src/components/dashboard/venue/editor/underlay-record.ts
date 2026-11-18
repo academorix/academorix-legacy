@@ -48,6 +48,23 @@ export function underlayKey(
   return `${tenantId}:${userId}:${venueId}`;
 }
 
+/** The person a key names (its middle part), or null for a key with no person (an older or damaged one). */
+export function underlayPersonOf(key: string): string | null {
+  const parts = key.split(":");
+  return parts.length === 3 && parts[1] ? parts[1] : null;
+}
+
+/**
+ * The stored keys that belong to somebody else: another person's, or no person's. The same person's pictures for any
+ * academy are kept (two tabs on two academies are allowed); `userId` unknown deletes them all.
+ */
+export function underlayKeysOfOthers(
+  keys: readonly string[],
+  userId: string | null | undefined,
+): string[] {
+  return keys.filter((k) => !userId || underlayPersonOf(k) !== userId);
+}
+
 const finite = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n);
 const pair = (v: unknown): v is [number, number] =>
   Array.isArray(v) && v.length === 2 && finite(v[0]) && finite(v[1]);

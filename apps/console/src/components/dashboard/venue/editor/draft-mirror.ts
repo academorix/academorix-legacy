@@ -45,6 +45,13 @@ export const mirrorKeyOf = (
   return owner ? `${owner}${venueId}` : null;
 };
 
+/** The person a mirror key names (`prefix.<academy>.<person>.<venue>`), or null for an older key with no person. */
+export const mirrorPersonOf = (key: string): string | null => {
+  if (!key.startsWith(`${MIRROR_PREFIX}.`)) return null;
+  const parts = key.slice(MIRROR_PREFIX.length + 1).split(".");
+  return parts.length === 3 && parts[1] ? parts[1] : null;
+};
+
 export function browserStore(): MirrorStore | null {
   try {
     return typeof window === "undefined" ? null : window.localStorage;
@@ -124,6 +131,30 @@ export function mirrorPurge(
     for (let i = 0; i < store.length; i++) {
       const k = store.key(i);
       if (k && k.startsWith(`${MIRROR_PREFIX}.`) && !(owner && k.startsWith(owner))) doomed.push(k);
+    }
+    for (const k of doomed) store.removeItem(k);
+    return doomed.length;
+  } catch {
+    return 0;
+  }
+}
+
+/**
+ * Removes the mirrored drafts that belong to somebody else: another person's, or a key with no person. The same
+ * person's drafts are kept whatever the academy (two tabs on two academies are allowed). With no `userId` it removes
+ * them all. Returns how many were removed.
+ */
+export function mirrorPurgeOthers(
+  userId: string | null | undefined,
+  store: MirrorStore | null = browserStore(),
+): number {
+  if (!store || typeof store.length !== "number" || !store.key) return 0;
+  try {
+    const doomed: string[] = [];
+    for (let i = 0; i < store.length; i++) {
+      const k = store.key(i);
+      if (k && k.startsWith(`${MIRROR_PREFIX}.`) && (!userId || mirrorPersonOf(k) !== userId))
+        doomed.push(k);
     }
     for (const k of doomed) store.removeItem(k);
     return doomed.length;

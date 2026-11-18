@@ -15,11 +15,10 @@ import { clearVenueLocalData, purgeOthersLocalData } from "./local-data-core";
 /** The editor's hygiene: purge others' data on opening; clear everything when the session ends under the page. */
 export function useVenueLocalDataHygiene(): void {
   const me = useMe();
-  const tenantId = me.data?.activeTenantId;
   const userId = me.data?.user.id;
   useEffect(() => {
-    if (tenantId && userId) void purgeOthersLocalData(tenantId, userId);
-  }, [tenantId, userId]);
+    if (userId) void purgeOthersLocalData(userId);
+  }, [userId]);
   useEffect(() => {
     const on = () => void clearVenueLocalData();
     window.addEventListener(BRAND_RESET_EVENT, on);

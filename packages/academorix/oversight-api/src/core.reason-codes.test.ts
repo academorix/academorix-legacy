@@ -35,14 +35,17 @@ const files = (dir: string): string[] =>
 function literalReasons(): Map<string, string> {
   const found = new Map<string, string>();
   for (const file of files(src)) {
-    const source = ts.createSourceFile(
-      file,
-      readFileSync(file, "utf8"),
-      ts.ScriptTarget.Latest,
-      true,
-    );
+    const text = readFileSync(file, "utf8");
+    // Only a file that names the class can throw it: parsing the other ~190 files was most of the
+    // time, and on a busy machine it passed the 5 s limit. No parent links either (nothing reads them).
+    if (!/new\s+ApiError/.test(text)) continue;
+    const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, false);
     const visit = (node: ts.Node) => {
-      if (ts.isNewExpression(node) && node.expression.getText() === "ApiError") {
+      if (
+        ts.isNewExpression(node) &&
+        ts.isIdentifier(node.expression) &&
+        node.expression.text === "ApiError"
+      ) {
         const reason = node.arguments?.[3];
         if (reason && ts.isStringLiteral(reason)) found.set(reason.text, file);
       }

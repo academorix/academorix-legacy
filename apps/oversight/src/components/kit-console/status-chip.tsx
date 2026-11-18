@@ -19,13 +19,13 @@ import type { ComponentType, ReactNode, SVGProps } from "react";
 /*
  * The status chips (docs/standards/ui.md §3 and §4: status is `LifecycleChip` / `EligibilityChip` /
  * `AttentionChip`, an icon and a word, never colour alone), with the console's names, statuses,
- * icons, tones and three looks, told apart by shape as well as colour:
- *   status       a soft fill, a pill
- *   eligibility  outlined, squarer
- *   attention    a solid fill, bold
+ * icons, tones and three library variants of the one pill:
+ *   status       `soft`
+ *   eligibility  `tertiary`
+ *   attention    `primary`
  * One difference from the console's copy: `label` is required. Oversight's words for a status are
  * the screen's own (the authority's terms, `useI18n().band()`, the catalogue's `{licence}`), so no
- * chip speaks a default word of its own. Every chip of the app (`ToneChip`, the band, level,
+ * chip speaks a default word of its own. Every chip of the app (the tone, band, level,
  * licence, request, pack and state chips) is drawn by `StatusChip`, so there is one chip.
  */
 
@@ -75,13 +75,10 @@ const ATTENTION: Record<Attention, { tone: StatusTone; icon: Glyph }> = {
   blocked: { tone: "danger", icon: Ban },
 };
 
-const DIMENSION_STYLE: Record<
-  StatusDimension,
-  { variant: "soft" | "tertiary" | "primary"; className?: string }
-> = {
-  status: { variant: "soft" },
-  eligibility: { variant: "tertiary", className: "rounded-lg inset-ring-1 inset-ring-current" },
-  attention: { variant: "primary", className: "rounded-md font-semibold" },
+const DIMENSION_VARIANT: Record<StatusDimension, "soft" | "tertiary" | "primary"> = {
+  status: "soft",
+  eligibility: "tertiary",
+  attention: "primary",
 };
 
 /** A status chip: icon and word. The base of every chip in the app. */
@@ -101,15 +98,13 @@ export function StatusChip({
   /** More inside the chip, after the word (a score). */
   children?: ReactNode;
 }) {
-  const { variant, className } = DIMENSION_STYLE[dimension];
   return (
     <Chip
-      className={className}
       color={tone}
       data-dimension={dimension}
       size={size}
       title={label}
-      variant={variant}
+      variant={DIMENSION_VARIANT[dimension]}
     >
       <Icon aria-hidden className="size-3 shrink-0" />
       <Chip.Label>{label}</Chip.Label>

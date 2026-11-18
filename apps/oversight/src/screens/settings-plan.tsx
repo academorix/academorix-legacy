@@ -2,6 +2,7 @@ import type { OversightSession, PlanBand, PlanView } from "@academorix/oversight
 import {
   useAcceptQuote,
   useChooseHosting,
+  useIntentKey,
   usePlan,
   useRequestBriefing,
 } from "@academorix/oversight-api/react";
@@ -10,13 +11,14 @@ import { Button } from "@heroui/react";
 import { clsx } from "clsx";
 import { useState } from "react";
 
+import { ExportStatusSheet, useExportRun } from "@/components/export-run";
 import { HostingPicker } from "@/components/hosting-picker";
-import { PersonLine, QueryState, ToneChip } from "@/components/kit";
+import { PersonLine, QueryState } from "@/components/kit";
+import { StatusChip } from "@/components/kit-console/status-chip";
 import { Notice } from "@/components/notice";
 import { OverlayConfirm } from "@/components/overlay";
 import { Block, Field, Ltr, SettingsPage, useFail } from "@/components/settings/parts";
 import { useFmt } from "@/lib/format";
-import { downloadText } from "@/lib/download";
 import { useI18n } from "@/lib/i18n";
 import { notify } from "@/lib/notify";
 
@@ -91,8 +93,15 @@ function PlanBody({ plan, session }: { plan: PlanView; session: OversightSession
   const accept = useAcceptQuote();
   const choose = useChooseHosting();
   const briefing = useRequestBriefing();
+  // One intent per decision: a retry after a lost answer replays the first attempt, so the quote
+  // is accepted once and the briefing asked for once.
+  const acceptKey = useIntentKey();
+  const chooseKey = useIntentKey();
+  const briefingKey = useIntentKey();
   const fail = useFail("oversight.settings.error.");
   const [confirming, setConfirming] = useState(false);
+  // The contract summary is a file the server makes (the plan and contract summary export).
+  const exportRun = useExportRun("export_contract", t("oversight.report.export_contract.title"));
   const money = (amountMinor: number) => format.money({ amountMinor, currency: plan.currency });
   const q = plan.quote;
   const band = plan.bands.find((b) => b.id === plan.band)!;
@@ -138,7 +147,7 @@ function PlanBody({ plan, session }: { plan: PlanView; session: OversightSession
             {t("oversight.pricing.accept")}
           </Button>
         ) : q.accepted ? (
-          <ToneChip
+          <StatusChip
             icon={CircleCheck}
             label={t("oversight.pricing.accepted", { date: date(q.accepted.at) })}
             tone="success"
@@ -214,7 +223,7 @@ function PlanBody({ plan, session }: { plan: PlanView; session: OversightSession
         <HostingPicker
           disabled={!plan.can.chooseHosting || q.accepted !== null}
           hosting={plan.hosting}
-          onChange={(choice) => choose.mutate({ choice }, { onError: fail })}
+          onChange={(choice) => choose.mutate({ choice }, { intentKey: chooseKey, onError: fail })}
         />
         <p className="text-sm text-muted">{t("oversight.pricing.ownServers", { region })}</p>
         <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted">
@@ -246,22 +255,10 @@ function PlanBody({ plan, session }: { plan: PlanView; session: OversightSession
         ) : null}
         <div className="flex flex-wrap gap-2">
           <Button
+            isPending={exportRun.isPending}
             size="sm"
             variant="secondary"
-            onPress={() => {
-              downloadText(
-                t("oversight.pricing.contract.fileName", { reference: q.reference }),
-                [
-                  t("oversight.pricing.contract.title"),
-                  `${q.reference} · ${t("oversight.pricing.quote.valid", { date: date(q.validTo) })}`,
-                  "",
-                  ...summary.map((s) => `${s.label}: ${s.value}`),
-                  "",
-                  `${t("oversight.pricing.quote.firstYear")}: ${money(q.firstYearMinor)}`,
-                ].join("\n"),
-              );
-              notify.success(t("oversight.pricing.contract.downloaded"));
-            }}
+            onPress={() => exportRun.start("csv")}
           >
             <ArrowDownToLine aria-hidden className="size-4" />
             {t("oversight.pricing.contract.download")}
@@ -275,6 +272,7 @@ function PlanBody({ plan, session }: { plan: PlanView; session: OversightSession
               briefing.mutate(
                 {},
                 {
+                  intentKey: briefingKey,
                   onSuccess: () => notify.success(t("oversight.pricing.briefing.done")),
                   onError: fail,
                 },
@@ -287,6 +285,7 @@ function PlanBody({ plan, session }: { plan: PlanView; session: OversightSession
         </div>
       </Block>
 
+      <ExportStatusSheet run={exportRun} />
       <OverlayConfirm
         body={t("oversight.pricing.accept.body", {
           amount: money(q.firstYearMinor),
@@ -301,6 +300,7 @@ function PlanBody({ plan, session }: { plan: PlanView; session: OversightSession
           accept.mutate(
             {},
             {
+              intentKey: acceptKey,
               onSuccess: () => {
                 setConfirming(false);
                 notify.success(t("oversight.pricing.accept.done"));

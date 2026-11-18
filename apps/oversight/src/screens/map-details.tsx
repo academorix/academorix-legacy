@@ -76,7 +76,7 @@ export function MapDetails({
             title={t("oversight.heat.cell.title", { index, name: names.area(cell.areaId) })}
             onClear={onClear}
           />
-          <CellCard cell={cell} index={index} view={heat} />
+          <CellCard cell={cell} view={heat} />
         </div>
       );
     }

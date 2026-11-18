@@ -13,11 +13,13 @@ import {
   OfficialLine,
   useCaseWords,
 } from "@/components/case-kit";
+import { ApprovalStateChip } from "@/components/approval-kit";
 import { CaseOpenSheet } from "@/components/case-open-sheet";
 import { EntityLink } from "@/components/entity-link";
 import { ExportMenu, type ExportTable } from "@/components/export-menu";
 import { ALL, type ResourceFilter } from "@/components/kit-console/filters";
 import { PageHeader, PageShell } from "@/components/kit-console/page-header";
+import { LiveAsOf } from "@/components/live-feed";
 import {
   ResourceTable,
   type ResourceColumn,
@@ -114,6 +116,7 @@ function useColumns(): ResourceColumn<CaseRow>[] {
             <CaseStepChip step={row.ladderStep} />
           ) : null}
           <CaseStepChip step={row.step} />
+          {row.approvalPending ? <ApprovalStateChip state="pending" /> : null}
           {row.measure ? (
             <span className="text-xs text-muted">{words.measure(row.measure)}</span>
           ) : null}
@@ -292,8 +295,14 @@ export function CasesScreen({ session }: { session: OversightSession }) {
       <PageHeader
         actions={
           <div className="flex flex-wrap items-center gap-3">
+            <LiveAsOf surface="cases" />
             <ActionLink href="/cases/ladder">{t("oversight.case.ladderLink")}</ActionLink>
-            <ExportMenu build={exportCases} fileName="cases" session={session} surface="cases" />
+            <ExportMenu
+              build={exportCases}
+              filters={scope ? { scope } : undefined}
+              session={session}
+              surface="cases"
+            />
             {head?.canIssueSteps ? (
               <Button size="sm" variant="primary" onPress={() => routeSheet.open("open-case")}>
                 <Plus aria-hidden className="size-4" />

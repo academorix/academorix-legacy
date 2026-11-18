@@ -1,4 +1,4 @@
-import { useOversightRead, useOversightWrite } from "./hooks";
+import { useOversightInfiniteList, useOversightRead, useOversightWrite } from "./hooks";
 
 /** How other academy software reports: the import API's guide, public. */
 export const usePortalApiGuide = () => useOversightRead("portal", "getPortalApiGuide");
@@ -12,8 +12,8 @@ export const usePortalReportForm = () => useOversightRead("portal", "getPortalRe
 /** Sends the quarterly report; the home then shows it as sent and in review. */
 export const useSubmitPortalReport = () => useOversightWrite("submitPortalReport", ["portal"]);
 
-/** The cases against the academy signed in to the portal, and what may be appealed. */
-export const usePortalCases = () => useOversightRead("portal", "listPortalCases");
+/** The cases against the academy signed in to the portal, and what may be appealed: a cursor page at a time. */
+export const usePortalCases = () => useOversightInfiniteList("portal", "listPortalCases");
 /** The academy's own view of its appeal against a case. */
 export const usePortalAppeal = (caseId: string | null) =>
   useOversightRead(

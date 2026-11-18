@@ -29,12 +29,8 @@ export const useVisitChecklist = (inspectionId: string | null) =>
 export const useStartVisit = () => useOversightWrite("startVisit", VISIT_REFRESHES);
 export const useAnswerChecklistItem = () =>
   useOversightWrite("answerChecklistItem", ["inspections"]);
-export const useCheckVisitPhoto = () => useOversightWrite("checkVisitPhoto", []);
 export const useRecordFinding = () => useOversightWrite("recordFinding", ["inspections"]);
 export const useCloseVisit = () => useOversightWrite("closeVisit", VISIT_REFRESHES);
-/** The device going offline or online again: online sends what it kept. */
-export const useSetInspectorDeviceOffline = () =>
-  useOversightWrite("setInspectorDeviceOffline", VISIT_REFRESHES);
 
 /** Corrective actions across the academies in reach. */
 export const useCorrectiveActions = (query: CorrectiveActionsQuery = {}) =>

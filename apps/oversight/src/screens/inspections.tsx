@@ -1,11 +1,12 @@
 import type {
-  InspectionKind,
   InspectionRow,
   InspectionsView,
   OversightSession,
   RiskLevel,
   RiskRow,
+  VisitKind,
 } from "@academorix/oversight-api";
+import { VISIT_KINDS, VISIT_KIND_RULES } from "@academorix/oversight-api";
 import { useInspections, useRiskList } from "@academorix/oversight-api/react";
 import {
   Calendar,
@@ -28,10 +29,10 @@ import {
   PersonAvatar,
   Panel,
   QueryState,
-  ToneChip,
   useFindingsText,
   VisitChip,
 } from "@/components/kit";
+import { StatusChip } from "@/components/kit-console/status-chip";
 import { ALL, Filters, type ResourceFilter } from "@/components/kit-console/filters";
 import { IconButton } from "@/components/kit-console/icon-button";
 import { usePublishListOrder } from "@/components/kit-console/record-pager";
@@ -98,6 +99,7 @@ function groupByWeek(items: readonly InspectionRow[]) {
 
 function Visit({ visit }: { visit: InspectionRow }) {
   const { t, td, text } = useI18n();
+  const { n } = useFmt();
   const names = useNames();
   const findings = useFindingsText();
   return (
@@ -111,7 +113,10 @@ function Visit({ visit }: { visit: InspectionRow }) {
         </EntityLink>
         <span className="block text-xs text-muted">
           {[
-            td(`oversight.visit.kind.${visit.kind}`, visit.kind),
+            td(`oversight.visit.kind.${visit.visitKind ?? visit.kind}`, visit.kind),
+            visit.packVersion !== undefined
+              ? t("oversight.inspections.packVersion", { version: n(visit.packVersion) })
+              : "",
             text(visit.branch.name),
             names.area(visit.branch.areaId),
           ]
@@ -129,7 +134,7 @@ function Visit({ visit }: { visit: InspectionRow }) {
           <span className="text-xs text-muted">{findings(visit.findings)}</span>
         ) : null}
         {visit.problem ? (
-          <ToneChip
+          <StatusChip
             icon={TriangleExclamation}
             label={t(`oversight.inspections.problem.${visit.problem}`)}
             tone="warning"
@@ -200,7 +205,7 @@ function Agenda({
                   <h3 className="flex flex-wrap items-center gap-2 border-b border-separator pb-1.5 text-sm font-semibold">
                     {longDate(d.day)}
                     {d.day === view.today ? (
-                      <ToneChip
+                      <StatusChip
                         icon={Calendar}
                         label={t("oversight.inspections.today")}
                         tone="accent"
@@ -222,13 +227,8 @@ function Agenda({
   );
 }
 
-const KINDS: readonly InspectionKind[] = [
-  "planned",
-  "unannounced",
-  "follow_up",
-  "renewal",
-  "thematic",
-];
+/** The kinds of visit the list can be narrowed to: the nine, without the restricted one (a mystery is never in a list). */
+const KINDS: readonly VisitKind[] = VISIT_KINDS.filter((k) => !VISIT_KIND_RULES[k].restricted);
 /** The list view's key: its saved layout (the drawer's order is published by the screen). */
 const VISITS_TABLE = "inspections-list";
 const visitId = (row: InspectionRow) => row.id;
@@ -236,7 +236,7 @@ const visitId = (row: InspectionRow) => row.id;
 /** The month's visits as the list's columns (board CcInspections, the List view). */
 function useVisitColumns(): ResourceColumn<InspectionRow>[] {
   const { t, td, text } = useI18n();
-  const { date } = useFmt();
+  const { date, n } = useFmt();
   const names = useNames();
   const findings = useFindingsText();
   return [
@@ -250,7 +250,14 @@ function useVisitColumns(): ResourceColumn<InspectionRow>[] {
             <Code>{row.number}</Code>
           </EntityLink>
           <span className="block text-xs font-normal text-muted">
-            {td(`oversight.visit.kind.${row.kind}`, row.kind)}
+            {[
+              td(`oversight.visit.kind.${row.visitKind ?? row.kind}`, row.kind),
+              row.packVersion !== undefined
+                ? t("oversight.inspections.packVersion", { version: n(row.packVersion) })
+                : "",
+            ]
+              .filter(Boolean)
+              .join(" · ")}
           </span>
         </span>
       ),
@@ -296,7 +303,7 @@ function useVisitColumns(): ResourceColumn<InspectionRow>[] {
         <span className="flex flex-wrap items-center gap-1.5">
           <VisitChip status={row.status} />
           {row.problem ? (
-            <ToneChip
+            <StatusChip
               icon={TriangleExclamation}
               label={t(`oversight.inspections.problem.${row.problem}`)}
               tone="warning"
@@ -341,7 +348,7 @@ function Risk({ rows, onPlan }: { rows: readonly RiskRow[]; onPlan: (academyId: 
             <EntityLink className="font-semibold" entity={{ kind: "academy", id: row.academy.id }}>
               {text(row.academy.name)}
             </EntityLink>
-            <ToneChip
+            <StatusChip
               icon={LEVEL[row.level].icon}
               label={t(`oversight.risk.level.${row.level}`)}
               tone={LEVEL[row.level].tone}
@@ -394,7 +401,7 @@ function Problems({ view }: { view: InspectionsView }) {
             key={`${p.kind}-${p.date}-${p.inspector.id}`}
             className="space-y-1.5 py-3 text-sm first:pt-0 last:pb-0"
           >
-            <ToneChip
+            <StatusChip
               icon={TriangleExclamation}
               label={t(`oversight.inspections.problem.${p.kind}`)}
               tone="warning"
@@ -468,7 +475,7 @@ export function InspectionsScreen({ session }: { session: OversightSession }) {
   const month = /^\d{4}-\d{2}$/.test(params.get("month") ?? "") ? params.get("month")! : current;
   const scope = params.get("scope") ?? undefined;
   const inspectorId = params.get("inspector") ?? undefined;
-  const kind = KINDS.find((k) => k === params.get("kind"));
+  const visitKind = KINDS.find((k) => k === params.get("kind"));
   const mode = params.get("view") === "list" ? "list" : "calendar";
   const drawers = useDrawers();
   const columns = useVisitColumns();
@@ -495,7 +502,7 @@ export function InspectionsScreen({ session }: { session: OversightSession }) {
     ...monthRange(month),
     ...(scope ? { scope } : {}),
     ...(inspectorId ? { inspectorId } : {}),
-    ...(kind ? { kind } : {}),
+    ...(visitKind ? { visitKind } : {}),
   });
   const risk = useRiskList(scope ? { scope } : {});
   const firstFigures = useFirstFigures(session);
@@ -540,7 +547,7 @@ export function InspectionsScreen({ session }: { session: OversightSession }) {
       label: t("oversight.plan.kind"),
       allLabel: t("oversight.inspections.allKinds"),
       options: KINDS.map((k) => ({ id: k, label: t(`oversight.visit.kind.${k}`) })),
-      value: kind ?? ALL,
+      value: visitKind ?? ALL,
       onChange: (value) => set({ kind: value === ALL ? null : value }),
     },
   ];

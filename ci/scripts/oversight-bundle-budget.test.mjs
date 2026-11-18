@@ -59,3 +59,18 @@ test("a temporary budget holds its limits through its end date, then the restore
 test("a budget without a temporary block is unchanged", () => {
   assert.equal(effective(base, "2030-01-01"), base);
 });
+
+test("a temporary block without a valid end date or restore values fails closed (throws)", () => {
+  const ok = { until: "2026-12-15", restore: { initialGzip: 900_000, totalGzip: 2_800_000 } };
+  for (const t of [
+    { ...ok, until: undefined },
+    { ...ok, until: "15 Dec 2026" },
+    { ...ok, until: "2026-13-40" },
+    { ...ok, until: "2026-02-30" },
+    { until: ok.until },
+    { ...ok, restore: { initialGzip: 900_000 } },
+    { ...ok, restore: { initialGzip: "900000", totalGzip: 2_800_000 } },
+    { ...ok, restore: { initialGzip: 0, totalGzip: 2_800_000 } },
+  ])
+    assert.throws(() => effective({ ...base, temporary: t }, "2026-11-17"), /temporary budget/);
+});

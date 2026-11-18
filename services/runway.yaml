@@ -43,7 +43,7 @@ ci:
 environments:
   dev:
     trigger: push to integrate/launch (backend.yml), only when the repository variable DEV_ENCORE_ENV is set and ci.yml verify passed on the commit
-    target: Encore env named by the variable DEV_ENCORE_ENV (its own env, never staging or prod)
+    target: Encore env named by the variable DEV_ENCORE_ENV (its own env, never staging or prod); since 18 Nov the owner's variable is "development", an Encore Cloud environment with Manual Deployment, so only our CI deploys it
     hosts: ["<env>-academorix-xt52.encr.app"]
     approval: none
     account: encore-cloud

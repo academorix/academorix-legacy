@@ -1,7 +1,11 @@
 # Spec 058 — Gap analysis against the SOW (code on `main`, 2026-10-11)
 
+> **Historical snapshot of 2026-10-11, taken before the build.** The states below are superseded by
+> what was built (`REMAINING-TASKS.md` rows 15.16–15.18). The acceptance criteria and the tests that
+> prove them now live in `ac-map.md`.
+
 Input: the SOW "Billing & Subscription Management", v1.0, 11 October 2026. Every requirement in
-§2–§13 and every acceptance criterion AC-01 … AC-15 (§14) is mapped to one state:
+§2–§13 is mapped to one state (the acceptance criteria AC-01 … AC-15 of §14 are in `ac-map.md`):
 
 - **exists**: built, with file refs;
 - **partial**: something to build on exists, and the row says what is missing;
@@ -17,7 +21,6 @@ Paths are relative to the repo root. `c/` = `services/money/commerce/`, `d/` =
 | | exists | partial | missing | total |
 | --- | --- | --- | --- | --- |
 | Requirements (R-01 … R-69) | 10 | 39 | 20 | 69 |
-| Acceptance criteria (AC-01 … AC-15) | 0 | 6 | 9 | 15 |
 
 **The 10 biggest gaps** (they block the most ACs):
 
@@ -178,20 +181,4 @@ Paths are relative to the repo root. `c/` = `services/money/commerce/`, `d/` =
 
 ## Acceptance criteria
 
-| AC | Criterion (SOW §14, abridged) | State | Evidence / what is missing | Proved by |
-| --- | --- | --- | --- | --- |
-| AC-01 | 8 included, 8 attended: no extra charge, remaining 0 | **missing** | no allowance | E.14, E.32 |
-| AC-02 | Ninth attendance is an extra; no charge without recorded parent authorization | **missing** | no extras | E.16 |
-| AC-03 | Authorized 9th and 10th: at most one extra charge each | **missing** | — (the posting-key pattern exists) | E.16 |
-| AC-04 | 1-credit booking from a 10-credit wallet: reserves 1, available 9 | **missing** | no units | E.10 |
-| AC-05 | Timely cancel releases; no duplicate restoration on retries | **missing** | `writeOp` idempotency exists to build on | E.15 |
-| AC-06 | Two simultaneous bookings can't spend the final credit or book the last seat twice | **missing** | lock patterns exist; no seats / units | E.12 |
-| AC-07 | Late cancel applies only the published penalty policy | **missing** | no policy versions | E.15 |
-| AC-08 | One webhook delivered many times grants the package once | **partial** | Webhook dedupe exists (`stripe_events`, `stripe:<evt>`); there is no grant | E.9 |
-| AC-09 | An offline attendance event synced twice consumes once | **partial** | Attendance write dedupe exists (`idempotency_keys`); there is no consumption / event id | E.13, E.14 |
-| AC-10 | Subscription + credits: sees the funding source before confirmation | **missing** | — | E.10, E.24 |
-| AC-11 | Admin adjustments and waivers in immutable audit and financial history | **partial** | Money adjustments are audited + ledgered (`adjustWallet`); there are no unit adjustments / waivers | E.19, E.28 |
-| AC-12 | A failed payment creates no paid invoice and no unrestricted entitlement | **partial** | The invoice stays unpaid on `payment_intent.payment_failed` (`c/webhook.ts`); the entitlement side is missing | E.9 |
-| AC-13 | Expired credits can't fund new bookings without a policy exception | **partial** | Expired money credit is not spendable (`grantsRemaining`); units are missing | E.10, E.18 |
-| AC-14 | Corrected attendance reverses consumption and charge through traceable entries | **missing** | no corrections | E.13, E.14 |
-| AC-15 | Guardian sees accurate per-child balances, invoices, refunds | **partial** | `familyInvoices` (payer or guardian), refunds, money wallet per payer; per-child balances are missing | E.23 |
+Acceptance criteria AC-01 … AC-15 and the tests that prove them: see `ac-map.md`.

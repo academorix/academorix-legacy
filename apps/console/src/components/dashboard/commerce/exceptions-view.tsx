@@ -37,7 +37,8 @@ import {
   namesLine,
   PANEL_KINDS,
   PANEL_RESOLUTIONS,
-  resolutionCost,
+  liveSelection,
+  resolutionCostFor,
   sumAmounts,
   sumUnits,
   type ExceptionKindId,
@@ -81,7 +82,28 @@ function useSelection() {
         return n;
       }),
     clear: () => setSel(new Set()),
+    setAll: (ids: readonly string[]) => setSel(new Set(ids)),
   };
+}
+
+/** Select every row on the list, or clear the selection when all of them are already selected. */
+function SelectAll({
+  ids,
+  live,
+  sel,
+}: {
+  ids: readonly string[];
+  live: readonly string[];
+  sel: ReturnType<typeof useSelection>;
+}) {
+  const t = useT();
+  if (!ids.length) return null;
+  const all = live.length === ids.length;
+  return (
+    <Button size="sm" variant="ghost" onPress={() => (all ? sel.clear() : sel.setAll(ids))}>
+      {all ? t("console.exceptions.clearSelection") : t("console.exceptions.selectAll")}
+    </Button>
+  );
 }
 
 function Pick({
@@ -153,6 +175,8 @@ export function ExceptionsView() {
   const exRows = exceptions.data?.exceptions ?? [];
   const exCut = listCut(exRows.length, EXCEPTION_LIST_CAP);
   const byKind = (k: EntitlementExceptionKind) => exRows.filter((e) => e.kind === k);
+  // Selections only count rows still on the list (a refetch or another person can remove some).
+  const extraIds = liveSelection(extraSel.sel, extraRows);
 
   const approve = async (ids: string[]) => {
     try {
@@ -181,27 +205,32 @@ export function ExceptionsView() {
       <div className="space-y-6">
         <Panel
           action={
-            extraSel.sel.size ? (
+            extraRows.length ? (
               <div className="flex flex-wrap gap-2">
-                <PermButton
-                  allowed={canDecide}
-                  isPending={decide.isPending}
-                  size="sm"
-                  variant="primary"
-                  onPress={() => void approve([...extraSel.sel])}
-                >
-                  {t("console.exceptions.approveInvoice", { count: extraSel.sel.size })}
-                </PermButton>
-                <PermButton
-                  allowed={canDecide}
-                  size="sm"
-                  variant="secondary"
-                  onPress={() =>
-                    setPending({ what: "extras", ids: [...extraSel.sel], decision: "waive" })
-                  }
-                >
-                  {t("console.exceptions.waive")}
-                </PermButton>
+                <SelectAll ids={extraRows.map((x) => x.id)} live={extraIds} sel={extraSel} />
+                {extraIds.length ? (
+                  <>
+                    <PermButton
+                      allowed={canDecide}
+                      isPending={decide.isPending}
+                      size="sm"
+                      variant="primary"
+                      onPress={() => void approve(extraIds)}
+                    >
+                      {t("console.exceptions.approveInvoice", { count: extraIds.length })}
+                    </PermButton>
+                    <PermButton
+                      allowed={canDecide}
+                      size="sm"
+                      variant="secondary"
+                      onPress={() =>
+                        setPending({ what: "extras", ids: extraIds, decision: "waive" })
+                      }
+                    >
+                      {t("console.exceptions.waive")}
+                    </PermButton>
+                  </>
+                ) : null}
               </div>
             ) : null
           }
@@ -290,13 +319,15 @@ export function ExceptionsView() {
           const sel = sels[kind];
           const rows = byKind(kind);
           const choices = PANEL_RESOLUTIONS[kind];
+          const ids = liveSelection(sel.sel, rows);
           return (
             <Panel
               key={kind}
               action={
-                sel.sel.size ? (
+                rows.length ? (
                   <div className="flex flex-wrap items-start justify-end gap-3">
-                    {choices.map((c) => (
+                    <SelectAll ids={rows.map((r) => r.id)} live={ids} sel={sel} />
+                    {(ids.length ? choices : []).map((c) => (
                       <div key={c} className="flex flex-col items-end gap-1">
                         <PermButton
                           allowed={canResolve}
@@ -305,15 +336,15 @@ export function ExceptionsView() {
                           onPress={() =>
                             setPending({
                               what: "exceptions",
-                              ids: [...sel.sel],
+                              ids,
                               resolution: c as EntitlementExceptionResolution,
                             })
                           }
                         >
-                          {resolveLabel(t, kind, c, sel.sel.size)}
+                          {resolveLabel(t, kind, c, ids.length)}
                         </PermButton>
                         <span className="type-small text-muted">
-                          {t(`console.money.r164.cost.${resolutionCost(c)}`)}
+                          {t(`console.money.r164.cost.${resolutionCostFor(kind, c)}`)}
                         </span>
                       </div>
                     ))}
@@ -422,8 +453,10 @@ function pendingBody(
   const base = keepResult
     ? t("console.money.r164.resolve.keepBody", { count: p.ids.length })
     : t(`console.exceptions.resolveBody.${p.resolution}`, { count: p.ids.length });
-  const cost = resolutionCost(p.resolution);
+  const kinds = new Set(rows.map((r) => r.kind));
+  const cost = resolutionCostFor(kinds.size === 1 ? [...kinds][0]! : "", p.resolution);
   const names = namesLine(affectedPeople(rows));
+  const held = p.resolution === "waive" ? sumAmounts(rows) : [];
   const who = names.shown.join(", ") + (names.more ? ` +${names.more}` : "");
   // No amount here (lead verdict Y7): a sum made in the browser is before VAT, and the invoice the
   // family gets is the server's figure with VAT, known only once it is made.
@@ -432,6 +465,13 @@ function pendingBody(
       <p>{base}</p>
       {cost !== "reversible" && who ? (
         <p>{t("console.money.r164.dialog.reaches", { names: who })}</p>
+      ) : null}
+      {p.resolution === "waive" && held.length ? (
+        <p className="type-data">
+          {t("console.money.fu.waive.writesOff", {
+            amount: held.map((x) => formatMoney(money(x.amountMinor, x.currency))).join(" · "),
+          })}
+        </p>
       ) : null}
     </div>
   );

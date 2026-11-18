@@ -8,7 +8,7 @@ import { test } from "node:test";
 
 import "../../../tools/scripts/ts-resolve.mjs";
 
-const { isUnreachable, orSnapshot } = await import("../lib/sanity/snapshot.ts");
+const { isUnreachable, mayServeSnapshot, orSnapshot } = await import("../lib/sanity/snapshot.ts");
 
 const timeout = () => new DOMException("The operation was aborted due to timeout", "TimeoutError");
 const quiet = (fn) => {
@@ -76,4 +76,17 @@ test("during the build a query error still throws, and a good read is returned a
     ),
     "live",
   );
+});
+
+test("any next build may serve the snapshot except the production deploy build", () => {
+  const build = { NEXT_PHASE: "phase-production-build" };
+  assert.equal(mayServeSnapshot(build), true);
+  assert.equal(mayServeSnapshot({ ...build, ACADEMORIX_APP_ENV: "staging" }), true);
+  assert.equal(mayServeSnapshot({ ...build, ACADEMORIX_APP_ENV: "development" }), true);
+  assert.equal(mayServeSnapshot({ ...build, ACADEMORIX_APP_ENV: "production" }), false);
+  assert.equal(mayServeSnapshot({ ...build, DEPLOY_TARGET: "prod" }), false);
+  assert.equal(mayServeSnapshot({ ...build, DEPLOY_TARGET: "staging" }), true);
+  // Not a build at all (runtime): never.
+  assert.equal(mayServeSnapshot({}), false);
+  assert.equal(mayServeSnapshot({ ACADEMORIX_APP_ENV: "staging" }), false);
 });

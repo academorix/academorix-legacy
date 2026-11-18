@@ -4,8 +4,9 @@
  * A static export reads Sanity for every page. A read that cannot reach it (a timeout, a dropped
  * connection, a 5xx) must not fail the build for every lane: at build time the loader serves the
  * bundled snapshot (`lib/marketing/content/local.ts`, the same content it serves under
- * `SANITY_DISABLED=1`) and logs one line. At runtime nothing changes: a failed read throws and
- * Next keeps serving the last good cached page. A query or token error (4xx) always throws.
+ * `SANITY_DISABLED=1`) and logs one line. The production deploy build (`ACADEMORIX_APP_ENV=production`) is the
+ * exception: it fails, so the deploy is retried instead of shipping older copy. At runtime nothing changes: a
+ * failed read throws and Next keeps serving the last good cached page. A query or token error (4xx) always throws.
  */
 
 const BUILD_PHASE = "phase-production-build";
@@ -13,6 +14,17 @@ const BUILD_PHASE = "phase-production-build";
 /** Whether this process is `next build`. */
 export function isBuildPhase(env: NodeJS.ProcessEnv = process.env): boolean {
   return env.NEXT_PHASE === BUILD_PHASE;
+}
+
+/**
+ * Whether this build may fall back to the snapshot: any `next build` except the production deploy build
+ * (`ACADEMORIX_APP_ENV=production`, or the deploy workflow's `DEPLOY_TARGET=prod`). A production build with Sanity
+ * down must fail and be retried, never ship snapshot copy that may be older than the dataset (prices, legal text,
+ * new pages) behind a green deploy.
+ */
+export function mayServeSnapshot(env: NodeJS.ProcessEnv = process.env): boolean {
+  const production = env.ACADEMORIX_APP_ENV === "production" || env.DEPLOY_TARGET === "prod";
+  return isBuildPhase(env) && !production;
 }
 
 const NETWORK_CODES = new Set([
@@ -56,7 +68,7 @@ let announced = false;
 export async function orSnapshot<T>(
   read: () => Promise<T>,
   snapshot: () => Promise<T> | T,
-  building: boolean = isBuildPhase(),
+  building: boolean = mayServeSnapshot(),
 ): Promise<T> {
   try {
     return await read();

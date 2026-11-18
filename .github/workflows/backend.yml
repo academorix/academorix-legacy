@@ -368,7 +368,10 @@ jobs:
           # cannot dial in 500 ms and starts a new daemon, which ends the old one and its docker children) shows as a
           # different socket inode or process id. Read only, never fails the step.
           bash ../.github/actions/encore-cli/daemon-state.sh start
-          trap 'bash ../.github/actions/encore-cli/daemon-state.sh end' EXIT
+          # /proc/pressure/io is recorded once a second during the step and printed when it fails (the disk was the suspect
+          # of the killed starts: how long did tasks wait for it?). Read only.
+          bash ../.github/actions/encore-cli/io-pressure.sh start
+          trap 'rc=$?; bash ../.github/actions/encore-cli/daemon-state.sh end; bash ../.github/actions/encore-cli/io-pressure.sh stop; if [ "$rc" -ne 0 ]; then bash ../.github/actions/encore-cli/io-pressure.sh report; fi' EXIT
           # Encore gives the whole start of a test cluster 15 s; when it runs out the docker command is killed ("signal:
           # killed") and the container stays Created, and the next start asks for the same name and gets "Conflict". This
           # job's own never-started container (the names of THIS app's local id only, never another job's) is removed

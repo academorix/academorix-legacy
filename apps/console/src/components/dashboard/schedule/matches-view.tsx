@@ -35,6 +35,7 @@ import { useUrlView, ViewSegment } from "../layout";
 import { ToneChip } from "../tone-chip";
 import { MatchDrawer } from "./match-drawer";
 import { useAllOfLevel } from "@academorix/tenancy";
+import { academyToday } from "../datetime";
 
 /*
  * Schedule › Matches (/schedule/matches) — every match event on the schedule: competition
@@ -62,7 +63,7 @@ export interface MatchRow {
 
 const WINDOW_DAYS = 90;
 const DAY = 86_400_000;
-const isoDay = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+const isoDay = (ms: number) => academyToday(new Date(ms));
 
 const ATTENDANCE: Record<RegisterStatus, AttendanceState> = {
   open: "open",

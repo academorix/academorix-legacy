@@ -216,7 +216,6 @@ export function UnderlayPanel(p: {
                 />
                 <Button
                   data-testid="calibrate-apply"
-                  size="sm"
                   variant="primary"
                   onPress={() => p.onApplyScale(distance)}
                 >

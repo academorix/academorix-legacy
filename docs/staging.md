@@ -170,7 +170,7 @@ touch Cloudflare, Encore Cloud, Sanity and EAS for real, so locally they are dry
 
 | Piece   | Staging                                                                          | Production                                    |
 | ------- | -------------------------------------------------------------------------------- | --------------------------------------------- |
-| Backend | Encore Cloud staging environment, AWS `me-central-1` (see Domains for the URL)   | Encore Cloud prod, `api.academorix.com`       |
+| Backend | Encore Cloud staging environment, region `euw1`, databases on Neon (see Domains for the URL; made-up data only, ADR 0046) | Encore Cloud prod (`euw1`, Neon), `api.academorix.com`, until `prod-aws` (AWS `me-central-1`, the KS account) replaces it |
 | Console | Worker `academorix-console-staging`                                              | Worker `academorix-console`                   |
 | Landing | Worker `academorix-web-staging`                                                  | Worker `academorix-web`                       |
 | Mobile  | EAS `staging` profile (alias of `preview`) / channel `preview`; API = staging    | EAS `production` profile / channel            |
@@ -307,8 +307,9 @@ Not built yet; the demo-world generator is shaped for it:
 
 ## Deployment sequence
 
-1. **Backend.** Link the app to Encore Cloud once (`cd services && encore app link`), pick AWS
-   `me-central-1`, sync the secrets, then push to the branch Encore Cloud builds for staging. Check
+1. **Backend.** Link the app to Encore Cloud once (`cd services && encore app link`); staging is an
+   Encore Cloud environment (region `euw1`, not the UAE: it holds made-up data only, ADR 0046); sync the
+   secrets, then push to the branch Encore Cloud builds for staging. Check
    build and rollout in the Encore Cloud dashboard; verify with the health endpoint and a sign-up.
 2. **CMS.** Create the `staging` dataset and import content (`apps/studio` import scripts).
 3. **Console.** Build with the strict staging env, then deploy the staging Worker:

@@ -51,7 +51,8 @@ import {
 } from "../drawer";
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { formatDate } from "../format";
-import { ErrorNote, RowsSkeleton } from "../ui";
+import { RowsSkeleton } from "../ui";
+import { recordRouteGate } from "../crud/record-route";
 import {
   Bound,
   CASE_STATUS,
@@ -612,7 +613,7 @@ export function CaseDetailRoute() {
   const t = useT();
   const { id } = useParams();
   return (
-    <RouteDrawer ariaLabel={t("console.commerce.cases.col.case")} size="lg">
+    <RouteDrawer kind="case" ariaLabel={t("console.commerce.cases.col.case")} size="lg">
       <CaseDetail id={id as CaseId | undefined} />
     </RouteDrawer>
   );
@@ -621,7 +622,6 @@ export function CaseDetailRoute() {
 function CaseDetail({ id }: { id: CaseId | undefined }) {
   const t = useT();
   const L = useCommerceLabels();
-  const { toastError } = useCommerceToasts();
   const q = useResolutionCase(id ?? null);
   const manage = useCommerceCan("cases.manage");
   const update = useUpdateCase();
@@ -633,25 +633,14 @@ function CaseDetail({ id }: { id: CaseId | undefined }) {
   const [noteFiles, setNoteFiles] = useState<FileRef[]>([]);
   const [filesBusy, setFilesBusy] = useState(false);
 
-  if (q.isError)
-    return (
-      <ResourceDrawer
-        cancelLabel={t("console.commerce.cases.close")}
-        title={t("console.commerce.cases.col.case")}
-      >
-        <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
-      </ResourceDrawer>
-    );
-  if (!q.data)
-    return (
-      <ResourceDrawer
-        cancelLabel={t("console.commerce.cases.close")}
-        title={t("console.commerce.cases.col.case")}
-      >
-        <RowsSkeleton label={t("console.commerce.cases.loading")} rows={8} />
-      </ResourceDrawer>
-    );
-  const c = q.data;
+  const gate = recordRouteGate({
+    q,
+    title: t("console.commerce.cases.col.case"),
+    cancelLabel: t("console.commerce.cases.close"),
+    skeleton: <RowsSkeleton label={t("console.commerce.cases.loading")} rows={8} />,
+  });
+  if (gate) return gate;
+  const c = q.data!;
   const closed = c.status === "closed";
 
   const patch = async (p: Parameters<typeof update.mutateAsync>[0], ok: string) => {
@@ -826,8 +815,8 @@ function CaseDetail({ id }: { id: CaseId | undefined }) {
                     key={`${n.at}-${i}`}
                     className={
                       n.internal
-                        ? "rounded-md border border-dashed border-separator bg-surface-secondary px-3 py-2"
-                        : "rounded-md border border-separator px-3 py-2"
+                        ? "rounded-surface border border-dashed border-separator bg-surface-secondary px-3 py-2"
+                        : "rounded-surface border border-separator px-3 py-2"
                     }
                   >
                     <div className="flex flex-wrap items-center gap-2">

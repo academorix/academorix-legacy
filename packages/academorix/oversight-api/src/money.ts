@@ -1,4 +1,4 @@
-import { currencyExponent } from "@academorix/domain";
+import { currencyExponent, formatMoney, money } from "@academorix/domain";
 
 /*
  * Money is integer minor units everywhere (AGENTS.md rule 3). A figure is shown with the shared
@@ -6,6 +6,14 @@ import { currencyExponent } from "@academorix/domain";
  * person types an amount is turned into minor units here, with the currency's own digits (the
  * domain's `currencyExponent`: 2 for most, 3 for BHD, KWD, OMR and JOD).
  */
+
+/**
+ * An amount in integer minor units as text, through the domain's `formatMoney`: the currency's own
+ * digits (two for most, three for BHD, KWD, OMR and JOD), never a division by 100.
+ */
+export function formatMinor(amountMinor: number, currency: string, locale = "en"): string {
+  return formatMoney(money(amountMinor, currency), locale);
+}
 
 /**
  * The minor units of an amount typed in major units (`12.5` USD is `1250`). The digits are cut at

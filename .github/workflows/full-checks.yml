@@ -154,7 +154,10 @@ jobs:
 
           log="$RUNNER_TEMP/encore-run.log"
           # A namespace of its own: its own databases, never e2e.yml's or another run's.
-          (cd services && encore namespace create "$PILOT_NAMESPACE") > /dev/null 2>&1 || true
+          # Shown, not hidden: a failure here is only a warning because `encore run --namespace`
+          # below fails loudly by itself if the namespace really is missing.
+          (cd services && encore namespace create "$PILOT_NAMESPACE") ||
+            echo "::warning::encore namespace create $PILOT_NAMESPACE failed (see above); encore run decides"
           (cd services && exec encore run --browser=never --namespace "$PILOT_NAMESPACE" \
             --port "$PILOT_API_PORT") > "$log" 2>&1 &
           encore_pid=$!
@@ -203,8 +206,12 @@ jobs:
       - name: Stop the backend, drop its namespace, free the machine
         if: always()
         run: |
-          pkill -f -- "--namespace $PILOT_NAMESPACE" 2>/dev/null || true
-          (cd services && encore namespace delete "$PILOT_NAMESPACE") > /dev/null 2>&1 || true
+          # Clean-up after the result is known: shown, and a failure is a warning (the run's result
+          # stands; a namespace left behind holds only this run's throw-away demo data).
+          pkill -f -- "--namespace $PILOT_NAMESPACE" ||
+            echo "::notice::no encore run of $PILOT_NAMESPACE was still running"
+          (cd services && encore namespace delete "$PILOT_NAMESPACE") ||
+            echo "::warning::encore namespace delete $PILOT_NAMESPACE failed (see above): delete it by hand"
           lock=/tmp/academorix-full-checks-pilot.lock
           if [ "$(cat "$lock/run" 2>/dev/null)" = "$GITHUB_RUN_ID" ]; then rm -rf "$lock"; fi
           exit 0

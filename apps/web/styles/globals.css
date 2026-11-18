@@ -62,6 +62,8 @@
 @import "./land/scripts.css";
 /* The motion primitives and sideways rows (components/land/kit/motion.tsx, rail.tsx). */
 @import "./land/motion.css";
+/* The progress line in a tab of an auto-advancing carousel or rail (components/land/util/tab-progress.tsx). */
+@import "./land/tab-progress.css";
 /* The generic entrance of frames, cards and numbers: counts, bars, charts, rows (kit/enter-client.ts). */
 @import "./land/enter.css";
 @import "./land/help-chat.css";

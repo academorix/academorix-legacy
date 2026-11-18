@@ -92,9 +92,14 @@ test("the first step is marked once the scene is seen and stays marked when it l
   assert.equal(d.state(), -1);
 });
 
-test("day-scene.tsx holds the new shape: render-time adjustment, no effect for it, timer reads active", () => {
+test("day-scene.tsx holds the new shape: render-time adjustment, no effect for it, the progress line moves the rail", () => {
   assert.match(src, /\n {2}if \(seen && active < 0\) setActive\(0\);\n/);
   assert.doesNotMatch(src, /useEffect\(\(\) => \{\s*if \(seen && active < 0\)/);
-  assert.match(src, /setActive\(\(active \+ 1\) % steps\.length\);/);
-  assert.match(src, /\}, \[running, active, steps\.length\]\);/);
+  // The wait is a progress line in each step (5g.11): when it ends it moves the rail to the next step,
+  // so the line and the move cannot drift apart; no timer of its own is left.
+  assert.match(src, /onDone=\{\(\) => setActive\(\(active \+ 1\) % steps\.length\)\}/);
+  assert.match(src, /tabProgressState\(i, active\)/);
+  assert.doesNotMatch(src, /window\.setTimeout/);
+  // Under reduced motion no line is drawn and the rail stays on the picked step (manual tabs).
+  assert.match(src, /auto && !reduced && active >= 0/);
 });

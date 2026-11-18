@@ -4,6 +4,7 @@ import { Tabs } from "@heroui/react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { SliderLocale } from "../../util/slider-locale";
+import { TabProgress, tabProgressState } from "../../util/tab-progress";
 
 /** One step of the busiest hour: which card of the scene it lifts, its time and its word. */
 export type DaySceneStep = { key: "kiosk" | "console" | "phone"; time: string; label: string };
@@ -13,7 +14,7 @@ const HOLD_MS = 3500;
 
 /**
  * The time rail under "A day at the academy" scene (PAGE-TYPES 13): 16:58 Kiosk, 17:02 Register,
- * 18:05 Pickup (the library Tabs). Every 3.5 s the next step lifts its card and marks the rail; it
+ * 18:05 Pickup (the library Tabs). Every 3.5 s the next step lifts its card and marks the rail (a progress line in each step shows the wait); it
  * waits while the scene is off screen or the tab is hidden, never starts under reduced motion, and
  * stops for good when the visitor presses a step. The scene itself (server markup) is passed in as `children` and
  * reads `data-step` on the wrapper (styles/land/home.css lifts the matching card).
@@ -56,14 +57,9 @@ export function DayScene({
   // The first step is marked as soon as the scene is seen; the rail then moves on by itself.
   if (seen && active < 0) setActive(0);
 
+  // Each step carries a progress line that fills over HOLD_MS while the rail may move; when it ends the
+  // next step lifts its card (the line and the move are one event, so they never drift apart).
   const running = auto && seen && !hidden && !reduced && steps.length > 1 && active >= 0;
-  useEffect(() => {
-    if (!running) return;
-    const t = window.setTimeout(() => {
-      setActive((active + 1) % steps.length);
-    }, HOLD_MS);
-    return () => window.clearTimeout(t);
-  }, [running, active, steps.length]);
 
   const current = active >= 0 ? steps[active] : undefined;
   return (
@@ -92,6 +88,14 @@ export function DayScene({
                 >
                   <b dir="ltr">{s.time}</b>
                   <span>{s.label}</span>
+                  {auto && !reduced && active >= 0 && steps.length > 1 ? (
+                    <TabProgress
+                      holdMs={HOLD_MS}
+                      run={running}
+                      state={tabProgressState(i, active)}
+                      onDone={() => setActive((active + 1) % steps.length)}
+                    />
+                  ) : null}
                   <Tabs.Indicator />
                 </Tabs.Tab>
               ))}

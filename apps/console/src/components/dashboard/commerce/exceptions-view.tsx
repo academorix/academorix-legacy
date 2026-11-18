@@ -30,7 +30,7 @@ import { ReasonDialog } from "../reason-dialog";
 import { SettingsFields } from "../settings/kit";
 import { Panel } from "../ui";
 import { AdjustForm } from "./entitlements-view";
-import { NoAccess, useCommerceToasts } from "./kit";
+import { NoAccess, PermButton, useCommerceCan, useCommerceToasts } from "./kit";
 import {
   affectedPeople,
   exceptionFacts,
@@ -125,6 +125,11 @@ export function ExceptionsView() {
   const resolve = useResolveEntitlementExceptions();
   const { errorText } = useCommerceToasts();
   const extraSel = useSelection();
+  // N6: waits for a per-caller `canDecide` / `canResolve` on the extras and exceptions answers; until
+  // then the console role's grant hides the action (extras.decide / entitlements.adjust, as the
+  // server's routes require) and the server still decides every write.
+  const canDecide = useCommerceCan("extras.decide");
+  const canResolve = useCommerceCan("entitlements.adjust");
   const sels: Record<ExceptionKindId, ReturnType<typeof useSelection>> = {
     payg_held: useSelection(),
     pack_reversed: useSelection(),
@@ -178,15 +183,17 @@ export function ExceptionsView() {
           action={
             extraSel.sel.size ? (
               <div className="flex flex-wrap gap-2">
-                <Button
+                <PermButton
+                  allowed={canDecide}
                   isPending={decide.isPending}
                   size="sm"
                   variant="primary"
                   onPress={() => void approve([...extraSel.sel])}
                 >
                   {t("console.exceptions.approveInvoice", { count: extraSel.sel.size })}
-                </Button>
-                <Button
+                </PermButton>
+                <PermButton
+                  allowed={canDecide}
                   size="sm"
                   variant="secondary"
                   onPress={() =>
@@ -194,7 +201,7 @@ export function ExceptionsView() {
                   }
                 >
                   {t("console.exceptions.waive")}
-                </Button>
+                </PermButton>
               </div>
             ) : null
           }
@@ -291,7 +298,8 @@ export function ExceptionsView() {
                   <div className="flex flex-wrap items-start justify-end gap-3">
                     {choices.map((c) => (
                       <div key={c} className="flex flex-col items-end gap-1">
-                        <Button
+                        <PermButton
+                          allowed={canResolve}
                           size="sm"
                           variant={c === "forfeit" ? "danger-soft" : "secondary"}
                           onPress={() =>
@@ -303,7 +311,7 @@ export function ExceptionsView() {
                           }
                         >
                           {resolveLabel(t, kind, c, sel.sel.size)}
-                        </Button>
+                        </PermButton>
                         <span className="type-small text-muted">
                           {t(`console.money.r164.cost.${resolutionCost(c)}`)}
                         </span>
@@ -456,7 +464,7 @@ function KindSummary({
       </p>
       {kind === "payg_held" && totals.length ? (
         <p className="type-data">
-          {t("console.money.r164.panel.holdsAmount", {
+          {t("console.money.n3.panel.holdsAmountBeforeVat", {
             amount: totals.map((x) => formatMoney(money(x.amountMinor, x.currency))).join(" · "),
           })}
         </p>

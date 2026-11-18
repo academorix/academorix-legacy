@@ -198,3 +198,35 @@ test("gitleaks (when installed): the placeholder words pass, a new Stripe-shaped
   assert.equal(scan("placeholder.ts").status, 0);
   assert.equal(scan("fresh.ts").status, 1);
 });
+
+test("one old commit is allowed by its full sha, for stripe-access-token only", () => {
+  const start = toml.indexOf("# BEGIN old commit");
+  const oldBlock = toml.slice(start, toml.indexOf("# END old commit"));
+  assert.ok(start !== -1 && oldBlock.includes("[[allowlists]]"), "the old-commit block is there");
+  assert.equal(oldBlock.split("[[allowlists]]").length, 2, "one block");
+  assert.match(oldBlock, /^targetRules = \["stripe-access-token"\]$/m);
+  assert.match(oldBlock, /^commits = \["[0-9a-f]{40}"\]$/m, "exactly one full sha");
+  assert.doesNotMatch(oldBlock, /^\s*(paths|regexes|stopwords|regexTarget)\s*=/m);
+});
+
+test("gitleaks (when installed and the commit exists here): that commit alone is no longer reported", () => {
+  const sha = toml.match(/^commits = \["([0-9a-f]{40})"\]$/m)?.[1];
+  const has = spawnSync("git", ["cat-file", "-e", `${sha}^{commit}`], { cwd: root });
+  const which = spawnSync("gitleaks", ["version"], { encoding: "utf8" });
+  if (!sha || has.status !== 0 || which.status !== 0) return; // a clone without that commit has nothing to scan
+  const scan = spawnSync(
+    "gitleaks",
+    [
+      "git",
+      "--config",
+      join(root, ".gitleaks.toml"),
+      "--no-banner",
+      "--redact",
+      "--log-opts",
+      `-1 ${sha}`,
+      root,
+    ],
+    { encoding: "utf8" },
+  );
+  assert.equal(scan.status, 0);
+});

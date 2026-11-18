@@ -1664,7 +1664,7 @@ export const adminLedgerSummary = api(
       const a = me();
       staff(a, "finance.manage");
       return read(a, async (em) => {
-        const settings = await loadSettings(em);
+        const tenantSettings = await loadSettings(em);
         const rows = await trialBalance(em);
         const tenantUuid = fromPublicId("tenant", a.tenantID);
         const n = await em.execute<{ c: string; currency: string }[]>(
@@ -1685,7 +1685,7 @@ export const adminLedgerSummary = api(
               transactions: Number(n.find((x) => x.currency === c)?.c ?? 0),
             };
           }),
-          currency: settings.currency,
+          currency: tenantSettings.currency,
         };
       });
     }),

@@ -822,10 +822,10 @@ async function decide(
   const orm = await getOrm();
   const { s, path } = await withTenant(orm, a, async (em) => {
     const x = await loadAcademy(em, a.tenantID);
-    const s = activeStaff(x, req.staffId);
+    const member = activeStaff(x, req.staffId);
     // The optimistic check first (re-checked under the row lock below).
-    stillWaiting(await rowOf(em, s.staffId), req.pendingFileId);
-    return { s, path: x.root.path };
+    stillWaiting(await rowOf(em, member.staffId), req.pendingFileId);
+    return { s: member, path: x.root.path };
   });
   const selfApproved = req.decision === "approve" && s.userId === a.userID;
   if (selfApproved && !(await soleReviewer(a))) throw notOwnReview();
@@ -944,8 +944,8 @@ export const setStaffPhoto = api(
 
 async function removeAll(a: Caller, staffId: string, name: string, path: string, key: string) {
   const r = await withTenant(await getOrm(), a, async (em) => {
-    const r = await rowOf(em, staffId, true);
-    if (!r || (!r.approved_file_id && !r.pending_file_id)) return null;
+    const row = await rowOf(em, staffId, true);
+    if (!row || (!row.approved_file_id && !row.pending_file_id)) return null;
     // Exactly the files this row holds now, captured under its lock: never a replacement that
     // lands after this transaction.
     await em.execute(
@@ -955,10 +955,10 @@ async function removeAll(a: Caller, staffId: string, name: string, path: string,
               doomed_file_ids = doomed_file_ids || ?::uuid[],
               version = version + 1, updated_at = now()
         WHERE staff_id = ?::uuid`,
-      [uuids([r.approved_file_id, r.pending_file_id]), fromPublicId("staff", staffId)],
+      [uuids([row.approved_file_id, row.pending_file_id]), fromPublicId("staff", staffId)],
     );
     await reschedule(em, a.tenantID);
-    return r;
+    return row;
   });
   if (!r) return;
   await raceAt("remove:after-commit", a.tenantID);
@@ -1359,13 +1359,13 @@ const PURGE_REASON = `No staff role in the academy for ${STAFF_PHOTO_PURGE_DAYS}
 async function clearIfDue(tenantId: string, staffId: string) {
   const staffUuid = fromPublicId("staff", staffId);
   const { rows, path } = await withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
-    const rows = await claim(
+    const claimed = await claim(
       em,
       "staff_id = ?::uuid AND left_at IS NOT NULL AND left_at <= now() - make_interval(days => ?)",
       [staffUuid, STAFF_PHOTO_PURGE_DAYS],
       false,
     );
-    return { rows, path: rows.length ? await rootPath(em) : "" };
+    return { rows: claimed, path: claimed.length ? await rootPath(em) : "" };
   });
   if (!rows.length) return;
   await auditClaimed(tenantId, path, rows, PURGE_REASON, `left:${today()}`);
@@ -1399,9 +1399,9 @@ export async function onStaffPhotoAccountErased(
   for (const { id } of tenants) {
     const tenantId = toPublicId("tenant", id);
     const { rows, path } = await withTenant(orm, { tenantID: tenantId }, async (em) => {
-      const rows = await claim(em, "user_id = ?::uuid", [userUuid], true);
-      if (rows.length) await reschedule(em, tenantId);
-      return { rows, path: rows.length ? await rootPath(em) : "" };
+      const claimed = await claim(em, "user_id = ?::uuid", [userUuid], true);
+      if (claimed.length) await reschedule(em, tenantId);
+      return { rows: claimed, path: claimed.length ? await rootPath(em) : "" };
     });
     if (!rows.length) continue;
     await auditClaimed(tenantId, path, rows, "The account was erased", `erased:${msg.userId}`);
@@ -1495,13 +1495,13 @@ export async function sweepStaffPhotoPurge(
       for (const w of work) {
         if (w.leaver) {
           const { rows, path } = await withTenant(orm, { tenantID: tenantId }, async (em) => {
-            const rows = await claim(
+            const claimed = await claim(
               em,
               "staff_id = ?::uuid AND left_at IS NOT NULL AND left_at <= ?::timestamptz",
               [w.staff_id, cutoff],
               false,
             );
-            return { rows, path: rows.length ? await rootPath(em) : "" };
+            return { rows: claimed, path: claimed.length ? await rootPath(em) : "" };
           });
           await auditClaimed(tenantId, path, rows, reason, `left:${today(now)}`);
         }

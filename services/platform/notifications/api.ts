@@ -1505,7 +1505,7 @@ export const deliveredIntents = api(
 export const runDeliveries = api(
   { expose: false, method: "POST", path: "/internal/notifications/deliveries/run" },
   async (): Promise<{ attempted: number; announcements: number }> => {
-    let announcements = 0;
+    let announcedCount = 0;
     const attempted = await forEachTenant("deliveries", async (t) => {
       const due = await withTenant(await getOrm(), { tenantID: t }, async (em) => {
         const rows = await em.find(AnnouncementRow, {
@@ -1529,13 +1529,13 @@ export const runDeliveries = api(
           },
           ann.recipientIds.map((u) => toPublicId("user", u)),
         );
-        announcements++;
+        announcedCount++;
       }
       return dispatchDue(t);
     });
     // Heartbeat for GET /health/deep: best effort, never fails the run.
     await heartbeats.set({ name: "deliveries" }, Date.now()).catch(() => undefined);
-    return { attempted, announcements };
+    return { attempted, announcements: announcedCount };
   },
 );
 

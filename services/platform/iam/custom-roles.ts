@@ -176,13 +176,17 @@ export const updateCustomRole = api(
           requirePermission(a, "iam.grants.manage", root.path);
           const orm = await getOrm();
           const { r, before, count } = await withTenant(orm, a, async (em) => {
-            const r = await em.findOne(CustomRoleRow, { id: req.id as never });
-            if (!r) throw coded.notFound("iam_role_not_found", "role not found");
-            const beforeInner = { name: r.name, groups: { ...r.groups }, n: r.permissions.length };
+            const roleRow = await em.findOne(CustomRoleRow, { id: req.id as never });
+            if (!roleRow) throw coded.notFound("iam_role_not_found", "role not found");
+            const beforeInner = {
+              name: roleRow.name,
+              groups: { ...roleRow.groups },
+              n: roleRow.permissions.length,
+            };
             const next: CustomRoleInput = {
-              name: req.name ?? r.name,
-              description: req.description !== undefined ? req.description : r.description,
-              groups: req.groups ?? r.groups,
+              name: req.name ?? roleRow.name,
+              description: req.description !== undefined ? req.description : roleRow.description,
+              groups: req.groups ?? roleRow.groups,
             };
             const problems = validateCustomRole(next);
             if (problems.length) throw coded.invalidArgument("iam_invalid_argument", problems[0]!);
@@ -190,14 +194,14 @@ export const updateCustomRole = api(
             // Only what is newly added must be held by the editor.
             refuseAbove(
               a,
-              permissions.filter((p) => !r.permissions.includes(p)),
+              permissions.filter((p) => !roleRow.permissions.includes(p)),
               root.path,
             );
             const name = next.name.trim();
-            if (name.toLowerCase() !== r.name.toLowerCase()) {
+            if (name.toLowerCase() !== roleRow.name.toLowerCase()) {
               const dup = await em.execute<{ n: number }[]>(
                 `SELECT count(*)::int AS n FROM custom_roles WHERE tenant_id = ?::uuid AND lower(name) = lower(?) AND id <> ?::uuid`,
-                [fromPublicId("tenant", a.tenantID), name, fromPublicId("customRole", r.id)],
+                [fromPublicId("tenant", a.tenantID), name, fromPublicId("customRole", roleRow.id)],
               );
               if ((dup[0]?.n ?? 0) > 0)
                 throw coded.alreadyExists(
@@ -205,21 +209,21 @@ export const updateCustomRole = api(
                   "A role with that name already exists",
                 );
             }
-            r.name = name;
-            r.description = next.description?.trim() || null;
-            r.groups = { ...next.groups };
-            r.permissions = permissions;
-            r.updatedBy = a.userID as never;
-            r.updatedAt = new Date();
+            roleRow.name = name;
+            roleRow.description = next.description?.trim() || null;
+            roleRow.groups = { ...next.groups };
+            roleRow.permissions = permissions;
+            roleRow.updatedBy = a.userID as never;
+            roleRow.updatedAt = new Date();
             await em.flush();
             // Holders' cached grants must be re-expanded.
             const holders = await em.execute<{ u: string }[]>(
               `SELECT DISTINCT subject_user_id::text AS u FROM grants
                 WHERE tenant_id = ?::uuid AND role = ? AND revoked_at IS NULL`,
-              [fromPublicId("tenant", a.tenantID), customRoleKey(r.id)],
+              [fromPublicId("tenant", a.tenantID), customRoleKey(roleRow.id)],
             );
             for (const h of holders) await bumpVersion(em, fromPublicId("tenant", a.tenantID), h.u);
-            return { r, before: beforeInner, count: holders.length };
+            return { r: roleRow, before: beforeInner, count: holders.length };
           });
           await recordAudit(a, a.tenantID, {
             action: "custom_role.changed",

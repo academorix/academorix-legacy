@@ -1733,7 +1733,7 @@ export async function publishDelivery(
   dl: Pick<DeliveryE, "id" | "recipientUserId" | "channel" | "provider" | "accountModel" | "units">,
   n: Pick<NotificationE, "category" | "data">,
   status: DeliveryUpdatedV1["status"],
-  error: string | null,
+  failure: string | null,
   at = new Date(),
 ) {
   const d = n.data as Record<string, unknown>;
@@ -1748,7 +1748,7 @@ export async function publishDelivery(
       recipientUserId: dl.recipientUserId,
       channel: dl.channel,
       status,
-      error,
+      error: failure,
       provider: dl.provider ?? null,
       accountModel: dl.accountModel ?? null,
       units: dl.units ?? null,

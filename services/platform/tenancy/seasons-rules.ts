@@ -412,7 +412,7 @@ export const upsertAgeRule = api(
           key: req.idempotencyKey,
         },
         async () => {
-          const x = await read(a, (_em, x) => x);
+          const x = await read(a, (_em, academy) => academy);
           const s = x.seasons.find((z) => z.id === req.seasonId);
           if (!s) throw coded.notFound("tenancy_season_not_found", "season not found");
           if (s.status === "closed" || s.status === "archived")

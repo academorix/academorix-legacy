@@ -656,13 +656,13 @@ export const payWithSplit = api(
         };
       }
       const orderId = paid.invoice.orderId;
-      const [order] = orderId
+      const [placed] = orderId
         ? await presentOrderRows(a, async (em) => {
             const o = await em.findOne(OrderRow, { id: orderId as never });
             return o ? [await orderWire(em, o)] : [];
           })
         : [];
-      return { ...paid, order: order ?? null };
+      return { ...paid, order: placed ?? null };
     }),
 );
 

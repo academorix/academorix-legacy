@@ -175,7 +175,7 @@ function planDeploy(doc, envName, skip, byPush, project) {
       doc.environments["staging-aws"].trigger ?? "",
     );
     notes.push(
-      `staging-aws (${doc.environments["staging-aws"].target ?? "?"}) replaces staging when STAGING_ENCORE_ENV is staging-aws${alone ? ", and a manual run env=staging-aws starts it alone (no variable needed)" : ""}`,
+      `staging-aws (${doc.environments["staging-aws"].target ?? "?"}) replaces staging when STAGING_ENCORE_ENV is staging-aws${alone ? ", and, after #968, a manual run env=staging-aws starts it alone (no variable needed)" : ""}`,
     );
   } else if (v2 && envName === "production" && doc.environments[variant])
     notes.push(

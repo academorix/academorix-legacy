@@ -272,7 +272,7 @@ export function plan({ unit, doc, env, root, options = {} }) {
       // STAGING_ENCORE_ENV) and by hand through deploy-backend.sh. The last command is that by-hand call.
       steps = [...steps, literal(`bash tools/scripts/deploy-backend.sh staging-aws ${sha}`, [])];
       notes.push(
-        "staging-aws is reached two ways: a manual run env=staging-aws of backend.yml (the environment alone, #968), or the staging run when the repository variable STAGING_ENCORE_ENV=staging-aws is set; the commands are the same, only ENCORE_ENV changes",
+        "staging-aws is reached two ways: after #968, a manual run env=staging-aws of backend.yml (the environment alone), or the staging run when the repository variable STAGING_ENCORE_ENV=staging-aws is set; the commands are the same, only ENCORE_ENV changes",
         "the last command is the by-hand rollout of staging-aws (tools/scripts/deploy-backend.sh <env> <sha>)",
       );
       const script = root ? readText(root, DEPLOY_SCRIPT) : null;

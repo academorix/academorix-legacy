@@ -392,7 +392,7 @@ test("real tree: backend staging-aws names both ways in, with the by-hand rollou
   assert.ok(
     x.notes.some(
       (n) =>
-        n.includes("a manual run env=staging-aws of backend.yml") &&
+        n.includes("after #968, a manual run env=staging-aws of backend.yml") &&
         n.includes("STAGING_ENCORE_ENV=staging-aws"),
     ),
   );

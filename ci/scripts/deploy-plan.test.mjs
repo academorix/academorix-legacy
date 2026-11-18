@@ -662,7 +662,7 @@ test("version 2: a staging-aws trigger that names a manual run of its own says s
   const staging = plan2([doc], { changed: ["apps/backend/a.ts"] }).units[0];
   assert.ok(
     staging.notes.includes(
-      "staging-aws (backend-staging-aws) replaces staging when STAGING_ENCORE_ENV is staging-aws, and a manual run env=staging-aws starts it alone (no variable needed)",
+      "staging-aws (backend-staging-aws) replaces staging when STAGING_ENCORE_ENV is staging-aws, and, after #968, a manual run env=staging-aws starts it alone (no variable needed)",
     ),
     JSON.stringify(staging.notes),
   );

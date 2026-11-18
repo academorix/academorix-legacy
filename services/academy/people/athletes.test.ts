@@ -810,6 +810,28 @@ describe("transfers", () => {
   });
 });
 
+describe("billing names: the claimed guardian", () => {
+  it("is null while the file's guardian has not accepted the invite, the guardian once they have, and never a payer on the athlete", async () => {
+    const r = await people.createAthlete(draft(W.teams.u10.id) as never, { authData: W.frontDesk });
+    const mona = r.guardians[0]!.userId;
+    const names = async () =>
+      (
+        await people.billingNames(
+          { athleteIds: [r.athlete.id], userIds: [] },
+          { authData: W.owner },
+        )
+      ).athletes[0]!;
+    const before = await names();
+    expect(before.primaryGuardianUserId).toBe(mona);
+    expect(before.claimedGuardianUserId).toBeNull(); // opening balances stay refused: "no payer yet"
+    expect(before.payerUserId).toBeNull(); // the import and the create flow without a membership set no payer
+    await W.claim(mona);
+    const after = await names();
+    expect(after.claimedGuardianUserId).toBe(mona);
+    expect(after.payerUserId).toBeNull(); // the payer is still free to be chosen later
+  });
+});
+
 describe("guardian guards", () => {
   it("won't remove the last guardian of a minor or the membership payer", async () => {
     const r = await create({ membership: { planId: "pln_" + "0".repeat(26), payer: 0 } });

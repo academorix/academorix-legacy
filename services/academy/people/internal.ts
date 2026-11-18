@@ -645,6 +645,11 @@ export interface BillingAthleteWire {
   payerUserId: string | null;
   /** The primary guardian (else the first by contact order) — who pays when no payer is set. */
   primaryGuardianUserId: string | null;
+  /**
+   * The first guardian (primary first) whose link is `active`, that is a family that has accepted its invite: the only
+   * guardian an opening balance may fall back to as payer. Null while every link is still pending or suspended.
+   */
+  claimedGuardianUserId: string | null;
   /** The first active placement's team and branch, for billing rows. */
   teamId: string | null;
   teamName: string | null;
@@ -713,6 +718,8 @@ export const billingNames = api(
               scopePath: x.scopePath,
               payerUserId: x.payerUserId ?? null,
               primaryGuardianUserId: links.find((l) => l.athleteId === x.id)?.userId ?? null,
+              claimedGuardianUserId:
+                links.find((l) => l.athleteId === x.id && l.status === "active")?.userId ?? null,
               teamId: en?.teamId ?? null,
               teamName: t?.name ?? null,
               branchName: t?.branchName ?? null,

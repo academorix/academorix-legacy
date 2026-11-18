@@ -148,7 +148,10 @@ async function prepare(a: Caller, csv: string): Promise<Prepared> {
     // Outside the caller's finance scope reads as not found (no existence leak).
     if (athlete && issuer && !holds(a, "finance.manage", issuer.scopePath))
       errors.push({ code: "import.notFound", message: "No athlete with this id" });
-    const payerUserId = membership?.payerUserId ?? athlete?.payerUserId ?? null;
+    // A payer chosen on the membership or the athlete wins. Otherwise only a guardian whose family has accepted its
+    // invite (an active link) can pay: an address typed into an import file and not yet claimed never receives money.
+    const payerUserId =
+      membership?.payerUserId ?? athlete?.payerUserId ?? athlete?.claimedGuardianUserId ?? null;
     if (athlete && !payerUserId)
       errors.push({ code: "import.payer", message: "This athlete has no payer yet" });
     const minor = r.amount && issuer ? amountToMinor(r.amount, issuer.currency) : null;

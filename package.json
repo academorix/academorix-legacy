@@ -14,7 +14,7 @@
     "verify:affected": "turbo run lint format:check typecheck test build --affected",
     "boundaries": "turbo boundaries",
     "budget:console": "node ci/scripts/console-bundle-budget.mjs",
-    "ci:scripts:test": "node --test ci/scripts/*.test.mjs",
+    "ci:scripts:test": "node --test ci/scripts/*.test.mjs tools/scripts/__tests__/oryx-import-rehearsal.test.mjs tools/scripts/__tests__/oryx-prepare-athletes.test.mjs",
     "illustrations:check": "node ci/scripts/check-illustrations.mjs packages/academorix/*/src packages/figentra/*/src",
     "migrations:check": "node ci/scripts/check-migration-numbers.mjs",
     "ci:local": "node tools/ci/ci-local.mjs",

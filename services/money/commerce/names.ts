@@ -18,6 +18,8 @@ export interface BillingAthlete {
   scopeId: string;
   scopePath: string;
   payerUserId: string | null;
+  /** The guardian whose invite has been accepted (people's active link), null while none has. */
+  claimedGuardianUserId?: string | null;
   teamId: string | null;
   teamName: string | null;
   branchName: string | null;

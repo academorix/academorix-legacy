@@ -4,7 +4,6 @@ import { useLocation } from "react-router";
 
 import { useTrack } from "@academorix/analytics/react";
 import { navItemById } from "@/components/dashboard/nav";
-import { accordionFromKeys, openForRoute, toggleGroup } from "@/components/dashboard/nav-model";
 import { Pictogram } from "@/components/dashboard/pictogram";
 import { useCanOpen } from "@/lib/access";
 import { useLabel, useT } from "@/lib/i18n";
@@ -27,16 +26,26 @@ import {
 } from "./rail-model";
 import { Chip, PinAction } from "./rail-parts";
 import { SectionFlyout } from "./section-flyout";
+import { fromKeys, listing, loadOpen, openHolder, saveOpen, toggleOpen } from "./rail-open-model";
 
 /*
  * The Grouped rail (ui.md 5e, Navigation style): three labels (Today, People and teams, Business),
  * under them the sections, and under a section its pages on a hairline guide. A section only opens
- * and closes (one open at a time; the one holding the current page opens with the route); only a page
+ * and closes (closed by default; the one holding the current page opens with the route; the person's choice is remembered, L15); only a page
  * navigates. A section with one page is that page's link. Folded, a section opens a flyout of its
  * pages beside its icon. The model (`rail-model.ts`) decides what shows; this file draws it.
  */
 
 const ICON = 20;
+
+/** localStorage, or null where the browser refuses even to look (the model also guards each call). */
+function deviceStore(): Storage | null {
+  try {
+    return typeof localStorage === "undefined" ? null : localStorage;
+  } catch {
+    return null;
+  }
+}
 const key = {
   section: (id: string) => `section:${id}`,
   page: (id: string) => `page:${id}`,
@@ -69,15 +78,22 @@ export function GroupedRail({
   const pinned = useMemo(() => pinnedRows(pins.ids, canOpen), [pins.ids, canOpen]);
   const full = !canPinMore(pins.ids);
 
-  // One section open at a time; the one holding the current page opens when the route changes.
+  // L15: closed by default; the section holding the current page opens (also when the route changes);
+  // what the person opens or closes is remembered on this device. Nothing here navigates.
   const holder = position ? key.section(position.sectionId) : null;
-  const [expanded, setExpanded] = useState<Set<string>>(() => openForRoute(new Set(), holder));
+  const [expanded, setExpanded] = useState<Set<string>>(() =>
+    openHolder(loadOpen(deviceStore()), holder),
+  );
   const routeKey = `${holder}|${position?.itemId}`;
   const [seen, setSeen] = useState(routeKey);
   if (seen !== routeKey) {
     setSeen(routeKey);
-    setExpanded((s) => openForRoute(s, holder));
+    setExpanded((s) => openHolder(s, holder));
   }
+  const remember = (next: Set<string>) => {
+    saveOpen(deviceStore(), next);
+    return next;
+  };
 
   // Folded: one flyout for the whole rail, anchored to the pressed section's icon.
   const anchor = useRef<HTMLElement | null>(null);
@@ -141,7 +157,8 @@ export function GroupedRail({
         {foldedName(text)}
       </Sidebar.MenuIcon>
     );
-    if (s.single) {
+    // A section with one page is that page's link; one with too many pages links to its index (L15).
+    if (s.single || listing(s.pages.length) === "index") {
       const only = s.pages[0]!;
       return (
         <Sidebar.MenuItem
@@ -187,7 +204,7 @@ export function GroupedRail({
         aria-label={countName(text, s.count)}
         id={key.section(s.id)}
         textValue={text}
-        onAction={() => setExpanded((e) => toggleGroup(e, key.section(s.id)))}
+        onAction={() => setExpanded((e) => remember(toggleOpen(e, key.section(s.id))))}
       >
         {icon}
         <Sidebar.MenuLabel className={marked ? "font-semibold" : undefined}>
@@ -236,7 +253,7 @@ export function GroupedRail({
         aria-label={t("console.shell.consoleSections")}
         className="gap-1 [--sidebar-menu-row-gap:0.25rem]"
         expandedKeys={expanded}
-        onExpandedChange={(keys) => setExpanded((s) => accordionFromKeys(s, [...keys].map(String)))}
+        onExpandedChange={(keys) => setExpanded(remember(fromKeys([...keys].map(String))))}
       >
         {(variant === "grouped" || folded) && pinnedItems.length ? (
           <Sidebar.MenuSection key="pinned" id="pinned">

@@ -174,7 +174,7 @@ function Frame({ children }: { children: ReactNode }) {
                     className={
                       canvas
                         ? `flex min-h-0 w-full flex-1 flex-col overflow-hidden${onSurface && workSurface?.hideHeader ? " [&_[data-slot=canvas-header]]:hidden" : ""}`
-                        : `mx-auto w-full ${layout.chrome === "list" ? "max-w-[1600px]" : "max-w-7xl"} px-4 py-5 pb-6 sm:px-8 sm:pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:py-6 lg:px-12`
+                        : `mx-auto w-full ${layout.chrome === "list" ? "max-w-[1600px]" : "max-w-7xl"} px-[var(--frame-x)] [--frame-x:1rem] sm:[--frame-x:2rem] lg:[--frame-x:3rem] py-5 pb-6 sm:pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:py-6`
                     }
                     data-shell-chrome={layout.chrome}
                     data-work-surface={onSurface || undefined}

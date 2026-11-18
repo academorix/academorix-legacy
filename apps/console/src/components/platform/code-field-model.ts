@@ -3,6 +3,8 @@
  * be tested without a browser; `code-field.tsx` turns them into motion.
  */
 
+import { digitCells } from "@academorix/logic";
+
 /** Digits arrive this far apart (ms): the owner's number. The wave and the shake use the same beat. */
 export const CODE_BEAT_MS = 90;
 /** One cell's own movement (ms): the console's 150 ms micro-interaction duration. */
@@ -10,12 +12,13 @@ export const CODE_CELL_MS = 150;
 
 export type CodeStatus = "idle" | "verifying" | "valid" | "invalid";
 
-/** Keep Latin digits only (Arabic-Indic and Persian digits are folded to Latin), cut to `length`. */
+/**
+ * Keep Latin digits only (Arabic-Indic and Persian digits are folded to Latin, invisible bidi marks
+ * dropped), cut to `length`. The reading is the shared one (FS-1): `digitCells` from
+ * `@academorix/logic`, the same cells Oversight and the phone read.
+ */
 export function normaliseCode(input: string, length: number): string {
-  const latin = input
-    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
-    .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0));
-  return latin.replace(/\D/g, "").slice(0, Math.max(0, length));
+  return digitCells(input, length);
 }
 
 /**

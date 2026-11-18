@@ -362,22 +362,26 @@ jobs:
           sed -i -E 's/"id":[[:space:]]*"[^"]*"/"id": ""/' encore.app
           grep -q '"id": ""' encore.app || { echo "::error::encore.app is still linked: encore test would fetch the app's secrets"; exit 1; }
           unset ENCORE_APP ENCORE_APP_ID
-          # Proof lines (read-only, in the background, ends by itself): when the test database container of this run appears
-          # and when it accepts connections, in seconds from here. It never touches the container beyond `pg_isready`.
+          # Proof lines (read-only, in the background): when the test database container of this run appears and when it
+          # accepts connections, in seconds from here. It never touches the container beyond `pg_isready`. It ends by itself:
+          # after both lines, after 15 minutes, or as soon as this step's shell is gone ($step_pid), so no trap is needed (the
+          # step already has traps of its own, and a second `trap ... EXIT` would replace one of them).
+          step_pid=$$
           (
-            t0=$SECONDS; before="$(docker ps -a --format '{{.Names}}' 2>/dev/null | grep '^sqldb-' || true)"; seen=""
-            while [ $((SECONDS - t0)) -lt 900 ]; do
+            t0=$SECONDS; seen=""
+            before="$(docker ps -a --format '{{.Names}}' 2>/dev/null | grep '^sqldb-' || true)"
+            while [ $((SECONDS - t0)) -lt 900 ] && kill -0 "$step_pid" 2>/dev/null; do
               if [ -z "$seen" ]; then
                 seen="$(docker ps --format '{{.Names}}' 2>/dev/null | grep '^sqldb-' | grep -vxFf <(printf '%s\n' "$before") | head -n 1 || true)"
-                [ -n "$seen" ] && echo "proof: encore test: Postgres container $seen visible after $((SECONDS - t0)) s"
+                [ -z "$seen" ] || echo "proof: encore test: Postgres container $seen visible after $((SECONDS - t0)) s"
               elif docker exec "$seen" pg_isready -q 2>/dev/null; then
-                echo "proof: encore test: $seen accepting connections after $((SECONDS - t0)) s"; break
+                echo "proof: encore test: $seen accepting connections after $((SECONDS - t0)) s"; exit 0
               fi
               sleep 1
             done
+            kill -0 "$step_pid" 2>/dev/null && echo "proof: encore test: no accepting test database seen within 15 minutes (container: ${seen:-none})"
+            exit 0
           ) &
-          proof_pid=$!
-          trap 'kill "$proof_pid" 2>/dev/null || true' EXIT
           read -r -a files <<<"$ENCORE_TEST_FILES"
           case "$MODE" in
             full) [ "${#files[@]}" -eq 0 ] || { echo "::error::full mode with a file list"; exit 1; } ;;

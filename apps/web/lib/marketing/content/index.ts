@@ -239,11 +239,16 @@ export async function getAll<T extends DocType>(
     return Promise.all(en.map((doc) => withCatalogue(localizeHrefs(doc, locale), locale)));
   const translated = new Map<string, DocTypeMap[T]>();
   if (!sanityDisabled) {
-    const res = await sanityFetch<DOCS_BY_TYPE_QUERY_RESULT>({
-      query: DOCS_BY_TYPE_QUERY,
-      params: { type, language: locale },
-      tags: [`sanity:${type}`],
-    });
+    // No translated copies when Sanity is unreachable during the build: every document is then drafted from English.
+    const res = await orSnapshot(
+      () =>
+        sanityFetch<DOCS_BY_TYPE_QUERY_RESULT>({
+          query: DOCS_BY_TYPE_QUERY,
+          params: { type, language: locale },
+          tags: [`sanity:${type}`],
+        }),
+      () => ({ docs: [] }) as unknown as DOCS_BY_TYPE_QUERY_RESULT,
+    );
     for (const d of res.docs) {
       const doc = toDoc(d) as DocTypeMap[T];
       // An old-shaped translation is dropped: the English document (or snapshot) is drafted instead.

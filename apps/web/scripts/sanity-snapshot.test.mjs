@@ -90,3 +90,41 @@ test("any next build may serve the snapshot except the production deploy build",
   assert.equal(mayServeSnapshot({}), false);
   assert.equal(mayServeSnapshot({ ACADEMORIX_APP_ENV: "staging" }), false);
 });
+
+test("source guard: every Sanity read of the content loader runs inside orSnapshot", async () => {
+  const { readFileSync } = await import("node:fs");
+  const lines = readFileSync(
+    new URL("../lib/marketing/content/index.ts", import.meta.url),
+    "utf8",
+  ).split("\n");
+  // Helpers that only ever do the read; every CALL of one must sit inside orSnapshot.
+  const helpers = ["fetchDoc", "fetchLibrary", "fetchOne", "readNavigation", "readSiteSettings"];
+  const inside = (i) =>
+    lines.slice(Math.max(0, i - 8), i + 1).some((l) => l.includes("orSnapshot("));
+  const unwrapped = [];
+  lines.forEach((line, i) => {
+    if (/^\s*(\/\/|\*)/.test(line)) return;
+    if (line.includes("sanityFetch<")) {
+      let owner = null;
+      for (let j = i; j >= 0 && !owner; j--) {
+        const m = lines[j].match(
+          /^(?:export )?(?:async )?function (\w+)|^\s{0,2}const (fetchNav|fetchSettings|fetchOne) =/,
+        );
+        if (m) owner = m[1] ?? m[2];
+      }
+      if (!inside(i) && ![...helpers, "fetchNav", "fetchSettings"].includes(owner))
+        unwrapped.push(`${i + 1}: ${line.trim()}`);
+    }
+    for (const h of helpers) {
+      const call =
+        new RegExp(`(?<!function |const )\\b${h}\\(`).test(line) &&
+        !new RegExp(`(function|const) ${h}\\b`).test(line);
+      if (call && !inside(i)) unwrapped.push(`${i + 1}: ${line.trim()}`);
+    }
+  });
+  assert.deepEqual(
+    unwrapped,
+    [],
+    "a Sanity read outside orSnapshot would fail the build when Sanity times out",
+  );
+});

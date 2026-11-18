@@ -1070,7 +1070,7 @@ const usedKeyframes = new Set();
 const KF_PROPS = /^(-webkit-)?animation(-name)?$/;
 for (const r of [...rules.values()].sort((a, b) => a.order - b.order)) {
   // a viewport query is decided at each board's width: the rule then holds for those boards only
-  let ctx = [];
+  const ctx = [];
   let onBoards = null;
   for (const a of r.ctx) {
     if (a.name === "media" && VIEWPORT_MEDIA.test(a.params)) {

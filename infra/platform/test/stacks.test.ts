@@ -20,6 +20,7 @@ import {
   scanUserName,
   secretNames,
 } from "../src/config.ts";
+import { dockerHubCredentialArns } from "../src/ci-stack.ts";
 import { IMAGES } from "../src/constructs/images.ts";
 import { DB_INIT_SCRIPT } from "../src/ops-apps-stack.ts";
 import { gatusConfig } from "../src/status-stack.ts";
@@ -817,6 +818,46 @@ describe("CI roles (bootstrap stack)", () => {
       configFromContext((k) => ({ ...BASE_CTX, githubSubPrefix: "repo:*" })[k]),
     ).toThrow();
     tpl.resourceCountIs("AWS::IAM::OIDCProvider", 1);
+  });
+
+  it("every CI role may read the Docker Hub credential's metadata (ci-context.sh registry gate), never its value", () => {
+    const policies = resources(tpl, "AWS::IAM::Policy").map(([, p]) => p.Properties);
+    const base = `arn:aws:secretsmanager:me-central-1:${DEFAULT_ACCOUNT}:secret:ecr-pullthroughcache/docker-hub`;
+    // The name alone (a secret that doesn't exist yet) and the name plus Secrets Manager's six-character suffix.
+    const arns = [base, `${base}-??????`];
+    expect(dockerHubCredentialArns(DEFAULT_ACCOUNT)).toEqual(arns);
+    // An IAM action pattern (`*` and `?` wildcards) that covers secretsmanager:GetSecretValue.
+    const coversGetSecretValue = (pattern: string) =>
+      new RegExp(
+        `^${pattern
+          .replace(/[.+^${}()|[\]\\]/g, "\\$&")
+          .replace(/\*/g, ".*")
+          .replace(/\?/g, ".")}$`,
+        "i",
+      ).test("secretsmanager:GetSecretValue");
+    for (const role of ["Plan", "Deploystaging", "Deployproduction"]) {
+      const statements = policies
+        .filter((p) => JSON.stringify(p.Roles).includes(role))
+        .flatMap((p) => p.PolicyDocument.Statement as any[]);
+      const meta = statements.find((s) => s.Sid === "DockerHubCredentialMetadata");
+      expect(meta, role).toBeDefined();
+      expect(meta.Effect).toBe("Allow");
+      expect([].concat(meta.Action).sort()).toEqual([
+        "secretsmanager:DescribeSecret",
+        "secretsmanager:ListSecretVersionIds",
+      ]);
+      expect([].concat(meta.Resource)).toEqual(arns);
+      // No Allow statement of the role reads the credential's value: not GetSecretValue, secretsmanager:Get*,
+      // secretsmanager:* or *, on the credential, on `secret:*` or on `*`.
+      for (const st of statements.filter((s) => s.Effect === "Allow")) {
+        const readsValue = [].concat(st.Action).map(String).some(coversGetSecretValue);
+        const onCredential = [].concat(st.Resource).some((r) => {
+          const res = JSON.stringify(r);
+          return res === '"*"' || res.includes("secret:*") || res.includes("ecr-pullthroughcache");
+        });
+        expect(readsValue && onCredential, `${role} ${st.Sid ?? ""}`).toBe(false);
+      }
+    }
   });
 
   it("reuses an existing GitHub OIDC provider when given one", () => {

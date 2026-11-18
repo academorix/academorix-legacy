@@ -2,7 +2,13 @@ import { CfnOutput, Duration, Stack, type StackProps } from "aws-cdk-lib";
 import * as iam from "aws-cdk-lib/aws-iam";
 import type { Construct } from "constructs";
 
-import { DEPLOY_REGIONS, DEPLOY_WORKFLOW, type PlatformConfig } from "./config.ts";
+import {
+  DEPLOY_REGIONS,
+  DEPLOY_WORKFLOW,
+  secretNames,
+  UAE_REGION,
+  type PlatformConfig,
+} from "./config.ts";
 import { tagAll } from "./constructs/common.ts";
 
 /*
@@ -28,6 +34,18 @@ import { tagAll } from "./constructs/common.ts";
  * `<prefix>:environment:production:job_workflow_ref:academorix/academorix-legacy/.github/workflows/infra-platform.yml@refs/heads/main`
  * (matched literally; only a pull request's ref keeps a wildcard, for its number).
  */
+
+/**
+ * The Docker Hub credential the registry gate reads (metadata only), in the UAE region where
+ * `scripts/ci-context.sh` checks it. Two ARNs: Secrets Manager appends exactly six random characters to
+ * the name, and for a secret that does not exist yet (the first run, before AcademorixRegistry has made
+ * it) it can authorise only against the name without a suffix, so a suffix-only ARN would answer
+ * AccessDenied instead of ResourceNotFound.
+ */
+export const dockerHubCredentialArns = (account: string) => [
+  `arn:aws:secretsmanager:${UAE_REGION}:${account}:secret:${secretNames.dockerHub}`,
+  `arn:aws:secretsmanager:${UAE_REGION}:${account}:secret:${secretNames.dockerHub}-??????`,
+];
 
 /** The CDK bootstrap roles a deploy assumes (the permissions boundary allows exactly these). */
 export const CDK_ASSUMABLE_ROLES = ["deploy-role", "file-publishing-role"] as const;
@@ -82,6 +100,14 @@ export class CiStack extends Stack {
         sid: "SecretMetadataOnly",
         actions: ["secretsmanager:DescribeSecret", "secretsmanager:ListSecretVersionIds"],
         resources: [`arn:aws:secretsmanager:*:${this.account}:secret:academorix/*`],
+      }),
+      // The registry gate (scripts/ci-context.sh → secrets-ready.sh, in the UAE region) lists the Docker
+      // Hub credential's version ids; ECR requires its `ecr-pullthroughcache/` name. Metadata only: the
+      // two actions below on that one secret, never its value.
+      new iam.PolicyStatement({
+        sid: "DockerHubCredentialMetadata",
+        actions: ["secretsmanager:DescribeSecret", "secretsmanager:ListSecretVersionIds"],
+        resources: dockerHubCredentialArns(this.account),
       }),
       new iam.PolicyStatement({
         sid: "CloudFormationReadAndDrift",

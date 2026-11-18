@@ -302,7 +302,10 @@ test("branch sports: registry names in the visited language, each once, unknown 
   assert.deepEqual(sportNames([], nameOf), []);
   // The renderer asks the registry for the localised name, never prints a key, never branches on one.
   const site = read("components", "v2", "site.tsx");
-  assert.match(site, /shareSportName\(key as SportKey, ctx\.locale\)/);
+  assert.match(
+    site,
+    /shareSportName\(\s*key as SportKey,\s*ctx\.locale === "ar" \|\| ctx\.locale === "ru" \? ctx\.locale : "en"/,
+  );
   assert.match(site, /REGISTRY_SPORTS/);
   assert.match(site, /sportNames\(it\.sports, /);
   assert.equal(/\{it\.sports|it\.sports\.(join|map)/.test(site), false);

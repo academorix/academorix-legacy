@@ -1,4 +1,6 @@
-import type { SiteCadence, SiteLocale } from "@academorix/domain";
+import type { SiteCadence } from "@academorix/domain";
+
+import { classicTable, type ClassicSiteLocale } from "./labels.ts";
 
 /*
  * The few words the redesigned site frame says itself (everything else is the academy's own
@@ -29,7 +31,7 @@ export interface V2Labels {
   scheduleCaption: string;
 }
 
-export const V2_LABELS: Record<SiteLocale, V2Labels> = {
+const CLASSIC_V2_LABELS: Record<ClassicSiteLocale, V2Labels> = {
   en: {
     menu: "Menu",
     ages: "Ages {min} to {max}",
@@ -94,3 +96,5 @@ export const V2_LABELS: Record<SiteLocale, V2Labels> = {
     scheduleCaption: "Расписание тренировок на неделю",
   },
 };
+
+export const V2_LABELS = classicTable(CLASSIC_V2_LABELS);

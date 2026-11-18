@@ -985,12 +985,11 @@ production. Order (lead and owner, 18 Nov 2026): **`staging-aws` first; `prod-aw
 3. Before any deploy, open its **Infrastructure** page and pick the small sizes, as for `prod-aws` (step 11).
 4. Do **not** set `STAGING_ENCORE_ENV`: that variable would move the staging frontends to it.
 
-**B. Deploy it (the build lane, through CI; nothing for you to type):** tell the build lane "11b A done". It runs
-the backend workflow by hand with **env `staging-aws`** (#968): GitHub → **Actions** → **backend** → **Run
-workflow**, env `staging-aws`, on the launch base. That rolls out to `staging-aws` alone; `staging` and the
-frontends do not move, and the provider smoke test runs on its own URL. The same by hand, from a terminal:
-`bash tools/scripts/deploy-backend.sh staging-aws <sha>` (a commit on `main`). Fallback only: a deploy from
-the environment's **Deploys** page in the Encore dashboard.
+**B. Deploy it (CI only; nothing for you to type):** tell the build lane "11b A done". The build lane starts
+the backend workflow with **env `staging-aws`** (#968; the runway's `staging-aws` entry in `services/runway.yaml`
+names this trigger). That rolls out to `staging-aws` alone; `staging` and the frontends do not move, and the
+provider smoke test runs on its own URL. No deploy by hand: not from a terminal and not from the Encore
+dashboard (the owner's rule, 18 Nov). If the run fails, the build lane fixes the pipeline and runs it again.
 
 **What you should see:** the deploy ends **Success**, and the Infrastructure page shows compute, the database,
 the caches, the buckets and the CloudFront distribution with no red "Last change failed" box. The health URL
@@ -1466,8 +1465,9 @@ Found while writing this checklist against the code on `launch/merged-2026-11-16
   `/_health/`) run without a login and reach Cloudflare Access (step 10), so they stay green whatever the apps do.
   Seeing the apps would need an Access Bypass for exactly those two paths (not added here: it would expose them)
   or a different check.
-- **G28 (closed by #968). A deploy of `staging-aws` on its own.** `tools/scripts/deploy-backend.sh` accepted
-  only `staging` and `prod`, and the backend workflow's manual run offered `staging`, `dev` and `prod`; setting
-  `STAGING_ENCORE_ENV=staging-aws` would also move the staging frontends. #968 adds `staging-aws` to both, as a
-  target on its own (the rollout API takes any environment name). Step 11b B uses it; #968 has to land on the
-  launch base before step 11b.
+- **G28 (closed by #968). A deploy of `staging-aws` on its own, through CI.** The backend workflow's manual run
+  offered only `staging`, `dev` and `prod`, and setting `STAGING_ENCORE_ENV=staging-aws` would also move the
+  staging frontends. #968 adds `env=staging-aws` to the workflow as a target on its own (the rollout API takes any
+  environment name). There is no hand path: the owner's rule (18 Nov) is that every deploy runs through the
+  runway and CI. Step 11b B uses it, so #968 has to land on the launch base before step 11b. This also answers
+  G4 for the infrastructure: the rehearsal on `staging-aws` proves the AWS build before `prod-aws`.

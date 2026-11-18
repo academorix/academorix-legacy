@@ -242,7 +242,7 @@ function Board({
             ) : (
               <ListBox
                 aria-label={w("queueTitle")}
-                className="gap-2"
+                className="[&>*+*]:mt-2"
                 disallowEmptySelection
                 selectedKeys={current ? [current.id] : []}
                 selectionMode="single"

@@ -134,10 +134,8 @@ describe("frame patches schema", () => {
     });
     const res = BoardContentSchema.safeParse(b);
     expect(res.success).toBe(false);
-    if (!res.success) {
-      const msg = res.error.issues[0]?.message ?? "";
-      expect(msg).toContain("patches a missing element");
-    }
+    const msg = res.success ? "" : (res.error.issues[0]?.message ?? "");
+    expect(msg).toContain("patches a missing element");
   });
 
   it("rejects a patch on an arrow id", () => {
@@ -155,10 +153,8 @@ describe("frame patches schema", () => {
     });
     const res = BoardContentSchema.safeParse(b);
     expect(res.success).toBe(false);
-    if (!res.success) {
-      const msg = res.error.issues[0]?.message ?? "";
-      expect(msg).toContain("patches a missing element");
-    }
+    const msg = res.success ? "" : (res.error.issues[0]?.message ?? "");
+    expect(msg).toContain("patches a missing element");
   });
 
   it("parseBoardContent of a pre-existing board without patches is unchanged", () => {

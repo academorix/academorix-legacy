@@ -118,7 +118,7 @@ describe("pitchGeometry", () => {
       expect(g.width).toBeGreaterThan(0);
       expect(g.lines.length).toBeGreaterThan(0);
       expect(g.lineWidth).toBeGreaterThan(0);
-      if (g.stripes) expect(g.stripes.count % 2).toBe(0);
+      expect(g.stripes ? g.stripes.count % 2 : 0).toBe(0);
       for (const goal of g.goals) {
         expect(goal.y).toBeGreaterThan(g.field.y);
         expect(goal.y).toBeLessThan(g.field.y + g.field.h);

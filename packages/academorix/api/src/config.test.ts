@@ -186,7 +186,7 @@ describe("Property 3: enabled modules are the intersection of plan and flags", (
       const flags = Object.fromEntries(MODULE_KEYS.map((k) => [k, r() < 0.5]));
       const enabled = enabledModules(plan, flags);
       for (const k of enabled) expect(plan.includes(k) && flags[k] === true).toBe(true);
-      for (const k of plan) if (flags[k] === true) expect(enabled).toContain(k);
+      expect(enabled).toEqual(expect.arrayContaining(plan.filter((k) => flags[k] === true)));
     }
   });
 
@@ -203,6 +203,7 @@ describe("Property 11: update decisions are monotonic in version", () => {
 
   it("matches the thresholds and never gets stricter for a newer build", () => {
     const r = rng(11);
+    const stricter: string[] = [];
     for (let i = 0; i < 500; i++) {
       const policy = { minimumVersion: v(r), forceUpdateBelow: v(r) };
       const a = v(r);
@@ -215,9 +216,10 @@ describe("Property 11: update decisions are monotonic in version", () => {
             ? "notice"
             : "none";
       expect(d).toBe(want);
-      if (compareVersions(a, b) <= 0)
-        expect(rank[updateDecision(b, policy)]).toBeLessThanOrEqual(rank[d]);
+      if (compareVersions(a, b) <= 0 && rank[updateDecision(b, policy)] > rank[d])
+        stricter.push(`${a} -> ${b} under ${JSON.stringify(policy)}`);
     }
+    expect(stricter).toEqual([]);
   });
 
   it("compares semver, short versions, build numbers and suffixes", () => {
@@ -244,10 +246,12 @@ describe("Property 10: offline rendering follows the age rule", () => {
       const age = Math.floor(r() * 2 * CONFIG_CACHE_MAX_AGE_MS);
       const cachedAt = r() < 0.15 ? null : now - age;
       const got = configRenderSource({ online, cachedAt, now });
-      if (online) expect(got).toEqual({ source: "network", limited: false });
-      else if (cachedAt !== null && age <= CONFIG_CACHE_MAX_AGE_MS)
-        expect(got).toEqual({ source: "cache", limited: false });
-      else expect(got).toEqual({ source: "defaults", limited: true });
+      const want = online
+        ? { source: "network", limited: false }
+        : cachedAt !== null && age <= CONFIG_CACHE_MAX_AGE_MS
+          ? { source: "cache", limited: false }
+          : { source: "defaults", limited: true };
+      expect(got).toEqual(want);
 
       // A force recorded in the cache is honoured however old the cache is.
       const cached = {

@@ -169,11 +169,15 @@ function planDeploy(doc, envName, skip, byPush, project) {
   else via = pickWorkflow(deploy, envName);
 
   const variant = `${envName}-aws`;
-  if (envName === "staging" && doc.environments["staging-aws"])
-    notes.push(
-      `staging-aws (${doc.environments["staging-aws"].target ?? "?"}) replaces staging when STAGING_ENCORE_ENV is staging-aws`,
+  if (envName === "staging" && doc.environments["staging-aws"]) {
+    // A unit whose staging-aws trigger names a manual run of its own (the backend, #968) says so in the note.
+    const alone = /workflow_dispatch env=staging-aws/.test(
+      doc.environments["staging-aws"].trigger ?? "",
     );
-  else if (v2 && envName === "production" && doc.environments[variant])
+    notes.push(
+      `staging-aws (${doc.environments["staging-aws"].target ?? "?"}) replaces staging when STAGING_ENCORE_ENV is staging-aws${alone ? ", and a manual run env=staging-aws starts it alone (no variable needed)" : ""}`,
+    );
+  } else if (v2 && envName === "production" && doc.environments[variant])
     notes.push(
       `production-aws (${doc.environments[variant].target ?? "?"}) replaces production when PROD_ENCORE_ENV is prod-aws`,
     );

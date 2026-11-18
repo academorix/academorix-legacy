@@ -646,6 +646,28 @@ test("version 2: figentra is refused for production and an Encore Cloud account 
   assert.ok(staging.units[0].notes.some((n) => n.startsWith("staging is a legacy path")));
 });
 
+test("version 2: a staging-aws trigger that names a manual run of its own says so in the note", () => {
+  const doc = unit2("backend", {
+    kind: "encore-service-group",
+    environments: {
+      staging: env2("encore-staging", { account: "encore-cloud", state: "legacy" }),
+      "staging-aws": env2("backend-staging-aws", {
+        account: "ks",
+        region: "me-central-1",
+        trigger:
+          "workflow_dispatch env=staging-aws (backend.yml, the env alone; #968), or the staging run when STAGING_ENCORE_ENV is staging-aws",
+      }),
+    },
+  });
+  const staging = plan2([doc], { changed: ["apps/backend/a.ts"] }).units[0];
+  assert.ok(
+    staging.notes.includes(
+      "staging-aws (backend-staging-aws) replaces staging when STAGING_ENCORE_ENV is staging-aws, and a manual run env=staging-aws starts it alone (no variable needed)",
+    ),
+    JSON.stringify(staging.notes),
+  );
+});
+
 test("version 2: the -aws variants are named in a note, the planned environment stays staging or production", () => {
   const doc = unit2("backend", {
     kind: "encore-service-group",

@@ -65,7 +65,7 @@ environments:
     endsWhen: the repository variables STAGING_ENCORE_ENV=staging-aws and PROD_ENCORE_ENV=prod-aws are both set, so the AWS variants carry every deploy
     data: none
   staging-aws:
-    trigger: the same staging run when the variable STAGING_ENCORE_ENV is staging-aws
+    trigger: "workflow_dispatch env=staging-aws (backend.yml, the env alone; #968), or the staging run when STAGING_ENCORE_ENV is staging-aws"
     target: Encore env staging-aws
     hosts: [api.academorix.online]
     approval: none

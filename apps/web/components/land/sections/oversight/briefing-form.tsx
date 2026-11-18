@@ -19,13 +19,12 @@ import {
   Input,
   Label,
   ListBox,
-  Radio,
-  RadioGroup,
   Select,
   Spinner,
   TextArea,
   TextField,
 } from "@heroui/react";
+import { RadioButtonGroup } from "@heroui-pro/react/radio-button-group";
 import { cn } from "@heroui/styles";
 
 import { submitLeadForm } from "@/lib/forms/submit";
@@ -118,7 +117,7 @@ export function BriefingForm({
             email: <strong className="text-foreground">{done.values.email.trim()}</strong>,
           })}
         </p>
-        <Button className="self-start rounded-(--radius)" variant="ghost" onPress={form.reset}>
+        <Button className="self-start" variant="ghost" onPress={form.reset}>
           {common.sendAnother}
         </Button>
       </div>
@@ -219,30 +218,30 @@ export function BriefingForm({
         </Select>
       </div>
 
-      <RadioGroup
+      <RadioButtonGroup
         isRequired
-        className="flex flex-col gap-2"
+        className="grid-cols-1 gap-2 sm:grid-cols-3"
         data-field="scope"
         isInvalid={Boolean(errors.scope)}
+        layout="grid"
         name="scope"
-        orientation="horizontal"
         value={values.scope ?? ""}
         variant="secondary"
         onChange={(v) => set("scope", v || null)}
       >
-        <Label>{copy.scope}</Label>
-        <div className="ov-seg">
-          {copy.scopeOptions.map((o) => (
-            <Radio key={o.id} className="ov-seg-o" value={o.id}>
-              <Radio.Content className="ov-seg-c">
-                <Check aria-hidden="true" className="ov-seg-mark" />
-                {o.label}
-              </Radio.Content>
-            </Radio>
-          ))}
-        </div>
-        {errors.scope ? <p className="text-sm text-danger">{errors.scope}</p> : null}
-      </RadioGroup>
+        <Label className="col-span-full">{copy.scope}</Label>
+        {copy.scopeOptions.map((o) => (
+          <RadioButtonGroup.Item key={o.id} value={o.id}>
+            <RadioButtonGroup.Indicator>
+              <Check aria-hidden="true" />
+            </RadioButtonGroup.Indicator>
+            <RadioButtonGroup.ItemContent>
+              <Label>{o.label}</Label>
+            </RadioButtonGroup.ItemContent>
+          </RadioButtonGroup.Item>
+        ))}
+        {errors.scope ? <p className="col-span-full text-sm text-danger">{errors.scope}</p> : null}
+      </RadioButtonGroup>
 
       <TextField
         className={fieldCls}
@@ -277,12 +276,7 @@ export function BriefingForm({
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 max-sm:flex-col max-sm:items-stretch">
         {/* loading: the spinner takes the label's place and the button keeps its size */}
-        <Button
-          className="relative h-12 rounded-(--radius) px-5 text-base shadow-[0_0_0_1.5px_var(--keyline)] active:scale-[0.98] motion-reduce:active:scale-100"
-          data-volt=""
-          isPending={pending}
-          type="submit"
-        >
+        <Button className="relative" data-volt="" isPending={pending} size="lg" type="submit">
           <span className={cn(pending && "invisible")}>{copy.submit}</span>
           {pending ? (
             <span className="absolute inset-0 flex items-center justify-center">

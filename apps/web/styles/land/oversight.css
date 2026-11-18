@@ -1017,62 +1017,6 @@
       padding: 20px;
     }
   }
-  /* "You oversee": one radio group drawn as a segmented row; the choices wrap on phones */
-  .ov-seg {
-    display: flex;
-    flex-wrap: wrap;
-    align-self: flex-start;
-    gap: 4px;
-    padding: 4px;
-    border-radius: var(--radius);
-    box-shadow: inset 0 0 0 1px var(--border);
-  }
-  .ov-seg .ov-seg-o {
-    margin: 0;
-  }
-  .ov-seg-c {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 36px;
-    padding: 0 12px;
-    border-radius: calc(var(--radius) - 2px);
-    font-size: 14px;
-    color: var(--muted);
-    transition:
-      background-color 140ms,
-      box-shadow 140ms,
-      color 140ms;
-  }
-  .ov-seg-c[data-hovered] {
-    background: var(--surface-secondary);
-    color: var(--foreground);
-  }
-  .ov-seg-c[data-pressed] {
-    background: var(--surface-tertiary);
-  }
-  .ov-seg-c[data-selected] {
-    background: var(--accent-soft);
-    color: var(--accent-soft-foreground);
-    font-weight: 600;
-  }
-  .ov-seg-c[data-focus-visible] {
-    outline: 2px solid var(--focus);
-    outline-offset: 2px;
-  }
-  .ov-seg-mark {
-    display: none;
-    width: 14px;
-    height: 14px;
-    flex: none;
-  }
-  .ov-seg-c[data-selected] .ov-seg-mark {
-    display: block;
-  }
-  [lang="ar"] .ov-seg-c {
-    font-family: var(--font-arabic);
-  }
-
   /* ── v52 (landing canvas, 16 Nov): the hero's audience as tiles, a Paper stage for "Know", a rail
      for "Act", four centred checks for "Cases", lime numerals, the lime closing slab ─────────────── */
   .ov-aud {
@@ -1100,7 +1044,7 @@
     width: 40px;
     height: 40px;
     margin: 0;
-    border-radius: var(--radius);
+    border-radius: var(--radius-lg);
     background: var(--accent-soft);
     color: var(--mark);
   }
@@ -1158,7 +1102,7 @@
     place-items: center;
     width: 40px;
     height: 40px;
-    border-radius: var(--radius);
+    border-radius: var(--radius-lg);
     background: var(--accent-soft);
     color: var(--accent-soft-foreground);
   }

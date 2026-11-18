@@ -1624,7 +1624,20 @@ export function validateFolder(d, ctx) {
         );
     }
   }
-  // an api() in api.ts on disk that the generated api.ts will replace is checked by `--check`
+  // A hand-written api.ts (no GENERATED header: the first conversion, written with --adopt) is replaced by
+  // the generated one: an api() export in it that the declaration does not generate would be lost. A service
+  // with no generated endpoint gets no api.ts, and its hand-written one stays.
+  const apiText = endpoints.length ? ctx.read(apiTs) : undefined;
+  if (apiText !== undefined && !ctx.generatedHeader(apiText))
+    for (const x of apiExports(ts, apiText, apiTs))
+      if (!generated.has(x.name))
+        no(
+          "G7",
+          "endpoints",
+          `${apiTs}:${x.line}: api() export ${x.name} is hand-written in api.ts and not declared: the generated api.ts would drop it`,
+          "declare it as an endpoint, or move it to its own file and list it in handWritten.endpoints",
+        );
+  // an api() in a generated api.ts on disk is replaced by the next write; `--check` finds it stale
 
   // G11: standard erasure needs erasure.ts generated or of the standard shape
   if (d.erasure?.mode === "standard") {

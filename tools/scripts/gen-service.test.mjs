@@ -4596,6 +4596,26 @@ describe("the command line refuses what could write outside a service or over ha
     assert.equal(x.status, 0, "a second write over generated files needs no flag: " + x.stderr);
   });
 
+  test("a hand-written api.ts with an endpoint the declaration does not generate is refused, even with --adopt", () => {
+    const r = goodRoot();
+    const api = join(r, "services/academy/widgets/api.ts");
+    const handWrittenApi = `import { api } from "encore.dev/api";\nexport const stray = api({ expose: false, method: "GET", path: "/stray" }, async () => ({}));\n`;
+    put(r, "services/academy/widgets/api.ts", handWrittenApi);
+    for (const args of [[], ["--adopt"]]) {
+      const x = cli(r, "academy/widgets", ...args);
+      assert.equal(x.status, 1, args.join(" ") + x.stdout + x.stderr);
+      assert.match(x.stdout + x.stderr, /api\.ts:\d+: api\(\) export stray is hand-written/);
+      assert.equal(read(api), handWrittenApi, "the file is unchanged");
+    }
+    // an api.ts whose endpoints are all declared is the pre-conversion state: --adopt writes it, a bare write refuses
+    put(r, "services/academy/widgets/api.ts", "// hand-written, no endpoints left\nexport {};\n");
+    let x = cli(r, "academy/widgets");
+    assert.equal(x.status, 2, x.stdout + x.stderr);
+    assert.match(x.stderr, /api\.ts is hand-written/);
+    x = cli(r, "academy/widgets", "--adopt");
+    assert.equal(x.status, 0, x.stdout + x.stderr);
+  });
+
   test("--check changes no file, whatever it finds", () => {
     const r = goodRoot();
     assert.equal(cli(r, "academy/widgets").status, 0);

@@ -1,7 +1,7 @@
 import { PageState } from "@/components/platform/page-states";
 import { useSafeguardingCases } from "@academorix/api/react";
 import { SEVERITY_ORDER, type DashboardWidgetInstance } from "@academorix/domain";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { Link } from "react-router";
 
 import { EmptyState } from "@/components/platform/empty-state";
@@ -24,6 +24,20 @@ import { MetricKpi } from "./metric-kpi";
 
 const link = "type-small text-link underline-offset-4 hover:underline";
 const PAGE = "/health/safeguarding";
+// A queue left open on a desk must not read "No open cases" for long: the home asks again.
+const REFRESH_MS = 60_000;
+
+function useLiveCases() {
+  const q = useSafeguardingCases();
+  const { refetch } = q;
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      if (document.visibilityState === "visible") void refetch();
+    }, REFRESH_MS);
+    return () => window.clearInterval(id);
+  }, [refetch]);
+  return q;
+}
 
 const DEFAULT_LAYOUT: readonly DashboardWidgetInstance[] = [
   { id: "safeguarding.kpis", span: 3 },
@@ -80,7 +94,7 @@ export function SafeguardingDashboard() {
 
 function CaseKpis() {
   const { t } = useI18n();
-  const q = useSafeguardingCases();
+  const q = useLiveCases();
   const label = t("console.home.safeguarding.kpis");
   if (q.isError)
     return (
@@ -113,7 +127,7 @@ function CaseKpis() {
 
 function CaseQueue() {
   const { t } = useI18n();
-  const q = useSafeguardingCases();
+  const q = useLiveCases();
   const rows = useMemo(
     () =>
       [...(q.data?.queue ?? [])]

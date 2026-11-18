@@ -14,7 +14,7 @@ import { Card } from "@/components/ui/section";
 import { relativeFromNow } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useModuleOn } from "@/lib/modules";
-import { needsAction, slaState, type NeedsActionItem } from "@/lib/needs-action";
+import { needsAction, previewText, slaState, type NeedsActionItem } from "@/lib/needs-action";
 
 /** Approvals (module `frontDesk`) + submitted expenses (`expenses`, `expenses.view`). */
 export function useNeedsAction() {
@@ -56,14 +56,33 @@ export function NeedsActionList({ data }: { data: ReturnType<typeof useNeedsActi
   );
 }
 
-function NeedsActionRow({ item, now }: { item: NeedsActionItem; now: Date }) {
+/**
+ * One request. `preview` is for a glance surface (Today, a notice): no child's name, document type or
+ * free text, only the kind, who asked and when, the SLA word and the amount (`previewText`, F44). The
+ * full "Needs action" screen is a deliberate screen and shows everything.
+ */
+export function NeedsActionRow({
+  item,
+  now,
+  preview = false,
+}: {
+  item: NeedsActionItem;
+  now: Date;
+  preview?: boolean;
+}) {
   const { t } = useI18n();
   const sla = slaState(item, now);
   const kind = t(item.kind ? KIND_LABEL[item.kind] : "mobile.staff.kind.expense");
+  const shown = preview
+    ? previewText(item, kind)
+    : { title: item.title, subtitle: item.summary ?? "" };
   return (
     <PressableFeedback
       accessibilityRole="button"
-      accessibilityLabel={t("mobile.staff.needsAction.rowLabel", { kind, title: item.title })}
+      accessibilityLabel={t("mobile.staff.needsAction.rowLabel", {
+        kind,
+        title: shown.title === kind ? t("mobile.staff.needsAction.approvalTitle") : shown.title,
+      })}
       onPress={() => router.push(needsActionHref(item))}
     >
       <Card className="gap-1">
@@ -75,10 +94,10 @@ function NeedsActionRow({ item, now }: { item: NeedsActionItem; now: Date }) {
             <Pill tone="warning" label={t("mobile.staff.needsAction.dueSoon")} />
           ) : null}
         </View>
-        <Text className="font-body-semibold text-base text-foreground">{item.title}</Text>
-        {item.summary ? (
+        <Text className="font-body-semibold text-base text-foreground">{shown.title}</Text>
+        {shown.subtitle ? (
           <Text className="font-body text-sm text-muted" numberOfLines={2}>
-            {item.summary}
+            {shown.subtitle}
           </Text>
         ) : null}
         <View className="flex-row justify-between gap-2">

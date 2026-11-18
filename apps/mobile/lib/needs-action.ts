@@ -96,3 +96,37 @@ export function decisionStep(
   if (!approve) return reason.trim() ? "send" : "reason_required";
   return item.confirmAmount ? "confirm_amount" : "send";
 }
+
+/*
+ * What the Today and Inbox PREVIEWS of "Needs action" may say (F44, AGENTS.md PII table). The server's
+ * title and summary for some kinds carry a child's name, a document's type, a family's name or a free-text
+ * reason ("Verify passport · Sara Ali", "Play up · Sara Ali", "Transfer · Sara Ali", "Discount 50 · Al Ali
+ * family", a leave reason, an expense's description). A child's name is for the child's coaches and
+ * guardians, a document's type can reveal a medical or identity file, and a preview sits on the screen
+ * everyone on the device sees at a glance. So a preview keeps only the kind, who asked and when, the SLA
+ * word and the amount (all in the row's footer / trailing parts); the title and summary appear inside the
+ * sheet, behind a tap and the server's own checks. The full "Needs action" list (a deliberate screen)
+ * is unchanged.
+ *
+ *   full   title and summary have no person or free text: refund, extra session
+ *   title  the title has none, the summary does: coach clash (a time range), expense (the category)
+ *   kind   the title names a person or a document: play up, transfer, document, discount, leave
+ */
+const PREVIEW_FULL: readonly ApprovalKind[] = ["refund", "extra_session"];
+const PREVIEW_TITLE: readonly ApprovalKind[] = ["schedule_conflict"];
+
+export type PreviewText = { title: string; subtitle: string };
+
+/** `kindLabel` is the kind's word in the member's language (from the catalogue). */
+export function previewText(
+  item: Pick<NeedsActionItem, "type" | "kind" | "title" | "summary">,
+  kindLabel: string,
+): PreviewText {
+  if (item.type === "expense") return { title: item.title || kindLabel, subtitle: kindLabel };
+  const kind = item.kind;
+  if (kind && PREVIEW_FULL.includes(kind))
+    return { title: item.title || kindLabel, subtitle: item.summary || kindLabel };
+  if (kind && PREVIEW_TITLE.includes(kind))
+    return { title: item.title || kindLabel, subtitle: kindLabel };
+  return { title: kindLabel, subtitle: "" };
+}

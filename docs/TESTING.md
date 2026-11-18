@@ -46,17 +46,7 @@ pnpm --filter @academorix/backend seed:dev
 
 ## Personas
 
-| Persona | Seeded account | Surface | Notes |
-| --- | --- | --- | --- |
-| Owner | Reem Aziz | console | every module; also on the DSL rota (with Huda Saeed) |
-| Admin | Farah Al Nuaimi | console | structure, people, settings |
-| Coach | Daniel Costa (console), Lina Park, Omar Haddad (mobile) | console / mobile | team-scoped |
-| Guardian / parent | Sara Al Mansoori (pays Adam), Khalid Al Mansoori (pays Layla) | mobile; the console refuses | Omar is also a parent |
-| Adult athlete | Maya Khoury (19) | mobile | her own payer; Zain Rahman (15) is the 13+ athlete |
-| Front desk | Hessa Al Suwaidi | console | no safeguarding cases |
-| Finance | Karim Saleh | console | invoices, refunds, expenses, payroll |
-| Medical staff | Dr Noor Khalil | console | clinical notes, clearances |
-| DSL / safeguarding lead | Huda Saeed (also Downtown branch manager), Reem Aziz | console | cases are DSL-rota only; owner/admin otherwise cannot read them |
+The persona list (names, emails, role grants, surface, what to test) lives in one place: [`docs/DEMO-ACCOUNTS.md`](DEMO-ACCOUNTS.md), "Sign-in accounts".
 
 ## Journeys
 

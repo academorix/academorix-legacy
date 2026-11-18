@@ -289,7 +289,6 @@ function StructureBody({
           aria-label={w("viewLabel")}
           selectedKeys={[view]}
           selectionMode="single"
-          size="sm"
           onSelectionChange={(keys) => {
             const [next] = [...keys] as View[];
             if (next) setView(next);

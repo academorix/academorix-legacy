@@ -106,12 +106,21 @@ const aed = (n: number) =>
 /** The trial sign-up: the console, or the demo form when the build has no console URL. */
 const START_TRIAL = /(\/sign-up|\/demo)$/;
 
-/** Moves a slider to `value` with the keyboard: Home, then one arrow press per step. */
-async function setSlider(page: Page, slider: Locator, value: number, min: number, step: number) {
-  await slider.focus();
-  await page.keyboard.press("Home");
-  const presses = Math.round((value - min) / step);
-  for (let i = 0; i < presses; i++) await page.keyboard.press("ArrowRight");
+/**
+ * Moves a slider to `value` in ONE step: the native value setter plus the `input` and `change`
+ * events React Aria's thumb listens to. The sweep below sets the athletes slider ten times, up to
+ * 2,000 (400 steps of 5); one key press per step was about 800 sequential presses, each re-rendering
+ * the estimator, which on a loaded runner ran into the 60 s test timeout (it passed on retry). The
+ * keyboard itself has its own short test ("the athletes slider moves by the keyboard").
+ */
+async function setSlider(slider: Locator, value: number) {
+  await slider.evaluate((el, v) => {
+    const input = el as HTMLInputElement;
+    const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+    set.call(input, String(v));
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+  }, value);
   await expect(slider).toHaveValue(String(value));
 }
 
@@ -138,8 +147,7 @@ async function openEstimator(page: Page) {
   return {
     estimator,
     result,
-    athletes: (n: number) =>
-      setSlider(page, estimator.getByRole("slider", { name: "Athletes" }), n, 5, 5),
+    athletes: (n: number) => setSlider(estimator.getByRole("slider", { name: "Athletes" }), n),
     branches: (n: number) => setStepper(estimator, "Branches", n),
     staff: (n: number) => setStepper(estimator, "Staff logins", n),
     /** Own domain is on by default; the plan-only tests switch it off to compare book prices. */
@@ -191,6 +199,20 @@ test.describe("pricing estimator", () => {
       if (want.extra === 0) await expect(extraLine).toContainText("0.00");
       else await expect(extraLine).not.toContainText(/\s0\.00$/);
     }
+  });
+
+  test("the athletes slider moves by the keyboard", async ({ page }) => {
+    const { estimator } = await openEstimator(page);
+    const slider = estimator.getByRole("slider", { name: "Athletes" });
+    await slider.focus();
+    await page.keyboard.press("Home");
+    await expect(slider).toHaveValue("5");
+    for (let i = 0; i < 3; i++) await page.keyboard.press("ArrowRight");
+    await expect(slider).toHaveValue("20");
+    await page.keyboard.press("End");
+    await expect(slider).toHaveValue("2000");
+    await page.keyboard.press("ArrowLeft");
+    await expect(slider).toHaveValue("1995");
   });
 
   test("more than 5 branches is Enterprise", async ({ page }) => {

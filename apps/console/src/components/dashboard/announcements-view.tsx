@@ -1,4 +1,5 @@
 import { EmptyState } from "@/components/platform/empty-state";
+import { PageState } from "@/components/platform/page-states";
 import { useT } from "@/lib/i18n";
 import { useAnnouncements, useReportAnnouncementsSeen } from "@academorix/api/react";
 import { Pin } from "@gravity-ui/icons";
@@ -7,7 +8,7 @@ import { useCan } from "@refinedev/core";
 import { useNavigate } from "react-router";
 
 import { formatDate } from "./format";
-import { ErrorNote, PageHeader, Panel, RowsSkeleton } from "./ui";
+import { PageHeader } from "./ui";
 
 export function AnnouncementsView() {
   const t = useT();
@@ -30,44 +31,46 @@ export function AnnouncementsView() {
           {t("console.ops.notifications.announce.title")}
         </Button>
       </div>
-      {q.isError ? (
-        <Panel title={t("nav.item.announcements")}>
-          <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
-        </Panel>
-      ) : q.isPending ? (
-        <Card className="p-4">
-          <RowsSkeleton label={t("console.common.loading.announcements")} rows={4} />
-        </Card>
-      ) : q.data.length === 0 ? (
-        <Card>
-          <EmptyState title={t("console.announcements.noAnnouncementsYet")} />
-        </Card>
-      ) : (
-        <ul className="space-y-3">
-          {q.data.map((a) => (
-            <li key={a.id}>
-              <Card className="gap-2 p-4">
-                <article>
-                  <header className="flex flex-wrap items-start justify-between gap-2">
-                    <h2 className="type-h3">{a.title}</h2>
-                    {a.pinned ? (
-                      <span className="type-small inline-flex items-center gap-1 font-semibold text-link">
-                        <Pin aria-hidden className="size-3.5" />
-                        {t("mobile.announcements.pinned")}
-                      </span>
-                    ) : null}
-                  </header>
-                  <p className="type-small mt-0.5 text-muted">
-                    {a.author} · {a.audience} ·{" "}
-                    <time dateTime={a.publishedAt}>{formatDate(a.publishedAt)}</time>
-                  </p>
-                  <p className="mt-2 max-w-prose type-small whitespace-pre-line">{a.body}</p>
-                </article>
-              </Card>
-            </li>
-          ))}
-        </ul>
-      )}
+      <PageState
+        error={q.error}
+        isPending={q.isPending}
+        label={t("console.common.loading.announcements")}
+        onRetry={() => void q.refetch()}
+        rows={4}
+      >
+        {q.data ? (
+          q.data.length === 0 ? (
+            <Card>
+              <EmptyState title={t("console.announcements.noAnnouncementsYet")} />
+            </Card>
+          ) : (
+            <ul className="space-y-3">
+              {q.data.map((a) => (
+                <li key={a.id}>
+                  <Card className="gap-2 p-4">
+                    <article>
+                      <header className="flex flex-wrap items-start justify-between gap-2">
+                        <h2 className="type-h3">{a.title}</h2>
+                        {a.pinned ? (
+                          <span className="type-small inline-flex items-center gap-1 font-semibold text-link">
+                            <Pin aria-hidden className="size-3.5" />
+                            {t("mobile.announcements.pinned")}
+                          </span>
+                        ) : null}
+                      </header>
+                      <p className="type-small mt-0.5 text-muted">
+                        {a.author} · {a.audience} ·{" "}
+                        <time dateTime={a.publishedAt}>{formatDate(a.publishedAt)}</time>
+                      </p>
+                      <p className="mt-2 max-w-prose type-small whitespace-pre-line">{a.body}</p>
+                    </article>
+                  </Card>
+                </li>
+              ))}
+            </ul>
+          )
+        ) : null}
+      </PageState>
     </div>
   );
 }

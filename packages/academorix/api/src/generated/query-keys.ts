@@ -1564,6 +1564,15 @@ export const endpointSpecs = {
     },
   },
   tenancy: {
+    /** `POST /tenancy/staff/:staffId/assignments` (tenancy.assignStaff) */
+    assignStaff: {
+      resource: "staffAssignments",
+      op: "action",
+      method: "POST",
+      params: ["staffId", "branchScopeId", "effectiveFrom", "role"],
+      invalidates: ["staffAssignments", "admin"],
+      idempotent: true,
+    },
     /** `POST /tenancy/close/cancel` (tenancy.cancelClosing) */
     cancelAcademyClosure: {
       resource: "academyClosure",
@@ -1594,6 +1603,24 @@ export const endpointSpecs = {
       method: "GET",
       key: ["tenancy", "snapshot"],
     },
+    /** `PUT /tenancy/staff-transfers/:transferId/decision` (tenancy.decideStaffTransfer) */
+    decideStaffTransfer: {
+      resource: "staffAssignments",
+      op: "action",
+      method: "PUT",
+      params: ["transferId", "decision", "note"],
+      invalidates: ["staffAssignments", "admin"],
+      idempotent: true,
+    },
+    /** `POST /tenancy/staff/:staffId/transfers` (tenancy.requestStaffTransfer) */
+    requestStaffTransfer: {
+      resource: "staffAssignments",
+      op: "action",
+      method: "POST",
+      params: ["staffId", "effectiveOn", "reason", "role", "toBranchScopeId"],
+      invalidates: ["staffAssignments", "admin"],
+      idempotent: true,
+    },
     /** `POST /tenancy/scopes` (tenancy.saveScopeNode) */
     saveScopeNode: {
       resource: "tenancy",
@@ -1611,6 +1638,13 @@ export const endpointSpecs = {
       params: ["id", "name", "parentId", "type"],
       invalidates: ["tenancy", "regions", "data", "admin", "audit"],
       idempotent: true,
+    },
+    /** `GET /tenancy/staff/:staffId/assignments` (tenancy.staffAssignments) */
+    staffAssignments: {
+      resource: "staffAssignments",
+      op: "get",
+      method: "GET",
+      params: ["staffId"],
     },
   },
   trials: {
@@ -2584,6 +2618,7 @@ export const endpointKeys = {
   tenancy: {
     academyClosure: () => endpointKey(endpointSpecs.tenancy.academyClosure),
     tenancy: () => endpointKey(endpointSpecs.tenancy.tenancy),
+    staffAssignments: (staffId: unknown) => endpointKey(endpointSpecs.tenancy.staffAssignments, { staffId }),
   },
   trials: {
     trialBoard: () => endpointKey(endpointSpecs.trials.trialBoard),
@@ -2673,6 +2708,7 @@ export const resourceRoots = {
   search: ["search"],
   security: ["security"],
   shares: ["shares"],
+  staffAssignments: ["staffAssignments"],
   tenancy: ["tenancy"],
   trials: ["trials"],
   verification: ["verification"],

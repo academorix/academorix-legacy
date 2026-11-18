@@ -280,6 +280,10 @@
   :is(.mod-tray, .mod-split-s.is-tray) [data-ld-frame] > .axl {
     border-radius: var(--tray-r);
   }
+  /* the tray no longer clips (so a shadow can leave it): a picture inside rounds its own corners */
+  .mod-tray :is(img, picture, video) {
+    border-radius: var(--tray-r);
+  }
   .mod-figure figcaption {
     display: flex;
     flex-direction: column;

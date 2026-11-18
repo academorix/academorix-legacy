@@ -881,6 +881,11 @@
     transform: rotate(180deg);
     margin-bottom: 6px;
   }
+  /* a share button is a 44 px target (ui 5g.10); `min-*` beats the library icon button's w-10 / h-10 */
+  .rs-sbtn {
+    min-inline-size: 44px;
+    min-block-size: 44px;
+  }
   .rs-sbtn svg {
     width: 18px;
     height: 18px;

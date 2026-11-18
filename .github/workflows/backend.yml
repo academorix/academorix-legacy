@@ -279,9 +279,12 @@ jobs:
     # Full-mode shards are named "encore test (n/24)": the push-to-main proof above counts them.
     name: encore test ${{ needs.changes.outputs.mode == 'affected' && 'affected ' || '' }}(${{ matrix.shard }}/${{ strategy.job-total }})
     runs-on: ${{ vars.CI_TEST_RUNNER || vars.CI_RUNNER || 'ubuntu-latest' }}
-    # Up to 30 minutes of work after at most 25 minutes of waiting for a slot (test-slot.sh ENCORE_CI_SLOT_WAIT, 1500 s)
-    # on a shared machine: 55 minutes fit the 60.
-    timeout-minutes: 60
+    # The worst case, written out (follow-ups 10 and 17): setup and install about 5 minutes, then at most 25 minutes waiting
+    # for a slot (test-slot.sh ENCORE_CI_SLOT_WAIT, 1500 s), at most 5 minutes on the image pull lock (300 s) and about 5 for
+    # the pull itself, about 1 for the container clean-up, and 30 minutes for the tests: 71 minutes. The "dialing daemon"
+    # retry adds no time of its own (the first attempt fails in seconds, the second is the 30 minutes). 75 minutes fit it;
+    # the tests keep their 30.
+    timeout-minutes: 75
     strategy:
       fail-fast: false
       matrix:
@@ -313,17 +316,20 @@ jobs:
         env:
           ENCORE_CI_SLOTS: ${{ vars.CI_TEST_SLOTS }}
         run: bash .github/actions/encore-cli/test-slot.sh acquire
-      # Encore starts its test database from this image (encoredotdev/postgres:18 for the pinned CLI). Every shard of a
-      # fresh machine pulled it at the same moment, which makes the container start slow on a shared runner (a start
-      # that runs past Encore's wait is killed: "signal: killed"). Pulled once per machine, under a lock; a failure
-      # here never fails the job (Encore pulls it itself then).
+      # Encore starts its test database from an image whose tag belongs to the pinned CLI: the tag is read out of the `encore`
+      # binary (the string encoredotdev/postgres:<n>), with :18 only as the fallback when it is not found, and the step says
+      # which (follow-up 15). Every shard of a fresh machine pulled it at the same moment, which makes the container start slow
+      # on a shared runner (a start that runs past Encore's wait is killed: "signal: killed"). Pulled once per machine, under
+      # a lock of at most 5 minutes; a failed pull shows docker's own message and a warning, and does not fail the job (Encore
+      # pulls the image itself at its first start: the slow start is then visible in the shard).
       - name: Pull the Postgres image once per machine
         if: runner.os == 'Linux'
         shell: bash
         run: |
-          img=encoredotdev/postgres:18
+          img=$(grep -a -o 'encoredotdev/postgres:[0-9][0-9.]*' "$(command -v encore)" 2>/dev/null | head -n 1)
+          if [ -n "$img" ]; then echo "image tag read from the encore binary: $img"; else img=encoredotdev/postgres:18; echo "::warning::no image tag found in the encore binary: falling back to $img"; fi
           docker image inspect "$img" >/dev/null 2>&1 && { echo "$img is present"; exit 0; }
-          bash .github/actions/encore-cli/with-lock.sh /tmp/encore-ci-pull.lock 900 bash -c "docker image inspect $img >/dev/null 2>&1 || docker pull $img" || echo "::warning::could not pre-pull $img"
+          bash .github/actions/encore-cli/with-lock.sh /tmp/encore-ci-pull.lock 300 bash -c "docker image inspect $img >/dev/null 2>&1 || docker pull $img" || echo "::warning::could not pre-pull $img (docker's message is above); Encore pulls it itself at its first start"
       - name: Log the pnpm install that Encore runs
         # Encore runs its own `pnpm install` and prints only the exit code. A pnpm shim first on
         # PATH records Encore's arguments and the full output, shown in the next step on failure.

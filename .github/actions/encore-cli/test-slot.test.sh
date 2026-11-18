@@ -66,6 +66,7 @@ read -r hrc htook <"$work/h.res"
 # (5) no runner process found: the slot is held for the short fallback lifetime, never hours
 ( export RUNNER_TEMP="$work/n-tmp" ENCORE_CI_SLOT_STATE="$work/n-state" ENCORE_CI_NO_WORKER_LIFETIME=5; mkdir -p "$RUNNER_TEMP"
   unset ENCORE_CI_WORKER_PID
+  export ENCORE_CI_WORKER_SEARCH=off   # on a real runner the walk would find the real Runner.Worker (follow-up 12)
   bash "$here/test-slot.sh" acquire >"$work/n.out" 2>&1; echo $? >"$work/n.rc" )
 [ "$(cat "$work/n.rc")" = 0 ] && grep -q "no runner worker found: the slot ends after" "$work/n.out" && ok "5a: no worker found: acquire works and says when the slot ends" || bad "5a: $(cat "$work/n.out")"
 sleep 8
@@ -95,6 +96,41 @@ sd="$work/slots6c"; mkdir -p "$sd"; : >"$sd/encore-ci-slot.1"; chmod 000 "$sd/en
 read -r crc ctook <"$work/s6c.res"
 [ "$crc" != 0 ] && [ "$ctook" -lt 15 ] && grep -q "cannot open any slot file" "$work/s6c.out" && grep -q "owner $(id -un):$(id -gn) mode 0, running as $(id -un)" "$work/s6c.out" && ok "6c: no openable slot file failed in ${ctook}s with file, owner, mode and user" || bad "6c: rc=$crc took=$ctook $(cat "$work/s6c.out")"
 chmod 600 "$work/slots6b/encore-ci-slot.1" "$work/slots6c/encore-ci-slot.1" 2>/dev/null
+
+# (7) find_worker: the walk up the parent chain finds a process named Runner.Worker, and the holder ends with it (follow-up 11).
+# A symlink named Runner.Worker to bash gives the process that name (comm is the file name that was executed).
+ln -s "$(command -v bash)" "$work/Runner.Worker"
+sd="$work/slots7"; mkdir -p "$sd"
+cat >"$work/job7.sh" <<EOS
+export ENCORE_CI_SLOT_DIR="$sd" ENCORE_CI_SLOTS=1 RUNNER_TEMP="$work/s7-tmp" ENCORE_CI_SLOT_STATE="$work/s7-state"
+unset ENCORE_CI_WORKER_PID ENCORE_CI_WORKER_SEARCH
+mkdir -p "\$RUNNER_TEMP"
+bash "$here/test-slot.sh" acquire >"$work/s7.out" 2>&1
+echo \$? >"$work/s7.rc"
+sleep 3
+EOS
+"$work/Runner.Worker" "$work/job7.sh" & w7=$!
+sleep 2
+[ "$(cat "$work/s7.rc" 2>/dev/null)" = 0 ] && grep -q "slot 1 of 1" "$work/s7.out" && ! grep -q "no runner worker found" "$work/s7.out" && ok "7a: find_worker found the parent named Runner.Worker (no 'no runner worker found')" || bad "7a: $(cat "$work/s7.out" 2>/dev/null)"
+wait "$w7" 2>/dev/null; sleep 4
+# the "worker" has ended: its holder has ended with it, so the slot is free again
+( export ENCORE_CI_SLOT_DIR="$sd" ENCORE_CI_SLOTS=1 RUNNER_TEMP="$work/s7b-tmp" ENCORE_CI_SLOT_STATE="$work/s7b-state" ENCORE_CI_SLOT_WAIT=4 ENCORE_CI_WORKER_SEARCH=off; mkdir -p "$RUNNER_TEMP"
+  sleep 30 & export ENCORE_CI_WORKER_PID=$!
+  bash "$here/test-slot.sh" acquire >"$work/s7b.out" 2>&1; rc=$?; kill "$ENCORE_CI_WORKER_PID"; exit $rc ) \
+  && ok "7b: the holder ended with its Runner.Worker: the slot was free for the next job" || bad "7b: $(cat "$work/s7b.out")"
+
+# (8) a cancelled job's holder leaves the wait loop at once (follow-up 19): the slot is taken, a second job starts waiting, its
+# worker dies, and its holder ends well before the 600 s wait
+sd="$work/slots8"; mkdir -p "$sd"
+( export ENCORE_CI_SLOT_DIR="$sd" ENCORE_CI_SLOTS=1 RUNNER_TEMP="$work/s8a-tmp" ENCORE_CI_SLOT_STATE="$work/s8a-state" ENCORE_CI_WORKER_SEARCH=off; mkdir -p "$RUNNER_TEMP"
+  sleep 40 & export ENCORE_CI_WORKER_PID=$!
+  bash "$here/test-slot.sh" acquire >"$work/s8a.out" 2>&1; echo $ENCORE_CI_WORKER_PID >"$work/s8a.pid" )
+( export ENCORE_CI_SLOT_DIR="$sd" ENCORE_CI_SLOTS=1 ENCORE_CI_SLOT_WAIT=600 RUNNER_TEMP="$work/s8b-tmp" ENCORE_CI_SLOT_STATE="$work/s8b-state" ENCORE_CI_WORKER_SEARCH=off; mkdir -p "$RUNNER_TEMP"
+  sleep 3 & export ENCORE_CI_WORKER_PID=$!   # this job is "cancelled" after 3 s
+  start=$SECONDS; bash "$here/test-slot.sh" acquire >"$work/s8b.out" 2>&1; rc=$?; echo "$rc $((SECONDS - start))" >"$work/s8b.res" )
+read -r brc btook <"$work/s8b.res"
+[ "$brc" != 0 ] && [ "$btook" -lt 15 ] && grep -q "runner worker ended while waiting" "$work/s8b.out" && ok "8: the cancelled job's holder left the wait loop after ${btook}s (the wait was 600 s)" || bad "8: rc=$brc took=$btook $(cat "$work/s8b.out")"
+kill "$(cat "$work/s8a.pid")" 2>/dev/null
 
 [ "$fail" = 0 ] && echo "ALL PASS" || echo "FAILED"
 exit "$fail"

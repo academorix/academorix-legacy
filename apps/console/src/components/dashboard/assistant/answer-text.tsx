@@ -2,6 +2,11 @@ import { answerTextBlocks } from "@academorix/api";
 import { clsx } from "clsx";
 import { Fragment, type ReactNode } from "react";
 
+import { useHasVideoPlayer } from "@/lib/video-seek";
+
+import { textHasVideoTimes } from "./video-times";
+import { ClockText, VideoJumpHint } from "./video-times-view";
+
 /*
  * The answer's text (docs/standards/ui.md "Assistant answers"). The model writes plain text with
  * light markdown; this renders paragraphs, bullet and numbered lists, headings as bold lines and
@@ -9,8 +14,8 @@ import { Fragment, type ReactNode } from "react";
  * stays plain text). HeroUI Pro `Markdown` replaces it once its peers are approved for the bundle.
  */
 
-/** `**bold**` as <strong>; everything else is text. */
-function inline(text: string): ReactNode {
+/** `**bold**` as <strong>; everything else is text (with jump buttons for video times: ClockText). */
+function inline(text: string, jump: boolean): ReactNode {
   const parts = text.split(/(\*\*[^*]+\*\*)/g);
   return parts.map((p, i) =>
     p.startsWith("**") && p.endsWith("**") && p.length > 4 ? (
@@ -18,20 +23,21 @@ function inline(text: string): ReactNode {
         {p.slice(2, -2)}
       </strong>
     ) : (
-      <Fragment key={i}>{p}</Fragment>
+      <ClockText key={i} jump={jump} text={p} />
     ),
   );
 }
 
 export function AnswerText({ text, className }: { text: string; className?: string }) {
   const blocks = answerTextBlocks(text);
+  const jump = useHasVideoPlayer();
   return (
     <div className={clsx("type-body flex flex-col gap-2 break-words", className)}>
       {blocks.map((b, i) => {
         if (b.kind === "h")
           return (
             <p key={i} className="m-0 font-semibold">
-              {inline(b.text)}
+              {inline(b.text, jump)}
             </p>
           );
         if (b.kind === "p")
@@ -40,7 +46,7 @@ export function AnswerText({ text, className }: { text: string; className?: stri
               {b.lines.map((l, j) => (
                 <Fragment key={j}>
                   {j > 0 ? <br /> : null}
-                  {inline(l)}
+                  {inline(l, jump)}
                 </Fragment>
               ))}
             </p>
@@ -55,11 +61,12 @@ export function AnswerText({ text, className }: { text: string; className?: stri
             )}
           >
             {b.items.map((it, j) => (
-              <li key={j}>{inline(it)}</li>
+              <li key={j}>{inline(it, jump)}</li>
             ))}
           </List>
         );
       })}
+      <VideoJumpHint present={textHasVideoTimes(text)} />
     </div>
   );
 }

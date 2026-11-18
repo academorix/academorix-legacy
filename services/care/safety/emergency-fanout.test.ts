@@ -43,8 +43,8 @@ beforeAll(async () => {
   // the set-up's real length, not a stall, so it gets the room instead of the product code a rewrite.
 }, 300_000);
 
-// A test that times out never reaches its `finally`; restoring here keeps its spy from leaking into the next
-// test (which would capture the spy as the "original" and recurse until the stack overflows).
+// A case that times out never reaches its `finally`; restoring here keeps its spy from leaking into the next
+// case, which would capture the spy as the "original" and recurse until the stack overflows.
 afterEach(() => vi.restoreAllMocks());
 
 /**

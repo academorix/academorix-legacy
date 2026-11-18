@@ -170,6 +170,11 @@ before relying on them. Read from the code, not yet through a conversion:
   `idempotencyKey` (it may be `null`) and the handler answers the response itself. Not with `db: false`, `before`, `afterCommit` or
   `meta.live`.
 - `endpoint: { expose: false }` (and `auth`) for an internal endpoint or a cron target; the literal false is the only value written.
+  An internal endpoint with no session (`auth` false or absent) has NO CALLER: it must declare `permission: "none"` (otherwise it is
+  refused: the wrapper would start with `tenantCaller()` and fail at run time). Its wrapper has no session, no permission line and no
+  tenant: `const orm = await getOrm(); return withGlobal(orm, (em) => handler({ em }, req))`, or `handler({}, req)` with `db: false`
+  (a read). `permission: "none"` is refused for an exposed endpoint or one with `auth: true`, and with `prepare`, `before`, `afterCommit`,
+  `finish` or `meta` (they take the caller); a write with it has `idempotency: null` and `audit: null`.
 - `generated.topics[].file: "./events"`: the generated file a topic is written to (without extension; default `topics.ts`), for a service
   whose events other services already import. Topics that name the same file share it.
 - Two more `http.tags`: `writes-as-caller` and `operator-system`.

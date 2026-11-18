@@ -670,7 +670,7 @@ describe("extensions: doc null, member writes, op placeholders, named requests, 
       (t) =>
         swap(t, `permission: { key: "structure.edit", scope: null },`, `permission: "anyone",`),
       {},
-      'or "member"',
+      'or "none"',
     );
   });
 
@@ -1340,7 +1340,7 @@ describe("extensions of the second wave: audit null, finish, gate, global access
       (t) =>
         swap(t, `permission: { key: "structure.edit", scope: null },`, `permission: "anyGranted",`),
       {},
-      'or "member"',
+      'or "none"',
     );
     assertRefused(
       "G1",
@@ -5060,7 +5060,14 @@ describe("task G: new-service needs (keyless writes, internal endpoints, tags, t
 
   // ---- (b) expose: false, with auth true, false or absent --------------------------------------
 
-  const HTTP = (http) => (t) => swap(t, LIST_HTTP, `      http: ${http},`);
+  const LIST_PERM = `      permission: { key: "structure.view", scope: null },`;
+  /** An internal endpoint with no session (auth false or absent) has no caller: permission "none". */
+  const HTTP = (http) => (t) => {
+    const swapped = swap(t, LIST_HTTP, `      http: ${http},`);
+    return /expose: false/.test(http) && !/auth: true/.test(http)
+      ? swap(swapped, LIST_PERM, `      permission: "none",`)
+      : swapped;
+  };
   const optionsOf = (api, name) => flat(slice(api, name)).match(/= api\(\{ ([^}]*) \}/)?.[1];
 
   test("(b) expose: false is written exactly as declared, with auth true, false or absent", () => {
@@ -5186,6 +5193,7 @@ describe("task G: new-service needs (keyless writes, internal endpoints, tags, t
       addTouch(
         NO_KEY_NO_REQUEST,
         `{ method: "PUT", path: "/neg/things/touch", expose: false, auth: false }`,
+        `"none"`,
       ),
     );
     assert.match(
@@ -5200,7 +5208,11 @@ describe("task G: new-service needs (keyless writes, internal endpoints, tags, t
       auth: false,
     });
     const noAuth = roundTrip(
-      addTouch(NO_KEY_NO_REQUEST, `{ method: "PUT", path: "/neg/things/touch", expose: false }`),
+      addTouch(
+        NO_KEY_NO_REQUEST,
+        `{ method: "PUT", path: "/neg/things/touch", expose: false }`,
+        `"none"`,
+      ),
     );
     assert.deepEqual(noAuth.back.value.endpoints.find((e) => e.name === "touchThing").http, {
       method: "PUT",
@@ -5611,7 +5623,7 @@ describe("task G: new-service needs (keyless writes, internal endpoints, tags, t
       widgets,
       read(widgets).replace(
         `  ],\n  handWritten: {`,
-        `    defineAction({\n      name: "touchWidget",\n      doc: null,\n      http: { method: "PUT", path: "/widgets/touch", expose: false, auth: true, tags: ["writes-as-caller"] },\n      permission: "member",\n      idempotency: null,\n      audit: null,\n      request: null,\n      response: "WidgetWire",\n      typeImports: [{ from: "./wire", names: ["WidgetWire"] }],\n      handler: { file: "./widgets", export: "createWidgetHandler" },\n    }),\n    defineQuery({\n      name: "widgetPing",\n      doc: null,\n      http: { method: "GET", path: "/widgets/ping", expose: false },\n      permission: "member",\n      request: null,\n      response: "WidgetWire",\n      typeImports: [{ from: "./wire", names: ["WidgetWire"] }],\n      handler: { file: "./widgets", export: "widgetSummaryHandler" },\n    }),\n  ],\n  handWritten: {`,
+        `    defineAction({\n      name: "touchWidget",\n      doc: null,\n      http: { method: "PUT", path: "/widgets/touch", expose: false, auth: true, tags: ["writes-as-caller"] },\n      permission: "member",\n      idempotency: null,\n      audit: null,\n      request: null,\n      response: "WidgetWire",\n      typeImports: [{ from: "./wire", names: ["WidgetWire"] }],\n      handler: { file: "./widgets", export: "createWidgetHandler" },\n    }),\n    defineQuery({\n      name: "widgetPing",\n      doc: null,\n      http: { method: "GET", path: "/widgets/ping", expose: false },\n      permission: "none",\n      request: null,\n      response: "WidgetWire",\n      typeImports: [{ from: "./wire", names: ["WidgetWire"] }],\n      handler: { file: "./widgets", export: "widgetSummaryHandler" },\n    }),\n  ],\n  handWritten: {`,
       ),
     );
     const done = convertService({ root: r, id: "academy/widgets", ts, write: true });
@@ -5623,6 +5635,114 @@ describe("task G: new-service needs (keyless writes, internal endpoints, tags, t
     // read back as split, generated, and checked: the same files
     const back = generate({ root: r, id: "academy/widgets", ts, legacy: false });
     assert.deepEqual(back.findings, []);
+  });
+
+  // ---- permission "none": an endpoint with no caller (a cron target) -------------------------
+
+  const INTERNAL = `{ method: "GET", path: "/neg/things", expose: false }`;
+  const NONE_QUERY =
+    (extra = (t) => t) =>
+    (t) =>
+      extra(HTTP(INTERNAL)(t));
+
+  test("none: the wrapper has no session, no permission and no tenant; one global transaction", () => {
+    const api = apiOf(NONE_QUERY());
+    const body = flat(slice(api, "listThings"));
+    assert.match(body, /= api\(\{ expose: false, method: "GET", path: "\/neg\/things" \}/);
+    assert.ok(!/tenantCaller|requirePermission|withTenant/.test(body), body);
+    assert.match(
+      body,
+      /const orm = await getOrm\(\); return withGlobal\(orm, \(em\) => listThingsHandler\(\{ em \}\)\);/,
+    );
+    assert.match(api, /import \{ withGlobal, withTenant \} from "@academorix\/db"/);
+    // the other endpoints keep their caller, and withTenant stays imported for them
+    assert.match(flat(slice(api, "createThing")), /tenantCaller\(\)/);
+    assert.match(api, /withTenant/);
+  });
+
+  test("none: a write has no key and no audit; db: false opens no transaction", () => {
+    const api = apiOf(
+      addTouch(
+        NO_KEY_NO_REQUEST,
+        `{ method: "PUT", path: "/neg/things/touch", expose: false, auth: false }`,
+        `"none"`,
+      ),
+    );
+    const body = flat(slice(api, "touchThing"));
+    assert.match(body, /return withGlobal\(orm, \(em\) => createThingHandler\(\{ em \}\)\);/);
+    assert.ok(!/idempotent\(|recordAudit|tenantCaller/.test(body), body);
+    // a read with no caller and `db: false` opens no transaction and no ORM at all
+    const noDb = apiOf(
+      NONE_QUERY((q) =>
+        swap(
+          q,
+          `      doc: "List the things.",`,
+          `      doc: "List the things.",\n      db: false,`,
+        ),
+      ),
+    );
+    assert.match(flat(slice(noDb, "listThings")), /return listThingsHandler\(\{\}\);/);
+  });
+
+  test("none: refused outside an internal endpoint, and with anything that needs a caller", () => {
+    // exposed, or an internal endpoint that is signed in (auth: true)
+    for (const http of [
+      `{ method: "GET", path: "/neg/things", expose: true, auth: true }`,
+      `{ method: "GET", path: "/neg/things", expose: false, auth: true }`,
+    ])
+      rejects(
+        (t) =>
+          swap(swap(t, LIST_HTTP, `      http: ${http},`), LIST_PERM, `      permission: "none",`),
+        `permission "none" (no caller) is for an internal endpoint`,
+        "G4",
+      );
+    // a write with a key or an audit line
+    rejects(
+      addTouch(
+        `      idempotency: { op: "touchThing" },\n      audit: null,\n      request: "Idem & ThingDraftWire",`,
+        `{ method: "PUT", path: "/neg/things/touch", expose: false }`,
+        `"none"`,
+      ),
+      "idempotency: null and audit: null",
+      "G1",
+    );
+    // prepare and meta need a caller
+    rejects(
+      NONE_QUERY((t) =>
+        swap(
+          t,
+          `      handler: { file: "./things", export: "listThingsHandler" },`,
+          `      prepare: { file: "./things", export: "listThingsHandler" },\n      handler: { file: "./things", export: "listThingsHandler" },`,
+        ),
+      ),
+      "has no caller, so prepare is refused",
+      "G4",
+    );
+  });
+
+  test("an internal endpoint with no session needs permission none (the footgun is closed)", () => {
+    rejects(
+      (t) =>
+        swap(t, LIST_HTTP, `      http: { method: "GET", path: "/neg/things", expose: false },`),
+      `declare permission: "none", or auth: true`,
+      "G4",
+    );
+    rejects(
+      (t) =>
+        swap(
+          t,
+          LIST_HTTP,
+          `      http: { method: "GET", path: "/neg/things", expose: false, auth: false },`,
+        ),
+      `declare permission: "none", or auth: true`,
+      "G4",
+    );
+  });
+
+  test("none: split layout round trip writes and reads permission none", () => {
+    const rt = roundTrip(NONE_QUERY());
+    assert.match(rt.files.get("queries/list-things.query.ts"), /permission: "none",/);
+    assert.equal(rt.back.value.endpoints.find((e) => e.name === "listThings").permission, "none");
   });
 });
 

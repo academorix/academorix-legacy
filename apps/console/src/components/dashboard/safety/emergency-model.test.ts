@@ -1,7 +1,14 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { alertNotSent, alertState, sentToast } from "./emergency-model";
+import {
+  alertNotSent,
+  alertState,
+  handoffState,
+  isSafetyPath,
+  rollCallGroups,
+  sentToast,
+} from "./emergency-model";
 
 const left = (reason: "academy_read_only" | "academy_suspended" | "cancel_failed", n = 1) =>
   Array.from({ length: n }, (_, i) => ({
@@ -110,5 +117,27 @@ describe("sentToast: suspended", () => {
       count: 2,
       reasonKey: "console.care.safety.emergency.notCancelledSuspended",
     });
+  });
+});
+
+describe("rollCallGroups, handoffState, isSafetyPath", () => {
+  it("puts every recipient in exactly one group", () => {
+    const g = rollCallGroups([
+      { ack: { status: "need_help" as const } },
+      { ack: null },
+      { ack: { status: "safe" as const } },
+      { ack: null },
+    ]);
+    assert.deepEqual([g.help.length, g.pending.length, g.safe.length], [1, 2, 1]);
+  });
+  it("reads the hand-off from the server's timestamps", () => {
+    assert.equal(handoffState({ notifiedAt: null }), "not_started");
+    assert.equal(handoffState({ notifiedAt: "t", handoffCompletedAt: null }), "in_progress");
+    assert.equal(handoffState({ notifiedAt: "t", handoffCompletedAt: "t" }), "done");
+  });
+  it("keeps the safety screens reachable", () => {
+    assert.equal(isSafetyPath("/health/emergency/emb_1"), true);
+    assert.equal(isSafetyPath("/health/emergencyx"), false);
+    assert.equal(isSafetyPath("/finance"), false);
   });
 });

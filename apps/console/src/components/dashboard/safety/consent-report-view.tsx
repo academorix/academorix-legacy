@@ -4,11 +4,12 @@ import { CONSENT_CENTER_KINDS, type ConsentCenterKind } from "@academorix/domain
 import { CircleCheck, CircleXmark } from "@gravity-ui/icons";
 import { useMemo } from "react";
 
-import { useT } from "@/lib/i18n";
+import { useI18n, useT } from "@/lib/i18n";
 
 import { KpiStrip, MetricKpi } from "../analytics";
 import { ResourcePageHeader, ResourceTable, useResource, type ResourceColumn } from "../crud";
-import { formatWhen, useSafetyLabels } from "./kit";
+import { useSafetyLabels } from "./kit";
+import { consentWord } from "./safeguarding-model";
 import { useAllOfLevel } from "@academorix/tenancy";
 
 type Translate = ReturnType<typeof useT>;
@@ -16,44 +17,60 @@ type Labels = ReturnType<typeof useSafetyLabels>;
 
 /*
  * Consent report (/health/consents): every active athlete × the five consent-center
- * purposes. Consent is opt-in — no decision means not granted. Guardians change consents
- * in the family app; the console only reports.
+ * purposes. Consent is opt-in — no decision means not granted. Guardians give consents in the
+ * family app, and only a guardian (or the adult athlete) can change one: staff read the report
+ * here and have no withdraw action (lead verdict Y4, the server refuses staff changes).
  */
 
-function ConsentMark({ row, kind }: { row: ConsentReportRow; kind: ConsentCenterKind }) {
+function ConsentMark({
+  row,
+  kind,
+  when,
+}: {
+  row: ConsentReportRow;
+  kind: ConsentCenterKind;
+  /** A date in words: "12 September 2026". */
+  when: (iso: string) => string;
+}) {
   const t = useT();
   const labels = useSafetyLabels();
   const s = row.current[kind];
+  const word = consentWord(s);
   const label = labels.consentKind(kind);
-  return s.granted ? (
-    <span
-      className="inline-flex items-center gap-1 type-small text-success"
-      title={
-        s.at
-          ? `${t("console.care.safety.consentReport.grantedBy", {
-              name: s.byName ?? t("console.care.safety.consentReport.aGuardian"),
-            })} · ${formatWhen(s.at)}`
-          : undefined
-      }
-    >
-      <CircleCheck aria-hidden className="size-3.5" />
-      <span>{t("console.care.safety.consentReport.granted")}</span>
-      <span className="sr-only"> — {label}</span>
-    </span>
-  ) : (
-    <span className="inline-flex items-center gap-1 type-small text-muted">
-      <CircleXmark aria-hidden className="size-3.5" />
-      <span>
-        {s.at
-          ? t("console.care.safety.consentReport.withdrawn")
-          : t("console.care.safety.consentReport.notGiven")}
-      </span>
-      <span className="sr-only"> — {label}</span>
+  const who = s.byName ?? t("console.care.safety.consentReport.aGuardian");
+  return (
+    <span className="inline-flex flex-col items-start gap-0.5">
+      {word === "granted" ? (
+        <span className="inline-flex items-center gap-1 type-small text-success">
+          <CircleCheck aria-hidden className="size-3.5" />
+          {t("console.care.safety.consentReport.granted")}
+          <span className="sr-only"> — {label}</span>
+        </span>
+      ) : (
+        <span className="inline-flex items-center gap-1 type-small text-muted">
+          <CircleXmark aria-hidden className="size-3.5" />
+          {word === "withdrawn"
+            ? t("console.care.safety.consentReport.withdrawn")
+            : t("console.care.safety.consentReport.notGiven")}
+          <span className="sr-only"> — {label}</span>
+        </span>
+      )}
+      {s.at ? (
+        <span className="type-small text-muted">
+          {word === "granted"
+            ? t("console.care.safety.consentReport.grantedOn", { name: who, date: when(s.at) })
+            : t("console.care.safety.consentReport.withdrawnOn", { date: when(s.at) })}
+        </span>
+      ) : null}
     </span>
   );
 }
 
-const columns = (t: Translate, labels: Labels): readonly ResourceColumn<ConsentReportRow>[] => [
+const columns = (
+  t: Translate,
+  labels: Labels,
+  when: (iso: string) => string,
+): readonly ResourceColumn<ConsentReportRow>[] => [
   {
     id: "athlete",
     header: t("console.care.safety.consentReport.athlete"),
@@ -83,7 +100,7 @@ const columns = (t: Translate, labels: Labels): readonly ResourceColumn<ConsentR
       r.current[k].granted
         ? t("console.care.safety.consentReport.granted")
         : t("console.care.safety.consentReport.notGranted"),
-    cell: (r) => <ConsentMark kind={k} row={r} />,
+    cell: (r) => <ConsentMark kind={k} row={r} when={when} />,
   })),
 ];
 
@@ -91,7 +108,11 @@ export function ConsentReportView() {
   const tr = useT();
   const allOf = useAllOfLevel();
   const labels = useSafetyLabels();
-  const cols = useMemo(() => columns(tr, labels), [tr, labels]);
+  const { format } = useI18n();
+  const cols = useMemo(
+    () => columns(tr, labels, (iso) => format.date(iso, "long")),
+    [tr, labels, format],
+  );
   const list = useConsentReport();
   const rowsQuery = useMemo(() => ({ ...list, data: list.data?.rows }), [list]);
   const report = useResource<ConsentReportRow>({

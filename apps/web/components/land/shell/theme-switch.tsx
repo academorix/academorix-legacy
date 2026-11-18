@@ -32,7 +32,7 @@ export function ThemeSwitch({
     <SliderLocale>
       <Segment
         aria-label={copy.label}
-        className={className}
+        className={className ? `ld-theme-switch ${className}` : "ld-theme-switch"}
         selectedKey={mounted && theme ? theme : ""}
         size="sm"
         onSelectionChange={(k) => setTheme(String(k))}

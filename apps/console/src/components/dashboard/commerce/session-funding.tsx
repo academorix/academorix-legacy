@@ -28,8 +28,9 @@ function StateChip({ state }: { state: FundingState }) {
   const t = useT();
   const label = t(`console.money.r164.funding.state.${state}`);
   if (state === "funded") return <LifecycleChip label={label} status="active" />;
-  if (state === "waiting") return <LifecycleChip label={label} status="pending" />;
-  if (state === "cancelled" || state === "unknown")
+  if (state === "waiting" || state === "reserved" || state === "payg")
+    return <LifecycleChip label={label} status="pending" />;
+  if (state === "cancelled" || state === "unknown" || state === "forfeited")
     return <LifecycleChip label={label} status="inactive" />;
   return <AttentionChip label={label} status="review" />;
 }

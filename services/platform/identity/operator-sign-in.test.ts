@@ -22,6 +22,8 @@ import {
   OPERATOR_CODE_MAX_ATTEMPTS,
   OPERATOR_RESEND_SECONDS,
   OPERATOR_SIGN_IN_LIMITS,
+  PASSWORDLESS_FACTOR_PATHS,
+  passwordlessFactorDecision,
   redeemOperatorCode,
   redeemOperatorLink,
   bearerSessionToken,
@@ -449,6 +451,28 @@ describe("passwordless Ops sign-in", () => {
     expect(enrolmentDecision({ ...base, hasFactor: true, sessionFactor: "passkey" })).toBe("allow");
   });
 
+  it("passwordlessFactorDecision: no password, roster only, while the setting is on (N8)", () => {
+    const base = { hasPassword: false, operator: true, allowed: true };
+    expect(passwordlessFactorDecision(base)).toBe("allow");
+    // Off on the platform: nobody without a password.
+    expect(passwordlessFactorDecision({ ...base, allowed: false })).toBe("refuse");
+    // A member with no password (magic link, social): never.
+    expect(passwordlessFactorDecision({ ...base, operator: false })).toBe("refuse");
+    // A password is asked by the library itself, whoever holds it.
+    expect(passwordlessFactorDecision({ ...base, operator: false, hasPassword: true })).toBe(
+      "allow",
+    );
+    expect(passwordlessFactorDecision({ hasPassword: true, operator: false, allowed: false })).toBe(
+      "allow",
+    );
+    expect(PASSWORDLESS_FACTOR_PATHS).toEqual([
+      "/two-factor/enable",
+      "/two-factor/disable",
+      "/two-factor/get-totp-uri",
+      "/two-factor/generate-backup-codes",
+    ]);
+  });
+
   describe("a Bearer header names a session: the guard may read it, the stamp may not (verdict O1)", () => {
     const cookiesOf = (r: Response) =>
       r.headers
@@ -666,13 +690,31 @@ describe("passwordless Ops sign-in", () => {
     expect((await support.isOperator({ userId: invited.userId })).enrolUntil).toBeNull();
   });
 
-  it("a member who is not an operator enrols as before, and a wrong code upgrades nothing", async () => {
-    const email = member.email;
+  it("a member with no password is refused the authenticator routes (N8)", async () => {
     const session = await getAuth().$context.then((c) =>
       c.internalAdapter.createSession(member.uuid),
     );
     const headers = new Headers({ authorization: `Bearer ${session!.token}` });
     const enable = await call("enableTwoFactor", {}, headers);
+    expect(enable.status).toBe(403);
+    expect(await enable.text()).toContain("PASSWORD_REQUIRED_FOR_FACTOR");
+  });
+
+  it("a member who is not an operator enrols with their password, and a wrong code upgrades nothing", async () => {
+    const email = `${testSlug("oppw")}@example.test`;
+    const password = "a-long-member-password";
+    const u = await identity.createUser({
+      email,
+      name: "Pia Password",
+      password,
+      givenName: "Pia",
+      familyName: "Password",
+    });
+    const session = await getAuth().$context.then((c) =>
+      c.internalAdapter.createSession(fromPublicId("user", u.userId)),
+    );
+    const headers = new Headers({ authorization: `Bearer ${session!.token}` });
+    const enable = await call("enableTwoFactor", { password }, headers);
     expect(enable.status, email).toBe(200);
     const wrong = await call("verifyTOTP", { code: "000000" }, headers);
     expect(wrong.status).toBeGreaterThanOrEqual(400);

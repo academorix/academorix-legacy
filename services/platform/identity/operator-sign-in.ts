@@ -12,7 +12,7 @@ import {
 import { setSessionCookie } from "better-auth/cookies";
 import { warn } from "encore.dev/log";
 import type { IntKeyspace } from "encore.dev/storage/cache";
-import { support } from "~encore/clients";
+import { settings, support } from "~encore/clients";
 import * as z from "zod";
 
 import { consume, RATE_LIMITED, type RateLimitKey, type RateLimitRule } from "../../lib/rate-limit";
@@ -244,6 +244,51 @@ async function factorsOf(userUuid: string): Promise<{ passkeys: number; totp: bo
     SELECT (SELECT count(*)::int FROM passkey WHERE "userId" = ${userUuid}) AS passkeys,
            (SELECT "twoFactorEnabled" FROM "user" WHERE id = ${userUuid}) AS totp`;
   return { passkeys: row?.passkeys ?? 0, totp: row?.totp === true };
+}
+
+/**
+ * The Better Auth routes `allowPasswordless` opens to an account with no password (N8): the
+ * library asks a password of everyone who has one, and of nobody else.
+ */
+export const PASSWORDLESS_FACTOR_PATHS: readonly string[] = [
+  "/two-factor/enable",
+  "/two-factor/disable",
+  "/two-factor/get-totp-uri",
+  "/two-factor/generate-backup-codes",
+];
+
+/** The platform setting that lets roster members with no password manage their authenticator. */
+export const PASSWORDLESS_OPERATORS_KEY = "security.factor.passwordlessOperators";
+
+/**
+ * Pure: may this account use a PASSWORDLESS_FACTOR_PATHS route? One with a password: yes (the
+ * library asks for it). One with none: only a roster member, and only while the platform setting
+ * is on. Nobody else (lead verdict N8).
+ */
+export function passwordlessFactorDecision(a: {
+  hasPassword: boolean;
+  operator: boolean;
+  allowed: boolean;
+}): "allow" | "refuse" {
+  if (a.hasPassword) return "allow";
+  return a.operator && a.allowed ? "allow" : "refuse";
+}
+
+async function hasPassword(userUuid: string): Promise<boolean> {
+  const row = await db.queryRow<{ n: number }>`
+    SELECT count(*)::int AS n FROM account
+    WHERE "userId" = ${userUuid} AND "providerId" = 'credential' AND password IS NOT NULL`;
+  return (row?.n ?? 0) > 0;
+}
+
+/** The setting, read fresh; a Settings Service that can't answer reads as off (fail closed). */
+async function passwordlessOperatorsAllowed(): Promise<boolean> {
+  try {
+    const r = await settings.platformValues({ keys: [PASSWORDLESS_OPERATORS_KEY] });
+    return r.values[PASSWORDLESS_OPERATORS_KEY] !== false;
+  } catch {
+    return false;
+  }
 }
 
 /** The decision for a session, read fresh from the roster and the account's factors. */
@@ -526,6 +571,28 @@ export function operatorSignInPlugin(opts: {
               code: "OPERATOR_ENROLMENT_NOT_INVITED",
               message:
                 "ask an operator with roster access to invite you again before setting up a second factor",
+            });
+          }),
+        },
+        {
+          // N8: `allowPasswordless` is kept for the roster only. An account with no password
+          // anywhere else (a magic-link or social member) is refused, so nobody turns an
+          // authenticator on or off, reads its secret or makes backup codes without proving
+          // something first.
+          matcher: (ctx) => PASSWORDLESS_FACTOR_PATHS.includes(ctx.path ?? ""),
+          handler: createAuthMiddleware(async (ctx) => {
+            const s = await sessionRow(ctx);
+            if (!s) return; // Better Auth answers "no session" itself
+            if (await hasPassword(s.userId)) return;
+            const decision = passwordlessFactorDecision({
+              hasPassword: false,
+              operator: await onRoster(s.userId),
+              allowed: await passwordlessOperatorsAllowed(),
+            });
+            if (decision === "allow") return;
+            throw new AuthAPIError("FORBIDDEN", {
+              code: "PASSWORD_REQUIRED_FOR_FACTOR",
+              message: "set a password on your account before changing two-step verification",
             });
           }),
         },

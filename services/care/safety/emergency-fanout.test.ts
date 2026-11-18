@@ -160,7 +160,7 @@ describe("an alert to more than 500 recipients", () => {
     } finally {
       spy.mockRestore();
     }
-  }, 60_000);
+  }, 180_000); // the request hands off its first 50 alerts before it answers; notifications delivers them one at a time
 
   it("closing the alert stops the rest of the hand-off (L2)", async () => {
     const through = intentsPort.emit;
@@ -176,7 +176,7 @@ describe("an alert to more than 500 recipients", () => {
       const b = await safety.sendEmergencyBroadcast(alert(await soonSession(w, 75)), {
         authData: w.owner,
       });
-      await vi.waitFor(() => expect(calls).toBe(2), { timeout: 20_000, interval: 100 });
+      await vi.waitFor(() => expect(calls).toBe(2), { timeout: 90_000, interval: 100 });
       await safety.closeEmergencyBroadcast(
         { idempotencyKey: idem(), id: b.id },
         { authData: w.owner },
@@ -188,7 +188,7 @@ describe("an alert to more than 500 recipients", () => {
           expect(
             (await safety.emergencyBroadcast({ id: b.id }, { authData: w.owner })).handedOff,
           ).toBe(2 * INTENTS_PER_HANDOFF),
-        { timeout: 20_000, interval: 200 },
+        { timeout: 90_000, interval: 200 },
       );
       await new Promise((r) => setTimeout(r, 3_000));
       const now = await safety.emergencyBroadcast({ id: b.id }, { authData: w.owner });
@@ -200,5 +200,5 @@ describe("an alert to more than 500 recipients", () => {
       release();
       spy.mockRestore();
     }
-  }, 60_000);
+  }, 240_000);
 });

@@ -165,6 +165,10 @@ export function emailRateLimitPlugin(
    */
   dayCounter: IntKeyspace<RateLimitKey>,
 ): BetterAuthPlugin {
+  // N9: refused at start-up, not by wiring alone: no day store, or the 2-hour store given as the
+  // day store, would let the daily cap forget its count after two hours.
+  if (!dayCounter || dayCounter === counter)
+    throw new Error("emailRateLimitPlugin needs its own day store (cache.ts codeTriesDaily)");
   return {
     id: "academorix-email-rate-limit",
     async onRequest(request) {

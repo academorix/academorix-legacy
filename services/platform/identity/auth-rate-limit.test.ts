@@ -23,7 +23,7 @@ import {
   mirrorRetryAfter,
   stampClientIp,
 } from "./auth-rate-limit";
-import { codeTriesDaily, signupAttempts } from "./cache";
+import { CODE_TRIES_DAILY_KEEP_HOURS, codeTriesDaily, signupAttempts } from "./cache";
 import { LOOKUP_LIMITS } from "./api";
 import { PASSWORD_POLICY_LIMIT } from "./password-policy";
 
@@ -283,14 +283,27 @@ describe("Better Auth per-address limits (L.6)", () => {
 
   it("CR2: the code route refuses once the day's tries are spent, even under the 15-minute cap", async () => {
     const counter = memoryCounter();
-    const plugin = emailRateLimitPlugin(counter, true, counter);
+    const day = memoryCounter();
+    const plugin = emailRateLimitPlugin(counter, true, day);
     const email = `cr2-${Date.now()}@example.test`;
     for (let i = 0; i < CODE_TRIES_PER_DAY.max; i++)
-      await consumeRolling(counter, CODE_TRIES_PER_DAY, email);
+      await consumeRolling(day, CODE_TRIES_PER_DAY, email);
     const refused = await run(plugin, post("/sign-in/email-otp", { email, otp: "123456" }));
     expect((refused as { response: Response }).response.status).toBe(429);
     // The magic-link request is not part of the code's daily count.
     expect(await run(plugin, post("/sign-in/magic-link", { email }))).toBeUndefined();
+  });
+
+  it("N9: the plugin refuses to start without its own day store (fails on a defaulted parameter)", () => {
+    expect(() => emailRateLimitPlugin(signupAttempts, true, undefined as never)).toThrow(
+      /day store/,
+    );
+    expect(() => emailRateLimitPlugin(signupAttempts, true, signupAttempts)).toThrow(/day store/);
+    expect(() => emailRateLimitPlugin(signupAttempts, true, codeTriesDaily)).not.toThrow();
+  });
+
+  it("N9: the day store outlives the rolling estimate's two windows (48 h)", () => {
+    expect(CODE_TRIES_DAILY_KEEP_HOURS).toBeGreaterThanOrEqual(48);
   });
 
   it("N9: a code try through the plugin is counted in the two-day store, never the 2-hour one", async () => {

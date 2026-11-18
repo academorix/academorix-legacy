@@ -144,6 +144,7 @@ export function InvoiceFamilySection({
           amount: formatMoney({ amountMinor: f.openMinor, currency: f.currency }),
         })}
       </p>
+      <p className="type-small text-muted">{t("console.money.fu.family.scope")}</p>
       <ListCutNote cut={f.cut} />
       <SummaryTable
         caption={t("console.finance.r162.family.caption", { payer: invoice.payerName })}

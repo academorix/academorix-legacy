@@ -5,6 +5,7 @@ import { lazy, Suspense } from "react";
 import type { VenueMapProps, VenuePin } from "./venue-map";
 
 export type { VenueMapProps, VenuePin };
+export { MapSurface, type MapSurfaceProps } from "./map-surface";
 
 const VenueMapChunk = lazy(async () => ({ default: (await import("./venue-map")).VenueMap }));
 

@@ -17,12 +17,12 @@ import {
   runBulk,
   runWithToast,
   useResource,
-  type BulkAction,
   type ResourceColumn,
-  type RowAction,
 } from "../crud";
+import { useActionRunner, useDeclareActions, type ActionDef } from "@/components/platform/actions";
 import { ALL } from "../filters";
 import { Countdown, formatDateTime, OfferChip, useEnrollmentLabels } from "./kit";
+import { deadlinePhase, deadlineWords } from "./offer-model";
 /*
  * /enrollment/offers — every place offer: open ones first, soonest deadline first, with a
  * live countdown (refetched each minute; the server expires them). Accepted offers show
@@ -33,7 +33,7 @@ import { Countdown, formatDateTime, OfferChip, useEnrollmentLabels } from "./kit
 const STATES: readonly OfferStatus[] = ["sent", "accepted", "declined", "expired", "withdrawn"];
 
 function useColumns(): readonly ResourceColumn<OfferView>[] {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const labels = useEnrollmentLabels();
   return useMemo(
     () => [
@@ -78,9 +78,19 @@ function useColumns(): readonly ResourceColumn<OfferView>[] {
         header: t("console.enrollment.offers.deadline"),
         sortable: true,
         value: (o) => o.expiresAt,
-        cell: (o) => (
-          <span className="type-data whitespace-nowrap">{formatDateTime(o.expiresAt)}</span>
-        ),
+        cell: (o) => {
+          const phase = deadlinePhase(o.state, o.expiresAt, new Date());
+          return (
+            <span className="whitespace-nowrap">
+              <span className="type-data">{formatDateTime(o.expiresAt)}</span>
+              {phase === "open" || phase === "today" || phase === "expired" ? (
+                <span className="type-small block text-muted">
+                  {deadlineWords(o.expiresAt, new Date(), locale)}
+                </span>
+              ) : null}
+            </span>
+          );
+        },
       },
       {
         id: "payment",
@@ -129,29 +139,14 @@ function useColumns(): readonly ResourceColumn<OfferView>[] {
         value: (o) => o.reason ?? "",
       },
     ],
-    [t, labels],
+    [t, locale, labels],
   );
 }
 
 export function OffersView() {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const labels = useEnrollmentLabels();
   const columns = useColumns();
-  /** Row actions apply to every row; the server's `can` decides per offer. */
-  const onlyOpen = (
-    o: OfferView,
-    allowed: boolean,
-    run: () => void | Promise<unknown>,
-  ): void | Promise<unknown> => {
-    if (allowed) return run();
-    notify.danger(
-      o.state === "sent"
-        ? t("console.enrollment.offers.cantChange")
-        : t("console.enrollment.offers.offerIs", {
-            status: labels.offerStatus(o.state).toLocaleLowerCase(locale),
-          }),
-    );
-  };
   const list = useAdminOffers();
   const offers = useResource<OfferView>({ noun: "offer", plural: "offers", module: "M4", list });
   const withdraw = useWithdrawOffer();
@@ -162,103 +157,101 @@ export function OffersView() {
   const [withdrawing, setWithdrawing] = useState<readonly OfferView[] | null>(null);
   const [declining, setDeclining] = useState<OfferView | null>(null);
 
-  /**
-   * Extend or withdraw every open offer in the selection; the server's `can.extend` /
-   * `can.withdraw` decides per offer and the others are skipped.
+  const extendBy = (o: OfferView) =>
+    new Date(Date.parse(o.expiresAt) + 2 * 86_400_000).toISOString();
+
+  /*
+   * The action system (R1-11): declared once, placed in the row menu and the bulk bar. Every one
+   * of these reaches a family (a new deadline, a withdrawn place, a payment link), so each asks
+   * in place by cost "people". The server's `can` flags decide per offer which actions show.
    */
-  const bulkActions: BulkAction<OfferView>[] = [
+  const runner = useActionRunner();
+  const actionDefs: ActionDef<OfferView>[] = [
+    {
+      id: "accept",
+      label: t("console.enrollment.offers.recordAcceptance"),
+      needs: "one",
+      cost: "people",
+      subject: ([o]) => o?.childName ?? "",
+      appliesTo: (o) => o.can.respondOnBehalf && o.state === "sent",
+      confirm: ([o]) => ({
+        title: t("console.enrollment.offers.acceptTitle"),
+        body: t("console.enrollment.offers.acceptBody", {
+          child: o!.childName,
+          team: o!.teamName,
+          guardian: o!.guardianName,
+        }),
+        confirmLabel: t("console.enrollment.offers.recordAcceptance"),
+        tone: "default",
+      }),
+      run: ([o]) =>
+        runWithToast(
+          () =>
+            respond.mutateAsync({
+              offerId: o!.id as OfferId,
+              accept: true,
+              reason: "Accepted by phone",
+            }),
+          t("console.enrollment.offers.placed", { child: o!.childName, team: o!.teamName }),
+        ),
+    },
+    {
+      id: "decline",
+      label: t("console.enrollment.offers.recordDecline"),
+      needs: "one",
+      // The reason dialog is the confirmation; the place goes back to the queue.
+      cost: "people",
+      collects: true,
+      appliesTo: (o) => o.can.respondOnBehalf && o.state === "sent",
+      run: ([o]) => setDeclining(o!),
+    },
     {
       id: "extend",
       label: t("console.enrollment.offers.extend"),
-      confirm: (rows) => ({
+      needs: "many",
+      cost: "people",
+      appliesTo: (o) => o.can.extend,
+      audience: (picked) => picked.filter((o) => o.can.extend).length,
+      confirm: (picked) => ({
         title: t("console.enrollment.offers.extendBulkTitle", {
-          count: rows.filter((o) => o.can.extend).length,
+          count: picked.filter((o) => o.can.extend).length,
         }),
         body: t("console.enrollment.offers.extendBulkBody"),
         confirmLabel: t("console.enrollment.offers.extend"),
         tone: "default",
       }),
-      onAction: (rows) =>
+      run: (picked) =>
         runBulk(
           t,
-          rows,
-          (o) =>
-            extend.mutateAsync({
-              offerId: o.id as OfferId,
-              expiresAt: new Date(Date.parse(o.expiresAt) + 2 * 86_400_000).toISOString(),
-            }),
+          picked,
+          (o) => extend.mutateAsync({ offerId: o.id as OfferId, expiresAt: extendBy(o) }),
           {
             applies: (o) => o.can.extend,
-            done: (count) => t("console.enrollment.offers.extendedBulk", { count }),
+            done: (count) =>
+              picked.length === 1
+                ? t("console.enrollment.offers.extended")
+                : t("console.enrollment.offers.extendedBulk", { count }),
           },
         ),
     },
     {
       id: "withdraw",
       label: t("console.enrollment.offers.withdraw"),
+      needs: "many",
+      // The family loses the place: the reason dialog collects why, in words they will see.
+      cost: "people",
       tone: "danger",
-      onAction: (rows) => {
-        const eligible = rows.filter((o) => o.can.withdraw);
+      collects: true,
+      appliesTo: (o) => o.can.withdraw,
+      audience: (picked) => picked.filter((o) => o.can.withdraw).length,
+      run: (picked) => {
+        const eligible = picked.filter((o) => o.can.withdraw);
         if (eligible.length === 0) notify.warning(t("console.bulk.result.none"));
         else setWithdrawing(eligible);
       },
     },
   ];
-
-  const rowActions: RowAction<OfferView>[] = [
-    {
-      id: "accept",
-      label: t("console.enrollment.offers.recordAcceptance"),
-      onAction: (o) =>
-        onlyOpen(o, o.can.respondOnBehalf, () =>
-          runWithToast(
-            () =>
-              respond.mutateAsync({
-                offerId: o.id as OfferId,
-                accept: true,
-                reason: "Accepted by phone",
-              }),
-            t("console.enrollment.offers.placed", { child: o.childName, team: o.teamName }),
-          ),
-        ),
-      confirm: (o) => ({
-        title: t("console.enrollment.offers.acceptTitle"),
-        body: t("console.enrollment.offers.acceptBody", {
-          child: o.childName,
-          team: o.teamName,
-          guardian: o.guardianName,
-        }),
-        confirmLabel: t("console.enrollment.offers.recordAcceptance"),
-        tone: "default",
-      }),
-    },
-    {
-      id: "decline",
-      label: t("console.enrollment.offers.recordDecline"),
-      onAction: (o) => onlyOpen(o, o.can.respondOnBehalf, () => setDeclining(o)),
-    },
-    {
-      id: "extend",
-      label: t("console.enrollment.offers.extend"),
-      onAction: (o) =>
-        onlyOpen(o, o.can.extend, () =>
-          runWithToast(
-            () =>
-              extend.mutateAsync({
-                offerId: o.id as OfferId,
-                expiresAt: new Date(Date.parse(o.expiresAt) + 2 * 86_400_000).toISOString(),
-              }),
-            t("console.enrollment.offers.extended"),
-          ),
-        ),
-    },
-    {
-      id: "withdraw",
-      label: t("console.enrollment.offers.withdraw"),
-      tone: "danger",
-      onAction: (o) => onlyOpen(o, o.can.withdraw, () => setWithdrawing([o])),
-    },
-  ];
+  useDeclareActions(t("console.actions.pageHeading"), actionDefs, runner);
 
   const open = (offers.rows ?? []).filter((o) => o.state === "sent");
   const urgent = open.filter((o) => o.countdown?.urgent).length;
@@ -305,6 +298,7 @@ export function OffersView() {
         rows={offers.rows}
       />
       <ResourceTable
+        actions={{ defs: actionDefs, runner }}
         ariaLabel={t("console.enrollment.offers.title")}
         columns={columns}
         csvFilename="offers"
@@ -333,8 +327,6 @@ export function OffersView() {
           direction: state === "sent" ? "ascending" : "descending",
         }}
         resource={offers}
-        bulkActions={bulkActions}
-        rowActions={rowActions}
         searchPlaceholder={t("console.enrollment.offers.searchPlaceholder")}
       />
       <NotePrompt

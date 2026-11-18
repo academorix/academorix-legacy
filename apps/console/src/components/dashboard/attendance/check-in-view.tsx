@@ -8,6 +8,7 @@ import { KpiStrip, KpiStripSkeleton, MetricKpi } from "../analytics";
 import { NoAccess } from "../commerce/kit";
 import { ModuleChip } from "../crud";
 import { DeskBranchSelect } from "../front-desk/desk-settings";
+import { GatesPanel } from "../front-desk/gates-panel";
 import { ArrivalsBoard } from "../front-desk/reception-view";
 import { useDeskCan } from "../front-desk/kit";
 import { PageShell } from "../layout";
@@ -84,6 +85,13 @@ export function CheckInView() {
           title={t("console.attendance.checkIn.credentialsTitle")}
         >
           <CredentialsPanel />
+        </Panel>
+
+        <Panel
+          description={t("console.frontDesk.gates.description")}
+          title={t("console.frontDesk.gates.title")}
+        >
+          <GatesPanel enabled={allowed.can} />
         </Panel>
       </div>
     </PageShell>

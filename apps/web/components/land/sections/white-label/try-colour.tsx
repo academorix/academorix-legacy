@@ -18,7 +18,9 @@ const AA_TEXT = 4.5;
 
 /**
  * The swatches' own colours (an invented academy's skin, the white-label page's one allowed colour
- * literal): the picker's colour type reads hex, and the programme tokens are oklch. Each is its
+ * literal). They are DATA, not styling: the colours a visitor tries on a sample academy, so they
+ * are not theme tokens and nothing else reads them. The picker's colour type reads hex, and the
+ * programme tokens are oklch. Each is its
  * token converted to sRGB (`scripts/try-colour.test.mjs` holds them within one step of the tokens);
  * the preview below still paints from the tokens (`--wl-c`).
  */

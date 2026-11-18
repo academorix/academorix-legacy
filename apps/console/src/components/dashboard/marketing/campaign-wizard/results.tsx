@@ -1,3 +1,4 @@
+import type { CampaignSendRow } from "@academorix/api";
 import { useCampaignResults } from "@academorix/api/react";
 import {
   CONVERSION_WINDOW_DAYS,
@@ -8,7 +9,7 @@ import {
 } from "@academorix/domain";
 import { ArrowsRotateRight } from "@gravity-ui/icons";
 
-import { SummaryTable } from "@/components/platform";
+import { SummaryTable, type SummaryColumn } from "@/components/platform";
 import { useT } from "@/lib/i18n";
 
 import { PageState } from "@/components/platform/page-states";
@@ -184,34 +185,7 @@ function CampaignResultsBody({
           <p className="type-label text-muted">{t("marketing.results.recent")}</p>
           <SummaryTable
             caption={t("marketing.results.recent")}
-            columns={[
-              {
-                id: "recipient",
-                header: t("marketing.results.recipient"),
-                cell: (row) => row.recipientName,
-              },
-              {
-                id: "channel",
-                header: t("marketing.audience.channel"),
-                cell: (row) => channel(row.channel),
-              },
-              {
-                id: "status",
-                header: t("marketing.results.status"),
-                cell: (row) => (
-                  <>
-                    {t(`marketing.sendStatus.${row.status}`)}
-                    {row.reason ? <span className="text-muted"> · {row.reason}</span> : null}
-                  </>
-                ),
-              },
-              {
-                id: "at",
-                header: t("marketing.results.at"),
-                align: "end",
-                cell: (row) => <time dateTime={row.at}>{when(row.at)}</time>,
-              },
-            ]}
+            columns={recentColumns(t, channel, when)}
             getRowId={(row) => row.id}
             minWidth={520}
             rows={data.recent}
@@ -222,4 +196,40 @@ function CampaignResultsBody({
       )}
     </div>
   );
+}
+
+/** The recent sends table columns. Module-level: its cells are not components defined during render. */
+function recentColumns(
+  t: ReturnType<typeof useT>,
+  channel: ReturnType<typeof useChannelLabel>,
+  when: ReturnType<typeof useFormatDateTime>,
+): SummaryColumn<CampaignSendRow>[] {
+  return [
+    {
+      id: "recipient",
+      header: t("marketing.results.recipient"),
+      cell: (row) => row.recipientName,
+    },
+    {
+      id: "channel",
+      header: t("marketing.audience.channel"),
+      cell: (row) => channel(row.channel),
+    },
+    {
+      id: "status",
+      header: t("marketing.results.status"),
+      cell: (row) => (
+        <>
+          {t(`marketing.sendStatus.${row.status}`)}
+          {row.reason ? <span className="text-muted"> · {row.reason}</span> : null}
+        </>
+      ),
+    },
+    {
+      id: "at",
+      header: t("marketing.results.at"),
+      align: "end",
+      cell: (row) => <time dateTime={row.at}>{when(row.at)}</time>,
+    },
+  ];
 }

@@ -9,9 +9,12 @@ import {
   consume,
   RATE_LIMITED,
   RATE_LIMITED_DETAILS,
+  rateLimitKey,
+  secondsLeft,
   type RateLimitKey,
   type RateLimitRule,
 } from "../../lib/rate-limit";
+import { CODE_SIGN_IN_PATH } from "./sign-in-code-rule";
 
 /*
  * Better Auth's own limiter (`/auth/*`: sign-in, magic link, 2FA, passkeys, social) on the
@@ -66,6 +69,11 @@ const FIFTEEN_MIN = 15 * 60_000;
 export const AUTH_EMAIL_LIMITS: Record<string, RateLimitRule> = {
   "/sign-in/email": { bucket: "auth-signin-email", max: 10, windowMs: FIFTEEN_MIN },
   "/sign-in/magic-link": { bucket: "auth-magic-email", max: 5, windowMs: FIFTEEN_MIN },
+  // The typed code from the same mail (sign-in-code.ts): every try counts, right or wrong, so one
+  // address gets at most 10 in 15 minutes whatever networks they come from (a code also dies after
+  // 5 wrong tries). It is the magic link's request that sends the mail, so that route's rule above
+  // already limits how many codes can be asked for.
+  "/sign-in/email-otp": { bucket: "auth-code-email", max: 10, windowMs: FIFTEEN_MIN },
   "/sign-up/email": { bucket: "auth-signup-email", max: 5, windowMs: FIFTEEN_MIN },
   "/request-password-reset": { bucket: "auth-reset-email", max: 5, windowMs: FIFTEEN_MIN },
   "/forget-password": { bucket: "auth-reset-email", max: 5, windowMs: FIFTEEN_MIN },
@@ -81,6 +89,56 @@ export const AUTH_EMAIL_LIMITS: Record<string, RateLimitRule> = {
 export function emailRuleFor(pathname: string): RateLimitRule | null {
   const route = Object.keys(AUTH_EMAIL_LIMITS).find((r) => pathname.endsWith(r));
   return route ? AUTH_EMAIL_LIMITS[route]! : null;
+}
+
+/**
+ * The one body field a route's per-address limit counts (the lead's CR1, 18 Nov). Phone routes
+ * count the phone number only; every other route counts the normalised email only. A field the
+ * route does not use never picks the bucket: before this, the key was `phone || email` on every
+ * route, so a random `phoneNumber` sent with each code guess gave each guess a fresh bucket.
+ */
+export function limitFieldFor(pathname: string): "email" | "phone" {
+  return /\/(?:sign-in\/phone-number|phone-number\/)/.test(pathname) ? "phone" : "email";
+}
+
+/**
+ * The lead's CR2 (18 Nov): a rolling 24-hour cap per address on tries of the typed sign-in code,
+ * on top of the 10 per 15 minutes above (which alone allows about 960 a day). Every try counts,
+ * right or wrong: a right one ends the sign-in, so in practice the count is of wrong ones.
+ */
+export const CODE_TRIES_PER_DAY: RateLimitRule = {
+  bucket: "auth-code-email-day",
+  max: 30,
+  windowMs: 24 * 60 * 60_000,
+};
+
+/**
+ * Count one hit on `value` and decide over a ROLLING window: the current fixed window's count
+ * plus the previous window's, weighted by the share of it that still falls inside the last
+ * `windowMs` (the usual two-window estimate). Fails open when the cache errors, like `consume`.
+ */
+export async function consumeRolling(
+  counter: IntKeyspace<RateLimitKey>,
+  rule: RateLimitRule,
+  value: string,
+  now = Date.now(),
+): Promise<{ allowed: boolean; retryAfter: number }> {
+  let current: number;
+  try {
+    current = await counter.increment(rateLimitKey(rule, value, now), 1);
+  } catch {
+    return { allowed: true, retryAfter: 0 };
+  }
+  let previous = 0;
+  try {
+    previous = (await counter.get(rateLimitKey(rule, value, now - rule.windowMs))) ?? 0;
+  } catch {
+    previous = 0; // a miss: nothing counted in the previous window
+  }
+  const elapsed = (now % rule.windowMs) / rule.windowMs;
+  const estimate = previous * (1 - elapsed) + current;
+  if (estimate <= rule.max) return { allowed: true, retryAfter: 0 };
+  return { allowed: false, retryAfter: secondsLeft(rule, now) };
 }
 
 /** 429 + Retry-After with the backend's stable error body. */
@@ -101,6 +159,8 @@ export const tooManyResponse = (retryAfter: number) =>
 export function emailRateLimitPlugin(
   counter: IntKeyspace<RateLimitKey>,
   enabled: boolean,
+  /** The daily code cap's store: kept two days (cache.ts codeTriesDaily), never the 2-hour one (Z8). */
+  dayCounter: IntKeyspace<RateLimitKey> = counter,
 ): BetterAuthPlugin {
   return {
     id: "academorix-email-rate-limit",
@@ -114,12 +174,23 @@ export function emailRateLimitPlugin(
       } catch {
         return; // not JSON: Better Auth answers it
       }
-      const phone = typeof body.phoneNumber === "string" ? body.phoneNumber.trim() : "";
-      const email = typeof body.email === "string" ? normalizeEmail(body.email) : "";
-      const key = phone || email;
+      // CR1: the route's own field only, never a field the caller adds to pick a bucket.
+      const key =
+        limitFieldFor(new URL(request.url).pathname) === "phone"
+          ? typeof body.phoneNumber === "string"
+            ? body.phoneNumber.trim()
+            : ""
+          : typeof body.email === "string"
+            ? normalizeEmail(body.email)
+            : "";
       if (!key) return;
       const d = await consume(counter, rule, key);
       if (!d.allowed) return { response: tooManyResponse(d.retryAfter) };
+      // CR2: the typed code also has a rolling 24-hour cap per address.
+      if (new URL(request.url).pathname.endsWith(CODE_SIGN_IN_PATH)) {
+        const day = await consumeRolling(dayCounter, CODE_TRIES_PER_DAY, key);
+        if (!day.allowed) return { response: tooManyResponse(day.retryAfter) };
+      }
     },
   };
 }

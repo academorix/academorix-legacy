@@ -4,17 +4,26 @@ import type { IntKeyspace } from "encore.dev/storage/cache";
 import { describe, expect, it } from "vitest";
 import { identity } from "~encore/clients";
 
-import { hit, RATE_LIMITED, WORKER_EGRESS_FACTOR, type RateLimitKey } from "../../lib/rate-limit";
+import {
+  hit,
+  RATE_LIMITED,
+  rateLimitKey,
+  WORKER_EGRESS_FACTOR,
+  type RateLimitKey,
+} from "../../lib/rate-limit";
 import {
   AUTH_EMAIL_LIMITS,
   authRateLimitStorage,
   CLIENT_IP_HEADER,
+  CODE_TRIES_PER_DAY,
+  consumeRolling,
   emailRateLimitPlugin,
   emailRuleFor,
+  limitFieldFor,
   mirrorRetryAfter,
   stampClientIp,
 } from "./auth-rate-limit";
-import { signupAttempts } from "./cache";
+import { codeTriesDaily, signupAttempts } from "./cache";
 import { LOOKUP_LIMITS } from "./api";
 import { PASSWORD_POLICY_LIMIT } from "./password-policy";
 
@@ -31,6 +40,9 @@ function memoryCounter() {
       const n = (store.get(id(k)) ?? 0) + by;
       store.set(id(k), n);
       return n;
+    },
+    async get(k: RateLimitKey) {
+      return store.get(id(k));
     },
   } as unknown as IntKeyspace<RateLimitKey>;
 }
@@ -132,6 +144,9 @@ describe("Better Auth per-address limits (L.6)", () => {
     expect(emailRuleFor("/auth/sign-in/email")?.bucket).toBe("auth-signin-email");
     expect(emailRuleFor("/auth/sign-in/magic-link")?.bucket).toBe("auth-magic-email");
     expect(emailRuleFor("/auth/request-password-reset")?.bucket).toBe("auth-reset-email");
+    // The typed sign-in code is its own route and rule, never the password route's.
+    expect(emailRuleFor("/auth/sign-in/email-otp")?.bucket).toBe("auth-code-email");
+    expect(emailRuleFor("/auth/sign-in/email")?.bucket).toBe("auth-signin-email");
     expect(emailRuleFor("/auth/two-factor/verify-totp")).toBeNull();
     expect(emailRuleFor("/auth/get-session")).toBeNull();
   });
@@ -159,6 +174,140 @@ describe("Better Auth per-address limits (L.6)", () => {
     expect(
       await run(plugin, post("/sign-in/email", { email: `other-${email}`, password: "x" })),
     ).toBeUndefined();
+  });
+
+  it("refuses one address past 10 sign-in code tries in 15 minutes, right or wrong", async () => {
+    const plugin = emailRateLimitPlugin(memoryCounter(), true);
+    const email = `code-${Date.now()}@example.test`;
+    const rule = AUTH_EMAIL_LIMITS["/sign-in/email-otp"]!;
+    expect(rule.max).toBe(10);
+    for (let i = 0; i < rule.max; i++)
+      expect(
+        await run(plugin, post("/sign-in/email-otp", { email, otp: String(100000 + i) })),
+      ).toBeUndefined();
+    const refused = await run(
+      plugin,
+      post("/sign-in/email-otp", { email: email.toUpperCase(), otp: "123456" }),
+    );
+    expect((refused as { response: Response }).response.status).toBe(429);
+    // The magic-link request (which sends the mail) has its own, separate counter.
+    expect(await run(plugin, post("/sign-in/magic-link", { email }))).toBeUndefined();
+    // Another address is unaffected.
+    expect(
+      await run(plugin, post("/sign-in/email-otp", { email: `x-${email}`, otp: "123456" })),
+    ).toBeUndefined();
+  });
+
+  it("CR1: a different phoneNumber on each code try does not open a new bucket", async () => {
+    const plugin = emailRateLimitPlugin(memoryCounter(), true);
+    const email = `cr1-${Date.now()}@example.test`;
+    const rule = AUTH_EMAIL_LIMITS["/sign-in/email-otp"]!;
+    for (let i = 0; i < rule.max; i++)
+      expect(
+        await run(
+          plugin,
+          post("/sign-in/email-otp", {
+            email,
+            otp: String(100000 + i),
+            phoneNumber: `+97150${String(1000000 + i)}`,
+          }),
+        ),
+      ).toBeUndefined();
+    // The eleventh try, with yet another phone number, is refused: the email is the key.
+    const refused = await run(
+      plugin,
+      post("/sign-in/email-otp", { email, otp: "123456", phoneNumber: "+971509999999" }),
+    );
+    expect((refused as { response: Response }).response.status).toBe(429);
+  });
+
+  it("CR1: each route counts its own field only", () => {
+    expect(limitFieldFor("/auth/sign-in/email-otp")).toBe("email");
+    expect(limitFieldFor("/auth/sign-in/email")).toBe("email");
+    expect(limitFieldFor("/auth/sign-in/magic-link")).toBe("email");
+    expect(limitFieldFor("/auth/sign-in/phone-number")).toBe("phone");
+    expect(limitFieldFor("/auth/phone-number/send-otp")).toBe("phone");
+    expect(limitFieldFor("/auth/phone-number/verify")).toBe("phone");
+  });
+
+  it("CR1: a phone route is not opened by an extra email either", async () => {
+    const plugin = emailRateLimitPlugin(memoryCounter(), true);
+    const phoneNumber = `+97155${String(Date.now()).slice(-7)}`;
+    const rule = AUTH_EMAIL_LIMITS["/sign-in/phone-number"]!;
+    for (let i = 0; i < rule.max; i++)
+      expect(
+        await run(
+          plugin,
+          post("/sign-in/phone-number", {
+            phoneNumber,
+            password: "x",
+            email: `p${i}@example.test`,
+          }),
+        ),
+      ).toBeUndefined();
+    const refused = await run(
+      plugin,
+      post("/sign-in/phone-number", { phoneNumber, password: "x", email: "z@example.test" }),
+    );
+    expect((refused as { response: Response }).response.status).toBe(429);
+  });
+
+  it("CR2: a rolling 24-hour cap of 30 code tries per address", async () => {
+    const counter = memoryCounter();
+    const day = CODE_TRIES_PER_DAY;
+    expect(day.max).toBe(30);
+    // Mid-window, with nothing in the previous window: 30 allowed, the 31st refused.
+    const start = Math.floor(Date.now() / day.windowMs) * day.windowMs + day.windowMs / 2;
+    for (let i = 0; i < day.max; i++)
+      expect((await consumeRolling(counter, day, "a@example.test", start)).allowed).toBe(true);
+    const refused = await consumeRolling(counter, day, "a@example.test", start);
+    expect(refused.allowed).toBe(false);
+    expect(refused.retryAfter).toBeGreaterThan(0);
+    // Another address is its own count.
+    expect((await consumeRolling(counter, day, "b@example.test", start)).allowed).toBe(true);
+  });
+
+  it("CR2: the previous day's tries still count by the share inside the last 24 hours", async () => {
+    const counter = memoryCounter();
+    const day = CODE_TRIES_PER_DAY;
+    const windowStart = Math.floor(Date.now() / day.windowMs) * day.windowMs;
+    // 30 tries late in the previous window.
+    for (let i = 0; i < day.max; i++)
+      await consumeRolling(counter, day, "c@example.test", windowStart - 60_000);
+    // A quarter into the new window, 75% of those 30 (22.5) still count: 7 more are allowed.
+    const now = windowStart + day.windowMs / 4;
+    let allowed = 0;
+    while ((await consumeRolling(counter, day, "c@example.test", now)).allowed) allowed++;
+    expect(allowed).toBe(7);
+  });
+
+  it("CR2: the code route refuses once the day's tries are spent, even under the 15-minute cap", async () => {
+    const counter = memoryCounter();
+    const plugin = emailRateLimitPlugin(counter, true);
+    const email = `cr2-${Date.now()}@example.test`;
+    for (let i = 0; i < CODE_TRIES_PER_DAY.max; i++)
+      await consumeRolling(counter, CODE_TRIES_PER_DAY, email);
+    const refused = await run(plugin, post("/sign-in/email-otp", { email, otp: "123456" }));
+    expect((refused as { response: Response }).response.status).toBe(429);
+    // The magic-link request is not part of the code's daily count.
+    expect(await run(plugin, post("/sign-in/magic-link", { email }))).toBeUndefined();
+  });
+
+  it("Z8: the day's code tries live in the two-day keyspace of the real cache, not the 2-hour one", async () => {
+    // The real Encore cache, as better-auth.ts wires the plugin: the 15-minute rule in
+    // signupAttempts, the daily cap in codeTriesDaily (kept 50 h, cache.ts).
+    const plugin = emailRateLimitPlugin(signupAttempts, true, codeTriesDaily);
+    const email = `z8-${Date.now()}@example.test`;
+    for (let i = 0; i < CODE_TRIES_PER_DAY.max; i++)
+      await consumeRolling(codeTriesDaily, CODE_TRIES_PER_DAY, email);
+    const refused = await run(plugin, post("/sign-in/email-otp", { email, otp: "123456" }));
+    expect((refused as { response: Response }).response.status).toBe(429);
+    // The 2-hour store never held the day's count.
+    const now = Date.now();
+    expect(await signupAttempts.get(rateLimitKey(CODE_TRIES_PER_DAY, email, now))).toBeUndefined();
+    expect(await codeTriesDaily.get(rateLimitKey(CODE_TRIES_PER_DAY, email, now))).toBeGreaterThan(
+      0,
+    );
   });
 
   it("is off when disabled (local dev) and ignores GETs and bodies without an email", async () => {

@@ -261,6 +261,10 @@ export const STRINGS: Record<string, string> = {
   "Oversight by Academorix": "Oversight от Academorix",
   "Shop by Academorix": "Shop от Academorix",
   "Showcase by Academorix": "Showcase от Academorix",
+  "Planner by Academorix": "Planner от Academorix",
+  "Community by Academorix": "Community от Academorix",
+  "Desk by Academorix": "Desk от Academorix",
+  "Video by Academorix": "Video от Academorix",
   "by Academorix": "от Academorix",
   // 15 Nov, evening: one menu anatomy (excerpts), the featured panels, previous / next briefs
   Pay: "Pay",

@@ -39,7 +39,9 @@ export function SessionFunding({ eventId, startsAt }: { eventId: string; startsA
   const t = useT();
   const bookings = useSessionBookings(eventId);
   const win = reportWindow(startsAt);
-  const report = useSessionReport(win, { enabled: !!bookings.data?.bookings.length });
+  const report = useSessionReport(win ?? { from: "", to: "" }, {
+    enabled: !!win && !!bookings.data?.bookings.length,
+  });
 
   // A role with no say over bookings sees no funding section at all.
   if (bookings.isError && denied(bookings.error)) return null;
@@ -71,7 +73,13 @@ export function SessionFunding({ eventId, startsAt }: { eventId: string; startsA
                 ))}
               </ul>
               {report.isError ? (
-                <p className="type-small text-muted">{t("console.money.r164.funding.noDetail")}</p>
+                <p className="type-small text-muted">
+                  {t(
+                    denied(report.error)
+                      ? "console.money.r164.funding.noDetail"
+                      : "console.money.fu.noDetailFailed",
+                  )}
+                </p>
               ) : null}
             </>
           )

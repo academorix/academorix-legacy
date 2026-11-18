@@ -57,6 +57,7 @@ import {
   zatcaStateOf,
   type ZatcaStateView,
 } from "./settings/money-model";
+import { academyToday } from "./datetime";
 
 const STATUSES: readonly InvoiceStatus[] = [
   "overdue",
@@ -74,7 +75,7 @@ type Translate = ReturnType<typeof useI18n>["t"];
 
 // --- invoices ---------------------------------------------------------------------------
 
-const todayIso = () => new Date().toISOString().slice(0, 10);
+const todayIso = () => academyToday();
 
 /** The due date with how far off it is in words ("3 days overdue"); words only on open invoices. */
 function DueCell({ row }: { row: AdminInvoiceRow }) {

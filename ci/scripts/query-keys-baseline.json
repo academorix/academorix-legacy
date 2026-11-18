@@ -58,6 +58,7 @@
   "packages/academorix/api/src/react/facilities.tsx": 3,
   "packages/academorix/api/src/react/finance.tsx": 8,
   "packages/academorix/api/src/react/front-desk.tsx": 2,
+  "packages/academorix/api/src/react/idempotent-write.ts": 2,
   "packages/academorix/api/src/react/index.tsx": 2,
   "packages/academorix/api/src/react/marketing.tsx": 1,
   "packages/academorix/api/src/react/messaging.tsx": 4,

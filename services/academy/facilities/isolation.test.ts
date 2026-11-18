@@ -282,6 +282,35 @@ describe("facilities isolation", () => {
     expect(await count(B)).toEqual({ models: 0, versions: 0 });
   });
 
+  it("venue writes with a draft version (ADR 0058): B's restore, publish and save with A's version numbers change nothing of A's", async () => {
+    const venueId = A.resources.venue;
+    const before = await facilities.venueModel({ venueId, draft: true }, { authData: A.owner });
+    for (const call of [
+      () =>
+        facilities.restoreVenueVersion(
+          { idempotencyKey: idem(), venueId, version: 1, draftVersion: before.draftVersion },
+          { authData: B.owner },
+        ),
+      () =>
+        facilities.publishVenue(
+          { idempotencyKey: idem(), venueId, draftVersion: before.draftVersion, note: "x" },
+          { authData: B.owner },
+        ),
+      () =>
+        facilities.saveVenueDraft(
+          { idempotencyKey: idem(), venueId, draftVersion: before.draftVersion, model: downtown },
+          { authData: B.owner },
+        ),
+    ])
+      await expect(call()).rejects.toMatchObject({ code: "not_found" });
+    const after = await facilities.venueModel({ venueId, draft: true }, { authData: A.owner });
+    expect([after.draftVersion, after.publishedVersion, after.updatedAt]).toEqual([
+      before.draftVersion,
+      before.publishedVersion,
+      before.updatedAt,
+    ]);
+  });
+
   it("venue live (Venue in 3D, L1): B gets not_found for A's venue, with or without a time", async () => {
     const venueId = A.resources.venue;
     const mine = await facilities.venueLive({ venueId }, { authData: A.owner });

@@ -198,6 +198,11 @@ days). No budget here: step 10.
 
 ## 9. Upload the model weights
 
+> **Gate (lead, 17 Nov 2026): do not upload any weights yet.** Version 1 and version 2 of the detector are measured on the
+> same clips first (`docs/plans/video-model-finding-2026-11-17.md`, section 6); v2 stays the default until then. Everything
+> before this step (1 to 8) and the staging smoke test with the fake runner can go on without weights. Where the
+> match video itself is stored is a separate bucket decision: `docs/runbooks/video-storage.md`.
+
 The image never contains weights. The worker downloads them at job start and refuses to run if
 their sha256 differs from the job definition's `WEIGHTS_SHA256`.
 

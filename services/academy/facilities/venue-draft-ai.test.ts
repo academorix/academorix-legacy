@@ -151,7 +151,7 @@ describe("the compact plan (pure)", () => {
       }),
     );
     expect(bad.ok).toBe(false);
-    if (!bad.ok) expect(bad.problems.join(" ")).toContain("kind from the catalogue");
+    expect(bad.ok ? "" : bad.problems.join(" ")).toContain("kind from the catalogue");
     const prompt = repairPrompt("first", '{"a":1}', ["spaces.0.kind: a kind from the catalogue"]);
     expect(prompt).toContain("- spaces.0.kind: a kind from the catalogue");
     expect(prompt.trim().split("\n").at(-1)).toContain(VENUE_DRAFT_TOOL);

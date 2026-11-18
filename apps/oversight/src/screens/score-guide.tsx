@@ -10,7 +10,11 @@ import { PageHeader, PageShell } from "@/components/kit-console/page-header";
 import { SubPageHeader } from "@/components/kit-console/sub-page-header";
 import { BandChip, BandShape, DataBar, Panel, QueryState } from "@/components/kit";
 import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, type OversightI18nValue } from "@/lib/i18n";
+
+type Translate = OversightI18nValue["t"];
+type Fmt = ReturnType<typeof useFmt>;
+type CaseWords = ReturnType<typeof useCaseWords>;
 
 /*
  * How the scorecard works (design canvas, boards CcScoreMap, CcScoreMapP1, CcScoreMapP2): the
@@ -20,11 +24,14 @@ import { useI18n } from "@/lib/i18n";
  * is computed in the screen and nothing is about a child.
  */
 
-function Pillars({ guide, authority }: { guide: ScoreGuide; authority: string }) {
-  const { t } = useI18n();
-  const { n, date } = useFmt();
-  const words = useCaseWords();
-  const columns: SummaryColumn<ScoreGuidePillar>[] = [
+/** The pillars table's columns. Module-level: its cells are not components defined during render. */
+function pillarColumns(
+  t: Translate,
+  n: Fmt["n"],
+  words: CaseWords,
+  authority: string,
+): SummaryColumn<ScoreGuidePillar>[] {
+  return [
     {
       id: "pillar",
       header: t("oversight.scoreGuide.col.pillar"),
@@ -82,6 +89,13 @@ function Pillars({ guide, authority }: { guide: ScoreGuide; authority: string })
         ),
     },
   ];
+}
+
+function Pillars({ guide, authority }: { guide: ScoreGuide; authority: string }) {
+  const { t } = useI18n();
+  const { n, date } = useFmt();
+  const words = useCaseWords();
+  const columns = pillarColumns(t, n, words, authority);
   return (
     <Panel
       aside={

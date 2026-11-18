@@ -91,7 +91,7 @@ runs:
         set -o pipefail
         start=$SECONDS
         pnpm install --frozen-lockfile --config.side-effects-cache=false 2>&1 | tee "$RUNNER_TEMP/pnpm-install.log" || rc=$?
-        echo "pnpm install: $((SECONDS - start)) s; store: $(pnpm store path 2>/dev/null || echo unknown)"
+        echo "pnpm install: $((SECONDS - start)) s; store: $(pnpm store path 2>/dev/null || echo unknown); lock directory: ${XDG_RUNTIME_DIR:-/tmp} (pnpm processes only wait for each other when they share it)"
         grep -E "reused [0-9]+, downloaded [0-9]+" "$RUNNER_TEMP/pnpm-install.log" | tail -n 1 || echo "(no 'reused N, downloaded M' line in the install output)"
         exit "${rc:-0}"
     # Turbo's local cache, kept in the Actions cache (no remote cache, no account). Jobs that run no

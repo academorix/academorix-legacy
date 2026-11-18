@@ -185,11 +185,33 @@ if alive; then
   log "the daemon on $SOCKET is stale: $STALE; it is replaced if no client is attached"
 fi
 mkdir -p "$(dirname "$LOCK")" 2>/dev/null
-exec 9>"$LOCK"; chmod 666 "$LOCK" 2>/dev/null || true
+# Open the lock WITHOUT creating it when it exists: a read-only descriptor is enough for flock, and creating it
+# (O_CREAT) on a file another runner user owns is refused in a sticky /tmp with fs.protected_regular=2 (box 2: runners
+# of three users; the first run died on "Permission denied" and "flock: 9: Bad file descriptor"). A lock this user
+# cannot open at all is reported (file, owner, mode, user) and replaced by a lock file of its own.
+describe_lock() { echo "$1 owner $(stat -c '%U:%G' "$1" 2>/dev/null || echo '?') mode $(stat -c '%a' "$1" 2>/dev/null || echo '?'), running as $(id -un)"; }
+open_lock() {
+  if [ -e "$LOCK" ]; then
+    { exec 9<"$LOCK"; } 2>/dev/null && return 0
+  else
+    { exec 9>"$LOCK"; } 2>/dev/null && { chmod 666 "$LOCK" 2>/dev/null || true; return 0; }
+  fi
+  log "::warning::" "cannot open the lock $(describe_lock "$LOCK"); using a lock file of this user instead (daemons of other users cannot be shared anyway)"
+  LOCK="${LOCK}.$(id -u)"
+  { exec 9>"$LOCK"; } 2>/dev/null && return 0
+  log "::error::" "cannot open the lock file $(describe_lock "$LOCK") either"
+  return 1
+}
+open_lock || exit 1
 # Wait for the lock in short turns: the moment a healthy daemon is up (another job's start succeeded) nobody still
 # queued needs the lock (train 2: nine shards queued behind slow starts and died on "no lock after 300 s").
 lock_waited=0
-until flock -x -w 5 9; do
+# flock -E 99: 99 means "still locked after the 5 s"; any other failure is an error and ends the wait at once (it
+# used to loop without sleeping: "no lock after 900 s" within 43 ms).
+while :; do
+  flock -x -w 5 -E 99 9; rc=$?
+  [ "$rc" -eq 0 ] && break
+  if [ "$rc" -ne 99 ]; then log "::error::" "flock failed (exit $rc) on $(describe_lock "$LOCK")"; exit 1; fi
   if alive && [ -z "$(stale_reason)" ]; then log "a daemon was started by another job"; exit 0; fi
   lock_waited=$((lock_waited + 5))
   if [ "$lock_waited" -ge "${ENCORE_CI_LOCK_WAIT:-900}" ]; then log "::error::no lock after ${lock_waited} s"; exit 1; fi

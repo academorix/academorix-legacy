@@ -165,5 +165,23 @@ start=$SECONDS; out=$(ensure 2>&1); rc=$?; took=$((SECONDS - start))
 [ "$rc" = 0 ] && [ "$took" -lt 12 ] && echo "$out" | grep -q "started by another job" && ok "11: a waiter left the queue ${took}s in, while the lock was still held (14 s)" || bad "11: rc=$rc took=$took $out"
 pkill -f "$work/stub.py"; sleep 1
 
+# (12) the lock file of another runner user (box 2: three users share /tmp, fs.protected_regular=2 refuses O_CREAT on
+# a file another user owns). The test cannot become another user; it models the two ways that file can look to us:
+# (12a) read-only (mode 444): a read-only descriptor is enough for flock, nothing is created or written.
+pkill -f "$work/stub.py"; sleep 1; rm -f "$work/home/encored.sock" "$work/home/ensure-generation"
+ro="$work/readonly.lock"; : >"$ro"; chmod 444 "$ro"
+out=$(ENCORE_CI_LOCK="$ro" ensure 2>&1); rc=$?
+[ "$rc" = 0 ] && [ "$(daemons)" = 1 ] && ! echo "$out" | grep -q "cannot open the lock" && ok "12a: a read-only lock file was opened without creating it; a daemon was started" || bad "12a: rc=$rc $out"
+# (12b) not even readable (mode 000): reported with file, owner, mode and user; a lock file of our own is used; the job goes on.
+pkill -f "$work/stub.py"; sleep 1; rm -f "$work/home/encored.sock" "$work/home/ensure-generation"
+nr="$work/unreadable.lock"; : >"$nr"; chmod 000 "$nr"
+out=$(ENCORE_CI_LOCK="$nr" ensure 2>&1); rc=$?
+[ "$rc" = 0 ] && [ "$(daemons)" = 1 ] && echo "$out" | grep -q "cannot open the lock $nr owner $(id -un):$(id -gn) mode 0, running as $(id -un)" && [ -f "$nr.$(id -u)" ] && ok "12b: an unreadable lock was reported (file, owner, mode, user) and replaced by a lock of this user" || bad "12b: rc=$rc $out"
+# (12c) no lock can be opened at all: fails at once with the reason, not after a wait loop.
+pkill -f "$work/stub.py"; sleep 1; rm -f "$work/home/encored.sock" "$work/home/ensure-generation"
+start=$SECONDS; out=$(ENCORE_CI_LOCK="/nonexistent/dir/encore.lock" ensure 2>&1); rc=$?; took=$((SECONDS - start))
+[ "$rc" != 0 ] && [ "$took" -lt 5 ] && echo "$out" | grep -q "cannot open the lock file" && ok "12c: no usable lock path failed in ${took}s with the reason (it used to loop: 'no lock after 900 s' in 43 ms)" || bad "12c: rc=$rc took=$took $out"
+chmod 600 "$nr" 2>/dev/null; pkill -f "$work/stub.py"; sleep 1
+
 [ "$fail" = 0 ] && echo "ALL PASS" || echo "FAILED"
 exit "$fail"

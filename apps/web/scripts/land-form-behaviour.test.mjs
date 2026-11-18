@@ -13,7 +13,7 @@ import { dirname, resolve } from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { compareForms, reduceResult } from "./land-form-behaviour.mjs";
+import { behaviourView, compareForms, reduceResult } from "./land-form-behaviour.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const FORMS = ["contact", "enterprise", "briefing", "beta", "dpa", "demo", "demoplain", "demobad"];
@@ -169,5 +169,49 @@ describe("land form behaviour fixtures", () => {
     assert.equal(r.htmlLength, 8);
     assert.match(r.htmlSha256, /^[0-9a-f]{64}$/);
     assert.equal(r.requests[0].headers.origin, "http://localhost:PORT");
+  });
+});
+
+describe("the behaviour view (a refactor that swaps a control for a library one)", () => {
+  const live = (mutate) => {
+    const fx = JSON.parse(JSON.stringify(fixture("briefing")));
+    mutate(fx);
+    return fx;
+  };
+  const view = (fx) => behaviourView(fx);
+
+  it("ignores the HTML hash and length, the focused element's classes and the buttons' classes", () => {
+    const changed = live((fx) => {
+      for (const steps of Object.values(fx.flows)) {
+        for (const st of steps) {
+          if (st.htmlSha256) st.htmlSha256 = "0".repeat(64);
+          if (st.htmlLength) st.htmlLength += 1;
+          if (st.active) st.active.cls = "other";
+          for (const b of st.buttons ?? []) b.cls = "other";
+        }
+      }
+    });
+    const rows = compareForms(view(fixture("briefing")), view(changed));
+    assert.ok(rows.every((r) => r.status === "PASS"));
+    // while the full comparison still sees it
+    assert.ok(compareForms(fixture("briefing"), changed).some((r) => r.status === "FAIL"));
+  });
+
+  it("still flags a changed request, text or focus", () => {
+    const body = live((fx) => {
+      const req = fx.flows.main.at(-1).requests[0];
+      req.body = req.body.replace("scope", "scoop");
+    });
+    assert.ok(compareForms(view(fixture("briefing")), view(body)).some((r) => r.status === "FAIL"));
+    const text = live((fx) => {
+      fx.flows.main[1].text += " x";
+    });
+    assert.ok(compareForms(view(fixture("briefing")), view(text)).some((r) => r.status === "FAIL"));
+    const focus = live((fx) => {
+      fx.flows.main[1].active = { ...fx.flows.main[1].active, tag: "div" };
+    });
+    assert.ok(
+      compareForms(view(fixture("briefing")), view(focus)).some((r) => r.status === "FAIL"),
+    );
   });
 });

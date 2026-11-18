@@ -51,6 +51,45 @@ const here = dirname(fileURLToPath(import.meta.url));
 
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]", "::1"]);
 
+const PICKER_WORDS = [
+  "Owner or director",
+  "Admin or finance",
+  "Head coach",
+  "Something else",
+  "Fewer than 50 athletes",
+  "50 – 150 athletes",
+  "150 – 750 athletes",
+  "More than 750 athletes",
+  "United Arab Emirates",
+  "Saudi Arabia",
+  "Bahrain",
+  "Qatar",
+  "Kuwait",
+  "Oman",
+  "Somewhere else",
+  "Football",
+  "Swimming",
+  "Tennis",
+  "Basketball",
+  "Karate and martial arts",
+  "Athletics",
+  "Gymnastics",
+  "Volleyball",
+  "Handball",
+  "Padel",
+  "Other sport",
+  "1 selected",
+];
+
+/** The founding application's selects (the same words as the demo's, and "what do you use today"). */
+const FOUNDING_WORDS = [
+  ...PICKER_WORDS.slice(0, 15),
+  "Spreadsheets and messaging apps",
+  "Another academy system",
+  "Paper",
+  "Nothing yet, we are opening",
+];
+
 const FORMS = {
   contact: {
     path: "/contact",
@@ -69,6 +108,18 @@ const FORMS = {
   },
   enterprise: {
     path: "/enterprise",
+    // The radio cards show the long words on every screen (the segmented row showed the short
+    // ones from 640 px): the labels of the academies choice are not compared as text.
+    dropLines: [
+      "One academy, several branches",
+      "One, several branches",
+      "2 to 5 academies",
+      "2 to 5",
+      "More than 5 academies",
+      "More than 5",
+      "A federation or authority",
+      "An authority",
+    ],
     kind: "enterprise",
     region: ".en-form",
     fill: async (p, page) => {
@@ -76,7 +127,12 @@ const FORMS = {
       await p.locator("[data-field=email] input").fill("khalid@example.com");
       await p.locator("[data-field=organization] input").fill("Oryx Sports Group");
       await pickSelect(page, p, "role");
-      await p.locator("[data-field=academies] .en-acad-o").nth(1).click();
+      await p
+        .locator(
+          "[data-field=academies] .en-acad-o, [data-field=academies] .radio-button-group__item",
+        )
+        .nth(1)
+        .click();
       await p.locator("[data-field=message] textarea").fill("Eight academies in two emirates.");
       await p.locator("[data-field=consent] label").first().click();
     },
@@ -90,7 +146,10 @@ const FORMS = {
       await p.locator("[data-field=email] input").fill("khalid@example.com");
       await p.locator("[data-field=organization] input").fill("Federation of Sport");
       await pickSelect(page, p, "role");
-      await p.locator("[data-field=scope] .ov-seg-o").nth(1).click();
+      await p
+        .locator("[data-field=scope] .ov-seg-o, [data-field=scope] .radio-button-group__item")
+        .nth(1)
+        .click();
       await p.locator("[data-field=message] textarea").fill("Oversight of club licensing.");
       await p.locator("[data-field=consent] label").first().click();
     },
@@ -124,6 +183,37 @@ const FORMS = {
       await p.locator("[data-field=consent] label").first().click();
     },
   },
+  // The founding application (`/founding`): posts through the demo endpoint; sports are chips.
+  founding: {
+    path: "/founding",
+    kind: "demo",
+    dropLines: FOUNDING_WORDS,
+    region: "form.ld-form",
+    noAnother: true,
+    fill: async (p, page) => {
+      await p.locator("[data-field=name] input").fill("Khalid Al Mansoori");
+      await p.locator("[data-field=email] input").fill("khalid@example.com");
+      await p.locator("[data-field=academy] input").fill("Oryx Sports Group");
+      await pickSelect(page, p, "country");
+      await pickSelect(page, p, "size");
+      await pickSelect(page, p, "role");
+      await p.locator("[data-field=sports] button").first().click();
+      await p.locator("[data-field=message] textarea").fill("Opening a second branch in January.");
+      await p.locator("[data-field=consent] label").first().click();
+    },
+  },
+  // The academy letter sign-up (`/resources`): one email field and a button.
+  newsletter: {
+    path: "/resources",
+    kind: "newsletter",
+    region: ".rs-form",
+    flows: ["main", "already", "e429", "e500", "e503", "abort", "offline", "sync"],
+    noAnother: true,
+    emailSel: "input[type=email]",
+    fill: async (p) => {
+      await p.locator("input[type=email]").fill("khalid@example.com");
+    },
+  },
   demo: demoForm("/demo?plan=pro"),
   demoplain: demoForm("/demo"),
   demobad: demoForm("/demo?plan=not-a-plan"),
@@ -139,6 +229,7 @@ const FORMS = {
 function demoForm(path) {
   return {
     path,
+    dropLines: PICKER_WORDS,
     kind: "demo",
     region: "[data-plan-root]",
     flows: ["main", "ref", "e400", "e429", "e500"],
@@ -174,8 +265,19 @@ async function settle(page) {
   await new Promise((r) => setTimeout(r, 120));
 }
 
+/**
+ * The control that opens a picker: the hand-made picker's button, a library Select's trigger, or a
+ * library Autocomplete's trigger group (its own button is a hidden twin for the keyboard).
+ */
+const opener = (p, field) =>
+  p
+    .locator(
+      `[data-field=${field}] .autocomplete__trigger, [data-field=${field}] .select__trigger, [data-field=${field}] button`,
+    )
+    .first();
+
 async function pickSelect(page, p, field) {
-  await p.locator(`[data-field=${field}] button`).first().click();
+  await opener(p, field).click();
   const opt = page.locator("[role=option]").first();
   await opt.waitFor({ state: "visible" });
   await settle(page);
@@ -185,7 +287,7 @@ async function pickSelect(page, p, field) {
 
 /** A multiple picker (chips): open it, take the first option, close it with Escape. */
 async function pickMulti(page, p, field) {
-  await p.locator(`[data-field=${field}] button`).first().click();
+  await opener(p, field).click();
   const opt = page.locator("[role=option]").first();
   await opt.waitFor({ state: "visible" });
   await settle(page);
@@ -332,6 +434,40 @@ export function reduceResult(result) {
 }
 
 /**
+ * The behaviour view of a (reduced) run: the same steps without what only a change of markup
+ * moves (the HTML hash and length, the class names of the focused element and of the buttons).
+ * What stays: every request (URL, method, headers, body), the visible text, the focus (tag, name,
+ * field, role), the live regions, the buttons' words and states, the fields' values and validity.
+ * `dropLines` removes lines of the options a library picker keeps in its hidden native select (and
+ * in the open list), which the hand-made picker did not have in the page text; blank lines go too.
+ * `--check --behaviour` compares this view, for a refactor that swaps a hand-made control for a
+ * library one (the markup differs by design; what the visitor can do and what is sent must not).
+ */
+export function behaviourView(result, dropLines = []) {
+  const drop = new Set(dropLines);
+  const flows = {};
+  for (const [flow, steps] of Object.entries(result.flows)) {
+    flows[flow] = steps.map((st) => {
+      const { htmlSha256: _a, htmlLength: _b, html: _c, ...rest } = st;
+      if (rest.active) {
+        // The ids react-aria draws are numbered by first appearance: a library field draws more.
+        const { cls: _d, id: _i, ...active } = rest.active;
+        rest.active = active;
+      }
+      if (rest.buttons) rest.buttons = rest.buttons.map(({ cls: _e, ...b }) => b);
+      if (drop.size && typeof rest.text === "string") {
+        rest.text = rest.text
+          .split("\n")
+          .filter((l) => l.trim() !== "" && !drop.has(l.trim()))
+          .join("\n");
+      }
+      return rest;
+    });
+  }
+  return { ...result, flows };
+}
+
+/**
  * Compares a live (reduced) run with a fixture, step by step. A step is PASS when equal, EXPECTED
  * when it differs only in fields the fixture lists for that flow (the documented intended
  * difference, with its reason), and FAIL otherwise. A flow or step missing on either side fails.
@@ -401,7 +537,14 @@ async function main() {
       continue;
     }
     const fixture = JSON.parse(readFileSync(resolve(FIXTURES, `${name}.json`), "utf8"));
-    const rows = compareForms(fixture, reduceResult(result));
+    const live = reduceResult(result);
+    const behaviour = args.includes("--behaviour");
+    const rows = behaviour
+      ? compareForms(
+          behaviourView(fixture, FORMS[name].dropLines),
+          behaviourView(live, FORMS[name].dropLines),
+        )
+      : compareForms(fixture, live);
     for (const r of rows) {
       if (r.status === "PASS") continue;
       const why = r.status === "EXPECTED" ? ` (${fixture.expected[r.flow].reason})` : "";
@@ -539,7 +682,9 @@ async function runForm(formName, base, flows) {
       await clickSubmit();
       await tick();
       await step("submit-empty");
-      await root().locator("[data-field=email] input").fill("not-an-email");
+      await root()
+        .locator(form.emailSel ?? "[data-field=email] input")
+        .fill("not-an-email");
       await tick();
       await step("invalid-email-typed");
       await form.fill(root(), page);
@@ -656,7 +801,9 @@ async function runForm(formName, base, flows) {
       await step(`answer-${flow}`);
       if (flow === "e400") {
         // The server's field errors: fixing a field re-validates (validate-on-change).
-        await root().locator("[data-field=email] input").fill("fixed@example.com");
+        await root()
+          .locator(form.emailSel ?? "[data-field=email] input")
+          .fill("fixed@example.com");
         await tick();
         await step("e400-email-fixed");
         await root().locator("[data-field=name] input").fill("");

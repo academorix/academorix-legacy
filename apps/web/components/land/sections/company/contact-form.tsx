@@ -113,7 +113,7 @@ export function ContactForm({ copy, common }: { copy: ContactFormCopy; common: F
         >
           {st.next.label}
         </More>
-        <Button className="self-start rounded-(--radius)" variant="ghost" onPress={form.reset}>
+        <Button className="self-start" variant="ghost" onPress={form.reset}>
           {common.sendAnother}
         </Button>
       </div>
@@ -250,25 +250,21 @@ export function ContactForm({ copy, common }: { copy: ContactFormCopy; common: F
           Sending: the spinner takes the label's place and the button keeps its size.
         */}
         {limited ? (
-          <Button isDisabled className="rounded-(--radius)" type="submit" variant="secondary">
+          <Button isDisabled size="lg" type="submit" variant="secondary">
             {fill(st.retryIn, { time: clock(left) })}
           </Button>
         ) : failed ? (
-          <Button
-            className="rounded-(--radius) active:scale-[0.98] motion-reduce:active:scale-100"
-            isPending={pending}
-            type="submit"
-            variant="secondary"
-          >
+          <Button isPending={pending} size="lg" type="submit" variant="secondary">
             <RetryIcon />
             {st.retry}
           </Button>
         ) : (
           <Button
-            className="relative rounded-(--radius) shadow-[0_0_0_1.5px_var(--keyline)] active:scale-[0.98] motion-reduce:active:scale-100"
+            className="relative"
             data-volt=""
             isDisabled={untouched}
             isPending={pending}
+            size="lg"
             type="submit"
           >
             <span className={cn(pending && "invisible")}>{copy.submit}</span>

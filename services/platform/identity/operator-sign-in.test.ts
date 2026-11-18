@@ -24,6 +24,7 @@ import {
   OPERATOR_SIGN_IN_LIMITS,
   redeemOperatorCode,
   redeemOperatorLink,
+  bearerSessionToken,
   refusedOnOps,
   sessionTokenSignature,
 } from "./operator-sign-in";
@@ -491,6 +492,43 @@ describe("passwordless Ops sign-in", () => {
         new Headers({ authorization: `Bearer ${victim.token}.${sha("wrong")}` }),
       );
       expect(bad.status).toBe(401);
+    });
+
+    it("(4) the guard takes a token the library signed: the session cookie of a real sign-in, sent as a Bearer header (verdict O2)", async () => {
+      const b = browser();
+      const r = (await issue(op.email, b.challenge))!;
+      const signedIn = await call("operatorSignInWithLink", {
+        token: r.token,
+        verifier: b.verifier,
+      });
+      // The cookie value exactly as the library signed it: the signature is standard base64 WITH padding.
+      const cookie = signedIn.headers.getSetCookie().find((x) => /session_token=/.test(x))!;
+      const value = decodeURIComponent(cookie.split(";")[0]!.split("=").slice(1).join("="));
+      expect(value).toMatch(/\.[A-Za-z0-9+/]+=*$/);
+      const refused = await call(
+        "enableTwoFactor",
+        {},
+        new Headers({ authorization: `Bearer ${value}` }),
+      );
+      expect(refused.status).toBe(403);
+      expect(await errorCode(refused)).toBe("OPERATOR_ENROLMENT_NOT_INVITED");
+    });
+
+    it("bearerSessionToken: a bare token, a token with its signature in base64 or base64url, never a wrong, missing or extra one", async () => {
+      const secret = (await getAuth().$context).secret;
+      const standard = createHmac("sha256", secret).update("tok").digest("base64"); // padded
+      const url = sessionTokenSignature(secret, "tok");
+      expect(bearerSessionToken("Bearer tok", secret)).toBe("tok");
+      expect(bearerSessionToken(`Bearer tok.${standard}`, secret)).toBe("tok");
+      expect(bearerSessionToken(`Bearer tok.${url}`, secret)).toBe("tok");
+      expect(bearerSessionToken(`bearer ${encodeURIComponent(`tok.${standard}`)}`, secret)).toBe(
+        "tok",
+      );
+      expect(bearerSessionToken(`Bearer tok.${sha("wrong")}`, secret)).toBeNull();
+      expect(bearerSessionToken("Bearer tok.", secret)).toBeNull();
+      expect(bearerSessionToken(`Bearer tok.${url}.extra`, secret)).toBeNull();
+      expect(bearerSessionToken(null, secret)).toBeNull();
+      expect(bearerSessionToken("Basic abc", secret)).toBeNull();
     });
   });
 

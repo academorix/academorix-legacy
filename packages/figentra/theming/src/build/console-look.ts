@@ -22,8 +22,8 @@ ${DENSE} :is(.table__cell, .table__column) {
   font-size: var(--density-text);
 }
 /* Controls: text fields, selects and buttons share one height (icon-only keep their square). From
-   768 px up only: on a phone the C look keeps 44 px touch targets (controls.css, C9). */
-@media (min-width: 768px) {
+   768 px up with a fine pointer only: on a phone or a touch tablet the C look keeps 44 px targets (controls.css, C9). */
+@media (min-width: 768px) and (pointer: fine) {
   ${DENSE} :is(.input, .select__trigger, .button:not(.button--icon-only)) {
     min-height: var(--density-control-h);
     font-size: var(--density-text);
@@ -34,8 +34,8 @@ ${DENSE} .card {
   padding: var(--density-card-p);
   font-size: var(--density-text);
 }
-/* Lists and menus: row height and type step (the library's row classes; 768 px up, as above). */
-@media (min-width: 768px) {
+/* Lists and menus: row height and type step (the library's row classes; 768 px up with a fine pointer, as above). */
+@media (min-width: 768px) and (pointer: fine) {
   ${DENSE} :is(.list-box-item, .menu-item) {
     min-height: var(--density-row-h);
     font-size: var(--density-text);
@@ -62,7 +62,7 @@ const SIDEBAR_RULES = `/* Sidebar: width, rhythm, and the current page marked by
   --sidebar-width-collapsed: 64px;
 }
 .sidebar .sidebar__menu {
-  --sidebar-menu-row-gap: calc(var(--spacing) * 1.5);
+  --sidebar-menu-row-gap: calc(var(--spacing) * 1);
   gap: var(--sidebar-menu-row-gap);
 }
 .sidebar .sidebar__menu-item-content {
@@ -78,8 +78,11 @@ const SIDEBAR_RULES = `/* Sidebar: width, rhythm, and the current page marked by
 :root[data-density="dense"] .sidebar .sidebar__menu-label {
   font-size: var(--text-sm);
 }
-:root[data-density="dense"] .sidebar .sidebar__menu-item-content {
-  min-height: calc(var(--spacing) * 9);
+/* Dense rows go under 44 px only with a fine pointer on a wide screen, never on touch. */
+@media (min-width: 768px) and (pointer: fine) {
+  :root[data-density="dense"] .sidebar .sidebar__menu-item-content {
+    min-height: calc(var(--spacing) * 9);
+  }
 }
 /* A fill is 1.1:1 on Paper: a 3px bar in the readable accent on the start edge, flipped in RTL. */
 .sidebar .sidebar__menu-item[data-current="true"] .sidebar__menu-item-content {
@@ -128,7 +131,7 @@ const COMMAND_RULES = `/* Command center: a roomier dialog, a larger search fiel
  * light), so the cell stays opaque and in-month dates take `--foreground`. All-day and spanning
  * pills: Pro sets white on the solid sport colour (3.0 to 4.2:1), so they take a 15 percent tint
  * with a sport-coloured start edge and `--foreground` text; unconfirmed keeps a dashed outline.
- * The today rule comes after the in-month date rule on purpose: it must win for today's date.
+ * The today rule comes after the in-month date rule and repeats its in-month selector, so it is at least as specific (0,4,0 against 0,3,0) and wins for today's date.
  */
 const AGENDA_RULES = `/* Agenda: readable today, month and all-day pills (colour is not the only signal: the edge and the dash stay). */
 .agenda__month-cell[data-outside-month="true"] {
@@ -140,6 +143,8 @@ const AGENDA_RULES = `/* Agenda: readable today, month and all-day pills (colour
 .agenda__day-header-date[data-today="true"],
 .agenda__month-cell-date[data-today="true"],
 .agenda__month-cell-date[data-today="true"]:hover,
+.agenda__month-cell:not([data-outside-month="true"]) > .agenda__month-cell-date[data-today="true"],
+.agenda__month-cell:not([data-outside-month="true"]) > .agenda__month-cell-date[data-today="true"]:hover,
 .agenda__current-time-label {
   background-color: var(--danger-soft);
   color: var(--danger-soft-foreground);

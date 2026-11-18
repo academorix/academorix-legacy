@@ -494,6 +494,13 @@ test("A5: Encore Cloud staging and production warn, and turn into errors after e
   r = check(dated("2026-12-31"), undefined, { today: new Date("2027-01-01") });
   assert.ok(has(r.errors, "A5", /environments\.staging is on the legacy path/));
   assert.deepEqual(only(r.warnings, "A5"), []);
+  // errorAfter is the first day of the error: the day before is a warning, the day itself is an error.
+  r = check(dated("2026-11-29"), undefined, { today: new Date("2026-11-28T23:00:00Z") });
+  assert.deepEqual(only(r.errors, "A5"), []);
+  assert.equal(only(r.warnings, "A5").length, 1);
+  r = check(dated("2026-11-29"), undefined, { today: new Date("2026-11-29T01:00:00Z") });
+  assert.equal(only(r.errors, "A5").length, 1);
+  assert.match(only(r.errors, "A5")[0].message, /an error from 2026-11-29/);
   // dev on Encore Cloud is by design, not a legacy path.
   assert.deepEqual(only(check().warnings, "A5"), []);
 });

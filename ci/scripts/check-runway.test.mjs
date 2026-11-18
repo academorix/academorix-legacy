@@ -518,7 +518,10 @@ test("the real repository tree: no errors (warnings are the drift the owner shou
 test("the real repository tree: the owner's cut-off for Encore Cloud is before the go or no-go (30 Nov)", () => {
   const day = (d) => runCheck({ root: repo, today: new Date(`${d}T12:00:00Z`) });
   assert.equal(day("2026-11-28").errors.filter((f) => f.id === "A5").length, 0);
-  const late = day("2026-12-01").errors.filter((f) => f.id === "A5");
-  assert.ok(late.length >= 2, "staging and production of the backend turn into errors");
-  assert.ok(late.every((f) => f.file === "services/runway.yaml"));
+  // errorAfter (2026-11-29) is the first day of the error, a day before the go or no-go.
+  for (const d of ["2026-11-29", "2026-11-30", "2026-12-01"]) {
+    const late = day(d).errors.filter((f) => f.id === "A5");
+    assert.ok(late.length >= 2, `${d}: staging and production of the backend are errors`);
+    assert.ok(late.every((f) => f.file === "services/runway.yaml"));
+  }
 });

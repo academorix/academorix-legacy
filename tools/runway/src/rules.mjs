@@ -11,7 +11,7 @@
 //   A3  W  account alias not defined in the root; AWS aliases with no id (one summary); an id written in a unit file;
 //       E  two aliases with one id; a confirmed AWS alias with no id; the id copies in infra configs differ from the root's `ks`
 //   A4  E  an environment's account belongs to the provider its kind implies
-//   A5  W  Encore Cloud staging / production (the legacy path); E once the root's `errorAfter` date has passed
+//   A5  W  Encore Cloud staging / production (the legacy path); E on and from the root's `errorAfter` date
 //   A6  E  an AWS environment names no account
 //   D1  E  personal / special data only in the root's regions (or a named exception); edge / none only for data none; W region unknown
 //   D2  E  data other than none needs a backup (on the unit, or on the component)
@@ -122,7 +122,7 @@ function environmentsOf(u) {
  *   root      repository root (for images.ts, the id copies and the unit files' text)
  *   units     loadUnits() output: { file, dir, doc } | { file, dir, error }
  *   rootFile  loadRoot() output: { file, doc } | { file, error } | null
- *   today     a Date; A5 turns into an error after the root's `errorAfter` (default: now)
+ *   today     a Date; A5 turns into an error on and from the root's `errorAfter` (default: now)
  */
 export function runRules({ root, units = [], rootFile = null, today = new Date() } = {}) {
   const abs = resolve(root ?? process.cwd());
@@ -293,8 +293,9 @@ export function runRules({ root, units = [], rootFile = null, today = new Date()
       ) {
         const ends = r.legacy?.["encore-cloud"]?.endsWhen ?? env.endsWhen ?? "no end is stated";
         const after = r.legacy?.["encore-cloud"]?.errorAfter;
-        const past = after !== undefined && today.toISOString().slice(0, 10) > after;
-        const msg = `${rec.where} is on the legacy path (Encore Cloud); it ends when ${ends}${after ? ` (an error after ${after})` : ""}`;
+        // errorAfter is the first day the warning is an error (the owner's cut-off, before the go or no-go).
+        const past = after !== undefined && today.toISOString().slice(0, 10) >= after;
+        const msg = `${rec.where} is on the legacy path (Encore Cloud); it ends when ${ends}${after ? ` (an error from ${after})` : ""}`;
         if (past) error("A5", u.file, msg);
         else warn("A5", u.file, msg);
       }

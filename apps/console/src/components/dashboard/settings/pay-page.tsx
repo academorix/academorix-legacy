@@ -9,6 +9,8 @@ import { ACADEMY_PLANS } from "@academorix/domain";
 import { roleCan } from "@academorix/iam";
 import { CreditCard, Wallet } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
+import type { ReactNode } from "react";
+import { useParams } from "react-router";
 
 import { Notice } from "@/components/platform";
 import { useConsoleSession } from "@/lib/console-session";
@@ -16,8 +18,7 @@ import { useI18n } from "@/lib/i18n";
 
 import { FormSkeleton } from "../ui";
 import {
-  MerchantWalletRows,
-  PayoutRows,
+  BalanceAndPayoutsEntry,
   StripeConnectRows,
   useFeeLabel,
   useGoToBusinessCheck,
@@ -30,8 +31,14 @@ import {
   SettingsRow,
   SettingsRows,
 } from "./kit";
-import { heroOf, isBusinessVerified } from "./pay-model";
-import { cardPaymentsOn, HeroChip, OnOffChip } from "./pay-parts";
+import {
+  AppliesToNewInvoices,
+  MoneyFrameworkSections,
+  MoneyTabs,
+  useMoneyTabsOn,
+} from "./money-tabs";
+import { heroOf, isBusinessVerified, scheduleParts, weekdayKey } from "./pay-model";
+import { cardPaymentsOn, HeroChip, OnOffChip, SetupSteps, useForgetBankReads } from "./pay-parts";
 
 /*
  * Academorix Pay (feedback #49, backlog S6): a financial page, top to bottom. Status (Active ·
@@ -51,17 +58,31 @@ const humanise = (key: string) => {
 
 const MAX_DUE = 12;
 
+/**
+ * `/settings/:page` for `payments`: under `console.shell.v2` the Payments tab of Money, otherwise the
+ * page the old shell has always drawn (`children`).
+ */
+export function PaymentsTabGate({ children }: { children: ReactNode }) {
+  const { page } = useParams();
+  const v2 = useMoneyTabsOn();
+  return page === "payments" && v2 ? <PayPage /> : children;
+}
+
 export function PayPage() {
   const { t } = useI18n();
+  const v2 = useMoneyTabsOn();
   const role = useConsoleSession().me?.consoleRole ?? null;
   const allowed = roleCan(role, "finance.manage");
   const status = useConnectStatus(allowed);
+  useForgetBankReads();
   // A sub-page of Payments: the sidebar keeps Payments selected, and this goes back to it.
-  const back = { to: "/settings/payments", label: t("settings.item.payments") };
+  const back = v2 ? undefined : { to: "/settings/payments", label: t("settings.item.payments") };
+  const title = v2 ? t("console.money.r119.tab.payments") : t("console.pay.title");
 
   if (!allowed)
     return (
-      <SettingsPage back={back} title={t("console.pay.title")}>
+      <SettingsPage back={back} itemId={v2 ? "payments" : undefined} title={title}>
+        {v2 ? <MoneyTabs tab="payments" /> : null}
         <ReadOnlyNote>{t("console.pay.financeOnly")}</ReadOnlyNote>
       </SettingsPage>
     );
@@ -70,8 +91,15 @@ export function PayPage() {
     <SettingsPage
       back={back}
       description={t("console.pay.description")}
-      title={t("console.pay.title")}
+      itemId={v2 ? "payments" : undefined}
+      title={title}
     >
+      {v2 ? (
+        <>
+          <MoneyTabs tab="payments" />
+          <AppliesToNewInvoices />
+        </>
+      ) : null}
       {status.isPending ? (
         <FormSkeleton label={t("console.settings.connect.loading")} rows={4} />
       ) : status.isError ? (
@@ -79,12 +107,14 @@ export function PayPage() {
       ) : (
         <PayBody status={status.data} />
       )}
+      {v2 ? <MoneyFrameworkSections tab="payments" /> : null}
     </SettingsPage>
   );
 }
 
 function PayBody({ status: s }: { status: ConnectStatus }) {
   const { t } = useI18n();
+  const v2 = useMoneyTabsOn();
   const hero = heroOf(s, cardPaymentsOn(s.state));
   const fee = useFeeLabel(useConnectBalance().data?.feeBps ?? ACADEMY_PLANS.starter.payFeeBps);
   const goToCheck = useGoToBusinessCheck();
@@ -145,19 +175,22 @@ function PayBody({ status: s }: { status: ConnectStatus }) {
         </Notice>
       ) : null}
 
-      {/* (2) Balance: the wallet per currency, then what moved. */}
+      {/* (2) The four set-up steps, each with its status in words. */}
       <SettingsCard
         flush
-        helper={t("console.settings.connect.walletHelper")}
-        title={t("console.settings.connect.walletTitle")}
+        helper={t("console.money.r117.setup.helper")}
+        title={t("console.money.r117.setup.title")}
       >
-        <MerchantWalletRows figures />
+        <SetupSteps status={s} />
       </SettingsCard>
 
-      {/* (3) Payouts. */}
-      <SettingsCard flush title={t("console.settings.connect.payoutsTitle")}>
-        <PayoutRows />
+      {/* (3) Balance and payouts live on their own page; under the old shell the rows stay here. */}
+      <SettingsCard flush title={t("console.money.r117.title")}>
+        <BalanceAndPayoutsEntry />
       </SettingsCard>
+
+      {/* (3b) Under the new shell: the masked bank account and the schedule, as Stripe reports them. */}
+      {v2 ? <PayoutAccountCard status={s} /> : null}
 
       {/* (4) Payment methods. No brand marks exist in the repo, so the names are text with a neutral icon. */}
       <SettingsCard flush title={t("console.pay.methods")}>
@@ -174,11 +207,13 @@ function PayBody({ status: s }: { status: ConnectStatus }) {
             label={t("console.pay.methods.wallets")}
             trailing={<OnOffChip on={s.chargesEnabled} />}
           />
-          <SettingsRow
-            description={t("console.pay.methods.otherHint")}
-            label={t("console.pay.methods.other")}
-            to="/settings/sales-billing"
-          />
+          {v2 ? null : (
+            <SettingsRow
+              description={t("console.pay.methods.otherHint")}
+              label={t("console.pay.methods.other")}
+              to="/settings/sales-billing"
+            />
+          )}
         </SettingsRows>
       </SettingsCard>
 
@@ -207,5 +242,52 @@ function PayBody({ status: s }: { status: ConnectStatus }) {
         <StripeConnectRows />
       </SettingsCard>
     </>
+  );
+}
+
+/** The payout bank (last four digits, bank name) and the schedule, both read from Stripe, never stored. */
+function PayoutAccountCard({ status: s }: { status: ConnectStatus }) {
+  const { t } = useI18n();
+  const bank = s.payoutBank ?? null;
+  const parts = scheduleParts(s.payoutSchedule);
+  const delay = parts ? t("console.money.r117.schedule.delay", { days: parts.days }) : "";
+  const weekday = parts ? weekdayKey(parts.weekday) : null;
+  const schedule = !parts
+    ? t("console.money.r119.payouts.noSchedule")
+    : parts.kind === "manual"
+      ? t("console.money.r117.schedule.manual")
+      : parts.kind === "daily"
+        ? t("console.money.r117.schedule.daily", { delay })
+        : parts.kind === "weekly"
+          ? t("console.money.r117.schedule.weekly", {
+              weekday: weekday
+                ? t.dynamic(`console.money.r117.weekday.${weekday}`, weekday)
+                : (parts.weekday ?? "—"),
+              delay,
+            })
+          : t("console.money.r117.schedule.monthly", { day: parts.day ?? "—", delay });
+  return (
+    <SettingsCard
+      flush
+      helper={t("console.money.r117.bank.helper")}
+      title={t("console.money.r119.payouts.title")}
+    >
+      <SettingsRows>
+        <SettingsRow
+          label={t("console.money.r117.bank.title")}
+          value={
+            bank ? (
+              <span className="type-data" dir="ltr">
+                {t("console.money.r117.bank.masked", { last4: bank.last4 })}
+                {bank.bankName ? ` · ${bank.bankName}` : ""}
+              </span>
+            ) : (
+              t("console.money.r117.bank.none")
+            )
+          }
+        />
+        <SettingsRow label={t("console.money.r117.schedule.title")} value={schedule} />
+      </SettingsRows>
+    </SettingsCard>
   );
 }

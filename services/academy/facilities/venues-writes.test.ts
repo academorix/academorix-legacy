@@ -309,7 +309,7 @@ describe("venue writes", () => {
     expect(refused("a".repeat(2_000_000))).toMatchObject({ code: "invalid_argument" });
     expect(performance.now() - t0).toBeLessThan(250);
     // the limit itself: 1,000 characters are read (and cut to 160), 1,001 are refused
-    expect(cleanVersionNote("a ".repeat(500))?.length).toBe(160);
+    expect(cleanVersionNote("a".repeat(1_000))?.length).toBe(160);
     expect(refused("a".repeat(1_001))).toMatchObject({ code: "invalid_argument" });
     // through the endpoint: a 2 MB note is refused and nothing is published
     const before = (await draftOf()).publishedVersion;

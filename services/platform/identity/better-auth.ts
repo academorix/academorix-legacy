@@ -33,6 +33,7 @@ import { checkPhoneCode, isE164, startPhoneCode } from "./phone-verify";
 import { isOperatorCached } from "./impersonation";
 import { passwordPolicyPlugin } from "./password-policy";
 import { asSecondFactor, secondFactorForPath } from "./second-factor";
+import { assertNoTrustedOriginsEnv } from "./trusted-origins-env";
 import { signInMethodForPath } from "./sign-in-method";
 import { markAppSession, noteSignIn, sessionClientOf } from "./sign-in-alert";
 import { signInLockoutPlugin } from "./sign-in-lockout";
@@ -52,6 +53,10 @@ import { refuseDeletedAccount } from "./account-deleted-check";
  *   session.activeTenantId  written ONLY by POST /identity/switch-tenant after a membership check
  *   user.personId           the cross-academy person (per_…)
  */
+
+// Better Auth reads BETTER_AUTH_TRUSTED_ORIGINS by itself in every environment: outside a local run
+// the service refuses to start while it is set (the origins come from code only; F72).
+assertNoTrustedOriginsEnv(process.env, isLocal());
 
 const LOCAL_ORIGINS = [
   "http://localhost:5173",

@@ -64,7 +64,7 @@
   --backdrop: oklch(0.135 0.006 125 / 0.4);
   --radius: 0.5rem;
   --field-radius: 0.75rem;
-  --field-border-width: 0px;
+  --field-border-width: 1px;
   --field-shadow: 0 0 0 0 transparent inset;
   --surface-row-hover: color-mix(in oklab, var(--foreground) 6%, var(--surface));
   --surface-selected: color-mix(in oklab, var(--accent) 28%, var(--surface));
@@ -142,7 +142,7 @@
   --backdrop: oklch(0.08 0.004 125 / 0.6);
   --radius: 0.5rem;
   --field-radius: 0.75rem;
-  --field-border-width: 0px;
+  --field-border-width: 1px;
   --field-shadow: 0 0 0 0 transparent inset;
   --surface-shadow: 0 0 0 1px var(--separator);
   --overlay-shadow: 0 0 0 1px var(--border), 0 16px 32px -8px oklch(0 0 0 / 0.55);

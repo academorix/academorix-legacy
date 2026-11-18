@@ -148,7 +148,7 @@
       --settings-accent-communication: var(--color-settings-accent-communication);
       --settings-accent-safety: var(--color-settings-accent-safety);
       --settings-accent-data: var(--color-settings-accent-data);
-      --field-border-width: 0px;
+      --field-border-width: 1px;
       --field-shadow: 0 0 0 0 transparent inset;
     }
 
@@ -291,7 +291,7 @@
       --settings-accent-communication: var(--color-settings-accent-communication);
       --settings-accent-safety: var(--color-settings-accent-safety);
       --settings-accent-data: var(--color-settings-accent-data);
-      --field-border-width: 0px;
+      --field-border-width: 1px;
       --field-shadow: 0 0 0 0 transparent inset;
     }
   }

@@ -69,4 +69,7 @@ runs:
     # bash .github/actions/encore-cli/ensure-daemon.test.sh
     - if: runner.os == 'Linux'
       shell: bash
+      env:
+        # The pinned CLI version, so the check knows which CLI started a daemon without running `encore version`.
+        ENCORE_CI_CLI_VERSION: ${{ steps.version.outputs.version }}
       run: bash "${{ github.action_path }}/ensure-daemon.sh"

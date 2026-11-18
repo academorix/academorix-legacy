@@ -29,13 +29,17 @@ that branch's HEAD SHA, so first confirm that SHA already passed `pnpm ci:gate` 
 2. **Backend (the owner clicks).** Encore Cloud → `academorix-xt52` → Environments → staging → Deploy →
    **Commit Hash** = the full SHA → tick **Skip Tests** (the gate already ran them). Force Rebuild only to re-test
    the build pipeline. A newly declared `secret()` must exist for that environment first, or provisioning fails
-   with `secret key(s) not defined: <Name>`; a human sets it (`docs/runbooks/integrations-and-secrets.md`).
-   "Not yet serving traffic" after about 4 minutes is a slow cold start: redeploy the same commit without rebuild.
-   Read the result with the Encore MCP `rollout_get` and `rollout_logs` (`build_logs` shows only the install).
+   with `secret key(s) not defined: <Name>` (2026-10-14: `ZatcaCredentialKey`, format `<kid>:<base64 32 bytes>`);
+   a human sets it (`docs/runbooks/integrations-and-secrets.md`).
+   "Not yet serving traffic" after about 4 minutes is a slow cold start, not a crash (on 2026-10-14 the traces
+   showed the new revision serving about 20 s later): redeploy the same commit without rebuild.
+   Read the result with the Encore MCP `rollout_get` and `rollout_logs` (`build_logs` shows only the install; the
+   HeroUI Pro / Uniwind Pro "Sign in to finish installing" lines in it are harmless, those are frontend-only packages).
 3. **Console and landing** from the same clean checkout:
-   `bash tools/scripts/deploy-frontends.sh staging [console|web|all]` (details and the manual console commands:
-   `docs/staging.md` → "Manual deploy (Actions down)"). Production asks you to type the commit and needs the
-   owner's approval.
+   `bash tools/scripts/deploy-frontends.sh staging [console|web|docs|operator|sites|all]` (the script's header lists
+   every target and flag; `all` does not include `sites`; the frontend script's behaviour and the manual console
+   commands: `docs/staging.md` → "Manual deploy (Actions down)"). Production asks you to type the commit and needs
+   the owner's approval.
 4. **Mobile** is unaffected: EAS runs from `apps/mobile` (`docs/runbooks/mobile-release.md`).
 
 Production follows the same steps with the `production` Encore environment, `build:prod`, and the owner's

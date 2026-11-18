@@ -319,28 +319,16 @@ Not built yet; the demo-world generator is shaped for it:
 
 ## Manual deploy (Actions down)
 
-The full procedure, smoke test and deploy log: `docs/runbooks/ci-fallback.md`.
+The full procedure (which path, the local gate, the backend click-through in the Encore dashboard, the smoke test)
+and the deploy log: `docs/runbooks/ci-fallback.md`. This section keeps the frontend half: what the script does and
+the manual console commands.
 
-Used on 2026-10-14 to put staging on `1166b6a` while GitHub Actions failed at startup (org billing).
-
-**Backend (Encore Cloud dashboard; the owner clicks).** academorix-xt52 → Environments → staging →
-Deploy → **Commit Hash** = the full SHA of a commit that passed `pnpm ci:gate` → tick **Skip Tests**.
-Tick Force Rebuild only to re-test the build pipeline.
-
-- Every declared `secret()` must exist for the environment first, or provisioning fails with
-  `secret key(s) not defined: <Name>` (2026-10-14: `ZatcaCredentialKey`, format
-  `<kid>:<base64 32 bytes>`). Set it as a human (`docs/runbooks/integrations-and-secrets.md`).
-- "The new deployment is not yet serving traffic" after ~4 min is a slow cold start, not a crash
-  (traces showed the new revision serving 20 s later). Redeploy the same commit without rebuild.
-- Encore's build log (MCP `build_logs`) shows only the dependency install; the HeroUI Pro /
-  Uniwind Pro "Sign in to finish installing" lines are harmless (frontend-only packages).
-
-**Console + landing, one script:** `bash tools/scripts/deploy-frontends.sh staging [console|web|all]`
-(`prod` asks you to type the commit). It sets the public URLs, injects the Cloudflare token and the
+**Console + landing, one script:** `bash tools/scripts/deploy-frontends.sh staging [console|web|docs|operator|sites|all]`
+(`all` does not include `sites`; the script's header lists every target and flag; `prod` asks you to type the commit). It sets the public URLs, injects the Cloudflare token and the
 optional public keys from Infisical `/ci`, refuses a dirty tree, and stops the landing when Google Fonts is
 unreachable (fix the machine's DNS — 1.1.1.1 / 8.8.8.8 — rather than building around it). `--ensure-keys` creates the missing optional keys (`VITE_GOOGLE_CLIENT_ID`,
 `VITE_POSTHOG_*`, `VITE_SENTRY_DSN`, `NEXT_PUBLIC_POSTHOG_KEY`, `NEXT_PUBLIC_GA_ID`) in Infisical with the placeholder `__unset__` (the CLI rejects empty values; the script treats it as not set)
-for a human to fill. The manual equivalent for the console:
+for a human to fill. The manual equivalent for the console is below.
 
 **Worker smoke run (landing and academy websites).** Between the build and the deploy the script
 runs `pnpm --filter @academorix/web smoke:cf` / `@academorix/sites smoke:cf`: the built Worker is

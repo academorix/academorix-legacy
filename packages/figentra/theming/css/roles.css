@@ -16,6 +16,77 @@
   --field-background: var(--surface);
 }
 
+:root {
+  --font-sans: "Barlow", "Tajawal", "Roboto", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Barlow Condensed", "Roboto Condensed", "Changa", "Barlow", "Roboto", ui-sans-serif, system-ui, sans-serif;
+  --font-endorse: "Geist", "IBM Plex Sans Arabic", "Roboto", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "SFMono-Regular", "Menlo", monospace;
+}
+
+:root:lang(ar) {
+  --font-sans: "Tajawal", "Barlow", "Roboto", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Changa", "Tajawal", "Barlow Condensed", ui-sans-serif, system-ui, sans-serif;
+  --font-endorse: "IBM Plex Sans Arabic", "Geist", "Tajawal", ui-sans-serif, system-ui, sans-serif;
+}
+
+:root {
+  --density-stack: 1rem;
+  --density-control-h: 2.5rem;
+  --density-row-h: 3rem;
+  --density-card-p: 1rem;
+  --density-text: 0.875rem;
+  --density-row-py: 0.75rem;
+  --density-cell-px: 1rem;
+  --density-nav-py: 0.375rem;
+}
+
+:root[data-density="compact"] {
+  --density-stack: 0.75rem;
+  --density-control-h: 2.25rem;
+  --density-row-h: 2.5rem;
+  --density-card-p: 0.75rem;
+  --density-text: 0.8125rem;
+  --density-row-py: 0.5rem;
+  --density-cell-px: 0.75rem;
+  --density-nav-py: 0.25rem;
+}
+
+:root[data-density="dense"] {
+  --density-stack: 0.5rem;
+  --density-control-h: 2rem;
+  --density-row-h: 2rem;
+  --density-card-p: 0.5rem;
+  --density-text: 0.75rem;
+  --density-row-py: 0.25rem;
+  --density-cell-px: 0.5rem;
+  --density-nav-py: 0.125rem;
+}
+
+:root,
+.light,
+[data-theme="light"] {
+  --programme-team-tag-border: transparent;
+  --programme-aquatic-tag-border: transparent;
+  --programme-individual-tag-border: var(--foreground);
+  --programme-academic-tag-border: transparent;
+  --programme-combat-tag-border: transparent;
+  --programme-youth-tag-border: transparent;
+  --programme-elite-tag-border: transparent;
+  --programme-community-tag-border: transparent;
+}
+
+.dark,
+[data-theme="dark"] {
+  --programme-team-tag-border: transparent;
+  --programme-aquatic-tag-border: transparent;
+  --programme-individual-tag-border: transparent;
+  --programme-academic-tag-border: var(--foreground);
+  --programme-combat-tag-border: var(--foreground);
+  --programme-youth-tag-border: transparent;
+  --programme-elite-tag-border: var(--foreground);
+  --programme-community-tag-border: transparent;
+}
+
 @theme inline {
   --radius-control: var(--radius);
   --radius-surface: var(--radius-surface-size);
@@ -27,6 +98,18 @@
   --radius-2xl: var(--radius-surface-size);
   --radius-3xl: var(--radius-surface-size);
   --radius-4xl: var(--radius-surface-size);
+  --color-warning-text: var(--warning-text);
+  --color-mark: var(--mark);
+  --color-surface-selected: var(--surface-selected);
+  --color-surface-row-hover: var(--surface-row-hover);
+  --color-certificate-gold: var(--certificate-gold);
+  --color-certificate-silver: var(--certificate-silver);
+  --color-certificate-bronze: var(--certificate-bronze);
+  --color-certificate-navy: var(--certificate-navy);
+  --font-sans: var(--font-sans);
+  --font-display: var(--font-display);
+  --font-endorse: var(--font-endorse);
+  --font-mono: var(--font-mono);
 }
 
 @layer components {
@@ -750,6 +833,64 @@
     border-radius: var(--radius-surface-size);
   }
 
+  /* Counts (data-count) and programme tags (data-programme-tag): colour is never the only signal. */
+  [data-count] {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.25rem;
+    height: 1.25rem;
+    padding-inline: 0.375rem;
+    border: 1px solid transparent;
+    border-radius: var(--radius-pill);
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  [data-count="for-you"] {
+    background-color: var(--accent);
+    border-color: var(--keyline);
+    color: var(--accent-foreground);
+  }
+  [data-count="overdue"] {
+    background-color: transparent;
+    border-color: var(--warning);
+    color: var(--warning-text);
+  }
+  .sidebar__menu-item .sidebar__menu-chip[data-count="for-you"] {
+    color: var(--accent-foreground);
+  }
+  .sidebar__menu-item .sidebar__menu-chip[data-count="overdue"] {
+    color: var(--warning-text);
+  }
+  [data-programme-tag="team"] {
+    box-shadow: inset 0 0 0 1px var(--programme-team-tag-border);
+  }
+  [data-programme-tag="aquatic"] {
+    box-shadow: inset 0 0 0 1px var(--programme-aquatic-tag-border);
+  }
+  [data-programme-tag="individual"] {
+    box-shadow: inset 0 0 0 1px var(--programme-individual-tag-border);
+  }
+  [data-programme-tag="academic"] {
+    box-shadow: inset 0 0 0 1px var(--programme-academic-tag-border);
+  }
+  [data-programme-tag="combat"] {
+    box-shadow: inset 0 0 0 1px var(--programme-combat-tag-border);
+  }
+  [data-programme-tag="youth"] {
+    box-shadow: inset 0 0 0 1px var(--programme-youth-tag-border);
+  }
+  [data-programme-tag="elite"] {
+    box-shadow: inset 0 0 0 1px var(--programme-elite-tag-border);
+  }
+  [data-programme-tag="community"] {
+    box-shadow: inset 0 0 0 1px var(--programme-community-tag-border);
+  }
+
   /* The field edge: border box, and the edge comes out of the block padding so a field keeps the height of a button beside it. */
   .input,
   .textarea,
@@ -769,4 +910,378 @@
   .autocomplete__trigger {
     padding-block: calc(var(--spacing, 0.25rem) * 2 - var(--field-border-width));
   }
+
+  /* The console's look on HeroUI and HeroUI Pro parts (src/build/console-look.ts). */
+  /* Density: tokens in the roles block; comfortable (the default) leaves every part as HeroUI draws it. */
+  :root:is([data-density="compact"], [data-density="dense"]) :is(.table__cell, .table__column) {
+    padding-block: var(--density-row-py);
+    padding-inline: var(--density-cell-px);
+    font-size: var(--density-text);
+  }
+  /* Controls: text fields, selects and buttons share one height (icon-only keep their square). From
+     768 px up only: on a phone the C look keeps 44 px touch targets (controls.css, C9). */
+  @media (min-width: 768px) {
+    :root:is([data-density="compact"], [data-density="dense"]) :is(.input, .select__trigger, .button:not(.button--icon-only)) {
+      min-height: var(--density-control-h);
+      font-size: var(--density-text);
+    }
+  }
+  /* Cards (Card, the settings Panel): padding and type step. */
+  :root:is([data-density="compact"], [data-density="dense"]) .card {
+    padding: var(--density-card-p);
+    font-size: var(--density-text);
+  }
+  /* Lists and menus: row height and type step (the library's row classes; 768 px up, as above). */
+  @media (min-width: 768px) {
+    :root:is([data-density="compact"], [data-density="dense"]) :is(.list-box-item, .menu-item) {
+      min-height: var(--density-row-h);
+      font-size: var(--density-text);
+    }
+  }
+  :root:is([data-density="compact"], [data-density="dense"]) [data-slot="sidebar-menu-item-content"] {
+    padding-block: var(--density-nav-py);
+  }
+  /* Forms and drawer bodies opt in with data-density-stack (a flex or grid column). */
+  :root:is([data-density="compact"], [data-density="dense"]) :is([data-slot="sheet-body"], [data-density-stack]) {
+    row-gap: var(--density-stack);
+  }
+
+  /* Sidebar: width, rhythm, and the current page marked by more than a grey fill. */
+  .sidebar__provider,
+  .sidebar {
+    --sidebar-width: 296px;
+    --sidebar-width-collapsed: 64px;
+  }
+  .sidebar .sidebar__menu {
+    --sidebar-menu-row-gap: calc(var(--spacing) * 1.5);
+    gap: var(--sidebar-menu-row-gap);
+  }
+  .sidebar .sidebar__menu-item-content {
+    min-height: calc(var(--spacing) * 11);
+  }
+  .sidebar .sidebar__menu-label {
+    font-size: var(--text-base);
+  }
+  .sidebar .sidebar__menu-icon svg {
+    width: calc(var(--spacing) * 5);
+    height: calc(var(--spacing) * 5);
+  }
+  :root[data-density="dense"] .sidebar .sidebar__menu-label {
+    font-size: var(--text-sm);
+  }
+  :root[data-density="dense"] .sidebar .sidebar__menu-item-content {
+    min-height: calc(var(--spacing) * 9);
+  }
+  /* A fill is 1.1:1 on Paper: a 3px bar in the readable accent on the start edge, flipped in RTL. */
+  .sidebar .sidebar__menu-item[data-current="true"] .sidebar__menu-item-content {
+    box-shadow: inset 3px 0 0 var(--mark);
+  }
+  .sidebar .sidebar__menu-item[data-current="true"] .sidebar__menu-item-content:dir(rtl) {
+    box-shadow: inset -3px 0 0 var(--mark);
+  }
+  /* No stray scrollbars or clipped rows: the nav scrolls vertically only. */
+  .sidebar .sidebar__content {
+    overflow-x: hidden;
+  }
+
+  /* Command center: a roomier dialog, a larger search field, 16px rows. */
+  .command__dialog--lg {
+    max-width: min(46rem, calc(100vw - 2rem));
+    max-height: min(80vh, 40rem);
+  }
+  .command__input-group [data-slot="command-input-group-input"] {
+    font-size: var(--text-lg);
+    padding-block: calc(var(--spacing) * 4);
+  }
+  .command__item {
+    font-size: var(--text-base);
+    padding-block: calc(var(--spacing) * 2.5);
+  }
+  .command__group-heading {
+    font-size: var(--text-sm);
+    padding-block: calc(var(--spacing) * 2);
+  }
+
+  /* Agenda: readable today, month and all-day pills (colour is not the only signal: the edge and the dash stay). */
+  .agenda__month-cell[data-outside-month="true"] {
+    opacity: 1;
+  }
+  .agenda__month-cell:not([data-outside-month="true"]) > .agenda__month-cell-date {
+    color: var(--foreground);
+  }
+  .agenda__day-header-date[data-today="true"],
+  .agenda__month-cell-date[data-today="true"],
+  .agenda__month-cell-date[data-today="true"]:hover,
+  .agenda__current-time-label {
+    background-color: var(--danger-soft);
+    color: var(--danger-soft-foreground);
+  }
+  .agenda__all-day-event,
+  .agenda__month-spanning-event {
+    background-color: color-mix(in srgb, var(--agenda-event-accent, var(--accent)) 15%, transparent);
+    border-inline-start: 3px solid var(--agenda-event-accent, var(--accent));
+    color: var(--foreground);
+  }
+  .agenda__all-day-event[data-status="unconfirmed"],
+  .agenda__month-spanning-event[data-status="unconfirmed"] {
+    background-color: transparent;
+    border: 1px dashed var(--agenda-event-accent, var(--accent));
+    color: var(--foreground);
+  }
+
+  /* Press feedback: a button with isPending shows a spinner before its label (icon-only: instead of its icon). */
+  .button[data-pending] {
+    cursor: progress;
+  }
+  .button[data-pending]::before {
+    content: "";
+    flex: none;
+    width: 1em;
+    height: 1em;
+    border: 2px solid currentColor;
+    border-inline-end-color: transparent;
+    border-radius: var(--radius-pill);
+    animation: button-pending-spin 0.7s linear infinite;
+  }
+  .button--icon-only[data-pending] > * {
+    display: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .button[data-pending]::before {
+      animation-duration: 2s;
+    }
+  }
+
+  /* Tables (secondary): body rows round like the header, and hover and selection are visible. */
+  .table-root--secondary .table__body .table__row > .table__cell:first-child {
+    border-start-start-radius: var(--radius-surface-size);
+    border-end-start-radius: var(--radius-surface-size);
+  }
+  .table-root--secondary .table__body .table__row > .table__cell:last-child {
+    border-start-end-radius: var(--radius-surface-size);
+    border-end-end-radius: var(--radius-surface-size);
+  }
+  @media (hover: hover) {
+    .table-root--secondary .table__row:hover .table__cell,
+    .table-root--secondary .table__row[data-hovered="true"] .table__cell {
+      background-color: var(--surface-row-hover);
+    }
+  }
+  .table-root--secondary .table__row[data-selected="true"] .table__cell {
+    background-color: var(--surface-selected);
+  }
+
+  /* Toasts: each variant tints the card with its soft pair and a start-edge bar. */
+  .toast {
+    border: 1px solid var(--border);
+    gap: 0.5rem;
+  }
+  .toast--accent {
+    --toast-tone: var(--accent);
+    --toast-soft: var(--accent-soft);
+    --toast-soft-fg: var(--accent-soft-foreground);
+  }
+  .toast--success {
+    --toast-tone: var(--success);
+    --toast-soft: var(--success-soft);
+    --toast-soft-fg: var(--success-soft-foreground);
+  }
+  .toast--warning {
+    --toast-tone: var(--warning);
+    --toast-soft: var(--warning-soft);
+    --toast-soft-fg: var(--warning-soft-foreground);
+  }
+  .toast--danger {
+    --toast-tone: var(--danger);
+    --toast-soft: var(--danger-soft);
+    --toast-soft-fg: var(--danger-soft-foreground);
+  }
+  .toast--accent,
+  .toast--success,
+  .toast--warning,
+  .toast--danger {
+    background-color: var(--toast-soft);
+    border-color: var(--toast-tone);
+    border-inline-start-width: 4px;
+  }
+  .toast--accent .toast__description,
+  .toast--success .toast__description,
+  .toast--warning .toast__description,
+  .toast--danger .toast__description {
+    color: var(--toast-soft-fg);
+  }
+  @media (hover: none) {
+    .toast[data-frontmost="true"] .toast__close-button {
+      pointer-events: auto;
+      opacity: 1;
+    }
+  }
+  .toast__close-button:focus-visible {
+    pointer-events: auto;
+    opacity: 1;
+  }
+
+  /* Cards: children may shrink below their content (a wide table scrolls inside its own wrapper). */
+  [data-slot="card"] > *,
+  [data-slot="card-content"] > * {
+    min-width: 0;
+  }
+}
+
+@keyframes button-pending-spin {
+  to {
+    rotate: 1turn;
+  }
+}
+
+@layer base {
+  /* Figures line up: digits in table cells and description lists take equal widths. */
+  :is(.table__cell, dd) {
+    font-variant-numeric: tabular-nums;
+  }
+  /* A keyboard shortcut keeps its own order inside Arabic (⌘K, not K⌘). */
+  kbd,
+  .kbd,
+  [data-slot="kbd"] {
+    direction: ltr;
+    unicode-bidi: isolate;
+  }
+  /* Optical alignment: an icon beside a label never shrinks and sits a hair closer to the text. */
+  :is(.button, .chip, [role="menuitem"], [role="option"], [role="tab"]) > svg {
+    flex-shrink: 0;
+  }
+  :is(.chip, .button) > svg:first-child:not(:last-child) {
+    margin-inline-end: 0.125rem;
+  }
+  /* Every field in a form or drawer shows the ring, including ones HeroUI renders without its own. */
+  :where([data-slot="drawer-body"], form)
+    :where(input, select, textarea, [role="combobox"]):focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  /* Cursors (docs/standards/ui.md section 4): the hand on real controls, the stop sign when disabled. */
+  :where(
+      button,
+      summary,
+      select,
+      [role="button"],
+      [role="link"],
+      [role="tab"],
+      [role="menuitem"],
+      [role="menuitemcheckbox"],
+      [role="menuitemradio"],
+      [role="option"],
+      [role="switch"],
+      [role="checkbox"],
+      [role="radio"],
+      [role="treeitem"],
+      [role="row"][data-hovered],
+      [role="row"][data-href],
+      label:has(input:is([type="checkbox"], [type="radio"])),
+      input:is(
+        [type="checkbox"],
+        [type="radio"],
+        [type="file"],
+        [type="color"],
+        [type="range"],
+        [type="button"],
+        [type="submit"],
+        [type="reset"]
+      )
+    ) {
+    cursor: pointer;
+  }
+  :where(
+      button,
+      summary,
+      select,
+      input,
+      textarea,
+      a[href],
+      [role="button"],
+      [role="link"],
+      [role="tab"],
+      [role="menuitem"],
+      [role="menuitemcheckbox"],
+      [role="menuitemradio"],
+      [role="option"],
+      [role="switch"],
+      [role="checkbox"],
+      [role="radio"],
+      [role="treeitem"],
+      [role="row"]
+    ):where(:disabled, [aria-disabled="true"], [data-disabled="true"]),
+  :where(label:has(input:disabled)) {
+    cursor: not-allowed;
+  }
+}
+
+@layer utilities {
+  .cursor-grab:active {
+    cursor: grabbing;
+  }
+  @media (max-width: 639px) {
+    [data-slot="command-container"] {
+      padding: 0;
+      align-items: stretch;
+    }
+    [data-slot="command-dialog"] {
+      width: 100vw;
+      max-width: 100vw;
+      height: 100dvh;
+      max-height: 100dvh;
+      border-radius: 0;
+      padding-top: env(safe-area-inset-top);
+    }
+  }
+}
+
+/* Vetted academy fonts: generated from the vetted font list (src/build/fonts-css.ts). */
+
+:root[data-academy-font="barlow"] {
+  --font-sans: "Barlow", "Tajawal", "Barlow", "Roboto", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Barlow Condensed", "Changa", "Barlow Condensed", "Roboto Condensed", "Barlow", "Roboto", ui-sans-serif, system-ui, sans-serif;
+  --font-arabic: "Tajawal", "Barlow", system-ui, "Segoe UI", "Tahoma", sans-serif;
+  --font-arabic-display: "Changa", "Tajawal", system-ui, "Segoe UI", "Tahoma", sans-serif;
+}
+
+:root[data-academy-font="barlow"]:lang(ar) {
+  --font-sans: "Tajawal", "Barlow", system-ui, "Segoe UI", "Tahoma", sans-serif;
+  --font-display: "Changa", "Tajawal", system-ui, "Segoe UI", "Tahoma", sans-serif;
+}
+
+:root[data-academy-font="geist"] {
+  --font-sans: "Geist", "Tajawal", "Barlow", "Roboto", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Geist", "Changa", "Barlow Condensed", "Roboto Condensed", "Barlow", "Roboto", ui-sans-serif, system-ui, sans-serif;
+  --font-arabic: "Tajawal", "Barlow", system-ui, "Segoe UI", "Tahoma", sans-serif;
+  --font-arabic-display: "Changa", "Tajawal", system-ui, "Segoe UI", "Tahoma", sans-serif;
+}
+
+:root[data-academy-font="geist"]:lang(ar) {
+  --font-sans: "Tajawal", "Barlow", system-ui, "Segoe UI", "Tahoma", sans-serif;
+  --font-display: "Changa", "Tajawal", system-ui, "Segoe UI", "Tahoma", sans-serif;
+}
+
+:root[data-academy-font="tajawal"] {
+  --font-sans: "Tajawal", "Barlow", "Roboto", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Tajawal", "Barlow Condensed", "Roboto Condensed", "Barlow", "Roboto", ui-sans-serif, system-ui, sans-serif;
+  --font-arabic: "Tajawal", "Tajawal", "Barlow", system-ui, "Segoe UI", "Tahoma", sans-serif;
+  --font-arabic-display: "Tajawal", "Changa", "Tajawal", system-ui, "Segoe UI", "Tahoma", sans-serif;
+}
+
+:root[data-academy-font="tajawal"]:lang(ar) {
+  --font-sans: "Tajawal", "Tajawal", "Barlow", system-ui, "Segoe UI", "Tahoma", sans-serif;
+  --font-display: "Tajawal", "Changa", "Tajawal", system-ui, "Segoe UI", "Tahoma", sans-serif;
+}
+
+:root[data-academy-font="ibm-plex-sans-arabic"] {
+  --font-sans: "IBM Plex Sans Arabic", "Barlow", "Roboto", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "IBM Plex Sans Arabic", "Barlow Condensed", "Roboto Condensed", "Barlow", "Roboto", ui-sans-serif, system-ui, sans-serif;
+  --font-arabic: "IBM Plex Sans Arabic", "Tajawal", "Barlow", system-ui, "Segoe UI", "Tahoma", sans-serif;
+  --font-arabic-display: "IBM Plex Sans Arabic", "Changa", "Tajawal", system-ui, "Segoe UI", "Tahoma", sans-serif;
+}
+
+:root[data-academy-font="ibm-plex-sans-arabic"]:lang(ar) {
+  --font-sans: "IBM Plex Sans Arabic", "Tajawal", "Barlow", system-ui, "Segoe UI", "Tahoma", sans-serif;
+  --font-display: "IBM Plex Sans Arabic", "Changa", "Tajawal", system-ui, "Segoe UI", "Tahoma", sans-serif;
 }

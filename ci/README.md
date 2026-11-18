@@ -15,7 +15,7 @@ The hand-written `verify.yml`, `preview.yml`, `deploy-staging.yml`, `console-a11
 replaced by the manifests (`figentra.yaml` at the root and in every app) + `policy.yaml` (a verbatim copy of the platform
 policy; a manifest can never relax it).
 
-Domains and the full pipeline picture: `docs/staging.md`.
+Domains and which URL shows what: `docs/runbooks/review-loop.md` section 1; the pipeline and its gates: `docs/runbooks/ci.md`; local CI and the manual deploy: `docs/staging.md`.
 
 Scripts in this folder: `scripts/console-bundle-budget.mjs` (`pnpm budget:console`) — gzip budget
 for the console build (initial load, total tripwire, largest chunk; numbers and their history in

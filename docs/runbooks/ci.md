@@ -35,6 +35,10 @@ backend.yml when anything an Encore test reads changes: `services/`, `packages/`
 the same commit. Production is a manual run with `env` = `prod` and waits for the owner ("Production approval"
 below); its Encore environment is `prod`, or `prod-aws` once the owner sets `PROD_ENCORE_ENV`.
 
+The Workers (landing, console, academy websites, ops console, help centre: `frontends.yml`) and the mobile release
+(`release.yml`) are not gates. `review-loop.md` section 3 shows which push updates which environment and section 1
+which URL shows what; their production runs are in "Production approval" below.
+
 The demo seed coverage job (`encore test (seed)`, hours, never gating) runs on pull requests into `main` only.
 
 ## 2. Which Encore tests a pull request into integrate runs

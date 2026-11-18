@@ -1,58 +1,33 @@
 # Staging environment
 
-Operational guide for the Academorix staging environment. **Staging has never been deployed yet**
-(Encore Cloud staging, Cloudflare staging Workers and the EAS preview build are all still to do);
-this is the order to do it in. The release checks live in `docs/standards/release-smoke-checklist.md`, the open
-items in `REMAINING-TASKS.md`.
+Operational guide for the Academorix staging environment: local CI, one-time owner setup, secrets, the demo
+world, the manual deploy and verification. Staging has been deployed since 2026-10-14 (the record is in
+`docs/runbooks/ci-fallback.md`); which URL shows what in every environment is in `docs/runbooks/review-loop.md`
+section 1, what runs when in `docs/runbooks/ci.md` section 1. The release checks live in
+`docs/standards/release-smoke-checklist.md`, the open items in `REMAINING-TASKS.md`.
 
 ## Domains
 
-Decided by the owner on 2026-10-03.
+The URL of every surface (landing, console, API, ops console, help centre, Studio) in every environment, the
+workspace and retired hosts, and the Worker names (each app's `wrangler.jsonc`) are in
+`docs/runbooks/review-loop.md` section 1. The owner's domain decision of 2026-10-03 (one host per surface,
+`staging.` in front of the staging ones) is what that table implements.
 
-| Surface | Production                           | Staging                                                                                        |
-| ------- | ------------------------------------ | ---------------------------------------------------------------------------------------------- |
-| Landing | `https://academorix.com` (`www.` redirects to the apex) | `https://staging.academorix.com`                                            |
-| Console | `https://console.academorix.com`     | `https://staging.console.academorix.com`                                                       |
-| API     | `https://api.academorix.com`         | `https://staging.api.academorix.com` once that custom domain exists in Encore; until then `https://staging.api.academorix.com` is the configured value |
-| Studio  | `https://academorix.sanity.studio`   | `https://academorix-staging.sanity.studio` (only when `SANITY_DEPLOY_TOKEN` exists)            |
+## Pipeline
 
-Retired: `staging-app.academorix.com`, `app.academorix.com`, `api-staging.academorix.com`.
-Kept on purpose: the workspace hosts `<slug>.academorix.app` (a UI hint in `apps/console/src/lib/workspace-host.ts`,
-and a Better Auth trusted origin / CORS entry — `https://academorix.app`, `https://*.academorix.app` in
-`services/encore.app` and `packages/figentra/identity/src/server/index.ts`), plus `cal.academorix.app` (calendar feed
-host, `services/academy/scheduling/feeds.ts`) and `releases.academorix.app` (Tauri updater endpoint). Their future is
-the open item "Workspace hosts: decide `.app` vs `.com`" (`REMAINING-TASKS.md` 3.14).
+Which workflow runs on which event, and the gates, are in `docs/runbooks/ci.md` section 1 (deploys: the
+paragraph "Deploys"); which push updates which environment, including the Workers
+(`tools/scripts/deploy-frontends.sh`), is `docs/runbooks/review-loop.md` section 3. Production runs wait for the
+owner (`docs/runbooks/ci.md` "Production approval").
 
-Cloudflare account `Academorix` (`8c6048c0174bc3ae148c88792e7db5a9`, written in each `wrangler.jsonc`):
-
-| Worker                       | Config                                  | Host                                 |
-| ---------------------------- | --------------------------------------- | ------------------------------------ |
-| `academorix-web`             | `apps/web/wrangler.jsonc`               | `academorix.com`, `www.academorix.com` |
-| `academorix-web-staging`     | `apps/web/wrangler.jsonc` `env.staging` | `staging.academorix.com`             |
-| `academorix-console`         | `apps/console/wrangler.jsonc`           | `console.academorix.com`             |
-| `academorix-console-staging` | `apps/console/wrangler.jsonc` `env.staging` | `staging.console.academorix.com` |
-
-## Pipeline (GitHub Actions, `figentra/academorix`)
-
-| Trigger                       | Workflow             | Does                                                                                                                                        |
-| ----------------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| Pull request                  | `ci.yml`             | verify (format, lint, typecheck, build, tests) on GitHub-hosted runners |
-| Push to `main`                | `ci.yml`, `frontends.yml` | verify; then landing → `academorix-web-staging`, console → `academorix-console-staging`, academy websites → `academorix-sites-staging` (`tools/scripts/deploy-frontends.sh`) |
-| Push to `main` / PR touching `services/` or `packages/` | `backend.yml` | `encore test` once in GitHub (PRs: the gate); on `main`, then the Encore staging rollout of that SHA with `skip_tests` (≈10 min instead of ≈35). Manual run can deploy only (`skip-tests`) |
-| Manual (`workflow_dispatch`)  | `frontends.yml` env=prod, `backend.yml` env=prod, `release.yml` mobile | production: landing + console, backend rollout, each in the `production` environment (main only); EAS Build + Submit in `mobile-production` |
-
-Staging build values (public, not secrets): landing `NEXT_PUBLIC_SITE_URL=https://staging.academorix.com`,
+Staging build values (public, not secrets), for a hand build: landing `NEXT_PUBLIC_SITE_URL=https://staging.academorix.com`,
 `NEXT_PUBLIC_CONSOLE_URL=https://staging.console.academorix.com`, Sanity project `8h1qe8ww` dataset
 `production`, `ACADEMORIX_APP_ENV=staging`, `ACADEMORIX_API_URL` = the staging API; console
-`VITE_APP_ENV=staging`, `VITE_API_URL` = the staging API. Production uses `https://academorix.com`,
-`https://console.academorix.com` and `https://api.academorix.com`.
+`VITE_APP_ENV=staging`, `VITE_API_URL` = the staging API. Production uses `https://academorix.com` (landing),
+`https://app.academorix.com` (console) and `https://api.academorix.com`. `deploy-frontends.sh` sets all of these itself.
 
-Backend non-secret config is not set in Encore: Encore Cloud provides no arbitrary process env vars, so
-every per-environment value (console and site origins, Footbar client id, redirect URI and tier,
-sign-in and calendar client ids, the person-registry gate) lives in code in
-`services/lib/env-config.ts`, selected by `appMeta().environment`. Only secrets (`encore secret set`)
-are set by a human. Still to provide there: the Google / Microsoft / Apple sign-in and the Google /
-Microsoft calendar client ids (empty = provider off), and the production Footbar client id.
+Backend non-secret configuration lives in `services/lib/env-config.ts`, not in Encore:
+`docs/runbooks/review-loop.md` section 1, "Backend configuration is in code".
 
 ### Local CI (`pnpm ci:local`, act)
 
@@ -168,17 +143,10 @@ touch Cloudflare, Encore Cloud, Sanity and EAS for real, so locally they are dry
 
 ## Where things run
 
-| Piece   | Staging                                                                          | Production                                    |
-| ------- | -------------------------------------------------------------------------------- | --------------------------------------------- |
-| Backend | Encore Cloud staging environment, AWS `me-central-1` (see Domains for the URL)   | Encore Cloud prod, `api.academorix.com`       |
-| Console | Worker `academorix-console-staging`                                              | Worker `academorix-console`                   |
-| Landing | Worker `academorix-web-staging`                                                  | Worker `academorix-web`                       |
-| Mobile  | EAS `staging` profile (alias of `preview`) / channel `preview`; API = staging    | EAS `production` profile / channel            |
-| CMS     | Sanity project `8h1qe8ww`, dataset `production` (shared)                         | Sanity dataset `production`                   |
-| Stripe  | Test mode keys only                                                              | Live keys, only once Connect is approved      |
-
-Config sources: `services/encore.app`, `apps/console/wrangler.jsonc`, `apps/web/wrangler.jsonc`,
-`apps/mobile/eas.json`, `.github/workflows/`.
+The backend, console, landing, ops console, mobile builds, CMS and Stripe per environment are in
+`docs/runbooks/review-loop.md` section 1 (the table and "Also per environment"). Config sources:
+`services/encore.app`, `services/lib/env-config.ts`, each app's `wrangler.jsonc`, `apps/mobile/eas.json`,
+`.github/workflows/`.
 
 ## Secrets
 

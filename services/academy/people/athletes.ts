@@ -823,7 +823,7 @@ export const updateAthlete = api(
                 "someone else changed this athlete — reload and try again",
               );
             const named = PROFILE_FIELDS.filter((f) => req.patch[f] !== undefined);
-            const next = { ...before, ...req.patch };
+            const next = { ...beforeWire, ...req.patch };
             const errors = validateAthleteDraft(
               "athlete",
               {

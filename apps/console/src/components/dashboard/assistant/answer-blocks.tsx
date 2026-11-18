@@ -4,6 +4,9 @@ import {
   type AssistantBlockItem,
   type AssistantGuide,
 } from "@academorix/api";
+import { useHasVideoPlayer } from "@/lib/video-seek";
+import { blocksHaveVideoTimes, rowVideoTimes } from "./video-times";
+import { ClockText, ClockValue, VideoJumpHint } from "./video-times-view";
 import { useSaveGuide } from "@academorix/api/react";
 import { isRecordType } from "@academorix/domain";
 import {
@@ -110,6 +113,7 @@ export function AnswerBlocks({
             return null;
         }
       })}
+      <VideoJumpHint present={blocksHaveVideoTimes(blocks)} />
       {sources.length ? (
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="type-small text-muted">{t("console.assistant.blocks.sources")}</span>
@@ -204,6 +208,7 @@ function TrendBlock({ block }: { block: AssistantBlock }) {
 /** Records the answer is about: one card each, a link where the console has a page for it. */
 function RecordListBlock({ block }: { block: AssistantBlock }) {
   const t = useT();
+  const jump = useHasVideoPlayer();
   const items = block.items ?? [];
   if (!items.length) return null;
   return (
@@ -213,6 +218,8 @@ function RecordListBlock({ block }: { block: AssistantBlock }) {
         {items.map((it) => {
           const href = blockHref(it);
           const KindIcon = KIND_ICON[it.kind] ?? FileText;
+          // A match-video time in a row (the Assistant's answer about a match) jumps the player.
+          const video = rowVideoTimes(it);
           return (
             <li key={`${it.kind}:${it.id}:${it.label}`}>
               <ItemCard className="relative" variant="secondary">
@@ -220,10 +227,18 @@ function RecordListBlock({ block }: { block: AssistantBlock }) {
                   <KindIcon aria-hidden className="size-4" />
                 </ItemCard.Icon>
                 <ItemCard.Content>
-                  <ItemCard.Title>{it.label}</ItemCard.Title>
+                  <ItemCard.Title>
+                    {video.label ? <ClockText jump={jump} text={it.label} /> : it.label}
+                  </ItemCard.Title>
                   {it.sub || it.at ? (
                     <ItemCard.Description>
-                      {[it.sub, it.at ? formatDateTime(it.at) : null].filter(Boolean).join(" · ")}
+                      {it.sub ? video.sub ? <ClockText jump={jump} text={it.sub} /> : it.sub : null}
+                      {it.sub && it.at ? " · " : null}
+                      {video.at ? (
+                        <ClockValue jump={jump} time={video.at} />
+                      ) : it.at ? (
+                        formatDateTime(it.at)
+                      ) : null}
                     </ItemCard.Description>
                   ) : null}
                 </ItemCard.Content>

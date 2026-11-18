@@ -6,7 +6,7 @@ import type { ComponentType, SVGProps } from "react";
 import { useNavigate } from "react-router";
 
 import { PremisesChip } from "@/components/academy-kit";
-import { SummaryTable } from "@/components/kit-console/summary-table";
+import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import {
   AsOfLine,
   BandChip,
@@ -23,7 +23,7 @@ import { ActionLink } from "@/components/pressable";
 import { Ltr } from "@/components/public-layout";
 import { VerifiedMark } from "@/components/verified-mark";
 import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, type OversightI18nValue } from "@/lib/i18n";
 import { useNames } from "@/lib/names";
 import { usePublicContext, usePublicWords } from "@/lib/public";
 import { useTextRef } from "@/lib/text-ref";
@@ -35,6 +35,8 @@ import { useTextRef } from "@/lib/text-ref";
  * Academorix. The portal opens as the sample academy's owner; it never asks for a child's name.
  */
 
+type Translate = OversightI18nValue["t"];
+type Sentence = ReturnType<typeof useTextRef>;
 type Icon = ComponentType<SVGProps<SVGSVGElement>>;
 type PortalStatus = PortalRequirement["status"] | "accepted";
 
@@ -130,6 +132,64 @@ function NextReport({ home }: { home: PortalHome }) {
   );
 }
 
+/** The requirements table's columns. Module-level: its cells are not components defined during render. */
+function requirementColumns(
+  t: Translate,
+  td: OversightI18nValue["td"],
+  sentence: Sentence,
+): SummaryColumn<PortalRequirement>[] {
+  const nameOf = (item: PortalRequirement) =>
+    td(`oversight.standard.${item.standardKey}`, item.standardKey);
+  return [
+    {
+      id: "requirement",
+      header: t("oversight.portal.requirements.col.requirement"),
+      cell: (item) => (
+        <span className="block min-w-40">
+          <span className="block font-medium">{nameOf(item)}</span>
+          <span className="block text-xs font-normal text-muted">
+            {td(`oversight.pillar.${item.pillar}`, item.pillar)}
+          </span>
+        </span>
+      ),
+    },
+    {
+      id: "status",
+      header: t("oversight.portal.requirements.col.status"),
+      cell: (item) => <StatusChip status={item.status} />,
+    },
+    {
+      id: "needs",
+      header: t("oversight.portal.requirements.col.needs"),
+      cell: (item) => {
+        const action = item.action
+          ? td(`oversight.portal.action.${item.action}`, item.action)
+          : null;
+        return (
+          <span className="flex flex-wrap items-center justify-between gap-2">
+            <span className="min-w-0 flex-1">
+              {sentence("oversight.portalDetail.", item.detail)}
+            </span>
+            {action ? (
+              <Button
+                isDisabled
+                aria-label={t("oversight.portal.action.label", {
+                  action,
+                  requirement: nameOf(item),
+                })}
+                size="sm"
+                variant="secondary"
+              >
+                {action}
+              </Button>
+            ) : null}
+          </span>
+        );
+      },
+    },
+  ];
+}
+
 function Requirements({ home }: { home: PortalHome }) {
   const { t, td } = useI18n();
   const { n } = useFmt();
@@ -137,8 +197,7 @@ function Requirements({ home }: { home: PortalHome }) {
   const words = usePublicWords(context);
   const sentence = useTextRef();
   const { requirements: r } = home;
-  const nameOf = (item: PortalRequirement) =>
-    td(`oversight.standard.${item.standardKey}`, item.standardKey);
+  const columns = requirementColumns(t, td, sentence);
   return (
     <Panel title={t("oversight.portal.requirements.title", { authority: words.authority })}>
       <div className="space-y-4">
@@ -150,54 +209,7 @@ function Requirements({ home }: { home: PortalHome }) {
         </KpiTiles>
         <SummaryTable
           caption={t("oversight.portal.requirements.title", { authority: words.authority })}
-          columns={[
-            {
-              id: "requirement",
-              header: t("oversight.portal.requirements.col.requirement"),
-              cell: (item) => (
-                <span className="block min-w-40">
-                  <span className="block font-medium">{nameOf(item)}</span>
-                  <span className="block text-xs font-normal text-muted">
-                    {td(`oversight.pillar.${item.pillar}`, item.pillar)}
-                  </span>
-                </span>
-              ),
-            },
-            {
-              id: "status",
-              header: t("oversight.portal.requirements.col.status"),
-              cell: (item) => <StatusChip status={item.status} />,
-            },
-            {
-              id: "needs",
-              header: t("oversight.portal.requirements.col.needs"),
-              cell: (item) => {
-                const action = item.action
-                  ? td(`oversight.portal.action.${item.action}`, item.action)
-                  : null;
-                return (
-                  <span className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="min-w-0 flex-1">
-                      {sentence("oversight.portalDetail.", item.detail)}
-                    </span>
-                    {action ? (
-                      <Button
-                        isDisabled
-                        aria-label={t("oversight.portal.action.label", {
-                          action,
-                          requirement: nameOf(item),
-                        })}
-                        size="sm"
-                        variant="secondary"
-                      >
-                        {action}
-                      </Button>
-                    ) : null}
-                  </span>
-                );
-              },
-            },
-          ]}
+          columns={columns}
           getRowId={(item) => item.standardKey}
           minWidth={560}
           rows={r.items}

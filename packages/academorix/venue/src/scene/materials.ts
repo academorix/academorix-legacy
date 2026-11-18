@@ -2,6 +2,7 @@
 // Without a painter (tests, a device without canvas) every material is a plain colour.
 import { kindOf } from "../kinds";
 import type { Space } from "../model";
+import { isShared } from "./geo";
 import { THREE } from "./three";
 import {
   bumpFrom,
@@ -209,6 +210,7 @@ export function createMaterials(painter: Painter | null, maxAniso = 8): Material
     if (!m) {
       m = make(key);
       m.name = key;
+      m.userData.shared = true; // the library outlives each venue: disposeObject leaves it, dispose() frees it
       cache.set(key, m);
       envList.push(m);
     }
@@ -249,9 +251,13 @@ export function createMaterials(painter: Painter | null, maxAniso = 8): Material
     return m;
   }
 
+  // Frees a material and every texture it holds, except the shared assets' textures (freed once by their owner).
   const disposeMat = (m: THREE.Material) => {
-    const s = m as THREE.MeshStandardMaterial;
-    for (const t of [s.map, s.bumpMap, s.emissiveMap, s.alphaMap]) t?.dispose();
+    if (!m.userData.borrowsTextures)
+      for (const v of Object.values(m)) {
+        const t = v as THREE.Texture | null;
+        if (t && t.isTexture && !isShared(t)) t.dispose();
+      }
     m.dispose();
   };
 

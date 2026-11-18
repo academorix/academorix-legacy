@@ -14,8 +14,8 @@ import {
   volleyballCourt,
 } from "../layouts";
 import { KINDS } from "../kinds";
-import { canopyPosts, markingsOf, shelfRuns, type MarkOp } from "../markings";
-import type { Space, VenueModel } from "../model";
+import { canopyPosts, markingsOf, shelfRuns, TENNIS, type MarkOp } from "../markings";
+import { choosableSpaces, type Space, type VenueModel } from "../model";
 import { campus, downtown } from "../samples/index";
 import { buildVenueScene, cleanBrand, sceneCounts, type VenueScene } from "./build";
 import { fitDistance } from "./camera";
@@ -345,6 +345,230 @@ describe("the camera and the view's types", () => {
       "free" | "next" | "live" | "hired" | "clash" | "closed" | null
     >();
     expect(true).toBe(true);
+  });
+});
+
+/*
+ * G2, sizes from the catalogue: each kind is built alone at its declared `standard` (src/kinds.ts) and the
+ * built floor, fence, mast and goal are read off its own meshes. A kind with no rule set size keeps `rule: null`
+ * ("set in your rule set") and so uses its standard. The few figures that no rule set names (fence heights,
+ * mast heights of the builders) are listed in `BUILT` and tested as what the builder draws, not as a rule.
+ */
+const BUILT = {
+  footballFenceInset: 0.15,
+  footballFenceH: 1.15,
+  tennisFenceInset: 0.5,
+  tennisFenceH: 3.4,
+  mastH: { padel: 7, tennis: 10, basketball: 8, fixture: 12 },
+  surfaceY: 0.04,
+  rimOverCourt: 3.05, // FIBA rim height
+};
+const STD = (k: string) => KINDS[k]!.standard;
+const alone = (kind: string, id = "x", extra: Partial<Space> = {}) => {
+  const [w, d] = STD(kind);
+  const sp = space({ id, kind, rect: [20, 20, w, d], ...extra });
+  return { sp, scene: buildVenueScene(venue(sp)) };
+};
+const all = (scene: VenueScene, name: string) => {
+  const out: THREE.Object3D[] = [];
+  scene.root.traverse((o) => {
+    if (o.name === name) out.push(o);
+  });
+  return out;
+};
+
+describe("rooms and zones keep their declared standard size (G2)", () => {
+  // the mesh that is the room's floor, per kind
+  const FLOORS: [string, string][] = [
+    ["mat-hall", "surface:x"],
+    ["studio", "floor:x:inWood"],
+    ["fitness", "floor:x:rubber"],
+    ["reception", "floor:x:inTile"],
+    ["changing", "floor:x:inTile"],
+    ["gallery", "floor:x:inTile"],
+    ["pickup", "surface:x"],
+  ];
+  it.each(FLOORS)("%s: no rule set size, so the floor is its standard", (kind, mesh) => {
+    expect(KINDS[kind]!.rule).toBeNull(); // "set in your rule set"
+    const { scene } = alone(kind);
+    const [w, d] = STD(kind);
+    expect(size(named(scene, mesh))).toMatchObject({ w, d });
+    // its click volume covers the same footprint
+    const hit = size(named(scene, "hit:x"));
+    expect([hit.w, hit.d]).toEqual([w, d]);
+    scene.dispose();
+  });
+  it("a part is half of its whole: two halves of the pitch together are the pitch", () => {
+    const [pw, pd] = STD("football");
+    expect(STD("part")).toEqual([pw / 2, pd]); // the catalogue's half pitch
+    const x = 20;
+    const whole = space({ id: "p", kind: "football", rect: [x, 20, pw, pd], group: true });
+    const [hw, hd] = STD("part");
+    const a = space({ id: "pa", kind: "part", rect: [x, 20, hw, hd], parentId: "p" });
+    const b = space({ id: "pb", kind: "part", rect: [x + hw, 20, hw, hd], parentId: "p" });
+    const m = venue(whole, a, b);
+    const scene = buildVenueScene(m);
+    expect(choosableSpaces(m).map((s) => s.id)).toEqual(["pa", "pb"]);
+    expect(has(scene, "surface:pa")).toBe(false); // a part is drawn by its whole
+    expect(has(scene, "outline:pa")).toBe(true);
+    const ha = new THREE.Box3().setFromObject(named(scene, "hit:pa"));
+    const hb = new THREE.Box3().setFromObject(named(scene, "hit:pb"));
+    const sa = ha.getSize(new THREE.Vector3());
+    const sb = hb.getSize(new THREE.Vector3());
+    for (const [got, want] of [
+      [sa.x, hw],
+      [sa.z, hd],
+      [sb.x, hw],
+      [sb.z, hd],
+    ] as const)
+      expect(got).toBeCloseTo(want, 6);
+    expect(sa.x * sa.z + sb.x * sb.z).toBeCloseTo(pw * pd, 6);
+    const together = ha.clone().union(hb).getSize(new THREE.Vector3());
+    const pitch = size(named(scene, "surface:p"));
+    expect([+together.x.toFixed(3), +together.z.toFixed(3)]).toEqual([pitch.w, pitch.d]);
+    // the halves meet with no gap and no overlap
+    expect(ha.max.x).toBeCloseTo(hb.min.x, 6);
+    // a part's click volume is as high as its whole's
+    expect(sa.y).toBeCloseTo(KINDS.football!.hitHeight, 6);
+    scene.dispose();
+  });
+});
+
+describe("the site: gate, path, fence and floodlight masts (G2)", () => {
+  it("a gate opening is its width between two 0.7 m posts, centred on its place", () => {
+    const m = venue();
+    m.gates.push({ id: "g", name: "Gate", edge: 0, at: 100, width: 7 });
+    const scene = buildVenueScene(m);
+    const posts = new THREE.Box3().setFromObject(named(scene, "gate:g:plaster"));
+    const s = posts.getSize(new THREE.Vector3());
+    expect(s.x - 2 * 0.7).toBeCloseTo(7, 2); // the clear opening
+    expect(s.y).toBeCloseTo(3.1, 2);
+    expect(posts.getCenter(new THREE.Vector3()).x).toBeCloseTo(0, 2); // 100 m along a 200 m plot
+    scene.dispose();
+  });
+  it("a straight path is as wide as its model says and as long as its points, plus round ends", () => {
+    const m = venue();
+    m.paths.push({
+      id: "p",
+      width: 1.4,
+      points: [
+        [20, 30],
+        [80, 30],
+      ],
+    });
+    const scene = buildVenueScene(m);
+    const s = size(named(scene, "site:path"));
+    expect(s.d).toBeCloseTo(1.4, 2);
+    expect(s.w).toBeCloseTo(60 + 1.4, 2);
+    scene.dispose();
+  });
+  it("a football pitch's fence runs round the standard pitch, 0.15 m in, 1.15 m high", () => {
+    const { scene } = alone("football");
+    const [w, d] = STD("football");
+    const fence = size(named(scene, "football:x:chain"));
+    expect(fence.w).toBeCloseTo(w - 2 * BUILT.footballFenceInset, 2);
+    expect(fence.d).toBeCloseTo(d - 2 * BUILT.footballFenceInset, 2);
+    expect(fence.h).toBeCloseTo(BUILT.footballFenceH - 0.09, 2); // mesh from 5 cm above the floor to 4 cm under the rail
+    scene.dispose();
+  });
+  it("a tennis court's fence is 3.4 m high, 0.5 m inside the space", () => {
+    const { scene } = alone("tennis");
+    const [w, d] = STD("tennis");
+    const fence = size(named(scene, "tennis:x:chain"));
+    expect(fence.w).toBeCloseTo(w - 2 * BUILT.tennisFenceInset, 2);
+    expect(fence.d).toBeCloseTo(d - 2 * BUILT.tennisFenceInset, 2);
+    expect(fence.h).toBeCloseTo(BUILT.tennisFenceH - 0.09, 2);
+    scene.dispose();
+  });
+  it.each(["football", "futsal"])(
+    "%s: the masts are as many and as tall as the kind's defaults, and stand on a kerb base",
+    (kind) => {
+      const { scene } = alone(kind);
+      const { masts, mastHeight } = KINDS[kind]!.defaults as { masts: number; mastHeight: number };
+      expect(scene.lamps).toHaveLength(masts);
+      for (const l of scene.lamps) expect(l.pos.y).toBeCloseTo(mastHeight, 3); // the lamp head
+      const pole = size(named(scene, "mast:galv"));
+      expect(pole.h).toBeCloseTo(mastHeight, 3);
+      expect(pole.d).toBeCloseTo(0.4, 2); // 0.2 m base radius
+      const base = size(named(scene, "mast:kerb"));
+      expect(base.h).toBeCloseTo(0.3, 3);
+      expect(base.d).toBeCloseTo(0.8, 2);
+      scene.dispose();
+    },
+  );
+  it("padel, tennis, basketball and a plot's floodlight fixture have the mast their builder draws", () => {
+    const heights: [string, number, number][] = [
+      ["padel", BUILT.mastH.padel, 1],
+      ["tennis", BUILT.mastH.tennis, 2],
+      ["basketball", BUILT.mastH.basketball, 2],
+    ];
+    for (const [kind, h, n] of heights) {
+      const { scene } = alone(kind);
+      expect(scene.lamps).toHaveLength(n);
+      for (const l of scene.lamps) expect(l.pos.y).toBeCloseTo(h, 3);
+      scene.dispose();
+    }
+    // a padel mast is taller than the court's 4 m walls
+    expect(BUILT.mastH.padel).toBeGreaterThan(4);
+    const m = venue();
+    m.fixtures.push({ id: "f", kind: "floodlight", at: [50, 50] });
+    const scene = buildVenueScene(m);
+    expect(scene.lamps.map((l) => +l.pos.y.toFixed(3))).toEqual([BUILT.mastH.fixture]);
+    scene.dispose();
+  });
+});
+
+describe("courts: surface, clear zone and equipment from the catalogue (G2)", () => {
+  it("basketball: the 32 x 19 m space is the FIBA court with 2 m clear all round; the rims are 1.575 m in from the lines", () => {
+    const { sp, scene } = alone("basketball");
+    const [w, d] = STD("basketball");
+    expect(size(named(scene, "surface:x"))).toMatchObject({ w, d });
+    const court = markingsOf(sp).lines!;
+    const inset = KINDS.basketball!.defaults.inset as number;
+    expect([court[0], court[1]]).toEqual([inset, inset]);
+    expect([w - court[2]!, d - court[3]!]).toEqual([2 * inset, 2 * inset]); // 2 m clear all round
+    const rims = all(scene, "rim:x").map((r) => r.getWorldPosition(new THREE.Vector3()));
+    expect(rims).toHaveLength(2);
+    const hoop = KINDS.basketball!.defaults.hoop as number;
+    expect(Math.abs(rims[0]!.x - rims[1]!.x)).toBeCloseTo(court[2]! - 2 * hoop, 3);
+    for (const r of rims) expect(r.y).toBeCloseTo(BUILT.surfaceY + BUILT.rimOverCourt, 3);
+    scene.dispose();
+  });
+  it("tennis: the 36 x 18 m space leaves the ITF clear zone round the 23.77 x 10.97 m court; the net spans the posts", () => {
+    const { scene } = alone("tennis");
+    const [w, d] = STD("tennis");
+    expect(size(named(scene, "surface:x"))).toMatchObject({ w, d });
+    const rule = KINDS.tennis!.rule!;
+    // club play: 5.48 m behind each baseline, 3.05 m at each side (the rule's own note)
+    expect((w - TENNIS.length) / 2).toBeGreaterThanOrEqual(5.48);
+    expect((d - TENNIS.width) / 2).toBeGreaterThanOrEqual(3.05);
+    expect(rule.w as number).toBeCloseTo(TENNIS.length + 2 * 5.48, 1);
+    expect(rule.d as number).toBeCloseTo(TENNIS.width + 2 * 3.05, 2);
+    expect(w).toBeGreaterThanOrEqual((rule.w as number) - rule.tol);
+    expect(d).toBeGreaterThanOrEqual((rule.d as number) - rule.tol);
+    const net = size(named(scene, "tennis:x:netMat"));
+    expect(net.d).toBeCloseTo(TENNIS.width + 2 * TENNIS.netOut, 2);
+    scene.dispose();
+  });
+  it("5-a-side (futsal): 40 x 20 m is inside the FIFA futsal range and the goal mouth is 3 m", () => {
+    const { sp, scene } = alone("futsal");
+    const [w, d] = STD("futsal");
+    expect(size(named(scene, "surface:x"))).toMatchObject({ w, d });
+    const rule = KINDS.futsal!.rule!;
+    const [w0, w1] = rule.w as [number, number];
+    const [d0, d1] = rule.d as [number, number];
+    expect(w).toBeGreaterThanOrEqual(w0);
+    expect(w).toBeLessThanOrEqual(w1);
+    expect(d).toBeGreaterThanOrEqual(d0);
+    expect(d).toBeLessThanOrEqual(d1);
+    expect(checkVenue(venue(sp)).find((r) => r.topic === "size")?.level).toBe("pass");
+    const goalMouth = (KINDS.futsal!.defaults.goal as number[])[1];
+    expect(
+      markingsOf(sp)
+        .ops.filter((o) => o.t === "goal")
+        .map((o) => (o.t === "goal" ? o.rect[3] : 0)),
+    ).toEqual([goalMouth, goalMouth]);
+    scene.dispose();
   });
 });
 

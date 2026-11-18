@@ -308,7 +308,7 @@ every email is machine-readable.
 
 ## 12. Console canonical UX plan — gaps (review 2026-10-14)
 
-Full analysis: `docs/plans/console-ux-gap-analysis.md`; the plan itself is `docs/specs/051-console-canonical-ux-ia/plan.md`
+Full analysis: `docs/specs/051-console-canonical-ux-ia/audit.md`; the plan itself is `docs/specs/051-console-canonical-ux-ia/plan.md`
 (design decisions in `design.md`, the PR checklist in `docs/standards/console-pr-checklist.md`). Spec 051's open tasks
 are rows 12.26–12.36 and 15.40.
 

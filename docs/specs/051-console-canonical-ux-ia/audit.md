@@ -2,53 +2,59 @@
 
 Audited on 2026-10-08 against `apps/console/src` (302 `.tsx` files, about 195 routes in
 `app/router.tsx`), `packages/{iam,i18n,forms,theming,settings}` and `services/{identity,settings}`.
-Source plan: [plan.md](plan.md). Status: ✅ meets the plan · 🟡 partial · ❌ missing.
+The Phase 1 rows that changed since were re-checked against the tree on 2026-11-18 (rows 1.1, 2, 3.2 sidebar toggle,
+4–9, 12–14, 17, 82–84, 88, 97, 99–100; the other rows were not re-read; the sections below keep their own dates).
+This file also replaces the 14 October gap snapshot, which is removed. Source plan: [plan.md](plan.md).
+Status: ✅ meets the plan · 🟡 partial · ❌ missing.
 
-The console is further along than the plan assumes. The 18-section IA, HeroUI-first components,
-drawers with stacking and dirty-state prompts, module gating and permission-aware navigation are
-already in place. What's missing is mostly **consistency** (two page headers, two status-chip
-systems, English strings inside shared primitives) and a handful of **platform capabilities**
-(user preferences beyond theme, breadcrumbs, a richer command center, server-backed saved views).
+Open work is tracked in `REMAINING-TASKS.md` section 12 (rows 12.26–12.36), 15.40 and 15.57–15.60,
+not here; this file records what was found and where it stands.
+
+The console is further along than the plan assumed on 8 October. The 18-section IA, HeroUI-first
+components, drawers with stacking and dirty-state prompts, module gating, permission-aware navigation,
+breadcrumbs, user preferences and the command center are in place. What is left is mostly
+**consistency** (two page-header primitives, per-entity status maps) and a few
+**platform capabilities** (Dashboard Studio, the journey engine, OCR, the realtime event layer).
 
 ## Phase 1 — Foundation
 
 | Plan § | Capability | Status | Where it lives today | Gap |
 | --- | --- | --- | --- | --- |
-| 1.1 | 18 top-level sections | ✅ | `components/dashboard/nav.ts` (`NAV`, 1,035 lines) | Labels match the plan. Reports & Exports' six sub-items are one entry today. |
-| 2 | Domain classification (CRUD / workspace / focused / control plane) | 🟡 | `PageShell` chrome `document · list · canvas` (`layout/page-shell.tsx`) | The four classes aren't written down per nav item, so no check can catch a misclassified page. |
-| 3.2 | Sidebar expanded / collapsed / auto, saved per user | 🟡 | `shell.tsx` `Sidebar.Provider collapsible="icon" open={!railed}`; `onOpenChange` does nothing | Users can't collapse it. It only rails inside Settings or Focus, and the state isn't saved. |
+| 1.1 | 18 top-level sections | ✅ | `components/dashboard/nav.ts` (`NAV`, 1,269 lines) | Labels match the plan. Reports & Exports has its sub-items (Overview, All reports, Saved views, Schedules) as nav entries on the page's `?tab=` views. |
+| 2 | Domain classification (CRUD / workspace / focused / control plane) | ✅ | `nav.ts` `PageType`, `PAGE_TYPES`, `pageTypeOf`; `PageShell` chrome `document · list · canvas` (`layout/page-shell.tsx`) | Every nav id that isn't a CRUD page is listed; anything unlisted is `crud`. |
+| 3.2 | Sidebar expanded / collapsed / auto, saved per user | ✅ | `shell.tsx` `toggleSidebar` (header button, ⌘ shortcut, palette action) over the `appearance.sidebar` preference (`auto` · `expanded` · `collapsed`, a settings user key) | It rails by itself inside Settings or Focus. |
 | 3.2 | Mobile sheet, active highlight, nested nav, keyboard | ✅ | `shell.tsx` (`Sheet` below 900 px), HeroUI Pro `Sidebar` | — |
 | 3.2 | Collapsed-rail tooltips | 🟡 | HeroUI Pro rail | Needs a check that every rail item has a tooltip and an accessible name. |
-| 4 | Header: menu, breadcrumb, ⌘K, language, notifications, help, account | 🟡 | `shell.tsx` header | **No breadcrumbs.** **Language sits in the account menu**, which the plan forbids (§4). Phones show only the page title. |
-| 5 | Preferences: appearance, density, sidebar, language, digits, date, time, timezone | 🟡 | Appearance (mode, preset, text size) in `services/platform/identity/appearance.ts`; `appearance.locale` and `appearance.digits` are settings user keys (`services/platform/identity/settings.ts`) | **Density, sidebar, date format, time format and timezone don't exist.** No single preferences surface. |
-| 6 | Command center: navigation, entity search, recents, commands, create, settings, help, shortcuts | 🟡 | `CommandPalette` in `shell.tsx` (nav, settings, assistant) | **No entity search, recents, create actions, help or shortcut list.** `rememberRoute` already records the last route, so recents is cheap to add. |
-| 7 | Dashboard Studio (widget registry, layout persistence) | ❌ | `overview-view.tsx` and `coach-dashboard.tsx` are fixed layouts | Phase 2 (Overview). Needs a widget registry and a layout store. |
-| 8 | Standard page layout | 🟡 | `layout/page-shell.tsx` (32 users); **two `PageHeader`s**: `dashboard/ui.tsx` (14 users) and `crud/page-header.tsx` (10 users) | Two headers drift apart. No shared KPI group primitive. |
-| 9 | One table: sort, search, filters, pagination 10/20/50/100, range, column visibility / reorder / resize, density, selection, bulk, saved views, responsive, loading / empty / error | 🟡 | `crud/resource-table.tsx` (39 users, HeroUI Pro `DataGrid` and a card list below md); 14 files still use a hand-built HeroUI `Table` | Page size is fixed at 25. **No column reorder or resize** (DataGrid supports `allowsResizing`). Density is local to the table, not a preference. **Saved views exist only for athletes** (localStorage, `athletes/saved-views.ts`). The empty and no-match text is English, outside i18n. Paging is client-side only. |
+| 4 | Header: menu, breadcrumb, ⌘K, language, notifications, help, account | 🟡 | `shell.tsx` header; `HeaderBreadcrumb` (group › page from the nav tree, `header-breadcrumb`, wide screens only) | Language lives in the Preferences view of the account drawer (`platform/account-drawer.tsx`), not in the header; the phone nav sheet header also carries it (row 12.35). Phones show the page title without breadcrumbs. |
+| 5 | Preferences: appearance, density, sidebar, language, digits, date, time, timezone | ✅ | `platform/preferences-model.ts` (`density`, `sidebar`, `dateFormat`, `timeFormat`, `timezone`, auto-close, single-key shortcuts), each a settings user key (`appearance.density`, `appearance.sidebar`, `locale.dateFormat`, `locale.timeFormat`, `locale.timezone`); `dashboard/datetime.ts` applies the date, time and zone choices; appearance and `appearance.locale` / `appearance.digits` stay in `services/platform/identity` | One Preferences view in the account drawer (`platform/preferences-view.tsx`). |
+| 6 | Command center: navigation, entity search, recents, commands, create, settings, help, shortcuts | ✅ | `platform/command-center/` (`registry.ts` groups page · create · navigate · settings · action · help; `recents.ts`; `query.ts` `@kind` narrowing of entity search; `shortcuts-sheet.tsx`) | Entity search landed with row 12.26. |
+| 7 | Dashboard Studio (widget registry, layout persistence) | 🟡 | `dashboard/studio/dashboard-studio.tsx`; Overview and `coach-dashboard.tsx` | Slice landed (row 12.27, #413, #495); the tracker row holds what is left. |
+| 8 | Standard page layout | 🟡 | `layout/page-shell.tsx`; **two page-header primitives**: `PageHeader` in `dashboard/ui.tsx` (30 files use it) and `ResourcePageHeader` in `crud/page-header.tsx` (36 files) | Two headers still drift apart. KPI groups exist on several pages (row 12.35); the audit log's needs an aggregate endpoint. |
+| 9 | One table: sort, search, filters, pagination 10/20/50/100, range, column visibility / reorder / resize, density, selection, bulk, saved views, responsive, loading / empty / error | 🟡 | `crud/resource-table.tsx` (HeroUI Pro `DataGrid`, `allowsResizing`, column reorder, density toggle, `PAGE_SIZES`, `SavedViewsMenu` with built-in / personal / shared / default groups, card list below md) | Bulk ActionBar is not on every table and export sits in the table toolbar rather than as a page action (row 12.35). Empty and no-match text goes through i18n (`console.table.*`). |
 | 10 | Page / bulk / row actions, danger separated | ✅ | `crud/{bulk-action-bar,row-actions,gated-button,confirm-dialog}.tsx` | — |
 | 11 | Status semantics: lifecycle, eligibility, attention as separate dimensions | 🟡 | `dashboard/status.tsx` (per-entity maps), `tone-chip.tsx` | The three dimensions aren't modelled. Each entity has its own map with English labels. |
-| 12–14 | HeroUI-first, theme tokens, radius, density | 🟡 | `packages/figentra/theming` (spec 043 baseline, presets) | Nine `.tsx` files hold hex literals (some may be legitimate, such as charts and brand). Density tokens don't exist. |
+| 12–14 | HeroUI-first, theme tokens, radius, density | 🟡 | `packages/figentra/theming` (spec 043 baseline, presets) | Six `.tsx` files hold hex literals; `check-platform.mjs` (lint) carries an allow-list of reasoned exceptions (REMAINING-TASKS 15.40). Density tokens exist (`platform/density-tokens.ts`, the `appearance.density` preference). |
 | 15–16 | Drawer anatomy, widths sm–full, drawer stack, Escape, back, unsaved-change confirm | ✅ | `components/dashboard/drawer/*` (`OVERLAY_WIDTH`, `MAX_OVERLAY_DEPTH = 3`, `layer.tsx` dirty prompt, `route-overlay.tsx`) | Only a written contract is missing (`drawers.spec.ts` covers the behaviour). |
-| 17 | Import: Upload → Map → Validate → Confirm → Complete | 🟡 | Athletes only (`routes/athletes` → `ImportAthletes`) | Not a reusable stepper. Phase 2 extracts it. |
+| 17 | Import: Upload → Map → Validate → Confirm → Complete | 🟡 | One drawer, `platform/import-drawer.tsx`, used by athletes (`athletes/import-flow.tsx`), guardians, staff, teams, schedule history and opening balances | The reusable stepper exists (row 12.28 slice); the tracker row holds what is left. |
 | 18 | Forms: definition → schema → renderer → server errors | ✅ | `packages/figentra/forms` (`define-form`, `errors`, web renderer), `crud/resource-form.tsx` | — |
-| 82 | Toasts: semantic variants, duration policy, actions | 🟡 | HeroUI `toast` (96 call sites), Refine `notification-provider.tsx` | No shared helper, so durations and wording differ by call site. |
-| 83 | Contextual empty states (what, why, what to do) | 🟡 | `ResourceTable` `empty`, `ui.tsx` `EmptyNote` | Two primitives. Many lists pass only a title. |
-| 84 | Error categories: validation, permission, network, conflict, server, not found, expired, integration | 🟡 | `ui.tsx` `ErrorNote` (not available, permission, offline, other) | Conflict, not found, expired session and integration failure fall back to the generic message. |
+| 82 | Toasts: semantic variants, duration policy, actions | ✅ | `platform/notify.ts`, the one helper over HeroUI's toast queue (success / info 4 s, warning 6 s, danger until dismissed; `notify.apiError`) | `check-platform.mjs` flags a `toast` import outside it. |
+| 83 | Contextual empty states (what, why, what to do) | ✅ | `platform/empty-state.tsx` `EmptyState` (122 files); `ResourceTable` `empty` and no-match with a hint | `EmptyNote` is gone from `apps/console/src`. |
+| 84 | Error categories: validation, permission, network, conflict, server, not found, expired, integration | ✅ | `platform/errors.ts` (`classifyError`: conflict, expired, integration and the rest), `platform/error-state.tsx` | — |
 | 85 | Responsive: sheet nav, mobile filters, card lists, sticky actions | ✅ | Sheet nav, card list in `ResourceTable`, bottom-sheet drawers | — |
-| 88 | Routes mirror the IA (`/people/athletes`, `/academy/seasons` …) | ❌ | Flat paths (`/athletes`, `/seasons`, `/orders`, `/cases`) | See design decision D1. |
+| 88 | Routes mirror the IA (`/people/athletes`, `/academy/seasons` …) | ✅ | Canonical domain prefixes in `app/router.tsx`; the old flat paths redirect (`lib/legacy-routes.ts`, kept one release) | Design decision D1. |
 | 91 | Permissions `domain.resource.action` | 🟡 | `packages/figentra/iam/src/academorix/permissions.ts`: `resource.action` (`athletes.view`) | See design decision D2. |
 | 92 | Permission-aware nav; hidden ≠ empty; flags constrain nav | ✅ | `availableIn`, `lib/modules.ts` `pathEnabled`, `route-gate.tsx`, `ComingSoonPage` | — |
 | 95 | UI → domain API → client → backend; no stray fetch | ✅ | `@academorix/api/react` hooks, Refine data provider | — |
-| 97 | Route-level splitting, Studio isolated | 🟡 | Studio routes are lazy | No bundle budget is enforced. |
-| 99–100 | Definition of done and review checklist | ❌ | — | Not encoded anywhere an agent or CI reads it. Task 1.15 fixes this. |
+| 97 | Route-level splitting, Studio isolated | 🟡 | Studio routes are lazy | A bundle budget exists (`ci/scripts/console-bundle-budget.mjs`, `pnpm budget:console`). |
+| 99–100 | Definition of done and review checklist | ✅ | `.claude/agents/*.md` (§98, §99), `docs/standards/console-pr-checklist.md` (§100), `apps/console/scripts/check-platform.mjs` (lint) | The Phase 1 gate sign-off is still open (REMAINING-TASKS 15.40). |
 
 ## Phases 2–6 (status per domain, detail work deferred to the phase)
 
 | Domain | Pages exist | Notable gaps against the plan |
 | --- | --- | --- |
-| Overview | ✅ | Dashboard Studio (§7) |
-| Academy | ✅ | Canonical routes. Organisations and branches are split across `/structure` and `/settings/organization`. |
-| People | ✅ | One People 360 frame shared by athlete, guardian, staff and coach (§20–24). Activity as a capability (§25). Documents as a capability (§19). |
+| Overview | ✅ | Dashboard Studio (§7) landed as a slice (row 12.27). |
+| Academy | ✅ | Canonical routes landed (D1). Organisations and branches are split across `/structure` and `/settings/organization`. |
+| People | ✅ | One People 360 frame (`people/person-360.tsx`) is shared by athlete, guardian, staff and coach (§20–24). Activity (§25) and Documents (§19) as capabilities, Coach 360 KPIs, an athlete transfers tab and the cover banner: row 12.28. |
 | Teams, Enrollment, Schedule, Attendance | ✅ | Reusable import. (Check-in & credentials page landed, #413.) |
 | Coach Studio | ✅ (focused mode) | Audited below (§70–77): only animated export is left. |
 | Development | ✅ | Assessments and "Progress & skill cards" route targets. Drills & curriculum outside the Studio. |

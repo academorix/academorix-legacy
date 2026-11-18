@@ -5,10 +5,13 @@
  *
  *   node ci/scripts/machine-fault-retry.mjs <run-id>
  *
- * On a first attempt that failed: every failed job whose log matches a fault in ci/machine-faults.json is re-run
- * once (POST /actions/jobs/{id}/rerun); a failed job that matches nothing is left alone (it is a real failure).
- * On a later attempt: nothing is re-run; the result of the retried jobs is logged. Every decision goes to the job
- * summary (GITHUB_STEP_SUMMARY) with the job, the fault and the result.
+ * On a first attempt that failed: if at least one failed job's log matches a fault in ci/machine-faults.json, the
+ * run's failed jobs are re-run ONCE with a single call (POST /actions/runs/{id}/rerun-failed-jobs). GitHub starts one
+ * new attempt for all of them; per-job re-runs cannot be stacked (the second call is refused while the first attempt
+ * runs), so one call is the only way every machine-fault job gets its retry. A real failure in the same run runs
+ * again with them, is named as real in the summary, and its second result is final. A run whose failures match no
+ * listed fault is never re-run. On a later attempt nothing is re-run; the results are logged. Every decision goes to
+ * the job summary (GITHUB_STEP_SUMMARY) with the job, the fault and the result.
  * Needs GITHUB_TOKEN (actions: write) and GITHUB_REPOSITORY. DRY_RUN=1 logs without re-running.
  */
 import { readFileSync, appendFileSync } from "node:fs";
@@ -37,7 +40,7 @@ export function decide(attempt, failedJobs, faults) {
   });
 }
 
-async function gh(path, init = {}) {
+async function ghFetch(path, init = {}) {
   const res = await fetch(`https://api.github.com/repos/${process.env.GITHUB_REPOSITORY}${path}`, {
     ...init,
     headers: {
@@ -52,32 +55,40 @@ async function gh(path, init = {}) {
   return res;
 }
 
-async function main() {
-  const runId = process.argv[2];
-  if (!runId || !process.env.GITHUB_TOKEN || !process.env.GITHUB_REPOSITORY)
-    throw new Error(
-      "usage: GITHUB_TOKEN=… GITHUB_REPOSITORY=owner/repo machine-fault-retry.mjs <run-id>",
-    );
+/**
+ * One completed run: decide, re-run at most once (one call for the whole run), and return the summary lines.
+ * `gh(path, init)` is the GitHub API call (stubbed in the tests).
+ */
+export async function retryRun(runId, { gh, faults, dryRun = false }) {
   const run = await (await gh(`/actions/runs/${runId}`)).json();
   const jobs = (
     await (await gh(`/actions/runs/${runId}/attempts/${run.run_attempt}/jobs?per_page=100`)).json()
   ).jobs;
   const failed = jobs.filter((j) => j.conclusion === "failure");
   for (const j of failed) j.log = await (await gh(`/actions/jobs/${j.id}/logs`)).text();
-  const decisions = decide(run.run_attempt, failed, loadFaults());
+  const decisions = decide(run.run_attempt, failed, faults);
   const lines = [
     `### Machine-fault retry: ${run.name} #${run.run_number}, attempt ${run.run_attempt} (${run.html_url})`,
     "",
   ];
   if (!decisions.length) lines.push("No failed job.");
+  const faultJobs = decisions.filter((d) => d.action === "retry");
+  if (faultJobs.length) {
+    if (!dryRun) await gh(`/actions/runs/${runId}/rerun-failed-jobs`, { method: "POST" });
+    lines.push(
+      `Re-ran the run's failed jobs once (one call), because ${faultJobs.length} failed with a listed machine fault:`,
+    );
+  }
   for (const d of decisions) {
     const what = d.fault ? `${d.fault.id} (${d.fault.what})` : "no listed machine fault";
     if (d.action === "retry") {
-      if (process.env.DRY_RUN !== "1")
-        await gh(`/actions/jobs/${d.job.id}/rerun`, { method: "POST" });
-      lines.push(`- RETRIED once: \`${d.job.name}\` (job ${d.job.id}): ${what}`);
+      lines.push(`- machine fault, retried once: \`${d.job.name}\` (job ${d.job.id}): ${what}`);
     } else if (d.action === "real-failure") {
-      lines.push(`- not retried, a real failure: \`${d.job.name}\` (job ${d.job.id}): ${what}`);
+      lines.push(
+        faultJobs.length
+          ? `- REAL failure, ran again with them; its second result is final: \`${d.job.name}\` (job ${d.job.id})`
+          : `- REAL failure, not retried: \`${d.job.name}\` (job ${d.job.id})`,
+      );
     } else {
       lines.push(
         `- result after the retry: \`${d.job.name}\` failed again (job ${d.job.id}): ${what}. A second failure is real.`,
@@ -90,6 +101,20 @@ async function main() {
       .map((j) => `\`${j.name}\``);
     if (ok.length) lines.push(`- result after the retry: passed: ${ok.join(", ")}`);
   }
+  return lines;
+}
+
+async function main() {
+  const runId = process.argv[2];
+  if (!runId || !process.env.GITHUB_TOKEN || !process.env.GITHUB_REPOSITORY)
+    throw new Error(
+      "usage: GITHUB_TOKEN=… GITHUB_REPOSITORY=owner/repo machine-fault-retry.mjs <run-id>",
+    );
+  const lines = await retryRun(runId, {
+    gh: ghFetch,
+    faults: loadFaults(),
+    dryRun: process.env.DRY_RUN === "1",
+  });
   const out = lines.join("\n") + "\n";
   process.stdout.write(out);
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, out);

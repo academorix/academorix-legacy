@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { decide, loadFaults, matchFault } from "./machine-fault-retry.mjs";
+import { decide, loadFaults, matchFault, retryRun } from "./machine-fault-retry.mjs";
 
 const faults = loadFaults();
 
@@ -53,4 +53,70 @@ test("a later attempt is never retried again, only logged", () => {
     d.map((x) => x.action),
     ["log-result"],
   );
+});
+
+/** A stub of the GitHub API: one run, its jobs and logs; records every call. */
+function stubGh(attempt, jobs) {
+  const calls = [];
+  const json = (v) => ({ json: async () => v, text: async () => JSON.stringify(v) });
+  const gh = async (path, init = {}) => {
+    calls.push(`${init.method ?? "GET"} ${path}`);
+    if (/^\/actions\/runs\/\d+$/.test(path))
+      return json({ name: "backend", run_number: 7, run_attempt: attempt, html_url: "u" });
+    if (path.includes("/jobs?")) return json({ jobs });
+    const m = path.match(/^\/actions\/jobs\/(\d+)\/logs$/);
+    if (m) return { text: async () => jobs.find((j) => String(j.id) === m[1]).logText };
+    return json({});
+  };
+  return { gh, calls };
+}
+
+test("several machine-fault jobs and one real failure: ONE re-run call for the whole run", async () => {
+  const jobs = [
+    {
+      id: 1,
+      name: "shard 1",
+      conclusion: "failure",
+      logText: "Something went wrong, self-installer exits with code 1",
+    },
+    {
+      id: 2,
+      name: "shard 2",
+      conclusion: "failure",
+      logText: "dialing daemon: context deadline exceeded",
+    },
+    { id: 3, name: "shard 3", conclusion: "failure", logText: "Error: Test timed out in 5000ms." },
+    { id: 4, name: "shard 4", conclusion: "success", logText: "" },
+  ];
+  const { gh, calls } = stubGh(1, jobs);
+  const lines = await retryRun(42, { gh, faults });
+  const posts = calls.filter((c) => c.startsWith("POST"));
+  assert.deepEqual(posts, ["POST /actions/runs/42/rerun-failed-jobs"]);
+  assert.ok(lines.some((l) => l.includes("machine fault, retried once: `shard 1`")));
+  assert.ok(lines.some((l) => l.includes("machine fault, retried once: `shard 2`")));
+  assert.ok(
+    lines.some((l) => l.includes("REAL failure, ran again with them") && l.includes("shard 3")),
+  );
+});
+
+test("only real failures: no re-run call at all", async () => {
+  const jobs = [{ id: 1, name: "verify", conclusion: "failure", logText: "error TS2345" }];
+  const { gh, calls } = stubGh(1, jobs);
+  await retryRun(43, { gh, faults });
+  assert.equal(calls.filter((c) => c.startsWith("POST")).length, 0);
+});
+
+test("attempt 2: never re-runs, even for a listed fault", async () => {
+  const jobs = [
+    {
+      id: 1,
+      name: "shard 1",
+      conclusion: "failure",
+      logText: "dialing daemon: context deadline exceeded",
+    },
+  ];
+  const { gh, calls } = stubGh(2, jobs);
+  const lines = await retryRun(44, { gh, faults });
+  assert.equal(calls.filter((c) => c.startsWith("POST")).length, 0);
+  assert.ok(lines.some((l) => l.includes("failed again")));
 });

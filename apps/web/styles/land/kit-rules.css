@@ -413,3 +413,14 @@ a:is(:hover, :focus-visible) .ld-more svg {
     min-block-size: 44px;
   }
 }
+
+/* The header's menu items (the library Navbar): the current page and an open menu are LIT (accent-soft
+   fill, bold, ink-on-tint type), distinct from the neutral wash of a hover (docs/standards/ui.md 5g.10:
+   colour is never the only signal, and a state must not look like another). */
+.navbar__item[data-current="true"],
+.navbar__item[aria-current="page"],
+.navbar__item[aria-expanded="true"] {
+  background-color: var(--accent-soft);
+  color: var(--accent-soft-foreground);
+  font-weight: 600;
+}

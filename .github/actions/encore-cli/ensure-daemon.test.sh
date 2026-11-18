@@ -4,12 +4,16 @@
 # 19500) and, when one is taken, keeps serving for a moment and then exits with an error.
 #   bash .github/actions/encore-cli/ensure-daemon.test.sh
 # Cases: (1) no daemon: one is started and answers; a second call changes nothing; (2) eight jobs at the same
-# moment: one daemon, every call exits 0; (3) a daemon of another socket holds the ports (the second-daemon
-# failure): it is ended and a daemon answers on our socket; (4) a stale socket file with no daemon: replaced;
-# (5) a process that is not an Encore daemon on a port is never killed and the call fails with a clear message;
-# (6) a slow daemon start (3 s before it listens) still ends in a daemon that answers; (7) a BUSY daemon (the probe
-# times out) is never called dead and never ended; (8) an orphan of another socket with a client attached is never
-# ended, the call fails clearly; (9) the check of case 3 can fail: it is run against a daemon that must NOT be ended.
+# moment: one daemon, every call exits 0; (3) an idle daemon of another socket holds the ports (the second-daemon
+# failure): it is ended and a daemon answers on our socket (the checks are plain conjunctions: they fail when a condition
+# fails); (4) a stale socket file with no daemon: replaced; (5) a process that is not an Encore daemon on a port is never
+# killed, the call fails clearly; (6) a slow start (3 s before it listens) is waited for; (7) a BUSY daemon with a client
+# attached (the probe times out) is left alone; (8) an orphan of another socket with a client attached is never ended;
+# (9) a stale daemon (install folder gone) is replaced when idle, left alone with a client; (10) a daemon of an older
+# version of the check is replaced once; (11) waiters leave the lock queue when a daemon is up; (12) the lock-file cases
+# (read-only, unreadable, none); (13 to 21) the later follow-up cases in the file; (22) a WEDGED daemon (accepts, never
+# answers, no client) is replaced; (23) a freshly started daemon that gained a client before it owned every port is not
+# killed after START_WAIT.
 set -uo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 work=$(mktemp -d /tmp/ed.XXXXXX)
@@ -26,6 +30,13 @@ time.sleep(float(os.environ.get("STUB_DELAY", "0")))
 os.makedirs(os.path.dirname(sock_path), exist_ok=True)
 if os.path.exists(sock_path): os.unlink(sock_path)
 u = socket.socket(socket.AF_UNIX); u.bind(sock_path); u.listen(16)
+held = []
+pd = float(os.environ.get("STUB_PORT_DELAY", "0"))
+if pd:
+    u.settimeout(0.2); end = time.time() + pd
+    while time.time() < end:
+        try: c, _ = u.accept(); held.append(c)
+        except OSError: pass
 socks = []; failed = None
 for p in ports:
     s = socket.socket()
@@ -42,7 +53,6 @@ if failed:
 open(sock_path + ".started", "a").write("%d\n" % os.getpid())
 if os.environ.get("STUB_BUSY"):
     time.sleep(100000)          # listens, never accepts: a probe times out (a busy daemon)
-held = []
 while True:
     try:
         c, _ = u.accept()
@@ -110,11 +120,14 @@ out=$(STUB_DELAY=3 ensure 2>&1); rc=$?
 
 # (7) a busy daemon: it listens but does not answer within 3 s (curl: timeout): never dead, never ended
 pkill -f "$work/stub.py"; sleep 1; rm -f "$work/home/encored.sock"
-STUB_BUSY=1 setsid "$work/encore" daemon -f >/dev/null 2>&1 &
+STUB_HOLD=1 setsid "$work/encore" daemon -f >/dev/null 2>&1 &
 sleep 1.5
 busy=$(pgrep -f "$work/stub.py" | head -1)
+python3 -c "import socket,time;s=socket.socket(socket.AF_UNIX);s.connect('$work/home/encored.sock');time.sleep(25)" & c7=$!
+sleep 1
 out=$(ensure 2>&1); rc=$?
-[ "$rc" = 0 ] && kill -0 "$busy" 2>/dev/null && echo "$out" | grep -q "not touched" && ok "7: a busy daemon (the probe times out) was left alone and counted as alive" || bad "7: rc=$rc $out"
+[ "$rc" = 0 ] && kill -0 "$busy" 2>/dev/null && echo "$out" | grep -q "not touched" && ok "7: a busy daemon with a client attached (the probe times out) was left alone and counted as alive" || bad "7: rc=$rc $out"
+kill "$c7" 2>/dev/null
 pkill -f "$work/stub.py"; sleep 1
 
 # (8) an orphan of ANOTHER socket with a client attached: not ended, clear message
@@ -252,6 +265,25 @@ pid=$(pgrep -f "$work/stub.py" | head -1)
 rm -f "$work/home/encored.sock"; pkill -f "$work/stub.py"; sleep 1
 out=$(ENCORE_CI_STATE_PORT=19500 bash "$here/daemon-state.sh" end 2>&1); rc=$?
 [ "$rc" = 0 ] && echo "$out" | grep -q "inode none, daemon pid none" && ok "20b: with no daemon it says so and still exits 0" || bad "20b: rc=$rc $out"
+
+# (22) a WEDGED daemon: it accepts connections, never answers and no client is attached: replaced after the probes, not counted alive forever
+pkill -f "$work/stub.py"; sleep 1; rm -f "$work/home/encored.sock" "$work/home/ensure-failed"
+STUB_BUSY=1 setsid "$work/encore" daemon -f >/dev/null 2>&1 &
+sleep 1.5
+wpid=$(pgrep -f "$work/stub.py" | head -1)
+out=$(ENCORE_CI_WEDGED_PROBES=3 ENCORE_CI_WEDGED_GAP=1 ensure 2>&1); rc=$?
+npid=$(pgrep -f "$work/stub.py" | head -1)
+curl -s --max-time 3 --unix-socket "$work/home/encored.sock" http://localhost/ -o /dev/null; crc=$?
+[ "$rc" = 0 ] && echo "$out" | grep -q "wedged" && [ -n "$npid" ] && [ "$npid" != "$wpid" ] && [ "$crc" != 28 ] && [ "$crc" != 7 ] && ok "22: a wedged daemon (no answer, no client) was replaced by one that answers" || bad "22: rc=$rc crc=$crc old=$wpid new=$npid $out"
+pkill -f "$work/stub.py"; sleep 1
+
+# (23) a freshly started daemon that gained a client before it owned every port is NOT killed after START_WAIT
+rm -f "$work/home/encored.sock" "$work/home/ensure-generation" "$work/home/ensure-failed"
+( sleep 1.5; python3 -c "import socket,time;s=socket.socket(socket.AF_UNIX);s.connect('$work/home/encored.sock');time.sleep(20)" ) & c23=$!
+out=$(STUB_PORT_DELAY=9 ENCORE_CI_START_WAIT=3 ensure 2>&1); rc=$?
+fpid=$(pgrep -f "$work/stub.py" | head -1)
+[ "$rc" = 0 ] && [ -n "$fpid" ] && echo "$out" | grep -q "client(s) attached: left alone" && ok "23: a daemon with a client attached was not killed after START_WAIT (it owned the ports later)" || bad "23: rc=$rc pid=$fpid $out"
+kill "$c23" 2>/dev/null; pkill -f "$work/stub.py"; sleep 1
 
 [ "$fail" = 0 ] && echo "ALL PASS" || echo "FAILED"
 exit "$fail"

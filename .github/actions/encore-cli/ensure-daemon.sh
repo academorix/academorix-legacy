@@ -37,6 +37,10 @@ START_WAIT="${ENCORE_CI_START_WAIT:-120}"
 GENERATION="${ENCORE_CI_GENERATION:-ensure-3}"
 DEAD_PROBES="${ENCORE_CI_DEAD_PROBES:-5}"
 DEAD_GAP="${ENCORE_CI_DEAD_GAP:-2}"
+# A daemon that accepts connections but never answers and has no client attached for WEDGED_PROBES probes WEDGED_GAP seconds
+# apart (about a minute) is wedged: it is replaced like a stale idle daemon (follow-up 4: it used to count as alive forever).
+WEDGED_PROBES="${ENCORE_CI_WEDGED_PROBES:-6}"
+WEDGED_GAP="${ENCORE_CI_WEDGED_GAP:-10}"
 
 # A workflow command (::warning::, ::error::) is read only at the START of a line: print it first, with our name inside.
 log() {
@@ -172,7 +176,9 @@ start_daemon() {
     done
     for _ in $(seq 1 40); do [ -z "$(port_pids)" ] && break; sleep 0.5; done
     for pid in $(port_pids); do
-      [ "$(attached "$pid")" -eq 0 ] && kill -9 "$pid" 2>/dev/null || true
+      # only an Encore daemon of ours, and only while no client is attached: a daemon a running job's CLI has just
+      # started (the CLI takes no lock) or a foreign process that bound a port meanwhile is not ours to end (follow-up 3)
+      if own_daemon "$pid" && [ "$(attached "$pid")" -eq 0 ]; then kill -9 "$pid" 2>/dev/null || true; fi
     done
     [ -z "$(port_pids)" ] || { log "::error::" "the ports are still held after the wait: not forcing"; return 1; }
     rm -f "$SOCKET"
@@ -182,6 +188,12 @@ start_daemon() {
     setsid nohup "$ENCORE_BIN" daemon -f >>"${DAEMON_LOG:-/dev/null}.start" 2>&1 9>&- </dev/null &
     pid=$!
     if wait_ready "$pid"; then log "daemon $pid started (attempt $attempt)"; return 0; fi
+    # Another job may already be using this daemon (the lock-free fast path of a job that arrived meanwhile sees it
+    # answer): a daemon with clients attached is never ended, not even by the job that started it (follow-up 1).
+    if kill -0 "$pid" 2>/dev/null && [ "$(attached "$pid")" -gt 0 ]; then
+      log "::warning::" "daemon $pid did not own every port within ${START_WAIT} s but has $(attached "$pid") client(s) attached: left alone"
+      return 0
+    fi
     log "attempt $attempt: the daemon did not come up"
     kill "$pid" 2>/dev/null || true
   done
@@ -208,9 +220,30 @@ stale_reason() {
 
 # A daemon that is BUSY (the probe timed out) is never judged stale or replaced: only one that answered is.
 usable() { probe; case $? in 0) [ -z "$(stale_reason)" ] ;; 2) return 0 ;; *) return 1 ;; esac; }
+# Wedged: it accepts connections, answers nothing for WEDGED_PROBES probes spread over about a minute, and has no client
+# attached. Busy with a client attached, or one answer in between, is not wedged (the X1 rule stays: a timeout alone is busy).
+wedged() {
+  local i spid
+  for i in $(seq 1 "$WEDGED_PROBES"); do
+    probe; [ $? -eq 2 ] || return 1
+    spid=$(port_pids | head -n1)
+    { [ -n "$spid" ] && own_daemon "$spid" && [ "$(attached "$spid")" -eq 0 ]; } || return 1
+    [ "$i" -lt "$WEDGED_PROBES" ] && sleep "$WEDGED_GAP"
+  done
+  return 0
+}
 STALE=""
+WAS_WEDGED=0
 probe; pr=$?
-if [ "$pr" -eq 2 ]; then log "a daemon on $SOCKET is busy: not touched"; exit 0; fi
+if [ "$pr" -eq 2 ]; then
+  if wedged; then
+    WAS_WEDGED=1
+    STALE="it accepts connections but has not answered for about a minute and has no client attached (wedged)"
+    log "::warning::" "the daemon on $SOCKET is wedged: $STALE; it is replaced"
+  else
+    log "a daemon on $SOCKET is busy: not touched"; exit 0
+  fi
+fi
 if [ "$pr" -eq 0 ]; then
   STALE=$(stale_reason)
   if [ -z "$STALE" ]; then log "a daemon answers on $SOCKET: not touched"; exit 0; fi
@@ -274,7 +307,15 @@ done
 STALE=""
 if ! alive && failed_note; then exit 1; fi
 probe; pr=$?
-if [ "$pr" -eq 2 ]; then log "a daemon on $SOCKET is busy: not touched"; exit 0; fi
+if [ "$pr" -eq 2 ]; then
+  # still unanswering with the lock held: wedged only if it was found wedged before and still has no client
+  spid=$(port_pids | head -n1)
+  if [ "$WAS_WEDGED" = 1 ] && [ -n "$spid" ] && own_daemon "$spid" && [ "$(attached "$spid")" -eq 0 ]; then
+    STALE="it accepts connections but has not answered for about a minute and has no client attached (wedged)"
+  else
+    log "a daemon on $SOCKET is busy: not touched"; exit 0
+  fi
+fi
 if [ "$pr" -eq 0 ]; then
   STALE=$(stale_reason)
   if [ -z "$STALE" ]; then log "a daemon was started by another job"; exit 0; fi

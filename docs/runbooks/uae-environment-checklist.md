@@ -8,8 +8,10 @@ The owner's complete, first-time setup of Academorix's AWS infrastructure in the
 - the Encore environment **`prod-aws`**: production runs only in AWS, and it never pauses.
 
 **What stays as it is.** Dev and staging stay on Encore Cloud: the existing `staging` environment, with
-made-up data only. There is no `staging-aws` now and `STAGING_ENCORE_ENV` stays unset. Moving staging to AWS
-is a short section at the end ("Later").
+made-up data only. `STAGING_ENCORE_ENV` stays unset. The owner deleted the old `staging-aws` on 18 Nov 2026
+(its first deploy had failed on CloudFront; the account was clean afterwards). It is **recreated in step 11b as
+a rehearsal**: deployed first, in this account and region, so the runbook is proven once before `prod-aws`. It
+serves no traffic. Moving staging itself to AWS is a short section at the end ("Later").
 
 **The ops tools are deployed, proved, then paused** until they are needed (step 15). Core production is never
 paused, and the Encore environments are never deleted.
@@ -293,7 +295,8 @@ month") would cover the CloudFront row at this size; the row is counted anyway.
 | 9 | Secrets: Infisical → AWS | Infisical, your Mac | 20 min | 4, 8.1 |
 | 10 | Cloudflare tunnels and Access, then the access-ready flag | Cloudflare, your Mac, GitHub | 45 min + your `/approve` | 9 |
 | 11 | GitHub, the Encore client and `prod-aws` sizing | GitHub, Infisical, Encore | 20 min | — |
-| 12 | First deploy of `prod-aws`, behind the approval | Infisical, your Mac, GitHub, Encore | 1.5 h + your `/approve` | 1 (case resolved), 5, 9, 11 |
+| 11b | Rehearsal: recreate `staging-aws` and deploy it first | Encore, your Mac | 1.5 h | 1 (case resolved), 11 |
+| 12 | First deploy of `prod-aws`, behind the approval | Infisical, your Mac, GitHub, Encore | 1.5 h + your `/approve` | 1 (case resolved), 5, 9, 11, **11b healthy** |
 | 13 | Final checks | your Mac, browser | 20 min | all |
 | 14 | End-to-end proof | your Mac, GitHub, browser | 90 min | 13 |
 | 15 | Pause the ops tools until needed; resume | your Mac, GitHub | 30 min each way | 14 |
@@ -951,6 +954,51 @@ A secret missing after **Sync now**: the Infisical integration points at another
 its destination. Encore refuses `cache.t3.micro`: pick the smallest node type it offers in me-central-1 and note
 it.
 
+## Step 11b. Rehearsal: recreate `staging-aws` and deploy it first
+
+Time: 1.5 hours · Profile: none, then `ks-admin` (the check) · Region: me-central-1
+
+Why: the same account, the same region and the same CloudFront verification as `prod-aws`. If anything in the
+first Encore deploy into this account fails, it fails here, on an environment with no traffic, before
+production. Order (lead and owner, 18 Nov 2026): **`staging-aws` first; `prod-aws` (step 12) only once
+`staging-aws` is healthy.** Run it only after the AWS Support case from step 1 is resolved.
+
+**A. Recreate it (Encore dashboard, about 5 minutes):**
+1. app.encore.dev → **academorix-xt52** → **Environments** → **Create environment**.
+2. Name `staging-aws`, type **Development**, cloud **Amazon Web Services**, the KS account connection, region
+   **me-central-1**.
+3. Before any deploy, open its **Infrastructure** page and pick the small sizes, as for `prod-aws` (step 11).
+4. Do **not** set `STAGING_ENCORE_ENV`: that variable would move the staging frontends to it.
+
+**B. Deploy it (Encore dashboard):** on the `staging-aws` environment, start a deploy of the current launch base
+commit from its **Deploys** page. If the dashboard offers no manual deploy for it, stop and tell the build lane:
+the repository's deploy script accepts only `staging` and `prod` (Gaps, G28).
+
+**What you should see:** the deploy ends **Success**, and the Infrastructure page shows compute, the database,
+the caches, the buckets and the CloudFront distribution with no red "Last change failed" box. The health URL
+answers:
+
+```bash
+curl -sS -o /dev/null -w '%{http_code}\n' https://staging-aws-academorix-xt52.encr.app/identity/status
+```
+
+Expect `200`. Then check it in the account (read only):
+
+```bash
+AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy aws --region me-central-1 ecs list-clusters --query 'clusterArns' --output text
+```
+
+Expect one cluster named `academorix-xt52-staging-aws-…`.
+
+**If it fails:**
+- "Your account must be verified before you can add new CloudFront resources": the step 1 case is not resolved
+  yet. Wait for AWS, then deploy again.
+- Any other failed resource: copy the red box's message to the build lane. Do not start step 12 until this step
+  is green.
+
+**Afterwards:** `staging-aws` costs about US$262 a month while it runs, right-sized (table (b)). Once
+`prod-aws` is healthy, the owner decides whether it stays as the AWS staging or is deleted again.
+
 ## Step 12. First deploy of `prod-aws`, behind the production approval
 
 Time: 1.5 hours plus your `/approve` · Profile: none, then `ks-admin` (blocks C and D) · Region: me-central-1
@@ -1303,8 +1351,8 @@ curl -sS -o /dev/null -w '%{http_code} support\n' https://support.academorix.com
 
 Not now. When staging should move into the UAE account too:
 
-1. The Encore environment `staging-aws` already exists. Right-size it like `prod-aws` (cost: about US$262 a month
-   more, table (b)).
+1. The Encore environment `staging-aws` exists again after step 11b (the rehearsal). Keep it right-sized like
+   `prod-aws` (cost: about US$262 a month, table (b)).
 2. Follow the cutover in `docs/runbooks/review-loop.md` §4.7 (DNS on `academorix.online`, the custom domain,
    provider redirects), sync its secrets (`sync-to-encore.sh staging env=staging-aws`), make the staging scan
    user's key (step 5 with `academorix-files-scanner-staging-aws`), then set `STAGING_ENCORE_ENV=staging-aws`.
@@ -1400,3 +1448,7 @@ Found while writing this checklist against the code on `launch/merged-2026-11-16
   `/_health/`) run without a login and reach Cloudflare Access (step 10), so they stay green whatever the apps do.
   Seeing the apps would need an Access Bypass for exactly those two paths (not added here: it would expose them)
   or a different check.
+- **G28. No repository path deploys `staging-aws` on its own.** `tools/scripts/deploy-backend.sh` accepts only
+  `staging` and `prod`, and setting `STAGING_ENCORE_ENV=staging-aws` also moves the staging frontends. The
+  rehearsal (step 11b) therefore deploys from the Encore dashboard. If the dashboard offers no manual deploy for
+  the environment, the build lane adds a deploy path for it before step 11b.

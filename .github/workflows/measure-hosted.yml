@@ -9,14 +9,16 @@
 #      tests/e2e/ci/sample-host.sh records us / sy / idle / iowait / steal once a second: RUN A, the default;
 #   3. the same test again with tests/e2e/ci/relax-test-pg.sh running (synchronous_commit off on the test cluster, hosted only):
 #      RUN B. A against B says whether the relaxation closes any of the gap.
-# Runs only when a branch named measure/** is pushed or by hand (workflow_dispatch): it is never part of a pull request, a train
-# or a gate. Nothing in it changes a setting of any environment, the app or the repository.
+# ONE RUN, on the owner's word ("Yes, run it", via the lead): it runs when the branch measure/item-40 (that exact name, no
+# pattern) is pushed, which the Build Box does once; a workflow_dispatch run only works for a workflow that is on the default
+# branch, so the branch push is the trigger. No pull_request trigger, never part of a train or a gate. Nothing in it changes a
+# setting of any environment, the app or the repository; the repository variable CI_TEST_PG_RELAX is not read here (run B sets
+# its own env). Delete the branch after the run: a second push would run it again.
 name: measure-hosted
 
 on:
   push:
-    branches: ["measure/**"]
-  workflow_dispatch:
+    branches: ["measure/item-40"]
 
 permissions:
   contents: read

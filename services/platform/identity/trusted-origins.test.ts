@@ -193,6 +193,32 @@ describe("only the named hosts may sign in (F45)", () => {
     }
   });
 
+  it("a one-slash or no-slash spelling of an unnamed host is refused too (follow-up 2)", () => {
+    const list = originsOf(prod);
+    for (const callbackURL of ["https:/pitch.academorix.com/x", "https:pitch.academorix.com/x"]) {
+      expect(trusted(prod, callbackURL), callbackURL).toBe(false);
+      expect(
+        siteRefusal({ origin: prod.consoleUrl, body: { callbackURL } }, prod.untrustedHosts, list),
+        callbackURL,
+      ).toBe("callback");
+    }
+    // A relative path and an academy host in the same spellings still pass.
+    expect(
+      siteRefusal({ origin: prod.consoleUrl, body: { callbackURL: "/teams" } }, [], list),
+    ).toBeNull();
+    expect(trusted(prod, "https:/falcons.academorix.com/x")).toBe(true);
+  });
+
+  it("a preview with no number trusts no other environment's console (follow-up 3)", () => {
+    const c = cfg("pr-unknown", "staging", true);
+    expect(c.consoleUrl).toBe("https://academorix-console-dev.academorix.workers.dev");
+    expect(originsOf(c)).not.toContain(c.consoleUrl);
+    expect(trusted(c, `${c.consoleUrl}/reset-password`)).toBe(false);
+    // The product hosts of production and staging-aws are still named.
+    expect(originsOf(prod)).toContain("https://auth.academorix.com");
+    expect(originsOf(aws)).toContain("https://auth.academorix.online");
+  });
+
   it("hosts outside every trusted apex are left to Better Auth (the guard does not widen anything)", () => {
     expect(isSiteOrigin("https://example.com", [], originsOf(prod))).toBe(false);
     expect(trusted(prod, "https://example.com/")).toBe(false);

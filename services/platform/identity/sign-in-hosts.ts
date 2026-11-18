@@ -55,10 +55,13 @@ export function trustedOriginsFor(
   local: boolean,
   product: readonly string[] = [],
 ): string[] {
+  const listed = [...ACADEMORIX_AUTH_SERVER.trustedOrigins, ...own];
   const out = [
-    ...ACADEMORIX_AUTH_SERVER.trustedOrigins,
-    ...own,
-    ...product.filter((o) => o && !o.startsWith("http://localhost")),
+    ...listed,
+    // A product host is named only where a trusted wildcard covers it (its label is reserved, so the
+    // academy rule refuses it): never a host of another environment, such as the dev console a
+    // preview with no number falls back to (lead F45 follow-up 3).
+    ...product.filter((o) => o && underWildcard(o, listed)),
     APP_SCHEME_ORIGIN,
     ...(local ? LOCAL_ORIGINS : []),
   ];
@@ -79,17 +82,44 @@ export function isAcademyLabel(label: string): boolean {
  * True when `url` falls under a wildcard entry of `origins` (`https://*.<apex>`) but is neither an
  * exact trusted origin nor an academy host: a host the wildcard would have let in that may not
  * sign in. False for anything that is not an absolute URL or matches no wildcard (Better Auth
- * refuses those on its own).
+ * refuses those on its own). Both readings count: against a base (a browser's: `//host/…` is that
+ * host) and alone (a mail client's or an app link handler's: `https:/host/x` and `https:host/x`
+ * name `host`, which a base would hide), so no spelling slips past (lead F45 follow-up 2).
  */
 export function isUnlistedSignInUrl(url: string | null | undefined, origins: readonly string[]) {
   if (!url) return false;
-  let u: URL;
+  const readings: URL[] = [];
   try {
     // A base that is never a trusted host: a path stays harmless, `//host/…` resolves to its host.
-    u = new URL(url, "https://relative.invalid");
+    readings.push(new URL(url, "https://relative.invalid"));
+  } catch {
+    // not a URL with a base either way
+  }
+  try {
+    readings.push(new URL(url));
+  } catch {
+    // a relative path: only the base reading applies
+  }
+  return readings.some((u) => isUnlistedHost(u, origins));
+}
+
+/** True when `origin` sits under a wildcard entry (`https://*.<apex>`) of `origins`. */
+function underWildcard(origin: string, origins: readonly string[]): boolean {
+  let u: URL;
+  try {
+    u = new URL(origin);
   } catch {
     return false;
   }
+  return origins.some((o) => {
+    const star = o.indexOf("://*.");
+    return (
+      star >= 0 && u.protocol === `${o.slice(0, star)}:` && u.hostname.endsWith(o.slice(star + 4))
+    );
+  });
+}
+
+function isUnlistedHost(u: URL, origins: readonly string[]): boolean {
   if (origins.includes(u.origin)) return false;
   // `host.academorix.com.` (a trailing dot) is the same host to DNS but matches no entry as
   // written: refused here when it falls under a trusted wildcard, not left to Better Auth.

@@ -5,7 +5,7 @@ import {
   useNotifications,
 } from "@academorix/api/react";
 import { ArrowRotateLeft, CircleCheck, Lock } from "@gravity-ui/icons";
-import { Button, Card, Input, TextField } from "@heroui/react";
+import { Button, Card, InputGroup, TextField } from "@heroui/react";
 import { createContext, useContext, useState, type FormEvent } from "react";
 import { Link } from "react-router";
 
@@ -174,15 +174,12 @@ function AssistantPrompt({ kind }: { kind: Exclude<HomeKind, "medical"> }) {
           value={text}
           onChange={setText}
         >
-          <div className="relative">
-            <span className="pointer-events-none absolute inset-y-0 start-3 flex items-center">
+          <InputGroup fullWidth>
+            <InputGroup.Prefix>
               <AiMark size={16} />
-            </span>
-            <Input
-              className="w-full ps-9"
-              placeholder={t(`console.home.assistant.placeholder.${kind}`)}
-            />
-          </div>
+            </InputGroup.Prefix>
+            <InputGroup.Input placeholder={t(`console.home.assistant.placeholder.${kind}`)} />
+          </InputGroup>
         </TextField>
         <Button isDisabled={!text.trim()} type="submit" variant="secondary">
           {t("console.home.assistant.ask")}

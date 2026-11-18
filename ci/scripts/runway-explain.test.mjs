@@ -384,53 +384,31 @@ test("real tree: backend staging is the test selection and the rollout backend.y
     );
 });
 
-test("real tree: backend staging-aws names both ways in, with the by-hand rollout command (#968)", () => {
+test("real tree: backend staging-aws is reached through backend.yml only, never by a script call", () => {
   const doc = realUnit("backend");
   const x = encore.explain({ unit: "backend", doc, env: "staging-aws", root: repo, options: {} });
-  assert.equal(x.commands.at(-1), "bash tools/scripts/deploy-backend.sh staging-aws <sha>");
   assert.ok(x.commands.some((c) => c.includes("/envs/staging-aws/rollouts")));
+  // Owner rule, 18 Nov: no deployment by hand, so no deploy-backend.sh command is printed for any environment.
+  for (const env of ["staging", "staging-aws", "production", "production-aws", "dev"])
+    assert.ok(
+      !encore
+        .explain({ unit: "backend", doc, env, root: repo, options: {} })
+        .commands.some((c) => c.includes("deploy-backend.sh")),
+      env,
+    );
   assert.ok(
     x.notes.some(
       (n) =>
-        n.includes("after #968, a manual run env=staging-aws of backend.yml") &&
+        n.includes("both through backend.yml") &&
+        n.includes("after #968 a manual run env=staging-aws") &&
         n.includes("STAGING_ENCORE_ENV=staging-aws"),
     ),
   );
-  const withSha = encore.explain({
-    unit: "backend",
-    doc,
-    env: "staging-aws",
-    root: repo,
-    options: { sha: "0123456789abcdef0123456789abcdef01234567" },
-  });
-  assert.equal(
-    withSha.commands.at(-1),
-    "bash tools/scripts/deploy-backend.sh staging-aws 0123456789abcdef0123456789abcdef01234567",
-  );
   // The unit file says the same in its trigger.
-  assert.match(doc.environments["staging-aws"].trigger, /workflow_dispatch env=staging-aws/);
-  assert.match(doc.environments["staging-aws"].trigger, /STAGING_ENCORE_ENV is staging-aws/);
-  // staging alone has no by-hand staging-aws line.
-  const staging = encore.explain({ unit: "backend", doc, env: "staging", root: repo, options: {} });
-  assert.ok(!staging.commands.some((c) => c.includes("deploy-backend.sh staging-aws")));
-});
-
-test("backend staging-aws: a tree whose deploy-backend.sh does not know staging-aws says so, and is still not a problem", () => {
-  const dir = mkdtempSync(join(tmpdir(), "runway-explain-"));
-  mkdirSync(join(dir, "tools", "scripts"), { recursive: true });
-  writeFileSync(
-    join(dir, "tools", "scripts", "deploy-backend.sh"),
-    "# usage: deploy-backend.sh <staging|prod> [sha]\n",
+  assert.equal(
+    doc.environments["staging-aws"].trigger,
+    "workflow_dispatch env=staging-aws (backend.yml, the env alone; #968), or the staging run when STAGING_ENCORE_ENV is staging-aws",
   );
-  const doc = realUnit("backend");
-  const old = encore.explain({ unit: "backend", doc, env: "staging-aws", root: dir, options: {} });
-  assert.ok(old.notes.some((n) => n.includes("knows staging and prod only") && n.includes("#968")));
-  writeFileSync(
-    join(dir, "tools", "scripts", "deploy-backend.sh"),
-    "# usage: deploy-backend.sh <staging|staging-aws|prod> [sha]\n",
-  );
-  const now = encore.explain({ unit: "backend", doc, env: "staging-aws", root: dir, options: {} });
-  assert.ok(!now.notes.some((n) => n.includes("knows staging and prod only")));
 });
 
 test("real tree: mobile production is the EAS build and submit release.yml runs", () => {

@@ -17,14 +17,12 @@ import {
   fromTemplate,
   literal,
   proof,
-  readText,
   toResult,
   verifyPlan,
   workflowNamed,
 } from "./common.mjs";
 
 const WORKFLOW = ".github/workflows/backend.yml";
-const DEPLOY_SCRIPT = "tools/scripts/deploy-backend.sh";
 const APP = "academorix-xt52";
 
 /** Per environment key: the GitHub-side environment word, the Encore environment and where the rollout is asserted. */
@@ -206,7 +204,7 @@ const ENV_EXPRESSION = {
   "production-aws": "(vars.PROD_ENCORE_ENV || 'prod')",
 };
 
-export function plan({ unit, doc, env, root, options = {} }) {
+export function plan({ unit, doc, env, options = {} }) {
   const e = envOf(doc, env);
   if (!e) throw new Error(`unit ${unit} has no environment ${env}`);
   const facts = ENVIRONMENTS[env] ?? (env === "preview" ? {} : null);
@@ -267,20 +265,11 @@ export function plan({ unit, doc, env, root, options = {} }) {
       notes.push(
         "production-aws is reached when the repository variable PROD_ENCORE_ENV=prod-aws is set; the commands are the same, only ENCORE_ENV changes",
       );
-    if (env === "staging-aws") {
-      // #968: staging-aws is also a target of its own, by a manual run (workflow_dispatch env=staging-aws, no
-      // STAGING_ENCORE_ENV) and by hand through deploy-backend.sh. The last command is that by-hand call.
-      steps = [...steps, literal(`bash tools/scripts/deploy-backend.sh staging-aws ${sha}`, [])];
+    // No deployment by hand (owner rule, 18 Nov): staging-aws is reached through backend.yml only, never by a script call.
+    if (env === "staging-aws")
       notes.push(
-        "staging-aws is reached two ways: after #968, a manual run env=staging-aws of backend.yml (the environment alone), or the staging run when the repository variable STAGING_ENCORE_ENV=staging-aws is set; the commands are the same, only ENCORE_ENV changes",
-        "the last command is the by-hand rollout of staging-aws (tools/scripts/deploy-backend.sh <env> <sha>)",
+        "staging-aws is reached two ways, both through backend.yml: after #968 a manual run env=staging-aws (the environment alone), or the staging run when the repository variable STAGING_ENCORE_ENV=staging-aws is set; the commands are the same, only ENCORE_ENV changes",
       );
-      const script = root ? readText(root, DEPLOY_SCRIPT) : null;
-      if (script !== null && !script.includes("staging-aws"))
-        notes.push(
-          `${DEPLOY_SCRIPT} in this tree knows staging and prod only: its staging-aws target arrives with #968, so the last command is not runnable here yet (not verified)`,
-        );
-    }
     if (e.state === "legacy")
       notes.push(`${env} is a legacy path${e.endsWhen ? `, ends when ${e.endsWhen}` : ""}`);
     notes.push(

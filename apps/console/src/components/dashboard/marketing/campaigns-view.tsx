@@ -95,7 +95,122 @@ export function CampaignsView() {
         },
       ]
     : [];
-  const columns: readonly ResourceColumn<CampaignSummary>[] = [
+  const columns = campaignColumns(t, channels, n, when);
+
+  // Campaign KPIs: recipients reached is computed from loaded rows.
+  // The other three figures come from the overview, so they equal the full count.
+  const campaignKpis: readonly KpiSpec<CampaignSummary>[] = useMemo(() => {
+    const kpis: KpiSpec<CampaignSummary>[] = [
+      {
+        id: "scheduled",
+        label: t("marketing.kpi.campaigns.scheduled"),
+        value: () => overview.data?.campaigns.scheduled ?? 0,
+      },
+      {
+        id: "approval",
+        label: t("marketing.kpi.campaigns.approval"),
+        value: () => overview.data?.campaigns.awaitingApproval ?? 0,
+        warn: "warning",
+      },
+      {
+        id: "sent",
+        label: t("marketing.kpi.campaigns.sent"),
+        value: () => overview.data?.campaigns.sentThisMonth ?? 0,
+      },
+    ];
+    // Add recipients reached only when there is no next page
+    if (!q.data?.nextCursor && !cursor) {
+      kpis.push({
+        id: "recipients",
+        label: t("marketing.kpi.campaigns.recipients"),
+        value: (rows) =>
+          rows.filter((r) => r.state === "sent").reduce((sum, r) => sum + r.recipients, 0),
+      });
+    }
+    return kpis;
+  }, [overview.data, q.data?.nextCursor, cursor, t]);
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        actions={
+          mayManage ? (
+            <Button onPress={() => void navigate("/marketing/campaigns/new")}>
+              <Plus aria-hidden className="size-4" />
+              {t("marketing.campaign.new")}
+            </Button>
+          ) : null
+        }
+        description={t("marketing.campaign.pageDescription")}
+        title={t("marketing.campaign.pageTitle")}
+      />
+
+      <ResourceKpis
+        label={t("marketing.kpi.campaigns.label")}
+        rows={overview.data ? (q.data?.items ?? null) : null}
+        items={campaignKpis}
+      />
+
+      <Card className="gap-0 p-0">
+        <div className="flex flex-wrap items-end gap-3 border-b border-separator px-4 py-3">
+          <EnumCombobox
+            allLabel={t("marketing.campaign.allStates")}
+            className="w-56"
+            label={t("marketing.campaign.state")}
+            options={CAMPAIGN_STATES.map((s) => ({ id: s, label: t(`marketing.state.${s}`) }))}
+            value={state}
+            onChange={(v) => {
+              setState(v ?? ALL);
+              setCursor(undefined);
+            }}
+          />
+        </div>
+        <ResourceTable
+          ariaLabel={t("marketing.campaign.pageTitle")}
+          columns={columns}
+          csvFilename="marketing-campaigns"
+          empty={{
+            title: t("marketing.campaign.empty"),
+            description: t("marketing.campaign.emptyHint"),
+            illustration: "onboarding",
+          }}
+          getRowId={(r) => r.id}
+          initialSort={{ column: "when", direction: "descending" }}
+          resource={campaigns}
+          bulkActions={bulkActions}
+          onView={(r) => void navigate(`/marketing/campaigns/${r.id}`)}
+        />
+        {q.data?.nextCursor || cursor ? (
+          <div className="flex justify-end gap-2 border-t border-separator px-4 py-3">
+            {cursor ? (
+              <Button size="sm" variant="secondary" onPress={() => setCursor(undefined)}>
+                {t("marketing.common.firstPage")}
+              </Button>
+            ) : null}
+            {q.data?.nextCursor ? (
+              <Button
+                size="sm"
+                variant="secondary"
+                onPress={() => setCursor(q.data?.nextCursor ?? undefined)}
+              >
+                {t("marketing.common.nextPage")}
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
+      </Card>
+    </div>
+  );
+}
+
+/** The campaigns table columns. Module-level: its cells are not components defined during render. */
+function campaignColumns(
+  t: ReturnType<typeof useT>,
+  channels: ReturnType<typeof useChannelList>,
+  n: ReturnType<typeof useFormatNumber>,
+  when: ReturnType<typeof useFormatDateTime>,
+): readonly ResourceColumn<CampaignSummary>[] {
+  return [
     {
       id: "name",
       header: t("marketing.campaign.name"),
@@ -204,109 +319,4 @@ export function CampaignsView() {
       },
     },
   ];
-
-  // Campaign KPIs: recipients reached is computed from loaded rows.
-  // The other three figures come from the overview, so they equal the full count.
-  const campaignKpis: readonly KpiSpec<CampaignSummary>[] = useMemo(() => {
-    const kpis: KpiSpec<CampaignSummary>[] = [
-      {
-        id: "scheduled",
-        label: t("marketing.kpi.campaigns.scheduled"),
-        value: () => overview.data?.campaigns.scheduled ?? 0,
-      },
-      {
-        id: "approval",
-        label: t("marketing.kpi.campaigns.approval"),
-        value: () => overview.data?.campaigns.awaitingApproval ?? 0,
-        warn: "warning",
-      },
-      {
-        id: "sent",
-        label: t("marketing.kpi.campaigns.sent"),
-        value: () => overview.data?.campaigns.sentThisMonth ?? 0,
-      },
-    ];
-    // Add recipients reached only when there is no next page
-    if (!q.data?.nextCursor && !cursor) {
-      kpis.push({
-        id: "recipients",
-        label: t("marketing.kpi.campaigns.recipients"),
-        value: (rows) =>
-          rows.filter((r) => r.state === "sent").reduce((sum, r) => sum + r.recipients, 0),
-      });
-    }
-    return kpis;
-  }, [overview.data, q.data?.nextCursor, cursor, t]);
-
-  return (
-    <div className="space-y-6">
-      <PageHeader
-        actions={
-          mayManage ? (
-            <Button onPress={() => void navigate("/marketing/campaigns/new")}>
-              <Plus aria-hidden className="size-4" />
-              {t("marketing.campaign.new")}
-            </Button>
-          ) : null
-        }
-        description={t("marketing.campaign.pageDescription")}
-        title={t("marketing.campaign.pageTitle")}
-      />
-
-      <ResourceKpis
-        label={t("marketing.kpi.campaigns.label")}
-        rows={overview.data ? (q.data?.items ?? null) : null}
-        items={campaignKpis}
-      />
-
-      <Card className="gap-0 p-0">
-        <div className="flex flex-wrap items-end gap-3 border-b border-separator px-4 py-3">
-          <EnumCombobox
-            allLabel={t("marketing.campaign.allStates")}
-            className="w-56"
-            label={t("marketing.campaign.state")}
-            options={CAMPAIGN_STATES.map((s) => ({ id: s, label: t(`marketing.state.${s}`) }))}
-            value={state}
-            onChange={(v) => {
-              setState(v ?? ALL);
-              setCursor(undefined);
-            }}
-          />
-        </div>
-        <ResourceTable
-          ariaLabel={t("marketing.campaign.pageTitle")}
-          columns={columns}
-          csvFilename="marketing-campaigns"
-          empty={{
-            title: t("marketing.campaign.empty"),
-            description: t("marketing.campaign.emptyHint"),
-            illustration: "onboarding",
-          }}
-          getRowId={(r) => r.id}
-          initialSort={{ column: "when", direction: "descending" }}
-          resource={campaigns}
-          bulkActions={bulkActions}
-          onView={(r) => void navigate(`/marketing/campaigns/${r.id}`)}
-        />
-        {q.data?.nextCursor || cursor ? (
-          <div className="flex justify-end gap-2 border-t border-separator px-4 py-3">
-            {cursor ? (
-              <Button size="sm" variant="secondary" onPress={() => setCursor(undefined)}>
-                {t("marketing.common.firstPage")}
-              </Button>
-            ) : null}
-            {q.data?.nextCursor ? (
-              <Button
-                size="sm"
-                variant="secondary"
-                onPress={() => setCursor(q.data?.nextCursor ?? undefined)}
-              >
-                {t("marketing.common.nextPage")}
-              </Button>
-            ) : null}
-          </div>
-        ) : null}
-      </Card>
-    </div>
-  );
 }

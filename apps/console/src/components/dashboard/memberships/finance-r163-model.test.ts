@@ -28,6 +28,11 @@ describe("freeze dates", () => {
   });
   it("adds days across a month end", () => {
     assert.equal(addDays("2026-11-28", 5), "2026-12-03");
+    assert.equal(addDays("not-a-date", 5), "");
+    assert.equal(
+      freezeReview({ from: "2026-11-01", until: "2026-11-03" }, "garbage").renewsOn,
+      null,
+    );
   });
   it("moves the renewal by the days frozen", () => {
     const r = freezeReview({ from: "2026-11-20", until: "2026-11-26" }, "2026-12-01");

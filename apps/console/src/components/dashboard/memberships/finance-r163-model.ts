@@ -16,21 +16,24 @@ const P = "console.finance.r163.";
 // --- dates ------------------------------------------------------------------------------------
 
 const DAY_MS = 86_400_000;
+/** The day as UTC milliseconds; NaN for anything that is not a real `YYYY-MM-DD` date. */
 const parse = (iso: string): number => {
-  const [y, m, d] = iso.slice(0, 10).split("-").map(Number);
-  return Date.UTC(y ?? 1970, (m ?? 1) - 1, d ?? 1);
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
+  if (!m) return Number.NaN;
+  return Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
 };
 
 /** Whole days from `from` to `until`, both included (a one-day freeze is 1). 0 when invalid. */
 export function inclusiveDays(from: string, until: string): number {
   if (!from || !until) return 0;
   const n = Math.round((parse(until) - parse(from)) / DAY_MS) + 1;
-  return n > 0 ? n : 0;
+  return Number.isFinite(n) && n > 0 ? n : 0;
 }
 
-/** `iso` plus `n` days, as YYYY-MM-DD. */
+/** `iso` plus `n` days, as YYYY-MM-DD; "" when `iso` is not a date (never throws). */
 export function addDays(iso: string, n: number): string {
-  return new Date(parse(iso) + n * DAY_MS).toISOString().slice(0, 10);
+  const t = parse(iso) + n * DAY_MS;
+  return Number.isFinite(t) ? new Date(t).toISOString().slice(0, 10) : "";
 }
 
 // --- freeze -----------------------------------------------------------------------------------
@@ -83,7 +86,7 @@ export function freezeReview(
   return {
     days,
     resumesOn: pick.until ? addDays(pick.until, 1) : "",
-    renewsOn: renewalOn && days > 0 ? addDays(renewalOn, days) : null,
+    renewsOn: renewalOn && days > 0 ? addDays(renewalOn, days) || null : null,
   };
 }
 

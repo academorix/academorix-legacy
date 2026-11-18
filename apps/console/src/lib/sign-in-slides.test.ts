@@ -39,6 +39,9 @@ test("dated slides show only inside their days (the end day included)", () => {
   assert.equal(isDue({ from: "2026-12-01" }, "2026-12-01"), true);
   assert.equal(isDue({ until: "2026-12-01" }, "2026-12-01T23:59:00Z"), true);
   assert.equal(isDue({ until: "2026-12-01" }, "2026-12-02"), false);
+  // an unreadable date hides the slide rather than showing it early or never retiring it
+  assert.equal(isDue({ from: "1 Dec 2026" }, "2026-12-05"), false);
+  assert.equal(isDue({ until: "1 Dec 2026" }, "2026-11-01"), false);
 });
 
 test("nothing usable served falls back to the built-in slides", () => {

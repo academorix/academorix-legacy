@@ -95,8 +95,13 @@ const DAY = /^\d{4}-\d{2}-\d{2}/;
 /** True when `today` (an ISO date) lies inside the slide's `from`..`until` days. */
 export function isDue(slide: Pick<SignInSlide, "from" | "until">, today: string): boolean {
   const day = today.slice(0, 10);
-  if (slide.from && DAY.test(slide.from) && day < slide.from.slice(0, 10)) return false;
-  if (slide.until && DAY.test(slide.until) && day > slide.until.slice(0, 10)) return false;
+  // A date that cannot be read hides the slide: showing it at once, or never retiring it, is worse.
+  if (slide.from) {
+    if (!DAY.test(slide.from) || day < slide.from.slice(0, 10)) return false;
+  }
+  if (slide.until) {
+    if (!DAY.test(slide.until) || day > slide.until.slice(0, 10)) return false;
+  }
   return true;
 }
 

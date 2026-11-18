@@ -35,9 +35,9 @@ runs:
         echo "version=$v" >> "$GITHUB_OUTPUT"
     # The key names the runner kind: an entry saved on a GitHub-hosted runner stores its `~` path relative
     # to that workspace, so a self-hosted runner restores it into the wrong folder ("no such file").
-    # Only the CLI install (binary + runtimes). The daemon's state, build cache and test
-    # databases (~/.cache/encore, Docker) stay per job: Encore starts in about 16 s, and a restored
-    # daemon socket or database would be a stale one.
+    # Only the CLI install (binary + runtimes) is cached by the Actions cache. The daemon (its socket, build cache
+    # and test databases in ~/.cache/encore, Docker) is the machine's, shared by its jobs and started once by
+    # ensure-daemon.sh (below): a daemon per job cannot work, the fixed ports allow one.
     # Installed per runner and per job (runner.temp), not into the shared ~/.encore: the self-hosted runners
     # share one machine and one home, and parallel jobs truncated each other's download
     # ($ENCORE_INSTALL/encore.tar.gz: "gzip: unexpected end of file", PR 906).

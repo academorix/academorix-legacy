@@ -6,7 +6,6 @@ import {
   useContext,
   useEffect,
   useMemo,
-  useRef,
   useState,
   useSyncExternalStore,
   type ReactNode,
@@ -29,6 +28,7 @@ import {
   type UndoValue,
 } from "./runner-model";
 import { UiSpotlight } from "./spotlight";
+import { useLatest } from "@/lib/use-latest";
 
 /*
  * The console runner for client UI tools (ADR 0037). The assistant panel hands it each `ui` frame;
@@ -125,10 +125,8 @@ export function UiToolsProvider({ children }: { children: ReactNode }) {
   const { prefs, setPreference } = usePreferences();
   const [live, setLive] = useState("");
   const [spot, setSpot] = useState<{ anchor: string; label: string; at: number } | null>(null);
-  const loc = useRef(location);
-  loc.current = location;
-  const latest = useRef({ theme, prefs });
-  latest.current = { theme, prefs };
+  const loc = useLatest(location);
+  const latest = useLatest({ theme, prefs });
 
   // The ones that work on every console screen.
   useRegisterUiActions(CONSOLE_GLOBAL_ACTIONS);
@@ -210,7 +208,7 @@ export function UiToolsProvider({ children }: { children: ReactNode }) {
         }
       }
     },
-    [navigate, setLocale, setPreference, spotlight, t],
+    [loc, latest, navigate, setLocale, setPreference, spotlight, t],
   );
 
   /** The announcement for an operation, translated (labels are catalogue keys). */
@@ -241,7 +239,7 @@ export function UiToolsProvider({ children }: { children: ReactNode }) {
         announced: said,
       };
     },
-    [announce, perform, say],
+    [loc, announce, perform, say],
   );
 
   const undo = useCallback(

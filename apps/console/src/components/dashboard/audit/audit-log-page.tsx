@@ -31,6 +31,7 @@ import {
   roleLabel,
   targetLabel,
 } from "./kit";
+import { useNow } from "@/lib/use-now";
 
 /*
  * Settings → Audit log (/settings/audit). Every recorded change and sensitive read in
@@ -111,6 +112,7 @@ const columns = (t: Translate): readonly ResourceColumn<AuditEventView>[] => [
 ];
 
 export function AuditLogSettingsPage() {
+  const openedAt = useNow();
   const { t } = useI18n();
   const COLUMNS = useMemo(() => columns(t), [t]);
   const DATE_RANGES = useMemo(
@@ -133,12 +135,12 @@ export function AuditLogSettingsPage() {
     if (targetType !== ALL) f.targetType = targetType as AuditTargetType;
     if (scope !== ALL) f.scopePath = scope;
     if (range !== ALL) {
-      const d = new Date();
+      const d = new Date(openedAt);
       d.setHours(0, 0, 0, 0);
       f.from = new Date(d.getTime() - (Number(range) - 1) * 86_400_000).toISOString();
     }
     return f;
-  }, [actor, area, action, targetType, range, scope]);
+  }, [openedAt, actor, area, action, targetType, range, scope]);
 
   const pages = useAuditLogPages(filter);
   const verify = useVerifyAuditChain();

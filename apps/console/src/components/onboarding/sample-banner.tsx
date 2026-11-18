@@ -78,33 +78,31 @@ export function SampleBanner() {
     >
       <span className="font-medium">{t("console.onb.banner.text")}</span>
       {canRemove ? (
-        <>
-          <AlertDialog.Backdrop isOpen={open} onOpenChange={setOpen}>
-            <AlertDialog.Container>
-              <AlertDialog.Dialog className="sm:max-w-[420px]">
-                <AlertDialog.Header>
-                  <AlertDialog.Icon status="danger" />
-                  <AlertDialog.Heading>{t("console.onb.banner.confirmTitle")}</AlertDialog.Heading>
-                </AlertDialog.Header>
-                <AlertDialog.Body>
-                  <p className="type-small text-muted">{t("console.onb.banner.confirmBody")}</p>
-                </AlertDialog.Body>
-                <AlertDialog.Footer>
-                  <Button slot="close" variant="tertiary">
-                    {t("console.onb.banner.cancel")}
-                  </Button>
-                  <Button
-                    isPending={remove.isPending}
-                    variant="danger"
-                    onPress={() => void confirm()}
-                  >
-                    {t("console.onb.banner.remove")}
-                  </Button>
-                </AlertDialog.Footer>
-              </AlertDialog.Dialog>
-            </AlertDialog.Container>
-          </AlertDialog.Backdrop>
-        </>
+        <AlertDialog.Backdrop isOpen={open} onOpenChange={setOpen}>
+          <AlertDialog.Container>
+            <AlertDialog.Dialog className="sm:max-w-[420px]">
+              <AlertDialog.Header>
+                <AlertDialog.Icon status="danger" />
+                <AlertDialog.Heading>{t("console.onb.banner.confirmTitle")}</AlertDialog.Heading>
+              </AlertDialog.Header>
+              <AlertDialog.Body>
+                <p className="type-small text-muted">{t("console.onb.banner.confirmBody")}</p>
+              </AlertDialog.Body>
+              <AlertDialog.Footer>
+                <Button slot="close" variant="tertiary">
+                  {t("console.onb.banner.cancel")}
+                </Button>
+                <Button
+                  isPending={remove.isPending}
+                  variant="danger"
+                  onPress={() => void confirm()}
+                >
+                  {t("console.onb.banner.remove")}
+                </Button>
+              </AlertDialog.Footer>
+            </AlertDialog.Dialog>
+          </AlertDialog.Container>
+        </AlertDialog.Backdrop>
       ) : null}
     </Notice>
   );

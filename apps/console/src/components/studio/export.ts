@@ -62,7 +62,7 @@ export function svgToPng(svg: string, width: number, aspect: number): Promise<st
   );
   return new Promise<string>((resolve, reject) => {
     const img = new Image();
-    img.onload = () => {
+    img.addEventListener("load", () => {
       const canvas = document.createElement("canvas");
       canvas.width = width;
       canvas.height = Math.round(width * aspect);
@@ -70,8 +70,8 @@ export function svgToPng(svg: string, width: number, aspect: number): Promise<st
       if (!ctx) return reject(new Error("No canvas"));
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
       resolve(canvas.toDataURL("image/png"));
-    };
-    img.onerror = () => reject(new Error("The image could not be drawn"));
+    });
+    img.addEventListener("error", () => reject(new Error("The image could not be drawn")));
     img.src = url;
   }).finally(() => URL.revokeObjectURL(url));
 }
@@ -123,6 +123,6 @@ ${lines.length ? `<ul>${lines.map((l) => `<li>${escape(l)}</li>`).join("")}</ul>
     win.print();
     setTimeout(() => frame.remove(), 1000);
   };
-  if (img && !img.complete) img.onload = go;
+  if (img && !img.complete) img.addEventListener("load", go, { once: true });
   else go();
 }

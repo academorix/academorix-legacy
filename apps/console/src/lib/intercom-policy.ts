@@ -92,7 +92,7 @@ export interface IntercomIdentityLike {
 /** The `Intercom("boot", …)` settings: app id, JWT identity verification, region. */
 export function intercomBootSettings(
   identity: IntercomIdentityLike,
-  allowed: readonly string[],
+  _allowed: readonly string[],
 ): Record<string, string> {
   return {
     app_id: identity.appId ?? "",

@@ -33,6 +33,7 @@ export function shellConnect(): ShellConnect | null {
   return async (url) => {
     const listeners = new Set<(m: ShellMessage) => void>();
     const channel = new core.Channel();
+    // oxlint-disable-next-line unicorn/prefer-add-event-listener -- a Tauri Channel is not an EventTarget: onmessage is its only API
     channel.onmessage = (m) => listeners.forEach((l) => l(m));
     const id = await core.invoke<number>("live_connect", { url, onMessage: channel });
     return {

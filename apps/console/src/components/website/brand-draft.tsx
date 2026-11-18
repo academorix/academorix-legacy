@@ -21,6 +21,7 @@ import { toWire } from "@/components/dashboard/settings/branding-editor/controls
 import { notify } from "@/components/platform";
 
 import type { BrandSaveState } from "./brand-model";
+import { useLatest } from "@/lib/use-latest";
 
 /*
  * The brand staged in the Website editor (plan sites-builder-2026-11-12 §7.2, review F7), shared
@@ -178,15 +179,15 @@ export function BrandDraftProvider({ children }: { children: ReactNode }) {
   }, [discardNow, stageNow, published]);
 
   // Leaving the editor stages a waiting edit instead of dropping it.
-  const saveRef = useRef(save);
-  saveRef.current = save;
+  const saveRef = useLatest(save);
   useEffect(() => {
     alive.current = true;
     return () => {
       alive.current = false;
+      // oxlint-disable-next-line react-hooks/exhaustive-deps -- the latest save at unmount is the point: saveRef is a value ref (useLatest), not a DOM node
       if (timer.current !== undefined) saveRef.current();
     };
-  }, []);
+  }, [saveRef]);
 
   const retry = useCallback(() => {
     void refetchDraft();

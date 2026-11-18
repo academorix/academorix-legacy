@@ -7,6 +7,7 @@ import { participantColour } from "@/components/dashboard/presence/presence-avat
 
 import type { RemotePeer } from "../board-canvas";
 import { LiveBoardSync } from "./live-board-sync";
+import { useLatest } from "@/lib/use-latest";
 
 /** Another member's AI on the board (ADR 0039): whose it is, its cursor, what it drafts on. */
 export interface RemoteAi {
@@ -64,14 +65,12 @@ export function useLiveBoard({
    */
   onRemoteChange?(next: BoardContent, byName: string | null): void;
 }): LiveBoard {
-  const onRemoteRef = useRef(onRemoteChange);
-  onRemoteRef.current = onRemoteChange;
+  const onRemoteRef = useLatest(onRemoteChange);
   const { session, state } = useLiveDoc(boardId, enabled);
   // The binding (live-board-sync.ts) remembers the board as loaded: edits made before the first
   // sync are written into the document then, instead of being replaced by it.
   const [sync] = useState(() => new LiveBoardSync(present));
-  const presentRef = useRef(present);
-  presentRef.current = present;
+  const presentRef = useLatest(present);
   const [tag] = useState(() => Math.random().toString(36).slice(2, 6));
   const synced = !!state?.synced;
   const cursorRef = useRef<{ x: number; y: number } | null>(null);
@@ -81,7 +80,7 @@ export function useLiveBoard({
   // flush (and pull) drop the queued batch themselves (live-board-sync.ts).
   const flush = useCallback(() => {
     if (session) sync.flush(session.doc, presentRef.current);
-  }, [session, sync]);
+  }, [presentRef, session, sync]);
 
   // doc → editor: first sync, then every remote update.
   useEffect(() => {
@@ -100,7 +99,7 @@ export function useLiveBoard({
     session.doc.on("update", onUpdate);
     return () => session.doc.off("update", onUpdate);
     // replacePresent is a stable setter wrapper from the editor
-  }, [session, synced, canEdit, sync, replacePresent]);
+  }, [onRemoteRef, presentRef, session, synced, canEdit, sync, replacePresent]);
 
   // editor → doc, batched.
   useEffect(() => {

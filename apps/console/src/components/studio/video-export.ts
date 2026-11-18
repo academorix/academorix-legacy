@@ -150,14 +150,14 @@ function loadSvg(markup: string): Promise<HTMLImageElement> {
   const url = URL.createObjectURL(new Blob([markup], { type: "image/svg+xml" }));
   return new Promise((resolve, reject) => {
     const img = new Image();
-    img.onload = () => {
+    img.addEventListener("load", () => {
       URL.revokeObjectURL(url);
       resolve(img);
-    };
-    img.onerror = () => {
+    });
+    img.addEventListener("error", () => {
       URL.revokeObjectURL(url);
       reject(new Error("svg_render_failed"));
-    };
+    });
     img.src = url;
   });
 }

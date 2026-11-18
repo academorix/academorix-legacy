@@ -2,17 +2,16 @@
 # Roll out one commit of the backend to Encore Cloud — the same API call as .github/workflows/backend.yml,
 # for when GitHub Actions can't run. Encore's own deploy-on-push stays off; this is the only other path.
 #
-#   bash tools/scripts/deploy-backend.sh staging [sha]      # default sha: origin/main
-#   bash tools/scripts/deploy-backend.sh staging-aws [sha]  # the UAE rehearsal env alone (KS, me-central-1); moves nothing else
-#   bash tools/scripts/deploy-backend.sh prod <sha>         # production: a HUMAN runs it and types the commit
+#   bash tools/scripts/deploy-backend.sh staging [sha]   # default sha: origin/main
+#   bash tools/scripts/deploy-backend.sh prod <sha>      # production: a HUMAN runs it and types the commit
 #
 # The Encore OAuth client (ENCORE_CLIENT_ID / ENCORE_CLIENT_SECRET, app-wide) comes from Infisical
 # staging:/ci and lives only inside the `infisical run` child — never printed or written to a file.
 # Deploy only a commit whose CI is green; Encore's own tests are skipped (skip_tests), like the workflow.
 set -euo pipefail
 
-env_name="${1:?usage: deploy-backend.sh <staging|staging-aws|prod> [sha]}"
-case "$env_name" in staging | staging-aws | prod) ;; *) echo "environment must be staging, staging-aws or prod" >&2; exit 1 ;; esac
+env_name="${1:?usage: deploy-backend.sh <staging|prod> [sha]}"
+case "$env_name" in staging | prod) ;; *) echo "environment must be staging or prod" >&2; exit 1 ;; esac
 git fetch -q origin main
 sha="$(git rev-parse "${2:-origin/main}^{commit}")"
 git merge-base --is-ancestor "$sha" origin/main || { echo "$sha is not on origin/main" >&2; exit 1; }

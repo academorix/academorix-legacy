@@ -2800,17 +2800,11 @@
     text-decoration: none;
     white-space: nowrap;
   }
+  /* the current topic is lit (ui.md C2): the accent tint all over, bold, flat; no bar or underline */
   .lk-pbar-t[aria-current]:not([aria-current="false"]) {
-    color: var(--foreground);
+    background: var(--accent-soft);
+    color: var(--accent-soft-foreground);
     font-weight: 600;
-  }
-  .lk-pbar-t[aria-current]:not([aria-current="false"])::after {
-    content: "";
-    position: absolute;
-    inset-inline: 10px;
-    bottom: calc((36px - var(--lk-pbar-h)) / 2);
-    height: 2px;
-    background: var(--mark);
   }
   .lk-pbar-t .ld-st,
   .lk-pbar-mi .ld-st {
@@ -2924,9 +2918,6 @@
     color: var(--accent-soft-foreground);
     font-weight: 600;
   }
-  .lk-pbar-mi[aria-current]:not([aria-current="false"])::before {
-    background: var(--mark);
-  }
   .lk-pbar-mi .ld-st {
     margin-inline-start: auto;
   }
@@ -3030,9 +3021,6 @@
     }
     .lk-pbar-t {
       height: 44px;
-    }
-    .lk-pbar-t[aria-current]:not([aria-current="false"])::after {
-      bottom: calc((44px - var(--lk-pbar-h)) / 2);
     }
     .lk-pbar-help,
     .lk-pbar-more-wrap,

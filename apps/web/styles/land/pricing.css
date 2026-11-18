@@ -40,6 +40,7 @@
     position: relative;
     z-index: 1;
     min-height: 480px;
+    container: pr-scene / inline-size;
   }
   .pr-hero-scene.is-shot {
     min-height: 510px;
@@ -219,6 +220,23 @@
     font-weight: 500;
   }
 
+  /* The bill sits beside the picker only where both fit (456 + 288, less the tray's 20px padding):
+     in a narrower scene, from 900 to about 1330, it lies under the picker, as on a phone, and the
+     lifted note goes, so nothing covers the Branches and Staff values or the slider's end. */
+  @container pr-scene (max-width: 723px) {
+    .pr-bill {
+      position: relative;
+      inset-inline-start: auto;
+      top: auto;
+      margin-block: -12px 0;
+      margin-inline: auto 12px;
+      width: min(calc(100% - 24px), 360px);
+    }
+    .pr-toast-picker {
+      display: none;
+    }
+  }
+
   @media (max-width: 899px) {
     .pr-hero {
       padding: 36px var(--ld-gutter) 44px;
@@ -248,7 +266,7 @@
       top: auto;
       margin-block: -12px 0;
       margin-inline: auto 12px;
-      width: calc(100% - 24px);
+      width: min(calc(100% - 24px), 360px);
     }
     .pr-toast {
       position: relative;

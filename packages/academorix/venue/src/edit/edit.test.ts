@@ -354,6 +354,42 @@ describe("snapping (E1)", () => {
     expect(up.rect[0]).toBe(40.4);
   });
 
+  // E-fix 5: the grid takes the LEFT and TOP edge (the docstring's rule); before, whichever of the left edge, the
+  // centre or the right edge was nearest a grid line moved there, so a 5.3 m wide space could start off the grid.
+  it("puts the left and top edges on the grid, not the centre or the right edge", () => {
+    const r = snapRect(plain(), [10.2, 7.3, 5.3, 4.1]);
+    expect(r.rect[0]).toBe(10); // the right edge (15.5) is already on the grid and used to win
+    expect(r.rect[1]).toBe(7.5);
+    expect(r.guides).toEqual([]);
+    const p = snapRect(plain(), [20.3, 20.3, 7.2, 3.9]);
+    expect(p.rect.slice(0, 2)).toEqual([20.5, 20.5]);
+  });
+
+  it("a neighbour still wins over the grid for any of the three edges of the box", () => {
+    const m = addSpace(plain(), "padel", [30, 15], { id: "a" }); // x 20..40
+    // the dropped box spans 19.6..39.6: its edges are 0.4 m from a's edges (20 and 40), none on the grid
+    const r = snapRect(m, [19.6, 31, 20, 10]);
+    expect(r.rect[0]).toBe(20);
+    expect(r.guides.find((g) => g.axis === "x")!.with).toBe("space");
+  });
+
+  // E-fix 6: an outdoor space snaps against outdoor neighbours whatever floor the editor shows.
+  it("an outdoor drop snaps to outdoor neighbours while an upper level is edited", () => {
+    const m = addSpace(plain(), "padel", [30, 15], { id: "a" }); // outdoors, x 20..40
+    const asRoomUpstairs = snapRect(m, [40.4, 31, 20, 10], 0, { level: 1, grid: 0 });
+    expect(asRoomUpstairs.rect[0]).toBe(40.4); // a room on level 1 does not follow an outdoor neighbour
+    const outdoor = snapRect(m, [40.4, 31, 20, 10], 0, { level: 1, outdoor: true, grid: 0 });
+    expect(outdoor.rect[0]).toBe(40);
+    expect(outdoor.guides.find((g) => g.axis === "x")!.with).toBe("space");
+  });
+
+  it("moving an outdoor space snaps to outdoor neighbours on an upper level without asking", () => {
+    let m = addSpace(plain(), "padel", [30, 15], { id: "a" });
+    m = addSpace(m, "padel", [70, 45], { id: "b" });
+    const r = snapRect(m, [40.4, 31, 20, 10], 0, { ignore: ["b"], level: 1, grid: 0 });
+    expect(r.rect[0]).toBe(40);
+  });
+
   it("snaps a point and finds the nearest plot edge for a gate", () => {
     const p = snapPoint(plain(), [0.3, 12.1]);
     expect(p.point).toEqual([0, 12]);

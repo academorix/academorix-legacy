@@ -95,8 +95,15 @@ export function parseMinor(text: string, currency: string): number | null {
   return Number.isSafeInteger(n) ? n : null;
 }
 
-/** Integer minor units → amount text for an input: 1250 (AED) → "12.50", -5 → "-0.05". */
+/**
+ * Integer minor units → amount text for an input: 1250 (AED) → "12.50", -5 → "-0.05". Throws a
+ * RangeError for anything that is not a safe integer (NaN, Infinity, a fraction, a number past
+ * MAX_SAFE_INTEGER): minor units are whole numbers, and printing junk into an amount field is worse
+ * than failing where the bad number came from.
+ */
 export function minorToInput(minor: number, currency: string): string {
+  if (!Number.isSafeInteger(minor))
+    throw new RangeError(`minorToInput: ${String(minor)} is not a safe integer of minor units`);
   const exp = currencyExponent(currency);
   const s = String(Math.abs(Math.trunc(minor))).padStart(exp + 1, "0");
   const whole = s.slice(0, s.length - exp);
@@ -106,13 +113,20 @@ export function minorToInput(minor: number, currency: string): string {
 
 /**
  * A list of amounts summed per currency, in the order each currency first appears. Never mixes
- * currencies; an empty list gives an empty array. Throws when an amount is not an integer.
+ * currencies; an empty list gives an empty array. Throws when an amount is not an integer, and a
+ * RangeError when a running total passes the safe integer range (past it, integer addition silently
+ * loses digits, which for money is a wrong total, not an approximation).
  */
 export function sumByCurrency(amounts: readonly Money[]): Money[] {
   const by = new Map<string, Money>();
   for (const m of amounts) {
     const prev = by.get(m.currency);
-    by.set(m.currency, prev ? addMoney(prev, m) : money(m.amountMinor, m.currency));
+    const next = prev ? addMoney(prev, m) : money(m.amountMinor, m.currency);
+    if (!Number.isSafeInteger(next.amountMinor))
+      throw new RangeError(
+        `sumByCurrency: the ${m.currency} total passes the largest safe integer`,
+      );
+    by.set(m.currency, next);
   }
   return [...by.values()];
 }

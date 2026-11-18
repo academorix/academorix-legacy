@@ -1,5 +1,8 @@
 import { z } from "zod";
 
+import { specKeysOf } from "./kinds";
+import { CONTACT_IN_NAME, holdsContact, SPEC_MAX } from "./privacy";
+
 /*
  * The venue model (schema 1): everything the plan and the 3D scene are generated from. ADR 0058.
  *
@@ -159,7 +162,16 @@ const id = z
   .min(1)
   .max(64)
   .regex(/^[A-Za-z0-9_.:-]+$/, "use letters, digits, - _ . or :");
-const text = z.string().trim().min(1).max(LIMIT.text);
+const noContact = (v: string) => !holdsContact(v);
+/** Free text that names a place: never an email address or a phone number (D7). */
+const text = z.string().trim().min(1).max(LIMIT.text).refine(noContact, CONTACT_IN_NAME);
+const noteText = z.string().trim().max(LIMIT.note).refine(noContact, CONTACT_IN_NAME);
+const optionalName = z
+  .string()
+  .trim()
+  .max(LIMIT.text)
+  .refine(noContact, CONTACT_IN_NAME)
+  .optional();
 
 const levelSchema = z.object({
   id,
@@ -197,9 +209,11 @@ const buildingSchema = z.object({
     .default([]),
 });
 
-const specValue = z.union([z.number().finite(), z.boolean(), z.array(z.number().finite()).max(64)]);
+/** A kind's numbers are sizes, counts and heights: 0 to 1000, so no number that could be a headcount or a phone. */
+const specNumber = z.number().finite().min(0).max(SPEC_MAX);
+const specValue = z.union([specNumber, z.boolean(), z.array(specNumber).max(64)]);
 
-const spaceSchema = z.object({
+const spaceObject = z.object({
   id,
   resourceId: z
     .string()
@@ -211,7 +225,7 @@ const spaceSchema = z.object({
     .min(1)
     .max(32)
     .regex(/^[a-z0-9-]+$/),
-  use: z.string().trim().max(LIMIT.note).optional(),
+  use: noteText.optional(),
   rect,
   rotation: z.number().finite().min(-360).max(360).default(0),
   buildingId: id.nullable(),
@@ -221,6 +235,21 @@ const spaceSchema = z.object({
   group: z.boolean().optional(),
   spec: z.record(z.string().max(32), specValue).optional(),
 });
+
+/**
+ * A space's spec keeps only the keys its kind declares (`specKeysOf`); anything else is dropped on parse, so a
+ * stored draft with an old or odd key still reads and the model can never carry a free-form number (D7).
+ * `validateForWrite` is the strict version that names the keys instead.
+ */
+function stripUnknownSpec<T extends { kind: string; spec?: Record<string, unknown> }>(s: T): T {
+  if (!s.spec) return s;
+  const allowed = new Set(specKeysOf(s.kind));
+  const kept = Object.fromEntries(Object.entries(s.spec).filter(([k]) => allowed.has(k)));
+  const { spec: _spec, ...rest } = s;
+  return (Object.keys(kept).length ? { ...rest, spec: kept } : rest) as T;
+}
+
+const spaceSchema = spaceObject.transform(stripUnknownSpec);
 
 export const venueModelSchema = z
   .object({
@@ -266,7 +295,7 @@ export const venueModelSchema = z
         z.object({
           id,
           name: text,
-          note: z.string().trim().max(LIMIT.note).optional(),
+          note: noteText.optional(),
           edge: z.number().int().min(0),
           at: z.number().finite().min(0).max(LIMIT.size),
           width: z.number().finite().min(0.8).max(40),
@@ -279,7 +308,7 @@ export const venueModelSchema = z
           id,
           kind: z.enum(["floodlight", "first-aid", "defibrillator"]),
           at: vec2,
-          name: z.string().trim().max(LIMIT.text).optional(),
+          name: optionalName,
         }),
       )
       .max(200),
@@ -340,6 +369,31 @@ export function parseVenueModel(
       .slice(0, 20)
       .map((i) => `${i.path.length ? i.path.join(".") + ": " : ""}${i.message}`),
   };
+}
+
+/**
+ * The strict parse: the same as `parseVenueModel`, and a spec key its kind does not declare is a problem instead of
+ * being dropped quietly. The facilities service does NOT use it on purpose: a stray key in a stored or drafted model
+ * is dropped by `parseVenueModel` (D7 still holds: nothing foreign is kept), and a core write must not fail on it.
+ * It is here for a caller that wants to tell the person (the editor's import, a test).
+ */
+export function validateForWrite(
+  input: unknown,
+): { ok: true; model: VenueModel } | { ok: false; problems: string[] } {
+  const r = parseVenueModel(input);
+  const extra: string[] = [];
+  const spaces = (input as { spaces?: unknown } | null)?.spaces;
+  if (Array.isArray(spaces))
+    spaces.forEach((s: unknown, i) => {
+      const sp = s as { kind?: unknown; spec?: unknown } | null;
+      if (!sp || typeof sp.kind !== "string" || !sp.spec || typeof sp.spec !== "object") return;
+      const allowed = new Set(specKeysOf(sp.kind));
+      for (const k of Object.keys(sp.spec))
+        if (!allowed.has(k))
+          extra.push(`spaces.${i}.spec.${k}: a ${sp.kind} has no setting "${k}"`);
+    });
+  if (r.ok && !extra.length) return r;
+  return { ok: false, problems: [...(r.ok ? [] : r.problems), ...extra].slice(0, 20) };
 }
 
 // --- small helpers every consumer needs --------------------------------------------------------

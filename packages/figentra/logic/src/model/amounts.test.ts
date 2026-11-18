@@ -127,6 +127,29 @@ describe("minorToInput", () => {
     expect(minorToInput(-123456, "AED")).toBe("-1234.56");
   });
 
+  it("throws a clear error for a number that is not a safe integer of minor units", () => {
+    for (const bad of [
+      Number.NaN,
+      Number.POSITIVE_INFINITY,
+      Number.NEGATIVE_INFINITY,
+      Number.MAX_SAFE_INTEGER + 1,
+      -(Number.MAX_SAFE_INTEGER + 1),
+      1e21,
+      1.5,
+    ]) {
+      expect(() => minorToInput(bad, "AED"), String(bad)).toThrow(RangeError);
+      expect(() => minorToInput(bad, "AED"), String(bad)).toThrow(
+        /not a safe integer of minor units/,
+      );
+    }
+  });
+
+  it("still prints the largest safe integer exactly", () => {
+    expect(minorToInput(Number.MAX_SAFE_INTEGER, "AED")).toBe("90071992547409.91");
+    expect(minorToInput(-Number.MAX_SAFE_INTEGER, "AED")).toBe("-90071992547409.91");
+    expect(minorToInput(0, "KWD")).toBe("0.000");
+  });
+
   it("round-trips through parseMinor", () => {
     for (const minor of [0, 1, 99, 100, 123456, 9007199254740]) {
       expect(parseMinor(minorToInput(minor, "AED"), "AED")).toBe(minor);
@@ -148,6 +171,36 @@ describe("sumByCurrency", () => {
     const [only] = sumByCurrency([a]);
     expect(only).toEqual(a);
     expect(only).not.toBe(a);
+  });
+
+  it("refuses a running total that passes the safe integer range, in either direction", () => {
+    const big = money(Number.MAX_SAFE_INTEGER, "AED");
+    expect(() => sumByCurrency([big, money(1, "AED")])).toThrow(RangeError);
+    expect(() => sumByCurrency([big, money(1, "AED")])).toThrow(
+      /AED total passes the largest safe integer/,
+    );
+    expect(() => sumByCurrency([money(-Number.MAX_SAFE_INTEGER, "AED"), money(-1, "AED")])).toThrow(
+      RangeError,
+    );
+    expect(() => sumByCurrency([big, big])).toThrow(RangeError);
+  });
+
+  it("allows the largest safe total, and a total that comes back inside the range", () => {
+    expect(sumByCurrency([money(Number.MAX_SAFE_INTEGER - 1, "AED"), money(1, "AED")])).toEqual([
+      money(Number.MAX_SAFE_INTEGER, "AED"),
+    ]);
+    expect(sumByCurrency([big(), money(-5, "AED"), money(3, "AED")])).toEqual([
+      money(Number.MAX_SAFE_INTEGER - 2, "AED"),
+    ]);
+    function big() {
+      return money(Number.MAX_SAFE_INTEGER, "AED");
+    }
+  });
+
+  it("keeps each currency's total apart: a large one in another currency is not a problem", () => {
+    expect(
+      sumByCurrency([money(Number.MAX_SAFE_INTEGER, "AED"), money(Number.MAX_SAFE_INTEGER, "BHD")]),
+    ).toEqual([money(Number.MAX_SAFE_INTEGER, "AED"), money(Number.MAX_SAFE_INTEGER, "BHD")]);
   });
 
   it("throws on a fractional amount instead of summing a float", () => {

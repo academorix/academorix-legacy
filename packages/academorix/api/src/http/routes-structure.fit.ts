@@ -111,6 +111,13 @@ export const STRUCTURE_ROUTE_SERVES = {
   staffPhotoQueue: fits<Serves<Wire<"tenancy", "staffPhotoQueue">, Out<"staffPhotoQueue">>>(true),
   reviewStaffPhoto:
     fits<Serves<Wire<"tenancy", "reviewStaffPhoto">, Out<"reviewStaffPhoto">>>(true),
+  staffAssignments:
+    fits<Serves<Wire<"tenancy", "staffAssignments">, Out<"staffAssignments">>>(true),
+  assignStaff: fits<Serves<Wire<"tenancy", "assignStaff">, Out<"assignStaff">>>(true),
+  requestStaffTransfer:
+    fits<Serves<Wire<"tenancy", "requestStaffTransfer">, Out<"requestStaffTransfer">>>(true),
+  decideStaffTransfer:
+    fits<Serves<Wire<"tenancy", "decideStaffTransfer">, Out<"decideStaffTransfer">>>(true),
   staffPhotoLinks: fits<Serves<Wire<"tenancy", "staffPhotoLinks">, Out<"staffPhotoLinks">>>(true),
   adminStaff: fits<Serves<Wire<"tenancy", "adminStaff">["staff"], Out<"adminStaff">>>(true),
   myTeams:

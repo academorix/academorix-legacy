@@ -9,6 +9,7 @@ import { useT } from "@/lib/i18n";
 import { ResourcePageHeader, ResourceTable, useResource, type ResourceColumn } from "../crud";
 import { ALL } from "../filters";
 import { formatWhen, useSafetyLabels } from "./kit";
+import { reasonOrNone } from "./safeguarding-model";
 
 /*
  * Access log (/health/access-log): every staff read of a child's profile, medical card,
@@ -80,7 +81,10 @@ const columns = (t: Translate, labels: Labels): readonly ResourceColumn<AdminAcc
     header: t("console.care.safety.accessLog.reason"),
     minWidth: 220,
     value: (r) => r.reason,
-    cell: (r) => r.reason || <span className="text-muted">—</span>,
+    cell: (r) =>
+      reasonOrNone(r.reason) ?? (
+        <span className="text-muted">{t("console.care.safety.accessLog.noReason")}</span>
+      ),
   },
 ];
 

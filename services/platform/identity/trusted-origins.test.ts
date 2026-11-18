@@ -12,6 +12,8 @@ import { apiOriginRule, isSiteOrigin, siteRefusal } from "./site-origin-guard";
 
 const STATIC = [
   "https://*.academorix.com",
+  "https://app.academorix.com",
+  "https://auth.academorix.com",
   "https://console.academorix.com",
   "https://staging.console.academorix.com",
   "https://*.console.academorix.com",
@@ -57,84 +59,122 @@ describe("trusted origins per environment", () => {
 });
 
 /*
- * C-19: on staging-aws `https://*.academorix.online` is trusted, but the internal 360 and pitch
- * sites (behind Access) are refused before the wildcard is tried. Nothing else changes.
+ * F45 (lead, 18 Nov): the hosts that may sign in are NAMED. A wildcard entry `https://*.<apex>`
+ * covers the academy hosts only (one label, a workspace slug anyone could hold, or its `-sandbox`
+ * host); the product hosts (`app.`, `auth.`, `ops.`) are listed exactly; every other host under a
+ * trusted apex (`pitch.`, `360.`, `design.`, `crm.`, a deeper name) is refused as an Origin and as a
+ * return address, in production and in staging-aws alike, without being listed anywhere.
  */
-describe("staging-aws refuses the internal 360 and pitch hosts", () => {
+describe("only the named hosts may sign in (F45)", () => {
   const cfg = (encoreEnv: string, type: "staging" | "production", preview = false) =>
     configFor(type, "https://x.encr.app", encoreEnv, preview);
+  /** The origins `authTrustedOrigins` builds for an environment, without the local servers. */
+  const originsOf = (c: ReturnType<typeof cfg>) =>
+    trustedOriginsFor(c.trustedOrigins, false, [c.consoleUrl, c.authUrl, c.opsUrl]);
   const trusted = (c: ReturnType<typeof cfg>, url: string) =>
-    isTrustedUrlFor(url, trustedOriginsFor(c.trustedOrigins, false), c.untrustedHosts);
+    isTrustedUrlFor(url, originsOf(c), c.untrustedHosts);
 
   const aws = cfg("staging-aws", "staging");
+  const prod = cfg("prod-aws", "production");
 
-  it("a callback on 360. or pitch. is refused; academy and platform hosts still trusted", () => {
+  it("academy hosts, their sandbox hosts and the product hosts may sign in", () => {
+    for (const url of [
+      "https://falcons.academorix.com/teams",
+      "https://al-noor-fc.academorix.com/",
+      "https://falcons-sandbox.academorix.com/",
+      "https://app.academorix.com/",
+      "https://auth.academorix.com/reset-password",
+      "https://ops.academorix.com/",
+      "https://console.academorix.com/",
+      "https://falcons.console.academorix.com/",
+      "https://falcons.academorix.app/",
+    ])
+      expect(trusted(prod, url), url).toBe(true);
+    for (const url of [
+      "https://falcons.academorix.online/teams",
+      "https://pitching.academorix.online/",
+      "https://my360.academorix.online/",
+      "https://app.academorix.online/",
+      "https://auth.academorix.online/reset-password",
+      "https://ops.academorix.online/",
+    ])
+      expect(trusted(aws, url), url).toBe(true);
+  });
+
+  it("every other host under a trusted apex is refused, in production and staging-aws", () => {
+    for (const url of [
+      "https://pitch.academorix.com/deck",
+      "https://360.academorix.com/",
+      "https://crm.academorix.com/",
+      "https://errors.academorix.com/",
+      "https://support.academorix.com/",
+      "https://api.academorix.com/",
+      "https://abc.academorix.com/", // too short for a workspace slug
+      "https://x.falcons.academorix.com/", // two labels deep
+      "https://falcons.academorix.com:8443/", // a port
+      "https://academorix-sandbox.academorix.com/", // a reserved word's sandbox host
+    ])
+      expect(trusted(prod, url), url).toBe(false);
     for (const url of [
       "https://360.academorix.online/",
       "https://pitch.academorix.online/deck",
       "https://PITCH.academorix.online/",
       "https://x.360.academorix.online/",
+      "https://design.academorix.online/",
+      "https://brand.academorix.online/",
+      "https://hub.academorix.online/",
     ])
-      expect(trusted(aws, url)).toBe(false);
-    for (const url of [
-      "https://falcons.academorix.online/teams",
-      "https://app.academorix.online/",
-      "https://auth.academorix.online/reset-password",
-      "https://pitching.academorix.online/",
-      "https://my360.academorix.online/",
-    ])
-      expect(trusted(aws, url)).toBe(true);
+      expect(trusted(aws, url), url).toBe(false);
+    // production never trusted the .online hosts, and still does not.
+    expect(trusted(prod, "https://falcons.academorix.online/")).toBe(false);
   });
 
-  it("an Origin or redirect field naming 360 or pitch is refused on staging-aws only", () => {
-    const denied = aws.untrustedHosts;
-    for (const host of ["360", "pitch"]) {
-      const origin = `https://${host}.academorix.online`;
-      expect(isSiteOrigin(origin, denied)).toBe(true);
-      expect(siteRefusal({ origin }, denied)).toBe("origin");
+  it("the guard refuses an unnamed host as an Origin and in a redirect field", () => {
+    for (const [c, origin] of [
+      [prod, "https://pitch.academorix.com"],
+      [prod, "https://design.academorix.com"],
+      [aws, "https://pitch.academorix.online"],
+      [aws, "https://design.academorix.online"],
+    ] as const) {
+      const list = originsOf(c);
+      const denied = c.untrustedHosts;
+      expect(isSiteOrigin(origin, denied, list), origin).toBe(true);
+      expect(siteRefusal({ origin }, denied, list)).toBe("origin");
       expect(
         siteRefusal(
-          { origin: "https://app.academorix.online", body: { callbackURL: `${origin}/` } },
+          { origin: c.consoleUrl, body: { fetchOptions: { callbackURL: `${origin}/x` } } },
           denied,
+          list,
         ),
       ).toBe("callback");
-      expect(apiOriginRule({ origin, cookie: "x.session_token=1" }, denied)).toBe("refuse");
-      expect(apiOriginRule({ origin }, denied)).toBe("anonymous");
-      // No deny list: the guard does not look at the host (production and the rest).
-      expect(isSiteOrigin(origin, [])).toBe(false);
-      expect(siteRefusal({ origin }, [])).toBeNull();
-      expect(apiOriginRule({ origin, cookie: "x.session_token=1" }, [])).toBe("proceed");
+      expect(
+        siteRefusal(
+          { origin: c.consoleUrl, query: { redirectTo: `//${new URL(origin).host}/x` } },
+          denied,
+          list,
+        ),
+      ).toBe("callback");
+      expect(apiOriginRule({ origin, cookie: "x.session_token=1" }, denied, list)).toBe("refuse");
+      expect(apiOriginRule({ origin }, denied, list)).toBe("anonymous");
     }
-    expect(siteRefusal({ origin: "https://falcons.academorix.online" }, denied)).toBeNull();
-    expect(apiOriginRule({ origin: "https://app.academorix.online" }, denied)).toBe("proceed");
+    for (const [c, origin] of [
+      [prod, "https://falcons.academorix.com"],
+      [prod, "https://app.academorix.com"],
+      [aws, "https://falcons.academorix.online"],
+      [aws, "https://app.academorix.online"],
+    ] as const) {
+      const list = originsOf(c);
+      expect(
+        siteRefusal({ origin, body: { callbackURL: "/teams" } }, c.untrustedHosts, list),
+      ).toBeNull();
+      expect(apiOriginRule({ origin, cookie: "x.session_token=1" }, c.untrustedHosts, list)).toBe(
+        "proceed",
+      );
+    }
   });
 
-  it("production and the other environments trust exactly what they did (same host, no deny list)", () => {
-    for (const [encoreEnv, type, preview] of [
-      ["prod-aws", "production", false],
-      ["production", "production", false],
-      ["staging", "staging", false],
-      ["dev", "staging", false],
-      ["pr7", "staging", true],
-    ] as const) {
-      const c = cfg(encoreEnv, type, preview);
-      expect(c.untrustedHosts).toEqual([]);
-      // The deny list is not applied: the result equals the old (wildcard-only) check.
-      for (const url of [
-        "https://360.academorix.online/",
-        "https://pitch.academorix.online/",
-        "https://app.academorix.com/",
-        "https://falcons.academorix.com/",
-        "https://360.academorix.com/",
-      ])
-        expect(trusted(c, url)).toBe(
-          isTrustedUrlFor(url, trustedOriginsFor(c.trustedOrigins, false), []),
-        );
-    }
-    // production does not trust the .online hosts at all (never did): unchanged.
-    const prod = cfg("prod-aws", "production");
-    expect(trusted(prod, "https://360.academorix.online/")).toBe(false);
-    expect(trusted(prod, "https://falcons.academorix.online/")).toBe(false);
-    expect(trusted(prod, "https://falcons.academorix.com/")).toBe(true);
+  it("hosts outside every trusted apex are left to Better Auth (the guard does not widen anything)", () => {
+    expect(isSiteOrigin("https://example.com", [], originsOf(prod))).toBe(false);
+    expect(trusted(prod, "https://example.com/")).toBe(false);
   });
 });

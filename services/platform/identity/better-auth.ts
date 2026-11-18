@@ -48,6 +48,12 @@ import { signInMethodForPath } from "./sign-in-method";
 import { markAppSession, noteSignIn, sessionClientOf } from "./sign-in-alert";
 import { signInLockoutPlugin } from "./sign-in-lockout";
 import { siteOriginGuardPlugin } from "./site-origin-guard";
+import {
+  APP_SCHEME_ORIGIN,
+  authTrustedOrigins,
+  isUnlistedSignInUrl,
+  trustedOriginsFor,
+} from "./sign-in-hosts";
 import { consoleHandoffPlugin } from "./console-handoff-redeem";
 import { operatorSignInPlugin } from "./operator-sign-in";
 import { ssoRedeemPlugin } from "./sso-redeem";
@@ -78,6 +84,9 @@ const LOCAL_ORIGINS = [
   "http://localhost:3300", // ops console dev server (apps/operator, ADR-0015)
   "http://localhost:8081",
 ];
+// The trusted origins and the hosts that may sign in live in sign-in-hosts.ts (lead F45), which
+// the site-origin guard reads too; re-exported here for the callers that import them from here.
+export { APP_SCHEME_ORIGIN, authTrustedOrigins, trustedOriginsFor };
 
 // The dashboard plugin is only built where BetterAuthApiKey is set, so its package loads then (ACA-2096).
 const loadInfra = lazyRequire<typeof BetterAuthInfra>("@better-auth/infra");
@@ -156,6 +165,8 @@ export function isTrustedUrlFor(
   // sign-in may land, even though `https://*.academorix.com` is trusted (ADR-0021 §4).
   if (isSiteHost(u.hostname, ALL_SITE_APEXES)) return false;
   if (isSiteHost(u.hostname, denied)) return false;
+  // A wildcard names the academy hosts only (sign-in-hosts.ts): any other host under it is refused.
+  if (isUnlistedSignInUrl(url, origins)) return false;
   return origins.some((o) => {
     const star = o.indexOf("://*.");
     if (star < 0) return u.origin === o;

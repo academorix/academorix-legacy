@@ -293,6 +293,33 @@ describe("venue writes", () => {
     expect(cleanVersionNote("   ")).toBeNull();
     expect(cleanVersionNote(undefined)).toBeNull();
   });
+
+  it("a note over 1,000 characters is refused before any pattern runs, and fast", async () => {
+    const refused = (note: string) => {
+      try {
+        cleanVersionNote(note);
+      } catch (e) {
+        return e;
+      }
+      return null;
+    };
+    // the shape the contact patterns are slowest on: 120,000 characters of near-emails
+    const t0 = performance.now();
+    expect(refused("x@".repeat(60_000))).toMatchObject({ code: "invalid_argument" });
+    expect(refused("a".repeat(2_000_000))).toMatchObject({ code: "invalid_argument" });
+    expect(performance.now() - t0).toBeLessThan(250);
+    // the limit itself: 1,000 characters are read (and cut to 160), 1,001 are refused
+    expect(cleanVersionNote("a ".repeat(500))?.length).toBe(160);
+    expect(refused("a".repeat(1_001))).toMatchObject({ code: "invalid_argument" });
+    // through the endpoint: a 2 MB note is refused and nothing is published
+    const before = (await draftOf()).publishedVersion;
+    const t1 = performance.now();
+    await expect(
+      publish((await draftOf()).draftVersion, "n".repeat(2_000_000)),
+    ).rejects.toMatchObject({ code: "invalid_argument" });
+    expect(performance.now() - t1).toBeLessThan(5_000);
+    expect((await draftOf()).publishedVersion).toBe(before);
+  });
 });
 
 describe("venue audit inside a support session (E8)", () => {

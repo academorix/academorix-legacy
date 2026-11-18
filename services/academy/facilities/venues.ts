@@ -6,6 +6,7 @@ import { checkVenue, parseVenueModel, type VenueModel } from "@academorix/venue"
 import { UniqueConstraintViolationException } from "@mikro-orm/core";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Query } from "encore.dev/api";
+import type { MaxLen } from "encore.dev/validate";
 import { scheduling } from "~encore/clients";
 
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
@@ -270,6 +271,11 @@ export const supportReason = (a: { actingFor?: { sessionID: string; grantID: str
 export const DRAFT_AUDIT_WINDOW_MS = 10 * MINUTE;
 
 const NOTE_MAX = 160;
+/**
+ * The longest note the endpoint reads at all (the request type says the same). The contact patterns below
+ * are not linear in the length of their input, so a note over this is refused BEFORE any pattern runs.
+ */
+export const NOTE_INPUT_MAX = 1_000;
 const EMAIL = /[^\s@]+@[^\s@]+\.[^\s@]+/;
 const ISO_DATE = /\b\d{4}-\d{2}-\d{2}\b/g;
 const PHONE_RUN = /\+?\d[\d\s().-]{5,}\d/g;
@@ -281,6 +287,11 @@ const PHONE_RUN = /\+?\d[\d\s().-]{5,}\d/g;
  * are not numbers). Best effort, not proof; a person still shouldn't type one.
  */
 export function cleanVersionNote(raw: string | undefined): string | null {
+  if (raw !== undefined && raw.length > NOTE_INPUT_MAX)
+    throw coded.invalidArgument(
+      "facilities_venue_note_too_long",
+      `the note is too long: at most ${NOTE_INPUT_MAX.toLocaleString("en-US")} characters`,
+    );
   const text = raw?.trim() ?? "";
   if (!text) return null;
   const phone = (text.replace(ISO_DATE, " ").match(PHONE_RUN) ?? []).some(
@@ -478,7 +489,8 @@ export interface PublishVenueRequest {
   venueId: string;
   /** The draft the person saw: publishing another draft is refused. */
   draftVersion: number;
-  note?: string;
+  /** A short remark about the change; at most 1,000 characters (see `NOTE_INPUT_MAX`), cut to 160 when kept. */
+  note?: string & MaxLen<1000>;
 }
 
 export const publishVenue = api(

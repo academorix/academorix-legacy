@@ -696,7 +696,10 @@ export function FinanceView() {
           {
             id: "total",
             label: t("console.finance.invoices.col.total"),
-            value: moneyTotals(rows.map((r) => r.total)),
+            // A draft or a voided invoice is not billed: left out here as it is from "due".
+            value: moneyTotals(
+              rows.filter((r) => r.status !== "draft" && r.status !== "void").map((r) => r.total),
+            ),
           },
           {
             id: "due",
@@ -804,7 +807,8 @@ export function PaymentsView() {
   const [openId, setOpenId] = useState<string | null>(null);
   const [paying, setPaying] = useState<AdminInvoiceRow | null>(null);
   const [voiding, setVoiding] = useState<readonly AdminInvoiceRow[]>([]);
-  const selected = payments.rows?.find((r) => r.id === openId) ?? null;
+  // Any invoice the screen holds, not only a paid one: a household link may name an unpaid invoice.
+  const selected = list.data?.find((r) => r.id === openId) ?? null;
   const total = moneyTotals((payments.rows ?? []).map((r) => r.total));
   return (
     <div className="space-y-6">

@@ -159,35 +159,11 @@ use at runtime (`rrule`, `zod`, …) must be listed in this package's `dependenc
 
 ## Secrets (names only — a human sets every value)
 
-| Name                            | Service       | Required             | Purpose                                                                                                                           |
-| ------------------------------- | ------------- | -------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `BetterAuthSecret`              | identity      | outside local / test | signs sessions, cookies and tokens                                                                                                |
-| `GoogleClientSecret`            | identity      | optional             | Google sign-in (client id: `signIn.google` in `lib/env-config.ts`)                                                                                          |
-| `AppleClientSecret`             | identity      | optional             | Sign in with Apple (client id: `signIn.apple` in `lib/env-config.ts`)                                                                                       |
-| `MicrosoftClientSecret`         | identity      | optional             | Microsoft sign-in (client id: `signIn.microsoft` in `lib/env-config.ts`)                                                                                    |
-| `FootbarClientSecret`           | wearables     | optional (Footbar)   | server-side OAuth code exchange + refresh                                                                                         |
-| `FootbarTokenEncryptionKey`     | wearables     | outside local / test | token keyring `<kid>:<base64 32 bytes>[,…]` (first encrypts)                                                                      |
-| `FootbarWebhookPathToken`       | wearables     | optional (Footbar)   | unguessable path segment of the unsigned webhook                                                                                  |
-| `GoogleCalendarClientSecret`    | calendar-sync | optional             | Google Calendar OAuth                                                                                                             |
-| `MicrosoftCalendarClientSecret` | calendar-sync | optional             | Microsoft Graph calendar OAuth                                                                                                    |
-| `CloudflareApiToken`            | tenancy       | optional (domains)   | Cloudflare for SaaS custom hostnames for verified academy domains (ADR 0014 §7); unset = no certificate                         |
-| `ContextDevApiKey` | tenancy | optional (brand import) | context.dev (formerly Brand.dev) API key: reads an academy's public website brand for `POST /tenancy/branding/import-preview` (plan 2026-11-11 item 12); unset = brand import not configured; not live until the owner signs `docs/policies/dpia-brand-import-context-dev.md` |
-| `CalendarTokenEncryptionKey`    | calendar-sync | outside local / test | calendar token keyring                                                                                                            |
-| `SettingsEnvelopeKey`           | settings      | outside local / test | keyring `<kid>:<base64 32 bytes>[,…]` that seals each academy's data key for `secret` settings (spec 049)                         |
-| `IntercomIdentitySecret`                  | support       | optional (chat)      | Intercom Messenger API secret: signs `intercom_user_jwt` (HS256, 1 h; spec 046); unset = no Messenger                            |
-| `SlackOpsWebhook` | support | optional (ops) | Slack incoming-webhook URL: tenant lifecycle posts (sign-up, plan change, suspension, dispute, failed payout; ids only, row 20.41); unset = no posts |
-| `DiditApiKey` | verification | before KYC goes live | Didit API key: creates verification sessions (row 17.4) |
-| `DiditWebhookSecret` | verification | before KYC goes live | verifies Didit's signed webhook; unset = every webhook answers 401 |
-| `DiditKycWorkflowId` | verification | before KYC goes live | the Didit workflow id that runs the KYC checks |
-| `AppleWalletPassTypeId`, `AppleWalletTeamId` | wallet | optional (Apple Wallet) | the Pass Type ID (`pass.…`) and the Apple team that owns it (row 2.21) |
-| `AppleWalletCertificate`, `AppleWalletPrivateKey`, `AppleWalletWwdrCertificate` | wallet | optional (Apple Wallet) | PEMs that sign each .pkpass; any unset = no Apple pass offered |
-| `GoogleWalletIssuerId`, `GoogleWalletServiceAccountEmail`, `GoogleWalletPrivateKey` | wallet | optional (Google Wallet) | signs the "Add to Google Wallet" JWT; any unset = no Google link |
-| `SanityOpsToken` | website | optional (content bridge) | Sanity **Editor** token (project `8h1qe8ww`, dataset `production`) the Ops > Website Pages / Structure / Redirects screens read and publish with; unset = those screens answer `website_content_unavailable` (503), the public site is unaffected; local work and tests use no token |
-| `PickupCodePepper`              | safety        | outside local / test | HMAC key for one-time pickup code hashes (codes are never stored)                                                                 |
-| `SesAccessKeyId`, `SesSecretAccessKey` | notifications | only with `email.provider = ses` | Amazon SES sending (default provider stays Resend); empty or `off` = SES off |
-| `ResendApiKey`                  | notifications | for real email       | all email, incl. sign-up verification + magic links (identity → notifications); unset ⇒ skipped, links go to the local dev outbox |
-
-`encore secret set --type <local|dev|prod> BetterAuthSecret`. Tests need none.
+The names, the service that reads each, when it is needed, and how to generate, set and rotate a value are in
+[`docs/runbooks/integrations-and-secrets.md`](../docs/runbooks/integrations-and-secrets.md) (the wallet, verification,
+ad-conversion and single sign-on secrets are in its "Secrets read by one service" section).
+`node tools/scripts/secrets/doctor.mjs` prints the complete list of declared names from the code (names only).
+A human sets every value; staging needs `--env staging` (runbook "How to set a secret"). Tests need none.
 
 **Tests never call real providers; local secrets are ignored under `encore test`.** Every secret is
 read through `readAppSecret()` (`lib/secrets.ts`), which returns undefined when

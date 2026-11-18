@@ -1,7 +1,15 @@
 # Integrations and secrets — generate, configure, verify
 
-Status as of 2026-10-14. Values are never written here, in a file, a test, a log or a chat — only names.
+Values are never written here, in a file, a test, a log or a chat — only names.
 Setting or rotating a value is a human's job (`.agents/rules/secrets.md`).
+
+This runbook is the one document for **how to obtain, set and rotate** each value. It is not the complete list of
+names: new secrets are added in code, so the complete list is whatever
+`node tools/scripts/secrets/doctor.mjs` prints (every `secret("…")` declared under `services/`, with its files; names
+only). The service that reads each secret and when it is needed are in the tables below and in
+"Secrets read by one service" (verification, wallet, ad conversions, single sign-on and others). Lines that say a
+secret "is not set in staging" were written on 2026-10-14 and cannot be checked from the tree: run the doctor with
+`--type development --env staging` (see "Automated checks").
 
 ## How to set a secret
 
@@ -16,7 +24,7 @@ encore secret set --type local      <Name>   # only when you want the real thing
 ```
 
 Check names (never values): `encore secret list` or the Encore Cloud dashboard → Secrets.
-A new value only reaches running code after the next deploy (staging/prod were last deployed 2026-10-11).
+A new value only reaches running code after the next deploy.
 
 Base URLs used below: **staging** `https://staging.api.academorix.com`, **prod** `https://api.academorix.com`
 (written `{API}`). Console: `https://staging.console.academorix.com` / `https://console.academorix.com`.
@@ -39,7 +47,7 @@ openssl rand -base64 32 | encore secret set --type production <Name>
 | `FootbarTokenEncryptionKey` | encrypts Footbar OAuth tokens at rest | same |
 | `ProviderCredentialKey` | encrypts BYO SMS provider credentials (AES-256-GCM) | academies re-enter credentials |
 | `SettingsEnvelopeKey` | encrypts secret-type settings | re-encrypt or re-enter |
-| `ZatcaCredentialKey` | encrypts ZATCA (KSA e-invoicing) credentials | **not set in staging** — set it before ZATCA testing |
+| `ZatcaCredentialKey` | encrypts ZATCA (KSA e-invoicing) credentials | not set in staging on 2026-10-14 — set it before ZATCA testing (`REMAINING-TASKS.md` 18.15) |
 | `PickupCodePepper` | HMAC pepper for pickup codes | invalidates live codes |
 | `RecordQrSigningKey` | signs record QR codes | old printed QR codes stop verifying |
 | `LeadUnsubscribeSigningKey` | signs the one-click unsubscribe link in CRM marketing mail to leads (people service); unset outside local: the mail says "ask the academy" instead | links in mail already sent stop working |
@@ -51,6 +59,13 @@ openssl rand -base64 32 | encore secret set --type production <Name>
 | `SeedKey` | guards the demo/seed endpoints | — |
 | `DemoAccountPassword` | password of the seeded demo accounts (also App Review demo login) | update the store review notes |
 | `BetterAuthApiKey` | internal API key for Better Auth admin calls | — |
+
+**Needed outside local / test** (the service refuses to run, or uses a dev key only locally): `BetterAuthSecret`
+(identity), `CalendarTokenEncryptionKey` (calendar-sync), `FootbarTokenEncryptionKey` (wearables),
+`SettingsEnvelopeKey` (settings), `PickupCodePepper` (safety), and the keyrings `SsoSecretKeyring` (identity) and
+`WebhookSecretKeyring` (webhooks). Keyrings are `<kid>:<base64 32 bytes>[,…]`; the first entry encrypts.
+`ResendApiKey` is needed for real email (unset: email is skipped and links go to the local dev outbox); the SES pair
+only with `email.provider = ses`.
 
 ## Messaging
 
@@ -245,7 +260,7 @@ portal.azure.com → Microsoft Entra ID → App registrations → New (accounts 
 `{API}/auth/callback/microsoft` → Certificates & secrets → New client secret (**expires — max 24 months**,
 reminder). A second registration (or the same app with Calendars.ReadWrite) for calendar sync, redirect
 `{API}/integrations/calendar/microsoft/callback`.
-**Gap: neither Microsoft secret is set in staging.**
+Neither Microsoft secret was set in staging on 2026-10-14 (check with the doctor).
 
 ### Google Calendar — `GoogleCalendarClientSecret`
 Same Google project → enable **Google Calendar API** → OAuth client (Web) with redirect
@@ -271,6 +286,29 @@ Google verification before going beyond 100 test users).
 | `TwentyApiKey` / `TwentyBaseUrl` | Twenty (`crm.academorix.com`) → Settings → APIs & Webhooks → API key; the base URL is `https://crm.academorix.com` | — | website leads → Twenty (marketing `crm-twenty.ts`); either empty = nothing stored or sent. Also needs the flag `marketing.crm.twenty`. `--live` check reads one person |
 | `SentryDsn` | not read by any service (the backend has no error-reporting SDK) | — | the apps' DSNs are build values (`EXPO_PUBLIC_SENTRY_DSN`, `VITE_SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN`), pointed at GlitchTip by `docs/runbooks/glitchtip-errors.md` |
 | `CloudflareCustomHostnameToken` | Cloudflare → My Profile → API Tokens → custom token: Zone → **SSL and Certificates: Edit** + **Custom Hostnames: Edit** on the `academorix.com` zone only | — | **not set anywhere yet**; arrives with the settings lane (academy custom domains) |
+
+## Secrets read by one service
+
+Names the sections above do not cover. Each is declared by the service named; an unset value switches that feature
+off unless the row says otherwise. Values come from the provider named, are kept in Infisical (`/services/backend`)
+and reach Encore through `sync-to-encore.sh`, as for every secret here.
+
+| Name | Service | Needed | What it is, and what unset does |
+| --- | --- | --- | --- |
+| `DiditApiKey` | verification | before KYC goes live | Didit API key: creates verification sessions (row 17.4) |
+| `DiditWebhookSecret` | verification | before KYC goes live | verifies Didit's signed webhook; unset = every webhook answers 401 |
+| `DiditKycWorkflowId` | verification | before KYC goes live | the Didit workflow id (Didit Console → Workflows) that runs the KYC checks |
+| `DiditKybWorkflowId` | verification | before KYB goes live | the Didit Business Verification (KYB) workflow id |
+| `AppleWalletPassTypeId`, `AppleWalletTeamId` | wallet | optional (Apple Wallet) | the Pass Type ID (`pass.…`) and the Apple team that owns it (row 2.21) |
+| `AppleWalletCertificate`, `AppleWalletPrivateKey`, `AppleWalletWwdrCertificate` | wallet | optional (Apple Wallet) | PEMs that sign each .pkpass (the Pass Type ID certificate, its private key, Apple's WWDR intermediate); any of the five Apple names unset = no Apple pass offered |
+| `GoogleWalletIssuerId`, `GoogleWalletServiceAccountEmail`, `GoogleWalletPrivateKey` | wallet | optional (Google Wallet) | signs the "Add to Google Wallet" JWT; any unset = no Google link (the QR token still works at the desk) |
+| `SlackOpsWebhook` | support | optional (ops) | Slack incoming-webhook URL for tenant lifecycle posts (sign-up, plan change, suspension, dispute, failed payout; ids only, row 20.41); unset = no posts |
+| `TwilioVerifyServiceSid` | identity | optional (phone sign-in) | Twilio Verify service for phone sign-in and verification codes; it reuses `TwilioAccountSid` and `TwilioAuthToken`; any of the three empty = phone sign-in off |
+| `SsoSecretKeyring` | identity | outside local / test | keyring that seals an SSO connection's OIDC client secret (sign-in by realm); never returned or logged |
+| `WebhookSecretKeyring` | webhooks | outside local / test | keyring that seals each outgoing webhook endpoint's signing secret at rest |
+| `VideoWorkerCallbackSecret` | video-analysis | optional (`batch` runner) | 32 random bytes (`openssl rand -base64 32`); per-job worker keys are derived from it; empty = the `batch` runner is unavailable (fail closed); ADR 0045 |
+| `MetaConversionsApiToken`, `Ga4MeasurementProtocolSecret` | marketing | optional (ad conversions) | server-side sign-up conversions to Meta CAPI and GA4 (row 20.16); a missing one = that provider off |
+| `GoogleAdsDeveloperToken`, `GoogleAdsOAuthClientSecret`, `GoogleAdsRefreshToken` | marketing | optional (ad conversions) | Google Ads offline conversions; any missing = Google Ads off; ids are in `env-config` `adConversions` |
 
 ## Academorix AI providers — `AnthropicApiKey`, `BedrockApiKey`
 

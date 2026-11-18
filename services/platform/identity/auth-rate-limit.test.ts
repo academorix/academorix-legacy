@@ -152,7 +152,7 @@ describe("Better Auth per-address limits (L.6)", () => {
   });
 
   it("refuses one address past its allowance with 429 + Retry-After, known or not", async () => {
-    const plugin = emailRateLimitPlugin(memoryCounter(), true);
+    const plugin = emailRateLimitPlugin(memoryCounter(), true, memoryCounter());
     const email = `stuffing-${Date.now()}@example.test`;
     const rule = AUTH_EMAIL_LIMITS["/sign-in/email"]!;
     for (let i = 0; i < rule.max; i++)
@@ -177,7 +177,7 @@ describe("Better Auth per-address limits (L.6)", () => {
   });
 
   it("refuses one address past 10 sign-in code tries in 15 minutes, right or wrong", async () => {
-    const plugin = emailRateLimitPlugin(memoryCounter(), true);
+    const plugin = emailRateLimitPlugin(memoryCounter(), true, memoryCounter());
     const email = `code-${Date.now()}@example.test`;
     const rule = AUTH_EMAIL_LIMITS["/sign-in/email-otp"]!;
     expect(rule.max).toBe(10);
@@ -199,7 +199,7 @@ describe("Better Auth per-address limits (L.6)", () => {
   });
 
   it("CR1: a different phoneNumber on each code try does not open a new bucket", async () => {
-    const plugin = emailRateLimitPlugin(memoryCounter(), true);
+    const plugin = emailRateLimitPlugin(memoryCounter(), true, memoryCounter());
     const email = `cr1-${Date.now()}@example.test`;
     const rule = AUTH_EMAIL_LIMITS["/sign-in/email-otp"]!;
     for (let i = 0; i < rule.max; i++)
@@ -231,7 +231,7 @@ describe("Better Auth per-address limits (L.6)", () => {
   });
 
   it("CR1: a phone route is not opened by an extra email either", async () => {
-    const plugin = emailRateLimitPlugin(memoryCounter(), true);
+    const plugin = emailRateLimitPlugin(memoryCounter(), true, memoryCounter());
     const phoneNumber = `+97155${String(Date.now()).slice(-7)}`;
     const rule = AUTH_EMAIL_LIMITS["/sign-in/phone-number"]!;
     for (let i = 0; i < rule.max; i++)
@@ -283,7 +283,7 @@ describe("Better Auth per-address limits (L.6)", () => {
 
   it("CR2: the code route refuses once the day's tries are spent, even under the 15-minute cap", async () => {
     const counter = memoryCounter();
-    const plugin = emailRateLimitPlugin(counter, true);
+    const plugin = emailRateLimitPlugin(counter, true, counter);
     const email = `cr2-${Date.now()}@example.test`;
     for (let i = 0; i < CODE_TRIES_PER_DAY.max; i++)
       await consumeRolling(counter, CODE_TRIES_PER_DAY, email);
@@ -291,6 +291,15 @@ describe("Better Auth per-address limits (L.6)", () => {
     expect((refused as { response: Response }).response.status).toBe(429);
     // The magic-link request is not part of the code's daily count.
     expect(await run(plugin, post("/sign-in/magic-link", { email }))).toBeUndefined();
+  });
+
+  it("N9: a code try through the plugin is counted in the two-day store, never the 2-hour one", async () => {
+    const plugin = emailRateLimitPlugin(signupAttempts, true, codeTriesDaily);
+    const email = `n9-${Date.now()}@example.test`;
+    expect(await run(plugin, post("/sign-in/email-otp", { email, otp: "123456" }))).toBeUndefined();
+    const now = Date.now();
+    expect(await codeTriesDaily.get(rateLimitKey(CODE_TRIES_PER_DAY, email, now))).toBe(1);
+    expect(await signupAttempts.get(rateLimitKey(CODE_TRIES_PER_DAY, email, now))).toBeUndefined();
   });
 
   it("Z8: the day's code tries live in the two-day keyspace of the real cache, not the 2-hour one", async () => {
@@ -311,8 +320,8 @@ describe("Better Auth per-address limits (L.6)", () => {
   });
 
   it("is off when disabled (local dev) and ignores GETs and bodies without an email", async () => {
-    const off = emailRateLimitPlugin(memoryCounter(), false);
-    const on = emailRateLimitPlugin(memoryCounter(), true);
+    const off = emailRateLimitPlugin(memoryCounter(), false, memoryCounter());
+    const on = emailRateLimitPlugin(memoryCounter(), true, memoryCounter());
     for (let i = 0; i < 20; i++)
       expect(
         await run(off, post("/sign-in/magic-link", { email: "a@example.test" })),

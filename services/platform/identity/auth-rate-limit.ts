@@ -159,8 +159,11 @@ export const tooManyResponse = (retryAfter: number) =>
 export function emailRateLimitPlugin(
   counter: IntKeyspace<RateLimitKey>,
   enabled: boolean,
-  /** The daily code cap's store: kept two days (cache.ts codeTriesDaily), never the 2-hour one (Z8). */
-  dayCounter: IntKeyspace<RateLimitKey> = counter,
+  /**
+   * The daily code cap's store: kept two days (cache.ts codeTriesDaily). Required, with no default,
+   * so no caller can fall back to the 2-hour `counter` (lead verdicts Z8, N9).
+   */
+  dayCounter: IntKeyspace<RateLimitKey>,
 ): BetterAuthPlugin {
   return {
     id: "academorix-email-rate-limit",

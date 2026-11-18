@@ -143,7 +143,7 @@ export function AnnouncementBarView({
         <Button
           isIconOnly
           aria-label={bar.dismiss}
-          className="ld-annc-x"
+          className="ld-annc-x max-md:size-11 max-md:min-h-11 max-md:min-w-11"
           size="sm"
           variant="ghost"
           onPress={close}

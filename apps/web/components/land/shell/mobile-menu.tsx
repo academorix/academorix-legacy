@@ -137,7 +137,7 @@ export function MobileMenu({
         aria-expanded={open}
         aria-haspopup="dialog"
         aria-label={chrome.openMenu}
-        className="min-[1100px]:hidden"
+        className="size-11 min-h-11 min-w-11 min-[1100px]:hidden"
         data-shell-menu=""
         variant="ghost"
         onPress={() => setOpen(true)}
@@ -172,6 +172,7 @@ export function MobileMenu({
               <Button
                 isIconOnly
                 aria-label={chrome.closeMenu}
+                className="size-11 min-h-11 min-w-11"
                 variant="ghost"
                 onPress={() => setOpen(false)}
               >

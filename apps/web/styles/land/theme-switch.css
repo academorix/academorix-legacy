@@ -13,3 +13,12 @@
     min-block-size: 44px;
   }
 }
+
+/* L14 (docs/standards/ui.md, UI-STANDARD-NOTICE): a segmented switch has ONE edge, drawn by the group;
+   the chosen item shows by its fill and weight, never by a second edge or shadow of its own. This
+   covers the library Segment and the Tabs thumb on the website (the theme switch, the billing and
+   language switches, the sport tabs, the day rail). */
+.segment__indicator,
+.tabs__indicator {
+  box-shadow: none;
+}

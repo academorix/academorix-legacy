@@ -75,10 +75,17 @@ function PickerError({ children }: { children: string }) {
 /** A list longer than this gets the search field at the top (docs/standards/ui.md). */
 const SEARCH_FROM = 8;
 
-/** The label with the typed text drawn stronger (only where it matches letter for letter). */
+const ARABIC = /[\u0600-\u06FF]/;
+
+/**
+ * The label with the typed text drawn stronger (only where it matches letter for letter). Not in
+ * Arabic: a tag inside a word cuts its joined letters in two (a gap shows inside the word), so the
+ * list there is filtered but not marked.
+ */
 function Highlight({ label, query }: { label: string; query: string }) {
   const q = query.trim();
-  const at = q ? label.toLocaleLowerCase().indexOf(q.toLocaleLowerCase()) : -1;
+  const at =
+    q && !ARABIC.test(label) ? label.toLocaleLowerCase().indexOf(q.toLocaleLowerCase()) : -1;
   if (at < 0) return label;
   return (
     <>

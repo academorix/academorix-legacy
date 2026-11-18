@@ -431,6 +431,13 @@ describe("contract views", () => {
   });
 
   it("a submitter without expenses.view cannot file a claim for another person (F42)", async () => {
+    // With no staff record of their own the submitter is refused, and told so.
+    await expect(
+      submit(W.frontDesk, {
+        description: "Desk printer paper",
+        payee: { kind: "staff", staffId: newPublicId("staff") },
+      }),
+    ).rejects.toMatchObject({ code: "permission_denied", message: /no staff record/ });
     const mine = await tenancy.saveStaff(
       {
         userId: W.frontDesk.userID!,
@@ -458,11 +465,20 @@ describe("contract views", () => {
     // A request that names the caller's own record works, and the payee stays the caller.
     const own = await claimFor(mine.staffId);
     expect(own.payee).toMatchObject({ kind: "staff", staffId: mine.staffId });
-    // Nothing was filed for the other person.
-    const list = (await finance.expenses({}, { authData: W.frontDesk })).expenses;
-    expect(
-      list.filter((e) => e.payee.kind === "staff" && e.payee.staffId === other.staffId),
-    ).toEqual([]);
+    // A person with a second staff record may file for either of their own records (not only the first match).
+    const second = await tenancy.saveStaff(
+      {
+        userId: W.frontDesk.userID!,
+        name: "Hessa Desk (second record)",
+        title: "Front desk",
+        email: "hessa.desk2@example.test",
+      },
+      { authData: W.owner },
+    );
+    const viaSecond = await claimFor(second.staffId);
+    expect(viaSecond.payee).toMatchObject({ kind: "staff", staffId: second.staffId });
+    // Still refused for someone else's record after the second one exists.
+    await expect(claimFor(other.staffId)).rejects.toMatchObject({ code: "permission_denied" });
     // A manager with expenses.view still files a claim for a staff member.
     const byManager = await submit(W.finance, {
       description: "Coach kit, claimed by finance",

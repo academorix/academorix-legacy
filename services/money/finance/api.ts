@@ -572,8 +572,14 @@ export const submitExpense = api(
       // payee user is the caller.
       const ownClaimOnly = !can(a, "expenses.view", scope.path);
       if (ownClaimOnly && req.payee.kind === "staff") {
-        const own = d.staff.find((s) => s.userId === a.userID);
-        if (!own || own.id !== req.payee.staffId)
+        // Every staff record of the caller counts (a person can hold more than one), not only the first.
+        const ownRecords = d.staff.filter((s) => s.userId === a.userID);
+        if (!ownRecords.length)
+          throw coded.permissionDenied(
+            "finance_claim_for_yourself_only",
+            "You have no staff record to file a claim for",
+          );
+        if (!ownRecords.some((s) => s.id === req.payee.staffId))
           throw coded.permissionDenied(
             "finance_claim_for_yourself_only",
             "You can only file a claim for yourself",
@@ -630,7 +636,13 @@ export const submitExpense = api(
                 : {
                     kind: "staff",
                     staffId: req.payee.staffId,
-                    userId: ownClaimOnly ? a.userID : (staff?.userId ?? req.payee.userId ?? null),
+                    // A staff member found in the directory decides the payee user; a client-sent user id only stands in when the
+                    // directory has no such staff member (an empty directory).
+                    userId: ownClaimOnly
+                      ? a.userID
+                      : staff
+                        ? (staff.userId ?? null)
+                        : (req.payee.userId ?? null),
                   },
             description: req.description,
             incurredOn: req.incurredOn,

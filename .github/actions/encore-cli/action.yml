@@ -33,36 +33,39 @@ runs:
         v=$(grep -m1 -oE "^  encore\.dev@[0-9]+\.[0-9]+\.[0-9]+" "$GITHUB_WORKSPACE/pnpm-lock.yaml" | cut -d@ -f2)
         [ -n "$v" ] || { echo "::error::no encore.dev version in pnpm-lock.yaml"; exit 1; }
         echo "version=$v" >> "$GITHUB_OUTPUT"
-    # The key names the runner kind: an entry saved on a GitHub-hosted runner stores its `~` path relative
-    # to that workspace, so a self-hosted runner restores it into the wrong folder ("no such file").
-    # Only the CLI install (binary + runtimes) is cached by the Actions cache. The daemon (its socket, build cache
-    # and test databases in ~/.cache/encore, Docker) is the machine's, shared by its jobs and started once by
-    # ensure-daemon.sh (below): a daemon per job cannot work, the fixed ports allow one.
-    # Installed per runner and per job (runner.temp), not into the shared ~/.encore: the self-hosted runners
-    # share one machine and one home, and parallel jobs truncated each other's download
-    # ($ENCORE_INSTALL/encore.tar.gz: "gzip: unexpected end of file", PR 906).
-    - id: cache
+    # ENCORE INSTALLED ONCE PER MACHINE, outside the job's temp folder (self-hosted runners). The shared daemon outlives the job
+    # that started it, and it reads its install root while it runs: installed under runner.temp, the install was emptied with
+    # the job and the daemon died with "could not determine Encore install root" (env.go:25), 6 s and 2 s after its starting
+    # job ended (train 7: daemons 1045715 and 1055240). install-encore.sh puts it in <user's home>/.encore-ci/<pinned version>
+    # under a machine lock (installed into a temporary folder and renamed, so no job reads a half-written install or truncates
+    # another's download, PR 906), and a job that finds the folder only verifies the version. The CLI must match the encore.dev
+    # package in the lockfile: the release API can lag a new package by hours, and the CLI refuses a newer package.
+    - if: runner.environment != 'github-hosted'
+      shell: bash
+      run: bash "${{ github.action_path }}/install-encore.sh" "${{ steps.version.outputs.version }}"
+    # GitHub-hosted runners (one job per VM): as before, cached per version, installed under runner.temp.
+    - if: runner.environment == 'github-hosted'
+      id: cache
       uses: actions/cache@v4
       with:
         path: ${{ runner.temp }}/encore
         key: encore-cli-${{ runner.environment }}-${{ runner.os }}-${{ runner.arch }}-${{ steps.version.outputs.version }}
-    - if: steps.cache.outputs.cache-hit != 'true'
+    - if: runner.environment == 'github-hosted' && steps.cache.outputs.cache-hit != 'true'
       shell: bash
       env:
         ENCORE_INSTALL: ${{ runner.temp }}/encore
-      run: curl -fsSL https://encore.dev/install.sh | bash -s -- "${{ steps.version.outputs.version }}"
-    - shell: bash
+      run: curl -fsSL --retry 5 --retry-all-errors --max-time 120 https://encore.dev/install.sh | bash -s -- "${{ steps.version.outputs.version }}"
+    - if: runner.environment == 'github-hosted'
+      shell: bash
       run: |
         echo "ENCORE_INSTALL=${{ runner.temp }}/encore" >> "$GITHUB_ENV"
-        # The daemon (its socket encored.sock), the build cache and the objects live in the user cache folder
-        # (~/.cache/encore), which the self-hosted runners of one machine share, and that is right: the
-        # daemon binds FIXED ports (9400 to 9900), so a second daemon (a per-job XDG_CACHE_HOME gave every
-        # job its own socket, so its own daemon) serves for about 4.6 s and exits, taking the stream of a
-        # running `encore gen wrappers` / `encore test` / `encore run` with it ("error reading from server:
-        # EOF", "encore run exited before /health answered", "dialing daemon"). One daemon per machine,
-        # started once by the next step.
         echo "${{ runner.temp }}/encore/bin" >> "$GITHUB_PATH"
-        "${{ runner.temp }}/encore/bin/encore" version
+    - shell: bash
+      run: |
+        # The daemon (its socket encored.sock), the build cache and the objects live in the user cache folder
+        # (~/.cache/encore), shared by the jobs of a machine; the daemon binds FIXED ports (9400 to 9900), so there is one
+        # per machine, started once by the next step.
+        encore version
     # One healthy daemon on the machine's socket, started explicitly (not by whichever CLI call comes first,
     # eight at once each start one and seven die) under a lock held only for the seconds the start takes.
     # Never ended by a job: the other jobs of the machine share it. Proof with a stub daemon:

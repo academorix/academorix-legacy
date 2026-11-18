@@ -27,6 +27,7 @@ import { ModuleChip } from "../crud";
 import { PageShell, ViewSwitcher } from "../layout";
 import { ErrorNote, Panel, KpiSkeleton } from "../ui";
 import { Bound, NoAccess, Pill, useCommerceToasts } from "../commerce/kit";
+import { academyToday } from "../datetime";
 import { exportQueuedMessage } from "../notifications/running-jobs";
 import { recentMonths, useFinanceCan, useMonthLabel } from "./kit";
 import { useAllOfLevel } from "@academorix/tenancy";
@@ -369,35 +370,40 @@ function ReceivablesPanel() {
   const t = useT();
   const navigate = useNavigate();
   const q = useAdminInvoices();
-  const [today] = useState(() => new Date().toISOString().slice(0, 10));
+  // The academy's day, not UTC's (FS-4).
+  const [today] = useState(() => academyToday());
   if (isApiError(q.error, "permission_denied")) return null;
   const a = q.data ? invoiceAttention(q.data, today) : null;
-  const cur = a?.currency ?? "";
-  const m = (n: number) => formatMoney({ amountMinor: n, currency: cur });
+  // N2: an empty list has no currency; only lines with a count are drawn, and an amount is
+  // formatted only when the currency is known (formatMoney throws on an empty one).
+  const m = (n: number) =>
+    a?.currency ? formatMoney({ amountMinor: n, currency: a.currency }) : null;
   const lines = a
     ? [
         {
           id: "overdue",
           count: a.overdueCount,
           label: t("console.finance.r162.receivables.overdue", { count: a.overdueCount }),
-          amount: m(a.overdueMinor),
+          minor: a.overdueMinor as number | null,
           tone: "danger" as const,
         },
         {
           id: "soon",
           count: a.dueSoonCount,
           label: t("console.finance.r162.receivables.dueSoon", { count: a.dueSoonCount }),
-          amount: m(a.dueSoonMinor),
+          minor: a.dueSoonMinor as number | null,
           tone: "warning" as const,
         },
         {
           id: "partPaid",
           count: a.partPaidCount,
           label: t("console.finance.r162.receivables.partPaid", { count: a.partPaidCount }),
-          amount: null,
+          minor: null,
           tone: "default" as const,
         },
-      ].filter((l) => l.count > 0)
+      ]
+        .filter((l) => l.count > 0)
+        .map((l) => ({ ...l, amount: l.minor === null ? null : m(l.minor) }))
     : [];
   return (
     <Panel

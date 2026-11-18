@@ -30,45 +30,7 @@ export function TemplatesView() {
     module: "M10",
     list: { ...q, data: q.data?.items },
   });
-  const columns: readonly ResourceColumn<MarketingTemplateView>[] = [
-    {
-      id: "name",
-      header: t("marketing.template.name"),
-      isPrimary: true,
-      sortable: true,
-      value: (r) => r.name,
-      cell: (r) => <span className="font-semibold">{r.name}</span>,
-    },
-    {
-      id: "channels",
-      header: t("marketing.template.channels"),
-      card: "subtitle",
-      value: (r) => (r.channels.length ? channels(r.channels) : t("marketing.template.anyChannel")),
-    },
-    {
-      id: "languages",
-      header: t("marketing.content.languages"),
-      card: "field",
-      value: (r) =>
-        MARKETING_LOCALES.filter((l) => r.content.default[l])
-          .map((l) => t(`marketing.locale.${l}`))
-          .join(", "),
-    },
-    {
-      id: "updated",
-      header: t("marketing.common.updated"),
-      align: "end",
-      sortable: true,
-      card: "field",
-      value: (r) => r.updatedAt,
-      cell: (r) => (
-        <>
-          <time dateTime={r.updatedAt}>{when(r.updatedAt)}</time>
-          <span className="type-small block text-muted">{r.updatedByName}</span>
-        </>
-      ),
-    },
-  ];
+  const columns = templateColumns(t, channels, when);
   const templateKpis: readonly KpiSpec<MarketingTemplateView>[] = useMemo(
     () => [
       {
@@ -132,4 +94,51 @@ export function TemplatesView() {
       />
     </div>
   );
+}
+
+/** The templates table columns. Module-level: its cells are not components defined during render. */
+function templateColumns(
+  t: ReturnType<typeof useT>,
+  channels: ReturnType<typeof useChannelList>,
+  when: ReturnType<typeof useFormatDateTime>,
+): readonly ResourceColumn<MarketingTemplateView>[] {
+  return [
+    {
+      id: "name",
+      header: t("marketing.template.name"),
+      isPrimary: true,
+      sortable: true,
+      value: (r) => r.name,
+      cell: (r) => <span className="font-semibold">{r.name}</span>,
+    },
+    {
+      id: "channels",
+      header: t("marketing.template.channels"),
+      card: "subtitle",
+      value: (r) => (r.channels.length ? channels(r.channels) : t("marketing.template.anyChannel")),
+    },
+    {
+      id: "languages",
+      header: t("marketing.content.languages"),
+      card: "field",
+      value: (r) =>
+        MARKETING_LOCALES.filter((l) => r.content.default[l])
+          .map((l) => t(`marketing.locale.${l}`))
+          .join(", "),
+    },
+    {
+      id: "updated",
+      header: t("marketing.common.updated"),
+      align: "end",
+      sortable: true,
+      card: "field",
+      value: (r) => r.updatedAt,
+      cell: (r) => (
+        <>
+          <time dateTime={r.updatedAt}>{when(r.updatedAt)}</time>
+          <span className="type-small block text-muted">{r.updatedByName}</span>
+        </>
+      ),
+    },
+  ];
 }

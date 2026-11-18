@@ -979,6 +979,16 @@
   .sidebar .sidebar__menu-item[data-current="true"] .sidebar__menu-item-content:dir(rtl) {
     box-shadow: inset -3px 0 0 var(--mark);
   }
+  /* The bar above outranks Pro's keyboard focus ring on the current item: keep the bar and add the
+     ring there, so keyboard focus stays visible (lead verdict K1). */
+  .sidebar .sidebar__menu-item[data-current="true"][data-focus-visible="true"] .sidebar__menu-item-content,
+  .sidebar .sidebar__menu-item[data-current="true"]:focus-visible .sidebar__menu-item-content {
+    box-shadow: inset 3px 0 0 var(--mark), 0 0 0 2px var(--focus);
+  }
+  .sidebar .sidebar__menu-item[data-current="true"][data-focus-visible="true"] .sidebar__menu-item-content:dir(rtl),
+  .sidebar .sidebar__menu-item[data-current="true"]:focus-visible .sidebar__menu-item-content:dir(rtl) {
+    box-shadow: inset -3px 0 0 var(--mark), 0 0 0 2px var(--focus);
+  }
   /* No stray scrollbars or clipped rows: the nav scrolls vertically only. */
   .sidebar .sidebar__content {
     overflow-x: hidden;

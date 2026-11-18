@@ -42,7 +42,6 @@ export const DARK_HOOK = {
   /** The sender's soft pair: the kicker pill, step numbers, avatar initials. */
   soft: "ax-soft",
   cta: "ax-cta",
-  ctaDanger: "ax-cta-danger",
   link: "ax-link",
   /** The Academorix mark's first letter in the signature. */
   mark: "ax-mark",
@@ -88,9 +87,6 @@ export const CHIP: Record<
   },
 };
 
-/** The failed-payment button: the same pair in both schemes (white on danger red). */
-export const DANGER_CTA = { fill: color.danger, label: "#ffffff" } as const;
-
 type Rule = readonly [hook: string, text: string | null, ground: string | null];
 
 /** The dark scheme, one rule per hook: what Outlook marks as text, and what it marks as ground. */
@@ -112,11 +108,6 @@ function darkRules(b: EmailBrand): Rule[] {
       h.cta,
       `color: ${d.accentForeground}`,
       `background-color: ${d.accent}; border-color: ${d.accentBorder}`,
-    ],
-    [
-      h.ctaDanger,
-      `color: ${DANGER_CTA.label}`,
-      `background-color: ${DANGER_CTA.fill}; border-color: ${DANGER_CTA.fill}`,
     ],
     [h.link, `color: ${d.link}`, null],
     [h.mark, `color: ${ACADEMORIX_BRAND.dark.link}`, null],

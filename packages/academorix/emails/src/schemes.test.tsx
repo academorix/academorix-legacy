@@ -239,10 +239,6 @@ function audit(html: string): string[] {
     else pair("button label", fill, hexOf(b.style.color));
     darkPair("button label", h.cta, h.cta);
   }
-  for (const b of withHook(els, h.ctaDanger)) {
-    pair("danger button label", hexOf(b.style["background-color"]), hexOf(b.style.color));
-    darkPair("danger button label", h.ctaDanger, h.ctaDanger);
-  }
 
   // Links and copy on the sheet and on the page ground, light then dark.
   const lightGrounds = [color.surface, color.paper, color.surfaceSecondary];
@@ -440,7 +436,7 @@ describe("the design", () => {
   it("the button is one full-width block", async () => {
     for (const name of names) {
       const { html } = await render(name, null);
-      for (const [tag] of html.matchAll(/<a class="ax-cta(-danger)?"[^>]*>/g))
+      for (const [tag] of html.matchAll(/<a class="ax-cta"[^>]*>/g))
         expect(tag, name).toMatch(/display:block.*text-align:center/);
     }
   });

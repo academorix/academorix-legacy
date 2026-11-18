@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { frameCopy, type EmailLocale } from "../i18n";
 import { color, font } from "../tokens";
 import { useBrand, useRtl } from "./brand";
-import { DANGER_CTA, DARK_HOOK } from "./dark-mode";
+import { DARK_HOOK } from "./dark-mode";
 
 /*
  * Body parts of the one email design (docs/EMAILS.md "The design"): a bold italic heading, short
@@ -68,31 +68,26 @@ export function Small({ children }: { children: ReactNode }) {
   );
 }
 
-/** The one call to action: full width, in the sender's colour (danger only for a failed payment). */
-export function Cta({
-  href,
-  children,
-  tone = "primary",
-}: {
-  href: string;
-  children: ReactNode;
-  tone?: "primary" | "danger";
-}) {
-  const danger = tone === "danger";
+/**
+ * The one call to action: full width, in the sender's colour. One look for every mail: a failed
+ * payment is urgent in its words and its eyebrow chip, not in a red key (red is for an action that
+ * destroys, inside a confirm step, and a mail has none).
+ */
+export function Cta({ href, children }: { href: string; children: ReactNode }) {
   const brand = useBrand();
   return (
     <Section style={{ margin: "20px 0 0" }}>
       <Button
-        className={danger ? DARK_HOOK.ctaDanger : DARK_HOOK.cta}
+        className={DARK_HOOK.cta}
         href={href}
         style={{
           display: "block",
           textAlign: "center",
           // A plain fill (no gradient), so a recolouring client rewrites fill and label together.
           // The label is picked from the fill by contrast (`brandOf`); volt without an academy.
-          backgroundColor: danger ? DANGER_CTA.fill : brand.accent,
-          color: danger ? DANGER_CTA.label : brand.accentForeground,
-          border: `2px solid ${danger ? DANGER_CTA.fill : brand.accentBorder}`,
+          backgroundColor: brand.accent,
+          color: brand.accentForeground,
+          border: `2px solid ${brand.accentBorder}`,
           borderRadius: BOX_RADIUS,
           padding: "14px 18px",
           fontWeight: 700,

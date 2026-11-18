@@ -9,17 +9,17 @@
   "secret"
  ],
  "summary": {
-  "services": 39,
+  "services": 40,
   "servicesWithClasses": 4,
-  "entities": 339,
-  "fields": 3883,
-  "classed": 285,
+  "entities": 349,
+  "fields": 4000,
+  "classed": 304,
   "missing": 0,
   "unknown": 0,
   "byClass": {
    "public": 2,
-   "internal": 241,
-   "personal": 12,
+   "internal": 259,
+   "personal": 13,
    "special": 28,
    "secret": 2
   }
@@ -253,6 +253,39 @@
       "scopePath": "internal",
       "tenantId": "internal",
       "updatedAt": "internal",
+      "version": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "VenueModelRow": {
+     "table": "venue_models",
+     "fields": {
+      "draft": "internal",
+      "draftVersion": "internal",
+      "publishedVersion": "internal",
+      "scopeId": "internal",
+      "scopePath": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal",
+      "updatedBy": "internal",
+      "venueId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "VenueVersionRow": {
+     "table": "venue_versions",
+     "fields": {
+      "model": "internal",
+      "note": "personal",
+      "publishedAt": "internal",
+      "publishedBy": "internal",
+      "restoredFrom": "internal",
+      "scopeId": "internal",
+      "scopePath": "internal",
+      "tenantId": "internal",
+      "venueId": "internal",
       "version": "internal"
      },
      "missing": [],
@@ -676,12 +709,12 @@
   "platform/support": {
    "file": null,
    "entities": 9,
-   "fields": 103
+   "fields": 104
   },
   "platform/tenancy": {
    "file": null,
    "entities": 9,
-   "fields": 96
+   "fields": 99
   },
   "platform/verification": {
    "file": null,
@@ -697,6 +730,11 @@
    "file": null,
    "entities": 2,
    "fields": 27
+  },
+  "platform/website": {
+   "file": null,
+   "entities": 8,
+   "fields": 94
   }
  }
 }

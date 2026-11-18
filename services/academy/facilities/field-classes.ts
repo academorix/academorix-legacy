@@ -91,4 +91,31 @@ export const FIELD_CLASSES = defineFieldClasses({
     cancelReason: "internal",
     version: "internal",
   },
+  // Venue in 3D (ADR 0058): places only, never a person. The shape documents hold names of places, sizes and
+  // positions; every name is refused when it holds an email address or a phone number (`holdsContact`).
+  VenueModelRow: {
+    venueId: "internal",
+    tenantId: "internal",
+    scopeId: "internal",
+    scopePath: "internal",
+    draft: "internal",
+    draftVersion: "internal",
+    publishedVersion: "internal",
+    updatedBy: "internal",
+    updatedAt: "internal",
+  },
+  VenueVersionRow: {
+    venueId: "internal",
+    version: "internal",
+    tenantId: "internal",
+    scopeId: "internal",
+    scopePath: "internal",
+    model: "internal",
+    // A manager's short remark about the change: free text. The same contact guard refuses an email address or a
+    // phone number, but it is best effort, so the stricter class is kept (it is masked in audit values).
+    note: "personal",
+    restoredFrom: "internal",
+    publishedBy: "internal",
+    publishedAt: "internal",
+  },
 });

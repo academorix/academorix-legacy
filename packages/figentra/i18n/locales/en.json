@@ -26603,8 +26603,6 @@
   "console.money.r118.confirm.bodyUnknown": "The refund of {amount} to {person} is sent for processing. The next screen shows what happened.",
   "console.money.r164.holds.waiting": "{units} from {source}, not usable yet · valid from {date}",
   "console.money.n3.panel.holdsAmountBeforeVat": "{amount} held before VAT, not yet billed. VAT is added when it is invoiced.",
-  "console.money.fu.archive.title": "Archive this version?",
-  "console.money.fu.archive.body": "An archived version cannot be brought back. If this is the version in effect, the one before it applies at once.",
   "console.money.fu.clearFilters": "Clear the search and filter",
   "console.money.fu.noMatch": "Nobody matches",
   "console.money.fu.noMatchWhy": "No player matches this search and filter. Clear them to see everyone on the list.",

@@ -26603,8 +26603,6 @@
   "console.money.r118.confirm.bodyUnknown": "يُرسل استرداد {amount} إلى {person} للمعالجة. ستعرض الشاشة التالية ما حدث.",
   "console.money.r164.holds.waiting": "{units} من {source}، غير قابلة للاستخدام بعد · صالحة من {date}",
   "console.money.n3.panel.holdsAmountBeforeVat": "{amount} محتجزة قبل ضريبة القيمة المضافة ولم تُفوتر بعد. تُضاف الضريبة عند إصدار الفاتورة.",
-  "console.money.fu.archive.title": "أرشفة هذا الإصدار؟",
-  "console.money.fu.archive.body": "لا يمكن استرجاع الإصدار المؤرشف. إذا كان هذا هو الإصدار الساري، فسيسري الإصدار الذي قبله فورًا.",
   "console.money.fu.clearFilters": "مسح البحث والتصفية",
   "console.money.fu.noMatch": "لا يوجد من يطابق",
   "console.money.fu.noMatchWhy": "لا يوجد لاعب يطابق هذا البحث والتصفية. امسحهما لرؤية الجميع في القائمة.",

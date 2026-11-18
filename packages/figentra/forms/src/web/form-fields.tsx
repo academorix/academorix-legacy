@@ -15,8 +15,8 @@ export function FormFields<V extends FieldValues>({
   slots,
   className = "grid grid-cols-1 gap-4 sm:grid-cols-2",
 }: {
-  control: Control<V, any, any>;
-  fields: readonly FieldDef<any>[];
+  control: Control<V>;
+  fields: readonly FieldDef<V>[];
   slots?: WebFieldSlots;
   className?: string;
 }) {

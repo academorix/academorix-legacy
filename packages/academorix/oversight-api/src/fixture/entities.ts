@@ -322,11 +322,11 @@ export function entitiesFixture(rt: FixtureRuntime): EntitiesApi {
         const reminded = remindRequirement(caller, requirementId, rt.state);
         // The message to the academy's contact: one academy's address is stale and bounces.
         const academyId = requirementId.split("~")[0]!;
-        const academy = caller.world.academies.find((a) => a.id === academyId);
+        const remindedAcademy = caller.world.academies.find((a) => a.id === academyId);
         const queued = queueDeliveries(rt, caller, "requirement_reminder", requirementId, [
           {
             to: { kind: "academy", id: academyId },
-            plan: academy?.key === BOUNCING_ACADEMY ? "bounce" : "ok",
+            plan: remindedAcademy?.key === BOUNCING_ACADEMY ? "bounce" : "ok",
           },
         ]);
         recordAudit(rt, caller, LOCAL_NOW, {

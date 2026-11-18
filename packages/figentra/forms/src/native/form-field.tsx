@@ -17,8 +17,8 @@ export function NativeFormField<V extends FieldValues>({
   className,
   showError = true,
 }: {
-  control: Control<V, any, any>;
-  field: FieldDef<any>;
+  control: Control<V>;
+  field: FieldDef<V>;
   slots?: NativeFieldSlots;
   className?: string;
   showError?: boolean;

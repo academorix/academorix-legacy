@@ -791,7 +791,7 @@ export function casesFixture(rt: FixtureRuntime): CasesApi {
     issueCaseStep: (input) =>
       rt.write("issueCaseStep", input.idempotencyKey, () => {
         const caller = rt.caller("cases");
-        const { world, official } = caller;
+        const { world } = caller;
         const { idempotencyKey: _key, ...payload } = input;
         const { c, approver } = prepareStep(caller, input, true);
         // An approval chain may govern this step: it then waits, and nothing is applied.

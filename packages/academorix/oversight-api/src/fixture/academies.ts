@@ -21,7 +21,7 @@ import type {
   StandardKey,
   StandardValue,
 } from "../contracts/academies";
-import type { LicenceStatus, Rate, TextRef } from "../contracts/common";
+import type { Rate, TextRef } from "../contracts/common";
 import type { PillarScore } from "../contracts/entities";
 import { ApiError } from "../core/errors";
 import { decodeCursor, encodeCursor } from "./paging";

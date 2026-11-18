@@ -51,7 +51,6 @@ const invalid = (field: string, message: string, reason: string) =>
 const text = (t: string): ExportCell => ({ kind: "text", text: t });
 const num = (n: number): ExportCell => ({ kind: "number", n });
 const none: ExportCell = { kind: "none" };
-const orNone = (cell: ExportCell | null | undefined): ExportCell => cell ?? none;
 
 const col = (id: string, children = false) => ({
   id,

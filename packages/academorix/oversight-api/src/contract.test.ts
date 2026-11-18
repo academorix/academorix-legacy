@@ -463,15 +463,15 @@ for (const adapter of ADAPTERS) {
         const single = profile.organisation.offices.find((o) => o.areaIds.length > 1)!;
         for (const areaId of single.areaIds) {
           const o = await t.api.getOverview({ scope: areaId });
-          const counts = [
+          const areaCounts = [
             o.safety.concernsRaised30Days,
             o.safety.referrals.made,
             o.safety.emergencyAlertsToday,
             ...Object.values(o.safety.incidents),
           ];
-          expect(counts.every((c) => c.kind === "band")).toBe(true);
+          expect(areaCounts.every((c) => c.kind === "band")).toBe(true);
           const floor = Math.max(6, profile.minCount);
-          expect(counts.every((c) => c.kind === "band" && c.floor === floor)).toBe(true);
+          expect(areaCounts.every((c) => c.kind === "band" && c.floor === floor)).toBe(true);
         }
         expect(profile.areas.some((a) => a.level === leafLevel)).toBe(true);
       });
@@ -3875,8 +3875,8 @@ for (const adapter of ADAPTERS) {
         const seeds = [...pictureOfName.keys()].map(seedOf);
         expect(new Set(seeds).size).toBe(seeds.length);
         const drawnPeople = Object.entries(def.drawnAs).filter(([name]) => pictureOfName.has(name));
-        for (const [name, key] of drawnPeople)
-          expect(DRAWN_CHARACTER_KEYS[characterIndex(seedOf(name))]).toBe(key);
+        for (const [name, drawnKey] of drawnPeople)
+          expect(DRAWN_CHARACTER_KEYS[characterIndex(seedOf(name))]).toBe(drawnKey);
         // Two people of one list (the officials, an academy's owner and staff) do not share a
         // character while the pool allows.
         const lists = [
@@ -3895,7 +3895,8 @@ for (const adapter of ADAPTERS) {
         // Files: each character has its file, every portrait file is one a sample adult is
         // drawn with, and nothing extra is published.
         expect(DRAWN_CHARACTER_COUNT).toBe(DRAWN_CHARACTER_KEYS.length);
-        for (const key of DRAWN_CHARACTER_KEYS) expect(files).toContain(`drawn-${key}.svg`);
+        for (const characterKey of DRAWN_CHARACTER_KEYS)
+          expect(files).toContain(`drawn-${characterKey}.svg`);
         const listed = [
           ...DRAWN_CHARACTER_KEYS.map((k) => `drawn-${k}.svg`),
           ...AUTHORITY_DEFINITIONS.flatMap((d) =>

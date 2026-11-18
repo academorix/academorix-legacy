@@ -230,7 +230,7 @@ export function parseSignInPolicy(
     problems.push({ field: "methods.allowed", message: "choose at least one known method" });
   else if (
     kind === "authority" &&
-    !allowed.every((m) => AUTHORITY_METHODS.includes(m as SignInMethod))
+    !allowed.every((method) => AUTHORITY_METHODS.includes(method as SignInMethod))
   )
     problems.push({
       field: "methods.allowed",

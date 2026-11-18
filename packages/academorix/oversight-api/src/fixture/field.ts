@@ -1101,7 +1101,7 @@ export function fieldFixture(rt: FixtureRuntime): FieldApi {
         const detail = actionDetail(caller, rt, a);
         if (!detail.canAddToCase)
           throw precondition("no_case", "There is no open case to add this action to.");
-        const open = casesOfAcademy(caller, a.academy, rt.state).find((c) => !c.closed)!;
+        const openCase = casesOfAcademy(caller, a.academy, rt.state).find((c) => !c.closed)!;
         rt.state.correctiveEvents = {
           ...rt.state.correctiveEvents,
           [a.id]: [
@@ -1111,11 +1111,11 @@ export function fieldFixture(rt: FixtureRuntime): FieldApi {
               by: official.key,
               on: LOCAL_TODAY,
               time: NOW_TIME,
-              caseSerial: open.seed.serial,
+              caseSerial: openCase.seed.serial,
             },
           ],
         };
-        bumpRevision(rt.state, `case:${open.seed.serial}`);
+        bumpRevision(rt.state, `case:${openCase.seed.serial}`);
         return actionDetail(caller, rt, action(caller, a.id));
       }),
   };

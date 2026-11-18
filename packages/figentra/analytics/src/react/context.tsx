@@ -31,7 +31,7 @@ export function AnalyticsProvider({
   analytics,
   children,
 }: {
-  analytics: Analytics<any>;
+  analytics: Analytics<Catalog>;
   children: ReactNode;
 }) {
   const [settingsOpen, setSettingsOpen] = useState(false);

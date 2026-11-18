@@ -18768,6 +18768,8 @@
   "setting.reception.checkin.requireCode.description": "Front-desk staff check members in by their card or band code (Gate check-in) instead of tapping their name.",
   "setting.security.factor.graceDays": "Days to set it up",
   "setting.security.factor.graceDays.description": "How long new staff have before two-step sign-in is enforced.",
+  "setting.security.factor.passwordlessOperators": "Operators without a password manage their authenticator",
+  "setting.security.factor.passwordlessOperators.description": "Lets Ops roster members, who sign in with a passkey or an emailed code, turn an authenticator app on or off and make backup codes. Nobody else without a password can. Turning it off only tightens.",
   "setting.security.factor.requireFor": "Require two-step sign-in for",
   "setting.security.factor.requireFor.description": "Staff in these roles must add a passkey or an authenticator app.",
   "setting.security.password.breachCheck": "Block breached passwords",

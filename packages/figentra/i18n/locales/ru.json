@@ -18768,6 +18768,8 @@
   "setting.reception.checkin.requireCode.description": "Ресепшен отмечает участников по коду карты или браслета (отметка на входе), а не нажатием на имя.",
   "setting.security.factor.graceDays": "Дней на настройку",
   "setting.security.factor.graceDays.description": "Сколько времени есть у новых сотрудников, прежде чем двухэтапный вход станет обязательным.",
+  "setting.security.factor.passwordlessOperators": "Операторы без пароля управляют приложением-аутентификатором",
+  "setting.security.factor.passwordlessOperators.description": "Позволяет участникам списка операторов Ops, которые входят с ключом доступа или кодом из письма, включать и отключать приложение-аутентификатор и создавать резервные коды. Никто другой без пароля этого не может. Отключение только ужесточает правило.",
   "setting.security.factor.requireFor": "Требовать двухэтапный вход для",
   "setting.security.factor.requireFor.description": "Сотрудники с этими ролями должны добавить ключ доступа (passkey) или приложение-аутентификатор.",
   "setting.security.password.breachCheck": "Блокировать скомпрометированные пароли",

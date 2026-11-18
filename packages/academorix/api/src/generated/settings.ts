@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "1yx8y8e";
+export const SETTINGS_REGISTRY_FINGERPRINT = "1w28wud";
 
 export type SettingKey =
   | "ai.academy.features"
@@ -288,6 +288,7 @@ export type SettingKey =
   | "safety.ratioRules"
   | "safety.region"
   | "security.factor.graceDays"
+  | "security.factor.passwordlessOperators"
   | "security.factor.requireFor"
   | "security.password.breachCheck"
   | "security.password.minLength"
@@ -606,6 +607,7 @@ export interface SettingValues {
   "safety.ratioRules": unknown;
   "safety.region": string;
   "security.factor.graceDays": number;
+  "security.factor.passwordlessOperators": boolean;
   "security.factor.requireFor": ("owner" | "admin" | "branch_manager" | "front_desk" | "finance" | "medical" | "coach")[];
   "security.password.breachCheck": boolean;
   "security.password.minLength": number;
@@ -11309,6 +11311,42 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "security.factor.passwordlessOperators": {
+    "key": "security.factor.passwordlessOperators",
+    "module": "identity",
+    "type": "boolean",
+    "default": true,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.security.factor.passwordlessOperators",
+    "description": "setting.security.factor.passwordlessOperators.description",
+    "keywords": [
+      "2fa",
+      "authenticator",
+      "operator",
+      "ops",
+      "passwordless"
+    ],
+    "page": "security",
+    "group": "factor",
+    "order": 3,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
   "security.factor.requireFor": {
     "key": "security.factor.requireFor",
     "module": "identity",
@@ -13594,7 +13632,8 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         "id": "factor",
         "keys": [
           "security.factor.requireFor",
-          "security.factor.graceDays"
+          "security.factor.graceDays",
+          "security.factor.passwordlessOperators"
         ]
       },
       {
@@ -14307,6 +14346,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.safety.region",
   "setting.security.factor.graceDays",
   "setting.security.factor.graceDays.description",
+  "setting.security.factor.passwordlessOperators",
+  "setting.security.factor.passwordlessOperators.description",
   "setting.security.factor.requireFor",
   "setting.security.factor.requireFor.description",
   "setting.security.password.breachCheck",

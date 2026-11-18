@@ -18768,6 +18768,8 @@
   "setting.reception.checkin.requireCode.description": "يسجّل موظفو الاستقبال حضور الأعضاء برمز البطاقة أو السوار (تسجيل الحضور عند البوابة) بدلًا من النقر على الاسم.",
   "setting.security.factor.graceDays": "أيام الإعداد",
   "setting.security.factor.graceDays.description": "المدة المتاحة للموظفين الجدد قبل فرض تسجيل الدخول بخطوتين.",
+  "setting.security.factor.passwordlessOperators": "المشغّلون بلا كلمة مرور يديرون تطبيق المصادقة",
+  "setting.security.factor.passwordlessOperators.description": "يتيح لأعضاء قائمة مشغّلي Ops، الذين يسجّلون الدخول بمفتاح مرور أو برمز مرسل بالبريد، تشغيل تطبيق المصادقة أو إيقافه وإنشاء رموز احتياطية. لا يستطيع ذلك أحد غيرهم بلا كلمة مرور. إيقافه يزيد التشديد فقط.",
   "setting.security.factor.requireFor": "اشتراط تسجيل الدخول بخطوتين لـ",
   "setting.security.factor.requireFor.description": "يجب على الموظفين في هذه الأدوار إضافة مفتاح مرور أو تطبيق مصادقة.",
   "setting.security.password.breachCheck": "حظر كلمات المرور المسرّبة",

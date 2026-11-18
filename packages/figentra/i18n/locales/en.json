@@ -24653,6 +24653,8 @@
   "console.assistant.ui.step.switch_academy": "Opened the academy switcher",
   "console.assistant.ui.step.switch_scope": "Opened the view switcher",
   "console.assistant.ui.step.start_device_sign_in": "Opened signing in on another device",
+  "console.assistant.video.hint": "Click a time to jump the video there.",
+  "console.assistant.video.jumpTo": "Jump the video to {time}",
   "console.guides.loading": "Getting the next step ready",
   "console.guides.goTo": "Go to {place}",
   "console.guides.back": "Back",

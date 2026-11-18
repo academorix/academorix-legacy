@@ -8,6 +8,7 @@ import {
 import { useOnline } from "@/components/platform/page-states";
 import type { IncidentView } from "@academorix/api";
 import {
+  useAdminIncidentReporting,
   useAdminIncidents,
   useAdvanceRtp,
   useIncidentAttachmentUrl,
@@ -26,10 +27,7 @@ import { clsx } from "clsx";
 import { useMemo, useState } from "react";
 import { Outlet, useNavigate, useParams } from "react-router";
 
-import { roleMayHave } from "@academorix/iam";
-
 import { moduleOn } from "@/lib/config";
-import { useConsoleSession } from "@/lib/console-session";
 import { useT } from "@/lib/i18n";
 
 import { useAllowed } from "../athletes/use-allowed";
@@ -225,10 +223,10 @@ export function IncidentsView() {
   const navigate = useNavigate();
   const online = useOnline();
   const [reporting, setReporting] = useState(false);
-  // Offered only to a role the server takes a report from: attendance.take on one of the child's
-  // teams (services/care/safety core.ts coachesTeam), own-team grants included (Y3 / X9).
-  // Presentation only: the server still checks the child.
-  const canReport = roleMayHave(useConsoleSession().me?.consoleRole ?? null, "attendance.take");
+  // Offered only on the server's answer (attendance.take on one of the academy's teams, as
+  // reportIncident decides it); hidden while it loads or if it fails (Y3). The server still
+  // checks the child.
+  const canReport = useAdminIncidentReporting().data?.canReport === true;
   const { defs, runner } = useIncidentActions();
   const list = useAdminIncidents();
   const incidents = useResource<IncidentView>({

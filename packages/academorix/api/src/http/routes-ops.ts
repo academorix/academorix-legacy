@@ -422,6 +422,11 @@ export const OPS_ROUTES: HttpRoutes = {
     endpoint: "GET /safety/admin/access-log",
     impl: (c) => async (q) => wire((await c.enc.safety.adminAccessLog({ ...q })).rows),
   },
+  adminIncidentReporting: {
+    service: "safety",
+    endpoint: "GET /safety/admin/incidents/reporting",
+    impl: (c) => () => wire(c.enc.safety.adminIncidentReporting()),
+  },
   adminIncidents: {
     service: "safety",
     endpoint: "GET /safety/admin/incidents",

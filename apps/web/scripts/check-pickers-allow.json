@@ -15,6 +15,11 @@
     "reason": "The demo form's role, academy size and country: one choice from a short list (7 at most). The picker switches itself to the library Autocomplete with a search field from eight options, and for several choices (the sports)."
   },
   {
+    "file": "components/land/sections/founding/picker.tsx",
+    "maxOptions": 7,
+    "reason": "The founding application's country, athletes today, role and what the academy uses today: one choice from a short list (7 at most; read 17 Nov)."
+  },
+  {
     "file": "components/land/sections/orgs/contact-form.tsx",
     "maxOptions": 5,
     "reason": "Role field in the enterprise form: five fixed options (read 17 Nov)."

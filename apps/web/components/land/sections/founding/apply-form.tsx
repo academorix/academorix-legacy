@@ -105,7 +105,7 @@ const EMPTY: Values = {
 const fieldCls = "flex min-w-0 flex-col gap-1.5";
 const errorCls = "flex items-start gap-1.5 px-0 text-[13px] leading-snug font-medium";
 const noticeCls =
-  "flex items-start gap-2 rounded-(--radius) bg-danger-soft px-3 py-2.5 text-[14px] leading-snug text-danger-soft-foreground focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
+  "flex items-start gap-2 rounded-(--radius-lg) bg-danger-soft px-3 py-2.5 text-[14px] leading-snug text-danger-soft-foreground focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
 /** A text field's message under it: icon and words on one line. */
 function TextError({ children }: { children?: string }) {
@@ -423,7 +423,6 @@ export function FoundingApplyForm({
         ).map(([key, label, options, required]) => (
           <Picker
             key={key}
-            closeLabel={form.close}
             error={errors[key]}
             field={key}
             isDisabled={pending}
@@ -519,13 +518,13 @@ export function FoundingApplyForm({
       </div>
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        {/* the page's one lime action is the hero's "Apply": the form's own is the outline */}
+        {/* the page's one lime action is the hero's "Apply": the form's own is the flat secondary */}
         <Button
-          className="relative h-12 rounded-(--radius) px-5 text-base"
+          className="relative"
           isPending={pending}
           size="lg"
           type="submit"
-          variant="outline"
+          variant="secondary"
         >
           {/* Loading: the spinner in place of the words, the button's size unchanged. */}
           <span className={cn(pending && "invisible")}>{form.submit}</span>

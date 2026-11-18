@@ -73,7 +73,7 @@ export async function FoundingApply({ section, site, doc }: SectionProps<Foundin
                 ))}
               </ol>
             </div>
-            <p className="flex items-start gap-3 rounded-(--radius) bg-surface-secondary p-4 text-[14px] leading-normal">
+            <p className="flex items-start gap-3 rounded-(--radius-lg) bg-surface-secondary p-4 text-[14px] leading-normal">
               <CircleInfo aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-mark" />
               <span>
                 {left != null ? <b>{t(section.noticePlaces)} </b> : null}

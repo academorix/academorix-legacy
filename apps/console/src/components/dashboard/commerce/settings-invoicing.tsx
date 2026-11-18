@@ -40,6 +40,7 @@ import {
 import { VatStatusCard } from "../settings/vat-status";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { Bound, fieldErrors, humanize, money, useCommerceToasts } from "./kit";
+import { academyToday } from "../datetime";
 
 /*
  * Settings → Invoicing & tax (/settings/invoicing): the business entities that issue
@@ -738,7 +739,7 @@ function FxRatesCard() {
   const { errorText } = useCommerceToasts();
   const q = useFxRates();
   const set = useSetFxRate();
-  const today = new Date().toISOString().slice(0, 10);
+  const today = academyToday();
   const [from, setFrom] = useState("");
   const [rate, setRate] = useState<number | null>(null);
   const [rateDate, setRateDate] = useState(today);

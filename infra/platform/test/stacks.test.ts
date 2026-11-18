@@ -939,9 +939,9 @@ describe("review fixes (#887)", () => {
     expect(enc.Condition.StringEquals["aws:SourceArn"]).toBe(
       `arn:aws:cloudtrail:me-central-1:${DEFAULT_ACCOUNT}:trail/academorix-account-trail`,
     );
-    const describe = st.find((s) => s.Sid === "CloudTrailDescribeKey");
-    expect(describe.Action).toBe("kms:DescribeKey");
-    expect(describe.Condition.StringEquals["aws:SourceArn"]).toContain(
+    const describeKey = st.find((s) => s.Sid === "CloudTrailDescribeKey");
+    expect(describeKey.Action).toBe("kms:DescribeKey");
+    expect(describeKey.Condition.StringEquals["aws:SourceArn"]).toContain(
       "trail/academorix-account-trail",
     );
   });

@@ -99,13 +99,6 @@ const planName = (p: Plan) => p[0]!.toUpperCase() + p.slice(1);
 const estimate = (amount: string) =>
   new RegExp(`Estimate:\\s*${amount.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/ /g, "\\s")}`);
 
-/** "AED 1,099.00": the code, then the amount with two decimals. */
-const aed = (n: number) =>
-  `AED ${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-
-/** The trial sign-up: the console, or the demo form when the build has no console URL. */
-const START_TRIAL = /(\/sign-up|\/demo)$/;
-
 /** Moves a slider to `value` with the keyboard: Home, then one arrow press per step. */
 async function setSlider(page: Page, slider: Locator, value: number, min: number, step: number) {
   await slider.focus();

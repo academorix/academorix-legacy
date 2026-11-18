@@ -70,8 +70,12 @@ export class UploadScanStack extends Stack {
       lifecycleRules: [{ id: "one-day", expiration: Duration.days(1) }],
     }).bucket;
 
-    const protect = (id: string, bucketName: string, kind: "scan-staging" | "encore-upload") => {
-      const role = new iam.Role(this, `${id}Role`, {
+    const protect = (
+      constructId: string,
+      bucketName: string,
+      kind: "scan-staging" | "encore-upload",
+    ) => {
+      const role = new iam.Role(this, `${constructId}Role`, {
         description: `GuardDuty Malware Protection for S3 on ${bucketName}`,
         assumedBy: new iam.ServicePrincipal("malware-protection-plan.guardduty.amazonaws.com", {
           conditions: { StringEquals: { "aws:SourceAccount": this.account } },
@@ -138,7 +142,7 @@ export class UploadScanStack extends Stack {
           conditions: { StringLike: { "kms:ViaService": `s3.${this.region}.amazonaws.com` } },
         }),
       );
-      const plan = new guardduty.CfnMalwareProtectionPlan(this, id, {
+      const plan = new guardduty.CfnMalwareProtectionPlan(this, constructId, {
         role: role.roleArn,
         protectedResource: { s3Bucket: { bucketName } },
         actions: { tagging: { status: "ENABLED" } },

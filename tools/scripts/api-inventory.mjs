@@ -45,7 +45,7 @@ const checker = program.getTypeChecker();
 
 // ---- service names (dir -> `new Service("name")`) ------------------------------------------
 const serviceOf = new Map();
-for (const f of files.filter((f) => f.endsWith("encore.service.ts"))) {
+for (const f of files.filter((file) => file.endsWith("encore.service.ts"))) {
   const m = /new Service\(\s*["']([^"']+)["']/.exec(readFileSync(f, "utf8"));
   if (m) serviceOf.set(dirname(f), m[1]);
 }

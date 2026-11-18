@@ -123,7 +123,6 @@ const refFor = (n, v) =>
           : null;
 
 let edits = 0;
-const out = [];
 for (const m of manifests) {
   for (const field of FIELDS)
     for (const [n, v] of Object.entries(m.json[field] ?? {})) {
@@ -152,12 +151,6 @@ for (const m of manifests) {
     JSON.stringify(m.json, null, indent) + (m.raw.endsWith("\n") ? "\n" : ""),
   );
 }
-const setMap = (key, obj) => {
-  if (!Object.keys(obj).length) return;
-  const map = new YAMLMap();
-  for (const [k, v] of Object.entries(obj)) map.set(k, v);
-  doc.set(key, map);
-};
 const defaults = doc.get("catalog"); // keep the existing block's position and comments; rewrite its items sorted
 if (defaults) {
   defaults.items = [];

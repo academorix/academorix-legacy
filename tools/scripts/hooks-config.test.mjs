@@ -1,29 +1,47 @@
 // node --test tools/scripts/hooks-config.test.mjs  (pnpm hooks:test)
 //
-// The pre-commit hook (lefthook.yml) runs oxfmt and oxlint on the staged files only. A commit
-// that stages nothing those tools read (a regenerated client, which .oxlintrc.jsonc ignores)
-// hands them no file they accept, and without --no-error-on-unmatched-pattern they fail the
-// commit for it (O8). The hook also only CHECKS: it never rewrites or re-stages, because
-// several sessions share one working tree.
+// The pre-commit hook (lefthook.yml, the Stackra neutral repository standard: `jobs` list, tools through
+// `mise exec npm:<tool>`) runs oxfmt and oxlint on the staged files only. A commit that stages nothing those tools
+// read (a regenerated client, which .oxlintrc.jsonc ignores) hands them no file they accept, and without
+// --no-error-on-unmatched-pattern they fail the commit for it (O8). The hook also only CHECKS: it never rewrites or
+// re-stages, because several sessions share one working tree.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 const text = readFileSync(new URL("../../lefthook.yml", import.meta.url), "utf8");
 
-/** The `run:` line of `<hook>.commands.<name>` (plain text scan; the file is two levels deep). */
+/**
+ * The `run:` text of the job called `name` in `<hook>.jobs` (plain text scan: the file is a hook, `jobs:`, then a
+ * list of `- name:` entries). A folded or literal block (`run: >-` or `run: |`) is joined from its indented lines.
+ */
 function runOf(hook, name) {
   const lines = text.split("\n");
   const start = lines.findIndex((l) => l === `${hook}:`);
   assert.notEqual(start, -1, `lefthook.yml has a ${hook} hook`);
-  let inCommand = false;
+  const hookLines = [];
   for (const line of lines.slice(start + 1)) {
     if (/^\S/.test(line)) break; // the next hook
-    if (/^ {4}\S/.test(line)) inCommand = line.trim() === `${name}:`;
-    const run = inCommand && line.match(/^ {6}run:\s*(.+)$/);
-    if (run) return run[1].trim();
+    hookLines.push(line);
   }
-  assert.fail(`lefthook.yml has no ${hook}.commands.${name}.run`);
+  const first = hookLines.findIndex((l) => l.trim() === `- name: ${name}`);
+  assert.notEqual(first, -1, `lefthook.yml has no ${hook}.jobs entry named ${name}`);
+  const job = [];
+  for (const line of hookLines.slice(first + 1)) {
+    if (/^\s*- name:/.test(line)) break; // the next job
+    job.push(line);
+  }
+  const at = job.findIndex((l) => /^\s+run:/.test(l));
+  assert.notEqual(at, -1, `lefthook.yml ${hook} job ${name} has no run`);
+  const inline = job[at].replace(/^\s+run:\s*/, "").trim();
+  if (!/^[>|]-?$/.test(inline)) return inline;
+  const indent = job[at].match(/^\s*/)[0].length;
+  const body = [];
+  for (const line of job.slice(at + 1)) {
+    if (line.trim() !== "" && line.match(/^\s*/)[0].length <= indent) break;
+    body.push(line.trim());
+  }
+  return body.filter(Boolean).join(inline.startsWith(">") ? " " : "\n");
 }
 
 for (const tool of ["oxlint", "oxfmt"]) {
@@ -41,10 +59,12 @@ test("pre-commit checks and never rewrites or re-stages", () => {
   assert.doesNotMatch(text, /^\s*stage_fixed:\s*true/m);
 });
 
-test("the scan reads this file's shape (a planted command is found, a missing one fails)", () => {
-  assert.equal(
-    runOf("pre-commit", "oxlint"),
-    "pnpm exec oxlint -c .oxlintrc.jsonc --no-error-on-unmatched-pattern {staged_files}",
+test("the scan reads this file's shape (a planted job is found, a missing one fails)", () => {
+  const oxlint = runOf("pre-commit", "oxlint");
+  assert.match(
+    oxlint,
+    /mise exec npm:oxlint -- oxlint -c \.oxlintrc\.jsonc --no-error-on-unmatched-pattern/,
   );
+  assert.match(runOf("pre-commit", "oxfmt"), /mise exec npm:oxfmt -- oxfmt --check/);
   assert.throws(() => runOf("pre-commit", "nope"));
 });

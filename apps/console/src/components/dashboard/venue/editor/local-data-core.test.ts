@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { clearVenueLocalData, purgeOthersLocalData } from "./local-data-core.ts";
+import {
+  clearVenueLocalData,
+  clearVenueUnderlays,
+  purgeOthersLocalData,
+} from "./local-data-core.ts";
 
 /** A localStorage stand-in on the global `window`, the way the browser offers it (there is no IndexedDB in Node). */
 function withStorage(entries: Record<string, string>, run: () => Promise<void>) {
@@ -76,4 +80,21 @@ test("with nobody signed in, every mirrored draft goes", async () => {
 
 test("without a browser store or IndexedDB nothing throws", async () => {
   await assert.doesNotReject(() => clearVenueLocalData());
+});
+
+test("a session expiring removes the tracing pictures and leaves every unsaved draft (V4c)", async () => {
+  const left = await withStorage(
+    {
+      "academorix.venue-draft.ten_1.usr_2.res_1": "{}",
+      "academorix.venue-draft.ten_2.usr_9.res_4": "{}",
+      "academorix.venue.view.ten_1.usr_2": "plan",
+    },
+    () => clearVenueUnderlays(),
+  );
+  // no drafts or settings are touched (the pictures live in IndexedDB, which Node does not have: no store, no error)
+  assert.deepEqual(left, [
+    "academorix.venue-draft.ten_1.usr_2.res_1",
+    "academorix.venue-draft.ten_2.usr_9.res_4",
+    "academorix.venue.view.ten_1.usr_2",
+  ]);
 });

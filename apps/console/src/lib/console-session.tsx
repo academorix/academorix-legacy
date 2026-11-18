@@ -169,16 +169,23 @@ export async function desktopSessionSettled(): Promise<boolean> {
 
 /**
  * What the Venue editor keeps in this browser (a tracing picture, unsaved drafts: never uploaded) ends with an explicit
- * sign-out and with a different person signing in, like the academy's brand. It does NOT end when a session merely
- * expires (nor on a signed-out cold start, which cannot tell the two apart): a mirrored draft is the only copy of the
- * person's unsaved work and the same person comes back to it. Loaded only now, so the editor's code is not part of
- * the first load.
+ * sign-out and with a different person signing in, like the academy's brand. When a session merely EXPIRES only the
+ * tracing picture goes (the sensitive item); the mirrored draft stays: it is the only copy of the person's unsaved
+ * work and the same person comes back to it. A signed-out cold start clears nothing (it cannot tell an expiry from a
+ * sign-out made in another tab). Loaded only now, so the editor's code is not part of the first load.
  */
 const forgetVenueLocalData = (): Promise<void> =>
   import("@/components/dashboard/venue/editor/local-data-core")
     .then((m) => m.clearVenueLocalData())
     .then(() => undefined)
     .catch(() => undefined);
+
+/** A session expired: the tracing picture goes, the unsaved drafts stay (they are the person's only copy). */
+const forgetVenueUnderlays = (): void => {
+  void import("@/components/dashboard/venue/editor/local-data-core")
+    .then((m) => m.clearVenueUnderlays())
+    .catch(() => undefined);
+};
 
 /** A person signed in: whatever the editor kept for anybody else goes; this person's own (any academy) stays. */
 const forgetOthersVenueLocalData = (userId: string): void => {
@@ -267,6 +274,7 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
     if (unauthenticated) {
       // Spec 044, 9.1: the expiry screen keeps the email filled (this tab only).
       rememberExpiredEmail(lastEmail);
+      forgetVenueUnderlays();
       setEnded("expired");
     }
     // The academy's brand does not outlive its session: the sign-in page that follows is neutral.

@@ -155,12 +155,18 @@ test("the venue editor's browser data ends with an explicit sign-out and when an
   // a person signing in: whatever belongs to anybody else goes, this person's own stays
   assert.match(code, /forgetOthersVenueLocalData\(who\.user\.id\)/);
   assert.match(code, /m\.purgeOthersLocalData\(userId\)/);
-  // expiry (the gate's effect) and the signed-out cold start keep the unsaved drafts: the only copy
+  // expiry (the gate's effect): the tracing picture goes (the sensitive item), the unsaved drafts stay: the only copy
   const expiry = code.slice(
-    code.indexOf('setEnded("expired")'),
+    code.indexOf("rememberExpiredEmail(lastEmail)"),
     code.indexOf("clear();", code.indexOf('setEnded("expired")')),
   );
-  assert.doesNotMatch(expiry, /forgetVenueLocalData/);
+  assert.match(expiry, /forgetVenueUnderlays\(\);\s*setEnded\("expired"\)/);
+  assert.doesNotMatch(expiry, /forgetVenueLocalData|forgetOthersVenueLocalData/);
+  assert.match(code, /m\.clearVenueUnderlays\(\)/);
+  const core = read("../src/components/dashboard/venue/editor/local-data-core.ts");
+  const underlays = core.slice(core.indexOf("export async function clearVenueUnderlays"));
+  assert.match(underlays.slice(0, underlays.indexOf("}")), /clearAllUnderlays\(\)/);
+  assert.doesNotMatch(underlays.slice(0, underlays.indexOf("}")), /mirrorPurge/); // the drafts stay
   const cold = code.slice(code.indexOf("if (!v) {"), code.indexOf("setSignedIn(v)"));
   assert.match(cold, /clearAcademyBrand\(\{ keepLive: false \}\)/);
   assert.doesNotMatch(cold, /forgetVenueLocalData|forgetOthersVenueLocalData/);

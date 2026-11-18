@@ -37,7 +37,13 @@ import { DrawerSection, ResourceDrawer, RouteDrawer } from "../drawer";
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { formatTimeRange } from "../format";
 import { ErrorNote, RowsSkeleton } from "../ui";
-import { alertNotSent, alertState, sentToast } from "./emergency-model";
+import {
+  alertNotSent,
+  alertState,
+  handoffState,
+  rollCallGroups,
+  sentToast,
+} from "./emergency-model";
 import { ProgressMeter, ToneChip, formatWhen, useSafetyLabels } from "./kit";
 import { fieldHelp } from "../help/registry";
 import { Notice } from "@/components/platform";
@@ -202,7 +208,7 @@ function BroadcastCard({ b }: { b: EmergencyBroadcastView }) {
           acknowledged: b.rollCall.acknowledged,
           total: b.rollCall.total,
         })}${b.closedAt ? `, ${t("console.care.safety.emergency.closedLower")}` : ""}`}
-        className="block rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        className="block rounded-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
         to={b.id}
       >
         <Card className="gap-3 p-4 hover:bg-surface-secondary">
@@ -484,7 +490,7 @@ export function EmergencyRollCallRoute() {
   const t = useT();
   const { broadcastId } = useParams();
   return (
-    <RouteDrawer ariaLabel={t("console.care.safety.emergency.rollCall")} size="lg">
+    <RouteDrawer kind="roll-call" ariaLabel={t("console.care.safety.emergency.rollCall")} size="lg">
       <RollCall id={broadcastId ?? null} />
     </RouteDrawer>
   );
@@ -502,30 +508,69 @@ function RecipientList({
   const t = useT();
   if (items.length === 0) return <p className="type-small text-muted">{empty}</p>;
   return (
-    <ul aria-label={label} className="divide-y divide-separator rounded-lg border border-separator">
-      {items.map((r) => (
-        <li key={r.userId} className="flex flex-wrap items-start gap-x-3 gap-y-1 px-3 py-2">
-          <span className="min-w-0 flex-1">
-            <span className="block font-medium">{r.name}</span>
-            <span className="type-small block text-muted capitalize">{r.role}</span>
-            {r.ack?.note ? <span className="mt-0.5 block type-small">“{r.ack.note}”</span> : null}
-          </span>
-          {r.ack ? (
-            <span className="type-small text-muted">
-              {r.ack.status === "need_help"
-                ? t("console.care.safety.emergency.needsHelp")
-                : t("console.care.safety.emergency.safe")}{" "}
-              · {formatWhen(r.ack.at)}
+    <ul
+      aria-label={label}
+      className="divide-y divide-separator rounded-surface border border-separator"
+    >
+      {items.map((r) => {
+        const Icon = !r.ack
+          ? Clock
+          : r.ack.status === "need_help"
+            ? TriangleExclamation
+            : CircleCheck;
+        const word = !r.ack
+          ? t("console.care.safety.emergency.waiting")
+          : r.ack.status === "need_help"
+            ? t("console.care.safety.emergency.needsHelp")
+            : t("console.care.safety.emergency.safe");
+        return (
+          <li
+            key={r.userId}
+            className="flex min-h-14 flex-wrap items-start gap-x-3 gap-y-1 px-3 py-3"
+          >
+            <span className="min-w-0 flex-1">
+              <span className="block type-body font-medium">{r.name}</span>
+              <span className="type-small block text-muted capitalize">{r.role}</span>
+              {r.ack?.note ? <span className="mt-0.5 block type-small">“{r.ack.note}”</span> : null}
             </span>
-          ) : (
-            <span className="type-small inline-flex items-center gap-1 text-muted">
-              <Clock aria-hidden className="size-3.5" />
-              {t("console.care.safety.emergency.waiting")}
+            <span
+              className={`type-small inline-flex items-center gap-1.5 font-semibold ${r.ack?.status === "need_help" ? "text-danger" : "text-muted"}`}
+            >
+              <Icon aria-hidden className="size-4" />
+              {word}
+              {r.ack ? (
+                <span className="font-normal text-muted"> · {formatWhen(r.ack.at)}</span>
+              ) : null}
             </span>
-          )}
-        </li>
-      ))}
+          </li>
+        );
+      })}
     </ul>
+  );
+}
+
+/** The hand-off of the alert to everyone it was sent to, as the server reports it. */
+function HandoffSection({ b }: { b: EmergencyBroadcastView }) {
+  const t = useT();
+  const state = handoffState(b);
+  const Icon =
+    state === "done" ? CircleCheck : state === "in_progress" ? Clock : TriangleExclamation;
+  const text =
+    state === "done"
+      ? t("console.care.safety.emergency.handoffDone", { count: b.recipients.length })
+      : state === "in_progress"
+        ? t("console.care.safety.emergency.handoffProgress", {
+            sent: b.handedOff,
+            total: b.recipients.length,
+          })
+        : t("console.care.safety.emergency.handoffNone");
+  return (
+    <DrawerSection title={t("console.care.safety.emergency.handoff")}>
+      <p aria-live="polite" className="flex items-center gap-2 type-body">
+        <Icon aria-hidden className="size-5 shrink-0" />
+        {text}
+      </p>
+    </DrawerSection>
   );
 }
 
@@ -539,14 +584,7 @@ function RollCall({ id }: { id: string | null }) {
   const [confirm, setConfirm] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
 
-  const groups = useMemo(() => {
-    const rs = q.data?.recipients ?? [];
-    return {
-      help: rs.filter((r) => r.ack?.status === "need_help"),
-      pending: rs.filter((r) => !r.ack),
-      safe: rs.filter((r) => r.ack?.status === "safe"),
-    };
-  }, [q.data]);
+  const groups = useMemo(() => rollCallGroups(q.data?.recipients ?? []), [q.data]);
 
   if (q.isError)
     return (
@@ -642,7 +680,7 @@ function RollCall({ id }: { id: string | null }) {
         title={b.title}
       >
         <div className="space-y-6">
-          <p className="max-w-prose type-small whitespace-pre-line">{b.message}</p>
+          <p className="max-w-prose type-body whitespace-pre-line">{b.message}</p>
           {state === "not_sent" ? (
             <p className="max-w-prose type-small text-warning">
               {t("console.care.safety.emergency.notSentHint")}
@@ -657,13 +695,14 @@ function RollCall({ id }: { id: string | null }) {
             </p>
           ) : null}
           {told ? <RollCallSummary b={b} /> : null}
+          <HandoffSection b={b} />
           {told ? (
             <>
               <DrawerSection
                 title={`${t("console.care.safety.emergency.needHelp")} (${groups.help.length})`}
               >
                 {groups.help.length ? (
-                  <div className="rounded-lg border border-danger/50 bg-danger-soft/40 p-1">
+                  <div className="rounded-surface border border-danger/50 bg-danger-soft/40 p-1">
                     <RecipientList
                       empty=""
                       items={groups.help}

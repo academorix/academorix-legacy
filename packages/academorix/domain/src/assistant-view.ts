@@ -273,6 +273,26 @@ export const ASSISTANT_SENSITIVE_STEMS_AR = [
   "اعراض", // symptoms
   "مصاب", // injured (an injured person)
   "كسور", // fractures
+  // more nouns whose affixed forms the suffix list below does not reach
+  "طبيب", // doctor
+  "ممرض", // nurse
+  "دواء", // medicine
+  "جراح", // surgeon, surgery (the heh form is covered by the suffix list)
+  "رفاهي", // welfare (رفاهية)
+  "ابلاغ", // reporting
+  "كسر", // fracture
+  "نفسي", // psychological (also "my self": the cost of a refusal list)
+  "تنمر", // bullying
+  "طواري", // emergency (طوارئ)
+  // Persian (letters already folded: ی->ي, ک->ك, آ->ا)
+  "پزشك", // doctor, medicine
+  "درمان", // treatment
+  "بيماري", // illness
+  "بيمارستان", // hospital
+  "اسيب", // injury (آسیب)
+  "دارو", // medicine
+  "اورژانس", // emergency
+  "سلامت", // health, safety
 ] as const;
 
 /**
@@ -292,32 +312,66 @@ const STEM_FORMS: readonly string[] = ASSISTANT_SENSITIVE_STEMS_AR.flatMap((stem
  * and Persian yeh to yeh; teh marbuta to heh; Persian kaf to kaf; hamza on waw or yeh to the letter.
  */
 export function normaliseArabic(text: string): string {
-  return text
-    .normalize("NFKC")
-    .replace(/[\u064B-\u065F\u0670\u0640]/g, "")
-    .replace(/[\u0622\u0623\u0625\u0671]/g, "\u0627")
-    .replace(/[\u0649\u06CC]/g, "\u064A")
-    .replace(/\u0629/g, "\u0647")
-    .replace(/\u06A9/g, "\u0643")
-    .replace(/\u0624/g, "\u0648")
-    .replace(/\u0626/g, "\u064A");
+  return (
+    text
+      .normalize("NFKC")
+      // Zero-width and bidi marks inside a word (ZWSP, ZWNJ, ZWJ, LRM, RLM, embeddings, isolates, the
+      // Arabic letter mark, BOM, soft hyphen) are typing accidents: Persian text uses ZWNJ all the time.
+      .replace(/[\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\u061C\uFEFF\u00AD]/g, "")
+      .replace(/[\u064B-\u065F\u0670\u0640]/g, "")
+      .replace(/[\u0622\u0623\u0625\u0671]/g, "\u0627")
+      .replace(/[\u0649\u06CC]/g, "\u064A")
+      .replace(/\u0629/g, "\u0647")
+      .replace(/\u06A9/g, "\u0643")
+      .replace(/\u0624/g, "\u0648")
+      .replace(/\u0626/g, "\u064A")
+  );
 }
 
 const ARABIC_SCRIPT = /[\u0600-\u06FF\u0750-\u077F]/;
 
-function arabicHit(text: string): boolean {
+/** Ordinary Arabic prefixes (and, so, with, for, like, the) and suffixes (pronouns, plurals, endings). */
+const AR_PREFIX =
+  "(?:\u0648\u0627\u0644|\u0628\u0627\u0644|\u0641\u0627\u0644|\u0643\u0627\u0644|\u0644\u0644|\u0627\u0644|\u0648|\u0641|\u0628|\u0644|\u0643)*";
+const AR_SUFFIX =
+  "(?:\u062A\u0647\u0627|\u062A\u0647\u0645|\u062A\u0643\u0645|\u062A\u0646\u0627|\u062A\u0643|\u062A\u064A|\u0647\u0627|\u0647\u0645|\u0647\u0646|\u0643\u0645|\u0646\u0627|\u0627\u062A|\u0648\u0646|\u064A\u0646|\u0627\u0646|\u0647|\u0643|\u064A|\u0627|\u062A)?";
+
+/**
+ * Free text matches on WORDS, like the Latin side: a stem form, with the ordinary prefixes before it
+ * and the ordinary suffixes after it, alone between non-letters. So "تطبيق" (app), "دوام" (hours),
+ * "محادثة" (conversation), "صحيح" (correct), "طبيعة" (nature) and "أصابع" (fingers) pass, while
+ * "الطبية", "وبالإصابات" and "حالاتهم" are refused. A surname that is itself a listed word (سلامة) is
+ * refused: a name cannot be told from the word, and the cost of a refusal is a missing field.
+ */
+const AR_WORD = new RegExp(
+  `(?<![\\p{L}\\p{M}])${AR_PREFIX}(?:${[...STEM_FORMS].sort((a, b) => b.length - a.length).join("|")})${AR_SUFFIX}(?![\\p{L}\\p{M}])`,
+  "u",
+);
+
+function arabicNormalised(text: string): string | null {
   // Normalise first: presentation forms (U+FB50 to U+FEFF) only become Arabic letters then.
   const t = normaliseArabic(text);
-  if (!ARABIC_SCRIPT.test(t)) return false;
-  return STEM_FORMS.some((stem) => t.includes(stem));
+  return ARABIC_SCRIPT.test(t) ? t : null;
+}
+
+/** Keys: broad, a stem anywhere (a false positive only hides a field). */
+function arabicKeyHit(text: string): boolean {
+  const t = arabicNormalised(text);
+  return t !== null && STEM_FORMS.some((stem) => t.includes(stem));
+}
+
+/** Free text: a listed word, with ordinary prefixes and suffixes, between non-letters. */
+function arabicTextHit(text: string): boolean {
+  const t = arabicNormalised(text);
+  return t !== null && AR_WORD.test(t);
 }
 
 /** True when a field or key name looks medical or safeguarding-related (substring match). */
 export function isSensitiveAssistantKey(key: string): boolean {
-  return KEY_PATTERN.test(key) || arabicHit(key);
+  return KEY_PATTERN.test(key) || arabicKeyHit(key);
 }
 
-/** True when free text (a label, a topic) reads as medical or safeguarding talk (word match; Arabic by stem). */
+/** True when free text (a label, a topic) reads as medical or safeguarding talk (word match, Arabic too). */
 export function isSensitiveAssistantText(text: string): boolean {
-  return TEXT_PATTERN.test(text) || arabicHit(text);
+  return TEXT_PATTERN.test(text) || arabicTextHit(text);
 }

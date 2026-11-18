@@ -262,14 +262,28 @@ export const ASSISTANT_SENSITIVE_STEMS_AR = [
   "اعتداء", // abuse
   "اساءه", // abuse
   "تحرش", // harassment
+  // broken plurals, which do not contain their singular's letters in order
+  "حوادث", // incidents
+  "امراض", // illnesses
+  "اطباء", // doctors
+  "جروح", // wounds
+  "شكاوي", // complaints
+  "وقايع", // incidents (وقائع, hamza on yeh normalised)
+  "عقاقير", // drugs
+  "اعراض", // symptoms
+  "مصاب", // injured (an injured person)
+  "كسور", // fractures
 ] as const;
 
 /**
  * A stem written with the feminine ending (heh after normalisation) also matches the form that
- * takes a suffix, where the ending turns into a plain teh ("سلامتك", "حالتي", "صحتها").
+ * takes a suffix, where the ending turns into a plain teh ("سلامتك", "حالتي", "صحتها"), and its
+ * sound plural in -at ("حالات", "عيادات", "جراحات").
  */
 const STEM_FORMS: readonly string[] = ASSISTANT_SENSITIVE_STEMS_AR.flatMap((stem) =>
-  stem.endsWith("\u0647") ? [stem, `${stem.slice(0, -1)}\u062A`] : [stem],
+  stem.endsWith("\u0647")
+    ? [stem, `${stem.slice(0, -1)}\u062A`, `${stem.slice(0, -1)}\u0627\u062A`]
+    : [stem],
 );
 
 /**

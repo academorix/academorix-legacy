@@ -84,7 +84,10 @@ describe("website content bridge", () => {
         draftLocales: ["ru"],
         missingLocales: [],
       });
-      expect(Object.keys(p.languages)).toEqual([...LOCALES]);
+      // Intended behaviour: every one of the fifteen site languages has a status. The ORDER of keys in a
+      // JSON object is not part of the wire contract (Encore's serializer writes a Record's keys
+      // alphabetically), so readers walk the site order of `SITE_LOCALES` themselves, never Object.keys.
+      expect(Object.keys(p.languages).sort()).toEqual([...LOCALES].sort());
       expect(p.editUrl).toContain("academorix.sanity.studio");
       const f = r.pages.find((x) => x.address === "/sports/football")!;
       expect(f).toMatchObject({

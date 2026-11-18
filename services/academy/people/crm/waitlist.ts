@@ -12,6 +12,8 @@ import {
 import { fromPublicId, newPublicId, toPublicId, withScope, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { warn } from "encore.dev/log";
+import { commerce } from "~encore/clients";
 
 import { can, requirePermission, tenantCaller } from "../../../lib/authz";
 import { coded, guard, withCode } from "../../../lib/errors";
@@ -95,7 +97,42 @@ async function offerViewsOf(em: EntityManager, a: Caller, offers: readonly Offer
     offers.map((o) => o.teamId as string),
   );
   const v = await loadViewer(em, a);
-  return offers.map((o) => offerView(o, teams.get(o.teamId), a, v.childIds));
+  return withLivePayLinks(offers.map((o) => offerView(o, teams.get(o.teamId), a, v.childIds)));
+}
+
+/**
+ * An offer's "Pay now" shows the invoice as it is now (the amount still due and the paid state), not the copy stored
+ * when the offer was accepted: commerce answers by invoice id. If commerce cannot be asked, the stored copy is shown
+ * rather than failing the read.
+ */
+async function withLivePayLinks(views: OfferViewWire[]): Promise<OfferViewWire[]> {
+  const invoiceIds = [...new Set(views.flatMap((o) => (o.payLink ? [o.payLink.invoiceId] : [])))];
+  if (!invoiceIds.length) return views;
+  let live: Awaited<ReturnType<typeof commerce.invoicePayStates>>["invoices"];
+  try {
+    live = (await commerce.invoicePayStates({ invoiceIds })).invoices;
+  } catch (e) {
+    warn("people: offer pay links not refreshed", {
+      error: e instanceof Error ? e.message : "unknown",
+    });
+    return views;
+  }
+  const by = new Map(live.map((i) => [i.invoiceId, i]));
+  return views.map((o) => {
+    const i = o.payLink ? by.get(o.payLink.invoiceId) : undefined;
+    return o.payLink && i
+      ? {
+          ...o,
+          payLink: {
+            invoiceId: o.payLink.invoiceId,
+            number: i.number,
+            amountDue: { ...i.amountDue },
+            status: i.status,
+            path: i.payPath,
+          },
+        }
+      : o;
+  });
 }
 
 async function entryViewOf(

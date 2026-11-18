@@ -57,7 +57,6 @@ import { useActionRunner, useDeclareActions, type ActionDef } from "@/components
 import {
   clearanceReading,
   endsSoon,
-  preParticipationExpiry,
   profileAlerts,
   rosterAlerts,
   clinicalShown,
@@ -127,6 +126,7 @@ export function MedicalView() {
   const today = academyToday();
   // The server's answer decides (rule 5, lead verdict X11): the roster says whether this person is
   // medical staff, who record clearances; the athlete's drawer re-checks its own canManageClearances.
+  // N6: waits for a per-athlete `canManageClearances` on MedicalRosterRow (the drawer re-checks it).
   const canClear = clinical && moduleOn("medicalRecords");
 
   /*
@@ -310,10 +310,8 @@ function parseShow(v: string | null): MedicalFilter | null {
 /** Expired: the pre-participation clearance lapsed. None: no clearance record on file. */
 function matchesClearance(r: MedicalRosterRow, f: ClearanceFilter): boolean {
   if (f === "none") return r.clearance === "unknown";
-  return (
-    r.clearance === "expired" ||
-    (r.clearanceExpiresOn !== null && r.clearanceExpiresOn < academyToday())
-  );
+  // The server's word decides; the browser's date never adds rows to "expired" (lead verdict N6).
+  return r.clearance === "expired";
 }
 
 type Translate = ReturnType<typeof useT>;
@@ -463,7 +461,6 @@ function ProfileDrawerBody({ athleteId }: { athleteId: Id<"athlete"> }) {
   const stack = useStackedOverlay();
   const [params, setParams] = useSearchParams();
   const p = q.data;
-  const today = academyToday();
   // A row action ("Record clearance", "Record injury") opens this card with its form on top.
   const wanted = params.get("do");
   const opened = useRef(false);
@@ -489,13 +486,8 @@ function ProfileDrawerBody({ athleteId }: { athleteId: Id<"athlete"> }) {
             <InjuryStatusChip status={p.status.status} />
             <ClearanceChip
               state={
-                clearanceReading(
-                  {
-                    clearance: p.clearance,
-                    clearanceExpiresOn: preParticipationExpiry(p.clearances),
-                  },
-                  today,
-                ).state
+                // N6: waits for `clearanceExpiresOn` on MedicalProfileView; the server's word alone.
+                clearanceReading({ clearance: p.clearance, clearanceExpiresOn: null }).state
               }
             />
           </>
@@ -724,7 +716,7 @@ function ProfileBody({
                       CLEARANCE_KINDS[c.kind].label,
                     )}
                   </span>
-                  <ClearanceChip state={clearanceRowState(c, p.clearances, today)} />
+                  <ClearanceChip state={clearanceRowState(c, p.clearances, today, p.clearance)} />
                   <span className="text-muted">
                     {t.dynamic(
                       `console.care.care.medical.clearanceOutcome.${c.outcome}`,

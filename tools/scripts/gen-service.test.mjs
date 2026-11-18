@@ -4641,7 +4641,7 @@ describe("the command line refuses what could write outside a service or over ha
 
 describe("check-3 finding 3: the fields of generated topics, subscriptions and crons are typed", () => {
   const WIDGETS = "academy/widgets";
-  const edit = (from, to) => {
+  const editWidgets = (from, to) => {
     const r = goodRoot();
     const f = join(r, `services/${WIDGETS}/service.declaration.ts`);
     const text = read(f);
@@ -4659,19 +4659,19 @@ describe("check-3 finding 3: the fields of generated topics, subscriptions and c
 
   test("ackDeadline is a duration; maxConcurrency a whole number of 1 or more", () => {
     for (const bad of [`"soon"`, `"10"`, "60", `""`])
-      refused(edit(`ackDeadline: "60s"`, `ackDeadline: ${bad}`), "ackDeadline");
-    assert.deepEqual(edit(`ackDeadline: "60s"`, `ackDeadline: "2m"`).findings, []);
+      refused(editWidgets(`ackDeadline: "60s"`, `ackDeadline: ${bad}`), "ackDeadline");
+    assert.deepEqual(editWidgets(`ackDeadline: "60s"`, `ackDeadline: "2m"`).findings, []);
     for (const bad of ["0", "-1", "1.5", `"4"`, "null"])
-      refused(edit("maxConcurrency: 4", `maxConcurrency: ${bad}`), "maxConcurrency");
-    assert.deepEqual(edit("maxConcurrency: 4", "maxConcurrency: 8").findings, []);
+      refused(editWidgets("maxConcurrency: 4", `maxConcurrency: ${bad}`), "maxConcurrency");
+    assert.deepEqual(editWidgets("maxConcurrency: 4", "maxConcurrency: 8").findings, []);
   });
 
   test("a topic's delivery is one of Encore's two guarantees", () => {
     const from = `export: "widgetArchived",`;
     for (const bad of [`"twice"`, `"AT-LEAST-ONCE"`, "1"])
-      refused(edit(from, `${from} delivery: ${bad},`), "delivery");
+      refused(editWidgets(from, `${from} delivery: ${bad},`), "delivery");
     for (const ok of ["at-least-once", "exactly-once"]) {
-      const x = edit(from, `${from} delivery: "${ok}",`);
+      const x = editWidgets(from, `${from} delivery: "${ok}",`);
       assert.deepEqual(x.findings, [], ok);
       assert.match(
         x.files.find((f) => f.name === "topics.ts").text,
@@ -4682,15 +4682,15 @@ describe("check-3 finding 3: the fields of generated topics, subscriptions and c
 
   test("a cron's every is a duration; its schedule has exactly five fields", () => {
     for (const bad of [`"hourly"`, `"1"`, `"1 h"`])
-      refused(edit(`every: "1h"`, `every: ${bad}`), "every");
+      refused(editWidgets(`every: "1h"`, `every: ${bad}`), "every");
     for (const bad of [`"0 * * *"`, `"0 * * * * *"`, `""`])
-      refused(edit(`every: "1h"`, `schedule: ${bad}`), "schedule");
-    assert.deepEqual(edit(`every: "1h"`, `schedule: "0 * * * *"`).findings, []);
+      refused(editWidgets(`every: "1h"`, `schedule: ${bad}`), "schedule");
+    assert.deepEqual(editWidgets(`every: "1h"`, `schedule: "0 * * * *"`).findings, []);
   });
 
   test("an export or a resource name used twice is refused", () => {
-    refused(edit(`export: "_sweep"`, `export: "widgetArchived"`), "already used");
-    refused(edit(`export: "_onWidgetChange"`, `export: "_sweep"`), "already used");
+    refused(editWidgets(`export: "_sweep"`, `export: "widgetArchived"`), "already used");
+    refused(editWidgets(`export: "_onWidgetChange"`, `export: "_sweep"`), "already used");
   });
 });
 
@@ -5627,7 +5627,7 @@ describe("task G: new-service needs (keyless writes, internal endpoints, tags, t
 });
 
 describe("review R1 warn 2: a generated topics file never collides by case or with the per-action folders", () => {
-  const edit = (to) => {
+  const editTopicsFile = (to) => {
     const r = goodRoot();
     const f = join(r, "services/academy/widgets/service.declaration.ts");
     const text = read(f);
@@ -5638,13 +5638,13 @@ describe("review R1 warn 2: a generated topics file never collides by case or wi
   };
   test("./Api, ./DB, ./actions and ./Queries are refused (G21); an unrelated name goes through", () => {
     for (const bad of ["./Api", "./DB", "./actions", "./Queries", "./Cache"]) {
-      const x = edit(bad);
+      const x = editTopicsFile(bad);
       assert.deepEqual(x.files, [], bad);
       assert.ok(
         x.findings.some((f) => f.rule === "G21"),
         `${bad}: ${x.findings.map((f) => f.message).join(" | ")}`,
       );
     }
-    assert.deepEqual(edit("./widget-topics").findings, []);
+    assert.deepEqual(editTopicsFile("./widget-topics").findings, []);
   });
 });

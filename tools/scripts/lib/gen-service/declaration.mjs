@@ -747,14 +747,14 @@ export function validateDeclaration(d, ctx) {
       for (const kind of ["topics", "subscriptions", "crons"])
         (g[kind] ?? []).forEach((x, i) => {
           if (!isObj(x) || !isStr(x.export)) return;
-          const at = `generated.${kind}.${i}`;
+          const where = `generated.${kind}.${i}`;
           if (seenExport.has(x.export))
             no(
               "G5",
-              `${at}.export`,
+              `${where}.export`,
               `export ${x.export} is already used by ${seenExport.get(x.export)}`,
             );
-          else seenExport.set(x.export, at);
+          else seenExport.set(x.export, where);
         });
       for (const kind of ["topics", "subscriptions", "crons"]) {
         const names = new Map();

@@ -507,11 +507,16 @@ function ZatcaOnboardingCard({
                   ? "text-success"
                   : checked.tone === "warning"
                     ? "text-warning"
-                    : "text-danger"
+                    : checked.tone === "danger"
+                      ? "text-danger"
+                      : "text-muted"
               }`}
             >
+              {/* Y2: an outcome the console does not know is neither a pass nor a failure. */}
               {checked.icon === "check" ? (
                 <CircleCheck aria-hidden className="size-4" />
+              ) : checked.icon === "clock" ? (
+                <Clock aria-hidden className="size-4" />
               ) : (
                 <CircleExclamation aria-hidden className="size-4" />
               )}

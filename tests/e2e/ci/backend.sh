@@ -44,6 +44,28 @@ psql_in() { docker exec -i "$PG" psql -U postgres -qAt -v ON_ERROR_STOP=1 "$@"; 
 
 port_listening() { ss -ltnH "sport = :$PORT" 2>/dev/null | grep -q .; }
 
+# The machine this job runs on, as proof lines: size, memory, disk, Docker, the runner's own facts.
+cmd_machine() {
+  echo "proof: runner ${RUNNER_NAME:-?} (${RUNNER_ENVIRONMENT:-?}), ${RUNNER_OS:-?} ${RUNNER_ARCH:-?}, image ${ImageOS:-?} ${ImageVersion:-?}"
+  echo "proof: nproc $(nproc)"
+  free -g | sed 's/^/proof: free -g: /'
+  df -h / "${RUNNER_TEMP:-/tmp}" 2>/dev/null | sed 's/^/proof: df: /'
+  echo "proof: $(docker --version 2>&1)"
+}
+
+# This job's Encore namespace must exist before `encore run --namespace`. Namespaces belong to the app, so the command
+# runs inside services/ (where encore.app is: from the repository root it finds no app and the run later fails with
+# "namespace not found", run 44313529678). A failure stops the job with the command's own output; "already exists"
+# (the second start of a restore) is fine.
+ensure_namespace() {
+  local out
+  if (cd services && encore namespace list 2>/dev/null) | grep -qw -- "$NAMESPACE"; then return 0; fi
+  if ! out="$(cd services && encore namespace create "$NAMESPACE" 2>&1)"; then
+    if printf '%s' "$out" | grep -qi "already exists"; then return 0; fi
+    echo "::error::encore namespace create $NAMESPACE failed:"; printf '%s\n' "$out"; return 1
+  fi
+}
+
 cmd_start() {
   # A linked app fetches its secrets from Encore Cloud; unlink it for the run.
   sed -i -E 's/"id":[[:space:]]*"[^"]*"/"id": ""/' services/encore.app
@@ -54,7 +76,8 @@ cmd_start() {
   while port_listening && [ "$waited" -lt 30 ]; do sleep 1; waited=$((waited + 1)); done
   if port_listening; then echo "::error::port $PORT is already in use by another process"; return 1; fi
 
-  encore namespace create "$NAMESPACE" > /dev/null 2>&1 || true
+  ensure_namespace || return 1
+  local t_run=$SECONDS cluster_seen="" cluster_ready="" cluster_c=""
   (cd services && exec encore run --browser=never --port "$PORT" --namespace "$NAMESPACE") > "$LOG" 2>&1 &
   local encore_pid=$!
   echo "$encore_pid" > "$TMP/encore-run.pid"
@@ -70,9 +93,24 @@ cmd_start() {
     if [ "$SECONDS" -ge "$deadline" ]; then
       echo "::error::/health did not answer 200 within 10 minutes"; tail -n 60 "$LOG"; return 1
     fi
+    # Proof lines (a hosted runner's first run): when this namespace's Postgres cluster container appears, and when it accepts connections.
+    if [ -z "$cluster_seen" ]; then
+      cluster_c="$(postgres_container 2>/dev/null || true)"
+      [ -n "$cluster_c" ] && cluster_seen=$((SECONDS - t_run))
+    fi
+    if [ -n "$cluster_seen" ] && [ -z "$cluster_ready" ] && docker exec "$cluster_c" pg_isready -U postgres -q 2>/dev/null; then
+      cluster_ready=$((SECONDS - t_run))
+    fi
     sleep 3
   done
-  echo "backend ready on :$PORT after ${SECONDS}s"
+  # Not seen while polling (the app answered at the first poll): it exists now, so its time is "at most this".
+  if [ -z "$cluster_seen" ]; then
+    cluster_c="$(postgres_container 2>/dev/null || true)"
+    [ -n "$cluster_c" ] && cluster_seen="<=$((SECONDS - t_run))" && cluster_ready="<=$((SECONDS - t_run))"
+  fi
+  echo "backend ready on :$PORT after $((SECONDS - t_run)) s of encore run"
+  echo "proof: encore run to /health: $((SECONDS - t_run)) s; PostgreSQL cluster container (${cluster_c:-none seen}) visible after ${cluster_seen:-unknown} s, accepting connections after ${cluster_ready:-unknown} s (polled every 3 s)"
+  grep -i "postgresql" "$LOG" | head -n 6 | sed 's/^/proof: encore log: /' || true
 
   # The database is thrown away with the runner, so it needs no crash safety: turn off fsync and
   # synchronous commit, as `encore test`'s cluster runs (-c fsync=off). Both take effect on a reload.
@@ -95,8 +133,12 @@ cmd_cleanup() {
   pid="$(cat "$TMP/console-dev.pid" 2>/dev/null || true)"
   if [ -n "$pid" ]; then kill -TERM -- "-$pid" 2>/dev/null || kill -TERM "$pid" 2>/dev/null || true; fi
   pg="$(postgres_container 2>/dev/null || true)"
-  if [ -n "$pg" ]; then docker rm --force --volumes "$pg" > /dev/null 2>&1 || true; fi
-  encore namespace delete "$NAMESPACE" > /dev/null 2>&1 || true
+  if [ -n "$pg" ]; then
+    docker rm --force --volumes "$pg" > /dev/null 2>&1 || echo "::warning::cleanup: could not remove container $pg"
+  fi
+  # Inside services/ (the app's folder), and a failure is reported, not hidden (it never fails the job).
+  (cd services && encore namespace delete "$NAMESPACE" < /dev/null 2>&1) \
+    || echo "::warning::cleanup: could not delete namespace $NAMESPACE (its containers are removed above)"
   echo "cleanup: app stopped, namespace $NAMESPACE removed${pg:+ with $pg}"
 }
 
@@ -205,6 +247,7 @@ case "${1:-}" in
   seed) cmd_seed ;;
   dump) cmd_dump "${2:?usage: backend.sh dump DIR}" ;;
   restore) cmd_restore "${2:?usage: backend.sh restore DIR}" ;;
+  machine) cmd_machine ;;
   cleanup) cmd_cleanup ;;
-  *) echo "usage: backend.sh start | seed | dump DIR | restore DIR | cleanup" >&2; exit 2 ;;
+  *) echo "usage: backend.sh start | seed | dump DIR | restore DIR | machine | cleanup" >&2; exit 2 ;;
 esac

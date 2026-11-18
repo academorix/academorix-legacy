@@ -48,6 +48,8 @@
   "apps/operator/src/components/boot-splash.tsx": "the brand mark in the boot splash (the same markup as index.html, before any brand component loads)",
   "apps/operator/src/components/two-step-setup.tsx": "two-step sign-in QR code",
   "apps/operator/src/components/wordmark.tsx": "the brand wordmark",
+  "apps/sites/components/site/icons.tsx": "small UI glyphs of the academy sites (the brand's 24-grid line icons from the design canvas)",
+  "apps/sites/components/site/media.tsx": "renderer of the brand illustration set and the academy's crest (its logo mark)",
   "apps/web/components/land/sections/coach-studio/layers-art.tsx": "Coach Studio layer stack: a diagram of the mechanism (the board built from its seven real layers, each plane's drawing and the leader lines naming them)",
   "apps/web/components/land/sections/trust/map-drawing.tsx": "the residency map: a diagram of where academy data is stored and processed (dotted land, arcs from data), allowed by the standard",
   "apps/web/components/land/brand/ai-mark.tsx": "the Academorix AI mark (brand mark from @academorix/brand ai-mark)",

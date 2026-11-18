@@ -3,9 +3,16 @@ import { ArrowLeft, ChevronRight } from "@gravity-ui/icons";
 import { SearchField } from "@heroui/react";
 import { useCan } from "@refinedev/core";
 import { clsx } from "clsx";
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, Navigate, Outlet, useLocation } from "react-router";
 
+import {
+  SETTINGS_OPEN_STORAGE_KEY,
+  loadOpen,
+  openHolder,
+  saveOpen,
+  toggleOpen,
+} from "@/components/platform/shell/rail/rail-open-model";
 import { OnboardingResumeCard } from "@/components/onboarding/resume-card";
 import { useCanOpen } from "@/lib/access";
 import { moduleOn } from "@/lib/config";
@@ -124,11 +131,73 @@ function IndexRow({ item }: { item: SettingsItem }) {
   );
 }
 
+function deviceStore(): Storage | null {
+  try {
+    return typeof localStorage === "undefined" ? null : localStorage;
+  } catch {
+    return null;
+  }
+}
+
+/*
+ * A side-list group (ui.md L15): closed when the page opens unless it holds the current page, the
+ * choice remembered per device; opening never navigates. Open while a search filter is typed, so no
+ * match hides. Collapses by grid rows on the quick motion token (none under reduced motion).
+ */
+function GroupDisclosure({
+  id,
+  title,
+  open,
+  onToggle,
+  children,
+}: {
+  id: string;
+  title: string;
+  open: boolean;
+  onToggle: () => void;
+  children: ReactNode;
+}) {
+  const panel = `settings-group-${id}`;
+  return (
+    <>
+      <h2 className="type-caption font-semibold text-muted">
+        <button
+          aria-controls={panel}
+          aria-expanded={open}
+          className="flex w-full items-center justify-between gap-2 rounded-control px-2.5 pb-1 text-start focus-visible:outline-2 focus-visible:outline-focus"
+          type="button"
+          onClick={onToggle}
+        >
+          <span>{title}</span>
+          <ChevronRight
+            aria-hidden
+            className={clsx(
+              "size-3.5 shrink-0 transition-transform duration-[var(--motion-quick,140ms)] motion-reduce:transition-none rtl:-scale-x-100",
+              open && "rotate-90 rtl:rotate-90",
+            )}
+          />
+        </button>
+      </h2>
+      <div
+        className={clsx(
+          "grid transition-[grid-template-rows] duration-[var(--motion-quick,140ms)] motion-reduce:transition-none",
+          open ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
+        )}
+        id={panel}
+        inert={!open}
+      >
+        <div className="min-h-0 overflow-hidden">{children}</div>
+      </div>
+    </>
+  );
+}
+
 function SettingsNav({ variant }: { variant: "sidebar" | "index" }) {
   const { structure, scopes, scope, setScope } = useSettingsScope();
   const tenantAccess = useCan({ resource: "tenant-settings", action: "list" });
   const [filter, setFilter] = useState("");
   const q = filter.trim().toLowerCase();
+  const { pathname } = useLocation();
   const { t, locale } = useI18n();
   const label = useLabel();
   const showTenant = tenantAccess.data?.can ?? false;
@@ -168,6 +237,22 @@ function SettingsNav({ variant }: { variant: "sidebar" | "index" }) {
     return () => window.clearTimeout(id);
   }, [miss, q, track]);
   const List = variant === "sidebar" ? "ul" : "ul";
+  // L15: the group holding the current page is open; the rest follow what the person last chose.
+  const currentId = settingsItemIdOf(pathname);
+  const holderGroup =
+    visible.find((i) =>
+      currentId
+        ? i.id === currentId
+        : pathname === settingsHref(i) || pathname.startsWith(`${settingsHref(i)}/`),
+    )?.group ?? null;
+  const [openGroups, setOpenGroups] = useState<Set<string>>(() =>
+    openHolder(loadOpen(deviceStore(), SETTINGS_OPEN_STORAGE_KEY), holderGroup),
+  );
+  const [seenGroup, setSeenGroup] = useState(holderGroup);
+  if (seenGroup !== holderGroup) {
+    setSeenGroup(holderGroup);
+    setOpenGroups((o) => openHolder(o, holderGroup));
+  }
   const Row = variant === "sidebar" ? ItemLink : IndexRow;
 
   return (
@@ -249,19 +334,37 @@ function SettingsNav({ variant }: { variant: "sidebar" | "index" }) {
               variant === "index" ? "rounded-surface border border-separator bg-surface" : undefined
             }
           >
-            <h2
-              className={clsx(
-                "type-caption font-semibold text-muted",
-                variant === "sidebar" ? "px-2.5 pb-1" : "px-4 pt-3 pb-1",
-              )}
-            >
-              {t.dynamic(`console.settings.group.${g}`, g)}
-            </h2>
-            <List className={variant === "sidebar" ? "space-y-1" : undefined}>
-              {items.map((i) => (
-                <Row key={i.id} item={i} />
-              ))}
-            </List>
+            {variant === "sidebar" ? (
+              <GroupDisclosure
+                id={g}
+                open={!!q || openGroups.has(g)}
+                title={t.dynamic(`console.settings.group.${g}`, g)}
+                onToggle={() =>
+                  setOpenGroups((o) => {
+                    const next = toggleOpen(o, g);
+                    saveOpen(deviceStore(), next, SETTINGS_OPEN_STORAGE_KEY);
+                    return next;
+                  })
+                }
+              >
+                <List className="space-y-1">
+                  {items.map((i) => (
+                    <Row key={i.id} item={i} />
+                  ))}
+                </List>
+              </GroupDisclosure>
+            ) : (
+              <>
+                <h2 className="type-caption px-4 pt-3 pb-1 font-semibold text-muted">
+                  {t.dynamic(`console.settings.group.${g}`, g)}
+                </h2>
+                <List>
+                  {items.map((i) => (
+                    <Row key={i.id} item={i} />
+                  ))}
+                </List>
+              </>
+            )}
           </section>
         );
       })}

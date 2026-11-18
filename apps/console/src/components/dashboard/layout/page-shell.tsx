@@ -120,7 +120,7 @@ function ToolbarSearch({ search, className }: { search: PageSearch; className?: 
       value={search.value}
       onChange={search.onChange}
     >
-      <SearchField.Group>
+      <SearchField.Group className="md:h-8">
         <SearchField.SearchIcon />
         <SearchField.Input placeholder={search.placeholder ?? label} />
         <SearchField.ClearButton />
@@ -306,7 +306,7 @@ function ListLayout({
   return (
     <div className={clsx("space-y-4", className)} data-page-layout="list">
       <div
-        className="sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-10 -mx-4 border-b border-separator bg-background/90 px-4 py-2.5 backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8"
+        className="sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-10 -mx-[var(--frame-x,0px)] border-b border-separator bg-background/90 px-[var(--frame-x,0px)] py-2.5 backdrop-blur"
         data-slot="page-toolbar"
       >
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">

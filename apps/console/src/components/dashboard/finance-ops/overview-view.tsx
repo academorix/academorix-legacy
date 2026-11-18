@@ -47,7 +47,7 @@ import { ListCutNote } from "@/components/platform/list-cut";
  */
 
 type Preset = "month" | "last" | "quarter" | "ytd";
-const iso = (d: Date) => d.toISOString().slice(0, 10);
+const iso = (d: Date) => academyToday(d);
 function range(p: Preset, now = new Date()): { from: string; to: string } {
   const y = now.getUTCFullYear();
   const mo = now.getUTCMonth();

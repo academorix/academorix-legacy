@@ -43,6 +43,7 @@ import {
   useCommerceLabels,
 } from "./kit";
 import { PageTabs } from "../layout";
+import { academyToday } from "../datetime";
 
 /*
  * /wallets — family wallet balances (derived from the double-entry ledger) and every
@@ -464,7 +465,7 @@ interface AdjustData {
   fallbackCurrency: string;
 }
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => academyToday();
 
 function useAdjustFlow() {
   const t = useT();

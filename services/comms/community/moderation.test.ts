@@ -260,13 +260,18 @@ describe("the safeguarding lead's notice (finding E)", () => {
     const holders = vi
       .spyOn(iam, "permissionHolders")
       .mockResolvedValue({ holders: [{ userId: W.owner.userID } as never] });
+    // Posting is refused while the rota is empty or unreadable (the release gate, `readiness.ts`; its answer is kept
+    // 60 s, so a post could slip through on a fast box while an earlier test's count was still fresh, and not on a slow
+    // runner). The gate stops NEW content only: reporting is not gated, and it is the report's notice that is under
+    // test. So the posts are made first, with the rota as the world has it, and only then does the rota go away.
+    resetReadinessCache();
+    const p = await post(W.coach, W.u10.path, { body: "No rota" });
+    const q = await post(W.coach, W.u10.path, { body: "Lookup fails" });
     const rota = vi.spyOn(safety, "dslRotaMembers").mockResolvedValue({ userIds: [] });
     try {
-      const p = await post(W.coach, W.u10.path, { body: "No rota" });
       await report(W.guardian, "post", p.id);
       expect(reviewsOf(sent).at(-1)?.recipientUserIds).toEqual([W.owner.userID]);
       rota.mockRejectedValue(new Error("safety down"));
-      const q = await post(W.coach, W.u10.path, { body: "Lookup fails" });
       await report(W.guardian, "post", q.id);
       expect(reviewsOf(sent).at(-1)?.recipientUserIds).toEqual([W.owner.userID]);
     } finally {

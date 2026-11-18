@@ -13,8 +13,11 @@ How to read it:
   secrets are set by a human).
 - "Not done in Academorix yet" marks a step Academorix has not completed. Treat it as unproven.
 - File paths are relative to the Academorix repo root. They exist on `origin/main` as of 2026-10-18.
-- Source of truth for Academorix details: `docs/runbooks/mobile-release.md` (full record),
-  `docs/MOBILE-RELEASE.md` (day to day), `REMAINING-TASKS.md` sections 4, 18, 19, `apps/mobile/store/`.
+- Source of truth for Academorix details: `docs/runbooks/mobile-release.md` (the one runbook and record),
+  `REMAINING-TASKS.md` sections 4, 18, 19, `apps/mobile/store/`.
+- This file also holds the generic EAS how-to that used to live in `docs/EAS-REACT-NATIVE-PLAYBOOK.md`
+  (concepts in 3.0, upload hygiene in 3.5, the local device build in 8.1, rollback in 8.2, the extra
+  troubleshooting rows in section 9).
 
 Placeholders used throughout:
 
@@ -54,6 +57,11 @@ code is written.
   **Admin**. `eas metadata:push` needs Admin or App Manager. The API key itself should have the
   **App Manager** role. Add each human as a named user with the least role that works. Never share one
   Apple ID.
+- **Role per task.** App Manager (with certificate access) or Admin: certificates, profiles, push keys
+  (`eas credentials`), the app record in App Store Connect, and uploading a build with an Apple ID plus
+  app-specific password. API keys: the **Account Holder** enables API access once, then an **Admin**
+  creates the keys; an App Manager cannot. Check your own role in App Store Connect, Users and Access,
+  People.
 - **Organisation first, always.** Academorix started on a temporary third-party Apple team and had to plan a
   team transfer afterwards (`REMAINING-TASKS.md` row 4.9). A transfer needs both teams in good standing and
   changes the Team ID in `eas.json`, the AASA file and every Apple-side secret. Start on the final team.
@@ -76,7 +84,9 @@ What the repo does show:
   rely on it; verify when you pick the plan, and write the answer here.
 - Decide up front whether releases run in the cloud (needs a paid plan with enough credits) or through a
   scripted local pipeline. Academorix has neither a settled answer nor the script
-  (`scripts/release-mobile.sh` is referenced in row 4.35 but does not exist). Not done in Academorix yet.
+  (row 4.35 names `scripts/release-mobile.sh`, which does not exist; the guarded local pipeline that does
+  exist is `tools/scripts/mobile-release.sh`, run as `pnpm mobile:build|submit|release`; its Android submit
+  needs the Play service account, which is not created yet). Not done in Academorix yet.
 
 ### 1.3 Pitfalls hit
 
@@ -100,7 +110,10 @@ Source files: `apps/mobile/app.json` (source of truth), `apps/mobile/app.config.
 - `ios.bundleIdentifier` and `android.package` both `<BUNDLE_ID>`. Register the App ID in the Apple
   Developer portal with the capabilities you need: Push Notifications, Associated Domains, Sign in with
   Apple (and NFC Tag Reading if used).
+  **Never change the bundle id after the first store upload.**
 - `extra.eas.projectId` is `<EAS_PROJECT_ID>`; create it with `eas init` from the app folder.
+- Check what the config resolves to: `npx expo config --type public` (add `--type introspect` for the final
+  Info.plist and entitlements) and `eas config --profile <profile> --platform ios` for a build profile.
 - Do **not** fork `app.json` per environment. `app.config.ts` wraps it only to inject files and optional
   plugins (see 2.7). Environment differences live in EAS environment variables (section 3).
 
@@ -228,7 +241,24 @@ last one, so it works, but delete the duplicate in a new project.
 ## 3. EAS
 
 Everything below runs **from the app folder** (`apps/mobile`), not the repo root. `eas credentials` run
-from the root silently targets no project or the wrong one.
+from the root silently targets no project or the wrong one. Cloud builds run on Expo's servers, so the
+terminal can be closed once it says "Build queued"; follow the build through the printed link or
+`eas build:list`.
+
+### 3.0 Concepts in one minute
+
+| Thing | What it is | Changes when |
+| --- | --- | --- |
+| Build (`eas build`) | A native binary (`.ipa`, `.aab`, `.apk`) | Native code, native dependencies, native app config or SDK change |
+| Submit (`eas submit`) | Uploads a build to App Store Connect (TestFlight) or Google Play | After each store build |
+| Update (`eas update`) | New JS and assets, over the air, to installed builds on a channel; no store review | JS-only changes |
+| Profile (`eas.json`) | Named build and submit settings (3.1) | Rarely |
+| Environment | EAS variable set (`development`, `preview`, `production`) a profile names (3.4) | When config or secrets change |
+| Channel | Where a build listens for updates, pinned at build time | Once per profile |
+| Runtime version | What an update must match to reach a build; Academorix uses the `appVersion` policy (2.3), not `fingerprint` | With `version`, on purpose |
+
+Rule of thumb: a native change needs a new build (and a `version` bump under `appVersion`); a JS-only
+change is an OTA update.
 
 ### 3.1 `eas.json` profiles
 
@@ -275,6 +305,18 @@ Submit config:
   Accept the **Google-generated Play App Signing key**. Never replace the upload key after the first
   upload.
 - ASC API key (App Manager) and Play service account are uploaded to EAS credentials, nowhere else.
+- Push key at Apple's limit of APNs keys per team (one key serves every app of the team): in
+  `eas credentials -p ios`, Push Notifications, "Add a new push key", answer **No** to "Generate?" and
+  upload the existing `AuthKey_<KEYID>.p8` with its Key ID and Team ID. Revoke a key only if no live app
+  uses it.
+- Creating the ASC API key in the EAS prompt ("Generate") works only in an Admin or Account Holder
+  session; otherwise Apple answers 403 "The API key in use does not allow this request". Then an Admin
+  creates it in App Store Connect, Users and Access, Integrations, App Store Connect API, Team Keys,
+  role **App Manager**, and you upload the `.p8` with its Key ID and Issuer ID. The `.p8` downloads
+  **once**: put it in a password manager, never in the repo.
+- Without an API key `eas submit` falls back to Apple ID plus an app-specific password (create it at
+  account.apple.com, Sign-In and Security, App-Specific Passwords; paste it only at the terminal
+  prompt). That route is interactive only, so the `testflight` workflow job and CI submits need the key.
 
 ### 3.3 EAS workflows (`apps/mobile/.eas/workflows/`)
 
@@ -292,6 +334,9 @@ fallback exists at `.github/workflows/mobile-e2e.yml`, and a manual release path
 (behind a `mobile-production` environment with required reviewers, secrets via Infisical OIDC `/ci`); neither
 has run because GitHub Actions billing was blocked (row 18.2).
 
+To link GitHub: expo.dev, project settings, GitHub, install the Expo GitHub app, connect the repo with
+base directory `apps/mobile`. An automatic TestFlight submit from a workflow needs the ASC API key (3.2).
+
 Preview and staging were switched from automatic to manual on 2026-10-04 because per-PR builds burned all
 EAS credits. Keep expensive workflows manual unless the plan has headroom.
 
@@ -301,8 +346,14 @@ EAS credits. Keep expensive workflows manual unless the plan has headroom.
   `eas.json`. Each build profile names its environment.
 - `EXPO_PUBLIC_*` variables are **inlined into the JavaScript bundle and are public**. Never put a secret
   in one. Safe examples: API origin, Stripe **publishable** key, Sentry DSN, PostHog project key.
-- EAS visibility: `plaintext` or `sensitive` for values the build needs but should not be readable again;
-  **file** variables for `google-services.json` and `GoogleService-Info.plist`.
+- EAS visibility: `plaintext` (an `EXPO_PUBLIC_*` value, inlined into the bundle) or `sensitive` (hidden
+  in logs, still readable by the app) for values the build needs; `secret` for licence tokens and
+  private keys, readable only by the EAS build servers (not on your Mac either); **file** variables for
+  `google-services.json` and `GoogleService-Info.plist`.
+  Example: `eas env:create --name <NAME> --visibility secret --environment development --environment preview --environment production`
+  (prompts for the value, so it never lands in shell history or a file).
+- A personal or "Individual" licence of a licensed package stays on the developer's machine; EAS and CI
+  need the package's **CI/CD** licence token as a secret variable.
 - Check names with `eas env:list --environment production`. Local release build reading from EAS:
   `eas env:get preview --variable-name <NAME> --format short`.
 - Licensed UI packages (HeroUI Pro, Uniwind Pro) need tokens in **every** EAS environment, else
@@ -311,6 +362,26 @@ EAS credits. Keep expensive workflows manual unless the plan has headroom.
   app refuses live keys until enabled (`lib/stripe.ts`).
 - A build without `EXPO_PUBLIC_API_URL` shows a configuration-error screen. Use that as the quick check that
   variables reached the bundle.
+
+### 3.5 What EAS uploads (keep the archive small)
+
+Without an `.easignore`, EAS uploads every file git does not ignore (tracked plus untracked and not ignored). In a monorepo make
+sure these are ignored: `node_modules/`, `ios/` and `android/` when you use prebuild, Xcode DerivedData,
+agent or tool worktrees (`.claude/worktrees/`), test output (`.playwright-mcp/`, `coverage/`). The
+Academorix `.gitignore` already covers `.claude/worktrees/`, `.playwright-mcp/` and `coverage/`.
+
+If `eas build` hangs at "Compressing project files", something large is not ignored:
+
+```bash
+git status --short | grep '^??'     # untracked files that will be uploaded
+du -sh <suspicious-folder>
+git check-ignore -v <path>          # why a path is or is not ignored
+```
+
+Quick local fix without a commit: add the path to `.git/info/exclude`; permanent fix: `.gitignore`. An
+`.easignore` file **replaces** `.gitignore` for uploads entirely, so it must repeat every `.gitignore` rule.
+Academorix has a root `.easignore` that does this and then cuts what a mobile build never reads; keep its
+first block in sync with `.gitignore`.
 
 ---
 
@@ -356,6 +427,9 @@ chat or file, treat it as exposed and rotate it.
    (`app.academorix.signin`, used by the backend only).
 2. App Store Connect, Apps, +, New App: iOS, bundle id `<BUNDLE_ID>`, SKU (Academorix SKU not recorded),
    primary language English (U.S.). Copy the numeric Apple ID into `eas.json` `submit.production.ios.ascAppId`.
+   The bundle id can still be switched in App Information only until the first build is uploaded. Never
+   delete the app record to "fix" a wrong bundle id: the bundle id, and often the name, become
+   permanently unusable.
 3. Add **Arabic** (`ar-SA`) and any other locale (Academorix: `ru`) as localizations.
 4. Agreements, tax and banking: the Free Apps agreement is enough for a free app with no in-app purchase. The
    Paid Applications agreement is only needed for paid apps or IAP. Academorix status is `TODO(verify)`.
@@ -652,6 +726,17 @@ Based on `REMAINING-TASKS.md` section 19 and `docs/runbooks/mobile-release.md` s
 10. **Play.** Internal, closed, then production with a staged rollout.
 11. **Announce.** Store URLs go to the landing page badges (row 18.13).
 
+Local builds are for debugging and for the out-of-credits route above. To try a Release build against a
+chosen API on a physical device (needs the generated `ios/` folder; not for the store):
+
+```bash
+cd apps/mobile/ios && EXPO_PUBLIC_API_URL=<API_URL> xcodebuild -workspace App.xcworkspace -scheme App \
+  -configuration Release -destination 'id=<device-udid>' -allowProvisioningUpdates DEVELOPMENT_TEAM=<APPLE_TEAM_ID> build
+xcrun devicectl device install app --device <device-udid> <path>/App.app
+```
+
+A development-signed build may show "Untrusted Developer" on first open (section 9).
+
 ### 8.2 Rollback and hotfix
 
 | Situation | Path |
@@ -662,6 +747,16 @@ Based on `REMAINING-TASKS.md` section 19 and `docs/runbooks/mobile-release.md` s
 | Crash on launch (Academorix build 13) | Fix, rebuild, push to TestFlight; verify on a physical device with the device log over USB |
 
 Stores do not support true binary rollback; plan fixes as "forward".
+
+OTA commands beyond the table (run from `apps/mobile`):
+
+- `eas update:list` shows the update groups. `eas update:rollback` rolls a channel back to the previous
+  update (or the embedded build); `eas update:republish --group <id> --destination-channel production`
+  promotes a tested update group to another channel **without rebuilding**.
+- JS-only loop: publish to `staging` (manual `staging.yml`, or `eas update --channel staging --environment preview`),
+  test on a staging build, then republish that group to `production`.
+- Apple's rule: an OTA update may fix bugs and change JS and UI but must **not change the app's core
+  purpose**; a big new feature goes through App Review as a binary.
 
 ### 8.3 Post-release monitoring
 
@@ -714,6 +809,13 @@ Problems and fixes:
 | Privacy docs said no crash SDK after Sentry shipped | Doc drift | Update `APP-PRIVACY.md` and `PLAY-CONSOLE.md` in the same PR as any SDK change; `check-families-sdks.mjs` guards the deny-list only |
 | Rating answers disagree (messaging "No" vs "Yes") | Module flipped on after the forms were drafted | Treat a module flag change as a store-forms change |
 | Duplicate `ios.infoPlist` key in `app.json` | Merge artefact | Delete one; do not rely on last-wins |
+| `Generate updates resources for expo-updates` fails, or `Error loading assets JSON from Metro` | The JS bundle failed to build; the Metro error is above the Gradle or Xcode one | Read the Metro error, fix or shim the module (see the `isomorphic-webcrypto` row); reproduce with `npx expo export --platform ios` before building |
+| `Can't resolve '<pkg>/css'` on a licensed package in CI | The package's install script downloads the real build only when its token is set, and a pnpm store cached by a token-less run replays the stub | Token as a secret variable in EAS and CI; in CI install with `pnpm install --frozen-lockfile --config.side-effects-cache=false` (Academorix: `.github/actions/setup/action.yml`) |
+| `Cannot find module 'babel-preset-expo'` in a Release build | pnpm does not hoist it | Declare `babel-preset-expo` as a devDependency of the app (Academorix does: `apps/mobile/package.json`) |
+| App signed but will not open on the device ("Untrusted Developer") | Development-signed build | Settings, General, VPN & Device Management, trust the team; TestFlight builds do not need it |
+| `git pull` refuses ("local changes would be overwritten") after a fix landed upstream | The same fix exists locally as an uncommitted or untracked copy | `git diff origin/main -- <file>`; if identical, `git checkout -- <file>` (and delete identical untracked copies), then pull |
+| `eas build` stuck at "Compressing project files" | A large folder is not ignored (worktrees, DerivedData, tool output) | See 3.5 and the 76 GB row above |
+| `You have already reached the maximum allowed number of team scoped Keys` (push) | Apple allows only 2 APNs keys per team | Upload an existing `.p8` (3.2); revoke a key only if no live app uses it |
 
 ---
 

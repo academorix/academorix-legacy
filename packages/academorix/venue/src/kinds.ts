@@ -385,6 +385,21 @@ export const SLAB: KindInfo = {
 
 export const kindOf = (key: string): KindInfo => KINDS[key] ?? SLAB;
 
+/** Settings a kind reads that have no default (the builders read them when present). */
+const EXTRA_SPEC_KEYS: Record<string, string[]> = {
+  reception: ["bands"],
+};
+
+/**
+ * The spec keys a kind declares: its defaults plus the extras above. A kind not in the library has none.
+ * Everything else is dropped from a space's `spec` when a model is parsed (D7: no free-form numbers).
+ */
+export function specKeysOf(kind: string): string[] {
+  const info = KINDS[kind];
+  if (!info) return [];
+  return [...Object.keys(info.defaults), ...(EXTRA_SPEC_KEYS[kind] ?? [])];
+}
+
 /** The space's spec with the kind's defaults filled in. */
 export function specOf(s: Pick<Space, "kind" | "spec">): Spec {
   return { ...kindOf(s.kind).defaults, ...s.spec };

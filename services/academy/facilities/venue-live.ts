@@ -13,13 +13,15 @@ import {
   type VenueLiveSpaceWire,
   type VenueLiveTotals,
 } from "./venue-live-state";
+import { createNameCache } from "./team-names-cache";
 import { publishedModelOf, venueOr404, type Resource } from "./venues";
 
 /*
  * Venue in 3D, the live page (L1 to L3; VENUE-3D-REQUIREMENTS S1): what is on each drawn space of a venue at
  * a moment, read from scheduling's calendar and this service's bookings and blocks. `facilities.view` at the
  * venue's scope; tenant and scope come from the session; a venue the caller cannot see is `not_found`.
- * Counts only: no field of the answer is a person (a hire reads "Hired", whoever hires).
+ * Counts only: no field of the answer is a person (a hire reads "Hired", whoever hires). A line is a team's
+ * name or a fixed word, never a session's or a hold's free-text title (L2).
  */
 
 const MINUTE = 60_000;
@@ -44,6 +46,45 @@ export interface VenueLiveWire {
   timeZone: string;
   /** When the server computed this (for "Updated 17:02"). */
   updatedAt: string;
+}
+
+/** Names kept for a minute per academy, so an open page's 5 s poll does not read whole rosters from scheduling each time. */
+const teamNames = createNameCache();
+/** Kept in place of a name for an id scheduling did not return (a name is never empty, so this cannot be one). */
+const NO_TEAM = "";
+
+/**
+ * Team / group names for the sessions' teams, from scheduling (already this service's dependency). Names only:
+ * the roster that comes with them is dropped here, and a name is kept for a minute (a rename shows within it).
+ * Failing to read them is not an error: lines read "Session".
+ */
+async function teamNamesOf(
+  tenantId: string,
+  teamIds: readonly string[],
+): Promise<Record<string, string>> {
+  const ids = [...new Set(teamIds)];
+  const out: Record<string, string> = {};
+  const missing: string[] = [];
+  for (const id of ids) {
+    const known = teamNames.get(tenantId, id);
+    if (known === undefined) missing.push(id);
+    else if (known !== NO_TEAM) out[id] = known; // NO_TEAM: scheduling had no active team by that id a moment ago
+  }
+  if (!missing.length) return out;
+  try {
+    const { teams } = await scheduling.teamsInfo({ teamIds: missing });
+    const answered = new Set<string>();
+    for (const t of teams) {
+      answered.add(t.id);
+      out[t.id] = t.name;
+      teamNames.set(tenantId, t.id, t.name);
+    }
+    // an id scheduling did not return (inactive, removed) is remembered too, so it is not asked for on every poll
+    for (const id of missing) if (!answered.has(id)) teamNames.set(tenantId, id, NO_TEAM);
+  } catch {
+    // names are a nicety: the lines read "Session"
+  }
+  return out;
 }
 
 /** `at` is an ISO 8601 moment; absent means now. */
@@ -96,6 +137,8 @@ export const venueLive = api(
       const base = {
         venueId: venue.id,
         at: new Date(at).toISOString(),
+        // Missing contract: attendance exposes no internal "athletes checked in per session" read
+        // (services/academy/attendance has none), so "in" stays 0 and this stays false (L1 open item).
         checkInsCounted: false,
         timeZone: occ.timeZone,
         updatedAt: new Date().toISOString(),
@@ -115,9 +158,12 @@ export const venueLive = api(
         at,
         model,
         resources,
+        teamNames: await teamNamesOf(
+          a.tenantID,
+          occ.sessions.map((s) => s.teamId),
+        ),
         sessions: occ.sessions.map((s) => ({
           id: s.id,
-          title: s.title,
           teamId: s.teamId,
           start: s.start,
           end: s.end,
@@ -128,7 +174,7 @@ export const venueLive = api(
         bookings,
         blocks,
         timeZone: occ.timeZone,
-        // No attendance read gives checked-in counts per session yet (open item): "in" stays 0.
+        // `checkedIn` is not passed: no attendance contract gives checked-in counts per session yet.
       });
       return { ...base, ...live };
     }),

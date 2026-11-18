@@ -36,10 +36,10 @@ describe("clearanceReading", () => {
       "pending",
     );
   });
-  it("a valid roster past its date is not cleared", () => {
+  it("the server's valid word stands even when the date reads past (N6)", () => {
     const r = clearanceReading(row({ clearanceExpiresOn: "2026-11-01" }), TODAY);
-    assert.equal(r.state, "not_cleared");
-    assert.equal(r.reason, "lapsed");
+    assert.equal(r.state, "cleared");
+    assert.equal(r.date, "2026-11-01");
   });
   it("expired is not cleared", () => {
     assert.equal(clearanceReading(row({ clearance: "expired" }), TODAY).state, "not_cleared");
@@ -70,6 +70,23 @@ describe("clearanceRowState (X11: a replaced clearance is never 'Not cleared' be
     assert.equal(clearanceRowState(lapsed, [lapsed], TODAY), "not_cleared");
     const refused = c("c4", "2026-11-01", { outcome: "not_cleared" });
     assert.equal(clearanceRowState(refused, [refused], TODAY), "not_cleared");
+  });
+  it("return-to-play clearances of different injuries never replace each other (N6)", () => {
+    const a = { ...c("r1", "2025-09-01", { kind: "return_to_play" }), injuryId: "inj1" };
+    const b = { ...c("r2", "2026-09-01", { kind: "return_to_play" }), injuryId: "inj2" };
+    assert.equal(clearanceRowState(a, [a, b], TODAY), "cleared");
+    const b2 = { ...b, id: "r3", injuryId: "inj1" };
+    assert.equal(clearanceRowState(a, [a, b2], TODAY), "replaced");
+  });
+  it("without a link a return-to-play clearance is never called replaced", () => {
+    const a = c("r4", "2025-09-01", { kind: "return_to_play" });
+    const b = c("r5", "2026-09-01", { kind: "return_to_play" });
+    assert.equal(clearanceRowState(a, [a, b], TODAY), "cleared");
+  });
+  it("the pre-participation one in force follows the server's word", () => {
+    const a = c("p1", "2026-01-01", { expiresOn: "2026-02-01" });
+    assert.equal(clearanceRowState(a, [a], TODAY, "valid"), "cleared");
+    assert.equal(clearanceRowState(a, [a], TODAY, "expired"), "not_cleared");
   });
   it("a different kind is not a replacement", () => {
     const a = c("c5", "2025-09-01", { kind: "pre_participation" });

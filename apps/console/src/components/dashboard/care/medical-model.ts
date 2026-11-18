@@ -25,11 +25,14 @@ export interface ClearanceReading {
   date: string | null;
 }
 
-/** `today` is a calendar day (YYYY-MM-DD). A roster that says valid but is past its date is not valid. */
-export function clearanceReading(r: ClearanceFacts, today: string): ClearanceReading {
+/**
+ * The server's word decides (lead verdict N6): `clearance` is its eligibility answer, and
+ * `clearanceExpiresOn` is the date it decided from, shown as is. The browser's date never replaces
+ * or stands beside it, so `today` is not used here.
+ */
+export function clearanceReading(r: ClearanceFacts, _today?: string): ClearanceReading {
   if (r.clearance === "unknown") return { state: "pending", reason: "none", date: null };
-  const lapsed =
-    r.clearance === "expired" || (r.clearanceExpiresOn !== null && r.clearanceExpiresOn < today);
+  const lapsed = r.clearance === "expired";
   if (lapsed) return { state: "not_cleared", reason: "lapsed", date: r.clearanceExpiresOn };
   return { state: "cleared", reason: "in_date", date: r.clearanceExpiresOn };
 }
@@ -57,6 +60,8 @@ export interface RosterAlertFacts extends ClearanceFacts {
 export interface ClearanceRowFacts {
   id: string;
   kind: string;
+  /** Return-to-play: the injury it closes. */
+  injuryId?: string | null;
   outcome: string;
   issuedOn: string;
   recordedAt: string;
@@ -64,23 +69,44 @@ export interface ClearanceRowFacts {
 }
 
 /**
- * The chip of one clearance in the athlete's list. Only the newest clearance of each kind is in
- * force and gets cleared / not cleared; an older one was replaced, so it reads "replaced" and never
- * a red "Not cleared" beside its own word "Cleared" (lead verdict X11).
+ * What a clearance replaces. A pre-participation clearance is replaced by the newer one (the server
+ * decides eligibility from the newest only); a return-to-play one belongs to its own injury, so it
+ * is only ever replaced by a newer one for the same injury. With no such link the record is never
+ * called "replaced" (lead verdict N6: not by kind alone, across different injuries).
+ */
+function replaceGroup(c: ClearanceRowFacts): string | null {
+  if (c.injuryId) return `${c.kind}:${c.injuryId}`;
+  return c.kind === "pre_participation" ? c.kind : null;
+}
+
+/**
+ * The chip of one clearance in the athlete's list. A clearance with a newer one for the same
+ * pre-participation or the same injury reads "replaced", never a red "Not cleared" beside its own
+ * word "Cleared" (X11). For the pre-participation one in force, `serverClearance` (the profile's
+ * eligibility word) decides the date part instead of the browser's clock.
  */
 export function clearanceRowState(
   c: ClearanceRowFacts,
   all: readonly ClearanceRowFacts[],
-  today: string,
+  _today?: string,
+  serverClearance?: RosterClearance,
 ): "cleared" | "not_cleared" | "replaced" {
-  const newest = all
-    .filter((x) => x.kind === c.kind)
-    .reduce((a, b) =>
-      b.issuedOn > a.issuedOn || (b.issuedOn === a.issuedOn && b.recordedAt > a.recordedAt) ? b : a,
-    );
-  if (newest.id !== c.id) return "replaced";
+  const group = replaceGroup(c);
+  if (group !== null) {
+    const newest = all
+      .filter((x) => replaceGroup(x) === group)
+      .reduce((a, b) =>
+        b.issuedOn > a.issuedOn || (b.issuedOn === a.issuedOn && b.recordedAt > a.recordedAt)
+          ? b
+          : a,
+      );
+    if (newest.id !== c.id) return "replaced";
+  }
   if (c.outcome === "not_cleared") return "not_cleared";
-  return c.expiresOn && c.expiresOn < today ? "not_cleared" : "cleared";
+  if (c.kind === "pre_participation" && group !== null && serverClearance)
+    return serverClearance === "expired" ? "not_cleared" : "cleared";
+  // N6: waits for a server `expired` flag on each clearance row (other kinds keep the date check).
+  return c.expiresOn && c.expiresOn < (_today ?? "") ? "not_cleared" : "cleared";
 }
 
 /**
@@ -119,20 +145,8 @@ export interface ProfileAlertFacts {
   profile: { card: { allergies: readonly { name: string; severity: string }[] } } | null;
 }
 
-/** The latest end date of a pre-participation clearance that was not a refusal; null when none has one. */
-export function preParticipationExpiry(
-  clearances: readonly { kind: string; outcome: string; expiresOn?: string | null }[],
-): string | null {
-  const dates = clearances
-    .filter((c) => c.kind === "pre_participation" && c.outcome !== "not_cleared")
-    .map((c) => c.expiresOn ?? null)
-    .filter((d): d is string => d !== null)
-    .sort();
-  return dates.at(-1) ?? null;
-}
-
 /** The strip at the top of the medical card. Allergies only when the server sent the card. */
-export function profileAlerts(p: ProfileAlertFacts, today: string): ProfileAlert[] {
+export function profileAlerts(p: ProfileAlertFacts, _today?: string): ProfileAlert[] {
   const out: ProfileAlert[] = [];
   const severe = (p.profile?.card.allergies ?? []).filter(
     (a) => a.severity === "severe" || a.severity === "anaphylaxis",
@@ -141,11 +155,8 @@ export function profileAlerts(p: ProfileAlertFacts, today: string): ProfileAlert
     out.push({ id: "severe_allergy", tone: "danger", names: severe.map((a) => a.name) });
   const open = p.injuries.filter((i) => i.status === "open");
   if (open.length) out.push({ id: "open_injury", tone: "danger", names: open.map((i) => i.label) });
-  const latestExpiry = preParticipationExpiry(p.clearances);
-  const reading = clearanceReading(
-    { clearance: p.clearance, clearanceExpiresOn: latestExpiry },
-    today,
-  );
+  // N6: waits for `clearanceExpiresOn` on MedicalProfileView; the server's word alone decides.
+  const reading = clearanceReading({ clearance: p.clearance, clearanceExpiresOn: null });
   if (reading.reason === "lapsed") out.push({ id: "clearance_lapsed", tone: "warning", names: [] });
   if (reading.reason === "none") out.push({ id: "no_clearance", tone: "warning", names: [] });
   return out;

@@ -145,6 +145,16 @@ export function AssistantConsent({
           {t("console.assistant.consent.failed")}
         </p>
       ) : null}
+      {settings.isError ? (
+        <div className="flex flex-wrap items-center gap-3">
+          <p className="type-small m-0 text-danger" role="alert">
+            {t("console.assistant.consent.settingsFailed")}
+          </p>
+          <Button size="sm" variant="secondary" onPress={() => void settings.refetch()}>
+            {t("console.assistant.consent.settingsRetry")}
+          </Button>
+        </div>
+      ) : null}
       <div className="flex flex-wrap items-center gap-3">
         <Button
           className="min-h-11 sm:min-h-9"

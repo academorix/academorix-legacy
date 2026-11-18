@@ -21,7 +21,7 @@ import { AsOfLine, Panel, QueryState } from "@/components/kit";
 import { CodePanel } from "@/components/code-panel";
 import { ActionLink, Pressable } from "@/components/pressable";
 import { useFmt } from "@/lib/format";
-import { useI18n, useProfile } from "@/lib/i18n";
+import { useI18n, useProfile, type OversightI18nValue } from "@/lib/i18n";
 import { MAP_ATTRIBUTION, MAP_TILE_HOST } from "@/lib/map-config";
 import { notify } from "@/lib/notify";
 import { settingsHref } from "@/lib/settings-window";
@@ -36,6 +36,9 @@ import { PrivacyLetter } from "./map-parts";
  * what is never on a map, the exchange with the authority's own GIS and the Assistant's rules.
  * The page states no rule of its own and shows no child: every figure counts athletes or places.
  */
+
+type Translate = OversightI18nValue["t"];
+type Fmt = ReturnType<typeof useFmt>;
 
 const STEP_ORDER = [
   "fixed_grid",
@@ -128,15 +131,13 @@ function Contents({ authority }: { authority: string }) {
   );
 }
 
-function Layers({ rules, authority }: { rules: GisRules; authority: string }) {
-  const { t } = useI18n();
-  const { n } = useFmt();
-  const areaWords = useAreaWords();
-  const drawn = (l: GisLayerRule) =>
-    l.drawnAs.kind === "areas" && l.drawnAs.level !== undefined
-      ? areaWords.level(l.drawnAs.level)
-      : t(`oversight.gisRules.drawnAs.${l.drawnAs.kind}`);
-  const columns: SummaryColumn<GisLayerRule>[] = [
+/** The layers table's columns. Module-level: its cells are not components defined during render. */
+function layerColumns(
+  t: Translate,
+  authority: string,
+  drawn: (l: GisLayerRule) => string,
+): SummaryColumn<GisLayerRule>[] {
+  return [
     {
       id: "layer",
       header: t("oversight.gisRules.col.layer"),
@@ -182,6 +183,17 @@ function Layers({ rules, authority }: { rules: GisRules; authority: string }) {
       cell: (l) => t(`oversight.gisRules.exchange.${l.exchange}`, { authority }),
     },
   ];
+}
+
+function Layers({ rules, authority }: { rules: GisRules; authority: string }) {
+  const { t } = useI18n();
+  const { n } = useFmt();
+  const areaWords = useAreaWords();
+  const drawn = (l: GisLayerRule) =>
+    l.drawnAs.kind === "areas" && l.drawnAs.level !== undefined
+      ? areaWords.level(l.drawnAs.level)
+      : t(`oversight.gisRules.drawnAs.${l.drawnAs.kind}`);
+  const columns = layerColumns(t, authority, drawn);
   return (
     <Panel aside={<AsOfLine at={rules.workedAt} />} title={t("oversight.gisRules.layers.title")}>
       <p className="mb-3 text-sm text-muted">
@@ -248,25 +260,13 @@ function Steps({ rules, authority }: { rules: GisRules; authority: string }) {
   );
 }
 
-function Example({ rules, authority }: { rules: GisRules; authority: string }) {
-  const { t, text } = useI18n();
-  const { n, per } = useFmt();
-  const ex = rules.example;
-  const area = text(ex.area);
-  const cell = (id: string) => ex.cells.find((c) => c.cell === id);
-  const shows = (c: GisWorkedCell): ReactNode => {
-    switch (c.shows.kind) {
-      case "rate":
-        return per(c.shows.per1000);
-      case "under_floor":
-        return t("oversight.privacy.fewerThan");
-      case "hidden_secondary":
-        return t("oversight.privacy.hidden");
-      case "no_hexagon":
-        return t("oversight.gisRules.example.noHexagon");
-    }
-  };
-  const columns: SummaryColumn<GisWorkedCell>[] = [
+/** The worked example's columns. Module-level: its cells are not components defined during render. */
+function exampleColumns(
+  t: Translate,
+  n: Fmt["n"],
+  shows: (c: GisWorkedCell) => ReactNode,
+): SummaryColumn<GisWorkedCell>[] {
+  return [
     {
       id: "cell",
       header: t("oversight.gisRules.example.col.cell"),
@@ -286,6 +286,27 @@ function Example({ rules, authority }: { rules: GisRules; authority: string }) {
     },
     { id: "shows", header: t("oversight.gisRules.example.col.shows"), cell: shows },
   ];
+}
+
+function Example({ rules, authority }: { rules: GisRules; authority: string }) {
+  const { t, text } = useI18n();
+  const { n, per } = useFmt();
+  const ex = rules.example;
+  const area = text(ex.area);
+  const cell = (id: string) => ex.cells.find((c) => c.cell === id);
+  const shows = (c: GisWorkedCell): ReactNode => {
+    switch (c.shows.kind) {
+      case "rate":
+        return per(c.shows.per1000);
+      case "under_floor":
+        return t("oversight.privacy.fewerThan");
+      case "hidden_secondary":
+        return t("oversight.privacy.hidden");
+      case "no_hexagon":
+        return t("oversight.gisRules.example.noHexagon");
+    }
+  };
+  const columns = exampleColumns(t, n, shows);
   const under = cell(ex.hiddenBecause.underFloor);
   const hidden = cell(ex.hiddenBecause.hidden);
   const empty = ex.cells.find((c) => c.shows.kind === "no_hexagon");
@@ -397,12 +418,9 @@ function CopyLink({ url, what }: { url: string; what: string }) {
   );
 }
 
-function Exchange({ rules, authority }: { rules: GisRules; authority: string }) {
-  const { t, text } = useI18n();
-  const { date, list } = useFmt();
-  const ex = rules.exchange;
-  const out = useMemo(() => ex.out.map((f) => ({ id: f })), [ex.out]);
-  const columns: SummaryColumn<{ id: GisExchangeFormat }>[] = [
+/** The exchange table's columns. Module-level: its cells are not components defined during render. */
+function exchangeColumns(t: Translate): SummaryColumn<{ id: GisExchangeFormat }>[] {
+  return [
     {
       id: "format",
       header: t("oversight.gisRules.out.col.format"),
@@ -416,6 +434,14 @@ function Exchange({ rules, authority }: { rules: GisRules; authority: string }) 
       cell: (f) => <span className="font-normal">{t(`oversight.gisRules.carries.${f.id}`)}</span>,
     },
   ];
+}
+
+function Exchange({ rules, authority }: { rules: GisRules; authority: string }) {
+  const { t, text } = useI18n();
+  const { date, list } = useFmt();
+  const ex = rules.exchange;
+  const out = useMemo(() => ex.out.map((f) => ({ id: f })), [ex.out]);
+  const columns = exchangeColumns(t);
   const sample = ex.geojsonSample;
   const json = JSON.stringify(
     {

@@ -1,7 +1,12 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
 import { describe, expect, it } from "vitest";
 
 import { configFor } from "../../lib/env-config";
 import { isTrustedUrlFor, trustedOriginsFor } from "./better-auth";
+import { isAcademyLabel } from "./sign-in-hosts";
 import { apiOriginRule, isSiteOrigin, siteRefusal } from "./site-origin-guard";
 
 /*
@@ -181,5 +186,25 @@ describe("only the named hosts may sign in (F45)", () => {
   it("hosts outside every trusted apex are left to Better Auth (the guard does not widen anything)", () => {
     expect(isSiteOrigin("https://example.com", [], originsOf(prod))).toBe(false);
     expect(trusted(prod, "https://example.com/")).toBe(false);
+  });
+
+  it("no one-label host our Workers route under the apexes counts as an academy host", () => {
+    // A trusted wildcard lets an academy label sign in, so every host of ours under academorix.com
+    // and .online must be a reserved slug. Read from every app's wrangler.jsonc, plus the internal
+    // Worker's hosts, which live outside this repo (check 081049's note).
+    const apps = resolve(dirname(fileURLToPath(import.meta.url)), "../../../apps");
+    const labels = new Set(["360", "pitch", "design", "brand", "hub"]);
+    for (const app of readdirSync(apps)) {
+      let text: string;
+      try {
+        text = readFileSync(join(apps, app, "wrangler.jsonc"), "utf8");
+      } catch {
+        continue;
+      }
+      for (const m of text.matchAll(/"([a-z0-9-]+)\.academorix\.(?:com|online)(?:\/\*)?"/g))
+        labels.add(m[1]!);
+    }
+    expect(labels.has("oversight-demo"), "the scan reads the Workers' routes").toBe(true);
+    expect([...labels].filter(isAcademyLabel), "Worker hosts an academy could claim").toEqual([]);
   });
 });

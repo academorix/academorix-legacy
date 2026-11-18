@@ -34,6 +34,7 @@ import { useAllOfLevel } from "@academorix/tenancy";
 import { invoiceAttention } from "./finance-model";
 import { FinanceAlertsPanel, useTaxExport } from "./money-alerts";
 import { Mark } from "@/components/platform/mark";
+import { ListCutNote } from "@/components/platform/list-cut";
 
 /*
  * /finance/overview — a P&L-style view per branch and period, read straight off the
@@ -420,23 +421,29 @@ function ReceivablesPanel() {
       ) : !a ? (
         <KpiSkeleton label={t("console.finance.r162.receivables.loading")} rows={2} />
       ) : lines.length === 0 ? (
-        <p className="type-small text-muted">{t("console.finance.r162.receivables.clear")}</p>
+        <div className="space-y-1">
+          <p className="type-small text-muted">{t("console.finance.r162.receivables.clear")}</p>
+          <ListCutNote cut={a.cut} />
+        </div>
       ) : (
-        <ul className="divide-y divide-separator">
-          {lines.map((l) => (
-            <li key={l.id} className="flex items-center justify-between gap-3 py-2 type-small">
-              <span className="flex items-center gap-2">
-                <Pill
-                  icon={l.tone === "default" ? Clock : CircleExclamation}
-                  label={String(l.count)}
-                  tone={l.tone}
-                />
-                {l.label}
-              </span>
-              {l.amount ? <span className="type-data">{l.amount}</span> : null}
-            </li>
-          ))}
-        </ul>
+        <>
+          <ul className="divide-y divide-separator">
+            {lines.map((l) => (
+              <li key={l.id} className="flex items-center justify-between gap-3 py-2 type-small">
+                <span className="flex items-center gap-2">
+                  <Pill
+                    icon={l.tone === "default" ? Clock : CircleExclamation}
+                    label={String(l.count)}
+                    tone={l.tone}
+                  />
+                  {l.label}
+                </span>
+                {l.amount ? <span className="type-data">{l.amount}</span> : null}
+              </li>
+            ))}
+          </ul>
+          <ListCutNote cut={a.cut} />
+        </>
       )}
     </Panel>
   );

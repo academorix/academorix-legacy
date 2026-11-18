@@ -22,6 +22,16 @@ describe("controls.css follows L1 to L13", () => {
     expect(native).not.toMatch(/--ledge/);
   });
 
+  it("K5: 44 px targets on a narrow screen or a touch pointer, the close button included", () => {
+    const block = rules.match(
+      /@media \(max-width: 767px\), \(pointer: coarse\) \{([\s\S]*?)\n  \}/,
+    );
+    expect(block, "touch OR width, not touch AND width").toBeTruthy();
+    expect(block![1]).toMatch(/\.tabs__tab/);
+    expect(block![1]).toMatch(/\.close-button \{\s*min-width: 44px;\s*min-height: 44px;/);
+    expect(rules).not.toMatch(/@media \(max-width: 767px\) and \(pointer: coarse\)/);
+  });
+
   it("L2: no key on a row's own actions, but a form or panel opened in a row keeps its key", () => {
     expect(rules).toMatch(
       /\.button--primary:not\(:is\(\.table__cell, \[role="gridcell"\], td\) :is\(form, \[role="dialog"\]\) \*\)/,

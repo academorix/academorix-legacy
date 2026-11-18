@@ -3521,6 +3521,9 @@
   --mark: var(--ink);
   --accent: var(--ink);
   --accent-foreground: var(--chalk);
+  --accent-soft-foreground: var(
+    --ink
+  ); /* the flat secondary button's label: chalk in dark was 1.4:1 on lime */
   --keyline: var(--ink);
   --border: var(--ink);
   --field-border: var(--ink);

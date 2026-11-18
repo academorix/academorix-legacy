@@ -9,6 +9,7 @@ import { blockOf, bookingOf } from "./api";
 import { BlockRow, BookingRow } from "./entities";
 import { getOrm } from "./orm";
 import {
+  allCounted,
   computeVenueLive,
   type VenueLiveSpaceWire,
   type VenueLiveTotals,
@@ -88,8 +89,9 @@ async function teamNamesOf(
 }
 
 /**
- * How many athletes are in at each of these sessions (L1), from attendance: counts only. Null when attendance cannot
- * answer: the page then says "expected" and not "in" (`checkInsCounted: false`), never a wrong zero.
+ * How many athletes are observed in at each of these sessions (L1), from attendance: counts only. Null when attendance
+ * cannot answer: the page then says "expected" and not "in" (`checkInsCounted: false`), never a wrong zero. A session
+ * attendance leaves out of the answer is unknown too (no observed mark yet, or the caller lacks `attendance.view`).
  */
 async function checkedInOf(sessionIds: readonly string[]): Promise<Record<string, number> | null> {
   const ids = [...new Set(sessionIds)];
@@ -194,6 +196,14 @@ export const venueLive = api(
         timeZone: occ.timeZone,
         ...(checkedIn ? { checkedIn } : {}),
       });
-      return { ...base, checkInsCounted: checkedIn !== null, ...live };
+      // "in" is claimed only when attendance knows every running session: a missing one is unknown, never zero (V3)
+      return {
+        ...base,
+        checkInsCounted: allCounted(
+          running.map((x) => x.id),
+          checkedIn,
+        ),
+        ...live,
+      };
     }),
 );

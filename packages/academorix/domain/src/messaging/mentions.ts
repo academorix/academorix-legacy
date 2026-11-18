@@ -78,6 +78,8 @@ export function applyMention(
  * The user ids of the members whose `@Name` appears in `text`: exact name (case-sensitive, Unicode
  * normalised), the `@` after whitespace or at the start, the name not continued by a letter or
  * number, longest name first at each `@`. De-duplicated in order of appearance, never the sender.
+ * The sender's own name takes part in the matching and is dropped afterwards, so `@Sam Lee` written
+ * by Sam Lee never falls back to a member called `Sam`.
  */
 export function collectMentions(
   text: string,
@@ -86,7 +88,7 @@ export function collectMentions(
 ): string[] {
   const body = text.normalize("NFC");
   const named = members
-    .filter((m) => m.name.trim() !== "" && m.userId !== senderUserId)
+    .filter((m) => m.name.trim() !== "")
     .map((m) => ({ userId: m.userId, name: m.name.normalize("NFC") }))
     .sort((a, b) => b.name.length - a.name.length);
   const found = new Set<string>();
@@ -107,5 +109,5 @@ export function collectMentions(
     }
     i = from + longest;
   }
-  return [...found];
+  return [...found].filter((id) => id !== senderUserId);
 }

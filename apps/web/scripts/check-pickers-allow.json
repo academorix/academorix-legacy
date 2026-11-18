@@ -17,7 +17,7 @@
   {
     "file": "components/land/sections/founding/picker.tsx",
     "maxOptions": 7,
-    "reason": "The founding application's country, athletes today, role and what the academy uses today: one choice from a short list (7 at most; read 17 Nov)."
+    "reason": "The founding application's four fields (country, athletes today, role, what the academy uses today): each is one choice from a short list of at most seven options set in the content. A list that grows past seven needs the searchable picker (see demo/pickers.tsx), not this Select."
   },
   {
     "file": "components/land/sections/orgs/contact-form.tsx",

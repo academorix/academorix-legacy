@@ -28,38 +28,74 @@ const FORM_FILES = [
   "flows/certificate-form.tsx",
 ];
 
-test("no form button wears a corner, press or keyline class string", () => {
+/**
+ * The opening tags of every `<Button ...>` in a source: read attribute by attribute, so a `>` inside
+ * a `{...}` expression (an `onPress={() => ...}`), a string or a template does not end the tag early.
+ */
+export function buttonTags(src) {
+  const tags = [];
+  const re = /<Button(?=[\s/>])/g;
+  let m;
+  while ((m = re.exec(src))) {
+    let i = m.index + "<Button".length;
+    let depth = 0;
+    let quote = "";
+    for (; i < src.length; i++) {
+      const c = src[i];
+      if (quote) {
+        if (c === "\\") i++;
+        else if (c === quote) quote = "";
+        continue;
+      }
+      if (c === '"' || c === "'" || (depth > 0 && c === "`")) quote = c;
+      else if (c === "{") depth++;
+      else if (c === "}") depth--;
+      else if (c === ">" && depth === 0) break;
+    }
+    tags.push(src.slice(m.index, i + 1));
+  }
+  return tags;
+}
+
+test("the Button scanner reads past a > inside an expression, a string or a template", () => {
+  const src = [
+    '<Button className="rounded-(--radius)" onPress={() => go(a > b ? "x>" : `y>${z}`)} variant="ghost">',
+    'ok</Button><ButtonGroup><Button\n  size="lg" type="submit" />',
+  ].join("");
+  const tags = buttonTags(src);
+  assert.equal(tags.length, 2);
+  assert.ok(tags[0].endsWith('variant="ghost">'), tags[0]);
+  assert.ok(tags[0].includes('rounded-(--radius)"'));
+  assert.ok(tags[1].includes('type="submit"') && tags[1].endsWith("/>"));
+});
+
+test("no form button wears a corner, press, keyline, height or padding class string", () => {
+  let seen = 0;
   for (const f of FORM_FILES) {
     const src = read(f);
     assert.ok(!/shadow-\[0_0_0_1\.5px_var\(--keyline\)\]/.test(src), `${f}: keyline ring`);
     assert.ok(!/active:scale-\[0\.98\]/.test(src), `${f}: press scale`);
-    assert.ok(!/<Button[^>]*rounded-\(--radius\)/s.test(src), `${f}: corner class on a Button`);
-    assert.ok(
-      !/className="[^"]*\bh-12\b[^"]*"\s+(data-volt|isPending|type)/.test(src),
-      `${f}: h-12`,
-    );
+    for (const tag of buttonTags(src)) {
+      seen++;
+      assert.ok(!/rounded-\(--radius\)(?!-)/.test(tag), `${f}: corner class on a Button: ${tag}`);
+      assert.ok(!/\b(h-12|px-5|text-base)\b/.test(tag), `${f}: size classes on a Button: ${tag}`);
+      assert.ok(!/active:scale|keyline/.test(tag), `${f}: press or keyline on a Button: ${tag}`);
+    }
   }
+  assert.ok(seen > 15, `only ${seen} Buttons were scanned`);
 });
 
-test("each submit is large, and one primary per form (the lime one) or the flat secondary", () => {
-  for (const f of [
-    "oversight/briefing-form.tsx",
-    "orgs/contact-form.tsx",
-    "demo/form.tsx",
-    "founding/apply-form.tsx",
-    "trust/dpa-form.tsx",
-    "apps/beta-form.tsx",
-    "company/contact-form.tsx",
-    "flows/certificate-form.tsx",
-    "library/subscribe-form.tsx",
-  ]) {
-    const src = read(f);
-    assert.ok(/size="lg"/.test(src), `${f}: size="lg"`);
-    assert.ok(
-      !/variant="outline"/.test(src),
-      `${f}: no outline variant (secondary or the lime primary)`,
-    );
+test("each submit is large, and never the outline variant (the lime primary or the flat secondary)", () => {
+  for (const f of FORM_FILES) {
+    const tags = buttonTags(read(f));
+    for (const tag of tags) {
+      assert.ok(!/variant="outline"/.test(tag), `${f}: outline variant: ${tag}`);
+      if (/type="submit"/.test(tag))
+        assert.ok(/size="lg"/.test(tag), `${f}: submit not size lg: ${tag}`);
+    }
   }
+  // the letter's submit is a library Button too
+  assert.ok(buttonTags(read("library/subscribe-form.tsx")).some((t) => /type="submit"/.test(t)));
 });
 
 test("the oversight and enterprise radio cards are the Pro RadioButtonGroup", () => {
@@ -143,4 +179,74 @@ test("the requests are pinned: URL and body key order", () => {
       "website",
     ],
   );
+});
+
+const FIXTURES = new URL("./fixtures/land-form-behaviour/", import.meta.url);
+/** The body keys of the request each form sends, in the order the golden recorded them. */
+const BODY_KEYS = {
+  contact: ["name", "email", "topic", "message", "website"],
+  enterprise: [
+    "name",
+    "email",
+    "organization",
+    "role",
+    "academies",
+    "message",
+    "consent",
+    "website",
+  ],
+  briefing: ["name", "email", "organization", "role", "scope", "message", "consent", "website"],
+  beta: null,
+  dpa: null,
+  demo: [
+    "name",
+    "email",
+    "phone",
+    "academy",
+    "role",
+    "size",
+    "country",
+    "sports",
+    "message",
+    "consent",
+    "plan",
+    "website",
+  ],
+  demoplain: null,
+  demobad: null,
+  founding: [
+    "name",
+    "email",
+    "phone",
+    "academy",
+    "role",
+    "size",
+    "country",
+    "sports",
+    "message",
+    "consent",
+    "plan",
+    "website",
+  ],
+  newsletter: ["email", "list", "website"],
+};
+
+test("the goldens pin the request URL and body key order of every form", () => {
+  for (const [name, keys] of Object.entries(BODY_KEYS)) {
+    const fx = JSON.parse(readFileSync(new URL(`${name}.json`, FIXTURES), "utf8"));
+    const reqs = fx.flows.main.at(-1).requests;
+    assert.ok(reqs.length >= 1, `${name}: a request was recorded`);
+    const req = reqs[0];
+    assert.equal(req.method, "POST", name);
+    assert.match(req.url, /^\/api\/forms\/[a-z]+$/, name);
+    const order = Object.keys(JSON.parse(req.body));
+    if (keys) assert.deepEqual(order, keys, `${name}: body key order`);
+    else assert.ok(order.length >= 4 && order.at(-1) === "website", `${name}: ${order}`);
+    // every other flow's request has the same keys in the same order
+    for (const [flow, steps] of Object.entries(fx.flows)) {
+      for (const r of steps.at(-1).requests) {
+        assert.deepEqual(Object.keys(JSON.parse(r.body)), order, `${name} ${flow}: key order`);
+      }
+    }
+  }
 });

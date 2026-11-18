@@ -87,10 +87,12 @@ test.describe("page", () => {
       await expect(table.getByRole("columnheader", { name: plan })).toHaveCount(1);
     await expect(table.getByRole("rowheader", { name: /AI credits a month/ })).toHaveCount(1);
     await expect(table.getByRole("rowheader", { name: /Video hours a month/ })).toHaveCount(1);
-    // Every price shows two decimals, from the price book.
+    // Every price shows two decimals, from the price book. The code and the figure are joined by a
+    // no-break space (lib/marketing/prices/money.ts: they never part at a line end), so the test
+    // reads any whitespace there.
     const prices = await table.locator("tbody td").allInnerTexts();
     for (const text of prices.filter((t) => /AED/.test(t)))
-      expect(text).toMatch(/AED [\d,]+\.\d{2}/);
+      expect(text).toMatch(/AED\s[\d,]+\.\d{2}/);
   });
 
   test("questions: two columns on a desktop, one question open at a time", async ({ page }) => {

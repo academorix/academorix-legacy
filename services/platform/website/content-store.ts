@@ -69,6 +69,7 @@ const liteOf = (d: ContentDoc): DocLite => ({
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 
 export const FAKE_OPS_USER = "fake-ops-token";
+const FAKE_CLOCK_START = Date.now() - 3_600_000;
 
 interface FakeTx {
   tx: ContentTx;
@@ -118,9 +119,9 @@ export class FakeContentStore implements ContentStore {
   ): Promise<{ transactionId: string }> {
     this.check();
     const id = `tx-${String(++this.seq).padStart(5, "0")}`;
-    const at = new Date(
-      Date.parse("2026-11-15T12:00:00.000Z") + ++this.clock * 60_000,
-    ).toISOString();
+    // Fake transactions start an hour before this process began and tick one second each, so they stay
+    // inside the activity feed's 24h window whatever day the tests run (a fixed 2026-11-15 date aged out).
+    const at = new Date(FAKE_CLOCK_START + ++this.clock * 1000).toISOString();
     const after = new Map<string, ContentDoc | null>();
     const summary: ContentTxMutation[] = [];
     for (const m of mutations) {

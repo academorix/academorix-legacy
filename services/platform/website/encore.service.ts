@@ -1,6 +1,7 @@
 import { secret } from "encore.dev/config";
 import { Service } from "encore.dev/service";
 
+import { principalGuard } from "../../lib/principal-guard";
 import { registerEdgeProof, retryAfterHeader } from "../../lib/rate-limit";
 import { humanOnly, readOnlyAuthExposed, readOnlyAuthInternal } from "../../lib/read-only";
 import { readAppSecret } from "../../lib/secrets";
@@ -21,5 +22,11 @@ registerEdgeProof(() => readAppSecret(edgeWorkerSharedSecret));
  * `humanOnly`: an academy API key can never call it.
  */
 export default new Service("website", {
-  middlewares: [readOnlyAuthExposed, readOnlyAuthInternal, retryAfterHeader, humanOnly],
+  middlewares: [
+    principalGuard,
+    readOnlyAuthExposed,
+    readOnlyAuthInternal,
+    retryAfterHeader,
+    humanOnly,
+  ],
 });

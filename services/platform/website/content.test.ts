@@ -10,7 +10,7 @@ import { LOCALES } from "./content-rule";
 import { fakeContent, resetFakeContent, type ContentStore } from "./content-store";
 import type { NavDoc } from "./content-structure";
 import { getOrm } from "./orm";
-import { REASON, websiteWorld, type WebsiteWorld } from "./test-world";
+import { REASON, restoreChip, websiteWorld, type WebsiteWorld } from "./test-world";
 
 /*
  * The content bridge (Pages, Page detail, Structure, Redirects, Activity, fallbacks), on the in-memory
@@ -84,7 +84,10 @@ describe("website content bridge", () => {
         draftLocales: ["ru"],
         missingLocales: [],
       });
-      expect(Object.keys(p.languages)).toEqual([...LOCALES]);
+      // Intended behaviour: every one of the fifteen site languages has a status. The ORDER of keys in a
+      // JSON object is not part of the wire contract (Encore's serializer writes a Record's keys
+      // alphabetically), so readers walk the site order of `SITE_LOCALES` themselves, never Object.keys.
+      expect(Object.keys(p.languages).sort()).toEqual([...LOCALES].sort());
       expect(p.editUrl).toContain("academorix.sanity.studio");
       const f = r.pages.find((x) => x.address === "/sports/football")!;
       expect(f).toMatchObject({
@@ -1002,19 +1005,24 @@ describe("website content bridge", () => {
     });
 
     it("includes what the other parts of the website service recorded (status, promotions...)", async () => {
-      await website.setWebsiteStatus(
-        { key: "/product/shop", status: "coming", reason: REASON, idempotencyKey: idem() },
-        { authData: W.a },
-      );
-      const act = await website.websiteActivity(
-        { type: "status", since: "24h" },
-        { authData: W.reader },
-      );
-      expect(act.entries[0]).toMatchObject({
-        type: "status",
-        subject: "/product/shop",
-        action: "set",
-      });
+      try {
+        await website.setWebsiteStatus(
+          { key: "/product/shop", status: "coming", reason: REASON, idempotencyKey: idem() },
+          { authData: W.a },
+        );
+        const act = await website.websiteActivity(
+          { type: "status", since: "24h" },
+          { authData: W.reader },
+        );
+        expect(act.entries[0]).toMatchObject({
+          type: "status",
+          subject: "/product/shop",
+          action: "set",
+        });
+      } finally {
+        // The chip is seeded Live (migration 5); other test files read the seed.
+        await restoreChip("/product/shop", "live");
+      }
     });
 
     it("the content engine not answering: the activity still reads and says so; page reads are unavailable", async () => {

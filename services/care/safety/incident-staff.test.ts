@@ -103,17 +103,21 @@ describe("incident reported → staff", () => {
     // database error there (simulated: a failing statement) can no longer take the report with it.
     const inc = await report(w.coach, "Cut on the chin, cleaned and covered");
     const orm = await getOrm();
-    const lost = await withTenant(orm, w.owner, async (em) => {
+    let lost: string[] | undefined;
+    await withTenant(orm, w.owner, async (em) => {
       const broke = Object.create(em) as Em;
       broke.find = (async () => {
         await em.execute("SELECT * FROM table_that_does_not_exist");
         return [];
       }) as never;
-      return incidentStaffRecipients(broke, w.tenantId, {
+      lost = await incidentStaffRecipients(broke, w.tenantId, {
         athleteId: adam,
         sessionStaffIds: [],
         reporterUserId: w.coach.userID,
       });
+      // The failed statement aborted this read's own transaction, so its commit is refused (MikroORM 7).
+    }).catch((e: unknown) => {
+      if (!/rolled back/.test(String((e as Error).message))) throw e;
     });
     expect(lost).toEqual([]);
     // The incident was returned by the report call, i.e. it committed before any lookup ran.

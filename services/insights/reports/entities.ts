@@ -206,8 +206,9 @@ export const RptPersonRow = defineEntity({
   tableName: "rpt_people",
   filters: tenantFilters(),
   properties: {
+    /** The key is (tenant, user), in that order: a user can belong to several academies (migration 2). */
+    tenantId: tenantColumns().tenantId.primary(),
     userId: publicIdPk("user").fieldName("user_id"),
-    ...tenantColumns(),
     name: p.text(),
     email: p.text(),
     updatedAt: ts(),

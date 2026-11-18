@@ -59,7 +59,11 @@ export function emptyReport(now: Date): ReportValues {
 export function occurredAtOf(v: Pick<ReportValues, "day" | "time">): string | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(v.day) || !/^\d{2}:\d{2}$/.test(v.time)) return null;
   const d = new Date(`${v.day}T${v.time}`);
-  return Number.isNaN(d.getTime()) ? null : d.toISOString();
+  if (Number.isNaN(d.getTime())) return null;
+  // An impossible day (2026-02-31) rolls over to another date: refuse it rather than send that.
+  const p = (n: number) => String(n).padStart(2, "0");
+  const same = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+  return same === `${v.day}T${v.time}` ? d.toISOString() : null;
 }
 
 export function stepErrors(
@@ -139,6 +143,8 @@ export function followUps(v: Pick<ReportValues, "kind" | "suspectedConcussion">)
 
 export function isDirty(v: ReportValues, start: ReportValues): boolean {
   return (
+    v.day !== start.day ||
+    v.time !== start.time ||
     v.athleteId !== start.athleteId ||
     v.kind !== start.kind ||
     v.location !== "" ||

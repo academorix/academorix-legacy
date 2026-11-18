@@ -95,10 +95,12 @@ export function clearanceRowState(
   if (group !== null) {
     const newest = all
       .filter((x) => replaceGroup(x) === group)
-      .reduce((a, b) =>
-        b.issuedOn > a.issuedOn || (b.issuedOn === a.issuedOn && b.recordedAt > a.recordedAt)
-          ? b
-          : a,
+      .reduce(
+        (a, b) =>
+          b.issuedOn > a.issuedOn || (b.issuedOn === a.issuedOn && b.recordedAt > a.recordedAt)
+            ? b
+            : a,
+        c,
       );
     if (newest.id !== c.id) return "replaced";
   }

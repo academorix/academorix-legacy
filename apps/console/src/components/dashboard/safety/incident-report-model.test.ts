@@ -64,6 +64,10 @@ describe("sending", () => {
   it("rejects a day that is not a day", () => {
     assert.equal(occurredAtOf({ day: "17/11", time: "10:00" }), null);
   });
+  it("rejects an impossible day instead of rolling it over", () => {
+    assert.equal(occurredAtOf({ day: "2026-02-31", time: "10:00" }), null);
+    assert.notEqual(occurredAtOf({ day: "2026-02-28", time: "10:00" }), null);
+  });
 });
 
 describe("followUps", () => {

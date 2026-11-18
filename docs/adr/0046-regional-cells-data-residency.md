@@ -43,7 +43,13 @@ ones in `me-central-1`, and both are still "Inactive, never deployed"). The rule
 
 - Encore Cloud `staging` (and every demo or preview environment) holds **made-up data only**.
 - Real academy data, including the Oryx import, goes **only to production in `me-central-1`** (`prod-aws`).
-- Still to read: where Encore Cloud `prod` (`api.academorix.com`, live) keeps its data. Until it is read, `prod` holds no real academy data.
+- Encore Cloud `prod` (`api.academorix.com`, live; read by the owner the same day) is the same shape as staging: compute in the Encore
+  Cloud region **`euw1`**, databases on **Neon** (38, region not shown), two Redis caches, three buckets, the Cloudflare edge.
+  **It is not in the UAE either**, so `prod` holds no real academy data. It is the legacy production until the cutover: when `prod-aws`
+  (AWS `me-central-1`, the KS account) is deployed and `api.academorix.com` points at it, `prod` is emptied of anything personal and deleted.
+- The two AWS environments are defined in Encore but inactive ("Deployed Never"): `prod-aws` and `staging-aws`, region `me-central-1`
+  (Fargate, RDS, ElastiCache, S3, SNS and SQS, an ALB and CloudFront, 38 databases). `staging-aws` shows a failed infra change on a
+  CloudFront resource (AWS asks the KS account to be verified first); resources it created before that point may exist in the KS account.
 - Staging also reports "Could not complete latest infra changes... Redeploy to apply changes" (seen 18 Nov); a redeploy of staging is needed.
 
 ## Context

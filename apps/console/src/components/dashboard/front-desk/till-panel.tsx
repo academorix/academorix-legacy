@@ -163,10 +163,14 @@ function TillBody({ s }: { s: TillSession }) {
           {t("console.money.r169.pendingBody", { variance: formatMoney(s.variance) })}
         </Notice>
       ) : null}
-      <p className="type-small text-muted">
-        {t("console.money.r169.openSince", { name: s.cashierName, time: timeOf(s.openedAt) })}
-      </p>
-      <KpiStrip label={t("console.money.r169.takings")}>
+      {/* Who opened it and when is the panel's own description above; not said twice. */}
+      <KpiStrip
+        label={t(
+          s.status === "pending_review"
+            ? "console.money.r169.takingsClosed"
+            : "console.money.r169.takings",
+        )}
+      >
         <MetricKpi
           currency={c}
           kind="money"

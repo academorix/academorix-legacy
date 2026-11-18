@@ -386,6 +386,8 @@ function ZatcaOnboardingCard({
       setError(t("console.commerce.settings.invoicing.onboard.otpInvalid"));
       return;
     }
+    // A renewal replaces the certificate: an older check result no longer describes it.
+    setChecked(null);
     try {
       await onboard.mutateAsync({ entityId: entity.entity.id, otp });
       setOtp("");
@@ -398,6 +400,7 @@ function ZatcaOnboardingCard({
   };
 
   const check = async () => {
+    setChecked(null);
     try {
       const r = await sandbox.mutateAsync({ entityId: entity.entity.id });
       setChecked(sandboxWords(r));
@@ -492,7 +495,7 @@ function ZatcaOnboardingCard({
           </Button>
           {csid && environment !== "production" ? (
             <Button
-              isDisabled={!editable || sandbox.isPending}
+              isDisabled={!editable || sandbox.isPending || onboard.isPending}
               variant="secondary"
               onPress={() => void check()}
             >

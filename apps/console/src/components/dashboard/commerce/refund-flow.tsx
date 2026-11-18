@@ -129,6 +129,7 @@ function RefundableNote({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [card, desk]);
   if (!orderId) return null;
+  if (order.isError) return <Notice kind="warning">{t("console.money.fu.orderFailed")}</Notice>;
   if (!order.data)
     return <CheckingLine>{t("console.commerce.refunds.flow.checking")}</CheckingLine>;
   return (

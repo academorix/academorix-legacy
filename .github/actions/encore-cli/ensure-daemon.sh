@@ -123,6 +123,19 @@ wait_ready() {
   return 1
 }
 
+# Keep the previous daemon's logs beside the new ones before a new daemon starts (daemon.log and daemon.log.start,
+# three kept: .1 newest, .2, .3): a restart used to overwrite the only evidence of why the daemon before it ended.
+rotate_logs() {
+  local f
+  for f in "$DAEMON_LOG" "${DAEMON_LOG}.start"; do
+    [ -f "$f" ] || continue
+    rm -f "$f.3"
+    [ -f "$f.2" ] && mv -f "$f.2" "$f.3"
+    [ -f "$f.1" ] && mv -f "$f.1" "$f.2"
+    mv -f "$f" "$f.1"
+  done
+}
+
 # Called with the lock held.
 start_daemon() {
   local pid attempt
@@ -148,6 +161,7 @@ start_daemon() {
     [ -z "$(port_pids)" ] || { log "::error::the ports are still held after the wait: not forcing"; return 1; }
     rm -f "$SOCKET"
     mkdir -p "$(dirname "$SOCKET")"
+    rotate_logs
     # Detached on purpose: the daemon is the machine's, not this step's, and outlives it.
     setsid nohup "$ENCORE_BIN" daemon -f >>"${DAEMON_LOG:-/dev/null}.start" 2>&1 9>&- </dev/null &
     pid=$!

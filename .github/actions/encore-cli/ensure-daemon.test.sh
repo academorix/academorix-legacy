@@ -183,5 +183,25 @@ start=$SECONDS; out=$(ENCORE_CI_LOCK="/nonexistent/dir/encore.lock" ensure 2>&1)
 [ "$rc" != 0 ] && [ "$took" -lt 5 ] && echo "$out" | grep -q "cannot open the lock file" && ok "12c: no usable lock path failed in ${took}s with the reason (it used to loop: 'no lock after 900 s' in 43 ms)" || bad "12c: rc=$rc took=$took $out"
 chmod 600 "$nr" 2>/dev/null; pkill -f "$work/stub.py"; sleep 1
 
+# (13) the previous daemon's logs are kept (.1 newest, .2, .3: three) when a new daemon starts, not overwritten
+rm -f "$work/home/daemon.log"* "$work/home/ensure-failed"
+for n in A B C D; do
+  pkill -f "$work/stub.py"; sleep 1; rm -f "$work/home/encored.sock"
+  echo "log-$n" >"$work/home/daemon.log"; echo "start-$n" >"$work/home/daemon.log.start"
+  ensure >/dev/null 2>&1
+done
+l1=$(cat "$work/home/daemon.log.1" 2>/dev/null); l2=$(cat "$work/home/daemon.log.2" 2>/dev/null); l3=$(cat "$work/home/daemon.log.3" 2>/dev/null)
+s1=$(cat "$work/home/daemon.log.start.1" 2>/dev/null)
+[ "$l1" = log-D ] && [ "$l2" = log-C ] && [ "$l3" = log-B ] && [ ! -e "$work/home/daemon.log.4" ] && [ "$s1" = start-D ] && ok "13: after four starts the logs of the last three daemons are kept (.1 D, .2 C, .3 B; A is gone; .start rotated too)" || bad "13: .1=$l1 .2=$l2 .3=$l3 start.1=$s1"
+
+# (14) daemon-state.sh names the socket's inode and the daemon's process id; it never fails
+pkill -f "$work/stub.py"; sleep 1; rm -f "$work/home/encored.sock"; ensure >/dev/null 2>&1
+out=$(ENCORE_CI_STATE_PORT=19500 bash "$here/daemon-state.sh" start 2>&1); rc=$?
+pid=$(pgrep -f "$work/stub.py" | head -1)
+[ "$rc" = 0 ] && echo "$out" | grep -q "daemon-state start: socket $work/home/encored.sock inode [0-9]*, daemon pid $pid," && ok "14: daemon-state names the socket inode and the daemon pid" || bad "14: rc=$rc pid=$pid $out"
+rm -f "$work/home/encored.sock"; pkill -f "$work/stub.py"; sleep 1
+out=$(ENCORE_CI_STATE_PORT=19500 bash "$here/daemon-state.sh" end 2>&1); rc=$?
+[ "$rc" = 0 ] && echo "$out" | grep -q "inode none, daemon pid none" && ok "14b: with no daemon it says so and still exits 0" || bad "14b: rc=$rc $out"
+
 [ "$fail" = 0 ] && echo "ALL PASS" || echo "FAILED"
 exit "$fail"

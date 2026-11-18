@@ -7,7 +7,9 @@
 # moment: one daemon, every call exits 0; (3) a daemon of another socket holds the ports (the second-daemon
 # failure): it is ended and a daemon answers on our socket; (4) a stale socket file with no daemon: replaced;
 # (5) a process that is not an Encore daemon on a port is never killed and the call fails with a clear message;
-# (6) a slow daemon start (3 s before it listens) still ends in a daemon that answers.
+# (6) a slow daemon start (3 s before it listens) still ends in a daemon that answers; (7) a BUSY daemon (the probe
+# times out) is never called dead and never ended; (8) an orphan of another socket with a client attached is never
+# ended, the call fails clearly; (9) the check of case 3 can fail: it is run against a daemon that must NOT be ended.
 set -uo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 work=$(mktemp -d /tmp/ed.XXXXXX)
@@ -38,8 +40,14 @@ if failed:
     os.unlink(sock_path)
     print("daemon failed: bind", failed, file=sys.stderr); sys.exit(1)
 open(sock_path + ".started", "a").write("%d\n" % os.getpid())
+if os.environ.get("STUB_BUSY"):
+    time.sleep(100000)          # listens, never accepts: a probe times out (a busy daemon)
+held = []
 while True:
-    try: c, _ = u.accept(); c.close()
+    try:
+        c, _ = u.accept()
+        if os.environ.get("STUB_HOLD"): held.append(c)   # a client stays attached
+        else: c.close()
     except OSError: pass
 PY
 cat >"$work/encore" <<EOF
@@ -49,7 +57,7 @@ EOF
 chmod +x "$work/encore"
 export ENCORE_BIN="$work/encore" ENCORE_CI_PORTS="19400 19500" ENCORE_CI_LOCK="$work/lock" ENCORE_CI_START_WAIT=15
 export STUB_SOCKET="$work/home/encored.sock" ENCORE_CI_SOCKET="$work/home/encored.sock" ENCORE_CI_LOG="$work/home/daemon.log"
-export STUB_PORTS="19400 19500"
+export STUB_PORTS="19400 19500" ENCORE_CI_DEAD_PROBES=3 ENCORE_CI_DEAD_GAP=1
 mkdir -p "$work/home"
 daemons() { pgrep -f "$work/stub.py" | wc -l; }
 ensure() { bash "$here/ensure-daemon.sh"; }
@@ -57,7 +65,7 @@ ensure() { bash "$here/ensure-daemon.sh"; }
 # (1)
 out=$(ensure 2>&1); rc=$?
 [ "$rc" = 0 ] && [ "$(daemons)" = 1 ] && ok "1a: no daemon: one was started ($(echo "$out" | head -1))" || bad "1a: rc=$rc $out"
-out=$(ensure 2>&1); [ "$(daemons)" = 1 ] && echo "$out" | grep -q "already answers" && ok "1b: a second call starts nothing" || bad "1b: $out"
+out=$(ensure 2>&1); [ "$(daemons)" = 1 ] && echo "$out" | grep -q "not touched" && ok "1b: a second call starts nothing" || bad "1b: $out"
 
 # (2)
 pkill -f "$work/stub.py"; sleep 1; rm -f "$work/home/encored.sock" "$work/home/encored.sock.started"
@@ -66,15 +74,17 @@ allok=1; for i in 1 2 3 4 5 6 7 8; do [ "$(cat "$work/c$i.rc")" = 0 ] || allok=0
 [ "$allok" = 1 ] && ok "2a: eight jobs at once: every call succeeded" || bad "2a"
 [ "$(daemons)" = 1 ] && [ "$(wc -l <"$work/home/encored.sock.started")" = 1 ] && ok "2b: exactly one daemon was ever started" || bad "2b: $(daemons) alive, started: $(cat "$work/home/encored.sock.started")"
 
-# (3) a daemon of ANOTHER socket holds the ports (its socket answers for a moment, then it dies; make it a long-lived orphan)
+# (3) an IDLE daemon of ANOTHER socket holds the ports (its socket answers for a moment, then it dies; make it a long-lived orphan)
 pkill -f "$work/stub.py"; sleep 1
 STUB_SOCKET="$work/other/encored.sock" setsid "$work/encore" daemon -f >/dev/null 2>&1 &
 sleep 1.5
+orphan=$(pgrep -f "$work/stub.py" | head -1)
 rm -f "$work/home/encored.sock"
 out=$(ensure 2>&1); rc=$?
-if [ "$rc" = 0 ] && echo "$out" | grep -q "ending daemon" && [ "$(daemons)" = 1 ] && curl -s --max-time 3 --unix-socket "$work/home/encored.sock" http://localhost/ -o /dev/null; [ $? -ne 7 ]; then
-  ok "3: the orphan of another socket was ended; a daemon answers on ours"
-else bad "3: rc=$rc $out"; fi
+curl -s --max-time 3 --unix-socket "$work/home/encored.sock" http://localhost/ -o /dev/null; crc=$?
+if [ "$rc" = 0 ] && echo "$out" | grep -q "ending idle daemon" && ! kill -0 "$orphan" 2>/dev/null && [ "$(daemons)" = 1 ] && [ "$crc" != 7 ]; then
+  ok "3: the idle orphan of another socket was ended; a daemon answers on ours"
+else bad "3: rc=$rc crc=$crc orphan-alive=$(kill -0 "$orphan" 2>/dev/null && echo yes || echo no) $out"; fi
 
 # (4) stale socket file, no daemon
 pkill -f "$work/stub.py"; sleep 1; rm -f "$work/home/encored.sock"
@@ -94,6 +104,26 @@ kill "$other" 2>/dev/null; sleep 1
 pkill -f "$work/stub.py"; sleep 1; rm -f "$work/home/encored.sock"
 out=$(STUB_DELAY=3 ensure 2>&1); rc=$?
 [ "$rc" = 0 ] && [ "$(daemons)" = 1 ] && ok "6: a daemon that listens only after 3 s was waited for" || bad "6: rc=$rc $out"
+
+# (7) a busy daemon: it listens but does not answer within 3 s (curl: timeout): never dead, never ended
+pkill -f "$work/stub.py"; sleep 1; rm -f "$work/home/encored.sock"
+STUB_BUSY=1 setsid "$work/encore" daemon -f >/dev/null 2>&1 &
+sleep 1.5
+busy=$(pgrep -f "$work/stub.py" | head -1)
+out=$(ensure 2>&1); rc=$?
+[ "$rc" = 0 ] && kill -0 "$busy" 2>/dev/null && echo "$out" | grep -q "not touched" && ok "7: a busy daemon (the probe times out) was left alone and counted as alive" || bad "7: rc=$rc $out"
+pkill -f "$work/stub.py"; sleep 1
+
+# (8) an orphan of ANOTHER socket with a client attached: not ended, clear message
+rm -f "$work/home/encored.sock"
+STUB_SOCKET="$work/held/encored.sock" STUB_HOLD=1 setsid "$work/encore" daemon -f >/dev/null 2>&1 &
+sleep 1.5
+held=$(pgrep -f "$work/stub.py" | head -1)
+python3 -c "import socket,time;s=socket.socket(socket.AF_UNIX);s.connect('$work/held/encored.sock');time.sleep(25)" & client=$!
+sleep 1
+out=$(ensure 2>&1); rc=$?
+[ "$rc" != 0 ] && kill -0 "$held" 2>/dev/null && echo "$out" | grep -q "client(s) attached" && ok "8: a daemon with a client attached was never ended; the call failed clearly" || bad "8: rc=$rc held-alive=$(kill -0 "$held" 2>/dev/null && echo yes || echo no) $out"
+kill "$client" 2>/dev/null; pkill -f "$work/stub.py"; sleep 1
 
 [ "$fail" = 0 ] && echo "ALL PASS" || echo "FAILED"
 exit "$fail"

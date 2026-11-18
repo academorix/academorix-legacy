@@ -13,19 +13,26 @@
 #  - many CLIs starting at the same moment each start a daemon, and all but one die the same way.
 # So: every job on a machine uses the SAME socket (no per-job cache folder), and this script starts the daemon
 # once, explicitly, under a lock held only for the seconds that takes. A job never owns the daemon and never
-# ends it (other jobs share it); a daemon that holds the ports but does not answer is ended and replaced.
+# ends it (other jobs share it).
+# What is dead and what is not (lead's verdict X1): a probe that TIMES OUT means busy, never dead (under load a
+# healthy daemon answers slowly); only a refused connection or a missing socket is dead, and only after several
+# probes spread over time. A daemon with clients attached to its socket or database port is never ended, whatever
+# a probe says; only an idle daemon on another socket that holds the ports can be replaced.
 #
 #   ensure-daemon.sh        exit 0: a daemon answers on the socket; exit 1: none could be started (log tail shown)
 #
 # Environment (all optional): ENCORE_BIN (encore), ENCORE_CI_LOCK (/tmp/encore-ci-daemon.lock), ENCORE_CI_PORTS
 # ("9400 9500 9600 9700 9800 9900"), ENCORE_CI_SOCKET (the socket path, from `encore daemon env`),
-# ENCORE_CI_LOG (the daemon's log file), ENCORE_CI_START_WAIT (seconds to wait for a started daemon, 60).
+# ENCORE_CI_LOG (the daemon's log file), ENCORE_CI_START_WAIT (seconds to wait for a started daemon, 60),
+# ENCORE_CI_DEAD_PROBES (5) and ENCORE_CI_DEAD_GAP (2 s): the probes that must all be refused to call it dead.
 set -uo pipefail
 
 ENCORE_BIN="${ENCORE_BIN:-encore}"
 LOCK="${ENCORE_CI_LOCK:-/tmp/encore-ci-daemon.lock}"
 PORTS="${ENCORE_CI_PORTS:-9400 9500 9600 9700 9800 9900}"
 START_WAIT="${ENCORE_CI_START_WAIT:-60}"
+DEAD_PROBES="${ENCORE_CI_DEAD_PROBES:-5}"
+DEAD_GAP="${ENCORE_CI_DEAD_GAP:-2}"
 
 log() { echo "encore-daemon: $*"; }
 
@@ -38,13 +45,27 @@ fi
 SOCKET="$ENCORE_CI_SOCKET"
 DAEMON_LOG="${ENCORE_CI_LOG:-$(dirname "$SOCKET")/daemon.log}"
 
-# True when something listens on the socket (curl: 7 = refused or no socket, 28 = timed out; any other answer,
-# even a protocol error, means a daemon accepted the connection).
-alive() {
+# One probe of the socket: 0 = a daemon answered, 2 = busy (the connection was accepted or timed out: never dead),
+# 1 = dead (no socket, or the connection was refused; curl exit 7).
+probe() {
   [ -S "$SOCKET" ] || return 1
   curl -s --max-time 3 --unix-socket "$SOCKET" http://localhost/ -o /dev/null
-  local rc=$?
-  [ "$rc" -ne 7 ] && [ "$rc" -ne 28 ]
+  case $? in
+    7) return 1 ;;
+    28) return 2 ;;
+    *) return 0 ;;
+  esac
+}
+# Not dead: it answers or is busy.
+alive() { probe; [ $? -ne 1 ]; }
+# Dead only when every one of several probes, spread over time, found it dead.
+confirmed_dead() {
+  local i
+  for i in $(seq 1 "$DEAD_PROBES"); do
+    alive && return 1
+    [ "$i" -lt "$DEAD_PROBES" ] && sleep "$DEAD_GAP"
+  done
+  return 0
 }
 
 port_pids() {
@@ -61,6 +82,20 @@ own_daemon() {
   case "$exe" in encore*) ;; *) return 1 ;; esac
   case "$args" in *" daemon"*) return 0 ;; esac
   return 1
+}
+
+# Clients attached to a daemon: connections accepted on its unix socket(s) and established on its ports. Anything
+# above zero means a job is using it.
+attached() {
+  local pid=$1 n=0 path
+  for path in $(ss -xlnpH 2>/dev/null | grep "pid=$pid," | awk '{print $5}'); do
+    n=$((n + $(ss -xnpH 2>/dev/null | grep "pid=$pid," | awk -v p="$path" '$5 == p' | wc -l)))
+  done
+  local p
+  for p in $PORTS; do
+    n=$((n + $(ss -tnpH state established "sport = :$p" 2>/dev/null | grep -c "pid=$pid,")))
+  done
+  echo "$n"
 }
 
 # Wait until our new daemon answers and owns every port; false if it died or the time ran out.
@@ -82,19 +117,25 @@ wait_ready() {
 start_daemon() {
   local pid attempt
   for attempt in 1 2; do
-    # Ports held by an encore daemon that does not answer on our socket (an orphan, or another socket's daemon,
-    # which we never share): end it. Anything else on a port is not ours to touch.
+    # Ports held by an encore daemon of another socket (we never share it): replaced only when it is idle. A
+    # daemon with clients attached is never ended; anything that is not an Encore daemon of ours is not touched.
     for pid in $(port_pids); do
-      if own_daemon "$pid"; then
-        log "ending daemon $pid: it holds the ports but nothing answers on $SOCKET"
-        kill "$pid" 2>/dev/null || true
-      else
+      if ! own_daemon "$pid"; then
         log "::error::a port is held by process $pid, which is not an Encore daemon of this user"
         return 1
       fi
+      if [ "$(attached "$pid")" -gt 0 ]; then
+        log "::error::daemon $pid holds the ports with $(attached "$pid") client(s) attached and is not on $SOCKET: not ended"
+        return 1
+      fi
+      log "ending idle daemon $pid: it holds the ports, no client is attached and nothing answers on $SOCKET"
+      kill "$pid" 2>/dev/null || true
     done
     for _ in $(seq 1 40); do [ -z "$(port_pids)" ] && break; sleep 0.5; done
-    for pid in $(port_pids); do kill -9 "$pid" 2>/dev/null || true; done
+    for pid in $(port_pids); do
+      [ "$(attached "$pid")" -eq 0 ] && kill -9 "$pid" 2>/dev/null || true
+    done
+    [ -z "$(port_pids)" ] || { log "::error::the ports are still held after the wait: not forcing"; return 1; }
     rm -f "$SOCKET"
     mkdir -p "$(dirname "$SOCKET")"
     # Detached on purpose: the daemon is the machine's, not this step's, and outlives it.
@@ -107,12 +148,14 @@ start_daemon() {
   return 1
 }
 
-if alive; then log "a daemon already answers on $SOCKET"; exit 0; fi
+if alive; then log "a daemon answers (or is busy) on $SOCKET: not touched"; exit 0; fi
 mkdir -p "$(dirname "$LOCK")" 2>/dev/null
 exec 9>"$LOCK"; chmod 666 "$LOCK" 2>/dev/null || true
 if ! flock -x -w 300 9; then log "::error::no lock after 300 s"; exit 1; fi
 # Someone else may have started it while we waited.
 if alive; then log "a daemon was started by another job"; exit 0; fi
+# Several probes, spread over time, must all find it dead (a refused connection or no socket).
+if ! confirmed_dead; then log "the daemon answered a later probe: not dead, not touched"; exit 0; fi
 if start_daemon; then exit 0; fi
 log "::error::no Encore daemon could be started"
 tail -n 30 "${DAEMON_LOG}.start" "$DAEMON_LOG" 2>/dev/null

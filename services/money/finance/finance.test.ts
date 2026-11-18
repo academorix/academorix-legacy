@@ -1,6 +1,6 @@
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
-import { commerce, files, finance } from "~encore/clients";
+import { commerce, files, finance, tenancy } from "~encore/clients";
 
 import { onFileUploaded } from "../../platform/files/scan";
 import { careFiles } from "../../platform/files/bucket";
@@ -428,6 +428,47 @@ describe("contract views", () => {
     const list = (await finance.expenses({}, { authData: W.frontDesk })).expenses.map((e) => e.id);
     expect(list).toContain(mine.id);
     expect(list).not.toContain(other.id);
+  });
+
+  it("a submitter without expenses.view cannot file a claim for another person (F42)", async () => {
+    const mine = await tenancy.saveStaff(
+      {
+        userId: W.frontDesk.userID!,
+        name: "Hessa Desk",
+        title: "Front desk",
+        email: "hessa.desk@example.test",
+      },
+      { authData: W.owner },
+    );
+    const other = await tenancy.saveStaff(
+      {
+        userId: newPublicId("user"),
+        name: "Someone Else",
+        title: "Coach",
+        email: "someone.else@example.test",
+      },
+      { authData: W.owner },
+    );
+    const claimFor = (staffId: string) =>
+      submit(W.frontDesk, { description: "Desk printer paper", payee: { kind: "staff", staffId } });
+    // The server ties the payee to the caller: another person's staff record is refused.
+    await expect(claimFor(other.staffId)).rejects.toMatchObject({
+      code: "permission_denied",
+    });
+    // A request that names the caller's own record works, and the payee stays the caller.
+    const own = await claimFor(mine.staffId);
+    expect(own.payee).toMatchObject({ kind: "staff", staffId: mine.staffId });
+    // Nothing was filed for the other person.
+    const list = (await finance.expenses({}, { authData: W.frontDesk })).expenses;
+    expect(
+      list.filter((e) => e.payee.kind === "staff" && e.payee.staffId === other.staffId),
+    ).toEqual([]);
+    // A manager with expenses.view still files a claim for a staff member.
+    const byManager = await submit(W.finance, {
+      description: "Coach kit, claimed by finance",
+      payee: { kind: "staff", staffId: other.staffId },
+    });
+    expect(byManager.payee).toMatchObject({ kind: "staff", staffId: other.staffId });
   });
 });
 

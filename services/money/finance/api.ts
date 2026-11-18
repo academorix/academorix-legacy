@@ -567,6 +567,18 @@ export const submitExpense = api(
           ? { kind: "vendor", vendorId: req.payee.vendorId as never }
           : { kind: "staff", staffId: req.payee.staffId as never };
       const staff = req.payee.kind === "staff" ? d.staffEntry(req.payee.staffId) : undefined;
+      // F42: a submitter without expenses.view files a claim for themselves only. The payee comes from
+      // AuthData, never from the request: the staff member must be the caller's own record and the
+      // payee user is the caller.
+      const ownClaimOnly = !can(a, "expenses.view", scope.path);
+      if (ownClaimOnly && req.payee.kind === "staff") {
+        const own = d.staff.find((s) => s.userId === a.userID);
+        if (!own || own.id !== req.payee.staffId)
+          throw coded.permissionDenied(
+            "finance_claim_for_yourself_only",
+            "You can only file a claim for yourself",
+          );
+      }
       if (req.payee.kind === "staff" && !staff && req.payee.userId === undefined && d.staff.length)
         throw coded.invalidArgument("finance_unknown_staff_member", "Unknown staff member");
       const id = await writeOp(
@@ -618,7 +630,7 @@ export const submitExpense = api(
                 : {
                     kind: "staff",
                     staffId: req.payee.staffId,
-                    userId: staff?.userId ?? req.payee.userId ?? null,
+                    userId: ownClaimOnly ? a.userID : (staff?.userId ?? req.payee.userId ?? null),
                   },
             description: req.description,
             incurredOn: req.incurredOn,

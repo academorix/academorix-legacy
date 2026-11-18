@@ -55,6 +55,7 @@ describe("configFor on the AWS environments", () => {
     expect(c.sessionCookieDomain).toBe("academorix.online");
     expect(c.passkeyRpId).toBe("academorix.online");
     expect(c.trustedOrigins).toEqual(["https://*.academorix.online"]);
+    expect(c.untrustedHosts).toEqual(["360.academorix.online", "pitch.academorix.online"]);
     expect(c.sites).toMatchObject({ apex: "sites.academorix.online", domainTarget: "" });
     expect(c.signIn.google).toBe(configFor("staging", own, "staging").signIn.google);
     // The Encore Cloud `staging` environment keeps its own host, whatever staging-aws does.
@@ -370,5 +371,18 @@ describe("email provider switch (keyed on the Encore environment name)", () => {
   it("local and test carry no account, set or topic", () => {
     for (const name of ["local", "test"] as const)
       expect(configFor(name, "http://127.0.0.1:4000", "prod-aws").email.ses.topic).toBe("");
+  });
+});
+
+describe("untrustedHosts: only staging-aws refuses 360 and pitch", () => {
+  it("every other environment has an empty deny list", () => {
+    const api = "https://x.encr.app";
+    expect(configFor("production", api, "prod-aws").untrustedHosts).toEqual([]);
+    expect(configFor("production", api, "production").untrustedHosts).toEqual([]);
+    expect(configFor("staging", api, "staging").untrustedHosts).toEqual([]);
+    expect(configFor("staging", api, "dev").untrustedHosts).toEqual([]);
+    expect(configFor("staging", api, "pr7", true).untrustedHosts).toEqual([]);
+    expect(configFor("local", api, "").untrustedHosts).toEqual([]);
+    expect(configFor("test", api, "").untrustedHosts).toEqual([]);
   });
 });

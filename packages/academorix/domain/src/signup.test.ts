@@ -20,6 +20,7 @@ import {
   trialEndsAt,
 } from "./academy-plans";
 import {
+  normalizeWorkspaceSlug,
   RESERVED_WORKSPACE_SLUGS,
   suggestWorkspaceSlug,
   validateAcademySignup,
@@ -61,6 +62,16 @@ describe("workspace slugs", () => {
       expect(RESERVED_WORKSPACE_SLUGS.has(s)).toBe(true);
       expect(workspaceSlugProblem(s)).toBe("reserved");
     }
+  });
+
+  it("no academy can take the internal staging hosts 360 and pitch", () => {
+    // 360.academorix.online and pitch.academorix.online are internal sites behind Access.
+    for (const s of ["360", "pitch", "PITCH"]) {
+      const slug = normalizeWorkspaceSlug(s);
+      expect(RESERVED_WORKSPACE_SLUGS.has(slug)).toBe(true);
+      expect(workspaceSlugProblem(slug)).toBe("reserved");
+    }
+    expect(workspaceSlugProblem("pitch-fc")).toBe(null);
   });
 
   it("keeps our own hosts: nobody can take the download or media host as a workspace", () => {

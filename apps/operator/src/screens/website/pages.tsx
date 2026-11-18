@@ -12,7 +12,7 @@ import {
   Lock,
 } from "@gravity-ui/icons";
 import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
-import { Button, Dropdown, Tabs } from "@heroui/react";
+import { Button, Chip, Dropdown, Tabs } from "@heroui/react";
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
 
@@ -291,9 +291,9 @@ function PagesBody({
             {PAGE_TABS.map((t) => (
               <Tabs.Tab key={t} id={t}>
                 {tabLabel[t]}{" "}
-                <span className="ms-1 rounded-full bg-surface-secondary px-1.5 text-xs tabular-nums">
+                <Chip className="ms-1 tabular-nums" size="sm" variant="soft">
                   {tabCount(data.counts, t)}
-                </span>
+                </Chip>
                 <Tabs.Indicator />
               </Tabs.Tab>
             ))}

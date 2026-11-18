@@ -27,6 +27,7 @@ import {
 import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
 import {
   Button,
+  Chip,
   Description,
   Dropdown,
   Input,
@@ -265,7 +266,7 @@ function RedirectsBody({
         r.check.state === "target_not_published" ||
         (r.check.state === "chain" && canEdit && r.check.suggestedTo) ? (
           <Button
-            className="h-auto min-w-0 rounded-full p-0"
+            className="h-auto min-w-0 rounded-control p-0"
             variant="ghost"
             onPress={() =>
               setDialog({ kind: r.check.state === "chain" ? "chain" : "target", row: r })
@@ -391,9 +392,9 @@ function RedirectsBody({
               {REDIRECT_FILTERS.map((f) => (
                 <Tabs.Tab key={f} id={f}>
                   {tabLabel[f]}{" "}
-                  <span className="ms-1 rounded-full bg-surface-secondary px-1.5 text-xs tabular-nums">
+                  <Chip className="ms-1 tabular-nums" size="sm" variant="soft">
                     {number.format(redirectFilterCount(counts, f))}
-                  </span>
+                  </Chip>
                   <Tabs.Indicator />
                 </Tabs.Tab>
               ))}

@@ -54,6 +54,9 @@ test("an entry without its note, owner, reason, date, old value or allowance fai
 
 test("every committed entry is valid and ends by 15 Dec 2026", () => {
   const all = allDebts();
-  assert.ok(Object.keys(all).length >= 10);
+  // The file was read (an object). No floor on the count: paying a debt removes its entry, and an
+  // empty file is the goal.
+  assert.equal(typeof all, "object");
+  assert.ok(all !== null && !Array.isArray(all));
   for (const [id, d] of Object.entries(all)) assert.ok(d.restoreBy <= "2026-12-15", id);
 });

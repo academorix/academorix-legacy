@@ -36,7 +36,8 @@ export function useStudioCommands(o: StudioCommandsOptions): void {
     callbacksRef.current = o;
   });
 
-  // Rebuild only when labels/availability change (mode, readOnly, toolGroups)
+  // Rebuild only when labels/availability change (readOnly, toolGroups, the language); the mode
+  // commands are the same in every mode.
   const commands = useMemo<Command[]>(() => {
     const list: Command[] = [];
 
@@ -46,6 +47,7 @@ export function useStudioCommands(o: StudioCommandsOptions): void {
         // Read-only boards: only select and pan
         if (o.readOnly && tool.t !== "select" && tool.t !== "pan") continue;
 
+        // oxlint-disable-next-line react/refs -- `run` reads the latest callbacks when a command is picked, never while rendering
         list.push({
           id: `studio.tool.${tool.t}`,
           title: tool.label,
@@ -59,6 +61,7 @@ export function useStudioCommands(o: StudioCommandsOptions): void {
 
     // Undo / Redo
     if (!o.readOnly) {
+      // oxlint-disable-next-line react/refs -- `run` reads the latest callbacks when a command is picked, never while rendering
       list.push({
         id: "studio.undo",
         title: tr("console.studio.board.undo"),
@@ -66,6 +69,7 @@ export function useStudioCommands(o: StudioCommandsOptions): void {
         shortcut: { mod: true, key: "Z" },
         run: () => callbacksRef.current.onUndo(),
       });
+      // oxlint-disable-next-line react/refs -- `run` reads the latest callbacks when a command is picked, never while rendering
       list.push({
         id: "studio.redo",
         title: tr("console.studio.board.redo"),
@@ -77,6 +81,7 @@ export function useStudioCommands(o: StudioCommandsOptions): void {
 
     // Save
     if (!o.readOnly) {
+      // oxlint-disable-next-line react/refs -- `run` reads the latest callbacks when a command is picked, never while rendering
       list.push({
         id: "studio.save",
         title: tr("console.studio.cmd.save"),
@@ -87,18 +92,21 @@ export function useStudioCommands(o: StudioCommandsOptions): void {
     }
 
     // Export (always available)
+    // oxlint-disable-next-line react/refs -- `run` reads the latest callbacks when a command is picked, never while rendering
     list.push({
       id: "studio.export.png",
       title: tr("console.studio.cmd.exportPng"),
       group: "page",
       run: () => callbacksRef.current.onExportPng(),
     });
+    // oxlint-disable-next-line react/refs -- `run` reads the latest callbacks when a command is picked, never while rendering
     list.push({
       id: "studio.export.pdf",
       title: tr("console.studio.cmd.exportPdf"),
       group: "page",
       run: () => callbacksRef.current.onExportPdf(),
     });
+    // oxlint-disable-next-line react/refs -- `run` reads the latest callbacks when a command is picked, never while rendering
     list.push({
       id: "studio.export.svg",
       title: tr("console.studio.cmd.exportSvg"),
@@ -107,6 +115,7 @@ export function useStudioCommands(o: StudioCommandsOptions): void {
     });
 
     // Zoom
+    // oxlint-disable-next-line react/refs -- `run` reads the latest callbacks when a command is picked, never while rendering
     list.push({
       id: "studio.zoom.in",
       title: tr("console.studio.cmd.zoomIn"),
@@ -114,6 +123,7 @@ export function useStudioCommands(o: StudioCommandsOptions): void {
       shortcut: { key: "+" },
       run: () => callbacksRef.current.onZoomIn(),
     });
+    // oxlint-disable-next-line react/refs -- `run` reads the latest callbacks when a command is picked, never while rendering
     list.push({
       id: "studio.zoom.out",
       title: tr("console.studio.cmd.zoomOut"),
@@ -121,6 +131,7 @@ export function useStudioCommands(o: StudioCommandsOptions): void {
       shortcut: { key: "-" },
       run: () => callbacksRef.current.onZoomOut(),
     });
+    // oxlint-disable-next-line react/refs -- `run` reads the latest callbacks when a command is picked, never while rendering
     list.push({
       id: "studio.fit",
       title: tr("console.studio.cmd.fit"),
@@ -130,12 +141,14 @@ export function useStudioCommands(o: StudioCommandsOptions): void {
     });
 
     // Mode switches (Normal, Focus, Presentation)
+    // oxlint-disable-next-line react/refs -- `run` reads the latest callbacks when a command is picked, never while rendering
     list.push({
       id: "studio.mode.normal",
       title: tr("console.studio.cmd.modeNormal"),
       group: "page",
       run: () => callbacksRef.current.onModeChange("normal"),
     });
+    // oxlint-disable-next-line react/refs -- `run` reads the latest callbacks when a command is picked, never while rendering
     list.push({
       id: "studio.mode.focus",
       title: tr("console.studio.cmd.modeFocus"),
@@ -143,6 +156,7 @@ export function useStudioCommands(o: StudioCommandsOptions): void {
       shortcut: { key: "F" },
       run: () => callbacksRef.current.onModeChange("focus"),
     });
+    // oxlint-disable-next-line react/refs -- `run` reads the latest callbacks when a command is picked, never while rendering
     list.push({
       id: "studio.mode.presentation",
       title: tr("console.studio.cmd.modePresentation"),
@@ -152,6 +166,7 @@ export function useStudioCommands(o: StudioCommandsOptions): void {
     });
 
     // Shortcuts toggle
+    // oxlint-disable-next-line react/refs -- `run` reads the latest callbacks when a command is picked, never while rendering
     list.push({
       id: "studio.shortcuts",
       title: tr("console.studio.cmd.shortcuts"),
@@ -160,7 +175,7 @@ export function useStudioCommands(o: StudioCommandsOptions): void {
     });
 
     return list;
-  }, [o.toolGroups, o.readOnly, o.mode, tr]);
+  }, [o.toolGroups, o.readOnly, tr]);
 
   usePageCommands(tr("console.studio.cmd.heading"), commands);
 }

@@ -16,13 +16,14 @@
 #
 # Environment (all optional): ENCORE_BIN (encore), ENCORE_CI_LOCK (/tmp/encore-ci-daemon.lock), ENCORE_CI_PORTS
 # ("9500 9400"), ENCORE_CI_SOCKET_DIR (the folder of the daemon's log path from `encore daemon env`),
-# ENCORE_CI_LOCK_WAIT (seconds to wait for the lock, 3600), ENCORE_CI_STATE (state folder for this job).
+# ENCORE_CI_LOCK_WAIT (seconds to wait for the lock, 14400: the longest Encore job holds it 4 h, so the waiting
+# job's own timeout-minutes ends the wait, never a lock error that comes earlier), ENCORE_CI_STATE (state folder).
 set -uo pipefail
 
 ENCORE_BIN="${ENCORE_BIN:-encore}"
 LOCK="${ENCORE_CI_LOCK:-/tmp/encore-ci-daemon.lock}"
 PORTS="${ENCORE_CI_PORTS:-9500 9400}"
-LOCK_WAIT="${ENCORE_CI_LOCK_WAIT:-3600}"
+LOCK_WAIT="${ENCORE_CI_LOCK_WAIT:-14400}"
 STATE="${ENCORE_CI_STATE:-${RUNNER_TEMP:-/tmp}/encore-ci-daemon-${GITHUB_RUN_ID:-local}-${GITHUB_JOB:-job}-$$}"
 # Where the state folder is remembered for `stop` (the same job's later steps share RUNNER_TEMP).
 POINTER="${RUNNER_TEMP:-/tmp}/encore-ci-daemon.state"

@@ -284,6 +284,15 @@ jobs:
         shard: ${{ fromJSON(needs.changes.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v4
+      # CI never fetches the app's secrets: the app id is blanked for the tests (a linked app makes `encore test`
+      # call api.encore.dev for the development secrets, which failed shard 17 of train 1, "fetch secrets for
+      # academorix-xt52"). Done first, before any other step can run an Encore command in services/, and
+      # checked again right before `encore test` below.
+      - name: Unlink the Encore app (tests need no secrets)
+        shell: bash
+        run: |
+          sed -i -E 's/"id":[[:space:]]*"[^"]*"/"id": ""/' services/encore.app
+          grep -q '"id": ""' services/encore.app || { echo "::error::services/encore.app is still linked"; exit 1; }
       # No licence tokens here: the backend needs neither Pro package, and without a token the
       # installers skip (tools/scripts/heroui-pro-install.mjs), so this job spends no licence downloads.
       # No Turbo cache either: the shards run no turbo task.
@@ -327,6 +336,8 @@ jobs:
         # in the same test databases (dev-seed, care flows) when it shares the run.
         run: |
           sed -i -E 's/"id":[[:space:]]*"[^"]*"/"id": ""/' encore.app
+          grep -q '"id": ""' encore.app || { echo "::error::encore.app is still linked: encore test would fetch the app's secrets"; exit 1; }
+          unset ENCORE_APP ENCORE_APP_ID
           read -r -a files <<<"$ENCORE_TEST_FILES"
           case "$MODE" in
             full) [ "${#files[@]}" -eq 0 ] || { echo "::error::full mode with a file list"; exit 1; } ;;
@@ -350,6 +361,25 @@ jobs:
       - name: The pnpm install Encore ran
         if: failure()
         run: tail -80 "$RUNNER_TEMP/encore-pnpm.log" 2>/dev/null || echo "Encore did not call pnpm"
+      # Who killed the SQL container ("could not start sql database as docker container: signal: killed")? A
+      # container the kernel's cgroup killed says OOMKilled=true and exit 137; one stopped from outside (earlyoom
+      # names postgres in its prefer list, or Encore's own timeout) says OOMKilled=false. The machine's memory at
+      # this moment and the kernel / earlyoom log for the last 20 minutes are printed beside it. Read-only.
+      - name: Why was it killed (memory, containers, kernel, earlyoom)
+        if: failure()
+        shell: bash
+        run: |
+          grep -q "signal: killed" "$RUNNER_TEMP/encore-test.log" 2>/dev/null || echo "(no 'signal: killed' in this shard's log; printing anyway)"
+          echo "== memory"; free -m; echo "== runner host: $(hostname)"
+          echo "== SQL containers (all, newest first)"
+          docker ps -a --filter name=sqldb- --format '{{.ID}} {{.Names}} {{.Status}}' 2>&1 | head -20
+          for c in $(docker ps -a -q --filter name=sqldb- 2>/dev/null | head -10); do
+            docker inspect -f '{{.Name}} exit={{.State.ExitCode}} oomkilled={{.State.OOMKilled}} started={{.State.StartedAt}} finished={{.State.FinishedAt}} error={{.State.Error}}' "$c" 2>&1
+          done
+          echo "== kernel (oom)"; (journalctl -k --since "-20 min" --no-pager 2>/dev/null || dmesg -T 2>/dev/null) | grep -i -E "out of memory|oom|killed process" | tail -15
+          echo "== earlyoom"; journalctl -u earlyoom --since "-20 min" --no-pager 2>/dev/null | tail -15
+          echo "== top memory"; ps -eo pid,rss,comm --sort=-rss 2>/dev/null | head -8
+          true
 
   # The one gate check (listed as required in main's ruleset, which GitHub Free does not enforce on
   # this private repo): its name doesn't change with the shard count or mode.

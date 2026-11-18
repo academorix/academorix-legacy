@@ -147,8 +147,7 @@ async function openEstimator(page: Page) {
   return {
     estimator,
     result,
-    athletes: (n: number) =>
-      setSlider(estimator.getByRole("slider", { name: "Athletes" }), n),
+    athletes: (n: number) => setSlider(estimator.getByRole("slider", { name: "Athletes" }), n),
     branches: (n: number) => setStepper(estimator, "Branches", n),
     staff: (n: number) => setStepper(estimator, "Staff logins", n),
     /** Own domain is on by default; the plan-only tests switch it off to compare book prices. */

@@ -217,10 +217,11 @@ describe("compute (requirements 2, 3, 8)", () => {
       expect(computeTheme(input, null, defs).light).toEqual(academy.light);
       const preset = PRESET_IDS[1 + (i % 10)]!;
       const o = computeTheme(input, { mode: "system", preset, textSize: "md" }, defs);
+      const unchanged = TOKEN_NAMES.filter(
+        (n) => !owned.has(n) && !o.findings.some((f) => f.subject.startsWith(`token:${n}/`)),
+      );
       for (const m of MODES)
-        for (const n of TOKEN_NAMES)
-          if (!owned.has(n) && !o.findings.some((f) => f.subject.startsWith(`token:${n}/`)))
-            expect(o[m][n], `${preset} ${m} ${n}`).toBe(academy[m][n]);
+        for (const n of unchanged) expect(o[m][n], `${preset} ${m} ${n}`).toBe(academy[m][n]);
       expect(o.radius).toEqual(academy.radius);
       expect(o.fonts).toEqual(academy.fonts);
       expect(o.logo).toEqual(academy.logo);

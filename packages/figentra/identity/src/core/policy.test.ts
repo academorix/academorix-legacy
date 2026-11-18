@@ -118,14 +118,15 @@ describe("validateTenantSwitch", () => {
     expect(validateTenantSwitch(memberships, " ten_ace ")).toBe("ten_ace");
   });
   it("refuses anything else as not_a_member", () => {
-    for (const id of ["ten_other", "", "  "]) {
+    const thrown = ["ten_other", "", "  "].map((id) => {
       try {
         validateTenantSwitch(memberships, id);
-        expect.unreachable();
+        return null;
       } catch (e) {
-        expect(isIdentityError(e, "not_a_member")).toBe(true);
+        return e;
       }
-    }
+    });
+    for (const e of thrown) expect(isIdentityError(e, "not_a_member")).toBe(true);
   });
 });
 
@@ -134,11 +135,13 @@ describe("surface split", () => {
     expect(isConsoleOnly({ personas: [] })).toBe(true);
     expect(isConsoleOnly({ personas: ["family"] })).toBe(false);
     expect(() => refuseOnMobile(true)).toThrow(/web dashboard/);
+    let thrown: unknown = null;
     try {
       refuseOnMobile(true);
     } catch (e) {
-      expect(isIdentityError(e, "console_only")).toBe(true);
+      thrown = e;
     }
+    expect(isIdentityError(thrown, "console_only")).toBe(true);
     expect(() => refuseOnMobile(false)).not.toThrow();
   });
 

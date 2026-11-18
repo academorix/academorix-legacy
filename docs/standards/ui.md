@@ -1256,6 +1256,21 @@ values live in the theme, not in an app stylesheet. A mistake turns the edge to 
 message under the field. No raw `<input>`, `<textarea>` or look-alike `<button>` in a screen: use the HeroUI
 part or the shared wrapper.
 
+#### Compound parts draw one edge and one focus ring (L14)
+
+**MUST** on every surface and every board (owner, 18 Nov 2026). A compound field is an input with an
+icon, a prefix or suffix, a key hint or a button inside one frame. It has ONE 1 px edge and ONE 2 px focus
+ring, both on the outer frame, shown while anything inside has focus (`:focus-within`, or the component's own
+group state). The parts inside draw no edge and no ring of their own: the input is borderless and ringless
+inside the frame, and an icon, a prefix, a hint or a button sits in the frame without a frame of its own.
+
+A segmented switch follows the same rule: the group draws the edge, and the chosen item shows by fill and
+weight, never by a second edge.
+
+Use the library's own grouped field (HeroUI on the web, HeroUI Native on the phone) rather than one field
+nested in another. Review BLOCK: two edges or two rings on one field, a ring on the inner input while the
+frame shows none, a chosen segment drawn with its own edge.
+
 ### Spacing scale
 
 Gaps come from this scale only: 4, 6, 8, 12, 16, 20, 24, 32, 40, 48 px (Tailwind steps

@@ -48,7 +48,7 @@ describe("trusted origins per environment", () => {
     const extra = (list: string[]) => list.filter((o) => !STATIC.includes(o));
     expect(
       extra(origins("staging-aws", "https://staging-aws-academorix-xt52.encr.app", "staging")),
-    ).toEqual(["https://*.academorix.online"]);
+    ).toEqual(["https://*.academorix.online", "https://ace.academorix.online"]);
     expect(extra(origins("dev", "https://dev-academorix-xt52.encr.app", "staging"))).toEqual([
       "https://academorix-console-dev.academorix.workers.dev",
       "https://academorix-operator-dev.academorix.workers.dev",
@@ -119,6 +119,16 @@ describe("only the named hosts may sign in (F45)", () => {
       "https://falcons.academorix.com:8443/", // a port
       "https://academorix-sandbox.academorix.com/", // a reserved word's sandbox host
       "https://oversight-demo.academorix.com/", // a Worker host of ours
+      // Infra and email-DNS hosts (lead F45, Wave 6): reserved by name or by pattern.
+      "https://errors-staging.academorix.com/",
+      "https://support-staging.academorix.com/",
+      "https://crm-staging.academorix.com/",
+      "https://anything-staging.academorix.com/",
+      "https://turbo-cache.academorix.com/",
+      "https://turbo-cache-write.academorix.com/",
+      "https://send.academorix.com/",
+      "https://bounce.academorix.com/",
+      "https://preview.academorix.com/",
       "https://pitch.academorix.com./", // a trailing dot
       "https://falcons.academorix.com./",
     ])
@@ -206,5 +216,47 @@ describe("only the named hosts may sign in (F45)", () => {
     }
     expect(labels.has("oversight-demo"), "the scan reads the Workers' routes").toBe(true);
     expect([...labels].filter(isAcademyLabel), "Worker hosts an academy could claim").toEqual([]);
+  });
+
+  it("no host the runbooks name under the apexes counts as an academy host (Wave 6)", () => {
+    // The infra, domain and email-DNS runbooks are where our hosts are written down. Both spellings
+    // are read: `errors-staging.academorix.com` and the short `crm-staging.` of a host table. An
+    // example academy host in a runbook is written `<slug>.academorix.com`, which is not read.
+    const runbooks = resolve(dirname(fileURLToPath(import.meta.url)), "../../../docs/runbooks");
+    const labels = new Set<string>();
+    for (const file of readdirSync(runbooks).filter((f) => f.endsWith(".md"))) {
+      const text = readFileSync(join(runbooks, file), "utf8");
+      for (const m of text.matchAll(
+        /(?<![a-z0-9._<*-])([a-z0-9][a-z0-9-]*)\.academorix\.(?:com|online)\b/g,
+      ))
+        labels.add(m[1]!);
+    }
+    for (const file of ["infra-platform.md", "domains.md", "email-deliverability.md"]) {
+      const text = readFileSync(join(runbooks, file), "utf8");
+      for (const m of text.matchAll(/`([a-z0-9][a-z0-9-]*)\.`/g)) labels.add(m[1]!);
+    }
+    for (const seen of ["errors-staging", "crm-staging", "support-staging", "turbo-cache", "send"])
+      expect(labels.has(seen), `the scan reads ${seen}`).toBe(true);
+    expect([...labels].filter(isAcademyLabel), "runbook hosts an academy could claim").toEqual([]);
+  });
+
+  it("every seeded academy may sign in on its own host (the 3-letter demo slug is named)", () => {
+    const seed = resolve(dirname(fileURLToPath(import.meta.url)), "../../lib/seed");
+    const slugs = new Set<string>();
+    for (const file of readdirSync(seed).filter(
+      (f) => f.endsWith(".ts") && !f.endsWith(".test.ts"),
+    ))
+      for (const m of readFileSync(join(seed, file), "utf8").matchAll(/\bslug: "([a-z0-9-]+)"/g))
+        slugs.add(m[1]!);
+    expect(slugs.has("ace"), "the scan reads the demo world").toBe(true);
+    for (const slug of slugs) {
+      const origin = `https://${slug}.academorix.online`;
+      expect(trusted(aws, `${origin}/`), origin).toBe(true);
+      expect(
+        apiOriginRule({ origin, cookie: "x.session_token=1" }, aws.untrustedHosts, originsOf(aws)),
+      ).toBe("proceed");
+    }
+    // The demo host is named on staging-aws only, never in production.
+    expect(trusted(prod, "https://ace.academorix.com/")).toBe(false);
   });
 });

@@ -63,6 +63,11 @@ export const RESERVED_WORKSPACE_SLUGS: ReadonlySet<string> = new Set([
   "crm",
   "errors",
   "sandbox",
+  // Email DNS (docs/runbooks/email-deliverability.md: `send.`, the bounce return path) and the
+  // preview host: ours, never an academy (lead F45, Wave 6).
+  "send",
+  "bounce",
+  "preview",
   // Academy website apexes (ADR-0021 §4): `<slug>.sites.academorix.com`, `<slug>.sites-staging.…`.
   "sites",
   "sites-staging",
@@ -121,6 +126,14 @@ export const RESERVED_WORKSPACE_SLUGS: ReadonlySet<string> = new Set([
   "www",
 ]);
 
+/**
+ * Families of our own host labels, reserved as patterns so a new one is covered before anyone
+ * lists it: every `<name>-staging` host (the self-hosted apps' staging copies, `support-staging.`,
+ * `crm-staging.`, `errors-staging.`, docs/runbooks/infra-platform.md) and the CI cache servers
+ * (`turbo-cache.`, `turbo-cache-write.`). Lead F45, Wave 6.
+ */
+export const RESERVED_WORKSPACE_SLUG_PATTERNS: readonly RegExp[] = [/-staging$/, /^turbo-/];
+
 export type WorkspaceSlugProblem = "invalid" | "reserved";
 
 /** Lowercase, trimmed; the one normalisation every surface applies before checking. */
@@ -136,6 +149,7 @@ export function normalizeWorkspaceSlug(input: string): string {
 export function workspaceSlugProblem(slug: string): WorkspaceSlugProblem | null {
   // Reserved words first, so a short one ("api", "ops") says "reserved", not "invalid".
   if (RESERVED_WORKSPACE_SLUGS.has(slug)) return "reserved";
+  if (RESERVED_WORKSPACE_SLUG_PATTERNS.some((p) => p.test(slug))) return "reserved";
   if (slug.length < WORKSPACE_SLUG_MIN || slug.length > WORKSPACE_SLUG_MAX) return "invalid";
   if (!/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(slug)) return "invalid";
   // `<slug>-sandbox` is the sandbox host of `<slug>` (ADR 0014 §2), never a workspace of its own.

@@ -19,6 +19,7 @@ import {
   enrolmentDecision,
   enrolmentDecisionFor,
   issueOperatorSignIn,
+  operatorSignInPlugin,
   OPERATOR_CODE_MAX_ATTEMPTS,
   OPERATOR_RESEND_SECONDS,
   OPERATOR_SIGN_IN_LIMITS,
@@ -266,6 +267,48 @@ describe("passwordless Ops sign-in", () => {
     expect(
       (await consume(signupAttempts, OPERATOR_SIGN_IN_LIMITS.requestEmail, email)).allowed,
     ).toBe(false);
+  });
+
+  it("the endpoints themselves take the cooldown, the address cap and the network cap (limits on)", async () => {
+    const counts = new Map<string, number>();
+    const counter = {
+      async increment(k: { bucket: string; key: string; window: number }, by: number) {
+        const id = `${k.bucket}/${k.key}/${k.window}`;
+        counts.set(id, (counts.get(id) ?? 0) + by);
+        return counts.get(id)!;
+      },
+      async get() {
+        return undefined;
+      },
+    } as unknown as typeof signupAttempts;
+    const plugin = operatorSignInPlugin({
+      opsOrigin: () => OPS,
+      counter,
+      limits: true,
+      clientIp: (h) => h?.get("x-test-ip") ?? "unknown",
+    });
+    const request = plugin.endpoints.requestOperatorSignIn as unknown as (i: unknown) => Promise<{
+      ok: boolean;
+    }>;
+    const ask = (email: string, ip: string) =>
+      request({
+        body: { email, challenge: browser().challenge },
+        headers: new Headers({ "x-test-ip": ip }),
+      }).then(
+        () => 200,
+        (e: { statusCode?: number }) => e.statusCode ?? 500,
+      );
+    const email = `${testSlug("wire")}@example.test`;
+    expect(await ask(email, "203.0.113.1")).toBe(200);
+    // The second ask of the same address inside the cooldown is refused, from any network.
+    expect(await ask(email, "203.0.113.2")).toBe(429);
+    // One network asking for many addresses is stopped at its own cap.
+    const results = await Promise.all(
+      Array.from({ length: OPERATOR_SIGN_IN_LIMITS.requestIp.max + 2 }, (_, i) =>
+        ask(`${testSlug(`net${i}`)}@example.test`, "203.0.113.9"),
+      ),
+    );
+    expect(results.filter((s) => s === 429).length).toBeGreaterThanOrEqual(2);
   });
 
   // --- the session it makes -------------------------------------------------------------------

@@ -9,12 +9,12 @@ services/
   lib/                  shared wiring: AuthData, authz, idempotency, errors, audit message, cache cluster, contracts
   platform/             identity, iam, tenancy, audit, config, settings, files, notifications, presence,
                         live, activity, support, ai, person-registry, onboarding, ocr, verification,
-                        wallet, webhooks, website
+                        wallet, webhooks, website, forms
   academy/              structure, people, scheduling, attendance, facilities, competition, calendar-sync, front-desk
-  coaching/             development, studio, studio-sync, wearables
+  coaching/             development, studio, studio-sync, wearables, video-analysis
   care/                 safety, medical, documents
   money/                commerce, finance
-  comms/                messaging, marketing, site-sync
+  comms/                messaging, marketing, community, site-sync
   insights/             reports, assistant
   scripts/              test.mjs (turbo ↔ encore test), seed-dev.mjs, gen-client.mjs, settings-gen.ts
 packages/figentra/db             @academorix/db — MikroORM helpers shared by every service
@@ -41,6 +41,8 @@ pnpm --filter @academorix/backend test           # encore test (all services; ze
 pnpm --filter @academorix/backend typecheck      # encore gen wrappers + tsc
 pnpm --filter @academorix/backend gen:client     # typed client → packages/academorix/api/src/generated/ (commit it)
 pnpm --filter @academorix/backend gen:client:check   # CI: fails when the committed client is stale
+pnpm gen:hooks                                   # from the repo root: hooks, query keys, fixtures from services/endpoints.json (commit them)
+pnpm gen:hooks:check                             # from the repo root: fails when they are stale (part of the api package's lint)
 ```
 
 ## Frontends against the local backend
@@ -136,7 +138,8 @@ contract by `lib/contracts.test.ts`. Cross-tenant misses are `not_found`. Lists 
 paginated (limit ≤ 100). Writes take an `Idempotency-Key` header, deduped for 24h per tenant
 in the cache (best effort; money keeps its own durable table).
 
-**Money** will be a double-entry ledger in integer minor units — no mutable balance column.
+**Money** is a double-entry ledger in integer minor units (`services/money/commerce/ledger.ts`): no
+entity stores a balance or an amount paid; both are sums over the ledger.
 
 **Services ↔ packages.** Rules live in packages (`@academorix/domain`, `iam`, `audit`,
 `identity`); services hold wiring. Services never import each other's internals: they call

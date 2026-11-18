@@ -268,7 +268,7 @@ function Statement({ balance: b }: { balance: MerchantBalance }) {
           <ViewChip
             label={
               match.state === "differs"
-                ? t("console.money.r117.match.differs", { amount: m(Math.abs(match.driftMinor)) })
+                ? t("console.money.r117.match.differs", { amount: m(match.driftMinor) })
                 : t(`console.money.r117.match.${match.state}`)
             }
             view={MATCH_VIEW[match.state]}

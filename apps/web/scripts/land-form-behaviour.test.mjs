@@ -13,7 +13,7 @@ import { dirname, resolve } from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { behaviourView, compareForms, reduceResult } from "./land-form-behaviour.mjs";
+import { behaviourView, compareForms, reduceResult, stripPaths } from "./land-form-behaviour.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const FORMS = ["contact", "enterprise", "briefing", "beta", "dpa", "demo", "demoplain", "demobad"];
@@ -213,5 +213,43 @@ describe("the behaviour view (a refactor that swaps a control for a library one)
     assert.ok(
       compareForms(view(fixture("briefing")), view(focus)).some((r) => r.status === "FAIL"),
     );
+  });
+});
+
+describe("a documented difference smaller than a key (expected[flow].strip)", () => {
+  const step = (over = {}) => ({
+    name: "s",
+    live: [{ tag: "p", role: "alert", text: "x" }],
+    fields: [{ name: "email", describedby: "#1-err", value: "" }],
+    buttons: [{ text: "Go", busy: "true" }],
+    requests: 0,
+    ...over,
+  });
+
+  it("drops only the named properties", () => {
+    const out = stripPaths(step(), ["live[].tag", "fields[].describedby", "buttons[].busy"]);
+    assert.deepEqual(out.live, [{ role: "alert", text: "x" }]);
+    assert.deepEqual(out.fields, [{ name: "email", value: "" }]);
+    assert.deepEqual(out.buttons, [{ text: "Go" }]);
+    assert.equal(out.requests, 0);
+  });
+
+  const fx = (strip) => ({
+    flows: { main: [step()] },
+    expected: { main: { strip, reason: "r" } },
+  });
+
+  it("lets the stripped difference through and still flags any other", () => {
+    const strip = ["live[].tag"];
+    const same = { flows: { main: [step({ live: [{ tag: "span", role: "alert", text: "x" }] })] } };
+    assert.ok(compareForms(fx(strip), same).every((r) => r.status === "PASS"));
+    const words = {
+      flows: { main: [step({ live: [{ tag: "span", role: "alert", text: "y" }] })] },
+    };
+    assert.ok(compareForms(fx(strip), words).some((r) => r.status === "FAIL"));
+    const value = {
+      flows: { main: [step({ fields: [{ name: "email", describedby: "#1", value: "z" }] })] },
+    };
+    assert.ok(compareForms(fx(strip), value).some((r) => r.status === "FAIL"));
   });
 });

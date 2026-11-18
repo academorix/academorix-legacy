@@ -122,17 +122,24 @@ const FORMS = {
     ],
     kind: "enterprise",
     region: ".en-form",
-    fill: async (p, page) => {
+    // The academies choice: the second card (the hand-made radio cards, or the library's).
+    choose: (p, opts) =>
+      p
+        .locator(
+          opts?.inner
+            ? "[data-field=academies] .en-acad-c, [data-field=academies] .radio-button-group__item"
+            : "[data-field=academies] .en-acad-o, [data-field=academies] .radio-button-group__item",
+        )
+        .nth(1)
+        .click(),
+    optionalFlows: ["firsterr"],
+    fill: async (p, page, opts) => {
+      const choose = FORMS.enterprise.choose;
       await p.locator("[data-field=name] input").fill("Khalid Al Mansoori");
       await p.locator("[data-field=email] input").fill("khalid@example.com");
       await p.locator("[data-field=organization] input").fill("Oryx Sports Group");
       await pickSelect(page, p, "role");
-      await p
-        .locator(
-          "[data-field=academies] .en-acad-o, [data-field=academies] .radio-button-group__item",
-        )
-        .nth(1)
-        .click();
+      if (!opts?.skipChoice) await choose(p);
       await p.locator("[data-field=message] textarea").fill("Eight academies in two emirates.");
       await p.locator("[data-field=consent] label").first().click();
     },
@@ -141,15 +148,24 @@ const FORMS = {
     path: "/oversight",
     kind: "oversight",
     region: ".ov-form",
-    fill: async (p, page) => {
+    // "You oversee": the second card (the hand-made radio cards, or the library's).
+    choose: (p, opts) =>
+      p
+        .locator(
+          opts?.inner
+            ? "[data-field=scope] .ov-seg-c, [data-field=scope] .radio-button-group__item"
+            : "[data-field=scope] .ov-seg-o, [data-field=scope] .radio-button-group__item",
+        )
+        .nth(1)
+        .click(),
+    optionalFlows: ["firsterr"],
+    fill: async (p, page, opts) => {
+      const choose = FORMS.briefing.choose;
       await p.locator("[data-field=name] input").fill("Khalid Al Mansoori");
       await p.locator("[data-field=email] input").fill("khalid@example.com");
       await p.locator("[data-field=organization] input").fill("Federation of Sport");
       await pickSelect(page, p, "role");
-      await p
-        .locator("[data-field=scope] .ov-seg-o, [data-field=scope] .radio-button-group__item")
-        .nth(1)
-        .click();
+      if (!opts?.skipChoice) await choose(p);
       await p.locator("[data-field=message] textarea").fill("Oversight of club licensing.");
       await p.locator("[data-field=consent] label").first().click();
     },
@@ -235,14 +251,15 @@ function demoForm(path) {
     flows: ["main", "ref", "e400", "e429", "e500"],
     noAnother: true,
     noRetry: true,
-    fill: async (p, page) => {
+    optionalFlows: ["sports"],
+    fill: async (p, page, opts) => {
       await p.locator("[data-field=name] input").fill("Khalid Al Mansoori");
       await p.locator("[data-field=email] input").fill("khalid@example.com");
       await p.locator("[data-field=academy] input").fill("Oryx Sports Group");
       await pickSelect(page, p, "role");
       await pickSelect(page, p, "size");
       await pickSelect(page, p, "country");
-      await pickMulti(page, p, "sports");
+      await pickMulti(page, p, "sports", opts?.sports ?? 1);
       await p.locator("[data-field=message] textarea").fill("Three academies in two emirates.");
       await p.locator("[data-field=consent] label").first().click();
     },
@@ -285,14 +302,16 @@ async function pickSelect(page, p, field) {
   await settle(page);
 }
 
-/** A multiple picker (chips): open it, take the first option, close it with Escape. */
-async function pickMulti(page, p, field) {
+/** A multiple picker (chips): open it, take the first `count` options, close it with Escape. */
+async function pickMulti(page, p, field, count = 1) {
   await opener(p, field).click();
-  const opt = page.locator("[role=option]").first();
-  await opt.waitFor({ state: "visible" });
+  const options = page.locator("[role=option]");
+  await options.first().waitFor({ state: "visible" });
   await settle(page);
-  await opt.click();
-  await settle(page);
+  for (let i = 0; i < count; i++) {
+    await options.nth(i).click();
+    await settle(page);
+  }
   await page.keyboard.press("Escape");
   await settle(page);
 }
@@ -468,6 +487,27 @@ export function behaviourView(result, dropLines = []) {
 }
 
 /**
+ * A step without the named properties: `"live[].tag"` drops `tag` from every element of the step's
+ * `live` list, `"held"` drops a plain key. A fixture lists these under `expected[flow].strip` for a
+ * documented difference that is smaller than a whole key (everything else is still compared).
+ */
+export function stripPaths(step, paths) {
+  if (!paths.length) return step;
+  const out = { ...step };
+  for (const path of paths) {
+    const m = /^(\w+)\[\]\.(\w+)$/.exec(path);
+    if (m) {
+      if (Array.isArray(out[m[1]])) {
+        out[m[1]] = out[m[1]].map(({ [m[2]]: _drop, ...rest }) => rest);
+      }
+    } else {
+      delete out[path];
+    }
+  }
+  return out;
+}
+
+/**
  * Compares a live (reduced) run with a fixture, step by step. A step is PASS when equal, EXPECTED
  * when it differs only in fields the fixture lists for that flow (the documented intended
  * difference, with its reason), and FAIL otherwise. A flow or step missing on either side fails.
@@ -489,9 +529,10 @@ export function compareForms(fixture, live) {
       continue;
     }
     const allowed = fixture.expected?.[flow]?.fields ?? [];
+    const strip = fixture.expected?.[flow]?.strip ?? [];
     for (let i = 0; i < Math.max(fa.length, fb.length); i++) {
-      const x = fa[i] ?? {};
-      const y = fb[i] ?? {};
+      const x = stripPaths(fa[i] ?? {}, strip);
+      const y = stripPaths(fb[i] ?? {}, strip);
       const keys = new Set([...Object.keys(x), ...Object.keys(y)]);
       const which = [...keys].filter((k) => JSON.stringify(x[k]) !== JSON.stringify(y[k]));
       const status =
@@ -748,6 +789,33 @@ async function runForm(formName, base, flows) {
       await step("sent");
       await fire(ids[0]);
       await step("event-after-sent");
+    } else if (flow === "sports") {
+      // Several sports: the order they were chosen in, then one removed with its Tag's button.
+      await form.fill(root(), page, { sports: 3 });
+      await tick();
+      await step("three-chosen");
+      await root().locator('[data-field=sports] [aria-label^="Remove"]').nth(1).click();
+      await tick();
+      await step("second-removed");
+      await clickSubmit();
+      await real(300);
+      await tick(200);
+      await step("sent");
+    } else if (flow === "firsterr") {
+      // Every field filled except the radio group: the first field to fix is the radio group, and
+      // focus goes there; then a card is chosen and the form is sent.
+      await form.fill(root(), page, { skipChoice: true });
+      await tick();
+      await clickSubmit();
+      await tick();
+      await step("focus-first-error");
+      await form.choose(root(), { inner: true });
+      await tick();
+      await step("chosen");
+      await clickSubmit();
+      await real(300);
+      await tick(200);
+      await step("sent");
     } else if (flow === "sync") {
       // Two submit events before React renders again: one request.
       await form.fill(root(), page);

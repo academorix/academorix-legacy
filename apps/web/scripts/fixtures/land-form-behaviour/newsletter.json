@@ -1853,36 +1853,36 @@
   },
   "expected": {
     "main": {
-      "fields": ["live", "fields", "buttons"],
-      "reason": "the library TextField and Button: the error element is a span (still role=alert, same words), react-aria names the error's id itself, and the pending button is disabled without aria-busy (the form keeps aria-busy)"
+      "strip": ["live[].tag", "fields[].describedby", "buttons[].busy"],
+      "reason": "the library TextField and Button: the error element is a span instead of a p (still role=alert, same words), react-aria names the error's id itself (aria-describedby), and the sending button is disabled without aria-busy (the form keeps aria-busy); nothing else differs"
     },
     "already": {
-      "fields": ["live", "fields", "buttons"],
-      "reason": "the library TextField and Button: the error element is a span (still role=alert, same words), react-aria names the error's id itself, and the pending button is disabled without aria-busy (the form keeps aria-busy)"
+      "strip": ["live[].tag", "fields[].describedby", "buttons[].busy"],
+      "reason": "the library TextField and Button: the error element is a span instead of a p (still role=alert, same words), react-aria names the error's id itself (aria-describedby), and the sending button is disabled without aria-busy (the form keeps aria-busy); nothing else differs"
     },
     "e429": {
-      "fields": ["live", "fields", "buttons"],
-      "reason": "the library TextField and Button: the error element is a span (still role=alert, same words), react-aria names the error's id itself, and the pending button is disabled without aria-busy (the form keeps aria-busy)"
+      "strip": ["live[].tag", "fields[].describedby", "buttons[].busy"],
+      "reason": "the library TextField and Button: the error element is a span instead of a p (still role=alert, same words), react-aria names the error's id itself (aria-describedby), and the sending button is disabled without aria-busy (the form keeps aria-busy); nothing else differs"
     },
     "e500": {
-      "fields": ["live", "fields", "buttons"],
-      "reason": "the library TextField and Button: the error element is a span (still role=alert, same words), react-aria names the error's id itself, and the pending button is disabled without aria-busy (the form keeps aria-busy)"
+      "strip": ["live[].tag", "fields[].describedby", "buttons[].busy"],
+      "reason": "the library TextField and Button: the error element is a span instead of a p (still role=alert, same words), react-aria names the error's id itself (aria-describedby), and the sending button is disabled without aria-busy (the form keeps aria-busy); nothing else differs"
     },
     "e503": {
-      "fields": ["live", "fields", "buttons"],
-      "reason": "the library TextField and Button: the error element is a span (still role=alert, same words), react-aria names the error's id itself, and the pending button is disabled without aria-busy (the form keeps aria-busy)"
+      "strip": ["live[].tag", "fields[].describedby", "buttons[].busy"],
+      "reason": "the library TextField and Button: the error element is a span instead of a p (still role=alert, same words), react-aria names the error's id itself (aria-describedby), and the sending button is disabled without aria-busy (the form keeps aria-busy); nothing else differs"
     },
     "abort": {
-      "fields": ["live", "fields", "buttons"],
-      "reason": "the library TextField and Button: the error element is a span (still role=alert, same words), react-aria names the error's id itself, and the pending button is disabled without aria-busy (the form keeps aria-busy)"
+      "strip": ["live[].tag", "fields[].describedby", "buttons[].busy"],
+      "reason": "the library TextField and Button: the error element is a span instead of a p (still role=alert, same words), react-aria names the error's id itself (aria-describedby), and the sending button is disabled without aria-busy (the form keeps aria-busy); nothing else differs"
     },
     "offline": {
-      "fields": ["live", "fields", "buttons"],
-      "reason": "the library TextField and Button: the error element is a span (still role=alert, same words), react-aria names the error's id itself, and the pending button is disabled without aria-busy (the form keeps aria-busy)"
+      "strip": ["live[].tag", "fields[].describedby", "buttons[].busy"],
+      "reason": "the library TextField and Button: the error element is a span instead of a p (still role=alert, same words), react-aria names the error's id itself (aria-describedby), and the sending button is disabled without aria-busy (the form keeps aria-busy); nothing else differs"
     },
     "sync": {
-      "fields": ["live", "fields", "buttons"],
-      "reason": "the library TextField and Button: the error element is a span (still role=alert, same words), react-aria names the error's id itself, and the pending button is disabled without aria-busy (the form keeps aria-busy)"
+      "strip": ["live[].tag", "fields[].describedby", "buttons[].busy"],
+      "reason": "the library TextField and Button: the error element is a span instead of a p (still role=alert, same words), react-aria names the error's id itself (aria-describedby), and the sending button is disabled without aria-busy (the form keeps aria-busy); nothing else differs"
     }
   }
 }

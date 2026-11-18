@@ -20,6 +20,7 @@ import { Fragment, useMemo, useState } from "react";
 import { SummaryTable } from "@/components/platform";
 import { StatusChip } from "@/components/platform/status";
 import { GuideAnchor } from "@/components/platform/guide-anchor";
+import { INVOICE_LIST_CAP, ListCutNote, listCut } from "@/components/platform/list-cut";
 import { useOpenRecord } from "@/components/platform/records/use-open-record";
 import { useI18n } from "@/lib/i18n";
 import { saveFile } from "@/lib/save-file";
@@ -628,6 +629,8 @@ export function FinanceView() {
           />
         </KpiStrip>
       )}
+      {/* The figures above and the table's totals add up the server's newest page only (N1). */}
+      <ListCutNote cut={listCut(invoices.rows?.length ?? 0, INVOICE_LIST_CAP)} />
 
       <ResourceTable
         ariaLabel={t("console.finance.invoices.title")}

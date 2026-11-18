@@ -227,6 +227,16 @@ About 70 s of overhead per shard, ~28 runner-minutes per 24-shard run, on top of
 run the shards waited 9–15 minutes in the queue before starting: with 24 jobs per run, runner capacity, not test
 time, set the wall clock. Fewer shards per pull request is the main saving.
 
+## 7. One automatic retry of a machine fault (owner, 18 Nov 2026: "factory OK")
+
+When a `ci`, `backend` or `e2e` run fails, `machine-fault-retry.yml` (on a GitHub-hosted runner, from `main`) reads
+the failed jobs' logs. If at least one shows a fault listed in `ci/machine-faults.json`, it re-runs the run's failed
+jobs once, with one "re-run failed jobs" call, so every machine-fault job gets its retry. A real failure in the same
+run runs again with them; the summary names it as real, and its second result is final. A run whose failures match no
+listed fault is never re-run, and a second attempt is never re-run again. A job that failed without a listed fault and passes only on the second attempt is written as flaky, and the retry job ends red, so a second-run pass never hides it. Each decision is in the retry run's summary:
+the job, the fault, the result. No person re-runs anything. Adding or widening a fault in the list is a pull request
+the lead reads.
+
 ## Production approval
 
 Production never changes without the owner's explicit yes. The repository is private and the plan has no

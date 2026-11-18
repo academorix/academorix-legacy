@@ -288,6 +288,15 @@ jobs:
         shard: ${{ fromJSON(needs.changes.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v4
+      - name: Machine (proof lines)
+        # Size, memory, disk and Docker of the machine this shard got (train 8 measures the shards on GitHub-hosted 4-core
+        # runners). Read-only; changes nothing.
+        run: |
+          echo "proof: runner ${RUNNER_NAME:-?} (${RUNNER_ENVIRONMENT:-?}), ${RUNNER_OS:-?} ${RUNNER_ARCH:-?}, image ${ImageOS:-?} ${ImageVersion:-?}"
+          echo "proof: nproc $(nproc)"
+          free -g | sed 's/^/proof: free -g: /'
+          df -h / "$GITHUB_WORKSPACE" | sed 's/^/proof: df: /'
+          echo "proof: $(docker --version 2>&1)"
       # CI never fetches the app's secrets: the app id is blanked for the tests (a linked app makes `encore test`
       # call api.encore.dev for the development secrets, which failed shard 17 of train 1, "fetch secrets for
       # academorix-xt52"). Done first, before any other step can run an Encore command in services/, and
@@ -353,6 +362,22 @@ jobs:
           sed -i -E 's/"id":[[:space:]]*"[^"]*"/"id": ""/' encore.app
           grep -q '"id": ""' encore.app || { echo "::error::encore.app is still linked: encore test would fetch the app's secrets"; exit 1; }
           unset ENCORE_APP ENCORE_APP_ID
+          # Proof lines (read-only, in the background, ends by itself): when the test database container of this run appears
+          # and when it accepts connections, in seconds from here. It never touches the container beyond `pg_isready`.
+          (
+            t0=$SECONDS; before="$(docker ps -a --format '{{.Names}}' 2>/dev/null | grep '^sqldb-' || true)"; seen=""
+            while [ $((SECONDS - t0)) -lt 900 ]; do
+              if [ -z "$seen" ]; then
+                seen="$(docker ps --format '{{.Names}}' 2>/dev/null | grep '^sqldb-' | grep -vxFf <(printf '%s\n' "$before") | head -n 1 || true)"
+                [ -n "$seen" ] && echo "proof: encore test: Postgres container $seen visible after $((SECONDS - t0)) s"
+              elif docker exec "$seen" pg_isready -q 2>/dev/null; then
+                echo "proof: encore test: $seen accepting connections after $((SECONDS - t0)) s"; break
+              fi
+              sleep 1
+            done
+          ) &
+          proof_pid=$!
+          trap 'kill "$proof_pid" 2>/dev/null || true' EXIT
           read -r -a files <<<"$ENCORE_TEST_FILES"
           case "$MODE" in
             full) [ "${#files[@]}" -eq 0 ] || { echo "::error::full mode with a file list"; exit 1; } ;;

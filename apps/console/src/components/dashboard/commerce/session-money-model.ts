@@ -230,17 +230,33 @@ interface FundingRowLike {
   promotionMinor: number;
 }
 
-export type FundingState = "funded" | "released" | "waiting" | "unpriced" | "cancelled" | "unknown";
+export type FundingState =
+  | "funded"
+  | "reserved"
+  | "payg"
+  | "forfeited"
+  | "released"
+  | "waiting"
+  | "unpriced"
+  | "cancelled"
+  | "unknown";
 
-/** Funding record statuses that still cover the booking (services/money/commerce entitlements). */
-const COVERING = new Set(["held", "reserved", "consumed", "forfeited"]);
 /** Statuses where the record no longer covers it: the units went back or ran out. */
 const RELEASED = new Set(["released", "expired"]);
 
-/** A funding record's status in one word for the chip; a status this console does not know is unknown (Y8). */
-export function fundingStateOf(status: string): FundingState {
-  if (COVERING.has(status)) return "funded";
+/**
+ * A funding record's status in one word for the chip (services/money/commerce entitlements).
+ * Green "funded" only for units already used from an allowance or credits; a held or reserved
+ * record is not yet used, and pay as you go collects nothing until it is invoiced, so neither
+ * reads as paid. A status this console does not know is unknown (Y8).
+ */
+export function fundingStateOf(status: string, source: string | null = null): FundingState {
   if (RELEASED.has(status)) return "released";
+  if (status === "forfeited") return "forfeited";
+  if (status === "held" || status === "reserved" || status === "consumed") {
+    if (source === "payg") return "payg";
+    return status === "consumed" ? "funded" : "reserved";
+  }
   return "unknown";
 }
 
@@ -287,7 +303,7 @@ export function sessionFunding(
           : w
             ? "waiting"
             : f
-              ? fundingStateOf(f.status)
+              ? fundingStateOf(f.status, f.source)
               : complete
                 ? "unpriced"
                 : "unknown";

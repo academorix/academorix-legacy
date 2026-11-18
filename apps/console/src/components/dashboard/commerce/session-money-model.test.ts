@@ -196,7 +196,8 @@ describe("sessionFunding", () => {
   it("matches by booking and session; states what is unknown instead of guessing", () => {
     const out = sessionFunding("ev1", bookings, rows);
     const by = (n: string) => out.find((f) => f.athleteName === n)!;
-    assert.equal(by("Sara").state, "funded");
+    assert.equal(by("Sara").state, "reserved");
+    assert.equal(by("Lina").state, "payg");
     assert.equal(by("Sara").source, "credits");
     assert.equal(by("Adam").state, "waiting");
     assert.equal(by("Adam").owed?.amountMinor, 4000);
@@ -215,13 +216,18 @@ describe("sessionFunding", () => {
     assert.equal(sara([], false), "unknown");
     assert.equal(sara([], true), "unpriced");
   });
-  it("only a covering status is funded; released and unknown statuses say so (Y8)", () => {
-    const one = (status: string) =>
-      sessionFunding("ev1", bookings, [{ ...rows[0]!, status }]).find(
+  it("green funded only for used allowance or credits; held, reserved and pay as you go never read as funded (N3)", () => {
+    const one = (status: string, source = "credits") =>
+      sessionFunding("ev1", bookings, [{ ...rows[0]!, status, source }]).find(
         (f) => f.athleteName === "Sara",
       )!.state;
-    for (const s of ["held", "reserved", "consumed", "forfeited"])
-      assert.equal(one(s), "funded", s);
+    assert.equal(one("consumed"), "funded");
+    assert.equal(one("consumed", "allowance"), "funded");
+    assert.equal(one("held"), "reserved");
+    assert.equal(one("reserved", "allowance"), "reserved");
+    for (const s of ["held", "reserved", "consumed"]) assert.equal(one(s, "payg"), "payg", s);
+    assert.equal(one("forfeited"), "forfeited");
+    assert.equal(one("forfeited", "payg"), "forfeited");
     assert.equal(one("released"), "released");
     assert.equal(one("expired"), "released");
     assert.equal(one("something-new"), "unknown");

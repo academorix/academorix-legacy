@@ -89,9 +89,10 @@ const CALLS = [
 describe.each(AUTHORITIES)("academy side (%s)", (authorityId) => {
   it("lists its calls in the registry", () => {
     for (const call of CALLS) expect(OVERSIGHT_METHOD_DOMAINS[call]).toBe("academySide");
-    for (const call of CALLS)
-      if (call.startsWith("get")) expect(OVERSIGHT_WRITES).not.toContain(call);
-      else expect(OVERSIGHT_WRITES).toContain(call);
+    for (const call of CALLS.filter((c) => c.startsWith("get")))
+      expect(OVERSIGHT_WRITES).not.toContain(call);
+    for (const call of CALLS.filter((c) => !c.startsWith("get")))
+      expect(OVERSIGHT_WRITES).toContain(call);
   });
 
   describe("who is signed in", () => {

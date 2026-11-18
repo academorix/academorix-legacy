@@ -95,6 +95,9 @@ const counts = (answer: unknown) =>
         "kind" in v &&
         ((v as Count).kind === "suppressed" || ((v as Count).kind === "value" && "n" in v)),
     );
+/** The number in every count an answer shows (a suppressed cell has none). */
+const shownCounts = (answer: unknown) =>
+  counts(answer).flatMap((c) => (c.kind === "value" ? [c.n] : []));
 const rates = (answer: unknown) =>
   walk(answer)
     .map((n) => n.value)
@@ -1183,8 +1186,9 @@ for (const adapter of ADAPTERS) {
           const list = await t.api.listAcademies(figure.filter);
           expect(list.total, figure.key).toBe(figure.count);
           // Every row the filter keeps matches it.
-          if (figure.filter.band)
-            expect(list.items.every((r) => r.band === figure.filter.band)).toBe(true);
+          const { band } = figure.filter;
+          const outside = band ? list.items.filter((r) => r.band !== band) : [];
+          expect(outside).toEqual([]);
         }
 
         // Totals add up across offices, for the register and for every filter.
@@ -1267,14 +1271,13 @@ for (const adapter of ADAPTERS) {
           expect(page.branches.length).toBeGreaterThan(0);
           expect(page.band).toBe(row.band);
           expect(page.licence.number).toBe(row.licence.number);
-          if (page.licence.history.length)
-            expect(page.licence.history[page.licence.history.length - 1]!.kind).toBe("first_issue");
-          if (page.staff)
-            expect(page.staff.fullyVerified + page.staff.notVerified).toBe(page.staff.total);
+          // The oldest entry of a licence's history, when it has one, is its first issue.
+          expect(page.licence.history.slice(-1).every((h) => h.kind === "first_issue")).toBe(true);
+          for (const staff of page.staff ? [page.staff] : [])
+            expect(staff.fullyVerified + staff.notVerified).toBe(staff.total);
           // Everything the activity opens is there.
-          for (const entry of page.activity)
-            if (entry.opens)
-              expect((await t.api.getEntity(entry.opens)).kind).toBe(entry.opens.kind);
+          for (const opens of page.activity.flatMap((entry) => (entry.opens ? [entry.opens] : [])))
+            expect((await t.api.getEntity(opens)).kind).toBe(opens.kind);
         }
         // The board's own academy.
         const first = rows.find((r) => r.score === 86)!;
@@ -1349,15 +1352,18 @@ for (const adapter of ADAPTERS) {
             standards: 28,
             gates: 6,
           });
-          if (!card.pillars) {
-            expect(card.score).toBeNull();
-            if (card.band === "provisional") {
-              provisional += 1;
-              expect(card.provisional!.pillars).toHaveLength(7);
-              expect(card.provisional!.scoreOn > card.provisional!.linkedOn).toBe(true);
-            } else expect(card.provisional).toBeUndefined();
-            continue;
+          for (const unscored of card.pillars ? [] : [card]) {
+            expect(unscored.score).toBeNull();
+            const provisionalOnes = unscored.band === "provisional" ? [unscored] : [];
+            provisional += provisionalOnes.length;
+            for (const waiting of provisionalOnes) {
+              expect(waiting.provisional!.pillars).toHaveLength(7);
+              expect(waiting.provisional!.scoreOn > waiting.provisional!.linkedOn).toBe(true);
+            }
+            for (const other of unscored.band === "provisional" ? [] : [unscored])
+              expect(other.provisional).toBeUndefined();
           }
+          if (!card.pillars) continue;
           // Points add up to the score, weights to 100, standards to their pillar.
           expect(card.pillars.reduce((n, p) => n + p.points, 0)).toBe(card.score);
           expect(card.pillars.reduce((n, p) => n + p.weight, 0)).toBe(100);
@@ -1378,8 +1384,9 @@ for (const adapter of ADAPTERS) {
               expect(s.points).toBeGreaterThanOrEqual(0);
               expect(s.points).toBeLessThanOrEqual(s.weight);
               expect(Boolean(s.whatWouldRaise)).toBe(s.points < s.weight);
-              if (s.whatWouldRaise) expect(s.whatWouldRaise.points).toBe(s.weight - s.points);
-              if (s.gateFailed) expect(s.gate && s.points === 0).toBe(true);
+              for (const raise of s.whatWouldRaise ? [s.whatWouldRaise] : [])
+                expect(raise.points).toBe(s.weight - s.points);
+              expect(!s.gateFailed || (s.gate && s.points === 0)).toBe(true);
             }
           }
           expect(card.history[card.history.length - 1]!.score).toBe(card.score);
@@ -1387,13 +1394,14 @@ for (const adapter of ADAPTERS) {
           // A failed gate means the lowest band, and its pillar comes first.
           const failed = card.pillars.some((p) => p.gateFailed);
           expect(Boolean(card.failedGate)).toBe(failed);
-          if (failed) {
-            withGate += 1;
-            expect(card.band).toBe("below");
-            expect(card.pillars[0]!.gateFailed).toBe(true);
-            expect(card.pillars[0]!.standards.some((s) => s.gateFailed)).toBe(true);
-            expect(card.failedGate!.caseId).toMatch(/-2026-027$/);
-            expect(card.failedGate!.ifResolved).toEqual({ score: 53, band: "improving" });
+          const gated = failed ? [card] : [];
+          withGate += gated.length;
+          for (const lowest of gated) {
+            expect(lowest.band).toBe("below");
+            expect(lowest.pillars![0]!.gateFailed).toBe(true);
+            expect(lowest.pillars![0]!.standards.some((s) => s.gateFailed)).toBe(true);
+            expect(lowest.failedGate!.caseId).toMatch(/-2026-027$/);
+            expect(lowest.failedGate!.ifResolved).toEqual({ score: 53, band: "improving" });
           }
           // The drawer shows the same pillars.
           const e = await t.api.getEntity({ kind: "academy", id: row.academy.id });
@@ -1455,13 +1463,15 @@ for (const adapter of ADAPTERS) {
           expect(staff.total).toBe(page.staff?.total ?? 0);
           expect(staff.items.length).toBeLessThanOrEqual(staff.total);
           // Under the rate base a share is never shown, only the counts.
-          if (staff.total < 20) expect(staff.summary.verifiedShare.kind).toBe("tooFew");
+          for (const share of staff.total < 20 ? [staff.summary.verifiedShare] : [])
+            expect(share.kind).toBe("tooFew");
           for (const m of staff.items) {
             expect(m.name.en).toBeTruthy();
             expect(m.initials).toMatch(/^[A-Z]{2}$/);
             for (const c of Object.values(m.credentials)) {
               expect(statuses).toContain(c.status);
-              if (c.maskedReference) expect(c.maskedReference).toMatch(/^[A-Z0-9]{4}$/);
+              for (const reference of c.maskedReference ? [c.maskedReference] : [])
+                expect(reference).toMatch(/^[A-Z0-9]{4}$/);
             }
           }
           // Not verified first.
@@ -1685,7 +1695,8 @@ for (const adapter of ADAPTERS) {
             .catch((x: unknown) => x);
           expect(isApiError(e), JSON.stringify(input)).toBe(true);
           expect((e as { code: string }).code).toBe(code);
-          if (reason) expect((e as { reason?: string }).reason).toBe(reason);
+          for (const expected of reason ? [reason] : [])
+            expect((e as { reason?: string }).reason).toBe(expected);
         };
         await refusedWith({ ...good, date: "2026-11-13" }, "invalid_argument");
         await refusedWith({ ...good, date: month.today, time: "08:00" }, "invalid_argument");
@@ -2115,8 +2126,10 @@ for (const adapter of ADAPTERS) {
           expect(isApiError(e), JSON.stringify(input)).toBe(true);
           const error = e as { code: string; reason?: string; details: { field: string }[] };
           expect(error.code, JSON.stringify(input)).toBe(code);
-          if (more?.reason) expect(error.reason).toBe(more.reason);
-          if (more?.field) expect(error.details.map((d) => d.field)).toContain(more.field);
+          for (const expected of more?.reason ? [more.reason] : [])
+            expect(error.reason).toBe(expected);
+          for (const field of more?.field ? [more.field] : [])
+            expect(error.details.map((d) => d.field)).toContain(field);
         };
         // The reason: 20 to 500 characters.
         await refusedWith({ reason: "Too short." }, "invalid_argument", { field: "reason" });
@@ -2354,8 +2367,7 @@ for (const adapter of ADAPTERS) {
           for (const answer of answers) {
             for (const node of walk(answer))
               expect(node.path.split(".").pop()!, node.path).not.toMatch(CHILD_FIELDS);
-            for (const c of counts(answer))
-              if (c.kind === "value") expect(c.n).toBeGreaterThanOrEqual(profile.minCount);
+            for (const n of shownCounts(answer)) expect(n).toBeGreaterThanOrEqual(profile.minCount);
           }
         }
         expect(answers.length).toBeGreaterThan(60);
@@ -2378,19 +2390,21 @@ for (const adapter of ADAPTERS) {
         const listed = (group: OversightTextKeyGroup, k: string) =>
           (OVERSIGHT_TEXT_KEYS[group] as readonly string[]).includes(k);
         let textRefs = 0;
+        const unlistedKeys: string[] = [];
         for (const { path, value } of answers.flatMap((a) => walk(a))) {
           const name = path.split(".").pop()!;
           if (typeof value === "string") {
-            if (name === "consequenceKey")
-              expect(listed("inspectionConsequence", value), path).toBe(true);
-            if (name === "reasonKey") expect(listed("closureReason", value), path).toBe(true);
-            if (name === "standardKey" || name === "textKey")
-              expect(listed("standard", value), `${path} ${value}`).toBe(true);
-            if (name === "titleKey")
-              expect(
-                listed("standard", value) || listed("caseTitle", value),
-                `${path} ${value}`,
-              ).toBe(true);
+            const isListed =
+              name === "consequenceKey"
+                ? listed("inspectionConsequence", value)
+                : name === "reasonKey"
+                  ? listed("closureReason", value)
+                  : name === "standardKey" || name === "textKey"
+                    ? listed("standard", value)
+                    : name === "titleKey"
+                      ? listed("standard", value) || listed("caseTitle", value)
+                      : true;
+            if (!isListed) unlistedKeys.push(`${path} ${value}`);
             continue;
           }
           if (value === null || typeof value !== "object" || Array.isArray(value)) continue;
@@ -2403,6 +2417,7 @@ for (const adapter of ADAPTERS) {
           expect(listed(group!, text.key), `${path} ${text.key}`).toBe(true);
           textRefs += 1;
         }
+        expect(unlistedKeys).toEqual([]);
         expect(textRefs).toBeGreaterThan(100);
       });
     });
@@ -2679,9 +2694,9 @@ for (const adapter of ADAPTERS) {
         small.ageBands.forEach((band, i) =>
           expect(hidden(small.rows.map((row) => row.cells[i]!)), band).not.toBe(1),
         );
-        if (profile.minCount === 6) expect(small.hidden).toEqual({ underFloor: 1, secondary: 3 });
-        for (const c of counts(r))
-          if (c.kind === "value") expect(c.n).toBeGreaterThanOrEqual(profile.minCount);
+        for (const hiddenCounts of profile.minCount === 6 ? [small.hidden] : [])
+          expect(hiddenCounts).toEqual({ underFloor: 1, secondary: 3 });
+        for (const n of shownCounts(r)) expect(n).toBeGreaterThanOrEqual(profile.minCount);
         for (const node of walk(r)) expect(node.path.split(".").pop()!).not.toMatch(CHILD_FIELDS);
 
         expect((await t.api.getMinisterReport({ month: "2026-11" })).month).toBe("2026-11");
@@ -2862,8 +2877,10 @@ for (const adapter of ADAPTERS) {
           expect(isApiError(e), JSON.stringify(input)).toBe(true);
           const error = e as { code: string; reason?: string; details: { field: string }[] };
           expect(error.code, JSON.stringify(input)).toBe(code);
-          if (more?.reason) expect(error.reason).toBe(more.reason);
-          if (more?.field) expect(error.details.map((d) => d.field)).toContain(more.field);
+          for (const expected of more?.reason ? [more.reason] : [])
+            expect(error.reason).toBe(expected);
+          for (const field of more?.field ? [more.field] : [])
+            expect(error.details.map((d) => d.field)).toContain(field);
         };
         // Medical and safeguarding records are never shared through a request.
         await refusedWith({ recordKind: "medical_record" }, "invalid_argument", {
@@ -3355,14 +3372,14 @@ for (const adapter of ADAPTERS) {
           total: { kind: "value", n: 240 },
         });
         expect(sees.hidden.underFloor).toBeGreaterThan(0);
-        for (const c of counts(sees))
-          if (c.kind === "value") expect(c.n).toBeGreaterThanOrEqual(profile.minCount);
+        for (const n of shownCounts(sees)) expect(n).toBeGreaterThanOrEqual(profile.minCount);
         const hidden = (cells: readonly Count[]) =>
           cells.filter((c) => c.kind === "suppressed").length;
         expect(hidden(sees.rows.map((r) => r.girls))).not.toBe(1);
         expect(hidden(sees.rows.map((r) => r.boys))).not.toBe(1);
         for (const r of sees.rows) expect(hidden([r.girls, r.boys]), r.ageBand).not.toBe(1);
-        if (profile.minCount === 6) expect(sees.hidden).toEqual({ underFloor: 1, secondary: 3 });
+        for (const hiddenCounts of profile.minCount === 6 ? [sees.hidden] : [])
+          expect(hiddenCounts).toEqual({ underFloor: 1, secondary: 3 });
         expect(await api.submitPortalReport({ ...good, idempotencyKey })).toEqual(receipt);
 
         const home = await api.getPortalHome();
@@ -3402,12 +3419,12 @@ for (const adapter of ADAPTERS) {
         expect(a.enabled).toBe(profile.assistant.enabled);
         expect(can.useAssistant).toBe(profile.assistant.enabled);
         expect(a.processedIn.en).toBeTruthy();
-        if (profile.assistant.enabled) {
-          expect(a.turnedOnBy).toBeNull();
-          expect(a.suggestions.map((s) => s.id)).toEqual(OVERSIGHT_TEXT_KEYS.assistantQuestion);
-          expect(a.suggestions.filter((s) => s.kind === "draft")).toHaveLength(2);
-          return;
+        for (const on of profile.assistant.enabled ? [a] : []) {
+          expect(on.turnedOnBy).toBeNull();
+          expect(on.suggestions.map((s) => s.id)).toEqual(OVERSIGHT_TEXT_KEYS.assistantQuestion);
+          expect(on.suggestions.filter((s) => s.kind === "draft")).toHaveLength(2);
         }
+        if (profile.assistant.enabled) return;
         expect(a.suggestions).toEqual([]);
         expect(a.turnedOnBy).toBeTruthy();
         await expect(ask(t.api, { questionId: "licences_expiring" })).rejects.toSatisfy(
@@ -3448,21 +3465,20 @@ for (const adapter of ADAPTERS) {
           }
           const ids = parts.sources.map((s) => s.id);
           for (const b of parts.blocks) {
-            if (b.kind === "paragraph") {
-              expect(listed("assistantText", b.text.key), b.text.key).toBe(true);
-              for (const id of b.sourceIds) expect(ids).toContain(id);
-              continue;
+            for (const paragraph of b.kind === "paragraph" ? [b] : []) {
+              expect(listed("assistantText", paragraph.text.key), paragraph.text.key).toBe(true);
+              for (const id of paragraph.sourceIds) expect(ids).toContain(id);
             }
+            if (b.kind === "paragraph") continue;
             for (const k of b.columnKeys) expect(listed("assistantColumn", k), k).toBe(true);
             for (const row of b.rows) {
               expect(row.sourceIds.length).toBeGreaterThan(0);
               for (const id of row.sourceIds) expect(ids).toContain(id);
-              if (row.label.type === "text")
-                expect(listed("assistantLabel", row.label.text.key)).toBe(true);
+              for (const label of row.label.type === "text" ? [row.label] : [])
+                expect(listed("assistantLabel", label.text.key)).toBe(true);
             }
           }
-          for (const c of counts(a))
-            if (c.kind === "value") expect(c.n).toBeGreaterThanOrEqual(profile.minCount);
+          for (const n of shownCounts(a)) expect(n).toBeGreaterThanOrEqual(profile.minCount);
           for (const node of walk(a)) expect(node.path.split(".").pop()!).not.toMatch(CHILD_FIELDS);
         }
         // Figures about children keep their privacy types.
@@ -3497,9 +3513,9 @@ for (const adapter of ADAPTERS) {
         ]) {
           const a = await ask(t.api, { text });
           expect(a.kind, text).toBe("refusal");
-          if (a.kind === "refusal") {
-            expect(a.reason, text).toBe("child_name");
-            expect(a.pointer?.type, text).toBe("named_record_request");
+          for (const refusedOne of a.kind === "refusal" ? [a] : []) {
+            expect(refusedOne.reason, text).toBe("child_name");
+            expect(refusedOne.pointer?.type, text).toBe("named_record_request");
           }
         }
         const decision = await ask(t.api, { text: "Should we fine them?" });
@@ -3569,13 +3585,14 @@ for (const adapter of ADAPTERS) {
             reason: "outside_role",
           });
           const sports = await ask(t.api, { questionId: "athletes_by_sport" });
-          for (const c of counts(sports)) if (c.kind === "value") expect(c.n).toBeLessThan(7240);
+          for (const n of shownCounts(sports)) expect(n).toBeLessThan(7240);
           const a = await ask(t.api, { questionId: "first_aid_expired" });
           const { suggestions } = await t.api.getAssistant();
           const about = suggestions.find((s) => s.id === "first_aid_expired")!.params!.officeId;
           const inReach = session.reach.officeIds.includes(String(about));
           expect(a.kind, session.official.id).toBe(inReach ? "answer" : "refusal");
-          if (a.kind === "refusal") expect(a.reason).toBe("outside_reach");
+          for (const outside of a.kind === "refusal" ? [a] : [])
+            expect(outside.reason).toBe("outside_reach");
           // A child's name is refused whoever asks, and nothing about an academy outside reach.
           const child = await ask(t.api, { questionId: "child_in_incident" });
           if (child.kind !== "refusal") throw new Error("expected a refusal");
@@ -3661,8 +3678,7 @@ for (const adapter of ADAPTERS) {
         );
         let textRefs = 0;
         for (const answer of answers) {
-          for (const c of counts(answer))
-            if (c.kind === "value") expect(c.n).toBeGreaterThanOrEqual(floor);
+          for (const n of shownCounts(answer)) expect(n).toBeGreaterThanOrEqual(floor);
           for (const { path, value } of walk(answer)) {
             expect(path.split(".").pop()!, path).not.toMatch(CHILD_FIELDS);
             if (value === null || typeof value !== "object" || Array.isArray(value)) continue;
@@ -3858,9 +3874,9 @@ for (const adapter of ADAPTERS) {
         const seedOf = (name: string) => (JSON.parse(pictureOfName.get(name)!) as Picture).seed;
         const seeds = [...pictureOfName.keys()].map(seedOf);
         expect(new Set(seeds).size).toBe(seeds.length);
-        for (const [name, key] of Object.entries(def.drawnAs))
-          if (pictureOfName.has(name))
-            expect(DRAWN_CHARACTER_KEYS[characterIndex(seedOf(name))]).toBe(key);
+        const drawnPeople = Object.entries(def.drawnAs).filter(([name]) => pictureOfName.has(name));
+        for (const [name, key] of drawnPeople)
+          expect(DRAWN_CHARACTER_KEYS[characterIndex(seedOf(name))]).toBe(key);
         // Two people of one list (the officials, an academy's owner and staff) do not share a
         // character while the pool allows.
         const lists = [

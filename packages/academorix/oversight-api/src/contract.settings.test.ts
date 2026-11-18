@@ -75,9 +75,10 @@ describe.each(AUTHORITIES)("settings (%s)", (authorityId) => {
   it("lists its calls in the registry", () => {
     for (const call of CALLS) expect(OVERSIGHT_METHOD_DOMAINS[call]).toBe("settings");
     const reads = ["getSignInSettings", "getBrandSettings", "getConnections", "getConnection"];
-    for (const call of CALLS)
-      if (!call.startsWith("get")) expect(OVERSIGHT_WRITES).toContain(call);
-      else expect(reads.concat("getBoundaries", "getPlanningZones")).toContain(call);
+    for (const call of CALLS.filter((c) => !c.startsWith("get")))
+      expect(OVERSIGHT_WRITES).toContain(call);
+    for (const call of CALLS.filter((c) => c.startsWith("get")))
+      expect(reads.concat("getBoundaries", "getPlanningZones")).toContain(call);
   });
 
   it("is the head of licensing's alone", async () => {

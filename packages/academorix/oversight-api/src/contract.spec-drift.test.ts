@@ -88,7 +88,8 @@ describe("route table: shape", () => {
       );
     for (const purpose of new Set(Object.values(OVERSIGHT_STEP_UP)))
       expect(STEP_UP_FOLLOWS_POLICY, purpose).toHaveProperty(purpose);
-    for (const [method, r] of entries) if (r.stepUp) expect(r.session, method).not.toBe("none");
+    for (const [method, r] of entries.filter(([, e]) => e.stepUp))
+      expect(r.session, method).not.toBe("none");
   });
 
   it("keeps verbs, status codes and flags consistent", () => {
@@ -99,35 +100,35 @@ describe("route table: shape", () => {
       expect(r.headers.includes("X-Oversight-Request"), `${method} CSRF header`).toBe(
         r.verb !== "GET",
       );
-      if (r.verb === "GET") expect(r.body, method).toEqual([]);
-      else expect(r.query, method).toEqual([]);
+      // A GET has no body; any other verb has no query.
+      expect(r.verb === "GET" ? r.body : r.query, method).toEqual([]);
       expect(r.success === 204, `${method} 204 = no answer`).toBe(schemas[method]!.output === null);
       expect(r.success === 202, `${method} 202 = async`).toBe(r.async === true);
       expect(r.deprecated === true, `${method} deprecated`).toBe(schemas[method]!.deprecated);
-      if (r.demoOnly) expect(r.deprecated, method).toBe(true);
-      if (r.governed) {
-        expect(r.verb, method).not.toBe("GET");
-        expect(JSON.stringify(schemas[method]!.output), method).toContain("PendingApprovalAnswer");
-      } else {
-        expect(JSON.stringify(schemas[method]!.output), method).not.toContain(
-          "PendingApprovalAnswer",
-        );
-      }
     }
+    for (const [method, r] of entries.filter(([, e]) => e.demoOnly))
+      expect(r.deprecated, method).toBe(true);
+    for (const [method, r] of entries.filter(([, e]) => e.governed)) {
+      expect(r.verb, method).not.toBe("GET");
+      expect(JSON.stringify(schemas[method]!.output), method).toContain("PendingApprovalAnswer");
+    }
+    for (const [method] of entries.filter(([, e]) => !e.governed))
+      expect(JSON.stringify(schemas[method]!.output), method).not.toContain(
+        "PendingApprovalAnswer",
+      );
   });
 });
 
 describe("route table: services", () => {
   it("names the service that owns every route, and puts its path under that service's roots", () => {
     const roots = (path: string) => path.split("/")[1];
-    for (const [method, r] of entries) {
+    for (const [method, r] of entries)
       expect(["oversight", "identity", "tenancy"], method).toContain(r.service);
-      // `services/oversight` owns only Oversight's own data: never a sign-in root.
-      if (r.service === "oversight")
-        expect(["authority", "identity", "public"], `${method} ${r.path}`).not.toContain(
-          roots(r.path),
-        );
-    }
+    // `services/oversight` owns only Oversight's own data: never a sign-in root.
+    for (const [method, r] of entries.filter(([, e]) => e.service === "oversight"))
+      expect(["authority", "identity", "public"], `${method} ${r.path}`).not.toContain(
+        roots(r.path),
+      );
   });
 
   it("puts the authority's members, invitations, single sign-on and step-up in identity, the policy and context in tenancy", () => {
@@ -193,13 +194,13 @@ describe("route table: paths", () => {
   it("writes plural-resource, kebab-case paths with parameters named after the input", () => {
     for (const [method, r] of entries) {
       expect(r.path.startsWith("/"), method).toBe(true);
-      const params: string[] = [];
-      for (const seg of r.path.split("/").filter(Boolean)) {
-        if (seg.startsWith(":")) {
-          expect(seg, `${method} parameter`).toMatch(/^:[a-z][A-Za-z0-9]*$/);
-          params.push(seg.slice(1));
-        } else expect(seg, `${method} segment`).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
-      }
+      const segments = r.path.split("/").filter(Boolean);
+      const paramSegments = segments.filter((seg) => seg.startsWith(":"));
+      for (const seg of paramSegments)
+        expect(seg, `${method} parameter`).toMatch(/^:[a-z][A-Za-z0-9]*$/);
+      for (const seg of segments.filter((s) => !s.startsWith(":")))
+        expect(seg, `${method} segment`).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
+      const params = paramSegments.map((seg) => seg.slice(1));
       expect(r.pathParams, `${method} pathParams`).toEqual(params);
       expect(new Set(params).size, `${method} repeats a parameter`).toBe(params.length);
     }
@@ -215,15 +216,16 @@ describe("route table: paths", () => {
 
 describe("route table: fields of the input", () => {
   it("puts every field of every input in exactly one place, and none that is not there", () => {
-    for (const [method, r] of entries) {
+    for (const [method, r] of entries.filter(([, e]) => e.body === "whole")) {
       const m = committedSchemas.methods[method]!;
-      if (r.body === "whole") {
-        expect(m.inputFields, `${method}: a whole body is for a union input`).toBeNull();
-        expect(m.input, method).not.toBeNull();
-        expect(r.pathParams, method).toEqual([]);
-        expect(r.query, method).toEqual([]);
-        continue;
-      }
+      expect(m.inputFields, `${method}: a whole body is for a union input`).toBeNull();
+      expect(m.input, method).not.toBeNull();
+      expect(r.pathParams, method).toEqual([]);
+      expect(r.query, method).toEqual([]);
+    }
+    for (const [method, r] of entries) {
+      if (r.body === "whole") continue;
+      const m = committedSchemas.methods[method]!;
       const fields = Object.keys(m.inputFields ?? {});
       const placed = [
         ...r.pathParams,
@@ -237,8 +239,9 @@ describe("route table: fields of the input", () => {
       expect(fields.includes("revision"), `${method} revision`).toBe(
         r.headers.includes("If-Match"),
       );
-      if (r.headers.includes("If-Match")) expect(r.body, method).toContain("revision");
     }
+    for (const [method, r] of entries.filter(([, e]) => e.headers.includes("If-Match")))
+      expect(r.body, method).toContain("revision");
   });
 
   it("marks a path parameter required in the input", () => {

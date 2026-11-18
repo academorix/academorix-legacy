@@ -975,10 +975,14 @@ describe.each(AUTHORITIES)("writes that take a file (%s)", (authorityId) => {
     const doc = await t.scanned("evidence_document", "insurance.pdf", "application/pdf", PNG);
     expect(doc).toMatchObject({ scanState: "clean", purpose: "evidence_document" });
     const requirements = await t.api.getAcademyRequirements();
-    const open = requirements.groups.flatMap((g) => g.rows).find((r) => r.action === "add");
-    if (open) {
+    // The first requirement still waiting for a file, if the academy has one.
+    const open = requirements.groups
+      .flatMap((g) => g.rows)
+      .filter((r) => r.action === "add")
+      .slice(0, 1);
+    for (const row of open) {
       const sent = await t.api.sendAcademyRequirement({
-        requirementId: open.id,
+        requirementId: row.id,
         source: "upload",
         fileId: doc.fileId,
         idempotencyKey: key(),

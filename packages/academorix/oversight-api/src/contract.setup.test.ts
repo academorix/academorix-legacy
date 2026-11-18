@@ -110,10 +110,11 @@ describe.each(AUTHORITIES)("first run (%s)", (authorityId) => {
     await signInAs("inspector");
     await firstRun(true);
     const session = (await api.getSession())!;
-    if (!session.can.sections.includes("overview")) {
-      expect(isApiError(await failure(() => api.getFirstRun()), "permission_denied")).toBe(true);
-      return;
-    }
+    const canSeeOverview = session.can.sections.includes("overview");
+    // Without the overview section the server refuses the read.
+    const refusal = canSeeOverview ? null : await failure(() => api.getFirstRun());
+    expect(canSeeOverview || isApiError(refusal, "permission_denied")).toBe(true);
+    if (!canSeeOverview) return;
     const mine = await api.getFirstRun();
     expect(mine.academies.invited).toBeLessThan(12);
     expect(mine.waiting.academies.length).toBeLessThan(all.length);

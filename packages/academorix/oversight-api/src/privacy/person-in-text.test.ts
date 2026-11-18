@@ -88,10 +88,12 @@ describe("the refusal", () => {
     expect(() => refuseAPerson("note", undefined, raise)).not.toThrow();
     expect(() => refuseAPerson("note", "", raise)).not.toThrow();
     expect(() => refuseAPerson("grounds", PEOPLE.arabicDigits, raise)).toThrow(Refused);
+    let caught: unknown;
     try {
       refuseAPerson("grounds", PEOPLE.email, raise);
     } catch (e) {
-      expect((e as Refused).refusal.fields[0]!.field).toBe("grounds");
+      caught = e;
     }
+    expect((caught as Refused).refusal.fields[0]!.field).toBe("grounds");
   });
 });

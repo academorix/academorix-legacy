@@ -78,15 +78,17 @@ describe.each(AUTHORITIES)("audit (%s)", (authorityId) => {
     expect(page.items).toHaveLength(15);
     const times = page.items.map((e) => e.at);
     expect([...times].sort().reverse()).toEqual(times);
-    for (const e of page.items) {
-      expect(listed).toContain(e.what.key);
-      if (e.detail) expect(listed).toContain(e.detail.key);
-      for (const c of e.changes ?? []) {
-        expect(listed).toContain(c.field.key);
-        if (c.before) expect(listed).toContain(c.before.key);
-        if (c.after) expect(listed).toContain(c.after.key);
-      }
-    }
+    // Every sentence key the log shows, the ones an entry leaves out aside.
+    const keys = page.items.flatMap((e) => [
+      e.what.key,
+      ...(e.detail ? [e.detail.key] : []),
+      ...(e.changes ?? []).flatMap((c) => [
+        c.field.key,
+        ...(c.before ? [c.before.key] : []),
+        ...(c.after ? [c.after.key] : []),
+      ]),
+    ]);
+    expect(keys.filter((k) => !listed.includes(k))).toEqual([]);
     const system = page.items.filter((e) => e.actor.kind === "system");
     expect(system).toHaveLength(1);
     expect(system[0]!.academy).toEqual({ kind: "hidden" });

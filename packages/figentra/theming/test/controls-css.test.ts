@@ -51,3 +51,19 @@ describe("controls.css names only the library's own parts and states", () => {
     expect(states.length).toBeGreaterThan(3);
   });
 });
+
+describe("controls.css in forced-colors mode", () => {
+  const css = controls;
+  it("redraws the shadow edges as outlines, since the browser drops box-shadow", () => {
+    const block = css.slice(css.indexOf("@media (forced-colors: active)"));
+    expect(block).toContain("outline: 1px solid ButtonBorder");
+    for (const part of [
+      ".button--secondary",
+      ".segment",
+      ".toggle-button-group",
+      ".switch__control",
+    ])
+      expect(block).toContain(part);
+    expect(block).toContain("Highlight");
+  });
+});

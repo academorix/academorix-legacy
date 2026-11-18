@@ -247,3 +247,30 @@
     transform: none;
   }
 }
+
+/* Forced colours (Windows contrast themes): the browser drops box-shadow, and every edge above is a
+   shadow. Draw each as a real outline in the system's button colour; the chosen state takes the
+   system highlight so it is not colour alone (it also keeps its weight). */
+@media (forced-colors: active) {
+  .button--primary,
+  .button--danger,
+  .button--secondary,
+  .button--tertiary,
+  .button--outline,
+  .segment,
+  .toggle-button-group,
+  .toggle-button,
+  .tag,
+  .switch__control {
+    outline: 1px solid ButtonBorder;
+    outline-offset: -1px;
+  }
+  .segment__item[data-selected="true"],
+  .toggle-button[data-selected="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+  .switch__control[data-selected="true"] {
+    outline: 2px solid Highlight;
+  }
+}

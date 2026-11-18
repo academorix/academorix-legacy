@@ -3557,3 +3557,11 @@
   --accent-soft: oklch(0.95 0.08 130);
   --accent-soft-foreground: var(--volt-900);
 }
+
+/* The briefing form's white card on the lime slab: the card's own `.light` scope (unlayered) puts the
+   lime accent back, which overrode the ink accent of `.ov-slab .ov-form` (oversight.css, layered), so
+   the selected radio card's ring and check were lime on white (1.2:1). The ink accent again. */
+.ov-slab .ov-form.light {
+  --accent: var(--ink);
+  --accent-foreground: var(--chalk);
+}

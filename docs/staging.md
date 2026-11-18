@@ -99,9 +99,9 @@ slower under emulation, but the same binaries as GitHub's runners).
 
 ```bash
 act -l                                                                    # every job, per workflow and event
-act -j a11y-lint -W .github/workflows/console-a11y.yml                    # a real run (no install, no secret)
-act pull_request -e .github/act/pull_request.json -n -W .github/workflows/preview.yml   # dry run: the plan only
-act workflow_dispatch -n -W .github/workflows/deploy-staging.yml          # deploy / release: ONLY ever -n
+act pull_request -e .github/act/pull_request.json -n -W .github/workflows/ci.yml        # dry run: the plan only
+act pull_request -e .github/act/pull_request.json -n -W .github/workflows/previews.yml  # dry run: the plan only
+act workflow_dispatch -n -W .github/workflows/frontends.yml               # deploy / release: ONLY ever -n
 ```
 
 `act pull_request` needs an event payload (`-e .github/act/pull_request.json`). CI gets its
@@ -136,10 +136,17 @@ touch Cloudflare, Encore Cloud, Sanity and EAS for real, so locally they are dry
    Required reviewers need GitHub Enterprise on a private repository, so the human gate is the approval
    issue instead: set the repository variable `PRODUCTION_APPROVERS` (`docs/runbooks/ci.md` "Production
    approval"). The `staging` environment is created automatically; leave it without reviewers.
-5. First staging deploy creates the staging Workers; run `deploy-staging` once (`workflow_dispatch`) before
-   relying on PR preview versions, which upload to those Workers.
+5. First staging deploy creates the staging Workers; run `frontends.yml` once (`workflow_dispatch`, `env` =
+   `staging`) before relying on PR preview versions (`previews.yml`), which upload to those Workers.
 6. Landing Worker secrets (`SANITY_API_READ_TOKEN`, `SANITY_REVALIDATE_SECRET`) per Worker, including
    `academorix-web-staging`: `bash tools/scripts/secrets/sync-to-worker.sh staging staging`.
+7. **Expo** (once per Expo project; `apps/mobile/app.json` already holds `extra.eas.projectId` and `updates.url`, so
+   this app is done): `eas init` in `apps/mobile` (adds `extra.eas.projectId`), `eas update:configure` (adds
+   `updates.url` and `runtimeVersion`), `eas credentials`; `EXPO_TOKEN` goes into the vault with the other CI names
+   (`previews.yml` and `release.yml` use it). Store credentials for EAS Submit (App Store Connect API key, Play
+   service account) are uploaded to EAS by a human and not kept in CI (`docs/runbooks/mobile-release.md`).
+8. **Turbo remote cache:** off until the owner turns it on; the variables and secrets are in
+   `docs/runbooks/ci.md` section 5.
 
 ## Where things run
 
@@ -152,7 +159,10 @@ The backend, console, landing, ops console, mobile builds, CMS and Stripe per en
 
 Two kinds, never a third (see the secrets rule): application secrets live in Encore's secret
 manager per environment; developer and CI tokens live in the Infisical vault (`/agents`, `/ci`).
-A human sets every value; nothing is written into a file, test or chat.
+A human sets every value; nothing is written into a file, test or chat. Workflows refer to CI values by name only
+(`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `EXPO_TOKEN`, `SANITY_DEPLOY_TOKEN`, and the Turbo cache names in
+`docs/runbooks/ci.md` section 5); every deploy step checks that its secret is present and skips with a notice
+otherwise, so a workflow is green before the vault is wired.
 
 - Names come from the `secret("…")` declarations in `services/`. List them with
   `node tools/scripts/secrets/doctor.mjs` (names only) and copy values

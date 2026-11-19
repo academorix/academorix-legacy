@@ -29,6 +29,7 @@ import {
 import { useState } from "react";
 import { Link, useParams } from "react-router";
 
+import { fieldErrorsOf } from "@/components/platform/errors";
 import { notify } from "@/components/platform/notify";
 import { useFieldErrors } from "@/components/platform/use-field-errors";
 import { useT } from "@/lib/i18n";
@@ -43,6 +44,7 @@ import { MetricKpi } from "../analytics/metric-kpi";
 import { AutomationFlow, type AutomationFlowNode } from "./automation-flow";
 import {
   stepIsValid,
+  stepOfErrors,
   type AutomationFlowState,
   type AutomationFlowStep,
 } from "./automation-flow-model";
@@ -169,6 +171,9 @@ function AutomationEditor({
       overlay.handleSuccess();
     } catch (e) {
       const rest = fe.capture(e);
+      // Only the selected step's fields are mounted: open the step that holds the server's error.
+      const step = stepOfErrors(Object.keys(fieldErrorsOf(e)));
+      if (step) setSelected(step);
       notify.danger(t("marketing.automation.saveFailed"), {
         description: rest.length ? rest.join("; ") : errorText(e),
       });
@@ -183,6 +188,9 @@ function AutomationEditor({
       overlay.handleSuccess();
     } catch (e) {
       const rest = fe.capture(e);
+      // Only the selected step's fields are mounted: open the step that holds the server's error.
+      const step = stepOfErrors(Object.keys(fieldErrorsOf(e)));
+      if (step) setSelected(step);
       notify.danger(t("marketing.automation.statusFailed"), {
         description: rest.length ? rest.join("; ") : errorText(e),
       });

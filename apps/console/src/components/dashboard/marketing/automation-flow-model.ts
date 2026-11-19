@@ -33,3 +33,19 @@ export function moveStep(from: AutomationFlowStep, dir: 1 | -1): AutomationFlowS
   const i = AUTOMATION_FLOW_STEPS.indexOf(from) + dir;
   return AUTOMATION_FLOW_STEPS[Math.min(AUTOMATION_FLOW_STEPS.length - 1, Math.max(0, i))]!;
 }
+
+/** The step that holds a server field error, so a failed save opens where the problem is. */
+const FIELD_STEP: Readonly<Record<string, AutomationFlowStep>> = {
+  audienceId: "trigger",
+  trigger: "trigger",
+  delayDays: "wait",
+  channels: "message",
+  subject: "message",
+  body: "message",
+};
+
+/** The first step (in flow order) with an error among the given fields, or null. */
+export function stepOfErrors(fields: readonly string[]): AutomationFlowStep | null {
+  const steps = new Set(fields.map((f) => FIELD_STEP[f]).filter(Boolean));
+  return AUTOMATION_FLOW_STEPS.find((x) => steps.has(x)) ?? null;
+}

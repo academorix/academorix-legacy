@@ -5,6 +5,7 @@ import {
   firstInvalidStep,
   moveStep,
   stepIsValid,
+  stepOfErrors,
   type AutomationFlowState,
 } from "./automation-flow-model";
 
@@ -32,4 +33,10 @@ describe("automation flow", () => {
     assert.equal(moveStep("trigger", 1), "wait");
     assert.equal(moveStep("message", 1), "message");
   });
+});
+
+it("a server field error opens the step that holds it, in flow order", () => {
+  assert.equal(stepOfErrors(["name"]), null);
+  assert.equal(stepOfErrors(["body", "delayDays"]), "wait");
+  assert.equal(stepOfErrors(["audienceId"]), "trigger");
 });

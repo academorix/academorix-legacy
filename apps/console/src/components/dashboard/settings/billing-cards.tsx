@@ -22,6 +22,7 @@ import { heldUntilLabel, planPrice, serverListPrice } from "@/lib/plan-price";
 import { useDaysLabel } from "../plan/plan-banner";
 import { KpiStrip } from "../analytics/kpi-strip";
 import { MetricKpi } from "../analytics/metric-kpi";
+import { AiCapRows } from "./billing-usage-caps";
 import { SettingsRow, SettingsRows } from "./kit";
 import { useCheckoutReturn } from "./plan-shared";
 import { flowReturnUrl } from "@/lib/return-origin";
@@ -438,6 +439,7 @@ function AiCreditBody({
           value={t("console.settings.billing.ai.calls", { count: c.calls })}
         />
       ))}
+      <AiCapRows />
       {billing ? (
         <AiTopUpRows
           canBuy={billing.canManage && billing.configured && !!billing.subscription}

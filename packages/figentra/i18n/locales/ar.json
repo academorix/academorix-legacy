@@ -24252,6 +24252,7 @@
   "error.code.marketing_missing_permission_marketing_manage": "ليست لديك صلاحية إدارة التسويق.",
   "error.code.messaging_missing_permission_messages_broadcast": "ليست لديك صلاحية إرسال الرسائل الجماعية.",
   "error.code.scheduling_missing_permission_facilities_book": "ليست لديك صلاحية حجز المرافق.",
+  "error.code.scheduling_choose_valid_map_location": "اختر موقعاً صالحاً على الخريطة.",
   "console.jobs.title": "المهام",
   "console.jobs.subtitle": "عمليات الاستيراد والتصدير والأعمال المجمّعة التي بدأتها. تستمر في العمل عند إغلاق هذه النافذة.",
   "console.jobs.close": "إغلاق",

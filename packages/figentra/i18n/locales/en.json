@@ -24252,6 +24252,7 @@
   "error.code.marketing_missing_permission_marketing_manage": "You don't have permission to manage marketing.",
   "error.code.messaging_missing_permission_messages_broadcast": "You don't have permission to send broadcasts.",
   "error.code.scheduling_missing_permission_facilities_book": "You don't have permission to book facilities.",
+  "error.code.scheduling_choose_valid_map_location": "Choose a valid place on the map.",
   "console.jobs.title": "Jobs",
   "console.jobs.subtitle": "Imports, exports and bulk work you started. They keep running when you close this.",
   "console.jobs.close": "Close",

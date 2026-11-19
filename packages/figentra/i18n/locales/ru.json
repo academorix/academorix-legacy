@@ -24252,6 +24252,7 @@
   "error.code.marketing_missing_permission_marketing_manage": "У вас нет прав на управление маркетингом.",
   "error.code.messaging_missing_permission_messages_broadcast": "У вас нет прав на массовые рассылки.",
   "error.code.scheduling_missing_permission_facilities_book": "У вас нет прав на бронирование объектов.",
+  "error.code.scheduling_choose_valid_map_location": "Выберите допустимое место на карте.",
   "console.jobs.title": "Задачи",
   "console.jobs.subtitle": "Импорт, экспорт и массовые операции, которые вы запустили. Они продолжаются, даже если закрыть это окно.",
   "console.jobs.close": "Закрыть",

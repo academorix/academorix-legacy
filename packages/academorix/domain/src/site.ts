@@ -262,6 +262,11 @@ export interface SiteSeo {
   ogImage?: string | null;
   /** Ask search engines not to index (a page, or the whole site when set on the site). */
   noIndex?: boolean;
+  /**
+   * The site's Google Search Console verification code (the `content` of Google's HTML-tag
+   * method), for an academy on its free address. The site only; see `site-google-verification.ts`.
+   */
+  googleVerification?: string;
 }
 
 export interface SitePage {

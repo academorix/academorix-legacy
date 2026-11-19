@@ -104,18 +104,21 @@ six-digit code; the person opens the link or types the code in the tab where the
 
 ## Ops sign-in: a passkey or a work-email code (R1-14)
 
-An operator signs in to Ops with a passkey, or with a code sent to the work email; there is no password
-and no sign-up.
+An operator signs in to Ops with a passkey, or with the one-time link or six-digit code of an email sent
+to the work address (`operator-sign-in.ts`); there is no password and no sign-up.
 
-- `POST /auth/operator-sign-in/request` `{ email, locale? }`: always `200 { ok, expiresInSeconds,
-  resendInSeconds }` after the same time (700 ms floor) for every address. Only an account on the operator
-  roster gets a code (the console's, above, replacing an earlier one) and an email that carries the code
-  alone and no link: a link opened in another browser cannot give an `ops.` session through the Ops
-  Worker's cookie proxy (`apps/operator/AGENTS.md` rule 7). Limits: 1 per 45 s and 5 per 15 min per
-  address, 20 per 15 min per network.
-- The code is typed on the Ops origin at `POST /auth/sign-in/email-otp` (through the Worker, so the cookie
-  is the Ops host's). With the Ops `Origin` it works for the roster only; a refusal is the console's one
-  `400 INVALID_OTP`.
+- `POST /auth/operator-sign-in/request` `{ email, challenge, locale? }`: always the same answer after the
+  same time for every address. Only an account on the operator roster gets a request row and an email,
+  which carries a one-time link (`<ops>/sign-in/link#t=<token>`, the token in the fragment) and a
+  six-digit code. Both live ten minutes, work once and belong to one row; a new request voids the earlier
+  ones. `challenge` is the SHA-256 of a verifier the asking browser keeps, so the row works only from that
+  browser. Limits: 1 per 45 s and 5 per 15 min per address, 20 per 15 min per network.
+- `POST /auth/operator-sign-in/link` `{ token, verifier }` or `POST /auth/operator-sign-in/code`
+  `{ email, code, verifier }` consumes the row and creates the session; five wrong tries void it. A link
+  opened in another browser has no verifier: the page points to the code, typed in the tab that asked.
+- The console's own sign-in routes are not Ops ways in: from the Ops `Origin`, `/sign-in/email-otp`,
+  `/sign-in/magic-link`, `/sign-in/email`, social, username, phone, sign-up and password reset answer
+  `403 OPS_IS_PASSWORDLESS` (`OPS_REFUSED_PATHS`), whatever the `identity.operatorSignIn` flag says.
 - The session has no second factor. Support's `operatorWith` refuses every operator action until one is
   proved, so a new operator cannot skip "Add a second step": the gate offers `POST /identity/me/step-up`
   (an account that has a factor) or enrolment (an account that has none).
@@ -126,3 +129,10 @@ and no sign-up.
   proved a factor, or the account has none and its roster entry is inside `enrol_until` (support migration
   9; 7 days from an invite or a factor reset). So the inbox alone never gives a factor. A finished
   enrolment stamps that session with the factor.
+- Changing a factor (N8): an account with no password may use the two-step routes (`allowPasswordless`)
+  only if it is on the roster while `security.factor.passwordlessOperators` is on; anyone else with no
+  password is refused (`PASSWORD_REQUIRED_FOR_FACTOR`). Even then, turning two-step off, reading the
+  authenticator secret, making backup codes, or enabling over an existing factor needs a fresh proof at
+  least as strong as the factor: a passkey or the current authenticator code within the step-up window
+  (10 minutes); otherwise `403 FACTOR_CHANGE_NEEDS_PROOF`. A session backed only by an emailed link or code
+  never changes a second factor. An account with a password is asked for it by the library.

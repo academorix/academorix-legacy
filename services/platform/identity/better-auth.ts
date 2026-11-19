@@ -467,8 +467,11 @@ function create() {
       // decides first: starting an enrolment (ENROL_START_PATHS) only when invited or after a
       // proved factor. Turning two-step on or off, reading its secret URI and making backup codes
       // (PASSWORDLESS_FACTOR_PATHS) are open to an account with no password only for a roster
-      // member, while the platform setting `security.factor.passwordlessOperators` is on (N8);
-      // nothing here asks a proved factor first for those routes.
+      // member, while the platform setting `security.factor.passwordlessOperators` is on (N8).
+      // Changing an EXISTING factor (off, the secret URI, backup codes, enable over a factor)
+      // also needs a fresh passkey or authenticator-code proof on the session
+      // (operator-sign-in.ts freshStrongProof, FACTOR_CHANGE_NEEDS_PROOF): a session backed only
+      // by an emailed link or code never changes a second factor (lead, wave 9).
       twoFactor({ issuer: "Academorix", allowPasswordless: true }),
       magicLink({
         expiresIn: 15 * 60,

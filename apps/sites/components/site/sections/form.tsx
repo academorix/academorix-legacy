@@ -124,7 +124,7 @@ export async function FormSection({
         <FallbackLine ctx={ctx} s={s} />
         {head}
         {cfg?.on ? (
-          <div className="st-actions">
+          <div className="st-actions" data-st-primary="">
             <SiteNavLink ctx={ctx} className="st-btn" href={at(home)}>
               {kind === "register" ? w.registerStart : w.askStart}
               <Ic className="dir" name="chevronEnd" size={16} />

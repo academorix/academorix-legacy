@@ -179,7 +179,12 @@ async function AllNews({ s, ctx, first }: { s: SiteNewsSection; ctx: SiteCtx; fi
                   publishedAt={featured.publishedAt}
                   timeZone={list.timeZone}
                 />
-                <SiteNavLink ctx={ctx} className="st-btn" href={postHref(ctx, featured.slug)}>
+                <SiteNavLink
+                  ctx={ctx}
+                  className="st-btn"
+                  data-st-primary=""
+                  href={postHref(ctx, featured.slug)}
+                >
                   {w.readPost}
                 </SiteNavLink>
               </div>

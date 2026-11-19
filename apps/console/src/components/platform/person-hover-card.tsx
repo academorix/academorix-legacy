@@ -64,15 +64,17 @@ export function PersonHoverCard({
         aria-expanded={open}
         aria-haspopup="dialog"
         aria-label={t("console.personCard.open", { name })}
-        className="cursor-default rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-focus"
+        className="cursor-pointer rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-focus"
         role="button"
         tabIndex={0}
-        onBlur={() => later(false, CLOSE_DELAY)}
+        // No open on focus and no close on blur (review of R1-112): the dialog takes focus when it
+        // opens, so focus and blur would close and reopen it in a loop. The keyboard opens it with
+        // Enter or Space, touch with a press, the mouse by pointing; it closes by Escape, by
+        // pressing outside (the popover's own dismissal) or when the mouse leaves.
         onClick={(e) => {
           e.stopPropagation();
           later(true, 0);
         }}
-        onFocus={() => later(true, 0)}
         onKeyDown={(e) => {
           if (e.key === "Escape") later(false, 0);
           if (e.key === "Enter" || e.key === " ") {
@@ -86,7 +88,14 @@ export function PersonHoverCard({
       >
         {children}
       </span>
-      <Popover isOpen={open} onOpenChange={setOpen}>
+      <Popover
+        isOpen={open}
+        onOpenChange={(next) => {
+          // A close by the popover (Escape, pressing outside) cancels a pending open or close.
+          if (timer.current) clearTimeout(timer.current);
+          setOpen(next);
+        }}
+      >
         <Popover.Content className="w-72 max-w-[90vw]" placement="bottom start" triggerRef={anchor}>
           <Popover.Dialog
             aria-label={name}

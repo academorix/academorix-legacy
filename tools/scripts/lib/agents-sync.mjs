@@ -157,3 +157,42 @@ export function problems(entries) {
   }
   return out;
 }
+
+/**
+ * The status of every role named under `roles:` in the roster (lead, 19 Nov): it must be `used` or
+ * `proposed`, anything else (another word, no status, no file) fails. A proposed role that a running
+ * seat names is a warning that names the seat. Returns [{ role, file, state, status, seats }] with
+ * state ok | bad-status | no-file | proposed-in-use.
+ */
+export function roleStatuses(root) {
+  const rosterPath = join(root, ROSTER_FILE);
+  if (!existsSync(rosterPath)) return [];
+  const doc = parse(readFileSync(rosterPath, "utf8")) ?? {};
+  const seats = Array.isArray(doc.seats) ? doc.seats : [];
+  const out = [];
+  for (const [role, spec] of Object.entries(doc.roles ?? {})) {
+    const file = spec?.file;
+    const path = typeof file === "string" ? join(root, ".agents", file) : null;
+    if (!path || !existsSync(path)) {
+      out.push({ role, file: file ?? null, state: "no-file", status: null, seats: [] });
+      continue;
+    }
+    const raw = splitFrontmatter(readFileSync(path, "utf8"))?.fields.get("status") ?? null;
+    const status = raw === null ? null : raw.replace(/^["']|["']$/g, "").trim();
+    if (status !== "used" && status !== "proposed") {
+      out.push({ role, file, state: "bad-status", status, seats: [] });
+      continue;
+    }
+    const running = seats
+      .filter((s) => s?.role === role && s?.status === "running")
+      .map((s) => s.id);
+    out.push({
+      role,
+      file,
+      state: status === "proposed" && running.length ? "proposed-in-use" : "ok",
+      status,
+      seats: running,
+    });
+  }
+  return out;
+}

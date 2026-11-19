@@ -25776,5 +25776,9 @@
   "console.hire.extras.switchedOff": "Дополнение выключено",
   "console.hire.extras.kpi.label": "Дополнения",
   "console.hire.extras.kpi.total": "Все дополнения",
-  "console.hire.extras.kpi.active": "Предлагаются"
+  "console.hire.extras.kpi.active": "Предлагаются",
+  "setting.appearance.navigation": "Навигация",
+  "setting.appearance.navigation.description": "Как панель показывает разделы консоли: по трём группам, в два уровня или как рабочее пространство с закреплёнными страницами.",
+  "setting.appearance.settingsPictures": "Картинки в настройках",
+  "setting.appearance.settingsPictures.description": "Показывать вверху каждой страницы настроек картинку того, что она меняет."
 }

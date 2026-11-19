@@ -25775,5 +25775,9 @@
   "console.hire.extras.switchedOff": "تم إيقاف الإضافة",
   "console.hire.extras.kpi.label": "الإضافات",
   "console.hire.extras.kpi.total": "كل الإضافات",
-  "console.hire.extras.kpi.active": "معروضة"
+  "console.hire.extras.kpi.active": "معروضة",
+  "setting.appearance.navigation": "التنقل",
+  "setting.appearance.navigation.description": "طريقة عرض أقسام لوحة التحكم في الشريط: مجمّعة تحت ثلاثة عناوين، أو على مستويين، أو مساحة عمل مع صفحاتك المثبّتة.",
+  "setting.appearance.settingsPictures": "صور في الإعدادات",
+  "setting.appearance.settingsPictures.description": "اعرض في أعلى كل صفحة إعدادات صورة لما تغيّره."
 }

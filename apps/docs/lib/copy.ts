@@ -36,6 +36,10 @@ export interface HelpCopy {
   notFoundTitle: string;
   notFoundBody: string;
   backHome: string;
+  /** One line per section (its card on the home), by section folder name. */
+  sections: Record<string, string>;
+  /** The note under the home's section cards. */
+  homeNote: string;
   /** The reusable article parts (callouts, role chip, steps, screenshot, video) and section cards. */
   parts: {
     tip: string;
@@ -85,6 +89,19 @@ export const COPY: Record<Lang, HelpCopy> = {
     notFoundTitle: "Page not found",
     notFoundBody: "This page doesn't exist or has moved. Search the Help Centre instead.",
     backHome: "Back to the Help Centre",
+    sections: {
+      "getting-started": "First steps for academy owners and staff: setup, roles and signing in.",
+      "academy-setup": "Branches, seasons, teams, sports and settings.",
+      "people-and-families": "Athletes, registrations, guardians and staff.",
+      "schedule-and-attendance": "Sessions, registers, check-in and bookings.",
+      "payments-and-invoices": "Invoices, payments, refunds, memberships and pricing.",
+      safety: "What staff can and can't see, and how to raise a concern.",
+      "mobile-app": "The app for families, coaches and athletes.",
+      "privacy-and-data": "Where data is stored, AI features and your choices.",
+      troubleshooting: "Sign-in problems, missing messages and how to reach support.",
+    },
+    homeNote:
+      "Academorix has two parts. Owners and academy staff work in the console, in a web browser or the desktop app. Coaches, families and athletes use the mobile app. Each guide says which one it is about.",
     parts: {
       tip: "Tip",
       note: "Note",
@@ -139,6 +156,19 @@ export const COPY: Record<Lang, HelpCopy> = {
     notFoundTitle: "الصفحة غير موجودة",
     notFoundBody: "هذه الصفحة غير موجودة أو نُقلت. ابحث في مركز المساعدة بدلاً من ذلك.",
     backHome: "العودة إلى مركز المساعدة",
+    sections: {
+      "getting-started": "الخطوات الأولى لمالكي الأكاديميات وطاقمها: الإعداد والأدوار وتسجيل الدخول.",
+      "academy-setup": "الفروع والمواسم والفرق والرياضات والإعدادات.",
+      "people-and-families": "الرياضيون والتسجيلات وأولياء الأمور والطاقم.",
+      "schedule-and-attendance": "الحصص وسجلات الحضور وتسجيل الوصول والحجوزات.",
+      "payments-and-invoices": "الفواتير والمدفوعات والمبالغ المستردة والعضويات والأسعار.",
+      safety: "ما يمكن للطاقم رؤيته وما لا يمكنه، وكيف تُبلغ عن مخاوف.",
+      "mobile-app": "التطبيق للعائلات والمدربين والرياضيين.",
+      "privacy-and-data": "أين تُحفظ البيانات، وميزات الذكاء الاصطناعي، وخياراتك.",
+      troubleshooting: "مشكلات تسجيل الدخول والرسائل المفقودة وكيفية التواصل مع الدعم.",
+    },
+    homeNote:
+      "لدى Academorix جزآن. يعمل المالكون وطاقم الأكاديمية في لوحة التحكم، في المتصفح أو في تطبيق سطح المكتب. ويستخدم المدربون والعائلات والرياضيون تطبيق الجوال. وكل دليل يوضّح أيهما يخصّه.",
     parts: {
       tip: "نصيحة",
       note: "ملاحظة",
@@ -196,6 +226,20 @@ export const COPY: Record<Lang, HelpCopy> = {
     notFoundTitle: "Страница не найдена",
     notFoundBody: "Такой страницы нет или она перемещена. Попробуйте поиск по Справочному центру.",
     backHome: "Вернуться в Справочный центр",
+    sections: {
+      "getting-started":
+        "Первые шаги для владельцев и сотрудников академии: настройка, роли и вход.",
+      "academy-setup": "Филиалы, сезоны, команды, виды спорта и настройки.",
+      "people-and-families": "Спортсмены, регистрации, опекуны и сотрудники.",
+      "schedule-and-attendance": "Занятия, журналы, отметка прихода и бронирования.",
+      "payments-and-invoices": "Счета, платежи, возвраты, абонементы и цены.",
+      safety: "Что могут и не могут видеть сотрудники и как сообщить о проблеме.",
+      "mobile-app": "Приложение для семей, тренеров и спортсменов.",
+      "privacy-and-data": "Где хранятся данные, функции ИИ и ваш выбор.",
+      troubleshooting: "Проблемы со входом, пропавшие сообщения и как связаться с поддержкой.",
+    },
+    homeNote:
+      "В Academorix две части. Владельцы и сотрудники академии работают в консоли, в браузере или в приложении для компьютера. Тренеры, семьи и спортсмены пользуются мобильным приложением. В каждом руководстве сказано, о какой части речь.",
     parts: {
       tip: "Совет",
       note: "Примечание",

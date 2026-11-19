@@ -20835,6 +20835,23 @@ export namespace marketing {
         textVersion: string | null
     }
 
+    export interface ConsentLedgerPageWire {
+        items: ConsentLedgerRowWire[]
+        nextCursor: string | null
+    }
+
+    export interface ConsentLedgerRowWire {
+        id: string
+        userId: string
+        name: string
+        channel: string
+        value: string
+        source: string
+        textVersion: string | null
+        actorName: string | null
+        at: string
+    }
+
     export interface ConsentRecordViewWire {
         id: string
         channel: string
@@ -20875,6 +20892,15 @@ export namespace marketing {
      * The landing's languages (`apps/web/lib/i18n/locale.ts`).
      */
     export type LeadLocale = "en" | "ar" | "ru"
+
+    export interface ListConsentRequest {
+        channel?: string
+        value?: string
+        source?: string
+        search?: string
+        cursor?: string
+        limit?: number
+    }
 
     export interface ListReferralsRequest {
         /**
@@ -21448,6 +21474,7 @@ export namespace marketing {
             this.createMarketingTemplate = this.createMarketingTemplate.bind(this)
             this.createShortLink = this.createShortLink.bind(this)
             this.endSitePreview = this.endSitePreview.bind(this)
+            this.marketingConsentLedger = this.marketingConsentLedger.bind(this)
             this.marketingOverview = this.marketingOverview.bind(this)
             this.marketingReport = this.marketingReport.bind(this)
             this.marketingReportCsv = this.marketingReportCsv.bind(this)
@@ -21746,6 +21773,27 @@ export namespace marketing {
          */
         public async endSitePreview(): Promise<void> {
             await this.baseClient.callTypedAPI("DELETE", `/marketing/site/v2/preview`)
+        }
+
+        /**
+         * `GET /marketing/consent` — the ledger across people, newest first (row R1-96). Recipients
+         * only: a record whose person is not a guardian / adult athlete here (a minor's own login)
+         * is dropped by people's recipient rule. No evidence text. Names are read per request.
+         */
+        public async marketingConsentLedger(params: ListConsentRequest): Promise<ConsentLedgerPageWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                channel: params.channel,
+                cursor:  params.cursor,
+                limit:   params.limit === undefined ? undefined : String(params.limit),
+                search:  params.search,
+                source:  params.source,
+                value:   params.value,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/marketing/consent`, undefined, {query})
+            return await resp.json() as ConsentLedgerPageWire
         }
 
         /**

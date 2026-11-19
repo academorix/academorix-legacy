@@ -42,6 +42,8 @@ export interface MedicalRosterRow {
   immunisationsDue: number | null;
   /** Clinical view only (null otherwise): a severe allergy or anaphylaxis on file. */
   severeAllergy: boolean | null;
+  /** The server's rule for recording a clearance or injury for this athlete. */
+  canManageClearances: boolean;
 }
 
 export interface MedicalRoster {
@@ -71,6 +73,8 @@ export interface MedicalProfileView {
   injuryEntries: readonly InjuryEntry[];
   canEditProfile: boolean;
   canManageClearances: boolean;
+  /** The date the server's clearance word is decided from (pre-participation), or null. */
+  clearanceExpiresOn: string | null;
 }
 
 export interface TeamMedicalStatus {

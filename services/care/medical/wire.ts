@@ -143,6 +143,8 @@ export interface MedicalProfileViewWire {
   injuryEntries: InjuryEntryWire[];
   canEditProfile: boolean;
   canManageClearances: boolean;
+  /** The date the server's clearance word is decided from (pre-participation), or null. */
+  clearanceExpiresOn: string | null;
 }
 
 export interface MedicalRosterRowWire {
@@ -155,6 +157,8 @@ export interface MedicalRosterRowWire {
   openInjuries: number;
   immunisationsDue: number | null;
   severeAllergy: boolean | null;
+  /** The server's own rule for recording a clearance or injury for this athlete (same scope). */
+  canManageClearances: boolean;
 }
 
 export interface MedicalRosterWire {

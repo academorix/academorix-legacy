@@ -124,10 +124,9 @@ export function MedicalView() {
   const clinical = roster.data?.clinical ?? false;
   const c = roster.data?.counts;
   const today = academyToday();
-  // The server's answer decides (rule 5, lead verdict X11): the roster says whether this person is
-  // medical staff, who record clearances; the athlete's drawer re-checks its own canManageClearances.
-  // N6: waits for a per-athlete `canManageClearances` on MedicalRosterRow (the drawer re-checks it).
-  const canClear = clinical && moduleOn("medicalRecords");
+  // The server's answer decides (rule 5): each roster row says whether this person may record a
+  // clearance or injury for that athlete (`canManageClearances`); the drawer re-checks its own.
+  const canClear = moduleOn("medicalRecords");
 
   /*
    * The action system (R1-11). Recording a clearance feeds the athlete's eligibility and recording
@@ -143,6 +142,7 @@ export function MedicalView() {
       cost: "people",
       collects: true,
       allowed: canClear,
+      appliesTo: (r) => r.canManageClearances,
       subject: ([r]) => r?.name ?? "",
       run: ([r]) => setParams({ athlete: r!.athleteId, do: "clearance" }, { replace: true }),
     },
@@ -153,6 +153,7 @@ export function MedicalView() {
       cost: "people",
       collects: true,
       allowed: canClear,
+      appliesTo: (r) => r.canManageClearances,
       subject: ([r]) => r?.name ?? "",
       run: ([r]) => setParams({ athlete: r!.athleteId, do: "injury" }, { replace: true }),
     },
@@ -486,8 +487,10 @@ function ProfileDrawerBody({ athleteId }: { athleteId: Id<"athlete"> }) {
             <InjuryStatusChip status={p.status.status} />
             <ClearanceChip
               state={
-                // N6: waits for `clearanceExpiresOn` on MedicalProfileView; the server's word alone.
-                clearanceReading({ clearance: p.clearance, clearanceExpiresOn: null }).state
+                clearanceReading({
+                  clearance: p.clearance,
+                  clearanceExpiresOn: p.clearanceExpiresOn,
+                }).state
               }
             />
           </>

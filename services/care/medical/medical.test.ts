@@ -310,6 +310,12 @@ describe("profile, clinical notes and clearances", () => {
     const c = await medical.medicalRoster({}, { authData: w.headCoach });
     expect(c.clinical).toBe(false);
     expect(c.rows.every((x) => x.severeAllergy === null)).toBe(true);
+    // N6: each row carries the server's own recording rule (medical.clearance.manage in scope).
+    expect(r.rows.every((x) => x.canManageClearances)).toBe(true);
+    expect(c.rows.every((x) => !x.canManageClearances)).toBe(true);
+    const own = await medical.medicalProfile({ athleteId: adam }, { authData: w.medic });
+    expect(own.canManageClearances).toBe(true);
+    expect(own).toHaveProperty("clearanceExpiresOn");
     expect(c.rows.map((x) => x.athleteId)).not.toContain(w.u12.athletes[0]);
     expect(
       await code(medical.teamMedicalStatus({ teamId: w.u12.id }, { authData: w.headCoach })),

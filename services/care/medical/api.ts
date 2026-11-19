@@ -674,6 +674,7 @@ async function profileView(
       injuryEntries: injuryEntries.map((e) => ({ ...e })),
       canEditProfile: can(a, "medical.profile.edit", x.scopePath),
       canManageClearances: can(a, "medical.clearance.manage", x.scopePath),
+      clearanceExpiresOn: s.expiresOn,
     };
   });
 }
@@ -1130,6 +1131,7 @@ export const medicalRoster = api(
                     (y) => y.severity === "severe" || y.severity === "anaphylaxis",
                   ) ?? false)
                 : null,
+              canManageClearances: can(a, "medical.clearance.manage", x.scopePath),
             };
           })
           .sort((x, y) => x.name.localeCompare(y.name));

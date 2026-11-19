@@ -27,7 +27,7 @@ import { GradingOutcomeChip, GradingStatusChip } from "./grading-kit";
 
 /*
  * A grading's record (view 3 of 3): /development/gradings/:gradingId, a wide drawer over the list.
- * Who sits the grading, each result, complete or cancel. Planning lives in grading-plan.tsx and the
+ * Recording each result, complete or cancel (students are chosen when planning; "Add more" below adds late ones). Planning lives in grading-plan.tsx and the
  * list in gradings-view.tsx; the three never share a screen.
  */
 
@@ -300,7 +300,7 @@ function EnterStudents({
           {t("console.gradings.enter", { count: picked.size })}
         </Button>
       }
-      title={t("console.gradings.readyToEnter")}
+      title={t("console.gradings.addMore")}
     >
       <PageState error={q.error} isPending={q.isPending} onRetry={() => void q.refetch()} rows={2}>
         {ready.length === 0 ? (

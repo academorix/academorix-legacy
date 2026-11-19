@@ -9,6 +9,7 @@ import {
   type SiteFeatureItem,
   type SiteHeroBackground,
   type SiteHeroLayout,
+  type SiteImageSide,
   type SiteNumberItem,
   type SiteSectionV2,
   type SiteSpacing,
@@ -30,18 +31,46 @@ import {
   LangText,
   LinkFields,
   OptionalLink,
+  PictureChoice,
   PlainText,
+  Segmented,
   Toggle,
   type LangProps,
 } from "./fields";
+import { MapFields, SocialFields, VideoFields } from "./editor-blocks-fields";
+import { AppFields } from "./editor-appsection";
+import { FormFields } from "./editor-form";
+import { OpenDayFields } from "./editor-openday";
+import { PartnersFields } from "./editor-partners";
+import { DownloadFields } from "./editor-downloads";
+import { FeesOffers } from "./fees-offers";
+import { LiveItems as CoachItems, type PanelLiveSection } from "./live-items";
+import { NewsFields } from "./news-section";
+import { PictogramPicker, type FeaturePictogram } from "./panel-pictogram";
+import { GalleryPictures, ImageField } from "./panel-pictures";
+import {
+  HeroBackgroundPreview,
+  HeroLayoutPreview,
+  ImageSidePreview,
+  TonePreview,
+} from "./panel-previews";
+import { QuotesFields } from "./panel-quotes";
+import { ResultsFields } from "./results-panel";
 import type { EditorLanguage, LiveSection, WebsiteEditorSlots } from "./slot-types";
 import { newLink } from "./website-model";
 
 /*
- * The settings of one section (the end panel), typed per kind. Every field the public reads is
- * typed per language; nothing here is free HTML, a style or a script. The live sections
- * (programmes, schedule, trials, fees, branches) show their own words here and hand their chosen
- * records to the `LiveItems` slot.
+ * The settings of one section (the end panel; canvas EditorMain, EditorLiveSection,
+ * EditorImages, QuotePermission, CoachConsent), typed per kind. Every field the public reads is
+ * typed per language; nothing here is free HTML, a style or a script. Choices the person can see
+ * (a background, a layout, a colour, the side of a picture) are picture choices. The live sections
+ * (programmes, schedule, trials, fees, branches, coaches) show their own words here and hand their
+ * chosen records to the `LiveItems` slot. Pictures (hero photo, text picture, gallery) go through
+ * the picture drawer, with who is in each one declared and every child tagged.
+ *
+ * Long texts are plain text areas (the site draws paragraphs from line breaks); a news post's
+ * words use the rich text editor (news-rich-text.tsx). The wave 3f kinds (link blocks, open day,
+ * partners, forms, app) have their fields in editor-blocks-fields.tsx and editor-downloads.tsx.
  */
 
 export interface SectionFormProps extends EditorLanguage {
@@ -55,10 +84,10 @@ export function SectionForm(props: SectionFormProps) {
   const t = useT();
   const { section: s, onChange } = props;
   return (
-    <div className="grid gap-4">
+    <div className="grid gap-5">
       <KindFields {...props} />
       <FieldGroup title={t("console.website.field.layoutGroup")}>
-        <Choice<SiteSpacing>
+        <Segmented<SiteSpacing>
           fallback="regular"
           label={t("console.website.field.spacing")}
           options={(["compact", "regular", "roomy"] as const).map((id) => ({
@@ -87,10 +116,22 @@ export function SectionForm(props: SectionFormProps) {
 }
 
 const tones = ["plain", "dark", "brand"] as const satisfies readonly SiteTone[];
+const backgrounds = [
+  "brand",
+  "pattern",
+  "plain",
+  "photo",
+] as const satisfies readonly SiteHeroBackground[];
+const layouts = ["start", "center", "split"] as const satisfies readonly SiteHeroLayout[];
+const sides = ["start", "end"] as const satisfies readonly SiteImageSide[];
+
+/** A highlight with its optional pictogram (the field the domain adds for the site's cards). */
+type FeatureWithIcon = SiteFeatureItem & { icon?: string | null };
 
 function KindFields({ section: s, onChange, ...p }: SectionFormProps) {
   const t = useT();
   const lp: LangProps = { lang: p.lang, defaultLocale: p.defaultLocale };
+  const crumb = t.dynamic(`console.website.kind.${s.kind}`, s.kind);
   const title = (required: boolean) => (
     <LangText
       {...lp}
@@ -103,13 +144,24 @@ function KindFields({ section: s, onChange, ...p }: SectionFormProps) {
       onChange={(v) => onChange({ ...s, title: v } as SiteSectionV2)}
     />
   );
+  const intro = (value: SiteSectionV2 & { intro?: unknown }) => (
+    <LangText
+      {...lp}
+      multiline
+      label={t("console.website.field.intro")}
+      maxLength={SITE_LIMITS.title * 2}
+      value={"intro" in value ? (value.intro as Record<string, string> | undefined) : undefined}
+      onChange={(next) => onChange({ ...s, intro: next } as SiteSectionV2)}
+    />
+  );
   const toneField = (value: SiteTone | undefined, set: (v: SiteTone) => void) => (
-    <Choice<SiteTone>
+    <PictureChoice<SiteTone>
       fallback="plain"
       label={t("console.website.field.tone")}
       options={tones.map((id) => ({
         id,
         label: t.dynamic(`console.website.option.tone.${id}`, id),
+        preview: <TonePreview tone={id} />,
       }))}
       value={value}
       onChange={set}
@@ -119,7 +171,7 @@ function KindFields({ section: s, onChange, ...p }: SectionFormProps) {
   switch (s.kind) {
     case "hero":
       return (
-        <div className="grid gap-3">
+        <div className="grid gap-5">
           <LangText
             {...lp}
             help={t("console.website.field.eyebrowHelp")}
@@ -137,22 +189,40 @@ function KindFields({ section: s, onChange, ...p }: SectionFormProps) {
             value={s.subtitle}
             onChange={(subtitle) => onChange({ ...s, subtitle })}
           />
-          <Choice<SiteHeroBackground>
+          <PictureChoice<SiteHeroBackground>
             fallback="brand"
             label={t("console.website.field.background")}
-            options={(["brand", "pattern", "plain"] as const).map((id) => ({
+            options={backgrounds.map((id) => ({
               id,
               label: t.dynamic(`console.website.option.background.${id}`, id),
+              preview: <HeroBackgroundPreview kind={id} />,
             }))}
             value={s.background}
             onChange={(background) => onChange({ ...s, background })}
           />
-          <Choice<SiteHeroLayout>
+          {s.background === "photo" ? (
+            <>
+              <ImageField
+                {...lp}
+                crumb={crumb}
+                help={t("console.website.picture.heroHelp")}
+                image={s.image}
+                label={t("console.website.field.picture")}
+                locales={p.locales}
+                onChange={(image) => onChange({ ...s, image })}
+              />
+              {!s.image ? (
+                <Notice kind="warning">{t("console.website.picture.photoNeeded")}</Notice>
+              ) : null}
+            </>
+          ) : null}
+          <PictureChoice<SiteHeroLayout>
             fallback="start"
             label={t("console.website.field.heroLayout")}
-            options={(["start", "center", "split"] as const).map((id) => ({
+            options={layouts.map((id) => ({
               id,
               label: t.dynamic(`console.website.option.layout.${id}`, id),
+              preview: <HeroLayoutPreview layout={id} />,
             }))}
             value={s.layout}
             onChange={(layout) => onChange({ ...s, layout })}
@@ -173,7 +243,7 @@ function KindFields({ section: s, onChange, ...p }: SectionFormProps) {
       );
     case "text":
       return (
-        <div className="grid gap-3">
+        <div className="grid gap-5">
           {title(false)}
           <LangText
             {...lp}
@@ -185,20 +255,34 @@ function KindFields({ section: s, onChange, ...p }: SectionFormProps) {
             value={s.body}
             onChange={(body) => onChange({ ...s, body })}
           />
+          <ImageField
+            {...lp}
+            crumb={crumb}
+            image={s.image}
+            label={t("console.website.field.pictureOptional")}
+            locales={p.locales}
+            onChange={(image) => onChange({ ...s, image })}
+          />
+          {s.image ? (
+            <PictureChoice<SiteImageSide>
+              fallback="start"
+              label={t("console.website.field.imageSide")}
+              options={sides.map((id) => ({
+                id,
+                label: t.dynamic(`console.website.option.imageSide.${id}`, id),
+                preview: <ImageSidePreview side={id} />,
+              }))}
+              value={s.imageSide}
+              onChange={(imageSide) => onChange({ ...s, imageSide })}
+            />
+          ) : null}
         </div>
       );
     case "features":
       return (
-        <div className="grid gap-3">
+        <div className="grid gap-5">
           {title(false)}
-          <LangText
-            {...lp}
-            multiline
-            label={t("console.website.field.intro")}
-            maxLength={SITE_LIMITS.title * 2}
-            value={s.intro}
-            onChange={(intro) => onChange({ ...s, intro })}
-          />
+          {intro(s)}
           {toneField(s.tone, (tone) => onChange({ ...s, tone }))}
           <ItemList<SiteFeatureItem>
             addLabel={t("console.settings.website.addItem")}
@@ -210,6 +294,10 @@ function KindFields({ section: s, onChange, ...p }: SectionFormProps) {
           >
             {(it, set) => (
               <>
+                <PictogramPicker
+                  value={(it as FeatureWithIcon).icon}
+                  onChange={(icon) => set(withIcon(it, icon))}
+                />
                 <LangText
                   {...lp}
                   isRequired
@@ -233,7 +321,7 @@ function KindFields({ section: s, onChange, ...p }: SectionFormProps) {
       );
     case "numbers":
       return (
-        <div className="grid gap-3">
+        <div className="grid gap-5">
           <p className="type-small text-muted">{t("console.website.field.numbersHelp")}</p>
           <ItemList<SiteNumberItem>
             addLabel={t("console.website.field.addNumber")}
@@ -269,7 +357,7 @@ function KindFields({ section: s, onChange, ...p }: SectionFormProps) {
       );
     case "faq":
       return (
-        <div className="grid gap-3">
+        <div className="grid gap-5">
           {title(false)}
           <ItemList<SiteFaqItem>
             addLabel={t("console.website.field.addQuestion")}
@@ -307,7 +395,7 @@ function KindFields({ section: s, onChange, ...p }: SectionFormProps) {
       );
     case "cta":
       return (
-        <div className="grid gap-3">
+        <div className="grid gap-5">
           {title(true)}
           <LangText
             {...lp}
@@ -335,7 +423,7 @@ function KindFields({ section: s, onChange, ...p }: SectionFormProps) {
       );
     case "contact":
       return (
-        <div className="grid gap-3">
+        <div className="grid gap-5">
           {title(false)}
           <PlainText
             inputMode="email"
@@ -406,7 +494,7 @@ function KindFields({ section: s, onChange, ...p }: SectionFormProps) {
       );
     case "events":
       return (
-        <div className="grid gap-3">
+        <div className="grid gap-5">
           {title(false)}
           <Notice kind="info">{t("console.settings.website.event.help")}</Notice>
           <ItemList<SiteEventItem>
@@ -432,29 +520,107 @@ function KindFields({ section: s, onChange, ...p }: SectionFormProps) {
           </ItemList>
         </div>
       );
+    case "gallery":
+      return (
+        <div className="grid gap-5">
+          {title(false)}
+          {intro(s)}
+          <GalleryPictures
+            {...lp}
+            crumb={crumb}
+            items={s.items}
+            locales={p.locales}
+            onChange={(items) => onChange({ ...s, items })}
+          />
+        </div>
+      );
+    case "quotes":
+      return (
+        <div className="grid gap-5">
+          {title(false)}
+          <QuotesFields {...lp} section={s} onChange={onChange} />
+        </div>
+      );
+    case "news":
+      return (
+        <div className="grid gap-5">
+          {title(false)}
+          {intro(s)}
+          <NewsFields {...lp} locales={p.locales} section={s} onChange={onChange} />
+        </div>
+      );
+    case "results":
+      return (
+        <ResultsFields
+          {...lp}
+          locales={p.locales}
+          section={s}
+          onChange={(next) => onChange(next)}
+        />
+      );
     case "programmes":
     case "schedule":
     case "trials":
     case "fees":
     case "branches":
+    case "coaches":
       return <LiveFields {...p} section={s} onChange={onChange} />;
+    case "video":
+      return <VideoFields {...lp} locales={p.locales} section={s} onChange={onChange} />;
+    case "social":
+      return <SocialFields {...lp} locales={p.locales} section={s} onChange={onChange} />;
+    case "map":
+      return <MapFields {...lp} locales={p.locales} section={s} onChange={onChange} />;
+    case "download":
+      return <DownloadFields {...lp} section={s} onChange={onChange} />;
+    case "openday":
+      return <OpenDayFields {...lp} locales={p.locales} section={s} onChange={onChange} />;
+    case "partners":
+      return <PartnersFields {...lp} locales={p.locales} section={s} onChange={onChange} />;
+    case "form":
+      return <FormFields {...lp} locales={p.locales} section={s} onChange={onChange} />;
+    case "app":
+      return <AppFields {...lp} locales={p.locales} section={s} onChange={onChange} />;
   }
 }
 
-/** The academy's own words around a live section, then its chosen records (the slot). */
+/** A highlight with its pictogram set, or without one (the key removed, never left empty). */
+function withIcon(it: SiteFeatureItem, icon: FeaturePictogram | null): SiteFeatureItem {
+  const { icon: _old, ...rest } = it as FeatureWithIcon;
+  const next: FeatureWithIcon = icon ? { ...rest, icon } : rest;
+  return next as SiteFeatureItem;
+}
+
+/**
+ * The academy's own words around a live section (canvas EditorLiveSection: title, the chosen
+ * records, "Show each programme's fee", the "Register" button), with its chosen records in the
+ * slot. Coaches pick from the staff list in the same way.
+ */
 function LiveFields({
   section: s,
   onChange,
   LiveItems,
   canShowFees,
   ...lang
-}: Omit<SectionFormProps, "section"> & { section: LiveSection }) {
+}: Omit<SectionFormProps, "section"> & { section: PanelLiveSection }) {
   const t = useT();
   const lp: LangProps = { lang: lang.lang, defaultLocale: lang.defaultLocale };
-  const set = (patch: Partial<LiveSection>) => onChange({ ...s, ...patch } as LiveSection);
+  const set = (patch: Partial<PanelLiveSection>) => onChange({ ...s, ...patch } as SiteSectionV2);
+  const picker =
+    s.kind === "coaches" ? (
+      <CoachItems {...lang} canShowFees={canShowFees} section={s} onChange={onChange} />
+    ) : LiveItems ? (
+      <LiveItems
+        {...lang}
+        canShowFees={canShowFees}
+        section={s}
+        onChange={(next: LiveSection) => onChange(next)}
+      />
+    ) : (
+      <p className="type-small text-muted">{t("console.website.live.pickerSoon")}</p>
+    );
   return (
-    <div className="grid gap-3">
-      <Notice kind="info">{t("console.website.live.explain")}</Notice>
+    <div className="grid gap-5">
       <LangText
         {...lp}
         label={t("console.settings.website.titleOptional")}
@@ -462,25 +628,26 @@ function LiveFields({
         value={s.title}
         onChange={(title) => set({ title })}
       />
+      {s.kind === "programmes" || s.kind === "coaches" ? (
+        <LangText
+          {...lp}
+          multiline
+          label={t("console.website.field.intro")}
+          maxLength={SITE_LIMITS.title * 2}
+          value={s.intro}
+          onChange={(intro) => set({ intro })}
+        />
+      ) : null}
+      {picker}
       {s.kind === "programmes" ? (
         <>
-          <LangText
-            {...lp}
-            multiline
-            label={t("console.website.field.intro")}
-            maxLength={SITE_LIMITS.title * 2}
-            value={s.intro}
-            onChange={(intro) => set({ intro })}
-          />
           <Toggle
+            help={canShowFees ? undefined : t("console.website.live.feesNeedPermission")}
             isDisabled={!canShowFees && !s.showFee}
             isSelected={!!s.showFee}
             label={t("console.website.live.showFee")}
             onChange={(showFee) => set({ showFee })}
           />
-          {!canShowFees ? (
-            <p className="type-small text-muted">{t("console.website.live.feesNeedPermission")}</p>
-          ) : null}
           <OptionalLink
             {...lp}
             link={s.register}
@@ -490,7 +657,7 @@ function LiveFields({
         </>
       ) : null}
       {s.kind === "schedule" ? (
-        <Choice<SiteWeekStart>
+        <Segmented<SiteWeekStart>
           fallback="mon"
           label={t("console.website.field.weekStart")}
           options={(["sat", "sun", "mon"] as const).map((id) => ({
@@ -510,22 +677,30 @@ function LiveFields({
         />
       ) : null}
       {s.kind === "fees" ? (
-        <LangText
-          {...lp}
-          help={t("console.website.live.feesNoteHelp")}
-          label={t("console.website.live.feesNote")}
-          maxLength={SITE_LIMITS.title * 2}
-          value={s.note}
-          onChange={(note) => set({ note })}
-        />
+        <>
+          <LangText
+            {...lp}
+            help={t("console.website.live.feesNoteHelp")}
+            label={t("console.website.live.feesNote")}
+            maxLength={SITE_LIMITS.title * 2}
+            value={s.note}
+            onChange={(note) => set({ note })}
+          />
+          {/* The offers under the plans (canvas EditorSectionFees): chosen by finance staff. */}
+          <FeesOffers {...lp} section={s} onChange={(next) => onChange(next as SiteSectionV2)} />
+          {/* The academy's own words under the offers' title; anyone who edits the page may edit them. */}
+          <LangText
+            {...lp}
+            multiline
+            help={t("console.website.live.offersNoteHelp")}
+            label={t("console.website.live.offersNote")}
+            maxLength={SITE_V2_LIMITS.offersNote}
+            placeholder={t("console.website.live.offersNoteExample")}
+            value={s.offersNote}
+            onChange={(offersNote) => set({ offersNote })}
+          />
+        </>
       ) : null}
-      <FieldGroup title={t("console.website.live.chosen", { count: s.items.length })}>
-        {LiveItems ? (
-          <LiveItems {...lang} canShowFees={canShowFees} section={s} onChange={onChange} />
-        ) : (
-          <p className="type-small text-muted">{t("console.website.live.pickerSoon")}</p>
-        )}
-      </FieldGroup>
     </div>
   );
 }

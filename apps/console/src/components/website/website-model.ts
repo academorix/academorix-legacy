@@ -2,6 +2,7 @@ import type { SitePublishResult } from "@academorix/api";
 import type {
   SiteChanges,
   SiteDocumentV2,
+  SiteFormKind,
   SiteLink,
   SiteLocale,
   SitePageV2,
@@ -22,8 +23,19 @@ import type {
 
 // --- kinds -----------------------------------------------------------------------------------
 
-/** The sections filled from the academy's records at render time (each item chosen by hand). */
-export const LIVE_KINDS = ["programmes", "schedule", "trials", "fees", "branches"] as const;
+/**
+ * The sections filled from the academy's records at render time (each item chosen by hand): the
+ * domain's live kinds (coaches included) and the results of the teams chosen (competition).
+ */
+export const LIVE_KINDS = [
+  "programmes",
+  "schedule",
+  "trials",
+  "fees",
+  "branches",
+  "coaches",
+  "results",
+] as const;
 export type LiveKind = (typeof LIVE_KINDS)[number];
 export const isLiveKind = (k: SiteSectionKindV2): k is LiveKind =>
   (LIVE_KINDS as readonly string[]).includes(k);
@@ -32,7 +44,19 @@ export const isLiveKind = (k: SiteSectionKindV2): k is LiveKind =>
 export const LIBRARY_GROUPS: readonly { id: "content" | "live"; kinds: SiteSectionKindV2[] }[] = [
   {
     id: "content",
-    kinds: ["hero", "text", "features", "numbers", "faq", "cta", "contact", "events"],
+    kinds: [
+      "hero",
+      "text",
+      "features",
+      "numbers",
+      "faq",
+      "cta",
+      "contact",
+      "events",
+      "gallery",
+      "quotes",
+      "news",
+    ],
   },
   { id: "live", kinds: [...LIVE_KINDS] },
 ];
@@ -123,8 +147,15 @@ export const isHome = (p: SitePageV2) => p.path === "/";
 
 export const newLink = (): SiteLink => ({ label: {}, href: "/" });
 
-/** A new section of `kind` with empty texts (the forms ask for them; nothing is invented). */
-export function newSection(kind: SiteSectionKindV2, id: string): SiteSectionV2 {
+/**
+ * A new section of `kind` with empty texts (the forms ask for them; nothing is invented). A form
+ * section takes its form (`variant`: the free trial, registration or enquiry form).
+ */
+export function newSection(
+  kind: SiteSectionKindV2,
+  id: string,
+  variant: SiteFormKind = "trial",
+): SiteSectionV2 {
   switch (kind) {
     case "hero":
       return { id, kind, title: {}, background: "brand", layout: "start" };
@@ -151,7 +182,30 @@ export function newSection(kind: SiteSectionKindV2, id: string): SiteSectionV2 {
     case "trials":
     case "fees":
     case "branches":
+    case "coaches":
       return { id, kind, items: [] };
+    case "gallery":
+      return { id, kind, items: [] };
+    case "quotes":
+      return { id, kind, items: [] };
+    case "news":
+      return { id, kind, show: "latest" };
+    case "results":
+      return { id, kind, items: [] };
+    case "video":
+    case "map":
+    case "social":
+      return { id, kind, url: "" };
+    case "download":
+      return { id, kind, title: {}, file: null };
+    case "openday":
+      return { id, kind, date: "", title: {} };
+    case "partners":
+      return { id, kind, items: [] };
+    case "form":
+      return { id, kind, variant };
+    case "app":
+      return { id, kind };
   }
 }
 
@@ -261,6 +315,7 @@ export function addSection(
   maxSections: number,
   tag?: string,
   taken?: ReadonlySet<string>,
+  variant?: SiteFormKind,
 ): { doc: SiteDocumentV2; id: string } | null {
   const page = doc.pages.find((p) => p.id === pageId);
   if (!page || page.sections.length >= maxSections) return null;
@@ -268,7 +323,7 @@ export function addSection(
   const after = afterId ? page.sections.findIndex((s) => s.id === afterId) : -1;
   const at = after >= 0 ? after + 1 : page.sections.length;
   const sections = [...page.sections];
-  sections.splice(at, 0, newSection(kind, id));
+  sections.splice(at, 0, newSection(kind, id, variant));
   return { doc: mapPage(doc, pageId, (p) => ({ ...p, sections })), id };
 }
 
@@ -506,15 +561,72 @@ export function previewUrl(
   return `${origin}${prefix}/~preview/${encodeURIComponent(handle)}${page}`;
 }
 
-/** Console → preview messages, ids only (the bridge looks sections up by `data-section`). */
-export type ToPreview = { source: "academorix-editor"; type: "select"; sectionId: string | null };
+const SECTION_ID = /^[a-z0-9_-]{2,24}$/;
+
+/**
+ * Console → preview messages (the bridge looks sections up by `data-section`):
+ *   select    the editor's selection, an id only (null clears)
+ *   editing   the co-editing marks (lead decision A3; canvas EditorCoedit "Dalia is editing this
+ *             section"): per section another member has selected, their initials and the sentence
+ *             in the editor's language; an empty list clears every mark. Nothing else about the
+ *             member travels (no id, no colour, no cursor), and the bridge writes it as text only.
+ */
+export type ToPreview =
+  | { source: "academorix-editor"; type: "select"; sectionId: string | null }
+  | { source: "academorix-editor"; type: "editing"; marks: PreviewEditingMark[] };
+
+/** One section's co-editing mark in the preview. */
+export interface PreviewEditingMark {
+  sectionId: string;
+  /** One to three letters (the first member's initials). */
+  initials: string;
+  /** "Dalia is editing this section", at most 120 characters. */
+  label: string;
+}
+
+/** At most this many marks travel (a page has at most 20 sections). */
+export const PREVIEW_MARKS_MAX = 20;
+
+/**
+ * The marks to send (pure): one per section another member has selected, members counted once
+ * per section, in the order first seen. `say` writes the sentence from the members' first names
+ * and how many more there are; `initialsOf` the avatar's letters.
+ */
+export function previewEditingMarks(
+  peers: readonly { userId: string; name: string; selection: readonly string[] }[],
+  say: (names: string, more: number, count: number) => string,
+  initialsOf: (name: string) => string,
+  named = 2,
+): PreviewEditingMark[] {
+  const by = new Map<string, { userId: string; name: string }[]>();
+  for (const p of peers)
+    for (const id of p.selection) {
+      if (!SECTION_ID.test(id)) continue;
+      const list = by.get(id) ?? [];
+      if (!list.some((x) => x.userId === p.userId)) list.push(p);
+      by.set(id, list);
+    }
+  const first = (name: string) => name.trim().split(/\s+/)[0] ?? name;
+  return [...by.entries()].slice(0, PREVIEW_MARKS_MAX).map(([sectionId, on]) => ({
+    sectionId,
+    initials: initialsOf(on[0]!.name).slice(0, 3),
+    label: say(
+      on
+        .slice(0, named)
+        .map((p) => first(p.name))
+        .join(", "),
+      Math.max(0, on.length - named),
+      on.length,
+    ).slice(0, 120),
+  }));
+}
 
 /** Preview → console messages. */
 export type FromPreview =
   | { source: "academorix-preview"; type: "ready" }
-  | { source: "academorix-preview"; type: "select"; sectionId: string };
-
-const SECTION_ID = /^[a-z0-9_-]{2,24}$/;
+  | { source: "academorix-preview"; type: "select"; sectionId: string }
+  /** Escape was pressed inside the frame (the page cannot reach the editor's key handler). */
+  | { source: "academorix-preview"; type: "academorix:escape" };
 
 /** A preview message we accept, or null: the exact origin, the shape, and an id that is an id. */
 export function readPreviewMessage(
@@ -525,6 +637,8 @@ export function readPreviewMessage(
   const d = e.data as Record<string, unknown> | null;
   if (!d || typeof d !== "object" || d.source !== "academorix-preview") return null;
   if (d.type === "ready") return { source: "academorix-preview", type: "ready" };
+  if (d.type === "academorix:escape")
+    return { source: "academorix-preview", type: "academorix:escape" };
   if (d.type === "select" && typeof d.sectionId === "string" && SECTION_ID.test(d.sectionId))
     return { source: "academorix-preview", type: "select", sectionId: d.sectionId };
   return null;
@@ -554,6 +668,17 @@ function brandReason(text: string, say: Say): string {
 }
 
 /**
+ * A site problem the server names in English, said in the member's language when the editor has
+ * words for it (the wire carries no code for the problems inside a document): the app section
+ * with every switch off. Anything else stays the server's text.
+ */
+export function siteReason(text: string, say: Say): string {
+  if (/turn on a badge or the QR code/i.test(text))
+    return say("console.website.publish.problem.appSwitches");
+  return text;
+}
+
+/**
  * The toast for a publish answer, in one sentence: which half went through (site, brand). The
  * only half state the server produces is brand applied, site not published. The server's text is
  * English: a known brand problem is said in the member's language; anything else shows the
@@ -563,7 +688,7 @@ export function publishOutcome(
   r: SitePublishResult,
   say: Say,
 ): { tone: "success" | "warning" | "danger"; message: string } {
-  const siteError = typeof r.site === "object" ? r.site.error : null;
+  const siteError = typeof r.site === "object" ? siteReason(r.site.error, say) : null;
   const brandError = typeof r.brand === "object" ? r.brand.error : null;
   if (!siteError) {
     if (r.brand === "ok")
@@ -585,29 +710,4 @@ export function publishOutcome(
         message: say("console.website.publish.siteFailedBrandDone", { error: siteError }),
       }
     : { tone: "danger", message: say("console.website.publish.siteFailed", { error: why }) };
-}
-
-/**
- * The toast for a publish the server refused before anything changed, by its error code; null
- * for a code the generic error toast already words well. The server's text is English: shown only as the detail of the two codes that name
- * what to fix.
- */
-export function publishRefusal(
-  e: { code?: string; message?: string } | null | undefined,
-  say: Say,
-): string | null {
-  switch (e?.code) {
-    case "failed_precondition":
-    case "invalid_argument": {
-      const base = say(`console.website.publish.error.${e.code}`);
-      return e.message
-        ? `${base} ${say("console.website.publish.error.detail", { error: e.message })}`
-        : base;
-    }
-    case "aborted":
-    case "permission_denied":
-      return say(`console.website.publish.error.${e.code}`);
-    default:
-      return null;
-  }
 }

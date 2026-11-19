@@ -1,4 +1,4 @@
-import { newPublicId, withTenant } from "@academorix/db";
+import { encodeCursor, newPublicId, withTenant } from "@academorix/db";
 import { errorCodeOf, parseIsoDateTime } from "@academorix/domain";
 import { LockMode } from "@mikro-orm/core";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
@@ -14,7 +14,6 @@ import {
   checkId,
   limitOf,
   managerCaller,
-  pageOf,
   readCursor,
   readerCaller,
   selfCaller,
@@ -34,7 +33,9 @@ import {
   isLive,
   isOpenOffer,
   isTakerRefusal,
+  isUniqueViolation,
   liveConflict,
+  managerIsParty,
   movesOf,
   responderRefusal,
   shiftRefusal,
@@ -66,24 +67,43 @@ import { swapWire, type SwapWire } from "./wire";
  * (`rules-swaps.ts`). With `workforce.swaps.needApproval` off an accept completes the move at once.
  * Completing a move is ONE `withTenant` transaction: the taker is re-checked with `assertCanWork`
  * (and the asker for an exchange), the old assignments are released, the new ones created, the
- * request is `approved` and the other live requests on those shifts are cancelled; one audit
- * record, ids and counts only (never the reason or a note). The request row is read under a row
- * lock, so two decisions at once can't both win: the second gets `aborted`. A caller may also
- * send `expectedState`; a different stored state answers `aborted` (reload and look again).
+ * request is `approved` and the other live requests on those shifts are cancelled.
  *
- * Decisions on a shift that has started: the request expires (`workforce_swap_closed`).
+ * Concurrency. A decision locks the shift rows it touches (sorted by id, so two decisions can't
+ * deadlock each other), THEN the request row, and only then reads the state and the live
+ * assignments, so a concurrent assign / cancel of the shift (`api-shifts.ts` locks the shift
+ * first too), another decision on the same request or a second approval of a shared shift is
+ * serialised, and the loser sees the new state (`aborted`). The overlap check of a person is
+ * serialised with a per-(academy, person) advisory lock. A caller may also send `expectedState`;
+ * a different stored state answers `aborted` (reload and look again), checked only after the
+ * caller is shown to be a party to the request (no state leaks to anyone else). Two askers racing
+ * for one shift and kind meet the partial unique index `workforce_swaps_live_uq`: `aborted`.
+ * A database deadlock or serialization failure is not mapped (the repo has no helper for it):
+ * it reaches the caller as a plain error and the request is safe to repeat.
+ *
+ * Audit is published after the transaction commits (the same pattern as `api-shifts.ts`): a
+ * crash between the two loses the audit record, never the move. Ids, states and counts only.
+ *
+ * Privacy: a staff member who is not a party to a request (an open offer they may take) never
+ * sees its `reason` or a manager's `decisionNote`. A manager can't approve or reject a request
+ * they are part of. A decision on a shift that has started expires the request
+ * (`workforce_swap_closed`).
  */
 
 type Em = Parameters<Parameters<typeof withTenant>[2]>[0];
 
 const swapNotFound = () => coded.notFound("workforce_swap_not_found", "request not found");
 const shiftNotFound = () => coded.notFound("workforce_shift_not_found", "shift not found");
+const staffNotFound = () => coded.notFound("workforce_staff_not_found", "staff member not found");
 
 const SWAP_KIND_SET: ReadonlySet<string> = new Set(SWAP_KINDS);
 const SWAP_STATE_SET: ReadonlySet<string> = new Set(SWAP_STATES);
 
-/** Two writes per request is plenty: the shift cap for the from / to list filter. */
-const SHIFT_FILTER_CAP = 5000;
+/** A row lock: a fresh read, held to the end of the transaction. */
+const LOCK = { lockMode: LockMode.PESSIMISTIC_WRITE, refresh: true } as const;
+
+/** Batches a filtered list reads before it hands back a (possibly short) page with a cursor. */
+const MAX_ROUNDS = 25;
 
 const liveStates = (): string[] => [...LIVE_STATES];
 
@@ -99,12 +119,24 @@ const ids = (r: SwapEntity) => ({
 
 const span = (s: ShiftEntity) => ({ id: s.id as string, startsAt: s.startsAt, endsAt: s.endsAt });
 
-/** The request as sent: a live one on a shift that has started reads as `expired`. */
-function view(row: SwapEntity, shift: ShiftEntity | null | undefined, now: Date): SwapWire {
-  return {
+/**
+ * The request as sent: a live one on a shift that has started reads as `expired`. With a
+ * `viewer` (a staff member, not a manager) who is not a party to it, the words of the people
+ * involved (`reason`, `decisionNote`) are left out.
+ */
+function present(
+  row: SwapEntity,
+  shift: ShiftEntity | null | undefined,
+  now: Date,
+  viewer: string | null,
+): SwapWire {
+  const wire: SwapWire = {
     ...swapWire(row),
     state: effectiveState(row.state as SwapState, shift, now),
   };
+  if (viewer !== null && wire.fromStaffId !== viewer && wire.toStaffId !== viewer)
+    return { ...wire, reason: null, decisionNote: null };
+  return wire;
 }
 
 function optionalInstant(v: string | undefined, field: string): Date | null {
@@ -133,16 +165,54 @@ function refuse(r: TransitionRefusal): never {
 const expiredError = () =>
   coded.failedPrecondition("workforce_swap_closed", "that request expired: the shift has started");
 
-async function loadLocked(em: Em, id: string, expected: string | null): Promise<SwapEntity> {
-  const row = await em.findOne(
-    SwapRow,
-    { id: id as never },
-    { lockMode: LockMode.PESSIMISTIC_WRITE },
+/** A manager can't decide a request they asked or were asked. */
+const managerPartyError = () =>
+  coded.permissionDenied(
+    "workforce_swap_not_allowed",
+    "you can't decide a request you are part of: another manager does",
   );
+
+/**
+ * Reads a request for a decision under locks: the shifts it touches first (sorted by id), then
+ * the request row. `check` runs first (who may act: not_found for a stranger, so nothing leaks),
+ * then `expected` (the stale-write guard). The shift of the request comes back locked.
+ */
+async function loadDecision(
+  em: Em,
+  id: string,
+  expected: string | null,
+  check: (row: SwapEntity) => void,
+): Promise<{ row: SwapEntity; shift: ShiftEntity }> {
+  const peek = await em.findOne(SwapRow, { id: id as never });
+  if (!peek) throw swapNotFound();
+  const shiftIds = [
+    ...new Set([
+      peek.shiftId as string,
+      ...(peek.offeredShiftId ? [peek.offeredShiftId as string] : []),
+    ]),
+  ].sort();
+  const shifts = await em.find(
+    ShiftRow,
+    { id: { $in: shiftIds as never[] } },
+    { ...LOCK, orderBy: { id: "asc" } },
+  );
+  const row = await em.findOne(SwapRow, { id: id as never }, LOCK);
   if (!row) throw swapNotFound();
+  check(row);
   if (expected !== null && row.state !== expected)
     throw coded.aborted("workforce_swap_already_decided", `the request is now ${row.state}`);
-  return row;
+  const shift = shifts.find((s) => s.id === row.shiftId);
+  if (!shift) throw shiftNotFound();
+  return { row, shift };
+}
+
+/** Who may answer a request: the named taker, anyone for an open offer, never the asker. */
+function responderCheck(staffId: string, askerMessage: string) {
+  return (row: SwapEntity) => {
+    const who = responderRefusal(ids(row), staffId);
+    if (who === "asker") throw coded.permissionDenied("workforce_swap_not_yours", askerMessage);
+    if (who) throw swapNotFound();
+  };
 }
 
 async function liveAssignmentsOf(em: Em, shiftId: string) {
@@ -155,6 +225,22 @@ function expireIfStarted(row: SwapEntity, shift: ShiftEntity, now: Date): boolea
   row.state = "expired";
   row.updatedAt = now;
   return true;
+}
+
+/** The people on a request must hold a staff role now (iam's answer), before anything is written. */
+async function assertStaff(userIds: readonly (string | null)[]): Promise<void> {
+  const want = [...new Set(userIds.filter((u): u is string => u !== null))];
+  if (want.length === 0) return;
+  const staff = (await iam.activeStaff({ userIds: want })).userIds;
+  if (want.some((u) => !staff.includes(u))) throw staffNotFound();
+}
+
+/** The two people of a request, read before `idempotent()` (not a decision: nothing is locked). */
+async function peekPeople(a: Caller, id: string) {
+  const row = await withTenant(await getOrm(), a, (em) => em.findOne(SwapRow, { id: id as never }));
+  if (!row) throw swapNotFound();
+  const p = ids(row);
+  return { fromStaffId: p.fromStaffId, toStaffId: p.toStaffId };
 }
 
 /** The shift a swap offers in exchange: it must be live, ahead of us, and the taker's. */
@@ -183,14 +269,17 @@ async function loadOffered(
 }
 
 /**
- * Makes the move, inside the caller's transaction (the caller flushes once): the taker is
- * re-checked (`assertCanWork`, the exchanged shifts not counting as overlaps), and for an
- * exchange the asker too; the old assignments are released and the new ones created; the other
- * live requests on those shifts are cancelled. Returns how many.
+ * Makes the move, inside the caller's transaction (the caller flushes once; the shifts and the
+ * request are locked by `loadDecision`): the people are serialised per academy and person, the
+ * taker is re-checked (`assertCanWork`, the exchanged shifts not counting as overlaps), and for
+ * an exchange the asker too; the old assignments are released and the new ones created (`by` is
+ * the manager, or null when an accept completed it with no approval); the other live requests on
+ * those shifts are cancelled. Returns how many.
  */
 async function completeMove(
   em: Em,
   a: Caller,
+  by: string | null,
   row: SwapEntity,
   shift: ShiftEntity,
   takerId: string,
@@ -206,8 +295,7 @@ async function completeMove(
   if (refusal === "started") throw expiredError();
 
   const live = await liveAssignmentsOf(em, swap.shiftId);
-  const askerHolds = live.find((l) => l.staffId === askerId);
-  if (!askerHolds)
+  if (!live.some((l) => l.staffId === askerId))
     throw coded.failedPrecondition(
       "workforce_not_assigned",
       "the person asking no longer holds that shift",
@@ -222,6 +310,11 @@ async function completeMove(
   if (swap.offeredShiftId)
     offered = await loadOffered(em, swap.offeredShiftId, takerId, askerId, now);
 
+  // One overlap check at a time per person (sorted: no two moves wait on each other).
+  for (const staff of [...new Set([askerId, takerId])].sort())
+    await em.execute("SELECT pg_advisory_xact_lock(hashtextextended(?, 0))", [
+      `workforce:staff:${a.tenantID}:${staff}`,
+    ]);
   const ignoreShiftIds = exchangedShiftIds(swap);
   await assertCanWork(em, takerId, span(shift), { timeZone, ignoreShiftIds });
   if (offered) await assertCanWork(em, askerId, span(offered), { timeZone, ignoreShiftIds });
@@ -244,7 +337,7 @@ async function completeMove(
       shiftId: m.shiftId as never,
       staffId: m.toStaffId as never,
       status: "assigned",
-      assignedBy: a.userID as never,
+      assignedBy: by as never,
       createdAt: now,
     });
     const s = shiftsById.get(m.shiftId)!;
@@ -340,11 +433,7 @@ export const askSwap = api(
           }[askRefusal],
         );
       // Only someone who holds a staff role in this academy now can be asked.
-      if (
-        toStaffId &&
-        !(await iam.activeStaff({ userIds: [toStaffId] })).userIds.includes(toStaffId)
-      )
-        throw coded.notFound("workforce_staff_not_found", "staff member not found");
+      await assertStaff([toStaffId]);
       return idempotent(
         idempotencyStore,
         {
@@ -355,61 +444,73 @@ export const askSwap = api(
         },
         async () => {
           const now = new Date();
-          const out = await withTenant(await getOrm(), a, async (em) => {
-            const shift = await em.findOne(ShiftRow, { id: req.shiftId as never });
-            if (!shift) throw shiftNotFound();
-            const live = await liveAssignmentsOf(em, req.shiftId);
-            // Only the shift's current assignee may ask.
-            if (!live.some((l) => l.staffId === staffId))
-              throw coded.permissionDenied("workforce_not_assigned", "you are not on that shift");
-            const refusal = shiftRefusal(shift, now);
-            if (refusal === "cancelled")
-              throw coded.failedPrecondition(
-                "workforce_shift_cancelled",
-                "that shift was cancelled",
-              );
-            if (refusal === "started")
-              throw coded.failedPrecondition(
-                "workforce_shift_in_past",
-                "that shift has already started",
-              );
-            if (toStaffId && live.some((l) => l.staffId === toStaffId))
-              throw coded.failedPrecondition(
-                "workforce_shift_already_assigned",
-                "that person is already on the shift",
-              );
-            const sameShift = await em.find(SwapRow, {
-              shiftId: req.shiftId as never,
-              state: { $in: liveStates() },
+          let out: SwapWire;
+          try {
+            out = await withTenant(await getOrm(), a, async (em) => {
+              const shift = await em.findOne(ShiftRow, { id: req.shiftId as never }, LOCK);
+              if (!shift) throw shiftNotFound();
+              const live = await liveAssignmentsOf(em, req.shiftId);
+              // Only the shift's current assignee may ask.
+              if (!live.some((l) => l.staffId === staffId))
+                throw coded.permissionDenied("workforce_not_assigned", "you are not on that shift");
+              const refusal = shiftRefusal(shift, now);
+              if (refusal === "cancelled")
+                throw coded.failedPrecondition(
+                  "workforce_shift_cancelled",
+                  "that shift was cancelled",
+                );
+              if (refusal === "started")
+                throw coded.failedPrecondition(
+                  "workforce_shift_in_past",
+                  "that shift has already started",
+                );
+              if (toStaffId && live.some((l) => l.staffId === toStaffId))
+                throw coded.failedPrecondition(
+                  "workforce_shift_already_assigned",
+                  "that person is already on the shift",
+                );
+              const sameShift = await em.find(SwapRow, {
+                shiftId: req.shiftId as never,
+                state: { $in: liveStates() },
+              });
+              // The friendly pre-check; the partial unique index is the guarantee.
+              if (liveConflict(sameShift.map(ids), req.shiftId, kind))
+                throw coded.failedPrecondition(
+                  "workforce_swap_not_allowed",
+                  "there is already a request open for that shift",
+                );
+              if (offeredShiftId && toStaffId)
+                await loadOffered(em, offeredShiftId, toStaffId, staffId, now);
+              const row = em.create(SwapRow, {
+                id: newPublicId("workforceSwap") as never,
+                tenantId: a.tenantID as never,
+                shiftId: req.shiftId as never,
+                fromStaffId: staffId as never,
+                toStaffId: toStaffId as never,
+                kind,
+                offeredShiftId: offeredShiftId as never,
+                state: "asked",
+                reason,
+                respondedBy: null,
+                respondedAt: null,
+                decidedBy: null,
+                decidedAt: null,
+                decisionNote: null,
+                createdAt: now,
+                updatedAt: now,
+              });
+              await em.flush();
+              return present(row, shift, now, staffId);
             });
-            if (liveConflict(sameShift.map(ids), req.shiftId, kind))
-              throw coded.failedPrecondition(
+          } catch (e) {
+            // Two askers raced for one shift and kind: the other one's request won.
+            if (isUniqueViolation(e))
+              throw coded.aborted(
                 "workforce_swap_not_allowed",
-                "there is already a request open for that shift",
+                "another request for that shift was just made: reload and look again",
               );
-            if (offeredShiftId && toStaffId)
-              await loadOffered(em, offeredShiftId, toStaffId, staffId, now);
-            const row = em.create(SwapRow, {
-              id: newPublicId("workforceSwap") as never,
-              tenantId: a.tenantID as never,
-              shiftId: req.shiftId as never,
-              fromStaffId: staffId as never,
-              toStaffId: toStaffId as never,
-              kind,
-              offeredShiftId: offeredShiftId as never,
-              state: "asked",
-              reason,
-              respondedBy: null,
-              respondedAt: null,
-              decidedBy: null,
-              decidedAt: null,
-              decisionNote: null,
-              createdAt: now,
-              updatedAt: now,
-            });
-            await em.flush();
-            return view(row, shift, now);
-          });
+            throw e;
+          }
           await audit(
             a,
             "workforce_swap.asked",
@@ -431,7 +532,10 @@ export const askSwap = api(
 // --- list -----------------------------------------------------------------------------------------
 
 interface ListSwapsRequest {
-  /** asked | accepted | approved | declined | cancelled | rejected | expired (the stored state). */
+  /**
+   * asked | accepted | approved | declined | cancelled | rejected | expired, as the request
+   * reads now (a live request on a shift that has started is `expired`).
+   */
   state?: Query<string>;
   shiftId?: Query<string>;
   /** Requests on shifts that end after this instant (ISO). */
@@ -457,93 +561,120 @@ export const listSwaps = api(
       const cursor = readCursor(req.cursor, "workforceSwap");
       const limit = limitOf(req.limit);
       const now = new Date();
+      const viewer = all ? null : staffId;
+      // The stored states a requested state can read from ("expired" also reads from live ones).
+      const stored = req.state
+        ? req.state === "expired"
+          ? ["expired", ...liveStates()]
+          : [req.state]
+        : null;
       return withTenant(await getOrm(), a, async (em) => {
-        const and: Record<string, unknown>[] = [];
-        if (from || to) {
-          const inWindow = await em.find(
-            ShiftRow,
-            {
-              ...(from ? { endsAt: { $gt: from } } : {}),
-              ...(to ? { startsAt: { $lt: to } } : {}),
-            },
-            { limit: SHIFT_FILTER_CAP },
-          );
-          if (inWindow.length === 0) return { items: [], nextCursor: null };
-          and.push({ shiftId: { $in: inWindow.map((s) => s.id as string) } });
-        }
-        if (!all)
-          and.push({
-            $or: [
-              { fromStaffId: staffId as never },
-              { toStaffId: staffId as never },
-              {
-                kind: "cover",
-                toStaffId: null,
-                state: "asked",
-                fromStaffId: { $ne: staffId as never },
-              },
-            ],
-          });
-        if (cursor)
-          and.push({
-            $or: [
-              { createdAt: { $lt: cursor.at } },
-              { createdAt: cursor.at, id: { $lt: cursor.id as never } },
-            ],
-          });
-        const rows = await em.find(
-          SwapRow,
-          {
-            ...(req.state ? { state: req.state } : {}),
-            ...(req.shiftId ? { shiftId: req.shiftId as never } : {}),
-            ...(and.length ? { $and: and } : {}),
-          },
-          { orderBy: [{ createdAt: "desc" }, { id: "desc" }], limit: limit + 1 },
-        );
-        const page = pageOf(rows, limit, (r) => ({ at: r.createdAt, id: r.id as string }));
-        const shifts = new Map<string, ShiftEntity>();
-        const shiftIds = [...new Set(page.rows.map((r) => r.shiftId as string))];
-        if (shiftIds.length)
-          for (const s of await em.find(ShiftRow, { id: { $in: shiftIds as never[] } }))
-            shifts.set(s.id as string, s);
+        const items: SwapWire[] = [];
+        let after = cursor;
+        let nextCursor: string | null = null;
+        const keyOf = (r: SwapEntity) => ({ at: r.createdAt, id: r.id as string });
+        const cursorOf = (k: { at: Date; id: string }) =>
+          encodeCursor({ k: k.at.toISOString(), id: k.id });
 
-        let kept = page.rows;
-        if (!all) {
-          // Own requests, plus the open offers still ahead of us that this person could take.
-          kept = kept.filter((r) =>
-            visibleToSelf(ids(r), staffId, shifts.get(r.shiftId as string), now),
+        for (let round = 0; ; round++) {
+          const and: Record<string, unknown>[] = [];
+          if (viewer !== null)
+            and.push({
+              $or: [
+                { fromStaffId: viewer as never },
+                { toStaffId: viewer as never },
+                {
+                  kind: "cover",
+                  toStaffId: null,
+                  state: "asked",
+                  fromStaffId: { $ne: viewer as never },
+                },
+              ],
+            });
+          if (after)
+            and.push({
+              $or: [
+                { createdAt: { $lt: after.at } },
+                { createdAt: after.at, id: { $lt: after.id as never } },
+              ],
+            });
+          const rows = await em.find(
+            SwapRow,
+            {
+              ...(stored ? { state: { $in: stored } } : {}),
+              ...(req.shiftId ? { shiftId: req.shiftId as never } : {}),
+              ...(and.length ? { $and: and } : {}),
+            } as never,
+            { orderBy: [{ createdAt: "desc" }, { id: "desc" }], limit: limit + 1 },
           );
-          const open = kept.filter((r) => isOpenOffer(ids(r)) && r.fromStaffId !== staffId);
-          if (open.length) {
-            const tz = await academyTimeZone();
-            const mine = new Set(
-              (
-                await em.find(AssignmentRow, {
-                  shiftId: { $in: open.map((r) => r.shiftId as string) as never[] },
-                  staffId: staffId as never,
-                  status: { $ne: "released" },
-                })
-              ).map((m) => m.shiftId as string),
-            );
-            const takeable = new Set<string>();
-            for (const r of open) {
-              const s = shifts.get(r.shiftId as string);
-              if (!s || s.status === "cancelled" || mine.has(s.id as string)) continue;
-              try {
-                await assertCanWork(em, staffId, span(s), { timeZone: tz });
-                takeable.add(r.id as string);
-              } catch (e) {
-                if (!(e instanceof APIError && isTakerRefusal(errorCodeOf(e.details)))) throw e;
+          const batch = rows.slice(0, limit);
+          const more = rows.length > limit;
+          const last = batch[batch.length - 1];
+
+          const shifts = new Map<string, ShiftEntity>();
+          const shiftIds = [...new Set(batch.map((r) => r.shiftId as string))];
+          if (shiftIds.length)
+            for (const s of await em.find(ShiftRow, { id: { $in: shiftIds as never[] } }))
+              shifts.set(s.id as string, s);
+
+          // What passes: the shift window, what a staff member may see, the state as it reads.
+          let passed = batch.filter((r) => {
+            const s = shifts.get(r.shiftId as string);
+            if (from && !(s && s.endsAt.getTime() > from.getTime())) return false;
+            if (to && !(s && s.startsAt.getTime() < to.getTime())) return false;
+            if (viewer !== null && !visibleToSelf(ids(r), viewer, s, now)) return false;
+            return !req.state || effectiveState(r.state as SwapState, s, now) === req.state;
+          });
+          if (viewer !== null) {
+            // Open offers: only those this person could take (free that day, not already on it).
+            const open = passed.filter((r) => isOpenOffer(ids(r)) && r.fromStaffId !== viewer);
+            if (open.length) {
+              const tz = await academyTimeZone();
+              const mine = new Set(
+                (
+                  await em.find(AssignmentRow, {
+                    shiftId: { $in: open.map((r) => r.shiftId as string) as never[] },
+                    staffId: viewer as never,
+                    status: { $ne: "released" },
+                  })
+                ).map((m) => m.shiftId as string),
+              );
+              const takeable = new Set<string>();
+              for (const r of open) {
+                const s = shifts.get(r.shiftId as string);
+                if (!s || s.status === "cancelled" || mine.has(s.id as string)) continue;
+                try {
+                  await assertCanWork(em, viewer, span(s), { timeZone: tz });
+                  takeable.add(r.id as string);
+                } catch (e) {
+                  if (!(e instanceof APIError && isTakerRefusal(errorCodeOf(e.details)))) throw e;
+                }
               }
+              const openIds = new Set(open.map((r) => r.id as string));
+              passed = passed.filter(
+                (r) => !openIds.has(r.id as string) || takeable.has(r.id as string),
+              );
             }
-            const openIds = new Set(open.map((r) => r.id as string));
-            kept = kept.filter((r) => !openIds.has(r.id as string) || takeable.has(r.id as string));
+          }
+
+          // Fill the page; a cursor always names the last row examined, so nothing is skipped
+          // or repeated, and an empty page with a cursor only happens while rows remain.
+          const need = limit - items.length;
+          const taken = passed.slice(0, need);
+          for (const r of taken)
+            items.push(present(r, shifts.get(r.shiftId as string), now, viewer));
+          if (passed.length > need) {
+            nextCursor = cursorOf(keyOf(taken[taken.length - 1]!));
+            break;
+          }
+          if (!more || !last) break;
+          after = keyOf(last);
+          if (items.length >= limit || round + 1 >= MAX_ROUNDS) {
+            nextCursor = cursorOf(after);
+            break;
           }
         }
-        let items = kept.map((r) => view(r, shifts.get(r.shiftId as string), now));
-        // A live state filter is on what the request reads as now (a started shift is expired).
-        if (req.state && isLive(req.state)) items = items.filter((i) => i.state === req.state);
-        return { items, nextCursor: page.nextCursor };
+        return { items, nextCursor };
       });
     }),
 );
@@ -584,6 +715,8 @@ export const acceptSwap = api(
       const expected = expectedStateOf(req.expectedState);
       const { needApproval } = await workforceSettings(a.tenantID);
       const { timeZone } = await readAcademy();
+      // With no approval step the accept makes the move: both people must be staff now.
+      if (!needApproval) await assertStaff([(await peekPeople(a, req.id)).fromStaffId, staffId]);
       return idempotent(
         idempotencyStore,
         {
@@ -595,16 +728,12 @@ export const acceptSwap = api(
         async () => {
           const now = new Date();
           const out = await withTenant(await getOrm(), a, async (em): Promise<Done> => {
-            const row = await loadLocked(em, req.id, expected);
-            const who = responderRefusal(ids(row), staffId);
-            if (who === "asker")
-              throw coded.permissionDenied(
-                "workforce_swap_not_yours",
-                "you can't accept your own request",
-              );
-            if (who) throw swapNotFound();
-            const shift = await em.findOne(ShiftRow, { id: row.shiftId as never });
-            if (!shift) throw shiftNotFound();
+            const { row, shift } = await loadDecision(
+              em,
+              req.id,
+              expected,
+              responderCheck(staffId, "you can't accept your own request"),
+            );
             const t = transition(row.state, "accept", needApproval);
             if (!t.ok) refuse(t.refusal);
             if (expireIfStarted(row, shift, now)) {
@@ -619,7 +748,8 @@ export const acceptSwap = api(
             const before = row.state;
             let superseded = 0;
             if (t.completes) {
-              superseded = await completeMove(em, a, row, shift, staffId, timeZone, now);
+              // No manager: the rota records no one as having assigned it.
+              superseded = await completeMove(em, a, null, row, shift, staffId, timeZone, now);
             } else {
               const live = await liveAssignmentsOf(em, row.shiftId as string);
               if (live.some((l) => l.staffId === staffId))
@@ -642,7 +772,7 @@ export const acceptSwap = api(
             await em.flush();
             return {
               closed: false,
-              swap: view(row, shift, now),
+              swap: present(row, shift, now, staffId),
               changed: true,
               // A completed move is audited as `approved` (the auto path: no manager involved).
               action: t.completes ? "workforce_swap.approved" : "workforce_swap.accepted",
@@ -681,22 +811,18 @@ export const declineSwap = api(
         async () => {
           const now = new Date();
           const out = await withTenant(await getOrm(), a, async (em): Promise<Done> => {
-            const row = await loadLocked(em, req.id, expected);
-            const who = responderRefusal(ids(row), staffId);
-            if (who === "asker")
-              throw coded.permissionDenied(
-                "workforce_swap_not_yours",
-                "you can't decline your own request: cancel it",
-              );
-            if (who) throw swapNotFound();
-            const shift = await em.findOne(ShiftRow, { id: row.shiftId as never });
-            if (!shift) throw shiftNotFound();
+            const { row, shift } = await loadDecision(
+              em,
+              req.id,
+              expected,
+              responderCheck(staffId, "you can't decline your own request: cancel it"),
+            );
             // An open offer has no taker to decline it: one person passing on it must not close it
             // for everyone, so it stays as it is (the asker cancels it).
             if (isOpenOffer(ids(row)))
               return {
                 closed: false,
-                swap: view(row, shift, now),
+                swap: present(row, shift, now, staffId),
                 changed: false,
                 action: "",
                 changes: [],
@@ -715,7 +841,7 @@ export const declineSwap = api(
             await em.flush();
             return {
               closed: false,
-              swap: view(row, shift, now),
+              swap: present(row, shift, now, staffId),
               changed: true,
               action: "workforce_swap.declined",
               changes: [change("state", before, t.state)],
@@ -748,24 +874,23 @@ export const cancelSwap = api(
         async () => {
           const now = new Date();
           const out = await withTenant(await getOrm(), a, async (em) => {
-            const row = await loadLocked(em, req.id, expected);
             // Only the asker withdraws; the asked person sees it but can't (they decline).
-            if (row.fromStaffId !== staffId) {
-              if (row.toStaffId === staffId)
+            const { row, shift } = await loadDecision(em, req.id, expected, (r) => {
+              if (r.fromStaffId === staffId) return;
+              if (r.toStaffId === staffId)
                 throw coded.permissionDenied(
                   "workforce_swap_not_yours",
                   "only the person who asked can cancel it",
                 );
               throw swapNotFound();
-            }
+            });
             const t = transition(row.state, "cancel", true);
             if (!t.ok) refuse(t.refusal);
             const before = row.state;
             row.state = t.state;
             row.updatedAt = now;
             await em.flush();
-            const shift = await em.findOne(ShiftRow, { id: row.shiftId as never });
-            return { swap: swapWire(row), shift, before };
+            return { swap: present(row, shift, now, staffId), before };
           });
           await audit(
             a,
@@ -774,7 +899,7 @@ export const cancelSwap = api(
             [change("state", out.before, out.swap.state)],
             req.idempotencyKey,
           );
-          return { ...out.swap, state: effectiveState(out.swap.state, out.shift, now) };
+          return out.swap;
         },
       );
     }),
@@ -790,6 +915,9 @@ export const approveSwap = api(
       const expected = expectedStateOf(req.expectedState);
       const decisionNote = cleanNote(req.decisionNote, "decisionNote");
       const { timeZone } = await readAcademy();
+      // Both people must hold a staff role now (a taker who left can't be given the shift).
+      const people = await peekPeople(a, req.id);
+      await assertStaff([people.fromStaffId, people.toStaffId]);
       return idempotent(
         idempotencyStore,
         {
@@ -801,9 +929,9 @@ export const approveSwap = api(
         async () => {
           const now = new Date();
           const out = await withTenant(await getOrm(), a, async (em) => {
-            const row = await loadLocked(em, req.id, expected);
-            const shift = await em.findOne(ShiftRow, { id: row.shiftId as never });
-            if (!shift) throw shiftNotFound();
+            const { row, shift } = await loadDecision(em, req.id, expected, (r) => {
+              if (managerIsParty(ids(r), a.userID)) throw managerPartyError();
+            });
             const t = transition(row.state, "approve", true);
             if (!t.ok) refuse(t.refusal);
             if (expireIfStarted(row, shift, now)) {
@@ -817,14 +945,28 @@ export const approveSwap = api(
                 "nobody has accepted it yet",
               );
             const before = row.state;
-            const superseded = await completeMove(em, a, row, shift, takerId, timeZone, now);
+            const superseded = await completeMove(
+              em,
+              a,
+              a.userID,
+              row,
+              shift,
+              takerId,
+              timeZone,
+              now,
+            );
             row.state = t.state;
             row.decidedBy = a.userID as never;
             row.decidedAt = now;
             row.decisionNote = decisionNote;
             row.updatedAt = now;
             await em.flush();
-            return { closed: false as const, swap: view(row, shift, now), before, superseded };
+            return {
+              closed: false as const,
+              swap: present(row, shift, now, null),
+              before,
+              superseded,
+            };
           });
           if (out.closed) throw expiredError();
           await audit(
@@ -864,7 +1006,9 @@ export const rejectSwap = api(
         async () => {
           const now = new Date();
           const out = await withTenant(await getOrm(), a, async (em) => {
-            const row = await loadLocked(em, req.id, expected);
+            const { row, shift } = await loadDecision(em, req.id, expected, (r) => {
+              if (managerIsParty(ids(r), a.userID)) throw managerPartyError();
+            });
             const t = transition(row.state, "reject", true);
             if (!t.ok) refuse(t.refusal);
             const before = row.state;
@@ -874,7 +1018,7 @@ export const rejectSwap = api(
             row.decisionNote = decisionNote;
             row.updatedAt = now;
             await em.flush();
-            return { swap: swapWire(row), before };
+            return { swap: present(row, shift, now, null), before };
           });
           await audit(
             a,

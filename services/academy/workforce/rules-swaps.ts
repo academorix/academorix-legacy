@@ -30,6 +30,9 @@ import type { SwapKind, SwapState } from "./rules";
  *   exchangedShiftIds(swap): string[]                 the shift ids a move touches (for `ignoreShiftIds`)
  *   liveConflict(others, shiftId, kind): boolean     one live request per shift and kind
  *   supersededIds(swap, others): string[]            live requests a completed move leaves without a holder
+ *   isParty(swap, staffId): boolean                  the asker or the named taker
+ *   managerIsParty(swap, managerId): boolean         a manager can't decide a request they are part of
+ *   isUniqueViolation(e: unknown): boolean           Postgres 23505, also wrapped in a `cause`
  *   TAKER_REFUSAL_CODES, isTakerRefusal(code): boolean   eligibility refusals of `assertCanWork`
  */
 
@@ -217,6 +220,25 @@ export function supersededIds(
         (touched.has(o.shiftId) || (o.offeredShiftId !== null && touched.has(o.offeredShiftId))),
     )
     .map((o) => o.id);
+}
+
+/** The asker or the named taker of a request. */
+export const isParty = (
+  swap: { fromStaffId: string | null; toStaffId: string | null },
+  staffId: string,
+): boolean => swap.fromStaffId === staffId || swap.toStaffId === staffId;
+
+/**
+ * A manager may not decide a request they are part of (nobody approves or rejects their own; a
+ * second manager does). True when the manager is the asker or the taker.
+ */
+export const managerIsParty = isParty;
+
+/** A Postgres unique violation (code 23505), also when the driver's error is wrapped. */
+export function isUniqueViolation(e: unknown, depth = 0): boolean {
+  if (typeof e !== "object" || e === null || depth > 3) return false;
+  const err = e as { code?: unknown; cause?: unknown };
+  return err.code === "23505" || isUniqueViolation(err.cause, depth + 1);
 }
 
 /** The refusals `assertCanWork` raises for a person who can't take a shift (not other failures). */

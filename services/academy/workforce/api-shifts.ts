@@ -1,5 +1,6 @@
 import { newPublicId, withTenant } from "@academorix/db";
 import { parseIsoDateTime } from "@academorix/domain";
+import { LockMode } from "@mikro-orm/core";
 import { api, type Header, type Query } from "encore.dev/api";
 import { iam } from "~encore/clients";
 
@@ -58,6 +59,9 @@ export interface MyShiftWire extends ShiftWire {
 }
 
 type Em = Parameters<Parameters<typeof withTenant>[2]>[0];
+
+/** Row lock for a shift that is about to change (a fresh read, held to the end of the transaction). */
+const LOCK = { lockMode: LockMode.PESSIMISTIC_WRITE, refresh: true } as const;
 
 const shiftNotFound = () => coded.notFound("workforce_shift_not_found", "shift not found");
 
@@ -325,7 +329,9 @@ export const assignShift = api(
         async () => {
           const now = new Date();
           const done = await withTenant(await getOrm(), a, async (em) => {
-            const shift = await em.findOne(ShiftRow, { id: req.id as never });
+            // The shift row is locked before its assignments are read: a swap being approved on
+            // the same shift locks it first too, so the two can't interleave.
+            const shift = await em.findOne(ShiftRow, { id: req.id as never }, LOCK);
             if (!shift) throw shiftNotFound();
             if (shift.status === "cancelled")
               throw coded.failedPrecondition(
@@ -343,6 +349,10 @@ export const assignShift = api(
             });
             if (live.some((l) => l.staffId === req.staffId))
               return { changed: false, replaced: 0, shift: await withAssignments(em, shift) };
+            // One overlap check at a time per person, so two rota writes can't both pass it.
+            await em.execute("SELECT pg_advisory_xact_lock(hashtextextended(?, 0))", [
+              `workforce:staff:${a.tenantID}:${req.staffId}`,
+            ]);
             await assertCanWork(
               em,
               req.staffId,
@@ -413,7 +423,7 @@ export const cancelShift = api(
         async () => {
           const now = new Date();
           const done = await withTenant(await getOrm(), a, async (em) => {
-            const shift = await em.findOne(ShiftRow, { id: req.id as never });
+            const shift = await em.findOne(ShiftRow, { id: req.id as never }, LOCK);
             if (!shift) throw shiftNotFound();
             if (shift.status === "cancelled")
               return { changed: false, swaps: 0, shift: await withAssignments(em, shift) };

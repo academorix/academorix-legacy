@@ -202,11 +202,14 @@ let A: Academy;
 /** Approval switched off: an accept completes the move. */
 let B: Academy;
 let C: Academy;
+/** A clean academy for the paging tests: nothing else asks in it. */
+let D: Academy;
 
 beforeAll(async () => {
   A = await academy("swa", true);
   B = await academy("swb", false);
   C = await academy("swc", true);
+  D = await academy("swd", true);
   vi.spyOn(config, "moduleFlag").mockResolvedValue({ on: true } as never);
   vi.spyOn(iam, "activeStaff").mockImplementation((async (req: { userIds: string[] }) => ({
     userIds: req.userIds,
@@ -584,6 +587,12 @@ describe("approval switched off", () => {
       decidedAt: null,
     });
     expect(await holders(B, shiftId)).toEqual([omar.userID]);
+    // No manager was involved: the rota records no one as having assigned the new place.
+    const rows = await withTenant(await getOrm(), { tenantID: B.tenantId }, (em) =>
+      em.find(AssignmentRow, { shiftId: shiftId as never, staffId: omar.userID as never }),
+    );
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.assignedBy ?? null).toBeNull();
   });
 
   it("is still refused for a taker who can't work the shift, and the shift stays put", async () => {
@@ -704,5 +713,232 @@ describe("one academy never reads another's", () => {
     expect((await fail(accept(C.person("Nour"), asked.id))).code).toBe("workforce_swap_not_found");
     expect((await fail(cancel(C.person("Nour"), asked.id))).code).toBe("workforce_swap_not_found");
     expect((await swapRow(A, asked.id)).state).toBe("asked");
+  });
+});
+
+describe("a manager can't decide their own request", () => {
+  it("the asker or the taker who is also a manager is refused; another manager approves", async () => {
+    const omar = A.person("Omar");
+    const other = authAs({
+      tenantID: A.tenantId,
+      grants: [grant("owner", A.rootPath)],
+      name: "Max Manager",
+    });
+    // The owner holds a shift herself (owners have workforce.self) and asks Omar to cover it.
+    const shiftId = await shiftFor(A, A.owner);
+    const asked = await ask(A, A.owner, { shiftId, kind: "cover", toStaffId: omar.userID });
+    await accept(omar, asked.id);
+    expect(await fail(approve(A.owner, asked.id))).toEqual({
+      status: "permission_denied",
+      code: "workforce_swap_not_allowed",
+    });
+    expect(await fail(reject(A.owner, asked.id))).toEqual({
+      status: "permission_denied",
+      code: "workforce_swap_not_allowed",
+    });
+    expect((await approve(other, asked.id)).state).toBe("approved");
+    expect(await holders(A, shiftId)).toEqual([omar.userID]);
+
+    // The same when the manager is the taker.
+    const lina = A.person("Lina");
+    const second = await shiftFor(A, lina, { startsInMin: 3 * DAY });
+    const toOwner = await ask(A, lina, {
+      shiftId: second,
+      kind: "cover",
+      toStaffId: A.owner.userID,
+    });
+    await accept(A.owner, toOwner.id);
+    expect((await fail(approve(A.owner, toOwner.id))).code).toBe("workforce_swap_not_allowed");
+    expect((await approve(other, toOwner.id)).state).toBe("approved");
+  });
+
+  it("approval needs both people to be staff now", async () => {
+    const lina = A.person("Lina");
+    const omar = A.person("Omar");
+    const shiftId = await shiftFor(A, lina);
+    const asked = await ask(A, lina, { shiftId, kind: "cover", toStaffId: omar.userID });
+    await accept(omar, asked.id);
+    vi.mocked(iam.activeStaff).mockResolvedValueOnce({ userIds: [lina.userID] } as never);
+    expect(await fail(approve(A.owner, asked.id))).toEqual({
+      status: "not_found",
+      code: "workforce_staff_not_found",
+    });
+    expect(await holders(A, shiftId)).toEqual([lina.userID]);
+    expect((await approve(A.owner, asked.id)).state).toBe("approved");
+  });
+
+  it("with no approval step the accept needs both people to be staff too", async () => {
+    const lina = B.person("Lina");
+    const omar = B.person("Omar");
+    const shiftId = await shiftFor(B, lina);
+    const asked = await ask(B, lina, { shiftId, kind: "cover", toStaffId: omar.userID });
+    vi.mocked(iam.activeStaff).mockResolvedValueOnce({ userIds: [omar.userID] } as never);
+    expect((await fail(accept(omar, asked.id))).code).toBe("workforce_staff_not_found");
+    expect(await holders(B, shiftId)).toEqual([lina.userID]);
+  });
+});
+
+describe("what a stranger learns", () => {
+  it("a non-party never sees the reason or a manager's note; the parties and managers do", async () => {
+    const lina = A.person("Lina");
+    const nour = A.person("Nour");
+    const shiftId = await shiftFor(A, lina, { startsInMin: 6 * DAY });
+    const open = await ask(A, lina, { shiftId, kind: "cover", reason: "Dentist" });
+    expect(open.reason).toBe("Dentist");
+
+    const seen = async (who: AuthData) =>
+      (await workforce.listSwaps({ shiftId }, { authData: who })).items.find(
+        (i) => i.id === open.id,
+      );
+    expect(await seen(nour)).toMatchObject({ id: open.id, reason: null, decisionNote: null });
+    expect((await seen(lina))?.reason).toBe("Dentist");
+    expect((await seen(A.owner))?.reason).toBe("Dentist");
+    // Passing on an open offer returns it as a stranger sees it.
+    expect(await decline(nour, open.id)).toMatchObject({ reason: null, state: "asked" });
+    // Once she takes it she is a party.
+    expect(await accept(nour, open.id)).toMatchObject({ reason: "Dentist" });
+    await reject(A.owner, open.id, { decisionNote: "No cover this week" });
+    expect((await seen(nour))?.decisionNote).toBe("No cover this week");
+    expect((await seen(A.person("Stranger")))?.decisionNote ?? null).toBeNull();
+  });
+
+  it("the state guard comes after the party check: a stranger can't probe a request's state", async () => {
+    const lina = A.person("Lina");
+    const omar = A.person("Omar");
+    const shiftId = await shiftFor(A, lina, { startsInMin: 7 * DAY });
+    const named = await ask(A, lina, { shiftId, kind: "swap", toStaffId: omar.userID });
+    const stranger = A.person("Stranger");
+    for (const probe of ["asked", "declined"])
+      expect((await fail(accept(stranger, named.id, { expectedState: probe }))).code).toBe(
+        "workforce_swap_not_found",
+      );
+    expect((await fail(cancel(stranger, named.id, { expectedState: "declined" }))).code).toBe(
+      "workforce_swap_not_found",
+    );
+    // A party with the wrong expectation does learn it: aborted.
+    expect((await fail(accept(omar, named.id, { expectedState: "declined" }))).status).toBe(
+      "aborted",
+    );
+  });
+});
+
+describe("one live request per shift and kind, in the database too", () => {
+  it("two askers at once: one wins, the other is refused with the same answer", async () => {
+    const lina = A.person("Lina");
+    const shiftId = await shiftFor(A, lina, { startsInMin: 8 * DAY });
+    const results = await Promise.all([
+      fail(ask(A, lina, { shiftId, kind: "cover" })),
+      fail(ask(A, lina, { shiftId, kind: "cover" })),
+    ]);
+    expect(results.filter((r) => r.status === "ok")).toHaveLength(1);
+    const lost = results.find((r) => r.status !== "ok")!;
+    expect(["failed_precondition", "aborted"]).toContain(lost.status);
+    expect(lost.code).toBe("workforce_swap_not_allowed");
+  });
+
+  it("the partial unique index refuses a second live row but not a closed one", async () => {
+    const lina = A.person("Lina");
+    const shiftId = await shiftFor(A, lina, { startsInMin: 9 * DAY });
+    const first = await ask(A, lina, { shiftId, kind: "cover" });
+    const insert = async (state: string) =>
+      withTenant(await getOrm(), { tenantID: A.tenantId }, async (em) => {
+        const now = new Date();
+        em.create(SwapRow, {
+          id: newPublicId("workforceSwap") as never,
+          tenantId: A.tenantId as never,
+          shiftId: shiftId as never,
+          fromStaffId: lina.userID as never,
+          toStaffId: null,
+          kind: "cover",
+          offeredShiftId: null,
+          state,
+          reason: null,
+          respondedBy: null,
+          respondedAt: null,
+          decidedBy: null,
+          decidedAt: null,
+          decisionNote: null,
+          createdAt: now,
+          updatedAt: now,
+        });
+        await em.flush();
+      });
+    await expect(insert("asked")).rejects.toBeDefined();
+    await expect(insert("accepted")).rejects.toBeDefined();
+    await insert("declined");
+    await cancel(lina, first.id);
+    await insert("asked");
+  });
+});
+
+describe("paging and state filters", () => {
+  it("a staff member's page is filled from further rows; an empty page has no cursor while rows remain", async () => {
+    const lina = D.person("Lina");
+    const viewer = D.person("Viewer");
+    const offers: string[] = [];
+    for (const day of [2, 3, 4, 5]) {
+      const shiftId = await shiftFor(D, lina, { startsInMin: day * DAY });
+      offers.push((await ask(D, lina, { shiftId, kind: "cover" })).id);
+    }
+    // The viewer can't take the second and third offers (clashing shifts): they are not listed.
+    await shiftFor(D, viewer, { startsInMin: 3 * DAY + 30 });
+    await shiftFor(D, viewer, { startsInMin: 4 * DAY + 30 });
+    const wanted = [offers[3]!, offers[0]!];
+
+    const seen: string[] = [];
+    let emptyWithCursor = false;
+    let cursor: string | undefined;
+    for (let page = 0; page < 6; page++) {
+      const r = await workforce.listSwaps(
+        { limit: 1, ...(cursor ? { cursor } : {}) },
+        { authData: viewer },
+      );
+      expect(r.items.length).toBeLessThanOrEqual(1);
+      emptyWithCursor ||= r.items.length === 0 && r.nextCursor !== null;
+      seen.push(...r.items.map((i) => i.id));
+      if (!r.nextCursor) break;
+      cursor = r.nextCursor;
+    }
+    expect(emptyWithCursor).toBe(false);
+    expect(seen).toEqual(wanted);
+    // A page of two takes both in one go, with nothing left over.
+    const both = await workforce.listSwaps({ limit: 2 }, { authData: viewer });
+    expect(both.items.map((i) => i.id)).toEqual(wanted);
+  });
+
+  it("the shift window filter pages through every request (no cap) and keeps its cursor honest", async () => {
+    const lina = D.person("Window");
+    const ids: string[] = [];
+    for (const day of [20, 21, 22]) {
+      const shiftId = await shiftFor(D, lina, { startsInMin: day * DAY });
+      ids.push((await ask(D, lina, { shiftId, kind: "cover" })).id);
+    }
+    const from = minutesFromNow(20 * DAY - 60).toISOString();
+    const to = minutesFromNow(22 * DAY - 60).toISOString();
+    const first = await workforce.listSwaps({ from, to, limit: 1 }, { authData: D.owner });
+    expect(first.items.map((i) => i.id)).toEqual([ids[1]]);
+    const second = await workforce.listSwaps(
+      { from, to, limit: 1, cursor: first.nextCursor! },
+      { authData: D.owner },
+    );
+    expect(second.items.map((i) => i.id)).toEqual([ids[0]]);
+    expect(second.nextCursor).toBeNull();
+  });
+
+  it("state=expired includes live requests that merely read as expired", async () => {
+    const lina = D.person("Expired");
+    const omar = D.person("Omar");
+    const shiftId = await shiftFor(D, lina, { startsInMin: 30 * DAY });
+    const asked = await ask(D, lina, { shiftId, kind: "swap", toStaffId: omar.userID });
+    await withTenant(await getOrm(), { tenantID: D.tenantId }, async (em) => {
+      const shift = await em.findOneOrFail(ShiftRow, { id: shiftId as never });
+      shift.startsAt = minutesFromNow(-10);
+      await em.flush();
+    });
+    const ids = async (state: string) =>
+      (await workforce.listSwaps({ state, shiftId }, { authData: D.owner })).items.map((i) => i.id);
+    expect(await ids("expired")).toEqual([asked.id]);
+    expect(await ids("asked")).toEqual([]);
+    expect((await swapRow(D, asked.id)).state).toBe("asked");
   });
 });

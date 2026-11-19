@@ -35,7 +35,9 @@ export function AthleteCardPanel({
   // The stylised avatar (row 12.25), consent applied by the server, replaces the photo on the card.
   const extras = usePlayerCardExtras(detail.athlete.id);
   const portrait = useCardPortrait(extras.data);
-  const photoUrl = portrait?.kind === "avatar" ? portrait.uri : detail.athlete.photoUrl;
+  // The athlete's face is their drawn character only (owner: one style everywhere), never a
+  // photo: with no stylised render the card shows no picture, as team tiles do (review of R1-85).
+  const photoUrl = portrait?.kind === "avatar" ? portrait.uri : undefined;
   const athlete = { firstName: detail.athlete.firstName, lastName: detail.athlete.lastName };
   const history = useMemo(
     () =>

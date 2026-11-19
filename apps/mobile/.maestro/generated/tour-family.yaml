@@ -1017,6 +1017,30 @@ tags: [tour, family]
     id: "state.error"
     optional: true
 - takeScreenshot: tour-family-wallet
+- openLink: academorix://website-profile
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible:
+    id: "state.error"
+    optional: true
+- takeScreenshot: tour-family-website-profile
+- openLink: academorix://website-quotes
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible:
+    id: "state.error"
+    optional: true
+- takeScreenshot: tour-family-website-quotes
 - openLink: academorix://whats-new
 - runFlow:
     when:

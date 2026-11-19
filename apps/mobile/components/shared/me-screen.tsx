@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { avatarRoleForAny } from "@academorix/domain";
-import { useMyStaffPhoto, useTenantContext } from "@academorix/api/react";
+import { useMyStaffPhoto, useMyWebsiteProfile, useTenantContext } from "@academorix/api/react";
 import * as Haptics from "@/lib/haptics";
 import { router, usePathname, type Href } from "expo-router";
 import { Button, ListGroup, Skeleton } from "heroui-native";
@@ -8,6 +8,7 @@ import {
   ArrowLeftRight,
   BadgeCheck,
   ChevronRight,
+  Globe,
   LifeBuoy,
   LogOut,
   Megaphone,
@@ -58,6 +59,9 @@ export function MeScreen({ household }: { household?: ReactNode } = {}) {
   const mine = useMyStaffPhoto(staff);
   const official = staff && mine.data?.eligible ? mine.data : null;
   const officialPill = official ? staffPhotoPill(official) : null;
+  // Website profile (board CoachConsent): only for a staff member of this academy (the server
+  // answers not_found for anyone else, and the row stays hidden).
+  const website = useMyWebsiteProfile(staff).data;
 
   const doSignOut = () => {
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -157,6 +161,37 @@ export function MeScreen({ household }: { household?: ReactNode } = {}) {
             <ListGroup.ItemSuffix>
               <View className="flex-row items-center gap-2">
                 <Pill label={t(officialPill.labelKey)} tone={officialPill.tone} />
+                <Icon as={ChevronRight} mirror size={18} color="muted" />
+              </View>
+            </ListGroup.ItemSuffix>
+          </ListGroup.Item>
+        </ListGroup>
+      ) : null}
+
+      {website ? (
+        <ListGroup className="rounded-md">
+          <ListGroup.Item
+            testID="me.websiteProfile"
+            accessibilityRole="button"
+            accessibilityLabel={`${t("mobile.websiteProfile.title")}, ${t(websitePillKey(website.shows))}`}
+            onPress={() =>
+              router.push(persona === "coach" ? "/coach/website-profile" : "/staff/website-profile")
+            }
+          >
+            <ListGroup.ItemPrefix>
+              <Icon as={Globe} size={20} color="muted" />
+            </ListGroup.ItemPrefix>
+            <ListGroup.ItemContent>
+              <ListGroup.ItemTitle className="font-body-semibold">
+                {t("mobile.websiteProfile.title")}
+              </ListGroup.ItemTitle>
+            </ListGroup.ItemContent>
+            <ListGroup.ItemSuffix>
+              <View className="flex-row items-center gap-2">
+                <Pill
+                  label={t(websitePillKey(website.shows))}
+                  tone={website.shows ? "success" : website.shows === null ? "warning" : "neutral"}
+                />
                 <Icon as={ChevronRight} mirror size={18} color="muted" />
               </View>
             </ListGroup.ItemSuffix>
@@ -295,4 +330,13 @@ function Row({
       </ListGroup.ItemSuffix>
     </ListGroup.Item>
   );
+}
+
+/** The Website profile row's word: shown, off, or the academy is waiting for an answer. */
+function websitePillKey(shows: boolean | null) {
+  return shows
+    ? ("mobile.websiteProfile.shown" as const)
+    : shows === null
+      ? ("mobile.websiteProfile.notAnswered" as const)
+      : ("mobile.websiteProfile.off" as const);
 }

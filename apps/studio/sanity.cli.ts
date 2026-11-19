@@ -11,7 +11,8 @@ export default defineCliConfig({
     // GROQ queries live in the landing; the generated types are written beside them.
     path: "../web/lib/sanity/**/*.{ts,tsx}",
     schema: "schema.json",
-    generates: "../web/lib/sanity/sanity.types.ts",
+    // TYPEGEN_OUT is for `typegen:check`, which writes to a temporary file and compares.
+    generates: process.env.TYPEGEN_OUT ?? "../web/lib/sanity/sanity.types.ts",
     // The landing reaches @sanity/client only through next-sanity, so we type results
     // explicitly (`PAGE_QUERY_RESULT`) rather than augmenting the client module.
     overloadClientMethods: false,

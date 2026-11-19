@@ -31,6 +31,7 @@
     "policy/cast-baseline.json",
     "tests/e2e/api/report/**",
     "apps/pitch/public/**",
+    "apps/sites/public/v3/site.css",
     "apps/console/index.html",
     "apps/operator/index.html",
     "**/*.generated.ts",

@@ -35278,6 +35278,15 @@ export namespace identity {
          * Factors that satisfy the requirement (both when nothing is required).
          */
         accepted: core.AcceptedFactor[]
+
+        /**
+         * The account has a password (a credential account with one set). False for passkey-only, SSO
+         * and magic-link accounts: turning on two-step asks for the password, so they add a passkey or
+         * set a password first. An account on the operator roster is the one
+         * exception (N8): it manages its authenticator with no password while
+         * `security.factor.passwordlessOperators` is on.
+         */
+        hasPassword: boolean
     }
 
     /**
@@ -35581,12 +35590,12 @@ export namespace identity {
 
     export interface SignupOutboxResponse {
         /**
-         * `code`: the Ops sign-in email's six-digit code (kind `operator_sign_in` only).
+         * `code`: the sign-in code of a magic link or of an Ops sign-in email (`operator_sign_in`, no link).
          */
         entry: {
             kind: "verify_email" | "magic_link" | "operator_sign_in"
             url: string
-            code?: string
+            code?: string | null
         } | null
     }
 

@@ -341,7 +341,7 @@ export function renderAuthEmail(
       });
     case "operator_sign_in":
       return renderEmail("operator-sign-in", {
-        url: input.url,
+        // R1-14: the Ops mail carries the code alone; the link stays the server's, never mailed.
         code: input.code,
         expiresInMinutes: input.expiresInMinutes,
         locale,

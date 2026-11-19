@@ -57,6 +57,8 @@
     "api:catalogue:test": "node --test tools/scripts/action-catalogue.test.mjs",
     "api:compat": "node tools/scripts/api-compat.mjs",
     "api:compat:test": "node --test tools/scripts/api-compat.test.mjs",
+    "codemod:to-declaration": "node tools/scripts/codemods/to-declaration.mjs",
+    "codemod:to-declaration:test": "node --test tools/scripts/codemods/to-declaration.test.mjs",
     "flags:expiry": "node tools/scripts/flag-expiry.mjs",
     "flags:expiry:test": "node --test tools/scripts/flag-expiry.test.mjs tools/scripts/addon-facts.test.mjs tools/scripts/addon-manifest.test.mjs",
     "ids:types": "node tools/scripts/id-types.mjs",

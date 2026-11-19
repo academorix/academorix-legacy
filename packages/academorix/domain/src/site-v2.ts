@@ -35,6 +35,7 @@ import {
   type SiteSeo,
   type SiteText,
 } from "./site";
+import { googleVerificationProblem } from "./site-google-verification";
 import { siteLimitAtLeast } from "./site-locales";
 import type { SiteMarks } from "./site-marks";
 import type { PublicPolicies, SiteTerms, SiteWordsPayload } from "./site-words";
@@ -1177,7 +1178,7 @@ export function siteV2Problems(doc: SiteDocumentV2, opts: { complete: boolean })
     if (v !== undefined && typeof v !== "boolean") out.push(`${where}: must be yes or no`);
   };
 
-  const seo = (where: string, s: SiteSeo | undefined) => {
+  const seo = (where: string, s: SiteSeo | undefined, site = false) => {
     if (!s) return;
     text(`${where}.title`, s.title, SITE_LIMITS.title, false);
     text(`${where}.description`, s.description, SITE_LIMITS.seoDescription, false);
@@ -1190,6 +1191,13 @@ export function siteV2Problems(doc: SiteDocumentV2, opts: { complete: boolean })
       out.push(`${where}.ogImage: must be an https:// image address`);
     if (s.noIndex !== undefined && typeof s.noIndex !== "boolean")
       out.push(`${where}.noIndex: must be yes or no`);
+    // The Search Console code belongs to the whole site (Google verifies the home page).
+    if (s.googleVerification !== undefined) {
+      const p = site
+        ? googleVerificationProblem(s.googleVerification)
+        : "only the whole site has a Google verification code";
+      if (p) out.push(`${where}.googleVerification: ${p}`);
+    }
   };
 
   // size: everything after this walks the document, so refuse a huge one first
@@ -1282,7 +1290,7 @@ export function siteV2Problems(doc: SiteDocumentV2, opts: { complete: boolean })
   ).entries())
     link(`footer.links[${i}]`, l, true);
   text("footer.tagline", doc.footer?.tagline, SITE_LIMITS.title, false);
-  seo("seo", doc.seo);
+  seo("seo", doc.seo, true);
   if (doc.appBanner !== undefined && doc.appBanner !== null) {
     if (typeof doc.appBanner !== "object" || Array.isArray(doc.appBanner))
       out.push("appBanner: must be a yes or no per place");
@@ -2183,7 +2191,14 @@ export function publicSiteView(
           return c ? [c] : [];
         }),
       })),
-    seo: only(doc.seo ?? {}, ["title", "description", "ogImage", "noIndex"]),
+    seo: {
+      ...only(doc.seo ?? {}, ["title", "description", "ogImage", "noIndex"]),
+      // Public by nature (it is in the page source); only a well-formed code leaves.
+      ...(doc.seo?.googleVerification &&
+      googleVerificationProblem(doc.seo.googleVerification) === null
+        ? { googleVerification: doc.seo.googleVerification }
+        : {}),
+    },
     ...publicGenerated(doc.generated),
     ...(extras.app ? { app: extras.app } : {}),
   };

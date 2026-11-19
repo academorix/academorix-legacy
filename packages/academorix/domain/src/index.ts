@@ -95,6 +95,7 @@ export * from "./marketing";
 export * from "./site";
 export * from "./site-locales";
 export * from "./site-v2";
+export * from "./site-google-verification";
 export * from "./site-marks";
 export * from "./site-image";
 export * from "./site-assistant";

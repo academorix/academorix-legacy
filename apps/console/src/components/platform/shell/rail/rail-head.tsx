@@ -53,9 +53,6 @@ function AcademySwitcher({ folded }: { folded: boolean }) {
       <button
         ref={self}
         aria-haspopup="dialog"
-        aria-label={t("console.shell.switchAcademy", {
-          academy: academy?.name ?? t("common.academy"),
-        })}
         className={clsx(
           "flex min-w-0 items-center rounded-control text-start hover:bg-default focus-visible:outline-2 focus-visible:outline-focus",
           folded
@@ -74,6 +71,14 @@ function AcademySwitcher({ folded }: { folded: boolean }) {
           />
         ) : (
           <Skeleton className={folded ? "size-7" : "size-8"} />
+        )}
+        {/* The name comes from the words inside (label-in-name): folded, they are screen-reader only. */}
+        {folded ? (
+          <span className="sr-only">
+            {t("console.shell.switchAcademy", { academy: academy?.name ?? t("common.academy") })}
+          </span>
+        ) : (
+          <span className="sr-only">{t("console.shell.switchAcademyHint")}</span>
         )}
         {folded ? null : (
           <>

@@ -146,7 +146,8 @@ test.describe("front desk (Hessa)", () => {
     await openConsole(page, "/front-desk/visitors/new");
     const flow = page.getByRole("dialog", { name: "Log a visitor" });
     await flow.getByRole("textbox", { name: /^Name/ }).fill(visitor);
-    await pick(page, flow.getByRole("button", { name: /Purpose/ }), "Delivery");
+    // The select's name is "<value> Purpose*" (required); the field's help button is "About Purpose".
+    await pick(page, flow.getByRole("button", { name: /Purpose\*$/ }), "Delivery");
     await flow.getByRole("textbox", { name: /Here to see/ }).fill("Hessa Al Suwaidi");
     await flow.getByRole("textbox", { name: /Going to/ }).fill("Reception");
     await flow.getByRole("button", { name: "Sign in" }).click();

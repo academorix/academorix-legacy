@@ -32,7 +32,10 @@ test("issue an invoice → record a cash payment → it shows in Finance and on 
       .getByRole("link", { name: /Collected this month/ });
     await expect(collected).toBeVisible();
     const flat = (t: string): string => t.replace(/\s+/g, " ").trim();
-    const collectedBefore = flat(await collected.innerText());
+    // The tile is an overlay link with no text of its own: its accessible name carries the figure.
+    const figureOf = async (tile: typeof collected): Promise<string> =>
+      flat((await tile.getAttribute("aria-label")) ?? "");
+    const collectedBefore = await figureOf(collected);
 
     await test.step("issue: New invoice → review → issued", async () => {
       await openConsole(page, "/finance/invoices");
@@ -89,7 +92,7 @@ test("issue an invoice → record a cash payment → it shows in Finance and on 
       const tile = page
         .getByRole("group", { name: "Academy KPIs" })
         .getByRole("link", { name: /Collected this month/ });
-      await expect.poll(async () => flat(await tile.innerText())).not.toBe(collectedBefore);
+      await expect.poll(() => figureOf(tile)).not.toBe(collectedBefore);
     });
   } finally {
     await owner.dispose();

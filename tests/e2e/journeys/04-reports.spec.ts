@@ -20,7 +20,9 @@ test("the academy dashboard's KPI strip carries real figures", async ({ page }) 
   for (const label of [/Active athletes/, /Collected this month/, /Overdue/]) {
     const tile = kpis.getByRole("link", { name: label });
     await expect(tile).toBeVisible();
-    await expect(tile, "a figure, not a dash or skeleton").toContainText(/\d/);
+    // The tile is an overlay link with no text of its own: its accessible name carries the figure
+    // ("Active athletes: 42 — open the details").
+    await expect(tile, "a figure, not a dash or skeleton").toHaveAccessibleName(/\d/);
   }
   await expect(page.getByText(BROKEN)).toHaveCount(0);
 
@@ -32,7 +34,8 @@ test("the academy dashboard's KPI strip carries real figures", async ({ page }) 
     );
     const total = asNumber(dig(athletes, "total")) ?? 0;
     expect(total, "the seed has athletes").toBeGreaterThan(0);
-    const active = await kpis.getByRole("link", { name: /Active athletes/ }).innerText();
+    const active =
+      (await kpis.getByRole("link", { name: /Active athletes/ }).getAttribute("aria-label")) ?? "";
     const shown = Number((/\d[\d,]*/.exec(active) ?? ["0"])[0].replace(/,/g, ""));
     expect(shown).toBeGreaterThan(0);
     expect(shown).toBeLessThanOrEqual(total);

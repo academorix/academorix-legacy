@@ -549,6 +549,11 @@ const Campaigns = named(
   () => import("@/components/dashboard/marketing/campaigns-view"),
   "CampaignsView",
 );
+// R1-95: the Marketing overview, /marketing itself.
+const MarketingOverview = named(
+  () => import("@/components/dashboard/marketing/overview-view"),
+  "MarketingOverviewView",
+);
 const campaignWizard = () => import("@/components/dashboard/marketing/campaign-wizard");
 const NewCampaign = named(campaignWizard, "NewCampaignRoute");
 const EditCampaign = named(campaignWizard, "EditCampaignRoute");
@@ -1355,7 +1360,10 @@ export const routes: RouteObject[] = [
             path: "communication/notifications/log",
             element: page("nav.item.delivery-log", <DeliveryLog />),
           },
-          { path: "marketing", element: <Navigate replace to="/marketing/campaigns" /> },
+          {
+            path: "marketing",
+            element: page("nav.item.marketing-overview", <MarketingOverview />),
+          },
           {
             path: "marketing/campaigns",
             element: page("nav.item.marketing-campaigns", <Campaigns />),

@@ -1035,6 +1035,15 @@ export const NAV: readonly NavEntry[] = [
     pictogram: "message",
     items: [
       {
+        id: "marketing-overview",
+        label: "Overview", // i18n-ignore: English fallback, catalog key by id
+        href: `${D}/marketing`,
+        pictogram: "message",
+        module: "M10",
+        status: "live",
+        keywords: ["marketing", "overview", "results", "at a glance"],
+      },
+      {
         id: "marketing-campaigns",
         label: "Campaigns", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/marketing/campaigns`,

@@ -3,6 +3,7 @@ import {
   siteSeoFor,
   siteText,
   upcomingSiteEvents,
+  type SiteLiveData,
   type SiteLocale,
   type SitePage,
 } from "@academorix/domain";
@@ -19,7 +20,15 @@ import { appleBanner } from "@/lib/app-links";
 import { AcademyPage } from "@/components/site/page";
 import { exactLocale } from "@/lib/locales";
 import { LANGUAGE_NAMES, classicLabels, wordsFor } from "@/lib/words";
-import { academyLd, breadcrumbLd, eventsLd, ldJson, pageTrail } from "@/lib/ld";
+import {
+  academyFacts,
+  academyLd,
+  breadcrumbLd,
+  eventsLd,
+  eventsWithFacts,
+  ldJson,
+  pageTrail,
+} from "@/lib/ld";
 import {
   languageAlternates,
   movedTo,
@@ -197,9 +206,11 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
 
 /**
  * This page's JSON-LD (row 11.4): the academy on the home page, a breadcrumb trail on every
- * other page, and one SportsEvent per upcoming event the page lists. Public content only.
+ * other page, and one SportsEvent per upcoming event the page lists. Public content only. `live`
+ * (a revamped site's public live data, null on a classic site or an outage) adds the sports, the
+ * ages and the pin where it carries them.
  */
-function ldNodes(r: Resolved, now: Date): object[] {
+function ldNodes(r: Resolved, now: Date, live: SiteLiveData | null): object[] {
   const { found, page, locale, fallback } = r;
   // Ids and URLs on the primary host: one organization, not one per host (audit C1).
   const origin = siteOrigin(found.primaryHost);
@@ -227,11 +238,12 @@ function ldNodes(r: Resolved, now: Date): object[] {
           url: abs("/"),
           site: found.site,
           locale,
+          facts: academyFacts(live),
         })
       : []),
     ...(trail.length > 1 ? [breadcrumbLd(trail)] : []),
     ...eventsLd({
-      events,
+      events: eventsWithFacts(events, live),
       organizer: { name: found.academy.name, origin, url: abs("/") },
       pageUrl: abs(page.path),
       abs,
@@ -299,13 +311,18 @@ export default async function SitePageRoute({ params, searchParams }: PageProps)
           ].includes(s.kind),
         ),
     );
+    // The home page and a page with events also read the live data for the JSON-LD's facts
+    // (one cached call per request, the same answer the sections use).
+    const hasEvents = page.sections.some((s) => s.kind === "events");
+    const live =
+      needsLive || page.path === "/" || hasEvents ? await getLiveData(await requestHost()) : null;
     return (
       <AcademyPage
         fallback={fallback}
         found={found as PublicSite & { v2: NonNullable<PublicSite["v2"]> }}
         languages={pageLocales(page, fallback, found.v2.locales)}
-        ld={ldNodes(r, at)}
-        live={needsLive ? await getLiveData(await requestHost()) : null}
+        ld={ldNodes(r, at, live)}
+        live={needsLive ? live : null}
         locale={locale}
         logo={httpsUrl(found.academy.logoUrl)}
         now={at}
@@ -322,7 +339,7 @@ export default async function SitePageRoute({ params, searchParams }: PageProps)
   const languages = pageLocales(page, fallback);
   const first = page.sections[0];
   const firstHeading = !!first && "title" in first && !!siteText(first.title, locale, fallback);
-  const ld = ldNodes(r, now);
+  const ld = ldNodes(r, now, null);
 
   return (
     <>

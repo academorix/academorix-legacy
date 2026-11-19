@@ -2,6 +2,7 @@ import type {
   SiteContactSection,
   SiteDocument,
   SiteEventItem,
+  SiteLiveData,
   SiteLocale,
   SiteText,
 } from "@academorix/domain";
@@ -11,9 +12,13 @@ import type {
  * scripts/site-ld.test.mjs loads this file directly. Only published, public site content:
  *
  *   home page       SportsOrganization, plus a SportsActivityLocation (a LocalBusiness) when the
- *                   first contact section has a street address
+ *                   first contact section has a street address; the sports, the age range and the
+ *                   pin ride along when the live data has them (`academyFacts`), never guessed.
+ *                   No opening hours: the live data has none (a programme's slots are its
+ *                   schedule, not when the venue is open), so none are written
  *   other pages     BreadcrumbList from the home page to the page
- *   events section  one SportsEvent per upcoming session, camp or trial
+ *   events section  one SportsEvent per upcoming session, camp or trial, with its pin and age
+ *                   range when the live data carries them (`eventsWithFacts`)
  *
  * No WebSite / SearchAction: an academy site has no search endpoint (add it with one).
  */
@@ -55,12 +60,153 @@ function postalAddress(
   };
 }
 
+export interface LatLng {
+  lat: number;
+  lng: number;
+}
+
+/** schema.org GeoCoordinates, or null for anything that is not a real pin (0, 0 is "unset"). */
+function geoCoordinates(p: LatLng | null | undefined) {
+  if (!p || !Number.isFinite(p.lat) || !Number.isFinite(p.lng)) return null;
+  if (Math.abs(p.lat) > 90 || Math.abs(p.lng) > 180 || (p.lat === 0 && p.lng === 0)) return null;
+  return { "@type": "GeoCoordinates", latitude: p.lat, longitude: p.lng };
+}
+
+export interface AgeRange {
+  min?: number | null;
+  max?: number | null;
+}
+
+const isAge = (n: unknown): n is number => typeof n === "number" && Number.isInteger(n) && n >= 0;
+
+/** "5-12", "5-" (and up), "-12" (up to), or null without an age; the form schema.org shows. */
+export function typicalAgeRange(ages: AgeRange | null | undefined): string | null {
+  const min = isAge(ages?.min) ? ages.min : null;
+  const max = isAge(ages?.max) ? ages.max : null;
+  if (min === null && max === null) return null;
+  return `${min ?? ""}-${max ?? ""}`;
+}
+
+/** A PeopleAudience from the age range (the ages the academy publishes), or null. */
+function audience(ages: AgeRange | null | undefined) {
+  const min = isAge(ages?.min) ? ages.min : null;
+  const max = isAge(ages?.max) ? ages.max : null;
+  if (min === null && max === null) return null;
+  return {
+    "@type": "PeopleAudience",
+    ...(min !== null ? { suggestedMinAge: min } : {}),
+    ...(max !== null ? { suggestedMaxAge: max } : {}),
+  };
+}
+
+/** A sport key from the registry as a word (`track_and_field` → "track and field"). */
+const sportWord = (key: string): string => key.replace(/[_-]+/g, " ").trim();
+
+/**
+ * What the academy's public live data says beyond its address: its sports, the ages its
+ * programmes cover, and, only when it has a single branch, that branch's pin (with several
+ * branches there is no one place to attach it to). An age range is stated only when every
+ * programme that names an age bounds it on that side: one open-ended programme ("from 18") means
+ * no upper limit is claimed, one capped programme ("up to 12") means no lower one. Absent facts
+ * stay absent. A programme that names no age at all is not counted (its ages are unknown, not
+ * "all ages"), so the stated range covers the programmes that publish one.
+ */
+export interface AcademyFacts {
+  sports: string[];
+  ages: AgeRange | null;
+  geo: LatLng | null;
+  /** The pin's branch's own address, to check it is the place the contact section names. */
+  geoAddress?: SiteText | null;
+}
+
+/** Two addresses written the same in some language (case, spacing ignored). */
+function sameAddress(a: SiteText | null | undefined, b: SiteText | null | undefined): boolean {
+  return Object.entries(a ?? {}).some(
+    ([l, v]) =>
+      typeof v === "string" &&
+      !!v.trim() &&
+      v.trim().replace(/\s+/g, " ").toLowerCase() ===
+        (b?.[l as SiteLocale] ?? "").trim().replace(/\s+/g, " ").toLowerCase(),
+  );
+}
+
+export function academyFacts(
+  live: Pick<SiteLiveData, "sections"> | null | undefined,
+): AcademyFacts {
+  const sports: string[] = [];
+  let min: number | null = null;
+  let max: number | null = null;
+  let openMin = false;
+  let openMax = false;
+  const pins = new Map<string, { geo: LatLng | null; address: SiteText | null }>();
+  for (const section of live?.sections ?? []) {
+    if (section.kind !== "branches" && section.kind !== "programmes") continue;
+    for (const item of section.items) {
+      for (const s of item.sports ?? []) {
+        const word = typeof s === "string" ? sportWord(s) : "";
+        if (word && !sports.includes(word)) sports.push(word);
+      }
+      if (section.kind === "branches")
+        pins.set(item.key, { geo: item.location ?? null, address: item.address ?? null });
+      else {
+        const lo = isAge(item.minAge) ? item.minAge : null;
+        const hi = isAge(item.maxAge) ? item.maxAge : null;
+        if (lo === null && hi === null) continue;
+        if (lo === null) openMin = true;
+        else min = min === null ? lo : Math.min(min, lo);
+        if (hi === null) openMax = true;
+        else max = max === null ? hi : Math.max(max, hi);
+      }
+    }
+  }
+  const lower = openMin ? null : min;
+  const upper = openMax ? null : max;
+  const pin = pins.size === 1 ? [...pins.values()][0]! : null;
+  return {
+    sports,
+    ages: lower === null && upper === null ? null : { min: lower, max: upper },
+    geo: pin?.geo ?? null,
+    ...(pin?.address ? { geoAddress: pin.address } : {}),
+  };
+}
+
+/**
+ * The events with the pin and ages the live data carries for them. An event is a free-standing
+ * item of the document, so it is matched only on what both sides state exactly: its address
+ * equals one branch's address in some language (and only one branch does), giving that branch's
+ * pin; a trial event whose start and end equal one live trial's gives that trial's ages. No match,
+ * no field.
+ */
+export function eventsWithFacts(
+  events: readonly SiteEventItem[],
+  live: Pick<SiteLiveData, "sections"> | null | undefined,
+): EventWithFacts[] {
+  const sections = live?.sections ?? [];
+  const branches = sections.filter((s) => s.kind === "branches").flatMap((s) => s.items);
+  const trials = sections.filter((s) => s.kind === "trials").flatMap((s) => s.items);
+  const same = sameAddress;
+  return events.map((e) => {
+    const at = branches.filter((b) => same(e.address, b.address));
+    const trial =
+      e.type === "trial"
+        ? trials.filter((t) => t.startsAt === e.startsAt && t.endsAt === e.endsAt)
+        : [];
+    return {
+      ...e,
+      ...(at.length === 1 && at[0]!.location ? { geo: at[0]!.location } : {}),
+      ...(trial.length === 1 ? { ages: { min: trial[0]!.minAge, max: trial[0]!.maxAge } } : {}),
+    };
+  });
+}
+
 /**
  * The academy as a SportsOrganization and, when it publishes a street address, the place it
  * trains at as a SportsActivityLocation (a LocalBusiness subtype). Details come from the first
- * contact section; anything the academy left out is left out here, never empty.
+ * contact section; anything the academy left out is left out here, never empty. `facts` adds the
+ * sports and age range to the organization and the pin to the location.
  */
 export function academyLd(o: {
+  facts?: AcademyFacts | null;
   name: string;
   /** Already checked https (`httpsUrl`). */
   logo: string | null;
@@ -85,6 +231,15 @@ export function academyLd(o: {
     ...(contact?.phone ? { telephone: contact.phone } : {}),
     ...(address ? { address } : {}),
   };
+  const sports = o.facts?.sports ?? [];
+  const people = audience(o.facts?.ages);
+  // The pin belongs to the place the contact section names: when both the branch and the contact
+  // state an address and they differ, the pin is left out rather than put on the wrong place.
+  const elsewhere =
+    !!o.facts?.geoAddress &&
+    !!contact?.address &&
+    !sameAddress(o.facts.geoAddress, contact.address);
+  const geo = elsewhere ? null : geoCoordinates(o.facts?.geo);
   const organization = {
     "@context": CONTEXT,
     "@type": "SportsOrganization",
@@ -93,6 +248,8 @@ export function academyLd(o: {
     url: o.url,
     ...(o.logo ? { logo: o.logo } : {}),
     ...(description ? { description } : {}),
+    ...(sports.length ? { sport: sports } : {}),
+    ...(people ? { audience: people } : {}),
     ...shared,
     ...(sameAs.length ? { sameAs } : {}),
     ...(address ? { location: { "@id": locationId } } : {}),
@@ -108,6 +265,7 @@ export function academyLd(o: {
       url: o.url,
       ...(o.logo ? { image: o.logo } : {}),
       ...shared,
+      ...(geo ? { geo } : {}),
       parentOrganization: { "@id": id },
     },
   ];
@@ -165,13 +323,16 @@ export function ldPrice(amountMinor: number, currency: string): string {
   return rest === 0 ? String(whole) : `${whole}.${String(rest).padStart(exp, "0")}`;
 }
 
+/** An event with what the live data adds to it: the venue's pin and the ages it is for. */
+export type EventWithFacts = SiteEventItem & { geo?: LatLng | null; ages?: AgeRange | null };
+
 /**
  * One SportsEvent per event (name, dates, status, place with a PostalAddress, the academy as
  * organizer, an Offer when the academy published a price). Times are the venue's local time, as
  * the academy wrote them. Nothing here names a person.
  */
 export function eventsLd(o: {
-  events: readonly SiteEventItem[];
+  events: readonly EventWithFacts[];
   organizer: { name: string; origin: string; url: string };
   /** The page listing the events, in the visited language. */
   pageUrl: string;
@@ -187,6 +348,8 @@ export function eventsLd(o: {
     // Incomplete in every language the site has: no node, rather than one search engines reject.
     if (!name || !venue || !address) return [];
     const description = text(e.description, o.locale, o.fallback);
+    const geo = geoCoordinates(e.geo);
+    const ages = typicalAgeRange(e.ages);
     const booking = e.bookingUrl?.startsWith("/")
       ? o.abs(e.bookingUrl)
       : https(e.bookingUrl)
@@ -202,7 +365,8 @@ export function eventsLd(o: {
         endDate: e.endsAt,
         eventStatus: `${CONTEXT}/${e.cancelled ? "EventCancelled" : "EventScheduled"}`,
         eventAttendanceMode: `${CONTEXT}/OfflineEventAttendanceMode`,
-        location: { "@type": "Place", name: venue, address },
+        ...(ages ? { typicalAgeRange: ages } : {}),
+        location: { "@type": "Place", name: venue, address, ...(geo ? { geo } : {}) },
         organizer: {
           "@type": "SportsOrganization",
           "@id": organizationId(o.organizer.origin),

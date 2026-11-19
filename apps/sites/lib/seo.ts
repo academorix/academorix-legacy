@@ -1,5 +1,15 @@
-import type { SiteDocument, SiteLocale, SitePage } from "@academorix/domain";
+import type {
+  PublicSiteDocument,
+  SiteDocument,
+  SiteLiveData,
+  SiteLiveItem,
+  SiteLocale,
+  SitePage,
+  SiteText,
+} from "@academorix/domain";
 
+import { parseColor, textOn, toHex } from "./color.ts";
+import { generatedOn, generatedPath, generatedUrl } from "./generated-pages.ts";
 import { CLASSIC_LOCALES, LOCALES, OG_LOCALE } from "./locales.ts";
 
 /*
@@ -124,6 +134,12 @@ export function ogLocale(locale: SiteLocale, country: string | null | undefined)
 
 /** The frame's own fallback share image (the Academorix mark; no academy content, no person). */
 export const DEFAULT_SHARE_IMAGE = "/share-default.png";
+/**
+ * The academy's generated share card (app/og.png/route.tsx): its own name and brand colour, drawn
+ * from the public site data on its own host. The path has a dot, so the catch-all page rewrite
+ * (next.config.mjs) leaves it alone, as it does robots.txt.
+ */
+export const GENERATED_SHARE_IMAGE = "/og.png";
 /** The frame's own neutral tab icon, for an academy with no favicon and no logo. */
 export const DEFAULT_ICON = "/icon-default.svg";
 
@@ -136,8 +152,9 @@ export interface ShareImage {
 }
 
 /**
- * The picture a shared link shows: the image the academy set, else its logo, else the frame's
- * fallback. `ogImage` and `logo` are already checked https (`httpsUrl`).
+ * The picture a shared link shows: the image the academy set, else its logo, else the academy's
+ * generated card (its name on its brand colour). `ogImage` and `logo` are already checked https
+ * (`httpsUrl`).
  */
 export function shareImage(o: {
   ogImage: string | null;
@@ -147,10 +164,47 @@ export function shareImage(o: {
   if (o.ogImage) return { url: o.ogImage, card: "summary_large_image", width: 1200, height: 630 };
   if (o.logo) return { url: o.logo, card: "summary" };
   return {
-    url: `${o.origin}${DEFAULT_SHARE_IMAGE}`,
+    url: `${o.origin}${GENERATED_SHARE_IMAGE}`,
     card: "summary_large_image",
     width: 1200,
     height: 630,
+  };
+}
+
+/** Letters the card's built-in font can draw: Latin script with numbers, marks and spaces. */
+const DRAWABLE = /^[\p{Script=Latin}\p{N}\p{P}\p{S}\p{Z}]+$/u;
+
+/** The card's own ground when the academy has no usable brand colour. */
+const CARD_GROUND = "#1b1d18";
+
+export interface ShareCard {
+  /** The line drawn large: the academy's name, or its address when the name can't be drawn. */
+  title: string;
+  /** The address under the name; empty when the title already is the address. */
+  subtitle: string;
+  background: string;
+  foreground: string;
+  /** Pixels; shorter names are set larger. */
+  titleSize: number;
+}
+
+/**
+ * What the generated share card says (1200 × 630): the academy's name on its brand colour, in the
+ * colour (white or ink) that reads on it, with the site address under it. Public site data only,
+ * no picture is fetched and no person appears. The card's font draws Latin script only, so a name
+ * in another script is replaced by the address rather than drawn as boxes.
+ */
+export function shareCard(o: { name: string; host: string; brand: string | null }): ShareCard {
+  const name = o.name.replace(/\s+/g, " ").trim().slice(0, 80);
+  const named = !!name && DRAWABLE.test(name);
+  const fill = parseColor(o.brand);
+  const title = named ? name : o.host;
+  return {
+    title,
+    subtitle: named ? o.host : "",
+    background: fill ? toHex(fill) : CARD_GROUND,
+    foreground: toHex(fill ? textOn(fill) : [255, 255, 255]),
+    titleSize: title.length <= 14 ? 128 : title.length <= 28 ? 96 : title.length <= 48 ? 72 : 56,
   };
 }
 
@@ -177,6 +231,18 @@ export const AI_CRAWLERS: readonly string[] = [
   "Bingbot",
   "CCBot",
 ];
+
+/**
+ * The one switch for search engines, AI crawlers and llms.txt alike: open only for a known host, a
+ * site not marked "don't index", in production (`robotsFile` closes on exactly the opposite;
+ * scripts/site-seo.test.mjs holds the two together). Whether AI crawlers should follow it or have a
+ * switch of their own is an owner decision; until then the site's own switch decides.
+ */
+export const siteOpen = (o: {
+  primaryHost: string | null;
+  noIndex: boolean;
+  indexable: boolean;
+}): boolean => !!o.primaryHost && !o.noIndex && o.indexable;
 
 export interface RobotsFile {
   rules: { userAgent: string | string[]; allow?: string; disallow?: string }[];
@@ -245,4 +311,123 @@ export function sitemapEntries(o: {
         alternates: { languages },
       }));
     });
+}
+
+// --- llms.txt ------------------------------------------------------------------------------------
+
+const textOf = (t: SiteText | null | undefined, locale: SiteLocale, fallback: SiteLocale): string =>
+  (t?.[locale]?.trim() || t?.[fallback]?.trim() || "").replace(/\s+/g, " ");
+
+/** A link label: one line, no brackets (they would end the link early). */
+const linkLabel = (t: string): string => t.replace(/[[\]]/g, "");
+
+const shorten = (t: string, max: number): string =>
+  t.length <= max ? t : `${t.slice(0, max - 1).trimEnd()}…`;
+
+const PUBLIC_KEY = /^[A-Za-z0-9_-]{1,64}$/;
+
+/** "ages 5 to 12", "ages 5 and up", "up to age 12", or "". */
+function agesLine(item: SiteLiveItem): string {
+  const min = Number.isInteger(item.minAge) && item.minAge! >= 0 ? item.minAge! : null;
+  const max = Number.isInteger(item.maxAge) && item.maxAge! >= 0 ? item.maxAge! : null;
+  if (min !== null && max !== null) return `ages ${min} to ${max}`;
+  if (min !== null) return `ages ${min} and up`;
+  return max !== null ? `up to age ${max}` : "";
+}
+
+/** The items of a published branches or programmes section, once per key, in the document's order. */
+function sectionItems(
+  doc: PublicSiteDocument,
+  live: SiteLiveData | null,
+  kind: "branches" | "programmes",
+): SiteLiveItem[] {
+  const out = new Map<string, SiteLiveItem>();
+  for (const page of doc.pages)
+    for (const section of page.sections) {
+      if (section.kind !== kind) continue;
+      for (const item of live?.sections.find((x) => x.sectionId === section.id)?.items ?? [])
+        if (PUBLIC_KEY.test(item.key) && !out.has(item.key)) out.set(item.key, item);
+    }
+  return [...out.values()];
+}
+
+/**
+ * `/llms.txt` for an academy site (audit A10): a plain-text summary for AI assistants, built from
+ * the published document and the public live data only: name, description, languages, sports,
+ * branches and programmes (the academy's own words, ages, address) and links to its public pages,
+ * the contact page included. No person appears: no coach, family or athlete, no phone, email or
+ * price. Null (answered 404) when the site is closed to crawlers, by the same switch as robots.txt.
+ * The headings are English; the academy's words stay in its default language.
+ */
+export function llmsTxt(o: {
+  name: string;
+  site: SiteDocument;
+  primaryHost: string | null;
+  indexable: boolean;
+  /** A redesigned site's public document: its languages, branches and programmes. */
+  v2?: PublicSiteDocument | null;
+  live?: SiteLiveData | null;
+}): string | null {
+  if (
+    !siteOpen({ primaryHost: o.primaryHost, noIndex: !!o.site.seo.noIndex, indexable: o.indexable })
+  )
+    return null;
+  const origin = siteOrigin(o.primaryHost!);
+  const d = o.site.defaultLocale;
+  const enabled = o.v2?.locales ?? null;
+  const description = textOf(o.site.seo.description, d, d);
+  const home = o.site.pages.find((p) => p.path === "/");
+  const lines = [`# ${linkLabel(o.name.replace(/\s+/g, " ").trim())}`, ""];
+  if (description) lines.push(`> ${description}`, "");
+  lines.push(`Official website: ${origin}`, "");
+  const languages = home ? pageLocales(home, d, enabled) : [];
+  if (languages.length > 1)
+    lines.push(
+      "## Languages",
+      ...languages.map((l) => `- ${l}: ${pageUrl(origin, "/", l, d)}`),
+      "",
+    );
+  const sports: string[] = [];
+  const branches = o.v2 ? sectionItems(o.v2, o.live ?? null, "branches") : [];
+  const programmes = o.v2 ? sectionItems(o.v2, o.live ?? null, "programmes") : [];
+  for (const item of [...branches, ...programmes])
+    for (const s of item.sports ?? []) {
+      const word = typeof s === "string" ? s.replace(/[_-]+/g, " ").trim() : "";
+      if (word && !sports.includes(word)) sports.push(word);
+    }
+  if (sports.length) lines.push("## Sports", ...sports.map((s) => `- ${s}`), "");
+  const listed = (
+    heading: string,
+    items: SiteLiveItem[],
+    kind: "branch" | "programme",
+    detail: (item: SiteLiveItem) => string[],
+  ) => {
+    const rows = items.flatMap((item) => {
+      const label = linkLabel(textOf(item.label, d, d));
+      if (!label || !o.v2) return [];
+      const link = generatedOn(o.v2, kind)
+        ? `[${label}](${generatedUrl(origin, o.v2, generatedPath(kind, item.key), d)})`
+        : label;
+      const more = detail(item).filter(Boolean).join("; ");
+      return [`- ${link}${more ? `: ${more}` : ""}`];
+    });
+    if (rows.length) lines.push(heading, ...rows, "");
+  };
+  listed("## Branches", branches, "branch", (i) => [
+    shorten(textOf(i.address, d, d), 160),
+    ...(i.sports?.length
+      ? [`sports: ${i.sports.map((s) => s.replace(/[_-]+/g, " ")).join(", ")}`]
+      : []),
+  ]);
+  listed("## Programmes", programmes, "programme", (i) => [
+    agesLine(i),
+    shorten(textOf(i.description, d, d), 200),
+  ]);
+  const pages = o.site.pages.filter((p) => !p.seo?.noIndex);
+  const pageLine = (p: SitePage) =>
+    `- [${linkLabel(textOf(p.title, d, d) || p.path)}](${pageUrl(origin, p.path, d, d)})`;
+  if (pages.length) lines.push("## Pages", ...pages.map(pageLine), "");
+  const contact = pages.filter((p) => p.sections.some((s) => s.kind === "contact"));
+  if (contact.length) lines.push("## Contact", ...contact.map(pageLine), "");
+  return `${lines.join("\n").trimEnd()}\n`;
 }

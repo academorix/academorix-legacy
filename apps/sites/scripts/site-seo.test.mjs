@@ -5,7 +5,7 @@
  * crawlers follow the "don't index" switch (L12).
  */
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -14,15 +14,19 @@ import {
   AI_CRAWLERS,
   DEFAULT_ICON,
   DEFAULT_SHARE_IMAGE,
+  GENERATED_SHARE_IMAGE,
   indexableEnv,
   languageAlternates,
+  llmsTxt,
   movedTo,
   ogLocale,
   pageLocales,
   pageUrl,
   robotsFile,
+  shareCard,
   shareImage,
   siteIcon,
+  siteOpen,
   siteOrigin,
   sitemapEntries,
 } from "../lib/seo.ts";
@@ -161,7 +165,7 @@ test("og:locale is language_COUNTRY from the academy's country (L9)", () => {
   assert.equal(ogLocale("en", "not a country"), "en_AE");
 });
 
-test("share image: the academy's image, else its logo, else the frame fallback (L7)", () => {
+test("share image: the academy's image, else its logo, else its generated card (L7, A2)", () => {
   const logo = "https://cdn.example/logo.png";
   assert.deepEqual(shareImage({ ogImage: "https://cdn.example/og.png", logo, origin: ORIGIN }), {
     url: "https://cdn.example/og.png",
@@ -175,7 +179,206 @@ test("share image: the academy's image, else its logo, else the frame fallback (
   });
   assert.equal(
     shareImage({ ogImage: null, logo: null, origin: ORIGIN }).url,
-    `${ORIGIN}${DEFAULT_SHARE_IMAGE}`,
+    `${ORIGIN}${GENERATED_SHARE_IMAGE}`,
+  );
+  assert.equal(
+    shareImage({ ogImage: null, logo: null, origin: ORIGIN }).card,
+    "summary_large_image",
+  );
+  // The card's address has a dot, so the catch-all page rewrite leaves it to its own route.
+  assert.match(GENERATED_SHARE_IMAGE, /\./);
+  assert.ok(existsSync(join(SITES, "app", "og.png", "route.tsx")));
+});
+
+test("share card: the name on the brand colour, readable, Latin names only (A2)", () => {
+  const dark = shareCard({ name: "  Falcons   FC ", host: PRIMARY, brand: "#1b2a6b" });
+  assert.equal(dark.title, "Falcons FC");
+  assert.equal(dark.subtitle, PRIMARY);
+  assert.equal(dark.background, "#1b2a6b");
+  assert.equal(dark.foreground, "#ffffff");
+  const pale = shareCard({ name: "Falcons FC", host: PRIMARY, brand: "#f5e663" });
+  assert.notEqual(pale.foreground, "#ffffff");
+  // No colour (or a bad one): the card's own ground, never an unchecked value.
+  for (const brand of [null, "red; background:url(x)"])
+    assert.equal(shareCard({ name: "Falcons FC", host: PRIMARY, brand }).background, "#1b1d18");
+  // The card's font draws Latin script: another script is replaced by the address, not boxes.
+  const arabic = shareCard({ name: "أكاديمية الصقور", host: PRIMARY, brand: "#1b2a6b" });
+  assert.equal(arabic.title, PRIMARY);
+  assert.equal(arabic.subtitle, "");
+  assert.ok(
+    shareCard({ name: "A".repeat(80), host: PRIMARY, brand: null }).titleSize <
+      shareCard({ name: "Falcons", host: PRIMARY, brand: null }).titleSize,
+  );
+});
+
+test("one switch closes search engines, AI crawlers and llms.txt together", () => {
+  assert.equal(siteOpen({ primaryHost: PRIMARY, noIndex: false, indexable: true }), true);
+  assert.equal(siteOpen({ primaryHost: null, noIndex: false, indexable: true }), false);
+  assert.equal(siteOpen({ primaryHost: PRIMARY, noIndex: true, indexable: true }), false);
+  assert.equal(siteOpen({ primaryHost: PRIMARY, noIndex: false, indexable: false }), false);
+  // robots.txt is open exactly when the switch is.
+  for (const primaryHost of [PRIMARY, null])
+    for (const noIndex of [false, true])
+      for (const indexable of [false, true]) {
+        const o = { primaryHost, noIndex, indexable };
+        assert.equal(robotsFile(o).sitemap !== undefined, siteOpen(o), JSON.stringify(o));
+      }
+});
+
+const CONTACT_PAGE = {
+  path: "/contact",
+  title: { en: "Contact us" },
+  sections: [{ kind: "contact", email: "private@falcons.example", phone: "+971 4 000 0000" }],
+};
+const llmsSite = (seo = { description: { en: "Football for ages 5 to 16." } }) => ({
+  ...site(seo),
+  pages: [{ ...HOME, title: { en: "Falcons", ar: "الصقور" } }, PROGRAMS, CONTACT_PAGE, HIDDEN],
+});
+const V2 = {
+  schema: 2,
+  defaultLocale: "en",
+  locales: ["en", "ar"],
+  seo: {},
+  pages: [
+    { path: "/", sections: [{ id: "b1", kind: "branches" }] },
+    { path: "/programmes", sections: [{ id: "p1", kind: "programmes" }] },
+  ],
+};
+const LIVE = {
+  timeZone: "Asia/Dubai",
+  sections: [
+    {
+      sectionId: "b1",
+      kind: "branches",
+      items: [
+        {
+          key: "brAAAA",
+          label: { en: "Al Wasl [North]" },
+          address: { en: "12 Al Wasl Road, Dubai" },
+          description: null,
+          place: null,
+          sports: ["football"],
+          location: { lat: 25.2, lng: 55.3 },
+        },
+      ],
+    },
+    {
+      sectionId: "p1",
+      kind: "programmes",
+      items: [
+        {
+          key: "pgBBBB",
+          label: { en: "Under 12s" },
+          description: { en: "Weekly football training." },
+          place: null,
+          address: null,
+          minAge: 10,
+          maxAge: 12,
+          sports: ["football", "track_and_field"],
+          fee: { amountMinor: 150000, currency: "AED", cadence: "monthly" },
+        },
+      ],
+    },
+  ],
+};
+const llms = (over = {}) =>
+  llmsTxt({
+    name: "Falcons FC",
+    site: llmsSite(),
+    primaryHost: PRIMARY,
+    indexable: true,
+    v2: V2,
+    live: LIVE,
+    ...over,
+  });
+
+test("llms.txt is closed by the same switch as robots.txt (A10)", () => {
+  assert.equal(llms({ indexable: false }), null);
+  assert.equal(llms({ primaryHost: null }), null);
+  assert.equal(llms({ site: llmsSite({ noIndex: true }) }), null);
+  assert.equal(typeof llms(), "string");
+});
+
+test("llms.txt carries the academy's public facts, on its primary host (A10)", () => {
+  const out = llms();
+  assert.match(out, /^# Falcons FC\n\n> Football for ages 5 to 16\.\n/);
+  assert.match(out, new RegExp(`Official website: ${ORIGIN}\\n`));
+  assert.match(
+    out,
+    /## Languages\n- en: https:\/\/www\.falcons\.example\n- ar: https:\/\/www\.falcons\.example\/ar\n/,
+  );
+  assert.match(out, /## Sports\n- football\n- track and field\n/);
+  assert.match(
+    out,
+    /- \[Al Wasl North\]\(https:\/\/www\.falcons\.example\/branches\/brAAAA\): 12 Al Wasl Road, Dubai; sports: football\n/,
+  );
+  assert.match(
+    out,
+    /- \[Under 12s\]\(https:\/\/www\.falcons\.example\/programmes\/pgBBBB\): ages 10 to 12; Weekly football training\.\n/,
+  );
+  // Public pages and the contact page by link; a page marked "don't index" is left out.
+  assert.match(out, /## Pages\n- \[Falcons\]\(https:\/\/www\.falcons\.example\)\n/);
+  assert.match(out, /## Contact\n- \[Contact us\]\(https:\/\/www\.falcons\.example\/contact\)\n/);
+  assert.equal(out.includes("/draft"), false);
+  assert.ok(out.endsWith("\n"));
+});
+
+test("llms.txt names no person and publishes no phone, email or price (A10)", () => {
+  const out = llms();
+  for (const secret of ["private@falcons.example", "+971", "150000", "1500", "AED"])
+    assert.equal(out.includes(secret), false, secret);
+  // Generated pages switched off: the items stay, without a link to a page that doesn't exist.
+  const off = llms({ v2: { ...V2, generated: { branch: false, programme: false } } });
+  assert.match(off, /- Al Wasl North: 12 Al Wasl Road/);
+  assert.equal(off.includes("/branches/"), false);
+  // A classic site (no live data) still gets its name, pages and contact link.
+  const classic = llms({ v2: null, live: null });
+  assert.match(classic, /## Pages/);
+  assert.equal(classic.includes("## Branches"), false);
+});
+
+test("the llms.txt and share card routes ask for the site by host, like robots.txt", () => {
+  for (const file of [
+    ["app", "llms.txt", "route.ts"],
+    ["app", "og.png", "route.tsx"],
+  ]) {
+    const src = read(...file);
+    assert.match(src, /currentSite\(\)/);
+    assert.equal(/requestHost|searchParams|cookies\(/.test(src), false, file.join("/"));
+  }
+  assert.match(read("app", "llms.txt", "route.ts"), /siteOpen\(/);
+});
+
+test("the share card route degrades to the frame's PNG, never a 500 or an SVG (A2)", () => {
+  // `next/og` is unverified on the Worker (wasm + font size, not covered by check-worker-entry):
+  // the module is loaded, the card drawn and read to the end inside one try, and any failure is
+  // a redirect to the shipped PNG, so the og:image URL always answers an image crawlers read.
+  const src = read("app", "og.png", "route.tsx");
+  assert.match(src, /await import\("next\/og"\)/);
+  assert.equal(/^import .* from "next\/og"/m.test(src), false, "next/og is imported lazily");
+  assert.match(src, /await image\.arrayBuffer\(\)/);
+  assert.match(src, /catch \{[\s\S]*status: 302[\s\S]*Location: DEFAULT_SHARE_IMAGE/);
+  assert.match(src, /"Content-Type": "image\/png"/);
+  assert.equal(/image\/svg/.test(src), false, "crawlers do not read an SVG og:image");
+  assert.ok(existsSync(join(SITES, "public", DEFAULT_SHARE_IMAGE)));
+});
+
+test("the share card route is the only user of next/og, so the wasm weight has one owner (A2)", () => {
+  const users = [];
+  const walk = (dir) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      if (["node_modules", ".next", ".open-next", ".git"].includes(entry.name)) continue;
+      const path = join(dir, entry.name);
+      if (entry.isDirectory()) walk(path);
+      else if (/\.(tsx?|mjs|jsx?)$/.test(entry.name) && !path.endsWith(".test.mjs")) {
+        if (/next\/og|ImageResponse/.test(readFileSync(path, "utf8"))) users.push(path);
+      }
+    }
+  };
+  for (const dir of ["app", "lib", "components"]) walk(join(SITES, dir));
+  assert.deepEqual(
+    users.map((p) => p.slice(SITES.length + 1)),
+    [join("app", "og.png", "route.tsx")],
   );
 });
 

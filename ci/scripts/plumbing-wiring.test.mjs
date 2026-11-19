@@ -44,6 +44,16 @@ test("the shard job's limit covers its written worst case (75 minutes)", () => {
   assert.match(testJob(), /timeout-minutes: 75\b/);
 });
 
+test("the image tag is read without `head` (a pipe closed early fails under GitHub's pipefail)", () => {
+  // `grep ... | head -n 1` exits 141 when the binary holds two matches (head closes the pipe while grep still
+  // writes); with `-eo pipefail` the assignment then stops the step (check-2's follow-up on the slots fix round).
+  const line = testJob()
+    .split("\n")
+    .find((l) => l.includes("encoredotdev/postgres:[0-9]"));
+  assert.ok(line, "the pre-pull step reads the tag from the encore binary");
+  assert.doesNotMatch(line, /\|\s*head\b/);
+});
+
 test("the encore-cli action still starts the shared daemon", () => {
   assert.match(action, /ensure-daemon\.sh/);
 });

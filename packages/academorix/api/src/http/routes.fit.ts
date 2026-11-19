@@ -38,6 +38,21 @@ export const ROUTE_FITS = {
         Wire<"tenancy", "accountAcademies">["academies"][number]
       >
     >(true),
+  myOrganizations:
+    fits<
+      Fits<
+        ElementOf<Out<"myOrganizations">>,
+        Wire<"tenancy", "myOrganizations">["organizations"][number]
+      >
+    >(true),
+  organizationHome: fits<Fits<Out<"organizationHome">, Wire<"tenancy", "organizationHome">>>(true),
+  organizationMembers:
+    fits<
+      Fits<
+        ElementOf<Out<"organizationMembers">>,
+        Wire<"tenancy", "organizationMembersList">["members"][number]
+      >
+    >(true),
   businessEntities:
     fits<
       Fits<

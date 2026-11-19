@@ -8890,6 +8890,8 @@
   "console.website.settings.generated": "Generated pages",
   "console.website.settings.generatedHelp": "Made from what you choose, kept up to date by themselves. Each can take your own sections above or below.",
   "console.website.settings.goBack": "Go back",
+  "console.website.settings.googleVerification": "Google Search Console code",
+  "console.website.settings.googleVerificationHelp": "Only for the free address. 1. In Search Console, add your website address and choose the HTML tag method. 2. Copy the code, or the whole tag, and paste it here. 3. Publish the website, then press Verify in Search Console. With your own domain, Academorix verifies it for you.",
   "console.website.settings.inSearch": "How it looks in search",
   "console.website.settings.inSearchLabel": "Search result preview",
   "console.website.settings.jump": "On this drawer",

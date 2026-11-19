@@ -1,6 +1,7 @@
 import { PlanContentSchema } from "@academorix/domain";
 import { newPublicId, withTenant } from "@academorix/db";
 import { api, type Header, type Query } from "encore.dev/api";
+import { warn } from "encore.dev/log";
 import { scheduling } from "~encore/clients";
 
 import { tenantCaller } from "../../lib/authz";
@@ -54,8 +55,13 @@ export const studioPlans = api(
           try {
             for (const s of (await scheduling.sessionsInfo({ eventIds })).sessions)
               starts.set(s.event.id as string, s.event.startsAt);
-          } catch {
-            // A session read that fails leaves the plans undated, as a gone session does.
+          } catch (e) {
+            // A session read that fails leaves the plans undated, as a gone session does; it is
+            // logged (a code, never a name) so an empty season view is not mistaken for no plans.
+            warn("studio plans: session times unavailable", {
+              code: e instanceof Error ? e.name : "unknown",
+              plans: eventIds.length,
+            });
           }
         }
         return {

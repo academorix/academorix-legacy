@@ -284,7 +284,9 @@ export async function shareTermDraft(
     teamId,
     body: d.draft.content,
     period: termOfPeriod(d.run.periodKey),
-    key: `term-draft-${id}-${key}`.slice(0, 120),
+    // One family note per draft, whatever the request's key: a retry after the note was
+    // written but before the draft was marked shared must not write a second (review of R1-106).
+    key: `term-draft-${id}`,
   });
   const done = await withTenant(orm, a, async (em) => {
     const fresh = await load(em, a, id);

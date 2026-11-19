@@ -16,6 +16,7 @@
     "api:e2e:sweep": "E2E_ONLY=api playwright test --project=api --grep @sweep",
     "test:unit": "node --test api/support/error-code.unit.mjs support/dev-session-guard.unit.mjs",
     "e2e:preview": "E2E_ONLY=preview playwright test --project=preview",
+    "screens:console": "E2E_ONLY=screens playwright test --project=screens",
     "smoke:staging": "E2E_ONLY=smoke playwright test --project=smoke --project=smoke-phone",
     "smoke:prod": "SMOKE_ALLOW_WRITES=0 E2E_ONLY=smoke playwright test --project=smoke --project=smoke-phone --grep-invert @mutating",
     "e2e:ui": "playwright test --ui",

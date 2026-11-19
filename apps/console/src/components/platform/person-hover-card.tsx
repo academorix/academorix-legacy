@@ -64,7 +64,7 @@ export function PersonHoverCard({
         aria-expanded={open}
         aria-haspopup="dialog"
         aria-label={t("console.personCard.open", { name })}
-        className="cursor-pointer rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-focus"
+        className="cursor-pointer rounded-control outline-none focus-visible:ring-2 focus-visible:ring-focus"
         role="button"
         tabIndex={0}
         // No open on focus and no close on blur (review of R1-112): the dialog takes focus when it

@@ -968,6 +968,19 @@ by page. The words always come from the app.
   the chip); initials are the first and last word's first letter, the Arabic article "ال" never one. Where this
   conflicts with the older "Avatars" rules in 5f (drawn avatars for athletes and families), this entry wins and 5f is
   updated when the products have switched.
+- **T `StoryScene` and `Spotlight`** (the console tour, lead ruling 19 Nov; the tour record's slide carries `scene`,
+  `spotlight`, `picture` and the words). **`StoryScene`** hosts a slide's live mini-scene: the app registers scene
+  components (real console components in demo mode) by key; an empty or unknown key shows the slide's `picture`
+  only, never an error. The frame is decoration (`aria-hidden`, `inert`, a surface with one edge); the scene receives
+  `playing` and a `cycle` that rises on each loop (one play about 9 s, never under 3 s), plays only while on screen
+  with the page visible, and under reduced motion shows its final still frame (`cycle` stays 0). It inherits `dir`,
+  so it mirrors in Arabic. Words never come from a scene. **`Spotlight`** is the coach mark: the page is dimmed
+  except a ring round the target, found by its guide anchor (`data-guide-id`, the attribute the guide player and the
+  Sidekick use; a null or missing anchor draws nothing and calls `onMissing`, so the slide shows without a ring);
+  the card sits on the side with room (below, above, then the end side, the start side in Arabic) and is never cut
+  off. It is a labelled dialog: focus moves into the card, Tab stays inside it, Escape closes it, focus goes back to
+  where it was. It scrolls the target into view, follows scroll and resize, and under reduced motion nothing moves.
+  The card's heading, body and buttons are the caller's words.
 
 ### Choosing how something looks: picture choices
 

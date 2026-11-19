@@ -202,7 +202,14 @@ export function planImport(
  * opt-in email for each new person. Counts only come back (and are kept); nobody is named.
  */
 export const importContacts = api(
-  { expose: true, auth: true, method: "POST", path: "/marketing/imports" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/marketing/imports",
+    // The body is a CSV of email addresses: no payload in traces.
+    sensitive: true,
+  },
   async (req: ImportInputWire): Promise<ContactImportWire> =>
     guard(async () => {
       const a = me();

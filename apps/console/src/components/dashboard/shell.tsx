@@ -115,9 +115,6 @@ function AcademyHeader({ compact = false }: { compact?: boolean }) {
       <button
         ref={self}
         aria-haspopup="dialog"
-        aria-label={t("console.shell.switchAcademy", {
-          academy: academy?.name ?? t("common.academy"),
-        })}
         className={
           compact
             ? "flex size-11 shrink-0 items-center justify-center rounded-control hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus sm:size-9"
@@ -145,6 +142,8 @@ function AcademyHeader({ compact = false }: { compact?: boolean }) {
           <span className="type-small block truncate text-muted">
             {season ? season.name : ctx.isPending ? " " : t("console.shell.noActiveSeason")}
           </span>
+          {/* The name comes from the visible words (label-in-name); this adds what the button does. */}
+          <span className="sr-only">{t("console.shell.switchAcademyHint")}</span>
         </span>
         {compact ? null : (
           <ChevronsExpandVertical aria-hidden className="size-4 shrink-0 text-muted" />
@@ -559,7 +558,8 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
                     ) : null}
                     <GuideAnchor guideId="header.search">
                       <Button
-                        aria-label={t("console.shell.jumpLabel")}
+                        // Icon-only: a label; with its words showing, the words are its name.
+                        aria-label={lg ? undefined : t("console.shell.jumpLabel")}
                         className={
                           lg ? "min-w-56 justify-start text-muted" : "size-11 shrink-0 sm:size-9"
                         }

@@ -104,6 +104,7 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | A deep link to something not allowed shows the no-access state | [5g.3](#5g3-navigation) |
 | MUST | Console navigation never opens a new tab; leaving carries the new-tab mark and "(opens in a new tab)" | [Action links](#action-links-and-the-new-tab-mark) |
 | MUST | Language shown in its own script, never a flag | [§4](#4-visual-rules) |
+| MUST | Every language choice is the one shared Language switcher (`@academorix/i18n/web`, the phone sheet); no flags, no regions, no "Beta" tag | [Language switcher](#language-switcher) |
 
 **Actions**
 
@@ -874,10 +875,8 @@ Rules for every case:
 - 4 px gaps between options (5e "Stacked items never touch").
 - Options carry an icon only when every option has one of the same kind. A language is shown in its own script with
   no flag or icon; currencies may show their code and the country's flag.
-- A language that is Beta (every one but English and Arabic, until a native reader has read it) wears a "Beta"
-  chip after its name with the line "Translated, being read by native speakers": a tooltip with a pointer, a
-  second line under the name on a phone, and the same words for a screen reader. Oversight offers its fifteen
-  languages through one component (`apps/oversight/src/components/language-picker.tsx`).
+- A language is NEVER tagged "Beta" (owner, 19 Nov: the tag and its flag are gone everywhere). Choosing a
+  language is not this picker at all: it is the one [Language switcher](#language-switcher).
 - An empty search shows "No matches" with the typed text. A long list is virtualised.
 - The search input is 16 px on narrow screens so the page never zooms, and the popover stays above the on-screen
   keyboard. Search is case and diacritic insensitive, Arabic and Russian included.
@@ -927,6 +926,38 @@ Where it lives:
   message): `ViewSegment` from `components/ui/view-segment.tsx` (Native Pro `Segment`, selection haptic), the
   twin of the console's `ViewSegment`. Existing screens that render `Segment` directly move to it as they are
   touched.
+
+### Language switcher
+
+One switcher in every app (console, Ops, Oversight, sites, landing, help; the phone as a sheet). Lead decision
+19 Nov 2026, full spec `LANGUAGE-SWITCHER-SPEC.md`. It replaces every other language picker. Code: the model
+`packages/figentra/i18n/src/core/language-switcher.ts` (rows, groups, search, speech) and the web component
+`LanguageSwitcher` of `@academorix/i18n/web`; the phone draws the same model as a full-height sheet. An app
+passes its own words and the choice (`value`, `onChange`); it never draws its own language list.
+
+- **Trigger.** A quiet secondary control: a globe icon and the current language in its own name ("English",
+  "العربية"). Never lime: lime is the one main action of a view. On the phone it is a settings row; in the website
+  footer it is a link-style trigger. Both open the same list.
+- **List.** A search field first. Search matches the native name, the translated name, the English name and the
+  code ("ar", "عربي" and "Arabic" all find Arabic), case and accent blind. A **Suggested** group (the current
+  language, the academy's, the device's, no duplicates), then **All languages** (all fifteen, sorted for the
+  reader). While a query is typed there is one flat result list. An empty search says "No matches", never a
+  blank list.
+- **Row.** The native name first, in the body font, with its own `lang` and `dir`; the name in the reader's
+  language second, muted and smaller, left out when it is the same. 40 px rows, 1 px separators on the surface,
+  never cards. At most 8 rows show, then the list scrolls inside; 300 px wide on a computer; on the phone a
+  full-height sheet with the search field fixed at the top.
+- **Current row.** A lime check at the inline-end edge and the brand's lime slanted bar at the inline-start edge:
+  the only lime in the list. Group labels use the section label (a lime slash, then small uppercase tracked
+  text: "/ SUGGESTED"). The heading font is not used in the list.
+- **No flags, no regions, no "Beta".** A language is not a country; with fifteen languages one searchable list is
+  faster than region tabs; a listed language is a read language, so it carries no tag, and no flag drives one.
+- **Switching** is immediate. The document `dir` flips for ar, fa and ur. The choice is saved on the MEMBER and
+  follows them to every device (before sign-in it is saved per device).
+- **Formats are separate.** Dates, numbers and currency follow the academy's country (Settings, "Region and
+  formats"), not the switcher.
+- **Keyboard and screen readers.** Arrow keys move, Enter selects, Esc closes. A screen reader hears the native
+  name, then the translated name, then "selected".
 
 ### Choosing how something looks: picture choices
 

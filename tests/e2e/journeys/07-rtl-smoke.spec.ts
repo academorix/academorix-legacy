@@ -1,4 +1,5 @@
 import { expect, test } from "../support/live/test";
+import { resetLocale } from "../support/tours";
 import { declineConsent, horizontalOverflow, openConsole, useLocale } from "../support/live/ui";
 
 /*
@@ -26,6 +27,12 @@ test.describe("owner, Arabic", () => {
 
   test.beforeEach(async ({ page }) => {
     await useLocale(page, "ar");
+  });
+
+  // The console uploads the language it opened in to the owner's user settings and reads it back on the next load
+  // (LocaleSync), so Arabic would outlive this file and the next journeys (08) would open in Arabic. Put it back.
+  test.afterEach(async ({ page }) => {
+    await resetLocale(page.context().request);
   });
 
   test("the dashboard mirrors: sidebar on the right, KPI strip present", async ({ page }) => {

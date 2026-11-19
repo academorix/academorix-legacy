@@ -1156,8 +1156,8 @@ const GENERATED: Record<string, readonly string[]> = {
   // (video-analysis); removed on consent withdrawal and when the trial's retention ends.
   trial_clip: ["video/mp4"],
   // Media day (services/coaching/mediaday): the portrait a job made, owned by the athlete;
-  // removed with the athlete's consent withdrawal. The local fake provider's placeholder is a PNG.
-  portrait_result: ["image/png"],
+  // removed with the athlete's consent withdrawal. Image types as `checkPortraitResult` accepts.
+  portrait_result: ["image/png", "image/jpeg", "image/webp"],
 };
 const GENERATED_MAX_BYTES = 10 * 1024 * 1024;
 /** An export is a day's temporary file, not kept storage: a larger cap and no plan allowance. */

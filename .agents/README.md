@@ -24,22 +24,26 @@ specs. It is wrong for rules, because the same prose needs different frontmatter
 | Kiro        | `.kiro/steering/<name>.md` | `inclusion: always \| fileMatch \| manual`, `fileMatchPattern` |
 | Cursor      | `.cursor/rules/<name>.mdc` | `alwaysApply`, `globs`                                         |
 
-So `.agents/rules/*.md` carries **neutral** frontmatter — `always`, `applies_to`, `manual` — and
-[`tools/scripts/agents-sync.mjs`](../tools/scripts/agents-sync.mjs) translates it into each
-assistant's dialect. Generated files open with a provenance marker; hand-editing one is detected
-by `pnpm agents:check` and fails CI rather than being silently overwritten.
+So `.agents/rules/*.md` carries **neutral** frontmatter — `always`, `applies_to`, `manual` — meant
+to be translated into each assistant's dialect. **That translation is not built** (19 Nov 2026):
+the copy step below copies role files only, to `.claude/agents`; nothing writes `.claude/rules`,
+`.kiro` or `.cursor`, and the symlinks drawn above do not exist (`.claude/agents` and
+`.claude/hooks` are real folders).
 
 ## Commands
 
 ```bash
-pnpm agents:sync                                    # project into every detected assistant
-pnpm agents:check                                   # verify; fails on drift (runs in `pnpm verify`)
-node tools/scripts/agents-sync.mjs --assistant=kiro  # add an assistant that does not exist yet
-node tools/scripts/agents-sync.mjs --list           # show the mapping
+pnpm agents:sync                              # copy the role files with status: used into .claude/agents
+pnpm agents:check                             # exit 1 when a copied file differs from its source
+node tools/scripts/agents-sync.mjs --list     # per role: missing, same, drift, clash (hand-written), orphan
+node tools/scripts/agents-sync.mjs --write --adopt mobile-builder   # also replace a hand-written file
+node tools/scripts/repo-check.mjs --only agents-sync                # the same check in the repository check
 ```
 
-Assistants are auto-detected by directory existence. Only `.claude/` exists today; `.kiro/` and
-`.cursor/` are supported and recreated on demand.
+A copied file opens, after its frontmatter, with a provenance line; a file without it is
+hand-written and is never overwritten unless named in `--adopt`. The repository check reports a
+drifted or orphaned copy as an error and everything else as information, so it is quiet until the
+switch-over. Run `pnpm agents:sync` only after the base's first green run.
 
 ## Projection: where it stands and the decision (19 Nov 2026)
 

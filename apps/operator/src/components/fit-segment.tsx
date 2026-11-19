@@ -127,6 +127,7 @@ export function FitSegment<T extends string>({
       ) : (
         // Ops' one searchable picker (check-pickers): the same options, label and onChange.
         <Picker
+          hideLabel
           className="w-full"
           label={ariaLabel ?? ""}
           options={options.map((o) => ({ id: o.id, label: textOf(o) }))}

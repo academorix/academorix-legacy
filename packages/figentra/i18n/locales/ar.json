@@ -27019,5 +27019,21 @@
   "console.apps.streaming.how": "كيف يعمل",
   "console.apps.streaming.how1": "لا يظهر في البث إلا الأطفال الحاصلون على موافقة الصور والفيديو.",
   "console.apps.streaming.how2": "يوقف بلاغ حماية الطفل البث للمشاهدين حتى يستأنفه مسؤول الحماية.",
-  "console.apps.streaming.how3": "تُحفظ الإعادات لمدة محدودة ثم تُحذف."
+  "console.apps.streaming.how3": "تُحفظ الإعادات لمدة محدودة ثم تُحذف.",
+  "console.money.r117.fig.fromStatement": "رصيد دفتر الأستاذ، وهو نفسه رقم الإقفال في كشف الحساب أدناه",
+  "console.settings.wallets.rulesTitle": "قواعد الرصيد",
+  "console.settings.branding.pdfTitle": "مستندات PDF",
+  "console.ops.notifications.settings.testResult.sent": "آخر اختبار: أُرسل إليك",
+  "console.ops.notifications.settings.testResult.skipped": "آخر اختبار: تم تخطيه",
+  "console.ops.notifications.settings.testResult.failed": "آخر اختبار: فشل",
+  "console.ops.notifications.settings.templatesBlocked": "لا يمكن لواتساب الإرسال بـ {languages} حتى تتم الموافقة على القالب.",
+  "console.ops.notifications.settings.templatesNone": "لم يتم الإبلاغ عن أي لغة قالب بعد.",
+  "console.ops.notifications.settings.testNeedsSetup": "أعدّ هذه القناة لإرسال اختبار.",
+  "console.ops.notifications.settings.channelsEmpty": "لم يتم الإبلاغ عن أي قناة.",
+  "console.ops.notifications.settings.fallbackUnavailable": "{channels} غير مُعدّة، لذا لا يمكن لهذه الخطوة التسليم.",
+  "console.ops.notifications.settings.fallbackWhatsappOff": "واتساب غير مُعدّ بعد، لذا يسري هذا الترتيب بعد إعداده.",
+  "console.development.skills.target": "الهدف {target}",
+  "console.development.skills.toGo": "متبقٍ {gap}",
+  "console.development.skills.reached": "تجاوز الهدف بمقدار {gap}",
+  "console.development.skills.attributes": "المهارات حسب السمة"
 }

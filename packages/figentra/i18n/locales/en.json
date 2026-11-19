@@ -27019,5 +27019,21 @@
   "console.apps.streaming.how": "How it works",
   "console.apps.streaming.how1": "Only children with photo and video consent appear in a stream.",
   "console.apps.streaming.how2": "A child-safety report pauses the stream for viewers until the safeguarding lead resumes it.",
-  "console.apps.streaming.how3": "Replays are kept for a limited time, then removed."
+  "console.apps.streaming.how3": "Replays are kept for a limited time, then removed.",
+  "console.money.r117.fig.fromStatement": "Ledger balance, the same figure as the closing line of the statement below",
+  "console.settings.wallets.rulesTitle": "Credit rules",
+  "console.settings.branding.pdfTitle": "PDF documents",
+  "console.ops.notifications.settings.testResult.sent": "Last test: sent to you",
+  "console.ops.notifications.settings.testResult.skipped": "Last test: skipped",
+  "console.ops.notifications.settings.testResult.failed": "Last test: failed",
+  "console.ops.notifications.settings.templatesBlocked": "WhatsApp can't send in {languages} until its template is approved.",
+  "console.ops.notifications.settings.templatesNone": "No template languages reported yet.",
+  "console.ops.notifications.settings.testNeedsSetup": "Set this channel up to send a test.",
+  "console.ops.notifications.settings.channelsEmpty": "No channels reported.",
+  "console.ops.notifications.settings.fallbackUnavailable": "{channels} isn't set up, so that step can't deliver.",
+  "console.ops.notifications.settings.fallbackWhatsappOff": "WhatsApp isn't set up yet, so this order applies once it is.",
+  "console.development.skills.target": "Target {target}",
+  "console.development.skills.toGo": "{gap} to go",
+  "console.development.skills.reached": "{gap} past target",
+  "console.development.skills.attributes": "Skills by attribute"
 }

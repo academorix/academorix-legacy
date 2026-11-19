@@ -27021,5 +27021,21 @@
   "console.apps.streaming.how": "Как это работает",
   "console.apps.streaming.how1": "В эфире показываются только дети с согласием на фото и видео.",
   "console.apps.streaming.how2": "Жалоба о безопасности ребёнка ставит эфир на паузу, пока ответственный за защиту не возобновит его.",
-  "console.apps.streaming.how3": "Записи хранятся ограниченное время, затем удаляются."
+  "console.apps.streaming.how3": "Записи хранятся ограниченное время, затем удаляются.",
+  "console.money.r117.fig.fromStatement": "Баланс по книге, тот же показатель, что в итоговой строке выписки ниже",
+  "console.settings.wallets.rulesTitle": "Правила кредитов",
+  "console.settings.branding.pdfTitle": "PDF-документы",
+  "console.ops.notifications.settings.testResult.sent": "Последний тест: отправлен вам",
+  "console.ops.notifications.settings.testResult.skipped": "Последний тест: пропущен",
+  "console.ops.notifications.settings.testResult.failed": "Последний тест: не удался",
+  "console.ops.notifications.settings.templatesBlocked": "WhatsApp не сможет отправлять на языках {languages}, пока шаблон не одобрен.",
+  "console.ops.notifications.settings.templatesNone": "Языки шаблона пока не сообщены.",
+  "console.ops.notifications.settings.testNeedsSetup": "Настройте этот канал, чтобы отправить тест.",
+  "console.ops.notifications.settings.channelsEmpty": "Каналы не сообщены.",
+  "console.ops.notifications.settings.fallbackUnavailable": "{channels} не настроен, поэтому этот шаг не сможет доставить.",
+  "console.ops.notifications.settings.fallbackWhatsappOff": "WhatsApp ещё не настроен, порядок вступит в силу после настройки.",
+  "console.development.skills.target": "Цель {target}",
+  "console.development.skills.toGo": "осталось {gap}",
+  "console.development.skills.reached": "выше цели на {gap}",
+  "console.development.skills.attributes": "Навыки по атрибутам"
 }

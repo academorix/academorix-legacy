@@ -1,5 +1,10 @@
 {
   "academy.suspended.body": "تم إيقاف الوصول إلى {academy} مؤقتًا. تواصل مع دعم Academorix لاستعادته.",
+  "console.signIn.codeLabel": "رمز تسجيل الدخول",
+  "console.signIn.codeResend": "إرسال رابط ورمز جديدين",
+  "console.signIn.codeResendIn": "إرسال رابط جديد بعد {seconds} ث",
+  "console.signIn.codeSent": "أرسلنا رابط تسجيل الدخول ورمزًا من 6 أرقام إلى {email}. افتح الرابط على هذا الجهاز، أو اكتب الرمز هنا. يصلح الرمز لمدة {minutes} دقائق.",
+  "console.signIn.codeTitle": "تحقّق من بريدك الإلكتروني",
   "academy.suspended.title": "هذه الأكاديمية موقوفة",
   "accountDeletion.confirmHint": "اكتب كلمة DELETE بالأحرف الكبيرة",
   "accountDeletion.confirmLabel": "اكتب DELETE للتأكيد",

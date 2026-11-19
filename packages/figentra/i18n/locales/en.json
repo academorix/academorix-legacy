@@ -1,5 +1,10 @@
 {
   "academy.suspended.body": "Access to {academy} is paused. Contact Academorix support to restore it.",
+  "console.signIn.codeLabel": "Sign-in code",
+  "console.signIn.codeResend": "Send a new link and code",
+  "console.signIn.codeResendIn": "Send a new one in {seconds}s",
+  "console.signIn.codeSent": "We sent a sign-in link and a 6-digit code to {email}. Open the link on this device, or type the code here. The code works for {minutes} minutes.",
+  "console.signIn.codeTitle": "Check your email",
   "academy.suspended.title": "This academy is suspended",
   "accountDeletion.confirmHint": "Type the word DELETE in capital letters",
   "accountDeletion.confirmLabel": "Type DELETE to confirm",

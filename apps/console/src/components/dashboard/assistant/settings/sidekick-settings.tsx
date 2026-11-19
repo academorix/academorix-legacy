@@ -31,7 +31,9 @@ import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 
 import { StackedDrawer, useStackedOverlay } from "../../drawer";
 import { formatDate } from "../../format";
-import { AcademyFeatures, PermissionsTab } from "./permissions-tab";
+import { AcademyAutonomy } from "./academy-autonomy";
+import { MemoryCard } from "./memory-card";
+import { PermissionsTab } from "./permissions-tab";
 import { visibleTabs } from "./sidekick-model";
 import { UsageTab } from "./usage-tab";
 
@@ -172,7 +174,7 @@ export function SidekickSettingsTabs({
       </Tabs.ListContainer>
       {tabs.map((tab) => (
         <Tabs.Panel key={tab} className="space-y-5 pt-4" id={tab}>
-          {tab === "me" ? <MeTab settings={settings} /> : null}
+          {tab === "me" ? <MeTab settings={settings} memory={tabs.includes("history")} /> : null}
           {tab === "permissions" ? <PermissionsTab /> : null}
           {tab === "academy" ? <AcademyTab ceiling={tabs.includes("permissions")} /> : null}
           {tab === "usage" ? <UsageTab academy={tabs.includes("academy")} /> : null}
@@ -185,7 +187,7 @@ export function SidekickSettingsTabs({
 
 // --- Me ------------------------------------------------------------------------------------------
 
-function MeTab({ settings }: { settings: SidekickSettings }) {
+function MeTab({ settings, memory }: { settings: SidekickSettings; memory: boolean }) {
   const t = useT();
   const track = useTrack();
   const set = useSetAiPreferences();
@@ -288,6 +290,8 @@ function MeTab({ settings }: { settings: SidekickSettings }) {
       ) : null}
 
       <Briefs />
+
+      {memory ? <MemoryCard /> : null}
 
       {!p && settings.suggestHints === null ? (
         <p className="type-small text-muted">{t("console.assistant.settings.nothingYet")}</p>
@@ -427,7 +431,7 @@ function AcademyTab({ ceiling }: { ceiling: boolean }) {
         </Link>
       </section>
       {/* The academy's AI ceiling: only while the server lists Permissions (`ai.permissions`). */}
-      {ceiling ? <AcademyFeatures /> : null}
+      {ceiling ? <AcademyAutonomy /> : null}
       <UsageTab academy academyOnly />
     </div>
   );

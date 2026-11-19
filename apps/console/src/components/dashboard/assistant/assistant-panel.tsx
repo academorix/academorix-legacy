@@ -46,7 +46,7 @@ import {
 } from "@gravity-ui/icons";
 import { ChatConversation } from "@heroui-pro/react/chat-conversation";
 import { ChatListView } from "@heroui-pro/react/chat-list-view";
-import { ChatLoader } from "@heroui-pro/react/chat-loader";
+
 import { ChatMessage } from "@heroui-pro/react/chat-message";
 import { ChatMessageActions } from "@heroui-pro/react/chat-message-actions";
 import { ChatSource } from "@heroui-pro/react/chat-source";
@@ -54,7 +54,6 @@ import { ChatTool } from "@heroui-pro/react/chat-tool";
 import { PromptInput } from "@heroui-pro/react/prompt-input";
 import { PromptSuggestion } from "@heroui-pro/react/prompt-suggestion";
 import { Sheet } from "@heroui-pro/react/sheet";
-import { TextShimmer } from "@heroui-pro/react/text-shimmer";
 import { Button, Chip, TextArea } from "@heroui/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { clsx } from "clsx";
@@ -746,14 +745,7 @@ function AssistantSurface({ variant }: { variant: "sheet" | "slot" }) {
         {/* Suggestions sit nearest the composer; with a thread they move above it. */}
         {turns.length === 0 && !opening ? <Suggestions prompts={prompts} onPick={ask} /> : null}
 
-        {opening ? (
-          <div className="flex items-center gap-2 type-small" role="status">
-            <TextShimmer className="text-muted">
-              {t("console.assistant.threads.loading")}
-            </TextShimmer>
-            <ChatLoader.Dots aria-hidden />
-          </div>
-        ) : null}
+        {opening ? <AiThinking label={t("console.assistant.threads.loading")} /> : null}
 
         {turns.length && !opening ? (
           <ol
@@ -872,9 +864,8 @@ function AssistantSurface({ variant }: { variant: "sheet" | "slot" }) {
       );
     else
       gateView = (
-        <div className="flex items-center gap-2 px-4 py-5 type-small" role="status">
-          <TextShimmer className="text-muted">{t("console.assistant.consent.loading")}</TextShimmer>
-          <ChatLoader.Dots aria-hidden />
+        <div className="px-4 py-5">
+          <AiThinking label={t("console.assistant.consent.loading")} />
         </div>
       );
   }

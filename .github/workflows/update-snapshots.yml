@@ -155,8 +155,13 @@ jobs:
           # Its own process group, so the cleanup step can end it with everything it started.
           setsid nohup pnpm --filter @academorix/console dev > "$RUNNER_TEMP/console-dev.log" 2>&1 &
           echo $! > "$RUNNER_TEMP/console-dev.pid"
+          # Ready means OUR server answers: the process we started is still alive (an answer from something else on
+          # port 3200 does not count) and the page answers with a success status (-f: a 4xx or 5xx is not ready).
           for _ in $(seq 1 90); do
-            curl -s -o /dev/null --max-time 3 "$E2E_CONSOLE_URL" && exit 0
+            if ! kill -0 "$(cat "$RUNNER_TEMP/console-dev.pid")" 2>/dev/null; then
+              echo "console dev server exited before it was ready"; tail -n 40 "$RUNNER_TEMP/console-dev.log"; exit 1
+            fi
+            curl -fsS -o /dev/null --max-time 3 "$E2E_CONSOLE_URL" 2>/dev/null && exit 0
             sleep 2
           done
           echo "console dev server not reachable within 3 minutes"; tail -n 40 "$RUNNER_TEMP/console-dev.log"; exit 1
@@ -274,7 +279,7 @@ jobs:
         run: pnpm --filter @academorix/console exec vite build
       - name: Bundle report (the repo's budget script, sizes only)
         run: node ci/scripts/console-bundle-budget.mjs --report
-      - name: Venue 3D chunk size (raw and gzip) against the 220 KiB budget
+      - name: Venue 3D chunk size (raw and gzip, reported against the 220 KiB budget; it does not gate)
         shell: bash
         env:
           BUDGET_KIB: "220"
@@ -282,7 +287,9 @@ jobs:
           node --input-type=module <<'EOF' | tee "$RUNNER_TEMP/venue-3d.md"
           import { readdirSync, readFileSync } from "node:fs";
           import { gzipSync } from "node:zlib";
-          // The marker the repo's budget script uses for three.js in a built chunk: its strings name the renderer.
+          // This step only REPORTS the size: it never fails. The gate of the job is the "Budget check" step below.
+          // The marker names three.js in a built chunk (its strings name the renderer, even minified); it is the same
+          // one ci/scripts/console-bundle-budget.mjs uses once the Venue 3D budget (venue-build piece 12) is on the base.
           const MARKER = "WebGLRenderer";
           const dir = "apps/console/dist/assets";
           const kib = (n) => (n / 1024).toFixed(1);

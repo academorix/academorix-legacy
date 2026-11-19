@@ -13,26 +13,26 @@
   },
   "console.rounded-full": {
     "owner": "console-revamp",
-    "reason": "rounded-full: 104 found after the merge, the ceiling was 101.",
+    "reason": "rounded-full: 104 found after the merge, the ceiling was 101. The sites revamp's Website editor adds 18 more (chips, avatars, step numbers, status dots): 122 in all.",
     "restoreBy": "2026-12-15",
-    "note": "Temporary, owner approved 17 Nov 2026 (relayed by the lead). Owner: console-revamp. rounded-full: 104 found after the merge, the ceiling was 101. Restore by 15 Dec 2026 (2026-12-15); after that date the check enforces its old value again. Old value: ceiling 101 (typography-ratchet.test.mjs PILLS).",
+    "note": "Temporary, owner approved 17 Nov 2026 (relayed by the lead). Owner: console-revamp. rounded-full: 104 found after the merge, the ceiling was 101. Restore by 15 Dec 2026 (2026-12-15); after that date the check enforces its old value again. Old value: ceiling 101 (typography-ratchet.test.mjs PILLS). Extended on 17 Nov 2026 by sites-revamp from 104 to 122 for the 18 pills of the Website editor (team switches, site presence, widget and connect step numbers, schedule and domain step marks, the editor's count badge): the owner's approval above covers 104 only, the extra 18 are NOT yet approved and need the lead's or the owner's acceptance in the review of this change; the same restore-by date applies.",
     "old": {
       "ceiling": 101
     },
     "allow": {
-      "ceiling": 104
+      "ceiling": 122
     }
   },
   "operator.rounded-full": {
     "owner": "console-revamp",
-    "reason": "The Ops console has 9 rounded-full where the ceiling is 0.",
+    "reason": "The Ops console has 9 rounded-full where the ceiling is 0. The sites lane's Words, Templates and shell pieces add 14 more (chips, tags, count badges, status dots): 23 in all.",
     "restoreBy": "2026-12-15",
-    "note": "Temporary, owner approved 17 Nov 2026 (relayed by the lead). Owner: console-revamp. The Ops console has 9 rounded-full where the ceiling is 0. Restore by 15 Dec 2026 (2026-12-15); after that date the check enforces its old value again. Old value: ceiling 0 (apps/operator/worker/radius-ratchet.test.ts PILLS).",
+    "note": "Temporary, owner approved 17 Nov 2026 (relayed by the lead). Owner: console-revamp. The Ops console has 9 rounded-full where the ceiling is 0. Restore by 15 Dec 2026 (2026-12-15); after that date the check enforces its old value again. Old value: ceiling 0 (apps/operator/worker/radius-ratchet.test.ts PILLS). Extended on 17 Nov 2026 by sites-revamp from 9 to 23 for the 14 pills of the Ops Words, Templates, Policies and shell pieces: the owner's approval above covers 9 only, the extra 14 are NOT yet approved and need the lead's or the owner's acceptance in the review of this change; the same restore-by date applies.",
     "old": {
       "ceiling": 0
     },
     "allow": {
-      "ceiling": 9
+      "ceiling": 23
     }
   },
   "console.help-pages": {

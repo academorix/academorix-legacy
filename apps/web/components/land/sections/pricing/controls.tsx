@@ -15,7 +15,8 @@ import { fill } from "@/lib/marketing/copy";
 
 import { useSiteCopy } from "../../util/site-copy";
 import { SliderLocale } from "../../util/slider-locale";
-import { monthsSaved, typedCount, type Billing } from "./pricing-math";
+import { monthsSaved, type Billing } from "./pricing-math";
+import { typedCount } from "./typed-count";
 
 export function BillingSwitch({
   billing,

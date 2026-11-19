@@ -189,7 +189,7 @@ Add these alongside the existing staging entries (keep the old ones until the cu
 In Infisical `/apps/mobile` (`staging` values) set `EXPO_PUBLIC_API_URL=https://api.academorix.online`
 (and, if set there, `EXPO_PUBLIC_CONSOLE_URL=https://app.academorix.online`,
 `EXPO_PUBLIC_SITE_URL=https://academorix.online`), then sync to EAS
-(`bash .claude/worktrees/sync-to-eas.sh staging --split`). New `preview` / `staging` builds and updates
+(`bash .claude/worktrees/sync-to-eas.sh staging --split`: an owner-side script outside git; `tools/scripts/secrets/sync-to-eas.sh` no longer exists). New `preview` / `staging` builds and updates
 then use the UAE staging API. The app's built-in defaults still name today's staging hosts, so set
 all three.
 

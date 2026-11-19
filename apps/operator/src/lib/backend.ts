@@ -27,8 +27,10 @@ export const api = createHttpClient({
     onExpired: operatorSessionRefused,
   },
   // `identity`: the public password-reset endpoints (forgot / reset); the page never calls anything
-  // else there, and the sign-in itself goes through the identity client below.
-  services: ["support", "verification", "identity", "website"],
+  // else there, and the sign-in itself goes through the identity client below. `marketing`: the
+  // website words and starter templates (`/marketing/ops/…`, roster `website_content`); `website`:
+  // website control (promotions, status chips, providers, the price catalogue).
+  services: ["support", "verification", "identity", "marketing", "website"],
 });
 
 export const identity = createWebIdentityClient({ baseURL: `${base}/auth`, apiBaseURL: base });

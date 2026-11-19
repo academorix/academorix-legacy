@@ -1,9 +1,10 @@
 import { passkeyErrorName } from "@academorix/identity";
 import { Copy, FileArrowDown, Fingerprint, Smartphone } from "@gravity-ui/icons";
-import { Button, Checkbox, InputOTP, Label, REGEXP_ONLY_DIGITS } from "@heroui/react";
+import { Button, Checkbox, Label } from "@heroui/react";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router";
 
+import { CodeField } from "@/components/code-field";
 import { PasswordField } from "@/components/password-field";
 import { identity } from "@/lib/backend";
 import {
@@ -163,8 +164,8 @@ export function TwoStepSetup({ onSignOut }: { onSignOut: () => void }) {
     return (
       <div className="space-y-3">
         <div className="space-y-1">
-          <h2 className="text-lg font-semibold">{t("ops.enrol.title")}</h2>
-          <p className="text-sm text-muted">{t("ops.enrol.intro")}</p>
+          <h2 className="type-body-lg font-semibold">{t("ops.enrol.title")}</h2>
+          <p className="type-small text-muted">{t("ops.enrol.intro")}</p>
         </div>
         <div className="grid gap-2 sm:grid-cols-2">
           <Button
@@ -180,7 +181,7 @@ export function TwoStepSetup({ onSignOut }: { onSignOut: () => void }) {
               <Smartphone aria-hidden className="size-4" />
               {t("ops.enrol.totp")}
             </span>
-            <span className="text-xs font-normal text-muted">{t("ops.enrol.totpHint")}</span>
+            <span className="type-caption font-normal text-muted">{t("ops.enrol.totpHint")}</span>
           </Button>
           <Button
             className="h-auto flex-col items-start gap-1 py-3 text-start"
@@ -193,14 +194,16 @@ export function TwoStepSetup({ onSignOut }: { onSignOut: () => void }) {
               <Fingerprint aria-hidden className="size-4" />
               {t("ops.enrol.passkey")}
             </span>
-            <span className="text-xs font-normal text-muted">{t("ops.enrol.passkeyHint")}</span>
+            <span className="type-caption font-normal text-muted">
+              {t("ops.enrol.passkeyHint")}
+            </span>
           </Button>
         </div>
         {!canPasskey ? (
-          <p className="text-xs text-muted">{t("ops.enrol.passkeyUnavailable")}</p>
+          <p className="type-caption text-muted">{t("ops.enrol.passkeyUnavailable")}</p>
         ) : null}
         {error ? (
-          <p className="text-sm text-danger" role="alert">
+          <p className="type-small text-danger" role="alert">
             {error}
           </p>
         ) : null}
@@ -210,8 +213,8 @@ export function TwoStepSetup({ onSignOut }: { onSignOut: () => void }) {
   if (step === "password")
     return (
       <form className="space-y-3" onSubmit={(e) => void enable(e)}>
-        <h2 className="text-lg font-semibold">{t("ops.enrol.totp")}</h2>
-        <p className="text-sm text-muted">{t("auth.security.confirmPasswordBody")}</p>
+        <h2 className="type-body-lg font-semibold">{t("ops.enrol.totp")}</h2>
+        <p className="type-small text-muted">{t("auth.security.confirmPasswordBody")}</p>
         <PasswordField
           autoFocus
           autoComplete="current-password"
@@ -245,49 +248,33 @@ export function TwoStepSetup({ onSignOut }: { onSignOut: () => void }) {
           void activate(code);
         }}
       >
-        <h2 className="text-lg font-semibold">{t("ops.enrol.totp")}</h2>
-        <p className="text-sm">{t("auth.security.scan")}</p>
+        <h2 className="type-body-lg font-semibold">{t("ops.enrol.totp")}</h2>
+        <p className="type-small">{t("auth.security.scan")}</p>
         <div className="flex flex-wrap items-center gap-4">
           <Qr alt={t("auth.security.qrAlt")} uri={setup.uri} />
           <div className="min-w-0 space-y-1">
-            <p className="text-xs text-muted">{t("auth.security.setupKey")}</p>
-            <p className="font-mono text-sm break-all select-all" dir="ltr">
+            <p className="type-caption text-muted">{t("auth.security.setupKey")}</p>
+            <p className="font-mono! type-small break-all select-all" dir="ltr">
               {groupSecret(setup.secret)}
             </p>
           </div>
         </div>
         <div className="space-y-2">
           <Label htmlFor="ops-enrol-otp">{t("auth.security.enterCode")}</Label>
-          <InputOTP
-            autoComplete="one-time-code"
+          <CodeField
             autoFocus
+            grouped
             id="ops-enrol-otp"
-            inputMode="numeric"
-            isInvalid={Boolean(error)}
-            maxLength={6}
-            name="code"
-            pattern={REGEXP_ONLY_DIGITS}
+            invalid={Boolean(error)}
             value={code}
             onChange={(v) => {
-              setCode(v.replace(/\D/g, "").slice(0, 6));
+              setCode(v);
               setError(null);
             }}
             onComplete={(v) => void activate(v)}
-          >
-            <InputOTP.Group dir="ltr">
-              {[0, 1, 2].map((i) => (
-                <InputOTP.Slot key={i} index={i} />
-              ))}
-            </InputOTP.Group>
-            <InputOTP.Separator />
-            <InputOTP.Group dir="ltr">
-              {[3, 4, 5].map((i) => (
-                <InputOTP.Slot key={i} index={i} />
-              ))}
-            </InputOTP.Group>
-          </InputOTP>
+          />
           {error ? (
-            <p className="text-sm text-danger" role="alert">
+            <p className="type-small text-danger" role="alert">
               {error}
             </p>
           ) : null}
@@ -307,11 +294,11 @@ export function TwoStepSetup({ onSignOut }: { onSignOut: () => void }) {
     return (
       <div className="space-y-4">
         <div className="space-y-1">
-          <h2 className="text-lg font-semibold">{t("auth.security.backupTitle")}</h2>
-          <p className="text-sm text-muted">{t("auth.security.backupBody")}</p>
+          <h2 className="type-body-lg font-semibold">{t("auth.security.backupTitle")}</h2>
+          <p className="type-small text-muted">{t("auth.security.backupBody")}</p>
         </div>
         <ol
-          className="grid grid-cols-2 gap-2 rounded-md bg-surface-secondary p-4 font-mono text-sm tracking-wider"
+          className="grid grid-cols-2 gap-2 rounded-control bg-surface-secondary p-4 font-mono! type-small tracking-wider"
           dir="ltr"
         >
           {codes.map((c) => (
@@ -324,7 +311,7 @@ export function TwoStepSetup({ onSignOut }: { onSignOut: () => void }) {
             <Checkbox.Control>
               <Checkbox.Indicator />
             </Checkbox.Control>
-            <span className="text-sm">{t("auth.security.saved")}</span>
+            <span className="type-small">{t("auth.security.saved")}</span>
           </Checkbox.Content>
         </Checkbox>
         <Button isDisabled={!saved} variant="primary" onPress={finish}>
@@ -336,14 +323,14 @@ export function TwoStepSetup({ onSignOut }: { onSignOut: () => void }) {
   // done
   return (
     <div className="space-y-3" role="status">
-      <h2 className="text-lg font-semibold">
+      <h2 className="type-body-lg font-semibold">
         {t(method === "passkey" ? "ops.enrol.donePasskeyTitle" : "ops.enrol.doneTitle")}
       </h2>
-      <p className="text-sm text-muted">
+      <p className="type-small text-muted">
         {t(method === "passkey" ? "ops.enrol.donePasskeyBody" : "ops.enrol.doneTotpBody")}
       </p>
       {method === "totp" && canPasskey ? (
-        <p className="text-xs text-muted">{t("ops.enrol.passkeyLater")}</p>
+        <p className="type-caption text-muted">{t("ops.enrol.passkeyLater")}</p>
       ) : null}
       <Button variant="primary" onPress={signInAgain}>
         {t("ops.enrol.signInAgain")}
@@ -396,7 +383,7 @@ function Qr({ uri, alt }: { uri: string; alt: string }) {
   return (
     <svg
       aria-label={alt}
-      className="size-48 rounded-md bg-white text-black"
+      className="size-48 rounded-control bg-white text-black"
       role="img"
       shapeRendering="crispEdges"
       viewBox={`0 0 ${size} ${size}`}

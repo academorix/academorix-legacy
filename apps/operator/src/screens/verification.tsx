@@ -156,7 +156,7 @@ export function VerificationScreen() {
           />
         </div>
       </PageHeader>
-      <p className="text-xs text-muted">{t("ops.verify.note")}</p>
+      <p className="type-caption text-muted">{t("ops.verify.note")}</p>
       {q.isPending ? (
         <Loading />
       ) : q.isError ? (
@@ -184,7 +184,7 @@ export function VerificationScreen() {
               >
                 {t("ops.verify.prevPage")}
               </Button>
-              <span className="text-xs text-muted tabular-nums">
+              <span className="type-caption text-muted tabular-nums">
                 {t("ops.verify.page", { n: format.number(cursors.length + 1) })}
               </span>
               <Button
@@ -242,7 +242,7 @@ function UsagePanel() {
       <h2 id="verify-usage" className="font-semibold">
         {t("ops.verify.usage.title")}
       </h2>
-      <p className="text-xs text-muted">{t("ops.verify.usage.note")}</p>
+      <p className="type-caption text-muted">{t("ops.verify.usage.note")}</p>
       {q.isPending ? (
         <Loading />
       ) : (
@@ -265,10 +265,10 @@ function CasePanel({ id, onClose }: { id: string; onClose: () => void }) {
   return (
     <section
       aria-label={t("ops.verify.caseTitle", { id })}
-      className="space-y-4 rounded-lg border border-separator bg-surface p-4"
+      className="space-y-4 rounded-surface border border-separator bg-surface p-4"
     >
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-heading text-xl font-extrabold uppercase">
+        <h2 className="type-h2 font-heading! font-extrabold uppercase">
           {t("ops.verify.case")} <code dir="ltr">{id}</code>
         </h2>
         <Button size="sm" variant="tertiary" onPress={onClose}>
@@ -283,9 +283,9 @@ function CasePanel({ id, onClose }: { id: string; onClose: () => void }) {
         <div className="grid gap-6 lg:grid-cols-2">
           <div className="space-y-4">
             <Facts c={q.data} />
-            <h3 className="text-sm font-semibold">{t("ops.verify.attempts")}</h3>
+            <h3 className="type-small font-semibold">{t("ops.verify.attempts")}</h3>
             {q.data.attemptList.length === 0 ? (
-              <p className="text-sm text-muted">{t("ops.verify.noAttempts")}</p>
+              <p className="type-small text-muted">{t("ops.verify.noAttempts")}</p>
             ) : (
               <Trail
                 getKey={(a) => String(a.attemptNo)}
@@ -305,9 +305,9 @@ function CasePanel({ id, onClose }: { id: string; onClose: () => void }) {
                 )}
               />
             )}
-            <h3 className="text-sm font-semibold">{t("ops.verify.history")}</h3>
+            <h3 className="type-small font-semibold">{t("ops.verify.history")}</h3>
             {q.data.decisions.length === 0 ? (
-              <p className="text-sm text-muted">{t("ops.verify.noHistory")}</p>
+              <p className="type-small text-muted">{t("ops.verify.noHistory")}</p>
             ) : (
               <Trail
                 getKey={(d) => d.id}
@@ -361,7 +361,7 @@ function Facts({ c }: { c: ReviewCase }) {
     [t("ops.verify.opened"), format.dateTime(c.createdAt)],
   ];
   return (
-    <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+    <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 type-small">
       {rows.map(([k, v]) => (
         <div key={k} className="contents">
           <dt className="text-muted">{k}</dt>
@@ -386,7 +386,7 @@ function DecisionForm({ c, onDecided }: { c: ReviewCase; onDecided: () => void }
   const reviewable = c.status === "submitted" || c.status === "needs_review";
 
   if (!reviewable) {
-    return <p className="text-sm text-muted">{t("ops.verify.notReviewable")}</p>;
+    return <p className="type-small text-muted">{t("ops.verify.notReviewable")}</p>;
   }
 
   const submit = () => {
@@ -408,7 +408,7 @@ function DecisionForm({ c, onDecided }: { c: ReviewCase; onDecided: () => void }
         submit();
       }}
     >
-      <h3 className="text-sm font-semibold">{t("ops.verify.decide")}</h3>
+      <h3 className="type-small font-semibold">{t("ops.verify.decide")}</h3>
       <Picker
         errorMessage={t("ops.verify.actionRequired")}
         isInvalid={tried && problem === "action"}
@@ -452,7 +452,7 @@ function DecisionForm({ c, onDecided }: { c: ReviewCase; onDecided: () => void }
         <FieldError>{t("ops.verify.notesTooLong", { max: NOTES_MAX })}</FieldError>
       </TextField>
       {error ? (
-        <p className="text-sm text-danger" role="alert">
+        <p className="type-small text-danger" role="alert">
           {isApiError(error, "aborted")
             ? t("ops.verify.reload")
             : isApiError(error)

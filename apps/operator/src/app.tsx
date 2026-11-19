@@ -40,6 +40,9 @@ import { TenantDetailScreen } from "./screens/tenant-detail";
 import { TenantsScreen } from "./screens/tenants";
 import { TicketDetailScreen, TicketsScreen } from "./screens/tickets";
 import { VerificationScreen } from "./screens/verification";
+import { PoliciesScreen } from "./screens/website-policies";
+import { TemplatesScreen } from "./screens/website-templates";
+import { WordsScreen } from "./screens/website-words";
 import { LoadError } from "./ui";
 
 /*
@@ -72,6 +75,9 @@ const SCREENS: Record<string, ReactNode> = {
   verification: <VerificationScreen />,
   operators: <OperatorsScreen />,
   history: <HistoryScreen />,
+  words: <WordsScreen />,
+  templates: <TemplatesScreen />,
+  policies: <PoliciesScreen />,
   aiSpend: <AiSpendScreen />,
   aiFeedback: <AiFeedbackScreen />,
 };
@@ -153,8 +159,8 @@ const WEBSITE_ROUTES = [
       Component: (await import("./screens/website/redirects")).WebsiteRedirectsScreen,
     }),
   },
-  // Words and Templates (academy-sites lane) are not routed until that lane delivers them; the
-  // stubs `screens/website/words.tsx` and `templates.tsx` stay, and `lib/nav.ts` says the same.
+  // Words, Templates and Policies (academy-sites lane) are routed by their nav items through `SCREENS`
+  // (`screens/website-words.tsx`, `website-templates.tsx`, `website-policies.tsx`).
   {
     path: "/website/activity",
     lazy: async () => ({

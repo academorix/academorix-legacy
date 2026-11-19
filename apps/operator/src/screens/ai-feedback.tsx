@@ -56,7 +56,7 @@ export function AiFeedbackScreen() {
           <code className="block truncate" dir="ltr">
             {g.model}
           </code>
-          <span className="text-xs text-muted" dir="ltr">
+          <span className="type-caption text-muted" dir="ltr">
             {g.priceVersion ?? t("ops.ai.feedback.noPriceVersion")}
           </span>
         </div>
@@ -122,7 +122,7 @@ export function AiFeedbackScreen() {
           onChange={setDays}
         />
       </Toolbar>
-      <p className="text-xs text-muted">{t("ops.ai.feedback.note")}</p>
+      <p className="type-caption text-muted">{t("ops.ai.feedback.note")}</p>
       {q.isPending ? (
         <Loading />
       ) : q.isError ? (
@@ -156,12 +156,12 @@ function Samples({ samples }: { samples: readonly AiFeedbackSample[] }) {
             key={`${s.draftId}:${s.createdAt}`}
             className="space-y-1 border-t border-separator pt-3"
           >
-            <p className="text-xs text-muted">
+            <p className="type-caption text-muted">
               <code dir="ltr">{s.capability}</code> ·{" "}
               {VERDICT[s.verdict] ? t(VERDICT[s.verdict]!) : s.verdict} · {format.date(s.createdAt)}
             </p>
-            {s.note ? <p className="text-sm">{s.note}</p> : null}
-            <p className="whitespace-pre-wrap text-sm text-muted">
+            {s.note ? <p className="type-small">{s.note}</p> : null}
+            <p className="whitespace-pre-wrap type-small text-muted">
               {s.text || t("ops.ai.feedback.heldNoText")}
             </p>
           </li>

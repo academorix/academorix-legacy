@@ -232,7 +232,7 @@ export function TenantsScreen() {
         />
       </Toolbar>
       {subs.isError ? (
-        <p className="text-xs text-muted">{t("ops.dash.attention.billingMissing")}</p>
+        <p className="type-caption text-muted">{t("ops.dash.attention.billingMissing")}</p>
       ) : null}
       {q.isPending ? (
         <Loading />
@@ -348,7 +348,7 @@ function SuspendDialog({
             </AlertDialog.Heading>
           </AlertDialog.Header>
           <AlertDialog.Body className="space-y-3">
-            <p className="text-sm text-muted">
+            <p className="type-small text-muted">
               {t(suspend ? "ops.tenants.suspendBody" : "ops.tenants.reinstateBody")}
             </p>
             <TextField
@@ -365,7 +365,7 @@ function SuspendDialog({
               <FieldError>{t("ops.tenants.reasonRequired")}</FieldError>
             </TextField>
             {change.isError ? (
-              <p className="text-sm text-danger" role="alert">
+              <p className="type-small text-danger" role="alert">
                 {t("ops.state.error")}
               </p>
             ) : null}

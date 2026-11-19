@@ -155,12 +155,12 @@ function SpendBody({
               </KPI.Title>
             </KPI.Header>
             <KPI.Content className="grid-cols-1">
-              <span className="truncate text-2xl leading-tight tabular-nums">{x.value}</span>
+              <span className="type-title truncate leading-tight tabular-nums">{x.value}</span>
             </KPI.Content>
           </KPI>
         ))}
       </div>
-      <p className="text-xs text-muted">{t("ops.ai.spend.note")}</p>
+      <p className="type-caption text-muted">{t("ops.ai.spend.note")}</p>
       {shown.length === 0 ? (
         <Empty>{t("ops.ai.spend.empty")}</Empty>
       ) : (

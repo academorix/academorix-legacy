@@ -107,12 +107,12 @@ export function HistoryScreen() {
       cell: (e) => (
         <div className="space-y-1">
           {e.action ? (
-            <code className="block text-xs" dir="ltr">
+            <code className="block type-caption" dir="ltr">
               {e.action}
             </code>
           ) : null}
           {e.key ? (
-            <code className="block text-xs text-muted" dir="ltr">
+            <code className="block type-caption text-muted" dir="ltr">
               {e.key}
             </code>
           ) : null}
@@ -161,7 +161,7 @@ export function HistoryScreen() {
       <Toolbar>
         <div className="space-y-1">
           <SearchBox label={t("ops.history.key")} value={keyText} onChange={setKeyText} />
-          <p className="text-xs text-muted">{t("ops.history.keyHint")}</p>
+          <p className="type-caption text-muted">{t("ops.history.keyHint")}</p>
         </div>
         {academyFilterApplies(filters.source) ? (
           <Picker

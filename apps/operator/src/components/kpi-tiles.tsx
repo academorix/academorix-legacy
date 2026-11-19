@@ -60,7 +60,7 @@ export function KpiTile({
       <KPI.Content className="grid-cols-1">
         <div className="flex min-w-0 flex-col gap-1">
           {state === "loading" ? (
-            <Skeleton aria-label={t("ops.state.loading")} className="h-8 w-16 rounded-md" />
+            <Skeleton aria-label={t("ops.state.loading")} className="h-8 w-16 rounded-control" />
           ) : (
             <span
               className="kpi__value block truncate leading-tight tabular-nums"
@@ -70,9 +70,9 @@ export function KpiTile({
             </span>
           )}
           {state === "error" ? (
-            <span className="text-xs text-danger">{t("ops.state.error")}</span>
+            <span className="type-caption text-danger">{t("ops.state.error")}</span>
           ) : hint ? (
-            <span className="text-xs text-muted">{hint}</span>
+            <span className="type-caption text-muted">{hint}</span>
           ) : null}
         </div>
       </KPI.Content>

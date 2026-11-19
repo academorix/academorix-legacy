@@ -43,10 +43,10 @@ export function OperatorsScreen() {
           <p className="font-medium">
             {o.name || "—"}
             {o.you ? (
-              <span className="ms-2 text-xs text-muted">{t("ops.operators.you")}</span>
+              <span className="ms-2 type-caption text-muted">{t("ops.operators.you")}</span>
             ) : null}
           </p>
-          <code className="text-xs text-muted" dir="ltr">
+          <code className="type-caption text-muted" dir="ltr">
             {o.userId}
           </code>
         </div>
@@ -175,7 +175,7 @@ function RosterDialog({ edit, onClose }: { edit: Edit; onClose: () => void }) {
         onChange={setCaps}
       />
       {/* What each capability carries: none implies another. */}
-      <dl className="space-y-1 text-xs text-muted">
+      <dl className="space-y-1 type-caption text-muted">
         {OPERATOR_CAPABILITIES.map((c) => (
           <div key={c} className={caps.includes(c) ? "text-foreground" : undefined}>
             <dt className="inline font-medium">{t(`ops.operators.cap.${c}`)}: </dt>

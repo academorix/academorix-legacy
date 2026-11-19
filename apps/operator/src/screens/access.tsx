@@ -44,7 +44,7 @@ export function AccessScreen({
             <CircleInfo aria-hidden className="mt-1 size-6 shrink-0 text-muted" />
           )}
           <div className="space-y-2">
-            <h1 className="font-display text-2xl font-extrabold uppercase">
+            <h1 className="type-title">
               {t(
                 locked
                   ? "ops.lock.title"
@@ -54,9 +54,9 @@ export function AccessScreen({
               )}
             </h1>
             {locked ? (
-              <p className="text-sm text-muted">{t("ops.lock.body")}</p>
+              <p className="type-small text-muted">{t("ops.lock.body")}</p>
             ) : confirming ? null : (
-              <p className="text-sm text-muted">
+              <p className="type-small text-muted">
                 {t(factor ? "ops.gate.factorBody" : "ops.access.notOperatorBody")}
               </p>
             )}
@@ -65,13 +65,13 @@ export function AccessScreen({
         {factor ? (
           security.isError ? (
             <div className="space-y-2" role="alert">
-              <p className="text-sm text-danger">{t("ops.confirm.loadError")}</p>
+              <p className="type-small text-danger">{t("ops.confirm.loadError")}</p>
               <Button size="sm" variant="secondary" onPress={() => void security.refetch()}>
                 {t("ops.confirm.retry")}
               </Button>
             </div>
           ) : !plan ? (
-            <p className="flex items-center gap-2 text-sm text-muted" role="status">
+            <p className="flex items-center gap-2 type-small text-muted" role="status">
               <Spinner size="sm" />
               {t("ops.confirm.loading")}
             </p>
@@ -94,7 +94,7 @@ export function AccessScreen({
             <>
               <TwoStepSetup onSignOut={onSignOut} />
               <div className="space-y-2 border-t border-separator pt-4">
-                <p className="text-sm text-muted">{t("ops.enrol.haveOne")}</p>
+                <p className="type-small text-muted">{t("ops.enrol.haveOne")}</p>
                 <Button size="sm" variant="secondary" onPress={onSignOut}>
                   {t("ops.access.signOutAgain")}
                 </Button>
@@ -103,7 +103,7 @@ export function AccessScreen({
           )
         ) : (
           <>
-            <ul className="list-disc space-y-1 ps-9 text-sm">
+            <ul className="list-disc space-y-1 ps-9 type-small">
               <li>{t("ops.access.notOperatorWrong")}</li>
               <li>{t("ops.access.notOperatorAsk")}</li>
             </ul>

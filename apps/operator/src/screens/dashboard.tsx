@@ -149,7 +149,7 @@ function BlockSkeleton({ rows = 4 }: { rows?: number }) {
   return (
     <div aria-busy="true" aria-label={t("ops.state.loading")} className="space-y-3" role="status">
       {Array.from({ length: rows }, (_, i) => (
-        <Skeleton key={i} className="h-9 w-full rounded-md" />
+        <Skeleton key={i} className="h-9 w-full rounded-control" />
       ))}
     </div>
   );
@@ -332,7 +332,7 @@ function Attention() {
       <>
         <ul className="divide-y divide-separator">
           {signals.map((s) => (
-            <li key={s.kind} className="flex flex-wrap items-center gap-2 py-2 text-sm">
+            <li key={s.kind} className="flex flex-wrap items-center gap-2 py-2 type-small">
               <Severity level={s.severity} />
               <Link className="min-w-0 flex-1 text-link hover:underline" to="/health">
                 {signalText(t, s)}
@@ -340,7 +340,7 @@ function Attention() {
             </li>
           ))}
           {items.slice(0, ATTENTION_LIMIT).map((a) => (
-            <li key={a.id} className="flex flex-wrap items-center gap-2 py-2 text-sm">
+            <li key={a.id} className="flex flex-wrap items-center gap-2 py-2 type-small">
               <Severity level={a.severity} />
               <Link
                 className="min-w-0 truncate font-medium text-link hover:underline"
@@ -353,7 +353,7 @@ function Attention() {
           ))}
         </ul>
         {items.length > ATTENTION_LIMIT ? (
-          <p className="text-xs text-muted">
+          <p className="type-caption text-muted">
             {t("ops.dash.attention.more", { count: items.length - ATTENTION_LIMIT })}{" "}
             <Link className="text-link hover:underline" to="/tenants">
               {t("ops.nav.tenants")}
@@ -362,7 +362,7 @@ function Attention() {
         ) : null}
         {health.isError ? (
           <div className="pt-2">
-            <p className="mb-2 text-xs text-muted">{t("ops.dash.attention.healthMissing")}</p>
+            <p className="mb-2 type-caption text-muted">{t("ops.dash.attention.healthMissing")}</p>
             <Button size="sm" variant="secondary" onPress={() => void health.refetch()}>
               {t("ops.state.retry")}
             </Button>
@@ -373,7 +373,7 @@ function Attention() {
   return (
     <Section title={t("ops.dash.attention")}>
       {subs.isError && !tenants.isError ? (
-        <p className="text-xs text-muted">{t("ops.dash.attention.billingMissing")}</p>
+        <p className="type-caption text-muted">{t("ops.dash.attention.billingMissing")}</p>
       ) : null}
       {body}
     </Section>
@@ -411,7 +411,7 @@ function HealthBlock() {
     ];
     body = (
       <>
-        <p className="flex items-center gap-2 text-sm font-semibold">
+        <p className="flex items-center gap-2 type-small font-semibold">
           {down ? (
             <CircleExclamation aria-hidden className="size-5 text-danger" />
           ) : signals.length > 0 ? (
@@ -425,7 +425,7 @@ function HealthBlock() {
               ? t("ops.dash.health.degraded")
               : t("ops.health.operational")}
         </p>
-        <dl className="grid gap-y-1 text-sm">
+        <dl className="grid gap-y-1 type-small">
           {rows.map((r) => (
             <div
               key={r.label}
@@ -443,7 +443,7 @@ function HealthBlock() {
   return (
     <Section
       actions={
-        <Link className="text-sm text-link hover:underline" to="/health">
+        <Link className="type-small text-link hover:underline" to="/health">
           {t("ops.dash.openHealth")}
         </Link>
       }
@@ -462,15 +462,15 @@ function HealthHistory() {
   const { t, format } = useI18n();
   const history = useOperatorHealthHistory(7);
   const now = useNow(history.dataUpdatedAt);
-  if (history.isPending) return <Skeleton className="h-10 w-full rounded-md" />;
+  if (history.isPending) return <Skeleton className="h-10 w-full rounded-control" />;
   if (history.isError || !history.data) return null;
   const days = healthDays(history.data.samples, now, 7);
   if (days.every((d) => d.state === "none"))
-    return <p className="pt-2 text-xs text-muted">{t("ops.dash.history.empty")}</p>;
+    return <p className="pt-2 type-caption text-muted">{t("ops.dash.history.empty")}</p>;
   const bad = days.filter((d) => d.state === "trouble").length;
   return (
     <div className="space-y-1.5 pt-3">
-      <p className="flex items-center justify-between gap-2 text-xs text-muted">
+      <p className="flex items-center justify-between gap-2 type-caption text-muted">
         <span>{t("ops.dash.history.title")}</span>
         <span>{t("ops.dash.history.summary", { count: bad })}</span>
       </p>
@@ -491,7 +491,7 @@ function HealthHistory() {
               title={label}
             >
               <span
-                className={`flex h-6 w-full items-center justify-center rounded-sm ${
+                className={`flex h-6 w-full items-center justify-center rounded-control ${
                   d.state === "ok"
                     ? "bg-success-soft text-success-soft-foreground"
                     : d.state === "trouble"
@@ -505,7 +505,7 @@ function HealthHistory() {
                   <TriangleExclamation aria-hidden className="size-3.5" />
                 ) : null}
               </span>
-              <span aria-hidden className="text-[10px] text-muted">
+              <span aria-hidden className="type-caption text-muted">
                 {day}
               </span>
             </li>
@@ -538,7 +538,7 @@ function Segments() {
     return (
       <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_12rem]">
         <SegmentChart format={format.number} rows={rows} seriesLabel={t("ops.dash.academies")} />
-        <div className="space-y-3 text-sm">
+        <div className="space-y-3 type-small">
           <dl className="grid gap-y-1">
             {rows.map((r) => (
               <div key={r.name} className="flex justify-between gap-3">
@@ -573,7 +573,7 @@ function Segments() {
       <Section title={t("ops.dash.byLifecycle")}>{block(lifecycleRows)}</Section>
       <Section title={t("ops.dash.byBilling")}>
         {subs.isError && tenants.data ? (
-          <p className="text-xs text-muted">{t("ops.dash.attention.billingMissing")}</p>
+          <p className="type-caption text-muted">{t("ops.dash.attention.billingMissing")}</p>
         ) : null}
         {block(
           billingRows,
@@ -625,7 +625,7 @@ function Growth() {
           secondLabel={t("ops.dash.growth.billing")}
         />
         {last ? (
-          <dl className="grid grid-cols-2 gap-3 text-sm">
+          <dl className="grid grid-cols-2 gap-3 type-small">
             <div className="flex justify-between gap-3">
               <dt className="text-muted">{t("ops.dash.growth.academiesTotal")}</dt>
               <dd className="font-medium tabular-nums">{format.number(last.academies)}</dd>
@@ -636,7 +636,7 @@ function Growth() {
             </div>
           </dl>
         ) : null}
-        <p className="text-xs text-muted">{t("ops.dash.growth.note")}</p>
+        <p className="type-caption text-muted">{t("ops.dash.growth.note")}</p>
       </div>
     );
   }
@@ -660,7 +660,7 @@ function Usage() {
       ) : (
         <ul className="divide-y divide-separator">
           {ranked.map((r) => (
-            <li key={r.id} className="flex items-center justify-between gap-3 py-2 text-sm">
+            <li key={r.id} className="flex items-center justify-between gap-3 py-2 type-small">
               <Link
                 className="min-w-0 truncate font-medium hover:underline"
                 to={`/tenants/${r.id}`}
@@ -715,7 +715,7 @@ function OpenAcademy() {
       ) : tenants.isError ? (
         <BlockError onRetry={() => void tenants.refetch()} />
       ) : !search.trim() ? (
-        <p className="text-sm text-muted">{t("ops.dash.openAcademy.hint")}</p>
+        <p className="type-small text-muted">{t("ops.dash.openAcademy.hint")}</p>
       ) : matches.length === 0 ? (
         <BlockEmpty>{t("ops.dash.openAcademy.none")}</BlockEmpty>
       ) : (
@@ -723,16 +723,16 @@ function OpenAcademy() {
           {matches.map((a) => (
             <li key={a.id}>
               <Link
-                className="flex items-center justify-between gap-3 py-2 text-sm hover:text-link"
+                className="flex items-center justify-between gap-3 py-2 type-small hover:text-link"
                 to={`/tenants/${a.id}`}
               >
                 <span className="min-w-0">
                   <span className="block truncate font-medium">{a.name}</span>
-                  <span className="block truncate text-xs text-muted" dir="ltr">
+                  <span className="block truncate type-caption text-muted" dir="ltr">
                     {a.slug}
                   </span>
                 </span>
-                <span className="flex shrink-0 items-center gap-2 text-xs text-muted">
+                <span className="flex shrink-0 items-center gap-2 type-caption text-muted">
                   <LifecycleChip lifecycle={lifecycleOf(a)} />
                   <BillingLabel billing={billingOf(a, byTenant.get(a.id) ?? null)} />
                 </span>
@@ -761,7 +761,7 @@ function Activity() {
         items={recentTrail(trail.data)}
         render={(e) => (
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <code className="text-xs" dir="ltr">
+            <code className="type-caption" dir="ltr">
               {e.action}
             </code>
             {e.tenantId ? (
@@ -776,7 +776,7 @@ function Activity() {
             )}
             <span className="text-muted">{e.operatorName || "—"}</span>
             <time
-              className="ms-auto text-xs text-muted"
+              className="ms-auto type-caption text-muted"
               dateTime={e.at}
               title={format.dateTime(e.at)}
             >
@@ -789,7 +789,7 @@ function Activity() {
   return (
     <Section
       actions={
-        <Link className="text-sm text-link hover:underline" to="/history?source=trail">
+        <Link className="type-small text-link hover:underline" to="/history?source=trail">
           {t("ops.dash.openTrail")}
         </Link>
       }

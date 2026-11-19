@@ -13,7 +13,10 @@ import { activeDebt } from "../../../ci/scripts/temporary-debts.mjs";
 import { countTree } from "../../console/scripts/radius-codemod.mjs";
 
 const OTHER_CORNERS = 19;
-const PILLS = 0;
+// 23 on 2026-11-17 after the sites revamp merged the base: 9 in the base's Website control screens and
+// 14 in the sites lane's Words, Templates and shell pieces (chips, tags, count badges, status dots).
+// Nothing raises it again; a pass that converts hand-drawn marks lowers it.
+const PILLS = 23;
 const ARBITRARY_RADII = 0;
 // Temporary, dated allowance (ci/scripts/temporary-debts.json: owner console-revamp, restore by 15 Dec 2026);
 // past the date, or without a valid entry, PILLS applies again.

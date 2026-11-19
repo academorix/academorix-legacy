@@ -77,12 +77,12 @@ export function CountryReview({
       </>
     );
   return (
-    <div className="space-y-2 rounded-md border border-separator p-3" role="status">
+    <div className="space-y-2 rounded-control border border-separator p-3" role="status">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <CountryMismatchChip />
         {resolve}
       </div>
-      <p className="text-sm text-muted">{t("ops.subs.review.notice")}</p>
+      <p className="type-small text-muted">{t("ops.subs.review.notice")}</p>
       {note ? <ReviewNote note={note} /> : null}
       {dialog}
     </div>
@@ -93,8 +93,8 @@ export function CountryReview({
 function ReviewNote({ note }: { note: string }) {
   const { t } = useI18n();
   return (
-    <div className="space-y-0.5 text-sm">
-      <p className="text-xs text-muted">{t("ops.subs.review.note")}</p>
+    <div className="space-y-0.5 type-small">
+      <p className="type-caption text-muted">{t("ops.subs.review.note")}</p>
       <p dir="ltr" className="text-start">
         {note}
       </p>
@@ -154,7 +154,9 @@ function CountryReviewDialog({
         value={action}
         onChange={setAction}
       />
-      {action ? <p className="text-sm text-muted">{t(`ops.subs.review.hint.${action}`)}</p> : null}
+      {action ? (
+        <p className="type-small text-muted">{t(`ops.subs.review.hint.${action}`)}</p>
+      ) : null}
       {action === "set_country" ? (
         <TextField
           isInvalid={code.length > 0 && !countryOk}

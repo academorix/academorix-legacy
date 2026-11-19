@@ -37,7 +37,17 @@ test("each capability shows exactly its items", () => {
   assert.ok(!config.includes("operators") && !config.includes("tickets"));
   // `billing` gates actions on an academy's page, not a navigation item.
   assert.deepEqual(ids(["billing"]), ids([]));
-  assert.equal(ids(["support", "roster", "platform_config"]).length, NAV_ITEMS.length);
+  // The website content capability shows Words, Templates and Policy templates, and nothing else.
+  const website = ids(["website_content"]);
+  assert.ok(
+    website.includes("words") && website.includes("templates") && website.includes("policies"),
+  );
+  assert.ok(!website.includes("operators") && !website.includes("invites"));
+  assert.ok(!ids(["support", "roster", "platform_config"]).includes("words"));
+  assert.equal(
+    ids(["support", "roster", "platform_config", "website_content"]).length,
+    NAV_ITEMS.length,
+  );
 });
 
 test("a section left with no item is dropped", () => {
@@ -66,6 +76,9 @@ test("every shipped route is in the model, once", () => {
     "/verification",
     "/operators",
     "/history",
+    "/website/words",
+    "/website/templates",
+    "/website/policies",
     "/ai/spend",
     "/ai/feedback",
     "/website",
@@ -98,6 +111,15 @@ test("the dashboard is never matched by another path", () => {
   assert.equal(locate("/health")?.item.id, "health");
 });
 
+test("the website pages are named in full in the breadcrumb and the tab", () => {
+  assert.deepEqual(crumbs("/website/words"), [
+    { labelKey: "ops.section.website" },
+    { labelKey: "ops.words.title" },
+  ]);
+  assert.equal(titleKey("/website/templates"), "ops.templates.title");
+  assert.equal(locate("/website/words")?.section.id, "website");
+});
+
 test("breadcrumbs run section, list, detail", () => {
   assert.deepEqual(crumbs("/"), [{ labelKey: "ops.nav.dashboard" }]);
   assert.deepEqual(crumbs("/leads"), [
@@ -127,14 +149,18 @@ const websiteIds = [
   "websiteActivity",
 ];
 
-test("Website is one collapsible group of ten pages after Revenue, read by every operator", () => {
+// The sites lane's three screens (Words, Templates, Policies) sit before Activity; they need the
+// roster capability `website_content`, so an operator without it does not see them.
+const sitesLaneIds = ["words", "templates", "policies"];
+
+test("Website is one collapsible group after Revenue: ten pages read by every operator, and the sites lane's three", () => {
   const order = NAV_SECTIONS.map((s) => s.id);
   assert.equal(order.indexOf("website"), order.indexOf("revenue") + 1);
   const website = NAV_SECTIONS.find((s) => s.id === "website");
   assert.ok(website?.group);
   assert.deepEqual(
     website.items.map((i) => i.id),
-    websiteIds,
+    [...websiteIds.slice(0, -1), ...sitesLaneIds, "websiteActivity"],
   );
   // No capability: the group and every page are still there (reads are open to every operator).
   assert.deepEqual(
@@ -155,8 +181,8 @@ test("without the website capability Approvals is read only; nothing else is", (
   assert.equal(isReadOnlyItem(approvals, []), true);
   assert.equal(isReadOnlyItem(approvals, ["support", "roster"]), true);
   assert.equal(isReadOnlyItem(approvals, ["website"]), false);
-  for (const i of items.filter((i) => i.id !== "websiteApprovals"))
-    assert.equal(isReadOnlyItem(i, []), false, i.id);
+  for (const item of items.filter((it) => it.id !== "websiteApprovals"))
+    assert.equal(isReadOnlyItem(item, []), false, item.id);
 });
 
 test("Website paths find their own item; the overview does not swallow the others", () => {

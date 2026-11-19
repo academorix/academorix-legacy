@@ -1,6 +1,11 @@
 import {
   ArrowRightFromSquare,
   Bars,
+  ChevronLeft,
+  ChevronRight,
+  CircleCheck,
+  CircleQuestion,
+  TriangleExclamation,
   ChartLine,
   Clock,
   Comment,
@@ -9,9 +14,12 @@ import {
   CircleDollar,
   Envelope,
   Flag,
+  Font,
   House,
   Key,
+  FileText,
   LayoutHeader,
+  LayoutHeaderCells,
   LayoutSideContentLeft,
   ListCheck,
   Lock,
@@ -24,14 +32,15 @@ import {
 } from "@gravity-ui/icons";
 import { AppLayout } from "@heroui-pro/react/app-layout";
 import { Sidebar, useSidebar } from "@heroui-pro/react/sidebar";
-import { useLockOperatorSession } from "@academorix/api/react";
-import { Breadcrumbs, Button } from "@heroui/react";
+import { useLockOperatorSession, useOperatorHealth } from "@academorix/api/react";
+import { Breadcrumbs, Button, Chip, Popover } from "@heroui/react";
 import { useEffect, useState, type ComponentType, type ReactNode, type SVGProps } from "react";
-import { useLocation, useNavigate } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 
 import { AiMark } from "@/components/ai-mark";
 import { LanguageMenu, ThemeToggle } from "@/components/preferences";
 import { PageActionsSlot } from "@/components/page-actions";
+import { KeyCap } from "@/components/website/controls";
 import { Wordmark } from "@/components/wordmark";
 import { useI18n } from "@/lib/i18n";
 import { crumbs, locate, titleKey, visibleSections, type NavIcon } from "@/lib/nav";
@@ -66,6 +75,9 @@ const ICONS: Record<NavIcon, Icon> = {
   verification: ShieldCheck,
   operators: ShieldKeyhole,
   history: Clock,
+  words: Font,
+  templates: LayoutHeaderCells,
+  policies: FileText,
   ai: AiMark,
   website: LayoutHeader,
 };
@@ -86,7 +98,7 @@ function NavPanel({ caps, onSignOut }: { caps: readonly string[]; onSignOut: () 
     <>
       <Sidebar.Header>
         <div className="flex h-10 items-center px-2">
-          <Wordmark className={rail ? "h-5 text-base" : "h-5 text-xl"} markOnly={rail} />
+          <Wordmark className={rail ? "h-5 type-body" : "h-5 type-h2"} markOnly={rail} />
         </div>
       </Sidebar.Header>
       <Sidebar.Content>
@@ -134,8 +146,8 @@ function NavPanel({ caps, onSignOut }: { caps: readonly string[]; onSignOut: () 
       <Sidebar.Footer className="border-t border-separator pt-3">
         {rail ? null : (
           <div className="px-2">
-            <p className="text-sm font-semibold">{t("ops.shell.operator")}</p>
-            <p className="truncate text-xs text-muted" dir="auto">
+            <p className="type-small font-semibold">{t("ops.shell.operator")}</p>
+            <p className="truncate type-caption text-muted" dir="auto">
               {caps.length > 0
                 ? t("ops.shell.capabilities", { list: caps.join(", ") })
                 : t("ops.shell.noCapabilities")}
@@ -170,6 +182,113 @@ function NavPanel({ caps, onSignOut }: { caps: readonly string[]; onSignOut: () 
   );
 }
 
+/*
+ * The platform's state at a glance, at the end of the top bar (board OpsWordCatalogue): "All systems
+ * normal" while nothing is failing, otherwise the word for what is wrong; it opens System health.
+ * Counts come from the operator health answer; without it (no access, still loading) nothing shows.
+ */
+function StatusChip() {
+  const { t } = useI18n();
+  const q = useOperatorHealth();
+  if (!q.data) return null;
+  const h = q.data;
+  const failing =
+    (h.deliveries?.failed24h ?? []).reduce((n, x) => n + x.count, 0) +
+    (h.deliveries?.failedJobs24h ?? []).reduce((n, x) => n + x.count, 0) +
+    (h.deliveries?.overdueQueued ?? 0);
+  const state =
+    h.platform?.state === "maintenance" ? "maintenance" : failing > 0 ? "attention" : "ok";
+  return (
+    <Link
+      className="rounded-full outline-none transition-opacity duration-(--motion-quick) hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus max-sm:hidden"
+      to="/health"
+    >
+      <Chip color={state === "ok" ? "success" : "warning"} size="md" variant="soft">
+        {state === "ok" ? (
+          <CircleCheck aria-hidden className="size-3.5" />
+        ) : (
+          <TriangleExclamation aria-hidden className="size-3.5" />
+        )}
+        <Chip.Label>
+          {t(
+            state === "ok"
+              ? "ops.shell.statusOk"
+              : state === "maintenance"
+                ? "ops.shell.statusMaintenance"
+                : "ops.shell.statusAttention",
+          )}
+        </Chip.Label>
+      </Chip>
+    </Link>
+  );
+}
+
+/** Help: the keys the screens answer to (the boards' round question-mark button). */
+function HelpButton() {
+  const { t } = useI18n();
+  return (
+    <Popover>
+      <Button isIconOnly aria-label={t("ops.shell.help")} size="sm" variant="ghost">
+        <CircleQuestion aria-hidden className="size-[18px]" />
+      </Button>
+      <Popover.Content className="w-72 max-w-[calc(100vw-2rem)]" placement="bottom end">
+        <Popover.Dialog aria-label={t("ops.shell.help")} className="space-y-3 p-3 outline-none">
+          <Popover.Heading className="type-small font-semibold">
+            {t("ops.shell.helpTitle")}
+          </Popover.Heading>
+          <dl className="space-y-2 type-small">
+            <div className="flex items-center justify-between gap-3">
+              <dt className="text-muted">{t("ops.shell.helpSearch")}</dt>
+              <dd>
+                <KeyCap>/</KeyCap>
+              </dd>
+            </div>
+            <div className="flex items-center justify-between gap-3">
+              <dt className="text-muted">{t("ops.shell.helpClose")}</dt>
+              <dd>
+                <KeyCap>Esc</KeyCap>
+              </dd>
+            </div>
+          </dl>
+        </Popover.Dialog>
+      </Popover.Content>
+    </Popover>
+  );
+}
+
+/** Back and forward through the pages the operator has seen (the board's two chevrons). */
+function HistoryButtons() {
+  const { t } = useI18n();
+  const navigate = useNavigate();
+  const { key } = useLocation();
+  // React Router records the entry's place in the browser history: the first entry has no way back.
+  const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0;
+  void key;
+  return (
+    <div className="flex items-center">
+      <Button
+        isIconOnly
+        aria-label={t("ops.shell.back")}
+        isDisabled={idx <= 0}
+        size="sm"
+        variant="ghost"
+        onPress={() => void navigate(-1)}
+      >
+        <ChevronLeft aria-hidden className="size-4 rtl:-scale-x-100" />
+      </Button>
+      <Button
+        isIconOnly
+        aria-label={t("ops.shell.forward")}
+        size="sm"
+        variant="ghost"
+        onPress={() => void navigate(1)}
+      >
+        <ChevronRight aria-hidden className="size-4 rtl:-scale-x-100" />
+      </Button>
+    </div>
+  );
+}
+
 function TopBar({ setSlot }: { setSlot: (el: HTMLElement | null) => void }) {
   const { t } = useI18n();
   const { pathname } = useLocation();
@@ -197,12 +316,13 @@ function TopBar({ setSlot }: { setSlot: (el: HTMLElement | null) => void }) {
             <LayoutSideContentLeft aria-hidden className="size-5 rtl:-scale-x-100" />
           )}
         </Button>
+        {isMobile ? null : <HistoryButtons />}
         {isMobile ? (
-          <p className="min-w-0 flex-1 truncate text-sm font-semibold">
+          <p className="min-w-0 flex-1 truncate type-small font-semibold">
             {trail.length > 0 ? t(trail[trail.length - 1]!.labelKey) : ""}
           </p>
         ) : (
-          <Breadcrumbs className="min-w-0 flex-1">
+          <Breadcrumbs className="min-w-0 flex-1 [&_[aria-current]]:font-semibold [&_[aria-current]]:text-foreground">
             {trail.map((c) => (
               <Breadcrumbs.Item key={c.labelKey} href={c.to}>
                 {t(c.labelKey)}
@@ -216,8 +336,10 @@ function TopBar({ setSlot }: { setSlot: (el: HTMLElement | null) => void }) {
           ref={setSlot}
           className="flex shrink-0 flex-wrap items-center gap-2 max-sm:order-last max-sm:w-full max-sm:justify-end empty:max-sm:hidden"
         />
+        <StatusChip />
         <ThemeToggle />
         <LanguageMenu />
+        <HelpButton />
       </div>
     </div>
   );

@@ -115,14 +115,10 @@ export function ResetPasswordScreen() {
         <Card className="space-y-4 p-6">
           <div aria-live="polite" className="space-y-2" role="status">
             <CircleExclamation aria-hidden className="size-7 text-warning" />
-            <h1
-              ref={heading}
-              className="font-display text-2xl font-extrabold uppercase outline-none"
-              tabIndex={-1}
-            >
+            <h1 ref={heading} className="type-title outline-none" tabIndex={-1}>
               {t("console.passwordReset.invalid.title")}
             </h1>
-            <p className="text-sm text-muted">{t("console.passwordReset.invalid.body")}</p>
+            <p className="type-small text-muted">{t("console.passwordReset.invalid.body")}</p>
           </div>
           <div className="flex flex-wrap gap-2">
             <RouterLink className="button button--primary" to="/forgot-password">
@@ -137,15 +133,11 @@ export function ResetPasswordScreen() {
         <Card className="space-y-4 p-6 text-center">
           <div aria-live="polite" className="space-y-2" role="status">
             <CircleCheck aria-hidden className="mx-auto size-10 text-success" />
-            <h1
-              ref={heading}
-              className="font-display text-2xl font-extrabold uppercase outline-none"
-              tabIndex={-1}
-            >
+            <h1 ref={heading} className="type-title outline-none" tabIndex={-1}>
               {t("console.passwordReset.reset.doneTitle")}
             </h1>
-            <p className="text-sm text-muted">{t("console.passwordReset.reset.done")}</p>
-            <p className="text-sm text-muted">{t("ops.reset.doneSecondFactor")}</p>
+            <p className="type-small text-muted">{t("console.passwordReset.reset.done")}</p>
+            <p className="type-small text-muted">{t("ops.reset.doneSecondFactor")}</p>
           </div>
           <RouterLink className="button button--primary w-full justify-center" to="/">
             {t("console.passwordReset.reset.signIn")}
@@ -154,10 +146,8 @@ export function ResetPasswordScreen() {
       ) : (
         <Card className="space-y-4 p-6">
           <div className="space-y-1">
-            <h1 className="font-display text-2xl font-extrabold uppercase">
-              {t("console.passwordReset.reset.title")}
-            </h1>
-            <p className="text-sm text-muted">
+            <h1 className="type-title">{t("console.passwordReset.reset.title")}</h1>
+            <p className="type-small text-muted">
               {t("console.passwordReset.reset.body", {
                 min: policy.minLength,
                 max: policy.maxLength,
@@ -197,10 +187,10 @@ export function ResetPasswordScreen() {
               }}
             />
             {formError ? (
-              <div className="space-y-1 text-sm text-danger" role="alert">
+              <div className="space-y-1 type-small text-danger" role="alert">
                 <p>{formError.text}</p>
                 {formError.detail ? (
-                  <p className="text-xs" dir="auto">
+                  <p className="type-caption" dir="auto">
                     {formError.detail}
                   </p>
                 ) : null}

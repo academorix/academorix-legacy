@@ -28,6 +28,14 @@ test("each new capability offers exactly its own actions", () => {
   assert.equal(canDo(["billing", "platform_config"], "flags"), true);
 });
 
+test("the website content capability offers the website pages and nothing else", () => {
+  assert.equal(capabilityFor("website"), "website_content");
+  assert.equal(canDo(["website_content"], "website"), true);
+  for (const a of [...BILLING, ...CONFIG, ...SUPPORT])
+    assert.equal(canDo(["website_content"], a), false, a);
+  assert.equal(canDo(["support", "platform_config", "billing", "roster"], "website"), false);
+});
+
 test("no capabilities, or none read yet, offers nothing", () => {
   assert.equal(canDo([], "note"), false);
   assert.equal(canDo(undefined, "plan"), false);

@@ -1,3 +1,5 @@
+import { requestIdOf } from "@academorix/api";
+import type { BrandIllustrationName } from "@academorix/brand/illustrations";
 import { ArrowRotateRight, CircleCheck, CircleExclamation, Magnifier } from "@gravity-ui/icons";
 import { EmptyState } from "@heroui-pro/react/empty-state";
 import { Timeline } from "@heroui-pro/react/timeline";
@@ -20,6 +22,7 @@ import {
 import { useState, type ReactNode } from "react";
 
 import { PageActions } from "./components/page-actions";
+import { Spot } from "./components/website/spot";
 import { nextChoices } from "./lib/choice";
 import { useT } from "./lib/i18n";
 
@@ -34,6 +37,7 @@ import { useT } from "./lib/i18n";
 export function PageHeader({
   title,
   badge,
+  info,
   description,
   actions,
   children,
@@ -41,6 +45,8 @@ export function PageHeader({
   title: string;
   /** Shown next to the title, e.g. an academy's lifecycle. */
   badge?: ReactNode;
+  /** The info icon right after the title (boards: Website words, Starter templates). */
+  info?: ReactNode;
   description?: ReactNode;
   actions?: ReactNode;
   children?: ReactNode;
@@ -49,10 +55,13 @@ export function PageHeader({
     <header className="flex flex-wrap items-end justify-between gap-3">
       <div className="min-w-0 space-y-1">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="font-heading text-3xl font-extrabold uppercase">{title}</h1>
+          <span className="flex items-center gap-2">
+            <h1 className="type-title leading-7 italic rtl:not-italic">{title}</h1>
+            {info}
+          </span>
           {badge}
         </div>
-        {description ? <p className="max-w-3xl text-sm text-muted">{description}</p> : null}
+        {description ? <p className="max-w-4xl type-small text-muted">{description}</p> : null}
       </div>
       {children}
       {actions ? <PageActions>{actions}</PageActions> : null}
@@ -127,7 +136,7 @@ export function Loading({ rows = 6 }: { rows?: number }) {
       role="status"
     >
       {Array.from({ length: rows }, (_, i) => (
-        <Skeleton key={i} className="h-9 w-full rounded-md" />
+        <Skeleton key={i} className="h-9 w-full rounded-control" />
       ))}
     </div>
   );
@@ -169,11 +178,14 @@ export function LoadError({ onRetry, size = "lg" }: { onRetry: () => void; size?
 export function Empty({
   children,
   icon = "search",
+  art,
   size = "lg",
   announce = true,
 }: {
   children: ReactNode;
   icon?: "search" | "ok" | "none";
+  /** A brand illustration in place of the icon (the Website boards' states). */
+  art?: BrandIllustrationName;
   size?: "sm" | "lg";
   announce?: boolean;
 }) {
@@ -181,7 +193,11 @@ export function Empty({
   return (
     <EmptyState role={announce ? "status" : undefined} size={size}>
       <EmptyState.Header>
-        {icon === "none" ? null : (
+        {art ? (
+          <EmptyState.Media>
+            <Spot name={art} />
+          </EmptyState.Media>
+        ) : icon === "none" ? null : (
           <EmptyState.Media>
             {icon === "ok" ? (
               <CircleCheck aria-hidden className={`${iconSize} text-success`} />
@@ -245,7 +261,7 @@ export function Trail<T>({
   render: (item: T) => ReactNode;
 }) {
   return (
-    <Timeline aria-label={label} className="text-sm" density="compact" size="sm">
+    <Timeline aria-label={label} className="type-small" density="compact" size="sm">
       {items.map((item, i) => (
         <Timeline.Item key={getKey(item, i)} status={tone?.(item) ?? "default"}>
           <Timeline.Content className="justify-center gap-0.5">{render(item)}</Timeline.Content>
@@ -259,7 +275,7 @@ export function Trail<T>({
 export function TextDivider({ children }: { children: ReactNode }) {
   return (
     // The row is the one separator; the two rules inside are presentational (separator children are).
-    <div className="flex items-center gap-3 text-xs text-muted" role="separator">
+    <div className="flex items-center gap-3 type-caption text-muted" role="separator">
       <Separator className="flex-1" />
       {children}
       <Separator className="flex-1" />
@@ -280,10 +296,10 @@ export function Section({
   return (
     <section
       aria-label={title}
-      className="space-y-3 rounded-lg border border-separator bg-surface p-4"
+      className="space-y-3 rounded-surface border border-separator bg-surface p-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-heading text-lg font-bold uppercase">{title}</h2>
+        <h2 className="type-body-lg font-heading! font-bold uppercase">{title}</h2>
         {actions}
       </div>
       {children}
@@ -323,7 +339,7 @@ export function SummaryTable<T>({
   return (
     <Table variant="secondary">
       <Table.ScrollContainer>
-        <Table.Content aria-label={caption} className="text-sm" style={{ minWidth }}>
+        <Table.Content aria-label={caption} className="type-small" style={{ minWidth }}>
           <Table.Header>
             {columns.map((c, i) => (
               <Table.Column
@@ -372,7 +388,7 @@ export function Facts({
   single?: boolean;
 }) {
   return (
-    <dl className={`grid grid-cols-1 gap-x-6 gap-y-2 text-sm ${single ? "" : "sm:grid-cols-2"}`}>
+    <dl className={`grid grid-cols-1 gap-x-6 gap-y-2 type-small ${single ? "" : "sm:grid-cols-2"}`}>
       {items.map((i) => (
         <div key={i.label} className="flex justify-between gap-3 border-b border-separator py-1">
           <dt className="text-muted">{i.label}</dt>
@@ -392,12 +408,13 @@ export function Choice<T extends string>({
 }: {
   label: string;
   value: T | null;
-  options: readonly { id: T; label: string }[];
+  /** `mark` is a small picture before the word (a colour swatch): never the only signal, the word stays. */
+  options: readonly { id: T; label: string; mark?: ReactNode }[];
   onChange: (v: T) => void;
 }) {
   return (
     <div className="space-y-1">
-      <p className="text-sm font-medium">{label}</p>
+      <p className="type-small font-medium">{label}</p>
       <ToggleButtonGroup
         disallowEmptySelection
         aria-label={label}
@@ -413,6 +430,7 @@ export function Choice<T extends string>({
         {options.map((o, i) => (
           <ToggleButton key={o.id} id={o.id}>
             {i > 0 ? <ToggleButtonGroup.Separator /> : null}
+            {o.mark}
             {o.label}
           </ToggleButton>
         ))}
@@ -426,14 +444,16 @@ export function ActionError({ error }: { error: unknown }) {
   const t = useT();
   if (!error) return null;
   const detail = error instanceof Error ? error.message : null;
+  const id = requestIdOf(error);
   return (
-    <div className="space-y-1 text-sm text-danger" role="alert">
+    <div className="space-y-1 type-small text-danger" role="alert">
       <p>{t("ops.state.error")}</p>
       {detail ? (
-        <p className="text-xs" dir="auto">
+        <p className="type-caption" dir="auto">
           {detail}
         </p>
       ) : null}
+      {id ? <p className="type-caption">{t("ops.website.requestId", { id })}</p> : null}
     </div>
   );
 }
@@ -455,7 +475,7 @@ export function MultiChoice<T extends string>({
 }) {
   return (
     <div className="space-y-1">
-      <p className="text-sm font-medium">{label}</p>
+      <p className="type-small font-medium">{label}</p>
       <ToggleButtonGroup
         aria-label={label}
         className="flex-wrap"
@@ -525,7 +545,7 @@ export function ReasonDialog({
             <AlertDialog.Heading>{title}</AlertDialog.Heading>
           </AlertDialog.Header>
           <AlertDialog.Body className="space-y-3">
-            {body ? <p className="text-sm text-muted">{body}</p> : null}
+            {body ? <p className="type-small text-muted">{body}</p> : null}
             {children}
             <TextField
               isInvalid={tried && !reasonOk}

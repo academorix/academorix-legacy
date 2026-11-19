@@ -1,21 +1,12 @@
 import { isIdentityError, passkeyErrorName } from "@academorix/identity";
 import type { SignInOutcome } from "@academorix/identity";
 import { ArrowLeft, CircleInfo, Fingerprint, Smartphone } from "@gravity-ui/icons";
-import {
-  Alert,
-  Button,
-  Card,
-  FieldError,
-  Input,
-  InputOTP,
-  Label,
-  REGEXP_ONLY_DIGITS,
-  TextField,
-} from "@heroui/react";
+import { Alert, Button, Card, FieldError, Input, Label, TextField } from "@heroui/react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link as RouterLink } from "react-router";
 
 import { AuthFrame } from "@/components/auth-frame";
+import { CodeField } from "@/components/code-field";
 import { PasswordField } from "@/components/password-field";
 import type { SessionEnd } from "@/lib/access";
 import { identity } from "@/lib/backend";
@@ -216,14 +207,10 @@ export function SignIn({ end, onSignedIn }: { end: SessionEnd; onSignedIn: () =>
       <Card className="p-6">
         <form noValidate className="flex flex-col gap-4" onSubmit={(e) => void submit(e)}>
           <div className="space-y-1">
-            <h1
-              ref={heading}
-              className="font-display text-2xl font-extrabold uppercase outline-none"
-              tabIndex={-1}
-            >
+            <h1 ref={heading} className="type-title outline-none" tabIndex={-1}>
               {title}
             </h1>
-            <p className="text-sm text-muted">{body}</p>
+            <p className="type-small text-muted">{body}</p>
           </div>
 
           {step === "email" ? (
@@ -247,7 +234,7 @@ export function SignIn({ end, onSignedIn }: { end: SessionEnd; onSignedIn: () =>
 
           {step === "password" ? (
             <>
-              <p className="flex items-center justify-between gap-2 text-sm">
+              <p className="flex items-center justify-between gap-2 type-small">
                 <span className="min-w-0 truncate font-medium" dir="ltr">
                   {email.trim()}
                 </span>
@@ -277,31 +264,15 @@ export function SignIn({ end, onSignedIn }: { end: SessionEnd; onSignedIn: () =>
           {step === "code" ? (
             <div className="space-y-2">
               <Label htmlFor="ops-otp">{t("auth.twoFactor.code")}</Label>
-              <InputOTP
-                autoComplete="one-time-code"
+              <CodeField
                 autoFocus
+                grouped
                 id="ops-otp"
-                inputMode="numeric"
-                isInvalid={Boolean(problem)}
-                maxLength={6}
-                name="code"
-                pattern={REGEXP_ONLY_DIGITS}
+                invalid={Boolean(problem)}
                 value={code}
                 onChange={(v) => setCode(cleanCode("code", v))}
                 onComplete={(v) => void verify(v)}
-              >
-                <InputOTP.Group dir="ltr">
-                  {[0, 1, 2].map((i) => (
-                    <InputOTP.Slot key={i} index={i} />
-                  ))}
-                </InputOTP.Group>
-                <InputOTP.Separator />
-                <InputOTP.Group dir="ltr">
-                  {[3, 4, 5].map((i) => (
-                    <InputOTP.Slot key={i} index={i} />
-                  ))}
-                </InputOTP.Group>
-              </InputOTP>
+              />
             </div>
           ) : null}
 
@@ -328,10 +299,10 @@ export function SignIn({ end, onSignedIn }: { end: SessionEnd; onSignedIn: () =>
           ) : null}
 
           {problem ? (
-            <div className="space-y-1 text-sm text-danger" role="alert">
+            <div className="space-y-1 type-small text-danger" role="alert">
               <p>{problem.text}</p>
               {problem.detail ? (
-                <p className="text-xs" dir="auto">
+                <p className="type-caption" dir="auto">
                   {problem.detail}
                 </p>
               ) : null}
@@ -353,7 +324,7 @@ export function SignIn({ end, onSignedIn }: { end: SessionEnd; onSignedIn: () =>
 
           {step === "password" ? (
             <RouterLink
-              className="self-start text-sm text-link underline-offset-4 hover:underline"
+              className="self-start type-small text-link underline-offset-4 hover:underline"
               state={{ email: email.trim() }}
               to="/forgot-password"
             >
@@ -410,7 +381,7 @@ export function SignIn({ end, onSignedIn }: { end: SessionEnd; onSignedIn: () =>
           ) : null}
         </form>
       </Card>
-      <p className="text-center text-xs text-muted">{t("ops.signIn.noAccount")}</p>
+      <p className="text-center type-caption text-muted">{t("ops.signIn.noAccount")}</p>
     </AuthFrame>
   );
 }

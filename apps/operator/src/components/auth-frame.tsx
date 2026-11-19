@@ -14,7 +14,7 @@ export function AuthFrame({ children, wide = false }: { children: ReactNode; wid
   return (
     <div className="flex min-h-screen flex-col">
       <header className="flex items-center justify-between gap-2 px-4 py-3 sm:px-6">
-        <Wordmark className="h-5 text-xl" />
+        <Wordmark className="h-5 type-h2" />
         <div className="flex items-center gap-1">
           <ThemeToggle />
           <LanguageMenu />
@@ -23,7 +23,7 @@ export function AuthFrame({ children, wide = false }: { children: ReactNode; wid
       <main className="flex flex-1 items-start justify-center px-4 pt-6 pb-12 sm:items-center sm:pt-0">
         <div className={`w-full space-y-4 ${wide ? "max-w-xl" : "max-w-sm"}`}>{children}</div>
       </main>
-      <footer className="px-4 pb-6 text-center text-xs text-muted">
+      <footer className="px-4 pb-6 text-center type-caption text-muted">
         {t("ops.auth.staffOnly")}
       </footer>
     </div>

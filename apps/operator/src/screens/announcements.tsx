@@ -83,7 +83,7 @@ function AnnouncementForm({
     <div className="space-y-6">
       <PageHeader description={t("ops.desc.announce")} title={t("ops.announce.title")} />
       <Section title={t("ops.announce.current")}>
-        <p className="text-sm">
+        <p className="type-small">
           {current.state === "maintenance"
             ? t("ops.announce.nowMaintenance")
             : current.message
@@ -92,14 +92,14 @@ function AnnouncementForm({
         </p>
         {current.message ? (
           <p
-            className="rounded bg-accent-soft px-3 py-2 text-sm text-link-soft-foreground"
+            className="rounded bg-accent-soft px-3 py-2 type-small text-link-soft-foreground"
             dir="auto"
           >
             {current.message}
           </p>
         ) : null}
         {current.until ? (
-          <p className="text-xs text-muted">
+          <p className="type-caption text-muted">
             {t("ops.announce.untilAt", { at: format.dateTime(current.until) })}
           </p>
         ) : null}
@@ -142,7 +142,7 @@ function AnnouncementForm({
         </TextField>
         <ActionError error={save.error} />
         {saved ? (
-          <p className="text-sm text-success" role="status">
+          <p className="type-small text-success" role="status">
             {t("ops.announce.saved")}
           </p>
         ) : null}
@@ -179,7 +179,7 @@ function AnnouncementForm({
               <AlertDialog.Heading>{t("ops.announce.confirmTitle")}</AlertDialog.Heading>
             </AlertDialog.Header>
             <AlertDialog.Body>
-              <p className="text-sm text-muted">{t("ops.announce.confirmBody")}</p>
+              <p className="type-small text-muted">{t("ops.announce.confirmBody")}</p>
             </AlertDialog.Body>
             <AlertDialog.Footer>
               <Button slot="close" variant="tertiary">

@@ -511,7 +511,7 @@ function TestLine({ result }: { result: AiModelTestResult }) {
         {w("testResult", {
           status: w(s.key),
           message: result.message,
-          tokens: result.tokens,
+          tokens: result.tokens.in + result.tokens.out,
           cost: result.costUsd,
         })}
       </span>

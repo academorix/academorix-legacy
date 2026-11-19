@@ -76,7 +76,8 @@ export interface AiModelOption {
 export interface AiModelTestResult {
   status: AiProviderStatusKind;
   message: string;
-  tokens: number;
+  /** Tokens the call used, in and out (the server's `tokens: { in, out }`). */
+  tokens: { in: number; out: number };
   /** What the call cost in US dollars as decimal text; the server writes it to the ledger. */
   costUsd: string;
 }

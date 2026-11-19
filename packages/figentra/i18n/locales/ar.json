@@ -10800,6 +10800,7 @@
   "console.shortcuts.hint.primary": "يحفظ أو يضيف أو يؤكد في الدرج أو النافذة المفتوحة.",
   "console.shortcuts.hint.close": "يغلق الدرج العلوي ويسأل أولاً عند وجود تغييرات غير محفوظة.",
   "console.signIn.chooseAnAcademy": "اختر أكاديمية",
+  "console.signIn.codeLink": "أرسلوا لي رابطًا ورمزًا بالبريد",
   "console.signup.academy.country": "الدولة",
   "console.signup.academy.countryGroup.gcc": "دول الخليج الأخرى",
   "console.signup.academy.countryGroup.main": "الإمارات والسعودية",

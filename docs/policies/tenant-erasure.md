@@ -31,6 +31,8 @@ Periods are set in the console (Settings → Data & privacy). Platform defaults 
 
 3. **`erased`.** Tenancy records a receipt per service (`tenant_erasure_receipts`, against the list in `erasure-services.ts`). When every service has reported, the tenant row flips `erasing` → `erased` (audited as `tenant.erased`, idempotent on redelivery; the hourly sweep also finishes an academy whose receipts are all in). `GET /tenancy/close` reports `erased`. The carve-outs below stay until their periods end.
 
+   **Files are confirmed gone first (C-12).** An academy reaches `erased` only after its stored files are confirmed gone from both buckets: the files service removes every object of the academy (each file's keys, then whatever is left under the academy's own prefix) and reports its receipt only when the final listing is empty. A failed deletion keeps the academy `erasing`; the event is retried, and an operator sees it (`docs/runbooks/file-cleanup.md`). A deletion that fails outside erasure is retried by the hourly cleanup sweep until it succeeds.
+
 ## Carve-out retention sweeps
 
 Each runs daily, only for an academy in `erasing` / `erased`, inside `withTenant` with an explicit `tenant_id` predicate; it logs counts only and is idempotent. The academy's own settings are erased with it, so tenancy snapshots the three retention periods and the academy's VAT period (`tax.vat.period`) on the tenant row when `due` is published (never below the floors; migration 34) and serves them to the sweeps (`POST /internal/tenancy/erasure/retention-targets`).

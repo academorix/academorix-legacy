@@ -1,0 +1,121 @@
+import { describe, expect, it } from "vitest";
+
+import { DATA_REGION_REGISTRY, type ProcessorKey } from "./data-regions";
+import {
+  NOT_PROCESSORS,
+  PROCESSOR_CATALOGUE,
+  processorCatalogueProblems,
+  processorEntry,
+  processorGroup,
+  processorGroups,
+} from "./processors";
+
+/* The processor catalogue is the single source of the Data residency page and /trust. */
+
+const uae = DATA_REGION_REGISTRY.find((r) => r.id === "uae")!;
+
+describe("the processor catalogue", () => {
+  it("has no problem: unique camelCase keys, every field filled, no Intercom, no Better Stack", () => {
+    expect(processorCatalogueProblems(PROCESSOR_CATALOGUE)).toEqual([]);
+    expect(processorCatalogueProblems([...PROCESSOR_CATALOGUE, PROCESSOR_CATALOGUE[0]!])).toContain(
+      `duplicate key ${PROCESSOR_CATALOGUE[0]!.key}`,
+    );
+    const intercom = { ...PROCESSOR_CATALOGUE[0]!, key: "intercom", name: "Intercom" };
+    expect(processorCatalogueProblems([intercom]).join()).toMatch(/not processors of ours/);
+    const status = { ...PROCESSOR_CATALOGUE[0]!, key: "betterStack", name: "Better Stack" };
+    expect(processorCatalogueProblems([status]).join()).toMatch(/not processors of ours/);
+  });
+
+  it("lists every ADR 0046 processor policy exactly once, and never contradicts the region policy", () => {
+    const keys = Object.keys(uae.processors) as ProcessorKey[];
+    const wrong: string[] = [];
+    for (const key of keys) {
+      const rows = PROCESSOR_CATALOGUE.filter((p) => p.regionKey === key);
+      if (rows.length !== 1) {
+        wrong.push(`${key}: ${rows.length} rows`);
+        continue;
+      }
+      const row = rows[0]!;
+      const policy = uae.processors[key];
+      // a policy that turns it off never shows as in use (a row may still be off under a policy that allows it: twilio, didit)
+      if (policy.use === "off" && (row.status === "live" || row.status === "behind_consent"))
+        wrong.push(`${key}: the policy is off but the row is ${row.status}`);
+      // a policy that keeps it in the region is a row in the cell; "no personal data" is a row with none
+      if (policy.use === "in_region" && row.where !== "cell")
+        wrong.push(`${key}: in_region but ${row.where}`);
+      if (policy.use === "no_personal_data" && (row.personalData ?? ["?"]).length !== 0)
+        wrong.push(`${key}: no_personal_data but the row lists data`);
+      if (policy.location === "us" && row.where !== "us")
+        wrong.push(`${key}: the policy says us, the row ${row.where}`);
+    }
+    expect(wrong).toEqual([]);
+    expect(
+      PROCESSOR_CATALOGUE.filter((p) => p.regionKey)
+        .map((p) => p.regionKey)
+        .sort(),
+    ).toEqual([...keys].sort());
+  });
+
+  it("Anthropic: United States, off until the academy turns it on", () => {
+    const a = processorEntry("anthropic")!;
+    expect(a.where).toBe("us");
+    expect(a.location).toBe("us");
+    expect(a.status).toBe("off");
+    expect(a.turnedOnBy).toBe("academy");
+    expect(a.note).toMatch(/data protection sign-off/);
+    expect(processorGroup(a)).toBe("available_off");
+  });
+
+  it("the status page is Gatus, self-hosted, with no personal data", () => {
+    const g = processorEntry("gatus")!;
+    expect(g.selfHosted).toBe(true);
+    expect(g.personalData).toEqual([]);
+    expect(g.status).toBe("live");
+    expect(PROCESSOR_CATALOGUE.some((p) => /better\s?stack/i.test(p.name))).toBe(false);
+  });
+
+  it("Intercom is out: no row, no key, and not on the not-a-processor list either", () => {
+    expect(PROCESSOR_CATALOGUE.some((p) => /intercom/i.test(`${p.key} ${p.name} ${p.note}`))).toBe(
+      false,
+    );
+    expect(NOT_PROCESSORS.some((p) => /intercom/i.test(p.name))).toBe(false);
+  });
+
+  it("self-hosted rows are in the cell (the status page is the one outside it, with no data)", () => {
+    for (const p of PROCESSOR_CATALOGUE.filter((x) => x.selfHosted))
+      expect(p.where === "cell" || p.key === "gatus", p.key).toBe(true);
+  });
+
+  it("groups: in use, behind consent, and 'Available, off by default' (off and when-configured)", () => {
+    const g = processorGroups();
+    expect(g.inUse.length + g.behindConsent.length + g.availableOff.length).toBe(
+      PROCESSOR_CATALOGUE.length,
+    );
+    expect(g.inUse.every((p) => p.status === "live")).toBe(true);
+    expect(g.behindConsent.every((p) => p.status === "behind_consent")).toBe(true);
+    expect(g.availableOff.every((p) => p.status === "off" || p.status === "when_configured")).toBe(
+      true,
+    );
+    // consent-gated analytics and ads are behind consent; the flagged-off services are available, off
+    expect(g.behindConsent.map((p) => p.key)).toEqual(
+      expect.arrayContaining(["ga4", "metaPixel", "googleAds", "footbar"]),
+    );
+    expect(g.availableOff.map((p) => p.key)).toEqual(
+      expect.arrayContaining([
+        "anthropic",
+        "bedrock",
+        "textract",
+        "googleWallet",
+        "cloudflareStream",
+        "twilio",
+        "didit",
+      ]),
+    );
+  });
+
+  it("an unconfirmed region is said so: nothing is invented", () => {
+    const unconfirmed = PROCESSOR_CATALOGUE.filter((p) => p.where === "unconfirmed");
+    expect(unconfirmed.length).toBeGreaterThan(0);
+    for (const p of unconfirmed) expect(p.location, p.key).toBeNull();
+  });
+});

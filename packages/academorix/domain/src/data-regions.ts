@@ -15,6 +15,9 @@
  * policy here (the runbook in docs/plans/regions-phase1.md) — this entry is data, reviewed like
  * `services/policy.yaml`.
  *
+ * EVERY processor (not only the twelve policies below) is listed in `processors.ts` and re-exported from here: the single
+ * source of the Data residency page and of /trust (`PROCESSOR_CATALOGUE`, `processorGroups`).
+ *
  * Read it through the helpers below; never compare region ids in a screen. The services resolve
  * their own region from the Encore environment name (`regionForEncoreEnv`, used by
  * `services/lib/env-config.ts` `currentRegion()`).
@@ -343,3 +346,6 @@ export function dataRegionRegistryProblems(registry: readonly DataRegion[]): str
   }
   return out;
 }
+
+// Every outside processor, in one typed list (the Data residency page and /trust read it): see processors.ts.
+export * from "./processors";

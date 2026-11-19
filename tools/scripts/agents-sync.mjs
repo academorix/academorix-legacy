@@ -60,6 +60,16 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const bad = lib.problems(entries);
     for (const { e, rule } of bad)
       console.error(`FAIL ${rule}: ${e.file}${e.message ? ` (${e.message})` : ""}`);
-    if (bad.length) process.exit(1);
+    const roles = lib.roleStatuses(root);
+    const badRoles = roles.filter((r) => r.state === "no-file" || r.state === "bad-status");
+    for (const r of badRoles)
+      console.error(
+        `FAIL role-status: ${r.role} (${r.state === "no-file" ? "no role file" : `status ${r.status ?? "missing"}`})`,
+      );
+    for (const r of roles.filter((x) => x.state === "proposed-in-use"))
+      console.error(
+        `WARN proposed-in-use: ${r.role} is proposed but running seat ${r.seats.join(", ")} names it`,
+      );
+    if (bad.length || badRoles.length) process.exit(1);
   }
 }

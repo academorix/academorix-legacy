@@ -24,13 +24,13 @@ claude:
 const role = (name, { tier = "standard", status = "used", description } = {}) =>
   `---\nname: ${name}\ndescription: ${description ?? `"Does ${name}: carefully."`}\nband: builder\n${tier ? `tier: ${tier}\n` : ""}tools: Read, Grep\nstatus: ${status}\n---\n\n# ${name}\n\nBody.\n`;
 
-function tree(files, { handWritten = [] } = {}) {
+function tree(files, { handWritten = [], roster = "" } = {}) {
   const root = mkdtempSync(join(tmpdir(), "agents-sync-"));
   mkdirSync(join(root, ".agents/agents"), { recursive: true });
   writeFileSync(join(root, ".agents/models.yaml"), MODELS);
   writeFileSync(
     join(root, ".agents/roster.yml"),
-    `version: 1\ncopy:\n  hand_written: [${handWritten.join(", ")}]\n`,
+    `version: 1\ncopy:\n  hand_written: [${handWritten.join(", ")}]\n${roster}`,
   );
   for (const [path, text] of Object.entries(files)) {
     mkdirSync(join(root, path, ".."), { recursive: true });
@@ -228,4 +228,77 @@ test("on the real tree every used role copies as strict YAML, and nothing fails 
     [],
   );
   assert.equal((await run({ root: here })).filter((f) => f.severity === "error").length, 0);
+});
+
+const ROSTER_ROLES = (seatStatus = "running") => `roles:
+  alpha: { band: builder, file: agents/alpha.md }
+  beta: { band: deputy, file: agents/beta.md }
+seats:
+  - { id: seat-a, role: alpha, status: running }
+  - { id: seat-b, role: beta, status: ${seatStatus} }
+`;
+const rolesFindings = async (root) =>
+  (await run({ root })).filter((f) => f.rule === "role-status" || f.rule === "proposed-in-use");
+
+test("a role named in the roster must be used or proposed: another word, no status or no file fails", async () => {
+  for (const [betaFile, expected] of [
+    [role("beta", { status: "unused" }), /status "unused"/],
+    [role("beta", { status: "" }).replace("status: \n", ""), /status missing/],
+    [null, /no role file/],
+  ]) {
+    const root = tree(
+      {
+        ".agents/agents/alpha.md": role("alpha"),
+        ...(betaFile ? { ".agents/agents/beta.md": betaFile } : {}),
+      },
+      { roster: ROSTER_ROLES() },
+    );
+    try {
+      const found = await rolesFindings(root);
+      assert.deepEqual(
+        found.map((f) => [f.rule, f.severity, f.blocking]),
+        [["role-status", "error", true]],
+      );
+      assert.match(found[0].message, expected);
+      assert.ok(found[0].message.includes("beta"));
+    } finally {
+      cleanup(root);
+    }
+  }
+});
+
+test("a proposed role named by a running seat is a warning that names the seat, not an error", async () => {
+  const files = {
+    ".agents/agents/alpha.md": role("alpha"),
+    ".agents/agents/beta.md": role("beta", { status: "proposed" }),
+  };
+  const root = tree(files, { roster: ROSTER_ROLES("running") });
+  try {
+    const found = await rolesFindings(root);
+    assert.deepEqual(
+      found.map((f) => [f.rule, f.severity, f.blocking]),
+      [["proposed-in-use", "warn", false]],
+    );
+    assert.ok(found[0].message.includes("seat-b"));
+    assert.ok(!found[0].message.includes("seat-a"));
+    assert.equal((await errors(root)).length, 0);
+  } finally {
+    cleanup(root);
+  }
+  const quiet = tree(files, { roster: ROSTER_ROLES("stopped") });
+  try {
+    assert.deepEqual(await rolesFindings(quiet), []);
+  } finally {
+    cleanup(quiet);
+  }
+});
+
+test("on the real roster every role is used or proposed and quality-deputy is the warning naming its seat", async () => {
+  const here = new URL("../../..", import.meta.url).pathname;
+  const found = await rolesFindings(here);
+  assert.deepEqual(
+    found.map((f) => [f.rule, f.severity]),
+    [["proposed-in-use", "warn"]],
+  );
+  assert.ok(found[0].message.includes("quality-deputy") && found[0].message.includes("reading"));
 });

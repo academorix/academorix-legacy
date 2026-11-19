@@ -24745,5 +24745,16 @@
   "setting.option.numberFormat.dotComma": "1.234,56",
   "setting.option.numberFormat.spaceComma": "1 234,56",
   "setting.option.recordOpen.panel": "لوحة جانبية",
-  "setting.option.recordOpen.page": "صفحة كاملة"
+  "setting.option.recordOpen.page": "صفحة كاملة",
+  "setting.unit.meters": "أمتار",
+  "setting.workforce.swaps.needApproval": "تبديل المناوبات يحتاج موافقة المدير",
+  "setting.workforce.swaps.needApproval.description": "عند التفعيل ينتظر تبديل المناوبة أو عرض التغطية موافقة المدير بعد قبول الشخص الآخر. وعند الإيقاف يكتمل التبديل بمجرد القبول. تُفحص الإجازات وأوقات التوفر والمناوبات المتداخلة دائمًا.",
+  "setting.workforce.clock.graceMinutes": "تسجيل الحضور متأخرًا بعد",
+  "setting.workforce.clock.graceMinutes.description": "يُعدّ تسجيل الحضور بعد بدء المناوبة بهذا العدد من الدقائق متأخرًا.",
+  "setting.workforce.clock.earlyMinutes": "تسجيل الحضور مبكرًا قبل",
+  "setting.workforce.clock.earlyMinutes.description": "يُعدّ تسجيل الحضور قبل بدء المناوبة بأكثر من هذا العدد من الدقائق مبكرًا.",
+  "setting.workforce.clock.placeRadiusMeters": "مسافة تسجيل الحضور من الموقع",
+  "setting.workforce.clock.placeRadiusMeters.description": "مدى القرب من الموقع الذي يجب أن يكون عليه تسجيل الحضور من الهاتف ليُعدّ داخل الموقع. يُحفظ فقط الجواب بنعم أو لا والمسافة، ولا يُحفظ المكان أبدًا.",
+  "setting.workforce.leave.noticeDays": "مهلة طلب الإجازة",
+  "setting.workforce.leave.noticeDays.description": "عدد الأيام الكاملة التي يحتاجها طلب الإجازة قبل يومها الأول. 0 يعني بلا مهلة."
 }

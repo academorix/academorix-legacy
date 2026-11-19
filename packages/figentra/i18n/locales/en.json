@@ -24745,5 +24745,16 @@
   "setting.option.numberFormat.dotComma": "1.234,56",
   "setting.option.numberFormat.spaceComma": "1 234,56",
   "setting.option.recordOpen.panel": "A side panel",
-  "setting.option.recordOpen.page": "A full page"
+  "setting.option.recordOpen.page": "A full page",
+  "setting.unit.meters": "metres",
+  "setting.workforce.swaps.needApproval": "Swaps need a manager's approval",
+  "setting.workforce.swaps.needApproval.description": "When on, a shift swap or cover offer waits for a manager after the other person accepts. When off, the accept completes it. Leave, availability and overlapping shifts are always checked.",
+  "setting.workforce.clock.graceMinutes": "Late clock-in after",
+  "setting.workforce.clock.graceMinutes.description": "A clock-in this many minutes after the shift starts is marked late.",
+  "setting.workforce.clock.earlyMinutes": "Early clock-in before",
+  "setting.workforce.clock.earlyMinutes.description": "A clock-in earlier than this many minutes before the shift starts is marked early.",
+  "setting.workforce.clock.placeRadiusMeters": "Clock-in distance from the venue",
+  "setting.workforce.clock.placeRadiusMeters.description": "How close to the venue a phone clock-in must be to count as at the venue. Only the yes or no and the distance are kept, never the position.",
+  "setting.workforce.leave.noticeDays": "Notice for leave",
+  "setting.workforce.leave.noticeDays.description": "Whole days of notice a leave request needs before its first day. 0 means none."
 }

@@ -24745,5 +24745,16 @@
   "setting.option.numberFormat.dotComma": "1.234,56",
   "setting.option.numberFormat.spaceComma": "1 234,56",
   "setting.option.recordOpen.panel": "В боковой панели",
-  "setting.option.recordOpen.page": "На всю страницу"
+  "setting.option.recordOpen.page": "На всю страницу",
+  "setting.unit.meters": "метров",
+  "setting.workforce.swaps.needApproval": "Обмен сменами требует одобрения руководителя",
+  "setting.workforce.swaps.needApproval.description": "Если включено, обмен сменами или предложение подмены ждёт руководителя после согласия второго сотрудника. Если выключено, согласие завершает обмен. Отпуска, доступность и пересекающиеся смены проверяются всегда.",
+  "setting.workforce.clock.graceMinutes": "Опоздание при отметке после",
+  "setting.workforce.clock.graceMinutes.description": "Отметка прихода позже начала смены на столько минут считается опозданием.",
+  "setting.workforce.clock.earlyMinutes": "Ранняя отметка раньше чем за",
+  "setting.workforce.clock.earlyMinutes.description": "Отметка прихода раньше начала смены больше чем на столько минут считается ранней.",
+  "setting.workforce.clock.placeRadiusMeters": "Расстояние отметки от площадки",
+  "setting.workforce.clock.placeRadiusMeters.description": "Насколько близко к площадке должна быть отметка с телефона, чтобы считаться отметкой на площадке. Хранится только ответ да или нет и расстояние, но не местоположение.",
+  "setting.workforce.leave.noticeDays": "Срок уведомления об отпуске",
+  "setting.workforce.leave.noticeDays.description": "Сколько полных дней до первого дня отпуска нужно подать заявку. 0 — без срока."
 }

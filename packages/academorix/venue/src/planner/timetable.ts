@@ -74,9 +74,12 @@ const NOT_SESSION_KINDS = new Set([
 
 const CLUBHOUSE_NAME = /clubhouse/i;
 
-/** True for the clubhouse: a reception room, or a space named Clubhouse. Shared with the opening kit. */
+/**
+ * True for the clubhouse: a reception room, or an indoor or unknown-kind space named Clubhouse. An outdoor pitch or court that
+ * happens to have the word in its name ("Clubhouse Pitch") is still a place for sessions. Shared with the opening kit.
+ */
 export const isClubhouse = (s: Pick<PlannedSpace, "kind" | "name">): boolean =>
-  s.kind === "reception" || CLUBHOUSE_NAME.test(s.name);
+  s.kind === "reception" || (CLUBHOUSE_NAME.test(s.name) && KINDS[s.kind]?.group !== "outdoor");
 
 /** True for a space where sessions run (a pitch, court, hall, pool, studio). */
 export const isSessionSpace = (s: Pick<PlannedSpace, "kind" | "name">): boolean => {
@@ -168,6 +171,13 @@ export function draftTimetable(
   }
   const fill =
     fillPercent === undefined ? null : Math.min(100, Math.max(0, Math.round(fillPercent)));
+  for (const h of hours) {
+    if (!Number.isInteger(h.weekday) || h.weekday < 0 || h.weekday > 6) {
+      throw new RangeError(
+        `A weekday is a whole number from 0 (Sunday) to 6 (Saturday), not ${h.weekday}`,
+      );
+    }
+  }
   const weekdays: Weekday[] = [0, 1, 2, 3, 4, 5, 6];
   const days = weekdays.map((d) => dayOf(hours, d, sessionMinutes));
   const slotsPerWeek = days.reduce((n, d) => n + d.slots.length, 0);

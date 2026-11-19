@@ -3,7 +3,7 @@ import { stegaClean } from "next-sanity";
 import { notFound } from "next/navigation";
 
 import { TranslationNotice } from "./util/translation-notice";
-import { DEFAULT_LOCALE, isLocale, localePath, type Locale } from "@/lib/i18n/locale";
+import { DEFAULT_LOCALE, LOCALE_META, isLocale, localePath, type Locale } from "@/lib/i18n/locale";
 import {
   getAll,
   getPage,
@@ -13,9 +13,9 @@ import {
   type DocType,
   type SiteSettingsDoc,
 } from "@/lib/marketing/content";
-import { breadcrumbLd } from "@/lib/marketing/ld";
+import { breadcrumbLd, organizationId, webPageKind, webPageLd } from "@/lib/marketing/ld";
 import { docMetadata } from "@/lib/marketing/seo";
-import { SITE_NAME, absoluteUrl } from "@/lib/marketing/site";
+import { SITE_NAME, SITE_URL, absoluteUrl } from "@/lib/marketing/site";
 
 import { DocPage } from "./doc-page";
 import { JsonLd } from "./util/json-ld";
@@ -35,8 +35,32 @@ export function LocalizedDocPage({ doc, locale }: { doc: AnyDoc; locale: Locale 
         />
       ) : null}
       <DocPage doc={doc} locale={locale} />
+      <DocPageLd doc={doc} locale={locale} />
       {doc._type === "page" ? null : <DocBreadcrumbLd doc={doc} locale={locale} />}
     </>
+  );
+}
+
+/**
+ * The page's own node (SEO-T15): a WebPage, or an AboutPage / ContactPage for those two pages, with
+ * the page's own title and description, its site and the one Organization node as publisher.
+ */
+function DocPageLd({ doc, locale }: { doc: AnyDoc; locale: Locale }) {
+  const path = pathOf(doc);
+  return (
+    <JsonLd
+      data={webPageLd({
+        kind: webPageKind(path),
+        name: stegaClean(doc.seo.title),
+        description: stegaClean(doc.seo.description ?? ""),
+        url: absoluteUrl(localePath(path, locale)),
+        // The same language tag as the WebSite node of the shell (`htmlLang`).
+        inLanguage: LOCALE_META[locale].htmlLang,
+        siteUrl: SITE_URL,
+        siteName: SITE_NAME,
+        publisherId: organizationId(SITE_URL),
+      })}
+    />
   );
 }
 

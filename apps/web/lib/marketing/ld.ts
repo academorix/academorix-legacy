@@ -38,6 +38,83 @@ export function breadcrumbLd(items: { name: string; url: string }[]) {
   };
 }
 
+/** The schema.org type of a page: the About and Contact pages are typed, every other page is a WebPage. */
+export type WebPageKind = "WebPage" | "AboutPage" | "ContactPage" | "CollectionPage";
+
+/** `path` is the page's path without a locale prefix ("/about"); a trailing slash is ignored. */
+export function webPageKind(path: string): WebPageKind {
+  const p = path.replace(/\/+$/, "") || "/";
+  if (p === "/about") return "AboutPage";
+  if (p === "/contact") return "ContactPage";
+  return "WebPage";
+}
+
+/**
+ * The page's own node (SEO-T15): its type, address, name, language, the site it belongs to and its
+ * publisher by `@id`. Nothing the page does not say: `description` is only passed when the page has one.
+ */
+export function webPageLd(o: {
+  kind?: WebPageKind;
+  name: string;
+  description?: string;
+  url: string;
+  inLanguage: string;
+  siteUrl: string;
+  siteName: string;
+  publisherId?: string;
+}) {
+  return {
+    "@context": CONTEXT,
+    "@type": o.kind ?? "WebPage",
+    "@id": `${o.url}#webpage`,
+    url: o.url,
+    name: o.name,
+    ...(o.description ? { description: o.description } : {}),
+    inLanguage: o.inLanguage,
+    isPartOf: { "@type": "WebSite", name: o.siteName, url: o.siteUrl },
+    ...(o.publisherId ? { publisher: { "@id": o.publisherId } } : {}),
+  };
+}
+
+/**
+ * Article node of a blog post or help article (SEO-T15). The author is the person the entry names,
+ * or the organisation when the entry names the site itself or nobody; `image` lists absolute https
+ * addresses of the entry's share picture (omitted when there is none: never a guessed picture).
+ */
+export function articleLd(o: {
+  headline: string;
+  description?: string;
+  url: string;
+  inLanguage: string;
+  datePublished: string;
+  dateModified?: string;
+  authorName?: string;
+  image?: (string | undefined)[];
+  publisherName: string;
+  publisherId?: string;
+}) {
+  const images = (o.image ?? []).filter((u): u is string => !!u && u.startsWith("https://"));
+  const author = o.authorName?.trim();
+  const byPerson = !!author && author.toLowerCase() !== o.publisherName.toLowerCase();
+  const organisation = o.publisherId
+    ? { "@id": o.publisherId }
+    : { "@type": "Organization", name: o.publisherName };
+  return {
+    "@context": CONTEXT,
+    "@type": "Article",
+    headline: o.headline,
+    ...(o.description ? { description: o.description } : {}),
+    inLanguage: o.inLanguage,
+    datePublished: o.datePublished,
+    dateModified: o.dateModified ?? o.datePublished,
+    ...(images.length ? { image: images } : {}),
+    // The organisation is the site's one Organization node, named by `@id` when it is known.
+    author: byPerson ? { "@type": "Person", name: author } : organisation,
+    publisher: organisation,
+    mainEntityOfPage: o.url,
+  };
+}
+
 /** MobileApplication node; `installUrl` is the first store listing that is an https URL. */
 export function mobileAppLd(o: {
   name: string;

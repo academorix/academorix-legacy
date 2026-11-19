@@ -27,6 +27,7 @@ import {
 } from "./model";
 import { getOrm } from "./orm";
 import type { CoachNoteListWire, CoachNoteWire } from "./wire";
+import type { ActionContext } from "../../lib/kit/action";
 
 /*
  * Coach notes (§14.1): free-text observations a coach writes on an athlete, on one of the
@@ -121,82 +122,68 @@ async function page(
   };
 }
 
-interface NoteListQuery {
+export interface NoteListQuery {
   cursor?: Query<string>;
   limit?: Query<number>;
 }
 
-/**
- * One athlete's notes: staff covering a note's team see every note on it; the athlete's
- * guardians and the athlete see `family` notes only. Anyone else: not found.
- */
-export const athleteNotes = api(
-  { expose: true, auth: true, method: "GET", path: "/development/athletes/:athleteId/notes" },
-  async (req: NoteListQuery & { athleteId: string }): Promise<CoachNoteListWire> =>
-    guard(async () => {
-      const a = tenantCaller();
-      const orm = await getOrm();
-      return withTenant(orm, a, async (em) => {
-        const v = await loadViewer(em, a);
-        const ens = await activeEnrollments(em, [req.athleteId]);
-        if (!canSeeAthlete(v, req.athleteId, ens))
-          throw coded.notFound("development_athlete_not_found", "athlete not found");
-        await athleteOr404(em, req.athleteId);
-        const family = v.childIds.has(req.athleteId) || v.selfAthleteId === req.athleteId;
-        // The teams this athlete has notes on (ended placements too), narrowed to the readable.
-        const noteTeams = await em.find(
-          CoachNoteRow,
-          { athleteId: req.athleteId as never },
-          { fields: ["teamId"] },
-        );
-        const teams = await teamsById(em, [
-          ...noteTeams.map((n) => n.teamId),
-          ...ens.map((e) => e.teamId),
-        ]);
-        const readable = [...teams.values()].filter((t) => canReadTeam(a, t)).map((t) => t.id);
-        const or: Record<string, unknown>[] = [];
-        if (readable.length) or.push({ teamId: { $in: readable } });
-        if (family) or.push({ visibility: "family" });
-        const canAdd = ens.some((e) => {
-          const t = teams.get(e.teamId);
-          return !!t && canReadTeam(a, t) && canOnTeam(a, "playercard.assess", t);
-        });
-        if (!or.length) return { items: [], nextCursor: null, canAdd };
-        return {
-          ...(await page(em, a, { athleteId: req.athleteId, $or: or }, req)),
-          canAdd,
-        };
-      });
-    }),
-);
+/** The body of `athleteNotes`: the generated wrapper does the session, the permission, the transaction. */
+export async function athleteNotesHandler(
+  { a, em }: ActionContext,
+  req: NoteListQuery & { athleteId: string },
+): Promise<CoachNoteListWire> {
+  const v = await loadViewer(em, a);
+  const ens = await activeEnrollments(em, [req.athleteId]);
+  if (!canSeeAthlete(v, req.athleteId, ens))
+    throw coded.notFound("development_athlete_not_found", "athlete not found");
+  await athleteOr404(em, req.athleteId);
+  const family = v.childIds.has(req.athleteId) || v.selfAthleteId === req.athleteId;
+  // The teams this athlete has notes on (ended placements too), narrowed to the readable.
+  const noteTeams = await em.find(
+    CoachNoteRow,
+    { athleteId: req.athleteId as never },
+    { fields: ["teamId"] },
+  );
+  const teams = await teamsById(em, [
+    ...noteTeams.map((n) => n.teamId),
+    ...ens.map((e) => e.teamId),
+  ]);
+  const readable = [...teams.values()].filter((t) => canReadTeam(a, t)).map((t) => t.id);
+  const or: Record<string, unknown>[] = [];
+  if (readable.length) or.push({ teamId: { $in: readable } });
+  if (family) or.push({ visibility: "family" });
+  const canAdd = ens.some((e) => {
+    const t = teams.get(e.teamId);
+    return !!t && canReadTeam(a, t) && canOnTeam(a, "playercard.assess", t);
+  });
+  if (!or.length) return { items: [], nextCursor: null, canAdd };
+  return {
+    ...(await page(em, a, { athleteId: req.athleteId, $or: or }, req)),
+    canAdd,
+  };
+}
 
-/** The coach's feed: notes on the teams the caller's grants cover (optionally one team). */
-export const coachNotes = api(
-  { expose: true, auth: true, method: "GET", path: "/development/notes" },
-  async (req: NoteListQuery & { teamId?: Query<string> }): Promise<CoachNoteListWire> =>
-    guard(async () => {
-      const a = tenantCaller();
-      const orm = await getOrm();
-      return withTenant(orm, a, async (em) => {
-        let teams: DevTeam[];
-        if (req.teamId) {
-          const t = await teamOr404(em, req.teamId);
-          if (!canReadTeam(a, t))
-            throw coded.notFound("development_team_not_found", "team not found");
-          teams = [t];
-        } else {
-          const all = await em.find(DevTeamRow, {}, { filters: { scope: false } });
-          teams = all.filter((t) => canReadTeam(a, t));
-        }
-        const canAdd = teams.some((t) => canOnTeam(a, "playercard.assess", t));
-        if (!teams.length) return { items: [], nextCursor: null, canAdd };
-        return {
-          ...(await page(em, a, { teamId: { $in: teams.map((t) => t.id) } }, req)),
-          canAdd,
-        };
-      });
-    }),
-);
+/** The body of `coachNotes`: the generated wrapper does the session, the permission, the transaction. */
+export async function coachNotesHandler(
+  { a, em }: ActionContext,
+  req: NoteListQuery & { teamId?: Query<string> },
+): Promise<CoachNoteListWire> {
+  let teams: DevTeam[];
+  if (req.teamId) {
+    const t = await teamOr404(em, req.teamId);
+    if (!canReadTeam(a, t)) throw coded.notFound("development_team_not_found", "team not found");
+    teams = [t];
+  } else {
+    const all = await em.find(DevTeamRow, {}, { filters: { scope: false } });
+    teams = all.filter((t) => canReadTeam(a, t));
+  }
+  const canAdd = teams.some((t) => canOnTeam(a, "playercard.assess", t));
+  if (!teams.length) return { items: [], nextCursor: null, canAdd };
+  return {
+    ...(await page(em, a, { teamId: { $in: teams.map((t) => t.id) } }, req)),
+    canAdd,
+  };
+}
 
 interface AddCoachNoteRequest {
   idempotencyKey: Header<"Idempotency-Key">;

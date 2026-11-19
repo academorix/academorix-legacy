@@ -30,6 +30,7 @@ import {
   pageTrail,
 } from "@/lib/ld";
 import {
+  googleVerificationFor,
   languageAlternates,
   movedTo,
   localeEnabled,
@@ -170,6 +171,12 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
     origin,
   });
   const languages = pageLocales(page, fallback, found.v2?.locales);
+  const googleCode = googleVerificationFor({
+    site: found.site,
+    host: await requestHost(),
+    primaryHost: found.primaryHost,
+    indexable: siteIndexable(),
+  });
   return {
     metadataBase: new URL(origin),
     title: seo.title,
@@ -198,6 +205,9 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
       description: seo.description || undefined,
       images: [image.url],
     },
+    // Google Search Console's HTML-tag verification, on the primary host of an open site only
+    // (row SEO-T11; lib/seo.ts `googleVerificationFor`).
+    ...(googleCode ? { verification: { google: googleCode } } : {}),
     // The academy's own app: Safari on an iPhone shows Apple's banner, opening at this page
     // (canvas SiteAppBanner; components/site/app/banner.tsx draws the bar everywhere else).
     ...appleBanner(found.v2?.app, url),

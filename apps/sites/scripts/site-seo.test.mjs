@@ -15,6 +15,7 @@ import {
   DEFAULT_ICON,
   DEFAULT_SHARE_IMAGE,
   GENERATED_SHARE_IMAGE,
+  googleVerificationFor,
   indexableEnv,
   languageAlternates,
   llmsTxt,
@@ -428,4 +429,42 @@ test("a host under an apex the sites left redirects to the same path on the prim
 test("nothing personal reaches search: the SEO helpers read only the published document", () => {
   const src = read("lib", "seo.ts").replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
   assert.equal(/athlete|guardian|roster|child|token/i.test(src), false);
+});
+
+test("Google Search Console verification: the primary host of an open site only (SEO-T11)", () => {
+  const CODE = "abcDEF123_-xyz0987654321";
+  const open = (seo, over = {}) =>
+    googleVerificationFor({
+      site: { seo },
+      host: PRIMARY,
+      primaryHost: PRIMARY,
+      indexable: true,
+      ...over,
+    });
+  assert.equal(open({ googleVerification: CODE }), CODE);
+  // The host check ignores case, but any other host (the free slug address of a site with its own
+  // domain, a custom-domain alias, an unknown host) draws nothing.
+  assert.equal(open({ googleVerification: CODE }, { host: PRIMARY.toUpperCase() }), CODE);
+  assert.equal(
+    open({ googleVerification: CODE }, { host: "falcons.sites.academorix.example" }),
+    null,
+  );
+  assert.equal(open({ googleVerification: CODE }, { host: null }), null);
+  assert.equal(open({ googleVerification: CODE }, { primaryHost: null }), null);
+  // The robots switch decides: a closed site and a non-production deployment draw nothing.
+  assert.equal(open({ googleVerification: CODE, noIndex: true }), null);
+  assert.equal(open({ googleVerification: CODE }, { indexable: false }), null);
+  // Nothing set, or a value that is not a code (a stored tag, markup, too short): nothing.
+  assert.equal(open({}), null);
+  assert.equal(open({ googleVerification: "" }), null);
+  assert.equal(open({ googleVerification: null }), null);
+  assert.equal(open({ googleVerification: "short" }), null);
+  assert.equal(open({ googleVerification: `"><script>${CODE}` }), null);
+  assert.equal(
+    open({ googleVerification: `<meta name="google-site-verification" content="${CODE}">` }),
+    null,
+  );
+  // The page hands it to Next's `verification.google`, which draws the meta tag.
+  const page = read("app", "[locale]", "[[...path]]", "page.tsx");
+  assert.match(page, /verification: \{ google: googleCode \}/);
 });

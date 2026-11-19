@@ -244,6 +244,36 @@ export const siteOpen = (o: {
   indexable: boolean;
 }): boolean => !!o.primaryHost && !o.noIndex && o.indexable;
 
+/** What Google's verification value looks like (the same rule as the domain's, by hand: this file only imports types). */
+const GOOGLE_CODE = /^[A-Za-z0-9_-]{20,100}$/;
+
+/**
+ * Google Search Console's verification code for an academy served on its own address (row
+ * SEO-T11): drawn as `<meta name="google-site-verification">` only on the site's PRIMARY host,
+ * and only while the site is open to search engines (the same switch as robots.txt, `siteOpen`:
+ * a closed site, a staging or preview deployment and an unknown host draw nothing). The value is
+ * public by nature (it is in the page source) but is still never logged. Null = draw nothing.
+ */
+export function googleVerificationFor(o: {
+  site: { seo?: { googleVerification?: string | null; noIndex?: boolean } };
+  /** The host the visitor asked for. */
+  host: string | null;
+  primaryHost: string | null;
+  indexable: boolean;
+}): string | null {
+  const value = o.site.seo?.googleVerification;
+  if (typeof value !== "string" || !GOOGLE_CODE.test(value)) return null;
+  if (!o.host || !o.primaryHost || o.host.toLowerCase() !== o.primaryHost.toLowerCase())
+    return null;
+  return siteOpen({
+    primaryHost: o.primaryHost,
+    noIndex: !!o.site.seo?.noIndex,
+    indexable: o.indexable,
+  })
+    ? value
+    : null;
+}
+
 export interface RobotsFile {
   rules: { userAgent: string | string[]; allow?: string; disallow?: string }[];
   sitemap?: string;

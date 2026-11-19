@@ -38,6 +38,7 @@
 | `trial_candidates.child` (name, date of birth, gender)                     | PII (a child)               | `leads.manage` staff; the team's coaches (Teams › Trials)                            |
 | `trial_candidates.guardian` (name, email, phone)                           | PII                         | `leads.manage` staff only — a coach gets `guardian: null`                            |
 | `trial_candidates.video_consent` (granted, guardian / trialist, who recorded it, when, text version) | PII (a decision)              | `leads.manage` staff and the team's coaches see the state; `leads.manage` / `registrations.review` record it (video.trialDay) after showing consent text B10 (`docs/policies/ai-consent-texts.md`), and a grant must name its current version (`trial-video-v1`, else failed_precondition); a refusal publishes `trial-video-consent-changed` and video-analysis deletes the trialist's clips and stats |
+| The website lead (parent name, email, phone; the child's first name only when typed; the session asked for) | `leads` (source `website`, `crm/website-lead.ts`) | PII | made only after the family confirmed the code, by the internal call marketing makes with the tenant it resolved from the host (never client input); never an account, guardian, athlete or child record, no marketing consent; staff with `leads.manage` / `registrations.review`; unconverted website leads are purged after 12 months (the daily cron `people-website-leads-purge`, with their activity and the child's name on trial bookings; one audit line before the commit); what the family answered on the academy's own questions sits in `leads.website_answers` (never in the activity text) and is copied into `registrations.form_answers` when a request comes from that lead |
 
 Retention and erasure of children's records follow the academy's policy (not built yet): archive
 keeps history; hard deletion needs the DPO decision.
@@ -48,7 +49,18 @@ off before they return; the caller then visits each tenant under its own RLS con
 `athletes_owing_facts_tenants()` (migration 18, `people-facts-sweep` cron) and
 `people_tenants_of_user(uuid, text)` (migration 19, member erasure below; it also pins its
 `search_path`, and sees guardians, links, athlete logins, invites, registrations, waitlist entries and
-offers).
+offers). One more place sets it in application code, for ids only: the website-lead purge's academy
+finder (`crm/website-lead.ts` `tenantsWithOldWebsiteLeads`, the way `coach-reminders.ts` reads its
+academies: one `SELECT DISTINCT tenant_id`, transaction-local, nothing else read under it).
+
+`app.erasing` (migration 10's trigger lets append-only rows go only inside it) is set by
+`services/lib/tenant-erasure.ts` AND by the website-lead purge (`crm/website-lead.ts`
+`purgeWebsiteLeadsOf`, a daily cron, `people-website-leads-purge`), inside the academy's own transaction,
+for one purpose: deleting an unconverted website lead, its activity and the child's name on its trial
+bookings 12 months after the lead's last change of stage (a lead with a registration, or won, is never
+deleted; the rows are locked first, the audit line `website_lead.purged` goes out before the commit).
+Nothing else may set it: a new job that needs to delete append-only rows adds itself to this paragraph
+and to the DPO's list first.
 
 Member erasure (`member-erasure.ts`, subscription `people-account-erased` on identity's
 `account-erased`, DPIA C8): in every academy the user appears in (guardian, guardian link, athlete

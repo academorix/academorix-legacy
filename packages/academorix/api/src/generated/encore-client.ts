@@ -16256,15 +16256,6 @@ export namespace studio {
         blocks: number
         minutes: number
         updatedAt: string
-        /**
-         * The attached session's start; null when the plan is not attached (or its session is gone).
-         */
-        startsAt: string | null
-
-        /**
-         * Σ block minutes × intensity 1-5; null when the plan has no blocks.
-         */
-        load: number | null
     }
 
     export interface StudioPlanViewWire {
@@ -20617,20 +20608,6 @@ export namespace community {
  * (category `marketing`, one idempotency key per recipient × channel).
  */
 export namespace marketing {
-    /**
-     * One A/B variant's measures and its rate on the test's metric (0–1).
-     */
-    export interface AbVariantResultWire {
-        rate: number
-        key: src.AbVariantKey
-        recipients: number
-        sent: number
-        delivered: number
-        opened: number
-        clicked: number
-        conversions: number
-    }
-
     export interface ApplyRewardRequest {
         idempotencyKey: string
         side: "referrer" | "referee"
@@ -20767,11 +20744,6 @@ export namespace marketing {
         cancelledAt: string | null
         version: number
         can: CampaignCanWire
-        /**
-         * A/B test (row 2.74): variants, share, metric, wait and — once picked — the winner.
-         */
-        abTest: src.AbTest | null
-
         id: string
         name: string
         kind: string
@@ -20794,11 +20766,6 @@ export namespace marketing {
         channels: string[]
         templateId?: string | null
         content: src.MarketingContent
-        /**
-         * Test variants first (bulk only); null / absent = no A/B test.
-         */
-        abTest?: src.AbTest | null
-
         idempotencyKey: string
     }
 
@@ -20810,11 +20777,6 @@ export namespace marketing {
         channels?: string[]
         templateId?: string | null
         content?: src.MarketingContent
-        /**
-         * null removes the A/B test; absent leaves it as it is.
-         */
-        abTest?: src.AbTest | null
-
         idempotencyKey: string
     }
 
@@ -20830,15 +20792,6 @@ export namespace marketing {
         results: src.CampaignResults
         recent: CampaignSendRowWire[]
         updatedAt: string
-        /**
-         * Per-variant results of an A/B campaign; null otherwise.
-         */
-        ab: {
-            metric: src.AbMetric
-            winner: src.AbVariantKey | null
-            decideAt: string | null
-            variants: AbVariantResultWire[]
-        } | null
     }
 
     export interface CampaignSendRowWire {
@@ -20909,27 +20862,6 @@ export namespace marketing {
         at: string
     }
 
-    export interface ContactImportWire {
-        id: string
-        channels: string[]
-        evidence: string
-        rows: number
-        invalid: number
-        unmatched: number
-        notEligible: number
-        already: number
-        optedOut: number
-        invited: number
-        /**
-         * Confirmation emails sent so far / people who confirmed.
-         */
-        sent: number
-
-        confirmed: number
-        createdByName: string
-        createdAt: string
-    }
-
     export interface CreateShortLinkRequest {
         label: string
         targetUrl: string
@@ -20951,21 +20883,6 @@ export namespace marketing {
     }
 
     export interface Idem {
-        idempotencyKey: string
-    }
-
-    export interface ImportInputWire {
-        /**
-         * The file's text (UTF-8). Only the email column is read.
-         */
-        csv: string
-
-        channels: string[]
-        /**
-         * Where and how the academy collected the consent (no personal details).
-         */
-        evidence: string
-
         idempotencyKey: string
     }
 
@@ -21485,11 +21402,6 @@ export namespace marketing {
     export interface TestSendWire {
         channels: string[]
         locale: string
-        /**
-         * A/B campaigns: the variant to preview (a | b | c); default the campaign's own copy.
-         */
-        variant?: string | null
-
         idempotencyKey: string
     }
 
@@ -21556,15 +21468,12 @@ export namespace marketing {
             this.campaignResults = this.campaignResults.bind(this)
             this.campaigns = this.campaigns.bind(this)
             this.cancelCampaign = this.cancelCampaign.bind(this)
-            this.confirmMarketingConsent = this.confirmMarketingConsent.bind(this)
-            this.contactImports = this.contactImports.bind(this)
             this.createAudience = this.createAudience.bind(this)
             this.createAutomation = this.createAutomation.bind(this)
             this.createCampaign = this.createCampaign.bind(this)
             this.createMarketingTemplate = this.createMarketingTemplate.bind(this)
             this.createShortLink = this.createShortLink.bind(this)
             this.endSitePreview = this.endSitePreview.bind(this)
-            this.importContacts = this.importContacts.bind(this)
             this.marketingConsentLedger = this.marketingConsentLedger.bind(this)
             this.marketingOverview = this.marketingOverview.bind(this)
             this.marketingReport = this.marketingReport.bind(this)
@@ -21748,28 +21657,6 @@ export namespace marketing {
         }
 
         /**
-         * `GET|POST /marketing/confirm/:token` — PUBLIC (the link in the double opt-in email). GET only
-         * shows a confirm button (link scanners must not opt anyone in); POST records the opt-in. The
-         * token is random, stored hashed, and nothing about the person is shown. Rate-limited per IP.
-         */
-        public async confirmMarketingConsent(method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE" | "HEAD" | "OPTIONS" | "TRACE", token: string, body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
-            return this.baseClient.callAPI(method, `/marketing/confirm/${encodeURIComponent(token)}`, body, options)
-        }
-
-        /**
-         * `GET /marketing/imports` — the latest 50 imports with their confirmation counts.
-         */
-        public async contactImports(): Promise<{
-    items: ContactImportWire[]
-}> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/marketing/imports`)
-            return await resp.json() as {
-    items: ContactImportWire[]
-}
-        }
-
-        /**
          * `POST /marketing/audiences` — save named filters (3.1).
          */
         public async createAudience(params: AudienceInputWire): Promise<AudienceViewWire> {
@@ -21823,7 +21710,6 @@ export namespace marketing {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                abTest:     params.abTest,
                 audience:   params.audience,
                 audienceId: params.audienceId,
                 channels:   params.channels,
@@ -21887,28 +21773,6 @@ export namespace marketing {
          */
         public async endSitePreview(): Promise<void> {
             await this.baseClient.callTypedAPI("DELETE", `/marketing/site/v2/preview`)
-        }
-
-        /**
-         * `POST /marketing/imports` — import a contact list as declared consent and queue a double
-         * opt-in email for each new person. Counts only come back (and are kept); nobody is named.
-         */
-        public async importContacts(params: ImportInputWire): Promise<ContactImportWire> {
-            // Convert our params into the objects we need for the request
-            const headers = makeRecord<string, string>({
-                "idempotency-key": params.idempotencyKey,
-            })
-
-            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
-            const body: Record<string, any> = {
-                channels: params.channels,
-                csv:      params.csv,
-                evidence: params.evidence,
-            }
-
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/marketing/imports`, JSON.stringify(body), {headers})
-            return await resp.json() as ContactImportWire
         }
 
         /**
@@ -22538,7 +22402,6 @@ export namespace marketing {
             const body: Record<string, any> = {
                 channels: params.channels,
                 locale:   params.locale,
-                variant:  params.variant,
             }
 
             // Now make the actual call to the API
@@ -22638,7 +22501,6 @@ export namespace marketing {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                abTest:     params.abTest,
                 audience:   params.audience,
                 audienceId: params.audienceId,
                 channels:   params.channels,
@@ -44971,16 +44833,6 @@ export namespace tenancy {
             hasApproved: boolean
         }
 
-        /**
-         * Credential status words per kind (valid / expiring / expired / missing / unverified), from
-         * safety in one call for the page; never a reference, issuer, date or document. Absent when
-         * safety didn't answer (the list still loads).
-         */
-        credentials?: {
-            kind: string
-            status: string
-        }[]
-
         email: string
         phone: string | null
         teams: {
@@ -45011,16 +44863,6 @@ export namespace tenancy {
             status: src.StaffPhotoStatus
             hasApproved: boolean
         }
-
-        /**
-         * Credential status words per kind (valid / expiring / expired / missing / unverified), from
-         * safety in one call for the page; never a reference, issuer, date or document. Absent when
-         * safety didn't answer (the list still loads).
-         */
-        credentials?: {
-            kind: string
-            status: string
-        }[]
 
         email: string
         phone: string | null
@@ -53284,51 +53126,6 @@ export namespace pricing {
 }
 
 export namespace src {
-    /**
-     * Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types.
-     */
-    export type AbMetric = "delivered" | "opened" | "clicked" | "conversions"
-
-    export interface AbTest {
-        variants: AbVariant[]
-        /**
-         * Share of the audience that gets a variant first (the rest wait for the winner).
-         */
-        testPercent: number
-
-        metric: AbMetric
-        /**
-         * Hours between the test sends and picking the winner.
-         */
-        waitHours: number
-
-        /**
-         * Set by the dispatcher.
-         */
-        winner?: AbVariantKey | null
-
-        decideAt?: Iso | null
-        decidedAt?: Iso | null
-    }
-
-    export interface AbVariant {
-        key: AbVariantKey
-        /**
-         * null = the campaign's own content.
-         */
-        content?: MarketingContent | null
-
-        /**
-         * null = the campaign's own channels.
-         */
-        channels?: MarketingChannel[] | null
-    }
-
-    /**
-     * Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types.
-     */
-    export type AbVariantKey = "a" | "b" | "c"
-
     /**
      * Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types.
      */

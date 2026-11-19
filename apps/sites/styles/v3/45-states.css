@@ -1,0 +1,178 @@
+/* Every interactive element has every state (ui.md, owner 14 Nov). The academy sites are plain
+   server-rendered pages (no HeroUI on this surface): every pressable is a native <a>, <button>,
+   <summary> or <label> around an input, never a clickable div, and gets its states here, keyed off
+   :hover (pointer devices only), :active (pressed), :focus-visible, aria-current / aria-selected /
+   .on (selected), [disabled] / aria-disabled. Transitions only on what a state changes (colour,
+   background, edge, scale). */
+.ax .st-btn,
+.ax .st-link,
+.ax .st-nav a,
+.ax .st-menu a,
+.ax .st-menu .st-menu-i,
+.ax .st-foot-links a,
+.ax .st-langs a,
+.ax .st-lang,
+.ax .st-branchsw,
+.ax .st-menubtn,
+.ax a.chip,
+.ax button.chip,
+.ax a.st-card,
+.ax a.st-sport,
+.ax .st-daypick > *,
+.ax .st-daycard,
+.ax .st-q > summary,
+.ax .st-wbtn,
+.ax .st-wclose,
+.ax .st-logo,
+.ax .st-crumbs a,
+.ax .st-seg > button,
+.ax .menu-i {
+  transition-property: background-color, color, border-color, transform;
+  transition-duration: 140ms;
+}
+/* the two menu triggers also draw their one edge when the menu opens */
+.ax .st-lang,
+.ax .st-branchsw {
+  transition-property: background-color, color, border-color, transform, box-shadow;
+}
+/* focus visible: the 2 px ring in the focus colour, 2 px away, never removed */
+.ax :focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.ax .st-hero-brand :focus-visible,
+.ax .st-sec-brand :focus-visible {
+  outline-color: var(--st-on-brand);
+}
+/* pressed: the buttons scale to 0.98 (their ledge comes with the library); chips and cards take the
+   shared press scale */
+.ax {
+  --press-scale: 0.97;
+}
+.ax .st-btn:active,
+.ax .st-wbtn:active,
+.ax .st-menubtn:active {
+  transform: scale(0.98);
+}
+.ax a.st-card:active,
+.ax a.st-sport:active,
+.ax .st-daycard:active,
+.ax a.chip:active,
+.ax button.chip:active {
+  transform: scale(var(--press-scale, 0.97));
+}
+.ax .st-btn:active {
+  filter: brightness(0.92);
+}
+@media (hover: hover) {
+  .ax .st-btn:hover {
+    filter: brightness(0.94);
+  }
+  .ax .st-btn-ghost:hover,
+  .ax .st-btn-quiet:hover,
+  .ax .st-branchsw:hover,
+  .ax .st-menubtn:hover,
+  .ax .st-wclose:hover {
+    background: var(--st-ground-2);
+    filter: none;
+  }
+  .ax
+    :is(
+      .st-hero-brand,
+      .st-hero-photo,
+      .st-sec-brand,
+      .st-sec-second,
+      .st-sec-ink,
+      .st-onbrand,
+      .st-onsecond
+    )
+    .st-btn-ghost:hover {
+    background: color-mix(in oklab, currentColor 14%, transparent);
+  }
+  /* text links: muted to the foreground colour, an underline 3 px away */
+  .ax .st-link:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .ax .st-lang:hover {
+    background: var(--st-ground-2);
+  }
+  .ax .st-nav a:not([aria-current]):hover {
+    background: var(--st-glow);
+  }
+  .ax .st-foot-links a:hover,
+  .ax .st-crumbs a:hover {
+    color: var(--foreground);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .ax a.chip:not(.on, [data-selected="true"]):hover,
+  .ax button.chip:not(.on, [data-selected="true"]):hover,
+  .ax .st-langs a:not([aria-current]):hover {
+    background: var(--st-glow);
+  }
+  /* a link card: the faint glow over its own face (flat, no shadow, no second edge) */
+  .ax a.st-card:hover,
+  .ax a.st-sport:hover,
+  .ax .st-daycard:not(.on, .st-off, :has(input:checked)):hover {
+    background-image: linear-gradient(var(--st-glow), var(--st-glow));
+  }
+
+  .ax .st-daypick > a:not(.on, [data-selected="true"]):hover {
+    background: var(--st-glow);
+  }
+  .ax .st-q > summary:hover {
+    background: var(--st-ground-2);
+  }
+}
+/* selected / current: the tint all over and the strong weight; never the hover look */
+.ax .st-nav a[aria-current="page"] {
+  color: var(--foreground);
+}
+/* the visited language in the footer is marked by its globe and the strong weight (canvas SiteHome) */
+/* disabled: 50 %, no hover or press */
+.ax .st-btn[disabled],
+.ax .st-btn[aria-disabled="true"],
+.ax .st-btn.st-off,
+.ax .st-daycard.st-off,
+.ax button[disabled],
+.ax [aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+  filter: none;
+  pointer-events: none;
+}
+/* invalid: the danger edge (the message sits under the field, st-err) */
+.ax .input[aria-invalid="true"],
+.ax input[aria-invalid="true"],
+.ax textarea[aria-invalid="true"],
+.ax select[aria-invalid="true"] {
+  border-color: var(--danger);
+  box-shadow: inset 0 0 0 1px var(--danger);
+}
+/* loading: the label stays, presses are ignored */
+.ax .st-btn[aria-busy="true"] {
+  pointer-events: none;
+  cursor: progress;
+}
+/* cursors: what does something shows the hand, a disabled one the not-allowed sign */
+.ax a,
+.ax button,
+.ax summary,
+.ax label[for],
+.ax .st-daycard {
+  cursor: pointer;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ax .st-btn:active,
+  .ax .st-wbtn:active,
+  .ax a.st-card:active,
+  .ax a.st-sport:active,
+  .ax .st-daycard:active,
+  .ax .st-menubtn:active,
+  .ax a.chip:active,
+  .ax button.chip:active {
+    transform: none;
+  }
+}

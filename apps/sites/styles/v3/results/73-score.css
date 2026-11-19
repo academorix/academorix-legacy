@@ -1,0 +1,11 @@
+/* 6 · the score is a big figure (owner rule 6, 15 Nov): display face, 900 italic, tabular; upright in Arabic */
+.ax .st-score {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+.ax [lang="ar"] .st-score {
+  font-style: normal;
+  font-weight: 700;
+}

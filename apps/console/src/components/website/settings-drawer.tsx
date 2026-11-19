@@ -43,6 +43,7 @@ import { BetaTag, LanguageAdd, useLanguageName } from "./language-switch";
 import { inCatalogueOrder, isBetaLanguage, languageInfo, needsBetaConfirm } from "./languages.ts";
 import { missingFieldsLine } from "./publish-languages";
 import { useGoingBack } from "./going-back";
+import { GoogleVerificationField } from "./google-verification-field";
 import { chosenCount, missingByPlace, missingTranslations, pageAtPath } from "./publish-model";
 import { useOwnDomainLine, usePlaceName } from "./publish-words";
 
@@ -476,6 +477,15 @@ function SeoFields({
         }
         onChange={(noIndex) => onChange({ ...seo, noIndex })}
       />
+      {site ? (
+        <GoogleVerificationField
+          value={seo.googleVerification}
+          onChange={(googleVerification) => {
+            const { googleVerification: _gone, ...rest } = seo;
+            onChange(googleVerification ? { ...rest, googleVerification } : rest);
+          }}
+        />
+      ) : null}
     </div>
   );
 }

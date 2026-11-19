@@ -45,8 +45,11 @@ import { tid } from "./tenant-sql";
  *
  * Stored in `site_team_switches` (on the site, coach, timetable: marketing's, applied by the live
  * data, site-v2.ts) and staged in `site_team_staged` (migration 32); the results switch is
- * competition's own and is changed by `saveTeamSite` when the staged change is published. A coach
- * shows only after their own yes whatever the switch says; an under-9 group never shows results.
+ * competition's own and is changed by `saveTeamSite` when the staged change is published. A staged
+ * row also says which switches the editor changed (`touched`, migration 41): only those are ever
+ * written at publish, an untouched switch always reads the live value, so a snapshot of a switch
+ * competition owns (Results) can never turn children's scores back on. A coach shows only after
+ * their own yes whatever the switch says; an under-9 group never shows results.
  * Publishing is audited with team ids only, the cached live data is dropped at once and the sites
  * Worker purged.
  */
@@ -76,13 +79,39 @@ interface StagedRow {
   show_coach: boolean;
   show_timetable: boolean;
   show_results: boolean;
+  /** The switches the editor changed; null = a row from before migration 41 (not Results). */
+  touched: string[] | null;
 }
+
+type SwitchKey = keyof SiteTeamSwitches;
+
+const SWITCHES: readonly SwitchKey[] = ["onSite", "showCoach", "showTimetable", "showResults"];
+
+/** The staged and the published column of each switch. */
+const STAGED_COL: Record<SwitchKey, string> = {
+  onSite: "on_site",
+  showCoach: "show_coach",
+  showTimetable: "show_timetable",
+  showResults: "show_results",
+};
+
+/**
+ * What a staged row without a `touched` list (written before migration 41) changed: the three
+ * switches marketing owns. Results is competition's and, with no record of the editor choosing
+ * it, is never written from a row (fail closed).
+ */
+const LEGACY_TOUCHED: readonly SwitchKey[] = ["onSite", "showCoach", "showTimetable"];
+
+const touchedOf = (st: StagedRow | undefined): Set<SwitchKey> =>
+  new Set(SWITCHES.filter((k) => (st?.touched ?? (st ? [...LEGACY_TOUCHED] : [])).includes(k)));
 
 const answerOf = (v: unknown): SiteTeamCoachAnswer =>
   v === true ? "yes" : v === false ? "no" : "waiting";
 
-/** The whole page for the caller. */
-async function view(a: Caller): Promise<SiteTeamsView> {
+/** The whole page for the caller, with the switches the editor changed in each staged row. */
+async function load(
+  a: Caller,
+): Promise<{ page: SiteTeamsView; touchedBy: Map<string, Set<SwitchKey>> }> {
   const { teams } = await competition.siteResultTeams();
   const refs = teams.map((t) => t.teamId);
   const [places, coachList, published, stored, staged] = await Promise.all([
@@ -92,7 +121,7 @@ async function view(a: Caller): Promise<SiteTeamsView> {
     liveTeamSwitches(a.tenantID),
     inTenant(a, (em) =>
       em.execute<StagedRow[]>(
-        `SELECT team_ref, on_site, show_coach, show_timetable, show_results
+        `SELECT team_ref, on_site, show_coach, show_timetable, show_results, touched
            FROM site_team_staged WHERE tenant_id = ?::uuid`,
         [tid(em)],
       ),
@@ -110,6 +139,7 @@ async function view(a: Caller): Promise<SiteTeamsView> {
   const answerBy = new Map(answers.map((x) => [x.userId, x]));
   const chosen = new Set(namedRefs(published, "team"));
   const stagedBy = new Map(staged.map((s) => [s.team_ref, s]));
+  const touchedBy = new Map(staged.map((s) => [s.team_ref, touchedOf(s)]));
 
   const rows = teams
     .map((t): SiteTeamRowView => {
@@ -120,12 +150,15 @@ async function view(a: Caller): Promise<SiteTeamsView> {
       const ownLive = storedSwitches(stored, t.teamId);
       const live: SiteTeamSwitches = { ...ownLive, showResults: t.showResults };
       const st = stagedBy.get(t.teamId);
+      // Only the switches the editor changed come from the row; every other one reads the live
+      // value now, so a copy of a switch that has since moved (Results, competition's) is never used.
+      const touched = touchedBy.get(t.teamId);
       const raw: SiteTeamSwitches = st
         ? {
-            onSite: st.on_site,
-            showCoach: st.show_coach,
-            showTimetable: st.show_timetable,
-            showResults: st.show_results,
+            onSite: touched?.has("onSite") ? st.on_site : live.onSite,
+            showCoach: touched?.has("showCoach") ? st.show_coach : live.showCoach,
+            showTimetable: touched?.has("showTimetable") ? st.show_timetable : live.showTimetable,
+            showResults: touched?.has("showResults") ? st.show_results : live.showResults,
           }
         : live;
       const ctx = {
@@ -162,13 +195,18 @@ async function view(a: Caller): Promise<SiteTeamsView> {
     })
     .sort((x, y) => x.name.localeCompare(y.name));
   return {
-    teams: rows,
-    shown: rows.filter((r) => r.next.onSite).length,
-    total: rows.length,
-    changes: rows.filter((r) => r.changed).length,
-    canEdit: true,
+    page: {
+      teams: rows,
+      shown: rows.filter((r) => r.next.onSite).length,
+      total: rows.length,
+      changes: rows.filter((r) => r.changed).length,
+      canEdit: true,
+    },
+    touchedBy,
   };
 }
+
+const view = async (a: Caller): Promise<SiteTeamsView> => (await load(a)).page;
 
 /** `GET /marketing/site/teams` */
 export const siteTeams = api(
@@ -185,12 +223,11 @@ interface StageRequest extends Idem {
   changes: SiteTeamStageInput[];
 }
 
-const SWITCHES = ["onSite", "showCoach", "showTimetable", "showResults"] as const;
-
 /**
  * `PUT /marketing/site/teams` — stage switches. Only the switches given change; the rest stay as
- * they are (staged or published). A change that puts a team back as published drops its staged row.
- * Nothing reaches the site until `publishSiteTeams`.
+ * they are (staged or published). A staged row remembers which switches the editor changed; a switch
+ * put back as published stops being one, and a row with none left is dropped. Nothing reaches the
+ * site until `publishSiteTeams`.
  */
 export const stageSiteTeams = api(
   { expose: true, auth: true, method: "PUT", path: "/marketing/site/teams" },
@@ -233,7 +270,7 @@ export const stageSiteTeams = api(
           key: req.idempotencyKey,
         },
         async () => {
-          const now = await view(a);
+          const { page: now, touchedBy } = await load(a);
           const byTeam = new Map(now.teams.map((t) => [t.teamId, t]));
           for (const c of req.changes) {
             const t = byTeam.get(c.teamId);
@@ -252,14 +289,19 @@ export const stageSiteTeams = api(
           await inTenant(a, async (em) => {
             for (const c of req.changes) {
               const t = byTeam.get(c.teamId)!;
-              const next: SiteTeamSwitches = {
-                onSite: c.onSite ?? t.switches.onSite,
-                showCoach: c.showCoach ?? t.switches.showCoach,
-                showTimetable: c.showTimetable ?? t.switches.showTimetable,
-                // An under-9 group's results stay hidden whatever was asked.
-                showResults: t.resultsLocked ? false : (c.showResults ?? t.switches.showResults),
-              };
-              if (siteTeamsEqual(next, t.published))
+              // `t.switches` already reads the live value for every switch not staged by the editor.
+              const next: SiteTeamSwitches = { ...t.switches };
+              const touched = new Set(touchedBy.get(c.teamId));
+              for (const k of SWITCHES)
+                if (c[k] !== undefined) {
+                  next[k] = c[k];
+                  touched.add(k);
+                }
+              // An under-9 group's results never turn on; only "hidden" can be asked for.
+              if (t.resultsLocked && next.showResults) touched.delete("showResults");
+              // A switch put back as published is no longer a change.
+              for (const k of touched) if (next[k] === t.published[k]) touched.delete(k);
+              if (!touched.size)
                 await em.execute(
                   `DELETE FROM site_team_staged WHERE tenant_id = ?::uuid AND team_ref = ?`,
                   [tid(em), c.teamId],
@@ -267,19 +309,23 @@ export const stageSiteTeams = api(
               else
                 await em.execute(
                   `INSERT INTO site_team_staged
-                     (tenant_id, team_ref, on_site, show_coach, show_timetable, show_results, staged_by, staged_at)
-                   VALUES (?::uuid, ?, ?, ?, ?, ?, ?::uuid, now())
+                     (tenant_id, team_ref, on_site, show_coach, show_timetable, show_results, touched, staged_by, staged_at)
+                   VALUES (?::uuid, ?, ?, ?, ?, ?, ?::text[], ?::uuid, now())
                    ON CONFLICT (tenant_id, team_ref) DO UPDATE SET
                      on_site = EXCLUDED.on_site, show_coach = EXCLUDED.show_coach,
                      show_timetable = EXCLUDED.show_timetable, show_results = EXCLUDED.show_results,
+                     touched = EXCLUDED.touched,
                      staged_by = EXCLUDED.staged_by, staged_at = EXCLUDED.staged_at`,
                   [
                     tid(em),
                     c.teamId,
-                    next.onSite,
-                    next.showCoach,
-                    next.showTimetable,
-                    next.showResults,
+                    // A switch the editor did not change keeps the published value as filler: it is
+                    // never read back (see `load`).
+                    touched.has("onSite") ? next.onSite : t.published.onSite,
+                    touched.has("showCoach") ? next.showCoach : t.published.showCoach,
+                    touched.has("showTimetable") ? next.showTimetable : t.published.showTimetable,
+                    touched.has("showResults") ? next.showResults : t.published.showResults,
+                    `{${[...touched].join(",")}}`,
                     fromPublicId("user", a.userID),
                   ],
                 );
@@ -345,7 +391,7 @@ export const publishSiteTeams = api(
           key: req.idempotencyKey,
         },
         async () => {
-          const now = await view(a);
+          const { page: now, touchedBy } = await load(a);
           const changed = now.teams.filter((t) => t.changed);
           if (!changed.length) return now;
           // Results first (competition decides who may); a refusal stops here with nothing half done.
@@ -361,7 +407,12 @@ export const publishSiteTeams = api(
               );
           for (const t of changed) {
             const c = compBy.get(t.teamId);
-            if (!c || t.switches.showResults === c.showResults) continue;
+            // Results is written only when the editor changed it (never from a copy of the value
+            // at staging time), it still differs from competition's now, and turning it on is still
+            // allowed (an under-9 group never shows results).
+            if (!c || !touchedBy.get(t.teamId)?.has("showResults")) continue;
+            if (t.switches.showResults === c.showResults) continue;
+            if (t.switches.showResults && c.underNine) continue;
             await competition.saveTeamSite({
               idempotencyKey: `${req.idempotencyKey}:${t.teamId}`,
               teamId: t.teamId,
@@ -370,14 +421,18 @@ export const publishSiteTeams = api(
             });
           }
           await inTenant(a, async (em) => {
-            for (const t of changed)
+            for (const t of changed) {
+              // Only the switches the editor changed are written; the others keep what the site shows.
+              const own = SWITCHES.filter(
+                (k) => k !== "showResults" && touchedBy.get(t.teamId)?.has(k),
+              );
+              if (!own.length) continue;
               await em.execute(
                 `INSERT INTO site_team_switches
                    (tenant_id, team_ref, on_site, show_coach, show_timetable, updated_by, updated_at)
                  VALUES (?::uuid, ?, ?, ?, ?, ?::uuid, now())
                  ON CONFLICT (tenant_id, team_ref) DO UPDATE SET
-                   on_site = EXCLUDED.on_site, show_coach = EXCLUDED.show_coach,
-                   show_timetable = EXCLUDED.show_timetable,
+                   ${own.map((k) => `${STAGED_COL[k]} = EXCLUDED.${STAGED_COL[k]}`).join(", ")},
                    updated_by = EXCLUDED.updated_by, updated_at = EXCLUDED.updated_at`,
                 [
                   tid(em),
@@ -388,6 +443,7 @@ export const publishSiteTeams = api(
                   fromPublicId("user", a.userID),
                 ],
               );
+            }
             // Only the rows of teams this member can see: staged work on teams outside their reach stays.
             await em.execute(
               `DELETE FROM site_team_staged WHERE tenant_id = ?::uuid AND team_ref = ANY(?::text[])`,

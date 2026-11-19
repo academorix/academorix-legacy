@@ -1,7 +1,7 @@
 import { fromPublicId, withTenant } from "@academorix/db";
 import type { SiteDocumentV2 } from "@academorix/domain";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { marketing, scheduling, settings, tenancy } from "~encore/clients";
+import { competition, marketing, scheduling, settings, tenancy } from "~encore/clients";
 
 import { world, type World } from "../../academy/competition/test-world";
 import { idem } from "../../lib/testing";
@@ -205,6 +205,97 @@ describe("the teams page", () => {
     await withTenant(await getOrm(), { tenantID: A.tenantId }, (em) =>
       em.execute(`DELETE FROM site_team_staged WHERE team_ref = ?`, [stray]),
     );
+  });
+
+  describe("Results is competition's: publish writes it only when the editor changed it (hr-36)", () => {
+    const compResults = async () =>
+      (await competition.siteResultTeams({ authData: A.owner })).teams.find(
+        (t) => t.teamId === A.u10.id,
+      )!;
+    // A competition manager sets the team's Results switch (not through the Teams page).
+    const setComp = async (showResults: boolean) =>
+      competition.saveTeamSite(
+        {
+          idempotencyKey: idem(),
+          teamId: A.u10.id,
+          showResults,
+          hideScores: (await compResults()).hideScores,
+        },
+        { authData: A.owner },
+      );
+    const publish = () =>
+      marketing.publishSiteTeams({ idempotencyKey: idem() }, { authData: A.owner });
+
+    it("a staged change to another switch never writes Results back after competition hid it", async () => {
+      await setComp(true);
+      await stage([{ teamId: A.u10.id, showCoach: false }]);
+      // The manager hides the results after staging.
+      await setComp(false);
+      // The row follows the live Results value: it is not a staged change.
+      expect(row(await view(), A.u10.id)).toMatchObject({
+        changed: true,
+        switches: { showCoach: false, showResults: false },
+        published: { showResults: false },
+      });
+      const published = await publish();
+      expect((await compResults()).showResults).toBe(false);
+      expect(row(published, A.u10.id)).toMatchObject({
+        published: { showCoach: false, showResults: false },
+      });
+      expect(published.changes).toBe(0);
+      // The other way round: competition turned it on after staging, a coach-only publish leaves it on.
+      await stage([{ teamId: A.u10.id, showCoach: true }]);
+      await setComp(true);
+      await publish();
+      expect((await compResults()).showResults).toBe(true);
+    });
+
+    it("a Results change the editor staged is written at publish, and only then", async () => {
+      await stage([{ teamId: A.u10.id, showResults: false }]);
+      expect((await compResults()).showResults).toBe(true);
+      await publish();
+      expect((await compResults()).showResults).toBe(false);
+      await stage([{ teamId: A.u10.id, showResults: true }]);
+      expect((await compResults()).showResults).toBe(false);
+      await publish();
+      expect((await compResults()).showResults).toBe(true);
+    });
+
+    it("a row with no record of what the editor changed never writes Results", async () => {
+      await setComp(false);
+      // A row as an older version wrote it: a full snapshot, Results on, no list of changes.
+      await withTenant(await getOrm(), { tenantID: A.tenantId }, (em) =>
+        em.execute(
+          `INSERT INTO site_team_staged (tenant_id, team_ref, on_site, show_coach, show_timetable, show_results, touched, staged_by)
+           VALUES (?::uuid, ?, true, false, true, true, NULL, ?::uuid)
+           ON CONFLICT (tenant_id, team_ref) DO UPDATE SET show_coach = false, show_results = true, touched = NULL`,
+          [fromPublicId("tenant", A.tenantId), A.u10.id, fromPublicId("user", A.owner.userID)],
+        ),
+      );
+      const r = row(await view(), A.u10.id);
+      expect(r).toMatchObject({
+        changed: true,
+        switches: { showCoach: false, showResults: false },
+      });
+      await publish();
+      expect((await compResults()).showResults).toBe(false);
+      expect(row(await view(), A.u10.id).published.showCoach).toBe(false);
+      // Put the team back as the other tests expect it.
+      await stage([{ teamId: A.u10.id, showCoach: true }]);
+      await publish();
+      await setComp(true);
+    });
+
+    it("a switch put back as published stops being a staged change, the others stay", async () => {
+      await stage([{ teamId: A.u10.id, showCoach: false, showResults: false }]);
+      await stage([{ teamId: A.u10.id, showResults: true }]);
+      const r = row(await view(), A.u10.id);
+      expect(r).toMatchObject({ changed: true, switches: { showCoach: false, showResults: true } });
+      await publish();
+      expect((await compResults()).showResults).toBe(true);
+      await stage([{ teamId: A.u10.id, showCoach: true }]);
+      await publish();
+    });
   });
 
   it("a Results section can't name a team the member may not choose, like a programme's team (SI22)", async () => {

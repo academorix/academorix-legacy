@@ -53,8 +53,10 @@ export interface SiteOfferFacts {
   /** Programme scope paths the offer is limited to; empty = every group. */
   scopePaths: string[];
   /**
-   * The discount has a code, a minimum order or a per-payer limit: check-out may not give it at the
-   * listed price, so the site shows its terms but no "price after the offer" (SI28).
+   * Check-out may not give the discount at the listed price, so the site shows its terms but no
+   * "price after the offer" (SI28). Every stored discount is restricted: check-out applies one only
+   * through a typed promo code (a code-less one is never applied), and then still enforces its per-payer
+   * limit and minimum order.
    */
   restricted?: boolean;
 }
@@ -90,7 +92,6 @@ interface DiscountSqlRow {
   active: boolean;
   scope_paths: unknown;
   redeemed: string | number;
-  restricted: boolean;
 }
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -151,7 +152,6 @@ const DISCOUNT_SELECT = `
          to_char(d.valid_from, 'YYYY-MM-DD') AS valid_from,
          to_char(d.valid_until, 'YYYY-MM-DD') AS valid_until,
          d.max_redemptions, d.active, d.session_eligibility->'scopePaths' AS scope_paths,
-         (d.code IS NOT NULL OR d.per_payer_limit IS NOT NULL OR d.min_subtotal_minor > 0) AS restricted,
          (SELECT COUNT(*) FROM discount_redemptions r
            WHERE r.tenant_id = d.tenant_id AND r.discount_id = d.id)::text AS redeemed
     FROM discounts d
@@ -189,7 +189,9 @@ const sqlWire = (r: DiscountSqlRow, today: string): SiteOfferChoiceFacts | null 
     endsOn,
     targets,
     scopePaths: paths(r.scope_paths),
-    ...(r.restricted ? { restricted: true } : {}),
+    // No discount is unrestricted: a code-less one is never applied at check-out (orders.ts looks a discount
+    // up by its typed code only), so a public "after" price for it would be a price nobody is charged (SI28).
+    restricted: true,
   };
 };
 

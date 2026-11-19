@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
+import { ERROR_CODES } from "@academorix/domain";
 import { commerce, tenancy } from "~encore/clients";
 
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
@@ -38,6 +39,8 @@ async function academy(tag: string) {
     active?: boolean;
     maxRedemptions?: number | null;
     scopePaths?: string[];
+    perPayerLimit?: number | null;
+    minSubtotalMinor?: number;
   }) =>
     commerce.upsertDiscount(
       {
@@ -51,8 +54,8 @@ async function academy(tag: string) {
         validFrom: o.validFrom ?? null,
         validUntil: o.validUntil ?? null,
         maxRedemptions: o.maxRedemptions ?? null,
-        perPayerLimit: null,
-        minSubtotalMinor: 0,
+        perPayerLimit: o.perPayerLimit ?? null,
+        minSubtotalMinor: o.minSubtotalMinor ?? 0,
         active: o.active ?? true,
         ...(o.scopePaths ? { sessionEligibility: { scopePaths: o.scopePaths } } : {}),
       },
@@ -119,7 +122,26 @@ async function academy(tag: string) {
     },
     { authData: owner },
   );
-  return { ...t, owner, coach, early, promo, ended, later, off, full, camp, kit };
+  // No code, no per-payer limit, no minimum: the plainest discount, which check-out never applies (SI28).
+  const bare = await discount({ name: "Bare early bird", appliesTo: ["camp"] });
+  const limited = await discount({ name: "Limited", appliesTo: ["camp"], perPayerLimit: 1 });
+  const minimum = await discount({ name: "Minimum", appliesTo: ["camp"], minSubtotalMinor: 5000 });
+  return {
+    ...t,
+    owner,
+    coach,
+    early,
+    promo,
+    ended,
+    later,
+    off,
+    full,
+    camp,
+    kit,
+    bare,
+    limited,
+    minimum,
+  };
 }
 
 let A: Awaited<ReturnType<typeof academy>>;
@@ -169,6 +191,10 @@ describe("today is required (follow-up 47)", () => {
         commerce.siteOffers({ tenantId: A.tenantId, refs: ["sibling"], campRefs: [], today }),
       ).rejects.toMatchObject({ code: "invalid_argument" });
   });
+
+  it("the refusal's error code is in the catalogue", () => {
+    expect(ERROR_CODES).toContain("commerce_today_required");
+  });
 });
 
 describe("siteOffers (public terms, no caller)", () => {
@@ -211,6 +237,8 @@ describe("siteOffers (public terms, no caller)", () => {
         endsOn: null,
         targets: ["membership"],
         scopePaths: [A.rootPath],
+        // No code either: check-out never applies a code-less discount, so no "after" price (SI28).
+        restricted: true,
       },
     ]);
     expect(camps).toEqual([{ ref: A.camp.id, amountMinor: 60_000, currency: "AED" }]);
@@ -313,10 +341,26 @@ describe("siteOfferChoices (the drawer, as the editor)", () => {
       },
     ]);
     expect(JSON.stringify(r)).not.toContain("EARLY-SECRET");
-    // SI28: a code, a minimum order or a per-payer limit marks the offer restricted (no "after" price).
-    expect(by.get(A.early.id)?.restricted).toBe(true);
-    expect(by.get(A.later.id)?.restricted).toBeUndefined();
-    expect(by.get(A.full.id)?.restricted).toBeUndefined();
+    // SI28: check-out applies a discount only through a typed code, so every offer is restricted
+    // (no "after" price): with a code, a limit or a minimum, and with none of the three.
+    for (const d of [A.early, A.later, A.full, A.promo, A.bare, A.limited, A.minimum])
+      expect(by.get(d.id)?.restricted, d.id).toBe(true);
+  });
+
+  it("a code-less discount with no limit and no minimum reaches the public terms as restricted", async () => {
+    const { offers } = await commerce.siteOffers({
+      tenantId: A.tenantId,
+      refs: [A.bare.id, A.limited.id, A.minimum.id],
+      today: TODAY,
+    });
+    expect(offers.map((o) => [o.ref, o.restricted])).toEqual(
+      expect.arrayContaining([
+        [A.bare.id, true],
+        [A.limited.id, true],
+        [A.minimum.id, true],
+      ]),
+    );
+    expect(offers).toHaveLength(3);
   });
 
   it("staff who may not change offers see the terms of the offers the site names, without a staff name (F70)", async () => {

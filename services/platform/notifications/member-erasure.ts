@@ -12,8 +12,17 @@ import { getOrm } from "./orm";
  *   DELETED  their push device tokens (`push_devices`: Expo tokens and browser subscriptions),
  *            the read-model copy of their marketing consents (`marketing_consents`; the ledger of
  *            decisions is marketing's own append-only record and stays);
- *   CLEARED  the SHA-256 of the number an SMS / WhatsApp went to (`deliveries.to_hash`) on their
- *            deliveries — the delivery rows themselves stay (the academy's delivery log).
+ *            the per-number contact rows of the numbers their SMS / WhatsApp went to
+ *            (`sms_contacts`: the SMS STOP; `whatsapp_contacts`: the 24-hour window and STOP),
+ *            found through their deliveries' `to_hash` before it is cleared. The rows are keyed by
+ *            the number's SHA-256 alone, which anyone holding (or enumerating) the number can match,
+ *            so a STOP is not kept for an erased member: their number is cleared everywhere else
+ *            too, and sending to it again needs someone to enter it again. A row whose hash is also
+ *            on another member's delivery in that academy stays (a shared number: its STOP and
+ *            window belong to that member as well, and dropping them would text someone who said
+ *            STOP);
+ *   CLEARED  the SHA-256 of the number or address a message went to (`deliveries.to_hash`) on
+ *            their deliveries — the delivery rows themselves stay (the academy's delivery log).
  *   KEPT     the inbox and the delivery log rows (titles may name a child; the delivery log is
  *            the academy's record): reported for a decision, not changed here.
  * Idempotent: a redelivery changes nothing. Counts only are logged on failure, never values.
@@ -21,10 +30,14 @@ import { getOrm } from "./orm";
  * published inside the academy's transaction, before it commits, with a stable dedupeKey: a failed
  * publish rolls the change back for the redelivery to redo.
  */
-export async function onAccountErased(
-  msg: AccountErasedV1,
-): Promise<{ devices: number; hashes: number; consents: number }> {
-  const out = { devices: 0, hashes: 0, consents: 0 };
+export async function onAccountErased(msg: AccountErasedV1): Promise<{
+  devices: number;
+  hashes: number;
+  consents: number;
+  smsContacts: number;
+  whatsappContacts: number;
+}> {
+  const out = { devices: 0, hashes: 0, consents: 0, smsContacts: 0, whatsappContacts: 0 };
   if (msg.version !== 1) return out;
   const u = fromPublicId("user", msg.userId);
   const orm = await getOrm();
@@ -32,11 +45,11 @@ export async function onAccountErased(
     try {
       await withTenant(orm, { tenantID }, async (em) => {
         const t = fromPublicId("tenant", tenantID);
-        const n = async (sql: string): Promise<number> =>
+        const n = async (sql: string, params: string[] = [t, u]): Promise<number> =>
           (
             await em.execute<{ n: number }[]>(
               `WITH d AS (${sql} RETURNING 1) SELECT count(*)::int AS n FROM d`,
-              [t, u],
+              params,
             )
           )[0]?.n ?? 0;
         const devices = await n(
@@ -47,12 +60,31 @@ export async function onAccountErased(
         );
         out.devices += devices;
         out.consents += consents;
+        // Before the hashes are cleared: they are the only link from the member to these rows.
+        const contacts = (table: "sms_contacts" | "whatsapp_contacts") =>
+          n(
+            `DELETE FROM ${table} c
+              WHERE c.tenant_id = ?::uuid
+                AND c.to_hash IN (
+                  SELECT d.to_hash FROM deliveries d
+                   WHERE d.tenant_id = c.tenant_id AND d.recipient_user_id = ?::uuid
+                     AND d.channel IN ('sms', 'whatsapp') AND d.to_hash IS NOT NULL)
+                AND NOT EXISTS (
+                  SELECT 1 FROM deliveries o
+                   WHERE o.tenant_id = c.tenant_id AND o.to_hash = c.to_hash
+                     AND o.recipient_user_id <> ?::uuid)`,
+            [t, u, u],
+          );
+        const smsContacts = await contacts("sms_contacts");
+        const whatsappContacts = await contacts("whatsapp_contacts");
+        out.smsContacts += smsContacts;
+        out.whatsappContacts += whatsappContacts;
         const hashes = await n(
           `UPDATE deliveries SET to_hash = NULL
             WHERE tenant_id = ?::uuid AND recipient_user_id = ?::uuid AND to_hash IS NOT NULL`,
         );
         out.hashes += hashes;
-        if (devices + consents + hashes > 0)
+        if (devices + consents + hashes + smsContacts + whatsappContacts > 0)
           await recordSystemAudit(tenantID, "Account erasure", {
             action: "notifications_member.erased",
             scopePath: "",
@@ -61,6 +93,8 @@ export async function onAccountErased(
               { field: "pushDevicesDeleted", after: devices, class: "internal" },
               { field: "marketingConsentCopiesDeleted", after: consents, class: "internal" },
               { field: "deliveryHashesCleared", after: hashes, class: "internal" },
+              { field: "smsContactsDeleted", after: smsContacts, class: "internal" },
+              { field: "whatsappContactsDeleted", after: whatsappContacts, class: "internal" },
             ],
             dedupeKey: `notifications.erased:${tenantID}:${msg.userId}`,
           });

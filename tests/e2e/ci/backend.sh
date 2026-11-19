@@ -111,8 +111,11 @@ cmd_seed() {
   out="$TMP/seed-world.json"
   started=$SECONDS
   set +e
-  code="$(curl -sS -o "$out" -w '%{http_code}' --max-time 2700 -X POST "$API_URL/dev/seed-world" \
-    -H 'content-type: application/json' -d "$body")"
+  # The JSON (it holds the demo password) goes to curl on STDIN (`--data-binary @-`), never as a command argument:
+  # an argument is visible to every user of the runner in `ps` and /proc/<pid>/cmdline. `printf` is a shell
+  # builtin, so the value is not on any process's command line either.
+  code="$(printf '%s' "$body" | curl -sS -o "$out" -w '%{http_code}' --max-time 2700 -X POST "$API_URL/dev/seed-world" \
+    -H 'content-type: application/json' --data-binary @-)"
   rc=$?
   set -e
   took=$(((SECONDS - started) / 60))

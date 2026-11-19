@@ -66,6 +66,7 @@ export function DesktopBridge() {
       preferences: dt("console.desktop.menu.preferences"),
       shortcuts: t("console.shortcuts.title"),
       "help-site": dt("console.desktop.menu.helpSite"),
+      "whats-new": dt("console.desktop.menu.whatsNew"),
       contact: dt("console.desktop.menu.contact"),
       "privacy-policy": dt("console.desktop.menu.privacy"),
       terms: dt("console.desktop.menu.terms"),

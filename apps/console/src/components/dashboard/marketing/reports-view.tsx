@@ -6,10 +6,11 @@ import { Button, Card, Description, Input, Label, TextField } from "@heroui/reac
 import { useMemo, useState } from "react";
 
 import { useI18n, useT } from "@/lib/i18n";
-import { SummaryTable } from "@/components/platform";
+import { Notice, SummaryTable } from "@/components/platform";
 import { isSecondFactorRequired } from "@/components/platform/errors";
 import { notify } from "@/components/platform/notify";
 
+import { monthRangeProblem } from "./campaigns-model";
 import { exportQueuedMessage } from "../notifications/running-jobs";
 import { ErrorNote, PageHeader, RowsSkeleton } from "../ui";
 import { useChannelLabel, useErrorText, useFormatNumber } from "./shared";
@@ -40,12 +41,16 @@ export function MarketingReportsView() {
   const errorText = useErrorText();
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
+  const problem = monthRangeProblem(from, to);
   const query = useMemo<MarketingReportQuery>(
-    () => ({
-      ...(MONTH.test(from) ? { from } : {}),
-      ...(MONTH.test(to) ? { to } : {}),
-    }),
-    [from, to],
+    () =>
+      problem
+        ? {}
+        : {
+            ...(MONTH.test(from) ? { from } : {}),
+            ...(MONTH.test(to) ? { to } : {}),
+          },
+    [from, to, problem],
   );
   const q = useMarketingReport(query);
   const csv = useMarketingReportCsv();
@@ -73,7 +78,12 @@ export function MarketingReportsView() {
     <div className="space-y-6">
       <PageHeader
         actions={
-          <Button isPending={csv.isPending} variant="secondary" onPress={() => void exportCsv()}>
+          <Button
+            isDisabled={problem !== null}
+            isPending={csv.isPending}
+            variant="secondary"
+            onPress={() => void exportCsv()}
+          >
             <ArrowDownToLine aria-hidden className="size-4" />
             {t("marketing.report.exportCsv")}
           </Button>
@@ -100,6 +110,11 @@ export function MarketingReportsView() {
               : t("marketing.report.defaultRange")}
           </Description>
         </div>
+        {problem ? (
+          <div className="px-4 pt-3">
+            <Notice kind="warning">{t(`marketing.report.problem.${problem}`)}</Notice>
+          </div>
+        ) : null}
         {q.isError ? (
           <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
         ) : !q.data ? (

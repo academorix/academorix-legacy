@@ -8,6 +8,10 @@
  * counts, exclusions) so no screen recomputes consent or a permission.
  */
 import type {
+  AbMetric,
+  AbTest,
+  AbVariantKey,
+  AbVariantStats,
   AccountModel,
   AudienceBucket,
   AudienceFilters,
@@ -84,6 +88,8 @@ export interface CampaignDetail extends CampaignSummary {
   cancelledAt: Iso | null;
   version: number;
   can: CampaignCan;
+  /** A/B test (row 2.74): variants, share, metric, wait and — once picked — the winner. */
+  abTest: AbTest | null;
 }
 
 export interface CampaignQuery {
@@ -107,6 +113,8 @@ export interface CampaignInput extends Idempotent {
   channels: readonly MarketingChannel[];
   templateId?: Id<"marketingTemplate"> | null;
   content: MarketingContent;
+  /** Test variants first (bulk, one-off sends only). */
+  abTest?: AbTest | null;
 }
 
 export interface CampaignPatch extends Idempotent {
@@ -118,6 +126,8 @@ export interface CampaignPatch extends Idempotent {
   channels?: readonly MarketingChannel[];
   templateId?: Id<"marketingTemplate"> | null;
   content?: MarketingContent;
+  /** null removes the A/B test; absent leaves it. */
+  abTest?: AbTest | null;
 }
 
 export interface CampaignScheduleInput extends Idempotent {
@@ -135,6 +145,8 @@ export interface TestSendInput extends Idempotent {
   campaignId: Id<"campaign">;
   channels: readonly MarketingChannel[];
   locale: MarketingLocale;
+  /** A/B campaigns: the variant to preview. */
+  variant?: AbVariantKey | null;
 }
 
 /** Test sends go to the requester's own address / devices / number only (2.4). */
@@ -163,6 +175,42 @@ export interface CampaignResultsView {
   /** Latest 50 recipient-channel rows (names only; no address). */
   recent: readonly CampaignSendRow[];
   updatedAt: Iso;
+  /** Per-variant results of an A/B campaign (rate on the metric, 0–1); null otherwise. */
+  ab: {
+    metric: AbMetric;
+    winner: AbVariantKey | null;
+    decideAt: Iso | null;
+    variants: readonly (AbVariantStats & { rate: number })[];
+  } | null;
+}
+
+// ───────────────────────────── contact import (row 2.75) ─────────────────────────────
+
+/** A CSV import: counts only — nobody is named, no address is kept. */
+export interface ContactImport {
+  id: Id<"contactImport">;
+  channels: readonly MarketingChannel[];
+  evidence: string;
+  rows: number;
+  invalid: number;
+  unmatched: number;
+  /** Not a guardian or adult athlete here (a minor is counted here, never named). */
+  notEligible: number;
+  already: number;
+  optedOut: number;
+  invited: number;
+  sent: number;
+  confirmed: number;
+  createdByName: string;
+  createdAt: Iso;
+}
+
+export interface ContactImportInput extends Idempotent {
+  /** The CSV file's text; only the email column is read. */
+  csv: string;
+  channels: readonly MarketingChannel[];
+  /** Where the academy collected the consent (no personal details). */
+  evidence: string;
 }
 
 // ───────────────────────────── audiences ─────────────────────────────
@@ -687,6 +735,9 @@ export interface MarketingApi {
   cancelCampaign(input: CampaignTransitionInput): Promise<CampaignDetail>;
   testSendCampaign(input: TestSendInput): Promise<TestSendResult>;
   campaignResults(campaignId: Id<"campaign">): Promise<CampaignResultsView>;
+  // contact import with double opt-in (row 2.75)
+  contactImports(): Promise<{ items: readonly ContactImport[] }>;
+  importContacts(input: ContactImportInput): Promise<ContactImport>;
   // audiences
   audiences(): Promise<{ items: readonly AudienceView[] }>;
   audienceOptions(): Promise<MarketingAudienceOptions>;

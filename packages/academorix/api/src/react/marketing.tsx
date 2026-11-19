@@ -40,6 +40,7 @@ export const marketingKeys = {
   referrals: (q?: ReferralQuery) => ["marketing", "referrals", q ?? {}] as const,
   myReferral: ["marketing", "my-referral"] as const,
   shortLinks: ["marketing", "short-links"] as const,
+  imports: ["marketing", "imports"] as const,
   shortLinkScans: (id: string, days?: number) =>
     ["marketing", "short-link-scans", id, days ?? null] as const,
 };
@@ -241,6 +242,14 @@ export const useUpdateSmsProvider = () => useMarketingWrite("updateSmsProvider")
 export const useSetSmsCredentials = () => useMarketingWrite("setSmsCredentials");
 export const useVerifySmsProvider = () => useMarketingWrite("verifySmsProvider");
 export const useApplyReferralReward = () => useMarketingWrite("applyReferralReward");
+
+/** CSV contact imports (row 2.75): counts per import, newest first. */
+export const useContactImports = () => {
+  const api = useApi();
+  return useQuery({ queryKey: marketingKeys.imports, queryFn: () => api.contactImports() });
+};
+
+export const useImportContacts = () => useMarketingWrite("importContacts");
 
 /** Short links + QR (row 11.7): the academy's links, newest first. */
 export const useShortLinks = () => {

@@ -68,6 +68,16 @@ export const MARKETING_ROUTES: HttpRoutes = {
     endpoint: "GET /marketing/campaigns/:campaignId/results",
     impl: (c) => (id) => wire(c.enc.marketing.campaignResults(id)),
   },
+  contactImports: {
+    service: "marketing",
+    endpoint: "GET /marketing/imports",
+    impl: (c) => () => wire(c.enc.marketing.contactImports()),
+  },
+  importContacts: {
+    service: "marketing",
+    endpoint: "POST /marketing/imports",
+    impl: (c) => (i) => wire(c.enc.marketing.importContacts(w(i))),
+  },
   audiences: {
     service: "marketing",
     endpoint: "GET /marketing/audiences",

@@ -1,4 +1,8 @@
 import type {
+  AbMetric,
+  AbTest,
+  AbVariantKey,
+  AbVariantStats,
   AudienceFilters,
   CampaignResults,
   CampaignSchedule,
@@ -47,6 +51,13 @@ export interface CampaignDetailWire extends CampaignSummaryWire {
   cancelledAt: string | null;
   version: number;
   can: CampaignCanWire;
+  /** A/B test (row 2.74): variants, share, metric, wait and — once picked — the winner. */
+  abTest: AbTest | null;
+}
+
+/** One A/B variant's measures and its rate on the test's metric (0–1). */
+export interface AbVariantResultWire extends AbVariantStats {
+  rate: number;
 }
 
 export interface CampaignSendRowWire {
@@ -64,6 +75,13 @@ export interface CampaignResultsViewWire {
   results: CampaignResults;
   recent: CampaignSendRowWire[];
   updatedAt: string;
+  /** Per-variant results of an A/B campaign; null otherwise. */
+  ab: {
+    metric: AbMetric;
+    winner: AbVariantKey | null;
+    decideAt: string | null;
+    variants: AbVariantResultWire[];
+  } | null;
 }
 
 export interface AudienceViewWire {

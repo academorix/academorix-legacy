@@ -37,6 +37,8 @@ const TENANT_TABLES = [
   "site_live_documents",
   "referral_codes",
   "referrals",
+  "contact_imports",
+  "consent_confirmations",
 ];
 
 const code = async (p: Promise<unknown>) => {

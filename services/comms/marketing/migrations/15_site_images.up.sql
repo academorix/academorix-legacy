@@ -38,7 +38,10 @@ CREATE TABLE site_images (
   UNIQUE (tenant_id, file_id),
   CHECK ((people = 'athletes') = (cardinality(athletes) > 0))
 );
-CREATE INDEX site_images_athletes_idx ON site_images USING gin (athletes);
+-- Leads with tenant_id (finding SITE-B17): every read of this table is one academy's, so the index is
+-- searched by tenant first and by the tagged athletes second (btree_gin lets a GIN index hold a uuid).
+CREATE EXTENSION IF NOT EXISTS btree_gin;
+CREATE INDEX site_images_athletes_idx ON site_images USING gin (tenant_id, athletes);
 
 ALTER TABLE site_images ENABLE ROW LEVEL SECURITY;
 ALTER TABLE site_images FORCE ROW LEVEL SECURITY;

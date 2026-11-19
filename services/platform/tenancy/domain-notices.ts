@@ -125,9 +125,12 @@ export async function mailDomainNotice(
             .update(`domain-status:${dedupe}:${address}`)
             .digest("hex"),
         });
-        // The endpoint answers a status for a provider refusal, a bounce or a skipped send: only
-        // "sent" went out, so only "sent" is reported to the caller (its "none sent" guard reads this).
-        if (r.status === "sent") sent.push(address);
+        // The endpoint answers a status for a provider refusal or a bounce instead of throwing: those
+        // two never reached the person and are not reported to the caller (its "none sent" guard reads
+        // this). "skipped" is a send left out on purpose (a demo-world address, no provider on a
+        // developer's machine; a missing key in a cloud environment is "failed"): nobody is waiting
+        // for it, so it counts as handled.
+        if (r.status === "sent" || r.status === "skipped") sent.push(address);
         else
           warn("tenancy: domain mail not delivered", {
             kind,

@@ -758,6 +758,23 @@ const liveHostDeps = (): HostCheckDeps => ({
   target: envConfig().customDomainTarget,
 });
 
+/** One more failed daily check on a verified host (a miss also stamps the time; an unknown does not). */
+async function countFailedCheck(
+  orm: Awaited<ReturnType<typeof getOrm>>,
+  id: string,
+  stamp = false,
+): Promise<HostRow> {
+  const [r] = await withGlobal(orm, (em) =>
+    em.execute<HostRow[]>(
+      `UPDATE realm_hosts SET failed_checks = failed_checks + 1${
+        stamp ? ", last_checked_at = now()" : ""
+      } WHERE id = ? RETURNING ${HOST_COLUMNS}`,
+      [id],
+    ),
+  );
+  return r!;
+}
+
 /**
  * Check a realm host's DNS (TXT ownership, then routing) and, once verified, its Cloudflare
  * certificate. A host verified by another realm or as an academy's custom domain stays pending
@@ -787,10 +804,15 @@ export async function verifyRealmHost(
     problem = await checkDomain(row.host, row.verification_token, deps.target, deps.resolver);
   } catch (e) {
     // The resolver could not answer (SERVFAIL, timeout, refused, try again): the record's state is
-    // UNKNOWN, not missing. Nothing is written, nobody is told and no session ends: the host stays
-    // as it is and the next sweep looks again (domain-health.ts treats an unknown the same way).
-    if (e instanceof DnsLookupUnknown) return hostWire(row);
-    throw e;
+    // UNKNOWN, not missing, so a verified host is never judged on it at once and a manual verify
+    // changes nothing. The daily sweep counts an unknown in `failed_checks`, and a host that stays
+    // unanswered SWEEP_FAILURES sweeps in a row is treated as not routed (a lapsed domain whose
+    // nameserver now answers SERVFAIL would otherwise keep its sign-in and sessions for ever).
+    if (!(e instanceof DnsLookupUnknown)) throw e;
+    if (!opts.sweep || row.status !== "verified") return hostWire(row);
+    if (row.failed_checks + 1 < SWEEP_FAILURES)
+      return hostWire(await countFailedCheck(orm, row.id));
+    problem = "not_routed";
   }
   if (!problem && (await tenantByCustomHost(row.host))) problem = "taken";
   // The daily sweep: a verified host whose record seems gone (an unanswered lookup never gets here:
@@ -802,14 +824,8 @@ export async function verifyRealmHost(
     (problem === "txt_missing" || problem === "not_routed") &&
     row.failed_checks + 1 < SWEEP_FAILURES
   ) {
-    const [kept] = await withGlobal(orm, (em) =>
-      em.execute<HostRow[]>(
-        `UPDATE realm_hosts SET failed_checks = failed_checks + 1, last_checked_at = now()
-          WHERE id = ? RETURNING ${HOST_COLUMNS}`,
-        [row.id],
-      ),
-    );
-    return hostWire(kept!);
+    const kept = await countFailedCheck(orm, row.id, true);
+    return hostWire(kept);
   }
   let cf: { id: string | null; live: boolean; error: string | null } = {
     id: row.cf_hostname_id,

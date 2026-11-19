@@ -59,19 +59,30 @@ describe("domain mail delivery report", () => {
     expect(sent).toEqual(["a@example.org"]);
   });
 
-  it("does not list an address whose send answered failed, bounced or skipped", async () => {
+  it("does not list an address whose send answered failed or bounced", async () => {
     statusFor.set("failed@example.org", "failed");
     statusFor.set("bounced@example.org", "bounced");
+    const sent = await mailDomainNotice(
+      "live",
+      "ten_x",
+      facts,
+      { emails: ["failed@example.org", "bounced@example.org"] },
+      "live:1",
+    );
+    expect(sends).toHaveLength(2);
+    expect(sent).toEqual([]);
+  });
+
+  it("lists an address whose send was skipped on purpose (demo address, no provider locally)", async () => {
     statusFor.set("skipped@example.org", "skipped");
     const sent = await mailDomainNotice(
       "live",
       "ten_x",
       facts,
-      { emails: ["failed@example.org", "bounced@example.org", "skipped@example.org"] },
-      "live:1",
+      { emails: ["skipped@example.org"] },
+      "live:2",
     );
-    expect(sends).toHaveLength(3);
-    expect(sent).toEqual([]);
+    expect(sent).toEqual(["skipped@example.org"]);
   });
 
   it("lists only the addresses that went out when the answers differ, and never throws", async () => {

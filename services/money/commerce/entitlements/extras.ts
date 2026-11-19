@@ -571,7 +571,8 @@ export const listExtras = api(
       return {
         open: got.open,
         // The rule the decide routes check (`extras.decide`, tenant-wide), told to the console.
-        canDecide: holds(a, "extras.decide"),
+        // A support session is refused on the financial-tagged decide routes: never offered there.
+        canDecide: !a.actingFor && holds(a, "extras.decide"),
         extras: got.rows.map((r) => {
           const payerId = pub("user", r.payer_user_id);
           const athleteId = toPublicId("athlete", r.athlete_id);

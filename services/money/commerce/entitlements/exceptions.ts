@@ -320,7 +320,8 @@ export const listEntitlementExceptions = api(
       return {
         open: got.open,
         // The rule the resolve routes check (`entitlements.adjust`, tenant-wide), told to the console.
-        canResolve: holds(a, "entitlements.adjust"),
+        // A support session is refused on the financial-tagged resolve routes: never offered there.
+        canResolve: !a.actingFor && holds(a, "entitlements.adjust"),
         exceptions: got.rows.map((r) => {
           const athleteId = toPublicId("athlete", r.athlete_id);
           return {

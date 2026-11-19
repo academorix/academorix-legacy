@@ -196,6 +196,19 @@ describe("support sessions and logging (static)", () => {
       ).toEqual({ kind: "financial" });
     });
 
+  for (const path of [
+    "/commerce/admin/connect/onboarding",
+    "/commerce/admin/connect/oauth-link",
+    "/commerce/admin/connect/oauth-complete",
+  ])
+    it(`${path} (a Connect write) is tagged financial: a support session is refused`, () => {
+      const at = src.indexOf(`path: "${path}",`);
+      expect(at).toBeGreaterThan(0);
+      const around = src.slice(src.lastIndexOf("api(", at), at + 200);
+      expect(around).not.toContain('method: "GET"');
+      expect(around).toMatch(/tags: \["financial"\]/);
+    });
+
   it("no log call carries a bank detail", () => {
     for (const code of [src, stripeSrc]) {
       const calls = [...code.matchAll(/\b(?:warn|info|error|debug)\(\s*"[^"]*"[\s\S]*?\);/g)].map(

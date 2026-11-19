@@ -22,14 +22,13 @@ import { signStripePayload } from "../stripe";
 import { linkFamily, linkedAthletes } from "../../../academy/people/testing";
 import { makeWorld, type World } from "../test-world";
 import { handleStripeWebhook } from "../webhook";
-import { heldInvoiceRefusal } from "./exceptions";
+import { heldInvoiceRefusal, sweepUnresolved } from "./exceptions";
 import {
   onAttendanceCorrected,
   onAttendanceRecorded,
   onSessionBookingChanged,
 } from "./consumption";
 import { expireHold, expireHolds, PAY_SHEET, type FundingQuoteRequest } from "./funding";
-import { sweepUnresolved } from "./exceptions";
 
 /*
  * Billing day 1, slice 1 (owner decisions 2026-11-14): charge safety and pay as you go.
@@ -532,6 +531,25 @@ describe("R3: a refunded pack takes back its unused credits", () => {
     expect(desk.canResolve).toBe(false);
     expect((await commerce.listExtras({}, { authData: w.finance })).canDecide).toBe(true);
     expect((await commerce.listExtras({}, { authData: w.frontDesk })).canDecide).toBe(false);
+    // A support session (an operator acting for the finance member) is refused on the
+    // financial-tagged decide / resolve routes, so it is never told it may.
+    const support = {
+      ...w.finance,
+      actingFor: {
+        operatorUserID: "usr_op",
+        operatorName: "Support",
+        grantID: "sag_x",
+        grantScope: "academy" as const,
+        sessionID: "ims_x",
+        special: false,
+        expiresAt: new Date(Date.now() + 60_000).toISOString(),
+      },
+    };
+    expect((await commerce.listExtras({}, { authData: support })).canDecide).toBe(false);
+    expect(
+      (await commerce.listEntitlementExceptions({ status: "all" }, { authData: support }))
+        .canResolve,
+    ).toBe(false);
   });
 });
 

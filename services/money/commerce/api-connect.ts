@@ -52,8 +52,11 @@ import {
  *
  * `finance.manage`. Ids and flags only: no identity documents reach us. The one bank detail shown
  * is the payout account's last 4 and bank name (+ the payout schedule), read from Stripe per
- * request (`PayoutDetails`), never stored, never logged, never cached. The three reads that carry
- * it are tagged `financial`: an operator in a support session is refused.
+ * request (`PayoutDetails`), never stored, never logged, never cached. The two reads that carry
+ * it in full (`…/connect/payouts`, `…/connect/balance`) and the three writes (`…/onboarding`,
+ * `…/oauth-link`, `…/oauth-complete`) are tagged `financial`: an operator in a support session is
+ * refused. The status read (`GET …/connect`) is not (CN-15): it answers a support session without
+ * the payout bank or schedule.
  */
 
 type Idem = { idempotencyKey: Header<"Idempotency-Key"> };

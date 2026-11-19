@@ -288,7 +288,8 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
   mediaday: {
     owner: "platform",
     expires: "2027-03-31",
-    reason: "off until the Media day privacy assessment is signed and a real provider is approved",
+    reason:
+      "off in staging and production until the Media day privacy assessment is signed and a real provider is approved (development may switch it on)",
     removal: "services/coaching/mediaday/README.md",
   },
   academyBranding: {

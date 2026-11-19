@@ -81,7 +81,6 @@ export const ACADEMORIX_ROLES = defineRoles(ACADEMORIX_PERMISSIONS, ACADEMORIX_C
       "workforce.view",
       "workforce.manage",
       "workforce.self",
-      "mediaday.manage",
       "expenses.view",
       "expenses.submit",
       "payments.record_desk",

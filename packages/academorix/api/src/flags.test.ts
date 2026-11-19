@@ -163,10 +163,11 @@ describe("module flags", () => {
     expect(MODULE_KEYS.filter((k) => !MODULE_FLAGS[k].pilot).sort()).toEqual(PILOT_OFF_SET);
     // Each carries a note saying why (the next reader of flags.ts).
     for (const k of PILOT_OFF_MODULES) expect(MODULE_FLAGS[k], k).toHaveProperty("note");
-    // Staging: on, except the two that cannot work there (no person registry, no Footbar client).
+    // Staging: on, except the two that cannot work there (no person registry, no Footbar client)
+    // and mediaday (built and kept switched off until its privacy assessment is signed).
     expect(
       MODULE_KEYS.filter((k) => (MODULE_FLAGS[k] as { staging?: boolean }).staging === false),
-    ).toEqual(["globalIds", "wearables"]);
+    ).toEqual(["globalIds", "wearables", "mediaday"]);
     for (const k of MODULE_KEYS) {
       expect([k, "development", defaultFlags("development")[k]]).toEqual([k, "development", true]);
       expect([k, "production", defaultFlags("production")[k]]).toEqual([
@@ -177,7 +178,7 @@ describe("module flags", () => {
       expect([k, "staging", defaultFlags("staging")[k]]).toEqual([
         k,
         "staging",
-        k !== "globalIds" && k !== "wearables",
+        k !== "globalIds" && k !== "wearables" && k !== "mediaday",
       ]);
     }
     // safeguarding and raiseConcern switch together (a concern needs a queue to land in).
@@ -202,10 +203,13 @@ describe("module flags", () => {
     ] as const)
       expect(prod[k], k).toBe(true);
     for (const k of PILOT_OFF_SET) expect(prod[k as ModuleKey], k).toBe(false);
-    // Staging stays on for the cut-back modules, so testers still see them (not globalIds, wearables).
+    // Staging stays on for the cut-back modules, so testers still see them (not globalIds, wearables,
+    // and not mediaday until its privacy assessment is signed).
     const staging = defaultFlags("staging");
     for (const k of PILOT_OFF_SET)
-      expect(staging[k as ModuleKey], k).toBe(k !== "globalIds" && k !== "wearables");
+      expect(staging[k as ModuleKey], k).toBe(
+        k !== "globalIds" && k !== "wearables" && k !== "mediaday",
+      );
     // Off is a default, not a removal: an operator may switch each on (or off) for one academy.
     for (const k of [...PILOT_OFF_MODULES, "safeguarding"] as const)
       expect(overrideRefusal(FLAG_CATALOGUE, k, "tenant", true)).toBeNull();

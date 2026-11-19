@@ -14,6 +14,7 @@ import { sendLimits } from "./cache";
 import { namedRefs } from "./site-references";
 import { DATA_TENANT } from "./site-v2";
 import {
+  DOCUMENT_HANDLE_TTL_SECONDS,
   PREVIEW_TTL_SECONDS,
   VIEW_HANDLE_TTL_SECONDS,
   previewConsoleOrigin,
@@ -22,6 +23,7 @@ import {
   tokenHash,
   type PreviewGrant,
 } from "./site-preview";
+import { publishSiteV2 } from "./test-fixtures";
 
 /*
  * The Website editor's preview (plan sites-builder-2026-11-12 §10, review F8), "Shown on the
@@ -297,6 +299,7 @@ describe("preview token: minting (plan §10)", () => {
     // References and the presence room answer nothing either.
     expect(await marketing.siteReferences({ kind: "team" }, { authData: E.owner })).toEqual({
       ids: [],
+      refs: [],
     });
     expect(await marketing.siteRecordAccess({ id: E.tenantId }, { authData: E.admin })).toEqual({
       readable: false,
@@ -326,6 +329,35 @@ describe("preview view handles (review H1)", () => {
       { grant: tokenHash(token), expiresAt: Date.now() - 1 },
     );
     expect(await code(rawPreview(A.host, handle))).toBe("not_found");
+  });
+
+  it("a document that is not saved (Start's template) previews through its own handle", async () => {
+    const { token } = await mint(A.admin);
+    const unsaved = doc(A, "Template words");
+    const { handle, expiresAt } = await marketing.mintPreviewDocument(
+      { token, document: unsaved },
+      { authData: A.admin },
+    );
+    expect(Date.parse(expiresAt) - Date.now()).toBeLessThanOrEqual(
+      DOCUMENT_HANDLE_TTL_SECONDS * 1000,
+    );
+    const shown = await rawPreview(A.host, handle);
+    expect(JSON.stringify(shown.site)).toContain("Template words");
+    // The saved draft is untouched.
+    const ed = await marketing.siteEditorV2({ authData: A.owner });
+    expect(JSON.stringify(ed.draft)).not.toContain("Template words");
+    // Checked like a save; refused without a live token of the caller's own; another host: nothing.
+    const bad = doc(A);
+    bad.header.links.push({ label: { en: "x" }, href: "javascript:alert(1)" });
+    expect(
+      await code(marketing.mintPreviewDocument({ token, document: bad }, { authData: A.admin })),
+    ).toBe("invalid_argument");
+    expect(
+      await code(
+        marketing.mintPreviewDocument({ token, document: unsaved }, { authData: B.admin }),
+      ),
+    ).toBe("not_found");
+    expect(await code(rawPreview(B.host, handle))).toBe("not_found");
   });
 
   it("a raw token at /sites/preview is not_found: the long-lived token never works through a URL", async () => {
@@ -422,7 +454,7 @@ describe("GET /sites/data: the per-academy limiter counts only cache misses (rev
   it("a cached answer costs no budget; a miss costs one", async () => {
     const L = await world("pvl");
     const version = await saveDraft(L, "Limited");
-    await marketing.publishSiteV2({ idempotencyKey: idem(), version }, { authData: L.owner });
+    await publishSiteV2({ idempotencyKey: idem(), version }, { authData: L.owner });
     const used = async () =>
       (await sendLimits.get(rateLimitKey(DATA_TENANT, L.tenantId)).catch(() => 0)) ?? 0;
     const before = await used();
@@ -480,6 +512,44 @@ describe("GET /sites/preview: the same not_found for every miss", () => {
     });
   });
 
+  it("carries the draft's words, trial terms and policies: what is not published yet shows", async () => {
+    const X = await world("pvw");
+    await saveDraft(X, "Words");
+    const MAIN = "content.bookTrial";
+    await marketing.saveSiteWord(
+      { idempotencyKey: idem(), key: MAIN, locale: "en", text: "Book a place" },
+      { authData: X.owner },
+    );
+    await marketing.saveSiteTerms(
+      { idempotencyKey: idem(), trial: { kind: "free" }, vatNote: null },
+      { authData: X.owner },
+    );
+    await marketing.startSitePolicy(
+      { idempotencyKey: idem(), kind: "privacy" },
+      { authData: X.owner },
+    );
+    const { token } = await mint(X.admin);
+    const p = await preview(X.host, token);
+    expect(p.live.words?.words.en[MAIN]).toBe("Book a place");
+    expect(p.live.terms?.trial).toEqual({ kind: "free" });
+    // Never published, yet the draft policy is what the preview draws.
+    expect(p.live.policies?.privacy?.sections.length).toBeGreaterThan(0);
+    // The public live data of the same academy has no words: it is not published.
+    expect(await code(marketing.siteData({ host: X.host }))).toBe("not_found");
+    // Taking the draft away shows the platform's words and no policy again.
+    await marketing.discardSitePolicyDraft(
+      { idempotencyKey: idem(), kind: "privacy" },
+      { authData: X.owner },
+    );
+    await marketing.saveSiteWord(
+      { idempotencyKey: idem(), key: MAIN, locale: "en", text: null },
+      { authData: X.owner },
+    );
+    const after = await preview(X.host, token);
+    expect(after.live.words?.words.en[MAIN]).not.toBe("Book a place");
+    expect(after.live.policies?.privacy).toBeUndefined();
+  });
+
   it("publishing ends the token; a new one shows the next draft", async () => {
     const D = await world("pvd");
     const version = await saveDraft(D, "First");
@@ -487,7 +557,7 @@ describe("GET /sites/preview: the same not_found for every miss", () => {
     expect((await preview(D.host, token)).site.pages[0]!.sections[0]).toMatchObject({
       title: { en: "First" },
     });
-    await marketing.publishSiteV2({ idempotencyKey: idem(), version }, { authData: D.owner });
+    await publishSiteV2({ idempotencyKey: idem(), version }, { authData: D.owner });
     expect(await code(preview(D.host, token))).toBe("not_found");
     await saveDraft(D, "Second");
     const next = await mint(D.admin);
@@ -518,22 +588,28 @@ describe("GET /sites/preview: the payload (F1, F6)", () => {
 
     // Walk every string: nothing written by staff, no person, no internal id, no contact.
     const strings: string[] = [];
+    const bannedKeys: string[] = [];
     const walk = (v: unknown, path: string) => {
       if (typeof v === "string") strings.push(`${path}=${v}`);
       else if (Array.isArray(v)) v.forEach((x, i) => walk(x, `${path}[${i}]`));
       else if (v && typeof v === "object")
         for (const [k, x] of Object.entries(v)) {
-          expect(k, path).not.toMatch(/^(ref|refs|userId|tenantId|personId|email|phone)$/);
+          if (/^(ref|refs|userId|tenantId|personId|email|phone)$/.test(k))
+            bannedKeys.push(`${path}.${k}`);
           walk(x, `${path}.${k}`);
         }
     };
     walk(p, "$");
+    expect(bannedKeys).toEqual([]);
     for (const s of strings) {
       for (const banned of [SENTINEL, "Haddad", "Omar", "Staff rate", "Downtown", "Hidden group"])
         expect(s, banned).not.toContain(banned);
       expect(s).not.toMatch(INTERNAL_ID);
-      expect(s).not.toMatch(/@|\+\d{6,}/);
     }
+    // The platform's words ride along and hold the form placeholders ("name@example.com", "+971").
+    expect(strings.filter((s) => !s.startsWith("$.live.words.") && /@|\+\d{6,}/.test(s))).toEqual(
+      [],
+    );
   });
 
   it("shows only the choices the token's member may make (F6)", async () => {
@@ -600,7 +676,7 @@ describe("GET /sites/preview: the staged brand (plan §7.2)", () => {
     const E = await world("pve");
     // Publish first (it ends tokens), then live brand = baseline; stage a brand after.
     const version = await saveDraft(E, "Brand draft");
-    await marketing.publishSiteV2({ idempotencyKey: idem(), version }, { authData: E.owner });
+    await publishSiteV2({ idempotencyKey: idem(), version }, { authData: E.owner });
     await saveDraft(E, "Brand draft 2");
     const live = await marketing.resolveSite({ host: E.host, accept: "v2" });
     const { baseVersion } = await tenancy.themeDraft({ authData: E.owner });
@@ -663,13 +739,19 @@ describe("GET /marketing/site/references (F1)", () => {
   beforeAll(async () => {
     R = await world("pvr");
     const version = await saveDraft(R, "Live");
-    await marketing.publishSiteV2({ idempotencyKey: idem(), version }, { authData: R.owner });
+    await publishSiteV2({ idempotencyKey: idem(), version }, { authData: R.owner });
   });
 
   it("names the records the published site shows, to members who may read them", async () => {
     const ids = async (kind: string, a: AuthData) =>
       (await marketing.siteReferences({ kind }, { authData: a })).ids;
     expect(await ids("team", R.owner)).toEqual([R.u10.id]);
+    // The chip's words: the label the site gives the team and the visible pages showing it.
+    const team = await marketing.siteReferences({ kind: "team" }, { authData: R.owner });
+    expect(team.refs).toHaveLength(1);
+    expect(team.refs[0]).toMatchObject({ id: R.u10.id });
+    expect(team.refs[0]!.pages.length).toBeGreaterThan(0);
+    expect(team.refs[0]!.pages[0]).toMatchObject({ path: expect.stringMatching(/^\//) });
     expect(await ids("branch", R.owner)).toEqual([R.branch.id]);
     // The fees section's plan, and the programme's own plan (the same one here).
     expect(await ids("plan", R.owner)).toEqual([R.plan]);

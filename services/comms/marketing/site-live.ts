@@ -12,7 +12,8 @@ import {
   writeSite,
 } from "@academorix/collaboration";
 import {
-  emptySite,
+  SITE_LOCALES,
+  emptySiteV2,
   isSiteV2,
   siteSafetyProblems,
   upgradeSite,
@@ -31,7 +32,8 @@ import { readOnlyError } from "../../lib/read-only";
 import { holdsStaffRole } from "../../lib/staff-role";
 import { recordAudit } from "./audit-publish";
 import { inTenant, me, rootOf, type Caller } from "./shared";
-import { SESSION_GAP_MS, recheckChoices } from "./site-v2";
+import { noteDownloadUse } from "./site-downloads";
+import { JOIN_DRAFT_EDITORS, SESSION_GAP_MS, recheckChoices } from "./site-v2";
 import { tid } from "./tenant-sql";
 
 /*
@@ -262,9 +264,8 @@ export const siteLiveDocument = api(
       if (!exists && readOnly) throw readOnlyError();
       if (!exists) {
         const { academy } = await tenancy.academyProfile({ tenantId: a.tenantID });
-        const locale =
-          (["en", "ar", "ru"] as const).find((l) => l === academy?.defaultLocale) ?? "en";
-        fallback = upgradeSite(emptySite(academy?.name ?? "", locale));
+        const locale = SITE_LOCALES.find((l) => l === academy?.defaultLocale) ?? "en";
+        fallback = emptySiteV2(academy?.name ?? "", locale);
       }
       return inTenant(a, async (em) => {
         await lock(em, a.tenantID);
@@ -434,7 +435,7 @@ export const saveSiteLiveDocument = api(
       const changed = !problem && !jsonEqual(m.projection, m.draft);
       if (changed)
         try {
-          await recheckChoices(m.projection);
+          await recheckChoices(m.projection, m.draft);
         } catch (e) {
           problem = {
             code: e instanceof APIError ? e.code : "permission_denied",
@@ -453,16 +454,25 @@ export const saveSiteLiveDocument = api(
             // The first v2 save keeps the last v1 draft for the old editor (read-only, F4).
             `UPDATE site_documents SET draft = ?::jsonb, version = version + 1, updated_by = ?,
                updated_at = now(),
-               classic_draft = CASE WHEN draft->>'schema' IS NOT NULL THEN classic_draft ELSE draft END
+               classic_draft = CASE WHEN draft->>'schema' IS NOT NULL THEN classic_draft ELSE draft END,
+               ${JOIN_DRAFT_EDITORS}
              WHERE tenant_id = ?::uuid AND version = ?
              RETURNING version`,
-            [json(m.projection), fromPublicId("user", a.userID), tid(em), m.base],
+            [
+              json(m.projection),
+              fromPublicId("user", a.userID),
+              fromPublicId("user", a.userID),
+              fromPublicId("user", a.userID),
+              tid(em),
+              m.base,
+            ],
           );
           // Someone saved first (another instance's snapshot, the 3a editor): the next snapshot
           // folds theirs in and tries again. Nothing to report.
           if (!row) return;
           version = row.version;
           saved = true;
+          await noteDownloadUse(em, fromPublicId("user", a.userID), m.draft, m.projection);
           // The shared state holds this projection (it was merged from it): the next fold of a
           // draft saved elsewhere starts from here.
           await em.execute(

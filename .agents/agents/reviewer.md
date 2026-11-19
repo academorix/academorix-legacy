@@ -3,7 +3,6 @@ name: reviewer
 description: Judges one ticket at its exact tip and writes PASS, BLOCK or HIGH. Reads the change, runs the checks of what it touches, never edits. Use for the queue of tickets a check seat owns.
 band: reviewer
 tier: standard
-effort: high
 tools: Read, Grep, Glob, Bash
 status: used
 ---
@@ -46,7 +45,7 @@ A reviewer may also stop a train by reporting a red check on a tip it was asked 
 
 ## Model and effort
 
-Tier: standard, effort: high for a normal ticket; the frontier tier for a HIGH piece read for the lead.
+Tier: standard for a normal ticket; the frontier tier for a HIGH piece read for the lead. The model and effort come from `.agents/models.yaml`, never from this file.
 
 ## Procedures it loads
 

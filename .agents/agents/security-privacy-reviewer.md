@@ -3,7 +3,6 @@ name: security-privacy-reviewer
 description: Reviews a change for tenant isolation, authorisation, secrets, personal data, retention and residency. Blocks or passes a specific change; never edits. Use on every high-risk piece and on anything touching a service that holds personal data.
 band: reviewer
 tier: frontier
-effort: high
 tools: Read, Grep, Glob, Bash
 status: used
 ---
@@ -36,7 +35,7 @@ Edit or push the change; approve a HIGH piece on its own word; read, print or wr
 
 ## Model and effort
 
-Tier: frontier, effort: high.
+Tier: frontier. The model and effort come from `.agents/models.yaml`, never from this file.
 
 ## Procedures it loads
 

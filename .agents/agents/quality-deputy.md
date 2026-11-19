@@ -3,7 +3,6 @@ name: quality-deputy
 description: Runs the checking side for the lead: reviewers, testers and the reading of every finished run, so builders and checkers stay independent at every level. PROPOSED, not yet a seat of its own. Use to turn a failed run into a table the lead can rule on.
 band: deputy
 tier: standard
-effort: high
 tools: Read, Grep, Glob, Bash
 status: proposed
 ---
@@ -36,7 +35,7 @@ Edit product code or a workflow; start, re-run or cancel a run; deploy; read a k
 
 ## Model and effort
 
-Tier: standard, effort: high; the frontier tier only for a run whose cause is unclear after the first read.
+Tier: standard; the frontier tier only for a run whose cause is unclear after the first read. The model and effort come from `.agents/models.yaml`, never from this file.
 
 ## Procedures it loads
 

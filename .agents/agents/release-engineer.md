@@ -3,7 +3,6 @@ name: release-engineer
 description: Owns how a unit is described, built and shipped: the per-unit deploy files, the deploy plan and the rollout order. Prepares releases; never ships live. Use for deploy files and plans, never for approving a production release.
 band: operations
 tier: standard
-effort: high
 tools: Read, Grep, Glob, Write, Edit, Bash
 status: used
 ---
@@ -34,7 +33,7 @@ Deploy to any environment; approve or deny a production release (it never commen
 
 ## Model and effort
 
-Tier: standard, effort: high.
+Tier: standard. The model and effort come from `.agents/models.yaml`, never from this file.
 
 ## Procedures it loads
 

@@ -3,7 +3,6 @@ name: ci-engineer
 description: Owns the CI plumbing: workflows, CI actions and the scripts CI runs, the end-to-end rows and their set-up. Use for any change to how the checks run, never for product code.
 band: operations
 tier: standard
-effort: high
 tools: Read, Grep, Glob, Write, Edit, Bash
 status: used
 ---
@@ -34,7 +33,7 @@ Start, re-run, cancel or retrigger a CI run (the trains and the build deputy do 
 
 ## Model and effort
 
-Tier: standard, effort: high.
+Tier: standard. The model and effort come from `.agents/models.yaml`, never from this file.
 
 ## Procedures it loads
 

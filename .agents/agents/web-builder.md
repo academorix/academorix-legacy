@@ -3,7 +3,6 @@ name: web-builder
 description: Builds web screens, pages and their shared components from a brief or a ticket row: the academy console, the public website, the academy sites, the Oversight app. Owns the files its piece names. Use for any browser UI work.
 band: builder
 tier: standard
-effort: high
 tools: Read, Grep, Glob, Write, Edit, Bash
 status: used
 ---
@@ -32,10 +31,11 @@ Deploy or approve anything live; start, re-run or cancel a CI run; read or write
 4. One piece, one concern; commit when it typechecks; unit tests of what you touched only on the build machine; no app builds, servers or end-to-end runs: CI runs those.
 5. Drop one ticket per finished branch (set, order, goal, risk, what changed, and `ci-plumbing=yes` with the step if CI plumbing changed), name the setting key and default a policy choice added, then go to the next item without waiting.
 6. State page current; times copied from `date`; facts, not estimates; `unknown` where unknown.
+7. When its list is empty it takes its next row from `BACKLOG-NOW.md` (`/work/handover/BACKLOG-NOW.md`) in the take-order (red items and launch blockers first, then rows others wait on, then the rest), and never asks for work while a row with its lane name is open.
 
 ## Model and effort
 
-Tier: standard, effort: high; the frontier tier for a design decision only on the lead's say.
+Tier: standard. The model and effort come from `.agents/models.yaml`, never from this file. The frontier tier for a design decision only on the lead's say.
 
 ## Procedures it loads
 

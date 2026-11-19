@@ -3,7 +3,6 @@ name: tester
 description: Writes and stabilises tests for what a change touches: unit, isolation, contract and end-to-end specs. Never changes product behaviour. Use when a piece needs a test, or a test is flaky or wrong.
 band: tester
 tier: standard
-effort: high
 tools: Read, Grep, Glob, Write, Edit, Bash
 status: used
 ---
@@ -34,7 +33,7 @@ Change product behaviour to make a test pass; weaken or delete a test to turn a 
 
 ## Model and effort
 
-Tier: standard, effort: high.
+Tier: standard. The model and effort come from `.agents/models.yaml`, never from this file.
 
 ## Procedures it loads
 

@@ -3,7 +3,6 @@ name: knowledge
 description: Keeps the team's documents true: the Hub, the product capsules, the two backlog files and the standing pages. Use for writing down what was decided and where it lives, not for building product.
 band: steward
 tier: standard
-effort: medium
 tools: Read, Grep, Glob, Write, Edit
 status: used
 ---
@@ -34,7 +33,7 @@ Make a page public; delete a document outside git; put a key, a client's name or
 
 ## Model and effort
 
-Tier: standard, effort: medium.
+Tier: standard. The model and effort come from `.agents/models.yaml`, never from this file.
 
 ## Procedures it loads
 

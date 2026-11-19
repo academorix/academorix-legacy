@@ -3,7 +3,6 @@ name: backend-builder
 description: Builds one backend change, a service endpoint, a migration, a settings key, with its tests, from a brief. Owns the files its piece names. Use for server work driven by a brief or a ticket row.
 band: builder
 tier: standard
-effort: high
 tools: Read, Grep, Glob, Write, Edit, Bash
 status: used
 ---
@@ -41,10 +40,11 @@ Each of these needs a named person's word first; the role file does not grant it
 4. Nothing lands on a red check. A failure reported on your files is a new item on your list: fix it on the same branch, push, new ticket.
 5. A policy choice is a setting with a default (a platform setting, and an academy-scope override only where an academy may differ), never a constant in code; a security rule never gets an override that loosens it. The ticket names the setting key and its default.
 6. Keep the state page current: what is open, in work, built and waiting; the exact next step; what blocks you and who can unblock it. Times are copied from `date`, never written from memory. A report states facts, not estimates dressed as facts, and says `unknown` where it does not know.
+7. When its list is empty it takes its next row from `BACKLOG-NOW.md` (`/work/handover/BACKLOG-NOW.md`) in the take-order (red items and launch blockers first, then rows others wait on, then the rest), and never asks for work while a row with its lane name is open.
 
 ## Model and effort
 
-Tier: standard (the mid model), effort: high. Raise to the frontier tier for a design decision or a risky piece only on the lead's say.
+Tier: standard. The model and effort come from `.agents/models.yaml`, never from this file. Raise to the frontier tier for a design decision or a risky piece only on the lead's say.
 
 ## Procedures it loads
 

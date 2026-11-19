@@ -6,6 +6,8 @@
 #
 # Fields per seat: id (the lane name or session name), kind (lane | mac-session), role (a file in .agents/agents),
 # band, machine, model, effort, status, owns (what only this seat edits; the files it claims go on its state page).
+# `since` is the date (UTC) of the seat's start marker /work/state/started-<lane> on the build box; `unknown` for the Mac sessions.
+# There is no `memory:` field: what a role learns goes into its role file by review, a seat keeps its notes on its state page.
 # `unknown` means the value cannot be read from the box tonight: it is not guessed.
 # Model and effort of a lane: from its run script (/work/state/run-<lane>.sh) as of 19 Nov, 04:20 Cairo.
 
@@ -40,95 +42,95 @@ roles:
 
 seats:
   # Mac sessions
-  - { id: launching, kind: mac-session, name: "Academorix Launching", role: lead, band: lead, machine: mac, model: unknown, effort: unknown, status: running,
+  - { id: launching, kind: mac-session, since: unknown, name: "Academorix Launching", role: lead, band: lead, machine: mac, model: unknown, effort: unknown, status: running,
       owns: "priorities, design, verdicts on high-risk work, checking every train; the owner-facing decisions" }
-  - { id: build-box, kind: mac-session, name: "Academorix Build Box", role: build-deputy, band: deputy, machine: mac, model: unknown, effort: unknown, status: running,
+  - { id: build-box, kind: mac-session, since: unknown, name: "Academorix Build Box", role: build-deputy, band: deputy, machine: mac, model: unknown, effort: unknown, status: running,
       owns: "builders, integrators, trains and machines; the lanes' hand-over files; /work/state/train" }
-  - { id: reading, kind: mac-session, name: "Reading", role: quality-deputy, band: deputy, machine: mac, model: unknown, effort: unknown, status: running,
+  - { id: reading, kind: mac-session, since: unknown, name: "Reading", role: quality-deputy, band: deputy, machine: mac, model: unknown, effort: unknown, status: running,
       owns: "proposed: reviewers, testers and the reading of failed runs (today: reading of the waves)" }
-  - { id: hub, kind: mac-session, name: "Academorix Hub", role: knowledge, band: steward, machine: mac, model: unknown, effort: unknown, status: running,
+  - { id: hub, kind: mac-session, since: unknown, name: "Academorix Hub", role: knowledge, band: steward, machine: mac, model: unknown, effort: unknown, status: running,
       owns: "the Hub, the product capsules, the two backlog files (documents)" }
 
   # Builders, backend
-  - { id: ai-day1, kind: lane, role: backend-builder, band: builder, machine: build-box-1, model: sonnet, effort: high, status: running,
+  - { id: ai-day1, kind: lane, since: 2026-11-18, role: backend-builder, band: builder, machine: build-box-1, model: sonnet, effort: high, status: running,
       owns: "Academorix AI day one: the assistant service, AI settings and workflows (brief AI-DAY1-BRIEF-2026-11-19.md)" }
-  - { id: encore-gen, kind: lane, role: backend-builder, band: builder, machine: build-box-1, model: sonnet, effort: high, status: running,
+  - { id: encore-gen, kind: lane, since: 2026-11-16, role: backend-builder, band: builder, machine: build-box-1, model: sonnet, effort: high, status: running,
       owns: "the Encore service generator and kit, the CI daemon and test-slot fixes, the emergency-alert fixes" }
-  - { id: member-standard, kind: lane, role: backend-builder, band: builder, machine: build-box-1, model: sonnet, effort: high, status: running,
+  - { id: member-standard, kind: lane, since: 2026-11-17, role: backend-builder, band: builder, machine: build-box-1, model: sonnet, effort: high, status: running,
       owns: "the unit standard (src/modules) moves of services, its tools and maps, entitlement tests" }
-  - { id: platform-foundations, kind: lane, role: backend-builder, band: builder, machine: build-box-1, model: opus, effort: high, status: running,
+  - { id: platform-foundations, kind: lane, since: 2026-11-17, role: backend-builder, band: builder, machine: build-box-1, model: opus, effort: high, status: running,
       owns: "platform packages and kernel services: settings, personal preferences, registries, generators" }
-  - { id: venue-build, kind: lane, role: backend-builder, band: builder, machine: build-box-1, model: sonnet, effort: high, status: running,
+  - { id: venue-build, kind: lane, since: 2026-11-17, role: backend-builder, band: builder, machine: build-box-1, model: sonnet, effort: high, status: running,
       owns: "the Venue product: services/academy/facilities, packages/academorix/venue, the venue editor and live page" }
-  - { id: video-day1, kind: lane, role: backend-builder, band: builder, machine: build-box-1, model: sonnet, effort: high, status: running,
+  - { id: video-day1, kind: lane, since: 2026-11-17, role: backend-builder, band: builder, machine: build-box-1, model: sonnet, effort: high, status: running,
       owns: "the video analysis service and worker (services/coaching/video-analysis, workers/video-analysis)" }
 
   # Builders, web
-  - { id: console-revamp, kind: lane, role: web-builder, band: builder, machine: build-box-1, model: opus, effort: medium, status: running,
+  - { id: console-revamp, kind: lane, since: 2026-11-17, role: web-builder, band: builder, machine: build-box-1, model: opus, effort: medium, status: running,
       owns: "apps/console: the theme layer, sign-in and security, the money screens" }
-  - { id: console-b, kind: lane, role: web-builder, band: builder, machine: build-box-1, model: sonnet, effort: high, status: running,
+  - { id: console-b, kind: lane, since: 2026-11-19, role: web-builder, band: builder, machine: build-box-1, model: sonnet, effort: high, status: running,
       owns: "apps/console: the board groups split to it in /work/state/split-console.md (second seat)" }
-  - { id: frontend-shared, kind: lane, role: web-builder, band: builder, machine: build-box-1, model: sonnet, effort: high, status: running,
+  - { id: frontend-shared, kind: lane, since: 2026-11-17, role: web-builder, band: builder, machine: build-box-1, model: sonnet, effort: high, status: running,
       owns: "the shared frontend logic and kit packages (packages/figentra/logic and the shared screens)" }
-  - { id: landing-revamp, kind: lane, role: web-builder, band: builder, machine: build-box-1, model: sonnet, effort: high, status: running,
+  - { id: landing-revamp, kind: lane, since: 2026-11-17, role: web-builder, band: builder, machine: build-box-1, model: sonnet, effort: high, status: running,
       owns: "apps/web: the public website; writes the split of its rows" }
-  - { id: website-a, kind: lane, role: web-builder, band: builder, machine: build-box-1, model: sonnet, effort: high, status: running,
+  - { id: website-a, kind: lane, since: 2026-11-19, role: web-builder, band: builder, machine: build-box-1, model: sonnet, effort: high, status: running,
       owns: "apps/web: item 34 and what split-website.md gives it (second seat)" }
-  - { id: website-b, kind: lane, role: web-builder, band: builder, machine: build-box-1, model: sonnet, effort: high, status: running,
+  - { id: website-b, kind: lane, since: 2026-11-19, role: web-builder, band: builder, machine: build-box-1, model: sonnet, effort: high, status: running,
       owns: "apps/web: the page group 'motion, targets, theme styles and pins' (third seat)" }
-  - { id: sites-revamp, kind: lane, role: web-builder, band: builder, machine: build-box-1, model: sonnet, effort: high, status: running,
+  - { id: sites-revamp, kind: lane, since: 2026-11-17, role: web-builder, band: builder, machine: build-box-1, model: sonnet, effort: high, status: running,
       owns: "apps/sites and the site builder (the site side of services/comms/marketing)" }
-  - { id: sites-b, kind: lane, role: web-builder, band: builder, machine: build-box-1, model: sonnet, effort: high, status: running,
+  - { id: sites-b, kind: lane, since: 2026-11-19, role: web-builder, band: builder, machine: build-box-1, model: sonnet, effort: high, status: running,
       owns: "apps/sites: the rows split to it in /work/state/split-sites.md (second seat)" }
-  - { id: oversight, kind: lane, role: web-builder, band: builder, machine: build-box-1, model: sonnet, effort: high, status: running,
+  - { id: oversight, kind: lane, since: 2026-11-17, role: web-builder, band: builder, machine: build-box-1, model: sonnet, effort: high, status: running,
       owns: "apps/oversight and packages/academorix/oversight-api (the authorities' command centre)" }
-  - { id: planner, kind: lane, role: web-builder, band: builder, machine: build-box-1, model: sonnet, effort: high, status: running,
+  - { id: planner, kind: lane, since: 2026-11-19, role: web-builder, band: builder, machine: build-box-1, model: sonnet, effort: high, status: running,
       owns: "Planner by Academorix (venue planning, customers only): rows P1 to P16 of the feature audit" }
 
   # Builders, mobile
-  - { id: mobile-revamp, kind: lane, role: mobile-builder, band: builder, machine: build-box-1, model: sonnet, effort: high, status: running,
+  - { id: mobile-revamp, kind: lane, since: 2026-11-17, role: mobile-builder, band: builder, machine: build-box-1, model: sonnet, effort: high, status: running,
       owns: "apps/mobile: family, coach and athlete apps" }
 
   # Integrators
-  - { id: green-base, kind: lane, role: integrator, band: integrator, machine: build-box-1, model: sonnet, effort: high, status: running,
+  - { id: green-base, kind: lane, since: 2026-11-17, role: integrator, band: integrator, machine: build-box-1, model: sonnet, effort: high, status: running,
       owns: "the red items of the base (goal 1) and their fixes" }
-  - { id: land-1, kind: lane, role: integrator, band: integrator, machine: build-box-1, model: sonnet, effort: high, status: running,
+  - { id: land-1, kind: lane, since: 2026-11-17, role: integrator, band: integrator, machine: build-box-1, model: sonnet, effort: high, status: running,
       owns: "cuts approved branches into pieces for the trains; its red items" }
-  - { id: land-2, kind: lane, role: integrator, band: integrator, machine: build-box-1, model: sonnet, effort: high, status: running,
+  - { id: land-2, kind: lane, since: 2026-11-17, role: integrator, band: integrator, machine: build-box-1, model: sonnet, effort: high, status: running,
       owns: "cuts pieces; read-only board prep; the feature audit folding" }
-  - { id: land-3, kind: lane, role: integrator, band: integrator, machine: build-box-1, model: sonnet, effort: high, status: running,
+  - { id: land-3, kind: lane, since: 2026-11-17, role: integrator, band: integrator, machine: build-box-1, model: sonnet, effort: high, status: running,
       owns: "cuts pieces; the audit rows 151 to 296; read-only board prep" }
-  - { id: land-4, kind: lane, role: integrator, band: integrator, machine: build-box-1, model: sonnet, effort: high, status: running,
+  - { id: land-4, kind: lane, since: 2026-11-17, role: integrator, band: integrator, machine: build-box-1, model: sonnet, effort: high, status: running,
       owns: "cuts pieces; the audit product rows B; read-only board prep" }
 
   # Reviewers (they pass or block, never edit)
-  - { id: check-2, kind: lane, role: reviewer, band: reviewer, machine: build-box-1, model: sonnet, effort: high, status: running,
+  - { id: check-2, kind: lane, since: 2026-11-17, role: reviewer, band: reviewer, machine: build-box-1, model: sonnet, effort: high, status: running,
       owns: "verdicts on the NORMAL tickets of its queue /work/state/train/review-queue/check-2.txt" }
-  - { id: check-3, kind: lane, role: reviewer, band: reviewer, machine: build-box-1, model: sonnet, effort: high, status: running,
+  - { id: check-3, kind: lane, since: 2026-11-17, role: reviewer, band: reviewer, machine: build-box-1, model: sonnet, effort: high, status: running,
       owns: "verdicts on its queue (mobile pieces first)" }
-  - { id: check-4, kind: lane, role: reviewer, band: reviewer, machine: build-box-1, model: sonnet, effort: high, status: running,
+  - { id: check-4, kind: lane, since: 2026-11-17, role: reviewer, band: reviewer, machine: build-box-1, model: sonnet, effort: high, status: running,
       owns: "verdicts on its queue /work/state/train/review-queue/check-4.txt (a console money piece waits on a BLOCK today)" }
-  - { id: check-5, kind: lane, role: reviewer, band: reviewer, machine: build-box-1, model: sonnet, effort: high, status: running,
+  - { id: check-5, kind: lane, since: 2026-11-17, role: reviewer, band: reviewer, machine: build-box-1, model: sonnet, effort: high, status: running,
       owns: "verdicts on its queue (the AMBER tips)" }
-  - { id: check-6, kind: lane, role: reviewer, band: reviewer, machine: build-box-1, model: sonnet, effort: high, status: running,
+  - { id: check-6, kind: lane, since: 2026-11-17, role: reviewer, band: reviewer, machine: build-box-1, model: sonnet, effort: high, status: running,
       owns: "verdicts on its queue; the secret scanner allowlist" }
-  - { id: check-7, kind: lane, role: reviewer, band: reviewer, machine: build-box-1, model: sonnet, effort: high, status: running,
+  - { id: check-7, kind: lane, since: 2026-11-17, role: reviewer, band: reviewer, machine: build-box-1, model: sonnet, effort: high, status: running,
       owns: "verdicts on its queue (console, mobile, encore-gen, video-day1, member-standard)" }
-  - { id: check, kind: lane, role: reviewer, band: reviewer, machine: build-box-1, model: opus, effort: high, status: stopped,
+  - { id: check, kind: lane, since: 2026-11-17, role: reviewer, band: reviewer, machine: build-box-1, model: opus, effort: high, status: stopped,
       owns: "the one check lane on the testbed; stopped while the numbered check seats run" }
 
   # Operations
-  - { id: check-8, kind: lane, role: ci-engineer, band: operations, machine: build-box-1, model: sonnet, effort: high, status: running,
+  - { id: check-8, kind: lane, since: 2026-11-17, role: ci-engineer, band: operations, machine: build-box-1, model: sonnet, effort: high, status: running,
       owns: "CI workflows and the end-to-end rows, the i18n check script, the snapshot workflow" }
-  - { id: deploy-units, kind: lane, role: release-engineer, band: operations, machine: build-box-1, model: sonnet, effort: high, status: running,
+  - { id: deploy-units, kind: lane, since: 2026-11-16, role: release-engineer, band: operations, machine: build-box-1, model: sonnet, effort: high, status: running,
       owns: "the runway files, the deploy plan, the product keys' schema (feat/deploy-units-2026-11-16)" }
 
   # Stewards (one subject across the whole repository)
-  - { id: product-boundaries, kind: lane, role: steward, band: steward, machine: build-box-1, model: sonnet, effort: high, status: running,
+  - { id: product-boundaries, kind: lane, since: 2026-11-17, role: steward, band: steward, machine: build-box-1, model: sonnet, effort: high, status: running,
       owns: "the product map, the move tooling (tools/scripts/product-*.mjs), the boundary check, the product keys writer" }
-  - { id: repo-tidy, kind: lane, role: steward, band: steward, machine: build-box-1, model: sonnet, effort: high, status: running,
+  - { id: repo-tidy, kind: lane, since: 2026-11-17, role: steward, band: steward, machine: build-box-1, model: sonnet, effort: high, status: running,
       owns: "the repository scan, removals, archives, root files" }
-  - { id: frontend-sweep, kind: lane, role: steward, band: steward, machine: build-box-1, model: sonnet, effort: high, status: running,
+  - { id: frontend-sweep, kind: lane, since: 2026-11-17, role: steward, band: steward, machine: build-box-1, model: sonnet, effort: high, status: running,
       owns: "cross-app frontend sweeps (for example the adoption of the idempotent write)" }
 
 # Seats named in the owner's list that have no role yet: none. Roles with no seat tonight: security-privacy-reviewer

@@ -23,7 +23,7 @@ Each file has a **company layer** (Figentra: product-neutral, written to move in
 | `release-engineer`          | operations  | [`agents/release-engineer.md`](agents/release-engineer.md)             |
 | `steward`                   | steward     | [`agents/steward.md`](agents/steward.md)                               |
 
-Every file states what the role owns, what it may block, what it never does without a person (deploy live, keys and secret values, risky landings, spending, making anything public, deleting outside git, real customer data), its model tier and effort, and the procedures it loads from [`rules/`](rules/). Tier names (`economy`, `standard`, `frontier`) are resolved to a model by [`models.json`](models.json); a role file never names a model id.
+Every file states what the role owns, what it may block, what it never does without a person (deploy live, keys and secret values, risky landings, spending, making anything public, deleting outside git, real customer data), its model tier, and the procedures it loads from [`rules/`](rules/). Tier names (`economy`, `standard`, `frontier`) are resolved to a model and an effort by [`models.yaml`](models.yaml); a role file never names a model or an effort. Every builder and integrator file also says what to do when its list is empty: take the next row of `BACKLOG-NOW.md` in the take-order, and never ask for work while a row with its lane name is open.
 
 `mobile-builder.md` already existed with the old shape; it was rewritten to the new shape in this change (git has the old text).
 

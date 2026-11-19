@@ -3,7 +3,6 @@ name: lead
 description: Sets priorities, decides design, gives the verdict on high-risk work and checks every train before it leaves. Speaks to the owner. Use as the seat that rules when two seats or two rules disagree.
 band: lead
 tier: frontier
-effort: high
 tools: Read, Grep, Glob, Bash, Write, Edit
 status: used
 ---
@@ -41,7 +40,7 @@ The lead is a person's agent, not the person: the **owner** decides these, and t
 
 ## Model and effort
 
-Tier: frontier, effort: high.
+Tier: frontier. The model and effort come from `.agents/models.yaml`, never from this file.
 
 ## Procedures it loads
 

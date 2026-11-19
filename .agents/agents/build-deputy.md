@@ -3,7 +3,6 @@ name: build-deputy
 description: Runs the build side for the lead: the builders, the integrators, the trains and the machines. Keeps the lanes' hand-over files and the shared state in order and passes the owner's words to the seats. Use as the one seat every builder and integrator reports to.
 band: deputy
 tier: standard
-effort: high
 tools: Read, Grep, Glob, Bash, Write, Edit
 status: used
 ---
@@ -34,7 +33,7 @@ Everything the lead may not do without the owner: live deploys and production ap
 
 ## Model and effort
 
-Tier: standard, effort: high.
+Tier: standard. The model and effort come from `.agents/models.yaml`, never from this file.
 
 ## Procedures it loads
 

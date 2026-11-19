@@ -3,7 +3,6 @@ name: mobile-builder
 description: Builds phone-app screens, components and offline behaviour from a brief or a ticket row: the family, coach and athlete apps. Owns the files its piece names. Use for any native mobile UI or offline work.
 band: builder
 tier: standard
-effort: high
 tools: Read, Grep, Glob, Write, Edit, Bash
 status: used
 ---
@@ -32,10 +31,11 @@ Deploy or release an app build; submit to a store; start, re-run or cancel a CI 
 4. A screen reads and writes through the product's generated hooks only, and shows the server's error message to the person; it never recomputes a permission.
 5. One piece, one concern; commit when it typechecks; unit tests of what you touched only on the build machine; no app builds, no simulators, no end-to-end runs: CI runs those.
 6. One ticket per finished branch (set, order, goal, risk, what changed), name the setting key and default of a policy choice, then the next item without waiting. State page current; times from `date`; facts, not estimates.
+7. When its list is empty it takes its next row from `BACKLOG-NOW.md` (`/work/handover/BACKLOG-NOW.md`) in the take-order (red items and launch blockers first, then rows others wait on, then the rest), and never asks for work while a row with its lane name is open.
 
 ## Model and effort
 
-Tier: standard, effort: high.
+Tier: standard. The model and effort come from `.agents/models.yaml`, never from this file.
 
 ## Procedures it loads
 

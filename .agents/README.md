@@ -49,15 +49,27 @@ Assistants are auto-detected by directory existence. Only `.claude/` exists toda
 - `.claude/agents/` is a real directory with five hand-written files (`console-builder`, `mobile-builder`, `platform-reviewer`, `service-builder`, `test-engineer`), not a symlink to `.agents/agents`. `.claude/hooks` is a real directory too. Nothing checks that the two trees agree, so they can drift without CI noticing.
 - `flow.config.json` (`preset: neutral`) is present; the `fflow` command is **not installed on the build box**, so what `fflow sync` would do here could not be run or verified tonight.
 
-**Decision (proposed, for the lead):** the company layer of each role is product-neutral and belongs to Figentra, so the projection should be done by Flow's `fflow sync`, not by a second script of ours. What the repository must carry is the **contract**, not the tool:
+**Decision (the lead, 19 Nov 2026):** follow Stackra core, whose `.agents` keeps one small file that maps a tier to a model and one that routes work (`models.yaml`, `routing.yaml`; that tree is not on this box, so only the design is followed, not the files). For this product:
 
-1. `.agents/agents/*.md` is the source. A projected file in `.claude/agents/` opens with a provenance line naming its source file and the sync that wrote it, and is never edited by hand.
-2. The model in a projected file comes from the role's `tier` and `.agents/models.json` (`economy`, `standard`, `frontier`), never from a model id typed in a role file.
-3. A drift check compares each projected file with a fresh projection and fails with the file name. It runs in the repository check (`pnpm repo:check`) as a report-only check first, and becomes blocking only on the lead's word.
-4. Only the **role** files and the **rules** project. The roster (`roster.yml`) and `ROLES.md` are read by people and by tools, and are not projected.
-5. If `fflow sync` cannot be installed on the build box, the fallback is to restore `tools/scripts/agents-sync.mjs` as the README names it (copy `.agents/agents` to `.claude/agents` with the provenance line, `pnpm agents:check` for the drift) and to retire it when Flow's takes over.
+1. `.agents/agents/*.md` is the source. A role file declares a `tier:` and **never** a model or an effort.
+2. [`models.yaml`](models.yaml) is the one small file that maps each tier to a model and an effort. The **copy step** (`tools/scripts/agents-sync.mjs`, the next piece) reads it and writes the real `model:` and `effort:` into `.claude/agents/<role>.md`.
+3. A copied file opens, after its frontmatter, with a provenance line naming its source and the step that wrote it, and is never edited by hand. A file in `.claude/agents` without that line is hand-written: the step never overwrites it.
+4. The **drift check** compares each copied file with a fresh copy and names the file that differs. It is registered in the repository check (`pnpm repo:check`), and since only files the step wrote can drift, it has nothing to report until the switch-over.
+5. Only the **role** files are copied, and only those with `status: used`. The roster (`roster.yml`) and `ROLES.md` are read by people and by tools, and are not copied. `routing.yaml` (which role takes which kind of work) is not written: the roster and the backlog's take-order do that today.
 
-**Switch-over rule:** no running lane changes to its role file, and nothing in `.claude/agents` is replaced, before the base's first green run. Until then the five hand-written files stay as they are and the role files are the written contract that lanes read.
+**Switch-over rule:** no running lane switches to its role file, and nothing in `.claude/agents` is replaced, before the base's first green run. Until then the five hand-written files stay as they are and the role files are the written contract that lanes read.
+
+## Custom fields in a role file's frontmatter
+
+A role file's frontmatter has the fields the tool reads (`name`, `description`, `tools`) and three **custom fields that the tool ignores**. They are for people and for our scripts, not settings of Claude Code:
+
+| Field    | Meaning                                                                                                          |
+| -------- | ---------------------------------------------------------------------------------------------------------------- |
+| `band`   | where the role sits: lead, deputy, builder, integrator, reviewer, tester, operations, steward                     |
+| `tier`   | economy, standard or frontier; turned into a real `model:` and `effort:` by the copy step through `models.yaml`   |
+| `status` | used, proposed (written, no seat yet, not copied) or unused                                                      |
+
+The copy step drops all three from the file it writes.
 
 ## Roster, roles and procedures
 

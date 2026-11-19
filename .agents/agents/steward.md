@@ -3,7 +3,6 @@ name: steward
 description: Looks after one subject across the whole repository (the product map, the repository's tidiness, one cross-app sweep): tools, checks, reports, then the pieces that apply them. Use for work whose unit is a rule or a sweep, not a feature.
 band: steward
 tier: standard
-effort: high
 tools: Read, Grep, Glob, Write, Edit, Bash
 status: used
 ---
@@ -35,7 +34,7 @@ Move, rename or delete files that other seats are editing before the lead opens 
 
 ## Model and effort
 
-Tier: standard, effort: high.
+Tier: standard. The model and effort come from `.agents/models.yaml`, never from this file.
 
 ## Procedures it loads
 

@@ -261,8 +261,9 @@ export const importUpcomingSessions = api(
                 ? venueLabel(r.resourceIds, eng.resources, r.venue)
                 : r.venue || "To be confirmed",
             });
+            // `importedAt` stays null on purpose: it marks a session loaded AS HISTORY, and the attendance
+            // history import writes registers into those only. An upcoming session is a normal one.
             e.externalId = `${UPCOMING_EXTERNAL_ID_PREFIX}${r.externalId}`;
-            e.importedAt = now;
             out.push({ id: e.id as string, scopePath: e.scopePath, row: r });
           }
           await em.flush();

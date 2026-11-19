@@ -16,6 +16,7 @@ import { auditRecorded } from "../audit/events";
 import { systemAuditMessage } from "../../lib/system-audit";
 import type { BillingProvider } from "./billing-provider";
 import { getOrm } from "./orm";
+import { billingCatalogue } from "./billing-catalogue";
 import { activeOfferOf, pricingQuoteOf } from "./plans";
 import { subscriptionRow } from "./subscription-row";
 
@@ -92,10 +93,11 @@ export async function applyCountryGuard(
 
   const plan: AcademyPlanId = row.plan;
   const interval = row.billing_interval;
-  const to = quoteOnBook(target, pinned);
+  const cat = await billingCatalogue();
+  const to = quoteOnBook(target, pinned, cat.versions);
   const amountMinor = to
     ? ((state.offer ? offeredPeriodMinor(state.offer, plan, interval, to) : null) ??
-      quotedPeriodMinor(to, plan, interval))
+      quotedPeriodMinor(to, plan, interval, cat.versions))
     : null;
   let moved = false;
   let failure: string | null = null;

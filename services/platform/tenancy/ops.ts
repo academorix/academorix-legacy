@@ -15,6 +15,7 @@ import { publishAccountNotice } from "./account-notices";
 import { billingProvider } from "./billing-provider";
 import { TenantPlanRow, TenantRow } from "./entities";
 import { getOrm } from "./orm";
+import { billingCatalogue } from "./billing-catalogue";
 import { activeOfferOf, planOf, pricingQuoteOf } from "./plans";
 import { releaseHeldInvitesOnLive } from "./release-held-invites";
 import { subscriptionRow } from "./subscription-row";
@@ -214,7 +215,8 @@ export const opsResolveCountryReview = api(
       }
       if (req.action !== "requote")
         throw coded.invalidArgument("tenancy_unknown_action", "unknown action");
-      const to = quoteOnBook(priceBookForCountry(row.billing_country), quote);
+      const cat = await billingCatalogue();
+      const to = quoteOnBook(priceBookForCountry(row.billing_country), quote, cat.versions);
       const p = billingProvider();
       if (!p || !row.subscription_ref || !row.item_ref || !row.plan || !row.billing_interval)
         throw coded.failedPrecondition(
@@ -223,7 +225,7 @@ export const opsResolveCountryReview = api(
         );
       const amountMinor = to
         ? ((offer ? offeredPeriodMinor(offer, row.plan, row.billing_interval, to) : null) ??
-          quotedPeriodMinor(to, row.plan, row.billing_interval))
+          quotedPeriodMinor(to, row.plan, row.billing_interval, cat.versions))
         : null;
       if (!to || amountMinor === null)
         throw coded.failedPrecondition(

@@ -1,11 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 
-import {
-  isFoundingOfferKey,
-  offerGrantRefusal,
-  type FoundingOfferKey,
-  type OfferGrantRefusal,
-} from "@academorix/domain";
+import { foundingOffer, offerGrantRefusal, type OfferGrantRefusal } from "@academorix/domain";
 import { normalizeEmail } from "@academorix/identity";
 import { uuidv7 } from "@academorix/db";
 import { api } from "encore.dev/api";
@@ -13,6 +8,7 @@ import { api } from "encore.dev/api";
 import { identity } from "~encore/clients";
 
 import { coded, guard } from "../../lib/errors";
+import { billingCatalogue } from "./billing-catalogue";
 import { db } from "./db";
 import {
   assertGrantable,
@@ -58,7 +54,7 @@ export async function redeemAcademyInvite(
   now: Date = offerNow(),
 ): Promise<{
   id: string;
-  offer: FoundingOfferKey | null;
+  offer: string | null;
   offerRefused: { key: string; reason: OfferGrantRefusal } | null;
 }> {
   if (!code || typeof code !== "string" || !CODE_SHAPE.test(code.trim()))
@@ -68,7 +64,8 @@ export async function redeemAcademyInvite(
     SELECT offer FROM academy_invites WHERE code_hash = ${hash}`;
   const key = peek?.offer ?? null;
   const addr = normalizeEmail(email);
-  if (!key || !isFoundingOfferKey(key)) {
+  const offers = (await billingCatalogue(now)).foundingOffers;
+  if (!key || !foundingOffer(key, offers)) {
     const row = await db.queryRow<{ id: string; offer: string | null }>`
       UPDATE academy_invites SET redeemed_at = now(), redeemed_by = ${userId}
       WHERE code_hash = ${hash}
@@ -89,7 +86,7 @@ export async function redeemAcademyInvite(
     if (!row)
       throw coded.failedPrecondition("tenancy_invite_refused_message", INVITE_REFUSED_MESSAGE);
     // This invite was counted while open; now it is redeemed, so it is not double counted.
-    const refusal = offerGrantRefusal(key, await offersHeld(tx, key), now);
+    const refusal = offerGrantRefusal(key, await offersHeld(tx, key), now, offers);
     if (refusal) return { id: row.id, offer: null, offerRefused: { key, reason: refusal } };
     await recordGrant(tx, { key, by: userId, inviteId: row.id });
     return { id: row.id, offer: key, offerRefused: null };
@@ -185,7 +182,7 @@ export const opsIssueAcademyInvite = api(
           "keep the note under 200 characters",
         );
       const offer = req.offer ?? null;
-      if (offer !== null && !isFoundingOfferKey(offer))
+      if (offer !== null && !foundingOffer(offer, (await billingCatalogue()).foundingOffers))
         throw coded.invalidArgument("tenancy_unknown_founding_offer", "unknown founding offer");
       const days = req.ttlDays ?? INVITE_TTL_DAYS_DEFAULT;
       if (!Number.isInteger(days) || days < 1 || days > INVITE_TTL_DAYS_MAX)

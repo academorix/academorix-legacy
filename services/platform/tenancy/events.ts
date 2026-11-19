@@ -197,6 +197,8 @@ export interface TrialReminderV1 {
   /** Whole days left before the academy turns read-only. */
   daysLeft: number;
   trialEndsAt: string;
+  /** The trial length in force when it was sent (the catalogue's); absent = @academorix/domain TRIAL_DAYS. */
+  trialDays?: number;
   recipientUserIds: string[];
   occurredAt: string;
 }

@@ -1188,7 +1188,7 @@ export async function emailFor(
         recipientFirstName: first,
         daysLeft: Number(d.daysLeft ?? 0),
         endsOn: day(d.trialEndsAt, locale, digits),
-        trialDays: TRIAL_DAYS,
+        trialDays: Number(d.trialDays ?? TRIAL_DAYS),
         choosePlanUrl: `${APP_URL}/settings/billing`,
       });
     case "account.new_sign_in":

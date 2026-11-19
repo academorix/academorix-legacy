@@ -1,5 +1,6 @@
 import { fromPublicId, newPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
 import type { InferEntity } from "@mikro-orm/core";
+import { createHash } from "node:crypto";
 import { api } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
 import { error, info } from "encore.dev/log";
@@ -32,7 +33,14 @@ import { logActivity, setStage } from "./shared";
  *     still has more free places than the academy keeps for staff and starts more than 12 hours
  *     from now; otherwise it turns back into a request (`waits`), never an overbooking. The session
  *     row is locked while it counts.
- *   - Idempotent on marketing's request id: a retried hand-off returns the first answer.
+ *   - Idempotent on marketing's request id, durably (SI20 d): the lead's id is derived from the
+ *     tenant and the request id (`websiteLeadId`, so the primary key is the unique key), and the
+ *     transaction first takes an advisory lock on that pair and looks the lead up again. Two
+ *     simultaneous confirms, or a retry after the cache lost its entry, find the first lead and
+ *     return its answer; the cache below only saves the round trip.
+ *   - The family's answers on the academy's own questions are kept on the lead only while the
+ *     email (the contact a registration is matched by) was proved with the code; with an
+ *     unverified email they are not stored at all (SI20 e).
  *
  * Retention (§9.10): an unconverted website lead (no registration, not won) is deleted 12 months
  * after its last change of stage (`_purgeWebsiteLeads`, daily). Audit carries ids only.
@@ -104,6 +112,23 @@ export function autoBookable(
   );
 }
 
+/**
+ * The lead's id for one hand-off (pure; exported for tests): a UUID made from the tenant and
+ * marketing's request id, so one request can only ever be one row (the primary key refuses a second).
+ */
+export function websiteLeadId(tenantId: string, requestId: string): string {
+  const h = createHash("sha256")
+    .update(`website-lead\u0000${tenantId}\u0000${requestId.trim().toLowerCase()}`)
+    .digest();
+  h[6] = (h[6]! & 0x0f) | 0x80;
+  h[8] = (h[8]! & 0x3f) | 0x80;
+  const x = h.subarray(0, 16).toString("hex");
+  return toPublicId(
+    "lead",
+    `${x.slice(0, 8)}-${x.slice(8, 12)}-${x.slice(12, 16)}-${x.slice(16, 20)}-${x.slice(20, 32)}`,
+  );
+}
+
 const SOURCE_DETAIL = { trial: "Trial request", register: "Registration", enquiry: "Question" };
 
 const bandWords = (band: string | null) => {
@@ -162,7 +187,35 @@ export const createWebsiteLead = api(
           const branch = idOr("scope", req.branchScopeId);
           const orm = await getOrm();
           const now = new Date();
+          const leadId = websiteLeadId(req.tenantId, req.requestId);
+          // The email is what a registration is matched to a lead by: the answers are kept only when
+          // it was proved (or there is none), never next to an address anyone could have typed.
+          const answersKept = !req.unverified?.includes("email");
           const out = await withTenant(orm, { tenantID: req.tenantId }, async (em) => {
+            // The durable claim: one request is one lead. The lock is held to the end of this
+            // transaction, so a second confirm waits, then finds the committed lead and answers
+            // with it (the lead's own id is the unique key if the lock were ever skipped).
+            await em.execute("SELECT pg_advisory_xact_lock(hashtextextended(?, 0))", [
+              `website-lead:${req.tenantId}:${req.requestId.trim().toLowerCase()}`,
+            ]);
+            const known = await em.findOne(
+              LeadRow,
+              { id: leadId as never },
+              { filters: { scope: false } },
+            );
+            if (known) {
+              const bookingId = (known.trialBookingId as string | null) ?? null;
+              return {
+                leadId,
+                scopePath: known.scopePath,
+                outcome: (bookingId
+                  ? "booked"
+                  : req.mode === "auto" && eventId
+                    ? "waits"
+                    : "requested") as WebsiteLeadResult["outcome"],
+                bookingId,
+              };
+            }
             let session: InferEntity<typeof TrialSessionRow> | null = null;
             if (eventId) {
               await em.execute(
@@ -179,7 +232,7 @@ export const createWebsiteLead = api(
               ? { scopeId: session.scopeId as string, path: session.scopePath }
               : root;
             const l = em.create(LeadRow, {
-              id: newPublicId("lead"),
+              id: leadId as never,
               tenantId: req.tenantId as never,
               scopeId: scope.scopeId as never,
               scopePath: scope.path,
@@ -203,19 +256,21 @@ export const createWebsiteLead = api(
               ownerName: null,
               consent: { marketing: false, recordedAt: now.toISOString(), via: "web_form" },
               // The answers stay off the activity text (a wider audience than the PII table allows: an
-              // academy can ask about allergies); they sit here and move to the registration (SI20 e).
-              websiteAnswers: req.answers.some((x) => x.label !== "birth_year")
-                ? {
-                    key: req.questionsKey ?? null,
-                    version: req.questionsVersion ?? null,
-                    answers: Object.fromEntries(
-                      req.answers
-                        .filter((x) => x.label !== "birth_year")
-                        .slice(0, 10)
-                        .map((x) => [x.label.slice(0, 120), x.value.slice(0, 200)]),
-                    ),
-                  }
-                : null,
+              // academy can ask about allergies); they sit here and move to the registration (SI20 e),
+              // only when the email was proved (a registration finds its lead by that email).
+              websiteAnswers:
+                answersKept && req.answers.some((x) => x.label !== "birth_year")
+                  ? {
+                      key: req.questionsKey ?? null,
+                      version: req.questionsVersion ?? null,
+                      answers: Object.fromEntries(
+                        req.answers
+                          .filter((x) => x.label !== "birth_year")
+                          .slice(0, 10)
+                          .map((x) => [x.label.slice(0, 120), x.value.slice(0, 200)]),
+                      ),
+                    }
+                  : null,
               followUpOn: null,
               lostReason: null,
               trialBookingId: null,
@@ -233,6 +288,9 @@ export const createWebsiteLead = api(
                 : null,
               req.unverified?.length
                 ? `Not verified: ${req.unverified.map((u) => (u === "phone" ? "phone number" : "email address")).join(", ")}`
+                : null,
+              !answersKept && req.answers.some((x) => x.label !== "birth_year")
+                ? "Answers to the academy's questions not kept: the email address was not verified"
                 : null,
               req.consentGiven
                 ? `Consent given: ${req.consentGiven.join(", ") || "none"}${req.consentAt ? ` (${req.consentAt.slice(0, 10)})` : ""}`
@@ -307,9 +365,12 @@ export const createWebsiteLead = api(
             await em.flush();
             return { leadId: l.id, scopePath: l.scopePath, outcome, bookingId };
           });
+          // Sent on a replay too (a first run may have died after the commit); the audit key is the
+          // lead's, so the line is never doubled, and the change event is harmless twice.
           await publishLeadChanged(req.tenantId, out.leadId);
           await recordSystemAudit(req.tenantId, "Website", {
             action: "lead.created",
+            dedupeKey: `website-lead-created:${out.leadId}`,
             scopePath: out.scopePath,
             target: { type: "lead", id: out.leadId, label: out.leadId },
             changes: [

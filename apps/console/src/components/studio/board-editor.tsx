@@ -142,6 +142,7 @@ import { SurfaceSvg } from "./surface-svg";
 import { ElementInspector, LayersPanel } from "./inspector";
 import { tokenRadius } from "./palette";
 import { PropsPanel } from "./props-panel";
+import { BallStarterPanel, MomentFinder, ZoneInstructionsPanel } from "./zone-panel";
 import { RosterPanel, type PlayerDragData } from "./roster-panel";
 import { SequenceBuilder, SwimSetBuilder } from "./set-builders";
 import { SaveStateChip, SelectInput, TextInput, toastError, type SaveState } from "./studio-kit";
@@ -275,7 +276,7 @@ function BoardDrop({ children }: { children: ReactNode }) {
   );
 }
 
-type RightTab = "props" | "formation" | "layers" | "studioProps" | "board";
+type RightTab = "props" | "formation" | "layers" | "studioProps" | "set" | "board";
 
 function BoardEditor({
   board,
@@ -1925,10 +1926,13 @@ function BoardEditor({
             ["formation", "console.studio.board.tab.formation"],
             ["layers", "console.studio.board.tab.layers"],
             ["studioProps", "console.studio.board.tab.studioProps"],
+            ["set", "console.studio.board.tab.set"],
             ["board", "console.studio.board.tab.board"],
           ] as const
         )
           .filter(([id]) => id !== "studioProps" || (studioPropsOn && s !== null))
+          // R1-90: zones, the ball starter and "find your moment" are for a field set.
+          .filter(([id]) => id !== "set" || content.mode === "field")
           .map(([id, label]) => (
             <button
               key={id}
@@ -2080,6 +2084,30 @@ function BoardEditor({
           <LayersPanel content={content} exec={execAs("layer")} readOnly={readOnly} />
         ) : tab === "studioProps" && studioPropsOn && s ? (
           <PropsPanel readOnly={readOnly} onPlace={placeProp} />
+        ) : tab === "set" && content.mode === "field" ? (
+          <div className="space-y-3">
+            <ZoneInstructionsPanel
+              active={active}
+              content={content}
+              exec={exec}
+              readOnly={readOnly}
+              onActive={setActive}
+            />
+            <BallStarterPanel
+              active={active}
+              content={content}
+              exec={exec}
+              readOnly={readOnly}
+              onActive={setActive}
+            />
+            <MomentFinder
+              active={active}
+              content={content}
+              exec={exec}
+              readOnly={readOnly}
+              onActive={setActive}
+            />
+          </div>
         ) : (
           boardSettings
         )}

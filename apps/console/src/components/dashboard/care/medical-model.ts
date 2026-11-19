@@ -142,6 +142,8 @@ export interface ProfileAlert {
 
 export interface ProfileAlertFacts {
   clearance: RosterClearance;
+  /** The server's date behind its clearance word. */
+  clearanceExpiresOn?: string | null;
   clearances: readonly { kind: string; outcome: string; expiresOn?: string | null }[];
   injuries: readonly { label: string; status: string }[];
   profile: { card: { allergies: readonly { name: string; severity: string }[] } } | null;
@@ -157,8 +159,10 @@ export function profileAlerts(p: ProfileAlertFacts, _today?: string): ProfileAle
     out.push({ id: "severe_allergy", tone: "danger", names: severe.map((a) => a.name) });
   const open = p.injuries.filter((i) => i.status === "open");
   if (open.length) out.push({ id: "open_injury", tone: "danger", names: open.map((i) => i.label) });
-  // N6: waits for `clearanceExpiresOn` on MedicalProfileView; the server's word alone decides.
-  const reading = clearanceReading({ clearance: p.clearance, clearanceExpiresOn: null });
+  const reading = clearanceReading({
+    clearance: p.clearance,
+    clearanceExpiresOn: p.clearanceExpiresOn ?? null,
+  });
   if (reading.reason === "lapsed") out.push({ id: "clearance_lapsed", tone: "warning", names: [] });
   if (reading.reason === "none") out.push({ id: "no_clearance", tone: "warning", names: [] });
   return out;

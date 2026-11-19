@@ -97,7 +97,7 @@ export function FitSegment<T extends string>({
         ref={probe}
       >
         {options.map((o) => (
-          <span key={o.id} className="inline-flex shrink-0 items-center gap-1.5 px-3 text-sm">
+          <span key={o.id} className="inline-flex shrink-0 items-center gap-1.5 px-3 type-small">
             {o.icon ? <span className="size-3.5" /> : null}
             {o.label}
           </span>

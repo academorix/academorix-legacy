@@ -6,6 +6,7 @@ import { useMemo, useState } from "react";
 
 import { OverlaySheet } from "@/components/dashboard/drawer";
 import { FitSegment } from "@/components/dashboard/layout/fit-segment";
+import { ShortcutKbd } from "@/components/platform";
 import { EmptyState } from "@/components/platform/empty-state";
 import { PageState } from "@/components/platform/page-states";
 import { useT } from "@/lib/i18n";
@@ -171,9 +172,7 @@ function PresenterMode({
             <Kbd>
               <Kbd.Content>→</Kbd.Content>
             </Kbd>
-            <Kbd>
-              <Kbd.Content>Esc</Kbd.Content>
-            </Kbd>
+            <ShortcutKbd always shortcut={{ key: "Escape" }} />
           </span>
           <Button onPress={() => move(1)}>
             {t("console.development.awards.night.next")}

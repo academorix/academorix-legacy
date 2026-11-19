@@ -150,7 +150,7 @@ function DraftEditor({ draft }: { draft: TermDraft }) {
   const statusLabel = t(`${P}status.${draft.status}`);
 
   return (
-    <article className="space-y-2 rounded-lg border border-divider p-3" data-draft={draft.id}>
+    <article className="space-y-2 rounded-surface border border-divider p-3" data-draft={draft.id}>
       <header className="flex flex-wrap items-center gap-3">
         <h3 className="type-small m-0 font-semibold">
           {t(`${P}heading`, { name, term: draft.termKey })}

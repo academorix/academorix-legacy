@@ -60,12 +60,15 @@ test.describe("settings (owner)", () => {
 
       // The open invite is listed, with the button that revokes it.
       const revoke = page.getByRole("button", { name: "Revoke the invite for E2E Staff" });
-      await expect(page.getByText(new RegExp(address))).toBeVisible();
+      // The address also stays in the form's textarea and shows in the toast, so the open-invites line is found by
+      // what only it says: "<address> · <role>".
+      const listed = page.getByText(new RegExp(`${address} · Front desk`));
+      await expect(listed).toBeVisible();
       await revoke.first().click();
       const confirm = page.getByRole("alertdialog", { name: "Revoke this invite?" });
       await confirm.getByRole("button", { name: "Revoke invite" }).click();
       await expect(toast(page, `Invite for ${address} revoked`)).toBeVisible();
-      await expect(page.getByText(new RegExp(address))).toHaveCount(0);
+      await expect(listed).toHaveCount(0);
     });
   });
 

@@ -10,9 +10,18 @@ test.describe("commerce (owner)", () => {
   test("refund: issue one over the threshold, then approve a queued request", async ({ page }) => {
     await openConsole(page, "/commerce/refunds");
     const grid = page.getByRole("grid", { name: "Refunds" });
-    // The seed holds two requests waiting: Sara's AED 20 (her own, to the wallet) and Dina Hayek's
-    // over-threshold AED 600 (raised by Karim Saleh, finance).
+    // The seed holds two requests waiting: Sara's AED 20 (her own, to the wallet) and an over-threshold AED 600
+    // raised by Karim Saleh (finance) for the first payer in name order after Sara. Which family that is changes as
+    // the demo world grows (the row read "Dina Hayek", then "Dina Aziz"), so the request is found by its requester and
+    // its amount and the payer is read from the row, never typed here.
     await expect(grid.getByRole("row")).toHaveCount(3); // header + 2 waiting
+    const queued = grid
+      .getByRole("row")
+      .filter({ hasText: "Karim Saleh" })
+      .filter({ hasText: /AED\s600\.00/ });
+    await expect(queued).toHaveCount(1);
+    const payer = ((await queued.getByRole("gridcell").nth(1).textContent()) ?? "").trim();
+    expect(payer, "the large request names its payer").not.toBe("");
 
     await test.step("request: staff refund over the threshold waits for a second approver", async () => {
       await page.getByRole("button", { name: "Issue refund" }).click();
@@ -38,19 +47,18 @@ test.describe("commerce (owner)", () => {
     });
 
     await test.step("approve: a request another staff member raised", async () => {
-      const queued = grid.getByRole("row").filter({ hasText: "Dina Hayek" });
       await expect(queued).toContainText("You can decide");
       await queued.getByRole("button", { name: /^Actions for / }).click();
       await page.getByRole("menuitem", { name: "Approve" }).click();
       const confirm = page.getByRole("alertdialog", { name: "Approve this refund?" });
-      await expect(confirm).toContainText("Dina Hayek");
+      await expect(confirm).toContainText(payer);
       await confirm.getByRole("button", { name: "Approve" }).click();
       await expect(confirm).toBeHidden();
     });
 
     // The approval queue no longer lists it; the "All" status view shows it refunded.
     await setFilter(page, "Status", /^All/);
-    await expect(grid.getByRole("row").filter({ hasText: "Dina Hayek" }).first()).toContainText(
+    await expect(grid.getByRole("row").filter({ hasText: payer }).first()).toContainText(
       "ProcessedReem Aziz",
     ); // decided by the approver, credit note issued
   });

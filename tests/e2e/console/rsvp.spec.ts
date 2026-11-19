@@ -23,7 +23,8 @@ test.describe("RSVP status (owner)", () => {
     await session.click();
 
     // The session panel states who is coming: "N going · N not · N waiting".
-    const detail = page.getByRole("dialog").last();
+    // The session detail is a docked panel now (a `complementary` landmark named "Session details"), not a dialog.
+    const detail = page.getByRole("complementary", { name: "Session details" });
     await expect(detail.getByText("RSVPs", { exact: true })).toBeVisible();
     await expect(detail.getByText(/\d+ going · \d+ not · \d+ waiting/)).toBeVisible();
   });

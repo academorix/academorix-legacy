@@ -90,6 +90,10 @@ test.describe("matches (owner)", () => {
     await expect(away.first()).toBeVisible();
     for (const row of await away.all()) await expect(row).toContainText("Away");
 
+    // The Away narrowing stays on when the list switches to Past, and the seed's played matches are not all away
+    // (train 13b: Past + Away listed none, "Played: 0"): clear it first, so Past is judged as the whole played list.
+    await setFilter(page, "Home/away", "Home and away");
+
     // Past: played matches carry a result and a submitted register.
     await page
       .getByRole("radio", { name: "Past" })

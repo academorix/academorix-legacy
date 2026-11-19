@@ -112,7 +112,10 @@ function CheckLine({ check, template }: { check: TemplateCheck; template: Templa
         : "ops.templates.check.stateGap";
   return (
     <li className="flex items-center gap-3 type-small">
-      <span aria-hidden className={`grid size-6 shrink-0 place-items-center rounded-full ${tone}`}>
+      <span
+        aria-hidden
+        className={`grid size-6 shrink-0 place-items-center rounded-control ${tone}`}
+      >
         <Icon className="size-3.5" />
       </span>
       <span className="min-w-0 flex-1">

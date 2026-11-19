@@ -105,30 +105,27 @@ export function LanguagePicker({
       role="group"
     >
       <span className="type-caption text-muted">{t("ops.words.shownLabel")}</span>
-      <span className="inline-flex h-7 items-center gap-1.5 rounded-full border border-field-border bg-field px-2.5 type-caption font-semibold">
-        {name("en")}
+      <Chip size="md" variant="secondary">
+        <Chip.Label className="font-semibold">{name("en")}</Chip.Label>
         <span className="font-normal text-muted">{t("ops.words.sourceTag")}</span>
-      </span>
+      </Chip>
       {shown.map((l) => (
-        <span
-          key={l}
-          className="inline-flex h-7 items-center gap-1.5 rounded-full border border-mark bg-accent-soft ps-2.5 pe-1 type-caption font-semibold text-accent-soft-foreground"
-        >
-          <span>
+        <Chip key={l} color="accent" size="md" variant="soft">
+          <Chip.Label className="font-semibold">
             <LanguageName locale={l} />
-          </span>
+          </Chip.Label>
           {beta[l] ? <BetaTag /> : null}
           <Button
             isIconOnly
             aria-label={t("ops.words.removeLanguage", { language: name(l) })}
-            className="size-5 min-h-0 min-w-0 rounded-full"
+            className="size-5 min-h-0 min-w-0"
             size="sm"
             variant="ghost"
             onPress={() => onChange(toggleShown(shown, l))}
           >
             <Xmark aria-hidden className="size-3" />
           </Button>
-        </span>
+        </Chip>
       ))}
       <Dropdown>
         <AddPill label={t("ops.words.addLanguage")} />

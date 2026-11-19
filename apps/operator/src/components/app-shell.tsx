@@ -200,7 +200,7 @@ function StatusChip() {
     h.platform?.state === "maintenance" ? "maintenance" : failing > 0 ? "attention" : "ok";
   return (
     <Link
-      className="rounded-full outline-none transition-opacity duration-(--motion-quick) hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus max-sm:hidden"
+      className="rounded-control outline-none transition-opacity duration-(--motion-quick) hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus max-sm:hidden"
       to="/health"
     >
       <Chip color={state === "ok" ? "success" : "warning"} size="md" variant="soft">

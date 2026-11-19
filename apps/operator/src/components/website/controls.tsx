@@ -28,7 +28,7 @@ export function PageInfo({ label, text }: { label: string; text: string }) {
       <Button
         isIconOnly
         aria-label={t("ops.help.about", { label })}
-        className="size-[18px] min-h-0 min-w-0 shrink-0 rounded-full p-0 text-muted"
+        className="size-[18px] min-h-0 min-w-0 shrink-0 p-0 text-muted"
         size="sm"
         variant="ghost"
       >
@@ -112,7 +112,7 @@ export function onSlashFocus(focus: () => void): (e: KeyboardEvent) => void {
 }
 
 const PILL =
-  "h-7 min-h-0 rounded-full border border-field-border px-2.5 type-caption font-normal text-foreground " +
+  "h-7 min-h-0 rounded-control border border-field-border px-2.5 type-caption font-normal text-foreground " +
   "[--toggle-button-bg:var(--field-background)] [--toggle-button-bg-hover:color-mix(in_oklab,var(--field-background)_93%,var(--foreground))] " +
   "[--toggle-button-bg-pressed:color-mix(in_oklab,var(--field-background)_86%,var(--foreground))] " +
   "data-[selected=true]:border-mark data-[selected=true]:font-semibold";
@@ -212,7 +212,7 @@ export function AddPill({
 }) {
   return (
     <Button
-      className={`h-7 min-h-0 rounded-full border px-2.5 type-caption ${
+      className={`h-7 min-h-0 rounded-control border px-2.5 type-caption ${
         chosen
           ? "border-mark bg-accent-soft font-semibold text-accent-soft-foreground"
           : "border-dashed border-field-border bg-transparent font-normal text-muted"

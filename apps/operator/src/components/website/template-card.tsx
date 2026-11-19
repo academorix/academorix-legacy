@@ -64,15 +64,15 @@ export function TemplateMini({
     >
       <div className="flex h-[18px] flex-none items-center gap-2">
         <span className="size-3.5 rounded-control bg-(--pd)" />
-        <span className="h-[5px] w-[30px] rounded-full bg-separator" />
-        <span className="h-[5px] w-[30px] rounded-full bg-separator" />
-        <span className="h-[5px] w-[30px] rounded-full bg-separator" />
+        <span className="h-[5px] w-[30px] rounded-xs bg-separator" />
+        <span className="h-[5px] w-[30px] rounded-xs bg-separator" />
+        <span className="h-[5px] w-[30px] rounded-xs bg-separator" />
         <span className="ms-auto h-3 w-11 rounded-control bg-(--pa)" />
       </div>
       <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_46%] gap-2.5">
         <div className="flex flex-col justify-center gap-[5px]">
-          <span className="block h-[9px] w-[92%] rounded-full bg-(--pd)" />
-          <span className="block h-[5px] w-[66%] rounded-full bg-muted/60" />
+          <span className="block h-[9px] w-[92%] rounded-xs bg-(--pd)" />
+          <span className="block h-[5px] w-[66%] rounded-xs bg-muted/60" />
           <span className="mt-1 block h-3.5 w-[58px] rounded-control bg-(--pa)" />
         </div>
         <span className="block rounded-surface bg-(--pa)" />

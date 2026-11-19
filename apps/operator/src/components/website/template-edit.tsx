@@ -226,7 +226,7 @@ function EditForm({
           mark: (
             <span
               aria-hidden
-              className="size-3 rounded-full border border-separator"
+              className="size-3 rounded-xs border border-separator"
               style={{ background: TEMPLATE_TINTS[c].accent }}
             />
           ),

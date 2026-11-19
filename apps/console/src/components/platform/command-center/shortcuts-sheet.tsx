@@ -43,10 +43,11 @@ function OffTag() {
 /** One key of the sheet: always drawn; a single-key one that is turned off says so. */
 function SheetKey({ shortcut }: { shortcut: CommandShortcut }) {
   const on = useSingleKeyShortcuts();
-  if (shortcutLive(shortcut, on)) return <ShortcutKbd always shortcut={shortcut} />;
+  if (shortcutLive(shortcut, on))
+    return <ShortcutKbd always decorative={false} shortcut={shortcut} />;
   return (
     <span className="inline-flex items-center gap-1">
-      <ShortcutKbd always className="opacity-60" shortcut={shortcut} />
+      <ShortcutKbd always decorative={false} className="opacity-60" shortcut={shortcut} />
       <OffTag />
     </span>
   );
@@ -60,7 +61,7 @@ const key = (id: ShortcutId, alt?: ShortcutId): ReactNode => (
 );
 
 const plain = (name: "Enter" | "Escape"): ReactNode => (
-  <ShortcutKbd always shortcut={{ key: name }} />
+  <ShortcutKbd always decorative={false} shortcut={{ key: name }} />
 );
 
 /** "G then a letter" is a single-key sequence: off with the others. */
@@ -135,7 +136,7 @@ const GROUPS: readonly { id: string; title: string; rows: readonly Row[] }[] = [
       row(
         "selectAll",
         "console.shortcuts.selectAll",
-        <ShortcutKbd always shortcut={{ mod: true, key: "A" }} />,
+        <ShortcutKbd always decorative={false} shortcut={{ mod: true, key: "A" }} />,
       ),
     ],
   },

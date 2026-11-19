@@ -55,9 +55,12 @@ export function ConfirmItsYou({
     try {
       await stepUp.mutateAsync({ code: cleanCode(code) });
     } catch (e) {
+      stepUp.reset();
       setBusy(false);
       return setError(t(refusalKey(confirmRefusal(stableErrorCode(e)))));
     }
+    // The code never outlives the answer: out of the mutation cache as well as the field.
+    stepUp.reset();
     setBusy(false);
     setCode("");
     onOpenChange(false);

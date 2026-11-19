@@ -3,7 +3,7 @@
  * counts. Counts only: the server prices packs and overage; nothing here computes money.
  */
 
-export type MeterState = "ok" | "near" | "overAllowance" | "atCap";
+export type MeterState = "ok" | "near" | "usedUp" | "overAllowance" | "atCap";
 
 export interface MeterInput {
   used: number;
@@ -33,8 +33,10 @@ export function meterView(m: MeterInput): MeterView {
   let state: MeterState = "ok";
   if (cap !== null && m.used >= cap) state = "atCap";
   else if (overAllowance > 0) state = "overAllowance";
+  else if (m.allowance !== null && m.allowance > 0 && m.used >= m.allowance) state = "usedUp";
   else if (limit !== null && limit > 0 && m.used * 100 >= limit * 80) state = "near";
-  const tone = state === "atCap" ? "danger" : state === "ok" ? "default" : "warning";
+  const tone =
+    state === "atCap" || state === "usedUp" ? "danger" : state === "ok" ? "default" : "warning";
   return {
     state,
     tone,

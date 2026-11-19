@@ -17,6 +17,12 @@ describe("meterView", () => {
     assert.equal(v.state, "overAllowance");
     assert.equal(v.overAllowance, 30);
   });
+  it("says used up at exactly the allowance, not over it", () => {
+    const v = meterView({ used: 100, allowance: 100, cap: null, packsLeft: 0 });
+    assert.equal(v.state, "usedUp");
+    assert.equal(v.tone, "danger");
+    assert.equal(v.overAllowance, 0);
+  });
   it("stops at the cap", () => {
     const v = meterView({ used: 150, allowance: 100, cap: 150, packsLeft: 50 });
     assert.equal(v.state, "atCap");

@@ -149,6 +149,7 @@ function Meter(p: {
       <p className="type-small tabular-nums">
         {p.usedLine}
         {view.state === "atCap" ? ` · ${t("console.billing.usage.atCap")}` : ""}
+        {view.state === "usedUp" ? ` · ${t("console.ai.allowances.usedUp")}` : ""}
         {view.state === "overAllowance" ? ` · ${t("console.billing.usage.overAllowance")}` : ""}
         {view.state === "near" ? ` · ${t("console.ai.allowances.nearLimit")}` : ""}
       </p>

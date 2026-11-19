@@ -178,6 +178,8 @@
   "auth.security.requiredNow": "تشترط أكاديميتك مفتاح مرور أو التحقق بخطوتين لدورك. فعّل أحدهما الآن لتواصل تسجيل الدخول.",
   "auth.security.saved": "حفظت هذه الرموز",
   "auth.security.scan": "امسح رمز QR هذا بتطبيق المصادقة، أو أدخل مفتاح الإعداد يدوياً.",
+  "console.signIn.codeRateLimited": "محاولات كثيرة. انتظر بضع دقائق ثم اطلب رمزًا جديدًا.",
+  "console.signIn.codeWrong": "هذا الرمز خاطئ أو لم يعد صالحًا. اطلب رمزًا جديدًا.",
   "auth.security.sessions": "الأجهزة المسجّل دخولها",
   "auth.security.sessionsBody": "سجّل الخروج من أي مكان لا تعرفه.",
   "auth.security.setUpNow": "إعداد الآن",

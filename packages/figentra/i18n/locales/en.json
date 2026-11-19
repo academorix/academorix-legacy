@@ -178,6 +178,8 @@
   "auth.security.requiredNow": "Your academy requires a passkey or two-step verification for your role. Set one up now to keep signing in.",
   "auth.security.saved": "I saved these codes",
   "auth.security.scan": "Scan this QR code with your authenticator app, or enter the setup key by hand.",
+  "console.signIn.codeRateLimited": "Too many tries. Wait a few minutes, then ask for a new code.",
+  "console.signIn.codeWrong": "That code is wrong or no longer valid. Ask for a new one.",
   "auth.security.sessions": "Signed-in devices",
   "auth.security.sessionsBody": "Sign out anywhere you don't recognise.",
   "auth.security.setUpNow": "Set up now",

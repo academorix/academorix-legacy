@@ -73,6 +73,27 @@ describe("commerce isolation", () => {
     ).not.toContain(orderA.invoiceId);
   });
 
+  it("one invoice by id: staff of the same academy read it, another academy and families do not (CN-21b)", async () => {
+    const row = await commerce.adminInvoice({ id: orderA.invoiceId }, { authData: A.finance });
+    expect(row.id).toBe(orderA.invoiceId);
+    // The desk may read an invoice under a scope where it may take a payment.
+    expect(
+      (await commerce.adminInvoice({ id: orderA.invoiceId }, { authData: A.frontDesk })).id,
+    ).toBe(orderA.invoiceId);
+    // Another academy's staff answer not found, never a hint that it exists.
+    await expect(
+      commerce.adminInvoice({ id: orderA.invoiceId }, { authData: B.owner }),
+    ).rejects.toMatchObject({ code: "not_found" });
+    // A string that is not an invoice id is the same answer.
+    await expect(
+      commerce.adminInvoice({ id: "not-an-invoice" }, { authData: A.finance }),
+    ).rejects.toMatchObject({ code: "not_found" });
+    // A family member holds neither permission.
+    await expect(
+      commerce.adminInvoice({ id: orderA.invoiceId }, { authData: A.family }),
+    ).rejects.toMatchObject({ code: "permission_denied" });
+  });
+
   it("desk: lists one payer's invoices without finance.manage, never another academy's", async () => {
     const mine = await commerce.adminInvoices(
       { payerUserId: A.family.userID },

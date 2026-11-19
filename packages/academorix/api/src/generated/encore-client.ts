@@ -28131,6 +28131,7 @@ export namespace commerce {
             this.adminDiscounts = this.adminDiscounts.bind(this)
             this.adminDisputes = this.adminDisputes.bind(this)
             this.adminDunning = this.adminDunning.bind(this)
+            this.adminInvoice = this.adminInvoice.bind(this)
             this.adminInvoices = this.adminInvoices.bind(this)
             this.adminLedgerSummary = this.adminLedgerSummary.bind(this)
             this.adminMemberships = this.adminMemberships.bind(this)
@@ -28461,6 +28462,19 @@ export namespace commerce {
             return await resp.json() as {
     rows: DunningRowWire[]
 }
+        }
+
+        /**
+         * `GET /commerce/admin/invoices/:id` — ONE invoice as the console's invoice list shows it (the
+         * per-invoice route the full records screens read instead of filtering a 200-row list; backlog
+         * CN-21b). The same gate as the list: `finance.manage`, or the desk (`payments.record_desk`) for an
+         * invoice under a scope where it may take a payment. An invoice outside the caller's granted
+         * scopes, or an id that is not one, answers `not_found` (never a hint that it exists).
+         */
+        public async adminInvoice(id: string): Promise<AdminInvoiceRowWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/invoices/${encodeURIComponent(id)}`)
+            return await resp.json() as AdminInvoiceRowWire
         }
 
         /**

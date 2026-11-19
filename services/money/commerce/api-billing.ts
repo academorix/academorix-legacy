@@ -10,7 +10,7 @@ import {
   type ManualPaymentMethod,
   type PayerMembershipAction,
 } from "@academorix/domain";
-import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, toPublicId, tryFromPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { warn } from "encore.dev/log";
@@ -975,6 +975,39 @@ export const adminInvoices = api(
         return { rows, ...(await adminRows(em, rows, vat)) };
       });
       return { invoices: await enrich(got.rows, got.wires, got.labels) };
+    }),
+);
+
+/**
+ * `GET /commerce/admin/invoices/:id` — ONE invoice as the console's invoice list shows it (the
+ * per-invoice route the full records screens read instead of filtering a 200-row list; backlog
+ * CN-21b). The same gate as the list: `finance.manage`, or the desk (`payments.record_desk`) for an
+ * invoice under a scope where it may take a payment. An invoice outside the caller's granted
+ * scopes, or an id that is not one, answers `not_found` (never a hint that it exists).
+ */
+export const adminInvoice = api(
+  {
+    expose: true,
+    auth: true,
+    method: "GET",
+    path: "/commerce/admin/invoices/:id",
+    tags: ["read-only-exempt"],
+  },
+  async ({ id }: { id: string }): Promise<AdminInvoiceRowWire> =>
+    guard(async () => {
+      const a = me();
+      const finance = holds(a, "finance.manage");
+      if (!finance && !holds(a, "payments.record_desk")) staff(a, "finance.manage");
+      if (!tryFromPublicId("invoice", id))
+        throw coded.notFound("commerce_invoice_not_found", "invoice not found");
+      // The invoice's own scope decides (a desk may take payments only under its scopes); the
+      // read itself is limited to the caller's granted scopes.
+      const inv = await readScoped(a, (em) => em.findOne(InvoiceRow, { id: id as never }));
+      if (!inv || (!finance && !holds(a, "payments.record_desk", inv.scopePath)))
+        throw coded.notFound("commerce_invoice_not_found", "invoice not found");
+      const [row] = await adminInvoiceRows(a, [id]);
+      if (!row) throw coded.notFound("commerce_invoice_not_found", "invoice not found");
+      return row;
     }),
 );
 

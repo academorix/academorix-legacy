@@ -224,6 +224,7 @@ export const CONTRACT_METHODS = {
   adminExpenses: { part: "FinanceApi", service: "finance", endpoint: "GET /finance/expenses", encore: ["finance.expenses"], idempotent: false, resource: null, sensitive: false },
   adminHouseholds: { part: "HouseholdsApi", service: "people", endpoint: "GET /people/households", encore: ["people.households"], idempotent: false, resource: null, sensitive: false },
   adminIncidents: { part: "SafetyApi", service: "safety", endpoint: "GET /safety/admin/incidents", encore: ["safety.adminIncidents"], idempotent: false, resource: null, sensitive: false },
+  adminInvoice: { part: "CoreApi", service: "commerce", endpoint: "GET /commerce/admin/invoices/:id", encore: ["commerce.adminInvoice"], idempotent: false, resource: null, sensitive: false },
   adminInvoices: { part: "CoreApi", service: "commerce", endpoint: "GET /commerce/admin/invoices", encore: ["commerce.adminInvoices"], idempotent: false, resource: null, sensitive: false },
   adminLead: { part: "EnrollmentApi", service: "people", endpoint: "GET /people/leads/:id", encore: ["people.getLead"], idempotent: false, resource: null, sensitive: false },
   adminLeads: { part: "EnrollmentApi", service: "people", endpoint: "GET /people/leads", encore: ["people.leadBoard"], idempotent: false, resource: null, sensitive: false },

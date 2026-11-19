@@ -7,6 +7,7 @@ import {
 import type { VenueStatus } from "@academorix/api";
 import type { Id } from "@academorix/domain";
 import {
+  checkPins,
   checkVenue,
   choosableSpaces,
   kindOf,
@@ -162,6 +163,7 @@ export function VenueBenchView() {
     [model, academyId, schedule],
   );
   const counts = tally(checks);
+  const pins = useMemo(() => (model ? checkPins(model, checks) : []), [model, checks]);
   const spaces = useMemo(() => (model ? choosableSpaces(model) : []), [model]);
   const levels = model?.buildings.find((b) => b.levels.length > 1)?.levels ?? [];
   useEffect(() => {
@@ -282,6 +284,7 @@ export function VenueBenchView() {
         label={(id) => nameOf(id)}
         level={levels.length ? (level ?? 0) : 0}
         model={model}
+        pins={pins}
         selected={selected}
         onHover={setHovered}
         onSelect={select}

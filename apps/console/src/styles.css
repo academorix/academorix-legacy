@@ -1146,6 +1146,39 @@ html[data-welcome] body > :not(#root, script, style) {
   }
 }
 
+/* Venue in 3D: pins on the Plan (a failed or doubtful check at the middle of its space). A fail is a filled disc, a
+   warning an open ring, each with a mark, so colour is never the only signal. */
+@layer components {
+  .venue-plan__pin {
+    cursor: pointer;
+    outline: none;
+  }
+  .venue-plan__pin circle {
+    stroke-width: 2px;
+    vector-effect: non-scaling-stroke;
+  }
+  .venue-plan__pin[data-level="fail"] circle {
+    fill: var(--danger);
+    stroke: var(--surface);
+  }
+  .venue-plan__pin[data-level="fail"] text {
+    fill: var(--danger-foreground);
+    font-weight: 700;
+  }
+  .venue-plan__pin[data-level="warn"] circle {
+    fill: var(--surface);
+    stroke: var(--warning);
+  }
+  .venue-plan__pin[data-level="warn"] text {
+    fill: var(--warning-text, var(--foreground));
+    font-weight: 700;
+  }
+  .venue-plan__pin:focus-visible circle {
+    stroke: var(--focus);
+    stroke-width: 3px;
+  }
+}
+
 /* Venue in 3D: the live Plan. An outline per status as in the 3D scene (live solid, next dashed, hired fine
    dashed, clash red and pulsing, closed grey); the chosen and hovered space keep their own ring. Words ride
    in the chip, so colour is never the only signal. */

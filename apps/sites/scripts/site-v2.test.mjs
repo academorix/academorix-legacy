@@ -10,7 +10,7 @@ import { test } from "node:test";
 import { gzipSync } from "node:zlib";
 import { fileURLToPath } from "node:url";
 
-import { build as buildCss, tightDecl, unphone } from "./build-css.mjs";
+import { build as buildCss, pruneGroups, selectors, tightDecl, unphone } from "./build-css.mjs";
 
 import {
   agesLine,
@@ -493,5 +493,51 @@ test("the stylesheet build: phone rules keep their weight, unused kit rules go, 
   assert.equal(
     tightDecl('box-shadow: 0 0 0 1px red, 0 1px 2px blue; grid-template-areas: "a b" "c d";'),
     'box-shadow:0 0 0 1px red,0 1px 2px blue;grid-template-areas:"a b" "c d"',
+  );
+});
+
+test("the stylesheet build: a comma inside :is(), :not(), brackets or a string never splits a selector list", () => {
+  assert.deepEqual(selectors(".a :is(.b, .c) .d, .e:not(.f,.g),\n.h[title='x, y'], .i"), [
+    ".a :is(.b, .c) .d",
+    ".e:not(.f,.g)",
+    ".h[title='x, y']",
+    ".i",
+  ]);
+  const words = new Set(["ax", "st-hero-brand", "st-sec-brand", "st-btn-ghost", "chip", "on"]);
+  const out = buildCss(
+    [
+      `.ax
+         :is(
+           .st-hero-brand,
+           .st-sec-brand,
+           .st-onsecond
+         )
+         .st-btn-ghost:hover { color: red }
+       .ax .chip:not(.on, [data-selected="true"]):hover, .ax .chip:active { color: blue }
+       .ax :is(.st-onsecond, .st-nowhere) .st-btn-ghost { color: green }`,
+    ],
+    words,
+  );
+  // The group is one selector, tight, and loses only the member no page draws.
+  assert.match(
+    out,
+    /^\.ax :is\(\.st-hero-brand,\.st-sec-brand\) \.st-btn-ghost:hover\{color:red\}$/m,
+    "a grouped :is() stays whole",
+  );
+  assert.match(
+    out,
+    /^\.ax \.chip:not\(\.on,\[data-selected="true"\]\):hover,\.ax \.chip:active\{color:blue\}$/m,
+    ":not() list kept in one piece, the real list still split",
+  );
+  assert.equal(out.includes("st-nowhere"), false, "a group with nothing drawable drops the rule");
+  assert.equal(pruneGroups(".ax :is(.a, .zz) b", new Set(["a"])), ".ax :is(.a) b");
+  assert.equal(pruneGroups(".ax :is(.zz) b", new Set(["a"])), null);
+  // No piece of a split group (an unbalanced bracket or a bare comma lead) reaches the sheet.
+  const sheet = read("public", "v3", "site.css");
+  assert.equal(/:is\(\s|:is\([^()]*\{/.test(sheet), false, "no :is( left open before a brace");
+  assert.match(
+    sheet,
+    /\.ax :is\(\.st-hero-brand,[^()]*\) \.st-btn-ghost:hover\{/,
+    "the brand band hover rule is whole",
   );
 });

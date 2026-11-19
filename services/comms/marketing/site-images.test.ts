@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+
 import {
   safePublicSiteView,
   type SiteDocumentV2,
@@ -28,8 +30,8 @@ import { declareStaff, publishSiteV2 } from "./test-fixtures";
 
 /*
  * Website pictures (sites revamp, content contract §2): registration as an editor, the photo
- * rule (every tagged athlete needs people's photo answer AND a Consent Centre Photo yes; one
- * without hides the picture), the public path's single `not_found` for every miss, a withdrawal
+ * rule (every tagged athlete needs people's photo answer AND a Consent Centre Photo yes AND a
+ * Consent Centre Marketing yes; one without hides the picture), the public path's single `not_found` for every miss, a withdrawal
  * deleting the picture at once, the 30-day purge of unused pictures, and tenant isolation.
  * platform/files is stubbed here (its own tests cover the purpose); people and safety are
  * stubbed with the answers each case needs.
@@ -54,10 +56,13 @@ async function world(tag: string): Promise<World> {
   return { ...w, host: `${academy!.slug}.sites.academorix.test` };
 }
 
-/** What people and safety answer: athletes listed with photo consent, and Consent Centre yeses. */
+/** What people and safety answer: athletes listed with photo consent, and Consent Centre answers. */
 const answers = {
   listed: new Map<string, { photoConsent: boolean; status: string }>(),
+  /** The Consent Centre's Photo answers. */
   centre: new Map<string, boolean>(),
+  /** The Consent Centre's Marketing answers (the public website needs this one too). */
+  marketing: new Map<string, boolean>(),
 };
 
 function owners(): void {
@@ -65,12 +70,14 @@ function owners(): void {
     athletes: [...answers.listed].map(([athleteId, f]) => ({ athleteId, ...f })),
   })) as never);
   vi.spyOn(safety, "mediaConsents").mockImplementation((async () => ({
-    decisions: [...answers.centre].map(([athleteId, granted]) => ({
-      athleteId,
-      kind: "photo",
-      granted,
-      at: new Date().toISOString(),
-    })),
+    decisions: [
+      ...[...answers.centre].map(([athleteId, granted]) => ({ athleteId, kind: "photo", granted })),
+      ...[...answers.marketing].map(([athleteId, granted]) => ({
+        athleteId,
+        kind: "marketing",
+        granted,
+      })),
+    ].map((d) => ({ ...d, at: new Date().toISOString() })),
   })) as never);
 }
 
@@ -156,24 +163,41 @@ beforeAll(async () => {
 });
 
 describe("the photo rule (pure)", () => {
-  it("needs people's answer AND an explicit Consent Centre yes; a no or no decision hides", () => {
-    const [yes, noCentre, undecided, archived, unknown] = ["a", "b", "c", "d", "e"].map(
-      (s) => `ath_${s.repeat(12)}`,
-    ) as [string, string, string, string, string];
+  it("needs people's answer AND explicit Consent Centre Photo and Marketing yeses; a no or no decision hides", () => {
+    const [yes, noCentre, undecided, archived, unknown, noMarketing, noMarketingYet] = [
+      "a",
+      "b",
+      "c",
+      "d",
+      "e",
+      "f",
+      "g",
+    ].map((s) => `ath_${s.repeat(12)}`) as [string, string, string, string, string, string, string];
     const r = answersFrom(
-      [yes, noCentre, undecided, archived, unknown],
+      [yes, noCentre, undecided, archived, unknown, noMarketing, noMarketingYet],
       [
         { athleteId: yes, photoConsent: true, status: "active" },
         { athleteId: noCentre, photoConsent: true, status: "active" },
         { athleteId: undecided, photoConsent: true, status: "active" },
         { athleteId: archived, photoConsent: true, status: "archived" },
+        { athleteId: noMarketing, photoConsent: true, status: "active" },
+        { athleteId: noMarketingYet, photoConsent: true, status: "active" },
       ],
       [
         { athleteId: yes, kind: "photo", granted: true, at: "2026-11-01T00:00:00Z" },
+        { athleteId: yes, kind: "marketing", granted: true, at: "2026-11-01T00:00:00Z" },
         { athleteId: noCentre, kind: "photo", granted: true, at: "2026-11-01T00:00:00Z" },
         { athleteId: noCentre, kind: "photo", granted: false, at: "2026-11-02T00:00:00Z" },
+        { athleteId: noCentre, kind: "marketing", granted: true, at: "2026-11-01T00:00:00Z" },
         { athleteId: undecided, kind: "video", granted: true, at: "2026-11-01T00:00:00Z" },
         { athleteId: archived, kind: "photo", granted: true, at: "2026-11-01T00:00:00Z" },
+        { athleteId: archived, kind: "marketing", granted: true, at: "2026-11-01T00:00:00Z" },
+        // Photo yes alone is not enough for the public website: an explicit Marketing no hides
+        // (and counts as an explicit no), a missing Marketing decision only hides.
+        { athleteId: noMarketing, kind: "photo", granted: true, at: "2026-11-01T00:00:00Z" },
+        { athleteId: noMarketing, kind: "marketing", granted: true, at: "2026-11-01T00:00:00Z" },
+        { athleteId: noMarketing, kind: "marketing", granted: false, at: "2026-11-02T00:00:00Z" },
+        { athleteId: noMarketingYet, kind: "photo", granted: true, at: "2026-11-01T00:00:00Z" },
       ],
     );
     expect(r.get(yes)).toMatchObject({ allowed: true, centreNo: false });
@@ -181,6 +205,8 @@ describe("the photo rule (pure)", () => {
     expect(r.get(undecided)).toMatchObject({ allowed: false, centreNo: false });
     expect(r.get(archived)).toMatchObject({ allowed: false, archived: true });
     expect(r.get(unknown)).toMatchObject({ allowed: false, unknown: true });
+    expect(r.get(noMarketing)).toMatchObject({ allowed: false, centreNo: true });
+    expect(r.get(noMarketingYet)).toMatchObject({ allowed: false, centreNo: false });
   });
 });
 
@@ -275,6 +301,7 @@ describe("the public picture path", () => {
     for (const k of kids) answers.listed.set(k, { photoConsent: true, status: "active" });
     // One of the two athletes has a Consent Centre yes, the other has no decision.
     answers.centre.set(kids[0], true);
+    answers.marketing.set(kids[0], true);
     staffKey = (await register(A, "staff")).key;
     teamKey = (await register(A, "athletes", kids)).key;
     hiddenKey = (await register(A, "none")).key;
@@ -325,6 +352,7 @@ describe("the public picture path", () => {
     });
     // The second athlete's family says yes in the Consent Centre: the picture shows.
     answers.centre.set(kids[1], true);
+    answers.marketing.set(kids[1], true);
     await recheckAthlete(A.tenantId, kids[1], "granted");
     expect(await serveSiteImage({ host: A.host, key: teamKey, w: "480" })).toMatchObject({
       status: "redirect",
@@ -427,11 +455,13 @@ describe("the public picture path", () => {
     const kid = A.u12.athletes[3]!;
     answers.listed.set(kid, { photoConsent: true, status: "active" });
     answers.centre.set(kid, true);
+    answers.marketing.set(kid, true);
     const img = await register(A, "athletes", [kid]);
     // Allowed now; then the list people answers no longer holds them (it stops at its cap, or they went).
     await recheckAthlete(A.tenantId, kid, "granted");
     answers.listed.delete(kid);
     answers.centre.delete(kid);
+    answers.marketing.delete(kid);
     expect((await recheckAthlete(A.tenantId, kid, "withdrawn")).removed).toBe(0);
     expect((await sweepSiteImages(A.tenantId)).withdrawn).toBe(0);
     const list = await marketing.listSiteImages({ authData: A.owner });
@@ -491,6 +521,135 @@ describe("the public picture path", () => {
     // Still on the published site: kept.
     expect(after.find((i) => i.key === staffKey)).toMatchObject({ removed: null });
     expect(after.find((i) => i.key === hiddenKey)).toMatchObject({ removed: null });
+  });
+});
+
+describe("the Consent Centre Marketing answer (CD-22)", () => {
+  const changed = (athleteId: string, kind: string, granted: boolean) =>
+    onSiteConsentChanged({
+      version: 1,
+      dedupeKey: idem(),
+      tenantId: A.tenantId,
+      athleteId,
+      kind,
+      granted,
+      occurredAt: new Date().toISOString(),
+    });
+
+  it("Photo yes alone keeps a child off the public site; Marketing yes shows; an explicit Marketing no deletes", async () => {
+    const kid = A.u10.athletes[2]!;
+    answers.listed.set(kid, { photoConsent: true, status: "active" });
+    answers.centre.set(kid, true);
+    answers.marketing.delete(kid);
+    const img = await register(A, "athletes", [kid]);
+    await publish(A, doc([gallery([picture(img.key, "athletes", [kid])])]));
+    // Photo yes, Marketing never answered: hidden, not deleted.
+    expect((await consentsFor(A.tenantId, [kid])).get(kid)).toBe(false);
+    expect(await serveSiteImage({ host: A.host, key: img.key, w: "480" })).toEqual({
+      status: "not_found",
+    });
+    expect(
+      (await marketing.listSiteImages({ authData: A.owner })).images.find((i) => i.key === img.key),
+    ).toMatchObject({ removed: null });
+    // The family says yes to Marketing: the picture shows.
+    answers.marketing.set(kid, true);
+    expect((await changed(kid, "marketing", true)).removed).toBe(0);
+    expect(await serveSiteImage({ host: A.host, key: img.key, w: "480" })).toMatchObject({
+      status: "redirect",
+    });
+    // A later Marketing withdrawal is an explicit no: hidden at once and deleted.
+    answers.marketing.set(kid, false);
+    expect((await changed(kid, "marketing", false)).removed).toBe(1);
+    expect(await serveSiteImage({ host: A.host, key: img.key, w: "480" })).toEqual({
+      status: "not_found",
+    });
+    expect(
+      (await marketing.listSiteImages({ authData: A.owner })).images.find((i) => i.key === img.key),
+    ).toMatchObject({ removed: "withdrawn" });
+  });
+
+  it("a read that began before a withdrawal never overwrites it (compare-and-set on the read's time)", async () => {
+    const kid = A.u10.athletes[3]!;
+    answers.listed.set(kid, { photoConsent: true, status: "active" });
+    answers.centre.set(kid, true);
+    answers.marketing.set(kid, true);
+    await register(A, "athletes", [kid]);
+    const orm = await getOrm();
+    const row = () =>
+      withTenant(orm, { tenantID: A.tenantId }, (em) =>
+        em.execute<{ allowed: boolean }[]>(
+          `SELECT allowed FROM site_image_consents WHERE tenant_id = ?::uuid AND athlete_id = ?`,
+          [fromPublicId("tenant", A.tenantId), kid],
+        ),
+      );
+    // Registering kept an answer: forget it so the next view reads people and safety afresh.
+    await withTenant(orm, { tenantID: A.tenantId }, (em) =>
+      em.execute(`DELETE FROM site_image_consents WHERE tenant_id = ?::uuid AND athlete_id = ?`, [
+        fromPublicId("tenant", A.tenantId),
+        kid,
+      ]),
+    );
+    // This view's read sees the child as allowed, then stalls inside people.
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    vi.spyOn(people, "athleteFacts").mockImplementationOnce((async () => {
+      const seen = { athletes: [{ athleteId: kid, photoConsent: true, status: "active" }] };
+      await gate;
+      return seen;
+    }) as never);
+    const inflight = consentsFor(A.tenantId, [kid]);
+    await vi.waitFor(() => expect(people.athleteFacts).toHaveBeenCalled());
+    await new Promise((r) => setTimeout(r, 10));
+    // The family withdraws while that read is in flight; the event handler finishes first.
+    answers.centre.set(kid, false);
+    await changed(kid, "photo", false);
+    expect((await row())[0]).toMatchObject({ allowed: false });
+    release();
+    // The stale read's answer is not trusted and not kept: the withdrawal stands.
+    expect((await inflight).get(kid)).toBe(false);
+    expect((await row())[0]).toMatchObject({ allowed: false });
+    expect((await consentsFor(A.tenantId, [kid])).get(kid)).toBe(false);
+  });
+});
+
+describe("pictures a waiting publish still needs", () => {
+  it("are not purged while a scheduled snapshot names them, and are once it is gone", async () => {
+    const used = (await register(A, "none")).key;
+    const orm = await getOrm();
+    const scheduleId = "sch_hr17test0001";
+    await withTenant(orm, { tenantID: A.tenantId }, (em) =>
+      em.execute(
+        `INSERT INTO site_publish_schedules
+           (tenant_id, id, status, run_at, document, draft_version, set_by)
+         VALUES (?::uuid, ?, 'scheduled', now() + interval '60 days', ?::jsonb, 1, ?::uuid)`,
+        [
+          fromPublicId("tenant", A.tenantId),
+          scheduleId,
+          JSON.stringify(doc([gallery([picture(used, "none")])])),
+          randomUUID(),
+        ],
+      ),
+    );
+    const listed = async () =>
+      (await marketing.listSiteImages({ authData: A.owner })).images.find((i) => i.key === used);
+    const t0 = new Date();
+    // The draft and the published document do not name it; the waiting publish does: 31 days on, kept.
+    await sweepSiteImages(A.tenantId, t0);
+    await sweepSiteImages(A.tenantId, new Date(t0.getTime() + 31 * 86_400_000));
+    expect(await listed()).toMatchObject({ removed: null });
+    // The schedule is cancelled and its time has passed (it can no longer come back): unused, so
+    // its 30 days start and then run out.
+    await withTenant(orm, { tenantID: A.tenantId }, (em) =>
+      em.execute(
+        `UPDATE site_publish_schedules SET status = 'cancelled', run_at = now() - interval '1 day'
+          WHERE tenant_id = ?::uuid AND id = ?`,
+        [fromPublicId("tenant", A.tenantId), scheduleId],
+      ),
+    );
+    await sweepSiteImages(A.tenantId, new Date(t0.getTime() + 31 * 86_400_000));
+    expect(await listed()).toMatchObject({ removed: null });
+    await sweepSiteImages(A.tenantId, new Date(t0.getTime() + 62 * 86_400_000));
+    expect(await listed()).toMatchObject({ removed: "unused" });
   });
 });
 

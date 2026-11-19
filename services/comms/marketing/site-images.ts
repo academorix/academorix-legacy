@@ -58,15 +58,20 @@ import { tid } from "./tenant-sql";
  *   GET   /marketing/site/v2/images/:key/url   … a short-lived link to one width (editor thumbnails)
  *   GET   /sites/image?host=&key=&w=           PUBLIC: 302 to a short-lived signed URL of one width
  *
- * The photo rule (the same as community's): a picture of athletes is public only while EVERY
- * tagged athlete has people's photo answer AND an explicit Consent Centre Photo yes; an explicit
- * no in either wins, no decision is no, an untagged picture of athletes is never public. Answers
- * are read from people (`athleteFacts`) and safety (`mediaConsents`), the reads community makes,
- * and kept for an hour per athlete (`site_image_consents`); `safety.consent-changed` and
+ * The photo rule (community's public-channel rule, CD-22): a picture of athletes is public only
+ * while EVERY tagged athlete has people's photo answer AND an explicit Consent Centre Photo yes
+ * AND an explicit Consent Centre Marketing yes (the Marketing text is the one that names the
+ * academy's website); an explicit no in any of them wins, no decision is no, an untagged picture
+ * of athletes is never public. Answers are read from people (`athleteFacts`) and safety
+ * (`mediaConsents`), the reads community makes, and kept for an hour per athlete
+ * (`site_image_consents`, written only if no newer answer is there: a read that began before a
+ * withdrawal never replaces it); `safety.consent-changed` and
  * `people.athlete-updated` hide a picture at once (the page stops drawing it), and a withdrawal the owners
  * confirm deletes it at once (files and all). A copy the sites Worker or a visitor's browser already
  * holds can still show for up to 5 minutes (`/sites/image` answers `private, max-age=60`; the Worker's
- * public cache is 300 s): that window is the honest bound, and the consent text states it. Pictures no document uses are deleted 30 days later (hourly sweep).
+ * public cache is 300 s): that window is the honest bound, and the consent text states it. Pictures
+ * no document uses (the draft, the published one, news posts, a publish still waiting in
+ * `site_publish_schedules`) are deleted 30 days later (hourly sweep).
  *
  * Tenant from the session (editor) or from the host (public), never from the request. Audit
  * carries keys and counts only: never alt text, never an athlete id.
@@ -133,7 +138,7 @@ const declarationOf = (r: Pick<ImageRow, "people" | "athletes">): SiteImageDecla
 /** What the owners say of one athlete now (`unknown`: people does not list them). */
 export interface AthleteAnswer {
   allowed: boolean;
-  /** The Consent Centre's latest Photo answer is an explicit no. */
+  /** The Consent Centre's latest Photo or Marketing answer is an explicit no. */
   centreNo: boolean;
   archived: boolean;
   unknown: boolean;
@@ -149,28 +154,37 @@ export function answersFrom(
   decisions: readonly { athleteId: string; kind: string; granted: boolean; at: string }[],
 ): Map<string, AthleteAnswer> {
   const facts = new Map(athletes.map((a) => [a.athleteId, a]));
-  // The latest Photo decision per athlete (safety answers the latest already; keep the newest).
-  const photo = new Map<string, { granted: boolean; at: string }>();
-  for (const d of decisions) {
-    if (d.kind !== "photo") continue;
-    const cur = photo.get(d.athleteId);
-    if (!cur || cur.at < d.at) photo.set(d.athleteId, { granted: d.granted, at: d.at });
-  }
+  // The latest Photo and Marketing decision per athlete (safety answers the latest already; keep the newest).
+  const latest = (kind: string) => {
+    const m = new Map<string, { granted: boolean; at: string }>();
+    for (const d of decisions) {
+      if (d.kind !== kind) continue;
+      const cur = m.get(d.athleteId);
+      if (!cur || cur.at < d.at) m.set(d.athleteId, { granted: d.granted, at: d.at });
+    }
+    return m;
+  };
+  const photo = latest("photo");
+  const marketing = latest("marketing");
   const out = new Map<string, AthleteAnswer>();
   for (const id of ids) {
     const f = facts.get(id);
     const centre = photo.get(id);
+    const market = marketing.get(id);
     out.set(id, {
-      allowed: siteImageAthleteConsent(
-        f
-          ? {
-              photoConsent: f.photoConsent,
-              status: f.status,
-              consentCentrePhoto: centre ? centre.granted : null,
-            }
-          : null,
-      ),
-      centreNo: centre?.granted === false,
+      // A child on the PUBLIC website needs Marketing yes on top of Photo yes (community's
+      // `communityMarketingConsent`): no decision is no.
+      allowed:
+        siteImageAthleteConsent(
+          f
+            ? {
+                photoConsent: f.photoConsent,
+                status: f.status,
+                consentCentrePhoto: centre ? centre.granted : null,
+              }
+            : null,
+        ) && market?.granted === true,
+      centreNo: centre?.granted === false || market?.granted === false,
       archived: f?.status === "archived",
       unknown: !f,
     });
@@ -185,8 +199,8 @@ export const ATHLETE_LIST_CAP = 5000;
 const cappedAnswers = new WeakSet<Map<string, AthleteAnswer>>();
 
 /**
- * Only an explicit no deletes a picture for good: the Consent Centre's latest Photo answer is no, or
- * the athlete is archived. An athlete people does not list (the list stops at its cap), or one who is
+ * Only an explicit no deletes a picture for good: the Consent Centre's latest Photo or Marketing
+ * answer is no, or the athlete is archived. An athlete people does not list (the list stops at its cap), or one who is
  * merely not allowed (never consented, one guardian refusing), is hidden and the picture is kept.
  */
 export const isWithdrawal = (a: AthleteAnswer): boolean => a.centreNo || a.archived;
@@ -206,19 +220,41 @@ async function readAnswers(
   return answers;
 }
 
+/**
+ * Keep these answers, each stamped with `at` (the moment its read began, or the withdrawal's own
+ * time). An answer never replaces a NEWER one: a read that started before a withdrawal and
+ * finished after it finds the row already stamped later and leaves it (compare-and-set on
+ * `checked_at`). Returns what stands for each athlete afterwards (the winning row), so callers
+ * act on that and not on their own possibly stale read.
+ */
 async function storeAnswers(
   em: EntityManager,
   answers: ReadonlyMap<string, { allowed: boolean }>,
-): Promise<void> {
+  at: Date,
+): Promise<Map<string, boolean>> {
   const t = tid(em);
-  for (const [id, a] of answers)
-    await em.execute(
+  const standing = new Map<string, boolean>();
+  for (const [id, a] of answers) {
+    const [won] = await em.execute<{ allowed: boolean }[]>(
       `INSERT INTO site_image_consents (tenant_id, athlete_id, allowed, checked_at)
-       VALUES (?::uuid, ?, ?, now())
+       VALUES (?::uuid, ?, ?, ?)
        ON CONFLICT (tenant_id, athlete_id)
-       DO UPDATE SET allowed = EXCLUDED.allowed, checked_at = EXCLUDED.checked_at`,
-      [t, id, a.allowed],
+       DO UPDATE SET allowed = EXCLUDED.allowed, checked_at = EXCLUDED.checked_at
+        WHERE site_image_consents.checked_at <= EXCLUDED.checked_at
+       RETURNING allowed`,
+      [t, id, a.allowed, at],
     );
+    if (won) {
+      standing.set(id, won.allowed === true);
+      continue;
+    }
+    const [newer] = await em.execute<{ allowed: boolean }[]>(
+      `SELECT allowed FROM site_image_consents WHERE tenant_id = ?::uuid AND athlete_id = ?`,
+      [t, id],
+    );
+    standing.set(id, newer?.allowed === true);
+  }
+  return standing;
 }
 
 /**
@@ -246,9 +282,13 @@ export async function consentsFor(
   const stale = wanted.filter((id) => !out.has(id));
   if (stale.length) {
     try {
+      const at = new Date();
       const answers = await readAnswers(tenantId, stale);
-      await withTenant(orm, { tenantID: tenantId }, (em) => storeAnswers(em, answers));
-      for (const [id, a] of answers) out.set(id, a.allowed);
+      const standing = await withTenant(orm, { tenantID: tenantId }, (em) =>
+        storeAnswers(em, answers, at),
+      );
+      // What stands, not what this read saw: a withdrawal that landed meanwhile wins.
+      for (const [id, a] of answers) out.set(id, a.allowed && standing.get(id) === true);
     } catch (e) {
       warn("site images: consent read failed; pictures of these athletes stay hidden", {
         athletes: stale.length,
@@ -942,7 +982,10 @@ export async function removeSiteImages(
 
 /**
  * The draft and published documents' pictures, by key, with every declaration they make; the
- * academy's news posts count as documents too (site-news.ts), drafts included.
+ * academy's news posts count as documents too (site-news.ts), drafts included, and so does the
+ * snapshot a waiting publish keeps (`site_publish_schedules`, up to 90 days ahead: it goes live
+ * as it was when set, whatever the draft says by then), and one cancelled but still able to come
+ * back (its time has not passed).
  */
 async function documentDeclarations(em: EntityManager): Promise<Map<string, SiteImageDeclaration>> {
   const [row] = await em.execute<
@@ -951,8 +994,14 @@ async function documentDeclarations(em: EntityManager): Promise<Map<string, Site
       published: SiteDocument | SiteDocumentV2 | null;
     }[]
   >(`SELECT draft, published FROM site_documents WHERE tenant_id = ?::uuid`, [tid(em)]);
+  const waiting = await em.execute<{ document: SiteDocument | SiteDocumentV2 | null }[]>(
+    `SELECT document FROM site_publish_schedules
+      WHERE tenant_id = ?::uuid
+        AND (status = 'scheduled' OR (status = 'cancelled' AND run_at > now()))`,
+    [tid(em)],
+  );
   const out = new Map<string, SiteImageDeclaration>();
-  for (const d of [row?.draft, row?.published])
+  for (const d of [row?.draft, row?.published, ...waiting.map((w) => w.document)])
     for (const [k, v] of siteImageDeclarations(d ?? null))
       out.set(k, strictestDeclaration(out.get(k), v)!);
   for (const [k, v] of await newsImageDeclarations(em))
@@ -1014,12 +1063,14 @@ export async function recheckAthlete(
   );
   const wasAllowed = kept?.allowed === true;
   if (hint === "withdrawn") {
+    const at = new Date();
     await withTenant(orm, { tenantID: tenantId }, (em) =>
-      storeAnswers(em, new Map([[athleteId, { allowed: false }]])),
+      storeAnswers(em, new Map([[athleteId, { allowed: false }]]), at),
     );
     await purgeSiteCache(tenantId);
   }
   let answer: AthleteAnswer | undefined;
+  const readAt = new Date();
   try {
     answer = (await readAnswers(tenantId, [athleteId])).get(athleteId);
   } catch (e) {
@@ -1037,10 +1088,10 @@ export async function recheckAthlete(
     return { removed: 0 };
   }
   if (!answer) return { removed: 0 };
-  await withTenant(orm, { tenantID: tenantId }, (em) =>
-    storeAnswers(em, new Map([[athleteId, answer]])),
+  const standing = await withTenant(orm, { tenantID: tenantId }, (em) =>
+    storeAnswers(em, new Map([[athleteId, answer]]), readAt),
   );
-  if (answer.allowed) {
+  if (answer.allowed && standing.get(athleteId) !== false) {
     if (hint === "granted") await purgeSiteCache(tenantId);
     return { removed: 0 };
   }
@@ -1053,9 +1104,13 @@ export async function recheckAthlete(
   };
 }
 
-/** `safety.consent-changed`: a Consent Centre Photo answer (other kinds change nothing here). */
+/**
+ * `safety.consent-changed`: a Consent Centre Photo or Marketing answer (the two the public website
+ * rule reads; other kinds change nothing here).
+ */
 export async function onSiteConsentChanged(msg: ConsentChangedV1): Promise<{ removed: number }> {
-  if (msg.version !== 1 || msg.kind !== "photo") return { removed: 0 };
+  if (msg.version !== 1 || (msg.kind !== "photo" && msg.kind !== "marketing"))
+    return { removed: 0 };
   return recheckAthlete(msg.tenantId, msg.athleteId, msg.granted ? "granted" : "withdrawn");
 }
 
@@ -1105,12 +1160,17 @@ export async function sweepSiteImages(
   const tagged = [...new Set(rows.flatMap((r) => declOf(r).athletes))];
   const gone = new Set<string>();
   if (tagged.length) {
+    const at = new Date();
     const answers = await readAnswers(tenantId, tagged);
-    await withTenant(orm, { tenantID: tenantId }, (em) => storeAnswers(em, answers));
+    const standing = await withTenant(orm, { tenantID: tenantId }, (em) =>
+      storeAnswers(em, answers, at),
+    );
     // The list people answered stopped at its cap: nobody is deleted on this pass (hidden stays hidden).
     if (cappedAnswers.has(answers))
       warn("site images: the athlete list is at its cap; no picture is deleted on this pass");
-    else for (const [id, a] of answers) if (!a.allowed && isWithdrawal(a)) gone.add(id);
+    else
+      for (const [id, a] of answers)
+        if (!a.allowed && isWithdrawal(a) && standing.get(id) === false) gone.add(id);
   }
   const withdrawnKeys = rows
     .filter((r) => declOf(r).athletes.some((id) => gone.has(id)))

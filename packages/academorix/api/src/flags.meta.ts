@@ -279,6 +279,12 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     permanent: true,
     reason: "module switch, kept so an operator can pull or enable it per academy",
   },
+  workforce: {
+    owner: "platform",
+    expires: "2027-03-31",
+    reason: "off for the pilot: the workforce service is server only until its screens exist",
+    removal: "services/academy/workforce/README.md",
+  },
   academyBranding: {
     owner: "platform",
     permanent: true,

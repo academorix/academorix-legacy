@@ -3,36 +3,48 @@ import { describe, expect, it } from "vitest";
 import {
   AI_FALLBACK_TRIGGERS,
   AI_SWITCH_DEFAULT,
+  aiModelChoices,
+  aiModelSelectable,
   aiOwnKeyActions,
   aiOwnKeyReady,
   aiSwitchChanges,
   aiSwitchReasonOk,
   validateAiSwitch,
+  type AiModelOption,
   type AiOwnKeyRow,
   type AiProviderSwitch,
 } from "./ai-providers";
 
+const model = (id: string, over: Partial<AiModelOption> = {}): AiModelOption => ({
+  id,
+  label: id,
+  state: "available",
+  reason: null,
+  reasonText: null,
+  regions: ["eu-north-1"],
+  checkedAt: "2026-11-19T00:00:00Z",
+  ...over,
+});
+
 const providers = [
-  {
-    id: "anthropic" as const,
-    models: [
-      { id: "claude-a", label: "A" },
-      { id: "claude-b", label: "B" },
-    ],
-    regionAllowed: true,
-  },
-  { id: "bedrock" as const, models: [{ id: "zai.glm-5", label: "GLM-5" }], regionAllowed: true },
+  { id: "anthropic", models: [model("claude-a"), model("claude-b")], regionAllowed: true },
+  { id: "bedrock", models: [model("zai.glm-5")], regionAllowed: true },
 ];
 const base: AiProviderSwitch = {
   primary: { provider: "anthropic", model: "claude-a" },
-  fallback: { provider: null, triggers: [...AI_FALLBACK_TRIGGERS] },
+  fallback: { provider: null, model: null, triggers: [...AI_FALLBACK_TRIGGERS] },
   allowed: ["anthropic", "bedrock"],
 };
+const withFallback = (over: Partial<AiProviderSwitch["fallback"]> = {}): AiProviderSwitch => ({
+  ...base,
+  fallback: { provider: "bedrock", model: "zai.glm-5", triggers: ["timeout"], ...over },
+});
 
 describe("the defaults", () => {
   it("are anthropic as primary, no fallback and only anthropic allowed", () => {
     expect(AI_SWITCH_DEFAULT.primary.provider).toBe("anthropic");
     expect(AI_SWITCH_DEFAULT.fallback.provider).toBeNull();
+    expect(AI_SWITCH_DEFAULT.fallback.model).toBeNull();
     expect(AI_SWITCH_DEFAULT.allowed).toEqual(["anthropic"]);
   });
 
@@ -41,15 +53,51 @@ describe("the defaults", () => {
   });
 });
 
+describe("the model dropdown (owner, 19 Nov)", () => {
+  const list = [
+    model("old", { state: "retired" }),
+    model("later", {
+      state: "not_yet",
+      reason: "access_not_granted",
+      reasonText: "Access to this model is not granted yet.",
+    }),
+    model("now-a"),
+    model("region", {
+      state: "not_yet",
+      reason: "region_not_allowed",
+      reasonText: "Offered only outside the allowed regions.",
+    }),
+    model("now-b"),
+  ];
+
+  it("only an available model is selectable", () => {
+    expect(aiModelSelectable(model("x"))).toBe(true);
+    expect(
+      aiModelSelectable(
+        model("x", {
+          state: "not_yet",
+          reason: "paperwork_pending",
+          reasonText: "The addendum does not name this provider yet.",
+        }),
+      ),
+    ).toBe(false);
+    expect(aiModelSelectable(model("x", { state: "retired" }))).toBe(false);
+  });
+
+  it("hides retired models and lists available ones first, the not-yet ones after, in order", () => {
+    expect(aiModelChoices(list).map((m) => m.id)).toEqual(["now-a", "now-b", "later", "region"]);
+  });
+
+  it("keeps the reason of a not-yet model for the greyed entry", () => {
+    const greyed = aiModelChoices(list).filter((m) => !aiModelSelectable(m));
+    expect(greyed.map((m) => m.reason)).toEqual(["access_not_granted", "region_not_allowed"]);
+  });
+});
+
 describe("validateAiSwitch", () => {
   it("accepts a good switch with or without a fallback", () => {
     expect(validateAiSwitch(base, providers)).toEqual([]);
-    expect(
-      validateAiSwitch(
-        { ...base, fallback: { provider: "bedrock", triggers: ["timeout"] } },
-        providers,
-      ),
-    ).toEqual([]);
+    expect(validateAiSwitch(withFallback(), providers)).toEqual([]);
   });
 
   it("refuses an empty allowed list and a primary that is not allowed", () => {
@@ -59,35 +107,59 @@ describe("validateAiSwitch", () => {
     );
   });
 
-  it("refuses a missing or unknown primary model", () => {
-    expect(
-      validateAiSwitch({ ...base, primary: { provider: "anthropic", model: " " } }, providers),
-    ).toContain("primary_model_missing");
-    expect(
-      validateAiSwitch({ ...base, primary: { provider: "anthropic", model: "gpt-x" } }, providers),
-    ).toContain("primary_model_unknown");
+  it("refuses a missing, unknown or unavailable primary model", () => {
+    const set = (m: string) => ({ ...base, primary: { provider: "anthropic", model: m } });
+    expect(validateAiSwitch(set(" "), providers)).toContain("primary_model_missing");
+    expect(validateAiSwitch(set("gpt-x"), providers)).toContain("primary_model_unknown");
+    const later = [
+      {
+        ...providers[0]!,
+        models: [
+          model("claude-a", {
+            state: "not_yet",
+            reason: "region_not_allowed",
+            reasonText: "Offered only outside the allowed regions.",
+          }),
+        ],
+      },
+      providers[1]!,
+    ];
+    expect(validateAiSwitch(base, later)).toContain("primary_model_unavailable");
   });
 
   it("refuses a fallback that is the primary, not allowed, or has no trigger", () => {
     expect(
-      validateAiSwitch(
-        { ...base, fallback: { provider: "anthropic", triggers: ["timeout"] } },
-        providers,
-      ),
+      validateAiSwitch(withFallback({ provider: "anthropic", model: "claude-b" }), providers),
     ).toContain("fallback_is_primary");
-    expect(
-      validateAiSwitch(
-        {
-          ...base,
-          allowed: ["anthropic"],
-          fallback: { provider: "bedrock", triggers: ["timeout"] },
-        },
-        providers,
-      ),
-    ).toContain("fallback_not_allowed");
-    expect(
-      validateAiSwitch({ ...base, fallback: { provider: "bedrock", triggers: [] } }, providers),
-    ).toContain("fallback_needs_trigger");
+    expect(validateAiSwitch({ ...withFallback(), allowed: ["anthropic"] }, providers)).toContain(
+      "fallback_not_allowed",
+    );
+    expect(validateAiSwitch(withFallback({ triggers: [] }), providers)).toContain(
+      "fallback_needs_trigger",
+    );
+  });
+
+  it("refuses a fallback without a model, with an unknown one, or with one not available yet", () => {
+    expect(validateAiSwitch(withFallback({ model: null }), providers)).toContain(
+      "fallback_model_missing",
+    );
+    expect(validateAiSwitch(withFallback({ model: "nope" }), providers)).toContain(
+      "fallback_model_unknown",
+    );
+    const later = [
+      providers[0]!,
+      {
+        ...providers[1]!,
+        models: [
+          model("zai.glm-5", {
+            state: "not_yet",
+            reason: "access_not_granted",
+            reasonText: "Access to this model is not granted yet.",
+          }),
+        ],
+      },
+    ];
+    expect(validateAiSwitch(withFallback(), later)).toContain("fallback_model_unavailable");
   });
 
   it("refuses a provider whose region the exception does not allow, once", () => {
@@ -96,7 +168,7 @@ describe("validateAiSwitch", () => {
       {
         ...base,
         primary: { provider: "bedrock", model: "zai.glm-5" },
-        fallback: { provider: "anthropic", triggers: ["timeout"] },
+        fallback: { provider: "anthropic", model: "claude-a", triggers: ["timeout"] },
       },
       noRegion,
     );
@@ -112,15 +184,22 @@ describe("aiSwitchChanges", () => {
   it("lists every change with from and to, in the audit order", () => {
     const after: AiProviderSwitch = {
       primary: { provider: "bedrock", model: "zai.glm-5" },
-      fallback: { provider: "anthropic", triggers: ["timeout"] },
+      fallback: { provider: "anthropic", model: "claude-b", triggers: ["timeout"] },
       allowed: ["anthropic"],
     };
     expect(aiSwitchChanges(base, after).map((c) => c.kind)).toEqual([
       "primary_provider",
       "primary_model",
       "fallback_provider",
+      "fallback_model",
       "fallback_triggers",
       "allowed",
+    ]);
+  });
+
+  it("notes a fallback model change on its own", () => {
+    expect(aiSwitchChanges(withFallback(), withFallback({ model: "other" }))).toEqual([
+      { kind: "fallback_model", from: "zai.glm-5", to: "other" },
     ]);
   });
 });

@@ -25,10 +25,45 @@ export interface AiProviderHealth {
   message: string | null;
 }
 
-/** A model a provider offers, built from the server's allow-list (never written into a screen). */
+/**
+ * Where a catalogue model stands today (owner, 19 Nov: "validate if it's available for us or later"):
+ * `available` is offered in an allowed region AND our account has access; `not_yet` is listed but
+ * greyed and NOT selectable, with the reason; `retired` is never returned by the server (and is hidden
+ * here if it ever is).
+ */
+export type AiModelState = "available" | "not_yet" | "retired";
+
+export type AiModelWhyNot =
+  | "region_not_allowed"
+  | "access_not_granted"
+  | "key_not_set"
+  | "no_price"
+  | "paperwork_pending"
+  | "check_failed";
+
+/** A model of the catalogue setting (provider, model id, regions); never written into a screen. */
 export interface AiModelOption {
   id: string;
   label: string;
+  state: AiModelState;
+  /** Why a `not_yet` model cannot be chosen (a code); null for the others. */
+  reason: AiModelWhyNot | null;
+  /** The server's sentence for the reason, shown as it is; null for an available model. */
+  reasonText: string | null;
+  /** The regions the catalogue lists it in. */
+  regions: string[];
+  /** When the server's read-only availability check last ran (cached briefly; Recheck refreshes). */
+  checkedAt: string | null;
+}
+
+/** Whether a model may be chosen: only an available one. */
+export const aiModelSelectable = (m: Pick<AiModelOption, "state">): boolean =>
+  m.state === "available";
+
+/** The dropdown's entries: retired ones hidden, available first, not-yet ones after them (greyed). */
+export function aiModelChoices(models: readonly AiModelOption[]): AiModelOption[] {
+  const shown = models.filter((m) => m.state !== "retired");
+  return [...shown.filter(aiModelSelectable), ...shown.filter((m) => !aiModelSelectable(m))];
 }
 
 export interface AiProviderRow {
@@ -44,7 +79,7 @@ export interface AiProviderRow {
 /** The Ops switch: platform settings, each with a default (anthropic, no fallback, anthropic allowed). */
 export interface AiProviderSwitch {
   primary: { provider: AiProviderId; model: string };
-  fallback: { provider: AiProviderId | null; triggers: AiFallbackTrigger[] };
+  fallback: { provider: AiProviderId | null; model: string | null; triggers: AiFallbackTrigger[] };
   allowed: AiProviderId[];
 }
 
@@ -54,6 +89,8 @@ export interface AiProviderSwitchView extends AiProviderSwitch {
   /** The server's answer. */
   canEdit: boolean;
   providers: AiProviderRow[];
+  /** When the catalogue availability was last read (the Recheck button refreshes it). */
+  catalogueCheckedAt: string | null;
   history: Array<{ at: string; byName: string; change: string }>;
 }
 
@@ -71,7 +108,7 @@ export const aiSwitchReasonOk = (reason: string): boolean =>
 
 export const AI_SWITCH_DEFAULT: AiProviderSwitch = {
   primary: { provider: "anthropic", model: "" },
-  fallback: { provider: null, triggers: [...AI_FALLBACK_TRIGGERS] },
+  fallback: { provider: null, model: null, triggers: [...AI_FALLBACK_TRIGGERS] },
   allowed: ["anthropic"],
 };
 
@@ -80,9 +117,13 @@ export type AiSwitchProblem =
   | "primary_not_allowed"
   | "primary_model_missing"
   | "primary_model_unknown"
+  | "primary_model_unavailable"
   | "fallback_is_primary"
   | "fallback_not_allowed"
   | "fallback_needs_trigger"
+  | "fallback_model_missing"
+  | "fallback_model_unknown"
+  | "fallback_model_unavailable"
   | "region_not_allowed";
 
 /**
@@ -99,12 +140,11 @@ export function validateAiSwitch(
   if (!next.allowed.includes(next.primary.provider)) problems.push("primary_not_allowed");
   const primary = by.get(next.primary.provider);
   if (next.primary.model.trim() === "") problems.push("primary_model_missing");
-  else if (
-    primary &&
-    primary.models.length > 0 &&
-    !primary.models.some((m) => m.id === next.primary.model)
-  )
-    problems.push("primary_model_unknown");
+  else if (primary) {
+    const m = primary.models.find((x) => x.id === next.primary.model);
+    if (!m) problems.push("primary_model_unknown");
+    else if (!aiModelSelectable(m)) problems.push("primary_model_unavailable");
+  }
   if (primary && !primary.regionAllowed) problems.push("region_not_allowed");
   const fb = next.fallback.provider;
   if (fb !== null) {
@@ -112,6 +152,13 @@ export function validateAiSwitch(
     if (!next.allowed.includes(fb)) problems.push("fallback_not_allowed");
     if (next.fallback.triggers.length === 0) problems.push("fallback_needs_trigger");
     const fbRow = by.get(fb);
+    if (next.fallback.model === null || next.fallback.model.trim() === "")
+      problems.push("fallback_model_missing");
+    else if (fbRow) {
+      const fm = fbRow.models.find((x) => x.id === next.fallback.model);
+      if (!fm) problems.push("fallback_model_unknown");
+      else if (!aiModelSelectable(fm)) problems.push("fallback_model_unavailable");
+    }
     if (fbRow && !fbRow.regionAllowed && !problems.includes("region_not_allowed"))
       problems.push("region_not_allowed");
   }
@@ -122,6 +169,7 @@ export type AiSwitchChange =
   | { kind: "primary_provider"; from: AiProviderId; to: AiProviderId }
   | { kind: "primary_model"; from: string; to: string }
   | { kind: "fallback_provider"; from: AiProviderId | null; to: AiProviderId | null }
+  | { kind: "fallback_model"; from: string | null; to: string | null }
   | { kind: "fallback_triggers"; from: AiFallbackTrigger[]; to: AiFallbackTrigger[] }
   | { kind: "allowed"; from: AiProviderId[]; to: AiProviderId[] };
 
@@ -148,6 +196,8 @@ export function aiSwitchChanges(
       from: before.fallback.provider,
       to: after.fallback.provider,
     });
+  if (before.fallback.model !== after.fallback.model)
+    out.push({ kind: "fallback_model", from: before.fallback.model, to: after.fallback.model });
   if (!sameSet(before.fallback.triggers, after.fallback.triggers))
     out.push({
       kind: "fallback_triggers",

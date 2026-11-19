@@ -10809,6 +10809,7 @@
   "console.shortcuts.hint.primary": "Saves, adds or confirms in the open drawer or dialog.",
   "console.shortcuts.hint.close": "Closes the top drawer; asks first if there are unsaved changes.",
   "console.signIn.chooseAnAcademy": "Choose an academy",
+  "console.signIn.codeLink": "Email me a link and a code",
   "console.signup.academy.country": "Country",
   "console.signup.academy.countryGroup.gcc": "Other GCC",
   "console.signup.academy.countryGroup.main": "UAE and KSA",

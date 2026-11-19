@@ -6499,6 +6499,8 @@
   "console.finance.payroll.toast.profileSaved": "Профиль оплаты сохранён",
   "console.finance.payroll.toast.recalculated": "Пересчитано по последним занятиям",
   "console.finance.payroll.views": "Разделы зарплаты",
+  "console.finance.r163.promo.stepWordsHint": "Проверьте каждое правило простыми словами перед сохранением.",
+  "console.finance.r163.promo.stepWords": "Что она делает",
   "console.flow.back": "Назад",
   "console.flow.continue": "Продолжить",
   "console.flow.edit": "Изменить",

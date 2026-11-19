@@ -41,6 +41,7 @@ import type { AppEntry } from "../../apps/apps-model";
 import { EmailSenderPanel, WhatsAppSenderPanel } from "./senders-panels";
 import { ErrorNote, RowsSkeleton } from "../../ui";
 import { EmptyState } from "@/components/platform/empty-state";
+import { Notice } from "@/components/platform/notice";
 import { SettingsCard, SettingsPage, SettingsRow, SettingsRows } from "../kit";
 import {
   calendarAccounts,
@@ -203,6 +204,7 @@ function useAppEntries(): AppEntry[] {
       provides: c.unlocks,
       status: states[c.id].status,
       reason: reason ? ("text" in reason ? reason.text : t(reason.key, reason.values)) : null,
+      ...(c.configHref ? { configHref: c.configHref } : {}),
     };
   });
 }
@@ -418,9 +420,14 @@ export function ConnectorDetailPage() {
             title={t("console.settings.connectors.tab.settings")}
           >
             {c.configHref ? (
-              <Button size="sm" variant="secondary" onPress={() => void navigate(c.configHref!)}>
-                {t("console.settings.connectors.openSettings", { name: c.name })}
-              </Button>
+              <div className="space-y-3">
+                <Notice kind="info" title={t("console.settings.connectors.secretsTitle")}>
+                  {t("console.settings.connectors.secretsNote")}
+                </Notice>
+                <Button size="sm" variant="secondary" onPress={() => void navigate(c.configHref!)}>
+                  {t("console.settings.connectors.openSettings", { name: c.name })}
+                </Button>
+              </div>
             ) : (
               <p className="type-small text-muted">{t("console.settings.connectors.soonNote")}</p>
             )}

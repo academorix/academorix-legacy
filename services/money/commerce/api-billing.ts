@@ -43,7 +43,7 @@ import {
 import { resolveIssuer } from "./issuer";
 import { regionalPlanPrice } from "./region-price";
 import { upgradeNow } from "./upgrade";
-import { letterheadLogo, letterheadOf } from "./pdf/invoice-document";
+import { letterheadLogo, letterheadOf, zatcaQrOf } from "./pdf/invoice-document";
 import { renderInvoicePdf, type InvoiceLang, type InvoicePdfData } from "./pdf/invoice-pdf";
 import { invoicePayments } from "./ledger";
 import { creditInvoiceBalance, voidInvoice } from "./refunds";
@@ -848,7 +848,7 @@ async function invoiceFile(
       vatNumber: text.showTaxNumber ? frozen.supplier.vatNumber : null,
       crNumber: frozen.supplier.crNumber,
     },
-    zatcaQr: typeof inv.zatca?.qr === "string" ? inv.zatca.qr : null,
+    zatcaQr: zatcaQrOf(inv.zatca),
     footerText: text.footer,
     refundPolicy: text.refundPolicy,
     academy: letterheadOf(branding),
@@ -876,7 +876,8 @@ async function invoiceFile(
     data.totalMinor = credit.totalMinor;
     data.amountDueMinor = credit.totalMinor;
     data.notes = null;
-    data.zatcaQr = null;
+    // A KSA credit note is its own ZATCA document (381): its QR, never the original invoice's.
+    data.zatcaQr = zatcaQrOf(credit.zatca);
     data.creditNote = {
       originalNumber: inv.number,
       originalDate: String(inv.issuedOn),

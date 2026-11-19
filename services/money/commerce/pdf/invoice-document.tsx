@@ -87,6 +87,15 @@ export interface InvoicePdfData {
   } | null;
 }
 
+/**
+ * The ZATCA QR payload (base64 TLV) a stored `zatca` record carries, for an invoice or for its
+ * credit note (a KSA credit note is a ZATCA document too and prints its own QR); null otherwise.
+ */
+export function zatcaQrOf(zatca: Record<string, unknown> | null | undefined): string | null {
+  const qr = zatca?.qr;
+  return typeof qr === "string" && qr.length > 0 ? qr : null;
+}
+
 /** The PDF image format of a logo's content type; null when the renderer can't draw it. */
 export function logoFormat(contentType: string | null): "png" | "jpg" | null {
   const t = contentType?.split(";")[0]?.trim().toLowerCase();

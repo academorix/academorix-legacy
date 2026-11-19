@@ -23,7 +23,7 @@ import {
 import { Button, Card, Label, SearchField, Switch, Tabs } from "@heroui/react";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 
 import {
   ActionButton,
@@ -45,7 +45,9 @@ import {
   chosenScopes,
   defaultScopes,
   capabilityProviders,
+  capabilityUnlocked,
   grantState,
+  installAction,
   isInstalled,
   knownScope,
   matchApps,
@@ -107,10 +109,12 @@ function AppStatusChip({ status }: { status: AppStatus }) {
 
 const appHref = (a: AppEntry) => `/settings/integrations/${a.id}`;
 
-/** One app on a shelf or in a result list: name, what it does, state in words. */
+/** One app on a shelf or in a result list: name, what it does, state in words, one action. */
 function AppCard({ app }: { app: AppEntry }) {
   const t = useT();
+  const navigate = useNavigate();
   const I = CATEGORY_ICON[app.category];
+  const action = installAction(app);
   const body = (
     <>
       <span className="flex w-full items-center justify-between gap-2">
@@ -129,13 +133,30 @@ function AppCard({ app }: { app: AppEntry }) {
       {app.status === "soon" ? (
         <div className="flex h-full w-full flex-col gap-2 p-4 opacity-70">{body}</div>
       ) : (
-        <Link
-          aria-label={t(k("open"), { name: app.name })}
-          className="flex h-full w-full flex-col gap-2 rounded-inherit p-4 text-start outline-none focus-visible:ring-2 focus-visible:ring-focus"
-          to={appHref(app)}
-        >
-          {body}
-        </Link>
+        <div className="flex h-full w-full flex-col">
+          <Link
+            aria-label={t(k("open"), { name: app.name })}
+            className="flex min-h-11 w-full flex-1 flex-col gap-2 rounded-surface p-4 text-start outline-none focus-visible:ring-2 focus-visible:ring-focus"
+            to={appHref(app)}
+          >
+            {body}
+          </Link>
+          {action === "none" ? null : (
+            <div className="px-4 pb-4">
+              <Button
+                aria-label={t(k(action === "connect" ? "connectNamed" : "manageNamed"), {
+                  name: app.name,
+                })}
+                className="min-h-11 sm:min-h-0"
+                size="sm"
+                variant={action === "connect" ? "primary" : "secondary"}
+                onPress={() => void navigate(app.configHref!)}
+              >
+                {t(k(action === "connect" ? "connect" : "manage"))}
+              </Button>
+            </div>
+          )}
+        </div>
       )}
     </Card>
   );
@@ -377,7 +398,14 @@ export function AppProvides({ app, apps }: { app: AppEntry; apps: readonly AppEn
       <ul className="space-y-4">
         {rows.map(({ capability, others }) => (
           <li key={capability} className="space-y-1">
-            <p className="font-medium">{t(k(`capability.${capability}`))}</p>
+            <p className="flex flex-wrap items-center gap-2 font-medium">
+              {t(k(`capability.${capability}`))}
+              {capabilityUnlocked(capability, apps) ? (
+                <StatusChip icon={CircleCheck} label={t(k("unlocked"))} tone="success" />
+              ) : (
+                <StatusChip icon={CircleXmark} label={t(k("locked"))} tone="default" />
+              )}
+            </p>
             {others.length === 0 ? (
               <p className="type-small text-muted">{t(k("onlyProvider"), { name: app.name })}</p>
             ) : (

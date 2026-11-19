@@ -36,6 +36,8 @@ export interface AppEntry {
   status: AppStatus;
   /** Why it needs attention, already a sentence. */
   reason: string | null;
+  /** Where it is connected or managed (its own config page); absent while it is only listed. */
+  configHref?: string;
 }
 
 export const parseCategory = (raw: string | null | undefined): AppCategory | null =>
@@ -91,6 +93,22 @@ export function capabilityProviders(
     capability,
     others: apps.filter((a) => a.id !== app.id && a.provides.includes(capability)),
   }));
+}
+
+/** What the card's one action is: connect an app that is off, manage one in use, nothing else. */
+export type InstallAction = "connect" | "manage" | "none";
+
+export function installAction(a: Pick<AppEntry, "status" | "configHref">): InstallAction {
+  if (!a.configHref || a.status === "soon" || a.status === "unknown") return "none";
+  return a.status === "off" ? "connect" : "manage";
+}
+
+/**
+ * Capability unlock: a capability is unlocked while any app that provides it is connected (the
+ * server's status answers, nothing recomputed). An app needing attention does not unlock it.
+ */
+export function capabilityUnlocked(capability: string, apps: readonly AppEntry[]): boolean {
+  return apps.some((a) => a.status === "connected" && a.provides.includes(capability));
 }
 
 // --- outside-app approval -----------------------------------------------------------------

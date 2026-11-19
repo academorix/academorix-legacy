@@ -3,6 +3,8 @@ import { test } from "node:test";
 
 import {
   capabilityProviders,
+  capabilityUnlocked,
+  installAction,
   chosenScopes,
   defaultScopes,
   grantState,
@@ -122,4 +124,25 @@ test("grant states and order", () => {
     sorted.map((g) => g.expiresAt),
     [at(3), at(30), at(-2)],
   );
+});
+
+test("install action and capability unlock", () => {
+  const mk = (id: string, status: "connected" | "attention" | "off" | "soon", href?: string) => ({
+    id,
+    name: id,
+    description: "",
+    category: "messaging" as const,
+    provides: ["sms_channel"],
+    status,
+    reason: null,
+    ...(href ? { configHref: href } : {}),
+  });
+  assert.equal(installAction(mk("a", "off", "/x")), "connect");
+  assert.equal(installAction(mk("a", "attention", "/x")), "manage");
+  assert.equal(installAction(mk("a", "connected", "/x")), "manage");
+  assert.equal(installAction(mk("a", "soon")), "none");
+  assert.equal(installAction(mk("a", "off")), "none");
+  assert.equal(capabilityUnlocked("sms_channel", [mk("a", "off"), mk("b", "connected")]), true);
+  assert.equal(capabilityUnlocked("sms_channel", [mk("a", "attention")]), false);
+  assert.equal(capabilityUnlocked("payouts", [mk("b", "connected")]), false);
 });

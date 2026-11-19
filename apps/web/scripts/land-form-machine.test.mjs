@@ -506,4 +506,33 @@ describe("follow-ups 13 and 14", () => {
     });
     assert.deepEqual(legacy.values, typed.values);
   });
+
+  it("14b: after sent and an adopt, the first key typed shows no error on the empty fields", () => {
+    const typed = run(idle(), change("name", "Ada"), change("email", "ada@x.test"));
+    const sent = run(
+      typed,
+      { type: "submit-start" },
+      {
+        type: "post-result",
+        result: { kind: "sent" },
+        values: typed.values,
+        empty: EMPTY,
+      },
+    );
+    assert.equal(sent.submitted, false);
+    assert.deepEqual(sent.errors, {});
+    assert.equal(sent.failure, null);
+    const adopted = run(sent, { type: "adopt", update: (v) => ({ ...v, name: "" }) });
+    const keyed = run(adopted, change("name", "B"));
+    assert.deepEqual(keyed.errors, {}, "no error on the empty email field after the first key");
+    // A failed or limited send is still a tried form: errors and the submitted flag are kept.
+    const failed = run(run(idle(), change("name", "A"), { type: "submit-start" }), {
+      type: "post-result",
+      result: { kind: "failed", failure: "invalid", errors: { name: "name" } },
+      values: EMPTY,
+      empty: EMPTY,
+    });
+    assert.equal(failed.submitted, true);
+    assert.deepEqual(failed.errors, { name: "name" });
+  });
 });

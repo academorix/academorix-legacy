@@ -129,9 +129,14 @@ export function landFormReducer<V, F extends string>(
       const { result } = action;
       const next = { ...state, pending: false };
       if (result.kind === "sent") {
+        // The form is empty and fresh again behind the sent view: nothing counts as tried, so the first
+        // key typed after an `adopt` (a button elsewhere ticking a choice) shows no error on an empty field.
         return {
           ...next,
           values: action.empty ?? state.values,
+          submitted: false,
+          errors: {},
+          failure: null,
           done: { values: action.values, reference: result.reference },
         };
       }

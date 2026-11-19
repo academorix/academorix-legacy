@@ -5,6 +5,9 @@ import { config } from "~encore/clients";
 import type { AuthData } from "../../lib/auth-data";
 import { can, tenantCaller } from "../../lib/authz";
 import { coded } from "../../lib/errors";
+import { computeVenueReach, inReach, type ReachVenue, type VenueReach } from "./rules-reach";
+import { workforceSettings, type WorkforceSettings } from "./settings-read";
+import { readAcademy } from "./venues";
 
 /*
  * workforce's shared endpoint helpers. Every `api-*.ts` file uses these and nothing else for
@@ -32,6 +35,25 @@ import { coded } from "../../lib/errors";
  *       The `scopePath` of an audit input: the caller's academy root, or "" without one.
  *   checkId(kind: IdKind, id: string): string
  *       The id itself when it is a public id of `kind`, else invalid_argument `workforce_invalid_id`.
+ *
+ * Venue reach (setting `workforce.rota.branchManagersSeeAll`; the pure part is `rules-reach.ts`):
+ * the `*Caller` guards above ask "held anywhere in the academy" (`can(a, key, null)`). With the
+ * setting on (default) that is the whole answer. With it off, the rota endpoints narrow a
+ * manager's / viewer's reach to the venues whose scheduling scope path lies inside a scope where
+ * they hold the permission; a caller with an academy-wide grant (owner, admin) still reaches
+ * everything. Leave, availability and balances are staff-level and never go through this.
+ *
+ *   type VenueReach = ReadonlySet<string> | null     null = every venue (and events with no shift)
+ *   type ReachKey = "workforce.view" | "workforce.manage"
+ *   venueReach(a, keys, settings, venues): VenueReach
+ *       Sync: the venue ids the caller reaches with ANY of `keys`; null for all.
+ *   loadVenueReach(a, keys): Promise<VenueReach>
+ *       Reads the setting and (only when it is off) the academy's venues, then `venueReach`.
+ *   inReach(reach, venueId | null): boolean          (re-exported from rules-reach.ts)
+ *   assertVenueReach(reach, venueId, notFound): void
+ *       Throws `notFound()` when the venue is outside the reach: a record of a venue the caller
+ *       can't reach is `not_found` (workforce_shift_not_found ...), never permission_denied, so
+ *       nothing leaks about whether it exists.
  *
  * Paging (`@academorix/db` cursors; rows are read newest-first or oldest-first by one instant,
  * the public id breaks ties, `limit + 1` rows are read):
@@ -79,6 +101,44 @@ export function readerCaller(): { a: Caller; staffId: string; all: boolean } {
   const all = can(a, "workforce.view", null) || can(a, "workforce.manage", null);
   if (!all && !can(a, "workforce.self", null)) throw denied("workforce.self");
   return { a, staffId: a.userID, all };
+}
+
+// --- venue reach -----------------------------------------------------------------------------------
+
+export type { VenueReach };
+export { inReach };
+
+export type ReachKey = "workforce.view" | "workforce.manage";
+
+/** The venue ids the caller reaches with any of `keys`; null = all (see the header comment). */
+export function venueReach(
+  a: Caller,
+  keys: readonly ReachKey[],
+  settings: Pick<WorkforceSettings, "branchManagersSeeAll">,
+  venues: Iterable<ReachVenue>,
+): VenueReach {
+  return computeVenueReach({
+    branchManagersSeeAll: settings.branchManagersSeeAll,
+    rootPath: auditScopePath(a),
+    venues,
+    canAt: (path) => keys.some((k) => can(a, k, path)),
+  });
+}
+
+/** `venueReach` with the academy's setting and venues read for the caller (venues only when needed). */
+export async function loadVenueReach(a: Caller, keys: readonly ReachKey[]): Promise<VenueReach> {
+  const settings = await workforceSettings(a.tenantID);
+  if (settings.branchManagersSeeAll) return null;
+  return venueReach(a, keys, settings, (await readAcademy()).venues.values());
+}
+
+/** `not_found` (the caller's own error) when `venueId` is outside the reach. */
+export function assertVenueReach(
+  reach: VenueReach,
+  venueId: string | null,
+  notFound: () => Error,
+): void {
+  if (!inReach(reach, venueId)) throw notFound();
 }
 
 // --- the module gate ----------------------------------------------------------------------------

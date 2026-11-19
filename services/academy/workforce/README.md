@@ -19,9 +19,11 @@ Service, database and client name: `workforce`. Tenant and caller always come fr
 | `workforce.manage` | owner, admin, branch manager                | create / assign / cancel shifts, approve swaps and leave, set balances, manual clock entries |
 | `workforce.self`   | every staff role (also owner / admin)       | own rota, availability, leave, swaps, clock; the staff id is the caller's, never a request field |
 
-The check is `can(a, key, null)` ("held anywhere in the academy"): the tables are tenant-owned, not
-scope-owned, so a branch manager's `workforce.manage` reaches the whole academy's rota (see
-AGENTS.md, "Known limits").
+The check is `can(a, key, null)` ("held anywhere in the academy"). By default
+(`workforce.rota.branchManagersSeeAll` on) a branch manager's `workforce.manage` reaches the whole
+academy's rota. With that setting off, the shift, swap and clock endpoints narrow to the venues
+inside the scope where the caller holds the permission (see AGENTS.md, "Known limits"); leave,
+availability and balances are staff-level and are not narrowed.
 
 ## Endpoints
 
@@ -59,12 +61,13 @@ with `cursor` / `limit` (`@academorix/db` cursors, 1 to 100, default 50).
 | ------------------------------------ | ---------- |
 | `encore.service.ts`, `db.ts`, `orm.ts`, `cache.ts`, `support-recorder.ts`, `audit-publish.ts` | the service wiring, as every tenant-data service |
 | `entities.ts`, `migrations/1_workforce.up.sql` | seven tenant-owned tables, RLS ENABLE + FORCE, indexes on (tenant), (tenant, staff), (tenant, shift), (tenant, starts_at) |
-| `authz.ts`                           | `selfCaller`, `viewerCaller`, `managerCaller`, `readerCaller`, `assertModuleOn`, ids and paging; signatures in its header comment |
+| `authz.ts`                           | `selfCaller`, `viewerCaller`, `managerCaller`, `readerCaller`, `venueReach` / `loadVenueReach` / `assertVenueReach`, `assertModuleOn`, ids and paging; signatures in its header comment |
 | `rules.ts`, `rules-eligibility.ts`   | pure rules: overlap, haversine, minute windows, date counting, availability semantics |
+| `rules-reach.ts`, `rules-clock.ts` | pure venue reach (`workforce.rota.branchManagersSeeAll`) and the clock rules |
 | `eligibility.ts`                     | `assertCanWork`: leave, availability and overlap for assigning or approving a swap |
 | `venues.ts`                          | the academy's venues, pins and time zone, read from scheduling's internal `occupancy` |
 | `wire.ts`                            | wire types and entity mappers for every area |
-| `settings-definitions.ts`, `settings-read.ts` | the five `workforce.*` settings and their bounded reader |
+| `settings-definitions.ts`, `settings-read.ts` | the seven `workforce.*` settings and their bounded reader |
 | `erasure.ts`, `member-erasure.ts`    | tenant erasure; account erasure (see AGENTS.md) |
 | `field-classes.ts`                   | the data class of every field |
 
@@ -85,5 +88,7 @@ own `plot.pin` is not read.
 | `workforce.clock.earlyMinutes`        | 30      | 0 to 240  | earlier than this before the start: flag `early` |
 | `workforce.clock.placeRadiusMeters`   | 150     | 50 to 1000 | within this distance counts as at the venue |
 | `workforce.leave.noticeDays`          | 0       | 0 to 60   | whole days of notice a leave request needs |
+| `workforce.clock.missingLocation`     | `flag`  | `flag`, `refuse` | a phone clock-in with no location reading: record it with `weak_location`, or refuse it (`workforce_location_required`); an academy may only pick the stricter `refuse` |
+| `workforce.rota.branchManagersSeeAll` | true    |           | true: managers and viewers reach the whole academy's rota; false: only the venues inside their scope (lockable by Ops) |
 
 Scopes: platform and academy; written with `workforce.manage`. Read with `workforceSettings(tenantId)`.

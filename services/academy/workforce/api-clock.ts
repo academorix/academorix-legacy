@@ -8,9 +8,12 @@ import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import {
   assertModuleOn,
+  assertVenueReach,
   auditScopePath,
   checkId,
+  inReach,
   limitOf,
+  loadVenueReach,
   managerCaller,
   pageOf,
   readCursor,
@@ -55,6 +58,15 @@ import { clockEventWire, type ClockEventWire } from "./wire";
  * and a whole-metre distance by `rules-clock.ts`, and dropped. They are not stored, audited,
  * logged or kept in the idempotency record; no trail, no biometrics. The rules (flags, the place
  * verdict, the refusal away from the venue) live in `rules-clock.ts`.
+ *
+ * Missing location (setting `workforce.clock.missingLocation`): "flag" (default) records a phone event
+ * with no reading and the flag `weak_location`; "refuse" answers `workforce_location_required`
+ * before anything is written. An imprecise reading or a venue with no pin is never refused.
+ *
+ * Venue reach (setting `workforce.rota.branchManagersSeeAll`, `authz.ts` header): with it off, a manual
+ * entry that names a shift needs that shift's venue in the manager's reach (else `workforce_shift_not_found`),
+ * and the log for `workforce.view` holders shows only events of shifts at venues they reach, plus their
+ * own events; an event with no shift is seen by callers with an academy-wide reach only.
  *
  * `at` is always the server's time for a phone event; `phoneSeenAt` keeps the phone's own time and
  * an event older than two minutes is `recordedOffline` with the flag `offline`.
@@ -244,7 +256,13 @@ export const clock = api(
             shift: ctx.shift,
             lastKind: ctx.lastKind,
             times,
+            missingLocation: s.missingLocation,
           });
+          if (d.refused === "location_required")
+            throw coded.failedPrecondition(
+              "workforce_location_required",
+              "turn location on to clock in: this academy doesn't accept a clock-in without it",
+            );
           if (d.refused)
             throw coded.failedPrecondition(
               "workforce_not_at_venue",
@@ -356,6 +374,7 @@ export const clockManual = api(
         );
       if (!(await iam.activeStaff({ userIds: [staffId] })).userIds.includes(staffId))
         throw coded.notFound("workforce_staff_not_found", "staff member not found");
+      const reach = await loadVenueReach(a, ["workforce.manage"]);
       return idempotent(
         idempotencyStore,
         {
@@ -366,8 +385,13 @@ export const clockManual = api(
         },
         async () => {
           const out = await withTenant(await getOrm(), a, async (em) => {
-            if (shiftId && !(await em.findOne(ShiftRow, { id: shiftId as never })))
-              throw coded.notFound("workforce_shift_not_found", "shift not found");
+            if (shiftId) {
+              const shift = await em.findOne(ShiftRow, { id: shiftId as never });
+              if (!shift) throw coded.notFound("workforce_shift_not_found", "shift not found");
+              assertVenueReach(reach, shift.venueId as string, () =>
+                coded.notFound("workforce_shift_not_found", "shift not found"),
+              );
+            }
             const last = await lastEventBefore(em, staffId, at);
             const row = em.create(ClockEventRow, {
               id: newPublicId("workforceClockEvent") as never,
@@ -433,6 +457,9 @@ export const listClock = api(
       const exceptions = req.exceptions === true;
       const cursor = readCursor(req.cursor, "workforceClockEvent");
       const limit = limitOf(req.limit);
+      // Viewers with a narrowed reach see events of shifts at their venues (and their own events).
+      const reach = all ? await loadVenueReach(a, ["workforce.view", "workforce.manage"]) : null;
+      const scan = exceptions || reach !== null;
       return withTenant(await getOrm(), a, async (em) => {
         const matched: ClockEventWire[] = [];
         const keys = new Map<string, { at: Date; id: string }>();
@@ -440,8 +467,9 @@ export const listClock = api(
         let exhausted = false;
         // Flags aren't filterable in the query, so an exceptions read scans in batches (newest first)
         // until a page of flagged events is found; the cursor always follows the last row scanned.
-        const size = exceptions ? SCAN_BATCH : limit + 1;
-        for (let round = 0; round < (exceptions ? SCAN_ROUNDS : 1); round++) {
+        // A narrowed venue reach is filtered the same way (the venue is on the shift, not the event).
+        const size = scan ? SCAN_BATCH : limit + 1;
+        for (let round = 0; round < (scan ? SCAN_ROUNDS : 1); round++) {
           const and: Record<string, unknown>[] = [];
           if (staff) and.push({ staffId: staff });
           if (from) and.push({ at: { $gte: from } });
@@ -454,8 +482,27 @@ export const listClock = api(
             orderBy: [{ at: "desc" }, { id: "desc" }],
             limit: size,
           });
+          let venueOf = new Map<string, string>();
+          if (reach !== null) {
+            const shiftIds = [
+              ...new Set(batch.flatMap((r) => (r.shiftId ? [r.shiftId as string] : []))),
+            ];
+            if (shiftIds.length)
+              venueOf = new Map(
+                (await em.find(ShiftRow, { id: { $in: shiftIds as never[] } })).map((s) => [
+                  s.id as string,
+                  s.venueId as string,
+                ]),
+              );
+          }
           for (const r of batch) {
             if (exceptions && r.flags.length === 0) continue;
+            if (
+              reach !== null &&
+              (r.staffId as string) !== self &&
+              !inReach(reach, r.shiftId ? (venueOf.get(r.shiftId as string) ?? null) : null)
+            )
+              continue;
             const w = clockEventWire(r);
             matched.push(w);
             keys.set(w.id, { at: r.at, id: w.id });

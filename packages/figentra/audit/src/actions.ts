@@ -1025,6 +1025,13 @@ export const AUDIT_ACTIONS = defineAuditActions({
   // the add-ons an academy has (Apps marketplace; tenancy add-ons.ts): the add-on id and source only
   "add_on.started": a("Add-on started", "settings", "settings", "create"),
   "add_on.ended": a("Add-on ended", "settings", "settings", "transition"),
+  // a custom domain taken out of service by the daily health run (tenancy domain-health.ts): ids only
+  "custom_domain.taken_out_of_service": a(
+    "Custom domain taken out of service",
+    "settings",
+    "custom_domain",
+    "transition",
+  ),
   // Settings → Branding: a brand proposal read from the academy's public website (nothing saved;
   // the audit names the domain only). Plan 2026-11-11 item 12, `branding.import.contextDev`.
   "branding.import_previewed": a(

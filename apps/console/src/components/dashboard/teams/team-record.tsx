@@ -25,6 +25,7 @@ import { SportTag } from "../programme";
 import { RoleAvatar } from "../role-avatar";
 import { StaffAvatar } from "../staff-avatar";
 import { teamBrief } from "../athletes/record-model";
+import { TeamCards } from "../player-card";
 
 /*
  * The team record (RecordTeam): a drawer on the record language of the athlete and the guardian.
@@ -36,7 +37,7 @@ import { teamBrief } from "../athletes/record-model";
  * archive, coach and message actions come in through `menu`, declared by the Teams page.
  */
 
-const TAB_IDS = ["overview", "roster", "coaches", "schedule", "activity"] as const;
+const TAB_IDS = ["overview", "roster", "cards", "coaches", "schedule", "activity"] as const;
 type TabId = (typeof TAB_IDS)[number];
 
 export interface TeamRecordProps {
@@ -61,6 +62,7 @@ export function TeamRecord({ row, menu, pager, onClose }: TeamRecordProps) {
       label: t("console.athletes.rosters.roster"),
       badge: detail.data?.roster.length ?? row.athleteCount,
     },
+    { id: "cards", label: t("console.record.team.tab.cards") },
     {
       id: "coaches",
       label: t("console.record.team.tab.coaches"),
@@ -115,6 +117,9 @@ export function TeamRecord({ row, menu, pager, onClose }: TeamRecordProps) {
           </Tabs.Panel>
           <Tabs.Panel id="roster">
             <Roster detail={detail} row={row} />
+          </Tabs.Panel>
+          <Tabs.Panel id="cards">
+            <TeamCards teamId={team.id} />
           </Tabs.Panel>
           <Tabs.Panel id="coaches">
             <Coaches detail={detail} />

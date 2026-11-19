@@ -1,7 +1,12 @@
 import type { Id } from "@academorix/domain";
-import { usePlayerCardExtras, useCardPortrait, useTeam } from "@academorix/api/react";
+import {
+  usePlayerCardExtras,
+  useCardPortrait,
+  usePlayerCardSettings,
+  useTeam,
+} from "@academorix/api/react";
 import type { RosterEntry } from "@academorix/api";
-import { buildPlayerCard } from "@academorix/domain";
+import { applyCardSettings, buildPlayerCard, hideCardNumbers } from "@academorix/domain";
 import { Skeleton } from "@heroui/react";
 import { useMemo } from "react";
 
@@ -72,17 +77,20 @@ function TeamCardTile({
 }) {
   const extras = usePlayerCardExtras(entry.athlete.id);
   const portrait = useCardPortrait(extras.data);
+  const settings = usePlayerCardSettings();
   const avatarUrl = portrait?.kind === "avatar" ? portrait.uri : null;
-  const card = useMemo(
-    () =>
-      buildPlayerCard({
-        sportKey: entry.enrollment.sportKey,
-        values: entry.enrollment.attributes,
-        athlete: { firstName: entry.athlete.firstName, lastName: entry.athlete.lastName },
-        group: teamName,
-        ageGroup,
-      }),
-    [entry, teamName, ageGroup],
-  );
+  const card = useMemo(() => {
+    const built = buildPlayerCard({
+      sportKey: entry.enrollment.sportKey,
+      values: entry.enrollment.attributes,
+      athlete: { firstName: entry.athlete.firstName, lastName: entry.athlete.lastName },
+      group: teamName,
+      ageGroup,
+    });
+    // The academy's setting hides numbers on juniors' cards; until it is read, show none.
+    return settings.data
+      ? applyCardSettings(built, settings.data.settings, entry.age)
+      : hideCardNumbers(built);
+  }, [entry, teamName, ageGroup, settings.data]);
   return <FlipCard card={card} photoUrl={avatarUrl} />;
 }

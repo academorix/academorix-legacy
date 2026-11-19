@@ -14,8 +14,6 @@ export const STRINGS: Record<string, string> = {
   "The operating system for sports academies. Schedules, squads, attendance, progress, safeguarding and payments, for every sport and every branch.":
     "Операционная система для спортивных академий. Расписание, составы, посещаемость, прогресс, защита детей и платежи — для любого вида спорта и каждого филиала.",
   "Train · Learn · Compete · Belong": "Тренируйся · Учись · Соревнуйся · Будь своим",
-  "© {year} Figentra Technologies LLC. All rights reserved.":
-    "© {year} Figentra Technologies LLC. Все права защищены.",
   "Skip to content": "Перейти к содержимому",
   "Academorix home": "Academorix — главная",
   Main: "Основное",

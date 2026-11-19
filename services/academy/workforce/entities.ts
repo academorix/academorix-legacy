@@ -1,0 +1,199 @@
+import { publicIdPk, publicIdRef, tenantColumns, tenantFilters } from "@academorix/db";
+import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
+
+/*
+ * workforce's tables. All tenant-owned: tenant filter + RLS ENABLE + FORCE (migration 1). A staff
+ * member is a user id; a venue is a facilities venue id (a scheduling resource), with no
+ * cross-service foreign key. Staff references that account erasure clears are nullable.
+ */
+
+const ts = () => p.datetime().columnType("timestamptz");
+const textArray = () => p.array().columnType("text[]").defaultRaw("'{}'");
+
+/** A duty shift: a role at a venue between two instants. */
+export const ShiftRow = defineEntity({
+  name: "ShiftRow",
+  tableName: "workforce_shifts",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("workforceShift"),
+    ...tenantColumns(),
+    venueId: publicIdRef("resource"),
+    role: p.text(),
+    startsAt: ts(),
+    endsAt: ts(),
+    /** open | assigned | cancelled */
+    status: p.text(),
+    offSite: p.boolean(),
+    remoteAllowed: p.boolean(),
+    note: p.text().nullable(),
+    createdBy: publicIdRef("user"),
+    createdAt: ts(),
+    updatedAt: ts(),
+    version: p.integer(),
+  },
+});
+
+/** Who is on a shift. One live (not released) row per staff member per shift. */
+export const AssignmentRow = defineEntity({
+  name: "AssignmentRow",
+  tableName: "workforce_assignments",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("workforceAssignment"),
+    ...tenantColumns(),
+    shiftId: publicIdRef("workforceShift"),
+    staffId: publicIdRef("user").nullable(),
+    /** assigned | confirmed | released */
+    status: p.text(),
+    assignedBy: publicIdRef("user").nullable(),
+    createdAt: ts(),
+  },
+});
+
+/** A swap against one of the taker's shifts, or a cover offer (no named taker). */
+export const SwapRow = defineEntity({
+  name: "SwapRow",
+  tableName: "workforce_swaps",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("workforceSwap"),
+    ...tenantColumns(),
+    shiftId: publicIdRef("workforceShift"),
+    fromStaffId: publicIdRef("user").nullable(),
+    /** The named taker; null = an open cover offer any eligible staff member may accept. */
+    toStaffId: publicIdRef("user").nullable(),
+    /** swap | cover */
+    kind: p.text(),
+    offeredShiftId: publicIdRef("workforceShift").nullable(),
+    /** asked | accepted | approved | declined | cancelled | rejected | expired */
+    state: p.text(),
+    reason: p.text().nullable(),
+    respondedBy: publicIdRef("user").nullable(),
+    respondedAt: ts().nullable(),
+    decidedBy: publicIdRef("user").nullable(),
+    decidedAt: ts().nullable(),
+    decisionNote: p.text().nullable(),
+    createdAt: ts(),
+    updatedAt: ts(),
+  },
+});
+
+/** One availability window: weekly (weekday) or for one date. Minutes of the academy's day. */
+export const AvailabilityRow = defineEntity({
+  name: "AvailabilityRow",
+  tableName: "workforce_availability",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("workforceAvailability"),
+    ...tenantColumns(),
+    staffId: publicIdRef("user").nullable(),
+    /** weekly | date */
+    kind: p.text(),
+    /** 0 (Sunday) to 6, for a weekly window. */
+    weekday: p.integer().nullable(),
+    /** YYYY-MM-DD, for a date window. */
+    onDate: p.date().nullable(),
+    fromMinute: p.integer(),
+    toMinute: p.integer(),
+    available: p.boolean(),
+    note: p.text().nullable(),
+    createdAt: ts(),
+    updatedAt: ts(),
+  },
+});
+
+/** A leave request. Used days are computed from approved rows, never stored. */
+export const LeaveRequestRow = defineEntity({
+  name: "LeaveRequestRow",
+  tableName: "workforce_leave_requests",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("workforceLeave"),
+    ...tenantColumns(),
+    staffId: publicIdRef("user").nullable(),
+    /** annual | sick | unpaid | other */
+    kind: p.text(),
+    fromDate: p.date(),
+    toDate: p.date(),
+    /** Whole working days the staff member states. */
+    days: p.integer(),
+    note: p.text().nullable(),
+    /** requested | approved | declined | cancelled */
+    state: p.text(),
+    decidedBy: publicIdRef("user").nullable(),
+    decidedAt: ts().nullable(),
+    decisionNote: p.text().nullable(),
+    createdAt: ts(),
+    updatedAt: ts(),
+  },
+});
+
+/** Entitled days per staff member, year and kind. */
+export const LeaveBalanceRow = defineEntity({
+  name: "LeaveBalanceRow",
+  tableName: "workforce_leave_balances",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("workforceLeaveBalance"),
+    ...tenantColumns(),
+    staffId: publicIdRef("user").nullable(),
+    year: p.integer(),
+    kind: p.text(),
+    entitledDays: p.integer(),
+    setBy: publicIdRef("user").nullable(),
+    createdAt: ts(),
+    updatedAt: ts(),
+  },
+});
+
+/**
+ * One clock-in or clock-out. Append-only: no endpoint updates or deletes a row. The place check
+ * keeps only `atVenue` and `distanceM`: never a coordinate, never a trail.
+ */
+export const ClockEventRow = defineEntity({
+  name: "ClockEventRow",
+  tableName: "workforce_clock_events",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("workforceClockEvent"),
+    ...tenantColumns(),
+    staffId: publicIdRef("user").nullable(),
+    shiftId: publicIdRef("workforceShift").nullable(),
+    /** in | out */
+    kind: p.text(),
+    /** own_phone | manager */
+    method: p.text(),
+    /** Server time the event was accepted. */
+    at: ts(),
+    /** The time the phone says it saw the moment (an offline marker). */
+    phoneSeenAt: ts().nullable(),
+    recordedOffline: p.boolean(),
+    atVenue: p.boolean().nullable(),
+    distanceM: p.integer().nullable(),
+    flags: textArray(),
+    reason: p.text().nullable(),
+    /** The manager, for method `manager`. */
+    enteredBy: publicIdRef("user").nullable(),
+    /** Empty for now: station / badge / bound-phone proof is W5. */
+    proof: p.json<Record<string, unknown>>().defaultRaw("'{}'"),
+    createdAt: ts(),
+  },
+});
+
+export const ENTITIES = [
+  ShiftRow,
+  AssignmentRow,
+  SwapRow,
+  AvailabilityRow,
+  LeaveRequestRow,
+  LeaveBalanceRow,
+  ClockEventRow,
+];
+export type ShiftEntity = InferEntity<typeof ShiftRow>;
+export type AssignmentEntity = InferEntity<typeof AssignmentRow>;
+export type SwapEntity = InferEntity<typeof SwapRow>;
+export type AvailabilityEntity = InferEntity<typeof AvailabilityRow>;
+export type LeaveRequestEntity = InferEntity<typeof LeaveRequestRow>;
+export type LeaveBalanceEntity = InferEntity<typeof LeaveBalanceRow>;
+export type ClockEventEntity = InferEntity<typeof ClockEventRow>;

@@ -23,6 +23,7 @@ const SERVICES = [
   "academy/people",
   "academy/scheduling",
   "academy/structure",
+  "academy/workforce",
   "care/documents",
   "care/medical",
   "care/safety",

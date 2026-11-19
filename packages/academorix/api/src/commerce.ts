@@ -1118,6 +1118,19 @@ export interface SessionFundingRow {
   promotionMinor: number;
 }
 
+/** Which part of the session report the CSV holds (spec 058 E.41). */
+export type SessionReportCsvPart = "utilisation" | "rollforward" | "sessions";
+
+/** The CSV file the server builds (money in `…(minor units)` columns; CRLF; no names). */
+export interface SessionReportCsv {
+  filename: string;
+  csv: string;
+  /** Data rows, header excluded. */
+  rows: number;
+  /** True when the sessions part was cut at 5,000 rows. */
+  truncated: boolean;
+}
+
 export interface SessionReport {
   from: IsoDate;
   to: IsoDate;
@@ -1690,6 +1703,13 @@ export interface CommerceApi {
     to: IsoDate;
     by?: SessionReportGroup;
   }): Promise<SessionReport>;
+  /** Spec 058 E.41: the report as a CSV (`reports.export`, audited as `report.exported`). */
+  sessionReportCsv(query: {
+    from: IsoDate;
+    to: IsoDate;
+    by?: SessionReportGroup;
+    part?: SessionReportCsvPart;
+  }): Promise<SessionReportCsv>;
   /** Row 2.48: entered exchange rates + unconverted movements (finance.manage). */
   fxRates(): Promise<FxRatesView>;
   /** Enter a rate into the reporting currency; converts the movements it now covers. */

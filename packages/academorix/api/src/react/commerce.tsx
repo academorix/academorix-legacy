@@ -364,6 +364,17 @@ export const useSessionReport = (
     enabled: opts?.enabled ?? true,
   });
 };
+/**
+ * Spec 058 E.41 — the session report as a CSV. A mutation, not a query: every export is audited
+ * on the server, so it is taken on a press, never on mount, and never cached.
+ */
+export const useSessionReportCsv = () => {
+  const api = useApi();
+  return useMutation({
+    mutationFn: (q: Parameters<AcademorixClient["sessionReportCsv"]>[0]) => api.sessionReportCsv(q),
+    gcTime: 0,
+  });
+};
 /** Row 2.48 — entered exchange rates (finance.manage). */
 export const useFxRates = (opts?: { enabled?: boolean }) => {
   const api = useApi();

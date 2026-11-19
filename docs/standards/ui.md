@@ -36,6 +36,7 @@ holds the detail; the section wins if a line here reads differently.
 | --- | --- | --- |
 | MUST | Tokens only: no hex, rgb or arbitrary colour outside token files and charts | [§4](#4-visual-rules) |
 | MUST | Colour roles: page `background`, cards `surface`, nested `surface-secondary` / `-tertiary`, overlays `overlay`; never `surface` inside `surface` | [5g.1](#5g1-foundations), [§4](#4-visual-rules) |
+| MUST | The surface ladder: one ground; every data container (table, list, card, form, panel) on the white `surface` with one fine edge and no shadow; a table is always inside a surface, header muted and small on the same surface, hairline rows, tinted hover and selected rows; floating = surface + one soft shadow; website frames have no grey bezel; no grey band anywhere | [Surfaces](#surfaces) |
 | MUST | Volt is a fill; on a light ground use `mark`, `link`, `text-warning-text`; never Volt text, icon, border or ring there | [§4](#4-visual-rules) |
 | MUST | Warning is never small text in light; danger text on a dark solid fill is `ink` | [5g.1](#5g1-foundations) |
 | MUST | A count for you is filled, an overdue count is an outline | [5g.1](#5g1-foundations) |
@@ -1263,6 +1264,54 @@ generated). No screen and no component sets its own.
 - Avatars keep their own shape. A part nested in a padded parent takes the parent's radius less the padding.
 - An academy does not choose corners in the console or Ops.
 
+### Surfaces
+
+The surface ladder (owner request, lead approved, 19 Nov 2026; source `SURFACE-LADDER.md`). One rule for the
+console, Ops, Oversight, mobile, sites, the landing's frames, the help centre, the boards and the artifacts: a
+screen is a ground with surfaces on it, in that order, in light and dark.
+
+1. **Ground.** A page has ONE ground (`background`: grounds B, the warm off-white in light, the dark ground in
+   dark). Nothing data-like sits directly on it.
+2. **Surface.** Every data container sits on the `surface` token (white in light, the raised dark tone in dark)
+   with ONE fine edge (`border`) and NO shadow: tables, lists, cards, forms, panels, kanban cards, detail panes,
+   settings groups. A table is ALWAYS inside a surface.
+3. **Tables.** The header text is muted and small (11 px, tracked, upper case) on the SAME surface, with a
+   hairline (`separator`) below it: no grey header band, no pill. Row dividers are hairlines. Hovered and
+   selected rows are a TINT of the surface (the accent's soft tone mixed into it: `--surface-row-hover`,
+   `--surface-row-selected`), never grey.
+4. **Floating.** Dialogs, popovers, toasts and menus are the same white surface plus ONE soft shadow
+   (`--overlay-shadow`), never clipped.
+5. **Website frames.** No grey bezel. A product frame (browser, window) is the app's own window: a white surface
+   with one ring and one soft shadow, the screen's real ground inside it, so a table or card inside is white on
+   that ground exactly as in the app. The `tray` option stays for callers and draws nothing extra. A phone or
+   tablet keeps its device hardware edge (titanium or black), which is hardware, not interface.
+6. **No grey bands.** Section, header-row and toolbar backgrounds use the ground or the surface, never a third
+   grey. A "secondary" or "tertiary" card or table is the same surface. (`surface-secondary` stays for a chip,
+   a toggle or a pad INSIDE a surface, "Colour roles" above.)
+7. **L14 holds.** A compound part (an input with an add-on, a segmented group) has one edge and one ring.
+8. **Dark mode.** The surface is the raised dark tone with the same single edge, and the ground and the surface
+   differ by a visible step in both modes.
+
+**The measured step** (baseline theme; `packages/figentra/theming/test/surface-ladder.test.ts` holds these as
+floors, and a theme change that lowers one must be argued here first):
+
+| Mode | Ground (`background`) | Surface | Step in lightness | Contrast ground to surface | Edge (`border`) on the surface | Hairline (`separator`) on the surface |
+| --- | --- | --- | --- | --- | --- | --- |
+| Light | oklch(0.985 0.008 120) | oklch(1 0 0) | 0.015 | 1.04:1 | 1.48:1 | 1.26:1 |
+| Dark | oklch(0.145 0.006 125) | oklch(0.215 0.008 125) | 0.070 | 1.13:1 (over the 1.1:1 dark ladder gate) | 1.83:1 | 1.29:1 |
+
+The dark step reads on its own. The LIGHT step is the quiet one (1.04:1): the edge carries it, which is why a
+surface ALWAYS has its edge and never relies on the step alone. If the owner wants the light step stronger the
+ground gets darker (for example oklch(0.97)), never the surface: that is a theme change and goes through the
+theme verdict.
+
+**By default.** Card and Table need no class on the screen. `@academorix/theming/surfaces.css` (imported by the
+console and Ops after the C look, `controls.css` and `controls-rows.css`, so the ladder wins by order) gives every
+`.card` variant and every `.table-root` variant the surface, the edge and no shadow, the muted header and the
+hairline rows, and the tinted rows. The landing's frames (`apps/web/styles/land.css`) follow item 5: no grey tray,
+the address bar on the surface, the stage a surface with one edge. HeroUI Native (the phone) draws the same ladder
+with its own tokens: `surface` on `background`, one `border`, no shadow.
+
 ### One field look
 
 Every field of every kind has a 1 px edge in `--field-border`, the field fill, 4 px
@@ -1349,7 +1398,7 @@ parts, footers, marketing pages, widgets or boards.
 | State | When | Looks like |
 | --- | --- | --- |
 | Rest | always | the component's own look |
-| Hover | pointer over it, on devices that hover only (`@media (hover: hover)`) | one step lighter or darker surface (`--surface-secondary` on a plain surface, the button's hover token on a filled one); text links go from muted to the foreground colour and may show an underline offset 3 px; the pointer cursor (`--cursor-interactive`) |
+| Hover | pointer over it, on devices that hover only (`@media (hover: hover)`) | one step of tint (on a row or a list item: the surface with the accent's soft tone, `--surface-row-hover`, never a grey; the button's hover token on a filled one); text links go from muted to the foreground colour and may show an underline offset 3 px; the pointer cursor (`--cursor-interactive`) |
 | Pressed | pointer down, finger down, Enter or Space held | one step further than hover; the main action (a key with a ledge, C1) travels down its 2 to 4 px ledge, every other control only darkens or lightens (`controls.css`); pressable cards scale to `--press-scale` (0.97) (owner, 17 Nov, replacing the 14 Nov scale on buttons); no travel and no scale under reduced motion; phones add the press haptic where ui.md says so |
 | Focus visible | keyboard focus | the 2 px focus ring in the focus colour with a 2 px offset, never removed, never the only change on hover |
 | Selected / current | the chosen tab, segment, radio card, menu item, page in the navigation | the accent-soft fill with a full 1 px inset ring in `--lit-edge` and its mark (check, filled dot), and the strong text weight; never a bar on one side; never the same as hover |

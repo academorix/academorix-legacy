@@ -36,35 +36,60 @@ const viewports = [
 async function check(page: Page, path: string, phone: boolean): Promise<string | null> {
   await page.goto(path);
   const h1 = page.getByRole("heading", { level: 1 }).first();
-  const boundary = page.getByRole("alert").filter({ hasText: "Something went wrong" });
-  await expect(h1.or(boundary).first()).toBeVisible();
-  if (await boundary.isVisible()) return "error boundary (Something went wrong)";
+  // A crash and a missing page both draw the root boundary (root.tsx RouteError); a page that is
+  // switched off or closed to the owner draws its own panel with an h1 (route-gate.tsx). None of
+  // them is a working page, so each fails the route (review of row 3.10).
+  const boundary = page
+    .getByRole("alert")
+    .filter({ hasText: /Something went wrong|Page not found/ });
+  const gated = page.getByTestId("module-off").or(page.getByTestId("no-access"));
+  await expect(h1.or(boundary).or(gated).first()).toBeVisible();
+  if (await boundary.isVisible())
+    return `error boundary (${(await boundary.innerText()).split("\n")[0]})`;
+  if (await gated.first().isVisible()) return "route switched off or closed to the owner";
   await expect(h1).toBeVisible();
   if (phone) {
-    await page.waitForLoadState("networkidle");
-    const { scroll, client } = await page.evaluate(() => ({
-      scroll: document.scrollingElement?.scrollWidth ?? 0,
-      client: document.scrollingElement?.clientWidth ?? 0,
-    }));
-    if (scroll > client + 1) return `horizontal page scroll (${scroll} > ${client})`;
+    // Never wait for network idle: live streams and polling keep the network busy. Wait for the
+    // page's loading skeletons to go instead, then measure.
+    await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
+    const wide = await page.evaluate(() => {
+      const out: string[] = [];
+      const vw = window.innerWidth;
+      for (const [name, el] of [
+        ["page", document.scrollingElement],
+        ["body", document.body],
+        ["html", document.documentElement],
+      ] as const)
+        if (el && el.scrollWidth > vw + 1) out.push(`${name} ${el.scrollWidth} > ${vw}`);
+      // The shell may scroll inside its own main container instead of the page.
+      const main = document.querySelector<HTMLElement>("main, [data-scroll]");
+      if (main && main.scrollWidth > main.clientWidth + 1)
+        out.push(`main ${main.scrollWidth} > ${main.clientWidth}`);
+      return out;
+    });
+    if (wide.length) return `scrolls sideways (${wide.join(", ")})`;
   }
   return null;
 }
 
 for (const vp of viewports) {
-  test(`click-through, ${vp.name}: every rail route opens`, async ({ page }) => {
+  test(`click-through, ${vp.name}: every rail route opens`, async ({ page, pageErrors }) => {
     test.setTimeout(routes.length * 30_000);
     await pinClock(page);
     await page.setViewportSize({ width: vp.width, height: vp.height });
     const failures: string[] = [];
     for (const path of routes) {
       await test.step(path, async () => {
+        // An uncaught error is named with the route it happened on, not only at the end.
+        const errorsBefore = pageErrors.length;
         try {
           const problem = await check(page, path, vp.width <= 375);
           if (problem) failures.push(`${path}: ${problem}`);
         } catch (e) {
           failures.push(`${path}: ${(e as Error).message.split("\n")[0]}`);
         }
+        for (const err of pageErrors.slice(errorsBefore))
+          failures.push(`${path}: uncaught error: ${err.split("\n")[0]}`);
       });
     }
     expect(failures, `${failures.length} of ${routes.length} routes failed`).toEqual([]);

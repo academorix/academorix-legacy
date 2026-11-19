@@ -1,0 +1,146 @@
+# ui-measure — the browser measurements of docs/standards/ui.md L16 (controls in one row share one
+# height) and L17 (one frame for a page: top bar, sticky sub-navigation, content and footer share the same
+# left and right edges), over 18 main console routes at 1440x900 and 1024x768.
+#
+#   By hand only (workflow_dispatch). Test only: nothing here deploys, no environment, no secret beyond the
+#   HeroUI / Uniwind licence tokens every console build needs.
+#
+# REPORTS FIRST. The default run passes and prints one table line per finding (`ui-measure | <route> |
+# <viewport> | L16 ... / L17 ...`), writes the same lines to the job's step summary, and uploads one JSON
+# report per route. Run it with `enforce` ticked to make a finding fail the run (UI_MEASURE_ENFORCE=1).
+# The spec is tests/e2e/console/ui-measure.spec.ts, the measuring code tests/e2e/support/measure.ts.
+#
+# Why a backend: the console project signs its personas in through the real API (tests/e2e/console/
+# auth.setup.ts; the console has no fixture mode), so this job does what e2e.yml's `e2e-world` and
+# `e2e-backend` do, in one job: start Encore (tests/e2e/ci/backend.sh), load the demo world (15-30
+# minutes), run the spec, clean up.
+#
+# Ports: the API gets its own port and Encore namespace (the backend refuses a port something listens on).
+# The console preview has to stay on :4200: it is one of the two local origins the API accepts
+# (services/platform/identity/better-auth.ts), so E2E_CONSOLE_PORT cannot move it, and the step "Ports are
+# free" fails the job, with a message, if something already holds it (a parallel e2e run on a shared runner).
+name: ui-measure
+
+on:
+  workflow_dispatch:
+    inputs:
+      enforce:
+        description: "Fail the run when a measurement finds something (UI_MEASURE_ENFORCE=1). Default: report only."
+        type: boolean
+        default: false
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  ui-measure:
+    name: ui-measure (console, L16 and L17)
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    # Setup + start (~10 min) + the demo world (<= 45 min) + 36 page measurements.
+    timeout-minutes: 120
+    env:
+      CI: "1"
+      TURBO_TELEMETRY_DISABLED: 1
+      E2E_ONLY: console
+      UI_MEASURE: "1"
+      UI_MEASURE_ENFORCE: ${{ inputs.enforce && '1' || '0' }}
+      # The console preview stays on :4200, the only local console origin the API accepts besides :3200 / :4201.
+      E2E_CONSOLE_PORT: 4200
+      # This job's own API port (e2e.yml uses 4001-4008) and Encore namespace (its own Postgres cluster).
+      API_URL: http://localhost:4020
+      E2E_API_URL: http://localhost:4020
+      VITE_API_URL: http://localhost:4020
+      E2E_ENCORE_NAMESPACE: ui-measure-${{ github.run_id }}-${{ github.run_attempt }}
+      # Encore runs its own pnpm install; pnpm asks before it rebuilds node_modules, and fails
+      # without a terminal in CI.
+      npm_config_confirm_modules_purge: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+        with:
+          heroui-token: ${{ secrets.HEROUI_AUTH_TOKEN }}
+          uniwind-token: ${{ secrets.UNIWIND_AUTH_TOKEN }}
+      - name: Chromium
+        shell: bash
+        # As in e2e.yml: apt under one machine-wide lock on self-hosted runners, the browser in this
+        # runner's own temp folder; GitHub-hosted runners keep the plain install.
+        run: |
+          if [ "${{ runner.environment }}" = "self-hosted" ]; then
+            echo "PLAYWRIGHT_BROWSERS_PATH=${{ runner.temp }}/ms-playwright" >> "$GITHUB_ENV"
+            export PLAYWRIGHT_BROWSERS_PATH="${{ runner.temp }}/ms-playwright"
+            flock -w 900 /tmp/academorix-ci-apt.lock pnpm --filter @academorix/e2e exec playwright install-deps chromium
+            pnpm --filter @academorix/e2e exec playwright install chromium
+          else
+            pnpm --filter @academorix/e2e exec playwright install --with-deps chromium
+          fi
+      - name: Ports are free
+        # The API port is checked by backend.sh; the console preview's :4200 is checked here, so a clash
+        # reads as one sentence instead of a vite "port in use" deep in the Playwright log.
+        run: |
+          waited=0
+          while ss -ltnH "sport = :4200" 2>/dev/null | grep -q . && [ "$waited" -lt 60 ]; do sleep 1; waited=$((waited + 1)); done
+          if ss -ltnH "sport = :4200" 2>/dev/null | grep -q .; then
+            echo "::error::port 4200 (the console preview) is in use by another process on this runner"
+            exit 1
+          fi
+      - name: Encore CLI
+        # Pinned to the lockfile's encore.dev version and cached per version (shared action).
+        uses: ./.github/actions/encore-cli
+      - name: Demo password
+        # Derived from the run id (the same on a re-run of one job), masked, written to no file; it guards a
+        # database that lives and dies on this runner.
+        run: |
+          pw="$(printf 'academorix-ui-measure|%s' "$GITHUB_RUN_ID" | sha256sum | cut -c1-48)"
+          echo "::add-mask::$pw"
+          echo "ACADEMORIX_DEMO_PASSWORD=$pw" >> "$GITHUB_ENV"
+      - name: Start the backend and load the demo world
+        run: |
+          tests/e2e/ci/backend.sh start
+          tests/e2e/ci/backend.sh seed
+      - name: Measure (L16 control rows, L17 page frame)
+        # The config builds and serves the console itself (webServer keyed on E2E_ONLY=console) and starts
+        # with the auth setup that signs the personas in. No retries: a measurement that differs between
+        # two tries is itself a result. The spec prints one line per finding.
+        run: pnpm --filter @academorix/e2e exec playwright test --project=console ui-measure --workers=2 --retries=0
+      - name: Findings in the step summary
+        if: always()
+        shell: bash
+        run: |
+          dir=tests/e2e/.cache/ui-measure
+          {
+            echo "### ui-measure findings (L16 control rows, L17 page frame)"
+            if compgen -G "$dir/*.txt" > /dev/null; then
+              echo
+              echo '```'
+              cat "$dir"/*.txt
+              echo '```'
+              echo
+              echo "Routes measured: $(ls "$dir"/*.json | wc -l). Findings: $(cat "$dir"/*.txt | wc -l)."
+            else
+              echo
+              echo "No report was written (the run stopped before the measurement; see the Playwright step)."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ui-measure
+          path: |
+            tests/e2e/.cache/ui-measure
+            tests/e2e/playwright-report
+            tests/e2e/test-results/results.json
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Backend log
+        if: failure()
+        run: |
+          [ -f "$RUNNER_TEMP/encore-run.log" ] && { echo "::group::encore-run"; tail -n 100 "$RUNNER_TEMP/encore-run.log"; echo "::endgroup::"; }
+          exit 0
+      - name: Stop the backend and remove its database
+        # Also after a failure or a cancel: nothing of this job outlives it (the app, its Postgres container, its namespace).
+        if: always()
+        run: tests/e2e/ci/backend.sh cleanup

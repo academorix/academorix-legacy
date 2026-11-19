@@ -37,6 +37,7 @@
     "./roles.css": "./css/roles.css",
     "./controls.css": "./css/controls.css",
     "./controls-rows.css": "./css/controls-rows.css",
+    "./surfaces.css": "./css/surfaces.css",
     "./swatches/*": "./assets/swatches/*"
   },
   "scripts": {

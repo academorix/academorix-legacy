@@ -34,6 +34,10 @@ const CATALOGUE_BOOK_CURRENCIES: readonly CatalogueCurrency[] = ["AED", "SAR", "
 /** A currency that takes its list from another while the two are equal in the version before. */
 const FOLLOWS: Readonly<Record<string, CatalogueCurrency>> = { QAR: "AED" };
 
+/** The calendar day in Dubai (UTC+4, no daylight saving) of an instant: where a price change is dated. */
+const dubaiDay = (iso: string): string =>
+  new Date(new Date(iso).getTime() + 4 * 3_600_000).toISOString().slice(0, 10);
+
 /** One approved, scheduled version of the stored catalogue. */
 export interface StoredCatalogueVersion {
   version: number;
@@ -139,13 +143,15 @@ export function billingCatalogueFrom(
   at: Date,
 ): BillingCatalogue {
   const ordered = [...stored].sort(
-    (a, b) => a.effectiveAt.localeCompare(b.effectiveAt) || a.version - b.version,
+    (a, b) =>
+      new Date(a.effectiveAt).getTime() - new Date(b.effectiveAt).getTime() ||
+      a.version - b.version,
   );
   const versions: PriceBookVersion[] = [...PRICE_BOOK_VERSIONS];
   const skipped: { version: number; reason: string }[] = [];
   for (const s of ordered) {
     const prev = versions[versions.length - 1]!;
-    const day = s.effectiveAt.slice(0, 10);
+    const day = dubaiDay(s.effectiveAt);
     if (day < prev.effectiveFrom) {
       // A price-book version must follow the one before it in time, or a quote would pick the wrong one.
       if (overlay(prev, s.book, 0, day)) {
@@ -157,6 +163,7 @@ export function billingCatalogueFrom(
       continue;
     }
     const derived = overlay(prev, s.book, CATALOGUE_PRICE_BOOK_BASE + s.version, day);
+    if (derived) derived.effectiveAt = new Date(s.effectiveAt).toISOString();
     if (derived) versions.push(derived);
   }
   const inForce = ordered.filter((s) => new Date(s.effectiveAt).getTime() <= at.getTime()).at(-1);

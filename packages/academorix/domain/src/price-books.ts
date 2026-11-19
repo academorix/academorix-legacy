@@ -69,6 +69,11 @@ export interface PriceBookVersion {
   version: number;
   /** ISO date (UTC) from which new subscriptions are quoted on this version. */
   effectiveFrom: string;
+  /**
+   * The exact instant it starts, for a version made from the stored catalogue (prices change at
+   * midnight in Dubai, which is not a UTC day boundary). When set it wins over `effectiveFrom`.
+   */
+  effectiveAt?: string;
   /** book → currency → monthly prices. The first currency of a book is its fallback. */
   books: Readonly<Record<PriceBookId, Readonly<Record<string, PlanPriceList>>>>;
   /**
@@ -212,8 +217,14 @@ export function priceBookVersionAt(
   at: Date,
   versions: readonly PriceBookVersion[] = PRICE_BOOK_VERSIONS,
 ): PriceBookVersion {
-  const day = at.toISOString().slice(0, 10);
-  return [...versions].reverse().find((v) => v.effectiveFrom <= day) ?? versions[0]!;
+  return [...versions].reverse().find((v) => versionStarted(v, at)) ?? versions[0]!;
+}
+
+/** Whether `v` has started at `at`: by its exact instant when it has one, else by its UTC day. */
+function versionStarted(v: PriceBookVersion, at: Date): boolean {
+  return v.effectiveAt
+    ? new Date(v.effectiveAt).getTime() <= at.getTime()
+    : v.effectiveFrom <= at.toISOString().slice(0, 10);
 }
 
 /** Book of a market country (unknown or missing → the default book). */
@@ -240,9 +251,8 @@ export function quotableVersionAt(
   currency: string,
   versions: readonly PriceBookVersion[] = PRICE_BOOK_VERSIONS,
 ): PriceBookVersion | null {
-  const day = at.toISOString().slice(0, 10);
   return (
-    [...versions].reverse().find((v) => v.effectiveFrom <= day && quotable(v, book, currency)) ??
+    [...versions].reverse().find((v) => versionStarted(v, at) && quotable(v, book, currency)) ??
     null
   );
 }

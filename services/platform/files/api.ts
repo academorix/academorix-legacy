@@ -18,7 +18,7 @@ import { readOnlyError, suspendedError } from "../../lib/read-only";
 import { recordAudit } from "./audit-publish";
 import { brandAssetUrl, publishBrandAsset } from "./brand-assets";
 import { careFiles, variantKey } from "./bucket";
-import { isDerivable, isVariant, removeVariants } from "./derive";
+import { SITE_IMAGE_VARIANTS, VARIANTS, isDerivable, isVariant, removeVariants } from "./derive";
 import { idempotencyStore } from "./cache";
 import { FileRow, type FileEntity } from "./entities";
 import { fileDerive, fileUploaded, type FileUploadedV1 } from "./events";
@@ -744,6 +744,16 @@ const STRICT_REMOVAL_PURPOSES: ReadonlySet<string> = new Set([
   SITE_IMAGE_PURPOSE,
 ]);
 
+/**
+ * Every width a strict-removal purpose can have, recorded on the row or not: a derive that failed
+ * or crashed between two uploads leaves widths in the bucket while the row's list is still short,
+ * so the strict path deletes by the full list, as tenant erasure does (erasure.ts). An absent
+ * width counts as removed (`removeObjectStrict`), so this is idempotent.
+ */
+const STRICT_REMOVAL_WIDTHS: readonly string[] = [
+  ...new Set<string>([...VARIANTS, ...SITE_IMAGE_VARIANTS]),
+];
+
 /** Remove one object; already gone counts as removed, anything else throws. */
 async function removeObjectStrict(key: string) {
   try {
@@ -885,7 +895,9 @@ export const removeOwnedFiles = api(
             // keeps its record of the deletion and retries; an object already gone counts as
             // removed, so the retry finishes (review 2026-11-14, H4).
             await removeObjectStrict(f.objectKey);
-            for (const v of f.variants.filter(isVariant))
+            // Every possible width, not only the recorded ones: an unrecorded orphan of a child's
+            // picture must not outlive the row (the recorded list can be shorter than the bucket).
+            for (const v of new Set([...STRICT_REMOVAL_WIDTHS, ...f.variants.filter(isVariant)]))
               await removeObjectStrict(variantKey(f.objectKey, v));
           } else {
             await careFiles

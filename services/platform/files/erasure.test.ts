@@ -1,7 +1,9 @@
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import type { MikroORM } from "@mikro-orm/postgresql";
 import { beforeAll, describe, expect, it } from "vitest";
+import { files } from "~encore/clients";
 
+import { opsWorld } from "../../academy/scheduling/test-world";
 import type { TenantErasureRequestedV1 } from "../../platform/tenancy/events";
 import { careFiles, variantKey } from "./bucket";
 import { SITE_IMAGE_VARIANTS } from "./derive";
@@ -74,6 +76,35 @@ const seedSitePicture = async (tenantId: string) => {
   for (const k of keys) await careFiles.upload(k, Buffer.from("x"));
   return keys;
 };
+
+describe("strict removal of a website picture (SI2, Y11)", () => {
+  it("deletes every width, also the ones the row never recorded", async () => {
+    const w = await opsWorld("fsr");
+    const uuid = fromPublicId("tenant", w.tenantId);
+    const publicId = newPublicId("file");
+    const fileId = fromPublicId("file", publicId);
+    const key = `${uuid}/${fileId}`;
+    const ownerId = "site";
+    // A derive that crashed after two uploads: the row lists none (or two) widths, the bucket
+    // holds all five.
+    await withTenant(orm, w.owner, (em) =>
+      em.execute(
+        `INSERT INTO files (id, tenant_id, purpose, name, mime, size_bytes, object_key, status, uploaded_by, owner_id, variants, created_at)
+         VALUES (?::uuid, ?::uuid, 'site_image', 'team.jpg', 'image/jpeg', 10, ?, 'clean', ?::uuid, ?, ARRAY['192','480'], now())`,
+        [fileId, uuid, key, fromPublicId("user", newPublicId("user")), ownerId],
+      ),
+    );
+    const keys = [key, ...SITE_IMAGE_VARIANTS.map((v) => variantKey(key, v))];
+    for (const k of keys) await careFiles.upload(k, Buffer.from("x"));
+    expect(
+      await files.removeOwnedFiles(
+        { ownerId, purpose: "site_image", fileIds: [publicId] },
+        { authData: w.owner },
+      ),
+    ).toEqual({ removed: 1 });
+    for (const k of keys) expect([k, await careFiles.exists(k)]).toEqual([k, false]);
+  });
+});
 
 describe("files tenant erasure", () => {
   it("a website picture goes with every width, not only the standard two (Y11)", async () => {

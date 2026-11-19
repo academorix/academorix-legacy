@@ -79,6 +79,7 @@ export * from "./organizations";
 export * from "./signin-realm";
 export * from "./assistant";
 export * from "./ai-provider-status";
+export * from "./ai-providers";
 export * from "./assistant-ask";
 export * from "./assistant-blocks";
 export * from "./assistant-view";

@@ -520,6 +520,27 @@ describe("contract views", () => {
     ).rejects.toMatchObject({ code: "invalid_argument" });
   });
 
+  it("a submitter without expenses.view reads only their own claims, by list and by id; submittedById reaches no one else (M9, ACA-814)", async () => {
+    const own = await submit(W.frontDesk, { description: "Desk tape" });
+    const others = [
+      await submit(W.finance, { description: "Finance paper" }),
+      await submit(W.owner, { description: "Owner coffee" }),
+    ];
+    // The list: every row is theirs, none of the others', and each carries only an id (never a name or e-mail) for the submitter.
+    const list = (await finance.expenses({}, { authData: W.frontDesk })).expenses;
+    expect(list.map((e) => e.id)).toContain(own.id);
+    for (const o of others) expect(list.map((e) => e.id)).not.toContain(o.id);
+    expect(list.every((e) => e.submittedById === W.frontDesk.userID && e.mine)).toBe(true);
+    expect(JSON.stringify(list)).not.toContain(W.finance.userID);
+    expect(JSON.stringify(list)).not.toContain(W.owner.userID);
+    // One claim by id: their own opens, another's is not found (no hint that it exists).
+    expect((await finance.expense({ id: own.id }, { authData: W.frontDesk })).mine).toBe(true);
+    for (const o of others)
+      await expect(finance.expense({ id: o.id }, { authData: W.frontDesk })).rejects.toMatchObject({
+        code: "not_found",
+      });
+  });
+
   it("each claim says who submitted it and whether it is the caller's own (M9)", async () => {
     const own = await submit(W.frontDesk, { description: "Desk stapler" });
     const theirs = await submit(W.finance, { description: "Finance toner" });

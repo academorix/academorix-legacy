@@ -1,5 +1,9 @@
 import { useOrganizationHome, useOrganizationMembers } from "@academorix/api/react";
-import type { OrganizationMember, OrganizationAcademyRollup } from "@academorix/api";
+import {
+  isApiError,
+  type OrganizationMember,
+  type OrganizationAcademyRollup,
+} from "@academorix/api";
 import { formatMoney } from "@academorix/domain";
 import { Chip } from "@heroui/react";
 
@@ -199,6 +203,10 @@ export function OrganizationMembersCard({
           : m.academyIds.map((id) => academyNames[id] ?? id).join(", "),
     },
   ];
+
+  // Members are for the organization's owners and admins: when the server refuses, the card is not
+  // shown at all, never an error with Retry on a page the person may see (review of R1-107).
+  if (isApiError(members.error, "permission_denied")) return null;
 
   return (
     <SettingsCard

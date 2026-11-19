@@ -98,17 +98,34 @@ describe("validation", () => {
     expect(problems.filter((p) => !p.startsWith("charged:"))).toEqual(catalogueProblems(b));
   });
 
-  it("a plan price cannot differ from what is charged (price book), nor can founding terms or the trial", () => {
-    const b = book();
-    (b.plans.pro.monthly as { USD: number }).USD += 100;
-    expect(validateBook(b, NOW).join()).toContain("charged: pro USD");
+  it("billing reads the record: plan prices, founding terms and the trial may differ from the code; the AED list may not", () => {
+    const usd = book();
+    (usd.plans.pro.monthly as { USD: number }).USD += 100;
+    expect(validateBook(usd, NOW)).toEqual([]);
     const f = book();
     (f.foundingOffers.founding_2026 as { maxGrants: number }).maxGrants = 20;
-    expect(validateBook(f, NOW).join()).toContain("founding offers");
+    expect(validateBook(f, NOW)).toEqual([]);
     const t = book();
     (t.trial as { days: number }).days = 30;
-    expect(validateBook(t, NOW).join()).toContain("trial");
-    // Once billing reads the resolver the guard stands down.
+    expect(validateBook(t, NOW)).toEqual([]);
+    // The AED list price stays equal to ACADEMY_PLANS: the console and the landing read it from the code.
+    const aed = book();
+    (aed.plans.pro.monthly as { AED: number }).AED += 100;
+    expect(validateBook(aed, NOW).join()).toContain(
+      "plan: pro AED price differs from ACADEMY_PLANS",
+    );
+  });
+
+  it("the old mode (billing reading the code) still pins prices, offers and the trial to the code", () => {
+    const b = book();
+    (b.plans.pro.monthly as { USD: number }).USD += 100;
+    expect(chargedFromCodeProblems(b, NOW, false).join()).toContain("charged: pro USD");
+    const f = book();
+    (f.foundingOffers.founding_2026 as { maxGrants: number }).maxGrants = 20;
+    expect(chargedFromCodeProblems(f, NOW, false).join()).toContain("founding offers");
+    const t = book();
+    (t.trial as { days: number }).days = 30;
+    expect(chargedFromCodeProblems(t, NOW, false).join()).toContain("trial");
     expect(chargedFromCodeProblems(f, NOW, true)).toEqual([]);
   });
 

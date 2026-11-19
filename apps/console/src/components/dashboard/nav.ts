@@ -448,6 +448,15 @@ export const NAV: readonly NavEntry[] = [
           "playback",
         ],
       },
+      {
+        id: "studio-season",
+        label: "Season plan", // i18n-ignore: English fallback, catalog key by id
+        href: `${D}/studio/season`,
+        pictogram: "session",
+        module: "M11",
+        status: "live",
+        keywords: ["season", "periodisation", "phase", "load", "weeks", "pre-season"],
+      },
     ],
   },
   {

@@ -504,6 +504,8 @@ const StudioLineup = named(
   "LineupBuilderRoute",
 );
 const StudioEventMap = named(() => import("@/components/studio/event-map"), "EventMapRoute");
+// R1-89: the season plan (weeks, phases, load).
+const StudioSeason = named(() => import("@/components/studio/season-plan"), "SeasonPlanRoute");
 // The academy Website editor (sites-builder §3): full screen, behind `sites.builder` inside.
 const WebsiteEditor = named(
   () => import("@/components/website/website-route"),
@@ -1514,6 +1516,14 @@ export const routes: RouteObject[] = [
             element: (
               <RoutePage>
                 <StudioLineup />
+              </RoutePage>
+            ),
+          },
+          {
+            path: "studio/season",
+            element: (
+              <RoutePage>
+                <StudioSeason />
               </RoutePage>
             ),
           },

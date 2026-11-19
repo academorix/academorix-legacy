@@ -24,6 +24,7 @@ import {
   OPERATOR_RESEND_SECONDS,
   OPERATOR_SIGN_IN_LIMITS,
   PASSWORDLESS_FACTOR_PATHS,
+  freshStrongProof,
   passwordlessFactorDecision,
   redeemOperatorCode,
   redeemOperatorLink,
@@ -492,6 +493,52 @@ describe("passwordless Ops sign-in", () => {
     expect(enrolmentDecision({ ...base, hasFactor: true, enrolUntil: soon })).toBe("not_invited");
     // A session that proved a factor may add another.
     expect(enrolmentDecision({ ...base, hasFactor: true, sessionFactor: "passkey" })).toBe("allow");
+  });
+
+  it("passwordlessFactorDecision: changing a factor needs a fresh passkey or code (N8, wave 9)", () => {
+    const roster = { hasPassword: false, operator: true, allowed: true };
+    for (const path of [
+      "/two-factor/disable",
+      "/two-factor/get-totp-uri",
+      "/two-factor/generate-backup-codes",
+    ]) {
+      // An emailed-link session alone (no fresh proof): never.
+      expect(
+        passwordlessFactorDecision({ ...roster, path, hasFactor: true, freshProof: false }),
+      ).toBe("step_up");
+      expect(
+        passwordlessFactorDecision({ ...roster, path, hasFactor: true, freshProof: true }),
+      ).toBe("allow");
+    }
+    // Enabling over an existing factor is a change too; a first enrolment is not.
+    expect(
+      passwordlessFactorDecision({ ...roster, path: "/two-factor/enable", hasFactor: true }),
+    ).toBe("step_up");
+    expect(
+      passwordlessFactorDecision({ ...roster, path: "/two-factor/enable", hasFactor: false }),
+    ).toBe("allow");
+    // The roster rule still comes first.
+    expect(
+      passwordlessFactorDecision({
+        ...roster,
+        operator: false,
+        path: "/two-factor/disable",
+        freshProof: true,
+      }),
+    ).toBe("refuse");
+  });
+
+  it("freshStrongProof: a passkey or the authenticator, within the step-up window", () => {
+    const now = Date.parse("2026-11-19T12:00:00Z");
+    const at = (min: number) => new Date(now - min * 60_000);
+    expect(freshStrongProof({ secondFactor: "passkey", secondFactorAt: at(2) }, now)).toBe(true);
+    expect(freshStrongProof({ secondFactor: "totp", secondFactorAt: at(9) }, now)).toBe(true);
+    expect(freshStrongProof({ secondFactor: "totp", secondFactorAt: at(11) }, now)).toBe(false);
+    // A backup code or no factor (an emailed link) is not as strong as the factor itself.
+    expect(freshStrongProof({ secondFactor: "backup_code", secondFactorAt: at(1) }, now)).toBe(
+      false,
+    );
+    expect(freshStrongProof({ secondFactor: null, secondFactorAt: null }, now)).toBe(false);
   });
 
   it("passwordlessFactorDecision: no password, roster only, while the setting is on (N8)", () => {

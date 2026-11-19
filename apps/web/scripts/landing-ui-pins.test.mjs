@@ -63,6 +63,8 @@ describe("the 44 px touch rule (kit-rules.css)", () => {
       ".tabs__tab",
       ".segment__item",
       ".navbar__item",
+      ".select__trigger",
+      ".lk-pbar-mi",
       ".close-button",
       ".modal__close-trigger",
       ".drawer__close-trigger",

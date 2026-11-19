@@ -64,7 +64,7 @@
     height: 18px;
   }
   /* phones AND touch screens: a touch target is 44 px (C9, ui 5g.10). It covers the library's buttons,
-     its tabs, its Pro segment and navbar items and its close buttons (the modal, drawer and alert dialog X and the stand-alone close
+     its tabs, its Pro segment and navbar items, its select triggers, the product bar's menu rows and its close buttons (the modal, drawer and alert dialog X and the stand-alone close
      button), on a narrow screen and on a coarse pointer whatever the width (a tablet). The shared layer
      carries no touch height yet; delete this block when it does. */
   @media (max-width: 767px), (pointer: coarse) {
@@ -72,6 +72,8 @@
     .tabs__tab,
     .segment__item,
     .navbar__item,
+    .select__trigger,
+    .lk-pbar-mi,
     .close-button,
     .modal__close-trigger,
     .drawer__close-trigger,

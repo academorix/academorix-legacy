@@ -316,7 +316,7 @@ describe("trays, pickers and the estimator", () => {
 
   it("pressing the chosen row in a picker sheet closes it (24, 40)", () => {
     const picker = read("components/land/util/preferences/picker.tsx");
-    assert.match(picker, /onPress=\{\(\) => \{\s*if \(o\.id === selected\) setOpen\(false\);/);
+    assert.match(picker, /onPress=\{\(\) => \{\s*if \(o\.id === current\?\.id\) setOpen\(false\);/);
     const cur = read("components/land/sections/pricing/currency-picker.tsx");
     assert.match(cur, /onPress=\{\(\) => \{\s*if \(c === currency\) setOpen\(false\);/);
   });
@@ -369,6 +369,11 @@ describe("wiring and the audit", () => {
     assert.match(f3, /router push/);
     assert.match(f3, /withdrawal/);
     assert.match(f3, /PostHog/);
+    assert.match(f3, /Y9/);
+    assert.match(f3, /F31/);
     assert.ok(!/26 checks/.test(doc), "the old check count is gone");
+    // The audit states the number of it() calls; it must be the real one.
+    const its = (read("scripts/analytics-rules.test.mjs").match(/^\s+it\(/gm) ?? []).length;
+    assert.match(doc, new RegExp(`\\(${its} \`it\\(\\)\` checks at the time of writing`));
   });
 });

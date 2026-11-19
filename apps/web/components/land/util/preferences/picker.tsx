@@ -163,7 +163,7 @@ export function PreferencePicker({
                     // The chosen row is not a change, so the list reports no selection: pressing it
                     // still confirms and closes the sheet (follow-ups 24 and 40).
                     onPress={() => {
-                      if (o.id === selected) setOpen(false);
+                      if (o.id === current?.id) setOpen(false);
                     }}
                   >
                     {row(o)}

@@ -57,6 +57,7 @@ export function MatchPanelSheet({
                       aria-label={t("console.match.panel.goalFor", { name })}
                       isDisabled={busy}
                       size="sm"
+                      className="min-h-11 sm:min-h-8"
                       variant="secondary"
                       onPress={() => onGoal(r.athleteId)}
                     >
@@ -66,6 +67,7 @@ export function MatchPanelSheet({
                       aria-label={t("console.match.panel.hurtFor", { name })}
                       isDisabled={busy}
                       size="sm"
+                      className="min-h-11 sm:min-h-8"
                       variant="ghost"
                       onPress={() => onHurt(r.athleteId)}
                     >

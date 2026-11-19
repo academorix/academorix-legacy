@@ -7,7 +7,7 @@ import { useDebounced } from "../filters";
 import { insertMention, mentionAt, mentionHits, type MentionQuery } from "./composer-model";
 
 /*
- * The composer's "@" menu: type "@" and a few letters, pick an athlete, team or session, and its
+ * The composer's "@" menu: type "@" and a few letters, pick a team or session (never an athlete), and its
  * name is written into the question as plain text (the chat endpoint takes no mention field; the
  * model reads the words, the person's grants decide what it may then read). Hits come from the
  * command-centre entity search, so the server only answers what this person may already see.

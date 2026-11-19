@@ -72,6 +72,7 @@ export function MatchPanelLog({
               key={a}
               isDisabled={busy}
               size="sm"
+              className="min-h-11 sm:min-h-8"
               variant={a === "goal_ours" ? "primary" : "secondary"}
               onPress={() => onQuick(a)}
             >
@@ -82,6 +83,7 @@ export function MatchPanelLog({
             <Button
               isDisabled={confirm.isPending}
               size="sm"
+              className="min-h-11 sm:min-h-8"
               variant="outline"
               onPress={() => void fullTime()}
             >
@@ -114,6 +116,7 @@ export function MatchPanelLog({
                   aria-label={t("console.match.panel.remove")}
                   isDisabled={voidEvent.isPending}
                   size="sm"
+                  className="min-h-11 sm:min-h-8"
                   variant="ghost"
                   onPress={() => void remove(e.id)}
                 >

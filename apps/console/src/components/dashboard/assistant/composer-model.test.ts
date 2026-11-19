@@ -18,11 +18,11 @@ test("insertMention replaces the typed query", () => {
   });
 });
 
-test("mentionHits keeps athletes, teams and sessions only", () => {
+test("mentionHits keeps teams and sessions only, never an athlete", () => {
   const hits = [{ kind: "invoice" }, { kind: "team" }, { kind: "guardian" }, { kind: "athlete" }];
   assert.deepEqual(
     mentionHits(hits).map((h) => h.kind),
-    ["team", "athlete"],
+    ["team"],
   );
 });
 

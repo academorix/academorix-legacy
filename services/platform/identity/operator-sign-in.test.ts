@@ -514,6 +514,47 @@ describe("passwordless Ops sign-in", () => {
       expect(await errorCode(refused)).toBe("OPERATOR_ENROLMENT_NOT_INVITED");
     });
 
+    it("(O4) end to end over every Bearer header form: for a not-invited operator none answers 200 on enableTwoFactor", async () => {
+      const b = browser();
+      const r = (await issue(op.email, b.challenge))!;
+      const signedIn = await call("operatorSignInWithLink", {
+        token: r.token,
+        verifier: b.verifier,
+      });
+      // The real, library-signed cookie value of this session: token, a dot, a standard padded base64 signature.
+      const cookie = signedIn.headers.getSetCookie().find((x) => /session_token=/.test(x))!;
+      const signed = decodeURIComponent(cookie.split(";")[0]!.split("=").slice(1).join("="));
+      const [token, standard] = signed.split(".") as [string, string];
+      const base64url = standard.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+      // Header forms that name this session, which the guard must refuse (403, not invited) ...
+      const naming: [string, string][] = [
+        ["bare token", `Bearer ${token}`],
+        ["signed, standard base64 (the cookie's value)", `Bearer ${signed}`],
+        ["signed, base64url", `Bearer ${token}.${base64url}`],
+        ["URL-encoded", `Bearer ${encodeURIComponent(signed)}`],
+        ["lower-case scheme", `bearer ${signed}`],
+        ["upper-case scheme", `BEARER ${signed}`],
+        ["spaces around the token", `Bearer   ${signed}   `],
+      ];
+      for (const [form, header] of naming) {
+        const refused = await call("enableTwoFactor", {}, new Headers({ authorization: header }));
+        expect(refused.status, form).toBe(403);
+        expect(await errorCode(refused), form).toBe("OPERATOR_ENROLMENT_NOT_INVITED");
+      }
+      // ... and forms that do not name it cleanly, which must not get a 200 either.
+      const others: [string, string][] = [
+        ["an extra part", `Bearer ${signed}.extra`],
+        ["a wrong signature", `Bearer ${token}.${sha("wrong")}`],
+        ["an empty signature", `Bearer ${token}.`],
+        ["no token", "Bearer "],
+        ["another scheme", `Basic ${signed}`],
+      ];
+      for (const [form, header] of others) {
+        const answered = await call("enableTwoFactor", {}, new Headers({ authorization: header }));
+        expect(answered.status, form).not.toBe(200);
+      }
+    });
+
     it("bearerSessionToken: a bare token, a token with its signature in base64 or base64url, never a wrong, missing or extra one", async () => {
       const secret = (await getAuth().$context).secret;
       const standard = createHmac("sha256", secret).update("tok").digest("base64"); // padded

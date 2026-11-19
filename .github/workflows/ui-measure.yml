@@ -23,6 +23,10 @@
 name: ui-measure
 
 on:
+  # A measurement run before this file is on the default branch (workflow_dispatch needs it there): the Build Box
+  # pushes a branch of exactly this name at the commit to measure. Report only (no `enforce` on a push).
+  push:
+    branches: ["measure/ui-measure"]
   workflow_dispatch:
     inputs:
       enforce:

@@ -10,6 +10,7 @@ import { notifications } from "~encore/clients";
 
 import { makeWorld, type World } from "../../money/commerce/test-world";
 import { idem } from "../../lib/testing";
+import { academyZone } from "./core";
 import { NOTIFICATION_TEMPLATES } from "./templates";
 
 /*
@@ -128,10 +129,12 @@ describe("the needs-you count and tabs", () => {
   it("marks each item and gives a deadline where the kind has one", async () => {
     const inbox = await notifications.notifications({}, { authData: A.family });
     const by = (kind: string) => inbox.items.find((n) => n.kind === kind)!;
+    // The deadline is the end of the due day in the academy's own zone (FU-NR04-1), never UTC's.
+    const zone = await academyZone(A.tenantId);
     expect(by("payment_failed")).toMatchObject({ needsYou: true, deadline: null });
     expect(by("payment_due")).toMatchObject({
       needsYou: true,
-      deadline: "2026-12-01T23:59:59.999Z",
+      deadline: needsYouDeadline("payments", "payment_due", { dueOn: "2026-12-01" }, zone),
     });
     expect(by("announcement")).toMatchObject({ needsYou: false, deadline: null });
     expect(inbox.counts.needsYou).toBe(2);

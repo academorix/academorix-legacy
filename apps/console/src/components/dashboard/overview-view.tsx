@@ -9,6 +9,7 @@ import { useHolds, useIsTeamScoped } from "@/lib/access";
 import { useConsoleSession } from "@/lib/console-session";
 import { useI18n } from "@/lib/i18n";
 
+import { TodayQueue } from "./assistant/today-queue";
 import { AcademyDashboard } from "./analytics/academy-dashboard";
 import { EnrolmentDashboard } from "./analytics/enrolment-dashboard";
 import { FinanceDashboard } from "./analytics/finance-dashboard";
@@ -95,6 +96,7 @@ export function OverviewView() {
   return (
     <RoleHomeProvider value={value}>
       <HomeSetupCard />
+      {denied ? null : <TodayQueue />}
       {denied ? (
         <div className="space-y-6">
           <PageHeader

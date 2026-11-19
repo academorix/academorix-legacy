@@ -243,6 +243,7 @@ describe("aiOwnKeyActions", () => {
     allowedByOps: true,
     ownKey: { set: false, setAt: null, setByName: null },
     status: "not_configured",
+    models: [model("claude-a")],
     ...over,
   });
 

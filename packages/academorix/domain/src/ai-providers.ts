@@ -245,6 +245,11 @@ export interface AiOwnKeyRow {
   ownKey: { set: boolean; setAt: string | null; setByName: string | null };
   /** The status of the key IN USE (own key if set, else the platform's). */
   status: AiProviderStatusKind;
+  /**
+   * Only the models on Ops' allowed list, with the same entry fields as the Ops view (lead 03:20,
+   * item 7); the server's availability check ran with the academy's key when it has one.
+   */
+  models: AiModelOption[];
 }
 
 export interface AiOwnKeysView {

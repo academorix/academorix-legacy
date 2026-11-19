@@ -57,6 +57,7 @@ import {
   proposeKey,
 } from "./lib/gen-service/write-format.mjs";
 import { renderSurface, surfaceOf } from "./lib/gen-service/surface.mjs";
+import { mergeRegistry, registryKey, registryRows } from "./lib/gen-service/registry-rows.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "../..");
@@ -5646,5 +5647,199 @@ describe("review R1 warn 2: a generated topics file never collides by case or wi
       );
     }
     assert.deepEqual(editTopicsFile("./widget-topics").findings, []);
+  });
+});
+
+// ---- the endpoint registry emitted from the declarations (row 14.22 / FS-Q) --------------------------
+
+describe("registry rows: services/endpoints.json is emitted from the declarations", () => {
+  const model = {
+    name: "things",
+    endpoints: [
+      {
+        kind: "query",
+        name: "listThings",
+        http: { method: "GET", path: "/things", expose: true, auth: true },
+        permission: { key: "structure.view", scope: null },
+        meta: { resource: "things" },
+      },
+      {
+        kind: "action",
+        name: "renameThing",
+        http: { method: "PUT", path: "/things/:id/name", expose: true, auth: true },
+        permission: "member",
+        idempotency: { op: "rename" },
+        audit: { action: "thing.renamed" },
+        meta: { resource: "things", invalidates: ["things", "audit"] },
+      },
+      {
+        kind: "action",
+        name: "removeThing",
+        http: { method: "DELETE", path: "/things/:id", expose: true, auth: true, sensitive: true },
+        permission: { key: "structure.edit", scope: null },
+        idempotency: { op: "remove" },
+        audit: { action: "thing.removed" },
+        meta: { resource: "things" },
+      },
+      {
+        kind: "query",
+        name: "notRegistered",
+        http: { method: "GET", path: "/things/hidden", expose: false },
+        permission: "member",
+        meta: { risk: "L0" },
+      },
+      {
+        kind: "query",
+        name: "noMeta",
+        http: { method: "GET", path: "/things/none", expose: true, auth: true },
+        permission: "member",
+      },
+    ],
+  };
+
+  test("only an endpoint that names its meta.resource is registered; the fields follow the committed file", () => {
+    const rows = registryRows(model);
+    assert.deepEqual(
+      rows.map(([k]) => k),
+      ["things.listThings", "things.renameThing", "things.removeThing"],
+    );
+    assert.equal(registryKey("things", "listThings"), "things.listThings");
+    const by = Object.fromEntries(rows);
+    assert.deepEqual(by["things.listThings"], {
+      expose: true,
+      auth: true,
+      method: "GET",
+      path: "/things",
+      resource: "things",
+      permission: "structure.view",
+    });
+    // The field order is the committed file's: wire facts, resource, invalidates, idempotent, permission, audit, sensitive.
+    assert.deepEqual(Object.keys(by["things.renameThing"]), [
+      "expose",
+      "auth",
+      "method",
+      "path",
+      "resource",
+      "invalidates",
+      "idempotent",
+      "audit",
+    ]);
+    assert.equal(by["things.renameThing"].idempotent, true);
+    assert.equal(by["things.removeThing"].sensitive, true);
+    assert.equal(by["things.removeThing"].permission, "structure.edit");
+  });
+
+  test("an unexposed endpoint with no auth says auth false; a member permission writes no permission field", () => {
+    const hidden = registryRows({
+      name: "x",
+      endpoints: [
+        {
+          kind: "query",
+          name: "q",
+          http: { method: "GET", path: "/x", expose: false },
+          permission: "member",
+          meta: { resource: "x" },
+        },
+      ],
+    });
+    assert.deepEqual(hidden[0][1], {
+      expose: false,
+      auth: false,
+      method: "GET",
+      path: "/x",
+      resource: "x",
+    });
+  });
+
+  test("merge: a declared service's rows replace its old ones in place; every other service is kept in order", () => {
+    const existing = {
+      "a.one": { n: 1 },
+      "things.old": { n: 2 },
+      "things.older": { n: 3 },
+      "b.two": { n: 4 },
+    };
+    const merged = mergeRegistry(existing, new Map([["things", registryRows(model)]]));
+    assert.deepEqual(Object.keys(merged), [
+      "a.one",
+      "things.listThings",
+      "things.renameThing",
+      "things.removeThing",
+      "b.two",
+    ]);
+    assert.deepEqual(merged["a.one"], { n: 1 });
+    // A service that was never in the file is appended; one that now owns no row loses its old ones.
+    const appended = mergeRegistry(existing, new Map([["fresh", [["fresh.q", { n: 9 }]]]]));
+    assert.deepEqual(Object.keys(appended), [...Object.keys(existing), "fresh.q"]);
+    const emptied = mergeRegistry(existing, new Map([["things", []]]));
+    assert.deepEqual(Object.keys(emptied), ["a.one", "b.two"]);
+  });
+
+  describe("--registry on the command line", () => {
+    const cli = (r, ...args) =>
+      spawnSync(process.execPath, [join(here, "gen-service.mjs"), "--root", r, ...args], {
+        encoding: "utf8",
+      });
+    /** The gadgets fixture with `meta.resource` on two of its endpoints. */
+    function gadgetsRoot() {
+      const r = goodRoot();
+      const decl = join(r, "services/platform/gadgets/service.declaration.ts");
+      let text = read(decl);
+      text = text.replace(
+        `handler: { file: "./gadgets", export: "listGadgetsHandler" },`,
+        `handler: { file: "./gadgets", export: "listGadgetsHandler" },\n      meta: { resource: "gadgets" },`,
+      );
+      text = text.replace(
+        `handler: { file: "./gadgets", export: "renameGadgetHandler" },`,
+        `handler: { file: "./gadgets", export: "renameGadgetHandler" },\n      meta: { resource: "gadgets", invalidates: ["gadgets"] },`,
+      );
+      writeFileSync(decl, text);
+      return r;
+    }
+
+    test("write puts the declared rows into services/endpoints.json beside the hand-written ones; check follows", () => {
+      const r = gadgetsRoot();
+      put(
+        r,
+        "services/endpoints.json",
+        `${JSON.stringify({ "hand.written": { expose: true, auth: true, method: "GET", path: "/h", resource: "h" } }, null, 2)}\n`,
+      );
+      let x = cli(r, "platform/gadgets", "--all", "--registry");
+      assert.equal(x.status, 0, x.stdout + x.stderr);
+      const file = JSON.parse(read(join(r, "services/endpoints.json")));
+      assert.ok(file["hand.written"], "a hand-written row of another service is kept");
+      assert.deepEqual(file["gadgets.listGadgets"], {
+        expose: true,
+        auth: true,
+        method: "GET",
+        path: "/gadgets",
+        resource: "gadgets",
+        permission: "structure.view",
+      });
+      assert.deepEqual(file["gadgets.renameGadget"].invalidates, ["gadgets"]);
+      assert.equal(file["gadgets.removeGadget"], undefined, "no meta.resource, no row");
+      x = cli(r, "--all", "--registry", "--check");
+      assert.equal(x.status, 0, x.stdout + x.stderr);
+      assert.match(x.stdout, /endpoints\.json is up to date/);
+    });
+
+    test("check fails on a hand-edited row of a declared service, and on a missing file", () => {
+      const r = gadgetsRoot();
+      let x = cli(r, "--all", "--registry", "--check");
+      assert.equal(x.status, 1, "the registry was never written");
+      assert.match(x.stdout, /missing/);
+      cli(r, "--all", "--registry");
+      const f = join(r, "services/endpoints.json");
+      writeFileSync(f, read(f).replace('"/gadgets"', '"/gadgets-edited"'));
+      x = cli(r, "--all", "--registry", "--check");
+      assert.equal(x.status, 1);
+      assert.match(x.stdout, /stale or edited by hand/);
+    });
+
+    test("without --registry the registry is never touched", () => {
+      const r = gadgetsRoot();
+      const x = cli(r, "--all");
+      assert.equal(x.status, 0, x.stderr);
+      assert.ok(!existsSync(join(r, "services/endpoints.json")));
+    });
   });
 });

@@ -69,6 +69,17 @@ and every file that declares a wire type used in an endpoint signature (`wire.ts
 `actions/` and `queries/` files hold literals only and may move together under `src/modules/<module>/`, provided every `file:` and
 `from:` reference in them is relative to the declaring file (the reader re-roots them) and the check below stays green.
 
+## The endpoint registry (`services/endpoints.json`) is emitted from the declarations
+
+`node tools/scripts/gen-service.mjs --all --registry` writes the registry rows of every declared service into
+`services/endpoints.json`, and `--all --registry --check` fails when a declared service's rows are stale or hand-edited. It is a
+separate flag on purpose: the file is shared, so a conversion does not touch it; the train (or the owner of the set) runs it once.
+A row is written only for an endpoint that names `meta.resource` (the registry is the endpoints whose hooks refresh a resource);
+`meta.invalidates` becomes `invalidates`, an action with `idempotency` becomes `idempotent: true`, `permission.key` and
+`audit.action` become `permission` and `audit`, `http.sensitive` or `meta.sensitive` becomes `sensitive`. Rows of services with no
+declaration stay hand-written and keep their place; a declared service's rows replace its old ones where they were. Declare
+`meta.resource` on a converted endpoint when its screens use the hooks.
+
 ## The gate for any change to a converted service
 
 `node tools/scripts/gen-service.mjs --all --check` exits 0; `--surface` equals the surface before the change; `encore gen client`

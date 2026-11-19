@@ -5,6 +5,8 @@
 //   node tools/scripts/gen-service.mjs academy/structure --check    exit 1 if a generated file is stale,
 //                                                                   edited by hand or missing
 //   node tools/scripts/gen-service.mjs --all [--check]              every service.declaration.ts
+//   node tools/scripts/gen-service.mjs --all --registry [--check]   also write (or check) the declared services'
+//                                                                   rows of services/endpoints.json
 //   node tools/scripts/gen-service.mjs academy/structure --surface [--ref <rev>] [--dir <path>]
 //                                                                   every Encore-visible literal of the
 //                                                                   folder, as canonical JSON + sha256
@@ -46,6 +48,7 @@ import {
   validateFolder,
 } from "./lib/gen-service/declaration.mjs";
 import { emitAll } from "./lib/gen-service/emit.mjs";
+import { mergeRegistry, registryRows } from "./lib/gen-service/registry-rows.mjs";
 import { readServiceFrom } from "./lib/gen-service/read-service.mjs";
 import {
   DECLARATION_FILE,
@@ -184,6 +187,42 @@ export function generate({
     text: format(`${serviceDir}/${name}`, `${header(hash)}\n${body}`),
   }));
   return { findings: [], files, hash, declaration: parsed.value, extras: parsed.extras };
+}
+
+// ---- the endpoint registry ------------------------------------------------------------------
+
+export const REGISTRY_FILE = "services/endpoints.json";
+
+/**
+ * The text of services/endpoints.json once every generated service owns its rows (`generated` = the
+ * results of `generate` for the declared services), formatted like the committed file. Rows of services
+ * that have no declaration are kept as they are.
+ */
+export function registryText({ root = toolsRoot, generated, format = oxfmt }) {
+  const path = join(root, REGISTRY_FILE);
+  const existing = existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : {};
+  const declared = new Map(generated.map((g) => [g.declaration.name, registryRows(g.declaration)]));
+  return format(REGISTRY_FILE, `${JSON.stringify(mergeRegistry(existing, declared), null, 2)}\n`);
+}
+
+/** Findings when the committed registry differs from `registryText` (stale or hand-edited rows of a declared service). */
+export function checkRegistry({ root = toolsRoot, generated, format = oxfmt }) {
+  const path = join(root, REGISTRY_FILE);
+  const have = existsSync(path) ? readFileSync(path, "utf8") : null;
+  const want = registryText({ root, generated, format });
+  if (have === want) return [];
+  return [
+    finding({
+      check: CHECK,
+      rule: "registry",
+      severity: "error",
+      path: REGISTRY_FILE,
+      line: null,
+      message: `${REGISTRY_FILE} is ${have === null ? "missing" : "stale or edited by hand"} for the declared services: run gen-service.mjs --all --registry`,
+      fix: "node tools/scripts/gen-service.mjs --all --registry",
+      blocking: true,
+    }),
+  ];
 }
 
 // ---- check ---------------------------------------------------------------------------------
@@ -375,12 +414,14 @@ function main(argv) {
   }
   const ts = loadTypeScript(toolsRoot);
   const all = [];
+  const generatedAll = [];
   for (const id of ids) {
     const g = generate({ root, id, ts, unsplit: flag("--unsplit") });
     if (g.findings.length) {
       all.push(...g.findings);
       continue;
     }
+    generatedAll.push(g);
     if (flag("--check")) {
       const f = checkFolder({ root, id, generated: g });
       all.push(...f);
@@ -405,6 +446,18 @@ function main(argv) {
         `gen-service: ${id}: wrote ${g.files.length} files into ${relative(process.cwd(), dir) || "."} (declaration sha256 ${g.hash})`,
       );
       for (const f of g.files) console.log(`  ${f.name}`);
+    }
+  }
+  if (flag("--registry") && !all.length) {
+    if (flag("--check")) {
+      const f = checkRegistry({ root, generated: generatedAll });
+      all.push(...f);
+      if (!f.length) console.log(`gen-service: ${REGISTRY_FILE} is up to date`);
+    } else {
+      const text = registryText({ root, generated: generatedAll });
+      mkdirSync(dirname(join(root, REGISTRY_FILE)), { recursive: true });
+      writeFileSync(join(root, REGISTRY_FILE), text);
+      console.log(`gen-service: wrote ${REGISTRY_FILE}`);
     }
   }
   if (all.length) {

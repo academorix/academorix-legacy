@@ -391,7 +391,7 @@ function StepList({
         <li key={step} className="flex items-start gap-3">
           <span
             aria-hidden
-            className="type-caption grid size-6 shrink-0 place-items-center rounded-full bg-surface-secondary font-semibold! tabular-nums"
+            className="type-caption grid size-6 shrink-0 place-items-center rounded-control bg-surface-secondary font-semibold! tabular-nums"
           >
             {i + 1}
           </span>

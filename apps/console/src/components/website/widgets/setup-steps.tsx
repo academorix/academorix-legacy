@@ -35,6 +35,7 @@ import {
 } from "@gravity-ui/icons";
 import {
   Button,
+  Chip,
   FieldError,
   Input,
   Label,
@@ -419,22 +420,27 @@ export function ShowsStep({
             className="flex flex-wrap gap-2"
           >
             {sports.map((s) => (
-              <li
-                key={s.key}
-                className={clsx(
-                  "inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 type-caption font-semibold!",
-                  s.shown
-                    ? "border-mark bg-accent-soft text-accent-soft-foreground"
-                    : "border-field-border text-foreground opacity-50",
-                )}
-              >
-                {s.shown ? <Check aria-hidden className="size-3.5" /> : null}
-                {shareSportName(sport(s.key).key, lang)}
-                <span className="sr-only">
-                  {s.shown
-                    ? w("console.website.widgets.shows.sportOn")
-                    : w("console.website.widgets.shows.sportOff")}
-                </span>
+              <li key={s.key}>
+                <Chip
+                  className={clsx(
+                    "h-7 gap-1.5 border",
+                    s.shown
+                      ? "border-mark bg-accent-soft text-accent-soft-foreground"
+                      : "border-field-border bg-transparent text-foreground opacity-50",
+                  )}
+                  size="md"
+                  variant="soft"
+                >
+                  {s.shown ? <Check aria-hidden className="size-3.5" /> : null}
+                  <Chip.Label className="font-semibold!">
+                    {shareSportName(sport(s.key).key, lang)}
+                  </Chip.Label>
+                  <span className="sr-only">
+                    {s.shown
+                      ? w("console.website.widgets.shows.sportOn")
+                      : w("console.website.widgets.shows.sportOff")}
+                  </span>
+                </Chip>
               </li>
             ))}
           </ul>

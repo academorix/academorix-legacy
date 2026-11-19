@@ -42,7 +42,7 @@ export function ShopifySteps({ origin }: { origin: string | null }) {
           <li key={n} className="flex items-start gap-3">
             <span
               aria-hidden
-              className="type-caption grid size-6 shrink-0 place-items-center rounded-full border border-separator font-semibold! tabular-nums"
+              className="type-caption grid size-6 shrink-0 place-items-center rounded-control border border-separator font-semibold! tabular-nums"
             >
               {n}
             </span>

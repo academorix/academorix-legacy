@@ -28,3 +28,10 @@ export { StoryScene, type SceneProps } from "./story-scene";
 export { loopPeriod, pickScene, scenePlaying, type SceneKey } from "./story-scene-model";
 export { Spotlight, SPOTLIGHT_ATTRIBUTE } from "./spotlight";
 export { placeCard, ringRect, trapTarget, type Placement, type Rect } from "./spotlight-model";
+export { ConfirmDialog } from "./confirm-dialog";
+export {
+  confirmLook,
+  runConfirm,
+  type ConfirmOutcome,
+  type ConfirmTone,
+} from "./confirm-dialog-model";

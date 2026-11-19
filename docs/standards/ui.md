@@ -981,6 +981,14 @@ by page. The words always come from the app.
   off. It is a labelled dialog: focus moves into the card, Tab stays inside it, Escape closes it, focus goes back to
   where it was. It scrolls the target into view, follows scroll and resize, and under reduced motion nothing moves.
   The card's heading, body and buttons are the caller's words.
+- **`ConfirmDialog`** (the feedback family's confirmation; `@academorix/ui/web`). For what cannot be undone or touches
+  other people; a reversible action offers Undo in its toast instead. HeroUI `AlertDialog`: the page behind is dimmed,
+  outside press and Escape do not close it, the icon is danger (or neutral for a plain confirm). **Cancel is flat and
+  takes the focus first**, so Enter never confirms by accident. The confirm button repeats the verb and its object
+  ("Revoke link", never "OK"); a dangerous one is the one red key on its ledge, a plain one the neutral secondary. While
+  the work runs the button shows its waiting words and cannot be pressed twice; if the work throws, the dialog stays
+  open and the caller shows the error. The words are the caller's. The console's own `crud/confirm-dialog.tsx` (with
+  its shortcut) moves onto this when console-revamp next touches it.
 
 ### Choosing how something looks: picture choices
 

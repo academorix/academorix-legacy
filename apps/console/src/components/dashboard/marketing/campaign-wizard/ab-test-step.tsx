@@ -136,6 +136,7 @@ export function AbTestStep({
                   </h3>
                   {v.key === "c" ? (
                     <Button
+                      className="min-h-11 sm:min-h-8"
                       size="sm"
                       variant="tertiary"
                       onPress={() =>
@@ -195,6 +196,7 @@ export function AbTestStep({
 
           {value.variants.length < AB_VARIANT_KEYS.length ? (
             <Button
+              className="min-h-11 sm:min-h-8"
               size="sm"
               variant="secondary"
               onPress={() =>

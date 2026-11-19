@@ -1,4 +1,4 @@
-import type { ConnectPayout, MerchantBalance } from "@academorix/api";
+import { isApiError, type ConnectPayout, type MerchantBalance } from "@academorix/api";
 import {
   useConnectBalance,
   useConnectPayouts,
@@ -38,7 +38,6 @@ import { PayoutStatusChip, useForgetBankReads, ViewChip } from "../settings/pay-
 import { ErrorNote, Panel, RowsSkeleton } from "../ui";
 import { recordRouteGate } from "../crud/record-route";
 import { NoAccess } from "../commerce/kit";
-import { useFinanceCan } from "./kit";
 
 /*
  * /finance/payouts, "Balance and payouts" (R1-17, decision 19): the four figures (Available, On the
@@ -62,9 +61,13 @@ const WALLET_ICON = <Wallet aria-hidden className="size-6" />;
 function BalancePayouts() {
   const t = useT();
   const navigate = useNavigate();
-  const allowed = useFinanceCan("finance.manage");
+  // CN-20a: the server decides, not the browser's role matrix. The connect status read requires
+  // finance.manage on the server: its permission_denied is the "no access" answer, and the
+  // balance and payouts are asked for only once it has answered yes.
+  const status = useConnectStatus();
+  const denied = isApiError(status.error, "permission_denied");
+  const allowed = { can: status.isSuccess };
   const balance = useConnectBalance(allowed.can);
-  const status = useConnectStatus(allowed.can);
   const payouts = useConnectPayouts(allowed.can);
   useForgetBankReads();
 
@@ -74,11 +77,18 @@ function BalancePayouts() {
       title={t("console.money.r117.title")}
     />
   );
-  if (!allowed.can)
+  if (denied)
     return (
       <div className="space-y-6">
         {header}
         <NoAccess what={t("console.money.r117.noAccess")} />
+      </div>
+    );
+  if (status.isError)
+    return (
+      <div className="space-y-6">
+        {header}
+        <ErrorNote error={status.error} onRetry={() => void status.refetch()} />
       </div>
     );
   if (balance.isError)

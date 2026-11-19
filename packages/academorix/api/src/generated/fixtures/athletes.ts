@@ -566,6 +566,20 @@ export const importAthletesFixture: Res<people.ServiceClient, "importAthletes"> 
   queued: false,
 };
 
+/** `GET /people/imports` (people.importBatches) */
+export const importBatchesFixture: Res<people.ServiceClient, "importBatches"> = {
+  batches: [
+    {
+      id: "id",
+      kind: "athletes",
+      createdAt: "createdAt",
+      athleteCount: 1,
+      stillActive: 1,
+      undoneAt: null,
+    },
+  ],
+};
+
 /** `GET /people/athletes` (people.listAthletes) */
 export const listAthletesFixture: Res<people.ServiceClient, "listAthletes"> = {
   items: [
@@ -718,6 +732,18 @@ export const setAthleteStatusFixture: Res<people.ServiceClient, "setAthleteStatu
   version: 1,
 };
 
+/** `POST /people/imports/:id/undo` (people.undoImport) */
+export const undoImportFixture: Res<people.ServiceClient, "undoImport"> = {
+  archived: 1,
+  skipped: 1,
+  failed: [
+    {
+      id: "id",
+      reason: "reason",
+    },
+  ],
+};
+
 /** `PATCH /people/athletes/:id` (people.updateAthlete) */
 export const updateAthleteFixture: Res<people.ServiceClient, "updateAthlete"> = {
   id: "id",
@@ -743,8 +769,10 @@ export const athletesFixtures = {
   "people.createAthlete": { method: "POST", path: "/people/athletes", response: createAthleteFixture },
   "people.getAthlete": { method: "GET", path: "/people/athletes/:id", response: getAthleteFixture },
   "people.importAthletes": { method: "POST", path: "/people/athletes/import", response: importAthletesFixture },
+  "people.importBatches": { method: "GET", path: "/people/imports", response: importBatchesFixture },
   "people.listAthletes": { method: "GET", path: "/people/athletes", response: listAthletesFixture },
   "people.quickAddAthlete": { method: "POST", path: "/people/athletes/quick-add", response: quickAddAthleteFixture },
   "people.setAthleteStatus": { method: "PUT", path: "/people/athletes/:id/status", response: setAthleteStatusFixture },
+  "people.undoImport": { method: "POST", path: "/people/imports/:id/undo", response: undoImportFixture },
   "people.updateAthlete": { method: "PATCH", path: "/people/athletes/:id", response: updateAthleteFixture },
 } as const;

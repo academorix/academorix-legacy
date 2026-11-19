@@ -150,11 +150,13 @@
     box-shadow: none;
     padding: 0;
   }
-  /* L14: the group draws the one edge; the chosen item shows by fill and weight, never a second edge. */
+  /* THEME-S (lead, 19 Nov): the chosen item is the shared `segment` fill with its one edge
+     (`segment-edge`), because the fill alone is 1.12:1 (light) / 1.02:1 (dark) on the track; the
+     edge is 3.38:1 / 3.18:1. Weight still marks it too. */
   .segment__indicator,
   .segment__indicator--ghost {
-    background-color: var(--accent-soft);
-    box-shadow: none;
+    background-color: var(--segment);
+    box-shadow: inset 0 0 0 1px var(--segment-edge);
     transition-duration: 200ms;
   }
   /* L9: the group's own edge is enough; no line between unchosen segments. */

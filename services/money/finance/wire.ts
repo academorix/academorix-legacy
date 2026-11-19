@@ -62,6 +62,10 @@ export interface ExpenseViewWire {
   receipt: FileRef | null;
   status: string;
   submittedByName: string;
+  /** Who submitted the claim (`usr_…`); with `mine`, a screen can tell the caller's own claims apart. */
+  submittedById: string;
+  /** The caller submitted this claim (the server's answer: the screen never compares ids itself). */
+  mine: boolean;
   submittedAt: string;
   decidedByName: string | null;
   decidedAt: string | null;

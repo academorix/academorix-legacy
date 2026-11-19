@@ -519,6 +519,31 @@ describe("contract views", () => {
       }),
     ).rejects.toMatchObject({ code: "invalid_argument" });
   });
+
+  it("each claim says who submitted it and whether it is the caller's own (M9)", async () => {
+    const own = await submit(W.frontDesk, { description: "Desk stapler" });
+    const theirs = await submit(W.finance, { description: "Finance toner" });
+    // A submitter sees only their own claims, all marked mine.
+    const mineOnly = (await finance.expenses({}, { authData: W.frontDesk })).expenses;
+    expect(mineOnly.length).toBeGreaterThan(0);
+    expect(mineOnly.every((e) => e.mine && e.submittedById === W.frontDesk.userID)).toBe(true);
+    // A holder of expenses.view sees every claim, and only their own are `mine`.
+    const all = (await finance.expenses({}, { authData: W.owner })).expenses;
+    expect(all.find((e) => e.id === own.id)).toMatchObject({
+      mine: false,
+      submittedById: W.frontDesk.userID,
+    });
+    expect(all.find((e) => e.id === theirs.id)).toMatchObject({
+      mine: false,
+      submittedById: W.finance.userID,
+    });
+    const ownersOwn = await submit(W.owner, { description: "Owner pens" });
+    expect(
+      (await finance.expenses({}, { authData: W.owner })).expenses.find(
+        (e) => e.id === ownersOwn.id,
+      ),
+    ).toMatchObject({ mine: true, submittedById: W.owner.userID });
+  });
 });
 
 /** The payee user stored on an expense (the self-approve and self-pay checks read it). */

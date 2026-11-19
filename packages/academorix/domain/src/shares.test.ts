@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 
+import { SITE_LOCALES } from "./site";
+import { SPORTS, type SportKey } from "./sports";
+
 import {
   DEFAULT_SHARE_TTL_DAYS,
   publicShareName,
@@ -39,6 +42,24 @@ describe("share links", () => {
   it("writes sport names and the URL in the snapshot's locale", () => {
     expect(shareSportName("swimming", "en")).toBe("Swimming");
     expect(shareSportName("football", "ar")).toBe("كرة القدم");
+    // Fifteen languages: every sport has a name in each, in the language's script.
+    expect(shareSportName("football", "de")).toBe("Fußball");
+    expect(shareSportName("football", "zh-Hans")).toBe("足球");
+    expect(shareSportName("swimming", "ur")).toBe("تیراکی");
+    const own: Record<string, RegExp> = {
+      hi: /[\u0900-\u097F]/,
+      ur: /[\u0600-\u06FF]/,
+      bn: /[\u0980-\u09FF]/,
+      ml: /[\u0D00-\u0D7F]/,
+      fa: /[\u0600-\u06FF]/,
+      "zh-Hans": /[\u4E00-\u9FFF]/,
+    };
+    for (const l of SITE_LOCALES)
+      for (const key of Object.keys(SPORTS) as SportKey[]) {
+        const n = shareSportName(key, l);
+        expect(n.trim(), `${key} ${l}`).not.toBe("");
+        expect(n, `${key} ${l}`).toMatch(own[l] ?? /./);
+      }
     expect(shareUrl("https://academorix.com/", "abc", "en")).toBe("https://academorix.com/s/abc");
     expect(shareUrl("https://academorix.com", "abc", "ar")).toBe("https://academorix.com/ar/s/abc");
   });

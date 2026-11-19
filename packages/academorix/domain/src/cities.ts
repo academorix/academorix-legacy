@@ -1,3 +1,5 @@
+import { CITY_NAME_LOCALES, cityNameIn } from "./cities-names";
+import type { SiteLocale } from "./site";
 import type { SignupCountry } from "./signup";
 
 /*
@@ -8,6 +10,9 @@ import type { SignupCountry } from "./signup";
  * nothing already saved changes; the list only offers names, in the person's language.
  *
  * Add a city by adding a row; keep `id` stable once shipped (it is what a picker selects).
+ *
+ * Names exist in all fifteen site languages (`names`): en, ar and ru on the row, the other twelve
+ * in `cities-names.ts` (a city missing there reads in English).
  */
 
 export interface City {
@@ -18,6 +23,8 @@ export interface City {
   en: string;
   ar: string;
   ru: string;
+  /** The name in each of the fifteen site languages (English where a language has none). */
+  names: Readonly<Record<SiteLocale, string>>;
   /** The capital: prefilled for the main branch (M15). One per country. */
   capital?: true;
 }
@@ -29,14 +36,20 @@ const c = (
   ar: string,
   ru: string,
   capital?: true,
-): City => ({
-  id: `${country.toLowerCase()}-${slug}`,
-  country,
-  en,
-  ar,
-  ru,
-  ...(capital ? { capital } : {}),
-});
+): City => {
+  const id = `${country.toLowerCase()}-${slug}`;
+  const names: Record<string, string> = { en, ar, ru };
+  for (const l of CITY_NAME_LOCALES) names[l] = cityNameIn(id, l) ?? en;
+  return {
+    id,
+    country,
+    en,
+    ar,
+    ru,
+    names: names as Record<SiteLocale, string>,
+    ...(capital ? { capital } : {}),
+  };
+};
 
 export const CITIES: readonly City[] = [
   // United Arab Emirates
@@ -113,13 +126,14 @@ export const CITIES: readonly City[] = [
   c("QA", "dukhan", "Dukhan", "دخان", "Духан"),
 ];
 
-export type CityLocale = "en" | "ar" | "ru";
+/** Any of the fifteen site languages (the picker offers a name in the person's own language). */
+export type CityLocale = SiteLocale;
 
 /** The country's cities, capital first, then by name in `locale`. */
 export function citiesOf(country: string | null | undefined, locale: CityLocale = "en"): City[] {
   const code = (country ?? "").toUpperCase();
   return CITIES.filter((x) => x.country === code).sort((a, b) =>
-    a.capital ? -1 : b.capital ? 1 : a[locale].localeCompare(b[locale], locale),
+    a.capital ? -1 : b.capital ? 1 : a.names[locale].localeCompare(b.names[locale], locale),
   );
 }
 
@@ -142,12 +156,10 @@ export function cityByName(
   if (!n) return null;
   return (
     CITIES.find(
-      (x) =>
-        x.country === code &&
-        (x.en.toLocaleLowerCase() === n || x.ar === n || x.ru.toLocaleLowerCase() === n),
+      (x) => x.country === code && Object.values(x.names).some((v) => v.toLocaleLowerCase() === n),
     ) ?? null
   );
 }
 
 /** A city's name in `locale`. */
-export const cityName = (city: City, locale: CityLocale): string => city[locale];
+export const cityName = (city: City, locale: CityLocale): string => city.names[locale];

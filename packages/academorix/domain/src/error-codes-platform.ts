@@ -225,6 +225,8 @@ export const PLATFORM_ERROR_CODES = [
   "identity_sign_in_link_expired_sign",
   "identity_signup_closed_message",
   "identity_step_up_bad_code",
+  "identity_step_up_code_not_for_enrolled",
+  "identity_step_up_code_not_for_operators",
   "identity_step_up_no_factor",
   "identity_support_access_has_expired",
   "identity_switching_needs_session_sign_in_again",
@@ -482,6 +484,7 @@ export const PLATFORM_ERROR_CODES = [
   "tenancy_domain_not_found",
   "tenancy_enter_6_digit_code_from_email",
   "tenancy_enter_domain_you_own_like_portal",
+  "tenancy_enter_email_address",
   "tenancy_enter_valid_email_address",
   "tenancy_enter_valid_email_address_or_leave",
   "tenancy_enterprise_is_arranged_with_our_sales",
@@ -564,6 +567,8 @@ export const PLATFORM_ERROR_CODES = [
   "tenancy_status_is_upcoming_active_closed",
   "tenancy_still_has_active_team_archive",
   "tenancy_still_plays_here_keep_sport",
+  "tenancy_steps_address_not_allowed",
+  "tenancy_steps_not_sent",
   "tenancy_subscription_billing_is_not_configured",
   "tenancy_switch_to_live_academy_first",
   "tenancy_target_branch_is_archived",
@@ -670,6 +675,8 @@ export const PLATFORM_ERROR_CODES = [
   "verification_that_member_already_holds_this_role_in",
   // added with the integrate/launch merge (second launch merge: batch G)
   "files_this_svg_could_not_be_made_safe",
+  // a website download must be a real PDF (finding 47, files pdf-magic.ts)
+  "files_website_download_is_not_a_pdf",
   "settings_node_rows_need_nodeid",
   "support_give_reason_of_10_to_500_characters",
   "support_offer_is_founding_offer_key_or_null",
@@ -771,6 +778,9 @@ export const PLATFORM_ERROR_CODES = [
   "tenancy_refid_is_required_1_64_letters_digits",
   "tenancy_subscription_billing_is_not_configured_for_this",
   "tenancy_unknown_video_pack",
+  // the add-ons an academy has and an organisation hub on its own domain (sites revamp)
+  "tenancy_unknown_add_on",
+  "tenancy_hub_not_saved",
   "tenancy_video_packs_arent_sold_in_your_currency",
   "tenancy_video_packs_off",
   // staff official photos (2026-11-14, tenancy/staff-photos.ts)

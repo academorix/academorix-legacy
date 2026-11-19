@@ -101,7 +101,8 @@ describe("data-region registry", () => {
   });
 
   it("never lets a region id be a workspace slug", () => {
-    for (const id of DATA_REGION_IDS) expect(workspaceSlugProblem(id)).not.toBeNull();
+    // "reserved", never "invalid": the sites read a short "invalid" label as an old academy's slug.
+    for (const id of DATA_REGION_IDS) expect(workspaceSlugProblem(id)).toBe("reserved");
     expect(workspaceSlugProblem("uae-academy")).toBeNull();
   });
 

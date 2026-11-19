@@ -16256,6 +16256,15 @@ export namespace studio {
         blocks: number
         minutes: number
         updatedAt: string
+        /**
+         * The attached session's start; null when the plan is not attached (or its session is gone).
+         */
+        startsAt: string | null
+
+        /**
+         * Σ block minutes × intensity 1-5; null when the plan has no blocks.
+         */
+        load: number | null
     }
 
     export interface StudioPlanViewWire {

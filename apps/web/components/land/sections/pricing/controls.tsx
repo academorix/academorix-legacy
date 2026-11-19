@@ -15,7 +15,7 @@ import { fill } from "@/lib/marketing/copy";
 
 import { useSiteCopy } from "../../util/site-copy";
 import { SliderLocale } from "../../util/slider-locale";
-import { monthsSaved, type Billing } from "./pricing-math";
+import { monthsSaved, typedCount, type Billing } from "./pricing-math";
 
 export function BillingSwitch({
   billing,
@@ -102,7 +102,16 @@ export function Stepper({
             <NumberField.DecrementButton aria-label={`${fewer}: ${label}`}>
               <Minus aria-hidden="true" />
             </NumberField.DecrementButton>
-            <NumberField.Input className="text-center" />
+            {/* The price follows the digits as they are typed (follow-up 16): a whole number inside the
+                range and on the step is applied at once; anything else waits for Enter or leaving the
+                field, where the library rounds it. */}
+            <NumberField.Input
+              className="text-center"
+              onInput={(e) => {
+                const n = typedCount(e.currentTarget.value, min, max, step);
+                if (n !== null && n !== value) onChange(n);
+              }}
+            />
             <NumberField.IncrementButton aria-label={`${more}: ${label}`}>
               <Plus aria-hidden="true" />
             </NumberField.IncrementButton>

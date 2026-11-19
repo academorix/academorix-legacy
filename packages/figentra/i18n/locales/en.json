@@ -8244,6 +8244,7 @@
   "console.ops.notifications.status.failed": "Failed",
   "console.ops.notifications.status.queued": "Queued",
   "console.ops.notifications.status.sent": "Sent",
+  "console.ops.notifications.status.skipped": "Skipped",
   "console.ops.notifications.copy.body": "Message",
   "console.ops.notifications.copy.draftSaved": "Draft saved",
   "console.ops.notifications.copy.edit": "Edit wording",

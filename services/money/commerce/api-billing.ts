@@ -923,6 +923,8 @@ async function enrich(
     notes: inv.notes ?? null,
     voidReason: inv.voidReason ?? null,
     remindedAt: inv.remindedAt ? inv.remindedAt.toISOString() : null,
+    // `labels` holds the academy's walk-in payer and only that (payerLabels).
+    walkIn: labels.has(inv.payerUserId),
   }));
 }
 

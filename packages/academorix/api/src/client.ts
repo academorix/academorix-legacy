@@ -892,6 +892,8 @@ export interface AdminInvoiceRow extends Invoice {
   athleteName: string;
   payerName: string;
   teamName: string | null;
+  /** The academy's walk-in payer's invoice (a front-desk sale): shown as a walk-in sale, not as a customer's. */
+  walkIn: boolean;
 }
 
 export interface AdminStaffRow {

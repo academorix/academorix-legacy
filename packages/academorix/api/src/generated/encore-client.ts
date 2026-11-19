@@ -26195,6 +26195,12 @@ export namespace commerce {
         notes: string | null
         voidReason: string | null
         remindedAt: string | null
+        /**
+         * The invoice is the academy's walk-in payer's (front-desk sales settled at the desk): the
+         * console shows it as a walk-in sale, never as a customer's invoice (backlog CN-21a).
+         */
+        walkIn: boolean
+
         id: string
         number: string
         membershipId: string | null

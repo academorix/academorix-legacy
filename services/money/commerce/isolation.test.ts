@@ -76,6 +76,8 @@ describe("commerce isolation", () => {
   it("one invoice by id: staff of the same academy read it, another academy and families do not (CN-21b)", async () => {
     const row = await commerce.adminInvoice({ id: orderA.invoiceId }, { authData: A.finance });
     expect(row.id).toBe(orderA.invoiceId);
+    // A family's invoice is not a walk-in sale (the flag is only for the academy's walk-in payer, CN-21a).
+    expect(row.walkIn).toBe(false);
     // The desk may read an invoice under a scope where it may take a payment.
     expect(
       (await commerce.adminInvoice({ id: orderA.invoiceId }, { authData: A.frontDesk })).id,

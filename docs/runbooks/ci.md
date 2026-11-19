@@ -47,7 +47,7 @@ The `changes` job runs `node ci/scripts/encore-affected.mjs --github-output` on 
 set is `HEAD^1..HEAD`: exactly what the tested tree changes on its base. It is read with
 `git -c core.quotePath=false diff -z` (`ci/scripts/changed-files.mjs`), so a non-ASCII name is not turned into a
 quoted string that matches nothing; any path outside plain printable ASCII (or with a space, quote or backslash)
-runs the full suite. (There is no pre-push hook any more, AGENTS.md "Verify"; `planEncoreTests` in the module has no caller.)
+runs the full suite. (`lefthook.yml` installs no pre-push hook, so nothing in CI or in a hook calls `planEncoreTests` any more.)
 
 **Full suite** when any of these changed (shared foundations every test stands on): `services/lib/**`,
 `services/scripts/**` (test runner, shard packing, weights), `services/platform/identity/auth.ts` (the one

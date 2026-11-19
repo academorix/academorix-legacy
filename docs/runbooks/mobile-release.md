@@ -191,7 +191,7 @@ Known doc drift to fix while automating (do not trust these without checking):
 4. **GitHub link.** expo.dev, project, GitHub, install the Expo GitHub app on the organisation that owns
    the repo, connect repo `academorix/academorix-legacy` (canonical since 2026-10-10), set the **base
    directory** to `apps/mobile` (monorepo); the project stays on the academorix Expo org. Recorded as
-   connected on expo.dev on 2026-10-14 by the former day-to-day runbook; `TODO(verify)` it is still
+   connected on expo.dev on 2026-10-14 by the former day-to-day runbook (then for repo `figentra/academorix`); `TODO(verify)` it is still
    linked. Without the link no `pull_request` / `push` trigger fires and the PR comment job can't
    post. Workflows run by hand regardless (`eas workflow:run`).
 5. **EAS Update.** `updates.url` and channels are configured. Build pins its channel at build time.

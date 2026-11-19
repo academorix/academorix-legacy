@@ -4,6 +4,7 @@
  * before first paint is exactly what the runtime applies after compute (Property 7).
  */
 
+import { toHex, toOklch } from "../core/color";
 import type { ThemeOutput } from "../core/compute";
 import { TOKEN_NAMES, type ColorMode, type ModePreference } from "../core/tokens";
 
@@ -76,6 +77,12 @@ export interface PrePaintRecord {
   font: string | null;
   logo: ThemeOutput["logo"];
   isBaseline: boolean;
+  /**
+   * The browser-chrome colour per mode (`<meta name="theme-color">`, hex like `themeColor`), so a
+   * return visit paints the academy's bar before the app mounts. Optional: a record written
+   * before it simply leaves the static tags.
+   */
+  tc?: Record<ColorMode, string>;
 }
 
 export function prePaintRecord(output: ThemeOutputWithFont): PrePaintRecord {
@@ -88,6 +95,10 @@ export function prePaintRecord(output: ThemeOutputWithFont): PrePaintRecord {
     font: fontIdOf(output),
     logo: output.logo,
     isBaseline: output.isBaseline,
+    tc: {
+      light: toHex(toOklch(output.light.background)),
+      dark: toHex(toOklch(output.dark.background)),
+    },
   };
 }
 

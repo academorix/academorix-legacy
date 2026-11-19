@@ -1428,6 +1428,8 @@ export interface PayerOptionWire {
  * `GET /commerce/admin/payers` — who can be billed: every membership payer (with the children
  * they pay for) and anyone already invoiced, with their wallet balance. `orders.manage`.
  * `q` narrows by payer name, email or child name (case-insensitive); `limit` caps the list (≤ 500).
+ * `ids` (comma-separated user ids, at most 100) narrows to those payers only, so a screen that already holds a few
+ * payer ids asks for exactly them instead of paging the whole list; an id that is not a payer here is left out.
  * shortcut: no cursor and no phone match (commerce holds no phones; the desk finds a payer by
  * phone through `/front-desk/walk-in`) — page with a cursor if an academy outgrows 500 payers.
  */
@@ -1436,9 +1438,20 @@ export const adminPayers = api(
   async (req: {
     q?: Query<"q">;
     limit?: Query<number, "limit">;
+    ids?: Query<string, "ids">;
   }): Promise<{ payers: PayerOptionWire[] }> =>
     guard(async () => {
       const needle = (req.q ?? "").trim().toLowerCase();
+      const only = req.ids
+        ? new Set(
+            req.ids
+              .split(",")
+              .map((x) => x.trim())
+              .filter(Boolean)
+              .slice(0, 100),
+          )
+        : null;
+      for (const id of only ?? []) fromPublicId("user", id);
       const limit = Math.min(Math.max(Math.trunc(Number(req.limit ?? 500)) || 500, 1), 500);
       const a = me();
       staff(a, "orders.manage");
@@ -1464,7 +1477,7 @@ export const adminPayers = api(
       const byPayer = new Map<string, Set<string>>();
       for (const r of got.rows) {
         const payer = toPublicId("user", r.payer);
-        if (payer === got.walkIn) continue;
+        if (payer === got.walkIn || (only && !only.has(payer))) continue;
         const kids = byPayer.get(payer) ?? new Set<string>();
         if (r.athlete) kids.add(toPublicId("athlete", r.athlete));
         byPayer.set(payer, kids);

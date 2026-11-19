@@ -219,7 +219,7 @@ export const useAdminProducts = () => {
     staleTime: 5 * 60_000,
   });
 };
-export const useAdminPayers = (q?: { q?: string; limit?: number }) => {
+export const useAdminPayers = (q?: { q?: string; limit?: number; ids?: readonly string[] }) => {
   const api = useApi();
   return useQuery({ queryKey: commerceKeys.payers(q), queryFn: () => api.adminPayers(q) });
 };

@@ -1,0 +1,19 @@
+{
+  "fallback": {
+    "timetable": "Den Zeitplan auf der Website unserer Akademie ansehen",
+    "programmes": "Die Programme auf der Website unserer Akademie ansehen",
+    "trial": "Ein kostenloses Probetraining auf der Website unserer Akademie buchen",
+    "branches": "Einen Standort auf der Website unserer Akademie finden",
+    "open_day": "Unseren nächsten Tag der offenen Tür auf der Website unserer Akademie ansehen",
+    "results": "Die Spiele und Ergebnisse auf der Website unserer Akademie ansehen",
+    "enquiry": "Unserer Akademie auf ihrer Website eine Frage stellen",
+    "register": "Sich auf der Website unserer Akademie anmelden"
+  },
+  "editor": {
+    "missing": "Tragen Sie die Adresse der Website Ihrer Akademie und den öffentlichen Schlüssel in den Einstellungen dieses Blocks ein, um das Widget anzuzeigen.",
+    "bad_site": "Die Adresse der Website muss mit https:// beginnen und eine Webadresse sein.",
+    "bad_key": "Das ist kein öffentlicher Schlüssel. Ein öffentlicher Schlüssel beginnt mit pk_live_ oder pk_test_.",
+    "only_you": "Nur Sie sehen diesen Hinweis im Theme-Editor. Besucher sehen das Widget.",
+    "allow": "Öffnen Sie in Academorix Website, Widgets, Schlüssel und erlauben Sie diese Adressen für Ihren Schlüssel."
+  }
+}

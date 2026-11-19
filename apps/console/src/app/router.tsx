@@ -464,6 +464,27 @@ const WebsiteEditor = named(
   () => import("@/components/website/website-route"),
   "WebsiteEditorRoute",
 );
+// Website widgets (study 03-embed-widgets §12, behind `sites.widgets` inside): the Widgets page
+// and the "Add a widget to your site" route drawer over it.
+// The approval page a WordPress plugin or Shopify app sends an admin to (boards EmbedWordPress /
+// EmbedShopify, "Connect: an admin says yes"): a console route, never a page on a public site host.
+const ConnectApproval = named(
+  () => import("@/components/website/widgets/connect-page"),
+  "ConnectApprovalRoute",
+);
+const widgetsPage = () => import("@/components/website/widgets/widgets-page");
+const WebsiteWidgets = named(widgetsPage, "WidgetsRoute");
+// An organisation's website hub (board SiteOrgHub): the hub page's settings.
+const WebsiteOrgHub = named(() => import("@/components/website/org-hub"), "OrgHubRoute");
+// Which teams the website shows (board TeamWebsiteSwitches): the Teams page's Website view.
+const TeamsWebsite = named(
+  () => import("@/components/website/teams-website-page"),
+  "TeamsWebsiteRoute",
+);
+const WebsiteWidgetSetup = named(
+  () => import("@/components/website/widgets/setup-drawer"),
+  "WidgetSetupRoute",
+);
 
 // Front desk (M9): reception board, visitor log + day passes, approvals inbox.
 const Reception = named(
@@ -635,6 +656,11 @@ export const routes: RouteObject[] = [
       {
         path: "desktop/authorize",
         element: fullPage("auth.desktop.docTitle", <DesktopAuthorize />),
+      },
+      // A plugin or app asking to connect a shop (public like sign-in; Allow needs the session).
+      {
+        path: "connect/:platform",
+        element: fullPage(undefined, <ConnectApproval />),
       },
       // Onboarding (spec 045): signed in, full screen (outside the shell), resumable.
       {
@@ -993,6 +1019,10 @@ export const routes: RouteObject[] = [
               { path: "import", element: <TeamImport /> },
               { path: ":teamId/edit", element: <TeamEdit /> },
             ],
+          },
+          {
+            path: "teams/website",
+            element: page("scope.team.other", <TeamsWebsite />),
           },
           {
             path: "teams/rosters",
@@ -1355,6 +1385,27 @@ export const routes: RouteObject[] = [
                 <WebsiteEditor />
               </RoutePage>
             ),
+          },
+          {
+            path: "website/hub",
+            element: (
+              <RoutePage>
+                <WebsiteOrgHub />
+              </RoutePage>
+            ),
+          },
+          {
+            path: "website/widgets",
+            element: (
+              <RoutePage>
+                <WebsiteWidgets />
+              </RoutePage>
+            ),
+            children: [
+              { path: "new", element: <WebsiteWidgetSetup /> },
+              // A saved widget, changed in the same set-up (the Widgets tab's Edit).
+              { path: ":widgetId", element: <WebsiteWidgetSetup /> },
+            ],
           },
           { path: "front-desk", element: page("nav.item.reception", <Reception />) },
           {

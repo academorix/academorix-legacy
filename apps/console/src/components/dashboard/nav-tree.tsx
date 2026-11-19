@@ -1,6 +1,7 @@
-import { Popover } from "@heroui/react";
+import { popoverVariants } from "@heroui/styles";
 import { Sidebar } from "@heroui-pro/react/sidebar";
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { Dialog, Popover } from "react-aria-components";
 import { Link, useLocation } from "react-router";
 
 import { useTrack } from "@academorix/analytics/react";
@@ -41,49 +42,58 @@ function RailFlyout({
   const t = useT();
   const label = useLabel();
   const track = useTrack();
+  // The flyout is anchored to the rail icon that was pressed (`triggerRef`), so it is the bare
+  // react-aria popover wearing HeroUI's popover classes. HeroUI's `Popover` root is a dialog trigger
+  // and expects a pressable child: with none it logs "A PressResponder was rendered without a
+  // pressable child" every time the rail folds (the Website editor does that on entry).
+  const slots = popoverVariants();
   return (
-    <Popover isOpen={group !== null} onOpenChange={(o) => (o ? undefined : onClose())}>
-      <Popover.Content className="w-80 max-w-[90vw]" placement="end top" triggerRef={anchor}>
-        <Popover.Dialog
-          aria-label={group ? label("nav.group", group.id, group.label) : ""}
-          className="p-2"
-        >
-          {group ? (
-            <>
-              <p className="type-label px-3 pt-1 pb-2 text-muted">
-                {label("nav.group", group.id, group.label)}
-              </p>
-              <ul className="flex flex-col gap-1">
-                {group.items.map((i) => (
-                  <li key={i.id}>
-                    <Link
-                      aria-current={current === i.id ? "page" : undefined}
-                      className="flex items-start gap-3 rounded-lg px-3 py-2 text-start hover:bg-default focus-visible:outline-2 focus-visible:outline-focus aria-[current=page]:bg-default"
-                      to={i.href}
-                      onClick={() => {
-                        track("click", { target: `nav.${i.id}`, area: "sidebar", href: i.href });
-                        onClose();
-                      }}
-                    >
-                      <span className="mt-0.5 text-muted">
-                        <Pictogram name={i.pictogram} size={ICON} />
+    <Popover
+      className={slots.base({ className: "w-80 max-w-[90vw]" })}
+      isOpen={group !== null}
+      placement="end top"
+      triggerRef={anchor}
+      onOpenChange={(o) => (o ? undefined : onClose())}
+    >
+      <Dialog
+        aria-label={group ? label("nav.group", group.id, group.label) : ""}
+        className={slots.dialog({ className: "p-2" })}
+      >
+        {group ? (
+          <>
+            <p className="type-label px-3 pt-1 pb-2 text-muted">
+              {label("nav.group", group.id, group.label)}
+            </p>
+            <ul className="flex flex-col gap-1">
+              {group.items.map((i) => (
+                <li key={i.id}>
+                  <Link
+                    aria-current={current === i.id ? "page" : undefined}
+                    className="flex items-start gap-3 rounded-lg px-3 py-2 text-start hover:bg-default focus-visible:outline-2 focus-visible:outline-focus aria-[current=page]:bg-default"
+                    to={i.href}
+                    onClick={() => {
+                      track("click", { target: `nav.${i.id}`, area: "sidebar", href: i.href });
+                      onClose();
+                    }}
+                  >
+                    <span className="mt-0.5 text-muted">
+                      <Pictogram name={i.pictogram} size={ICON} />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="type-body block font-medium">
+                        {label("nav.item", i.id, i.label)}
                       </span>
-                      <span className="min-w-0">
-                        <span className="type-body block font-medium">
-                          {label("nav.item", i.id, i.label)}
-                        </span>
-                        <span className="type-small block text-muted">
-                          {t.dynamic(`nav.desc.${i.id}`, "")}
-                        </span>
+                      <span className="type-small block text-muted">
+                        {t.dynamic(`nav.desc.${i.id}`, "")}
                       </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </>
-          ) : null}
-        </Popover.Dialog>
-      </Popover.Content>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : null}
+      </Dialog>
     </Popover>
   );
 }

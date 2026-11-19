@@ -1,11 +1,14 @@
-import { FieldError, Input, InputOTP, Label, REGEXP_ONLY_DIGITS, TextField } from "@heroui/react";
+import { FieldError, Input, Label, TextField } from "@heroui/react";
 import type { ReactNode, RefObject } from "react";
 
+import { CodeField } from "@/components/platform/code-field";
+
 /*
- * A one-time code field (spec 044, Requirement 10.3). A TOTP is six HeroUI `InputOTP` slots over
- * ONE real input, so pasting a code, password-manager and platform autofill
- * (`autocomplete="one-time-code"`) just work, and it submits itself on the sixth digit through
- * the form's Enter. A backup code stays a single text input (letters and dashes as printed).
+ * A one-time code field (spec 044, Requirement 10.3). A TOTP is the console's one moving
+ * `CodeField` (platform/code-field.tsx: six cells over ONE real input, digits arriving 90 ms apart,
+ * the shake and the success wave; owner rule 15 Nov), so pasting a code, password-manager and
+ * platform autofill (`autocomplete="one-time-code"`) just work, and it submits itself on the sixth
+ * digit through the form's Enter. A backup code stays a single text input (letters and dashes as printed).
  * No cognitive test (WCAG 3.3.8): the code can be pasted.
  */
 export function OtpField({
@@ -33,32 +36,16 @@ export function OtpField({
     return (
       <div className="space-y-2">
         <Label htmlFor="otp-code">{label}</Label>
-        <InputOTP
-          autoComplete="one-time-code"
+        <CodeField
           autoFocus={autoFocus}
+          grouped
           id="otp-code"
-          inputMode="numeric"
-          isInvalid={Boolean(errorMessage)}
-          maxLength={6}
-          name="code"
-          pattern={REGEXP_ONLY_DIGITS}
-          ref={inputRef}
+          inputRef={inputRef}
+          invalid={Boolean(errorMessage)}
           value={value}
-          onChange={(v) => onChange(v.replace(/\D/g, "").slice(0, 6))}
+          onChange={onChange}
           onComplete={onComplete}
-        >
-          <InputOTP.Group dir="ltr">
-            {[0, 1, 2].map((i) => (
-              <InputOTP.Slot key={i} index={i} />
-            ))}
-          </InputOTP.Group>
-          <InputOTP.Separator />
-          <InputOTP.Group dir="ltr">
-            {[3, 4, 5].map((i) => (
-              <InputOTP.Slot key={i} index={i} />
-            ))}
-          </InputOTP.Group>
-        </InputOTP>
+        />
         {errorMessage ? (
           <p className="type-small text-danger" role="alert">
             {errorMessage}

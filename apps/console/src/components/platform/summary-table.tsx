@@ -36,6 +36,9 @@ export function SummaryTable<T>({
   minWidth = 560,
   totals,
   className,
+  headClassName,
+  rowNotes,
+  noteClassName,
 }: {
   /** The table's accessible name. */
   caption: string;
@@ -46,6 +49,15 @@ export function SummaryTable<T>({
   minWidth?: number;
   totals?: readonly SummaryTotal[];
   className?: string;
+  /** Extra classes on every column heading of the desktop table (opt in: the board's small caps). */
+  headClassName?: string;
+  /**
+   * Full-width rows right under a row of the desktop table (a note about that row: "seen on a site
+   * not on its list"). The phone cards do not draw them; the caller lists them its own way there.
+   */
+  rowNotes?: (row: T, index: number) => readonly ReactNode[];
+  /** Extra classes on a note row's cell (its tint). */
+  noteClassName?: string;
 }) {
   const phone = useMediaQuery("(max-width: 639px)");
 
@@ -104,7 +116,7 @@ export function SummaryTable<T>({
             {columns.map((c, i) => (
               <Table.Column
                 key={c.id}
-                className={c.align === "end" ? "text-end" : undefined}
+                className={clsx(c.align === "end" && "text-end", headClassName)}
                 isRowHeader={i === 0}
               >
                 {c.header}
@@ -112,7 +124,7 @@ export function SummaryTable<T>({
             ))}
           </Table.Header>
           <Table.Body>
-            {rows.map((r, i) => (
+            {rows.flatMap((r, i) => [
               <Table.Row key={getRowId(r, i)} id={getRowId(r, i)}>
                 {columns.map((c) => (
                   <Table.Cell
@@ -122,8 +134,15 @@ export function SummaryTable<T>({
                     {c.cell(r, i)}
                   </Table.Cell>
                 ))}
-              </Table.Row>
-            ))}
+              </Table.Row>,
+              ...(rowNotes?.(r, i) ?? []).map((note, j) => (
+                <Table.Row key={`${getRowId(r, i)}:note:${j}`} id={`${getRowId(r, i)}:note:${j}`}>
+                  <Table.Cell className={noteClassName} colSpan={columns.length}>
+                    {note}
+                  </Table.Cell>
+                </Table.Row>
+              )),
+            ])}
           </Table.Body>
         </Table.Content>
       </Table.ScrollContainer>

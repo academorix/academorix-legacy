@@ -9,6 +9,7 @@ import { Link } from "react-router";
 import { useCanOpen, useIsTeamScoped } from "@/lib/access";
 import { useConsoleSession } from "@/lib/console-session";
 import { useI18n, useT } from "@/lib/i18n";
+import { WebsitePresence } from "@/components/profile/website-presence";
 
 import { AvatarPicker } from "./avatar-picker";
 import { PageShell } from "./layout";
@@ -172,6 +173,7 @@ export function MyProfilePanel() {
           <MyTeams />
         </Panel>
       ) : null}
+      <WebsitePresence />
       <Panel
         action={
           <Button size="sm" variant="ghost" onPress={() => openAccountView("security")}>

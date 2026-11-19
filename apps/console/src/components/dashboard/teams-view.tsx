@@ -2,6 +2,7 @@ import type { AdminTeamRow } from "@academorix/api";
 import {
   useAdminSeasons,
   useAdminStaff,
+  useFlag,
   useSaveTeam,
   useSendBroadcast,
   useTenantContext,
@@ -10,6 +11,7 @@ import { sport } from "@academorix/domain";
 import {
   Archive,
   ArrowUpFromLine,
+  Globe,
   Bell,
   Calendar,
   Eye,
@@ -52,6 +54,7 @@ import { eventKindLabel, formatShortDate, formatTimeRange, percent } from "./for
 import { LEVEL_KEY } from "./labels";
 import { SportTag } from "./programme";
 import { ResourceKpis } from "@/components/platform";
+import { TeamWebsiteSwitches } from "@/components/website/results-team-site";
 import { ShownOnWebsite } from "@/components/website/shown-on-website";
 import { useAllOfLevel } from "@academorix/tenancy";
 
@@ -108,6 +111,7 @@ export function TeamsView() {
   const t = useT();
   const allOf = useAllOfLevel();
   const list = useConsoleList<TeamRecord>("teams");
+  const websiteOn = useFlag("sites.builder");
   const overlay = useTenantContext().data?.tenant.sports;
   const staff = useAdminStaff();
   const save = useSaveTeam();
@@ -366,16 +370,31 @@ export function TeamsView() {
             : undefined
         }
         secondary={
-          canEdit ? (
-            <ShortcutButton
-              shortcut="pageImport"
-              className="max-sm:flex-1"
-              variant="secondary"
-              onPress={() => void navigate("/teams/import")}
-            >
-              <ArrowUpFromLine aria-hidden className="size-4" />
-              {t("console.teams.import.action")}
-            </ShortcutButton>
+          websiteOn || canEdit ? (
+            <>
+              {websiteOn ? (
+                // Which teams the website shows, and what of each (board TeamWebsiteSwitches).
+                <Button
+                  className="max-sm:flex-1"
+                  variant="secondary"
+                  onPress={() => void navigate("/teams/website")}
+                >
+                  <Globe aria-hidden className="size-4" />
+                  {t("console.website.teams.open")}
+                </Button>
+              ) : null}
+              {canEdit ? (
+                <ShortcutButton
+                  shortcut="pageImport"
+                  className="max-sm:flex-1"
+                  variant="secondary"
+                  onPress={() => void navigate("/teams/import")}
+                >
+                  <ArrowUpFromLine aria-hidden className="size-4" />
+                  {t("console.teams.import.action")}
+                </ShortcutButton>
+              ) : null}
+            </>
           ) : undefined
         }
         status="live"
@@ -498,6 +517,17 @@ export function TeamsView() {
                 },
               ],
             },
+            // The team's website switches (canvas EditorResults "On the team's page",
+            // EditorLiveSection "The team page in the console"): shown on the website, as what
+            // and where, results and scores. Nothing while the website editor is off.
+            ...(websiteOn
+              ? [
+                  {
+                    title: t("console.siteReferences.section"),
+                    content: <TeamWebsiteSwitches teamId={selected.team.id} />,
+                  },
+                ]
+              : []),
             {
               title: t("console.teams.nextSession"),
               content: selected.nextEvent ? (

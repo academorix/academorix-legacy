@@ -35,11 +35,29 @@ endpoints). Server only, behind the `workforce` module flag.
 
 ## Known limits (decisions to confirm)
 
-- Scope: the tables are tenant-owned, so `workforce.manage` / `workforce.view` held at a branch
-  reach the whole academy's rota. A venue's scope path is not checked on create / assign. Tightening
-  this means a `scope_path` on shifts (a later migration) and `can(a, key, venue.scopePath)`.
-- The venue is checked to exist (scheduling `venue` resource) when a shift is created; its scope
-  grants are not.
+- Scope is the academy setting `workforce.rota.branchManagersSeeAll` (default true, lead ruling 19
+  Nov). The tables are tenant-owned; the guards ask `can(a, key, null)` ("held anywhere"). On (default):
+  a manager or viewer at a branch reaches the whole academy's rota. Off: the rota endpoints narrow to
+  the venues whose scheduling scope path lies inside a scope where the caller holds the permission
+  (`authz.ts` `venueReach` / `assertVenueReach`, pure core in `rules-reach.ts`; owners and admins with
+  academy-wide grants still see everything). Guarded: `createShift`, `listShifts`, `assignShift`,
+  `cancelShift`, `listSwaps` (view holders), `approveSwap`, `rejectSwap` (both shifts of the request),
+  `listClock` (view holders: by the shift's venue; an event with no shift only with an academy-wide
+  reach; a person's own events always) and `clockManual` (when a shift is named). A record out of reach is
+  `not_found` (`workforce_shift_not_found`, `workforce_swap_not_found`, `workforce_venue_not_found`),
+  never permission_denied. NOT narrowed, because they are staff-level and not venue-level: leave,
+  availability and leave balances; a manual clock entry that names no shift; a staff member's own
+  rota, swaps and clock. The setting is lockable (Ops can write "off" and lock it); nothing it does
+  loosens a check.
+- Missing location is the academy setting `workforce.clock.missingLocation` (`flag` default, `refuse`
+  stricter; an academy may pick `refuse` over a platform `flag`, never the reverse). `flag`: a phone
+  clock-in with no reading at all is recorded with `weak_location`. `refuse`: the decision is in
+  `rules-clock.ts` `decidePhoneClock` (`refused: "location_required"`), answered as
+  `workforce_location_required` (failed_precondition) before anything is written. A merely imprecise
+  reading (wide accuracy circle that could still reach the venue) and a venue with no pin are never
+  refused. It applies to every phone clock-in with no reading, including one with no shift or on an
+  off-site / remote shift.
+- The venue is checked to exist (scheduling `venue` resource) when a shift is created.
 - Assignment and swaps use user ids of people who hold a staff role now (`iam.activeStaff`).
 
 ## Account erasure (`member-erasure.ts`)

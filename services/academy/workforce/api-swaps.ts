@@ -11,14 +11,18 @@ import { recordAudit } from "./audit-publish";
 import {
   assertModuleOn,
   auditScopePath,
+  assertVenueReach,
   checkId,
+  inReach,
   limitOf,
+  loadVenueReach,
   managerCaller,
   readCursor,
   readerCaller,
   selfCaller,
   type Caller,
   type Page,
+  type VenueReach,
 } from "./authz";
 import { idempotencyStore } from "./cache";
 import { assertCanWork } from "./eligibility";
@@ -175,13 +179,16 @@ const managerPartyError = () =>
 /**
  * Reads a request for a decision under locks: the shifts it touches first (sorted by id), then
  * the request row. `check` runs first (who may act: not_found for a stranger, so nothing leaks),
- * then `expected` (the stale-write guard). The shift of the request comes back locked.
+ * then `expected` (the stale-write guard). The shift of the request comes back locked. With a
+ * venue `reach` (managers' decisions, setting `workforce.rota.branchManagersSeeAll`), a request
+ * touching a venue out of reach is `not_found` before anything else is said about it.
  */
 async function loadDecision(
   em: Em,
   id: string,
   expected: string | null,
   check: (row: SwapEntity) => void,
+  reach: VenueReach = null,
 ): Promise<{ row: SwapEntity; shift: ShiftEntity }> {
   const peek = await em.findOne(SwapRow, { id: id as never });
   if (!peek) throw swapNotFound();
@@ -198,6 +205,8 @@ async function loadDecision(
   );
   const row = await em.findOne(SwapRow, { id: id as never }, LOCK);
   if (!row) throw swapNotFound();
+  // A request on a shift (or an offered shift) of a venue out of the caller's reach is not found.
+  for (const s of shifts) assertVenueReach(reach, s.venueId as string, swapNotFound);
   check(row);
   if (expected !== null && row.state !== expected)
     throw coded.aborted("workforce_swap_already_decided", `the request is now ${row.state}`);
@@ -236,9 +245,19 @@ async function assertStaff(userIds: readonly (string | null)[]): Promise<void> {
 }
 
 /** The two people of a request, read before `idempotent()` (not a decision: nothing is locked). */
-async function peekPeople(a: Caller, id: string) {
-  const row = await withTenant(await getOrm(), a, (em) => em.findOne(SwapRow, { id: id as never }));
+async function peekPeople(a: Caller, id: string, reach: VenueReach = null) {
+  const { row, venues } = await withTenant(await getOrm(), a, async (em) => {
+    const r = await em.findOne(SwapRow, { id: id as never });
+    if (!r) return { row: null, venues: [] as string[] };
+    const shiftIds = [
+      r.shiftId as string,
+      ...(r.offeredShiftId ? [r.offeredShiftId as string] : []),
+    ];
+    const shifts = await em.find(ShiftRow, { id: { $in: shiftIds as never[] } });
+    return { row: r, venues: shifts.map((s) => s.venueId as string) };
+  });
   if (!row) throw swapNotFound();
+  for (const v of venues) assertVenueReach(reach, v, swapNotFound);
   const p = ids(row);
   return { fromStaffId: p.fromStaffId, toStaffId: p.toStaffId };
 }
@@ -562,6 +581,9 @@ export const listSwaps = api(
       const limit = limitOf(req.limit);
       const now = new Date();
       const viewer = all ? null : staffId;
+      // Viewers see the requests on shifts (and offered shifts) of the venues they reach; a staff
+      // member's own view is not narrowed (their own requests and the open offers they could take).
+      const reach = all ? await loadVenueReach(a, ["workforce.view", "workforce.manage"]) : null;
       // The stored states a requested state can read from ("expired" also reads from live ones).
       const stored = req.state
         ? req.state === "expired"
@@ -612,7 +634,15 @@ export const listSwaps = api(
           const last = batch[batch.length - 1];
 
           const shifts = new Map<string, ShiftEntity>();
-          const shiftIds = [...new Set(batch.map((r) => r.shiftId as string))];
+          const shiftIds = [
+            ...new Set(
+              batch.flatMap((r) =>
+                r.offeredShiftId
+                  ? [r.shiftId as string, r.offeredShiftId as string]
+                  : [r.shiftId as string],
+              ),
+            ),
+          ];
           if (shiftIds.length)
             for (const s of await em.find(ShiftRow, { id: { $in: shiftIds as never[] } }))
               shifts.set(s.id as string, s);
@@ -620,6 +650,11 @@ export const listSwaps = api(
           // What passes: the shift window, what a staff member may see, the state as it reads.
           let passed = batch.filter((r) => {
             const s = shifts.get(r.shiftId as string);
+            if (reach !== null) {
+              const o = r.offeredShiftId ? shifts.get(r.offeredShiftId as string) : null;
+              if (!s || !inReach(reach, s.venueId as string)) return false;
+              if (r.offeredShiftId && !(o && inReach(reach, o.venueId as string))) return false;
+            }
             if (from && !(s && s.endsAt.getTime() > from.getTime())) return false;
             if (to && !(s && s.startsAt.getTime() < to.getTime())) return false;
             if (viewer !== null && !visibleToSelf(ids(r), viewer, s, now)) return false;
@@ -915,8 +950,9 @@ export const approveSwap = api(
       const expected = expectedStateOf(req.expectedState);
       const decisionNote = cleanNote(req.decisionNote, "decisionNote");
       const { timeZone } = await readAcademy();
+      const reach = await loadVenueReach(a, ["workforce.manage"]);
       // Both people must hold a staff role now (a taker who left can't be given the shift).
-      const people = await peekPeople(a, req.id);
+      const people = await peekPeople(a, req.id, reach);
       await assertStaff([people.fromStaffId, people.toStaffId]);
       return idempotent(
         idempotencyStore,
@@ -929,9 +965,15 @@ export const approveSwap = api(
         async () => {
           const now = new Date();
           const out = await withTenant(await getOrm(), a, async (em) => {
-            const { row, shift } = await loadDecision(em, req.id, expected, (r) => {
-              if (managerIsParty(ids(r), a.userID)) throw managerPartyError();
-            });
+            const { row, shift } = await loadDecision(
+              em,
+              req.id,
+              expected,
+              (r) => {
+                if (managerIsParty(ids(r), a.userID)) throw managerPartyError();
+              },
+              reach,
+            );
             const t = transition(row.state, "approve", true);
             if (!t.ok) refuse(t.refusal);
             if (expireIfStarted(row, shift, now)) {
@@ -995,6 +1037,7 @@ export const rejectSwap = api(
       checkId("workforceSwap", req.id);
       const expected = expectedStateOf(req.expectedState);
       const decisionNote = cleanNote(req.decisionNote, "decisionNote");
+      const reach = await loadVenueReach(a, ["workforce.manage"]);
       return idempotent(
         idempotencyStore,
         {
@@ -1006,9 +1049,15 @@ export const rejectSwap = api(
         async () => {
           const now = new Date();
           const out = await withTenant(await getOrm(), a, async (em) => {
-            const { row, shift } = await loadDecision(em, req.id, expected, (r) => {
-              if (managerIsParty(ids(r), a.userID)) throw managerPartyError();
-            });
+            const { row, shift } = await loadDecision(
+              em,
+              req.id,
+              expected,
+              (r) => {
+                if (managerIsParty(ids(r), a.userID)) throw managerPartyError();
+              },
+              reach,
+            );
             const t = transition(row.state, "reject", true);
             if (!t.ok) refuse(t.refusal);
             const before = row.state;

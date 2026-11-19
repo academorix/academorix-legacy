@@ -190,7 +190,7 @@ export function ConsentLedgerView() {
             resource={resource}
           />
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-separator px-4 py-3">
-            <p className="text-sm text-muted">
+            <p className="type-small text-muted">
               {nextCursor ? t("marketing.consent.moreHint") : t("marketing.consent.csvLoadedOnly")}
             </p>
             {nextCursor ? (

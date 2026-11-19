@@ -277,7 +277,10 @@ export function MarketingOverviewView() {
         <ul className="flex flex-wrap gap-2">
           {AREAS.map((a) => (
             <li key={a.to}>
-              <Link className="text-link inline-block rounded-lg bg-surface px-3 py-2" to={a.to}>
+              <Link
+                className="text-link inline-block rounded-control bg-surface px-3 py-2"
+                to={a.to}
+              >
                 {t(a.label)}
               </Link>
             </li>

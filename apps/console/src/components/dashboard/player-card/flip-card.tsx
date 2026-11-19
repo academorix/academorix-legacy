@@ -47,7 +47,7 @@ export function FlipCard({
           <div
             aria-hidden={!flipped}
             aria-label={t("console.playerCard.backOf", { name: card.athleteName })}
-            className={`${face} flex flex-col gap-3 overflow-hidden rounded-[12px] p-5 [transform:rotateY(180deg)]`}
+            className={`${face} flex flex-col gap-3 overflow-hidden rounded-surface p-5 [transform:rotateY(180deg)]`}
             id={`${id}-back`}
             inert={!flipped}
             role="group"

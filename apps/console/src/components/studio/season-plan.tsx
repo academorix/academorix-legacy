@@ -127,7 +127,7 @@ export function SeasonPlanRoute() {
           <div className="flex flex-col gap-3">
             <ol
               aria-label={t("console.studio.season.phases")}
-              className="flex overflow-hidden rounded-lg border border-border"
+              className="flex overflow-hidden rounded-surface border border-border"
             >
               {bands.map((b) => (
                 <li
@@ -148,7 +148,7 @@ export function SeasonPlanRoute() {
                 {rows.map((r) => (
                   <li
                     key={r.week.startsOn}
-                    className="grid grid-cols-[5.5rem_1fr_auto] items-center gap-3 rounded-lg border border-border bg-surface p-2"
+                    className="grid grid-cols-[5.5rem_1fr_auto] items-center gap-3 rounded-surface border border-border bg-surface p-2"
                   >
                     <div>
                       <p className="type-small font-semibold">

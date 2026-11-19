@@ -26840,5 +26840,8 @@
   "console.settings.organization.members.role": "الدور",
   "console.settings.organization.members.reach": "النطاق",
   "console.settings.organization.members.pending": "بانتظار التحقق",
-  "console.settings.organization.members.allAcademies": "كل الأكاديميات"
+  "console.settings.organization.members.allAcademies": "كل الأكاديميات",
+  "marketing.consent.loadMore": "تحميل المزيد",
+  "marketing.consent.moreHint": "لم يتم تحميل الإجابات الأقدم بعد. يشمل تصدير CSV الصفوف المحمّلة حتى الآن فقط.",
+  "marketing.consent.csvLoadedOnly": "يشمل تصدير CSV الصفوف المحمّلة هنا فقط."
 }

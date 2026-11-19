@@ -26842,5 +26842,8 @@
   "console.settings.organization.members.role": "Роль",
   "console.settings.organization.members.reach": "Доступ",
   "console.settings.organization.members.pending": "Ждёт подтверждения",
-  "console.settings.organization.members.allAcademies": "Все академии"
+  "console.settings.organization.members.allAcademies": "Все академии",
+  "marketing.consent.loadMore": "Загрузить ещё",
+  "marketing.consent.moreHint": "Более старые ответы ещё не загружены. CSV содержит только уже загруженные строки.",
+  "marketing.consent.csvLoadedOnly": "CSV содержит только строки, загруженные здесь."
 }

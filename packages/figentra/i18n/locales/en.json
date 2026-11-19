@@ -26840,5 +26840,8 @@
   "console.settings.organization.members.role": "Role",
   "console.settings.organization.members.reach": "Reach",
   "console.settings.organization.members.pending": "Waiting for verification",
-  "console.settings.organization.members.allAcademies": "Every academy"
+  "console.settings.organization.members.allAcademies": "Every academy",
+  "marketing.consent.loadMore": "Load more",
+  "marketing.consent.moreHint": "Older answers are not loaded yet. The CSV export covers only the rows loaded so far.",
+  "marketing.consent.csvLoadedOnly": "The CSV export covers only the rows loaded here."
 }

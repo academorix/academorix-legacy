@@ -11,6 +11,8 @@ import { useI18n, useT } from "@/lib/i18n";
 import { KpiStrip, KpiStripSkeleton, MetricKpi } from "../analytics";
 import { PageShell, ViewSwitcher } from "../layout";
 import { ErrorNote, Panel, RowsSkeleton } from "../ui";
+import { SearchAnalytics } from "./search-analytics-view";
+import { SocialAnalytics } from "./social-analytics-view";
 
 /*
  * /reports/onboarding (row 12.14): where the academy's members stop in each onboarding journey
@@ -26,6 +28,8 @@ export function OnboardingAnalyticsView() {
   const raw = params.get("journey");
   const journey: JourneyId = JOURNEYS.find((j) => j === raw) ?? "personal";
   const title = t("console.onb.analytics.title");
+  const rawTab = params.get("tab");
+  const tab = rawTab === "search" || rawTab === "social" ? rawTab : "onboarding";
 
   if (!allowed)
     return (
@@ -41,18 +45,37 @@ export function OnboardingAnalyticsView() {
     <PageShell description={t("console.onb.analytics.description")} title={title} variant="list">
       <div className="space-y-6">
         <ViewSwitcher
-          ariaLabel={t("console.onb.analytics.journey")}
-          options={JOURNEYS.map((j) => ({
-            id: j,
-            label: t(`console.onb.analytics.journeys.${j}`),
+          ariaLabel={t("console.analytics.tabs")}
+          options={(["onboarding", "search", "social"] as const).map((id) => ({
+            id,
+            label: t(`console.analytics.tab.${id}`),
           }))}
-          value={journey}
+          value={tab}
           onChange={(v) => {
-            params.set("journey", v);
+            if (v === "onboarding") params.delete("tab");
+            else params.set("tab", v);
             setParams(params, { replace: true });
           }}
         />
-        <Funnel journey={journey} />
+        {tab === "search" ? <SearchAnalytics /> : null}
+        {tab === "social" ? <SocialAnalytics /> : null}
+        {tab === "onboarding" ? (
+          <>
+            <ViewSwitcher
+              ariaLabel={t("console.onb.analytics.journey")}
+              options={JOURNEYS.map((j) => ({
+                id: j,
+                label: t(`console.onb.analytics.journeys.${j}`),
+              }))}
+              value={journey}
+              onChange={(v) => {
+                params.set("journey", v);
+                setParams(params, { replace: true });
+              }}
+            />
+            <Funnel journey={journey} />
+          </>
+        ) : null}
       </div>
     </PageShell>
   );

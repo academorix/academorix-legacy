@@ -20,7 +20,7 @@ export interface PlannedSpace {
 }
 
 /** The rented or owned plot (metres) the options must fit. */
-export interface Plot {
+export interface PlanPlot {
   w: number;
   d: number;
   /** Bearing in degrees of the plot's long side, clockwise from north (0 = north to south); null = not set. */

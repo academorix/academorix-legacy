@@ -120,6 +120,22 @@ export const DEMO_ACCOUNTS: readonly DemoAccount[] = [
   },
 ];
 
+/**
+ * The demo organisation (owner, 16 Nov 2026): the account that holds Elite Sports Academy and Ace
+ * Tennis Club, with the board's name and a free hub address. Reem Aziz is its owner and Farah Al
+ * Nuaimi an admin, both reaching every academy: sign in as `reem@elite.academy` and open
+ * Organization and Website hub. Seeded by tenancy/dev-seed-organization.ts after the academies'
+ * websites are published.
+ */
+export const DEMO_ORGANIZATION = {
+  name: "Horizon Sports Group",
+  /** The hub's address label: `horizon.<sites apex>`. */
+  hubSlug: "horizon",
+  /** Seed user ids of the demo world (`usr_…` keys, not the identity service's ids). */
+  owner: "usr_reem",
+  admin: "usr_farah",
+} as const;
+
 /** The demo account a journey may delete (spec 050, account deletion); nothing else uses it. */
 export const DEMO_DELETABLE_EMAIL = "rami@elite.academy";
 

@@ -55,4 +55,28 @@ describe("demo world for the mobile journeys", () => {
     expect(w.guardians.filter((g) => g.userId === user!.id)).toEqual([]);
     expect(w.personas.get(user!.id)).toEqual(["family"]);
   });
+
+  it("holds three academies: Elite and Ace under one account, Dunes under its own", () => {
+    const { tenancy } = w;
+    expect(tenancy.tenants.map((t) => t.slug)).toEqual(["elite", "ace", "dunes"]);
+    expect(tenancy.accounts.map((a) => [a.id, a.tenantIds])).toEqual([
+      ["acc_elite_group", ["ten_elite", "ten_ace"]],
+      ["acc_dunes", ["ten_dunes"]],
+    ]);
+    const dunes = tenancy.tenants.find((t) => t.id === "ten_dunes")!;
+    expect(dunes).toMatchObject({ accountId: "acc_dunes", brandColor: "#1D4E89" });
+    expect(dunes.sports.map((s) => s.sportKey)).toEqual(["swimming", "tennis"]);
+    // academy → organization → branch → four groups, every path under the slug.
+    const tree = tenancy.trees.get("ten_dunes")!;
+    expect(tree.filter((n) => n.type === "team")).toHaveLength(4);
+    expect(tree.every((n) => n.path === "dunes" || n.path.startsWith("dunes."))).toBe(true);
+    // Its owner is one of the extra people (fictional, at .example), not an Elite login.
+    const owner = tenancy.memberships.find((m) => m.tenantId === "ten_dunes")!;
+    expect(owner.grants.map((g) => g.role)).toEqual(["owner"]);
+    expect(tenancy.people.find((p) => p.id === owner.userId)?.email).toMatch(/\.example$/);
+    for (const p of tenancy.people) {
+      expect(p.email).toMatch(/\.example$/);
+      expect(w.users.some((u) => u.id === p.id)).toBe(false);
+    }
+  });
 });

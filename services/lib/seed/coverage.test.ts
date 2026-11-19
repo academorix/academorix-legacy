@@ -76,6 +76,7 @@ async function rowsByTable(): Promise<Map<string, number>> {
     clients.scheduling.demoCoverage({ tenantIds }),
     clients.structure.demoCoverage({ tenantIds }),
     clients.studio.demoCoverage({ tenantIds }),
+    clients.video_analysis.demoCoverage({ tenantIds }),
     clients.wearables.demoCoverage({ tenantIds }),
   ];
   const out = new Map<string, number>();
@@ -188,7 +189,7 @@ describe.skipIf(!process.env.SEED_COVERAGE)("demo world coverage", () => {
     const r = await tenancy.runDemoSeed({ mode: "reset" });
     report(r);
     expect(r.purge?.services).toBeGreaterThan(20);
-    expect(r.tenants.map((t) => t.slug).sort()).toEqual(["ace", "elite"]);
+    expect(r.tenants.map((t) => t.slug).sort()).toEqual(["ace", "dunes", "elite"]);
     expect(r.tenants.every((t) => t.created)).toBe(true);
     expect(r.steps.filter((s) => !s.ok)).toEqual([]);
     expect(r.coverage.unreadable).toEqual([]);
@@ -231,4 +232,27 @@ describe.skipIf(!process.env.SEED_COVERAGE)("demo world coverage", () => {
     expect(r.coverage.empty).toEqual([]);
     console.log(JSON.stringify({ retained: r.purge?.retained }));
   }, 2_700_000); // 45 min: a full demo world load on a standard hosted CI runner
+
+  it("a top-up over the populated world deletes nothing, creates no academy, and twice is the same rows", async () => {
+    const before = await rowsByTable();
+    const first = await tenancy.runDemoSeed({ mode: "top-up" });
+    const mid = await rowsByTable();
+    const again = await tenancy.runDemoSeed({ mode: "top-up" });
+    const after = await rowsByTable();
+    report(first);
+    expect(first.mode).toBe("top-up");
+    expect(first.purge).toBeNull();
+    expect(first.tenants.every((t) => !t.created)).toBe(true);
+    // Flags may be off here (video is on in staging only): a step skips with its reason and the
+    // top-up's own coverage step then names what stayed empty; nothing else may fail.
+    expect(first.steps.filter((s) => !s.ok && s.name !== "topup.coverage")).toEqual([]);
+    // Never deletes: no table of any service shrank.
+    expect([...before].filter(([t, n]) => (mid.get(t) ?? 0) < n)).toEqual([]);
+    // Twice is the same rows (only read / audit logs grow, as for the base run).
+    const LOGS = /^(audit\.audit_(events|heads)|safety\.access_log|medical\.access_log)$/;
+    expect(
+      [...after].filter(([t, n]) => n !== (mid.get(t) ?? 0) && !LOGS.test(t)).map(([t]) => t),
+    ).toEqual([]);
+    expect(again.steps.filter((s) => !s.ok && s.name !== "topup.coverage")).toEqual([]);
+  }, 2_700_000);
 });

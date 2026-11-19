@@ -5754,24 +5754,39 @@ describe("registry rows: services/endpoints.json is emitted from the declaration
   test("merge: a declared service's rows replace its old ones in place; every other service is kept in order", () => {
     const existing = {
       "a.one": { n: 1 },
-      "things.old": { n: 2 },
-      "things.older": { n: 3 },
+      "things.listThings": { n: 2 },
+      "things.renameThing": { n: 3 },
       "b.two": { n: 4 },
     };
-    const merged = mergeRegistry(existing, new Map([["things", registryRows(model)]]));
-    assert.deepEqual(Object.keys(merged), [
+    const { rows, dropped } = mergeRegistry(existing, new Map([["things", registryRows(model)]]));
+    assert.deepEqual(Object.keys(rows), [
       "a.one",
       "things.listThings",
       "things.renameThing",
       "things.removeThing",
       "b.two",
     ]);
-    assert.deepEqual(merged["a.one"], { n: 1 });
-    // A service that was never in the file is appended; one that now owns no row loses its old ones.
+    assert.deepEqual(rows["a.one"], { n: 1 });
+    assert.deepEqual(dropped, []);
+    // A service that was never in the file is appended.
     const appended = mergeRegistry(existing, new Map([["fresh", [["fresh.q", { n: 9 }]]]]));
-    assert.deepEqual(Object.keys(appended), [...Object.keys(existing), "fresh.q"]);
-    const emptied = mergeRegistry(existing, new Map([["things", []]]));
-    assert.deepEqual(Object.keys(emptied), ["a.one", "b.two"]);
+    assert.deepEqual(Object.keys(appended.rows), [...Object.keys(existing), "fresh.q"]);
+    assert.deepEqual(appended.dropped, []);
+  });
+
+  test("merge: an old row of a declared service that is not emitted again is REPORTED, never silently lost", () => {
+    const existing = {
+      "a.one": { n: 1 },
+      "things.old": { n: 2 },
+      "things.listThings": { n: 3 },
+      "things.older": { n: 4 },
+    };
+    const { dropped } = mergeRegistry(existing, new Map([["things", registryRows(model)]]));
+    assert.deepEqual(dropped, ["things.old", "things.older"]);
+    // A declared service that emits nothing (no meta.resource anywhere) would lose every old row: all of them are reported.
+    const none = mergeRegistry(existing, new Map([["things", []]]));
+    assert.deepEqual(none.dropped, ["things.old", "things.listThings", "things.older"]);
+    assert.deepEqual(Object.keys(none.rows), ["a.one"]);
   });
 
   describe("--registry on the command line", () => {
@@ -5833,6 +5848,34 @@ describe("registry rows: services/endpoints.json is emitted from the declaration
       x = cli(r, "--all", "--registry", "--check");
       assert.equal(x.status, 1);
       assert.match(x.stdout, /stale or edited by hand/);
+    });
+
+    test("a declared service that would lose committed rows is refused: nothing is written, the rows are named", () => {
+      const r = gadgetsRoot();
+      const file = join(r, "services/endpoints.json");
+      const committed = `${JSON.stringify(
+        {
+          "gadgets.oldGadgetRow": {
+            expose: true,
+            auth: true,
+            method: "GET",
+            path: "/old",
+            resource: "gadgets",
+          },
+          "hand.written": { expose: true, auth: true, method: "GET", path: "/h", resource: "h" },
+        },
+        null,
+        2,
+      )}\n`;
+      put(r, "services/endpoints.json", committed);
+      let x = cli(r, "--all", "--registry");
+      assert.equal(x.status, 1, x.stdout + x.stderr);
+      assert.match(x.stdout, /would be dropped/);
+      assert.match(x.stdout, /gadgets\.oldGadgetRow/);
+      assert.equal(read(file), committed, "the file is untouched");
+      x = cli(r, "--all", "--registry", "--check");
+      assert.equal(x.status, 1);
+      assert.match(x.stdout, /would be dropped/);
     });
 
     test("without --registry the registry is never touched", () => {

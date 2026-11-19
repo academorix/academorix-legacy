@@ -194,35 +194,55 @@ export function generate({
 export const REGISTRY_FILE = "services/endpoints.json";
 
 /**
- * The text of services/endpoints.json once every generated service owns its rows (`generated` = the
- * results of `generate` for the declared services), formatted like the committed file. Rows of services
- * that have no declaration are kept as they are.
+ * The registry once every generated service owns its rows (`generated` = the results of `generate` for the
+ * declared services): `{ text, dropped }`, the text formatted like the committed file. Rows of services that
+ * have no declaration are kept as they are. `dropped` lists the committed rows of a declared service that
+ * the declaration would no longer emit (no `meta.resource`): nothing is written while it is not empty.
  */
 export function registryText({ root = toolsRoot, generated, format = oxfmt }) {
   const path = join(root, REGISTRY_FILE);
   const existing = existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : {};
   const declared = new Map(generated.map((g) => [g.declaration.name, registryRows(g.declaration)]));
-  return format(REGISTRY_FILE, `${JSON.stringify(mergeRegistry(existing, declared), null, 2)}\n`);
+  const { rows, dropped } = mergeRegistry(existing, declared);
+  return { text: format(REGISTRY_FILE, `${JSON.stringify(rows, null, 2)}\n`), dropped };
 }
 
-/** Findings when the committed registry differs from `registryText` (stale or hand-edited rows of a declared service). */
+const registryFinding = (rule, message, fix) =>
+  finding({
+    check: CHECK,
+    rule,
+    severity: "error",
+    path: REGISTRY_FILE,
+    line: null,
+    message,
+    fix,
+    blocking: true,
+  });
+
+/** Findings when the registry cannot be written (rows would be dropped) or differs from `registryText`. */
 export function checkRegistry({ root = toolsRoot, generated, format = oxfmt }) {
   const path = join(root, REGISTRY_FILE);
   const have = existsSync(path) ? readFileSync(path, "utf8") : null;
-  const want = registryText({ root, generated, format });
-  if (have === want) return [];
+  const { text, dropped } = registryText({ root, generated, format });
+  if (dropped.length) return [droppedFinding(dropped)];
+  if (have === text) return [];
   return [
-    finding({
-      check: CHECK,
-      rule: "registry",
-      severity: "error",
-      path: REGISTRY_FILE,
-      line: null,
-      message: `${REGISTRY_FILE} is ${have === null ? "missing" : "stale or edited by hand"} for the declared services: run gen-service.mjs --all --registry`,
-      fix: "node tools/scripts/gen-service.mjs --all --registry",
-      blocking: true,
-    }),
+    registryFinding(
+      "registry",
+      `${REGISTRY_FILE} is ${have === null ? "missing" : "stale or edited by hand"} for the declared services: run gen-service.mjs --all --registry`,
+      "node tools/scripts/gen-service.mjs --all --registry",
+    ),
   ];
+}
+
+/** The refusal for rows a declared service would lose: it names the rows so the declaration can add `meta.resource`. */
+export function droppedFinding(dropped) {
+  const shown = dropped.slice(0, 8).join(", ");
+  return registryFinding(
+    "registry-drop",
+    `${dropped.length} committed row(s) of declared services would be dropped because their endpoints name no meta.resource (${shown}${dropped.length > 8 ? ", ..." : ""}): add \`meta.resource\` to those endpoints in the declaration; nothing was written`,
+    "add meta.resource (and meta.invalidates for a write) to the declared endpoints named above",
+  );
 }
 
 // ---- check ---------------------------------------------------------------------------------
@@ -454,10 +474,13 @@ function main(argv) {
       all.push(...f);
       if (!f.length) console.log(`gen-service: ${REGISTRY_FILE} is up to date`);
     } else {
-      const text = registryText({ root, generated: generatedAll });
-      mkdirSync(dirname(join(root, REGISTRY_FILE)), { recursive: true });
-      writeFileSync(join(root, REGISTRY_FILE), text);
-      console.log(`gen-service: wrote ${REGISTRY_FILE}`);
+      const { text, dropped } = registryText({ root, generated: generatedAll });
+      if (dropped.length) all.push(droppedFinding(dropped));
+      else {
+        mkdirSync(dirname(join(root, REGISTRY_FILE)), { recursive: true });
+        writeFileSync(join(root, REGISTRY_FILE), text);
+        console.log(`gen-service: wrote ${REGISTRY_FILE}`);
+      }
     }
   }
   if (all.length) {

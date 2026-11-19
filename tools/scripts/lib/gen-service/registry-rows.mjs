@@ -45,12 +45,15 @@ export function registryRows(model) {
 
 /**
  * The registry after the declared services own their rows. `existing` is the parsed committed file;
- * `declared` maps each declared service name to its rows (an empty list = it owns none, so its old
- * hand-written rows go). Rows of every other service are kept, in their order. A declared service's rows
- * are written where its first old row was (or at the end when it had none).
+ * `declared` maps each declared service name to its rows. Rows of every other service are kept, in their
+ * order. A declared service's rows are written where its first old row was (or at the end when it had
+ * none). An old row of a declared service that the declaration does NOT emit again (the endpoint names no
+ * `meta.resource`) is DROPPED from the result and reported in `dropped`: the caller refuses to write while
+ * anything would be dropped, because the hooks generator reads those rows (reviewer finding, 19 Nov: the
+ * first run after a conversion silently removed 50 committed rows).
  * @param {Record<string, object>} existing
  * @param {Map<string, [string, object][]>} declared
- * @returns {Record<string, object>}
+ * @returns {{ rows: Record<string, object>, dropped: string[] }}
  */
 export function mergeRegistry(existing, declared) {
   const owner = (key) => {
@@ -58,7 +61,9 @@ export function mergeRegistry(existing, declared) {
     return dot < 0 ? null : key.slice(0, dot);
   };
   const out = {};
+  const dropped = [];
   const placed = new Set();
+  const emitted = new Set([...declared.values()].flatMap((rows) => rows.map(([k]) => k)));
   const place = (service) => {
     if (placed.has(service)) return;
     placed.add(service);
@@ -66,9 +71,11 @@ export function mergeRegistry(existing, declared) {
   };
   for (const [key, row] of Object.entries(existing)) {
     const service = owner(key);
-    if (service !== null && declared.has(service)) place(service);
-    else out[key] = row;
+    if (service !== null && declared.has(service)) {
+      if (!emitted.has(key)) dropped.push(key);
+      place(service);
+    } else out[key] = row;
   }
   for (const service of declared.keys()) place(service);
-  return out;
+  return { rows: out, dropped };
 }

@@ -70,6 +70,13 @@ import {
 } from "./preferences";
 import { isDesktop } from "@/lib/desktop-env";
 
+// The Shared Renderer, loaded with the view (a lazy edge: framework-page reaches back to preferences).
+const FrameworkCards = lazy(() =>
+  import("@/components/dashboard/settings/framework/framework-page").then((m) => ({
+    default: m.FrameworkCards,
+  })),
+);
+
 // Desktop app only, and only when Preferences is open.
 const DesktopShellPreferences = lazy(() =>
   import("./desktop-shell-preferences").then((m) => ({ default: m.DesktopShellPreferences })),
@@ -563,6 +570,12 @@ export function PreferencesView({
             </Row>
           </>
         ) : null}
+      </div>
+      {/* Personal keys the server declares for "Me" with no hand-built row above (calendar busy blocks, default session length): the Shared Renderer draws them. */}
+      <div className="mt-4 flex flex-col gap-4">
+        <Suspense fallback={null}>
+          <FrameworkCards groups={["calendar", "coaching"]} page="general" scope="user" />
+        </Suspense>
       </div>
     </>
   );

@@ -2,7 +2,7 @@ import Link from "fumadocs-core/link";
 import { Card, type CardProps } from "fumadocs-ui/components/card";
 import defaultMdxComponents from "fumadocs-ui/mdx";
 import type { MDXComponents } from "mdx/types";
-import type { AnchorHTMLAttributes } from "react";
+import type { AnchorHTMLAttributes, TableHTMLAttributes } from "react";
 
 import { localiseHref, type Lang } from "@/lib/i18n";
 
@@ -21,6 +21,12 @@ export function getMDXComponents(lang: Lang, components?: MDXComponents): MDXCom
       ) : (
         <DefaultLink href={href} {...props} />
       ),
+    // A table is always inside a surface (the surface ladder): see `.help-table` in globals.css.
+    table: (props: TableHTMLAttributes<HTMLTableElement>) => (
+      <div className="help-table" tabIndex={0}>
+        <table {...props} />
+      </div>
+    ),
     Card: ({ href, ...props }: CardProps) => <Card href={localiseHref(href, lang)} {...props} />,
     ...components,
   };

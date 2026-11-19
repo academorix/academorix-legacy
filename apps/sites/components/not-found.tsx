@@ -1,8 +1,8 @@
 import type { SiteLocale } from "@academorix/domain";
 
-import { LABELS } from "@/lib/labels";
 import type { PublicSite } from "@/lib/site";
 import { httpsUrl, localizeHref } from "@/lib/site-url";
+import { wordsFor } from "@/lib/words";
 
 /**
  * "Page not found" on a known academy site: the academy's name, one line and a link home, in
@@ -10,7 +10,7 @@ import { httpsUrl, localizeHref } from "@/lib/site-url";
  */
 export function NotFoundView({ found, locale }: { found: PublicSite; locale: SiteLocale }) {
   const fallback = found.site.defaultLocale;
-  const labels = LABELS[locale];
+  const labels = wordsFor(found.words, locale).labels;
   const logo = httpsUrl(found.academy.logoUrl);
   const home = localizeHref("/", locale, fallback);
   return (

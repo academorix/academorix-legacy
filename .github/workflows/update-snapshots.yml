@@ -205,6 +205,8 @@ jobs:
         with:
           name: snapshots-${{ github.run_id }}-${{ inputs.project }}
           path: ${{ runner.temp }}/snapshot-files
+          # A re-run of the job (attempt 2) writes the same artifact name: replace it instead of failing on the conflict.
+          overwrite: true
           if-no-files-found: error
           retention-days: 14
       - name: Job summary (how to commit the images)
@@ -244,6 +246,7 @@ jobs:
           path: |
             tests/e2e/playwright-report
             tests/e2e/test-results
+          overwrite: true
           if-no-files-found: warn
           retention-days: 7
       - name: Stop the backend and the console server, remove the database

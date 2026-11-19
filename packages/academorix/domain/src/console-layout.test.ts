@@ -39,11 +39,12 @@ describe("validateConsoleLayout", () => {
     );
   });
 
-  it("never lets Home, Activity, or Data and privacy be hidden (decision 29)", () => {
-    for (const id of ["overview", "activity", "privacy"])
-      expect(validateConsoleLayout({ ...good, hidden: [id] })).toBe(
-        "hides a page that is always shown",
-      );
+  it("never lets Home be hidden (decision 29); Activity and Data and privacy are not rail pages", () => {
+    expect(validateConsoleLayout({ ...good, hidden: ["overview"] })).toBe(
+      "hides a page that is always shown",
+    );
+    // A panel id or a settings place is no rail page: listing it hides nothing, so it is allowed.
+    expect(validateConsoleLayout({ ...good, hidden: ["activity", "privacy"] })).toBeNull();
   });
 });
 
@@ -55,7 +56,7 @@ describe("validateConsoleLayoutRoleDefaults", () => {
     expect(
       validateConsoleLayoutRoleDefaults({
         v: 1,
-        roles: { coach: { ...good, hidden: ["activity"] } },
+        roles: { coach: { ...good, hidden: ["overview"] } },
       }),
     ).toBe("coach: hides a page that is always shown");
   });

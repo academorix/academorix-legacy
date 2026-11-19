@@ -33,8 +33,13 @@ export interface ConsoleLayoutRoleDefaults {
 
 export const CONSOLE_TOPBAR_MAX = 6;
 
-/** Places a person can never hide (decision 29): Home, Activity, Data and privacy. */
-export const CONSOLE_LAYOUT_UNHIDEABLE: readonly string[] = ["overview", "activity", "privacy"];
+/**
+ * Rail pages a person can never hide (decision 29). Only real rail page ids belong here (a console
+ * test checks each against NAV_SECTIONS; lead follow-up on nr-23): Home is the page `overview`.
+ * Activity is a side panel (the shell's panel slot) and Data and privacy lives in the settings
+ * window: neither is a rail page, so a layout cannot hide them and they need no entry.
+ */
+export const CONSOLE_LAYOUT_UNHIDEABLE: readonly string[] = ["overview"];
 
 const LIST_MAX = 200;
 

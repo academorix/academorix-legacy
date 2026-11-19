@@ -3,8 +3,9 @@
 #   checks   the repository, catalogue and generator checks (catalog:check, repo:check, structure:check,
 #            settings:gen:check, gen:client:check, api:registry:check, the API / action / event
 #            catalogues, field classes ...) and the tools' own tests (repo:check:test ...)
-#   secrets  gitleaks over the whole git history with .gitleaks.toml (lefthook scans staged files
-#            only when gitleaks is installed; this is the scan it points at)
+#   secrets  gitleaks over the history of the checked-out ref with .gitleaks.toml (lefthook scans staged files
+#            only when gitleaks is installed; this is the scan it points at). The history of this ref only:
+#            commits on other branches are scanned by secrets-all-refs.yml (nightly), which blocks no train.
 #   pilot    the two pilot specs (tests/e2e/pilot: the people import through the console, the family
 #            billing view) against a seeded local backend
 #
@@ -65,7 +66,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0 # the whole history, as .gitleaks.toml says
+          fetch-depth: 0 # the whole history of this ref (the scan is limited to it: --log-opts=HEAD)
           persist-credentials: false
       - name: gitleaks (the version mise.toml pins, checked against its release checksum)
         env:

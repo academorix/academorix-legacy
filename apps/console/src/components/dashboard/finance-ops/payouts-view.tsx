@@ -217,7 +217,13 @@ function CurrencyBalance({
       <KpiGroup label={t("console.money.r117.figures.label", { currency: b.currency })}>
         <MetricKpi
           currency={b.currency}
-          detail={fromLedger ? t("console.money.r117.fig.fromLedger") : undefined}
+          detail={
+            f.fromStatement
+              ? t("console.money.r117.fig.fromStatement")
+              : fromLedger
+                ? t("console.money.r117.fig.fromLedger")
+                : undefined
+          }
           display={m(f.availableMinor)}
           kind="money"
           label={t("console.money.r117.fig.available")}

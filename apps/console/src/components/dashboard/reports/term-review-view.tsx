@@ -308,7 +308,7 @@ export function TermReviewView() {
         ) : (
           <>
             <ReviewBody review={review} />
-            <TermReviewDrafts />
+            <TermReviewDrafts athleteId={athleteId} />
           </>
         )}
       </div>

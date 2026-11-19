@@ -212,13 +212,11 @@ test.describe("the journey: Academorix AI at work", () => {
     await expect(page.locator(".sj-rail-link[data-current]")).toContainText("Sidekick");
   });
 
-  test("the product bar lights the chapter on the stage, and no other", async ({ page }) => {
+  // The product bar's topics are the six chapters, in the order of the scroll, then the sections after.
+  test("the product bar's first six topics are the chapters, in order", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await openLanding(page, "/ai");
-    await declineConsent(page);
-    const bar = page.locator(".lk-pbar");
-    // Chapters one to six are topics of the bar, in the order of the scroll, then the sections after.
-    const topics = await bar.locator(".lk-pbar-topics .lk-pbar-tl").allTextContents();
+    const topics = await page.locator(".lk-pbar .lk-pbar-topics .lk-pbar-tl").allTextContents();
     expect(topics.slice(0, 6)).toEqual([
       "How it works",
       "Sidekick",
@@ -227,22 +225,34 @@ test.describe("the journey: Academorix AI at work", () => {
       "Controls",
       "Safety",
     ]);
-    const chapters: [string, string][] = [
-      ["sidekick", "Sidekick"],
-      ["agents", "Agents"],
-      ["vision", "Vision"],
-      ["controls", "Controls"],
-      ["safety", "Safety"],
-    ];
-    for (const [id, label] of chapters) {
-      await page.goto(`/ai#${id}`);
-      await page.mouse.wheel(0, 300);
-      // Exactly one topic is lit (the chapter), never Sidekick left on from an earlier one.
-      const lit = bar.locator(".lk-pbar-topics [aria-current=location] .lk-pbar-tl");
-      await expect(lit).toHaveText(label);
-      await expect(lit).toHaveCount(1);
-    }
   });
+
+  // One test per chapter, not one loop over five: on the CI runner every Playwright action on this
+  // page took about 4.6 s (measured in the train 9 traces: 20 s per chapter, so five chapters in one
+  // test ran past the 60 s test timeout while each step was fine). Each chapter is opened by a fresh
+  // load of its address (a hash-only goto from the previous chapter is no reload and races the
+  // scroll-spy), the wheel wakes the spy, and the checks are the fewest that say it: the rail marks
+  // the chapter, and exactly ONE topic of the bar is lit, with the chapter's name.
+  // [address, the product bar's topic, the rail's link text for the same chapter]
+  const chapters: [string, string, string][] = [
+    ["sidekick", "Sidekick", "Sidekick"],
+    ["agents", "Agents", "Agents"],
+    ["vision", "Vision", "Vision"],
+    ["controls", "Controls", "Your controls"],
+    ["safety", "Safety", "Safety"],
+  ];
+  for (const [id, label, railText] of chapters) {
+    test(`the product bar lights ${label} on its stage, and no other`, async ({ page }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await openLanding(page, `/ai#${id}`);
+      await page.mouse.wheel(0, 300);
+      await expect(page.locator(".sj-rail-link[data-current]")).toContainText(railText);
+      // toHaveText with a list asserts the count too: one lit topic, the chapter's.
+      await expect(
+        page.locator(".lk-pbar .lk-pbar-topics [aria-current=location] .lk-pbar-tl"),
+      ).toHaveText([label]);
+    });
+  }
 });
 
 test.describe("reduced motion", () => {

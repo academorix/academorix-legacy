@@ -82,6 +82,12 @@ describe("placeVerdict", () => {
     );
   });
 
+  it("a huge accuracy cannot hide a phone that is out of reach even at its best case", () => {
+    const v = placeVerdict({ pin: PIN, point: north(5000), accuracyM: 1000, radiusMeters: 150 });
+    expect(v.atVenue).toBe(false);
+    expect(v.flags).toEqual([]);
+  });
+
   it("an accuracy circle wider than the place radius is unknown, not a no", () => {
     const v = placeVerdict({ pin: PIN, point: north(400), accuracyM: 300, radiusMeters: 150 });
     expect(v.atVenue).toBeNull();

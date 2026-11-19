@@ -1,25 +1,25 @@
 import { CONSENT_SOURCES, MARKETING_CHANNELS } from "@academorix/domain";
 import type { ConsentValue, MarketingChannel } from "@academorix/domain";
+import type { ConsentLedgerQuery } from "@academorix/api";
+import { useConsentLedger } from "@academorix/api/react";
 import { CircleCheck, CircleXmark, Clock } from "@gravity-ui/icons";
-import { Card } from "@heroui/react";
+import { Card, Input, Label, TextField } from "@heroui/react";
 import { useMemo, useState } from "react";
 
-import { EmptyState } from "@/components/platform";
 import { useT } from "@/lib/i18n";
 
 import { ALL } from "../filters";
 import { EnumCombobox } from "../pickers";
 import { ResourceTable, useResource, type ResourceColumn } from "../crud";
 import { ToneChip } from "../tone-chip";
-import { PageHeader } from "../ui";
+import { ErrorNote, PageHeader } from "../ui";
 import { filterLedger, type ConsentLedgerRow } from "./consent-ledger-model";
 import { useChannelLabel, useFormatDateTime } from "./shared";
 
 /*
  * /marketing/consent (row R1-96) — the consent ledger: who said yes or no, on which channel,
  * when, from which source and to which wording version. Read-only; the server limits it to
- * `marketing.view` staff and to adults. `rows` is null while the list endpoint is not served
- * (OWED: `GET /marketing/consent`), which shows the unavailable state.
+ * `marketing.view` staff and to adults. Reads `GET /marketing/consent` through `useConsentLedger`.
  */
 
 const VALUES: readonly ConsentValue[] = ["opt_in", "opt_out", "pending_double_opt_in"];
@@ -32,37 +32,41 @@ function ValueChip({ value }: { value: ConsentValue }) {
   return <ToneChip icon={Clock} label={label} tone="warning" />;
 }
 
-export function ConsentLedgerView({ rows }: { rows: readonly ConsentLedgerRow[] | null }) {
+export function ConsentLedgerView() {
   const t = useT();
   const when = useFormatDateTime();
   const channelLabel = useChannelLabel();
   const [channel, setChannel] = useState<string>(ALL);
   const [value, setValue] = useState<string>(ALL);
   const [source, setSource] = useState<string>(ALL);
+  const [search, setSearch] = useState("");
+
+  const query: ConsentLedgerQuery = {
+    channel: channel === ALL ? undefined : (channel as MarketingChannel),
+    value: value === ALL ? undefined : (value as ConsentValue),
+    source: source === ALL ? undefined : (source as ConsentLedgerRow["source"]),
+    search: search.trim() || undefined,
+    limit: 200,
+  };
+  const q = useConsentLedger(query);
+  const rows = q.data?.items as readonly ConsentLedgerRow[] | undefined;
 
   const shown = useMemo(
     () =>
-      rows
-        ? filterLedger(rows, {
-            channel: channel === ALL ? null : (channel as MarketingChannel),
-            value: value === ALL ? null : (value as ConsentValue),
-            source: source === ALL ? null : (source as ConsentLedgerRow["source"]),
-          })
-        : [],
-    [rows, channel, value, source],
+      filterLedger(rows ?? [], {
+        channel: channel === ALL ? null : (channel as MarketingChannel),
+        value: value === ALL ? null : (value as ConsentValue),
+        source: source === ALL ? null : (source as ConsentLedgerRow["source"]),
+        search,
+      }),
+    [rows, channel, value, source, search],
   );
 
   const resource = useResource<ConsentLedgerRow>({
     noun: t("marketing.consent.noun"),
     plural: t("marketing.consent.plural"),
     module: "M10",
-    list: {
-      data: shown,
-      isLoading: false,
-      isError: false,
-      error: null,
-      refetch: () => Promise.resolve(),
-    } as never,
+    list: { ...q, data: shown },
   });
 
   const columns: readonly ResourceColumn<ConsentLedgerRow>[] = [
@@ -116,17 +120,14 @@ export function ConsentLedgerView({ rows }: { rows: readonly ConsentLedgerRow[] 
         description={t("marketing.consent.pageDescription")}
         title={t("marketing.consent.pageTitle")}
       />
-      {rows === null ? (
-        <Card className="p-4">
-          <EmptyState
-            pictogram="report"
-            title={t("marketing.consent.unavailable")}
-            why={t("marketing.consent.unavailableHint")}
-          />
-        </Card>
-      ) : (
+      {q.isError ? <ErrorNote error={q.error} onRetry={() => void q.refetch()} /> : null}
+      {
         <Card className="gap-0 p-0">
           <div className="flex flex-wrap items-end gap-3 border-b border-separator px-4 py-3">
+            <TextField className="w-64" value={search} onChange={setSearch}>
+              <Label>{t("marketing.consent.searchLabel")}</Label>
+              <Input placeholder={t("marketing.consent.searchPlaceholder")} />
+            </TextField>
             <EnumCombobox
               allLabel={t("marketing.consent.allChannels")}
               className="w-48"
@@ -169,7 +170,7 @@ export function ConsentLedgerView({ rows }: { rows: readonly ConsentLedgerRow[] 
             resource={resource}
           />
         </Card>
-      )}
+      }
     </div>
   );
 }

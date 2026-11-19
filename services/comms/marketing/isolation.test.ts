@@ -243,6 +243,8 @@ describe("marketing isolation", () => {
       { authData: B.owner },
     );
     expect(p.recipients).toBe(0);
+    const ledgerB = await marketing.marketingConsentLedger({}, { authData: B.owner });
+    expect(ledgerB.items.some((r) => r.userId === guardianA)).toBe(false);
   });
 
   it("consent: B's opt-in never makes a person eligible for A's campaign", async () => {

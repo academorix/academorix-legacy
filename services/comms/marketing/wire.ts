@@ -186,6 +186,23 @@ export interface PersonConsentViewWire {
   consentText: { version: string; en: string; ar: string };
 }
 
+export interface ConsentLedgerRowWire {
+  id: string;
+  userId: string;
+  name: string;
+  channel: string;
+  value: string;
+  source: string;
+  textVersion: string | null;
+  actorName: string | null;
+  at: string;
+}
+
+export interface ConsentLedgerPageWire {
+  items: ConsentLedgerRowWire[];
+  nextCursor: string | null;
+}
+
 export interface MyConsentWire {
   academyName: string;
   channels: ConsentChannelStateWire[];

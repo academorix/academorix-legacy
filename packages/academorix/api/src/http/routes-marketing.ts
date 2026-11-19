@@ -280,6 +280,21 @@ export const MARKETING_ROUTES: HttpRoutes = {
     impl: (c) => (i) =>
       wire<ThemeDraftView>(c.enc.tenancy.discardThemeDraft({ idempotencyKey: i.idempotencyKey })),
   },
+  marketingConsentLedger: {
+    service: "marketing",
+    endpoint: "GET /marketing/consent",
+    impl: (c) => (q) =>
+      wire(
+        c.enc.marketing.marketingConsentLedger({
+          channel: q?.channel,
+          value: q?.value,
+          source: q?.source,
+          search: q?.search,
+          cursor: q?.cursor,
+          limit: q?.limit,
+        }),
+      ),
+  },
   personMarketingConsent: {
     service: "marketing",
     endpoint: "GET /marketing/consent/:userId",

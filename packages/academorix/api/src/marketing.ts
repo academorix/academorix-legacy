@@ -413,6 +413,34 @@ export interface PersonConsentView {
   consentText: { version: string; en: string; ar: string };
 }
 
+/** One line of the consent ledger across people (row R1-96): recipients only, no evidence text. */
+export interface ConsentLedgerRow {
+  id: Id<"marketingConsent">;
+  userId: Id<"user">;
+  name: string;
+  channel: MarketingChannel;
+  value: ConsentValue;
+  source: ConsentSource;
+  textVersion: string | null;
+  actorName: string | null;
+  at: Iso;
+}
+
+export interface ConsentLedgerQuery {
+  channel?: MarketingChannel;
+  value?: ConsentValue;
+  source?: ConsentSource;
+  search?: string;
+  cursor?: string;
+  /** ≤ 200, default 50. */
+  limit?: number;
+}
+
+export interface ConsentLedgerPage {
+  items: readonly ConsentLedgerRow[];
+  nextCursor: string | null;
+}
+
 /** Staff capture (6.6): the person agreed to the shown text version, on these channels. */
 export interface ConsentCaptureInput extends Idempotent {
   userId: Id<"user">;
@@ -694,6 +722,8 @@ export interface MarketingApi {
   marketingSettings(): Promise<MarketingSettingsView>;
   updateMarketingSettings(input: MarketingSettingsPatch): Promise<MarketingSettingsView>;
   // consent
+  /** The ledger across people, newest first (`marketing.view`; row R1-96). */
+  marketingConsentLedger(q?: ConsentLedgerQuery): Promise<ConsentLedgerPage>;
   personMarketingConsent(userId: Id<"user">): Promise<PersonConsentView>;
   recordMarketingConsent(input: ConsentCaptureInput): Promise<PersonConsentView>;
   myMarketingConsent(): Promise<MyMarketingConsent>;

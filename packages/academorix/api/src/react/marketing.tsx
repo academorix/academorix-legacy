@@ -6,6 +6,7 @@ import { newIdempotencyKey } from "../idempotency";
 import type {
   AudiencePreviewInput,
   CampaignQuery,
+  ConsentLedgerQuery,
   MarketingReportQuery,
   ReferralQuery,
 } from "../marketing";
@@ -31,6 +32,7 @@ export const marketingKeys = {
   automations: ["marketing", "automations"] as const,
   report: (q?: MarketingReportQuery) => ["marketing", "report", q ?? {}] as const,
   settings: ["marketing", "settings"] as const,
+  consentLedger: (q?: ConsentLedgerQuery) => ["marketing", "consent-ledger", q ?? {}] as const,
   personConsent: (userId: string) => ["marketing", "consent", userId] as const,
   myConsent: ["marketing", "my-consent"] as const,
   sms: ["marketing", "sms-provider"] as const,
@@ -153,6 +155,16 @@ export const useMarketingReport = (q?: MarketingReportQuery) => {
 export const useMarketingSettings = () => {
   const api = useApi();
   return useQuery({ queryKey: marketingKeys.settings, queryFn: () => api.marketingSettings() });
+};
+
+/** The consent ledger across people (row R1-96): one page, newest first. */
+export const useConsentLedger = (q?: ConsentLedgerQuery) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: marketingKeys.consentLedger(q),
+    queryFn: () => api.marketingConsentLedger(q),
+    gcTime: 0,
+  });
 };
 
 export const usePersonMarketingConsent = (userId: Id<"user"> | null | undefined) => {

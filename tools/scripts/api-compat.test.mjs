@@ -1,7 +1,12 @@
 // node --test tools/scripts/api-compat.test.mjs  (pnpm api:compat:test)
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { compareApi, compareCatalogueRows, CONVERSION_FREE_FIELDS } from "./api-compat.mjs";
+import {
+  compareApi,
+  compareCatalogueRows,
+  CONVERSION_FILLABLE_FIELDS,
+  CONVERSION_FREE_FIELDS,
+} from "./api-compat.mjs";
 
 const str = { type: "string" };
 const num = { type: "number" };
@@ -294,4 +299,23 @@ test("--service limits the rows compared to that service", () => {
     service: "things",
   });
   assert.deepEqual(f, []);
+});
+
+test("a conversion may fill an unknown risk, never change a stated one", () => {
+  assert.deepEqual(CONVERSION_FILLABLE_FIELDS, ["risk"]);
+  const filled = compareCatalogueRows({
+    baseCatalogue: catalogue(row("things.create", "things", { risk: null })),
+    headCatalogue: catalogue(row("things.create", "things", { risk: "L1" })),
+  });
+  assert.deepEqual(filled, []);
+  const changed = compareCatalogueRows({
+    baseCatalogue: catalogue(row("things.create", "things", { risk: "L1" })),
+    headCatalogue: catalogue(row("things.create", "things", { risk: "L3" })),
+  });
+  assert.match(changed[0].message, /things\.create: a conversion changed risk\./);
+  const emptied = compareCatalogueRows({
+    baseCatalogue: catalogue(row("things.create", "things", { risk: "L1" })),
+    headCatalogue: catalogue(row("things.create", "things", { risk: null })),
+  });
+  assert.match(emptied[0].message, /changed risk/);
 });

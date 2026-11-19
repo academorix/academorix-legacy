@@ -278,6 +278,15 @@ export function compareApi({
 export const CONVERSION_FREE_FIELDS = ["source", "permissionSource"];
 
 /**
+ * Catalogue fields a conversion may FILL but never change: unknown (null) in the hand-written row,
+ * stated by the declaration. `risk` is the one: a declaration states its risk level (`meta.risk`),
+ * where a hand-written endpoint with no permission key had none. It feeds only the catalogue and
+ * the AI tool table (switched off, `ai.tools.generated`); no runtime code acts on it. A stated
+ * risk that changes is still an error.
+ */
+export const CONVERSION_FILLABLE_FIELDS = ["risk"];
+
+/**
  * Conversion mode (V2): every catalogue row of the endpoints in scope (one service, or all) is
  * unchanged apart from CONVERSION_FREE_FIELDS. A row that is gone or differs in any other field
  * is an error naming the fields, so a pull request that converts a service shows exactly what it
@@ -287,6 +296,8 @@ export function compareCatalogueRows({ baseCatalogue, headCatalogue, service = n
   const out = [];
   const head = new Map(headCatalogue.actions.map((a) => [a.key, a]));
   const free = new Set(CONVERSION_FREE_FIELDS);
+  const fillable = new Set(CONVERSION_FILLABLE_FIELDS);
+  const filled = (f, b, h) => fillable.has(f) && b[f] == null && h[f] != null;
   for (const b of baseCatalogue.actions) {
     if (service && b.service !== service) continue;
     const h = head.get(b.key);
@@ -303,7 +314,9 @@ export function compareCatalogueRows({ baseCatalogue, headCatalogue, service = n
       continue;
     }
     const fields = [...new Set([...Object.keys(b), ...Object.keys(h)])]
-      .filter((f) => !free.has(f) && JSON.stringify(b[f]) !== JSON.stringify(h[f]))
+      .filter(
+        (f) => !free.has(f) && !filled(f, b, h) && JSON.stringify(b[f]) !== JSON.stringify(h[f]),
+      )
       .sort();
     if (fields.length)
       out.push(

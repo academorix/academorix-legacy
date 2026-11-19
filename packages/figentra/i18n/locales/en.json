@@ -26907,5 +26907,7 @@
   "console.home.today.status.pending": "Preparing",
   "console.home.today.kind.coach_brief": "Morning brief",
   "console.home.today.kind.term_report": "Term report drafts",
-  "console.home.today.kind.other": "Prepared by the Assistant"
+  "console.home.today.kind.other": "Prepared by the Assistant",
+  "console.analytics.title": "Analytics",
+  "console.analytics.description": "How people find and share your academy. Counts only, never who."
 }

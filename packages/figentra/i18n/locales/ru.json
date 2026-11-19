@@ -26909,5 +26909,7 @@
   "console.home.today.status.pending": "Готовится",
   "console.home.today.kind.coach_brief": "Утренняя сводка",
   "console.home.today.kind.term_report": "Черновики отчётов за период",
-  "console.home.today.kind.other": "Подготовлено Ассистентом"
+  "console.home.today.kind.other": "Подготовлено Ассистентом",
+  "console.analytics.title": "Аналитика",
+  "console.analytics.description": "Как люди находят вашу академию и делятся ею. Только числа, без имён."
 }

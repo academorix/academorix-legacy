@@ -26907,5 +26907,7 @@
   "console.home.today.status.pending": "قيد الإعداد",
   "console.home.today.kind.coach_brief": "الموجز الصباحي",
   "console.home.today.kind.term_report": "مسودات تقارير الفصل",
-  "console.home.today.kind.other": "أعدّه المساعد"
+  "console.home.today.kind.other": "أعدّه المساعد",
+  "console.analytics.title": "التحليلات",
+  "console.analytics.description": "كيف يجد الناس أكاديميتك ويشاركونها. أعداد فقط، دون ذكر أي شخص."
 }

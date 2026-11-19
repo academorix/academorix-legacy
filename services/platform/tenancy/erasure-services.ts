@@ -45,6 +45,7 @@ export const ERASURE_SERVICES = [
   "wallet",
   "wearables",
   "webhooks",
+  "workforce",
 ] as const;
 
 export type ErasureService = (typeof ERASURE_SERVICES)[number];

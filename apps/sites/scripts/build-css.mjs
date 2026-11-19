@@ -58,9 +58,9 @@ const PHONE = "@media (max-width: 767.98px)";
 const DARK = "@media (prefers-color-scheme: dark)";
 
 const squash = (s) => s.replace(/\s+/g, " ").trim();
-const selectors = (prelude) =>
-  prelude
-    .split(",")
+/** The selectors of a list: a comma inside `:is()`, `:not()`, `[attr="a,b"]` or a string is not a split. */
+export const selectors = (prelude) =>
+  splitTop(prelude, ",")
     .map((s) => squash(s))
     .filter(Boolean);
 
@@ -134,8 +134,15 @@ export function tightDecl(body) {
     .join(";");
 }
 
-/** A selector with blank around child, sibling and list marks dropped (`a > b` → `a>b`). */
-const tightSel = (sel) => squash(sel).replace(/\s*([>+~])\s*(?![^(]*\))/g, "$1");
+/**
+ * A selector with blank around child, sibling and list marks dropped (`a > b` → `a>b`), and inside
+ * a grouped `:is(a, b)` the blank around commas and the brackets (`:is( a, b )` → `:is(a,b)`).
+ */
+const tightSel = (sel) =>
+  tightValue(squash(sel))
+    .replace(/\(\s+/g, "(")
+    .replace(/\s+\)/g, ")")
+    .replace(/\s*([>+~])\s*(?![^(]*\))/g, "$1");
 
 /** Class names the code builds from a value (`p-${kind}`, `st-btn-${look}`, `s${size}` …). */
 export const DYNAMIC =
@@ -210,12 +217,30 @@ const drawable = (sel, words) =>
     return name === "st-phone" || (words.has(name) && !NOT_DRAWN.has(name)) || DYNAMIC.test(name);
   });
 
+/**
+ * A selector without the members of its `:is()` / `:where()` groups that name a class no page
+ * can draw (they never match, so the group matches what is left); null when a group is left empty.
+ */
+export const pruneGroups = (sel, words) => {
+  let empty = false;
+  const out = sel.replace(/:(is|where)\(([^()]*)\)/g, (all, fn, list) => {
+    const keep = splitTop(list, ",")
+      .map(squash)
+      .filter((m) => m && drawable(m, words));
+    if (!keep.length) empty = true;
+    return `:${fn}(${keep.join(", ")})`;
+  });
+  return empty ? null : out;
+};
+
 /** The rules of an at-rule's body, tight and without the selectors no page can draw. */
 function nested(body, words) {
   return statements(body)
     .map(({ prelude, body: b }) => {
       if (prelude.startsWith("@")) return `${squash(prelude)}{${nested(b, words)}}`;
-      const sels = selectors(prelude).filter((s) => drawable(s, words));
+      const sels = selectors(prelude)
+        .map((s) => pruneGroups(s, words))
+        .filter((s) => s && drawable(s, words));
       return sels.length ? `${sels.map(tightSel).join(",")}{${tightDecl(b)}}` : "";
     })
     .join("");
@@ -234,7 +259,8 @@ export function build(sources, words = codeWords()) {
     }
     const sels = selectors(prelude)
       .filter((s) => !s.includes(".st-mini"))
-      .filter((s) => drawable(s, words))
+      .map((s) => pruneGroups(s, words))
+      .filter((s) => s && drawable(s, words))
       .map(tightSel);
     if (!sels.length) continue;
     const decl = tightDecl(body);

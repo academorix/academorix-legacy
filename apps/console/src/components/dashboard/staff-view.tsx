@@ -61,6 +61,7 @@ const columns = (
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1 font-semibold">
             <PersonHoverCard
               avatar={r.avatar}
+              credentials={r.credentials}
               name={r.staff.displayName}
               profileHref={staffProfilePath(r.staff.id, coaches)}
               roleLabel={l.title(r.staff.title)}

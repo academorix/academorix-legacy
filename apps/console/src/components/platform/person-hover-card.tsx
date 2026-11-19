@@ -1,10 +1,12 @@
 import type { AdminStaffRow } from "@academorix/api";
+import type { CredentialKind, CredentialStatus } from "@academorix/domain";
 import { useVerifiedBadge } from "@academorix/api/react";
 import { ShieldCheck } from "@gravity-ui/icons";
 import { Popover } from "@heroui/react";
 import { useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 
+import { CredentialChip, useSafetyLabels } from "@/components/dashboard/safety/kit";
 import { StaffAvatar } from "@/components/dashboard/staff-avatar";
 import { ToneChip } from "@/components/dashboard/tone-chip";
 import { useT } from "@/lib/i18n";
@@ -26,6 +28,8 @@ export interface PersonHoverCardProps {
   /** The role words at this academy, already translated. */
   roleLabel: string;
   avatar?: AdminStaffRow["avatar"];
+  /** Credential status words from the staff list (words only; absent = not shown). */
+  credentials?: AdminStaffRow["credentials"];
   /** Their profile page. */
   profileHref: string;
   /** The trigger content (usually the name). */
@@ -37,6 +41,7 @@ export function PersonHoverCard({
   name,
   roleLabel,
   avatar,
+  credentials,
   profileHref,
   children,
 }: PersonHoverCardProps) {
@@ -121,6 +126,7 @@ export function PersonHoverCard({
               </div>
             </div>
             <VerifiedMark userId={userId} />
+            <CredentialWords credentials={credentials} />
             <Link
               className="type-small font-semibold underline-offset-4 hover:underline"
               to={profileHref}
@@ -143,4 +149,23 @@ function VerifiedMark({ userId }: { userId: string }) {
       <ToneChip icon={ShieldCheck} label={t("console.people360.identityVerified")} tone="success" />
     </div>
   ) : null;
+}
+
+/** Each credential kind with its status chip (icon + word, never colour alone); words only. */
+function CredentialWords({ credentials }: { credentials: PersonHoverCardProps["credentials"] }) {
+  const t = useT();
+  const labels = useSafetyLabels();
+  if (!credentials?.length) return null;
+  return (
+    <ul aria-label={t("console.personCard.credentials")} className="flex flex-col gap-1.5">
+      {credentials.map((c) => (
+        <li key={c.kind} className="flex flex-wrap items-center justify-between gap-2">
+          <span className="type-small text-muted">
+            {labels.credentialKind(c.kind as CredentialKind)}
+          </span>
+          <CredentialChip status={c.status as CredentialStatus} />
+        </li>
+      ))}
+    </ul>
+  );
 }

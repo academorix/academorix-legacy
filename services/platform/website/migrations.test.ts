@@ -195,4 +195,56 @@ describe("website migrations", () => {
       }
     });
   });
+
+  it("migration 6 drops the seeded intercom row, leaves one an operator edited, and is idempotent", async () => {
+    const sql = readFileSync(join(__dirname, "migrations", "6_drop_intercom.up.sql"), "utf8");
+    // The same statement, run for two keys of this test (a row under the real key would show up in the
+    // other test files that assert there is no intercom provider while they run).
+    expect(sql).toMatch(/WHERE key = 'intercom' AND changed_by IS NULL;/);
+    const suffix = randomUUID().slice(0, 8);
+    const edited = `zz-test-migration6-edited-${suffix}`;
+    const seeded = `zz-test-migration6-seeded-${suffix}`;
+    await withGlobal(await getOrm(), async (em) => {
+      const c = em.getConnection();
+      const has = async (key: string) =>
+        (
+          await c.execute<{ n: number }[]>(
+            `SELECT count(*)::int AS n FROM website_providers WHERE key = ?`,
+            [key],
+          )
+        )[0]!.n;
+      const run = (key: string) => c.execute(sql.replace("key = 'intercom'", `key = '${key}'`));
+      try {
+        await c.execute(
+          `INSERT INTO website_providers (key, show_on_site, wording, subprocessor, processing_location, purpose, changed_by, changed_at) VALUES
+             (?, true, '{}', false, 'Ireland', '{}', gen_random_uuid(), now()),
+             (?, true, '{}', false, NULL, '{}', NULL, now())`,
+          [edited, seeded],
+        );
+        await run(edited);
+        await run(seeded);
+        expect(await has(edited)).toBe(1);
+        expect(await has(seeded)).toBe(0);
+        await run(edited); // idempotent
+        await run(seeded);
+        expect(await has(edited)).toBe(1);
+        expect(await has(seeded)).toBe(0);
+      } finally {
+        await c.execute(`DELETE FROM website_providers WHERE key IN (?, ?)`, [edited, seeded]);
+      }
+    });
+  });
+
+  it("migration 7's public claim is the owner's decision, written in the migration (no history row by design)", () => {
+    const sql = readFileSync(
+      join(__dirname, "migrations", "7_sport_ai_topics_live.up.sql"),
+      "utf8",
+    );
+    expect(sql).toMatch(/Owner decision/);
+    expect(sql).toMatch(/owner's decision/);
+    expect(sql).toMatch(/AND changed_by IS NULL;/);
+    // It is the ONLY statement: it writes to no history table.
+    expect(sql).not.toMatch(/website_changes\s*\(/);
+    expect(sql.match(/\b(INSERT|UPDATE|DELETE)\b/g)).toEqual(["UPDATE"]);
+  });
 });

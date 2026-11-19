@@ -517,6 +517,22 @@ describe("R3: a refunded pack takes back its unused credits", () => {
     );
     expect(q.exceptions[0]).toMatchObject({ sessionId: null, units: 1, invoiceId: o.invoice!.id });
   });
+
+  it("N6: the lists tell each caller whether they may decide extras / resolve exceptions", async () => {
+    const { w } = await academy("n6can", {});
+    const mine = await commerce.listEntitlementExceptions(
+      { status: "all" },
+      { authData: w.finance },
+    );
+    expect(mine.canResolve).toBe(true);
+    const desk = await commerce.listEntitlementExceptions(
+      { status: "all" },
+      { authData: w.frontDesk },
+    );
+    expect(desk.canResolve).toBe(false);
+    expect((await commerce.listExtras({}, { authData: w.finance })).canDecide).toBe(true);
+    expect((await commerce.listExtras({}, { authData: w.frontDesk })).canDecide).toBe(false);
+  });
 });
 
 // --- D4 --------------------------------------------------------------------------------------------

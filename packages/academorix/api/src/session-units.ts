@@ -343,7 +343,7 @@ export interface SessionUnitsApi {
   staffExtras(query?: {
     status?: string;
     athleteId?: string;
-  }): Promise<{ extras: readonly StaffExtra[]; open: number }>;
+  }): Promise<{ extras: readonly StaffExtra[]; open: number; canDecide: boolean }>;
   decideExtras(
     input: Idempotent & {
       ids: readonly string[];
@@ -357,7 +357,11 @@ export interface SessionUnitsApi {
     status?: "open" | "resolved" | "all";
     kind?: EntitlementExceptionKind;
     athleteId?: string;
-  }): Promise<{ exceptions: readonly EntitlementException[]; open: number }>;
+  }): Promise<{
+    exceptions: readonly EntitlementException[];
+    open: number;
+    canResolve: boolean;
+  }>;
   resolveEntitlementExceptions(
     input: Idempotent & {
       ids: readonly string[];

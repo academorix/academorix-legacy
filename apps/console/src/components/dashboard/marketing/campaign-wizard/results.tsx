@@ -102,6 +102,62 @@ function CampaignResultsBody({
         ))}
       </KpiStrip>
 
+      {data.ab ? (
+        <div className="space-y-1" data-testid="campaign-ab-results">
+          <p className="type-label text-muted">{t("marketing.ab.results")}</p>
+          <p className="type-small" aria-live="polite">
+            {data.ab.winner
+              ? t("marketing.ab.winnerIs", {
+                  key: data.ab.winner.toUpperCase(),
+                  metric: t.dynamic(`marketing.ab.metricName.${data.ab.metric}`, data.ab.metric),
+                })
+              : data.ab.decideAt
+                ? t("marketing.ab.decidesAt", { time: when(data.ab.decideAt) })
+                : t("marketing.ab.notStarted")}
+          </p>
+          <SummaryTable
+            caption={t("marketing.ab.results")}
+            columns={[
+              {
+                id: "variant",
+                header: t("marketing.ab.variantColumn"),
+                cell: (v) =>
+                  v.key === data.ab!.winner
+                    ? `${t("marketing.ab.variant", { key: v.key.toUpperCase() })} · ${t("marketing.ab.winner")}`
+                    : t("marketing.ab.variant", { key: v.key.toUpperCase() }),
+              },
+              {
+                id: "recipients",
+                header: t("marketing.results.recipients"),
+                align: "end",
+                cell: (v) => n(v.recipients),
+              },
+              {
+                id: "sent",
+                header: t("marketing.results.sent"),
+                align: "end",
+                cell: (v) => n(v.sent),
+              },
+              {
+                id: "metric",
+                header: t.dynamic(`marketing.ab.metricName.${data.ab.metric}`, data.ab.metric),
+                align: "end",
+                cell: (v) => n(v[data.ab!.metric]),
+              },
+              {
+                id: "rate",
+                header: t("marketing.ab.rate"),
+                align: "end",
+                cell: (v) => t("marketing.ab.percent", { n: Math.round(v.rate * 1000) / 10 }),
+              },
+            ]}
+            getRowId={(v) => v.key}
+            minWidth={480}
+            rows={data.ab.variants}
+          />
+        </div>
+      ) : null}
+
       {channels.length ? (
         <div className="space-y-1">
           <p className="type-label text-muted">{t("marketing.results.byChannel")}</p>

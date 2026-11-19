@@ -60,3 +60,14 @@ describe("validateConsoleLayoutRoleDefaults", () => {
     ).toBe("coach: hides a page that is always shown");
   });
 });
+
+describe("a layout value has a total size cap (FU-NR23-2)", () => {
+  it("refuses a value larger than CONSOLE_LAYOUT_MAX_BYTES as JSON", () => {
+    const huge = { ...EMPTY_CONSOLE_LAYOUT, settings: ["x".repeat(40_000)] };
+    expect(validateConsoleLayout(huge)).toBe("is too large");
+    expect(validateConsoleLayout(EMPTY_CONSOLE_LAYOUT)).toBeNull();
+    expect(validateConsoleLayoutRoleDefaults({ v: 1, roles: { coach: huge } })).toBe(
+      "is too large",
+    );
+  });
+});

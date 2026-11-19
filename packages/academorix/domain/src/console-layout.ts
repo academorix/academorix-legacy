@@ -38,6 +38,12 @@ export const CONSOLE_LAYOUT_UNHIDEABLE: readonly string[] = ["overview", "activi
 
 const LIST_MAX = 200;
 
+/** The most a stored layout value may take, as JSON (a role-defaults value: all its roles). */
+export const CONSOLE_LAYOUT_MAX_BYTES = 32_768;
+
+const tooBig = (value: unknown): boolean =>
+  new TextEncoder().encode(JSON.stringify(value)).length > CONSOLE_LAYOUT_MAX_BYTES;
+
 export const EMPTY_CONSOLE_LAYOUT: ConsoleLayoutValue = {
   v: 1,
   sections: [],
@@ -68,6 +74,7 @@ function idList(value: unknown, max: number): string | null {
 export function validateConsoleLayout(value: unknown): string | null {
   if (typeof value !== "object" || value === null || Array.isArray(value))
     return "must be an object";
+  if (tooBig(value)) return "is too large";
   const v = value as Partial<Record<keyof ConsoleLayoutValue, unknown>>;
   if (v.v !== 1) return "must have v: 1";
   for (const key of ["sections", "hidden", "settings"] as const) {
@@ -95,6 +102,7 @@ export function validateConsoleLayout(value: unknown): string | null {
 export function validateConsoleLayoutRoleDefaults(value: unknown): string | null {
   if (typeof value !== "object" || value === null || Array.isArray(value))
     return "must be an object";
+  if (tooBig(value)) return "is too large";
   const v = value as { v?: unknown; roles?: unknown };
   if (v.v !== 1) return "must have v: 1";
   if (typeof v.roles !== "object" || v.roles === null || Array.isArray(v.roles))

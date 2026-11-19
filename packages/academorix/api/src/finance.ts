@@ -101,6 +101,10 @@ export interface ExpenseView {
   receipt: FileRef | null;
   status: ExpenseStatus;
   submittedByName: string;
+  /** Who submitted the claim (`usr_…`). */
+  submittedById: Id<"user">;
+  /** The caller submitted this claim (the server's answer). */
+  mine: boolean;
   submittedAt: Iso;
   decidedByName: string | null;
   decidedAt: Iso | null;

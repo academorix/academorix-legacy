@@ -44842,6 +44842,16 @@ export namespace tenancy {
             hasApproved: boolean
         }
 
+        /**
+         * Credential status words per kind (valid / expiring / expired / missing / unverified), from
+         * safety in one call for the page; never a reference, issuer, date or document. Absent when
+         * safety didn't answer (the list still loads).
+         */
+        credentials?: {
+            kind: string
+            status: string
+        }[]
+
         email: string
         phone: string | null
         teams: {
@@ -44872,6 +44882,16 @@ export namespace tenancy {
             status: src.StaffPhotoStatus
             hasApproved: boolean
         }
+
+        /**
+         * Credential status words per kind (valid / expiring / expired / missing / unverified), from
+         * safety in one call for the page; never a reference, issuer, date or document. Absent when
+         * safety didn't answer (the list still loads).
+         */
+        credentials?: {
+            kind: string
+            status: string
+        }[]
 
         email: string
         phone: string | null

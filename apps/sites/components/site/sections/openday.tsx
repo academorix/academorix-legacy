@@ -85,7 +85,7 @@ export function OpenDaySection({
           ) : null}
         </div>
         {s.cta || s.secondary ? (
-          <div className="sx-oda">
+          <div className="sx-oda" data-st-primary="">
             <Btn ctx={ctx} link={s.cta} />
             <Btn ctx={ctx} link={s.secondary} look="ghost" />
           </div>

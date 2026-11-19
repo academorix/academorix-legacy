@@ -30,6 +30,10 @@
 name: sites-smoke
 
 on:
+  # A measurement run before this file is on the default branch (workflow_dispatch needs it there): the Build Box
+  # pushes a branch of exactly this name at the commit to measure (a ref that carries the sites-revamp pieces).
+  push:
+    branches: ["measure/sites-smoke"]
   workflow_dispatch:
 
 concurrency:

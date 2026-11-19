@@ -406,6 +406,11 @@ Emoji picker (community reactions): built from HeroUI components (search field +
 
 - **Tokens only.** `bg-surface`, `text-muted`, `bg-accent`, `border-default` … No hex, rgb or arbitrary
   Tailwind colours outside token files and charts (`check-platform` enforces it in the console).
+  One written exception: colour DATA that a library control needs in a fixed notation, such as the
+  swatches a visitor tries on a sample academy (`apps/web/components/land/sections/white-label/try-colour.tsx`,
+  `ColorSwatchPicker` reads hex while the programme tokens are oklch). Each literal is its token converted to
+  sRGB, the screen paints from the tokens, and a node test (`apps/web/scripts/try-colour.test.mjs`) holds
+  every literal within one step of its token. A hex that only styles is never allowed.
 - **Readable accent.** Volt (`--accent`) is a fill with `accent-foreground` on it; on a light surface it is 1.2:1, so it
   is never text, an icon, a border or a ring there. Use `text-mark` / `border-mark` / `ring-mark` (the readable accent,
   AA-gated), `text-link` for links and `text-warning-text` for amber text. Fields carry a 1px edge in both modes

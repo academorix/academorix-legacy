@@ -383,7 +383,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
     if (navId) rememberRecent(userId, navId);
   }, [userId, navId]);
   const { t, dir } = useI18n();
-  // Support chat for staff (spec 046; Chatwoot or Intercom by `support.chat.provider`, default
+  // Support chat for staff (spec 046; Chatwoot when `support.chat.provider` says so, default
   // none): loads / shuts down by route, session and impersonation.
   const chat = useSupportChat();
 

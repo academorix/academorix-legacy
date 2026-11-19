@@ -501,11 +501,7 @@ function HelpHome({
 
       {chat?.enabled ? (
         <p className="type-caption border-t border-separator pt-3 text-muted">
-          {chat.provider === "chatwoot"
-            ? t("support.chat.privacy.chatwoot")
-            : t("support.chat.privacy", {
-                region: t(`support.chat.region.${chat.region as "us" | "eu" | "au"}`),
-              })}
+          {t("support.chat.privacy.chatwoot")}
         </p>
       ) : null}
     </div>

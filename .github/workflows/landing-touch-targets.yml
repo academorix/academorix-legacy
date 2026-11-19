@@ -1,0 +1,89 @@
+# landing-touch-targets — the phone-width measurement of the landing's touch targets (feature audit WB-9,
+# tests/e2e/landing/touch-targets.spec.ts): every visible control under 44 x 44 CSS px on six pages at 375 x 812.
+#
+#   By hand only (workflow_dispatch). Test only: nothing here deploys, no environment, no secret beyond the
+#   HeroUI / Uniwind licence tokens every build needs. No backend: the landing builds and starts by itself
+#   (the config's webServer for E2E_ONLY=landing), as in the e2e landing rows. The `landing-mobile` project is not
+#   in e2e.yml ("add when green"), so this is where it runs.
+#
+# REPORT FIRST: the run passes and prints one line per control under 44 px (`touch-targets | <page> | <w>x<h> |
+# under 44 / UNDER 24 | "<name>" | <path>`), copies them to the step summary and uploads the report. Tick `enforce` to
+# fail on controls under 24 px (the WCAG 2.2 AA floor).
+name: landing-touch-targets
+
+on:
+  workflow_dispatch:
+    inputs:
+      enforce:
+        description: "Fail the run on a control under 24 px (LANDING_TOUCH_ENFORCE=1). Default: report only."
+        type: boolean
+        default: false
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  touch-targets:
+    name: landing touch targets (375 px)
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 45
+    env:
+      CI: "1"
+      TURBO_TELEMETRY_DISABLED: 1
+      E2E_ONLY: landing
+      LANDING_TOUCH_ENFORCE: ${{ inputs.enforce && '1' || '0' }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        with:
+          heroui-token: ${{ secrets.HEROUI_AUTH_TOKEN }}
+          uniwind-token: ${{ secrets.UNIWIND_AUTH_TOKEN }}
+      - name: Chromium
+        shell: bash
+        # As e2e.yml: on a self-hosted runner the system libraries install under one machine-wide lock and the
+        # browser goes into this runner's own temp folder; GitHub-hosted runners keep the plain install.
+        run: |
+          if [ "${{ runner.environment }}" = "self-hosted" ]; then
+            echo "PLAYWRIGHT_BROWSERS_PATH=${{ runner.temp }}/ms-playwright" >> "$GITHUB_ENV"
+            export PLAYWRIGHT_BROWSERS_PATH="${{ runner.temp }}/ms-playwright"
+            flock -w 900 /tmp/academorix-ci-apt.lock pnpm --filter @academorix/e2e exec playwright install-deps chromium
+            pnpm --filter @academorix/e2e exec playwright install chromium
+          else
+            pnpm --filter @academorix/e2e exec playwright install --with-deps chromium
+          fi
+      - name: Measure (touch targets, landing-mobile)
+        shell: bash
+        # No retries: a measurement that passes on a second try is not a measurement. pipefail keeps the exit code of
+        # Playwright through the tee.
+        run: |
+          set -o pipefail
+          pnpm --filter @academorix/e2e exec playwright test --project=landing-mobile touch-targets --workers=2 --retries=0 \
+            2>&1 | tee "$RUNNER_TEMP/touch-targets.log"
+      - name: Findings in the step summary
+        if: ${{ always() }}
+        shell: bash
+        run: |
+          {
+            echo "### Landing touch targets (375 x 812)"
+            echo
+            if grep -q 'touch-targets |' "$RUNNER_TEMP/touch-targets.log" 2>/dev/null; then
+              echo '```'
+              grep 'touch-targets |' "$RUNNER_TEMP/touch-targets.log"
+              echo '```'
+            else
+              echo "No report line was written (the run stopped before the measurement; see the Playwright step)."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: ${{ always() }}
+        with:
+          name: landing-touch-targets
+          path: |
+            tests/e2e/playwright-report
+            tests/e2e/test-results
+          if-no-files-found: warn
+          retention-days: 14

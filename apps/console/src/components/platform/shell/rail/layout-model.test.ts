@@ -81,13 +81,15 @@ describe("applyLayout", () => {
   it("recomputes single and href when a section loses pages", () => {
     const section = railSections(rail()).find(
       (s) =>
-        s.pages.length === 2 &&
+        s.pages.length >= 2 &&
         !s.pages.some((p) => ["overview", "activity", "privacy"].includes(p.id)),
     );
     assert.ok(section);
-    const [a, b] = section.pages;
-    assert.ok(a && b);
-    const out = railSections(applyLayout(rail(), layout({ hidden: [a.id] }))).find(
+    // Hide every page but the last: whatever the section's size today, one page is left.
+    const b = section.pages[section.pages.length - 1];
+    assert.ok(b);
+    const hidden = section.pages.filter((p) => p.id !== b.id).map((p) => p.id);
+    const out = railSections(applyLayout(rail(), layout({ hidden }))).find(
       (s) => s.id === section.id,
     );
     assert.equal(out?.single, true);

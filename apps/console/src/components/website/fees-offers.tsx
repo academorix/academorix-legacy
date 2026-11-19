@@ -442,7 +442,7 @@ function ChooseOffers({
                           <span
                             aria-hidden
                             className={clsx(
-                              "mt-0.5 grid size-6 shrink-0 place-items-center rounded-full border-2",
+                              "mt-0.5 grid size-6 shrink-0 place-items-center rounded-control border-2",
                               on ? "border-accent bg-accent/15 text-accent" : "border-separator",
                             )}
                           >

@@ -5,7 +5,7 @@ import {
   type SiteLocale,
   type SitePlacedAiDraft,
 } from "@academorix/domain";
-import { Button } from "@heroui/react";
+import { Button, Chip } from "@heroui/react";
 import { useMemo } from "react";
 
 import { AiMark, Notice, notify } from "@/components/platform";
@@ -27,16 +27,17 @@ import { requestAssistant, setAssistantDock, useAssistantDock } from "./assistan
 export function AiDraftTag({ className }: { className?: string }) {
   const t = useT();
   return (
-    <span
-      className={[
-        "inline-flex h-[22px] shrink-0 items-center gap-1.5 rounded-full bg-night px-2 type-caption font-semibold! whitespace-nowrap text-paper",
-        className ?? "",
-      ].join(" ")}
+    <Chip
+      className={["shrink-0 bg-night text-paper", className ?? ""].join(" ")}
       data-slot="ai-draft-tag"
+      size="sm"
+      variant="soft"
     >
       <AiMark size={12} />
-      {t("console.website.assistant.aiDraft")}
-    </span>
+      <Chip.Label className="whitespace-nowrap">
+        {t("console.website.assistant.aiDraft")}
+      </Chip.Label>
+    </Chip>
   );
 }
 

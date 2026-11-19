@@ -486,7 +486,7 @@ function BannerPreview({
                     {w("console.website.widgets.app.free")}
                   </span>
                 </span>
-                <span className="type-caption rounded-full bg-background px-2.5 py-1 font-semibold! ring-1 ring-separator">
+                <span className="type-caption rounded-control bg-background px-2.5 py-1 font-semibold! ring-1 ring-separator">
                   {w("console.website.widgets.app.view")}
                 </span>
               </div>

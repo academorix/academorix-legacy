@@ -1,6 +1,6 @@
 import { Check, ChevronLeft, ChevronRight, Xmark } from "@gravity-ui/icons";
 import { Sheet } from "@heroui-pro/react/sheet";
-import { Button, Tabs } from "@heroui/react";
+import { Button, Chip, Tabs } from "@heroui/react";
 import { Segment } from "@heroui-pro/react/segment";
 import { clsx } from "clsx";
 import type { ComponentType, ReactNode, SVGProps } from "react";
@@ -73,9 +73,15 @@ export function EditorTabs<T extends string>({
             >
               {tab.label}
               {tab.count != null ? (
-                <span className="ms-1.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-default px-1 type-caption leading-none font-semibold! tabular-nums text-default-foreground">
-                  {tab.count}
-                </span>
+                <Chip
+                  className="ms-1.5 h-[18px] min-w-[18px] justify-center bg-default px-1 text-default-foreground"
+                  size="sm"
+                  variant="soft"
+                >
+                  <Chip.Label className="leading-none font-semibold! tabular-nums">
+                    {tab.count}
+                  </Chip.Label>
+                </Chip>
               ) : null}
               <Tabs.Indicator className="h-[3px] bg-[var(--mark)]" />
             </Tabs.Tab>

@@ -488,7 +488,7 @@ export function ScheduleActivity() {
           {ran ? (
             <span
               aria-label={t("console.website.schedule.scheduleIcon")}
-              className="grid size-8 shrink-0 place-items-center rounded-full bg-surface-tertiary"
+              className="grid size-8 shrink-0 place-items-center rounded-control bg-surface-tertiary"
               role="img"
             >
               <Clock aria-hidden className="size-4" />

@@ -431,7 +431,7 @@ Budgets: Lighthouse accessibility 95 and SEO 100 (`figentra.yaml`); there is no 
 
 Every landing form posts through `lib/forms/post.ts` (`sendForm` is the one request, `postForm` reads the answer into `sent`, `already`, `invalid`, `limit` or `failed`); `submitForm`, `submitLeadForm`, `submitDemo` and `submitApplication` are thin adapters that keep their own failure names, and `scripts/post-form.test.mjs` proves each against its old code row by row (HIGH RISK, forms): change none of them without a new oracle row.
 
-The shared state of a landing form is the pure reducer `components/land/kit/land-form-machine.ts` with the hook `kit/use-land-form.ts` over it (stage A of P6: built and tested by `scripts/land-form-machine.test.mjs`; no form uses it yet, each switch is its own HIGH RISK commit proved by an idle-state html-snapshot and a browser comparison).
+The shared state of a landing form is the pure reducer `components/land/kit/land-form-machine.ts` with the hook `kit/use-land-form.ts` over it (built and tested by `scripts/land-form-machine.test.mjs`). The beta form (`sections/apps/beta-form.tsx`), the two contact forms (`sections/orgs/contact-form.tsx`, `sections/company/contact-form.tsx`), the Oversight briefing form and the DPA form use it; the newsletter (`sections/library/subscribe-form.tsx`), the add-on notify dialog (`sections/addons/shared/notify.tsx`), the founding application, the demo form and the certificate check keep their own state. Moving another form over is its own HIGH RISK commit proved by an idle-state html-snapshot and a browser comparison.
 
 ### Commits
 

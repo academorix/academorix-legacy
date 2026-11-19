@@ -8,7 +8,7 @@ import {
   useFinanceSetup,
   useSaveBudget,
 } from "@academorix/api/react";
-import { currencyExponent, expenseAccount, formatMoney } from "@academorix/domain";
+import { expenseAccount, formatMoney } from "@academorix/domain";
 import { CircleCheck, CircleExclamation, Clock } from "@gravity-ui/icons";
 import { BarChart } from "@heroui-pro/react/bar-chart";
 import { Button } from "@heroui/react";
@@ -105,7 +105,6 @@ export function FinanceOverviewView() {
   const o = q.data;
   const cur = o?.report.currency ?? setup.data?.currency ?? academy.currency;
   const m = (n: number) => formatMoney({ amountMinor: n, currency: cur });
-  const major = (n: number) => n / 10 ** currencyExponent(cur);
   const total = o?.report.total;
 
   return (
@@ -247,16 +246,16 @@ export function FinanceOverviewView() {
                     aria-label={t("console.finance.overview.chartAria")}
                     data={o.report.months.map((x) => ({
                       month: monthLabel(x.month),
-                      revenue: major(x.revenueMinor),
-                      refunds: major(x.refundsMinor),
-                      expenses: major(x.expensesMinor),
-                      payroll: major(x.payrollMinor),
+                      revenue: x.revenueMinor,
+                      refunds: x.refundsMinor,
+                      expenses: x.expensesMinor,
+                      payroll: x.payrollMinor,
                     }))}
                     height={260}
                   >
                     <BarChart.Grid vertical={false} />
                     <BarChart.XAxis dataKey="month" />
-                    <BarChart.YAxis width={64} />
+                    <BarChart.YAxis tickFormatter={(v: number) => m(v)} width={96} />
                     {SERIES.map((s) => (
                       <BarChart.Bar
                         key={s.key}
@@ -271,7 +270,7 @@ export function FinanceOverviewView() {
                         <BarChart.TooltipContent
                           valueFormatter={(v: number | string) =>
                             formatMoney({
-                              amountMinor: Math.round(Number(v) * 10 ** currencyExponent(cur)),
+                              amountMinor: Math.round(Number(v)),
                               currency: cur,
                             })
                           }

@@ -36,7 +36,8 @@ import { getOrm } from "./orm";
  *                live), visitors see the academy's free address, the 14-day background watch
  *                starts again and the owner's "Check now" brings it back
  *
- * Not audited per check (a system run); the demotion is logged as a warning without the host's owner.
+ * Not audited per check (a system run); the demotion is logged as a warning without the host's owner
+ * and leaves one `custom_domain.taken_out_of_service` audit line (id, host name, reason word).
  */
 
 /** Days in a row of unknown looks after which a host is flagged as not routed (F71). */
@@ -143,12 +144,6 @@ export async function checkLiveDomain(
   if (d.kind === "unknown") return d;
   const problem = d.kind === "healthy" ? null : d.problem;
   const found = d.kind === "healthy" ? null : d.found;
-  // The host is going out of service: the sessions signed in on a console host end with it (SI11), and
-  // this goes out BEFORE the demotion is written. If it cannot be sent, nothing is demoted and the
-  // domain stays due: tomorrow's look tries both again (follow-ups 51 and 56), instead of leaving a
-  // demoted host whose sessions were never ended.
-  if (d.kind === "demote" && row.purpose === "console")
-    await endSessionsOnHost(tenant.tenantID, row.hostname);
   await withTenant(orm, tenant, async (em) => {
     if (d.kind === "demote") {
       await em.execute(
@@ -172,6 +167,13 @@ export async function checkLiveDomain(
            health_due_at = NULL WHERE domain_id = ?`,
         [now, WATCH_DAYS, uuid],
       );
+      // The host is going out of service: the sessions signed in on a console host end with it (SI11).
+      // This goes out AFTER the demotion is written and INSIDE the same transaction (follow-ups 51
+      // and 56): if the event cannot be published the demotion rolls back with it, so the domain is
+      // still live and still due and tomorrow's look does both again; and the event is never sent for
+      // a demotion that failed to write (sessions ended on a host that keeps serving). Only a commit
+      // that fails after the event leaves the first state, and that run is repeated the same way.
+      if (row.purpose === "console") await endSessionsOnHost(tenant.tenantID, row.hostname);
       return;
     }
     await em.execute(
@@ -179,6 +181,8 @@ export async function checkLiveDomain(
          certificate_valid_until = ?, cf_error = ?,
          attention_since = ?, grace_until = ?, attention_notified_at = ?, health_unknown_since = NULL
        WHERE id = ? AND tenant_id = ?::uuid`,
+      // `attention_notified_at` is only ever kept or cleared here; it is stamped below, after a
+      // notice reached an address (a stamp written before the send would mark a mail that never went).
       [
         d.kind === "healthy" ? "healthy" : "attention",
         now,
@@ -193,12 +197,7 @@ export async function checkLiveDomain(
           : d.kind === "attention_new"
             ? d.graceUntil
             : (row.grace_until ?? null),
-        d.kind === "healthy"
-          ? null
-          : d.kind === "attention_new" ||
-              (d.kind === "attention_still" && !row.attention_notified_at)
-            ? now
-            : (row.attention_notified_at ?? null),
+        d.kind === "healthy" ? null : (row.attention_notified_at ?? null),
         uuid,
         tenantUuid,
       ],
@@ -211,7 +210,7 @@ export async function checkLiveDomain(
     ]);
   });
   // The notice goes out on the first day of a problem, at the takedown, and again on a later look when the
-  // first one reached nobody (`attention_notified_at` is cleared below when no address took it).
+  // first one reached nobody (`attention_notified_at` stays empty until an address took it).
   const mailDue =
     d.kind === "attention_new" ||
     d.kind === "demote" ||
@@ -245,12 +244,15 @@ export async function checkLiveDomain(
       },
       `attention:${row.id}:${d.kind}:${now.toISOString().slice(0, 10)}`,
     );
-    // Nobody got it (every address failed, or there is none): the next look sends it again (follow-up 53).
-    if (!sent.length && d.kind !== "demote")
+    // Somebody got it: only now is the domain marked as notified. Nobody got it (every address failed,
+    // there is none, or this run stopped before the send): it stays unmarked and the next look sends it
+    // again (follow-up 53). A demoted row has no notice state to keep: it goes live afresh.
+    if (sent.length && d.kind !== "demote")
       await withTenant(orm, tenant, (em) =>
         em.execute(
-          `UPDATE custom_domains SET attention_notified_at = NULL WHERE id = ? AND tenant_id = ?::uuid`,
-          [uuid, tenantUuid],
+          `UPDATE custom_domains SET attention_notified_at = ?
+            WHERE id = ? AND tenant_id = ?::uuid AND attention_notified_at IS NULL AND health = 'attention'`,
+          [now, uuid, tenantUuid],
         ),
       );
   }
@@ -262,7 +264,12 @@ export async function checkLiveDomain(
     await recordSystemAudit(tenant.tenantID, "Domains", {
       action: "custom_domain.taken_out_of_service",
       scopePath: "root",
-      target: { type: "settings", id: `domain:${row.id}`, label: row.hostname },
+      // The domain's own public id, like added / verified / removed, so the line shows in its history.
+      target: {
+        type: "custom_domain",
+        id: toPublicId("customDomain", row.id),
+        label: row.hostname,
+      },
       changes: [{ field: "problem", before: null, after: String(problem), class: "public" }],
       dedupeKey: `domain.demoted:${row.id}:${now.toISOString().slice(0, 10)}`,
     }).catch((e) =>
@@ -270,7 +277,6 @@ export async function checkLiveDomain(
         error: e instanceof Error ? e.name : "unknown",
       }),
     );
-    // The host is out of service: the sessions signed in on a console host end with it (SI11).
   }
   return d;
 }

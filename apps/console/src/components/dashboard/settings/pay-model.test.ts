@@ -213,3 +213,24 @@ describe("setupSteps", () => {
     assert.equal(s[3], "in_review");
   });
 });
+
+describe("figuresOf with a statement", () => {
+  it("shows the statement closing when Stripe was not read", () => {
+    const f = figuresOf(
+      { balanceMinor: 10_000, statement: { closingMinor: 9_000 } },
+      "unavailable",
+    );
+    assert.equal(f.availableMinor, 9_000);
+    assert.equal(f.fromStatement, true);
+  });
+  it("keeps the ledger balance when there is no statement", () => {
+    const f = figuresOf({ balanceMinor: 10_000 }, "not_connected");
+    assert.equal(f.availableMinor, 10_000);
+    assert.equal(f.fromStatement, false);
+  });
+  it("keeps Stripe's figure when Stripe was read", () => {
+    const f = figuresOf({ ...balance, statement: { closingMinor: 1 } }, "ok");
+    assert.equal(f.availableMinor, 8_000);
+    assert.equal(f.fromStatement, false);
+  });
+});

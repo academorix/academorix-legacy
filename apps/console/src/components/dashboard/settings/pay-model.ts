@@ -127,11 +127,15 @@ export interface BalanceLike {
   nextPayout?: { amountMinor: number; arrivalDate: string; status: string } | null;
   lastReconciledAt?: string | null;
   driftMinor?: number | null;
+  /** This month's statement from the same answer; its closing is the ledger balance as of now. */
+  statement?: { closingMinor: number } | null;
 }
 
 export interface BalanceFigures {
   /** `stripe`: read from Stripe just now. `ledger`: our ledger only, Stripe was not read. */
   source: "stripe" | "ledger";
+  /** True when "available" is the statement's closing, read from the same answer (one truth). */
+  fromStatement: boolean;
   availableMinor: number;
   /** Null: not known (Stripe not read). Never a zero standing in for "unknown". */
   onTheWayMinor: number | null;
@@ -150,6 +154,7 @@ export function figuresOf(b: BalanceLike, stripe: StripeRead | undefined): Balan
   return read
     ? {
         source: "stripe",
+        fromStatement: false,
         availableMinor: b.availableMinor ?? 0,
         onTheWayMinor: b.onTheWayMinor ?? null,
         heldMinor: b.heldMinor ?? 0,
@@ -157,7 +162,10 @@ export function figuresOf(b: BalanceLike, stripe: StripeRead | undefined): Balan
       }
     : {
         source: "ledger",
-        availableMinor: b.balanceMinor,
+        // The ledger balance and the statement's closing come from two reads that can differ under
+        // a concurrent posting; the statement's closing is the one the screen shows beside its lines.
+        fromStatement: b.statement != null,
+        availableMinor: b.statement ? b.statement.closingMinor : b.balanceMinor,
         onTheWayMinor: null,
         heldMinor: b.heldMinor ?? 0,
         nextPayout: null,

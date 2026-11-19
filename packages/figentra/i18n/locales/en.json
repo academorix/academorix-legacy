@@ -26959,7 +26959,7 @@
   "console.match.panel.recorded": "Logged",
   "console.match.panel.failed": "Could not log that. Try again.",
   "console.match.panel.voided": "Entry removed",
-  "console.match.panel.remove": "Remove this entry from the log",
+  "console.match.panel.remove": "Undo: remove this entry from the log",
   "console.match.panel.undo": "Undo",
   "console.match.panel.logEmpty": "Nothing logged yet.",
   "console.match.panel.logPanel": "Live log and quick add",

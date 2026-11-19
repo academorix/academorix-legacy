@@ -26961,7 +26961,7 @@
   "console.match.panel.recorded": "Записано",
   "console.match.panel.failed": "Не удалось записать. Попробуйте ещё раз.",
   "console.match.panel.voided": "Запись удалена",
-  "console.match.panel.remove": "Убрать запись из журнала",
+  "console.match.panel.remove": "Отменить: убрать запись из журнала",
   "console.match.panel.undo": "Отменить",
   "console.match.panel.logEmpty": "Пока ничего не записано.",
   "console.match.panel.logPanel": "Журнал матча и быстрая запись",

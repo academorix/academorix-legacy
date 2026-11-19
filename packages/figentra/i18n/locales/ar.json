@@ -26959,7 +26959,7 @@
   "console.match.panel.recorded": "تم التسجيل",
   "console.match.panel.failed": "تعذّر التسجيل. حاول مرة أخرى.",
   "console.match.panel.voided": "تمت إزالة الإدخال",
-  "console.match.panel.remove": "إزالة هذا الإدخال من السجل",
+  "console.match.panel.remove": "تراجع: إزالة هذا الإدخال من السجل",
   "console.match.panel.undo": "تراجع",
   "console.match.panel.logEmpty": "لا شيء مسجّل بعد.",
   "console.match.panel.logPanel": "السجل المباشر والإضافة السريعة",

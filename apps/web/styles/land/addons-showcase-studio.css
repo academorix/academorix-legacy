@@ -1932,6 +1932,7 @@
     --mark: var(--ink);
     --accent: var(--ink);
     --accent-foreground: var(--volt);
+    --key-edge: var(--ink);
     position: relative;
     padding: 96px var(--ld-gutter) 104px;
     background: var(--volt);

@@ -3509,6 +3509,9 @@
   --mark: var(--ink);
   --accent: var(--ink);
   --accent-foreground: var(--chalk);
+  /* L19: the band re-sets the key's face, its text and its ledge: ink on lime 16:1, chalk on ink 18:1,
+     the ink ledge against the lime band 16:1, the same in both themes (the slab is lime in both). */
+  --key-edge: var(--ink);
   --accent-soft-foreground: var(
     --ink
   ); /* the flat secondary button's label: chalk in dark was 1.4:1 on lime */
@@ -3566,4 +3569,5 @@
 .ov-slab .ov-form.light {
   --accent: var(--ink);
   --accent-foreground: var(--chalk);
+  --key-edge: var(--ink);
 }

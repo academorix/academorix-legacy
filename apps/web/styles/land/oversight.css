@@ -1211,6 +1211,7 @@
   .ov-slab .ov-form {
     --accent: var(--ink);
     --accent-foreground: var(--chalk);
+    --key-edge: var(--ink);
     box-shadow: 0 24px 48px -24px color-mix(in oklch, var(--ink) 40%, transparent);
   }
 

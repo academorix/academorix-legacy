@@ -1551,6 +1551,7 @@
   --link: var(--ink);
   --accent: var(--ink);
   --accent-foreground: var(--volt);
+  --key-edge: var(--ink);
   --mo-hl-ink: var(--ink);
   display: grid;
   grid-template-columns: minmax(0, 1fr);

@@ -653,6 +653,7 @@
     --mark: var(--ink);
     --accent: var(--ink);
     --accent-foreground: var(--volt);
+    --key-edge: var(--ink);
     --mo-hl-ink: var(--ink);
     position: relative;
     padding: 44px var(--ld-gutter);

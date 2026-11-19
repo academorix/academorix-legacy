@@ -6499,6 +6499,8 @@
   "console.finance.payroll.toast.profileSaved": "تم حفظ ملف الراتب",
   "console.finance.payroll.toast.recalculated": "أُعيد الاحتساب وفق أحدث الحصص",
   "console.finance.payroll.views": "عروض الرواتب",
+  "console.finance.r163.promo.stepWordsHint": "راجع كل قاعدة بكلمات واضحة قبل الحفظ.",
+  "console.finance.r163.promo.stepWords": "ما الذي يفعله",
   "console.flow.back": "رجوع",
   "console.flow.continue": "متابعة",
   "console.flow.edit": "تعديل",

@@ -6499,6 +6499,8 @@
   "console.finance.payroll.toast.profileSaved": "Pay profile saved",
   "console.finance.payroll.toast.recalculated": "Recalculated from the latest sessions",
   "console.finance.payroll.views": "Payroll views",
+  "console.finance.r163.promo.stepWordsHint": "Check each rule in plain words before you save.",
+  "console.finance.r163.promo.stepWords": "What it does",
   "console.flow.back": "Back",
   "console.flow.continue": "Continue",
   "console.flow.edit": "Edit",

@@ -100,6 +100,10 @@ import PasswordChangedEmail, {
   subject as passwordChangedSubject,
   type PasswordChangedEmailProps,
 } from "./emails/password-changed";
+import DomainStatusEmail, {
+  subject as domainStatusSubject,
+  type DomainStatusEmailProps,
+} from "./emails/domain-status";
 import FactorChangedEmail, {
   subject as factorChangedSubject,
   type FactorChangedEmailProps,
@@ -165,7 +169,17 @@ import VerifyEmail, {
 
 export { color, font, radius } from "./tokens";
 export { oklchToHex, parseOklch } from "./oklch";
-export { EMAIL_LOCALES, emailLocale, type EmailLocale } from "./i18n";
+export {
+  EMAIL_LOCALES,
+  EMAIL_RTL,
+  emailLocale,
+  hasItalic,
+  isRtl,
+  type CoreEmailLocale,
+  type EmailLocale,
+  type NewEmailLocale,
+} from "./i18n";
+export { FRAME_WORDS_BETA, ONE_TIME_CODE_WORDS_BETA } from "./words-15";
 export { Blocks } from "./components/blocks";
 export { EVENT_NOTICE_KINDS, type EventNoticeKind } from "./emails/event-notice";
 export {
@@ -198,6 +212,7 @@ export type {
   NewSignInEmailProps,
   PasswordBreachedEmailProps,
   PasswordChangedEmailProps,
+  DomainStatusEmailProps,
   PaymentDueEmailProps,
   PaymentFailedEmailProps,
   PaymentReceiptEmailProps,
@@ -236,6 +251,7 @@ export {
   NewSignInEmail,
   PasswordBreachedEmail,
   PasswordChangedEmail,
+  DomainStatusEmail,
   PaymentDueEmail,
   PaymentFailedEmail,
   PaymentReceiptEmail,
@@ -288,6 +304,7 @@ export interface EmailTemplates {
   "factor-changed": FactorChangedEmailProps;
   "password-breached": PasswordBreachedEmailProps;
   "password-changed": PasswordChangedEmailProps;
+  "domain-status": DomainStatusEmailProps;
   "academy-welcome": AcademyWelcomeEmailProps;
   "trial-reminder": TrialReminderEmailProps;
   "data-export-ready": DataExportReadyEmailProps;
@@ -334,6 +351,7 @@ export const EMAIL_TEMPLATES: { [K in EmailTemplateName]: Template<EmailTemplate
   "factor-changed": FactorChangedEmail,
   "password-breached": PasswordBreachedEmail,
   "password-changed": PasswordChangedEmail,
+  "domain-status": DomainStatusEmail,
   "academy-welcome": AcademyWelcomeEmail,
   "trial-reminder": TrialReminderEmail,
   "data-export-ready": DataExportReadyEmail,
@@ -375,6 +393,7 @@ export const SUBJECTS: { [K in EmailTemplateName]: (p: EmailTemplates[K]) => str
   "factor-changed": factorChangedSubject,
   "password-breached": passwordBreachedSubject,
   "password-changed": passwordChangedSubject,
+  "domain-status": domainStatusSubject,
   "academy-welcome": academyWelcomeSubject,
   "trial-reminder": trialReminderSubject,
   "data-export-ready": dataExportReadySubject,

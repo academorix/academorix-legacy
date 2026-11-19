@@ -177,6 +177,11 @@ export type AuditTargetType =
   | "region"
   | "short_link"
   | "site"
+  | "site_assistant_draft"
+  | "site_form_request"
+  | "site_forms"
+  | "site_schedule"
+  | "workflow_run"
   | "webhook_endpoint"
   | "form_definition"
   // academy community (spec 055, services/comms/community)
@@ -332,6 +337,11 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   region: "Region",
   short_link: "Short link",
   site: "Website",
+  site_assistant_draft: "Website Assistant draft",
+  site_form_request: "Website form request",
+  site_forms: "Website forms",
+  site_schedule: "Scheduled publish",
+  workflow_run: "Background workflow",
   webhook_endpoint: "Webhook endpoint",
   form_definition: "Form",
   community_post: "Community post",
@@ -1012,6 +1022,9 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "custom_domain.added": a("Custom domain added", "settings", "custom_domain", "create"),
   "custom_domain.verified": a("Custom domain verified", "settings", "custom_domain", "transition"),
   "custom_domain.removed": a("Custom domain removed", "settings", "custom_domain", "delete"),
+  // the add-ons an academy has (Apps marketplace; tenancy add-ons.ts): the add-on id and source only
+  "add_on.started": a("Add-on started", "settings", "settings", "create"),
+  "add_on.ended": a("Add-on ended", "settings", "settings", "transition"),
   // Settings → Branding: a brand proposal read from the academy's public website (nothing saved;
   // the audit names the domain only). Plan 2026-11-11 item 12, `branding.import.contextDev`.
   "branding.import_previewed": a(
@@ -2119,6 +2132,125 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "site.published": a("Website published", "settings", "site", "transition"),
   "site.reverted": a("Website returned to the classic design", "settings", "site", "transition"),
   "site.unpublished": a("Website taken offline", "settings", "site", "transition"),
+  "site_image.registered": a("Website picture added", "settings", "site", "create"),
+  "site_image.removed": a("Website picture removed", "settings", "site", "delete"),
+  "site_image.updated": a("Website picture details changed", "settings", "site", "update"),
+  // website PDFs (sites revamp wave 3f, a download section's file; marketing site-downloads.ts): keys only
+  "site_download.registered": a("Website download added", "settings", "site", "create"),
+  "site_download.removed": a("Website download removed", "settings", "site", "delete"),
+  // sites revamp (15 Nov): news posts, the Assistant's drafts, scheduled publishing, widget keys,
+  // the booking forms and the Results switches. Ids, enums and key prefixes only.
+  "site.news_created": a("Website news post created", "settings", "site", "create"),
+  "site.news_published": a("Website news post published", "settings", "site", "transition"),
+  "site.news_scheduled": a("Website news post scheduled", "settings", "site", "transition"),
+  "site.news_unpublished": a("Website news post taken off", "settings", "site", "transition"),
+  "site.news_deleted": a("Website news post deleted", "settings", "site", "delete"),
+  "site.assistant_drafted": a("Website Assistant draft made", "settings", "site", "create"),
+  "site.assistant_placed": a("Website Assistant draft put in", "settings", "site", "update"),
+  "site.assistant_approved": a(
+    "Website Assistant draft approved",
+    "settings",
+    "site",
+    "transition",
+  ),
+  "site.assistant_discarded": a("Website Assistant draft discarded", "settings", "site", "delete"),
+  "site.publish_scheduled": a("Website publish scheduled", "settings", "site", "create"),
+  "site.publish_schedule_updated": a("Scheduled publish changed", "settings", "site", "update"),
+  "site.publish_schedule_cancelled": a(
+    "Scheduled publish cancelled",
+    "settings",
+    "site",
+    "transition",
+  ),
+  "site.publish_schedule_restored": a(
+    "Scheduled publish restored",
+    "settings",
+    "site",
+    "transition",
+  ),
+  "site.publish_schedule_failed": a(
+    "Scheduled publish didn't run",
+    "settings",
+    "site",
+    "transition",
+  ),
+  "site.widget_key_created": a("Widget key created", "settings", "site", "create"),
+  "site.widget_key_sites_changed": a(
+    "Widget key allowed sites changed",
+    "settings",
+    "site",
+    "update",
+  ),
+  "site.widget_key_rotated": a("Widget key rotated", "settings", "site", "transition"),
+  "site.widget_key_revoked": a("Widget key revoked", "settings", "site", "transition"),
+  "site.widget_host_dismissed": a("Widget site marked not ours", "settings", "site", "update"),
+  "site.widget_connection_approved": a(
+    "Plugin or app connected to the website widgets",
+    "settings",
+    "site",
+    "create",
+  ),
+  "site.widget_connection_removed": a(
+    "Plugin or app disconnected from the website widgets",
+    "settings",
+    "site",
+    "transition",
+  ),
+  "site.widget_saved": a("Website widget saved", "settings", "site", "update"),
+  "site.widget_deleted": a("Website widget deleted", "settings", "site", "delete"),
+  // the website asks (sites revamp, boards CoachConsent and QuotePermission): ids and switches only
+  "site.coaches_asked": a("Staff asked about the website", "settings", "site", "create"),
+  "site.coach_profile_saved": a("Website profile changed", "settings", "site", "update"),
+  // the person in charge confirmed that only adult staff (18+) appear on the public page; who and
+  // when are in the event (actor, time), never the site document
+  "site.staff_declaration_confirmed": a(
+    "Adult staff declaration confirmed for the website",
+    "settings",
+    "site",
+    "transition",
+    "safeguarding",
+  ),
+  "site.quote_asked": a("Guardian asked for a website quote", "settings", "site", "create"),
+  "site.quote_answered": a("Website quote answered", "settings", "site", "transition"),
+  "site.quote_withdrawn": a("Website quote taken back", "settings", "site", "transition"),
+  "site_forms.updated": a("Website form settings changed", "settings", "site", "update"),
+  "site.words_changed": a("Website words changed", "settings", "site", "update"),
+  "site.words_reset": a("Website words set back to the default", "settings", "site", "update"),
+  "site.policy_saved": a("Website policy draft saved", "settings", "site", "update"),
+  "site.policy_published": a("Website policy published", "settings", "site", "transition"),
+  "site.policy_restored": a(
+    "Website policy version restored as a draft",
+    "settings",
+    "site",
+    "update",
+  ),
+  "site.terms_changed": a("Website trial and VAT words changed", "settings", "site", "update"),
+  "site.template_used": a("Website started from a template", "settings", "site", "create"),
+  "site_form.sent": a("Website form request sent", "enrollment", "site", "create"),
+  "team.website_updated": a("Team website switches changed", "structure", "team", "update"),
+  // sites revamp (merge of 16 Nov): the emailed step-up code, the Teams page publish and a hub's main address
+  "step_up.code_sent": a("Confirmation code emailed", "access", "user", "create", "security"),
+  "step_up.confirmed": a("Identity confirmed again", "access", "user", "transition", "security"),
+  "site.teams_published": a("Website team switches published", "settings", "site", "update"),
+  "custom_domain.made_main": a(
+    "Main website address set",
+    "settings",
+    "custom_domain",
+    "transition",
+  ),
+  "custom_domain.main_cleared": a(
+    "Main website address cleared",
+    "settings",
+    "custom_domain",
+    "transition",
+  ),
+  // services/lib/workflow-runs.ts: an operator cancels a background workflow run
+  "workflow_run.cancelled": a(
+    "Background workflow cancelled",
+    "settings",
+    "workflow_run",
+    "transition",
+  ),
   "verification_case.appealed": a(
     "Identity check appealed",
     "safety",

@@ -3,7 +3,7 @@ import { Link, Section, Text } from "@react-email/components";
 import { DARK_HOOK } from "../components/dark-mode";
 import { Layout, type Academy } from "../components/layout";
 import { Cta, Paragraph, Title } from "../components/parts";
-import { bilingual, type EmailLocale } from "../i18n";
+import { bilingual, isRtl, type EmailLocale } from "../i18n";
 import { color, font } from "../tokens";
 
 export interface DigestItem {
@@ -71,7 +71,7 @@ export const subject = (p: DigestEmailProps) => copy(p.locale).subject(p);
 
 export default function DigestEmail(p: DigestEmailProps) {
   const t = copy(p.locale);
-  const rtl = p.locale === "ar";
+  const rtl = isRtl(p.locale);
   const count = p.sections.reduce((n, s) => n + s.items.length, 0);
   return (
     <Layout

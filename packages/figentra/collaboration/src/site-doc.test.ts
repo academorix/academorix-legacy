@@ -225,4 +225,20 @@ describe("site-doc codec", () => {
     // An empty update is 2 bytes (no structs, empty delete set).
     expect(Y.encodeStateAsUpdate(d, sv).length).toBe(2);
   });
+
+  it("the generated pages, the app banner and the Beta confirmation survive the shared draft", () => {
+    const base = site();
+    const doc = siteDocFrom(base);
+    const next = {
+      ...base,
+      generated: { trial: false },
+      appBanner: { on: false },
+      betaConfirmed: ["hi", "ur"],
+    };
+    writeSite(doc, base, next);
+    expect(readSite(doc)).toEqual(next);
+    // Taking them away again removes them.
+    writeSite(doc, next, base);
+    expect(readSite(doc)).toEqual(base);
+  });
 });

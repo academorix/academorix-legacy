@@ -3,7 +3,7 @@ import { Section, Text } from "@react-email/components";
 import { DARK_HOOK } from "../components/dark-mode";
 import { Layout, type Academy } from "../components/layout";
 import { Cta, Facts, Paragraph, Title } from "../components/parts";
-import { bilingual, type EmailLocale } from "../i18n";
+import { bilingual, isRtl, type EmailLocale } from "../i18n";
 import { color, font, radius } from "../tokens";
 
 /**
@@ -90,7 +90,7 @@ const smallPrint = { margin: "8px 0 0", fontSize: 13, color: color.muted } as co
 
 export default function ReportDigestEmail(p: ReportDigestEmailProps) {
   const t = copy(p.locale);
-  const rtl = p.locale === "ar";
+  const rtl = isRtl(p.locale);
   const [first, rest] = rtl ? (["right", "left"] as const) : (["left", "right"] as const);
   const more = p.totalRows - p.preview.rows.length;
   return (

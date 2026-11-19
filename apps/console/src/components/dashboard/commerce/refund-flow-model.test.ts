@@ -116,6 +116,20 @@ describe("deadlineStrip with a clock past the fetch", () => {
     assert.equal(s.kind, "hours");
     assert.equal(s.count, 24);
   });
+  it("is never overdue while time is left: 40 minutes reads one hour (no flooring)", () => {
+    const close = Date.parse("2026-11-10T23:20:00Z");
+    const s = deadlineStrip({ hoursLeft: 1, urgency: "urgent" }, window, close);
+    assert.equal(s.kind, "hours");
+    assert.equal(s.count, 1);
+    assert.equal(s.tone, "danger");
+  });
+  it("keeps the server's urgency as the tone", () => {
+    assert.equal(
+      deadlineStrip({ hoursLeft: 30, urgency: "soon" }, window, Date.parse("2026-11-06T00:00:00Z"))
+        .tone,
+      "warning",
+    );
+  });
   it("turns overdue when the due time has passed", () => {
     const after = Date.parse("2026-11-12T00:00:00Z");
     assert.equal(deadlineStrip({ hoursLeft: 5, urgency: "urgent" }, window, after).kind, "overdue");

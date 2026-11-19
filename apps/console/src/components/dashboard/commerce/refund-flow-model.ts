@@ -80,15 +80,19 @@ export function deadlineStrip(
   const elapsed = Math.min(1, Math.max(0, Number.isFinite(raw) ? raw : 1));
   if (d.urgency === "closed") return { kind: "closed", count: 0, tone: "default", elapsed };
   // The server's hours were true at fetch time; the clock keeps running, so the words never read
-  // more time than is left now (an open screen cannot show stale hours).
-  const liveHours = Number.isFinite(end) ? Math.floor((end - nowMs) / 3_600_000) : d.hoursLeft;
+  // more time than is left now (an open screen cannot show stale hours). Overdue is the server's
+  // word, or the deadline actually passed: never while time is left (lead, wave 9: no flooring).
+  const liveHours = Number.isFinite(end) ? (end - nowMs) / 3_600_000 : d.hoursLeft;
   const hoursLeft = Math.min(d.hoursLeft, liveHours);
-  if (d.urgency === "overdue" || (hoursLeft <= 0 && Number.isFinite(end)))
+  if (d.urgency === "overdue" || hoursLeft <= 0)
     return { kind: "overdue", count: 0, tone: "danger", elapsed: 1 };
+  // The tone is the server's urgency, never recomputed here.
   const tone = d.urgency === "urgent" ? "danger" : d.urgency === "soon" ? "warning" : "default";
+  // Hours round up (40 minutes left reads "1 hour", not "0" or "overdue"); whole days round down,
+  // so the strip never promises a day that is not left.
   return hoursLeft >= 48
     ? { kind: "days", count: Math.floor(hoursLeft / 24), tone, elapsed }
-    : { kind: "hours", count: Math.max(0, hoursLeft), tone, elapsed };
+    : { kind: "hours", count: Math.ceil(hoursLeft), tone, elapsed };
 }
 
 // --- order switch and confirm ------------------------------------------------------------------

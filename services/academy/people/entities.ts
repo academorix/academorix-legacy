@@ -334,6 +334,8 @@ export const LeadRow = defineEntity({
       lastName: string;
       email: string | null;
       phone: string | null;
+      /** The contacts a website family did not prove with the code (SI20); absent = nothing recorded. */
+      unverified?: ("email" | "phone")[];
     }>(),
     child: p.json<{ firstName: string; dateOfBirth: string | null }>().nullable(),
     sportKey: p.text().nullable(),

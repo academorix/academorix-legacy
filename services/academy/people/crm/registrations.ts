@@ -36,11 +36,13 @@ import {
 import {
   AthleteRow,
   GuardianRow,
+  LeadActivityRow,
   LeadRow,
   OfferRow,
   RegistrationRow,
   TeamRefRow,
   WaitlistEntryRow,
+  type LeadEntity,
   type RegistrationEntity,
   type TeamRef,
 } from "../entities";
@@ -254,6 +256,47 @@ export interface SubmitRequest {
   form?: { key: string; version: number; answers: Record<string, unknown> } | null;
 }
 
+/**
+ * The open lead a request belongs to. The family app matches on the signed-in guardian's own
+ * account address (`ownEmail`), never on the address typed in the form: anyone can type any
+ * address. The public link proves nothing about its address, so it joins no lead. The front desk
+ * (a staff member converting an offered trialist) vouches for the typed address and keeps the link.
+ */
+export function leadFor<L extends { contact: { email: string | null } }>(
+  leads: L[],
+  channel: RegistrationChannel,
+  ownEmail: string | null,
+  typedEmail: string,
+): L | undefined {
+  if (channel === "public_link") return undefined;
+  const wanted = channel === "family_app" ? ownEmail?.trim().toLowerCase() : typedEmail;
+  if (!wanted) return undefined;
+  return leads.find((l) => l.contact.email === wanted);
+}
+
+/**
+ * Whether a lead's website answers may move onto a registration: the family verified the lead's
+ * email address on the website (the lead keeps what it did not verify, as `contact.unverified` or,
+ * on a lead made before that, as the "Not verified:" line of its first activity), and the lead is
+ * not about another child (a named child must be this one).
+ */
+export async function answersMayTravel(
+  em: EntityManager,
+  lead: LeadEntity,
+  childFirstName: string,
+): Promise<boolean> {
+  if (!lead.websiteAnswers) return false;
+  if (lead.contact.unverified?.includes("email")) return false;
+  const lines = await em.find(
+    LeadActivityRow,
+    { leadId: lead.id as never, kind: "system" },
+    { filters: { scope: false } },
+  );
+  if (lines.some((x) => /^Not verified:.*email address/m.test(x.body))) return false;
+  const named = lead.child?.firstName.trim().toLowerCase();
+  return !named || named === childFirstName.trim().toLowerCase();
+}
+
 export async function submit(
   em: EntityManager,
   tenantId: string,
@@ -340,14 +383,21 @@ export async function submit(
       `a request for ${child.firstName} is already with the academy`,
     );
   const email = req.guardian.email.trim().toLowerCase();
+  const now = new Date();
+  const own = a ? await em.findOne(GuardianRow, { userId: a.userID as never }) : null;
   const leads = await em.find(
     LeadRow,
     { stage: { $nin: ["won", "lost"] } },
     { filters: { scope: false } },
   );
-  const lead = leads.find((l) => l.contact.email === email);
-  const now = new Date();
-  const own = a ? await em.findOne(GuardianRow, { userId: a.userID as never }) : null;
+  // A request joins a lead only on an address its sender has proved (see `leadFor`), and carries the
+  // lead's website answers only when the family app's own, verified address matches a lead whose
+  // contact the family verified on the website (the PII table: allergies and the like).
+  const lead = leadFor(leads, channel, own?.email ?? null, email);
+  const leadAnswers =
+    lead && channel === "family_app" && (await answersMayTravel(em, lead, child.firstName))
+      ? (lead.websiteAnswers ?? null)
+      : null;
   const r = em.create(RegistrationRow, {
     id: newPublicId("registration"),
     tenantId: tenantId as never,
@@ -374,9 +424,9 @@ export async function submit(
     referralCode: own ? null : normalizeReferralCode(req.referralCode),
     // The answers a family gave on the academy's website form are kept on the lead (never in its
     // activity text) and travel here when this request comes from that lead (SI20 e).
-    formKey: answered?.key ?? lead?.websiteAnswers?.key ?? null,
-    formVersion: answered?.version ?? lead?.websiteAnswers?.version ?? null,
-    formAnswers: answered?.answers ?? lead?.websiteAnswers?.answers ?? null,
+    formKey: answered?.key ?? leadAnswers?.key ?? null,
+    formVersion: answered?.version ?? leadAnswers?.version ?? null,
+    formAnswers: answered?.answers ?? leadAnswers?.answers ?? null,
     leadId: (lead?.id ?? null) as never,
     decidedAt: null,
     decidedByUserId: null,

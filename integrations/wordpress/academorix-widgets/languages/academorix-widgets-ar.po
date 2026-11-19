@@ -1,0 +1,190 @@
+# Academorix widgets. Beta: a draft, not yet read by a native reader.
+msgid ""
+msgstr ""
+"Project-Id-Version: Academorix widgets 1.0.0\n"
+"Report-Msgid-Bugs-To: https://academorix.com/\n"
+"PO-Revision-Date: 2026-11-16 12:00+0000\n"
+"Last-Translator: Academorix <noreply@academorix.example>\n"
+"Language-Team: Academorix\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: ar\n"
+"Plural-Forms: nplurals=6; plural=(n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 && n%100<=10 ? 3 : n%100>=11 ? 4 : 5);\n"
+"X-Domain: academorix-widgets\n"
+
+#. translators: %s: the name of a widget, for example "Timetable".
+#, php-format
+msgid "Shows your academy's %s on this page, in its own sealed frame."
+msgstr "يعرض أداة «%s» الخاصة بأكاديميتك في هذه الصفحة، داخل إطار مغلق خاص بها."
+
+msgid "Academorix"
+msgstr "Academorix"
+
+msgid "Theme"
+msgstr "السمة"
+
+msgid "Visitor"
+msgstr "الزائر"
+
+msgid "Light"
+msgstr "فاتح"
+
+msgid "Dark"
+msgstr "داكن"
+
+msgid "Language"
+msgstr "اللغة"
+
+msgid "Follow the page"
+msgstr "مثل الصفحة"
+
+msgid "Branch key, optional"
+msgstr "مفتاح الفرع (اختياري)"
+
+msgid "Connect your academy under Settings, Academorix to show this widget."
+msgstr "اربط أكاديميتك من الإعدادات ثم Academorix لعرض هذه الأداة."
+
+msgid "This site isn't on the key's allowed sites. Visitors see a link to your website instead."
+msgstr "هذا الموقع ليس ضمن المواقع المسموح بها للمفتاح. يرى الزوار رابطًا إلى موقعك بدلًا من الأداة."
+
+#. translators: %s: a date, for example 12 Nov 2026.
+#, php-format
+msgid "The key was revoked on %s. Connect again to show widgets."
+msgstr "أُلغي المفتاح في %s. اربط من جديد لعرض الأدوات."
+
+msgid "Fix in Academorix"
+msgstr "أصلِحه في Academorix"
+
+msgid "Connect"
+msgstr "ربط"
+
+msgid "Add Academorix widget"
+msgstr "إضافة أداة Academorix"
+
+msgid "Insert"
+msgstr "إدراج"
+
+msgid "Academorix widgets"
+msgstr "أدوات Academorix"
+
+msgid "Enter your Academorix site address, starting with https://."
+msgstr "أدخل عنوان موقعك في Academorix، بادئًا بـ https://."
+
+msgid "That is not a publishable key. It starts with pk_live_ or pk_test_."
+msgstr "هذا ليس مفتاحًا قابلًا للنشر. يبدأ المفتاح بـ pk_live_ أو pk_test_."
+
+msgid "You do not have permission to change these settings."
+msgstr "ليست لديك صلاحية تغيير هذه الإعدادات."
+
+msgid "Connected. This site can now show your widgets."
+msgstr "تم الربط. يستطيع هذا الموقع الآن عرض أدواتك."
+
+msgid "Disconnected here. Remove this site from the key in Academorix to close it completely."
+msgstr "تم فصل الربط هنا. أزِل هذا الموقع من المفتاح في Academorix لإغلاقه تمامًا."
+
+msgid "This connection request expired or was already used. Start again."
+msgstr "انتهت صلاحية طلب الربط هذا أو سبق استخدامه. ابدأ من جديد."
+
+msgid "Put your academy's booking form, timetable and other widgets on any page as blocks. Each widget runs in its own sealed frame."
+msgstr "ضع نموذج الحجز وجدول التدريب وأدوات أكاديميتك الأخرى في أي صفحة على شكل كتل. تعمل كل أداة داخل إطار مغلق خاص بها."
+
+msgid "Connected"
+msgstr "متصل"
+
+msgid "Key saved"
+msgstr "تم حفظ المفتاح"
+
+msgid "Key"
+msgstr "المفتاح"
+
+msgid "This site"
+msgstr "هذا الموقع"
+
+msgid "On the key's allowed sites"
+msgstr "ضمن المواقع المسموح بها للمفتاح"
+
+msgid "Connected by"
+msgstr "تم الربط بواسطة"
+
+msgid "Check connection"
+msgstr "فحص الاتصال"
+
+msgid "Manage widgets in Academorix"
+msgstr "إدارة الأدوات في Academorix"
+
+msgid "Disconnect"
+msgstr "فصل الربط"
+
+msgid "Connect your academy"
+msgstr "اربط أكاديميتك"
+
+msgid "Connect in Academorix"
+msgstr "الربط عبر Academorix"
+
+msgid "Academy site address"
+msgstr "عنوان موقع الأكاديمية"
+
+msgid "The address of your Academorix site, starting with https://"
+msgstr "عنوان موقعك في Academorix، بادئًا بـ https://"
+
+msgid "Publishable key"
+msgstr "المفتاح القابل للنشر"
+
+msgid "A publishable key is public by design. It only lets your widgets open on this site. Nothing secret goes here."
+msgstr "المفتاح القابل للنشر علني بطبيعته. كل ما يفعله أنه يسمح لأدواتك بالظهور على هذا الموقع. لا يوضع هنا أي سر."
+
+msgid "Loader version"
+msgstr "إصدار المحمّل"
+
+msgid "Latest, gets fixes"
+msgstr "الأحدث، يتلقى الإصلاحات"
+
+#. translators: %s: a loader version, for example 1.2.0.
+#, php-format
+msgid "Pinned to %s, never changes"
+msgstr "مثبّت على %s، لا يتغير أبدًا"
+
+msgid "Save settings"
+msgstr "حفظ الإعدادات"
+
+msgid "Trial booking"
+msgstr "حجز حصة تجريبية"
+
+msgid "Timetable"
+msgstr "جدول التدريب"
+
+msgid "Next open day"
+msgstr "اليوم المفتوح القادم"
+
+msgid "Branches map"
+msgstr "خريطة الفروع"
+
+msgid "Programmes"
+msgstr "البرامج"
+
+msgid "Registration start"
+msgstr "بدء التسجيل"
+
+msgid "Enquiry form"
+msgstr "نموذج الاستفسار"
+
+msgid "Fixtures and results"
+msgstr "المباريات والنتائج"
+
+#. translators: %s: the name of a widget, for example "Timetable".
+#, php-format
+msgid "Open %s on our website"
+msgstr "افتح «%s» على موقعنا"
+
+msgid "Waiting for an admin in Academorix"
+msgstr "في انتظار موافقة مسؤول في Academorix"
+
+msgid "Cancel"
+msgstr "إلغاء"
+
+msgid "That took too long. Connect again."
+msgstr "استغرق الأمر وقتًا طويلًا. اربط من جديد."
+
+msgid "Academorix could not be reached. Try again."
+msgstr "تعذّر الوصول إلى Academorix. حاول مرة أخرى."

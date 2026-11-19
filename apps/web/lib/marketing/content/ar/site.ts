@@ -16,8 +16,6 @@ export const STRINGS: Record<string, string> = {
   "The operating system for sports academies. Schedules, squads, attendance, progress, safeguarding and payments, for every sport and every branch.":
     "نظام التشغيل للأكاديميات الرياضية. الجداول والفرق والحضور والتقدّم والحماية والمدفوعات، لكل رياضة وفي كل فرع.",
   "Train · Learn · Compete · Belong": "تدرّب · تعلّم · نافِس · انتمِ",
-  "© {year} Figentra Technologies FZ-LLC. All rights reserved.":
-    "© {year} Figentra Technologies FZ-LLC. جميع الحقوق محفوظة.",
   "Skip to content": "انتقل إلى المحتوى",
   "Academorix home": "الصفحة الرئيسية لـ Academorix",
   Main: "القائمة الرئيسية",
@@ -420,8 +418,8 @@ export const STRINGS: Record<string, string> = {
   Results: "النتائج",
   "More in {hub}": "المزيد في {hub}",
   "(opens in a new tab)": "(يُفتح في علامة تبويب جديدة)",
-  "Academorix is a brand of Figentra Technologies FZ-LLC (RAKEZ licence 47034892), Ras Al Khaimah, UAE.":
-    "Academorix علامة تجارية لشركة Figentra Technologies FZ-LLC (رخصة راكز رقم 47034892)، رأس الخيمة، الإمارات.",
+  "Academorix is a brand of Figentra Technologies LLC, United Arab Emirates.":
+    "Academorix علامة تجارية لشركة Figentra Technologies LLC، الإمارات العربية المتحدة.",
   "Your devices": "أجهزتك",
   "iPhone or iPad (TestFlight)": "iPhone أو iPad (TestFlight)",
   "Mac (email me when it's ready)": "Mac (راسلوني عند جاهزيته)",

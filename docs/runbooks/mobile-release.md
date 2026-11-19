@@ -178,7 +178,7 @@ Source of truth: `apps/mobile/store.config.json` (EAS Metadata), plus `REMAINING
 - **Metadata (iOS).** `eas metadata:lint`, then `eas metadata:push` (prompts for Apple ID + 2FA;
   needs Admin or App Manager). Covers en-US and ar-SA: title, subtitle, promo text, description,
   keywords, release notes, URLs (`academorix.com`, `/contact`, `/legal/privacy`, `/ar/...`), copyright
-  `2026 Figentra Technologies FZ-LLC`, categories SPORTS + EDUCATION, `automaticRelease: false`,
+  `2026 Figentra Technologies LLC`, categories SPORTS + EDUCATION, `automaticRelease: false`,
   age-rating advisory (all NONE except Medical/Treatment: Infrequent/Mild), review info.
   `metadata:pull` writes unformatted JSON: run oxfmt after pulling and delete any `demoPassword`.
   `TODO(verify)`: `metadata:push` has never been recorded as run.

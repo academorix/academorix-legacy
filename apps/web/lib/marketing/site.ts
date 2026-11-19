@@ -35,12 +35,12 @@ export const SITE_NAME = "Academorix";
 
 /**
  * The registered company behind the brand, as the footer's legal notice and the legal pages
- * state it ("Academorix is a brand of Figentra Technologies FZ-LLC"). In the Organization
+ * state it ("Academorix is a brand of Figentra Technologies LLC"). In the Organization
  * JSON-LD (SEO audit L13) Academorix is the node, this is its `legalName` and seat, and the
  * company is also named as its `parentOrganization`; change it only with those pages.
  */
 export const LEGAL_ENTITY = {
-  legalName: "Figentra Technologies FZ-LLC",
+  legalName: "Figentra Technologies LLC",
   addressLocality: "Ras Al Khaimah",
   addressCountry: "AE",
 } as const;
@@ -56,7 +56,7 @@ export const SOCIAL_PROFILES: readonly string[] = [
 ];
 
 /**
- * The parent company's pages (Figentra Technologies FZ-LLC), sent by the owner on 2026-11-12.
+ * The parent company's pages (Figentra Technologies LLC), sent by the owner on 2026-11-12.
  * Published as the `sameAs` of the `parentOrganization` node only — they describe Figentra, not
  * the Academorix brand, so they never join `SOCIAL_PROFILES`.
  */

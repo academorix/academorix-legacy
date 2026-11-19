@@ -889,7 +889,7 @@ const LEGAL_HUB: PageDoc = {
       tone: "default",
       eyebrow: "Company",
       title: "Legal",
-      body: "Terms, privacy, data processing and cookies from Figentra Technologies FZ-LLC, which operates Academorix. Each document is pending legal review, and the English version prevails.",
+      body: "Terms, privacy, data processing and cookies from Figentra Technologies LLC, which operates Academorix. Each document is pending legal review, and the English version prevails.",
       visual: "none",
     },
     {

@@ -13,7 +13,7 @@
  * academy" (board LandAppSection) left this page with canvas v43: they belong to `/product/app`.
  *
  * Facts follow the code where a board says more: Windows ships unsigned (owner decision in
- * `.github/workflows/desktop-release.yml`; the board's "signed by Figentra Technologies FZ-LLC"
+ * `.github/workflows/desktop-release.yml`; the board's "signed by Figentra Technologies LLC"
  * lines and its Windows installer shot wait for that decision), and no Linux build is published
  * yet (its card, files, hero words and first-launch step appear by themselves once a release
  * carries one). The desktop panel shows "Download for Mac" only once a release exists.

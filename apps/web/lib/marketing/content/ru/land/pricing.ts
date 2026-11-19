@@ -216,8 +216,8 @@ export const STRINGS: Record<string, string> = {
   "The academy keeps working. Athletes are counted on the busiest day of the month, and up to 5% above your plan's athletes is free. Past that, each athlete costs {{price:plan.starter.overage}}, {{amount:plan.pro.overage}}, {{amount:plan.business.overage}} or {{amount:plan.enterprise.overage}} a month, by plan. The free trial stops at 200 athletes, so you choose a plan to add more.":
     "Академия продолжает работать. Спортсменов считают в самый загруженный день месяца, а до 5% сверх числа в вашем тарифе бесплатно. Дальше каждый спортсмен стоит {{price:plan.starter.overage}}, {{amount:plan.pro.overage}}, {{amount:plan.business.overage}} или {{amount:plan.enterprise.overage}} в месяц, в зависимости от тарифа. Пробный период ограничен 200 спортсменами, поэтому для большего числа нужно выбрать тариф.",
   "Is VAT included?": "НДС включён?",
-  "No VAT charged: Figentra Technologies FZ-LLC is not registered for VAT, so no Academorix price, plan or add-on carries VAT. What families pay your academy follows your academy's own VAT status, shown in the app and on every invoice.":
-    "НДС не взимается: Figentra Technologies FZ-LLC не зарегистрирована как плательщик НДС, поэтому ни в одной цене, тарифе или дополнении Academorix НДС нет. То, что семьи платят вашей академии, зависит от налогового статуса вашей академии и показано в приложении и в каждом счёте.",
+  "No VAT charged: Figentra Technologies LLC is not registered for VAT, so no Academorix price, plan or add-on carries VAT. What families pay your academy follows your academy's own VAT status, shown in the app and on every invoice.":
+    "НДС не взимается: Figentra Technologies LLC не зарегистрирована как плательщик НДС, поэтому ни в одной цене, тарифе или дополнении Academorix НДС нет. То, что семьи платят вашей академии, зависит от налогового статуса вашей академии и показано в приложении и в каждом счёте.",
   "Can we change plan later?": "Можно ли сменить тариф позже?",
   "What is the card fee on family payments?": "Какая комиссия за карты при платежах семей?",
   "Which currencies can we pay in?": "В каких валютах можно платить?",

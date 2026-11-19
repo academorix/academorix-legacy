@@ -312,8 +312,8 @@ export const STRINGS: Record<string, string> = {
   "How Academorix protects academy and family data: security, UAE hosting, sub-processors, DPAs, SOC 2 status and responsible disclosure.":
     "Как Academorix защищает данные академий и семей: безопасность, хостинг в ОАЭ, субпроцессоры, DPA, статус SOC 2 и ответственное раскрытие.",
   "How we look after your data": "Как мы заботимся о ваших данных",
-  "Academies trust us with children's records. This page sets out how we protect them, where they live, who helps us run the service, and what we're working towards. We'll keep it current as we grow. Academorix is a brand of Figentra Technologies FZ-LLC.":
-    "Академии доверяют нам данные детей. На этой странице мы рассказываем, как их защищаем, где они хранятся, кто помогает нам поддерживать сервис и к чему мы стремимся. Мы будем обновлять её по мере роста. Academorix — бренд компании Figentra Technologies FZ-LLC.",
+  "Academies trust us with children's records. This page sets out how we protect them, where they live, who helps us run the service, and what we're working towards. We'll keep it current as we grow. Academorix is a brand of Figentra Technologies LLC.":
+    "Академии доверяют нам данные детей. На этой странице мы рассказываем, как их защищаем, где они хранятся, кто помогает нам поддерживать сервис и к чему мы стремимся. Мы будем обновлять её по мере роста. Academorix — бренд компании Figentra Technologies LLC.",
   "Request a DPA": "Запросить DPA",
   "Guardian safety features": "Функции безопасности для родителей",
   "Security practices": "Практики безопасности",

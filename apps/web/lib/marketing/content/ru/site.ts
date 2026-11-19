@@ -14,8 +14,8 @@ export const STRINGS: Record<string, string> = {
   "The operating system for sports academies. Schedules, squads, attendance, progress, safeguarding and payments, for every sport and every branch.":
     "Операционная система для спортивных академий. Расписание, составы, посещаемость, прогресс, защита детей и платежи — для любого вида спорта и каждого филиала.",
   "Train · Learn · Compete · Belong": "Тренируйся · Учись · Соревнуйся · Будь своим",
-  "© {year} Figentra Technologies FZ-LLC. All rights reserved.":
-    "© {year} Figentra Technologies FZ-LLC. Все права защищены.",
+  "© {year} Figentra Technologies LLC. All rights reserved.":
+    "© {year} Figentra Technologies LLC. Все права защищены.",
   "Skip to content": "Перейти к содержимому",
   "Academorix home": "Academorix — главная",
   Main: "Основное",
@@ -421,8 +421,8 @@ export const STRINGS: Record<string, string> = {
   Results: "Результаты",
   "More in {hub}": "Ещё в разделе «{hub}»",
   "(opens in a new tab)": "(откроется в новой вкладке)",
-  "Academorix is a brand of Figentra Technologies FZ-LLC (RAKEZ licence 47034892), Ras Al Khaimah, UAE.":
-    "Academorix — бренд компании Figentra Technologies FZ-LLC (лицензия RAKEZ № 47034892), Рас-эль-Хайма, ОАЭ.",
+  "Academorix is a brand of Figentra Technologies LLC, United Arab Emirates.":
+    "Academorix — бренд компании Figentra Technologies LLC, ОАЭ.",
   "Your devices": "Ваши устройства",
   "iPhone or iPad (TestFlight)": "iPhone или iPad (TestFlight)",
   "Mac (email me when it's ready)": "Mac (сообщите мне о выходе)",

@@ -1,13 +1,11 @@
 # Academorix Pilot Agreement — Founding Academy Programme
 
 Version 1.2 · adopted 4 October 2026, amended 17 October 2026 (clause 4.1 offer expiry) and 18 October 2026
-(clause 4.3 founding price, clause 4.6 referral) · Figentra Technologies FZ-LLC
+(clause 4.3 founding price, clause 4.6 referral) · Figentra Technologies LLC
 
 This Pilot Agreement (the **"Agreement"**) is made between:
 
-1. **Figentra Technologies FZ-LLC**, a free zone limited liability company licensed by the Ras Al Khaimah
-   Economic Zone Authority under licence no. 47034892 (registration no. 0000004092655), registered at
-   VUNE3340, Compass Building, Al Hulaila Industrial Zone-FZ, Ras Al Khaimah, United Arab Emirates, which provides
+1. **Figentra Technologies LLC**, a limited liability company in the United Arab Emirates, which provides
    the Academorix platform (**"Academorix"**, **"we"**); and
 2. The academy named in the signature block (the **"Academy"**, **"you"**).
 
@@ -117,11 +115,9 @@ prevails.
 
 ## Signature block
 
-| | Figentra Technologies FZ-LLC (Academorix) | The Academy |
+| | Figentra Technologies LLC (Academorix) | The Academy |
 |---|---|---|
-| Legal name | Figentra Technologies FZ-LLC | |
-| Licence / registration no. | 47034892 / 0000004092655 | |
-| Address | VUNE3340, Compass Building, Al Hulaila Industrial Zone-FZ, Ras Al Khaimah, UAE | |
+| Legal name | Figentra Technologies LLC | |
 | Signatory name | Qossai Abdullah Abdul Alqawasmi | |
 | Title | Manager | |
 | Email | hello@academorix.com | |

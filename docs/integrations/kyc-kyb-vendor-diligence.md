@@ -10,7 +10,7 @@ Contracting entity: Pixility, Inc. (confirm the entity before sending).
 
 | # | Topic | Question | Answer (date, who) |
 |---|---|---|---|
-| D1 | KYB coverage | Send the current KYB data-point matrix (company existence, status, officers, shareholders, UBOs, filings) for: UAE mainland (DED/economic departments, Ministry of Economy), each free zone we name (DMCC, DIFC, ADGM, DSO, IFZA, Meydan, RAKEZ, Sharjah/Ajman zones - confirm list with owner), and KSA (MoC commercial registration). Which are live registry lookups and which are document-only? | |
+| D1 | KYB coverage | Send the current KYB data-point matrix (company existence, status, officers, shareholders, UBOs, filings) for: UAE mainland (DED/economic departments, Ministry of Economy), each free zone we name (DMCC, DIFC, ADGM, DSO, IFZA, Meydan, Sharjah/Ajman zones - confirm list with owner), and KSA (MoC commercial registration). Which are live registry lookups and which are document-only? | |
 | D2 | KYB live tests | Will you run, or let us run in sandbox against real registries, lookups for 3 real entities per route (mainland LLC, free-zone company, sole establishment, KSA CR)? Provide the results and the fallback path when the registry has no officers or UBOs. | |
 | D3 | Documents | Confirm in writing support for: Emirates ID (front/back, chip/QR if any), GCC national IDs (KSA, Bahrain, Kuwait, Oman, Qatar), UAE residence visa, passports (all countries), driving licences. Any document we should not expect to pass? | |
 | D4 | Arabic data | Are names extracted in Arabic and Latin script? How is name matching between scripts handled and reported? | |

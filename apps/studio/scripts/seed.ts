@@ -144,7 +144,7 @@ const REPLACE_EN = new Set([
   "solution-gyms-and-activity-centres",
   "solution-schools",
   "solution-swim-schools",
-  // 2026-09-29: legal drafts for counsel review (Figentra Technologies FZ-LLC), each with the
+  // 2026-09-29: legal drafts for counsel review (Figentra Technologies LLC), each with the
   // "Pending legal review — English prevails" notice; About gained "Who we are".
   "legal-terms",
   "legal-privacy",

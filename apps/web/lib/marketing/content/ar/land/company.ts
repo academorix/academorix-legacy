@@ -44,9 +44,8 @@ export const STRINGS: Record<string, string> = {
     "يبني لوحة التحكم والتطبيقات وفحوصات السلامة التي تقف وراءها.",
   "Imports your families and sets up your first branch with you.":
     "يستورد عائلاتك ويجهّز معك فرعك الأول.",
-  "Academorix is a brand of Figentra Technologies FZ-LLC, a software company licensed in a free zone in the United Arab Emirates.":
-    "Academorix علامة تابعة لشركة Figentra Technologies FZ-LLC، وهي شركة برمجيات مرخّصة في منطقة حرة بالإمارات العربية المتحدة.",
-  "Services Licence No. 47034892": "رخصة خدمات رقم 47034892",
+  "Academorix is a brand of Figentra Technologies LLC, a software company licensed in a free zone in the United Arab Emirates.":
+    "Academorix علامة تابعة لشركة Figentra Technologies LLC، وهي شركة برمجيات مرخّصة في منطقة حرة بالإمارات العربية المتحدة.",
   "Academies in the United Arab Emirates, Saudi Arabia and across the Gulf. Personal data is stored in the UAE.":
     "أكاديميات في الإمارات العربية المتحدة والسعودية وعموم الخليج. والبيانات الشخصية محفوظة في الإمارات.",
   Russian: "Русский",
@@ -82,8 +81,8 @@ export const STRINGS: Record<string, string> = {
     "شكراً لك. سيردّ عليك شخص على {email} خلال يوم عمل واحد.",
   "Choose what you are asking about.": "اختر موضوع سؤالك.",
   "Write a few words so we know how to help.": "اكتب بضع كلمات لنعرف كيف نساعدك.",
-  "Figentra Technologies FZ-LLC. Visits by appointment, replies Sunday to Thursday.":
-    "Figentra Technologies FZ-LLC. الزيارات بموعد مسبق، والردود من الأحد إلى الخميس.",
+  "Figentra Technologies LLC. Visits by appointment, replies Sunday to Thursday.":
+    "Figentra Technologies LLC. الزيارات بموعد مسبق، والردود من الأحد إلى الخميس.",
   "Ways to reach us": "طرق التواصل معنا",
   "Single academies, multi-branch groups, schools and Enterprise plans. We show you the product with your own sports.":
     "أكاديميات مستقلة ومجموعات متعددة الفروع ومدارس وخطط المؤسسات. نعرض لك المنتج بالرياضات التي تقدّمها أنت.",
@@ -113,8 +112,8 @@ export const STRINGS: Record<string, string> = {
     "أكاديميات في الإمارات العربية المتحدة والسعودية وعموم الخليج، بالإنجليزية والعربية والروسية.",
   "Personal data is stored in the UAE. AI processing in the EU or US is the one exception.":
     "البيانات الشخصية محفوظة في الإمارات. والاستثناء الوحيد هو معالجة الذكاء الاصطناعي في الاتحاد الأوروبي أو الولايات المتحدة.",
-  "Academorix is a brand of Figentra Technologies FZ-LLC, Ras Al Khaimah, United Arab Emirates.":
-    "Academorix علامة تابعة لشركة Figentra Technologies FZ-LLC، رأس الخيمة، الإمارات العربية المتحدة.",
+  "Academorix is a brand of Figentra Technologies LLC, Ras Al Khaimah, United Arab Emirates.":
+    "Academorix علامة تابعة لشركة Figentra Technologies LLC، رأس الخيمة، الإمارات العربية المتحدة.",
   "About us": "من نحن",
   "We care about craft, accessibility and getting the details right for families. Small team, one product, in English, Arabic and Russian.":
     "نهتم بإتقان الصنعة وسهولة الوصول وبأن تكون التفاصيل صحيحة للعائلات. فريق صغير ومنتج واحد، بالإنجليزية والعربية والروسية.",
@@ -240,8 +239,8 @@ export const STRINGS: Record<string, string> = {
   Facts: "حقائق",
   "Academorix in short": "Academorix باختصار",
   "Academorix, software that runs sports academies": "Academorix، برنامج يدير الأكاديميات الرياضية",
-  "Figentra Technologies FZ-LLC, United Arab Emirates":
-    "Figentra Technologies FZ-LLC، الإمارات العربية المتحدة",
+  "Figentra Technologies LLC, United Arab Emirates":
+    "Figentra Technologies LLC، الإمارات العربية المتحدة",
   "Sports built in": "رياضات مدمجة",
   "10, from football and swimming to karate and padel":
     "10 رياضات، من كرة القدم والسباحة إلى الكاراتيه والبادل",

@@ -207,7 +207,7 @@ export function organizationLd(settings: SiteSettingsDoc, areaServed: readonly s
     sameAs: [
       ...new Set([...SOCIAL_PROFILES, ...(settings.social ?? []).map((s) => stegaClean(s.url))]),
     ],
-    // "Academorix is a brand of Figentra Technologies FZ-LLC": the company is the parent node,
+    // "Academorix is a brand of Figentra Technologies LLC": the company is the parent node,
     // and its own pages (LinkedIn, Meta) belong to it, not to the brand's `sameAs`.
     parent: { name: LEGAL_ENTITY.legalName, sameAs: PARENT_COMPANY_PROFILES },
   });

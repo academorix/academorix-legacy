@@ -459,7 +459,7 @@ and conditions above, and decided or accepted in writing each owner decision sti
 
 | Role | Name | Signature | Date |
 | --- | --- | --- | --- |
-| Manager of record, Figentra Technologies FZ-LLC (RAKEZ licence 47034892) | Qossai A A Alqawasmi | | |
+| Manager of record, Figentra Technologies LLC | Qossai A A Alqawasmi | | |
 | Product owner, who read this assessment and instructed its completion | Abdelrhman Kouta | | |
 | Privacy contact | none engaged yet (see condition 9) | n/a | n/a |
 

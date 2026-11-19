@@ -12,8 +12,8 @@ export const STRINGS: Record<string, string> = {
   "The short version": "Кратко",
   "A plain summary to help you read the rest. It is not a substitute for the full text.":
     "Простое резюме, которое поможет прочитать остальной текст. Оно не заменяет полный текст.",
-  "These terms are a contract between your academy and Figentra Technologies FZ-LLC, which operates Academorix.":
-    "Настоящие условия — договор между вашей академией и Figentra Technologies FZ-LLC, компанией, которая управляет Academorix.",
+  "These terms are a contract between your academy and Figentra Technologies LLC, which operates Academorix.":
+    "Настоящие условия — договор между вашей академией и Figentra Technologies LLC, компанией, которая управляет Academorix.",
   "Your academy owns its data. We process athlete, family and staff data only to run the service for you.":
     "Данные принадлежат вашей академии. Мы обрабатываем данные спортсменов, семей и сотрудников только для того, чтобы предоставлять вам сервис.",
   "Families and athletes use the apps free of charge. The academy pays for its plan.":
@@ -29,8 +29,8 @@ export const STRINGS: Record<string, string> = {
   "The laws of the UAE, as applied in Ras Al Khaimah, govern these terms.":
     "Настоящие условия регулируются законодательством ОАЭ в том виде, в каком оно применяется в эмирате Рас-эль-Хайма.",
   "1. About these terms": "1. Об этих условиях",
-  "These terms of service (the “Terms”) govern access to and use of Academorix. Academorix is a brand of Figentra Technologies FZ-LLC, a free zone limited liability company licensed by the Ras Al Khaimah Economic Zone Authority (RAKEZ) under Services Licence No. 47034892, with its registered address at VUNE3340, Compass Building – Al Hulaila, Al Hulaila Industrial Zone-FZ, Ras Al Khaimah, United Arab Emirates. In these Terms, “Figentra”, “we”, “us” and “our” mean Figentra Technologies FZ-LLC.":
-    "Настоящие условия обслуживания (далее — «Условия») регулируют доступ к Academorix и его использование. Academorix — бренд компании Figentra Technologies FZ-LLC, компании с ограниченной ответственностью свободной зоны, имеющей лицензию Управления экономической зоны Рас-эль-Хайма (RAKEZ) на оказание услуг № 47034892, с зарегистрированным адресом: VUNE3340, Compass Building – Al Hulaila, Al Hulaila Industrial Zone-FZ, Ras Al Khaimah, United Arab Emirates. В настоящих Условиях слова «Figentra», «мы», «нас» и «наш» означают Figentra Technologies FZ-LLC.",
+  "These terms of service (the “Terms”) govern access to and use of Academorix. Academorix is a brand of Figentra Technologies LLC, a limited liability company in the United Arab Emirates. In these Terms, “Figentra”, “we”, “us” and “our” mean Figentra Technologies LLC.":
+    "Настоящие условия обслуживания (далее — «Условия») регулируют доступ к Academorix и его использование. Academorix — бренд компании Figentra Technologies LLC, компании с ограниченной ответственностью в Объединённых Арабских Эмиратах. В настоящих Условиях слова «Figentra», «мы», «нас» и «наш» означают Figentra Technologies LLC.",
   "The Terms form a contract between us and the organisation that opens an Academorix account or signs an order form with us (the “Academy” or “you”). The person who accepts them confirms that they are authorised to bind the Academy.":
     "Условия образуют договор между нами и организацией, которая открывает аккаунт Academorix или подписывает с нами форму заказа (далее — «Академия» или «вы»). Лицо, принимающее Условия, подтверждает, что уполномочено принимать обязательства от имени Академии.",
   "In these Terms:": "В настоящих Условиях:",
@@ -75,8 +75,8 @@ export const STRINGS: Record<string, string> = {
     "Годовые тарифы оплачиваются раз в год по более низкой цене в пересчёте на месяц. Месячный тариф можно отменить в любое время; отмена вступает в силу по окончании текущего расчётного месяца. Годовой тариф можно отменить с окончанием его срока. Уже уплаченные суммы не возвращаются, за исключением случаев, предусмотренных настоящими Условиями или законом.",
   "On Starter, Pro and Business, each active athlete above your plan's allowance is billed monthly at your plan's extra-athlete rate. An active athlete is one with an active membership in that month.":
     "На тарифах Starter, Pro и Business за каждого активного спортсмена сверх лимита вашего тарифа ежемесячно взимается плата по ставке вашего тарифа за дополнительного спортсмена. Активным считается спортсмен, у которого в данном месяце есть действующее членство.",
-  "Prices exclude VAT and other taxes. Figentra Technologies FZ-LLC is not currently registered for VAT. If it registers, VAT will be added to fees where applicable and we will issue tax invoices. If the law requires you to withhold tax from a payment to us, you will pay the extra amount needed for us to receive the full fee, unless your Order Form says otherwise.":
-    "Цены указаны без НДС и других налогов. Figentra Technologies FZ-LLC в настоящее время не зарегистрирована в качестве плательщика НДС. В случае регистрации НДС будет добавляться к стоимости, где это применимо, и мы будем выставлять налоговые счета-фактуры. Если закон обязывает вас удерживать налог с платежа в нашу пользу, вы доплачиваете сумму, необходимую для того, чтобы мы получили полную сумму оплаты, если в вашей Форме заказа не указано иное.",
+  "Prices exclude VAT and other taxes. Figentra Technologies LLC is not currently registered for VAT. If it registers, VAT will be added to fees where applicable and we will issue tax invoices. If the law requires you to withhold tax from a payment to us, you will pay the extra amount needed for us to receive the full fee, unless your Order Form says otherwise.":
+    "Цены указаны без НДС и других налогов. Figentra Technologies LLC в настоящее время не зарегистрирована в качестве плательщика НДС. В случае регистрации НДС будет добавляться к стоимости, где это применимо, и мы будем выставлять налоговые счета-фактуры. Если закон обязывает вас удерживать налог с платежа в нашу пользу, вы доплачиваете сумму, необходимую для того, чтобы мы получили полную сумму оплаты, если в вашей Форме заказа не указано иное.",
   "Card and other online payments for plan fees are processed by Stripe. Enterprise plans can be invoiced on an annual contract, payable within 30 days of the invoice date unless the Order Form says otherwise.":
     "Платежи картой и другие онлайн-платежи за тариф обрабатываются Stripe. По тарифу Enterprise возможно выставление счетов по годовому договору с оплатой в течение 30 дней с даты счёта, если в Форме заказа не указано иное.",
   "If a payment is overdue, we will tell you. If it is still unpaid 14 days after that notice, we may suspend paid features under section 13.":
@@ -259,8 +259,8 @@ export const STRINGS: Record<string, string> = {
     "Ни одна из сторон не несёт ответственности за задержки или неисполнение, вызванные обстоятельствами, находящимися вне её разумного контроля.",
   "We may assign these Terms to an affiliate or to a successor of our business by giving notice. The Academy may assign them with our written consent, which we will not unreasonably withhold. We may use subcontractors, and we remain responsible for them.":
     "Мы вправе передать права по настоящим Условиям аффилированному лицу или правопреемнику нашего бизнеса, направив уведомление. Академия может передать их с нашего письменного согласия, в котором мы не будем необоснованно отказывать. Мы вправе привлекать субподрядчиков и остаёмся ответственными за них.",
-  "Notices to the Academy go to its account administrator's email address. Notices to us go to legal@academorix.com and to our registered address.":
-    "Уведомления Академии направляются на адрес электронной почты администратора её аккаунта. Уведомления нам направляются на legal@academorix.com и по нашему зарегистрированному адресу.",
+  "Notices to the Academy go to its account administrator's email address. Notices to us go to legal@academorix.com.":
+    "Уведомления Академии направляются на адрес электронной почты администратора её аккаунта. Уведомления нам направляются на legal@academorix.com.",
   "These Terms, with the documents in section 1, are the entire agreement between the parties about the Service. If a provision is found unenforceable, the rest stays in force. A failure to enforce a right is not a waiver of it. The parties are independent contractors.":
     "Настоящие Условия вместе с документами, указанными в разделе 1, составляют полное соглашение сторон в отношении Услуги. Если какое-либо положение будет признано не имеющим исковой силы, остальные положения сохраняют силу. Неосуществление права не означает отказа от него. Стороны являются независимыми подрядчиками.",
   "These Terms may be accepted electronically, which has the same effect as a signature under the UAE Federal Decree-Law No. 46 of 2021 on Electronic Transactions and Trust Services.":
@@ -277,12 +277,12 @@ export const STRINGS: Record<string, string> = {
   "Either party may ask a competent court for urgent interim relief.":
     "Любая из сторон может обратиться в компетентный суд за срочными обеспечительными мерами.",
   "21. Contact": "21. Контакты",
-  "Figentra Technologies FZ-LLC, VUNE3340, Compass Building – Al Hulaila, Al Hulaila Industrial Zone-FZ, Ras Al Khaimah, United Arab Emirates.":
-    "Figentra Technologies FZ-LLC, VUNE3340, Compass Building – Al Hulaila, Al Hulaila Industrial Zone-FZ, Рас-эль-Хайма, Объединённые Арабские Эмираты.",
+  "Figentra Technologies LLC, United Arab Emirates.":
+    "Figentra Technologies LLC, Объединённые Арабские Эмираты.",
   "Legal notices and privacy requests: legal@academorix.com.":
     "Юридические уведомления и запросы о конфиденциальности: legal@academorix.com.",
-  "Figentra Technologies FZ-LLC runs Academorix. For our website and for Academorix accounts, we decide how personal data is used: we are the controller.":
-    "Academorix управляет компания Figentra Technologies FZ-LLC. В отношении нашего сайта и аккаунтов Academorix мы решаем, как используются персональные данные: мы являемся контролёром.",
+  "Figentra Technologies LLC runs Academorix. For our website and for Academorix accounts, we decide how personal data is used: we are the controller.":
+    "Academorix управляет компания Figentra Technologies LLC. В отношении нашего сайта и аккаунтов Academorix мы решаем, как используются персональные данные: мы являемся контролёром.",
   "For athletes, families and staff inside an academy, the academy decides, and we process that data on its behalf. Ask your academy first.":
     "В отношении спортсменов, семей и сотрудников академии решения принимает сама академия, а мы обрабатываем эти данные от её имени. Сначала обратитесь в свою академию.",
   "We collect what running an academy needs. Children's data never goes to analytics or advertising.":
@@ -294,8 +294,8 @@ export const STRINGS: Record<string, string> = {
   "You can access, correct, export or delete your data. Write to legal@academorix.com.":
     "Вы можете получить доступ к своим данным, исправить, экспортировать или удалить их. Пишите на legal@academorix.com.",
   "1. Who we are and what this policy covers": "1. Кто мы и на что распространяется эта политика",
-  "Academorix is a brand of Figentra Technologies FZ-LLC, a free zone limited liability company licensed by the Ras Al Khaimah Economic Zone Authority (RAKEZ) under Services Licence No. 47034892, with its registered address at VUNE3340, Compass Building – Al Hulaila, Al Hulaila Industrial Zone-FZ, Ras Al Khaimah, United Arab Emirates. In this policy, “we”, “us” and “our” mean Figentra Technologies FZ-LLC.":
-    "Academorix — бренд компании Figentra Technologies FZ-LLC, компании с ограниченной ответственностью свободной зоны, лицензированной Управлением экономической зоны Рас-эль-Хаймы (RAKEZ) по лицензии на услуги № 47034892, с зарегистрированным адресом: VUNE3340, Compass Building – Al Hulaila, Al Hulaila Industrial Zone-FZ, Рас-эль-Хайма, Объединённые Арабские Эмираты. В настоящей политике «мы», «нас» и «наш» означают Figentra Technologies FZ-LLC.",
+  "Academorix is a brand of Figentra Technologies LLC, a limited liability company in the United Arab Emirates. In this policy, “we”, “us” and “our” mean Figentra Technologies LLC.":
+    "Academorix — бренд компании Figentra Technologies LLC, компании с ограниченной ответственностью в Объединённых Арабских Эмиратах. В настоящей политике «мы», «нас» и «наш» означают Figentra Technologies LLC.",
   "This policy explains how we handle personal data about visitors to academorix.com, people who contact us or book a demo, the people who hold Academorix accounts, and the athletes, families and staff whose records academies keep in Academorix.":
     "Эта политика объясняет, как мы обращаемся с персональными данными посетителей academorix.com, людей, которые связываются с нами или записываются на демонстрацию, владельцев аккаунтов Academorix, а также спортсменов, семей и сотрудников, чьи записи академии ведут в Academorix.",
   "We follow the UAE Federal Decree-Law No. 45 of 2021 on the Protection of Personal Data (the UAE PDPL) and, for academies and users in Saudi Arabia, the Saudi Personal Data Protection Law issued by Royal Decree No. M/19 of 1443H, as amended, and its implementing regulations (the Saudi PDPL), as well as other data protection laws that apply.":
@@ -506,8 +506,8 @@ export const STRINGS: Record<string, string> = {
   "18. Changes to this policy": "18. Изменения настоящей политики",
   "We will update this policy when our practices or the law change, and show the date of the latest version at the top. We will tell academies and account holders about material changes in advance, by email or in the console.":
     "Мы будем обновлять настоящую политику при изменении нашей практики или законодательства и указывать дату последней редакции вверху страницы. О существенных изменениях мы заранее сообщим академиям и владельцам учётных записей по электронной почте или в панели управления.",
-  "Your academy is the controller of its data. Figentra Technologies FZ-LLC is the processor.":
-    "Ваша академия является контролёром своих данных. Figentra Technologies FZ-LLC — обработчик.",
+  "Your academy is the controller of its data. Figentra Technologies LLC is the processor.":
+    "Ваша академия является контролёром своих данных. Figentra Technologies LLC — обработчик.",
   "We process personal data only on your documented instructions: the Terms, this DPA and your use of the Service.":
     "Мы обрабатываем персональные данные только по вашим документально оформленным указаниям: Условиям, настоящему DPA и вашему использованию Сервиса.",
   "Our sub-processors are listed. You get 30 days' notice before a change, and you can object.":
@@ -519,8 +519,8 @@ export const STRINGS: Record<string, string> = {
   "When the contract ends, you can export your data for 30 days. Then we delete it.":
     "После окончания договора вы можете экспортировать свои данные в течение 30 дней. Затем мы их удаляем.",
   "1. Parties and scope": "1. Стороны и сфера применения",
-  "This Data Processing Agreement (“DPA”) forms part of the Terms of service between the Academy and Figentra Technologies FZ-LLC (“Figentra”, “we”). Academorix is a brand of Figentra Technologies FZ-LLC, a free zone limited liability company licensed by the Ras Al Khaimah Economic Zone Authority (RAKEZ) under Services Licence No. 47034892, with its registered address at VUNE3340, Compass Building – Al Hulaila, Al Hulaila Industrial Zone-FZ, Ras Al Khaimah, United Arab Emirates.":
-    "Настоящее Соглашение об обработке данных («DPA») является частью Условий обслуживания между Академией и Figentra Technologies FZ-LLC («Figentra», «мы»). Academorix — бренд компании Figentra Technologies FZ-LLC, компании с ограниченной ответственностью свободной экономической зоны, лицензированной Управлением экономической зоны Рас-эль-Хаймы (RAKEZ) на основании лицензии на оказание услуг № 47034892, с зарегистрированным адресом: VUNE3340, Compass Building – Al Hulaila, Al Hulaila Industrial Zone-FZ, Ras Al Khaimah, United Arab Emirates.",
+  "This Data Processing Agreement (“DPA”) forms part of the Terms of service between the Academy and Figentra Technologies LLC (“Figentra”, “we”). Academorix is a brand of Figentra Technologies LLC, a limited liability company in the United Arab Emirates.":
+    "Настоящее Соглашение об обработке данных («DPA») является частью Условий обслуживания между Академией и Figentra Technologies LLC («Figentra», «мы»). Academorix — бренд компании Figentra Technologies LLC, компании с ограниченной ответственностью в Объединённых Арабских Эмиратах.",
   "It applies whenever we process personal data on the Academy's behalf in providing the Service (“Customer Personal Data”).":
     "Оно применяется во всех случаях, когда мы обрабатываем персональные данные от имени Академии при предоставлении Сервиса («Персональные данные Клиента»).",
   "“Data Protection Law” means the UAE Federal Decree-Law No. 45 of 2021 on the Protection of Personal Data, the Saudi Personal Data Protection Law and its implementing regulations, and any other data protection law that applies to Customer Personal Data. Terms such as controller, processor, personal data, sensitive personal data and personal data breach have the meanings given in Data Protection Law. Capitalised terms not defined here have the meanings given in the Terms.":
@@ -662,8 +662,8 @@ export const STRINGS: Record<string, string> = {
   "We use no advertising cookies. Change your choice at any time with “Privacy choices” in the footer.":
     "Мы не используем рекламные файлы cookie. Изменить свой выбор можно в любой момент через «Настройки конфиденциальности» в нижней части страницы.",
   "1. What this policy covers": "1. На что распространяется эта политика",
-  "This policy covers academorix.com and the Academorix console, the web app academies sign in to. Academorix is a brand of Figentra Technologies FZ-LLC, a free zone limited liability company licensed by the Ras Al Khaimah Economic Zone Authority (RAKEZ) under Services Licence No. 47034892, with its registered address at VUNE3340, Compass Building – Al Hulaila, Al Hulaila Industrial Zone-FZ, Ras Al Khaimah, United Arab Emirates.":
-    "Эта политика распространяется на academorix.com и панель управления Academorix — веб-приложение, в которое входят академии. Academorix — бренд компании Figentra Technologies FZ-LLC, компании с ограниченной ответственностью свободной экономической зоны, лицензированной Управлением экономической зоны Рас-эль-Хаймы (RAKEZ) на основании лицензии на оказание услуг № 47034892, с зарегистрированным адресом: VUNE3340, Compass Building – Al Hulaila, Al Hulaila Industrial Zone-FZ, Ras Al Khaimah, United Arab Emirates.",
+  "This policy covers academorix.com and the Academorix console, the web app academies sign in to. Academorix is a brand of Figentra Technologies LLC, a limited liability company in the United Arab Emirates.":
+    "Эта политика распространяется на academorix.com и панель управления Academorix — веб-приложение, в которое входят академии. Academorix — бренд компании Figentra Technologies LLC, компании с ограниченной ответственностью в Объединённых Арабских Эмиратах.",
   "Cookies are small files a website stores in your browser. Local storage and session storage are similar browser features that keep data on your device; session storage is cleared when you close the tab. This policy calls all of them “cookies”.":
     "Файлы cookie — это небольшие файлы, которые сайт сохраняет в вашем браузере. Локальное хранилище (local storage) и хранилище сеанса (session storage) — похожие функции браузера, сохраняющие данные на вашем устройстве; хранилище сеанса очищается при закрытии вкладки. В этой политике все они называются «файлами cookie».",
   "2. Categories and your choices": "2. Категории и ваш выбор",
@@ -731,8 +731,8 @@ export const STRINGS: Record<string, string> = {
   "9. Changes and contact": "9. Изменения и контакты",
   "We will update this policy when the cookies we use change, and show the date of the latest version at the top.":
     "Мы будем обновлять эту политику при изменении используемых файлов cookie и указывать дату последней редакции вверху страницы.",
-  "Questions: legal@academorix.com. Figentra Technologies FZ-LLC, VUNE3340, Compass Building – Al Hulaila, Al Hulaila Industrial Zone-FZ, Ras Al Khaimah, United Arab Emirates.":
-    "Вопросы: legal@academorix.com. Figentra Technologies FZ-LLC, VUNE3340, Compass Building – Al Hulaila, Al Hulaila Industrial Zone-FZ, Ras Al Khaimah, United Arab Emirates.",
+  "Questions: legal@academorix.com. Figentra Technologies LLC, United Arab Emirates.":
+    "Вопросы: legal@academorix.com. Figentra Technologies LLC, United Arab Emirates.",
   // delete-account
   "Delete your account": "Удаление аккаунта",
   "How to delete your Academorix account, in the app or by email, what we delete and what is kept.":

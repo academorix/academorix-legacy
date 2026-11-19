@@ -23,6 +23,21 @@ import { ThemeSwitch } from "./theme-switch";
 
 // Evaluated once per process; the footer is rendered on the server.
 const COPYRIGHT_YEAR = new Date().getFullYear();
+const COMPANY = "Figentra Technologies LLC";
+
+/** The copyright line with the company name isolated: a Latin name inside Arabic keeps its order. */
+function Copyright({ text }: { text: string }) {
+  const [before, after] = text.split(COMPANY);
+  if (after === undefined) return text;
+  return (
+    <>
+      {before}
+      <bdi>{COMPANY}</bdi>
+      {after}
+    </>
+  );
+}
+
 /** A column longer than this runs over two tracks on desktop (Product, 21 pages); Solutions'
  * fourteen links stay one column (LandFooterMega). */
 const LONG = 16;
@@ -181,7 +196,9 @@ export function LandFooter({
 
         <div className="flex flex-col gap-3">
           <div className="ld-legal lk-foot-legal">
-            <p className="max-md:order-last">{fill(footer.copyright, { year: COPYRIGHT_YEAR })}</p>
+            <p className="max-md:order-last">
+              <Copyright text={fill(footer.copyright, { year: COPYRIGHT_YEAR })} />
+            </p>
             <ul className="lk-foot-ll">
               {(nav.legal ?? []).slice(0, 3).map((l) => (
                 <li key={l.href}>
@@ -204,7 +221,6 @@ export function LandFooter({
               <ThemeSwitch compact className="ms-auto md:hidden" />
             </div>
           </div>
-          <p className="ld-fine text-muted">{footer.legalNotice}</p>
         </div>
       </div>
     </FooterFrame>

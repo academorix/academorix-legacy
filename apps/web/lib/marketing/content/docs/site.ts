@@ -22,9 +22,8 @@ export const SITE_SETTINGS: SiteSettingsDoc = {
     tagline:
       "The operating system for sports academies. Schedules, squads, attendance, progress, safeguarding and payments, for every sport and every branch.",
     motto: "Train · Learn · Compete · Belong",
-    copyright: "© {year} Figentra Technologies FZ-LLC. All rights reserved.",
-    legalNotice:
-      "Academorix is a brand of Figentra Technologies FZ-LLC (RAKEZ licence 47034892), Ras Al Khaimah, UAE.",
+    copyright: "© {year} Figentra Technologies LLC. All rights reserved.",
+    legalNotice: "Academorix is a brand of Figentra Technologies LLC, United Arab Emirates.",
   },
   chrome: {
     skipToContent: "Skip to content",

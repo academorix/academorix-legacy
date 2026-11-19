@@ -256,7 +256,7 @@
       0 6px 16px -8px color-mix(in oklch, var(--foreground) 14%, transparent);
   }
   /* the panel is the edge: the screens inside lose their own hairline (no double border) */
-  .mod-figs.is-panel .mod-tray {
+  .mod-figs.is-panel .mod-tray::after {
     box-shadow: none;
   }
   .mod-figs.is-wideTwo > :first-child {
@@ -270,18 +270,32 @@
     min-width: 0;
   }
   /* A tray does not clip: it would cut the shadow of a window or card that stands whole in it (owner W2,
-     "shadows never cut"). The screen inside rounds its own corners to the tray's radius (`--tray-r`) and
-     crops what continues past its box with its own root, so the look is the same. */
+     "shadows never cut"). What fills the tray to its corner rounds its own corners to the tray's radius
+     (`--tray-r`) instead: the screen's root, a picture or video, and any other direct child that sets no
+     radius of its own (`:where`, so a child's own radius wins). The hairline is an overlay on top of the
+     content (an inset shadow would paint under a picture) and never takes a click. */
   .mod-tray {
     --tray-r: var(--radius-lg);
+    position: relative;
     border-radius: var(--tray-r);
+  }
+  .mod-tray::after,
+  .mod-split-s.is-tray::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
     box-shadow: inset 0 0 0 1px var(--border);
+    pointer-events: none;
   }
   :is(.mod-tray, .mod-split-s.is-tray) [data-ld-frame] > .axl {
     border-radius: var(--tray-r);
   }
-  /* the tray no longer clips (so a shadow can leave it): a picture inside rounds its own corners */
-  .mod-tray :is(img, picture, video) {
+  .mod-tray :is(img, picture, video),
+  .mod-split-s.is-tray > :is(img, picture, video) {
+    border-radius: var(--tray-r);
+  }
+  :where(.mod-tray, .mod-split-s.is-tray) > :where(*) {
     border-radius: var(--tray-r);
   }
   .mod-figure figcaption {
@@ -393,7 +407,10 @@
     --tray-r: calc(var(--radius-lg) * 1.5);
     justify-self: end;
     width: 100%;
+    position: relative;
     border-radius: var(--tray-r);
+  }
+  .mod-split-s.is-tray::after {
     box-shadow: inset 0 0 0 1px var(--separator);
   }
   .mod-pain {

@@ -92,11 +92,11 @@ const ACCESS_KEY = { bucket: "widget-access-key", max: 120, windowMs: 60_000 };
 const SEEN_IP = { bucket: "widget-seen-ip", max: 600, windowMs: 60_000 };
 const SEEN_KEY = { bucket: "widget-seen-key", max: 240, windowMs: 60_000 };
 
-/** Distinct origins that are not on a key's list, counted separately per key and day; the rest are one bucket. */
+/** Distinct origins a key counts a day that are not a site named exactly on its list (unlisted, or only matching a wildcard site), per key; the rest are one bucket. */
 export const UNLISTED_ORIGINS_PER_DAY = 50;
-/** The same ceiling for the whole academy, over all its keys: a stranger holding the keys' names cannot grow the table either way. */
+/** The same ceiling for the whole academy, over all its keys: a stranger holding the keys' names cannot grow the table, wildcard or not. */
 export const UNLISTED_ORIGINS_PER_DAY_ACADEMY = 200;
-/** The bucket every further unlisted origin of a key is counted under that day. */
+/** The bucket every further capped origin of a key is counted under that day (with the row's own listed flag). */
 export const OTHER_ORIGIN = "other";
 
 const DAY_MS = 86_400_000;
@@ -890,6 +890,31 @@ const PAGE_TIMEOUT_MS = 6_000;
  * on the address actually connected to, so a name can't be pointed elsewhere between the check
  * and the request), no cookies sent, at most 1 MB read, 6 s, up to 3 redirects to https pages.
  */
+/** The network calls the page reader makes (a holder, so the tests can answer without a network). */
+export const pageNet = { request: httpsRequest, lookup };
+
+/**
+ * The connection's address lookup: every address the name has must be public, and the answer has
+ * the shape Node asked for (`all: true` an array, otherwise address + family).
+ */
+export function publicLookup(host: string, opts: unknown, cb: unknown): void {
+  pageNet
+    .lookup(host, { all: true })
+    .then((addrs) => {
+      const ok = addrs.find((x) => !privateAddress(x.address));
+      if (!ok || addrs.some((x) => privateAddress(x.address)))
+        return (cb as (e: Error) => void)(new Error("address not allowed"));
+      // Node asks for every address (`all: true`) on a connection that tries more than one
+      // family, and for one otherwise; the answer has the shape that was asked for.
+      if ((opts as { all?: boolean } | undefined)?.all)
+        return (cb as (e: null, a: { address: string; family: number }[]) => void)(null, [
+          { address: ok.address, family: ok.family },
+        ]);
+      (cb as (e: null, a: string, f: number) => void)(null, ok.address, ok.family);
+    })
+    .catch((e: Error) => (cb as (e: Error) => void)(e));
+}
+
 async function readPage(url: string, hops = 0): Promise<string | null> {
   const u = new URL(url);
   // An IP literal is never opened, in any spelling: `new URL` keeps an IPv6 literal in brackets
@@ -901,28 +926,13 @@ async function readPage(url: string, hops = 0): Promise<string | null> {
   )
     return null;
   return new Promise((resolve) => {
-    const req = httpsRequest(
+    const req = pageNet.request(
       u,
       {
         method: "GET",
         timeout: PAGE_TIMEOUT_MS,
         headers: { "user-agent": "Academorix site check", accept: "text/html" },
-        lookup: (host, opts, cb) => {
-          lookup(host, { all: true })
-            .then((addrs) => {
-              const ok = addrs.find((x) => !privateAddress(x.address));
-              if (!ok || addrs.some((x) => privateAddress(x.address)))
-                return (cb as (e: Error) => void)(new Error("address not allowed"));
-              // Node asks for every address (`all: true`) on a connection that tries more than one
-              // family, and for one otherwise; the answer has the shape that was asked for.
-              if ((opts as { all?: boolean } | undefined)?.all)
-                return (cb as (e: null, a: { address: string; family: number }[]) => void)(null, [
-                  { address: ok.address, family: ok.family },
-                ]);
-              (cb as (e: null, a: string, f: number) => void)(null, ok.address, ok.family);
-            })
-            .catch((e: Error) => (cb as (e: Error) => void)(e));
-        },
+        lookup: publicLookup,
       },
       (res) => {
         const status = res.statusCode ?? 0;
@@ -1079,31 +1089,40 @@ export async function countWidgetEvent(input: {
   const { row } = found;
   const listed = isWorking(row) && row.sites.some((s) => widgetOriginMatches(s, origin));
   await withTenant(await getOrm(), { tenantID: found.tenantId }, async (em) => {
-    // The key and the host are public, so anyone can name any origin: past 50 distinct unlisted
-    // origins a day for one key, every further one is counted in one "other" bucket (the table
-    // can't be grown without limit by a stranger; the Keys tab still shows "pasted elsewhere").
+    // The key and the host are public, so anyone can name any origin: past 50 distinct origins a
+    // day for one key, every further one is counted in one "other" bucket (the table can't be
+    // grown without limit by a stranger; the Keys tab still shows "pasted elsewhere"). That holds
+    // for an origin that only matches a wildcard site (`https://*.camps.example`, any label is
+    // free to name) just as for an unlisted one (F8); a site named exactly is at most ten per
+    // key and is never folded. Listed and unlisted origins are counted apart, like their rows.
+    const exactSites = isWorking(row) ? row.sites.filter((s) => !s.includes("*")) : [];
+    const exactlyListed = listed && exactSites.some((s) => widgetOriginMatches(s, origin));
     let at = origin;
-    if (!listed) {
+    if (!exactlyListed) {
       const seen = await em.execute<{ one: number }[]>(
         `SELECT 1 AS one FROM site_widget_counts
-          WHERE tenant_id = ?::uuid AND day = current_date AND key_id = ? AND NOT listed
+          WHERE tenant_id = ?::uuid AND day = current_date AND key_id = ? AND listed = ?
             AND origin = ? LIMIT 1`,
-        [tid(em), row.id, origin],
+        [tid(em), row.id, listed, origin],
       );
       if (seen.length === 0) {
-        const [{ n } = { n: 0 }] = await em.execute<{ n: number }[]>(
-          `SELECT count(DISTINCT origin)::int AS n FROM site_widget_counts
-            WHERE tenant_id = ?::uuid AND day = current_date AND key_id = ? AND NOT listed
+        const today = await em.execute<{ origin: string }[]>(
+          `SELECT DISTINCT origin FROM site_widget_counts
+            WHERE tenant_id = ?::uuid AND day = current_date AND key_id = ? AND listed = ?
               AND origin <> ?`,
-          [tid(em), row.id, OTHER_ORIGIN],
+          [tid(em), row.id, listed, OTHER_ORIGIN],
         );
+        // The key's exact sites are not part of the stranger's count.
+        const n = today.filter(
+          (r) => !exactSites.some((s) => widgetOriginMatches(s, r.origin)),
+        ).length;
         if (n >= UNLISTED_ORIGINS_PER_DAY) at = OTHER_ORIGIN;
         else {
           // And across the academy's keys (F8): five keys of fifty is the most a day can hold.
           const [{ total } = { total: 0 }] = await em.execute<{ total: number }[]>(
             `SELECT count(DISTINCT (key_id, origin))::int AS total FROM site_widget_counts
-              WHERE tenant_id = ?::uuid AND day = current_date AND NOT listed AND origin <> ?`,
-            [tid(em), OTHER_ORIGIN],
+              WHERE tenant_id = ?::uuid AND day = current_date AND listed = ? AND origin <> ?`,
+            [tid(em), listed, OTHER_ORIGIN],
           );
           if (total >= UNLISTED_ORIGINS_PER_DAY_ACADEMY) at = OTHER_ORIGIN;
         }

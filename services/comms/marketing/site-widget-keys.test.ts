@@ -13,8 +13,10 @@ import {
   OTHER_ORIGIN,
   UNLISTED_ORIGINS_PER_DAY,
   UNLISTED_ORIGINS_PER_DAY_ACADEMY,
+  pageNet,
   pageReader,
   privateAddress,
+  publicLookup,
   sweepWidgetKeys,
 } from "./site-widget-keys";
 import { tid } from "./tenant-sql";
@@ -515,6 +517,67 @@ describe("Check my site", () => {
     ])
       expect(await pageReader.read(url), url).toBeNull();
   });
+
+  it("a redirect to an IP literal is not followed: one request, no second hop (SI23)", async () => {
+    const seen: string[] = [];
+    const request = vi.spyOn(pageNet, "request").mockImplementation(((
+      u: URL,
+      _o: unknown,
+      cb: (r: unknown) => void,
+    ) => {
+      seen.push(u.toString());
+      const res = {
+        statusCode: 302,
+        headers: { location: "https://[::1]/" },
+        resume() {},
+        on() {},
+      };
+      queueMicrotask(() => cb(res));
+      return { on: () => undefined, end() {}, destroy() {} };
+    }) as never);
+    try {
+      expect(await pageReader.read("https://www.elitesports.example/")).toBeNull();
+      expect(seen).toEqual(["https://www.elitesports.example/"]);
+      expect(request).toHaveBeenCalledTimes(1);
+    } finally {
+      request.mockRestore();
+    }
+  });
+
+  it("the connection's lookup answers in the shape Node asked for, public addresses only (SI23)", async () => {
+    const answer = (opts: unknown, host = "www.elitesports.example") =>
+      new Promise<unknown[]>((resolve) =>
+        publicLookup(host, opts, (...args: unknown[]) => resolve(args)),
+      );
+    const resolves = vi.spyOn(pageNet, "lookup");
+    try {
+      resolves.mockResolvedValue([{ address: "93.184.216.34", family: 4 }] as never);
+      // `all: true` answers an array, otherwise address and family
+      expect(await answer({ all: true })).toEqual([
+        null,
+        [{ address: "93.184.216.34", family: 4 }],
+      ]);
+      expect(await answer({})).toEqual([null, "93.184.216.34", 4]);
+      // a name that resolves inside is refused, IPv4 carried in IPv6 included, in either shape
+      for (const address of ["127.0.0.1", "::ffff:7f00:1", "::1", "10.0.0.5"])
+        for (const opts of [{ all: true }, {}]) {
+          resolves.mockResolvedValue([{ address, family: address.includes(":") ? 6 : 4 }] as never);
+          const [err] = await answer(opts);
+          expect(err, `${address} ${JSON.stringify(opts)}`).toBeInstanceOf(Error);
+        }
+      // one private address among public ones refuses the name (no rebinding to the inside)
+      resolves.mockResolvedValue([
+        { address: "93.184.216.34", family: 4 },
+        { address: "127.0.0.1", family: 4 },
+      ] as never);
+      expect((await answer({ all: true }))[0]).toBeInstanceOf(Error);
+      // a failed lookup is passed on
+      resolves.mockRejectedValue(new Error("ENOTFOUND"));
+      expect((await answer({}))[0]).toBeInstanceOf(Error);
+    } finally {
+      resolves.mockRestore();
+    }
+  });
 });
 
 describe("tenant isolation", () => {
@@ -589,6 +652,65 @@ describe("a stranger across the academy's keys (F8)", () => {
       ),
     );
     expect(rows.map((r) => r.origin)).toEqual([OTHER_ORIGIN]);
+    await revokeAll(w);
+  });
+});
+
+describe("a wildcard site cannot grow the table (F8)", () => {
+  it("counts at most 50 distinct origins a day under a wildcard site for a key, folds the rest into one listed bucket, and never folds a site named exactly", async () => {
+    const w = await world("wkc");
+    const k = await create(w, "Camps", ["https://*.camps.example", "www.elitesports.example"]);
+    const view = (parent: string) =>
+      countWidgetEvent({ host: w.host, key: k.key, widget: "trial", parent, event: "view" });
+    for (let i = 0; i < UNLISTED_ORIGINS_PER_DAY + 7; i++)
+      await view(`https://r${i}.camps.example`);
+    // An origin already counted today keeps its own row; a site named exactly is counted by name.
+    await view("https://r0.camps.example");
+    await view("https://www.elitesports.example");
+    const rows = await withTenant(await getOrm(), { tenantID: w.tenantId }, (em) =>
+      em.execute<{ origin: string; listed: boolean; n: number }[]>(
+        `SELECT origin, listed, sum(n)::int AS n FROM site_widget_counts
+          WHERE tenant_id = ?::uuid AND key_id = ? GROUP BY origin, listed`,
+        [tid(em), k.id],
+      ),
+    );
+    expect(rows.every((r) => r.listed)).toBe(true);
+    const wild = rows.filter((r) => r.origin.endsWith(".camps.example"));
+    expect(wild.length).toBe(UNLISTED_ORIGINS_PER_DAY);
+    expect(rows.find((r) => r.origin === OTHER_ORIGIN)?.n).toBe(7);
+    expect(rows.find((r) => r.origin === "https://r0.camps.example")?.n).toBe(2);
+    expect(rows.find((r) => r.origin === "https://www.elitesports.example")?.n).toBe(1);
+    expect(rows.length).toBe(UNLISTED_ORIGINS_PER_DAY + 2);
+    await revokeAll(w);
+  });
+
+  it("counts at most 200 distinct wildcard origins a day for the whole academy, whatever the key", async () => {
+    const w = await world("wkd");
+    const k = await create(w, "Camps", ["https://*.camps.example"]);
+    const orm = await getOrm();
+    await withTenant(orm, { tenantID: w.tenantId }, (em) =>
+      em.execute(
+        `INSERT INTO site_widget_counts (tenant_id, day, key_id, origin, widget, listed, event, n)
+         SELECT ?::uuid, current_date, 'key-' || (g % 4), 'https://pre' || g || '.camps.example',
+                'trial', true, 'view', 1
+           FROM generate_series(1, ?) AS g`,
+        [tid(em), UNLISTED_ORIGINS_PER_DAY_ACADEMY],
+      ),
+    );
+    await countWidgetEvent({
+      host: w.host,
+      key: k.key,
+      widget: "trial",
+      parent: "https://fresh.camps.example",
+      event: "view",
+    });
+    const rows = await withTenant(orm, { tenantID: w.tenantId }, (em) =>
+      em.execute<{ origin: string; listed: boolean }[]>(
+        `SELECT origin, listed FROM site_widget_counts WHERE tenant_id = ?::uuid AND key_id = ?`,
+        [tid(em), k.id],
+      ),
+    );
+    expect(rows).toEqual([{ origin: OTHER_ORIGIN, listed: true }]);
     await revokeAll(w);
   });
 });

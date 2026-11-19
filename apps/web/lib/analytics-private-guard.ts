@@ -9,9 +9,13 @@ import type { AnalyticsAdapter, ConsentChoices } from "@academorix/analytics";
  * - nothing is booted (no script is fetched) while the path is private, and the consent answer is
  *   kept and applied when the visitor reaches a public page;
  * - no `page_view`, event or identify reaches a destination while the path is private;
- * - a destination that is already loaded is switched off at runtime (`ga-disable-<id>` for gtag,
- *   `fbq("consent", "revoke")` for Meta) and `onLoadedOnPrivate` lets the caller force a full page
- *   load, which is the only way to stop a loaded script from reading `location.href`.
+ * - a destination that is already loaded is switched off at runtime where it has a switch:
+ *   `ga-disable-<id>` for a GA4 measurement id (the only id gtag documents it for), `fbq("consent",
+ *   "revoke")` for Meta, and gtag consent denied (`ad_storage`, `ad_user_data`, `ad_personalization`)
+ *   for Google Ads; the opt-out is lifted when the visitor reaches a public page again;
+ * - `enforcePrivatePath` forces a full page load when a loaded destination meets a private path:
+ *   that is the only way to stop a loaded script from reading `location.href`, and for a destination
+ *   without a switch it is the only control.
  *
  * History navigation that is not a link click (Back or Forward onto a private page, a restore from
  * the back-forward cache) is handled by `watchHistoryNavigation`: it listens on the window in the
@@ -21,9 +25,12 @@ import type { AnalyticsAdapter, ConsentChoices } from "@academorix/analytics";
  * A destination that was loaded and then withdrawn is still loaded: `loaded` stays true, its opt-out
  * flag is set at the withdrawal, and a private path still forces the full page load.
  *
- * PostHog has no opt-out flag this guard can set from outside the package: for posthog-js the full
- * page load is the ONLY control on a private path (its own `opt_out_capturing` is called by the
- * adapter at a withdrawal, which stops capture but not the read of the address).
+ * PostHog has no opt-out switch this guard can set from outside the package (posthog-js is imported
+ * as a module, there is no global to call): the full page load is the ONLY control on a private path.
+ * Its own `opt_out_capturing` is called by the adapter at a withdrawal, which stops capture but not
+ * the read of the address, and its `before_send` masks id-like segments only, not an arbitrary token.
+ * Our own `track` and `identify` never reach it on a private path (the guard drops them), so what
+ * is left is what the library sends by itself (queued or remote-config captures) until the reload.
  *
  * Residual risk, owed to the analytics package lane (owner checklist item 18): the landing cannot
  * stop a destination that is already loaded from reading `location.href` in the instant between the
@@ -133,12 +140,32 @@ export function guardDestination(
   };
 }
 
-/** `ga-disable-<id>` is the documented gtag.js switch: with it true nothing is sent for that id. */
+/**
+ * `ga-disable-<id>` is the documented gtag.js switch for a GA4 measurement id: with it true nothing
+ * is sent for that id. Give it GA ids only (never the Google Ads `AW-` id, `adsOptOut` is for that).
+ */
 export function gtagOptOut(ids: readonly (string | undefined)[]) {
   return (off: boolean) => {
     if (typeof window === "undefined") return;
     for (const id of ids)
       if (id) (window as unknown as Record<string, unknown>)[`ga-disable-${id}`] = off;
+  };
+}
+
+/**
+ * Google Ads switch: gtag consent mode denied for storage, user data and personalisation. The
+ * adapter grants again (`setConsent`) when the visitor reaches a public page and still wants ads.
+ */
+export function adsOptOut() {
+  return (off: boolean) => {
+    if (typeof window === "undefined") return;
+    const gtag = (window as unknown as { gtag?: (...a: unknown[]) => void }).gtag;
+    if (off)
+      gtag?.("consent", "update", {
+        ad_storage: "denied",
+        ad_user_data: "denied",
+        ad_personalization: "denied",
+      });
   };
 }
 

@@ -35,7 +35,7 @@ const analytics = await import("@academorix/analytics");
 const { ACADEMORIX_EVENTS, PII_KEY_PATTERN, scrubLabel, REDACTED } = analytics;
 const { maskPrivatePath, maskClickHref, isPrivatePath } =
   await import("../lib/recognition/private-path.ts");
-const { guardDestination, enforcePrivatePath, watchHistoryNavigation } =
+const { guardDestination, enforcePrivatePath, watchHistoryNavigation, gtagOptOut, adsOptOut } =
   await import("../lib/analytics-private-guard.ts");
 
 /* ------------------------------------------------------------------------------------ sources */
@@ -452,6 +452,54 @@ describe("analytics only after consent", () => {
     assert.ok(!/router\.push\(/.test(src), "no router.push to the private address");
     assert.match(src, /setLeaving\(true\)/);
     assert.match(src, /pageshow/);
+  });
+
+  it("follow-ups 5, 6, 34: ga-disable is for GA ids only, Google Ads is denied through gtag consent, PostHog has no switch and says so", () => {
+    const src = FILES.find((f) => f.rel === "lib/analytics.tsx").text;
+    assert.match(src, /gtagOptOut\(\[gaId\]\)/);
+    assert.match(src, /adsOptOut\(\)/);
+    assert.ok(!/gtagOptOut\(\[googleAdsId\]\)/.test(src), "no ga-disable flag for the AW id");
+    const guard = FILES.find((f) => f.rel === "lib/analytics-private-guard.ts").text;
+    assert.ok(!/onLoadedOnPrivate/.test(guard), "the guard names no function that does not exist");
+    assert.match(guard, /PostHog has no opt-out switch/);
+    assert.match(guard, /the full page load is the ONLY control/);
+    // Behaviour: the flag is set for the GA id only, and Ads is denied through gtag.
+    const win = {};
+    globalThis.window = win;
+    try {
+      gtagOptOut(["G-TEST", undefined])(true);
+      assert.deepEqual(Object.keys(win), ["ga-disable-G-TEST"]);
+      assert.equal(win["ga-disable-G-TEST"], true);
+      const calls = [];
+      win.gtag = (...a) => calls.push(a);
+      adsOptOut()(false);
+      assert.deepEqual(calls, [], "lifting the opt-out is the adapter's own grant");
+      adsOptOut()(true);
+      assert.deepEqual(calls, [
+        [
+          "consent",
+          "update",
+          { ad_storage: "denied", ad_user_data: "denied", ad_personalization: "denied" },
+        ],
+      ]);
+    } finally {
+      delete globalThis.window;
+    }
+  });
+
+  it("follow-up 35: the capture-phase private-link handler does not hide the click from the CTA counter", () => {
+    // Both listeners sit on the document in the capture phase. stopPropagation does not stop a
+    // listener on the SAME node (only stopImmediatePropagation does), so the click is still counted.
+    const src = FILES.find((f) => f.rel === "lib/analytics.tsx").text;
+    assert.ok(!/stopImmediatePropagation/.test(src), "never stopImmediatePropagation");
+    const target = new EventTarget();
+    const seen = [];
+    target.addEventListener("click", (e) => (e.stopPropagation(), seen.push("guard")), {
+      capture: true,
+    });
+    target.addEventListener("click", () => seen.push("cta"), { capture: true });
+    target.dispatchEvent(new Event("click", { cancelable: true }));
+    assert.deepEqual(seen, ["guard", "cta"]);
   });
 
   it("guardDestination: an advertising destination follows the advertising answer", () => {

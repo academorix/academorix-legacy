@@ -29,6 +29,7 @@ import { LandConsent } from "@/components/land/states/consent";
 import { useSiteCopy } from "@/components/site/site-copy";
 import { localePath } from "@/lib/i18n/locale";
 import {
+  adsOptOut,
   enforcePrivatePath,
   fbqOptOut,
   gtagOptOut,
@@ -61,8 +62,10 @@ import { isPrivatePath, maskClickHref, maskPrivatePath } from "@/lib/recognition
  * the pixel does not hook `history.pushState` for a page view of its own). A form that goes to a
  * private address (the certificate check) does a full page load, never a router push. A destination
  * that was loaded and then withdrawn stays `loaded`: its opt-out flag is set at the withdrawal and a
- * private path still forces the full load. PostHog has no such flag from outside the package: for
- * posthog-js the full page load is the only control on a private path.
+ * private path still forces the full load. The switches are `ga-disable-<id>` for GA4 only, gtag
+ * consent denied for Google Ads (`ga-disable` is documented for analytics ids, not the `AW-` id),
+ * and `fbq` revoke for Meta. PostHog has no switch from outside the package: for posthog-js the
+ * full page load is the only control on a private path (the guard drops our own events there).
  *
  * Residual risk (owed to the analytics package lane, owner checklist item 18): a destination that
  * is already loaded can still read the private address in the instant between the history change
@@ -111,7 +114,7 @@ function buildAnalytics() {
         conversionId: googleAdsId,
         conversion: (e) => (isSignupStart(e) ? googleAdsSignupLabel : null),
       }),
-      gtagOptOut([googleAdsId]),
+      adsOptOut(),
     );
   // Before the consent store can start any destination: Back or Forward onto a private page.
   if (typeof window !== "undefined") {

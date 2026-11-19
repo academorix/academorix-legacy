@@ -147,9 +147,11 @@ export function ExceptionsView() {
   const resolve = useResolveEntitlementExceptions();
   const { errorText } = useCommerceToasts();
   const extraSel = useSelection();
-  // The server's answers say whether this person may decide an extra / resolve an exception.
-  const canDecide = extras.data?.canDecide ?? false;
-  const canResolve = exceptions.data?.canResolve ?? false;
+  // The server's answers say whether this person may decide an extra / resolve an exception
+  // (listExtras.canDecide, listEntitlementExceptions.canResolve: commerce, hr-16-money-server-1).
+  // Only an explicit `true` opens the buttons: an answer without the flag keeps them shut.
+  const canDecide = serverAllows(extras.data, "canDecide");
+  const canResolve = serverAllows(exceptions.data, "canResolve");
   const sels: Record<ExceptionKindId, ReturnType<typeof useSelection>> = {
     payg_held: useSelection(),
     pack_reversed: useSelection(),
@@ -676,5 +678,12 @@ function PriceForm({ extra }: { extra: StaffExtra }) {
         />
       </OverlayForm>
     </ResourceDrawer>
+  );
+}
+
+/** Whether the server's answer carries `flag: true` (rule 5: the server decides; absent = no). */
+function serverAllows(answer: object | undefined, flag: "canDecide" | "canResolve"): boolean {
+  return (
+    answer !== undefined && flag in answer && (answer as Record<string, unknown>)[flag] === true
   );
 }

@@ -2,9 +2,9 @@ import { sitePage, siteText, type SiteLocale, type SitePage } from "@academorix/
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { V2Page } from "@/components/v2/page";
+import { AcademyPage } from "@/components/site/page";
 import { getPreview, type PreviewSite } from "@/lib/preview-site";
-import { pageLocales } from "@/lib/seo";
+import { localeEnabled, pageLocales } from "@/lib/seo";
 import { requestHost } from "@/lib/site";
 import { httpsUrl, localeFor, pathFrom } from "@/lib/site-url";
 import { pageAt } from "@/lib/v2-view";
@@ -14,7 +14,7 @@ import { pageAt } from "@/lib/v2-view";
  * optionally after a language prefix, rewritten here by next.config.mjs. The page is drawn by the
  * published site's own v2 components (never a fork), whose sections carry `data-section` for the
  * bridge. None of the route's own JSON-LD (organization, breadcrumb, events) and no canonical: a
- * draft is not a page of the site (V2Page still writes its sections' nodes, as a published page
+ * draft is not a page of the site (AcademyPage still writes its sections' nodes, as a published page
  * would; the page is noindex). Rendered per request; the Worker adds the R1 headers to a 200
  * (lib/preview.ts).
  */
@@ -36,6 +36,7 @@ async function resolve(params: Props["params"]): Promise<Resolved | null> {
   const locale = localeFor(segment, fallback);
   const page = sitePage(preview.found.site, pathFrom(path));
   if (!locale || !page || !pageAt(preview.found.v2, page.path)) return null;
+  if (!localeEnabled(preview.found.v2.locales, locale, fallback)) return null;
   return { preview, page, locale, fallback };
 }
 
@@ -52,16 +53,17 @@ export default async function SitePreviewPage({ params }: Props) {
   if (!r) notFound();
   const { preview, page, locale, fallback } = r;
   return (
-    <V2Page
+    <AcademyPage
       fallback={fallback}
       found={preview.found}
-      languages={pageLocales(page, fallback)}
+      languages={pageLocales(page, fallback, preview.found.v2.locales)}
       ld={[]}
       live={preview.live}
       locale={locale}
       logo={httpsUrl(preview.found.academy.logoUrl)}
       now={new Date()}
       path={page.path}
+      preview
     />
   );
 }

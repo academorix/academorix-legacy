@@ -191,6 +191,10 @@ test("every answer carries a CSP that keeps a page from calling the API (review 
   assert.match(CONTENT_SECURITY_POLICY, /script-src 'self' 'unsafe-inline'/);
   assert.match(SECURITY_HEADERS["Strict-Transport-Security"], /^max-age=\d{8,}/);
   assert.equal(SECURITY_HEADERS["X-Content-Type-Options"], "nosniff");
+  // Powerful features off, and no window that opened a page keeps a handle on it (audit w12).
+  for (const f of ["camera", "microphone", "geolocation", "payment"])
+    assert.match(SECURITY_HEADERS["Permissions-Policy"], new RegExp(`${f}=\\(\\)`), f);
+  assert.equal(SECURITY_HEADERS["Cross-Origin-Opener-Policy"], "same-origin");
 });
 
 test("the Worker sets the headers on every answer; noindex outside production (review C4)", () => {
@@ -207,7 +211,7 @@ test("the Worker sets the headers on every answer; noindex outside production (r
   assert.equal(prod.headers.get("strict-transport-security"), "max-age=31536000");
   assert.match(
     code(read("custom-worker.mjs")),
-    /withResponseHeaders\(withoutSetCookie\(res\), env\.ACADEMORIX_APP_ENV\)/,
+    /withResponseHeaders\(withoutSetCookie\(res\), env\.ACADEMORIX_APP_ENV, path\)/,
   );
 });
 
@@ -222,6 +226,8 @@ test("pages and static assets get the same headers", () => {
     "Strict-Transport-Security",
     "Referrer-Policy",
     "X-Frame-Options",
+    "Permissions-Policy",
+    "Cross-Origin-Opener-Policy",
   ])
     assert.ok(file.includes(`  ${name}: ${SECURITY_HEADERS[name]}`), name);
   // Assets are the frame's own files (never academy content): not listed in search in any
@@ -262,7 +268,7 @@ test("the API lookup forwards the host and the visitor IP only", () => {
   assert.equal(/\bnext:\s*\{|\bcache:/.test(call), false);
   assert.match(
     lib,
-    /\["sites-resolve", origin, host\],\s*\{ revalidate: REVALIDATE_SECONDS, tags: \[siteTag\(host\)\] \}/,
+    /\["sites-resolve", origin, host\],\s*\{ revalidate: REVALIDATE_SECONDS, tags: \[siteTag\(host\), WORDS_TAG\] \}/,
   );
 });
 
@@ -292,15 +298,22 @@ test("slug hosts under academorix.com reach this Worker, not the console's wildc
 test("a 404 page is filled with the server-rendered not-found view, in the visited language", async () => {
   const host = "https://falcons.sites.academorix.com";
   const view = (path, init) => edge.notFoundViewRequest(new Request(`${host}${path}`, init));
-  assert.equal(view("/nope").url, `${host}/~not-found`);
-  assert.equal(view("/ar/nope/deeper").url, `${host}/ar/~not-found`);
+  // The visited path (without its language) rides along as `from`, so a page the site still
+  // explains (a programme taken off the website) keeps its body under the 404.
+  assert.equal(view("/nope").url, `${host}/~not-found?from=%2Fnope`);
+  assert.equal(view("/ar/nope/deeper").url, `${host}/ar/~not-found?from=%2Fnope%2Fdeeper`);
   assert.equal(view("/ru").url, `${host}/ru/~not-found`);
-  assert.equal(view("/arena").url, `${host}/~not-found`, "a path that only starts like a language");
-  // The view request carries nothing of the visit: no cookie, no authorization, no query.
+  assert.equal(
+    view("/arena").url,
+    `${host}/~not-found?from=%2Farena`,
+    "a path that only starts like a language",
+  );
+  // Nothing else of the visit: no cookie, no authorization, none of its query.
   const withCreds = view("/nope?x=1", { headers: { cookie: SESSION, authorization: "Bearer t" } });
   assert.equal(withCreds.headers.get("cookie"), null);
   assert.equal(withCreds.headers.get("authorization"), null);
-  assert.equal(new URL(withCreds.url).search, "");
+  assert.equal(new URL(withCreds.url).search, "?from=%2Fnope");
+  assert.equal(new URL(view(`/${"x".repeat(240)}`).url).search, "", "a long path is left out");
   // Not a page a person asked for: no view.
   for (const [path, init] of [
     ["/favicon.ico"],

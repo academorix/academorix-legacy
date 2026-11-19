@@ -9,6 +9,9 @@ import type {
   SiteWeeklySlot,
 } from "@academorix/domain";
 
+import { intl } from "./intl.ts";
+import { LOCALES, commaOf, viewOf } from "./locales.ts";
+
 /*
  * Pure helpers for the redesigned academy site (plan sites-builder-2026-11-12, Stage 1): what a
  * section shows, worked out from the public document and the public live data. No I/O and
@@ -48,19 +51,37 @@ export function weekdayName(
   style: "long" | "short" = "short",
 ): string {
   // 2026-11-01 is a Sunday.
-  return new Intl.DateTimeFormat(locale, { weekday: style, timeZone: "UTC" }).format(
+  return new Intl.DateTimeFormat(intl(locale), { weekday: style, timeZone: "UTC" }).format(
     new Date(Date.UTC(2026, 10, 1 + day)),
   );
 }
 
-/** "17:00" → "5:00 PM" / "17:00" as the visited language writes a time. */
+/**
+ * How every academy site writes a clock time (the boards: "16:30", "من 09:00 إلى 09:45"): 24-hour,
+ * two-digit hours, Western digits in every language.
+ */
+export const CLOCK = {
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+  numberingSystem: "latn",
+} as const satisfies Intl.DateTimeFormatOptions;
+
+/**
+ * A span of clock times as the boards write it, in words: "09:00 to 10:00", "من 09:00 إلى 10:00",
+ * "с 09:00 до 10:00". Each time is digits only, so it reads left to right inside Arabic.
+ */
+
+/** Two clock times already written ("09:00", "10:00") as one span in the visited language. */
+export const clockSpan = (a: string, b: string, locale: SiteLocale): string =>
+  viewOf(locale).span.replace("{a}", a).replace("{b}", b);
+
+/** "17:00" → "17:00" in every language (24-hour, Western digits). */
 export function timeText(hhmm: string, locale: SiteLocale): string {
   const [h = 0, m = 0] = hhmm.split(":").map(Number);
-  return new Intl.DateTimeFormat(locale, {
-    hour: "numeric",
-    minute: "2-digit",
-    timeZone: "UTC",
-  }).format(new Date(Date.UTC(2026, 0, 1, h, m)));
+  return new Intl.DateTimeFormat(intl(locale), { ...CLOCK, timeZone: "UTC" }).format(
+    new Date(Date.UTC(2026, 0, 1, h, m)),
+  );
 }
 
 /** The days a group trains: "Sun, Tue · 17:00" (distinct start times joined). */
@@ -68,7 +89,7 @@ export function daysLine(slots: readonly SiteWeeklySlot[], locale: SiteLocale): 
   if (!slots.length) return "";
   const days = [...new Set(slots.map((s) => s.weekday))].map((d) => weekdayName(d, locale));
   const times = [...new Set(slots.map((s) => s.start))].map((t) => timeText(t, locale));
-  const list = new Intl.ListFormat(locale, { style: "short", type: "conjunction" });
+  const list = new Intl.ListFormat(intl(locale), { style: "short", type: "conjunction" });
   return `${list.format(days)} · ${list.format(times)}`;
 }
 
@@ -114,7 +135,7 @@ export function scheduleTable(
         cells: days.map((d) => {
           const at = (i.slots ?? []).filter((s) => s.weekday === d);
           return at.length
-            ? at.map((s) => `${timeText(s.start, locale)}–${timeText(s.end, locale)}`)
+            ? at.map((s) => clockSpan(timeText(s.start, locale), timeText(s.end, locale), locale))
             : null;
         }),
       })),
@@ -125,22 +146,18 @@ export function scheduleTable(
 export function dateBlock(wall: string, locale: SiteLocale): { month: string; day: string } {
   const d = new Date(`${wall.slice(0, 10)}T12:00:00Z`);
   return {
-    month: new Intl.DateTimeFormat(locale, { month: "short", timeZone: "UTC" }).format(d),
-    day: new Intl.DateTimeFormat(locale, { day: "numeric", timeZone: "UTC" }).format(d),
+    month: new Intl.DateTimeFormat(intl(locale), { month: "short", timeZone: "UTC" }).format(d),
+    day: new Intl.DateTimeFormat(intl(locale), { day: "numeric", timeZone: "UTC" }).format(d),
   };
 }
 
-/** "Saturday, 9:00–10:00" from two wall times (formatted as UTC: no zone shifts them). */
+/** "Saturday, 09:00 to 10:00" from two wall times (formatted as UTC: no zone shifts them). */
 export function whenLine(startsAt: string, endsAt: string, locale: SiteLocale): string {
   const a = new Date(`${startsAt}:00Z`);
   const b = new Date(`${endsAt}:00Z`);
-  const day = new Intl.DateTimeFormat(locale, { weekday: "long", timeZone: "UTC" }).format(a);
-  const t = new Intl.DateTimeFormat(locale, {
-    hour: "numeric",
-    minute: "2-digit",
-    timeZone: "UTC",
-  });
-  return `${day}, ${t.formatRange(a, b)}`;
+  const day = new Intl.DateTimeFormat(intl(locale), { weekday: "long", timeZone: "UTC" }).format(a);
+  const t = new Intl.DateTimeFormat(intl(locale), { ...CLOCK, timeZone: "UTC" });
+  return `${day}${commaOf(locale)}${clockSpan(t.format(a), t.format(b), locale)}`;
 }
 
 /** The live items of a section, or null when the live data didn't come (render without them). */
@@ -180,7 +197,7 @@ const RADII: readonly SiteRadius[] = ["none", "sm", "md", "lg", "full"];
 
 /**
  * The shape of a redesigned site, from the academy's theme: its radius step, set on <html> as
- * `data-radius` (public/v2/site.css maps each step). null (no theme, or a value we don't know)
+ * `data-radius` (public/v3/site.css maps each step). null (no theme, or a value we don't know)
  * keeps the preset's own corners.
  */
 export const radiusStep = (radius: unknown): SiteRadius | null =>
@@ -188,11 +205,14 @@ export const radiusStep = (radius: unknown): SiteRadius | null =>
 
 /**
  * The languages the not-found view offers: exactly the home page's (its language links lead
- * home), worked out as `pageLocales` (lib/seo.ts) does for a page, so the frame matches.
+ * home), worked out as `pageLocales` (lib/seo.ts) does for a page (the document's enabled languages
+ * only), so the frame matches.
  */
 export function notFoundLanguages(doc: PublicSiteDocument, fallback: SiteLocale): SiteLocale[] {
   const home = pageAt(doc, "/");
-  return (["en", "ar", "ru"] as const).filter((l) => l === fallback || !!home?.title[l]?.trim());
+  return LOCALES.filter(
+    (l) => l === fallback || (!!home?.title[l]?.trim() && doc.locales.includes(l)),
+  );
 }
 
 /** The first letter of the academy's name, for the brand mark when there is no logo. */
@@ -281,10 +301,8 @@ const V1_KINDS = new Set(["hero", "text", "features", "cta", "contact", "events"
  */
 export function classicShell(doc: PublicSiteDocument): SiteDocument {
   return {
-    // A classic shell has three languages; a document whose default is another language reads as English here.
-    defaultLocale: ["en", "ar", "ru"].includes(doc.defaultLocale)
-      ? (doc.defaultLocale as "en" | "ar" | "ru")
-      : "en",
+    // Fifteen languages here, three in the classic shape: the helpers only use it as a key.
+    defaultLocale: doc.defaultLocale as SiteDocument["defaultLocale"],
     menus: { header: doc.header.links, footer: doc.footer.links },
     pages: doc.pages.map((p) => ({
       path: p.path,

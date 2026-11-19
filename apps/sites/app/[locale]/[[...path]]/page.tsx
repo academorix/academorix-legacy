@@ -7,17 +7,23 @@ import {
   type SitePage,
 } from "@academorix/domain";
 import type { Metadata } from "next";
+import type { ReactNode } from "react";
 import { notFound, permanentRedirect } from "next/navigation";
 
 import { NotFoundView } from "@/components/not-found";
 import { Section, SiteAnchor } from "@/components/sections";
-import { V2NotFound } from "@/components/v2/not-found";
-import { V2Page } from "@/components/v2/page";
-import { LABELS, LANGUAGE_NAMES } from "@/lib/labels";
+import { siteQuery } from "@/components/site/ctx";
+import { AcademyNotFound } from "@/components/site/not-found";
+import { generatedGone, generatedMetadata, generatedPage } from "@/components/site/generated";
+import { appleBanner } from "@/lib/app-links";
+import { AcademyPage } from "@/components/site/page";
+import { exactLocale } from "@/lib/locales";
+import { LANGUAGE_NAMES, classicLabels, wordsFor } from "@/lib/words";
 import { academyLd, breadcrumbLd, eventsLd, ldJson, pageTrail } from "@/lib/ld";
 import {
   languageAlternates,
   movedTo,
+  localeEnabled,
   ogLocale,
   pageLocales,
   pageUrl,
@@ -42,6 +48,11 @@ import {
 
 type Props = { params: Promise<{ locale: string; path?: string[] }> };
 
+/** The page itself also reads the query: the live sections' filters and the gallery's page. */
+type PageProps = Props & {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+};
+
 interface Resolved {
   found: PublicSite;
   page: SitePage;
@@ -57,6 +68,8 @@ async function resolve(params: Props["params"]): Promise<Resolved | null> {
   const locale = localeFor(segment, fallback);
   const page = sitePage(found.site, pathFrom(path));
   if (!locale || !page) return null;
+  // A revamped site serves only the languages its document enables (`doc.locales`).
+  if (!localeEnabled(found.v2?.locales, locale, fallback)) return null;
   // A host under an apex the sites have left answers a permanent redirect to the primary host.
   const target = movedTo(
     found,
@@ -67,15 +80,51 @@ async function resolve(params: Props["params"]): Promise<Resolved | null> {
   return { found, page, locale, fallback };
 }
 
-/** The site and language when the visited path is the not-found view, else null. */
+/**
+ * A generated page of a revamped site (components/site/generated): asked only when the document
+ * has no page at the path. Same host, language and moved-apex rules as a written page.
+ */
+async function generated(params: Props["params"], searchParams?: PageProps["searchParams"]) {
+  const { locale: segment, path } = await params;
+  const found = await currentSite();
+  if (!found?.v2) return null;
+  const locale = localeFor(segment, found.site.defaultLocale);
+  if (!locale || !localeEnabled(found.v2.locales, locale, found.site.defaultLocale)) return null;
+  const query = siteQuery(await searchParams);
+  return { found, locale, path: pathFrom(path), host: await requestHost(), now: new Date(), query };
+}
+
+/**
+ * The site and language when the visited path is the not-found view, else null; with the body of
+ * the page the site still explains at `?from=` (the Worker's 404 fill names the visited path).
+ */
 async function notFoundView(
   params: Props["params"],
-): Promise<{ found: PublicSite; locale: SiteLocale } | null> {
+  searchParams?: PageProps["searchParams"],
+): Promise<{
+  found: PublicSite;
+  locale: SiteLocale;
+  gone: { body: ReactNode; metadata: Metadata } | null;
+} | null> {
   const { locale: segment, path } = await params;
   if (pathFrom(path) !== NOT_FOUND_VIEW_PATH) return null;
   const found = await currentSite();
   const locale = found ? localeFor(segment, found.site.defaultLocale) : null;
-  return found && locale ? { found, locale } : null;
+  if (!found || !locale) return null;
+  if (!localeEnabled(found.v2?.locales, locale, found.site.defaultLocale)) return null;
+  const raw = (await searchParams)?.from;
+  const from = typeof raw === "string" ? raw : null;
+  const gone =
+    found.v2 && from && /^\/[^/]/.test(from) && from.length <= 200
+      ? await generatedGone({
+          found,
+          locale,
+          path: from,
+          host: await requestHost(),
+          now: new Date(),
+        })
+      : null;
+  return { found, locale, gone };
 }
 
 /** A miss: never indexed; on a known site the tab still says where the visitor is. */
@@ -83,14 +132,24 @@ async function notFoundMetadata(params: Props["params"]): Promise<Metadata> {
   const robots = { index: false, follow: false };
   const found = await currentSite();
   if (!found) return { robots };
-  const locale = localeFor((await params).locale, found.site.defaultLocale);
-  const labels = LABELS[locale ?? found.site.defaultLocale];
+  const asked = localeFor((await params).locale, found.site.defaultLocale);
+  // A language the document switched off is drawn in the default one (as the layout does).
+  const locale =
+    asked && localeEnabled(found.v2?.locales, asked, found.site.defaultLocale) ? asked : null;
+  const labels = wordsFor(found.words, locale ?? found.site.defaultLocale).labels;
   return { title: `${labels.notFoundTitle} · ${found.academy.name}`, robots };
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: PageProps): Promise<Metadata> {
+  const view = await notFoundView(params, searchParams);
+  if (view?.gone) return view.gone.metadata;
   const r = await resolve(params);
-  if (!r) return notFoundMetadata(params);
+  if (!r) {
+    const g = await generated(params);
+    const meta = g ? await generatedMetadata(g) : null;
+    const gone = !meta && g ? await generatedGone(g) : null;
+    return meta ?? gone?.metadata ?? notFoundMetadata(params);
+  }
   const { found, page, locale, fallback } = r;
   const seo = siteSeoFor(found.site, page, locale);
   // Every absolute URL is on the primary host, whichever host was asked (audit C1).
@@ -101,7 +160,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     logo: httpsUrl(found.academy.logoUrl),
     origin,
   });
-  const languages = pageLocales(page, fallback);
+  const languages = pageLocales(page, fallback, found.v2?.locales);
   return {
     metadataBase: new URL(origin),
     title: seo.title,
@@ -110,7 +169,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     robots: seo.noIndex || !siteIndexable() ? { index: false, follow: false } : undefined,
     alternates: {
       canonical: url,
-      languages: languageAlternates(origin, page, fallback),
+      languages: languageAlternates(origin, page, fallback, found.v2?.locales),
     },
     openGraph: {
       type: "website",
@@ -130,6 +189,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       description: seo.description || undefined,
       images: [image.url],
     },
+    // The academy's own app: Safari on an iPhone shows Apple's banner, opening at this page
+    // (canvas SiteAppBanner; components/site/app/banner.tsx draws the bar everywhere else).
+    ...appleBanner(found.v2?.app, url),
   };
 }
 
@@ -154,7 +216,7 @@ function ldNodes(r: Resolved, now: Date): object[] {
     path: page.path,
     locale,
     abs,
-    home: LABELS[locale].home,
+    home: wordsFor(found.words, locale).labels.home,
   });
   return [
     ...(page.path === "/"
@@ -179,15 +241,42 @@ function ldNodes(r: Resolved, now: Date): object[] {
   ];
 }
 
-export default async function SitePageRoute({ params }: Props) {
+export default async function SitePageRoute({ params, searchParams }: PageProps) {
+  // A language code in another case (`/zh-hans`, `/PT-BR`) is a permanent redirect to the exact
+  // code (the Worker answers it first in production, lib/edge-request.ts `canonicalLocalePath`).
+  const { locale: asked, path: rest } = await params;
+  const exact = exactLocale(asked);
+  if (exact) {
+    const query = new URLSearchParams();
+    for (const [k, v] of Object.entries((await searchParams) ?? {}))
+      for (const one of Array.isArray(v) ? v : v === undefined ? [] : [v]) query.append(k, one);
+    const qs = query.toString();
+    permanentRedirect(`/${exact}${rest?.length ? `/${rest.join("/")}` : ""}${qs ? `?${qs}` : ""}`);
+  }
   // The not-found view itself, asked for by the Worker entry to fill a 404 answer.
-  const view = await notFoundView(params);
+  const view = await notFoundView(params, searchParams);
+  // A page the site still explains, drawn into the Worker's 404 answer.
+  if (view?.gone) return view.gone.body;
   // A redesigned academy's not-found view keeps its own frame (approved 2026-11-12).
   if (view?.found.v2)
-    return <V2NotFound found={{ ...view.found, v2: view.found.v2 }} locale={view.locale} />;
+    return (
+      <AcademyNotFound
+        found={{ ...view.found, v2: view.found.v2 }}
+        locale={view.locale}
+        now={new Date()}
+      />
+    );
   if (view) return <NotFoundView found={view.found} locale={view.locale} />;
   const r = await resolve(params);
-  if (!r) notFound();
+  if (!r) {
+    const g = await generated(params, searchParams);
+    const body = g ? await generatedPage(g) : null;
+    if (body) return body;
+    // A page the site still explains (a programme taken off the website) is a 404 as well: the
+    // Worker fills the answer from the not-found view, which draws its body for `?from=<path>`
+    // (custom-worker.mjs; Next's own boundary, in `next dev`, shows the plain not-found view).
+    notFound();
+  }
   const { found, page, locale, fallback } = r;
   // The redesigned site (plan sites-builder §5.2): same host, language and page resolution and
   // the same organization / breadcrumb JSON-LD; the body is drawn by the v2 renderer.
@@ -197,24 +286,35 @@ export default async function SitePageRoute({ params }: Props) {
       (p) =>
         p.path === page.path &&
         p.sections.some((s) =>
-          ["programmes", "schedule", "trials", "fees", "branches"].includes(s.kind),
+          [
+            "programmes",
+            "schedule",
+            "trials",
+            "fees",
+            "branches",
+            "coaches",
+            "results",
+            // a trial or registration form placed as a section reads the groups it offers
+            "form",
+          ].includes(s.kind),
         ),
     );
     return (
-      <V2Page
+      <AcademyPage
         fallback={fallback}
         found={found as PublicSite & { v2: NonNullable<PublicSite["v2"]> }}
-        languages={pageLocales(page, fallback)}
+        languages={pageLocales(page, fallback, found.v2.locales)}
         ld={ldNodes(r, at)}
         live={needsLive ? await getLiveData(await requestHost()) : null}
         locale={locale}
         logo={httpsUrl(found.academy.logoUrl)}
         now={at}
         path={page.path}
+        query={siteQuery(await searchParams)}
       />
     );
   }
-  const labels = LABELS[locale];
+  const labels = classicLabels(wordsFor(found.words, locale).labels, locale);
   const now = new Date();
   const ctx = { locale, fallback, labels, now };
   const logo = httpsUrl(found.academy.logoUrl);

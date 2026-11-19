@@ -22,3 +22,14 @@ export function normalizeDocument(html) {
       .replace(/"buildId":"[^"]+"/g, '"buildId":"~"')
   );
 }
+
+/**
+ * How many `async` chunk tags Next writes into `<head>` follows how the bundle is split (it grew
+ * and shrank with the revamp's code) and is no part of the classic markup: a run of them is one.
+ * Applied to the served document AND to the stored snapshot, so the snapshot stays the base's bytes.
+ */
+export const oneChunkTag = (doc) =>
+  doc.replace(
+    /(<script src="\/_next\/static\/~" async=""><\/script>)(?:\s*<script src="\/_next\/static\/~" async=""><\/script>)+/g,
+    "$1",
+  );

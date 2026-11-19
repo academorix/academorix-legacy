@@ -5,12 +5,18 @@ import { test } from "node:test";
 
 import {
   GROUNDS,
+  V3_GROUNDS,
   brandColors,
   contrast,
   parseColor,
   readableOn,
+  readableOnV3,
   textOn,
+  textOnFill,
   toHex,
+  v3Colors,
+  v3Grounds,
+  worstOnV3,
 } from "../lib/color.ts";
 
 const rgb = (hex) => parseColor(hex);
@@ -107,4 +113,63 @@ test("the layout sets the derived colours and the stylesheet uses them", () => {
   const def = brandColors("#2563eb");
   assert.ok(css.includes(`--link-light: ${def.linkLight};`), def.linkLight);
   assert.ok(css.includes(`--accent-dark: ${def.accentDark};`), def.accentDark);
+});
+
+// --- the revamped site: every ground a link can sit on (raised and brand-tinted bands included) -------
+
+test("the classic site keeps its own grounds; the revamped site has the band grounds too", () => {
+  assert.deepEqual([...GROUNDS.light], ["#ffffff", "#f5f6f8"]);
+  assert.deepEqual([...GROUNDS.dark], ["#0e1014", "#171a20"]);
+  assert.equal(V3_GROUNDS.light.length, 4);
+  assert.equal(V3_GROUNDS.dark.length, 5);
+  // the brand-mixed grounds are added to the fixed ones
+  assert.equal(v3Grounds(rgb("#2e8b4f"), "light", rgb("#1f7a3d")).length, 4 + 3);
+  assert.equal(v3Grounds(rgb("#2e8b4f"), "dark", rgb("#45915e")).length, 5 + 3);
+});
+
+test("a link colour that read on the old grounds but not on the raised band is moved until it does", () => {
+  // Elite's green: #1f7a3d on the green-tinted raised band was 4.42:1, its dark link 4.31:1 (w4 axe A1)
+  const brand = rgb("#2e8b4f");
+  const light = readableOnV3(brand, "light");
+  const dark = readableOnV3(brand, "dark");
+  assert.ok(worstOnV3(light, brand, "light") >= 4.5, toHex(light));
+  assert.ok(worstOnV3(dark, brand, "dark") >= 4.5, toHex(dark));
+  // the tinted band's own colour, as the stylesheet mixes it, is among the grounds
+  const grounds = v3Grounds(brand, "light", light).map(toHex);
+  assert.equal(new Set(grounds).size, grounds.length);
+});
+
+test("every brand colour gives AA link text on every revamped ground, in both modes, and AA fill text", () => {
+  const steps = [0, 32, 64, 96, 128, 160, 192, 224, 255];
+  const fails = [];
+  for (const r of steps)
+    for (const g of steps)
+      for (const b of steps) {
+        const hex = toHex([r, g, b]);
+        const brand = rgb(hex);
+        const c = v3Colors(hex);
+        if (worstOnV3(rgb(c.linkLight), brand, "light") < 4.5) fails.push(`${hex} light link`);
+        if (worstOnV3(rgb(c.accentDark), brand, "dark") < 4.5) fails.push(`${hex} dark link`);
+        if (contrast(textOnFill(brand), brand) < 4.5) fails.push(`${hex} fill text`);
+        if (contrast(rgb(c.onAccentDark), rgb(c.accentDark)) < 4.5)
+          fails.push(`${hex} dark fill text`);
+      }
+  assert.deepEqual(fails, []);
+});
+
+test("an already readable brand colour is kept, and fill text stays ink or white where one reads", () => {
+  assert.equal(toHex(readableOnV3(rgb("#ffffff"), "dark")), "#ffffff");
+  assert.equal(toHex(readableOnV3(rgb("#000000"), "light")), "#000000");
+  assert.equal(v3Colors("#FDE047").onBrand, "#14161a");
+  assert.equal(v3Colors("#1E3A8A").onBrand, "#ffffff");
+  // near #777 neither white nor ink reads: the text is black, never a tint
+  assert.equal(v3Colors("#777777").onBrand, "#000000");
+  for (const mid of ["#777777", "#808080", "#7a7a7a"])
+    assert.ok(contrast(rgb(v3Colors(mid).onBrand), rgb(mid)) >= 4.5, mid);
+  assert.equal(v3Colors("not a colour"), null);
+});
+
+test("the revamped theme takes its derived colours from the revamped grounds", () => {
+  const theme = readFileSync(new URL("../lib/site-theme.ts", import.meta.url), "utf8");
+  assert.match(theme, /const derived = v3Colors\(brand\);/);
 });

@@ -1,6 +1,6 @@
 import type { SiteDocument, SiteLocale, SitePage } from "@academorix/domain";
 
-import { classicTable } from "./labels.ts";
+import { CLASSIC_LOCALES, LOCALES, OG_LOCALE } from "./locales.ts";
 
 /*
  * Search and share rules for an academy site (SEO / GEO audit 2026-11-11). Pure, type-only
@@ -11,8 +11,6 @@ import { classicTable } from "./labels.ts";
  *     whichever host the visitor asked for (C1).
  *   - Only what the academy published reaches a URL, a tag or a card. Nothing here names a person.
  */
-
-const LOCALES: readonly SiteLocale[] = ["en", "ar", "ru"]; // = SITE_LOCALES
 
 /** Only the production deployment may be indexed; staging, previews and local never are. */
 export const indexableEnv = (appEnv: string | undefined): boolean =>
@@ -30,6 +28,22 @@ export function movedTo(
 ): string | null {
   if (!found.moved || !host || host === found.primaryHost) return null;
   return `https://${found.primaryHost}${path === "/" ? "" : path}`;
+}
+
+/**
+ * Where the organisation hub's free address goes (board EditorHubDomain "status after"): once the
+ * hub's own domain is live and the main address, the API names it as the hub's `host`
+ * (= `primaryHost`), and a visit to any other address of the hub, the free `<slug>` one, goes to
+ * the same page there. A temporary redirect, since the main address can be changed back. Null when
+ * the visit is already on that host, or the host is unknown (a local server).
+ */
+export function hubForwardTo(
+  found: { primaryHost: string },
+  host: string | null | undefined,
+  href: string,
+): string | null {
+  if (!host || !found.primaryHost || host === found.primaryHost) return null;
+  return `https://${found.primaryHost}${href === "/" ? "" : href}`;
 }
 
 /** `https://<primary host>`, no trailing slash. */
@@ -50,9 +64,35 @@ export function pageUrl(
   return `${origin}${href === "/" ? "" : href}`;
 }
 
-/** Languages a page has a title in (the default language always). */
-export const pageLocales = (page: SitePage, fallback: SiteLocale): SiteLocale[] =>
-  LOCALES.filter((l) => l === fallback || !!page.title[l]?.trim());
+/**
+ * The languages a page is offered in: the ones it has a title in (the default language always), and,
+ * for a revamped site, only the ones the document enables (`doc.locales`, the one list the language
+ * switcher, the hreflang links, the sitemap and the generated pages all follow). A language the
+ * academy switched off is never offered, whatever its pages still hold. `enabled` is omitted for the
+ * classic site, which has no such list and keeps its three languages (en, ar, ru) whatever else a
+ * page holds. Order is the owner's (`LOCALES`).
+ */
+export const pageLocales = (
+  page: SitePage,
+  fallback: SiteLocale,
+  enabled?: readonly SiteLocale[] | null,
+): SiteLocale[] =>
+  (enabled ? LOCALES : CLASSIC_LOCALES).filter(
+    (l) => l === fallback || (!!page.title[l]?.trim() && (!enabled || enabled.includes(l))),
+  );
+
+/**
+ * True when `locale` may be served: for the classic site only its three languages, else the default
+ * language and the ones the document enables.
+ */
+export const localeEnabled = (
+  enabled: readonly SiteLocale[] | null | undefined,
+  locale: SiteLocale,
+  fallback: SiteLocale,
+): boolean =>
+  enabled
+    ? locale === fallback || enabled.includes(locale)
+    : (CLASSIC_LOCALES as readonly string[]).includes(locale);
 
 /**
  * hreflang for a page: one absolute URL per language it exists in, plus `x-default` (the
@@ -62,22 +102,24 @@ export function languageAlternates(
   origin: string,
   page: SitePage,
   fallback: SiteLocale,
+  enabled?: readonly SiteLocale[] | null,
 ): Record<string, string> {
   return {
     ...Object.fromEntries(
-      pageLocales(page, fallback).map((l) => [l, pageUrl(origin, page.path, l, fallback)]),
+      pageLocales(page, fallback, enabled).map((l) => [l, pageUrl(origin, page.path, l, fallback)]),
     ),
     "x-default": pageUrl(origin, page.path, fallback, fallback),
   };
 }
 
-/** Open Graph territory when the academy's country is unknown. */
-const DEFAULT_TERRITORY = classicTable<string>({ en: "AE", ar: "AE", ru: "RU" });
-
-/** `og:locale` in `language_TERRITORY` form (`en_AE`) from the academy's ISO country. */
+/**
+ * `og:locale` in `language_TERRITORY` form (`en_AE`, `hi_AE`, `zh_CN`): the language's own part with
+ * the academy's ISO country, else the language's usual territory (`hi_IN`).
+ */
 export function ogLocale(locale: SiteLocale, country: string | null | undefined): string {
   const cc = (country ?? "").trim().toUpperCase();
-  return `${locale}_${/^[A-Z]{2}$/.test(cc) ? cc : DEFAULT_TERRITORY[locale]}`;
+  const usual = OG_LOCALE[locale] ?? OG_LOCALE.en;
+  return /^[A-Z]{2}$/.test(cc) ? `${usual.split("_")[0]}_${cc}` : usual;
 }
 
 /** The frame's own fallback share image (the Academorix mark; no academy content, no person). */
@@ -185,6 +227,8 @@ export function sitemapEntries(o: {
   primaryHost: string;
   publishedAt: string | null;
   indexable: boolean;
+  /** A revamped site's enabled languages (`doc.locales`); omitted for the classic site. */
+  enabled?: readonly SiteLocale[] | null;
 }): SitemapEntry[] {
   if (!o.indexable || o.site.seo.noIndex) return [];
   const origin = siteOrigin(o.primaryHost);
@@ -194,8 +238,8 @@ export function sitemapEntries(o: {
   return o.site.pages
     .filter((p) => !p.seo?.noIndex)
     .flatMap((p) => {
-      const languages = languageAlternates(origin, p, d);
-      return pageLocales(p, d).map((l) => ({
+      const languages = languageAlternates(origin, p, d, o.enabled);
+      return pageLocales(p, d, o.enabled).map((l) => ({
         url: pageUrl(origin, p.path, l, d),
         ...(lastModified ? { lastModified } : {}),
         alternates: { languages },

@@ -2,41 +2,137 @@
 // generated worker behind one edge step (ADR-0021 §4).
 //   in   the visitor's Cookie / Authorization are dropped before the app runs (lib/edge-request.ts)
 //   out  no Set-Cookie; CSP, HSTS, nosniff on every answer; X-Robots-Tag: noindex outside
-//        production (security-headers.mjs)
+//        production (security-headers.mjs); the form paths' CSP also allows the security
+//        check's script and frame (challenges.cloudflare.com), every other path keeps the policy
+//   503  a page the app could not draw (the API is unreachable and no copy is held) is answered with
+//        the outage page (lib/outage.ts), never an empty 500
 //   404  a page that isn't there is answered with the not-found view rendered on the server
 //        (Next alone sends an empty document for `notFound()` and draws it in the browser)
 //   preview  `/~preview/<token>/…` (the Website editor's draft, plan sites-builder §10) takes its
 //        own branch: the same edge rules and headers, then the R1 exception on a 200 only
-//        (lib/preview.ts); a miss is a plain 404. Every other path is answered as before.
+//        (lib/preview.ts); a miss is a plain 404.
+//   rsc    a soft navigation or prefetch of the App Router's client (`RSC: 1`, `?_rsc=`) is the page
+//        in another format and follows the page's rules (lib/edge-request.ts `asRscAnswer`): the full
+//        `Vary`, never shared (`private, no-store`), and a miss, redirect or outage is an empty HTML
+//        answer so the client loads the address itself (a hard navigation draws the 404 view or the
+//        outage page). The credentials are dropped like any request's.
+//   embed  `/~embed/<widget>` (the embeddable widgets, study 03) takes its own branch the same way:
+//        the edge rules and headers, then the embed exception on a 200 only (lib/embed.ts): framable
+//        by the embedding page's one origin when it is on the publishable key's allowed sites (as
+//        the API answers them, remembered a minute per host and key), the console's origin (the
+//        set-up preview) or the local test page; unframable on any miss. A render with a key is
+//        counted on the embedding site after the answer (nothing about the visitor), as a filter
+//        when one of the frame's own filter chips asked for it (`by=filter`); a press on a
+//        booking button is counted by the `/~embed/go` route on its way to the academy's page.
+//        Every other path is answered as before.
+//   case   a language code written in another case (`/zh-hans`, `/PT-BR`) answers 308 to the exact
+//        code (lib/edge-request.ts `canonicalLocaleRedirect`), query kept, before anything else.
 // `.open-next/worker.js` is written by `opennextjs-cloudflare build`; scripts/check-worker-entry.mjs
 // fails the build when this file is not the entry.
 import openNext from "./.open-next/worker.js";
 import {
   asNotFound,
+  asRscAnswer,
+  canonicalLocaleRedirect,
   isNotFoundViewPath,
+  isRscRequest,
   notFoundViewRequest,
   withoutCredentials,
   withoutSetCookie,
 } from "./lib/edge-request.ts";
-import { isPreviewPath, withPreviewHeaders } from "./lib/preview.ts";
+import {
+  accessCache,
+  apiAccess,
+  edgeOf,
+  embedEventOf,
+  embedKeyOf,
+  embedWidgetOf,
+  isEmbedPath,
+  refererOrigin,
+  reportEmbedView,
+  withEmbedHeaders,
+} from "./lib/embed.ts";
+import { isPageRequest, outageResponse } from "./lib/outage.ts";
+import { isConsoleOrigin, isPreviewPath, withPreviewHeaders } from "./lib/preview.ts";
 import { withResponseHeaders } from "./security-headers.mjs";
 
 // OpenNext's Durable Objects (queue, tag cache, purge) must be exported by the entry module.
 export * from "./.open-next/worker.js";
 
+/** Publishable keys' allowed sites, per site host and key, for a minute (per isolate). */
+let keyAccess = null;
+const accessFor = (env, host, key, edge) => {
+  keyAccess ??= accessCache((h, k, e) => apiAccess(env.ACADEMORIX_API_URL)(h, k, e));
+  return keyAccess(host, key, edge);
+};
+
 export default {
   async fetch(request, env, ctx) {
     // One fetch for every path, always through the credential-stripping wrapper.
-    let res = await openNext.fetch(withoutCredentials(request), env, ctx);
     const path = new URL(request.url).pathname;
+    // A language code in another case (`/zh-hans`, `/PT-BR`) moves permanently to its exact code,
+    // for every path (a page, a preview, a widget frame), before the app runs.
+    const moved = canonicalLocaleRedirect(request);
+    if (moved) return withResponseHeaders(moved, env.ACADEMORIX_APP_ENV, path);
+    const served = openNext.fetch(withoutCredentials(request), env, ctx);
+    let res = await served.catch(() => new Response(null, { status: 500 }));
+    // Soft navigation (the client's data request for a page): see the header. Before the steps
+    // below, which draw documents.
+    if (isRscRequest(request) && isPageRequest(request)) {
+      if (isNotFoundViewPath(path)) res = new Response(null, { status: 404 });
+      return withResponseHeaders(withoutSetCookie(asRscAnswer(res)), env.ACADEMORIX_APP_ENV, path);
+    }
+    // The API can not be reached and nothing is held to draw the site with (cold cache): a page a
+    // person asked for gets the outage page, a 503 with the catalogue's last good words or the
+    // minimal copy shipped in the build (lib/outage.ts), never an empty 500.
+    if (res.status >= 500 && isPageRequest(request) && !isPreviewPath(path) && !isEmbedPath(path))
+      res = outageResponse(request);
     // The editor's preview (R1): no not-found view (that would draw the published site; an unknown
     // or ended token is a plain 404), then the exception headers on a 200 only (lib/preview.ts).
     // The token is in the path only; nothing here logs it.
     if (isPreviewPath(path))
       return withPreviewHeaders(
-        withResponseHeaders(withoutSetCookie(res), env.ACADEMORIX_APP_ENV),
+        withResponseHeaders(withoutSetCookie(res), env.ACADEMORIX_APP_ENV, path),
         env.ACADEMORIX_APP_ENV,
       );
+    // A widget frame (lib/embed.ts): the same edge rules and headers, no not-found view (a widget
+    // that is off or unknown is a plain 404), then the embed exception on a 200 only: framable by
+    // the embedding page's one origin when the key's allowed sites, the console origin or
+    // SITES_EMBED_FRAMING allow it, else `frame-ancestors 'none'` as today. The key is read
+    // from the address only; nothing here logs it.
+    if (isEmbedPath(path)) {
+      const url = new URL(request.url);
+      const key = embedKeyOf(url.searchParams);
+      const out = await withEmbedHeaders(
+        withResponseHeaders(withoutSetCookie(res), env.ACADEMORIX_APP_ENV, path),
+        env.SITES_EMBED_FRAMING,
+        {
+          access:
+            key && res.status === 200
+              ? await accessFor(env, url.hostname, key, edgeOf(request, env))
+              : null,
+          console: (origin) => isConsoleOrigin(origin, env.ACADEMORIX_APP_ENV),
+        },
+      );
+      const parent = refererOrigin(request.headers.get("referer"));
+      const widget = embedWidgetOf(path);
+      if (key && parent && widget && res.status === 200)
+        ctx.waitUntil(
+          reportEmbedView(
+            env.ACADEMORIX_API_URL,
+            {
+              host: url.hostname,
+              key,
+              widget,
+              parent,
+              event: embedEventOf(url.searchParams),
+            },
+            undefined,
+            edgeOf(request, env),
+          ),
+        );
+      return out;
+    }
     if (res.status === 404) {
       const view = notFoundViewRequest(request);
       if (view) res = asNotFound(res, await openNext.fetch(view, env, ctx).catch(() => null));
@@ -44,6 +140,6 @@ export default {
       // The view's own address is not a page: a direct visit is a 404 as well.
       res = new Response(res.body, { status: 404, headers: res.headers });
     }
-    return withResponseHeaders(withoutSetCookie(res), env.ACADEMORIX_APP_ENV);
+    return withResponseHeaders(withoutSetCookie(res), env.ACADEMORIX_APP_ENV, path);
   },
 };

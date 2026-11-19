@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Elite Sports Academy: for families (widget test page)</title>
+    <!--
+      A made-up academy's own website with every display widget on it, for trying the widgets
+      locally (scripts/embed-host.mjs serves it on http://localhost:<port>; {{SITE}} is the academy
+      site's origin). Its own serif type and colours must never reach a widget.
+    -->
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #2a2118;
+        --bg: #fbf7f1;
+        --line: #e4dccf;
+        --accent: #a33b20;
+      }
+      :root[data-dark] {
+        color-scheme: dark;
+        --ink: #f3ece2;
+        --bg: #1d1a16;
+        --line: #3b352d;
+        --accent: #f08c6c;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          17px/1.6 Georgia,
+          "Times New Roman",
+          serif;
+      }
+      header,
+      footer {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+        align-items: center;
+        justify-content: space-between;
+        padding: 16px 24px;
+        border-block-end: 1px solid var(--line);
+      }
+      h1,
+      h2 {
+        font-weight: 700;
+        color: var(--accent);
+      }
+      a {
+        color: var(--accent);
+      }
+      main {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 320px;
+        gap: 40px;
+        padding: 24px;
+      }
+      @media (max-width: 860px) {
+        main {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+      button {
+        min-height: 44px;
+        padding: 0 16px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: transparent;
+        color: var(--ink);
+        font: inherit;
+        cursor: pointer;
+      }
+      button:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      academorix-trial[mode="button"] {
+        --academorix-accent: #a33b20;
+      }
+    </style>
+    <script async src="{{SITE}}/embed/v1/loader.js"></script>
+  </head>
+  <body>
+    <header>
+      <strong>Elite Sports Academy</strong>
+      <button aria-pressed="false" id="theme" type="button">Dark page</button>
+    </header>
+    <main>
+      <div>
+        <h1>For families</h1>
+        <p>When we train, what each group costs and where to find us.</p>
+        <academorix-trial mode="button" theme="auto" lang="auto">
+          <a href="{{SITE}}/trial">Book a trial at Elite Sports Academy</a>
+        </academorix-trial>
+        <h2>Next trial</h2>
+        <academorix-open-day theme="auto">
+          <a href="{{SITE}}/#trials">Trial dates at Elite Sports Academy</a>
+        </academorix-open-day>
+        <h2>When we train</h2>
+        <academorix-timetable look="plain" theme="auto">
+          <a href="{{SITE}}/timetable">Training times at Elite Sports Academy</a>
+        </academorix-timetable>
+        <h2>At one branch</h2>
+        <academorix-timetable branch="downtown" theme="auto">
+          <a href="{{SITE}}/timetable">Training times at Elite Sports Academy</a>
+        </academorix-timetable>
+        <h2>Our programmes</h2>
+        <academorix-programmes theme="auto">
+          <a href="{{SITE}}/programmes">Programmes at Elite Sports Academy</a>
+        </academorix-programmes>
+        <h2>Book a trial</h2>
+        <academorix-trial theme="auto">
+          <a href="{{SITE}}/trial">Book a trial at Elite Sports Academy</a>
+        </academorix-trial>
+        <h2 lang="ar" dir="rtl">بالعربية</h2>
+        <academorix-trial lang="ar" theme="auto">
+          <a href="{{SITE}}/ar/trial">احجز حصة تجريبية في أكاديمية النخبة الرياضية</a>
+        </academorix-trial>
+        <h2>Join</h2>
+        <academorix-register theme="auto">
+          <a href="{{SITE}}/register">Register at Elite Sports Academy</a>
+        </academorix-register>
+        <h2>Contact us</h2>
+        <academorix-enquiry theme="auto">
+          <a href="{{SITE}}/contact">Contact Elite Sports Academy</a>
+        </academorix-enquiry>
+      </div>
+      <aside aria-label="Visit us">
+        <h2>Visit us</h2>
+        <academorix-branches look="compact" theme="auto">
+          <a href="{{SITE}}/contact">Branches of Elite Sports Academy</a>
+        </academorix-branches>
+        <academorix-results look="compact" theme="auto">
+          <a href="{{SITE}}/results">Fixtures and results of Elite Sports Academy</a>
+        </academorix-results>
+      </aside>
+    </main>
+    <footer>
+      <span>© 2026 Elite Sports Academy</span>
+      <span>Widget test page</span>
+    </footer>
+    <script>
+      // The host page's own dark switch: it sets theme="dark" / "light" on every widget.
+      document.getElementById("theme").addEventListener("click", function (e) {
+        var dark = e.currentTarget.getAttribute("aria-pressed") !== "true";
+        e.currentTarget.setAttribute("aria-pressed", String(dark));
+        document.documentElement.toggleAttribute("data-dark", dark);
+        document
+          .querySelectorAll(
+            "academorix-timetable, academorix-programmes, academorix-open-day, academorix-trial, academorix-branches, academorix-results, academorix-register, academorix-enquiry",
+          )
+          .forEach(function (w) {
+            w.setAttribute("theme", dark ? "dark" : "light");
+          });
+      });
+    </script>
+  </body>
+</html>

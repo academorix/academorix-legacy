@@ -4,7 +4,7 @@
  *
  *   - The widget loads only while the server says so (`supportChatIdentity().enabled`, which
  *     already checked the provider, the academy setting, the token and the session), never on a
- *     sensitive route (`isSensitiveRoute`, shared with Intercom) and never while impersonating.
+ *     sensitive route (`isSensitiveRoute`, chat-routes.ts) and never while impersonating.
  *   - The script comes from the Chatwoot server itself (`<baseUrl>/packs/js/sdk.js`), loaded at
  *     run time: nothing of Chatwoot is in the console bundle. Only the PINNED origin
  *     (`pinnedChatwootOrigin`: support.academorix.com, or a support host under academorix.online
@@ -15,7 +15,7 @@
  */
 import { pinnedChatwootOrigin } from "@academorix/api";
 
-import { isSensitiveRoute } from "./intercom-policy";
+import { isSensitiveRoute } from "./chat-routes";
 
 /** The pinned Chatwoot origin, or null: it becomes a script source, so nothing else passes. */
 export const chatwootOrigin = (url: string | null | undefined): string | null =>

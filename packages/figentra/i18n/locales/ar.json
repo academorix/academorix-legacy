@@ -24756,5 +24756,11 @@
   "setting.workforce.clock.placeRadiusMeters": "مسافة تسجيل الحضور من الموقع",
   "setting.workforce.clock.placeRadiusMeters.description": "مدى القرب من الموقع الذي يجب أن يكون عليه تسجيل الحضور من الهاتف ليُعدّ داخل الموقع. يُحفظ فقط الجواب بنعم أو لا والمسافة، ولا يُحفظ المكان أبدًا.",
   "setting.workforce.leave.noticeDays": "مهلة طلب الإجازة",
-  "setting.workforce.leave.noticeDays.description": "عدد الأيام الكاملة التي يحتاجها طلب الإجازة قبل يومها الأول. 0 يعني بلا مهلة."
+  "setting.workforce.leave.noticeDays.description": "عدد الأيام الكاملة التي يحتاجها طلب الإجازة قبل يومها الأول. 0 يعني بلا مهلة.",
+  "setting.workforce.clock.missingLocation": "تسجيل الحضور بدون موقع",
+  "setting.workforce.clock.missingLocation.description": "ما يحدث عندما لا يرسل تسجيل الحضور من الهاتف أي قراءة للموقع. عند اختيار التنبيه يُسجَّل الحضور مع علامة موقع ضعيف؛ وعند اختيار الرفض يُطلب من الشخص تشغيل الموقع ولا يُسجَّل شيء. القراءة غير الدقيقة فقط، أو الموقع الذي ليس له دبوس، لا يُرفض أبدًا.",
+  "setting.option.workforceMissingLocation.flag": "تسجيله مع علامة",
+  "setting.option.workforceMissingLocation.refuse": "رفض تسجيل الحضور",
+  "setting.workforce.rota.branchManagersSeeAll": "مديرو الفروع يرون جدول المناوبات للأكاديمية كلها",
+  "setting.workforce.rota.branchManagersSeeAll.description": "عند التفعيل يرى المدير أو المطّلع جدول المناوبات لكل مواقع الأكاديمية ويديره. وعند الإيقاف يصل فقط إلى المواقع داخل الفرع الذي يملك فيه الصلاحية؛ أما المالكون والمشرفون ذوو الصلاحية على الأكاديمية كلها فيرون كل شيء. لا تُقيَّد الإجازات وأوقات التوفر والأرصدة."
 }

@@ -24756,5 +24756,11 @@
   "setting.workforce.clock.placeRadiusMeters": "Clock-in distance from the venue",
   "setting.workforce.clock.placeRadiusMeters.description": "How close to the venue a phone clock-in must be to count as at the venue. Only the yes or no and the distance are kept, never the position.",
   "setting.workforce.leave.noticeDays": "Notice for leave",
-  "setting.workforce.leave.noticeDays.description": "Whole days of notice a leave request needs before its first day. 0 means none."
+  "setting.workforce.leave.noticeDays.description": "Whole days of notice a leave request needs before its first day. 0 means none.",
+  "setting.workforce.clock.missingLocation": "Clock-in without a location",
+  "setting.workforce.clock.missingLocation.description": "What happens when a phone clock-in sends no location reading at all. Flag it records the clock-in with a weak-location flag; refuse it asks the person to turn location on and records nothing. A reading that is only imprecise, or a venue with no pin, is never refused.",
+  "setting.option.workforceMissingLocation.flag": "Record it with a flag",
+  "setting.option.workforceMissingLocation.refuse": "Refuse the clock-in",
+  "setting.workforce.rota.branchManagersSeeAll": "Branch managers see the whole academy's rota",
+  "setting.workforce.rota.branchManagersSeeAll.description": "When on, a manager or viewer sees and manages the rota of every venue in the academy. When off, they reach only the venues inside the branch where they hold the permission; owners and admins with academy-wide access still see everything. Leave, availability and balances are not narrowed."
 }

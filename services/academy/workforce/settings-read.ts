@@ -7,6 +7,7 @@ import {
   type SettingsClient,
 } from "../../lib/settings-client";
 import { settingsChanged } from "../../platform/settings/events";
+import type { MissingLocation } from "./rules-clock";
 
 /*
  * `workforce.*` Effective Values for the caller's academy (spec 049 Req 11): read with the
@@ -36,7 +37,12 @@ export const SETTING_KEYS = {
   earlyMinutes: "workforce.clock.earlyMinutes",
   placeRadiusMeters: "workforce.clock.placeRadiusMeters",
   noticeDays: "workforce.leave.noticeDays",
+  missingLocation: "workforce.clock.missingLocation",
+  branchManagersSeeAll: "workforce.rota.branchManagersSeeAll",
 } as const;
+
+/** What a phone clock-in with no location reading at all does: flag it, or refuse it. */
+export type { MissingLocation };
 
 export interface WorkforceSettings {
   /** A swap or cover offer waits for a manager after the taker accepts (default true). */
@@ -49,6 +55,10 @@ export interface WorkforceSettings {
   placeRadiusMeters: number;
   /** Whole days of notice a leave request needs (0..60, default 0). */
   noticeDays: number;
+  /** A phone clock-in with no location reading: "flag" (default) or "refuse" (stricter). */
+  missingLocation: MissingLocation;
+  /** Managers and viewers reach the whole academy's rota (default true); false: their own venues. */
+  branchManagersSeeAll: boolean;
 }
 
 export const DEFAULT_SETTINGS: WorkforceSettings = {
@@ -57,6 +67,8 @@ export const DEFAULT_SETTINGS: WorkforceSettings = {
   earlyMinutes: 30,
   placeRadiusMeters: 150,
   noticeDays: 0,
+  missingLocation: "flag",
+  branchManagersSeeAll: true,
 };
 
 const whole = (v: unknown, min: number, max: number, fallback: number): number =>
@@ -72,23 +84,40 @@ export const earlyMinutesOf = (v: unknown): number =>
 export const placeRadiusOf = (v: unknown): number =>
   whole(v, 50, 1000, DEFAULT_SETTINGS.placeRadiusMeters);
 export const noticeDaysOf = (v: unknown): number => whole(v, 0, 60, DEFAULT_SETTINGS.noticeDays);
+/** Anything but "refuse" is "flag": an unknown stored value never starts refusing clock-ins. */
+export const missingLocationOf = (v: unknown): MissingLocation =>
+  v === "refuse" ? "refuse" : "flag";
+/** A stored value that isn't true or false falls back to the default (the whole academy's rota). */
+export const branchManagersSeeAllOf = (v: unknown): boolean =>
+  typeof v === "boolean" ? v : DEFAULT_SETTINGS.branchManagersSeeAll;
 
-/** All five values for an academy (`tenantId` = `a.tenantID`), each inside its bounds. */
+/** All seven values for an academy (`tenantId` = `a.tenantID`), each inside its bounds. */
 export async function workforceSettings(tenantId: string): Promise<WorkforceSettings> {
   const c = await getClient();
-  const [needApproval, graceMinutes, earlyMinutes, placeRadiusMeters, noticeDays] =
-    await Promise.all([
-      c.value(tenantId, SETTING_KEYS.needApproval),
-      c.value(tenantId, SETTING_KEYS.graceMinutes),
-      c.value(tenantId, SETTING_KEYS.earlyMinutes),
-      c.value(tenantId, SETTING_KEYS.placeRadiusMeters),
-      c.value(tenantId, SETTING_KEYS.noticeDays),
-    ]);
+  const [
+    needApproval,
+    graceMinutes,
+    earlyMinutes,
+    placeRadiusMeters,
+    noticeDays,
+    missingLocation,
+    branchManagersSeeAll,
+  ] = await Promise.all([
+    c.value(tenantId, SETTING_KEYS.needApproval),
+    c.value(tenantId, SETTING_KEYS.graceMinutes),
+    c.value(tenantId, SETTING_KEYS.earlyMinutes),
+    c.value(tenantId, SETTING_KEYS.placeRadiusMeters),
+    c.value(tenantId, SETTING_KEYS.noticeDays),
+    c.value(tenantId, SETTING_KEYS.missingLocation),
+    c.value(tenantId, SETTING_KEYS.branchManagersSeeAll),
+  ]);
   return {
     needApproval: needApprovalOf(needApproval),
     graceMinutes: graceMinutesOf(graceMinutes),
     earlyMinutes: earlyMinutesOf(earlyMinutes),
     placeRadiusMeters: placeRadiusOf(placeRadiusMeters),
     noticeDays: noticeDaysOf(noticeDays),
+    missingLocation: missingLocationOf(missingLocation),
+    branchManagersSeeAll: branchManagersSeeAllOf(branchManagersSeeAll),
   };
 }

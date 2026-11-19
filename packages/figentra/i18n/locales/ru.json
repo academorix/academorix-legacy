@@ -24756,5 +24756,11 @@
   "setting.workforce.clock.placeRadiusMeters": "Расстояние отметки от площадки",
   "setting.workforce.clock.placeRadiusMeters.description": "Насколько близко к площадке должна быть отметка с телефона, чтобы считаться отметкой на площадке. Хранится только ответ да или нет и расстояние, но не местоположение.",
   "setting.workforce.leave.noticeDays": "Срок уведомления об отпуске",
-  "setting.workforce.leave.noticeDays.description": "Сколько полных дней до первого дня отпуска нужно подать заявку. 0 — без срока."
+  "setting.workforce.leave.noticeDays.description": "Сколько полных дней до первого дня отпуска нужно подать заявку. 0 — без срока.",
+  "setting.workforce.clock.missingLocation": "Отметка без местоположения",
+  "setting.workforce.clock.missingLocation.description": "Что происходит, если отметка с телефона пришла вообще без данных о местоположении. «Пометить» — отметка записывается с пометкой о слабом сигнале; «Отклонить» — человеку предлагают включить геолокацию, и ничего не записывается. Неточное определение или площадка без метки на карте никогда не отклоняются.",
+  "setting.option.workforceMissingLocation.flag": "Записать с пометкой",
+  "setting.option.workforceMissingLocation.refuse": "Отклонить отметку",
+  "setting.workforce.rota.branchManagersSeeAll": "Руководители филиалов видят график всей академии",
+  "setting.workforce.rota.branchManagersSeeAll.description": "Если включено, руководитель или наблюдатель видит график всех площадок академии и управляет им. Если выключено, он видит только площадки внутри филиала, где у него есть право; владельцы и администраторы с доступом ко всей академии видят всё. Отпуска, доступность и остатки не ограничиваются."
 }

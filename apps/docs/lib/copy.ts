@@ -24,6 +24,21 @@ export interface HelpCopy {
   notFoundTitle: string;
   notFoundBody: string;
   backHome: string;
+  /** The language and mode switchers (docs: LANGUAGE-SWITCHER-SPEC.md; the landing's ThemeSwitch). */
+  switchers: {
+    languageLabel: string;
+    languageSearch: string;
+    languageSuggested: string;
+    languageAll: string;
+    languageNoMatches: string;
+    languageSelected: string;
+    languageClose: string;
+    languageNames: Record<Lang, string>;
+    themeLabel: string;
+    light: string;
+    dark: string;
+    system: string;
+  };
 }
 
 export const COPY: Record<Lang, HelpCopy> = {
@@ -45,6 +60,20 @@ export const COPY: Record<Lang, HelpCopy> = {
     notFoundTitle: "Page not found",
     notFoundBody: "This page doesn't exist or has moved. Search the Help Centre instead.",
     backHome: "Back to the Help Centre",
+    switchers: {
+      languageLabel: "Language",
+      languageSearch: "Search languages",
+      languageSuggested: "Suggested",
+      languageAll: "All languages",
+      languageNoMatches: "No matches",
+      languageSelected: "selected",
+      languageClose: "Close",
+      languageNames: { en: "English", ar: "Arabic", ru: "Russian" },
+      themeLabel: "Colour mode",
+      light: "Light",
+      dark: "Dark",
+      system: "System",
+    },
   },
   ar: {
     title: "مركز المساعدة",
@@ -63,6 +92,20 @@ export const COPY: Record<Lang, HelpCopy> = {
     notFoundTitle: "الصفحة غير موجودة",
     notFoundBody: "هذه الصفحة غير موجودة أو نُقلت. ابحث في مركز المساعدة بدلاً من ذلك.",
     backHome: "العودة إلى مركز المساعدة",
+    switchers: {
+      languageLabel: "اللغة",
+      languageSearch: "ابحث عن لغة",
+      languageSuggested: "مقترحة",
+      languageAll: "كل اللغات",
+      languageNoMatches: "لا توجد نتائج",
+      languageSelected: "محددة",
+      languageClose: "إغلاق",
+      languageNames: { en: "الإنجليزية", ar: "العربية", ru: "الروسية" },
+      themeLabel: "المظهر",
+      light: "فاتح",
+      dark: "داكن",
+      system: "النظام",
+    },
   },
   ru: {
     title: "Справочный центр",
@@ -82,6 +125,20 @@ export const COPY: Record<Lang, HelpCopy> = {
     notFoundTitle: "Страница не найдена",
     notFoundBody: "Такой страницы нет или она перемещена. Попробуйте поиск по Справочному центру.",
     backHome: "Вернуться в Справочный центр",
+    switchers: {
+      languageLabel: "Язык",
+      languageSearch: "Найти язык",
+      languageSuggested: "Предлагаемые",
+      languageAll: "Все языки",
+      languageNoMatches: "Ничего не найдено",
+      languageSelected: "выбрано",
+      languageClose: "Закрыть",
+      languageNames: { en: "английский", ar: "арабский", ru: "русский" },
+      themeLabel: "Тема",
+      light: "Светлая",
+      dark: "Тёмная",
+      system: "Системная",
+    },
   },
 };
 

@@ -19,6 +19,9 @@ import { SECURITY_HEADERS } from "./lib/edge.mjs";
 const nextConfig = {
   agentRules: false,
   reactStrictMode: true,
+  // The preview serves `next dev` on 127.0.0.1 and is opened as localhost through a tunnel: let the
+  // hot-reload socket through (else the dev badge reports a blocked request).
+  allowedDevOrigins: ["127.0.0.1", "localhost"],
   async redirects() {
     return [
       // In-app help links (`<helpCentreUrl>/<lang>/articles/<id>`, lib/article-ids.mjs).

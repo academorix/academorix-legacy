@@ -27,10 +27,12 @@
     "@fontsource/roboto": "catalog:",
     "@fontsource/roboto-condensed": "catalog:",
     "@fontsource/tajawal": "catalog:",
+    "@gravity-ui/icons": "catalog:",
     "fumadocs-core": "catalog:",
     "fumadocs-mdx": "catalog:",
     "fumadocs-ui": "catalog:",
     "next": "catalog:",
+    "next-themes": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:"
   },

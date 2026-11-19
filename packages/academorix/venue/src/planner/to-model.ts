@@ -3,12 +3,16 @@ import { KINDS } from "../kinds";
 import type { Building, GeoPin, Rect, Space, VenueModel } from "../model";
 import {
   fitOption,
+  hasEveryPlace,
+  packOption,
+  plotFrame,
   withConceptLine,
   type FitRules,
+  type PlotFrame,
   type PositionedOption,
   type PositionedSpace,
 } from "./fit";
-import { RUN_OFFS, runOffFor, type RunOffFigure } from "./rules";
+import { RUN_OFFS, type RunOffFigure } from "./rules";
 import { isClubhouse } from "./timetable";
 import type { PlanPlot } from "./types";
 
@@ -16,9 +20,8 @@ import type { PlanPlot } from "./types";
  * Planner rows P16 and S7: a layout option opened in 3D. `toVenueModel` turns an option on a plot into the venue model the Plan
  * and 3D views already draw; nothing here draws.
  *
- * Where each space goes is the packing rule documented in `fit.ts`. That file does not export its placement, so `packZones`
- * below repeats the same rule step for step (a test holds the two to the same spare length, and to the same refusals). When
- * `fit.ts` exports its placement this copy goes.
+ * Where each space goes is the packing rule documented in `fit.ts`, used through its `packOption` (one copy of the rule; a test
+ * holds the fit check and this conversion to the same spare length and the same refusals).
  *
  * How a space becomes a model space:
  * - Its rectangle is the space's own size (the playing area), at the place the packing gave it; the run-off stays free around it
@@ -68,120 +71,46 @@ interface Body {
   turned: boolean;
 }
 
-interface Frame {
-  along: number;
-  across: number;
-}
-
 interface Item {
   s: PositionedSpace;
   /** Place in the option's own list: ids are made from it. */
   index: number;
 }
 
-interface Row {
-  thick: number;
-  alongUsed: number;
-}
-interface Strip {
-  length: number;
-  acrossUsed: number;
-  rows: Row[];
-  x: number;
-}
-
-/** The packing rule of `fit.ts` (see its header), returning each space's body and the ones it refuses. */
-function packZones(
-  frame: Frame,
+/**
+ * The packing rule of `fit.ts` (`packOption`), as each space's body and the ones it refuses. The packing counts the spaces it is
+ * given, so the indices it returns are mapped back to the place in the option's own list.
+ */
+function packBodies(
+  frame: PlotFrame,
   items: Item[],
-  runOffOf: (kind: string) => number,
+  runOffs: Record<string, RunOffFigure>,
 ): { bodies: Map<number, Body>; refused: number[]; used: number } {
-  const order = [...items].sort((a, b) => b.s.w * b.s.d - a.s.w * a.s.d || a.index - b.index);
-  const strips: Strip[] = [];
+  const packed = packOption(
+    frame,
+    items.map((i) => i.s),
+    runOffs,
+  );
+  const indexOf = (n: number): number => (items[n] as Item).index;
   const bodies = new Map<number, Body>();
-  const refused: number[] = [];
-  let used = 0;
-
-  for (const { s, index } of order) {
-    const r = runOffOf(s.kind);
-    const all = [
-      { turned: false, along: s.w + 2 * r, across: s.d + 2 * r },
-      { turned: true, along: s.d + 2 * r, across: s.w + 2 * r },
-    ];
-    const put = (strip: Strip, rowIndex: number, c: (typeof all)[number]): void => {
-      const row = strip.rows[rowIndex] as Row;
-      const y = strip.rows.slice(0, rowIndex).reduce((n, x) => n + x.thick, 0);
-      bodies.set(index, {
-        x: strip.x + row.alongUsed + r,
-        y: y + r,
-        w: c.along - 2 * r,
-        d: c.across - 2 * r,
-        turned: c.turned,
-      });
-      row.alongUsed += c.along;
-    };
-
-    let done = false;
-    for (const strip of strips) {
-      for (const c of all) {
-        const at = strip.rows.findIndex(
-          (row) => c.across <= row.thick + EPS && row.alongUsed + c.along <= strip.length + EPS,
-        );
-        if (at >= 0) {
-          put(strip, at, c);
-          done = true;
-          break;
-        }
-      }
-      if (done) break;
-    }
-    if (!done) {
-      for (const strip of strips) {
-        for (const c of all) {
-          if (c.along <= strip.length + EPS && strip.acrossUsed + c.across <= frame.across + EPS) {
-            strip.rows.push({ thick: c.across, alongUsed: 0 });
-            strip.acrossUsed += c.across;
-            put(strip, strip.rows.length - 1, c);
-            done = true;
-            break;
-          }
-        }
-        if (done) break;
-      }
-    }
-    if (done) continue;
-
-    const fitsAcross = all.filter((c) => c.across <= frame.across + EPS);
-    if (fitsAcross.length === 0) {
-      refused.push(index);
-      continue;
-    }
-    const best = fitsAcross.reduce((a, b) => (b.along < a.along - EPS ? b : a));
-    if (used + best.along > frame.along + EPS) {
-      refused.push(index);
-      continue;
-    }
-    const strip: Strip = {
-      length: best.along,
-      acrossUsed: best.across,
-      rows: [{ thick: best.across, alongUsed: 0 }],
-      x: used,
-    };
-    strips.push(strip);
-    used += best.along;
-    put(strip, 0, best);
+  for (const p of packed.placed) {
+    bodies.set(indexOf(p.index), {
+      x: p.x + p.runOff,
+      y: p.y + p.runOff,
+      w: p.along - 2 * p.runOff,
+      d: p.across - 2 * p.runOff,
+      turned: p.turned,
+    });
   }
-  return { bodies, refused, used };
+  return {
+    bodies,
+    refused: packed.refused.map((r) => indexOf(r.index)),
+    used: packed.usedLength,
+  };
 }
 
 const usableSize = (s: PositionedSpace): boolean =>
   Number.isFinite(s.w) && Number.isFinite(s.d) && s.w > 0 && s.d > 0;
-
-const hasPlace = (s: PositionedSpace): boolean =>
-  typeof s.x === "number" &&
-  typeof s.y === "number" &&
-  Number.isFinite(s.x) &&
-  Number.isFinite(s.y);
 
 /** Letters, digits and dashes only, so an id is always valid in the model. */
 const idPart = (text: string): string =>
@@ -221,9 +150,8 @@ export function convertOption(
   option: PositionedOption,
   opts: ToModelOptions = {},
 ): ConvertedOption {
-  const frame: Frame = { along: Math.max(plot.w, plot.d), across: Math.min(plot.w, plot.d) };
+  const frame = plotFrame(plot);
   const runOffs: Record<string, RunOffFigure> = opts.rules?.runOffs ?? RUN_OFFS;
-  const runOffOf = (kind: string): number => runOffFor(kind, runOffs)?.m ?? 0;
 
   const key = idPart(option.key);
   const items: Item[] = option.spaces
@@ -231,7 +159,7 @@ export function convertOption(
     .filter(({ s }) => usableSize(s));
 
   // 1. Where does each space go?
-  const explicit = items.length > 0 && items.every(({ s }) => hasPlace(s));
+  const explicit = hasEveryPlace(items.map((i) => i.s));
   let bodies = new Map<number, Body>();
   let refused: number[] = [];
   let alongUsed: number | null = null;
@@ -239,7 +167,7 @@ export function convertOption(
     for (const { s, index } of items)
       bodies.set(index, { x: s.x as number, y: s.y as number, w: s.w, d: s.d, turned: false });
   } else {
-    const packed = packZones(frame, items, runOffOf);
+    const packed = packBodies(frame, items, runOffs);
     bodies = packed.bodies;
     refused = packed.refused;
     alongUsed = packed.used;

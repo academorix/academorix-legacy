@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { checkVenue, tally } from "../checks";
 import { pointInPolygon, spaceCorners } from "../geometry";
 import { parseVenueModel, type VenueModel } from "../model";
-import { fitOption, type PositionedOption } from "./fit";
+import { fitOption, packOption, plotFrame, type PositionedOption } from "./fit";
+import { RUN_OFFS } from "./rules";
 import { convertOption, toVenueModel } from "./to-model";
 import { CONCEPT_LINE } from "./types";
 import type { PlanPlot } from "./types";
@@ -107,6 +108,67 @@ describe("options A, B and C open as venue models (P16, S7)", () => {
       const yes = fitOption(plot, option).find((f) => f.message.startsWith("Yes"));
       expect(yes?.message).toContain(`${100 - (alongUsed as number)} m spare`);
     }
+  });
+
+  it("agrees with the shared packing on the spare length and the refusals, for A, B and C and a turned room", () => {
+    const shortPlot: PlanPlot = { w: 70, d: 60, bearingDeg: 90 };
+    const narrowPlot: PlanPlot = { w: 100, d: 12, bearingDeg: 90 };
+    // A room 8 x 18 m on a plot 12 m across has to lie turned: 18 m along, 8 m across.
+    const hall = { kind: "reception", name: "Hall", w: 8, d: 18 };
+    const turnedRoom: PositionedOption = { key: "T", label: "Turned room", spaces: [hall] };
+    const cases: [PlanPlot, PositionedOption][] = [
+      [plot, A],
+      [plot, B],
+      [plot, C],
+      [shortPlot, A],
+      [shortPlot, B],
+      [shortPlot, C],
+      [narrowPlot, turnedRoom],
+    ];
+    for (const [p, option] of cases) {
+      const packed = packOption(plotFrame(p), option.spaces, RUN_OFFS);
+      const converted = convertOption(p, option);
+      const findings = fitOption(p, option);
+      // The same length used, so the same spare.
+      expect(converted.alongUsed).toBe(packed.usedLength);
+      const yes = findings.find((f) => f.message.startsWith("Yes"));
+      const spare = Math.max(0, packed.spare);
+      const expectedYes =
+        packed.refused.length > 0
+          ? undefined
+          : spare > 0
+            ? `Yes, ${spare} m spare on the long side.`
+            : "Yes, with no spare on the long side.";
+      expect(yes?.message).toBe(expectedYes);
+      // The same refusals: the spaces drawn outside the plot are the ones the shared packing refuses, in the fit check's words.
+      expect(converted.unplaced).toEqual(
+        [...packed.refused]
+          .sort((a, b) => a.index - b.index)
+          .map((r) => (option.spaces[r.index] as { name: string }).name),
+      );
+      const refusals = findings.filter((f) => f.level === "refuse").map((f) => f.message);
+      for (const r of packed.refused)
+        expect(refusals.some((m) => m.startsWith(r.message))).toBe(true);
+      expect(refusals).toHaveLength(packed.refused.length);
+    }
+    // Known figures: A leaves 8 m on the sample plot, and on the short plot refuses its second pitch.
+    expect(packOption(plotFrame(plot), A.spaces, RUN_OFFS).spare).toBe(8);
+    expect(convertOption(shortPlot, A).unplaced).toEqual(["Pitch 40 x 20"]);
+  });
+
+  it("draws a turned room with its sides swapped and the same length as the packing", () => {
+    const narrowPlot: PlanPlot = { w: 100, d: 12, bearingDeg: 90 };
+    const turnedRoom: PositionedOption = {
+      key: "T",
+      label: "Turned room",
+      spaces: [{ kind: "reception", name: "Hall", w: 8, d: 18 }],
+    };
+    const packed = packOption(plotFrame(narrowPlot), turnedRoom.spaces, RUN_OFFS);
+    expect(packed.placed[0]).toMatchObject({ turned: true, along: 18, across: 8 });
+    const { model, alongUsed } = convertOption(narrowPlot, turnedRoom);
+    expect(alongUsed).toBe(18);
+    expect(model.spaces[0]?.rect).toEqual([0, 0, 18, 8]);
+    expect(model.spaces[0]?.rotation).toBe(0);
   });
 
   it("marks a pitch right to its edge so the lines are the size typed", () => {

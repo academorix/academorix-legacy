@@ -8,7 +8,15 @@ import {
   type OptionEvaluation,
   type Scenario,
 } from "./economics";
-import { fitOption, withConceptLine, type FitRules, type PositionedOption } from "./fit";
+import {
+  fitOption,
+  hasEveryPlace,
+  packOption,
+  plotFrame,
+  withConceptLine,
+  type FitRules,
+  type PositionedOption,
+} from "./fit";
 import { openingKit, type KitItem } from "./kit";
 import {
   RULE_SETS,
@@ -27,8 +35,10 @@ import { CONCEPT_LINE, type PlanFinding, type PlanPlot } from "./types";
  * pack and on every page (rule 1), capacity and demand as two separate pages' worth of figures (rule 3) and every money figure
  * with its origin (rule 5). The pack is JSON safe: no undefined, no Date, no function.
  *
- * Positions: the plan page draws the places the person gave (`x`, `y` in metres from the plot's corner, x along the long side).
- * A space with no place is listed with `placed: false` and no position; the pack never invents a layout.
+ * Positions: when every space carries its own place (`x`, `y` in metres from the plot's corner, x along the long side) the plan
+ * page draws those. Otherwise it draws the packing rule of `fit.ts` (`packOption`), the same placement the fit check and the 3D
+ * model use, and `w` and `d` are the space as it lies on the plot (a space turned a quarter has them swapped). A space the packing
+ * refuses is listed with `placed: false` and no position, and the findings page says why.
  */
 
 /** One drawing unit of the plan page is this many metres, on every pack, so two packs draw at the same scale. */
@@ -299,25 +309,38 @@ const kindLabel = (kind: string): string => KINDS[kind]?.label ?? kind;
 const usable = (s: { w: number; d: number }): boolean =>
   Number.isFinite(s.w) && Number.isFinite(s.d) && s.w > 0 && s.d > 0;
 
+/** Metres to the millimetre, so a packed place carries no float drift. */
+const r3 = (n: number): number => Math.round(n * 1000) / 1000;
+
 const isFiniteNumber = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 
 function planPage(
   plot: PlanPlot,
   option: PositionedOption,
+  rules: FitRules,
 ): Omit<PlanPage, "page" | "conceptLine"> {
-  const along = Math.max(plot.w, plot.d);
-  const across = Math.min(plot.w, plot.d);
+  const frame = plotFrame(plot);
+  const { along, across } = frame;
   const bearing = isFiniteNumber(plot.bearingDeg) ? plot.bearingDeg : null;
-  const spaces: PlanRect[] = option.spaces.filter(usable).map((s) => {
-    const placed = isFiniteNumber(s.x) && isFiniteNumber(s.y);
+  const usableSpaces = option.spaces.filter(usable);
+  const explicit = hasEveryPlace(usableSpaces);
+  // Without every place given, the packing rule places them (the body is the zone less its run-off).
+  const packed = explicit
+    ? null
+    : new Map(
+        packOption(frame, usableSpaces, rules.runOffs ?? RUN_OFFS).placed.map((p) => [p.index, p]),
+      );
+  const spaces: PlanRect[] = usableSpaces.map((s, index) => {
+    const zone = packed?.get(index);
+    const placed = explicit || zone !== undefined;
     return {
       label: s.name,
       kind: s.kind,
       kindLabel: kindLabel(s.kind),
-      w: s.w,
-      d: s.d,
-      x: placed ? (s.x as number) : null,
-      y: placed ? (s.y as number) : null,
+      w: zone ? r3(zone.along - 2 * zone.runOff) : s.w,
+      d: zone ? r3(zone.across - 2 * zone.runOff) : s.d,
+      x: zone ? r3(zone.x + zone.runOff) : explicit ? (s.x as number) : null,
+      y: zone ? r3(zone.y + zone.runOff) : explicit ? (s.y as number) : null,
       placed,
       parts: Math.max(1, Math.floor(s.parts ?? 1)),
       sizeText: `${fmt(s.w)} x ${fmt(s.d)} m`,
@@ -417,7 +440,7 @@ export function buildPlanningPack(input: PackInput): PlanningPack {
   const ttBase = timetableAt(base);
   const ttCautious = timetableAt(cautious);
 
-  const plan = planPage(plot, option);
+  const plan = planPage(plot, option, rules);
   const findings = fitOption(plot, option, rules);
   const kit = openingKit(option, input.kitExtras ?? []);
 

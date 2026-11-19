@@ -108,13 +108,68 @@ describe("the plan and the still", () => {
     });
   });
 
-  it("lists a space with no place as not placed, with no invented position", () => {
+  it("places an option with no positions by the packing rule, so option B has x and y for every space", () => {
     const loose = buildPlanningPack({
       ...input,
       option: { ...B, spaces: B.spaces.map(({ x: _x, y: _y, ...s }) => s) },
     });
     const plan = pageOf<PlanPage>(loose, "plan");
-    for (const s of plan.spaces) expect(s).toMatchObject({ placed: false, x: null, y: null });
+    expect(plan.spaces).toHaveLength(4);
+    for (const s of plan.spaces) {
+      expect(s.placed).toBe(true);
+      expect(typeof s.x).toBe("number");
+      expect(typeof s.y).toBe("number");
+    }
+    // The pitch's body sits 3 m inside its zone, which starts at the plot's corner.
+    expect(plan.spaces[0]).toMatchObject({ label: "Pitch 60 x 40", x: 3, y: 3, w: 60, d: 40 });
+    // Nothing leaves the plot, and the same place is the one the fit check and the 3D model use.
+    for (const s of plan.spaces) {
+      expect((s.x as number) + s.w).toBeLessThanOrEqual(plan.plot.along);
+      expect((s.y as number) + s.d).toBeLessThanOrEqual(plan.plot.across);
+    }
+    expect(
+      buildPlanningPack({
+        ...input,
+        option: { ...B, spaces: B.spaces.map(({ x: _x, y: _y, ...s }) => s) },
+      }),
+    ).toEqual(loose);
+  });
+
+  it("packs when only some spaces carry a place, never mixing the two", () => {
+    const some = buildPlanningPack({
+      ...input,
+      option: {
+        ...B,
+        spaces: B.spaces.map(({ x: _x, y: _y, ...s }, i) => (i === 0 ? { ...s, x: 3, y: 3 } : s)),
+      },
+    });
+    const plan = pageOf<PlanPage>(some, "plan");
+    expect(plan.spaces.every((s) => s.placed)).toBe(true);
+    const rects = plan.spaces.map((s) => ({ x: s.x as number, y: s.y as number, w: s.w, d: s.d }));
+    for (let i = 0; i < rects.length; i++) {
+      for (let j = i + 1; j < rects.length; j++) {
+        const a = rects[i] as (typeof rects)[number];
+        const b = rects[j] as (typeof rects)[number];
+        const overlap = a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.d && b.y < a.y + a.d;
+        expect(overlap).toBe(false);
+      }
+    }
+  });
+
+  it("lists a space the packing refuses as not placed, with no invented position", () => {
+    const tooMany = buildPlanningPack({
+      ...input,
+      option: {
+        ...B,
+        spaces: [
+          { kind: "football", name: "Pitch 1", w: 60, d: 40 },
+          { kind: "football", name: "Pitch 2", w: 60, d: 40 },
+        ],
+      },
+    });
+    const plan = pageOf<PlanPage>(tooMany, "plan");
+    expect(plan.spaces[0]).toMatchObject({ placed: true, x: 3, y: 3 });
+    expect(plan.spaces[1]).toMatchObject({ placed: false, x: null, y: null });
   });
 
   it("describes the 3D still without rendering it", () => {

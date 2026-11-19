@@ -25,7 +25,7 @@ import type { PlanFinding, PlanOption, PlannedSpace, PlanPlot, RuleSet } from ".
  *    strip, turned whichever way takes the least length along the plot.
  * 5. The spare length is the plot's long side minus the strips. A space that needs more than is left is refused with the length
  *    it would need in all.
- * On the sample plot (100 x 60 m) option A packs as a 60 x 40 pitch (66 m with its run-off) and a 40 x 20 pitch turned
+ * `packOption` is that rule as code. On the sample plot (100 x 60 m) option A packs as a 60 x 40 pitch (66 m with its run-off) and a 40 x 20 pitch turned
  * (26 m): 92 m, 8 m spare. A further 40 x 20 pitch would need 26 m more, 118 m in all.
  */
 
@@ -71,7 +71,7 @@ const labelOf = (kind: string, name: string): string => {
 };
 
 /** A zone placed in the plot: the space's size plus its run-off, with its top-left corner. */
-interface Placed {
+export interface PackedZone {
   index: number;
   x: number;
   y: number;
@@ -81,7 +81,8 @@ interface Placed {
   turned: boolean;
 }
 
-interface Refused {
+/** A space the packing refuses, with the words that say why (the deciding length, no source). */
+export interface PackRefusal {
   index: number;
   message: string;
 }
@@ -97,19 +98,25 @@ interface Strip {
   x: number;
 }
 
-interface Packing {
-  placed: Placed[];
-  refused: Refused[];
+/**
+ * What the packing rule makes of an option: `index` on a zone or a refusal is the space's place in the list given to
+ * `packOption`. `usedLength` is the strips' length along the plot; `spare` the plot's long side less that (never negative:
+ * a space that would not fit is refused instead).
+ */
+export interface PackedOption {
+  placed: PackedZone[];
+  refused: PackRefusal[];
   usedLength: number;
   spare: number;
 }
 
-interface Frame {
+/** The plot in its own frame: "along" is its long side, "across" the short one. */
+export interface PlotFrame {
   along: number;
   across: number;
 }
 
-const frameOf = (plot: PlanPlot): Frame => ({
+export const plotFrame = (plot: PlanPlot): PlotFrame => ({
   along: Math.max(plot.w, plot.d),
   across: Math.min(plot.w, plot.d),
 });
@@ -117,20 +124,24 @@ const frameOf = (plot: PlanPlot): Frame => ({
 const runOffOf = (kind: string, runOffs: Record<string, RunOffFigure>): number =>
   runOffFor(kind, runOffs)?.m ?? 0;
 
-/** The packing rule above. `forceTurn` fixes the orientation of chosen spaces (by index in the option's list). */
-function pack(
-  frame: Frame,
+/**
+ * The packing rule above, the one place it lives: `fitOption` checks with it, `toVenueModel` draws with it and the planning
+ * pack's plan page lists it. Spaces are taken as given (a caller drops a space with no usable size first). `forceTurn` fixes the
+ * orientation of chosen spaces (by index in the list given).
+ */
+export function packOption(
+  frame: PlotFrame,
   spaces: PositionedSpace[],
   runOffs: Record<string, RunOffFigure>,
   forceTurn: ReadonlyMap<number, boolean> = new Map(),
-): Packing {
+): PackedOption {
   const order = spaces
     .map((s, index) => ({ s, index }))
     .sort((a, b) => b.s.w * b.s.d - a.s.w * a.s.d || a.index - b.index);
 
   const strips: Strip[] = [];
-  const placed: Placed[] = [];
-  const refused: Refused[] = [];
+  const placed: PackedZone[] = [];
+  const refused: PackRefusal[] = [];
   const kindCount = new Map<string, number>();
   let used = 0;
 
@@ -250,7 +261,7 @@ const runsEastWest = (bearing: number): boolean => {
 };
 
 /** `x` and `y` given on every space means the person placed them; otherwise the packing rule places them. */
-const isExplicit = (spaces: PositionedSpace[]): boolean =>
+export const hasEveryPlace = (spaces: PositionedSpace[]): boolean =>
   spaces.length > 0 &&
   spaces.every(
     (s) =>
@@ -271,7 +282,7 @@ export function fitOption(
 ): PlanFinding[] {
   const sets = rules.sets ?? RULE_SETS;
   const runOffs = rules.runOffs ?? RUN_OFFS;
-  const frame = frameOf(plot);
+  const frame = plotFrame(plot);
   const out: PlanFinding[] = [];
   const optionName = `Option ${option.key}`;
   // A space with no usable size is refused and left out of every other check, so bad input never reads as "Yes".
@@ -327,7 +338,7 @@ export function fitOption(
   }
 
   // 2 and 3. Do the spaces fit the plot? 4 needs where each pitch ended up.
-  const explicit = isExplicit(spaces);
+  const explicit = hasEveryPlace(spaces);
   let zones: { index: number; rect: Rect; body: Rect; runOff: number }[] = [];
   let turnedOf: (index: number) => boolean = () => false;
 
@@ -388,7 +399,7 @@ export function fitOption(
     }
     turnedOf = () => false;
   } else {
-    const packing = pack(frame, spaces, runOffs);
+    const packing = packOption(frame, spaces, runOffs);
     for (const r of packing.refused) {
       const s = spaces[r.index] as PositionedSpace;
       const ro = runOffFor(s.kind, runOffs);
@@ -449,7 +460,7 @@ export function fitOption(
       if (runsEastWest(bearing)) {
         let turning = "";
         if (!explicit) {
-          const turnedPack = pack(
+          const turnedPack = packOption(
             frame,
             spaces,
             runOffs,

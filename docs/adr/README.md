@@ -5,7 +5,7 @@ Decision, Consequences, Revival trigger.
 
 | ADR                                    | Title                                                                                           | Status   |
 | -------------------------------------- | ----------------------------------------------------------------------------------------------- | -------- |
-| [0001](0001-delegation-to-opencode.md) | Delegation: bounded work goes to opencode (GLM-5 on Bedrock), design and review stay on Claude | Superseded by Claude-only delegation, 2026-10-15 |
+| [0001](0001-delegation-to-opencode.md) | Delegation: bounded work goes to opencode (GLM-5 on Bedrock), design and review stay on Claude | Superseded (2026-10-15) |
 | [0002](0002-alternate-app-icons.md)     | Alternate app icons: `expo-alternate-app-icons` (spec 057)                                      | Proposed |
 | [0003](0003-whatsapp-cloud-api.md)     | WhatsApp through Meta's WhatsApp Cloud API, called directly                                     | Accepted |
 | [0004](0004-malware-scanning-guardduty.md) | Malware scanning: GuardDuty Malware Protection for S3 through a scan-staging bucket | Accepted |
@@ -69,7 +69,7 @@ Decision, Consequences, Revival trigger.
 | [0064](0064-oversight-jurisdiction-profile-and-languages.md) | The jurisdiction profile and the language module: jurisdiction words as data, the law's terms, fifteen languages with a 90% offer rule, Latin digits, Gregorian dates, region as a registry id | Proposed |
 | [0065](0065-oversight-authority-audit-and-governed-writes.md) | Authority audit and governed writes: the approvals engine, the authority's own audit log outside the tenant chain, openings mirrored to academies | Proposed |
 | [0066](0066-oversight-regional-cells-and-apps-catalogue.md) | Oversight, regional cells and the Apps catalogue: an authority and its academies in one cell, a product of its own (not an Apps tile), the `services/oversight` plan; proposes amendments to ADR 0046 | Proposed |
-| [0067](0067-landing-architecture-and-delivery.md) | The landing: a limited marketing styling layer (tokens only, named artwork exceptions), content in Sanity with prices from the price book, Next.js on Cloudflare through OpenNext, the check scripts (renumbered from 0050, 17 Nov) | Proposed |
-| [0068](0068-landing-languages.md) | Landing languages: fifteen, three prerendered (en, ar, ru), twelve served on demand from static dictionaries, all Beta except English and Arabic (renumbered from 0051, 17 Nov) | Proposed |
-| [0069](0069-generated-live-shot-frames.md) | Landing product frames are generated live HTML: canvas markup captured into the repo, rendered inert, regenerated from the design canvas (renumbered from 0052, 17 Nov) | Proposed |
-| [0070](0070-ops-website-control.md) | Ops website control: Ops is the one door, Sanity the engine behind it, global code-enforced tables, a versioned price catalogue behind `billing.catalogue.fromRecord` (amends ADR 0015 for the website service; renumbered from 0053, 17 Nov) | Proposed |
+| [0067](0067-landing-architecture-and-delivery.md) | The landing: a limited marketing styling layer (tokens only, named artwork exceptions), content in Sanity with prices from the price book, Next.js on Cloudflare through OpenNext, the check scripts (renumbered from 0050, 18 Nov) | Proposed |
+| [0068](0068-landing-languages.md) | Landing languages: fifteen, three prerendered (en, ar, ru), twelve served on demand from static dictionaries, all Beta except English and Arabic (renumbered from 0051, 18 Nov) | Proposed |
+| [0069](0069-generated-live-shot-frames.md) | Landing product frames are generated live HTML: canvas markup captured into the repo, rendered inert, regenerated from the design canvas (renumbered from 0052, 18 Nov) | Proposed |
+| [0070](0070-ops-website-control.md) | Ops website control: Ops is the one door, Sanity the engine behind it, global code-enforced tables, a versioned price catalogue behind `billing.catalogue.fromRecord` (amends ADR 0015 for the website service; renumbered from 0053, 18 Nov) | Proposed |

@@ -2,7 +2,7 @@
 
 Read this file, `README.md` (environment, deploy), `components/land/README.md` (how a page is built, the owner's
 page rules) and `docs/standards/ui.md` first. Decisions are in `docs/adr/0067` to `0070` (Proposed; renumbered
-from 0050 to 0053 on 17 Nov). Design source: the design lane's `PAGE-TYPES.md` (sections 11 to 25) and the canvas boards.
+from 0050 to 0053 on 18 Nov). Design source: the design lane's `PAGE-TYPES.md` (sections 11 to 25) and the canvas boards.
 
 ## What it is
 

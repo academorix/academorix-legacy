@@ -1,6 +1,6 @@
 # 0068 — Landing languages: fifteen, three prerendered, twelve served from static dictionaries
 
-- Status: Proposed. Renumbered on 2026-11-17 from 0051 (a duplicate of the path A ADR 0051, service and package structure) by owner decision; the landing set is now 0067 to 0070.
+- Status: Proposed. Renumbered on 2026-11-18 from 0051 (a duplicate of the path A ADR 0051, service and package structure) by owner decision; the landing set is now 0067 to 0070.
 - Date: 2026-11-16
 - Deciders: the owner (15 Nov 2026 night: "translate 15 lang … most common ones"; 16 Nov 2026: fifteen languages at launch, marked Beta on every screen, the rest of the language job deferred until everything else is finished); Claude (design)
 - Builds on: ADR 0067; `.claude/worktrees/LANGUAGES-15.md` (the design lane's plan: which fifteen, type per script)

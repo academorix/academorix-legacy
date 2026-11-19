@@ -1,6 +1,6 @@
 # 0069 — Landing product frames are generated live HTML
 
-- Status: Proposed. Renumbered on 2026-11-17 from 0052 (a duplicate of the path A ADR 0052, shared platform packages stay local) by owner decision; the landing set is now 0067 to 0070.
+- Status: Proposed. Renumbered on 2026-11-18 from 0052 (a duplicate of the path A ADR 0052, shared platform packages stay local) by owner decision; the landing set is now 0067 to 0070.
 - Date: 2026-11-16
 - Deciders: the owner (15 Nov 2026, relayed in `PAGE-TYPES.md` section 7: "frames are real components (HTML), never a picture of a screen"; frame rules of 15 Nov night, section 21); Claude (design)
 - Builds on: ADR 0067; `docs/standards/ui.md` section 5e "Frames: how a screen is presented", section 4 "Tokens only"

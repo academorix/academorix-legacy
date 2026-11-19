@@ -1,6 +1,6 @@
 # 0038 — AI credits ledger: integer credits per step from tokens × model price, allowances, caps, alerts and pause
 
-- Status: Proposed
+- Status: Proposed; accepted as built (ADR 0054)
 - See: accepted as built by ADR 0054, 2026-11-16
 - Date: 2026-11-12
 - Deciders: the owner (pending); drafted by Claude

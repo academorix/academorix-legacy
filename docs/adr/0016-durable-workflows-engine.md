@@ -1,6 +1,6 @@
 # 0016 — Durable workflows: a Postgres-backed library per service, not a service
 
-- Status: Proposed (accept with row 14.15)
+- Status: Proposed (accept with row 14.15); accepted as built (ADR 0054)
 - See: accepted as built by ADR 0054, 2026-11-16
 - Date: 2026-10-17
 - Deciders: owner (to accept); drafted by Claude

@@ -14,7 +14,7 @@
 > `@ai-sdk/anthropic`, and Amazon Bedrock with **Z.ai GLM-5 only, in eu-north-1 only**, through the
 > Converse API. Claude on Bedrock is removed. See "Amendment 2026-11-12: exactly two providers".
 
-- Status: Accepted
+- Status: Accepted; decision 4 superseded by ADR 0054
 - Superseded by: ADR 0054 (decision 4 only: writes behind approval cards), 2026-11-16
 - Date: 2026-10-11
 - Deciders: the owner ("implement all" AI entry points, TASKLIST §8 row 14 / S.39, S.36, S.91)

@@ -1,6 +1,6 @@
 # 0043 — Model routing and prompt caching: the small model for short tasks, the main model for chat, operator flags
 
-- Status: Proposed
+- Status: Proposed; accepted as built (ADR 0054)
 - See: accepted as built by ADR 0054, 2026-11-16
 - Date: 2026-11-12
 - Deciders: the owner (pending); drafted by Claude

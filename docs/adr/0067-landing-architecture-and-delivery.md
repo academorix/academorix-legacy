@@ -1,6 +1,6 @@
 # 0067 — The landing: architecture and delivery
 
-- Status: Proposed. Renumbered on 2026-11-17 from 0050 (a duplicate of the path A ADR 0050, API catalogue from code) by owner decision; the landing set is now 0067 to 0070.
+- Status: Proposed. Renumbered on 2026-11-18 from 0050 (a duplicate of the path A ADR 0050, API catalogue from code) by owner decision; the landing set is now 0067 to 0070.
 - Date: 2026-11-16
 - Deciders: the owner (direction 15 Nov 2026 "grounds B", lime primary action, external-link mark, numbers, frames, Arabic pages; 16 Nov 2026 website control from Ops); Claude (record)
 - Builds on: ADR 0008 (Sentry), ADR 0014 (hosts), ADR 0046 (residency), `docs/standards/ui.md`

@@ -1,6 +1,6 @@
 # 0070 — Ops website control: one door, global tables, a versioned price catalogue behind a flag
 
-- Status: Proposed. Renumbered on 2026-11-17 from 0053 (a duplicate of the path A ADR 0053, apps catalogue row and gate) by owner decision; the landing set is now 0067 to 0070.
+- Status: Proposed. Renumbered on 2026-11-18 from 0053 (a duplicate of the path A ADR 0053, apps catalogue row and gate) by owner decision; the landing set is now 0067 to 0070.
 - Date: 2026-11-16
 - Deciders: the owner (15 Nov 2026: "control all things from ops, no hard coding or code level content access"; 16 Nov 2026: the catalogue flag goes on before Oryx, staging first; four add-ons say Live; the language job is deferred); Claude (design)
 - Builds on: ADR 0015 (Ops console), ADR 0017 (provider fakes), ADR 0067 (landing architecture)

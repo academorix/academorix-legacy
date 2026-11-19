@@ -824,6 +824,20 @@ describe("the consent ledger list (R1-96)", () => {
     expect(
       await code(marketing.marketingConsentLedger({ channel: "fax" }, { authData: W.owner })),
     ).toBe("invalid_argument");
+    for (const raw of [
+      "2026-01-01T00:00:00.000Z|x'::uuid); --",
+      "not-a-time|00000000-0000-0000-0000-000000000000",
+      "2026-01-01T00:00:00.000Z|",
+    ]) {
+      expect(
+        await code(
+          marketing.marketingConsentLedger(
+            { cursor: Buffer.from(raw).toString("base64url") },
+            { authData: W.owner },
+          ),
+        ),
+      ).toBe("invalid_argument");
+    }
     expect(await code(marketing.marketingConsentLedger({}, { authData: coach }))).toBe(
       "permission_denied",
     );

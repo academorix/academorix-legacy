@@ -3,12 +3,12 @@ import type { ConsentValue, MarketingChannel } from "@academorix/domain";
 import type { ConsentLedgerQuery } from "@academorix/api";
 import { useConsentLedger } from "@academorix/api/react";
 import { CircleCheck, CircleXmark, Clock } from "@gravity-ui/icons";
-import { Card, Input, Label, TextField } from "@heroui/react";
+import { Button, Card, Input, Label, TextField } from "@heroui/react";
 import { useMemo, useState } from "react";
 
 import { useT } from "@/lib/i18n";
 
-import { ALL } from "../filters";
+import { ALL, useDebounced } from "../filters";
 import { EnumCombobox } from "../pickers";
 import { ResourceTable, useResource, type ResourceColumn } from "../crud";
 import { ToneChip } from "../tone-chip";
@@ -41,15 +41,35 @@ export function ConsentLedgerView() {
   const [source, setSource] = useState<string>(ALL);
   const [search, setSearch] = useState("");
 
+  const debouncedSearch = useDebounced(search.trim(), 300);
+  const sig = [channel, value, source, debouncedSearch].join("|");
+  // Pages already loaded for the current filters; a filter change starts again from the newest.
+  const [paged, setPaged] = useState<{
+    sig: string;
+    cursor: string | undefined;
+    before: readonly ConsentLedgerRow[];
+  }>({ sig, cursor: undefined, before: [] });
+  const page = paged.sig === sig ? paged : { sig, cursor: undefined, before: [] };
+
   const query: ConsentLedgerQuery = {
     channel: channel === ALL ? undefined : (channel as MarketingChannel),
     value: value === ALL ? undefined : (value as ConsentValue),
     source: source === ALL ? undefined : (source as ConsentLedgerRow["source"]),
-    search: search.trim() || undefined,
+    search: debouncedSearch || undefined,
+    cursor: page.cursor,
     limit: 200,
   };
   const q = useConsentLedger(query);
-  const rows = q.data?.items as readonly ConsentLedgerRow[] | undefined;
+  const current = q.data?.items as readonly ConsentLedgerRow[] | undefined;
+  const rows = useMemo(
+    () => (current ? [...page.before, ...current] : undefined),
+    [page.before, current],
+  );
+  const nextCursor = q.data?.nextCursor ?? null;
+  const loadMore = () => {
+    if (!nextCursor || !rows) return;
+    setPaged({ sig, cursor: nextCursor, before: rows });
+  };
 
   const shown = useMemo(
     () =>
@@ -57,9 +77,9 @@ export function ConsentLedgerView() {
         channel: channel === ALL ? null : (channel as MarketingChannel),
         value: value === ALL ? null : (value as ConsentValue),
         source: source === ALL ? null : (source as ConsentLedgerRow["source"]),
-        search,
+        search: debouncedSearch,
       }),
-    [rows, channel, value, source, search],
+    [rows, channel, value, source, debouncedSearch],
   );
 
   const resource = useResource<ConsentLedgerRow>({
@@ -169,6 +189,16 @@ export function ConsentLedgerView() {
             initialSort={{ column: "at", direction: "descending" }}
             resource={resource}
           />
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-separator px-4 py-3">
+            <p className="text-sm text-muted">
+              {nextCursor ? t("marketing.consent.moreHint") : t("marketing.consent.csvLoadedOnly")}
+            </p>
+            {nextCursor ? (
+              <Button isPending={q.isFetching} size="sm" variant="secondary" onPress={loadMore}>
+                {t("marketing.consent.loadMore")}
+              </Button>
+            ) : null}
+          </div>
         </Card>
       }
     </div>

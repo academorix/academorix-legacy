@@ -122,6 +122,9 @@ interface LedgerRowSql {
   at_cursor: string;
 }
 
+const CURSOR_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?Z$/;
+const CURSOR_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 interface ListConsentRequest {
   channel?: Query<string>;
   value?: Query<string>;
@@ -157,7 +160,13 @@ export const marketingConsentLedger = api(
       let after: [string, string] | null = null;
       if (req.cursor) {
         const [at, id] = Buffer.from(req.cursor, "base64url").toString().split("|");
-        if (!at || !id || Number.isNaN(Date.parse(at)))
+        if (
+          !at ||
+          !id ||
+          !CURSOR_TIME.test(at) ||
+          Number.isNaN(Date.parse(at)) ||
+          !CURSOR_ID.test(id)
+        )
           throw coded.invalidArgument("marketing_bad_cursor", "bad cursor");
         after = [at, id];
       }

@@ -218,12 +218,19 @@ interface StartJobRequest {
   dedupeKey?: string | null;
   /** V3: the scope this job holds exclusively while it runs (same-kind jobs on one scope). */
   lockKey?: string | null;
+  /**
+   * The caller's idempotency key (a hash, see `jobIdempotencyKey`): the same key in an academy
+   * and kind answers the job it opened the first time, running or finished, and opens nothing.
+   */
+  idempotencyKey?: string | null;
 }
 
 interface StartJobResponse {
   /** The new job; on a conflict, the running job that holds the key (nothing new was opened). */
   jobId: string;
   conflict?: JobConflict;
+  /** True when `idempotencyKey` was seen before: `jobId` is the first job, nothing new was opened. */
+  replayed?: boolean;
 }
 
 export const startBackgroundJob = api(
@@ -241,11 +248,24 @@ export const startBackgroundJob = api(
         throw coded.invalidArgument("notifications_unknown_job_kind", "unknown job kind");
       const service = req.service ? jobKey(req.service) : null;
       const keys = { dedupeKey: jobKey(req.dedupeKey), lockKey: jobKey(req.lockKey) };
+      const idempotencyKey = jobKey(req.idempotencyKey);
       const now = new Date();
       const id = newPublicId("backgroundJob");
       const out = await withTenant(await getOrm(), a, async (em) => {
+        if (idempotencyKey) {
+          // Serialised per key, so two replays at once see one another's row (the unique index
+          // on (tenant, kind, idempotency key) is the backstop).
+          await em.execute("select pg_advisory_xact_lock(hashtextextended(?, 0))", [
+            `bgj:${a.tenantID}:i:${req.kind}:${idempotencyKey}`,
+          ]);
+          const first = await em.findOne(BackgroundJobRow, {
+            kind: req.kind,
+            idempotencyKey,
+          });
+          if (first) return { conflict: null, closed: [], row: first, replayed: true };
+        }
         const { holder, closed } = await holderOf(em, a.tenantID, keys, now);
-        if (holder) return { conflict: holder, closed, row: null };
+        if (holder) return { conflict: holder, closed, row: null, replayed: false };
         const row = em.create(BackgroundJobRow, {
           id,
           tenantId: a.tenantID,
@@ -267,9 +287,10 @@ export const startBackgroundJob = api(
           attempts: 1,
           dedupeKey: keys.dedupeKey,
           lockKey: keys.lockKey,
+          idempotencyKey,
         });
         await em.flush();
-        return { conflict: null, closed, row };
+        return { conflict: null, closed, row, replayed: false };
       });
       for (const r of out.closed) {
         await notifyFinished(a.tenantID, r, now);
@@ -282,8 +303,42 @@ export const startBackgroundJob = api(
           conflict: { reason: out.conflict.reason, jobId: r.id, own: r.userId === a.userID },
         };
       }
+      if (out.replayed) return { jobId: out.row!.id, replayed: true };
       await announceJob(a.tenantID, out.row!, "create");
       return { jobId: id };
+    }),
+);
+
+/**
+ * The job a caller's idempotency key opened, if any (a replay asks before it does any work).
+ * Read as the caller: another member's key, or another academy's, finds nothing.
+ */
+export const findJobByIdempotencyKey = api(
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/notifications/jobs/by-key",
+    tags: ["reads-as-caller"],
+  },
+  async (req: {
+    kind: BackgroundJobKind;
+    idempotencyKey: string;
+  }): Promise<{
+    jobId: string | null;
+  }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const key = jobKey(req.idempotencyKey);
+      if (!key || !isBackgroundJobKind(req.kind)) return { jobId: null };
+      const row = await withTenant(await getOrm(), a, (em) =>
+        em.findOne(BackgroundJobRow, {
+          kind: req.kind,
+          idempotencyKey: key,
+          userId: a.userID as never,
+        }),
+      );
+      return { jobId: row?.id ?? null };
     }),
 );
 

@@ -131,6 +131,17 @@ function CampaignDetailView({ campaign: c }: { campaign: CampaignDetail }) {
           })
         : t("marketing.campaign.approvalPending", { requester: c.requestedByName ?? "—" }),
     });
+  if (c.abTest)
+    facts.push({
+      label: t("marketing.campaign.abTest"),
+      value: t(c.abTest.winner ? "marketing.campaign.abWinner" : "marketing.campaign.abPending", {
+        metric: t(`marketing.ab.metricName.${c.abTest.metric}`),
+        percent: c.abTest.testPercent,
+        hours: c.abTest.waitHours,
+        winner: (c.abTest.winner ?? "").toUpperCase(),
+        time: c.abTest.decideAt ? when(c.abTest.decideAt) : "—",
+      }),
+    });
   if (c.cancelledAt)
     facts.push({ label: t("marketing.state.cancelled"), value: when(c.cancelledAt) });
 

@@ -24,3 +24,4 @@ export {
   type NotifyKind,
   type NotifyOptions,
 } from "./notify";
+export { ProofPoints, type ProofPoint } from "./proof-points";

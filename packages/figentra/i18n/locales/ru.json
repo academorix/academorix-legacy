@@ -8244,6 +8244,7 @@
   "console.ops.notifications.status.failed": "Не доставлено",
   "console.ops.notifications.status.queued": "В очереди",
   "console.ops.notifications.status.sent": "Отправлено",
+  "console.ops.notifications.status.skipped": "Пропущено",
   "console.ops.notifications.copy.body": "Сообщение",
   "console.ops.notifications.copy.draftSaved": "Черновик сохранён",
   "console.ops.notifications.copy.edit": "Изменить текст",

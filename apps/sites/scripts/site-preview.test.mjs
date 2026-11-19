@@ -54,13 +54,15 @@ test("only /~preview/ right after the host or a language prefix is a preview pat
     `/ar/~preview/${TOKEN}`,
     `/en/~preview/${TOKEN}/a/b`,
     `/ru/~preview/x`,
+    `/de/~preview/x`,
+    `/zh-Hans/~preview/${TOKEN}/about`,
   ])
     assert.equal(isPreviewPath(p), true, p);
   for (const p of [
     "/",
     "/~preview",
     "/en/~preview",
-    "/de/~preview/x",
+    "/xx/~preview/x",
     "/about/~preview/x",
     "/~previews/x",
     "/%7Epreview/x",
@@ -242,7 +244,11 @@ test("R1: a 200 without a valid console origin stays unframable", async () => {
 
 test("the Worker sends preview paths to their own branch and every other path as before", () => {
   const entry = code(read("custom-worker.mjs"));
-  assert.match(entry, /import \{ isPreviewPath, withPreviewHeaders \} from "\.\/lib\/preview\.ts"/);
+  // isConsoleOrigin too: the widget frames' set-up preview (lib/embed.ts mayFrame).
+  assert.match(
+    entry,
+    /import \{ (?:isConsoleOrigin, )?isPreviewPath, withPreviewHeaders \} from "\.\/lib\/preview\.ts"/,
+  );
   // One fetch for every path, always through the credential-stripping wrapper.
   assert.equal(
     entry.match(/openNext\.fetch\(withoutCredentials\(request\), env, ctx\)/g)?.length,
@@ -261,14 +267,14 @@ test("the Worker sends preview paths to their own branch and every other path as
   const branch = main.slice(branchAt, notFoundAt);
   assert.match(
     branch,
-    /return withPreviewHeaders\(\s*withResponseHeaders\(withoutSetCookie\(res\), env\.ACADEMORIX_APP_ENV\),\s*env\.ACADEMORIX_APP_ENV,?\s*\)/,
+    /return withPreviewHeaders\(\s*withResponseHeaders\(withoutSetCookie\(res\), env\.ACADEMORIX_APP_ENV, path\),\s*env\.ACADEMORIX_APP_ENV,?\s*\)/,
   );
   assert.equal(/console\./.test(entry), false);
   // Every other path ends exactly as before, without the preview headers.
   const rest = main.slice(notFoundAt);
   assert.match(
     rest,
-    /return withResponseHeaders\(withoutSetCookie\(res\), env\.ACADEMORIX_APP_ENV\);/,
+    /return withResponseHeaders\(withoutSetCookie\(res\), env\.ACADEMORIX_APP_ENV, path\);/,
   );
   assert.equal(/withPreviewHeaders/.test(rest), false);
 });
@@ -338,13 +344,14 @@ test("the preview layout draws the draft like the published v2 layout, plus the 
   assert.equal(PREVIEW_BRIDGE, "/preview-bridge.js");
   // The page uses the published components, never a fork.
   const page = read("app", "site-preview", "[locale]", "[token]", "[[...path]]", "page.tsx");
-  assert.match(page, /import \{ V2Page \} from "@\/components\/v2\/page"/);
+  assert.match(page, /import \{ AcademyPage \} from "@\/components\/site\/page"/);
   // A published page never loads the bridge or names a console.
   for (const f of [
     ["app", "[locale]", "layout.tsx"],
     ["app", "[locale]", "[[...path]]", "page.tsx"],
-    ["components", "v2", "page.tsx"],
-    ["components", "v2", "site.tsx"],
+    ["components", "site", "page.tsx"],
+    ["components", "site", "frame.tsx"],
+    ["components", "site", "kit.tsx"],
   ])
     assert.equal(/preview-bridge|data-console-origin/.test(read(...f)), false, f.join("/"));
 });
@@ -390,6 +397,19 @@ test("the bridge speaks the console's message shapes (website-model.ts) and its 
   assert.doesNotMatch(src, /window\.location\.reload\(\)/);
   assert.match(src, /send\("select", id\)/);
   assert.match(src, /send\("ready"\)/);
+  // Escape inside the frame goes to the console as the bare type (through the same `send`, so the
+  // same one origin): nothing of the key, the target or the page rides with it.
+  assert.match(
+    src,
+    /addEventListener\("keydown", function \(event\) \{\s*if \(event\.key !== "Escape" \|\| event\.defaultPrevented \|\| event\.isComposing\) return;\s*send\("academorix:escape"\);\s*\}\);/,
+  );
+  // Co-editing marks (lead decision A3, additive): the console's "editing" message (section id,
+  // letter-only initials, the editor's sentence), drawn as text nodes; an empty list clears them.
+  assert.match(src, /else if \(data\.type === "editing"\) coedit\(data\.marks\);/);
+  assert.match(model, /type: "editing"; marks: PreviewEditingMark\[\]/);
+  assert.match(src, /tag\.appendChild\(document\.createTextNode\(label\)\);/);
+  assert.match(src, /const INITIALS = \/\^\[\\p\{L\}\]\{1,3\}\$\/u;/);
+  assert.match(src, /const id = m && asId\(m\.sectionId\);/);
   assert.match(src, /message\.sectionId = sectionId/);
   // The editor sends a selection only when it changes, so the outline survives a reload in the
   // page's own history entry (never storage), checked as an id again when read back.

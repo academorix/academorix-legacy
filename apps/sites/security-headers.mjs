@@ -2,13 +2,17 @@
 // next.config.mjs, the Worker entry (custom-worker.mjs) and the tests share one copy; static
 // assets get the same values from public/_headers (the assets binding answers before the Worker).
 
+import { LOCALE_ALT } from "./locale-codes.mjs";
+
 /**
  * The page may load only its own files. `connect-src 'self'` is the one that matters while the
  * sites live under academorix.com: a script on a site host cannot call the API (same-site, so
  * the browser would attach the session cookie). Why each source is there:
  *   script-src 'unsafe-inline'  Next writes the page's data as inline scripts; JSON-LD is inline
  *   style-src 'unsafe-inline'   the brand colour is a style attribute on <html>
- *   img-src https: data:        the academy's logo, favicon and share image are https URLs
+ *   img-src https: data:        the academy's logo, favicon and share image are https URLs (the page's
+ *                               own pictures are same-origin, `/~img`; the logo's host is the academy's
+ *                               own, which a static policy can not name: kept wide, listed in the audit)
  *   font-src 'self'             no web font is loaded (system fonts)
  */
 export const CONTENT_SECURITY_POLICY = [
@@ -24,6 +28,46 @@ export const CONTENT_SECURITY_POLICY = [
   "frame-ancestors 'none'",
 ].join("; ");
 
+/** Cloudflare Turnstile, the forms' security check (booking-forms/challenge.tsx, plan R6). */
+export const CHALLENGE_ORIGIN = "https://challenges.cloudflare.com";
+
+/**
+ * The paths that draw a form with the security check: the trial and registration steps and the
+ * contact page (its question form, placed as a section: canvas SiteContact), in any language, and
+ * the form widgets (the visited `/~embed/<widget>` and the rewritten `/embed/<locale>/<widget>`).
+ * Only these load the check's script and frame; a form section on any other page leads to its
+ * page instead (components/site/sections/form.tsx).
+ *
+ * Decision (15 Nov night, recommended option): this stays so. The board EditorSectionForm draws the
+ * register and question forms in place on Home, which would put a third party's script on every
+ * page of every academy site; Home shows the section's words and a button to the form's page
+ * instead. The trial form needs no check on its first step, so it is still in place anywhere. To
+ * change it, widen `FORM_PAGE` here, the `headers()` entries in next.config.mjs and the tests that
+ * pin Home (scripts/site-forms.test.mjs, scripts/site-w3j.test.mjs) together.
+ */
+const FORM_PAGE = new RegExp(
+  `^(?:/(?:${LOCALE_ALT}))?/(?:(?:trial|register)(?:/(?:when|details|confirm|done))?|contact)/?$`,
+);
+const FORM_EMBED = new RegExp(`^(?:/(?:${LOCALE_ALT}))?/~embed/(?:trial|register|enquiry)/?$`);
+const FORM_FRAME = new RegExp(`^/embed/(?:${LOCALE_ALT})/(?:trial|register|enquiry)/?$`);
+
+/** True for a path that draws a form with the security check. */
+export const isFormPath = (pathname) =>
+  typeof pathname === "string" &&
+  (FORM_PAGE.test(pathname) || FORM_EMBED.test(pathname) || FORM_FRAME.test(pathname));
+
+/**
+ * The policy for one path: today's policy everywhere, plus the challenge's script and frame on
+ * the form paths (nothing else is widened: connect-src stays 'self').
+ */
+export function contentSecurityPolicy(pathname) {
+  if (!isFormPath(pathname)) return CONTENT_SECURITY_POLICY;
+  return CONTENT_SECURITY_POLICY.replace(
+    "script-src 'self' 'unsafe-inline'",
+    `script-src 'self' 'unsafe-inline' ${CHALLENGE_ORIGIN}`,
+  ).replace("object-src 'none'", `frame-src ${CHALLENGE_ORIGIN}; object-src 'none'`);
+}
+
 /** Sent on every response: pages, robots.txt, the sitemap, redirects and 404s. */
 export const SECURITY_HEADERS = {
   "Content-Security-Policy": CONTENT_SECURITY_POLICY,
@@ -31,6 +75,10 @@ export const SECURITY_HEADERS = {
   "Referrer-Policy": "strict-origin-when-cross-origin",
   "X-Content-Type-Options": "nosniff",
   "X-Frame-Options": "DENY",
+  // No page of a site uses the camera, microphone, location or a payment sheet: off for the page and
+  // every frame it holds (audit w12). A page that is opened by another window can not reach it back.
+  "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+  "Cross-Origin-Opener-Policy": "same-origin",
 };
 
 /** Outside production nothing may be listed, even a URL a crawler never fetched the HTML of. */
@@ -44,15 +92,19 @@ export const isProduction = (appEnv) =>
       .toLowerCase(),
   );
 
-/** The headers to set on a response for this deployment. */
-export function responseHeaders(appEnv) {
-  return { ...SECURITY_HEADERS, ...(isProduction(appEnv) ? {} : NOINDEX_HEADER) };
+/** The headers to set on a response for this deployment (and path: the forms' CSP). */
+export function responseHeaders(appEnv, pathname) {
+  return {
+    ...SECURITY_HEADERS,
+    "Content-Security-Policy": contentSecurityPolicy(pathname),
+    ...(isProduction(appEnv) ? {} : NOINDEX_HEADER),
+  };
 }
 
 /** `res` with the headers set (a WebSocket upgrade passes through untouched). */
-export function withResponseHeaders(res, appEnv) {
+export function withResponseHeaders(res, appEnv, pathname) {
   if (res.status === 101) return res;
   const out = new Response(res.body, res);
-  for (const [k, v] of Object.entries(responseHeaders(appEnv))) out.headers.set(k, v);
+  for (const [k, v] of Object.entries(responseHeaders(appEnv, pathname))) out.headers.set(k, v);
   return out;
 }

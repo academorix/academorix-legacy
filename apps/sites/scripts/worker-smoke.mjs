@@ -7,37 +7,74 @@
 // gate's check, scripts/check-worker-entry.mjs: the app never forwards them anyway.) A stand-in API on
 // localhost answers `GET /sites/resolve` for one made-up academy. See
 // tools/scripts/worker-smoke.mjs.
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
+import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { gzipSync } from "node:zlib";
 
 import { answers, runWorkerSmoke } from "../../../tools/scripts/worker-smoke.mjs";
-import { normalizeDocument } from "./classic-snapshot.mjs";
+import { normalizeDocument, oneChunkTag } from "./classic-snapshot.mjs";
 import { CONTENT_SECURITY_POLICY, responseHeaders } from "../security-headers.mjs";
+import { LOCALE_CODES } from "../locale-codes.mjs";
+import { firstPaintFonts, isRtl, scriptSheetHref } from "../lib/locales.ts";
+import { payload } from "./fixtures/words.mjs";
+import { sampleText } from "./fixtures/sample-text.mjs";
 
 const FIXTURES = join(dirname(fileURLToPath(import.meta.url)), "fixtures");
 
 /**
  * The classic document must stay exactly as it was (plan §11): `CLASSIC_SNAPSHOT=capture` writes
  * the normalised document (run once, on the build before the redesign); otherwise it must match.
+ *
+ * Two things a rebuild changes on its own are taken out before the comparison, so only the
+ * document's own markup and text are pinned: how many `async` chunk tags Next writes (it follows
+ * how the bundle is split, and grows with the app), and the layout of the file (the stored
+ * snapshots are kept formatted by oxfmt, as the repository's format check wants, so the served
+ * document is formatted the same way before it is compared).
  */
+const APP_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+function formatted(doc) {
+  const dir = mkdtempSync(join(tmpdir(), "classic-"));
+  const file = join(dir, "doc.html");
+  try {
+    writeFileSync(file, doc);
+    const run = spawnSync("pnpm", ["exec", "oxfmt", "-c", "../../.oxfmtrc.json", file], {
+      cwd: APP_DIR,
+      encoding: "utf8",
+    });
+    if (run.status !== 0) throw new Error(`oxfmt failed: ${run.stderr || run.stdout}`);
+    return readFileSync(file, "utf8");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
 const sameAsClassic = (name) => (res) => {
   const file = join(FIXTURES, `classic-${name}.html`);
-  const doc = normalizeDocument(res.body);
+  const doc = formatted(oneChunkTag(normalizeDocument(res.body)));
   if (process.env.CLASSIC_SNAPSHOT === "capture") {
     writeFileSync(file, doc);
     return null;
   }
   if (!existsSync(file)) return `no classic snapshot ${file}`;
-  if (readFileSync(file, "utf8") === doc) return null;
+  // The stored snapshot is the base build's own bytes; its run of chunk tags is collapsed like the served one.
+  if (oneChunkTag(readFileSync(file, "utf8")) === doc) return null;
   const actual = join(process.env.TMPDIR ?? "/tmp", `classic-${name}.actual.html`);
   writeFileSync(actual, doc);
   return `the classic ${name} document changed (compare ${file} with ${actual})`;
 };
 
+/**
+ * Every word a visitor reads rides with the site (`words` of /sites/resolve, content control of
+ * 15 Nov): an answer without the catalogue is an outage. The stand-ins serve the platform's own seed.
+ */
+const WORDS = payload();
+
 const HOST = "falcons.sites.academorix.test";
 const SITE = {
+  words: WORDS,
   academy: {
     slug: "falcons",
     name: "Falcons FC",
@@ -107,10 +144,18 @@ const page =
 // --- the redesigned site (plan sites-builder §11): a second academy whose resolve answers v2 ------
 
 const V2_HOST = "eagles.sites.academorix.test";
+/** A text in all fifteen languages: English, the given Arabic, and sample text in each other script. */
+const inEvery = (en, ar) => ({
+  en,
+  ar,
+  ...Object.fromEntries(
+    LOCALE_CODES.filter((l) => l !== "en" && l !== "ar").map((l) => [l, sampleText(l, en)]),
+  ),
+});
 const V2_DOC = {
   schema: 2,
   defaultLocale: "en",
-  locales: ["en", "ar"],
+  locales: [...LOCALE_CODES],
   design: { preset: "bold", mode: "system" },
   announcement: { text: { en: "Free trial week" }, link: null },
   header: { links: [{ label: { en: "Programmes" }, href: "/#programmes" }], button: null },
@@ -119,12 +164,12 @@ const V2_DOC = {
     {
       id: "home",
       path: "/",
-      title: { en: "Home", ar: "الرئيسية" },
+      title: inEvery("Home", "الرئيسية"),
       sections: [
         {
           id: "hero",
           kind: "hero",
-          title: { en: "Train like an eagle", ar: "تدرّب كالنسر" },
+          title: inEvery("Train like an eagle", "تدرّب كالنسر"),
           background: "pattern",
         },
         { id: "progs", kind: "programmes", anchor: "programmes", showFee: true },
@@ -174,12 +219,27 @@ const V2_DATA = {
   ],
 };
 
+/** A few bytes standing for a picture (the route checks the type and the size, not the image). */
+const PICTURE = Buffer.from("RIFF0000WEBPVP8 ");
+
 function fakeV2Api() {
   return new Promise((done) => {
     const server = createServer((req, res) => {
       if (req.headers.cookie || req.headers.authorization) leaked.push(req.url);
       const u = new URL(req.url, "http://x");
       const ok = u.searchParams.get("host") === V2_HOST;
+      // A picture: the API answers a 302 to the bucket (here its own origin), the bucket the bytes.
+      if (ok && u.pathname === "/sites/image") {
+        res.writeHead(302, {
+          location: `http://${req.headers.host}/bucket/picture`,
+          "x-site-image-audience": "public",
+        });
+        return res.end();
+      }
+      if (u.pathname === "/bucket/picture") {
+        res.writeHead(200, { "content-type": "image/webp" });
+        return res.end(PICTURE);
+      }
       const body =
         ok && u.pathname === "/sites/resolve" && u.searchParams.get("accept") === "v2"
           ? {
@@ -221,37 +281,190 @@ const learnNextScripts = (res) => {
     if (!/\bsrc=|application\/ld\+json/.test(attrs)) nextScripts.add(signature(attrs, body));
   return null;
 };
+/**
+ * The one inline script the revamp adds: the visitor's light / dark choice, applied before first
+ * paint (lib/site-theme.ts THEME_SCRIPT). It reads one localStorage key and sets a class on <html>:
+ * no network, no cookie. Allowed by its exact text, once per page; `themeScriptIsLocal` pins that
+ * it stays that small.
+ */
+const THEME_SCRIPT = /THEME_SCRIPT = `([^`]*)`/
+  .exec(
+    readFileSync(
+      join(dirname(fileURLToPath(import.meta.url)), "..", "lib", "site-theme.ts"),
+      "utf8",
+    ),
+  )[1]
+  .replace("${THEME_KEY}", "st-theme");
+/**
+ * The app banner's pre-paint script (components/site/app/banner-script.ts): it reads one localStorage
+ * key and hides the banner just before it (so a phone never sees it move). Allowed by its exact text,
+ * once per page, pinned local the same way.
+ */
+const APPBAR_SCRIPT = /APPBAR_SCRIPT = `([^`]*)`/
+  .exec(
+    readFileSync(
+      join(
+        dirname(fileURLToPath(import.meta.url)),
+        "..",
+        "components",
+        "site",
+        "app",
+        "banner-script.ts",
+      ),
+      "utf8",
+    ),
+  )[1]
+  .replace("${APPBAR_KEY}", "academorix.appbar.closed");
+const LOCAL_ONLY =
+  /fetch|XMLHttpRequest|sendBeacon|WebSocket|document\.cookie|import\(|eval\(|https?:/;
+const themeScriptIsLocal = () =>
+  LOCAL_ONLY.test(THEME_SCRIPT) || LOCAL_ONLY.test(APPBAR_SCRIPT)
+    ? "the theme or app banner script reaches the network, a cookie or another script"
+    : null;
 const foreign = (html) =>
   scriptsOf(html).filter(([, attrs, body]) => {
     if (/type="application\/ld\+json"/.test(attrs)) return false;
     const src = /\bsrc="([^"]+)"/.exec(attrs)?.[1];
     if (src) return !src.startsWith("/_next/");
+    if (!/\S/.test(attrs) && (body === THEME_SCRIPT || body === APPBAR_SCRIPT)) return false;
     return !nextScripts.has(signature(attrs, body));
   });
+/** The theme script appears at most once per page. */
+const themeScriptOnce = (html) =>
+  [THEME_SCRIPT, APPBAR_SCRIPT].some(
+    (one) =>
+      scriptsOf(html).filter(([, attrs, body]) => !/\S/.test(attrs) && body === one).length > 1,
+  )
+    ? "the theme or app banner script is on the page twice"
+    : null;
 
 const onlyOurScripts = (res) => {
   if (nextScripts.size === 0)
     return "no classic page was rendered to learn Next's own scripts from";
   const bad = foreign(res.body);
-  return bad.length ? `a script that isn't Next's or ours: ${bad[0][0].slice(0, 80)}` : null;
+  return bad.length
+    ? `a script that isn't Next's or ours: ${bad[0][0].slice(0, 80)}`
+    : (themeScriptOnce(res.body) ?? themeScriptIsLocal());
 };
 
-/** At most two font families per page (plan §11): the v2 stylesheet names exactly these. */
+/**
+ * The revamp's stylesheet and fonts (public/v3, built by scripts/build-css.mjs from styles/v3), in
+ * the budgets scripts/site-v2.test.mjs holds the stylesheet to (100 KB raw, 17 KB gzipped): every
+ * font file a sheet names exists beside it, and the declared files stay within a budget per
+ * script (a page loads only the files its glyphs need: unicode-range, and only its own script's sheet).
+ *
+ * Fifteen languages (16 Nov 2026): site.css keeps Latin (Barlow, Barlow Condensed, Geist Display, Geist
+ * Mono), Arabic (Tajawal, Changa) and Cyrillic (Roboto, Roboto Condensed) at the budgets they had; each
+ * other script has its own sheet in public/v3/generated (`script-*`), linked by a page in that language
+ * only, so a Hindi page never pays for Urdu. The new budgets are the files each script ships at three
+ * weights (400, 600, 800: static, because a variable font of these scripts is larger than the three
+ * together: Devanagari 121 KB, Bengali 108 KB, Malayalam 89 KB, Arabic 166 KB, Vazirmatn 46 KB) with a
+ * little room; Turkish adds seven files of about 1.3 KB (the letters Barlow's Latin files lack) and
+ * Chinese ships none (the system's CJK face: a full Noto Sans SC is far over any budget).
+ */
+const SCRIPT_BUDGETS = {
+  // sheet name: [the family its files belong to, budget in bytes]
+  "script-deva": [["noto-sans-devanagari"], 165_000],
+  "script-beng": [["noto-sans-bengali"], 145_000],
+  "script-mlym": [["noto-sans-malayalam"], 80_000],
+  // Urdu and Persian share a sheet; a page uses one of the two families only.
+  "script-arab": [["noto-sans-arabic", "vazirmatn"], 160_000],
+  "script-latx": [["barlow"], 10_000],
+  "script-hans": [[], 0],
+};
 const fontBudget = () => {
-  const css = readFileSync(
-    join(dirname(fileURLToPath(import.meta.url)), "..", "public", "v2", "site.css"),
-    "utf8",
+  const here = dirname(fileURLToPath(import.meta.url));
+  const pub = join(here, "..", "public", "v3");
+  const css = readFileSync(join(pub, "site.css"), "utf8");
+  const dir = join(pub, "fonts");
+  const facesOf = (text) =>
+    [...text.matchAll(/font-family:"([^"]+)";[^}]*?url\("\.{1,2}\/fonts\/([^"]+)"\)/g)].map(
+      (m) => ({
+        family: m[1],
+        file: m[2],
+      }),
+    );
+  const faces = facesOf(css);
+  if (faces.length === 0) return "the stylesheet declares no font files";
+  const bytesOf = (list) => list.reduce((n, f) => n + readFileSync(join(dir, f.file)).length, 0);
+  const sheets = Object.fromEntries(
+    Object.keys(SCRIPT_BUDGETS).map((name) => [
+      name,
+      facesOf(readFileSync(join(pub, "generated", `${name}.css`), "utf8")),
+    ]),
   );
-  const files = [...css.matchAll(/url\("\.\/fonts\/([^"]+)"\)/g)].map((m) => m[1]);
-  const dir = join(dirname(fileURLToPath(import.meta.url)), "..", "public", "v2", "fonts");
-  const bytes = (latin) =>
-    files
-      .filter((f) => (latin ? !f.startsWith("changa") : f.startsWith("changa")))
-      .reduce((n, f) => n + readFileSync(join(dir, f)).length, 0);
-  if (css.length > 30_000) return `v2 stylesheet is ${css.length} bytes (budget 30000)`;
-  if (bytes(true) > 150_000) return `Latin page fonts are ${bytes(true)} bytes (budget 150000)`;
+  const missing = [...faces, ...Object.values(sheets).flat()].find(
+    (f) => !existsSync(join(dir, f.file)),
+  );
+  if (missing) return `a stylesheet names ${missing.file}, which is not in public/v3/fonts`;
+  const bytes = (script) =>
+    bytesOf(
+      faces.filter((f) =>
+        script === "latin" ? !/arabic|cyrillic/.test(f.file) : f.file.includes(script),
+      ),
+    );
+  const families = new Set(faces.map((f) => f.family));
+  if (css.length > 100_000) return `the stylesheet is ${css.length} bytes (budget 100000)`;
+  if (gzipSync(css).length > 17_000)
+    return `the stylesheet is ${gzipSync(css).length} bytes gzipped (budget 17000)`;
+  if (families.size > 8) return `${families.size} font families declared (budget 8)`;
+  if (bytes("latin") > 190_000) return `Latin fonts are ${bytes("latin")} bytes (budget 190000)`;
+  if (bytes("arabic") > 40_000) return `Arabic fonts are ${bytes("arabic")} bytes (budget 40000)`;
+  if (bytes("cyrillic") > 65_000)
+    return `Cyrillic fonts are ${bytes("cyrillic")} bytes (budget 65000)`;
+  // One page loads one script's files: the sheet's families, by the family a language uses.
+  for (const [name, [prefix, budget]] of Object.entries(SCRIPT_BUDGETS)) {
+    const own = sheets[name];
+    if (prefix.length && own.length === 0) return `${name} declares no font files`;
+    if (!prefix.length && own.length !== 0)
+      return `${name} declares font files (Chinese uses the system's)`;
+    const stray = own.find((f) => !prefix.some((p) => f.file.startsWith(p)));
+    if (stray) return `${name} names a file outside ${prefix.join(" or ")}: ${stray.file}`;
+    // Urdu and Persian are two families in one sheet: a page loads one, so the budget is the larger.
+    const byFamily = Map.groupBy(own, (f) => f.family);
+    const worst = Math.max(0, ...[...byFamily.values()].map(bytesOf));
+    const total = name === "script-arab" ? worst : bytesOf(own);
+    if (total > budget) return `${name} fonts are ${total} bytes (budget ${budget})`;
+  }
+  const arab = Map.groupBy(sheets["script-arab"], (f) => f.family);
+  if (!arab.has("Noto Sans Arabic") || !arab.has("Vazirmatn"))
+    return "script-arab must declare Noto Sans Arabic (Urdu) and Vazirmatn (Persian)";
   return null;
 };
+
+/**
+ * Soft navigation (16 Nov 2026): the App Router's client asks for a page's data (`RSC: 1`, the
+ * `_rsc` cache-busting key) instead of its document. `connect-src 'self'` is what lets those
+ * same-origin requests through (the CSP above is unchanged); the answer must be page data, never
+ * shared by a cache (`private` / `no-store`), name every header it varies on, carry no cookie, and
+ * never reach the API with the visitor's credentials (`page` checks the last two). `name` is
+ * what that academy's data must say, `other` what another academy's must not.
+ */
+const RSC = { rsc: "1" };
+const FLIGHT_VARY = ["rsc", "next-router-state-tree", "next-router-prefetch", "next-url"];
+const pageData =
+  (...contains) =>
+  (res) =>
+    page(200, ...contains)(res) ??
+    (res.headers.get("content-type")?.includes("text/x-component")
+      ? null
+      : `a soft navigation answer is ${res.headers.get("content-type")}, not page data`) ??
+    (/\b(private|no-store)\b/.test(res.headers.get("cache-control") ?? "")
+      ? null
+      : "a soft navigation answer can be shared by a cache") ??
+    FLIGHT_VARY.map((h) =>
+      new RegExp(`\\b${h}\\b`, "i").test(res.headers.get("vary") ?? "")
+        ? null
+        : `a soft navigation answer does not vary on ${h}`,
+    ).find(Boolean) ??
+    null;
+/** A prefetch (a link in view): the same answer, or Next's redirect to the key it computes for it. */
+const prefetchAnswer = (res) =>
+  res.status === 307 && (res.headers.get("location") ?? "").startsWith("/?_rsc")
+    ? res.headers.get("cache-control") === "no-store"
+      ? null
+      : "a prefetch redirect can be cached"
+    : pageData()(res);
 
 const classicOptions = {
   appDir: resolve(dirname(fileURLToPath(import.meta.url)), ".."),
@@ -324,9 +537,11 @@ const problems = await runWorkerSmoke({
           'data-site="v2"',
           "Train like an eagle",
           "Mini Eagles",
-          "/v2/site.css?v=4",
-          ">Football</li>",
+          "/v3/site.css?v=1",
+          '<header class="st-head">',
+          "Football</span>",
         )(res) ??
+        (res.body.includes("/v2/site.css") ? "the page links the old v2 stylesheet" : null) ??
         (res.body.includes("curling") ? "a raw sport key on the page" : null) ??
         onlyOurScripts(res) ??
         fontBudget(),
@@ -335,17 +550,104 @@ const problems = await runWorkerSmoke({
       path: "/ar",
       headers: VISITOR,
       expect: (res) =>
-        page(200, "<html", 'dir="rtl"', "تدرّب كالنسر", "النسور الصغار", ">كرة القدم</li>")(res) ??
+        page(200, "<html", 'dir="rtl"', "تدرّب كالنسر", "النسور الصغار", "كرة القدم</span>")(res) ??
         onlyOurScripts(res),
     },
-    { path: "/v2/site.css?v=4", expect: answers(200, 'html[data-site="v2"]') },
+    { path: "/v3/site.css?v=1", expect: answers(200, ".st-head", ".st-phone") },
+    // The language matrix (16 Nov 2026): every other language of the fifteen renders the home page under
+    // its own prefix with its own `lang` and `dir`, its own script's sheet and first-paint fonts (and no
+    // other script's sheet), the document's text in its script, the visited language marked in the menu,
+    // Latin digits in the times, and hreflang for every language with its BCP-47 code and x-default.
+    ...LOCALE_CODES.filter((l) => l !== "en" && l !== "ar").map((l) => ({
+      path: `/${l}`,
+      headers: VISITOR,
+      expect: (res) => {
+        const sheet = scriptSheetHref(l);
+        const others = [...res.body.matchAll(/\/v3\/generated\/(script-[a-z]+)\.css/g)]
+          .map((m) => m[1])
+          .filter((n) => !sheet?.includes(n));
+        return (
+          page(
+            200,
+            `dir="${isRtl(l) ? "rtl" : "ltr"}"`,
+            `lang="${l}"`,
+            sampleText(l, "Train like an eagle").replace(/'/g, "&#x27;"),
+            ...(sheet ? [sheet] : []),
+            ...firstPaintFonts(l).map((f) => `/v3/fonts/${f}.woff2`),
+            'class="pop menu st-langmenu"',
+            'aria-current="true"',
+            "16:00",
+            ...LOCALE_CODES.map((c) => `<link rel="alternate" hrefLang="${c}"`),
+            '<link rel="alternate" hrefLang="x-default"',
+          )(res) ??
+          (others.length ? `a ${l} page links ${others[0]}, another script's sheet` : null) ??
+          (/[٠-٩۰-۹०-९০-৯൦-൯]/.test(res.body) ? `a ${l} page prints non-Latin digits` : null) ??
+          onlyOurScripts(res)
+        );
+      },
+    })),
+    // Another case of a language code is a permanent redirect to the exact code, query kept, answered
+    // before the app runs (lib/edge-request.ts `canonicalLocaleRedirect`), with the edge headers and no cookie.
+    ...[
+      ["/zh-hans", "/zh-Hans"],
+      ["/pt-br/trial?step=2", "/pt-BR/trial?step=2"],
+      ["/HI/timetable", "/hi/timetable"],
+    ].map(([path, to]) => ({
+      path,
+      headers: VISITOR,
+      expect: (res) =>
+        res.status !== 308
+          ? `${path} answered ${res.status}, expected 308`
+          : res.headers.get("location") !== to
+            ? `${path} moved to ${res.headers.get("location")}, expected ${to}`
+            : res.headers.has("set-cookie")
+              ? `${path}'s redirect sets a cookie`
+              : !res.headers.get("content-security-policy")
+                ? `${path}'s redirect has no CSP`
+                : null,
+    })),
+    // Soft navigation: the page's data, in the page's language, never another academy's, with the
+    // visitor's cookie sent (it must be dropped before the app runs: `page` fails if the API saw it).
+    {
+      path: "/?_rsc",
+      headers: { ...VISITOR, ...RSC },
+      expect: (res) =>
+        pageData("Train like an eagle", "Mini Eagles")(res) ??
+        (res.body.includes("Hawks") ? "another academy's name is in this academy's data" : null),
+    },
+    { path: "/ar?_rsc", headers: { ...VISITOR, ...RSC }, expect: pageData("تدرّب كالنسر") },
+    {
+      path: "/?_rsc",
+      headers: { ...VISITOR, ...RSC, "next-router-prefetch": "1" },
+      expect: prefetchAnswer,
+    },
+    // a page the document answers with its 404 view: the data request never gets the view's markup
+    {
+      path: "/nope?_rsc",
+      headers: { ...VISITOR, ...RSC },
+      expect: (res) =>
+        res.body.includes("<html") ? "a soft navigation answer is a whole document" : null,
+    },
+    // A website picture streams through the Worker (workerd refuses `redirect: "error"`, which once
+    // made every picture answer the not-found view behind the Worker and nowhere else).
+    {
+      path: "/~img/img_AAAAAAAAAAAAAAAA?w=750",
+      expect: (res) =>
+        res.status !== 200
+          ? `a picture answered ${res.status}, expected 200`
+          : res.headers.get("content-type") !== "image/webp"
+            ? `a picture answered ${res.headers.get("content-type")}`
+            : res.headers.get("cache-control") !== "public, max-age=300"
+              ? "a public picture is not cached at the edge"
+              : null,
+    },
     // A missing page keeps the academy's own v2 frame (approved 2026-11-12): still a 404, with no
     // JSON-LD and no live data asked for.
     {
       path: "/nope",
       headers: VISITOR,
       expect: (res) =>
-        page(404, 'data-site="v2"', 'class="v2-header"', "Page not found", "Eagles")(res) ??
+        page(404, 'data-site="v2"', '<header class="st-head">', "Page not found", "Eagles")(res) ??
         (res.body.includes("application/ld+json") ? "JSON-LD on a not-found page" : null) ??
         onlyOurScripts(res),
     },
@@ -536,7 +838,7 @@ const previewProblems = await runWorkerSmoke({
         usualHeaders(res) ??
         noDraft(res) ??
         noConsole(res) ??
-        (res.body.includes("Train like an eagle") || res.body.includes("v2-header")
+        (res.body.includes("Train like an eagle") || res.body.includes("st-head")
           ? "a wrong token draws the published site"
           : null),
     },
@@ -566,6 +868,12 @@ const previewProblems = await runWorkerSmoke({
       expect: (res) => page(404)(res) ?? usualHeaders(res) ?? noConsole(res),
     },
     { path: "/preview-bridge.js", expect: answers(200, "data-console-origin", "event.origin") },
+    // Soft navigation on this academy's host: its own name, and a draft is never in the data.
+    {
+      path: "/?_rsc",
+      headers: { ...VISITOR, ...RSC },
+      expect: (res) => pageData("Hawks")(res) ?? noDraft(res),
+    },
   ],
 });
 if (previewProblems.length) {

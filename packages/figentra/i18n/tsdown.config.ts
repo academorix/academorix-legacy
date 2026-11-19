@@ -8,6 +8,7 @@ export default defineConfig({
     "src/index.ts",
     "src/react/index.ts",
     "src/native/index.ts",
+    "src/web/index.ts",
     "src/check/check.ts",
     "definitions/index.ts",
   ],

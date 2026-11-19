@@ -7,6 +7,8 @@
  * Σ(block minutes × block intensity 1–5) taken from each plan's blocks (`planTotals`).
  */
 
+import { academyToday, getAcademyZone } from "../dashboard/datetime.ts";
+
 export type SeasonPhase = "pre_season" | "competition" | "transition";
 
 export interface SeasonWeek {
@@ -73,10 +75,19 @@ export function buildSeasonWeeks(startsOn: string, endsOn: string): SeasonWeek[]
 }
 
 /** Index of the week an ISO time falls in, or -1 when outside the season. */
+/**
+ * The academy-local day of a moment (a session's startsAt is an instant): Monday 01:00 in Dubai is
+ * Sunday in UTC, so slicing the UTC string would put it in the week before (review of R1-89).
+ * A plain YYYY-MM-DD stays as it is.
+ */
+export function localDayOf(iso: string, zone: string | null = getAcademyZone()): string {
+  return iso.length > 10 ? academyToday(new Date(iso), zone) : iso;
+}
+
 export function weekIndexOf(weeks: readonly SeasonWeek[], iso: string): number {
   if (!weeks.length) return -1;
   const first = parseDay(weeks[0]!.startsOn);
-  const idx = Math.floor((mondayOf(parseDay(iso)) - first) / (7 * DAY));
+  const idx = Math.floor((mondayOf(parseDay(localDayOf(iso))) - first) / (7 * DAY));
   return idx >= 0 && idx < weeks.length ? idx : -1;
 }
 

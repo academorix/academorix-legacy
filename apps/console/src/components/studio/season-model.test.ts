@@ -6,6 +6,7 @@ import {
   buildSeasonWeeks,
   phaseBands,
   phaseForWeek,
+  localDayOf,
   weekIndexOf,
 } from "./season-model";
 
@@ -53,5 +54,15 @@ describe("season load", () => {
     assert.equal(peak, 420);
     assert.equal(rows[1]!.share, 0.5);
     assert.equal(outside.length, 1);
+  });
+});
+
+describe("localDayOf (review of R1-89: weeks follow the academy's day)", () => {
+  it("puts Monday 01:00 in Dubai on Monday, not on UTC's Sunday", () => {
+    assert.equal(localDayOf("2026-09-13T21:00:00Z", "Asia/Dubai"), "2026-09-14");
+    assert.equal(localDayOf("2026-09-13T21:00:00Z", "UTC"), "2026-09-13");
+  });
+  it("leaves a plain date alone", () => {
+    assert.equal(localDayOf("2026-09-14", "Asia/Dubai"), "2026-09-14");
   });
 });

@@ -1407,6 +1407,8 @@ export const NAV_SECTIONS: readonly NavSection[] = [
       { id: "teams", tabs: ["rosters"] },
       { id: "trials" },
       { id: "studio" },
+      // R1-89: the season plan beside Coach Studio.
+      { id: "studio-season" },
       {
         id: "development-overview",
         tabs: [
@@ -1469,6 +1471,8 @@ export const NAV_SECTIONS: readonly NavSection[] = [
     rail: "business",
     pictogram: "programme-community",
     pages: [
+      // R1-95: the overview is the section's first page (review: every destination in one section).
+      { id: "marketing-overview" },
       {
         id: "marketing-campaigns",
         tabs: [

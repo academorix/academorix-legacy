@@ -436,3 +436,10 @@ test("an article names its author and picture honestly", () => {
   assert.ok(!("image" in bare), "no guessed picture");
   assert.deepEqual(articleLd({ ...base, dateModified: "2026-11-05" }).dateModified, "2026-11-05");
 });
+
+test("every document page carries its own typed node, with the one Organization as publisher (SEO-T15)", () => {
+  const route = readFileSync(new URL("../components/land/page-route.tsx", import.meta.url), "utf8");
+  assert.match(route, /<DocPageLd doc=\{doc\} locale=\{locale\} \/>/);
+  assert.match(route, /kind: webPageKind\(path\)/);
+  assert.match(route, /publisherId: organizationId\(SITE_URL\)/);
+});

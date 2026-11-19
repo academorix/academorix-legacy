@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 
 import { fromPublicId } from "@academorix/db";
-import { defaultSignInPolicy } from "@academorix/domain";
+import { ERROR_CODES, defaultSignInPolicy, errorCodeOf } from "@academorix/domain";
 import { beforeAll, describe, expect, it } from "vitest";
 import { identity } from "~encore/clients";
 
@@ -35,6 +35,16 @@ const code = async (p: Promise<unknown>) => {
     return "ok";
   } catch (e) {
     return (e as { code?: string }).code ?? String(e);
+  }
+};
+
+/** The stable code of a refusal (`details.fields[code]`), for the cases the coarse code can't tell apart. */
+const stable = async (p: Promise<unknown>) => {
+  try {
+    await p;
+    return "ok";
+  } catch (e) {
+    return errorCodeOf((e as { details?: unknown }).details) ?? String(e);
   }
 };
 
@@ -260,9 +270,12 @@ describe("the code emailed for a step-up", () => {
     expect((await stepUpCodes.get({ user: u.userId }))?.attempts).toBe(0);
     // Asking from the other session while the first code lives is refused: it cannot overwrite it
     // (follow-ups 28 and 31), and the first session's code still works.
-    expect(await code(identity.sendStepUpCode({ idempotencyKey: idem() }, { authData: b }))).toBe(
-      "permission_denied",
+    // The refusal carries its own registered code, so the console can say what to do (a code the
+    // catalogue lacks would not compile, and a bare permission_denied would not match here).
+    expect(await stable(identity.sendStepUpCode({ idempotencyKey: idem() }, { authData: b }))).toBe(
+      "identity_step_up_code_waiting_elsewhere",
     );
+    expect(ERROR_CODES).toContain("identity_step_up_code_waiting_elsewhere");
     expect(devStepUpCode(u.userId)).toBe(real);
     // The stored hash carries the session: the same digits in the other session's name never match it.
     await identity.stepUp({ idempotencyKey: idem(), code: real }, { authData: a });

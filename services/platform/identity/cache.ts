@@ -38,9 +38,10 @@ export const previewPhoneCodes = new StructKeyspace<
 });
 
 /**
- * The code emailed for a step-up (step-up.ts): the SHA-256 of user + code (never the code), the
- * wrong guesses so far, when it was sent and the session that asked for it (only that session can
- * confirm it). One live code per member; sending another replaces it.
+ * The code emailed for a step-up (step-up.ts): a keyed HMAC of user + session + code (never the code),
+ * the wrong guesses so far, when it was sent and the session that asked for it (only that session can
+ * confirm it). One live code per member; another session of the member cannot replace it while it
+ * lives (`identity_step_up_code_waiting_elsewhere`), only the session that asked can ask again.
  */
 export const stepUpCodes = new StructKeyspace<
   { user: string },

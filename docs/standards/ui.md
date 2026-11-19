@@ -957,6 +957,17 @@ by page. The words always come from the app.
   15 px, left-aligned (start in Arabic). Two or four columns on a desktop, two on a tablet, one on a phone. The
   icon is decoration (`aria-hidden`); the sentence is the content; the row is a list. A fact that needs more than
   two lines is a card, not a point. The words come from the page.
+- **J `PersonAvatar`** (owner, 19 Nov: every avatar changes to the cast; lead ruling). The one picture of a person
+  on the web (`@academorix/ui/web`, rules in `person-avatar-model.ts`). An **athlete** is the 3D head of the cast
+  (`castId` = the image's file stem, `char-zayd`, `char-lib-07`; `castImageUrl(id, size, base)` builds the address,
+  webp as shipped, and refuses anything that is not a lowercase id); nothing is drawn per athlete. A **guardian** is a
+  neutral initials chip (no colour per person, never the old flat avatar) until adult heads exist. **Staff** show the
+  approved official photo the app hands over as a signed URL (never built from a name or an id), with the verified
+  mark (`verified` + the app's own `verifiedLabel`), and the initials chip until there is one. Round, one edge,
+  five sizes: xs 24, sm 32, md 40, lg 56, xl 80. The name is the accessible name (`alt` on the image, `aria-label` on
+  the chip); initials are the first and last word's first letter, the Arabic article "ال" never one. Where this
+  conflicts with the older "Avatars" rules in 5f (drawn avatars for athletes and families), this entry wins and 5f is
+  updated when the products have switched.
 
 ### Choosing how something looks: picture choices
 

@@ -13,4 +13,14 @@ export {
 export { HERO_MOTION_MS, heroStep, ImmersiveHero } from "./immersive-hero";
 export { FeatureThumb, type FeatureThumbFade } from "./feature-thumb";
 export { LogoMarquee, type LogoMarqueeItem } from "./logo-marquee";
+export { PersonAvatar } from "./person-avatar";
+export {
+  avatarSource,
+  castImageUrl,
+  initialsOf,
+  isCastId,
+  PERSON_SIZES,
+  type PersonKind,
+  type PersonSize,
+} from "./person-avatar-model";
 export { ProofPoints, type ProofPoint } from "./proof-points";

@@ -58,15 +58,17 @@ export interface NightGroup {
   steps: NightStep[];
 }
 
-/** The periods that have live awards, newest first ("" is awards with no period). */
+/** The periods that have live awards, newest first (by each period's earliest issue date; "" = no period). */
 export function nightPeriods(awards: readonly AwardView[]): string[] {
-  const set = new Set(live(awards).map((a) => a.period ?? ""));
-  return [...set].sort((a, b) => {
-    const da = Date.parse(`1 ${a}`);
-    const db = Date.parse(`1 ${b}`);
-    if (Number.isNaN(da) || Number.isNaN(db)) return a.localeCompare(b);
-    return db - da;
-  });
+  const first = new Map<string, string>();
+  for (const a of live(awards)) {
+    const p = a.period ?? "";
+    const seen = first.get(p);
+    if (seen === undefined || a.issuedAt < seen) first.set(p, a.issuedAt);
+  }
+  return [...first.keys()].sort(
+    (a, b) => first.get(b)!.localeCompare(first.get(a)!) || a.localeCompare(b),
+  );
 }
 
 /**

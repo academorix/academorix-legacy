@@ -1,8 +1,11 @@
 import { useAwards } from "@academorix/api/react";
 import { ChevronLeft, ChevronRight, Play, Xmark } from "@gravity-ui/icons";
+import { Sheet } from "@heroui-pro/react/sheet";
 import { Button, Card, Chip, Kbd } from "@heroui/react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 
+import { OverlaySheet } from "@/components/dashboard/drawer";
+import { FitSegment } from "@/components/dashboard/layout/fit-segment";
 import { EmptyState } from "@/components/platform/empty-state";
 import { PageState } from "@/components/platform/page-states";
 import { useT } from "@/lib/i18n";
@@ -45,23 +48,12 @@ export function AwardsNightPanel() {
         ) : (
           <>
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div
-                aria-label={t("console.development.awards.night.period")}
-                className="flex flex-wrap gap-2"
-                role="group"
-              >
-                {periods.map((p) => (
-                  <Button
-                    key={p || "none"}
-                    aria-pressed={p === period}
-                    size="sm"
-                    variant={p === period ? "primary" : "secondary"}
-                    onPress={() => setPicked(p)}
-                  >
-                    {periodLabel(p)}
-                  </Button>
-                ))}
-              </div>
+              <FitSegment
+                ariaLabel={t("console.development.awards.night.period")}
+                options={periods.map((p) => ({ id: p, label: periodLabel(p) }))}
+                value={period}
+                onChange={setPicked}
+              />
               <Button isDisabled={steps.length === 0} onPress={() => setPresenting(0)}>
                 <Play aria-hidden className="size-4" />
                 {t("console.development.awards.night.present")}
@@ -129,68 +121,66 @@ function PresenterMode({
   onClose: () => void;
 }) {
   const t = useT();
-  const ref = useRef<HTMLDivElement>(null);
   const step = steps[index]!;
-  useEffect(() => {
-    ref.current?.focus();
-  }, []);
-  // Arrow keys follow reading direction: in RTL the left arrow is "next".
+  // Next / Previous stay enabled and clamp at the ends, so focus never drops out of the dialog.
   const move = (d: number) => onChange(clampStep(index + d, steps.length));
+  // Arrow keys follow reading direction: in RTL the left arrow is "next".
   const rtl = typeof document !== "undefined" && document.documentElement.dir === "rtl";
   return (
-    <div
-      ref={ref}
-      aria-label={t("console.development.awards.night.presenterAria")}
-      aria-modal="true"
-      className="fixed inset-0 z-50 flex flex-col bg-background p-4 outline-none md:p-8"
-      role="dialog"
-      tabIndex={-1}
-      onKeyDown={(e) => {
-        if (e.key === "Escape") onClose();
-        else if (e.key === "ArrowRight") move(rtl ? -1 : 1);
-        else if (e.key === "ArrowLeft") move(rtl ? 1 : -1);
-      }}
+    <OverlaySheet
+      ariaLabel={t("console.development.awards.night.presenterAria")}
+      isOpen
+      size="full"
+      onOpenChange={(open) => !open && onClose()}
     >
-      <div className="flex items-center justify-between gap-3">
-        <p className="type-small text-muted tabular-nums" aria-live="polite">
-          {t("console.development.awards.night.progress", {
-            current: index + 1,
-            total: steps.length,
-          })}
-        </p>
-        <Button
-          isIconOnly
-          aria-label={t("console.development.awards.night.exit")}
-          variant="ghost"
-          onPress={onClose}
-        >
-          <Xmark aria-hidden className="size-5" />
-        </Button>
+      <div
+        className="flex min-h-0 flex-1 flex-col"
+        onKeyDown={(e) => {
+          if (e.key === "ArrowRight") move(rtl ? -1 : 1);
+          else if (e.key === "ArrowLeft") move(rtl ? 1 : -1);
+        }}
+      >
+        <Sheet.Header className="flex flex-row items-center justify-between gap-3 px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-2 md:px-8">
+          <p aria-live="polite" className="type-small text-muted tabular-nums">
+            {t("console.development.awards.night.progress", {
+              current: index + 1,
+              total: steps.length,
+            })}
+          </p>
+          <Button
+            isIconOnly
+            aria-label={t("console.development.awards.night.exit")}
+            variant="ghost"
+            onPress={onClose}
+          >
+            <Xmark aria-hidden className="size-5" />
+          </Button>
+        </Sheet.Header>
+        <Sheet.Body className="flex min-h-0 flex-1 items-center justify-center overflow-auto px-4 py-4 md:px-8">
+          <CertificateSheet c={step.award.certificate} />
+        </Sheet.Body>
+        <div className="flex items-center justify-center gap-3 px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
+          <Button variant="secondary" onPress={() => move(-1)}>
+            <ChevronLeft aria-hidden className="size-4 rtl:rotate-180" />
+            {t("console.development.awards.night.previous")}
+          </Button>
+          <span className="hidden items-center gap-1 type-small text-muted md:flex">
+            <Kbd>
+              <Kbd.Content>←</Kbd.Content>
+            </Kbd>
+            <Kbd>
+              <Kbd.Content>→</Kbd.Content>
+            </Kbd>
+            <Kbd>
+              <Kbd.Content>Esc</Kbd.Content>
+            </Kbd>
+          </span>
+          <Button onPress={() => move(1)}>
+            {t("console.development.awards.night.next")}
+            <ChevronRight aria-hidden className="size-4 rtl:rotate-180" />
+          </Button>
+        </div>
       </div>
-      <div className="flex flex-1 items-center justify-center overflow-auto py-4">
-        <CertificateSheet c={step.award.certificate} />
-      </div>
-      <div className="flex items-center justify-center gap-3">
-        <Button isDisabled={index === 0} variant="secondary" onPress={() => move(-1)}>
-          <ChevronLeft aria-hidden className="size-4 rtl:rotate-180" />
-          {t("console.development.awards.night.previous")}
-        </Button>
-        <span className="hidden items-center gap-1 type-small text-muted md:flex">
-          <Kbd>
-            <Kbd.Content>←</Kbd.Content>
-          </Kbd>
-          <Kbd>
-            <Kbd.Content>→</Kbd.Content>
-          </Kbd>
-          <Kbd>
-            <Kbd.Content>Esc</Kbd.Content>
-          </Kbd>
-        </span>
-        <Button isDisabled={index === steps.length - 1} onPress={() => move(1)}>
-          {t("console.development.awards.night.next")}
-          <ChevronRight aria-hidden className="size-4 rtl:rotate-180" />
-        </Button>
-      </div>
-    </div>
+    </OverlaySheet>
   );
 }

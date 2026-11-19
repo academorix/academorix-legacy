@@ -5,6 +5,7 @@ import { Button, Card, Chip } from "@heroui/react";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 
+import { FitSegment } from "@/components/dashboard/layout/fit-segment";
 import { EmptyState } from "@/components/platform/empty-state";
 import { PageState } from "@/components/platform/page-states";
 import { useT } from "@/lib/i18n";
@@ -28,27 +29,15 @@ export function TrophiesPanel({ query }: { query: string }) {
 
   return (
     <div className="space-y-4">
-      <div
-        aria-label={t("console.development.awards.trophies.groupBy")}
-        className="flex flex-wrap gap-2"
-        role="group"
-      >
-        {(["athlete", "team"] as const).map((k) => (
-          <Button
-            key={k}
-            aria-pressed={by === k}
-            size="sm"
-            variant={by === k ? "primary" : "secondary"}
-            onPress={() => setBy(k)}
-          >
-            {t(
-              k === "athlete"
-                ? "console.development.awards.trophies.byAthlete"
-                : "console.development.awards.trophies.byTeam",
-            )}
-          </Button>
-        ))}
-      </div>
+      <FitSegment
+        ariaLabel={t("console.development.awards.trophies.groupBy")}
+        options={[
+          { id: "athlete", label: t("console.development.awards.trophies.byAthlete") },
+          { id: "team", label: t("console.development.awards.trophies.byTeam") },
+        ]}
+        value={by}
+        onChange={setBy}
+      />
       <PageState
         error={awards.error}
         isPending={awards.isPending}

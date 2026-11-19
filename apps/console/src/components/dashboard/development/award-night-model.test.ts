@@ -40,7 +40,13 @@ const data = [
     athleteName: "Amy",
   }),
   mk({ id: "4", athleteId: "x", athleteName: "Zed", revokedAt: "2026-09-02T00:00:00Z" }),
-  mk({ id: "5", period: "August 2026", athleteId: "z", athleteName: "Bo" }),
+  mk({
+    id: "5",
+    period: "August 2026",
+    athleteId: "z",
+    athleteName: "Bo",
+    issuedAt: "2026-08-01T00:00:00Z",
+  }),
 ];
 
 describe("award night model", () => {
@@ -61,6 +67,15 @@ describe("award night model", () => {
   });
   it("lists periods newest first", () => {
     assert.deepEqual(nightPeriods(data), ["September 2026", "August 2026"]);
+  });
+  it("sorts periods by their earliest award date, not by their name", () => {
+    const rows = [
+      mk({ id: "p1", period: "Autumn", issuedAt: "2026-10-01T00:00:00Z" }),
+      mk({ id: "p2", period: "Autumn", issuedAt: "2026-11-05T00:00:00Z" }),
+      mk({ id: "p3", period: "Summer", issuedAt: "2026-06-01T00:00:00Z" }),
+      mk({ id: "p4", period: null, issuedAt: "2026-12-01T00:00:00Z" }),
+    ];
+    assert.deepEqual(nightPeriods(rows), ["", "Autumn", "Summer"]);
   });
   it("orders a night with the headline award last and numbers it", () => {
     const groups = runningOrder(data, "September 2026");

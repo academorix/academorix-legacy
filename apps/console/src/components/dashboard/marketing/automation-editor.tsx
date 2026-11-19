@@ -33,25 +33,25 @@ import { notify } from "@/components/platform/notify";
 import { useFieldErrors } from "@/components/platform/use-field-errors";
 import { useT } from "@/lib/i18n";
 
-import {
-  DrawerSection,
-  ResourceDrawer,
-  RouteDrawer,
-  RouteOverlayForm,
-  useRouteOverlay,
-} from "../drawer";
+import { ResourceDrawer, RouteDrawer, RouteOverlayForm, useRouteOverlay } from "../drawer";
 import { EnumCombobox } from "../pickers";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { AutomationStatusChip } from "./automations-view";
 import { ContentEditor } from "./content-editor";
 import { KpiStrip } from "../analytics/kpi-strip";
 import { MetricKpi } from "../analytics/metric-kpi";
+import { AutomationFlow, type AutomationFlowNode } from "./automation-flow";
+import {
+  stepIsValid,
+  type AutomationFlowState,
+  type AutomationFlowStep,
+} from "./automation-flow-model";
 import { CheckList, useChannelLabel, useErrorText } from "./shared";
 import { Notice } from "@/components/platform";
 
 /*
- * /marketing/automations/new and /marketing/automations/:automationId — the three steps of an
- * automation: trigger (someone joins a saved audience) → wait (0–90 days) → message (per
+ * /marketing/automations/new and /marketing/automations/:automationId — the automation as a vertical flow
+ * (side panel edits the selected step) of the three steps the server holds: trigger (someone joins a saved audience) → wait (0–90 days) → message (per
  * channel, EN / AR / RU, allow-listed fields only). "Switch on" saves first, then turns it on;
  * the server decides what this member may do (`can`).
  */
@@ -124,6 +124,7 @@ function AutomationEditor({
   const [delayDays, setDelayDays] = useState(initial.delayDays);
   const [channels, setChannels] = useState<MarketingChannel[]>(initial.channels);
   const [content, setContent] = useState<MarketingContent>(initial.content);
+  const [selected, setSelected] = useState<AutomationFlowStep>("trigger");
   const [confirmArchive, setConfirmArchive] = useState(false);
 
   const editable = existing ? existing.can.edit : true;
@@ -210,6 +211,38 @@ function AutomationEditor({
           },
         ]
       : []),
+  ];
+
+  const flowState: AutomationFlowState = {
+    audienceId,
+    delayDays,
+    channelCount: channels.length,
+    contentValid: validateContent(content).length === 0,
+    maxDelayDays: AUTOMATION_MAX_DELAY_DAYS,
+  };
+  const nodes: AutomationFlowNode[] = [
+    {
+      step: "trigger",
+      title: t("marketing.automation.step.trigger"),
+      summary:
+        audiences.data?.items.find((a) => a.id === audienceId)?.name ??
+        t("console.marketing.automation.flow.notSet"),
+      valid: stepIsValid("trigger", flowState),
+    },
+    {
+      step: "wait",
+      title: t("marketing.automation.step.wait"),
+      summary: t("console.marketing.automation.flow.waitDays", { count: delayDays }),
+      valid: stepIsValid("wait", flowState),
+    },
+    {
+      step: "message",
+      title: t("marketing.automation.step.message"),
+      summary: channels.length
+        ? channels.map((c) => channel(c)).join(", ")
+        : t("console.marketing.automation.flow.notSet"),
+      valid: stepIsValid("message", flowState),
+    },
   ];
 
   const audienceOptions = (audiences.data?.items ?? []).map((a) => ({ id: a.id, label: a.name }));
@@ -313,79 +346,86 @@ function AutomationEditor({
           <FieldError>{fe.errorOf("name")}</FieldError>
         </TextField>
 
-        <DrawerSection title={t("marketing.automation.step.trigger")}>
-          {audiences.isError ? (
-            <ErrorNote error={audiences.error} onRetry={() => void audiences.refetch()} />
-          ) : audiences.data && audienceOptions.length === 0 ? (
-            <p className="type-small text-muted">
-              {t("marketing.automation.noAudiences")}{" "}
-              <Link className="text-link" to="/marketing/audiences/new">
-                {t("marketing.automation.createAudience")}
-              </Link>
-            </p>
-          ) : (
-            <EnumCombobox
-              description={picked?.description ?? t("marketing.automation.triggerHint")}
-              isDisabled={!editable || !audiences.data}
-              isRequired
-              errorMessage={fe.errorOf("trigger")}
-              label={t("marketing.automation.trigger")}
-              options={audienceOptions}
-              value={audienceId}
-              onChange={(v) => {
-                setAudienceId(v);
-                fe.clear("trigger");
-              }}
-            />
-          )}
-          <p className="type-small text-muted">{t("marketing.automation.existingNote")}</p>
-        </DrawerSection>
-
-        <DrawerSection title={t("marketing.automation.step.wait")}>
-          <NumberField
-            className="max-w-xs"
-            isDisabled={!editable}
-            isRequired
-            isInvalid={!!fe.errorOf("delayDays")}
-            maxValue={AUTOMATION_MAX_DELAY_DAYS}
-            minValue={0}
-            value={delayDays}
-            onChange={(v) => {
-              setDelayDays(Number.isNaN(v) ? 0 : Math.round(v));
-              fe.clear("delayDays");
-            }}
-          >
-            <Label>{t("marketing.automation.wait")}</Label>
-            <NumberField.Group>
-              <NumberField.DecrementButton />
-              <NumberField.Input className="w-full" />
-              <NumberField.IncrementButton />
-            </NumberField.Group>
-            <Description>{t("marketing.automation.waitHint")}</Description>
-            <FieldError>{fe.errorOf("delayDays")}</FieldError>
-          </NumberField>
-        </DrawerSection>
-
-        <DrawerSection title={t("marketing.automation.step.message")}>
-          <CheckList<MarketingChannel>
-            isDisabled={!editable}
-            label={t("marketing.automation.channels")}
-            options={MARKETING_CHANNELS.map((c) => ({ id: c, label: channel(c) }))}
-            value={channels}
-            onChange={(v) => {
-              setChannels(v);
-              fe.clear("channels");
-            }}
-          />
-          <ContentEditor
-            academyName={academy}
-            channels={channels.length ? channels : MARKETING_CHANNELS}
-            fields={fields}
-            isDisabled={!editable}
-            value={content}
-            onChange={setContent}
-          />
-        </DrawerSection>
+        <AutomationFlow
+          nodes={nodes}
+          panel={
+            selected === "trigger" ? (
+              <>
+                {audiences.isError ? (
+                  <ErrorNote error={audiences.error} onRetry={() => void audiences.refetch()} />
+                ) : audiences.data && audienceOptions.length === 0 ? (
+                  <p className="type-small text-muted">
+                    {t("marketing.automation.noAudiences")}{" "}
+                    <Link className="text-link" to="/marketing/audiences/new">
+                      {t("marketing.automation.createAudience")}
+                    </Link>
+                  </p>
+                ) : (
+                  <EnumCombobox
+                    description={picked?.description ?? t("marketing.automation.triggerHint")}
+                    isDisabled={!editable || !audiences.data}
+                    isRequired
+                    errorMessage={fe.errorOf("trigger")}
+                    label={t("marketing.automation.trigger")}
+                    options={audienceOptions}
+                    value={audienceId}
+                    onChange={(v) => {
+                      setAudienceId(v);
+                      fe.clear("trigger");
+                    }}
+                  />
+                )}
+                <p className="type-small text-muted">{t("marketing.automation.existingNote")}</p>
+              </>
+            ) : selected === "wait" ? (
+              <NumberField
+                className="max-w-xs"
+                isDisabled={!editable}
+                isRequired
+                isInvalid={!!fe.errorOf("delayDays")}
+                maxValue={AUTOMATION_MAX_DELAY_DAYS}
+                minValue={0}
+                value={delayDays}
+                onChange={(v) => {
+                  setDelayDays(Number.isNaN(v) ? 0 : Math.round(v));
+                  fe.clear("delayDays");
+                }}
+              >
+                <Label>{t("marketing.automation.wait")}</Label>
+                <NumberField.Group>
+                  <NumberField.DecrementButton />
+                  <NumberField.Input className="w-full" />
+                  <NumberField.IncrementButton />
+                </NumberField.Group>
+                <Description>{t("marketing.automation.waitHint")}</Description>
+                <FieldError>{fe.errorOf("delayDays")}</FieldError>
+              </NumberField>
+            ) : (
+              <>
+                <CheckList<MarketingChannel>
+                  isDisabled={!editable}
+                  label={t("marketing.automation.channels")}
+                  options={MARKETING_CHANNELS.map((c) => ({ id: c, label: channel(c) }))}
+                  value={channels}
+                  onChange={(v) => {
+                    setChannels(v);
+                    fe.clear("channels");
+                  }}
+                />
+                <ContentEditor
+                  academyName={academy}
+                  channels={channels.length ? channels : MARKETING_CHANNELS}
+                  fields={fields}
+                  isDisabled={!editable}
+                  value={content}
+                  onChange={setContent}
+                />
+              </>
+            )
+          }
+          selected={selected}
+          onSelect={setSelected}
+        />
       </RouteOverlayForm>
     </ResourceDrawer>
   );

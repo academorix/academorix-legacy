@@ -179,6 +179,13 @@ export type AuditTargetType =
   | "site"
   | "webhook_endpoint"
   | "form_definition"
+  // workforce: duty rota, swaps, availability, leave, clocking (services/academy/workforce)
+  | "workforce_shift"
+  | "workforce_swap"
+  | "workforce_availability"
+  | "workforce_leave"
+  | "workforce_leave_balance"
+  | "workforce_clock"
   // academy community (spec 055, services/comms/community)
   | "community_post"
   | "community_comment"
@@ -334,6 +341,12 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   site: "Website",
   webhook_endpoint: "Webhook endpoint",
   form_definition: "Form",
+  workforce_shift: "Duty shift",
+  workforce_swap: "Shift swap",
+  workforce_availability: "Availability",
+  workforce_leave: "Leave request",
+  workforce_leave_balance: "Leave entitlement",
+  workforce_clock: "Clock event",
   community_post: "Community post",
   community_comment: "Community comment",
   community_live: "Community live stream",
@@ -2160,6 +2173,52 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "delete",
   ),
   "form_definition.assigned": a("Form use changed", "settings", "form_definition", "update"),
+  // Workforce (services/academy/workforce): ids, states, kinds, flags and counts only. Never a
+  // coordinate, a note's text or a leave reason.
+  "workforce_shift.created": a("Duty shift created", "scheduling", "workforce_shift", "create"),
+  "workforce_shift.assigned": a("Duty shift assigned", "scheduling", "workforce_shift", "update"),
+  "workforce_shift.confirmed": a(
+    "Duty shift confirmed",
+    "scheduling",
+    "workforce_shift",
+    "transition",
+  ),
+  "workforce_shift.cancelled": a(
+    "Duty shift cancelled",
+    "scheduling",
+    "workforce_shift",
+    "transition",
+  ),
+  "workforce_swap.asked": a("Shift swap asked", "scheduling", "workforce_swap", "create"),
+  "workforce_swap.accepted": a("Shift swap accepted", "scheduling", "workforce_swap", "transition"),
+  "workforce_swap.declined": a("Shift swap declined", "scheduling", "workforce_swap", "transition"),
+  "workforce_swap.cancelled": a(
+    "Shift swap cancelled",
+    "scheduling",
+    "workforce_swap",
+    "transition",
+  ),
+  "workforce_swap.approved": a("Shift swap approved", "scheduling", "workforce_swap", "transition"),
+  "workforce_swap.rejected": a("Shift swap rejected", "scheduling", "workforce_swap", "transition"),
+  "workforce_availability.saved": a(
+    "Availability saved",
+    "scheduling",
+    "workforce_availability",
+    "update",
+  ),
+  "workforce_leave.requested": a("Leave requested", "scheduling", "workforce_leave", "create"),
+  "workforce_leave.approved": a("Leave approved", "scheduling", "workforce_leave", "transition"),
+  "workforce_leave.declined": a("Leave declined", "scheduling", "workforce_leave", "transition"),
+  "workforce_leave.cancelled": a("Leave cancelled", "scheduling", "workforce_leave", "transition"),
+  "workforce_leave_balance.set": a(
+    "Leave entitlement set",
+    "scheduling",
+    "workforce_leave_balance",
+    "update",
+  ),
+  "workforce_clock.recorded": a("Clock event recorded", "scheduling", "workforce_clock", "create"),
+  // A member's account erased: their link on workforce records cleared (ids and counts only).
+  "workforce_member.erased": a("Member's workforce records erased", "scheduling", "user", "delete"),
 });
 
 export type AuditAction = keyof typeof AUDIT_ACTIONS;

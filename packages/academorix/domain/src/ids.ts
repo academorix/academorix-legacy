@@ -467,6 +467,21 @@ export const ID_PREFIX = {
   skillChallenge: "skc",
   /** Skills: one recorded attempt at a challenge (a short clip, its scoring and result). */
   skillAttempt: "ska",
+  // --- workforce: duty rota, swaps, availability, leave, clocking (services/academy/workforce) ---
+  /** Workforce: one duty shift (venue, role, start, end). */
+  workforceShift: "wsh",
+  /** Workforce: one staff member's assignment to a shift. */
+  workforceAssignment: "wsa",
+  /** Workforce: one shift swap or open cover offer. */
+  workforceSwap: "wsw",
+  /** Workforce: one availability window (weekly or for a date). */
+  workforceAvailability: "wav",
+  /** Workforce: one leave request. */
+  workforceLeave: "wlr",
+  /** Workforce: one leave entitlement (staff, year, kind). */
+  workforceLeaveBalance: "wlb",
+  /** Workforce: one clock-in or clock-out event (append-only). */
+  workforceClockEvent: "wck",
 } as const;
 
 export type IdKind = keyof typeof ID_PREFIX;

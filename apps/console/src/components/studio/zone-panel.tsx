@@ -207,7 +207,7 @@ export function MomentFinder({ content, active, onActive }: PanelProps) {
               variant="secondary"
               onPress={() => go(-1)}
             >
-              <ChevronLeft aria-hidden className="size-4" />
+              <ChevronLeft aria-hidden className="size-4 rtl:-scale-x-100" />
             </Button>
             <Button
               isIconOnly
@@ -217,7 +217,7 @@ export function MomentFinder({ content, active, onActive }: PanelProps) {
               variant="secondary"
               onPress={() => go(1)}
             >
-              <ChevronRight aria-hidden className="size-4" />
+              <ChevronRight aria-hidden className="size-4 rtl:-scale-x-100" />
             </Button>
             <p aria-live="polite" className="type-small text-muted">
               {!moments.length

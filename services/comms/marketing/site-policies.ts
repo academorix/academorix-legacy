@@ -595,6 +595,47 @@ async function insertDraft(
 const draftOf = async (em: EntityManager, kind: SitePolicyRecordKind) =>
   (await policyRows(em, kind)).find((r) => r.status === "draft") ?? null;
 
+/**
+ * A draft write that found no draft: a publish, a discard or a restore ran between the read and the
+ * write. The caller reloads (`aborted`); the write never lands on a row that is now live.
+ */
+const draftMoved = () =>
+  coded.aborted(
+    "marketing_website_changed_reload_and_try_again",
+    "The policy changed — reload and try again",
+  );
+
+/** Rewrites the draft's text; only a row that is still a draft (a publish in between made it live). */
+export async function writeDraftContent(
+  em: EntityManager,
+  kind: SitePolicyRecordKind,
+  version: number,
+  content: SitePolicyContent,
+): Promise<void> {
+  const done = await em.execute<{ version: number }[]>(
+    `UPDATE site_policy_versions SET content = ?::jsonb, updated_at = now()
+      WHERE tenant_id = ?::uuid AND kind = ? AND version = ? AND status = 'draft'
+      RETURNING version`,
+    [JSON.stringify(content), tid(em), kind, version],
+  );
+  if (!done.length) throw draftMoved();
+}
+
+/** Deletes the draft; only a row that is still a draft, never the policy a publish just made live. */
+export async function deleteDraftRow(
+  em: EntityManager,
+  kind: SitePolicyRecordKind,
+  version: number,
+): Promise<void> {
+  const done = await em.execute<{ version: number }[]>(
+    `DELETE FROM site_policy_versions
+      WHERE tenant_id = ?::uuid AND kind = ? AND version = ? AND status = 'draft'
+      RETURNING version`,
+    [tid(em), kind, version],
+  );
+  if (!done.length) throw draftMoved();
+}
+
 const audit = (
   a: Caller,
   action: string,
@@ -707,11 +748,7 @@ export const saveSitePolicy = api(
                 "marketing_policy_no_draft",
                 "start a draft of this policy first",
               );
-            await em.execute(
-              `UPDATE site_policy_versions SET content = ?::jsonb, updated_at = now()
-                WHERE tenant_id = ?::uuid AND kind = ? AND version = ?`,
-              [JSON.stringify(content), tid(em), kind, draft.version],
-            );
+            await writeDraftContent(em, kind, draft.version, content);
             return { version: draft.version };
           });
           await audit(a, "site.policy_saved", kind, out.version, req.idempotencyKey);
@@ -812,10 +849,7 @@ export const discardSitePolicyDraft = api(
           const gone = await inTenant(a, async (em) => {
             const draft = await draftOf(em, kind);
             if (!draft) return null;
-            await em.execute(
-              `DELETE FROM site_policy_versions WHERE tenant_id = ?::uuid AND kind = ? AND version = ?`,
-              [tid(em), kind, draft.version],
-            );
+            await deleteDraftRow(em, kind, draft.version);
             return draft.version;
           });
           if (gone) await audit(a, "site.policy_saved", kind, gone, req.idempotencyKey);
@@ -849,11 +883,7 @@ export const restoreSitePolicy = api(
             const old = rows.find((r) => r.version === req.version && r.status !== "draft");
             if (!old) throw coded.notFound("marketing_policy_version_not_found", "no such version");
             const draft = rows.find((r) => r.status === "draft");
-            if (draft)
-              await em.execute(
-                `DELETE FROM site_policy_versions WHERE tenant_id = ?::uuid AND kind = ? AND version = ?`,
-                [tid(em), kind, draft.version],
-              );
+            if (draft) await deleteDraftRow(em, kind, draft.version);
             const version = await insertDraft(em, a, kind, old.content, {
               templateVersion: old.template_version,
               baseTemplateVersion: old.base_template_version,
@@ -923,11 +953,7 @@ export const reviewSitePolicy = api(
               sections,
             };
             const draft = rows.find((r) => r.status === "draft");
-            if (draft)
-              await em.execute(
-                `DELETE FROM site_policy_versions WHERE tenant_id = ?::uuid AND kind = ? AND version = ?`,
-                [tid(em), kind, draft.version],
-              );
+            if (draft) await deleteDraftRow(em, kind, draft.version);
             const version = await insertDraft(em, a, kind, content, {
               templateVersion: latest.version,
               baseTemplateVersion: latest.version,

@@ -1,3 +1,4 @@
+import { withTenant } from "@academorix/db";
 import { errorCodeOf, type SitePolicyContent } from "@academorix/domain";
 import { beforeAll, describe, expect, it } from "vitest";
 import { marketing, support } from "~encore/clients";
@@ -6,8 +7,15 @@ import { opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, idem } from "../../lib/testing";
 import { asOperator } from "../../platform/settings/test-fixtures";
-import { requirePrivacyPolicy, cleanPolicy } from "./site-policies";
+import { getOrm } from "./orm";
+import {
+  cleanPolicy,
+  deleteDraftRow,
+  requirePrivacyPolicy,
+  writeDraftContent,
+} from "./site-policies";
 import { POLICY_TEMPLATE_SEED, policySeedContent, withPolicyLanguages } from "./site-policy-seed";
+import { tid } from "./tenant-sql";
 import { dropWordsExtras } from "./site-words-cache";
 import { siteExtrasFor } from "./site-words";
 
@@ -362,5 +370,67 @@ describe("policies", () => {
     await publish(A, "refunds");
     expect((await summary(A, "refunds")).state).toBe("published");
     expect((await detail(A, "refunds")).review).toEqual([]);
+  });
+});
+
+describe("a draft write that a publish overtook", () => {
+  /*
+   * Save, discard, restore and review read the draft and write it by version later; a publish that
+   * commits in between turns that version into the live policy. Each write must then find no draft and
+   * fail (a reload), never rewrite or delete the live policy. The writes are run here against a version
+   * that has just been published: the state a publish leaves behind between the read and the write.
+   */
+  const rowStatus = async (version: number) =>
+    withTenant(await getOrm(), { tenantID: B.tenantId }, async (em) => {
+      const rows = await em.execute<{ status: string; content: SitePolicyContent }[]>(
+        `SELECT status, content FROM site_policy_versions
+          WHERE tenant_id = ?::uuid AND kind = 'terms' AND version = ?`,
+        [tid(em), version],
+      );
+      return rows[0] ?? null;
+    });
+  const writeAgainst = async <T>(fn: (em: Parameters<typeof deleteDraftRow>[0]) => Promise<T>) =>
+    withTenant(await getOrm(), { tenantID: B.tenantId }, fn);
+
+  it("neither rewrites nor deletes the policy that is now live, and says to reload", async () => {
+    const { version } = await start(B, "terms");
+    const before = (await rowStatus(version))!;
+    expect(before.status).toBe("draft");
+    await publish(B, "terms");
+    const live = (await rowStatus(version))!;
+    expect(live.status).toBe("published");
+
+    const edited: SitePolicyContent = { ...live.content, title: { en: "Rewritten after publish" } };
+    expect(await code(writeAgainst((em) => writeDraftContent(em, "terms", version, edited)))).toBe(
+      "marketing_website_changed_reload_and_try_again",
+    );
+    expect(await code(writeAgainst((em) => deleteDraftRow(em, "terms", version)))).toBe(
+      "marketing_website_changed_reload_and_try_again",
+    );
+
+    // The live policy is the one published: same text, still published, and it still shows.
+    const after = (await rowStatus(version))!;
+    expect(after.status).toBe("published");
+    expect(after.content).toEqual(live.content);
+    expect((await summary(B, "terms")).state).toBe("published");
+  });
+
+  it("still writes and deletes a draft that is a draft", async () => {
+    const { version } = await marketing.startSitePolicy(
+      { idempotencyKey: idem(), kind: "terms", from: "live" },
+      { authData: B.owner },
+    );
+    const content: SitePolicyContent = {
+      ...(await rowStatus(version))!.content,
+      title: { en: "Terms, second draft" },
+    };
+    await writeAgainst((em) => writeDraftContent(em, "terms", version, content));
+    expect((await rowStatus(version))!.content.title.en).toBe("Terms, second draft");
+    await writeAgainst((em) => deleteDraftRow(em, "terms", version));
+    expect(await rowStatus(version)).toBeNull();
+    // A draft that is already gone is the same reload, not a silent success.
+    expect(await code(writeAgainst((em) => deleteDraftRow(em, "terms", version)))).toBe(
+      "marketing_website_changed_reload_and_try_again",
+    );
   });
 });

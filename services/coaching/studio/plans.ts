@@ -40,16 +40,32 @@ export const studioPlans = api(
           { archivedAt: null, ...(q.teamId ? { teamId: q.teamId } : {}) },
           { orderBy: { updatedAt: "desc" }, limit: 200 },
         );
+        const readable = rows.filter((p) =>
+          canReadItem(a, {
+            teamId: p.teamId ?? null,
+            scopePath: p.scopePath ?? null,
+            ownerUserId: p.ownerUserId,
+          }),
+        );
+        // One batched read for the attached sessions' start times (never one call per plan).
+        const eventIds = [...new Set(readable.flatMap((p) => (p.eventId ? [p.eventId] : [])))];
+        const starts = new Map<string, string>();
+        if (eventIds.length) {
+          try {
+            for (const s of (await scheduling.sessionsInfo({ eventIds })).sessions)
+              starts.set(s.event.id as string, s.event.startsAt);
+          } catch {
+            // A session read that fails leaves the plans undated, as a gone session does.
+          }
+        }
         return {
-          plans: rows
-            .filter((p) =>
-              canReadItem(a, {
-                teamId: p.teamId ?? null,
-                scopePath: p.scopePath ?? null,
-                ownerUserId: p.ownerUserId,
-              }),
-            )
-            .map((p) => planSummary(p, p.teamId ? (all.get(p.teamId) ?? null) : null)),
+          plans: readable.map((p) =>
+            planSummary(
+              p,
+              p.teamId ? (all.get(p.teamId) ?? null) : null,
+              p.eventId ? (starts.get(p.eventId) ?? null) : null,
+            ),
+          ),
         };
       });
     }),

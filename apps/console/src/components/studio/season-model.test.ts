@@ -5,6 +5,7 @@ import {
   buildSeasonLoad,
   buildSeasonWeeks,
   phaseBands,
+  placedFromSummaries,
   phaseForWeek,
   localDayOf,
   weekIndexOf,
@@ -64,5 +65,26 @@ describe("localDayOf (review of R1-89: weeks follow the academy's day)", () => {
   });
   it("leaves a plain date alone", () => {
     assert.equal(localDayOf("2026-09-14", "Asia/Dubai"), "2026-09-14");
+  });
+});
+
+describe("placed from summaries", () => {
+  it("places attached plans by startsAt and keeps null-load plans at zero", () => {
+    const placed = placedFromSummaries([
+      { id: "a", title: "A", minutes: 60, startsAt: "2026-09-08T14:00:00Z", load: 140 },
+      { id: "b", title: "B", minutes: 0, startsAt: "2026-09-09T14:00:00Z", load: null },
+      { id: "c", title: "C", minutes: 45, startsAt: null, load: 90 },
+    ]);
+    assert.deepEqual(
+      placed.map((x) => [x.planId, x.load, x.minutes]),
+      [
+        ["a", 140, 60],
+        ["b", 0, 0],
+      ],
+    );
+    const weeks = buildSeasonWeeks("2026-09-07", "2026-09-20");
+    const { rows } = buildSeasonLoad(weeks, placed);
+    assert.equal(rows[0]!.load, 140);
+    assert.equal(rows[0]!.sessions, 2);
   });
 });

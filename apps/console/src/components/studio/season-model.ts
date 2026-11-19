@@ -28,6 +28,32 @@ export interface PlacedPlan {
   load: number;
 }
 
+/** The slice of a plan summary the season needs (the list answer carries it; no per-plan read). */
+export interface SeasonPlanSummary {
+  id: string;
+  title: string;
+  minutes: number;
+  startsAt: string | null;
+  load: number | null;
+}
+
+/** Plans with a session attached, placed by their summary's `startsAt` and `load`. */
+export function placedFromSummaries(plans: readonly SeasonPlanSummary[]): PlacedPlan[] {
+  return plans.flatMap((p) =>
+    p.startsAt
+      ? [
+          {
+            planId: p.id,
+            title: p.title,
+            startsAt: p.startsAt,
+            minutes: p.minutes,
+            load: p.load ?? 0,
+          },
+        ]
+      : [],
+  );
+}
+
 export interface WeekLoad {
   week: SeasonWeek;
   plans: readonly PlacedPlan[];

@@ -1,13 +1,5 @@
-import {
-  studioKeys,
-  useAdminSeasons,
-  useApi,
-  useStudioPlans,
-  useStudioTeams,
-} from "@academorix/api/react";
+import { useAdminSeasons, useStudioPlans, useStudioTeams } from "@academorix/api/react";
 import type { Id } from "@academorix/domain";
-import { planTotals } from "@academorix/domain";
-import { useQueries } from "@tanstack/react-query";
 import { Chip } from "@heroui/react";
 import { clsx } from "clsx";
 import { useMemo, useState } from "react";
@@ -21,7 +13,7 @@ import {
   buildSeasonLoad,
   buildSeasonWeeks,
   phaseBands,
-  type PlacedPlan,
+  placedFromSummaries,
   type SeasonPhase,
 } from "./season-model";
 import { SelectInput } from "./studio-kit";
@@ -35,7 +27,6 @@ const PHASE_TONE: Record<SeasonPhase, string> = {
 
 export function SeasonPlanRoute() {
   const { t, locale } = useI18n();
-  const api = useApi();
   const teams = useStudioTeams();
   const seasons = useAdminSeasons();
   const [teamPick, setTeamPick] = useState("");
@@ -51,33 +42,8 @@ export function SeasonPlanRoute() {
     )?.season;
   }, [seasons.data]);
 
-  // Only plans with a session attached have a date; the detail read carries the session time.
-  const attached = (plans.data ?? []).filter((p) => p.eventId);
-  const details = useQueries({
-    queries: attached.map((p) => ({
-      queryKey: studioKeys.plan(p.id),
-      queryFn: () => api.studioPlan(p.id),
-    })),
-  });
-  const detailsLoading = details.some((d) => d.isLoading);
-
-  const placed: PlacedPlan[] = useMemo(
-    () =>
-      details.flatMap((d) =>
-        d.data?.session
-          ? [
-              {
-                planId: d.data.id,
-                title: d.data.title,
-                startsAt: d.data.session.startsAt,
-                minutes: d.data.session.minutes || planTotals(d.data).minutes,
-                load: planTotals(d.data).load,
-              },
-            ]
-          : [],
-      ),
-    [details],
-  );
+  // The list answer carries each plan's session start and load: no per-plan read.
+  const placed = useMemo(() => placedFromSummaries(plans.data ?? []), [plans.data]);
 
   const weeks = useMemo(
     () => (season ? buildSeasonWeeks(season.startsOn, season.endsOn) : []),
@@ -141,65 +107,61 @@ export function SeasonPlanRoute() {
               ))}
             </ol>
             <p className="type-small text-muted">{t("console.studio.season.loadNote")}</p>
-            {detailsLoading ? (
-              <RowsSkeleton label={t("console.studio.season.loading")} rows={3} />
-            ) : (
-              <ul className="flex flex-col gap-1">
-                {rows.map((r) => (
-                  <li
-                    key={r.week.startsOn}
-                    className="grid grid-cols-[5.5rem_1fr_auto] items-center gap-3 rounded-surface border border-border bg-surface p-2"
-                  >
-                    <div>
-                      <p className="type-small font-semibold">
-                        {t("console.studio.season.week", { n: r.week.index + 1 })}
-                      </p>
-                      <p className="type-small text-muted">
-                        {dayFmt.format(new Date(`${r.week.startsOn}T00:00:00Z`))}
-                      </p>
-                    </div>
-                    <div className="min-w-0">
+            <ul className="flex flex-col gap-1">
+              {rows.map((r) => (
+                <li
+                  key={r.week.startsOn}
+                  className="grid grid-cols-[5.5rem_1fr_auto] items-center gap-3 rounded-surface border border-border bg-surface p-2"
+                >
+                  <div>
+                    <p className="type-small font-semibold">
+                      {t("console.studio.season.week", { n: r.week.index + 1 })}
+                    </p>
+                    <p className="type-small text-muted">
+                      {dayFmt.format(new Date(`${r.week.startsOn}T00:00:00Z`))}
+                    </p>
+                  </div>
+                  <div className="min-w-0">
+                    <div
+                      role="img"
+                      aria-label={t("console.studio.season.loadBar", {
+                        load: r.load,
+                        sessions: r.sessions,
+                        minutes: r.minutes,
+                      })}
+                      className="h-2 rounded-full bg-default"
+                    >
                       <div
-                        role="img"
-                        aria-label={t("console.studio.season.loadBar", {
-                          load: r.load,
-                          sessions: r.sessions,
-                          minutes: r.minutes,
-                        })}
-                        className="h-2 rounded-full bg-default"
-                      >
-                        <div
-                          className="h-2 rounded-full bg-accent"
-                          style={{ width: `${Math.round(r.share * 100)}%` }}
-                        />
-                      </div>
-                      <p className="mt-1 truncate type-small text-muted">
-                        {r.plans.length
-                          ? r.plans.map((p) => p.title).join(" · ")
-                          : t("console.studio.season.noSessions")}
-                      </p>
+                        className="h-2 rounded-full bg-accent"
+                        style={{ width: `${Math.round(r.share * 100)}%` }}
+                      />
                     </div>
-                    <div className="flex items-center gap-2">
-                      <Chip size="sm" variant="soft">
-                        {phaseLabel[r.week.phase]}
-                      </Chip>
-                      <span className="type-small tabular-nums">
-                        {t("console.studio.season.weekTotals", {
-                          sessions: r.sessions,
-                          load: r.load,
-                        })}
-                      </span>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
+                    <p className="mt-1 truncate type-small text-muted">
+                      {r.plans.length
+                        ? r.plans.map((p) => p.title).join(" · ")
+                        : t("console.studio.season.noSessions")}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Chip size="sm" variant="soft">
+                      {phaseLabel[r.week.phase]}
+                    </Chip>
+                    <span className="type-small tabular-nums">
+                      {t("console.studio.season.weekTotals", {
+                        sessions: r.sessions,
+                        load: r.load,
+                      })}
+                    </span>
+                  </div>
+                </li>
+              ))}
+            </ul>
             {outside.length ? (
               <p className="type-small text-muted">
                 {t("console.studio.season.outside", { count: outside.length })}
               </p>
             ) : null}
-            {!placed.length && !detailsLoading ? (
+            {!placed.length ? (
               <p className="type-small text-muted">
                 {t("console.studio.season.noPlans")}{" "}
                 <Link className="underline" to="/studio">

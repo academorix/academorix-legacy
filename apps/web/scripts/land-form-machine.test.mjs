@@ -19,7 +19,7 @@ import ts from "typescript";
 
 import "../../../tools/scripts/ts-resolve.mjs";
 
-const { createSubmitGate, initLandForm, isResting, landFormReducer } =
+const { createSubmitGate, initLandForm, isResting, landFormReducer, postSafely } =
   await import("../components/land/kit/land-form-machine.ts");
 
 const EMPTY = { name: "", email: "" };
@@ -428,7 +428,7 @@ describe("the submit gate: a double submit before the next render sends one requ
     assert.match(src, /if \(resting \|\| !gate\.enter\(\)\) return;/, "submit asks the gate first");
     assert.match(src, /finally\s*\{\s*gate\.leave\(\);\s*\}/, "and leaves it in a finally");
     const enter = src.indexOf("gate.enter()");
-    const post = src.indexOf("await post(");
+    const post = src.indexOf("await postSafely(");
     assert.ok(enter > -1 && post > -1, "both calls exist");
     // `send` (which posts) is only called inside the guarded block of `submit`.
     assert.match(
@@ -436,5 +436,74 @@ describe("the submit gate: a double submit before the next render sends one requ
       /await send\(ev\.currentTarget\)/,
       "the post lives in send, called under the gate",
     );
+  });
+});
+
+describe("follow-ups 13 and 14", () => {
+  it("13: an adapter that rejects or throws ends in a named failure, never a stuck pending", async () => {
+    const boom = () => Promise.reject(new Error("network"));
+    const thrown = () => {
+      throw new Error("sync");
+    };
+    assert.deepEqual(await postSafely(boom, "deliveryFailed"), {
+      kind: "failed",
+      failure: "deliveryFailed",
+    });
+    assert.deepEqual(await postSafely(thrown, "deliveryFailed"), {
+      kind: "failed",
+      failure: "deliveryFailed",
+    });
+    // The same through the machine: pending ends and the visitor's text stays.
+    const typed = run(idle(), change("name", "Ada"), { type: "submit-start" });
+    assert.equal(typed.pending, true);
+    const after = landFormReducer(typed, {
+      type: "post-result",
+      result: await postSafely(boom, "deliveryFailed"),
+      values: typed.values,
+      empty: EMPTY,
+    });
+    assert.equal(after.pending, false);
+    assert.equal(after.failure, "deliveryFailed");
+    assert.equal(after.values.name, "Ada");
+    // An answer that does not reject passes through unchanged.
+    const ok = { kind: "sent", reference: "r1" };
+    assert.deepEqual(await postSafely(() => Promise.resolve(ok), "deliveryFailed"), ok);
+  });
+
+  it("14: a sent form forgets the values (the sent view keeps its own copy); other results keep them", () => {
+    const typed = run(idle(), change("name", "Ada"), change("email", "ada@x.test"));
+    const sending = landFormReducer(typed, { type: "submit-start" });
+    const sent = landFormReducer(sending, {
+      type: "post-result",
+      result: { kind: "sent" },
+      values: typed.values,
+      empty: EMPTY,
+    });
+    assert.deepEqual(sent.values, EMPTY);
+    assert.deepEqual(sent.done.values, typed.values);
+    // A button elsewhere on the page (adopt) now shows an empty form, not the earlier visitor's.
+    const adopted = landFormReducer(sent, { type: "adopt", update: (v) => ({ ...v, name: "" }) });
+    assert.equal(adopted.done, null);
+    assert.deepEqual(adopted.values, EMPTY);
+    // Failure and limit keep what was typed.
+    for (const result of [
+      { kind: "failed", failure: "offline" },
+      { kind: "limit", retryAfter: 30 },
+    ]) {
+      const kept = landFormReducer(sending, {
+        type: "post-result",
+        result,
+        values: typed.values,
+        empty: EMPTY,
+      });
+      assert.deepEqual(kept.values, typed.values, result.kind);
+    }
+    // Without `empty` (an older caller) the values stay as they were.
+    const legacy = landFormReducer(sending, {
+      type: "post-result",
+      result: { kind: "sent" },
+      values: typed.values,
+    });
+    assert.deepEqual(legacy.values, typed.values);
   });
 });

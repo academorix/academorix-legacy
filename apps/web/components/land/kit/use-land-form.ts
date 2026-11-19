@@ -19,6 +19,7 @@ import {
   createSubmitGate,
   initLandForm,
   landFormReducer,
+  postSafely,
   type LandFormErrors,
   type LandFormResult,
   type LandFormState,
@@ -70,6 +71,11 @@ export interface UseLandFormOptions<V, F extends string> {
   validate: (values: V) => LandFormErrors<V>;
   /** The form's post adapter: the values (with the honeypot field) in, what the machine reads out. */
   post: (values: Record<string, unknown>) => Promise<LandFormResult<F>>;
+  /**
+   * The failure shown when the adapter throws (default `deliveryFailed`, which every form's failure
+   * names include): the form is never left pending.
+   */
+  rejected?: F;
   /** What counts as a field's control for `focus` (default: its input, textarea or button). */
   focusTargets?: readonly string[];
 }
@@ -101,6 +107,7 @@ export interface LandForm<V, F extends string> {
 
 export function useLandForm<V, F extends string>(opts: UseLandFormOptions<V, F>): LandForm<V, F> {
   const { empty, validate, post, focusTargets = DEFAULT_TARGETS } = opts;
+  const rejected = opts.rejected ?? ("deliveryFailed" as F);
   const [state, dispatch] = useReducer(landFormReducer<V, F>, empty, (v: V) =>
     initLandForm<V, F>(v),
   );
@@ -137,8 +144,8 @@ export function useLandForm<V, F extends string>(opts: UseLandFormOptions<V, F>)
       return;
     }
     dispatch({ type: "submit-start" });
-    const result = await post({ ...values, [HONEYPOT]: state.trap });
-    dispatch({ type: "post-result", result, values });
+    const result = await postSafely(() => post({ ...values, [HONEYPOT]: state.trap }), rejected);
+    dispatch({ type: "post-result", result, values, empty });
     if (result.kind === "sent") {
       requestAnimationFrame(() => successRef.current?.focus());
     } else if (result.kind === "failed" && result.errors) {

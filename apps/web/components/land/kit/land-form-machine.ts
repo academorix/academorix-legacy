@@ -74,7 +74,12 @@ export type LandFormAction<V, F extends string> =
   | { type: "trap"; value: string }
   | { type: "validate-fail"; errors: LandFormErrors<V> }
   | { type: "submit-start" }
-  | { type: "post-result"; result: LandFormResult<F>; values: V }
+  /**
+   * `values` are the values that went out (the sent view shows them). `empty`, when given, replaces the
+   * form's values once it is sent, so a name, an address or a ticked consent never stays in memory
+   * for the next visitor of a shared screen (follow-up 14).
+   */
+  | { type: "post-result"; result: LandFormResult<F>; values: V; empty?: V }
   | { type: "tick"; left: number }
   | { type: "retry" }
   | { type: "reset"; values: V }
@@ -124,7 +129,11 @@ export function landFormReducer<V, F extends string>(
       const { result } = action;
       const next = { ...state, pending: false };
       if (result.kind === "sent") {
-        return { ...next, done: { values: action.values, reference: result.reference } };
+        return {
+          ...next,
+          values: action.empty ?? state.values,
+          done: { values: action.values, reference: result.reference },
+        };
       }
       if (result.kind === "limit") {
         const key = state.limits + 1;
@@ -190,4 +199,20 @@ export function createSubmitGate(): SubmitGate {
       return busy;
     },
   };
+}
+
+/**
+ * Runs a form's post adapter so that it never rejects the machine into a stuck `pending`: an adapter
+ * that throws (or rejects) is a failure like any other, named `rejected`, with the visitor's text kept
+ * (follow-up 13). The adapters in use catch every step themselves, so this only guards a new one.
+ */
+export async function postSafely<F extends string>(
+  run: () => Promise<LandFormResult<F>>,
+  rejected: F,
+): Promise<LandFormResult<F>> {
+  try {
+    return await run();
+  } catch {
+    return { kind: "failed", failure: rejected };
+  }
 }

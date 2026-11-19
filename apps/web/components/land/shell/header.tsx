@@ -403,7 +403,7 @@ export function LandHeader({
                   {menu.title}
                   <ChevronDown
                     aria-hidden="true"
-                    className="size-3.5 text-muted transition-transform"
+                    className="size-3.5 text-muted transition-transform motion-reduce:transition-none"
                   />
                 </Navbar.Item>
               );

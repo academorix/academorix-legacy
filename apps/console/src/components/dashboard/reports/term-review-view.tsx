@@ -31,6 +31,7 @@ import { useParamPatch } from "../crud/use-sheet-target";
 import { formatDate, formatNumber } from "../format";
 import { PageShell } from "../layout";
 import { ErrorNote, Panel, RowsSkeleton } from "../ui";
+import { TermReviewDrafts } from "./term-review-drafts";
 import {
   PrintHeader,
   PrintStyles,
@@ -305,7 +306,10 @@ export function TermReviewView() {
         ) : !review ? (
           <RowsSkeleton label={t("console.ops.reports.view.running")} rows={8} />
         ) : (
-          <ReviewBody review={review} />
+          <>
+            <ReviewBody review={review} />
+            <TermReviewDrafts />
+          </>
         )}
       </div>
     </PageShell>

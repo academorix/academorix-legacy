@@ -41,6 +41,7 @@ Also, in this role: decide what only the lead decides (a verdict on a HIGH piece
 3. Record blocked and pending items in the one shared blocked file, one section per seat, with the action and who must take it.
 4. Commit early and push; the state of the work is in git or in the shared files, never only in a session.
 5. Reports state times copied from `date`, facts and not estimates, and `unknown` where it does not know.
+6. Agents push their own branch and open pull requests; merges follow the risk policy.
 
 ## Model and effort
 
@@ -59,7 +60,7 @@ Tier: standard. The model and effort come from the tier map, never from this fil
 1. **Machines**: box 1 builds (every lane, in its own worktree under `/work/worktrees`), box 2 delivers (CI and the trains). Box 1 runs the unit tests of what a seat touched, format, lint and typecheck; no servers, no full suites, no end-to-end runs: CI runs those.
 2. **Shared state**: `/work/state/train/{tickets,verdicts,review-queue,BLOCKED.md}`, `/work/state/progress/<seat>.txt`, `handover/state-2026-11-18/<seat>.md`, and the roster `.agents/roster.yml`.
 3. **Ports and databases** never clash: each lane has its own range and Encore namespace (`lane ports <lane>`); at most three Encore servers at once; all seats share one Encore daemon: nobody stops it.
-4. **Git and GitHub** follow root `AGENTS.md` rule 9: agents push their branch and open pull requests; merges follow the risk policy (normal risk after an independent review and green CI tests, high risk with the `ready-to-merge` label); never merge on red, never push to `main`, never force-push; a CI run is started only by a person or the train.
+4. **Git and GitHub** follow root `AGENTS.md` rule 9: agents push their branch and open pull requests; merges follow the risk policy (normal risk after an independent review and green CI tests, high risk with the `ready-to-merge` label); never merge on red, never push to `main`, never force-push; a CI run is started only by a person or the train. Box lanes push to the box hub only; the Build Box carries their tips to GitHub and opens the pull requests.
 5. **A CI-plumbing change** (a workflow, a CI action, a script CI runs) boards only after a measurement run has executed the changed step and its raw lines went to the lead; the ticket says `ci-plumbing=yes` and names the step.
 6. **Files**: the tier map is `.agents/models.yaml`; the procedures are the files under `.agents/rules/`.
 

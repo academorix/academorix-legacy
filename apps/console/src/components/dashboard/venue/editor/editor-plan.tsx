@@ -30,6 +30,7 @@ import {
   type Rect,
   type Vec2,
   type VenueModel,
+  type VenuePin,
 } from "@academorix/venue";
 import { clsx } from "clsx";
 import {
@@ -118,6 +119,11 @@ export interface EditorPlanProps {
   ariaLabel: string;
   labelOf(id: string): string;
   buildingLabel(name: string, levels: number): string;
+  /**
+   * Failed or doubtful checks pinned to their spaces (`checkPins`), drawn over the shown spaces: a fail is a filled disc, a
+   * warning an open ring, each with a mark. Not clickable here: the checks list beside the plan flies to the space.
+   */
+  pins?: readonly VenuePin[];
   api: Ref<EditorPlanApi>;
 }
 
@@ -1188,6 +1194,24 @@ export function EditorPlan(p: EditorPlanProps) {
                   );
                 })
             : null}
+          {p.pins
+            ?.filter((pin) => shown.some((s) => s.id === pin.spaceId))
+            .map((pin) => {
+              const c = toScreen([pin.x, pin.y]);
+              return (
+                <g
+                  key={pin.id}
+                  className="venue-plan__pin"
+                  data-level={pin.level}
+                  transform={`translate(${f2(c[0])} ${f2(c[1])})`}
+                >
+                  <circle r={9} />
+                  <text dominantBaseline="central" fontSize={13} textAnchor="middle">
+                    !
+                  </text>
+                </g>
+              );
+            })}
           {p.layers.names
             ? base.buildings.map((b) => {
                 const c = toScreen([b.rect[0], b.rect[1]]);

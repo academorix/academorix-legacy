@@ -2,6 +2,7 @@ import type { VenueScheduleSpace } from "@academorix/api";
 import type { Id } from "@academorix/domain";
 import {
   calibratePlacement,
+  checkPins,
   checkVenue,
   emptyVenue,
   linkSpace,
@@ -320,6 +321,7 @@ function EditorShell({
     [model, schedule],
   );
   const failing = tally(checks).fail;
+  const pins = useMemo(() => checkPins(model, checks), [model, checks]);
   const selection: Selection = useMemo(() => {
     const s = selectionRaw;
     if (!s) return null;
@@ -722,6 +724,7 @@ function EditorShell({
                   aligning={aligning}
                   api={planApi}
                   ariaLabel={t("console.venueEditor.planOf", { venue })}
+                  pins={pins}
                   arrivalKey={editor.summary?.venueId ?? venue}
                   buildingLabel={(name, n) =>
                     n > 1 ? t("console.venueEditor.buildingLabel", { name, n }) : name

@@ -168,6 +168,8 @@ describe("a bad idea is refused with its reason and source (P6)", () => {
     expect(
       advice.lines.some((l) => l.startsWith("Option A refused: ") && l.includes("118 m")),
     ).toBe(true);
+    const source = advice.refusals[0]?.source;
+    if (source) expect(advice.lines.some((l) => l.includes(`(source: ${source})`))).toBe(true);
   });
 
   it("never recommends an option that does not fit, and says why", () => {

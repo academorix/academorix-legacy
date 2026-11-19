@@ -151,7 +151,7 @@ export function checkAgainstStandard(
     }
   }
 
-  if (compared > 0 && allAtLeast) {
+  if (compared > 0 && allAtLeast && noFigure.size === 0) {
     findings.push({
       level: "ok",
       message: `The sizes in this plan are at least the sizes in ${clean.source}, read on ${clean.readOn}.`,

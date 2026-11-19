@@ -84,6 +84,10 @@ const list = (words: string[]): string =>
     ? (words[0] ?? "")
     : `${words.slice(0, -1).join(", ")} and ${words[words.length - 1]}`;
 
+/** The rule set a finding came from, named in the text so a refusal always says where its figure is from. */
+const sourceOf = (f: { source: string | null }): string =>
+  f.source ? ` (source: ${f.source})` : "";
+
 const noStop = (text: string): string => text.replace(/[.\s]+$/, "");
 
 const isPitch = (kind: string): boolean => kind === "football" || kind === "futsal";
@@ -128,10 +132,10 @@ export function adviseOptions(input: AdviceInput): Advice {
     for (const f of findings) {
       if (f.level === "refuse") {
         refusals.push(prefixed(option.key, f));
-        refusalLines.push(`Option ${option.key} refused: ${noStop(f.message)}.`);
+        refusalLines.push(`Option ${option.key} refused: ${noStop(f.message)}${sourceOf(f)}.`);
       } else if (f.level === "warn") {
         warnings.push(prefixed(option.key, f));
-        warningLines.push(`Option ${option.key}: ${noStop(f.message)}.`);
+        warningLines.push(`Option ${option.key}: ${noStop(f.message)}${sourceOf(f)}.`);
       }
     }
   }
@@ -151,7 +155,7 @@ export function adviseOptions(input: AdviceInput): Advice {
       reasonOf.set(
         option.key,
         `Option ${option.key} is not recommended: it was refused by the fit checks. ${refused
-          .map((f) => noStop(f.message))
+          .map((f) => `${noStop(f.message)}${sourceOf(f)}`)
           .join("; ")}.`,
       );
     }

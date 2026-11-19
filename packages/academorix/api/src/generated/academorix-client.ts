@@ -638,6 +638,7 @@ export const CONTRACT_METHODS = {
   importAttendanceHistory: { part: "HistoryImportApi", service: "attendance", endpoint: "POST /attendance/history", encore: ["attendance.importAttendanceHistory"], idempotent: true, resource: null, sensitive: false },
   importGuardians: { part: "CoreApi", service: "people", endpoint: "POST /people/guardians/import", encore: ["people.importGuardians"], idempotent: true, resource: null, sensitive: false },
   importOpeningBalances: { part: "CommerceApi", service: "commerce", endpoint: "POST /commerce/admin/opening-balances/import", encore: ["commerce.importOpeningBalances"], idempotent: true, resource: null, sensitive: false },
+  importPastMatches: { part: "HistoryImportApi", service: "competition", endpoint: "POST /competition/matches/past", encore: ["competition.importPastMatches"], idempotent: true, resource: null, sensitive: false },
   importSessionHistory: { part: "HistoryImportApi", service: "scheduling", endpoint: "POST /schedule/sessions/history", encore: ["scheduling.importSessionHistory"], idempotent: true, resource: null, sensitive: false },
   importStaffInvites: { part: "StaffApi", service: "iam", endpoint: "POST /iam/invites/import", encore: ["iam.importStaffInvites"], idempotent: true, resource: null, sensitive: false },
   importTeams: { part: "StaffApi", service: "tenancy", endpoint: "POST /tenancy/teams/import", encore: ["tenancy.importTeams"], idempotent: true, resource: null, sensitive: false },

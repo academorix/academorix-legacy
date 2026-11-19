@@ -516,6 +516,7 @@ export function createFixtureClient(
     importAttendanceHistory: (...args) => run("importAttendanceHistory", args),
     importGuardians: (...args) => run("importGuardians", args),
     importOpeningBalances: (...args) => run("importOpeningBalances", args),
+    importPastMatches: (...args) => run("importPastMatches", args),
     importSessionHistory: (...args) => run("importSessionHistory", args),
     importStaffInvites: (...args) => run("importStaffInvites", args),
     importTeams: (...args) => run("importTeams", args),

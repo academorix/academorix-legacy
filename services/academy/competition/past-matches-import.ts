@@ -15,7 +15,7 @@ import { announce, recordChange } from "../../lib/realtime/changes";
 import { recordChanged } from "../../platform/live/events";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
-import { CompetitionRow, EntryRow, FixtureRow } from "./entities";
+import { CompetitionRow, EntryRow, FixtureRow, type Entry } from "./entities";
 import { canManage, context } from "./model";
 import { getOrm } from "./orm";
 
@@ -226,7 +226,7 @@ export const importPastMatches = api(
               },
               { filters: { scope: false } },
             );
-            const entries = new Map<string, EntryRow>();
+            const entries = new Map<string, Entry>();
             if (!c) {
               c = em.create(CompetitionRow, {
                 id: newPublicId("competition"),

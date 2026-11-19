@@ -800,8 +800,23 @@ export const mailRecords = (r: DomainRow, target: string) =>
   recordsOf(r, target).map(({ type, name, value }) => ({ type, name, value }));
 
 /**
+ * How long after going live the 5-minute sweep keeps retrying a "it is live" mail that reached nobody.
+ * Later the mail is only retried by the owner's own Check (a skipped provider, a bounced address or an
+ * erased creator would otherwise be tried on every run for the whole 14-day watch). A policy value:
+ * recommended as a setting (default 24 hours); not a setting key yet.
+ */
+export const LIVE_MAIL_RETRY_HOURS = 24;
+
+/** True while a live domain's unsent "it is live" mail is still worth a sweep's retry (pure). */
+export const liveMailRetryOpen = (liveAt: Date | string, now: Date = new Date()): boolean =>
+  now.getTime() - new Date(liveAt).getTime() < LIVE_MAIL_RETRY_HOURS * 3_600_000;
+
+/**
  * Once, when a domain first goes live: tell the person who added it and the person who pressed
- * Check ("We email you and Mariam Saleh when it is live"). `live_notified_at` is the once.
+ * Check ("We email you and Mariam Saleh when it is live"). `live_notified_at` is the once, and it
+ * is stamped only after the mail reached an address: a send that reached nobody (mail down, no
+ * address, a refusal) leaves it empty, so the next Check or sweep tries again. Two runs at once
+ * cannot double the mail: the provider call carries one idempotency key per domain and address.
  */
 export async function noticeIfLive(
   tenant: { tenantID: string },
@@ -810,15 +825,7 @@ export async function noticeIfLive(
   alsoUserId?: string | null,
 ): Promise<void> {
   if (!after.live_at || after.live_notified_at) return;
-  const claimed = await withTenant(await getOrm(), tenant, (em) =>
-    em.execute<{ id: string }[]>(
-      `UPDATE custom_domains SET live_notified_at = now()
-        WHERE id = ? AND tenant_id = ?::uuid AND live_notified_at IS NULL RETURNING id`,
-      [after.id, fromPublicId("tenant", tenant.tenantID)],
-    ),
-  );
-  if (!claimed.length) return;
-  await mailDomainNotice(
+  const sent = await mailDomainNotice(
     "live",
     tenant.tenantID,
     { hostname: after.hostname, purpose: after.purpose, records: mailRecords(after, target) },
@@ -829,6 +836,14 @@ export async function noticeIfLive(
       ].filter(Boolean),
     },
     `live:${after.id}`,
+  );
+  if (!sent.length) return;
+  await withTenant(await getOrm(), tenant, (em) =>
+    em.execute(
+      `UPDATE custom_domains SET live_notified_at = now()
+        WHERE id = ? AND tenant_id = ?::uuid AND live_notified_at IS NULL`,
+      [after.id, fromPublicId("tenant", tenant.tenantID)],
+    ),
   );
 }
 
@@ -1124,12 +1139,28 @@ export const sweepCustomDomains = api(
         const tenant = { tenantID: toPublicId("tenant", d.tenant_id) };
         try {
           const [row] = await withTenant(orm, tenant, (em) =>
-            em.execute<{ live_at: Date | null }[]>(
-              `SELECT live_at FROM custom_domains WHERE id = ?`,
+            em.execute<{ live_at: Date | null; live_notified_at: Date | null }[]>(
+              `SELECT live_at, live_notified_at FROM custom_domains WHERE id = ?`,
               [d.domain_id],
             ),
           );
-          if (!row || row.live_at) continue;
+          if (!row) continue;
+          if (row.live_at) {
+            // Live already: nothing to check, but a "it is live" mail that reached nobody is retried,
+            // for LIVE_MAIL_RETRY_HOURS after it went live (then only the owner's Check retries it).
+            if (row.live_notified_at || !liveMailRetryOpen(row.live_at)) continue;
+            const [live] = await withTenant(orm, tenant, (em) =>
+              em.execute<DomainRow[]>(`${DOMAIN_SELECT} WHERE id = ?`, [d.domain_id]),
+            );
+            if (live)
+              await noticeIfLive(
+                tenant,
+                live,
+                live.purpose === "console" ? deps.target : targetOf(live.purpose),
+              );
+            checked++;
+            continue;
+          }
           const result = await refreshDomain(tenant, d.domain_id, deps);
           if (result)
             await noticeIfLive(

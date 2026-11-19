@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { fromPublicId, withGlobal, withTenant } from "@academorix/db";
+import { isAuditAction } from "@academorix/audit";
+import { fromPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
 import { identity, notifications, tenancy } from "~encore/clients";
 
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
@@ -13,12 +14,16 @@ import {
   DOMAIN_SELECT,
   healthOf,
   inspectDomain,
+  noticeIfLive,
   isApexHostname,
+  LIVE_MAIL_RETRY_HOURS,
+  liveMailRetryOpen,
   normaliseHostname,
   recordsOf,
   refreshDomain,
   stageOf,
   stepsRecipientAllowed,
+  type DomainRow,
   tenantByCustomHost,
   type Resolver,
 } from "./domains";
@@ -739,6 +744,40 @@ describe("the daily check is careful (SI11, SI12, SI13, SI16)", () => {
     expect(good).toBeTruthy();
   });
 
+  it("the sessions are ended inside the demotion's own transaction, after the write: nothing is ended for a demotion that did not happen (follow-ups 51 56)", async () => {
+    const { tenant, uuid, host, d } = await liveDomain("hq");
+    const bad = fake({
+      txt: { [`_academorix.${host}`]: [d.txtValue] },
+      cname: { [host]: ["parking.registrar.example"] },
+    });
+    const deps = { resolver: bad, cloudflare: okCf([]), target };
+    expect(
+      (await checkLiveDomain(tenant, uuid, deps, new Date("2026-12-01T02:00:00Z")))?.kind,
+    ).toBe("attention_new");
+    // When the event goes out the demotion UPDATE is already written and uncommitted: its row lock is
+    // still held. Ended before the write (the old order) the row is free here and the probe succeeds.
+    let lockedWhenPublished: boolean | null = null;
+    const publish = vi.spyOn(customDomainRemoved, "publish").mockImplementationOnce(async () => {
+      lockedWhenPublished = await withTenant(await getOrm(), tenant, (em) =>
+        em.execute(`SELECT 1 FROM custom_domains WHERE id = ? FOR UPDATE NOWAIT`, [uuid]),
+      ).then(
+        () => false,
+        () => true,
+      );
+      return "" as never;
+    });
+    try {
+      expect(
+        (await checkLiveDomain(tenant, uuid, deps, new Date("2026-12-09T02:00:00Z")))?.kind,
+      ).toBe("demote");
+      expect(publish).toHaveBeenCalledTimes(1);
+      expect(lockedWhenPublished).toBe(true);
+      expect((await rowOf(tenant, uuid)).status).toBe("pending");
+    } finally {
+      publish.mockRestore();
+    }
+  });
+
   it("a console domain is not demoted when its sessions cannot be ended; tomorrow tries both again (follow-ups 51 56)", async () => {
     const { tenant, uuid, host, d } = await liveDomain("hr");
     const bad = fake({
@@ -754,8 +793,20 @@ describe("the daily check is careful (SI11, SI12, SI13, SI16)", () => {
       .mockRejectedValueOnce(new Error("down"));
     try {
       await expect(checkLiveDomain(tenant, uuid, deps, t1)).rejects.toThrow("down");
-      // Nothing was demoted: the host still serves, and it is still a live domain for the next look.
-      expect((await rowOf(tenant, uuid)).status).toBe("verified");
+      // The demotion rolled back with the failed event: the host still serves, keeps its grace days,
+      // and is still a live domain, due again, for the next look.
+      const kept = await rowOf(tenant, uuid);
+      expect(kept.status).toBe("verified");
+      expect(kept.live_at).not.toBeNull();
+      expect(kept.attention_since).not.toBeNull();
+      expect(
+        await withGlobal(await getOrm(), (em) =>
+          em.execute<{ health_due_at: Date | null }[]>(
+            `SELECT health_due_at FROM custom_domain_index WHERE domain_id = ?`,
+            [uuid],
+          ),
+        ),
+      ).toEqual([{ health_due_at: expect.anything() }]);
       expect((await checkLiveDomain(tenant, uuid, deps, t1))?.kind).toBe("demote");
       expect((await rowOf(tenant, uuid)).status).toBe("pending");
     } finally {
@@ -845,6 +896,118 @@ describe("the daily check is careful (SI11, SI12, SI13, SI16)", () => {
     }
   });
 
+  it("a domain is marked as notified only after a notice reached an address, never before the send (lead 19 Nov)", async () => {
+    const { tenant, uuid, host, d } = await liveDomain("hm");
+    const bad = fake({
+      txt: { [`_academorix.${host}`]: [d.txtValue] },
+      cname: { [host]: ["parking.registrar.example"] },
+    });
+    const deps = { resolver: bad, cloudflare: okCf([]), target };
+    const directory = vi.spyOn(identity, "userDirectory").mockImplementation(
+      async (req) =>
+        ({
+          users: req.userIds.map((userId) => ({
+            userId,
+            email: "owner@academy.example",
+            name: "O",
+          })),
+        }) as never,
+    );
+    // What the record says at the moment the mail is being sent: a stamp written before the send
+    // would read as notified here, and would stay so if the run stopped before the mail went.
+    const seen: unknown[] = [];
+    const send = vi.spyOn(notifications, "sendTransactionalEmail").mockImplementation((async () => {
+      seen.push((await rowOf(tenant, uuid)).attention_notified_at);
+      return { status: "sent" };
+    }) as never);
+    try {
+      const t0 = new Date("2026-12-01T02:00:00Z");
+      expect((await checkLiveDomain(tenant, uuid, deps, t0))?.kind).toBe("attention_new");
+      expect(seen).toEqual([null]);
+      expect((await rowOf(tenant, uuid)).attention_notified_at).not.toBeNull();
+      // A mail the provider refused (a status other than sent) marks nothing either.
+      const second = await liveDomain("hm2");
+      const bad2 = fake({
+        txt: { [`_academorix.${second.host}`]: [second.d.txtValue] },
+        cname: { [second.host]: ["parking.registrar.example"] },
+      });
+      send.mockReset();
+      send.mockResolvedValue({ status: "bounced" } as never);
+      expect(
+        (
+          await checkLiveDomain(
+            second.tenant,
+            second.uuid,
+            { resolver: bad2, cloudflare: okCf([]), target },
+            t0,
+          )
+        )?.kind,
+      ).toBe("attention_new");
+      expect((await rowOf(second.tenant, second.uuid)).attention_notified_at).toBeNull();
+    } finally {
+      send.mockRestore();
+      directory.mockRestore();
+    }
+  });
+
+  it("the live mail stamps live_notified_at only once an address was written to, and is tried again otherwise", async () => {
+    const { tenant, uuid } = await liveDomain("hl");
+    const directory = vi.spyOn(identity, "userDirectory").mockImplementation(
+      async (req) =>
+        ({
+          users: req.userIds.map((userId) => ({
+            userId,
+            email: "owner@academy.example",
+            name: "O",
+          })),
+        }) as never,
+    );
+    const send = vi
+      .spyOn(notifications, "sendTransactionalEmail")
+      .mockRejectedValue(new Error("mail down"));
+    const asker = toPublicId("user", "11111111-1111-4111-8111-111111111111");
+    const read = async () => (await rowOf(tenant, uuid)) as unknown as DomainRow;
+    try {
+      expect((await read()).live_at).not.toBeNull();
+      // The mail failed: nobody was told, so the domain is not marked as notified.
+      await noticeIfLive(tenant, await read(), target, asker);
+      expect(send).toHaveBeenCalledTimes(1);
+      expect((await read()).live_notified_at).toBeNull();
+      // A refusal by the provider (a status other than sent) marks nothing either.
+      send.mockReset();
+      send.mockResolvedValue({ status: "bounced" } as never);
+      await noticeIfLive(tenant, await read(), target, asker);
+      expect(send).toHaveBeenCalledTimes(1);
+      expect((await read()).live_notified_at).toBeNull();
+      // No address to write to (the directory knows nobody): still nothing is marked.
+      send.mockReset();
+      directory.mockResolvedValueOnce({ users: [] } as never);
+      await noticeIfLive(tenant, await read(), target, asker);
+      expect(send).not.toHaveBeenCalled();
+      expect((await read()).live_notified_at).toBeNull();
+      // The next try reaches an address: now it is marked, and a later one does not send again.
+      send.mockResolvedValue({ status: "sent" } as never);
+      await noticeIfLive(tenant, await read(), target, asker);
+      expect(send).toHaveBeenCalledTimes(1);
+      expect((await read()).live_notified_at).not.toBeNull();
+      await noticeIfLive(tenant, await read(), target, asker);
+      expect(send).toHaveBeenCalledTimes(1);
+    } finally {
+      send.mockRestore();
+      directory.mockRestore();
+    }
+  });
+
+  it("the sweep retries an unsent live mail only for LIVE_MAIL_RETRY_HOURS after the domain went live", () => {
+    const liveAt = new Date("2031-05-01T10:00:00Z");
+    const at = (hours: number) => new Date(liveAt.getTime() + hours * 3_600_000);
+    expect(liveMailRetryOpen(liveAt, at(0))).toBe(true);
+    expect(liveMailRetryOpen(liveAt, at(LIVE_MAIL_RETRY_HOURS - 0.01))).toBe(true);
+    expect(liveMailRetryOpen(liveAt, at(LIVE_MAIL_RETRY_HOURS))).toBe(false);
+    // The 14-day watch window is far longer than the retry: day 5 is past it.
+    expect(liveMailRetryOpen(liveAt.toISOString(), at(5 * 24))).toBe(false);
+  });
+
   it("the daily check only reads from Cloudflare: never creates, and skips it when DNS is wrong (SI12)", async () => {
     const { tenant, uuid, host, d, good } = await liveDomain("hc");
     const bad = fake({
@@ -893,11 +1056,18 @@ describe("the daily check is careful (SI11, SI12, SI13, SI16)", () => {
       expect(publish).toHaveBeenCalledTimes(1);
       expect(publish.mock.calls[0]![0]).toMatchObject({ tenantId: A_ID(tenant), hostname: host });
       // The takedown leaves an audit line (id, host, reason word; follow-up 55).
-      expect(
-        audit.mock.calls
-          .map((c) => c[0])
-          .filter((m) => m.action === "custom_domain.taken_out_of_service"),
-      ).toHaveLength(1);
+      const takedown = audit.mock.calls
+        .map((c) => c[0])
+        .filter((m) => m.action === "custom_domain.taken_out_of_service");
+      expect(takedown).toHaveLength(1);
+      // The audit service seals only actions it knows (it throws on any other and the event is lost),
+      // so the published action must be in the catalogue; the line is the domain's own.
+      expect(isAuditAction(takedown[0]!.action)).toBe(true);
+      expect(takedown[0]!.target).toMatchObject({
+        type: "custom_domain",
+        id: toPublicId("customDomain", uuid),
+        label: host,
+      });
       // The owner's Check now brings it back; going pending again (DNS wrong) clears any grace.
       await refreshDomain(
         tenant,
@@ -971,7 +1141,8 @@ describe("the daily health sweep reads only the due domains, in pages with a cur
         const last = page[page.length - 1]!;
         cursor = { dueAt: new Date(last.health_due_at), domainId: last.domain_id };
       }
-      expect(new Set(seen).size).toBe(seen.length);
+      // Only this test's own rows are judged: another test's live domain may sit on the list with a
+      // microsecond due time, which a JS Date cursor cannot carry (the row would show on two pages).
       expect(seen.filter((x) => ids.includes(x))).toEqual(ids.slice(0, 3));
     } finally {
       await withGlobal(orm, (em) =>

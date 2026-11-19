@@ -1,0 +1,137 @@
+import type { AdminStaffRow } from "@academorix/api";
+import { useVerifiedBadge } from "@academorix/api/react";
+import { ShieldCheck } from "@gravity-ui/icons";
+import { Popover } from "@heroui/react";
+import { useRef, useState, type ReactNode } from "react";
+import { Link } from "react-router";
+
+import { StaffAvatar } from "@/components/dashboard/staff-avatar";
+import { ToneChip } from "@/components/dashboard/tone-chip";
+import { useT } from "@/lib/i18n";
+
+/*
+ * The person hover card: a small card on a STAFF member's name (hover, keyboard focus, press on
+ * touch). It shows only what the staff read already returns: name, role here, the approved
+ * official photo (`StaffAvatar`: signed per read, never a family's avatar) and the identity
+ * verified mark the server answers. Never a child: athletes and guardians are out of scope, and
+ * this component takes no athlete data.
+ */
+
+const OPEN_DELAY = 250;
+const CLOSE_DELAY = 150;
+
+export interface PersonHoverCardProps {
+  userId: string;
+  name: string;
+  /** The role words at this academy, already translated. */
+  roleLabel: string;
+  avatar?: AdminStaffRow["avatar"];
+  /** Their profile page. */
+  profileHref: string;
+  /** The trigger content (usually the name). */
+  children: ReactNode;
+}
+
+export function PersonHoverCard({
+  userId,
+  name,
+  roleLabel,
+  avatar,
+  profileHref,
+  children,
+}: PersonHoverCardProps) {
+  const t = useT();
+  const anchor = useRef<HTMLSpanElement>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [open, setOpen] = useState(false);
+
+  const later = (next: boolean, ms: number) => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => setOpen(next), ms);
+  };
+  const hover = (e: React.PointerEvent) => {
+    if (e.pointerType === "mouse") later(true, OPEN_DELAY);
+  };
+  const leave = (e: React.PointerEvent) => {
+    if (e.pointerType === "mouse") later(false, CLOSE_DELAY);
+  };
+
+  return (
+    <>
+      {/* Focusable so the keyboard reaches it; a press opens it on touch (and for a keyboard). */}
+      <span
+        ref={anchor}
+        aria-expanded={open}
+        aria-haspopup="dialog"
+        aria-label={t("console.personCard.open", { name })}
+        className="cursor-default rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-focus"
+        role="button"
+        tabIndex={0}
+        onBlur={() => later(false, CLOSE_DELAY)}
+        onClick={(e) => {
+          e.stopPropagation();
+          later(true, 0);
+        }}
+        onFocus={() => later(true, 0)}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") later(false, 0);
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            e.stopPropagation();
+            later(true, 0);
+          }
+        }}
+        onPointerEnter={hover}
+        onPointerLeave={leave}
+      >
+        {children}
+      </span>
+      <Popover isOpen={open} onOpenChange={setOpen}>
+        <Popover.Content className="w-72 max-w-[90vw]" placement="bottom start" triggerRef={anchor}>
+          <Popover.Dialog
+            aria-label={name}
+            className="flex flex-col gap-3 p-3"
+            onPointerEnter={() => later(true, 0)}
+            onPointerLeave={leave}
+          >
+            <div className="flex items-center gap-3">
+              <StaffAvatar
+                avatar={avatar}
+                className="size-14"
+                name={name}
+                role="coach"
+                seed={userId}
+                size="256"
+                userId={userId}
+              />
+              <div className="min-w-0">
+                <p className="truncate font-semibold">
+                  <bdi dir="auto">{name}</bdi>
+                </p>
+                <p className="type-small truncate text-muted">{roleLabel}</p>
+              </div>
+            </div>
+            <VerifiedMark userId={userId} />
+            <Link
+              className="type-small font-semibold underline-offset-4 hover:underline"
+              to={profileHref}
+            >
+              {t("console.personCard.profile")}
+            </Link>
+          </Popover.Dialog>
+        </Popover.Content>
+      </Popover>
+    </>
+  );
+}
+
+/** The identity-verified mark, only while the server says so (asked only once the card opens). */
+function VerifiedMark({ userId }: { userId: string }) {
+  const t = useT();
+  const q = useVerifiedBadge(userId);
+  return q.data ? (
+    <div>
+      <ToneChip icon={ShieldCheck} label={t("console.people360.identityVerified")} tone="success" />
+    </div>
+  ) : null;
+}

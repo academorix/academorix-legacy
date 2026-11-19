@@ -25,6 +25,8 @@ import { COACH_TITLES } from "./labels";
 import type { ModuleId } from "./nav";
 import { SportTag } from "./programme";
 import { AttentionChip, ResourceKpis } from "@/components/platform";
+import { PersonHoverCard } from "@/components/platform/person-hover-card";
+import { staffProfilePath } from "./staff/staff-paths";
 import { useOpenRecord } from "@/components/platform/records/use-open-record";
 import { useT } from "@/lib/i18n";
 import { photoNeeded } from "@/lib/staff-photo";
@@ -34,7 +36,11 @@ import { StaffAvatar } from "./staff-avatar";
 type Translate = ReturnType<typeof useT>;
 type Labels = ReturnType<typeof useStaffLabels>;
 
-const columns = (t: Translate, l: Labels): readonly ResourceColumn<AdminStaffRow>[] => [
+const columns = (
+  t: Translate,
+  l: Labels,
+  coaches: boolean,
+): readonly ResourceColumn<AdminStaffRow>[] => [
   {
     id: "name",
     header: t("console.staff.list.col.name"),
@@ -53,7 +59,15 @@ const columns = (t: Translate, l: Labels): readonly ResourceColumn<AdminStaffRow
         />
         <span className="min-w-0">
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1 font-semibold">
-            <bdi dir="auto">{r.staff.displayName}</bdi>
+            <PersonHoverCard
+              avatar={r.avatar}
+              name={r.staff.displayName}
+              profileHref={staffProfilePath(r.staff.id, coaches)}
+              roleLabel={l.title(r.staff.title)}
+              userId={r.staff.userId}
+            >
+              <bdi dir="auto">{r.staff.displayName}</bdi>
+            </PersonHoverCard>
             {/* ui.md "Staff official photos": a chip beside the avatar, never a badge on it. */}
             {photoNeeded(r.officialPhoto) ? (
               <AttentionChip label={t("staffPhoto.needed")} status="warning" />
@@ -169,7 +183,7 @@ export function StaffView({ coaches = false }: { coaches?: boolean }) {
   const canInvite = useStaffInvites().data?.canInvite ?? false;
   // `?open=<staff id>` (record links, ⌘K, QR codes) opens that person's 360 profile.
   const [, , requested] = useOpenRecord(staff.rows, (r) => r.staff.id);
-  const cols = useMemo(() => columns(t, l), [t, l]);
+  const cols = useMemo(() => columns(t, l, coaches), [t, l, coaches]);
   const titles = [...new Set((staff.rows ?? []).map((r) => r.staff.title))];
   const sports = [...new Set((staff.rows ?? []).flatMap((r) => r.staff.sports))];
   const open = (r: AdminStaffRow) => void navigate(`${base}/${r.staff.id}`);

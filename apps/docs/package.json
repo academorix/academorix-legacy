@@ -15,7 +15,8 @@
     "build:cf": "node scripts/check-worker-entry.mjs && opennextjs-cloudflare build",
     "smoke:cf": "node scripts/worker-smoke.mjs",
     "preview:cf": "node scripts/check-worker-entry.mjs && opennextjs-cloudflare build && opennextjs-cloudflare preview",
-    "test": "node --test scripts/*.test.mjs"
+    "test": "node --test scripts/*.test.mjs",
+    "screenshots": "node scripts/screenshots.mjs"
   },
   "dependencies": {
     "@academorix/brand": "workspace:^",
@@ -43,6 +44,7 @@
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
+    "playwright": "catalog:",
     "postcss": "catalog:",
     "tailwindcss": "catalog:",
     "typescript": "catalog:",

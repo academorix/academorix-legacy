@@ -1,8 +1,9 @@
+import catalogue from "./shots.catalogue.json";
 import generated from "./shots.generated.json";
 import type { Lang } from "./i18n";
 
 /**
- * The screenshot catalogue. Every capture is made by `scripts/screenshots.mjs` from the demo world
+ * The screenshot catalogue (the data is lib/shots.catalogue.json, so the script reads it too). Every capture is made by `scripts/screenshots.mjs` from the demo world
  * (Playwright against the preview), per language and per colour mode, into `public/shots/<lang>/<mode>/<id>.png`,
  * and listed in `shots.generated.json`. Nothing here is a picture; it names the screen to capture and
  * carries the words (caption and alt text per language, English first, then Arabic; a language
@@ -20,40 +21,9 @@ export type ShotSpec = {
   alt: Partial<Record<Lang, string>> & { en: string };
 };
 
-export const SHOTS = {
-  "console-structure": {
-    app: "console",
-    path: "/academy/organizations",
-    as: "reem@elite.academy",
-    width: 1440,
-    height: 900,
-    caption: {
-      en: "The academy structure in the console: branches and regions.",
-      ar: "هيكل الأكاديمية في لوحة التحكم: الفروع والمناطق.",
-    },
-    alt: {
-      en: "The console's Organizations page for Elite Sports Academy, listing its branches.",
-      ar: "صفحة المؤسسات في لوحة التحكم لأكاديمية إيليت الرياضية، وفيها قائمة الفروع.",
-    },
-  },
-  "console-seasons": {
-    app: "console",
-    path: "/academy/seasons",
-    as: "reem@elite.academy",
-    width: 1440,
-    height: 900,
-    caption: {
-      en: "Seasons in the console, with their registration windows.",
-      ar: "المواسم في لوحة التحكم مع فترات التسجيل.",
-    },
-    alt: {
-      en: "The console's Seasons page for Elite Sports Academy.",
-      ar: "صفحة المواسم في لوحة التحكم لأكاديمية إيليت الرياضية.",
-    },
-  },
-} as const satisfies Record<string, ShotSpec>;
+export const SHOTS = catalogue as unknown as Record<ShotId, ShotSpec>;
 
-export type ShotId = keyof typeof SHOTS;
+export type ShotId = keyof typeof catalogue;
 
 type Manifest = Record<string, true>;
 

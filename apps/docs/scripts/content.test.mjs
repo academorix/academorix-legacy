@@ -4,6 +4,8 @@
 //   - every internal link lands on an article (and a named heading, when it has an anchor)
 //   - every in-app help id (services/platform/support/help-articles.ts) lands on an article
 //   - TRANSLATIONS.md lists every article with its real Arabic / Russian state
+//   - every <Screenshot id> / <Video still> names a shot in lib/shots.catalogue.json, and every
+//     capture the manifest lists has its file in public/shots (en and ar, light and dark)
 //   - the assistant's help corpus is current with these articles (single source, see README)
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -174,4 +176,29 @@ test("the assistant's help corpus is current with these articles", () => {
     { cwd: services, encoding: "utf8" },
   );
   assert.equal(r.status, 0, `${r.stderr}${r.stdout}`);
+});
+
+test("screenshots and stills name catalogue shots, and the manifest matches the files", () => {
+  const catalogue = JSON.parse(readFileSync(join(app, "lib", "shots.catalogue.json"), "utf8"));
+  const manifest = JSON.parse(readFileSync(join(app, "lib", "shots.generated.json"), "utf8"));
+  for (const file of all.filter((f) => f.endsWith(".mdx"))) {
+    const src = readFileSync(join(content, file), "utf8");
+    for (const [, id] of src.matchAll(/<Screenshot[^>]*\bid="([^"]+)"/g)) {
+      assert.ok(
+        catalogue[id],
+        `${file}: <Screenshot id="${id}"> is not in lib/shots.catalogue.json`,
+      );
+    }
+    for (const [, id] of src.matchAll(/<Video[^>]*\bstill="([^"]+)"/g)) {
+      assert.ok(catalogue[id], `${file}: <Video still="${id}"> is not in lib/shots.catalogue.json`);
+    }
+  }
+  for (const key of Object.keys(manifest)) {
+    const [lang, mode, id] = key.split("/");
+    assert.ok(catalogue[id], `shots.generated.json lists ${key}, which is not in the catalogue`);
+    assert.ok(
+      existsSync(join(app, "public", "shots", lang, mode, `${id}.png`)),
+      `shots.generated.json lists ${key}, but its file is missing`,
+    );
+  }
 });

@@ -1,0 +1,32 @@
+{
+  "console-structure": {
+    "app": "console",
+    "path": "/academy/organizations",
+    "as": "reem@elite.academy",
+    "width": 1440,
+    "height": 900,
+    "caption": {
+      "en": "The academy structure in the console: branches and regions.",
+      "ar": "هيكل الأكاديمية في لوحة التحكم: الفروع والمناطق."
+    },
+    "alt": {
+      "en": "The console's Organizations page for Elite Sports Academy, listing its branches.",
+      "ar": "صفحة المؤسسات في لوحة التحكم لأكاديمية إيليت الرياضية، وفيها قائمة الفروع."
+    }
+  },
+  "console-seasons": {
+    "app": "console",
+    "path": "/academy/seasons",
+    "as": "reem@elite.academy",
+    "width": 1440,
+    "height": 900,
+    "caption": {
+      "en": "Seasons in the console, with their registration windows.",
+      "ar": "المواسم في لوحة التحكم مع فترات التسجيل."
+    },
+    "alt": {
+      "en": "The console's Seasons page for Elite Sports Academy.",
+      "ar": "صفحة المواسم في لوحة التحكم لأكاديمية إيليت الرياضية."
+    }
+  }
+}

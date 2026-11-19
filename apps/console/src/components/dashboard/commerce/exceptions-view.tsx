@@ -30,7 +30,7 @@ import { ReasonDialog } from "../reason-dialog";
 import { SettingsFields } from "../settings/kit";
 import { Panel } from "../ui";
 import { AdjustForm } from "./entitlements-view";
-import { NoAccess, PermButton, useCommerceCan, useCommerceToasts } from "./kit";
+import { NoAccess, PermButton, useCommerceToasts } from "./kit";
 import {
   affectedPeople,
   exceptionFacts,
@@ -147,11 +147,9 @@ export function ExceptionsView() {
   const resolve = useResolveEntitlementExceptions();
   const { errorText } = useCommerceToasts();
   const extraSel = useSelection();
-  // N6: waits for a per-caller `canDecide` / `canResolve` on the extras and exceptions answers; until
-  // then the console role's grant hides the action (extras.decide / entitlements.adjust, as the
-  // server's routes require) and the server still decides every write.
-  const canDecide = useCommerceCan("extras.decide");
-  const canResolve = useCommerceCan("entitlements.adjust");
+  // The server's answers say whether this person may decide an extra / resolve an exception.
+  const canDecide = extras.data?.canDecide ?? false;
+  const canResolve = exceptions.data?.canResolve ?? false;
   const sels: Record<ExceptionKindId, ReturnType<typeof useSelection>> = {
     payg_held: useSelection(),
     pack_reversed: useSelection(),

@@ -28,6 +28,13 @@ const LIST_KEYS = new Set(["checks", "specs", "chips", "points", "bullets", "ite
 /** Never read: pictures, SEO and settings are not the page's words. */
 const SKIP_KEYS = new Set(["seo", "shot", "shots", "photo", "image", "icon", "frame", "settings"]);
 
+/**
+ * A feature the site marks "Beta" or "Coming" is never quoted as a plain fact: the first line of the
+ * item or section that carries the status gets the site's own word after it (the lead's rule: claim
+ * only what is built).
+ */
+const STATUS_WORD: Readonly<Record<string, string>> = { beta: "Beta", coming: "Coming" };
+
 /** One line of text: collapsed whitespace. */
 const line = (s: string): string => s.replace(/\s+/g, " ").trim();
 
@@ -46,6 +53,9 @@ export function pageText(sections: unknown, limit = 400): string[] {
       return;
     }
     if (!node || typeof node !== "object") return;
+    const status = (node as { status?: unknown }).status;
+    const word = typeof status === "string" ? STATUS_WORD[status] : undefined;
+    const first = out.length;
     for (const [k, v] of Object.entries(node)) {
       if (SKIP_KEYS.has(k)) continue;
       if (typeof v === "string") {
@@ -56,6 +66,7 @@ export function pageText(sections: unknown, limit = 400): string[] {
         walk(v, depth + 1);
       }
     }
+    if (word && out.length > first) out[first] = `${out[first]} (${word})`;
   };
   walk(sections, 0);
   return out;

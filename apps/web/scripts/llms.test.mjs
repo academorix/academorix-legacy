@@ -229,3 +229,32 @@ test("the /llms-full.txt route is static, English, and leaves hidden and noindex
   assert.match(route, /!d\.seo\.noIndex && !isHiddenPath\(pathOf\(d\), hidden\)/);
   assert.match(route, /text\/plain; charset=utf-8/);
 });
+
+test("a feature marked Beta or Coming is never a plain fact in /llms-full.txt", () => {
+  const sections = [
+    {
+      _type: "list",
+      items: [
+        { title: "Wallet passes", body: "Cards in the wallet.", status: "coming" },
+        { title: "Reminders", body: "Drafted for you.", status: "beta" },
+        { title: "Scheduling", body: "One timetable.", status: "shipped" },
+        { title: "Attendance", body: "A register." },
+      ],
+    },
+  ];
+  assert.deepEqual(pageText(sections), [
+    "Wallet passes (Coming)",
+    "Cards in the wallet.",
+    "Reminders (Beta)",
+    "Drafted for you.",
+    "Scheduling",
+    "One timetable.",
+    "Attendance",
+    "A register.",
+  ]);
+  // A section-level status marks the section's first line.
+  assert.deepEqual(pageText([{ title: "AI", body: "Briefs.", status: "beta" }]), [
+    "AI (Beta)",
+    "Briefs.",
+  ]);
+});

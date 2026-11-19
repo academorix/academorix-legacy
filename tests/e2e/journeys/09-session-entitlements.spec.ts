@@ -125,26 +125,49 @@ async function coachesFor(owner: LiveApi, teamId: string, draft: (c: string[]) =
   throw new Error(`no coach of the team can take the session: ${blocks.join("; ")}`);
 }
 
+/** Later starts tried, in steps of 90 minutes (a session lasts 60), when the team's coach is busy at the first. */
+const SLOT_TRIES = 12;
+
+/**
+ * A session about `minutes` from now. The seed's board has sessions of its own, relative to the clock like this one,
+ * and the team's only coach can be on one of them at that very time (`coach_double_booked`, train 11 at 03:13): the
+ * slot moves on in 90-minute steps until the server's preview books cleanly, and says why when none does.
+ */
 async function newSession(owner: LiveApi, teamId: string, title: string, minutes: number) {
-  const startLocal = localStart(minutes);
-  const draft = (coachStaffIds: string[]): JsonObject => ({
-    teamId,
-    kind: "training",
-    title,
-    startLocal,
-    durationMinutes: 60,
-    resourceIds: [],
-    coachStaffIds,
-    recurrence: null,
-    skipBreaks: false,
-    rsvp: {
-      required: false,
-      opensDaysBefore: 7,
-      closesHoursBefore: 0,
-      reminderHoursBefore: null,
-    },
-  });
-  const coachStaffIds = await coachesFor(owner, teamId, draft);
+  const draftAt =
+    (startLocal: string) =>
+    (coachStaffIds: string[]): JsonObject => ({
+      teamId,
+      kind: "training",
+      title,
+      startLocal,
+      durationMinutes: 60,
+      resourceIds: [],
+      coachStaffIds,
+      recurrence: null,
+      skipBreaks: false,
+      rsvp: {
+        required: false,
+        opensDaysBefore: 7,
+        closesHoursBefore: 0,
+        reminderHoursBefore: null,
+      },
+    });
+  let draft = draftAt(localStart(minutes));
+  let coachStaffIds: string[] | null = null;
+  const refusals: string[] = [];
+  for (let k = 0; k < SLOT_TRIES && !coachStaffIds; k++) {
+    draft = draftAt(localStart(minutes + k * 90));
+    try {
+      coachStaffIds = await coachesFor(owner, teamId, draft);
+    } catch (e) {
+      refusals.push(e instanceof Error ? e.message : String(e));
+    }
+  }
+  if (!coachStaffIds)
+    throw new Error(
+      `no slot in ${SLOT_TRIES} tries could take the session: ${refusals.join(" | ")}`,
+    );
   const created = expectOk(
     await owner.post("/schedule/sessions", { ...draft(coachStaffIds), acknowledgeWarnings: true }),
     "POST /schedule/sessions",

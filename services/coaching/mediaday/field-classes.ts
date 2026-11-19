@@ -22,6 +22,7 @@ export const FIELD_CLASSES = defineFieldClasses({
     providerRef: "personal",
     failureCode: "internal",
     attempts: "internal",
+    retryAfter: "internal",
     createdAt: "internal",
     startedAt: "internal",
     finishedAt: "internal",

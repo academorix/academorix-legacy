@@ -21,6 +21,7 @@ CREATE TABLE portrait_jobs (
   provider_ref       text NULL,                     -- the provider's own handle, kept so a withdrawal can delete its copy
   failure_code       text NULL,                     -- a closed word, never the provider's error text
   attempts           integer NOT NULL DEFAULT 0,
+  retry_after        timestamptz NULL,              -- a retry waits until this instant (backoff)
   created_at         timestamptz NOT NULL,
   started_at         timestamptz NULL,
   finished_at        timestamptz NULL,
@@ -96,8 +97,11 @@ END $$;
 
 -- mediaday: the worker's claim. One call takes ONE job across academies, `FOR UPDATE SKIP LOCKED`,
 -- so overlapping runs never take the same job, and answers its tenant id and job id ONLY (the
--- worker then enters the academy under its own RLS context). A job left `running` for 15 minutes
--- (a dead worker) is taken again while attempts remain, and failed (`timeout`) when none do.
+-- worker then enters the academy under its own RLS context). A queued job waits while its
+-- `retry_after` (the backoff set when an attempt failed) is in the future. A job left `running`
+-- for 15 minutes (a dead worker) is put back (`running -> queued`, as the domain table has it) and
+-- taken again; the worker fails it for good (`timeout`) when that was its last attempt, so every
+-- terminal change is the worker's and its photos are released there.
 -- The bypass is transaction-local and turned off before the function returns; application code
 -- never sets `app.bypass_rls`.
 CREATE OR REPLACE FUNCTION mediaday_claim_job() RETURNS TABLE (out_tenant uuid, out_job uuid)
@@ -109,29 +113,25 @@ DECLARE
   c_prior text;
 BEGIN
   PERFORM set_config('app.bypass_rls', 'on', true);
-  WITH stale AS (
-    UPDATE portrait_jobs j
-       SET status = 'failed', failure_code = 'timeout', finished_at = now(), updated_at = now(),
-           version = j.version + 1
-     WHERE j.status = 'running' AND j.started_at < now() - interval '15 minutes' AND j.attempts >= 3
-    RETURNING j.id, j.tenant_id)
-  INSERT INTO portrait_events (id, tenant_id, job_id, from_status, to_status, at, actor_id)
-  SELECT gen_random_uuid(), s.tenant_id, s.id, 'running', 'failed', now(), NULL FROM stale s;
-
   SELECT j.id, j.tenant_id, j.status INTO c_id, c_tenant, c_prior
     FROM portrait_jobs j
-   WHERE j.status = 'queued'
-      OR (j.status = 'running' AND j.started_at < now() - interval '15 minutes' AND j.attempts < 3)
+   WHERE (j.status = 'queued' AND (j.retry_after IS NULL OR j.retry_after <= now()))
+      OR (j.status = 'running' AND j.started_at < now() - interval '15 minutes')
    ORDER BY j.created_at
    LIMIT 1 FOR UPDATE SKIP LOCKED;
 
   IF c_id IS NOT NULL THEN
+    -- A dead worker's job goes back to the queue first, so the trail reads as the domain allows.
+    IF c_prior = 'running' THEN
+      INSERT INTO portrait_events (id, tenant_id, job_id, from_status, to_status, at, actor_id)
+      VALUES (gen_random_uuid(), c_tenant, c_id, 'running', 'queued', now(), NULL);
+    END IF;
     UPDATE portrait_jobs j
        SET status = 'running', attempts = j.attempts + 1, started_at = now(), updated_at = now(),
-           version = j.version + 1
+           retry_after = NULL, version = j.version + 1
      WHERE j.id = c_id;
     INSERT INTO portrait_events (id, tenant_id, job_id, from_status, to_status, at, actor_id)
-    VALUES (gen_random_uuid(), c_tenant, c_id, c_prior, 'running', now(), NULL);
+    VALUES (gen_random_uuid(), c_tenant, c_id, 'queued', 'running', now(), NULL);
   END IF;
 
   PERFORM set_config('app.bypass_rls', '', true);

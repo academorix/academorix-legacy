@@ -97,4 +97,26 @@ describe("mediaday isolation", () => {
     const again = await claim();
     expect(again.map((r) => r.out_job)).not.toContain(first[0]!.out_job);
   });
+  it("a retry waits for its retry_after", async () => {
+    const waiting = newPublicId("athlete");
+    await insertJob(B, waiting);
+    await withTenant(orm, { tenantID: B }, async (em) => {
+      await em.execute(
+        `UPDATE portrait_jobs SET retry_after = now() + interval '1 hour' WHERE athlete_id = ?::uuid`,
+        [fromPublicId("athlete", waiting)],
+      );
+    });
+    await withGlobal(orm, (em) =>
+      em.execute(`SELECT out_tenant, out_job FROM mediaday_claim_job()`),
+    );
+    // Whatever else the claim took, the job still inside its backoff stayed queued.
+    const status = await withTenant(orm, { tenantID: B }, async (em) => {
+      const [r] = await em.execute<{ status: string }[]>(
+        `SELECT status FROM portrait_jobs WHERE athlete_id = ?::uuid`,
+        [fromPublicId("athlete", waiting)],
+      );
+      return r!.status;
+    });
+    expect(status).toBe("queued");
+  });
 });

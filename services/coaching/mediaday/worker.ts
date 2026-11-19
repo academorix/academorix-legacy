@@ -14,6 +14,7 @@ import { recordSystemAudit } from "./audit-publish";
 import { PortraitEventRow, PortraitJobRow, type PortraitJobEntity } from "./entities";
 import { isRetryableFailure, type PortraitFailureCode } from "./failure";
 import { getOrm } from "./orm";
+import { releaseInputs } from "./cleanup";
 import { checkFiles, readBytes, removeFiles, RESULT_PURPOSE, storeResult } from "./portrait-files";
 import { portraitProvider } from "./provider";
 
@@ -105,6 +106,8 @@ async function settleFailure(
     row.failureCode = code;
     row.updatedAt = now;
     row.version += 1;
+    // Backoff: a retry waits `attempts` minutes (1, then 2, ...) before the claim may take it.
+    if (to === "queued") row.retryAfter = new Date(now.getTime() + attempts * 60_000);
     if (to === "failed") row.finishedAt = now;
     await em.flush();
     return { athleteId: row.athleteId as string };
@@ -122,8 +125,12 @@ async function settleFailure(
       ],
       dedupeKey: `portrait.failed:${c.jobId}:${attempts}`,
     });
+  // Failed for good: its photos go (by id), unless another live job of the athlete names them.
+  if (to === "failed") await releaseInputs(c.tenantId, c.jobId, { authData: systemAuth(c) });
   return to === "failed" ? "failed" : "retry";
 }
+
+const systemAuth = (c: Claimed) => authAs({ tenantID: c.tenantId, name: ACTOR });
 
 /** Run one claimed job end to end. Never throws for a provider or file problem. */
 export async function processJob(c: Claimed): Promise<Outcome> {
@@ -146,6 +153,9 @@ export async function processJob(c: Claimed): Promise<Outcome> {
     ],
     dedupeKey: `portrait.started:${c.jobId}:${attempts}`,
   });
+
+  // A job a dead worker kept past its last attempt ends here, as a timeout.
+  if (attempts > PORTRAIT_MAX_ATTEMPTS) return settleFailure(c, attempts, "timeout");
 
   // The photos must still exist and be clean (a withdrawal may have removed them).
   const input = await (async () => {
@@ -184,22 +194,36 @@ export async function processJob(c: Claimed): Promise<Outcome> {
     return settleFailure(c, attempts, "result_unusable");
   }
 
-  const resultFileId = await storeResult(athleteId, result.portrait, system);
-  const settled = await withTenant(orm, { tenantID: c.tenantId }, async (em) => {
-    const locked = await lockClaimed(em, c.jobId, attempts);
-    if (!locked) return false;
-    const now = new Date();
-    addEvent(em, c.tenantId, c.jobId, "running", "succeeded", now);
-    locked.status = "succeeded";
-    locked.resultFileId = resultFileId as never;
-    locked.providerRef = result.providerRef;
-    locked.failureCode = null;
-    locked.finishedAt = now;
-    locked.updatedAt = now;
-    locked.version += 1;
-    await em.flush();
-    return true;
-  });
+  // Storing the portrait and settling the job: whatever throws, undo what this attempt made (the
+  // provider's copy and the stored file, by id) and fail the attempt with a code, never a text.
+  let resultFileId: string | null = null;
+  let settled = false;
+  try {
+    resultFileId = await storeResult(athleteId, result.portrait, system);
+    const stored = resultFileId;
+    settled = await withTenant(orm, { tenantID: c.tenantId }, async (em) => {
+      const locked = await lockClaimed(em, c.jobId, attempts);
+      if (!locked) return false;
+      const now = new Date();
+      addEvent(em, c.tenantId, c.jobId, "running", "succeeded", now);
+      locked.status = "succeeded";
+      locked.resultFileId = stored as never;
+      locked.providerRef = result.providerRef;
+      locked.failureCode = null;
+      locked.retryAfter = null;
+      locked.finishedAt = now;
+      locked.updatedAt = now;
+      locked.version += 1;
+      await em.flush();
+      return true;
+    });
+  } catch {
+    warn("mediaday: storing or settling a portrait failed", { job: c.jobId });
+    await provider.remove(result.providerRef).catch(() => undefined);
+    if (resultFileId)
+      await removeFiles(athleteId, RESULT_PURPOSE, [resultFileId], system).catch(() => undefined);
+    return settleFailure(c, attempts, "provider_failed");
+  }
   if (!settled) {
     // Another worker took the job over: drop what this attempt made.
     await removeFiles(athleteId, RESULT_PURPOSE, [resultFileId], system).catch(() => undefined);

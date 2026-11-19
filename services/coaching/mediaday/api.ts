@@ -26,6 +26,7 @@ import {
   type Page,
 } from "./authz";
 import { idempotencyStore } from "./cache";
+import { releaseInputs } from "./cleanup";
 import { PortraitEventRow, PortraitJobRow } from "./entities";
 import { getOrm } from "./orm";
 import { attachToAthlete, checkFiles } from "./portrait-files";
@@ -112,7 +113,6 @@ export const requestPortrait = api(
           if (live > 0) throw alreadyLive();
           // Hook point (MD-2 / MD-4): the AI-portrait consent and the input checks go here.
           await checkFiles(req.athleteId, req.referenceFileId, req.kitFileIds);
-          await attachToAthlete(req.athleteId, [req.referenceFileId, ...req.kitFileIds]);
 
           const now = new Date();
           const out = await withTenant(orm, a, async (em) => {
@@ -130,6 +130,7 @@ export const requestPortrait = api(
               providerRef: null,
               failureCode: null,
               attempts: 0,
+              retryAfter: null,
               createdAt: now,
               startedAt: null,
               finishedAt: null,
@@ -152,6 +153,17 @@ export const requestPortrait = api(
             if (e instanceof UniqueConstraintViolationException) throw alreadyLive();
             throw e;
           });
+          // The job is in (a racing request already failed above, with nothing attached). Now the
+          // photos become the athlete's; attaching is all-or-nothing, so a failure leaves nothing
+          // attached and the job is removed again.
+          try {
+            await attachToAthlete(req.athleteId, [req.referenceFileId, ...req.kitFileIds]);
+          } catch (e) {
+            await withTenant(orm, a, (em) =>
+              em.nativeDelete(PortraitJobRow, { id: out.id as never, status: "queued" }),
+            ).catch(() => undefined);
+            throw e;
+          }
           await recordAudit(a, a.tenantID, {
             action: "portrait.requested",
             scopePath: auditScopePath(a),
@@ -285,6 +297,8 @@ export const cancelPortrait = api(
             await em.flush();
             return portraitWire(row);
           });
+          // Cancelled: its photos go by id, unless another live job of the athlete names them.
+          await releaseInputs(a.tenantID, out.id, undefined);
           await recordAudit(a, a.tenantID, {
             action: "portrait.cancelled",
             scopePath: auditScopePath(a),

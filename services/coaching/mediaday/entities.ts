@@ -32,6 +32,8 @@ export const PortraitJobRow = defineEntity({
     /** A closed word (see `failure.ts`), never the provider's own error text. */
     failureCode: p.text().nullable(),
     attempts: p.integer(),
+    /** A retry waits until this instant (backoff: attempts minutes after a failed attempt). */
+    retryAfter: ts().nullable(),
     createdAt: ts(),
     startedAt: ts().nullable(),
     finishedAt: ts().nullable(),

@@ -33,16 +33,33 @@ table before changing anything.
 
 ## Known limits (decisions to confirm)
 
-- Only staff with `mediaday.manage` request, list and cancel; the check is "held anywhere" and the
-  athlete is only checked to exist and be active, so a branch manager can request for an athlete
-  of another branch. The guardian flows and reach narrowing are MD-5.
+- Only staff with `mediaday.manage` request, list and cancel, and only owners and admins hold it
+  (through `*`; branch managers do not). The check is "held anywhere" and the athlete is only
+  checked to exist and be active, so the key must not go to branch managers until reach narrowing
+  exists. Reach narrowing and the guardian flows are MD-5.
 - No consent check yet: neither the athlete's photo consent nor the separate AI-portrait consent
-  (MD-2) is read. That is why the module stays off and `resultUrl` stays null; the hook point is in
-  `requestPortrait`.
+  (MD-2) is read. That is why the module stays off (staging and production) and `resultUrl` stays
+  null. MD-2 must put the check in BOTH `requestPortrait` and `processJob` (a withdrawal can land
+  while a job waits) and in `getPortrait`.
 - Cancel only while queued (the domain rules forbid cancelling a running job).
 - A job requested while the flag was on still finishes if the flag is switched off meanwhile.
 - Account erasure clears the staff link only; the portraits are the athlete's records and go with
   the athlete's consent withdrawal (`purge.ts`, MD-7), tenant erasure and files' own erasure.
+- Photos: a job that ends cancelled or failed for good deletes its reference and kit photos by id
+  (`cleanup.ts`, unless another live job of the athlete names them); a succeeded job KEEPS them for
+  now. How long a succeeded job's photos and portrait stay is the retention decision of the
+  withdrawal row (MD-7). Never put a file id in audit.
+
+## Owed to later rows
+
+- MD-2: consent check in `requestPortrait`, `processJob` and `getPortrait` (see above).
+- MD-5: sign a portrait only through `ownedFileUrl` as a derived, EXIF-free variant (variant-only
+  signing for `portrait_result`); strip GPS EXIF from the reference and kit photos before any real
+  provider; a provider timeout must stay under the 15-minute stale reclaim, or the running job needs
+  a heartbeat.
+- HEIC is not accepted (jpeg, png, webp): a HEIC upload is refused at request time.
+- The worker runs for a read-only academy (it acts as the system); decide with billing.
+- `purgeAthletePortraits` and a new job can race: the purge must cancel live jobs first (MD-7).
 
 ## PII
 

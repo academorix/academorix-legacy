@@ -6,8 +6,9 @@ method (`PORTRAIT_METHOD`, `studio-v1`): nobody types a prompt, and there is no 
 
 This is row MD-1 of ACA-1068: the service skeleton and the portrait JOB behind a provider
 interface with a LOCAL FAKE only (no real provider, no network). Server only, behind the `mediaday`
-module flag (off for the pilot and in production: every endpoint answers `failed_precondition`
-`mediaday_module_off` until an operator turns it on for an academy). Owner decision 16 Nov: build
+module flag (off in staging and production, `staging: false`; development may keep it on for local
+work: every endpoint answers `failed_precondition` `mediaday_module_off` until an operator turns it
+on for an academy). Owner decision 16 Nov: build
 it, keep it switched off until its privacy assessment is signed; nothing leaves the UAE.
 
 Service, database and client name: `mediaday`. Tenant and caller always come from AuthData.
@@ -31,9 +32,11 @@ The pure half (states, request shape, provider contract, allow-list, result chec
 
 | Key | Who | Reach |
 | --- | --- | --- |
-| `mediaday.manage` (L3) | owner, admin, branch manager | request, list and cancel portraits (`can(a, key, null)`: held anywhere in the academy) |
+| `mediaday.manage` (L3) | owner and admin only (through `*`) | request, list and cancel portraits (`can(a, key, null)`: held anywhere in the academy) |
 
-Guardian and athlete permissions belong to the review flow (MD-5).
+Branch managers do not hold it: the athlete is not narrowed to a branch yet, so reach narrowing
+and the guardian and athlete permissions belong to the review flow (MD-5), where the key may be
+given to branch managers.
 
 ## Endpoints
 
@@ -58,8 +61,34 @@ provider (`provider.ts`: today `fake`; any other name is `mediaday_provider_not_
 result (`checkPortraitResult`), stores it as a private `portrait_result` slot owned by the athlete
 and settles the job. A failure keeps a closed word (`failure.ts`: `provider_failed`,
 `result_unusable`, `files_missing`, `timeout`), never the provider's text; a retryable one goes back
-to the queue until `PORTRAIT_MAX_ATTEMPTS` (3). A job left running for 15 minutes is taken again, or
-failed with `timeout` when no attempts remain. Every status change is a `portrait_events` row.
+to the queue until `PORTRAIT_MAX_ATTEMPTS` (3), with a backoff (`retry_after` = `attempts` minutes
+after the failed attempt; the claim skips it until then). A job left running for 15 minutes is put
+back (`running -> queued` in the trail) and taken again; the worker ends it with `timeout` when that
+was its last attempt. Storing or settling a portrait that throws undoes the provider's copy and the
+stored file and fails the attempt (`provider_failed`). Every status change is a `portrait_events` row.
+
+Photos: the job row is written first, then the photos are attached to the athlete (all or nothing;
+if the attach fails the job is removed). A job that ends `cancelled` or failed for good deletes its
+reference and kit photos by id, unless another live job of the same athlete names them. A
+`succeeded` job keeps its photos for now: the retention decision belongs to MD-7. No file id is
+audited.
+
+## Owed to later rows
+
+- **MD-2 (consent):** the photo-consent and AI-portrait-consent check must sit in ALL of
+  `requestPortrait`, `processJob` (a withdrawal may land while a job waits) and `getPortrait` (the
+  result is shown only while consent stands).
+- **MD-5 (showing a portrait):** sign it through `ownedFileUrl` as a derived, EXIF-free variant only
+  (variant-only signing for `portrait_result`, like staff photos), and strip GPS EXIF from the
+  reference and kit photos before any real provider sees them. A real provider also needs its
+  timeout kept under the 15-minute stale reclaim, or a heartbeat on the running job.
+- **Inputs:** HEIC is not accepted (jpeg, png and webp only, as `checkPortraitResult` and
+  `PORTRAIT_IMAGE_MIME` say); the upload route accepts HEIC for the purpose, so a HEIC upload is
+  refused at request time with `mediaday_file_wrong_kind`.
+- **Read-only academy:** the worker runs for an academy that has gone read-only (it acts as the
+  system, outside the read-only middleware); decide with the billing rules whether it should wait.
+- **Purge race (MD-7):** `purgeAthletePortraits` and a new job for the same athlete can race: the
+  purge must take the athlete's live-job slot (cancel live jobs first) before deleting.
 
 ## Files
 

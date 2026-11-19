@@ -10771,6 +10771,7 @@
   "console.shell.scope": "Область",
   "console.shell.signOut": "Выйти",
   "console.shell.switchAcademy": "{academy} — сменить академию",
+  "console.shell.switchAcademyHint": "сменить академию",
   "console.shell.themeToDark": "Включить тёмную тему",
   "console.shell.themeToLight": "Включить светлую тему",
   "console.shell.toggleSidebar": "Показать или скрыть боковую панель",

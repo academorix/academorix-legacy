@@ -55,8 +55,21 @@ export const PAIRS: readonly ContrastPair[] = [
   p("focus", "background", 3),
   p("focus", "field-background", 3),
   p("mark", "background", 3),
+  // The key's ledge (L18, the keyline in light mode) on the page and on a card, and the lit edge
+  // (the mark) on the soft fill: UI components, 3:1 (the accent gate reads these, L22).
   p("keyline", "background", 3),
+  p("keyline", "surface", 3),
+  p("mark", "accent-soft", 3),
+  // The chosen segment's one edge on its track (THEME-S, lead 19 Nov): 3:1.
+  p("segment-edge", "field-background", 3),
 ];
+
+/** The required ratio the table declares for a pair; throws for a pair it does not declare. */
+export function pairMin(fg: TokenName, bg: TokenName): 4.5 | 3 {
+  const pair = PAIRS.find((x) => x.fg === fg && x.bg === bg);
+  if (!pair) throw new Error(`no declared contrast pair ${fg} on ${bg}`);
+  return pair.min;
+}
 
 export const MAX_SHIFT = 0.35;
 const STEP = 0.01;

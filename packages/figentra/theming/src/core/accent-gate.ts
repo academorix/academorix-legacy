@@ -15,6 +15,7 @@
  */
 
 import { contrastRatio, toOklch, type Oklch } from "./color";
+import { pairMin } from "./contrast";
 import { accentFamily, deriveAccent, linkFor, type AccentFamily } from "./derive";
 import { baselineTokens } from "./compute";
 import type { Finding } from "./findings";
@@ -42,17 +43,34 @@ function checksFor(
   const card = toOklch(base.surface);
   const edge = mode === "light" ? edgeBase.base : dim(face.base, 0.55);
   const lit = mode === "light" ? linkFor(edgeBase.base, mode) : dim(face.base, 0.82);
+  // Every threshold comes from the declared PAIRS (contrast.ts), never a number of its own here.
   const edgeChecks: Check[] = [
-    { what: "key ledge on the page", ratio: contrastRatio(edge, page), min: 3 },
-    { what: "key ledge on the card", ratio: contrastRatio(edge, card), min: 3 },
-    { what: "lit edge on soft fill", ratio: contrastRatio(lit, face.soft), min: 3 },
+    {
+      what: "key ledge on the page",
+      ratio: contrastRatio(edge, page),
+      min: pairMin("keyline", "background"),
+    },
+    {
+      what: "key ledge on the card",
+      ratio: contrastRatio(edge, card),
+      min: pairMin("keyline", "surface"),
+    },
+    {
+      what: "lit edge on soft fill",
+      ratio: contrastRatio(lit, face.soft),
+      min: pairMin("mark", "accent-soft"),
+    },
   ];
   return [
-    { what: "key text on key face", ratio: contrastRatio(face.foreground, face.base), min: 4.5 },
+    {
+      what: "key text on key face",
+      ratio: contrastRatio(face.foreground, face.base),
+      min: pairMin("accent-foreground", "accent"),
+    },
     {
       what: "text on soft fill",
       ratio: contrastRatio(face.softForeground, face.soft),
-      min: 4.5,
+      min: pairMin("accent-soft-foreground", "accent-soft"),
     },
     ...(mode === "dark" || !edges ? [] : edgeChecks),
   ];

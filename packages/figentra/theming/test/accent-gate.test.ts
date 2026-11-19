@@ -5,6 +5,7 @@ import {
   computeTheme,
   EMPTY_TENANT_THEME,
   type TenantThemeInput,
+  pairMin,
 } from "../src";
 
 const theme = (primary: string | null, accent: string | null = null): TenantThemeInput => ({
@@ -57,5 +58,17 @@ function defs() {
 describe("a primary alone", () => {
   it("is judged on its text pairs only; the derived accent is not refused", () => {
     expect(accentGateFindings(theme("#1f6feb"))).toEqual([]);
+  });
+});
+
+describe("the accent gate's thresholds come from the declared pairs (lead, wave 9)", () => {
+  it("every edge and text pair it checks is declared in PAIRS with the ratio it uses", () => {
+    expect(pairMin("keyline", "background")).toBe(3);
+    expect(pairMin("keyline", "surface")).toBe(3);
+    expect(pairMin("mark", "accent-soft")).toBe(3);
+    expect(pairMin("accent-foreground", "accent")).toBe(4.5);
+    expect(pairMin("accent-soft-foreground", "accent-soft")).toBe(4.5);
+    // The chosen segment's edge on its track is gated too (THEME-S).
+    expect(pairMin("segment-edge", "field-background")).toBe(3);
   });
 });

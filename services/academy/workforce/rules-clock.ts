@@ -38,7 +38,11 @@ import {
  *   consistencyFlags(kind, lastKind: ClockKind | null): ClockWord[]
  *   pickShift(candidates: ShiftSpan[], moment: Date, times: ClockTimes, preferId?: string | null)
  *       -> ShiftSpan | null
- *   decidePhoneClock(input): { refused: "not_at_venue" | null; recordedOffline; atVenue; distanceM; flags }
+ *   type MissingLocation         "flag" | "refuse" (setting `workforce.clock.missingLocation`)
+ *   decidePhoneClock(input): { refused: "not_at_venue" | "location_required" | null; recordedOffline;
+ *                              atVenue; distanceM; flags }
+ *       input.missingLocation (default "flag"): with "refuse", a phone event with no reading at all
+ *       (`point` null) is `location_required`; a wide accuracy circle or a venue with no pin is not
  *   orderFlags(flags: Iterable<ClockWord>): ClockWord[]            closed-list order, no duplicates
  */
 
@@ -205,11 +209,21 @@ export interface PhoneClockInput {
   /** The kind of the person's last event before this one, or null. */
   lastKind: ClockKind | null;
   times: ClockTimes;
+  /**
+   * What a phone event with no location reading at all does (default "flag": recorded with
+   * `weak_location`). "refuse" is the stricter choice an academy may make.
+   */
+  missingLocation?: MissingLocation;
 }
 
+export type MissingLocation = "flag" | "refuse";
+
 export interface PhoneClockDecision {
-  /** `not_at_venue` when an own-phone event away from the venue may not be recorded. */
-  refused: "not_at_venue" | null;
+  /**
+   * `not_at_venue` when an own-phone event away from the venue may not be recorded;
+   * `location_required` when the phone sent no reading and the academy refuses that.
+   */
+  refused: "not_at_venue" | "location_required" | null;
   recordedOffline: boolean;
   atVenue: boolean | null;
   distanceM: number | null;
@@ -251,10 +265,14 @@ export function decidePhoneClock(input: PhoneClockInput): PhoneClockDecision {
   }
   for (const f of consistencyFlags(input.kind, input.lastKind)) flags.add(f);
 
+  // No reading at all (not just an imprecise one) under the academy's stricter choice: refused before
+  // anything is written. An unknown from a wide accuracy circle or a venue with no pin stays a flag.
   const refused =
-    atVenue === false && shift !== null && !shift.offSite && !shift.remoteAllowed
-      ? "not_at_venue"
-      : null;
+    input.missingLocation === "refuse" && input.point === null
+      ? "location_required"
+      : atVenue === false && shift !== null && !shift.offSite && !shift.remoteAllowed
+        ? "not_at_venue"
+        : null;
   return {
     refused,
     recordedOffline: offline,

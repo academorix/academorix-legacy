@@ -155,8 +155,8 @@ test("without the website capability Approvals is read only; nothing else is", (
   assert.equal(isReadOnlyItem(approvals, []), true);
   assert.equal(isReadOnlyItem(approvals, ["support", "roster"]), true);
   assert.equal(isReadOnlyItem(approvals, ["website"]), false);
-  for (const i of items.filter((i) => i.id !== "websiteApprovals"))
-    assert.equal(isReadOnlyItem(i, []), false, i.id);
+  for (const item of items.filter((i) => i.id !== "websiteApprovals"))
+    assert.equal(isReadOnlyItem(item, []), false, item.id);
 });
 
 test("Website paths find their own item; the overview does not swallow the others", () => {

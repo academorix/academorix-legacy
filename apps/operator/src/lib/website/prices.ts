@@ -221,7 +221,7 @@ export function effectiveDateOptions(earliestIso: string, count = 12): string[] 
   const t = Date.parse(earliestIso);
   if (Number.isNaN(t)) return [];
   const d = new Date(t + DUBAI_OFFSET_MS);
-  let year = d.getUTCFullYear();
+  const year = d.getUTCFullYear();
   let month = d.getUTCMonth();
   // The server sends a 1st; if it ever did not, start at the next one rather than offer a bad date.
   if (!isDubaiMonthStart(earliestIso)) month += 1;

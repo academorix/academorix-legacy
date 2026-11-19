@@ -33,7 +33,7 @@ export function privateSessionPrice(rate: Money, minutes: number, athletes: numb
 
 /**
  * One athlete's share of a booking's quote: the quote split evenly between the athletes, rounded
- * to a whole minor unit. This is the amount (before VAT) of the commerce order placed for that
+ * to a whole minor unit. This is the amount (on the quote's own basis: VAT is applied by the commerce order) of the commerce order placed for that
  * athlete's payer when the booking is accepted; scheduling's `placeOrders` and `ownShare` both use it.
  */
 export function privateSessionShare(price: Money, athletes: number): Money {
@@ -44,7 +44,7 @@ export function privateSessionShare(price: Money, athletes: number): Money {
 }
 
 /**
- * What one caller's family pays for a priced booking (before VAT, the basis of the quote): the sum
+ * What one caller's family pays for a priced booking (on the quote's own basis, before the display or order VAT rule): the sum
  * of the shares of the athletes whose payer is the caller, exactly as the orders are placed at accept
  * (an athlete with no payer on file gets no order). `null` when the booking is free, when the caller
  * pays for none of its athletes, or when nothing is due (the same words the view uses for "free").

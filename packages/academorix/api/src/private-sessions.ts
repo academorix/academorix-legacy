@@ -68,8 +68,9 @@ export interface PrivateBookingView {
   price: Money | null;
   /**
    * For a proposal: what the caller's family pays, the server's own figure (the caller's share of
-   * `price`, the rule the orders use at accept, before VAT). Show this, never `price`, as the family's
-   * amount, and send it back as `priceSeen` on accept. `null`: free, not the caller's to pay, or the
+   * `price`, the rule the orders use at accept; on the same basis as `price`, so VAT is applied by
+   * the display rule, never here). Show it through the price display like `price`, and send it back
+   * UNCHANGED as `priceSeen` on accept (never the shown, VAT-converted figure). `null`: free, not the caller's to pay, or the
    * booking is not a proposal.
    */
   ownPrice: Money | null;

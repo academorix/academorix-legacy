@@ -2010,7 +2010,7 @@ export const endpointSpecs = {
       resource: "privateSessions",
       op: "action",
       method: "PUT",
-      params: ["id"],
+      params: ["id", "priceSeen"],
       invalidates: ["privateSessions", "admin", "audit", "commerce"],
       idempotent: true,
     },

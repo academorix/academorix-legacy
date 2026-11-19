@@ -119,7 +119,8 @@ export interface PrivateBookingViewWire {
   price: MoneyWire | null;
   /**
    * For a proposal: what the caller's family pays (the caller's share of `price`, the same rule the
-   * orders use at accept, before VAT). `null` when the session is free, the caller pays for none of
+   * orders use at accept, on the same basis as `price`: VAT is applied by the display rule and the
+   * order, not here). `null` when the session is free, the caller pays for none of
    * its athletes, or the booking is not a proposal.
    */
   ownPrice: MoneyWire | null;

@@ -2,6 +2,7 @@ import { usePresenceRoom } from "@academorix/api/react";
 import { roomId, type RoomId, type RoomView } from "@academorix/collaboration";
 import { useTenant } from "@academorix/tenancy";
 import { Pencil } from "@gravity-ui/icons";
+import { Avatar, Chip } from "@heroui/react";
 import { createContext, useContext, type ReactNode } from "react";
 
 import { PresenceLiveRegion } from "@/components/dashboard/presence/live-region";
@@ -104,24 +105,29 @@ export function SiteSectionMarker({ sectionId }: { sectionId: string }) {
       ? t("console.website.coedit.editingSectionMore", { names, count: on.length - NAMED })
       : t("console.website.coedit.editingSection", { names, count: on.length });
   return (
-    <span
-      className="inline-flex h-6 shrink-0 items-center gap-1.5 rounded-full bg-default ps-0.5 pe-2 type-caption font-semibold! text-default-foreground ring-1 ring-border"
+    <Chip
+      className="h-6 shrink-0 gap-1.5 bg-default ps-0.5 pe-2 text-default-foreground ring-1 ring-border"
       data-testid="site-section-editing"
+      size="sm"
       title={sentence}
+      variant="soft"
     >
       <span aria-hidden className="flex -space-x-0.5 rtl:space-x-reverse">
         {on.slice(0, SHOWN).map((p) => (
-          <span
-            key={p.userId}
-            className="inline-flex size-5 items-center justify-center rounded-full type-caption font-semibold! text-accent-foreground ring-2 ring-default"
-            style={{ background: participantColour(p.colour) }}
-          >
-            {initials(p.name)}
-          </span>
+          <Avatar key={p.userId} className="size-5 ring-2 ring-default" size="sm">
+            <Avatar.Fallback
+              className="type-caption font-semibold! text-accent-foreground"
+              style={{ background: participantColour(p.colour) }}
+            >
+              {initials(p.name)}
+            </Avatar.Fallback>
+          </Avatar>
         ))}
       </span>
-      <span aria-hidden>{t("console.website.coedit.editingShort")}</span>
+      <Chip.Label aria-hidden className="font-semibold!">
+        {t("console.website.coedit.editingShort")}
+      </Chip.Label>
       <span className="sr-only">{sentence}</span>
-    </span>
+    </Chip>
   );
 }

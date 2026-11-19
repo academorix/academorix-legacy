@@ -67,7 +67,7 @@ export function RowMark() {
   return (
     <span
       aria-hidden
-      className="pointer-events-none absolute inset-y-2 start-0.5 w-0.5 rounded-full bg-accent"
+      className="pointer-events-none absolute inset-y-2 start-0.5 w-0.5 rounded-control bg-accent"
       data-selected-mark=""
     />
   );

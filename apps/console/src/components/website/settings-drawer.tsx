@@ -257,7 +257,7 @@ function WholeSite({
             <Button
               key={j}
               aria-current={current === j ? "true" : undefined}
-              className="h-auto min-h-8 justify-start rounded-control px-2.5 py-1 text-start type-small leading-snug font-normal! text-muted relative before:absolute before:inset-y-1.5 before:start-0 before:w-0.75 before:rounded-full data-[current=true]:bg-accent-soft data-[current=true]:font-semibold data-[current=true]:text-foreground data-[current=true]:before:bg-accent"
+              className="h-auto min-h-8 justify-start rounded-control px-2.5 py-1 text-start type-small leading-snug font-normal! text-muted relative before:absolute before:inset-y-1.5 before:start-0 before:w-0.75 before:rounded-control data-[current=true]:bg-accent-soft data-[current=true]:font-semibold data-[current=true]:text-foreground data-[current=true]:before:bg-accent"
               data-current={current === j}
               size="sm"
               variant="ghost"

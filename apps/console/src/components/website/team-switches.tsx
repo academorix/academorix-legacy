@@ -295,11 +295,11 @@ export function TeamsPublicPreview({ view, host }: { view: SiteTeamsView; host: 
       >
         <div className="flex items-center gap-3 bg-surface-secondary px-3 py-2.5">
           <span aria-hidden className="flex gap-1.5">
-            <span className="size-2.5 rounded-full bg-default" />
-            <span className="size-2.5 rounded-full bg-default" />
-            <span className="size-2.5 rounded-full bg-default" />
+            <span className="size-2.5 rounded-control bg-default" />
+            <span className="size-2.5 rounded-control bg-default" />
+            <span className="size-2.5 rounded-control bg-default" />
           </span>
-          <span className="min-w-0 flex-1 truncate rounded-full bg-background px-3 py-1 text-center font-mono! type-caption text-muted">
+          <span className="min-w-0 flex-1 truncate rounded-control bg-background px-3 py-1 text-center font-mono! type-caption text-muted">
             {host ? `${host}/teams` : "/teams"}
           </span>
         </div>

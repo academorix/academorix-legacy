@@ -91,6 +91,8 @@ export const SEMANTIC_TOKENS_BY_MODE: Record<ColorMode, Partial<Record<TokenName
     // C2/C3 (theme layer item 26): the selected thumb is lit and flat, the accent-soft pair.
     segment: "oklch(0.95 0.08 130)",
     "segment-foreground": P["volt-900"],
+    // THEME-S (lead, 19 Nov): the lit thumb is 1.12:1 on its track, so it carries one edge: 3.38:1 on the track.
+    "segment-edge": "oklch(0.58 0.008 120)",
     default: "oklch(0.93 0.008 120)",
     "default-foreground": P.graphite,
     // Where the edge is 0 px (landing, app): a filled field, 0.065 below paper, 0.08 below a white card.
@@ -153,6 +155,8 @@ export const SEMANTIC_TOKENS_BY_MODE: Record<ColorMode, Partial<Record<TokenName
     // Item 26: was surface-tertiary (about 1.09:1 against its track); now the accent-soft pair.
     segment: "oklch(0.3 0.07 130)",
     "segment-foreground": P.chalk,
+    // THEME-S: the thumb is 1.02:1 on its track (field-background 0.3); its edge is 3.18:1.
+    "segment-edge": "oklch(0.58 0.006 125)",
     // Stays above surface-tertiary (0.295); the canvas draws 0.32.
     default: "oklch(0.32 0.008 125)",
     "default-foreground": P.chalk,

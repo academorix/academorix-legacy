@@ -31,6 +31,47 @@ export function privateSessionPrice(rate: Money, minutes: number, athletes: numb
   return { amountMinor: Math.round(base * factor), currency: rate.currency };
 }
 
+/**
+ * One athlete's share of a booking's quote: the quote split evenly between the athletes, rounded
+ * to a whole minor unit. This is the amount (before VAT) of the commerce order placed for that
+ * athlete's payer when the booking is accepted; scheduling's `placeOrders` and `ownShare` both use it.
+ */
+export function privateSessionShare(price: Money, athletes: number): Money {
+  return {
+    amountMinor: Math.round(price.amountMinor / Math.max(1, athletes)),
+    currency: price.currency,
+  };
+}
+
+/**
+ * What one caller's family pays for a priced booking (before VAT, the basis of the quote): the sum
+ * of the shares of the athletes whose payer is the caller, exactly as the orders are placed at accept
+ * (an athlete with no payer on file gets no order). `null` when the booking is free, when the caller
+ * pays for none of its athletes, or when nothing is due (the same words the view uses for "free").
+ */
+export function ownShare(input: {
+  price: Money | null;
+  /** The booking's athletes, each with the user who pays for them (registration payer, else primary guardian). */
+  athletes: readonly { id: string; payerUserId: string | null }[];
+  callerUserId: string;
+}): Money | null {
+  const { price, athletes, callerUserId } = input;
+  if (!price || price.amountMinor <= 0 || athletes.length === 0) return null;
+  const share = privateSessionShare(price, athletes.length);
+  const paid = athletes.filter((x) => x.payerUserId !== null && x.payerUserId === callerUserId);
+  if (paid.length === 0 || share.amountMinor <= 0) return null;
+  return { amountMinor: share.amountMinor * paid.length, currency: price.currency };
+}
+
+/**
+ * Whether the price a family was shown is still the price it would pay: same currency and the same
+ * whole amount. Nothing shown to compare with (`own` null, the session is free or not the caller's)
+ * never matches a price that was shown.
+ */
+export function priceSeenMatches(own: Money | null, seen: Money): boolean {
+  return own !== null && own.currency === seen.currency && own.amountMinor === seen.amountMinor;
+}
+
 /** Problems with a coach's weekly windows (empty when valid). Overlaps on a day are refused. */
 export function availabilityProblems(windows: readonly WeeklyWindow[]): string[] {
   const out: string[] = [];

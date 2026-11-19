@@ -64,8 +64,15 @@ export interface PrivateBookingView {
   endsAt: Iso;
   venue: string;
   status: PrivateBookingStatus;
-  /** For a proposal: the quoted price the family accepts. */
+  /** For a proposal: the quoted price of the whole booking (a small group splits it). */
   price: Money | null;
+  /**
+   * For a proposal: what the caller's family pays, the server's own figure (the caller's share of
+   * `price`, the rule the orders use at accept, before VAT). Show this, never `price`, as the family's
+   * amount, and send it back as `priceSeen` on accept. `null`: free, not the caller's to pay, or the
+   * booking is not a proposal.
+   */
+  ownPrice: Money | null;
   /** A family request's preferred start times (earliest first); empty for a staff booking. */
   preferredSlots: readonly Iso[];
   /**
@@ -186,9 +193,15 @@ export interface PrivateSessionsApi {
   proposePrivateSession(
     input: Idempotent & { bookingId: PrivateBookingId; startsAt: Iso },
   ): Promise<PrivateBookingView>;
-  /** The family accepts the proposed time: booked, and the invoice raised when priced. */
+  /**
+   * The family accepts the proposed time: booked, and the invoice raised when priced. `priceSeen` is
+   * the `ownPrice` the family was shown: when it is sent and the caller's price is now different (or
+   * in another currency) the server refuses with `scheduling_private_session_price_changed`
+   * (`failed_precondition`) before anything is booked or invoiced. Absent: accepted as before. The
+   * server still computes every amount; the number is only compared.
+   */
   acceptPrivateSession(
-    input: Idempotent & { bookingId: PrivateBookingId },
+    input: Idempotent & { bookingId: PrivateBookingId; priceSeen?: Money },
   ): Promise<PrivateBookingView>;
   /**
    * Set a coach's weekly availability (branch-local windows, no overlaps on a day) and hourly

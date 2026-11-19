@@ -526,6 +526,7 @@ export const ACADEMY_CARE_ERROR_CODES = [
   "scheduling_picture_is_on_another_venue",
   "scheduling_picture_must_be_image",
   "scheduling_picture_not_found",
+  "scheduling_private_session_price_changed",
   "scheduling_private_sessions_are_for_staff_coaches",
   "scheduling_propose_one_of_family_s",
   "scheduling_rate_is_whole_minor_units",

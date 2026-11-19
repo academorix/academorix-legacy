@@ -4,11 +4,14 @@ import {
   availabilityProblems,
   exceptionProblems,
   localDateOf,
+  ownShare,
   PRIVATE_SESSION_CANCEL_HOURS_DEFAULT,
   PRIVATE_SESSION_DURATIONS,
   PRIVATE_SESSION_MAX_ATHLETES,
   privateCancelWindow,
+  priceSeenMatches,
   privateSessionPrice,
+  privateSessionShare,
   withinAvailability,
   zonedWallToUtc,
   type AvailabilityExceptionReason,
@@ -114,6 +117,12 @@ export interface PrivateBookingViewWire {
   venue: string;
   status: "requested" | "proposed" | "booked" | "completed" | "cancelled" | "no_show";
   price: MoneyWire | null;
+  /**
+   * For a proposal: what the caller's family pays (the caller's share of `price`, the same rule the
+   * orders use at accept, before VAT). `null` when the session is free, the caller pays for none of
+   * its athletes, or the booking is not a proposal.
+   */
+  ownPrice: MoneyWire | null;
   /** A family request's preferred start times (ISO, earliest first); [] for a staff booking. */
   preferredSlots: string[];
   payment: {
@@ -286,6 +295,10 @@ async function bookingViews(
   const isRequester = (b: PrivateBooking) => b.createdBy === a.userID || isPayer(b);
   return rows.map((b) => {
     const st = statusOf(b, now);
+    const quote: MoneyWire | null =
+      b.priceMinor !== null && b.priceMinor !== undefined && b.currency
+        ? { amountMinor: b.priceMinor, currency: b.currency }
+        : null;
     const pending = st === "requested" || st === "proposed";
     const invoices = b.orders.flatMap((o) => {
       if (!staff && !mine(o)) return [];
@@ -322,9 +335,17 @@ async function bookingViews(
       endsAt: b.endsAt.toISOString(),
       venue: b.venue,
       status: st,
-      price:
-        b.priceMinor !== null && b.priceMinor !== undefined && b.currency
-          ? { amountMinor: b.priceMinor, currency: b.currency }
+      price: quote,
+      ownPrice:
+        st === "proposed"
+          ? ownShare({
+              price: quote,
+              athletes: b.athleteIds.map((id) => ({
+                id,
+                payerUserId: names.get(id)?.payer ?? null,
+              })),
+              callerUserId: a.userID,
+            })
           : null,
       payment:
         !pending && (staff || (family !== null && invoices.length))
@@ -532,7 +553,10 @@ async function placeOrders(
   names: Awaited<ReturnType<typeof athleteNames>>,
 ): Promise<void> {
   if (!b.priceMinor || !b.currency) return;
-  const share = Math.round(b.priceMinor / b.athleteIds.length);
+  const share = privateSessionShare(
+    { amountMinor: b.priceMinor, currency: b.currency },
+    b.athleteIds.length,
+  ).amountMinor;
   const placed: PrivateOrderJson[] = [];
   for (const athleteId of b.athleteIds) {
     const payer = names.get(athleteId)?.payer;
@@ -1144,7 +1168,7 @@ export const proposePrivateSession = api(
  */
 export const acceptPrivateSession = api(
   { expose: true, auth: true, method: "PUT", path: "/private-sessions/bookings/:id/accept" },
-  async (req: Idem & { id: string }): Promise<PrivateBookingViewWire> =>
+  async (req: Idem & { id: string; priceSeen?: MoneyWire }): Promise<PrivateBookingViewWire> =>
     guard(async () => {
       const a = tenantCaller();
       fromPublicId("privateBooking", req.id);
@@ -1187,6 +1211,27 @@ export const acceptPrivateSession = api(
                 "scheduling_that_time_has_passed_ask",
                 "That time has passed — ask for a new one",
               );
+            // The family accepts the price it was shown (`priceSeen`, optional: an old client sends
+            // none and accepts as before). The server compares it with the caller's own price now,
+            // the figure `ownPrice` carried, and never uses the client's number for anything else.
+            if (req.priceSeen !== undefined && req.priceSeen !== null) {
+              const own = ownShare({
+                price:
+                  b.priceMinor !== null && b.priceMinor !== undefined && b.currency
+                    ? { amountMinor: b.priceMinor, currency: b.currency }
+                    : null,
+                athletes: b.athleteIds.map((id) => ({
+                  id,
+                  payerUserId: names.get(id)?.payer ?? null,
+                })),
+                callerUserId: a.userID,
+              });
+              if (!priceSeenMatches(own, req.priceSeen))
+                throw coded.failedPrecondition(
+                  "scheduling_private_session_price_changed",
+                  "The price changed. Review the new price and accept again.",
+                );
+            }
             await requireStaffCleared([b.staffId], clearance, (x) =>
               recordAudit(a, a.tenantID, blockedAudit(coach.branchPath, "private_session", x)),
             );

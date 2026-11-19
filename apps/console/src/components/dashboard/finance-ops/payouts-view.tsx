@@ -429,6 +429,7 @@ function PayoutList({ payouts }: { payouts: ReturnType<typeof useConnectPayouts>
         isPrimary: true,
         align: "end",
         value: (p) => p.amount.amountMinor,
+        csvValue: (p) => formatMoney(p.amount),
         cell: (p) => <span className="type-data whitespace-nowrap">{formatMoney(p.amount)}</span>,
       },
       {

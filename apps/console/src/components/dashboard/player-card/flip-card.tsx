@@ -114,7 +114,7 @@ export function FlipCard({
         variant="secondary"
         onPress={() => setFlipped((f) => !f)}
       >
-        <ArrowRotateRight aria-hidden className="size-4" />
+        <ArrowRotateRight aria-hidden className="size-4 rtl:-scale-x-100" />
         {flipped ? t("console.playerCard.showFront") : t("console.playerCard.showBack")}
       </Button>
     </div>

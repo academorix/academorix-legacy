@@ -619,10 +619,12 @@ export const setConsent = api(
         // matched to the words the person read. The same answer to the same words is not
         // recorded again; the same answer to a newer wording is.
         const textVersion = consentTextVersion(kind);
-        // A decision is never recorded against words other than the ones the person read: when the
-        // app says which version it showed and the wording has moved on, the answer is refused so
-        // the app reloads and shows the new words (MB-3).
+        // A YES is never recorded against words other than the ones the person read: when the app
+        // says which version it showed and the wording has moved on, the accept is refused so the
+        // app reloads and shows the new words (MB-3). A withdrawal is never refused: it needs no
+        // wording and must always go through.
         if (
+          req.granted &&
           textVersion !== null &&
           req.shownTextVersion != null &&
           req.shownTextVersion !== textVersion

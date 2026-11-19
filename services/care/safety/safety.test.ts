@@ -243,9 +243,13 @@ describe("consent center + access log", () => {
     ).toBe("invalid_argument");
   });
 
-  it("MB-3: a decision given against a wording the person was not shown is refused", async () => {
+  it("MB-3: an accept given against a wording the person was not shown is refused and records nothing; a withdrawal never is", async () => {
     const g = { authData: w.guardian };
-    // The version the app showed is not the current one: refused, nothing recorded.
+    const aiRows = async () =>
+      (await safety.consentCenter({ athleteId: adam }, g)).history.filter((h) => h.kind === "ai")
+        .length;
+    const before = await aiRows();
+    // The version the app showed is not the current one: the accept is refused, nothing recorded.
     expect(
       await code(
         safety.setConsent(
@@ -260,6 +264,7 @@ describe("consent center + access log", () => {
         ),
       ),
     ).toBe("failed_precondition");
+    expect(await aiRows()).toBe(before);
     // An app that does not say which version it showed is given the current one, as before.
     const v = await safety.setConsent(
       { idempotencyKey: idem(), athleteId: adam, kind: "ai", granted: true },
@@ -268,6 +273,18 @@ describe("consent center + access log", () => {
     expect(v.history.filter((h) => h.kind === "ai").every((h) => h.textVersion !== null)).toBe(
       true,
     );
+    // A withdrawal is never refused, even with a wording version that is out of date.
+    const out = await safety.setConsent(
+      {
+        idempotencyKey: idem(),
+        athleteId: adam,
+        kind: "ai",
+        granted: false,
+        shownTextVersion: "1999-01-01.0",
+      },
+      g,
+    );
+    expect(out.current.ai.granted).toBe(false);
   });
 
   it("AI consent (C9): opt-in, read by the assistant, withdrawal applies to the next read", async () => {

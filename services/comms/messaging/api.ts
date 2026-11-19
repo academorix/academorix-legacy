@@ -737,10 +737,14 @@ export async function notify(intents: readonly NotificationIntent[]) {
 
 const live = (m: Message) => m.retainUntil.getTime() > Date.now();
 
-function memberDetail(m: Member, t: Thread, ctx: Ctx | null): string {
+function memberDetail(
+  m: { userId: string; kind: string; minor: boolean },
+  athleteIds: readonly string[],
+  ctx: Ctx | null,
+): string {
   if (m.kind === "guardian") {
     const kids = (ctx?.athletes ?? []).filter(
-      (x) => t.athleteIds.includes(x.id) && x.guardianUserIds.includes(m.userId),
+      (x) => athleteIds.includes(x.id) && x.guardianUserIds.includes(m.userId),
     );
     return kids.length ? `${kids.map((x) => x.firstName).join(" & ")}'s guardian` : "Guardian";
   }
@@ -824,7 +828,7 @@ async function detail(
       name: x.name,
       kind: x.kind,
       copied: x.addedBy === "system",
-      detail: memberDetail(x, t, ctx),
+      detail: memberDetail(x, t.athleteIds, ctx),
     })),
     athletes: t.athleteIds.map((id) => ({ id, name: names.get(id) ?? "Athlete" })),
     lastMessage: last
@@ -1158,26 +1162,25 @@ export const previewThread = api(
     guard(async () => {
       const a = tenantCaller();
       const v = await viewer(a);
-      const { plan: p } = plan(v, await contextFor(v), req.userIds, null, req.group === true);
-      return {
-        ok: p.ok,
-        reason: p.reason,
-        notice: p.notice,
-        members: p.members.map((m) => ({
-          userId: m.userId,
-          name: m.name,
-          kind: m.kind,
-          copied: m.addedBy === "system",
-          detail:
-            m.addedBy === "system"
-              ? "Guardian (copied)"
-              : m.kind === "staff"
-                ? "Staff"
-                : m.kind === "athlete"
-                  ? "Athlete"
-                  : "Guardian",
-        })),
-      };
+      const ctx = await contextFor(v);
+      const { plan: p, about } = plan(v, ctx, req.userIds, null, req.group === true);
+      // The same role line and avatar the thread will show once it exists (MB-4): the preview
+      // used its own wording ("Guardian (copied)", "Staff") that the thread then contradicted.
+      const [out] = await withAvatars([
+        {
+          ok: p.ok,
+          reason: p.reason,
+          notice: p.notice,
+          members: p.members.map((m) => ({
+            userId: m.userId,
+            name: m.name,
+            kind: m.kind,
+            copied: m.addedBy === "system",
+            detail: memberDetail(m, about, ctx),
+          })),
+        },
+      ]);
+      return out!;
     }),
 );
 

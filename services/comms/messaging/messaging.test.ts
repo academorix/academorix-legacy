@@ -24,6 +24,10 @@ describe("threads under the safeguarding rules", () => {
     expect(teen).toMatchObject({ kind: "athlete", minor: true });
     expect(c.contacts.some((x) => x.name === "Sara Parent")).toBe(true);
     expect(c.contacts.some((x) => x.detail.startsWith("Girl"))).toBe(false); // not the U12 families
+    const preview = await messaging.previewThread(
+      { userIds: [w.teen.userID] },
+      { authData: w.headCoach },
+    );
     const t = await messaging.startThread(
       {
         idempotencyKey: idem(),
@@ -33,6 +37,11 @@ describe("threads under the safeguarding rules", () => {
       },
       { authData: w.headCoach },
     );
+    // MB-4: the preview says about each person what the thread will say (role line, copy flag).
+    for (const m of t.members) {
+      const p = preview.members.find((x) => x.userId === m.userId);
+      expect(p).toMatchObject({ kind: m.kind, copied: m.copied, detail: m.detail });
+    }
     expect(t.involvesMinor).toBe(true);
     expect(t.members.some((m) => m.copied && m.name === "Teen Parent")).toBe(true);
     expect(t.notice).toMatch(/copied/);

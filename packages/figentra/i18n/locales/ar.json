@@ -26892,5 +26892,20 @@
   "console.social.analytics.takeDown": "للإزالة",
   "console.social.analytics.byChannel": "حسب القناة",
   "console.social.analytics.channel": "القناة",
-  "console.social.analytics.service": "الشبكة"
+  "console.social.analytics.service": "الشبكة",
+  "console.home.today.title": "اليوم",
+  "console.home.today.description": "ما أعدّه المساعد لك. لا يُرسل شيء حتى توافق عليه.",
+  "console.home.today.brief.label": "موجزك",
+  "console.home.today.brief.ready": "موجزك الصباحي جاهز.",
+  "console.home.today.brief.open": "اقرأ الموجز",
+  "console.home.today.open": "فتح",
+  "console.home.today.area.attendance": "الحضور",
+  "console.home.today.area.money": "المال",
+  "console.home.today.area.marketing": "التسويق",
+  "console.home.today.area.other": "أخرى",
+  "console.home.today.status.ready": "جاهز",
+  "console.home.today.status.pending": "قيد الإعداد",
+  "console.home.today.kind.coach_brief": "الموجز الصباحي",
+  "console.home.today.kind.term_report": "مسودات تقارير الفصل",
+  "console.home.today.kind.other": "أعدّه المساعد"
 }

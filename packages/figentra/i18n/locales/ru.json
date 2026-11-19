@@ -26894,5 +26894,20 @@
   "console.social.analytics.takeDown": "Нужно удалить",
   "console.social.analytics.byChannel": "По каналам",
   "console.social.analytics.channel": "Канал",
-  "console.social.analytics.service": "Сеть"
+  "console.social.analytics.service": "Сеть",
+  "console.home.today.title": "Сегодня",
+  "console.home.today.description": "Что подготовил для вас Ассистент. Ничего не отправляется, пока вы не одобрите.",
+  "console.home.today.brief.label": "Ваша сводка",
+  "console.home.today.brief.ready": "Ваша утренняя сводка готова.",
+  "console.home.today.brief.open": "Прочитать сводку",
+  "console.home.today.open": "Открыть",
+  "console.home.today.area.attendance": "Посещаемость",
+  "console.home.today.area.money": "Финансы",
+  "console.home.today.area.marketing": "Маркетинг",
+  "console.home.today.area.other": "Другое",
+  "console.home.today.status.ready": "Готово",
+  "console.home.today.status.pending": "Готовится",
+  "console.home.today.kind.coach_brief": "Утренняя сводка",
+  "console.home.today.kind.term_report": "Черновики отчётов за период",
+  "console.home.today.kind.other": "Подготовлено Ассистентом"
 }

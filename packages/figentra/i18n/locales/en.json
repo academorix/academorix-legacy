@@ -26892,5 +26892,20 @@
   "console.social.analytics.takeDown": "To take down",
   "console.social.analytics.byChannel": "By channel",
   "console.social.analytics.channel": "Channel",
-  "console.social.analytics.service": "Network"
+  "console.social.analytics.service": "Network",
+  "console.home.today.title": "Today",
+  "console.home.today.description": "What the Assistant has prepared for you. Nothing is sent until you approve it.",
+  "console.home.today.brief.label": "Your brief",
+  "console.home.today.brief.ready": "Your morning brief is ready.",
+  "console.home.today.brief.open": "Read the brief",
+  "console.home.today.open": "Open",
+  "console.home.today.area.attendance": "Attendance",
+  "console.home.today.area.money": "Money",
+  "console.home.today.area.marketing": "Marketing",
+  "console.home.today.area.other": "Other",
+  "console.home.today.status.ready": "Ready",
+  "console.home.today.status.pending": "Preparing",
+  "console.home.today.kind.coach_brief": "Morning brief",
+  "console.home.today.kind.term_report": "Term report drafts",
+  "console.home.today.kind.other": "Prepared by the Assistant"
 }

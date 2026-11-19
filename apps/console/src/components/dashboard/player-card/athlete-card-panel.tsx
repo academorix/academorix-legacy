@@ -7,7 +7,7 @@ import { useMemo } from "react";
 import { AssessmentEntry } from "./assessment-entry";
 import { AttributeRadar } from "./attribute-radar";
 import { CardAvatarControl } from "./card-avatar";
-import { PlayerCardPreview } from "./player-card-preview";
+import { FlipCard } from "./flip-card";
 
 type AdminEnrollment = AdminAthleteDetail["enrollments"][number];
 
@@ -81,7 +81,7 @@ export function AthleteCardPanel({
         />
       ) : (
         <div className="flex flex-wrap items-start gap-6">
-          <PlayerCardPreview card={card} photoUrl={photoUrl} />
+          <FlipCard card={card} photoUrl={photoUrl} />
           <div className="min-w-64 flex-1">
             <AttributeRadar card={card} />
           </div>

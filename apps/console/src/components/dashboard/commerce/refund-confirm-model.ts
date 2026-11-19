@@ -28,11 +28,17 @@ const BODY_KEY = {
   unknown: "console.money.r118.confirm.bodyUnknown",
 } as const satisfies Record<RefundConfirmRoute, string>;
 
-/** The key of the confirm sentence: approval wins (no money moves), else the route's words. */
+/**
+ * The key of the confirm sentence: approval wins (no money moves), else the route's words. When
+ * the approval step is unknown (no threshold read, or a value that is not a number), the sentence
+ * is the neutral one whatever the destination: it may still need a second approval, so it must
+ * not say the money moves now (N3, lead wave 9).
+ */
 export function refundConfirmBodyKey(
   approval: "unknown" | "direct" | "second",
   destination: string | null | undefined,
 ): "console.money.r118.confirm.bodySecond" | (typeof BODY_KEY)[RefundConfirmRoute] {
   if (approval === "second") return "console.money.r118.confirm.bodySecond";
+  if (approval === "unknown") return BODY_KEY.unknown;
   return BODY_KEY[refundConfirmRoute(destination)];
 }

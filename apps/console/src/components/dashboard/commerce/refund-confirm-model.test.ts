@@ -23,4 +23,12 @@ describe("refund confirm sentence", () => {
       "console.money.r118.confirm.bodyUnknown",
     );
   });
+  it("an unknown approval step reads neutral whatever the destination (N3)", () => {
+    for (const destination of ["card", "cash", "bank_transfer", "card_terminal", "wallet"])
+      assert.equal(
+        refundConfirmBodyKey("unknown", destination),
+        "console.money.r118.confirm.bodyUnknown",
+        destination,
+      );
+  });
 });

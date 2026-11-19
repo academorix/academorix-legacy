@@ -652,7 +652,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     status: "live",
     turnedOnBy: "always",
     note: "Only the person looking at the map.",
-    evidence: "apps/console/src/components/dashboard/venue/map-style.ts",
+    evidence: "apps/console/src/components/dashboard/map/map-style.ts",
   }),
   E({
     key: "googleFonts",

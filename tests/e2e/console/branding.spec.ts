@@ -28,7 +28,9 @@ const baseTheme = (accent: string) => ({
   accent,
   radius: "md",
   fontId: null,
-  defaultMode: "light",
+  // The Academorix baseline mode is dark: a theme saved in light would compare status tokens across
+  // two modes (review of row 3.15).
+  defaultMode: "dark",
   allowUserMode: true,
 });
 
@@ -112,6 +114,9 @@ test.describe("dynamic branding at sign-out", () => {
     test.slow();
     await signInPage.signIn("reem@elite.academy");
     await saveTheme(page, null);
+    // Read the baseline from a fresh paint, so a brand left by an earlier run cannot leak into it.
+    await page.reload();
+    await expect(page.getByRole("complementary", { name: "Console navigation" })).toBeVisible();
     const baseline = await rootTokens(page, ["--accent"]);
     try {
       const saved = await saveTheme(page, baseTheme(PASSING_ACCENT));
@@ -127,7 +132,10 @@ test.describe("dynamic branding at sign-out", () => {
         data: {},
       });
       await signInPage.open();
-      expect(await rootTokens(page, ["--accent"])).toEqual(baseline);
+      // The brand is cleared after the session check settles (console-session.tsx): poll, no sleep.
+      await expect
+        .poll(async () => (await rootTokens(page, ["--accent"]))["--accent"])
+        .toBe(baseline["--accent"]);
       await expect(page.locator("html")).not.toHaveAttribute("data-theme-hash", /.+/);
     } finally {
       // Put the academy back to the baseline with a session of its own.

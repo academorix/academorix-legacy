@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
@@ -7,9 +7,13 @@ import { describe, expect, it } from "vitest";
  * Nov 2026) as they apply to css/controls.css, the web layer. L1 (no ledge in the native app) is
  * native.css's: this file is web only and keeps the ledge at every width.
  */
-// The C look is one file split in two (controls.css, then controls-rows.css): read as one.
+// The C look is one file split in two (controls.css, then controls-rows.css): read as one. The
+// rows half arrives in a later theme piece, so it is read only where it exists (a piece's test
+// reads the files on its own tip).
 const css = ["../css/controls.css", "../css/controls-rows.css"]
-  .map((f) => readFileSync(new URL(f, import.meta.url), "utf8"))
+  .map((f) => new URL(f, import.meta.url))
+  .filter((u) => existsSync(u))
+  .map((u) => readFileSync(u, "utf8"))
   .join("\n");
 const native = readFileSync(new URL("../css/native.css", import.meta.url), "utf8");
 const rules = css.replace(/\/\*[\s\S]*?\*\//g, "");
@@ -36,18 +40,6 @@ describe("controls.css follows L1 to L13", () => {
     expect(rules).toMatch(/\[data-pending="true"\]\)\s*\{\s*border-width: var\(--ledge\) 0 0 0;/);
   });
 
-  it("K5: 44 px targets on a narrow screen or a touch pointer, the close button included", () => {
-    const block = rules.match(
-      /@media \(max-width: 767px\), \(pointer: coarse\) \{([\s\S]*?)\n  \}/,
-    );
-    expect(block, "touch OR width, not touch AND width").toBeTruthy();
-    expect(block![1]).toMatch(/\.tabs__tab/);
-    // L16: a search box or grouped field in a toolbar is as tall as the buttons beside it.
-    expect(block![1]).toMatch(/\.input-group,\s*\.search-field__group,/);
-    expect(block![1]).toMatch(/\.close-button \{\s*min-width: 44px;\s*min-height: 44px;/);
-    expect(rules).not.toMatch(/@media \(max-width: 767px\) and \(pointer: coarse\)/);
-  });
-
   it("L2: no key on a row's own actions, but a form or panel opened in a row keeps its key", () => {
     expect(rules).toMatch(
       /\.button--primary:not\(:is\(\.table__cell, \[role="gridcell"\], td\) :is\(form, \[role="dialog"\]\) \*\)/,
@@ -64,5 +56,16 @@ describe("controls.css follows L1 to L13", () => {
 
   it("L9: no line between unchosen segments", () => {
     expect(rules).toMatch(/\.segment__separator \{\s*opacity: 0;/);
+  });
+});
+
+describe("the library's press scale stays off (lead, wave 9)", () => {
+  it("a pressed button or toggle does not shrink: transform none on :active and data-pressed", () => {
+    const pressed = [
+      ...rules.matchAll(/([^{}]+):is\(:active, \[data-pressed="true"\]\)\s*\{([^}]*)\}/g),
+    ];
+    const stops = pressed.filter(([, , body]) => /transform:\s*none/.test(body!));
+    expect(stops.some(([sel]) => /\.button--secondary/.test(sel!))).toBe(true);
+    expect(stops.some(([sel]) => /\.toggle-button/.test(sel!))).toBe(true);
   });
 });

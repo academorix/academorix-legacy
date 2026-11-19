@@ -38,8 +38,8 @@ import {
 
 /**
  * The console fixtures, except the page-error guard: a measurement reports what it finds and must not
- * fail on an unrelated uncaught error (the other specs assert those). An override without `auto` is
- * never set up unless a test asks for it, and none does.
+ * fail on an unrelated uncaught error (the other specs assert those). Playwright lets a plain-function
+ * override inherit `auto: true`, so this one still runs; it records nothing and asserts nothing.
  */
 const test = consoleTest.extend<{ pageErrors: string[] }>({
   pageErrors: async ({ page }, provide) => {
@@ -96,7 +96,11 @@ test.describe("ui measurements (L16 control rows, L17 page frame)", () => {
   );
 
   test.beforeEach(async ({ page }) => {
+    // Two page loads per route, each with up to 10 s of polling: more than the default 60 s can hold.
+    test.setTimeout(120_000);
     await pinClock(page);
+    // Enter animations and transforms move getBoundingClientRect: measure the settled layout.
+    await page.emulateMedia({ reducedMotion: "reduce" });
   });
 
   for (const route of ROUTES) {
@@ -111,7 +115,7 @@ test.describe("ui measurements (L16 control rows, L17 page frame)", () => {
         // The shell, then the page: a heading or the main landmark, and nothing still loading.
         await expect(page.getByRole("complementary", { name: "Console navigation" })).toBeVisible();
         await expect(page.locator("main, [role=main], h1").first()).toBeVisible();
-        await page.waitForLoadState("networkidle").catch(() => undefined);
+        await page.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => undefined);
         await expect
           .poll(() => page.locator('[aria-busy="true"]').count(), { timeout: 10_000 })
           .toBe(0)

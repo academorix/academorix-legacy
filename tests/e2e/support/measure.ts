@@ -20,6 +20,7 @@
  *   hidden       display none, visibility hidden, opacity 0, `hidden` / `inert`, inside `aria-hidden="true"`
  *                (this also removes React Aria's hidden native `select` that mirrors a picker)
  *   tiny         a box under 16 px in either direction (a chip's remove cross, an inline icon target)
+ *   tall         a box taller than 64 px (a card or a row used as a `role=button`; those differ by design)
  *   disabled     `disabled`, `aria-disabled="true"`, `data-disabled` (the brief: disabled-by-design is ignored)
  *   table-level  inside `td`, `th`, `[role=cell]`, `[role=gridcell]`, `[role=row]` (L16 allows a smaller control
  *                in a table row than the page's main action: a different LEVEL, not a neighbour)
@@ -81,6 +82,8 @@ export interface RowOptions {
   tolerancePx: number;
   /** Controls under this size (either side) are not measured. */
   minSizePx: number;
+  /** Controls taller than this are not measured (cards and rows used as buttons). */
+  maxHeightPx: number;
   /** Cap on the controls measured on one page. */
   maxControls: number;
 }
@@ -91,6 +94,7 @@ export interface ControlRowsReport {
   skipped: {
     hidden: number;
     tiny: number;
+    tall: number;
     disabled: number;
     tableLevel: number;
     floating: number;
@@ -99,11 +103,24 @@ export interface ControlRowsReport {
   findings: RowFinding[];
 }
 
-export const DEFAULT_ROW_OPTIONS: RowOptions = { tolerancePx: 1, minSizePx: 16, maxControls: 1500 };
+export const DEFAULT_ROW_OPTIONS: RowOptions = {
+  tolerancePx: 1,
+  minSizePx: 16,
+  maxHeightPx: 64,
+  maxControls: 1500,
+};
 
 /** Rule L16. Runs in the page. */
 export function measureControlRows(options: RowOptions): ControlRowsReport {
-  const skipped = { hidden: 0, tiny: 0, disabled: 0, tableLevel: 0, floating: 0, ungrouped: 0 };
+  const skipped = {
+    hidden: 0,
+    tiny: 0,
+    tall: 0,
+    disabled: 0,
+    tableLevel: 0,
+    floating: 0,
+    ungrouped: 0,
+  };
 
   const CONTROL_SELECTOR = [
     "button",
@@ -233,6 +250,10 @@ export function measureControlRows(options: RowOptions): ControlRowsReport {
     const rect = box.getBoundingClientRect();
     if (rect.width < options.minSizePx || rect.height < options.minSizePx) {
       skipped.tiny++;
+      continue;
+    }
+    if (rect.height > options.maxHeightPx) {
+      skipped.tall++;
       continue;
     }
 
@@ -432,6 +453,8 @@ export function measureFrame(options: FrameOptions): FrameSnapshot {
     if (footer && footer.contains(el)) continue;
     const r = el.getBoundingClientRect();
     if (r.width < r.height * 3) continue;
+    // A page's sub-navigation sits at the top of its content; a tab list further down belongs to a card.
+    if (contentEl && r.top - contentEl.getBoundingClientRect().top > 200) continue;
     // Inside the main region, or sitting between the header and the content in document order.
     const inMain = main !== null && main.contains(el);
     const between =
@@ -507,8 +530,21 @@ export function measureFrame(options: FrameOptions): FrameSnapshot {
   const names: FramePartName[] = ["header", "subnav", "content", "footer"];
   const absent = names.filter((n) => !parts[n]);
 
-  const start = (e: FrameEdges) => (dir === "ltr" ? e.box.left : e.box.right);
-  const end = (e: FrameEdges) => (dir === "ltr" ? e.box.right : e.box.left);
+  // The header and the footer span the whole column and pad their inner row, so their content box is
+  // wider than what they draw: they are compared by their ink (the visible leaves). The content and
+  // the sub-navigation are compared by their content box.
+  const edges = (e: FrameEdges, name: FramePartName) => {
+    const useInk = (name === "header" || name === "footer") && e.ink !== null;
+    return useInk && e.ink ? e.ink : e.box;
+  };
+  const start = (e: FrameEdges, name: FramePartName) => {
+    const x = edges(e, name);
+    return dir === "ltr" ? x.left : x.right;
+  };
+  const end = (e: FrameEdges, name: FramePartName) => {
+    const x = edges(e, name);
+    return dir === "ltr" ? x.right : x.left;
+  };
 
   const findings: FrameFinding[] = [];
   const state: "top" | "scrolled" = options.scrollBy > 0 ? "scrolled" : "top";
@@ -521,8 +557,8 @@ export function measureFrame(options: FrameOptions): FrameSnapshot {
       const other = a === "subnav" ? eb : b === "subnav" ? ea : null;
       const sub = a === "subnav" ? ea : b === "subnav" ? eb : null;
       const compareEnd = !(sub && other && sub.box.width < other.box.width * 0.9);
-      const pairs: ["start" | "end", number, number][] = [["start", start(ea), start(eb)]];
-      if (compareEnd) pairs.push(["end", end(ea), end(eb)]);
+      const pairs: ["start" | "end", number, number][] = [["start", start(ea, a), start(eb, b)]];
+      if (compareEnd) pairs.push(["end", end(ea, a), end(eb, b)]);
       for (const [edge, x, y] of pairs) {
         const delta = round(Math.abs(x - y));
         if (delta > options.tolerancePx)

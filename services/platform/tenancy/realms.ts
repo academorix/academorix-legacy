@@ -38,6 +38,7 @@ import { idempotencyStore, signupCounters } from "./cache";
 import { customHostnames, type CustomHostnames } from "./cloudflare";
 import {
   checkDomain,
+  DnsLookupUnknown,
   normaliseHostname,
   systemResolver,
   tenantByCustomHost,
@@ -781,15 +782,19 @@ export async function verifyRealmHost(
     : [];
   if (!row) throw coded.notFound("tenancy_host_not_found", "address not found");
   // Both verify paths (this and domains.ts) check the other table under the host's lock.
-  let problem: string | null = await checkDomain(
-    row.host,
-    row.verification_token,
-    deps.target,
-    deps.resolver,
-  );
+  let problem: string | null;
+  try {
+    problem = await checkDomain(row.host, row.verification_token, deps.target, deps.resolver);
+  } catch (e) {
+    // The resolver could not answer (SERVFAIL, timeout, refused, try again): the record's state is
+    // UNKNOWN, not missing. Nothing is written, nobody is told and no session ends: the host stays
+    // as it is and the next sweep looks again (domain-health.ts treats an unknown the same way).
+    if (e instanceof DnsLookupUnknown) return hostWire(row);
+    throw e;
+  }
   if (!problem && (await tenantByCustomHost(row.host))) problem = "taken";
-  // The daily sweep: a verified host whose record seems gone (a resolver timeout answers the same
-  // as an absent record) keeps working until it failed SWEEP_FAILURES checks in a row. A wrong
+  // The daily sweep: a verified host whose record seems gone (an unanswered lookup never gets here:
+  // it returned above) keeps working until it failed SWEEP_FAILURES checks in a row. A wrong
   // TXT value or `taken` is a definite answer and applies at once.
   if (
     opts.sweep &&

@@ -118,14 +118,22 @@ export async function mailDomainNotice(
         locale,
       });
       try {
-        await notifications.sendTransactionalEmail({
+        const r = await notifications.sendTransactionalEmail({
           to: address,
           ...mail,
           idempotencyKey: createHash("sha256")
             .update(`domain-status:${dedupe}:${address}`)
             .digest("hex"),
         });
-        sent.push(address);
+        // The endpoint answers a status for a provider refusal, a bounce or a skipped send: only
+        // "sent" went out, so only "sent" is reported to the caller (its "none sent" guard reads this).
+        if (r.status === "sent") sent.push(address);
+        else
+          warn("tenancy: domain mail not delivered", {
+            kind,
+            status: r.status,
+            emailDomain: address.split("@")[1] ?? "",
+          });
       } catch (e) {
         warn("tenancy: domain mail not delivered", {
           kind,

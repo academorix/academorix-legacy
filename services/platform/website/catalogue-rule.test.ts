@@ -108,6 +108,14 @@ describe("validation", () => {
     const t = book();
     (t.trial as { days: number }).days = 30;
     expect(validateBook(t, NOW)).toEqual([]);
+    for (const days of [0, 1.5, 91])
+      expect(
+        validateBook(Object.assign(book(), { trial: { ...book().trial, days } }), NOW).join(),
+      ).toContain("whole number of days from 1 to 90");
+    // Only the trial's length is read by billing; the plan it runs on is still the code's.
+    const tp = book();
+    (tp.trial as { plan: string }).plan = "business";
+    expect(validateBook(tp, NOW).join()).toContain("only the trial's length may differ");
     // The AED list price stays equal to ACADEMY_PLANS: the console and the landing read it from the code.
     const aed = book();
     (aed.plans.pro.monthly as { AED: number }).AED += 100;

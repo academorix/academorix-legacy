@@ -86,7 +86,11 @@ export interface OfferFactsIn {
   endsOn: string | null;
   targets: string[];
   scopePaths: string[];
-  /** A code, a minimum order or a per-payer limit applies: terms are shown, no "after" price (SI28). */
+  /**
+   * Commerce's word on whether check-out gives the discount at the listed price. Only an explicit
+   * `false` lets the site print an "after" price; `true` (a code, a minimum order, a per-payer limit,
+   * or a code-less discount check-out never applies) and an absent flag show the terms alone (SI28).
+   */
   restricted?: boolean;
 }
 
@@ -103,7 +107,8 @@ export function publicOffer(
 ): SiteLiveOffer {
   const scope = f.type === "sibling" ? "all" : scopeOf(f.targets, f.scopePaths);
   const covered: SiteOfferCamp[] =
-    f.discount && f.targets.includes("camp") && !f.restricted
+    // Fail closed: a price check-out will not give is never shown, so a missing flag counts as restricted.
+    f.discount && f.targets.includes("camp") && f.restricted === false
       ? shown.camps.flatMap((c) =>
           // A fixed amount only comes off a price in its own currency.
           f.discount!.kind === "fixed" && f.discount!.currency !== c.currency

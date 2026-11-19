@@ -244,8 +244,15 @@ describe("offer terms (pure)", () => {
     scopePaths: [],
   };
 
-  it("an early bird names the camp's price with the offer alone, never below zero", () => {
+  it("an early bird names the camp's price only when commerce says check-out gives it, never below zero", () => {
+    // No flag (a code-less discount check-out never applies, or an older answer): terms only, no "after" price (SI28).
     expect(publicOffer(early, { programmes: [], camps }).appliesTo).toEqual({
+      scope: "camps",
+      programmes: [],
+      camps: [],
+    });
+    const open = { ...early, restricted: false };
+    expect(publicOffer(open, { programmes: [], camps }).appliesTo).toEqual({
       scope: "camps",
       programmes: [],
       camps: [{ key: "k_camp", listMinor: 60_000, afterMinor: 54_000, currency: "AED" }],
@@ -258,13 +265,13 @@ describe("offer terms (pure)", () => {
       programmes: [],
       camps: [],
     });
-    const big = { ...early, discount: { kind: "fixed" as const, value: 90_000, currency: "AED" } };
+    const big = { ...open, discount: { kind: "fixed" as const, value: 90_000, currency: "AED" } };
     expect(publicOffer(big, { programmes: [], camps }).appliesTo.camps[0]?.afterMinor).toBe(0);
-    const pct = { ...early, discount: { kind: "percent" as const, value: 1000, currency: null } };
+    const pct = { ...open, discount: { kind: "percent" as const, value: 1000, currency: null } };
     expect(publicOffer(pct, { programmes: [], camps }).appliesTo.camps[0]?.afterMinor).toBe(54_000);
     // A fixed amount never comes off a price in another currency.
     const usd = [{ key: "k_usd", amountMinor: 10_000, currency: "USD" }];
-    expect(publicOffer(early, { programmes: [], camps: usd }).appliesTo.camps).toEqual([]);
+    expect(publicOffer(open, { programmes: [], camps: usd }).appliesTo.camps).toEqual([]);
   });
 
   it("a limited promotion names the programmes the site shows that sit inside its paths", () => {

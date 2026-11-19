@@ -64,6 +64,35 @@ export function isRealName(name: unknown): boolean {
 }
 
 /**
+ * The seed makes "today's sessions" when its step runs: they start 20 minutes after that moment and last an hour
+ * (services/platform/tenancy/dev-seed-world.ts, "soon"). The world is dumped and restored hours later, so the
+ * wall clock at the check says nothing about the seed: train 12 restored it 76 minutes after the dump, 4 minutes
+ * past the 80 minutes this window leaves, and failed at 04:17 with nothing wrong in the data.
+ */
+const SEED_TODAY_LEAD_MINUTES = 20;
+const SEED_TODAY_MINUTES = 60;
+
+/**
+ * The time the seed made today's sessions, read from the sessions themselves (the events carry no creation time):
+ * the earliest session of the seed's own shape (an hour long) that starts within a day of `now` either way, minus
+ * the lead. Null when there is none, which is the one thing this check must still catch: a seed with no today
+ * session at all. A world restored more than a day after its dump has none in range and fails, as it should.
+ */
+export function seedAnchor(
+  events: { startsAt: string; endsAt: string }[],
+  now: Date,
+  spanHours = 24,
+): Date | null {
+  const span = spanHours * 3_600_000;
+  const starts = events
+    .filter((e) => Date.parse(e.endsAt) - Date.parse(e.startsAt) === SEED_TODAY_MINUTES * 60_000)
+    .map((e) => Date.parse(e.startsAt))
+    .filter((t) => Math.abs(t - now.getTime()) <= span)
+    .sort((a, b) => a - b);
+  return starts.length ? new Date(starts[0]! - SEED_TODAY_LEAD_MINUTES * 60_000) : null;
+}
+
+/**
  * Whether a session's register opens inside the run window and the session hasn't ended: the
  * coach journey takes attendance on it.
  */
@@ -172,17 +201,21 @@ export const SEED_EXPECTATIONS: readonly SeedExpectation[] = [
   },
   {
     account: "lina",
-    needs: `a session today whose register opens within ${RUN_WINDOW_MINUTES} minutes, with a sport-specific title`,
+    needs: `a session today whose register opens within ${RUN_WINDOW_MINUTES} minutes of the seed's time, with a sport-specific title`,
     check: async ({ client, now }) => {
+      // Read a day either way and judge from the seed's own time, not the wall clock (seedAnchor).
       const r = await read(client, "/events", {
-        from: new Date(now.getTime() - 2 * 3_600_000).toISOString(),
+        from: new Date(now.getTime() - 24 * 3_600_000).toISOString(),
         to: new Date(now.getTime() + 24 * 3_600_000).toISOString(),
       });
       const events = list(r.items).map((i) => asRecord(i.event));
+      const times = events.map((e) => ({ startsAt: String(e.startsAt), endsAt: String(e.endsAt) }));
+      const anchor = seedAnchor(times, now);
+      if (!anchor) return `${events.length} sessions within a day, none of the seed's today shape`;
       const due = events.filter((e) =>
-        registerOpensInWindow({ startsAt: String(e.startsAt), endsAt: String(e.endsAt) }, now),
+        registerOpensInWindow({ startsAt: String(e.startsAt), endsAt: String(e.endsAt) }, anchor),
       );
-      if (!due.length) return `${events.length} sessions in the next day, none opening in time`;
+      if (!due.length) return `${events.length} sessions within a day, none opening in time`;
       const generic = due.filter((e) => GENERIC_TITLE.test(String(e.title)));
       return generic.length ? `generic titles: ${generic.map((e) => e.title).join(", ")}` : null;
     },

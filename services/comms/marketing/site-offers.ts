@@ -254,10 +254,13 @@ export async function liveOfferKeys(
   const chosen = shownFeesSections(doc).some((s) => (s.offers ?? []).some((c) => c.ref === ref));
   if (!chosen) return new Map();
   try {
+    // The public host lookup keeps the zone back (member payload only), so `zone` there is the
+    // fallback: the academy's own day comes from its profile by tenant, as the live data's does.
+    const { academy } = await tenancy.academyProfile({ tenantId });
     const { offers } = await commerce.siteOffers({
       tenantId,
       refs: [ref],
-      today: dayIn(zone, now),
+      today: dayIn(academy?.timezone ?? zone, now),
     });
     // Running or starting later: the card is on the site. An ended one is not a link target.
     return offers.some((o) => o.ref === ref && o.state !== "ended")

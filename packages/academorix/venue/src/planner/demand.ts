@@ -89,7 +89,7 @@ export function compareToDemand(
   return {
     capacity,
     demand,
-    sentence: `${figure(capacity.membersItCanHold)} members is what option ${capacity.optionKey} can hold, not what you will get. Your waiting list is ${figure(waitingList)}.`,
+    sentence: `${figure(capacity.membersItCanHold)} ${capacity.membersItCanHold === 1 ? "member" : "members"} is what option ${capacity.optionKey} can hold, not what you will get. Your waiting list is ${figure(waitingList)}.`,
     conceptLine: CONCEPT_LINE,
   };
 }

@@ -272,9 +272,20 @@ export function fitOption(
   const sets = rules.sets ?? RULE_SETS;
   const runOffs = rules.runOffs ?? RUN_OFFS;
   const frame = frameOf(plot);
-  const spaces = option.spaces;
   const out: PlanFinding[] = [];
   const optionName = `Option ${option.key}`;
+  // A space with no usable size is refused and left out of every other check, so bad input never reads as "Yes".
+  const spaces = option.spaces.filter((s) => {
+    const usable = Number.isFinite(s.w) && Number.isFinite(s.d) && s.w > 0 && s.d > 0;
+    if (!usable)
+      out.push({
+        level: "refuse",
+        message: `${s.name}: its size is not a real length and width, so it cannot be checked.`,
+        source: null,
+        about: s.name,
+      });
+    return usable;
+  });
 
   // 1. Every space is at least its rule size where a rule exists.
   for (const s of spaces) {

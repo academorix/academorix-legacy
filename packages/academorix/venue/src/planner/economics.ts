@@ -18,7 +18,7 @@ import { CONCEPT_LINE, type PlanOption } from "./types";
 export type Scenario = "base" | "cautious";
 
 /** Where a money figure comes from. Quotes come with P10 later; here every figure is typed by the academy. */
-export type MoneyOrigin = "Your figure";
+export type MoneyOrigin = "Your figure" | "Quote";
 
 export interface ScenarioRates {
   /** Whole percent (0 to 100) of the bookable hours that get booked. */

@@ -402,3 +402,28 @@ describe("capacity per space (P1)", () => {
     expect(cap.placesPerWeek).toBe(80 * 10 + 40 * 10);
   });
 });
+
+describe("bad input and futsal sizes (P1)", () => {
+  it("refuses a space with no real size instead of saying yes", () => {
+    const bad: PositionedOption = {
+      key: "X",
+      label: "Bad",
+      spaces: [{ kind: "football", name: "Pitch", w: Number.NaN, d: 40 }],
+    };
+    const out = fitOption(plot, bad);
+    expect(out.some((f) => f.level === "refuse" && f.about === "Pitch")).toBe(true);
+    expect(
+      out.some((f) => f.message.startsWith("Yes") && f.level === "ok" && f.about === "Pitch"),
+    ).toBe(false);
+  });
+
+  it("accepts a futsal pitch inside the FIFA range, not only 40 x 20", () => {
+    const o: PositionedOption = {
+      key: "F",
+      label: "Futsal",
+      spaces: [{ kind: "futsal", name: "Pitch", w: 30, d: 18 }],
+    };
+    const out = fitOption(plot, o);
+    expect(out.filter((f) => f.level === "warn" && f.source === "FIFA futsal laws")).toEqual([]);
+  });
+});

@@ -48,9 +48,9 @@ export const RULE_SETS: RuleSet[] = [
     readOn: SAMPLE_READ_ON,
     sizes: {
       futsal: {
-        w: 40,
-        d: 20,
-        note: "futsal and 5-a-side pitch 40 x 20 m; the range is 25 to 42 m by 16 to 25 m",
+        w: 25,
+        d: 16,
+        note: "futsal pitch 25 to 42 m by 16 to 25 m (the lower end is the least a pitch may be); 40 x 20 m is the usual size",
       },
     },
   },

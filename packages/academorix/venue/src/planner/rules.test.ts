@@ -20,7 +20,7 @@ describe("rule sets (P2)", () => {
     });
     expect(ruleFor("basketball")).toMatchObject({ w: 32, d: 19, source: "FIBA" });
     expect(ruleFor("tennis")).toMatchObject({ w: 34.75, d: 17.07, source: "ITF" });
-    expect(ruleFor("futsal")).toMatchObject({ w: 40, d: 20, source: "FIFA futsal laws" });
+    expect(ruleFor("futsal")).toMatchObject({ w: 25, d: 16, source: "FIFA futsal laws" });
     expect(ruleFor("pool-hall")).toMatchObject({ w: 25, d: 0, source: "World Aquatics" });
     for (const set of RULE_SETS) expect(set.readOn).toBe("2026-11-16");
   });

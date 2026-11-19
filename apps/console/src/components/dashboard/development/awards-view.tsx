@@ -37,6 +37,10 @@ import { useT } from "@/lib/i18n";
 import { StatusChip } from "@/components/platform/status";
 import { saveFile } from "@/lib/save-file";
 
+import { AwardsNightPanel } from "./award-night";
+import { TrophiesPanel } from "./award-trophies";
+import { PrintCertificateButton } from "./certificate-sheet";
+import { PrintStyles } from "../reports/kit";
 import { KpiStrip, MetricKpi } from "../analytics";
 import { useHolds } from "@/lib/access";
 import { type ResourceColumn, ResourceTable, runBulk, useResource, type BulkAction } from "../crud";
@@ -127,29 +131,34 @@ const ACCENT_LABEL: Record<CertificateAccent, AcademorixMessageKey> = {
 export function CertificatePreview({ c }: { c: CertificateView }) {
   const t = useT();
   return (
-    <figure
-      aria-label={t("console.development.awards.certificateAria", { title: c.title })}
-      className={clsx(
-        "relative overflow-hidden rounded-surface border-2 bg-gradient-to-b to-transparent p-6 text-center",
-        ACCENT[c.accent],
-      )}
-    >
-      <Medal aria-hidden className="mx-auto size-8 text-muted" />
-      <p className="type-label mt-2 tracking-widest text-muted uppercase">{c.academyName}</p>
-      <p className="mt-3 type-h2 font-semibold">{c.title}</p>
-      <p className="mt-1 type-body-lg">{c.recipientName}</p>
-      <p className="mx-auto mt-3 max-w-md type-small">{c.body}</p>
-      <figcaption className="type-small mt-4 text-muted">
-        {c.issuedOn} · <span className="font-mono">#{c.code}</span>
-      </figcaption>
-    </figure>
+    <>
+      <PrintStyles />
+      <figure
+        aria-label={t("console.development.awards.certificateAria", { title: c.title })}
+        className={clsx(
+          "report-print relative overflow-hidden rounded-surface border-2 bg-gradient-to-b to-transparent p-6 text-center",
+          ACCENT[c.accent],
+        )}
+      >
+        <Medal aria-hidden className="mx-auto size-8 text-muted" />
+        <p className="type-label mt-2 tracking-widest text-muted uppercase">{c.academyName}</p>
+        <p className="mt-3 type-h2 font-semibold">{c.title}</p>
+        <p className="mt-1 type-body-lg">{c.recipientName}</p>
+        <p className="mx-auto mt-3 max-w-md type-small">{c.body}</p>
+        <figcaption className="type-small mt-4 text-muted">
+          {c.issuedOn} · <span className="font-mono">#{c.code}</span>
+        </figcaption>
+      </figure>
+    </>
   );
 }
 
 export function AwardsView() {
   const tr = useT();
   const [params, setParams] = useSearchParams();
-  const tab = params.get("tab") === "templates" ? "templates" : "issued";
+  const rawTab = params.get("tab");
+  const tab =
+    rawTab === "templates" || rawTab === "trophies" || rawTab === "night" ? rawTab : "issued";
   const navigate = useNavigate();
   const holds = useHolds();
   const canIssue = holds("awards.issue");
@@ -204,7 +213,7 @@ export function AwardsView() {
       }
       description={tr("console.development.awards.description")}
       search={
-        tab === "issued"
+        tab === "issued" || tab === "trophies"
           ? { value: q, onChange: setQ, label: tr("console.development.awards.search") }
           : undefined
       }
@@ -260,11 +269,11 @@ export function AwardsView() {
         <PageTabs
           ariaLabel={tr("console.development.awards.views")}
           value={tab}
-          onChange={(k) =>
-            setParams(k === "templates" ? { tab: "templates" } : {}, { replace: true })
-          }
+          onChange={(k) => setParams(k === "issued" ? {} : { tab: String(k) }, { replace: true })}
           tabs={[
             { id: "issued", label: tr("console.development.awards.tabIssued") },
+            { id: "trophies", label: tr("console.development.awards.tabTrophies") },
+            { id: "night", label: tr("console.development.awards.tabNight") },
             { id: "templates", label: tr("console.development.awards.tabTemplates") },
           ]}
         >
@@ -287,6 +296,12 @@ export function AwardsView() {
                 <IssuedTable rows={rows} query={awards} />
               )}
             </PageState>
+          </PageTabs.Panel>
+          <PageTabs.Panel className="pt-4" id="trophies">
+            <TrophiesPanel query={q} />
+          </PageTabs.Panel>
+          <PageTabs.Panel className="pt-4" id="night">
+            <AwardsNightPanel />
           </PageTabs.Panel>
           <PageTabs.Panel className="pt-4" id="templates">
             <PageState
@@ -586,6 +601,11 @@ export function AwardDetailRoute() {
             onSubmit={() => undefined}
           >
             <CertificatePreview c={a.certificate} />
+            {!a.revokedAt ? (
+              <div className="flex justify-end">
+                <PrintCertificateButton />
+              </div>
+            ) : null}
             <DrawerFacts
               items={[
                 {

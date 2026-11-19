@@ -56,6 +56,8 @@ export interface MedicalRoster {
 export interface ClearanceView extends Clearance {
   issuedByName: string;
   injuryLabel: string | null;
+  /** The server's word: its expiry date has passed (FU-W9-7); screens never read the clock. */
+  expired: boolean;
 }
 
 export interface MedicalProfileView {

@@ -1,5 +1,6 @@
 import {
   type CLEARANCE_KINDS,
+  clearanceExpired,
   defaultExpiry,
   eligibilityClearance,
   immunisationsDue,
@@ -642,7 +643,8 @@ async function profileView(
     const injuryEntries = injuryTimeline(entryRows.map(toEntry), access.clinical);
     const labels = new Map(rec.injuries.map((i) => [i.id as string, i.label]));
     const names = new Map(rec.clearanceRows.map((c) => [c.id as string, c.issuedByName]));
-    const s = statusOf(rec);
+    const day = today();
+    const s = statusOf(rec, day);
     return {
       athleteId: x.id,
       athleteName: nameOf(x),
@@ -668,6 +670,7 @@ async function profileView(
             reference: access.scope === "full" ? c.reference : null,
             issuedByName: names.get(c.id) ?? "",
             injuryLabel: c.injuryId ? (labels.get(c.injuryId) ?? null) : null,
+            expired: clearanceExpired(c, day),
           }))
         : [],
       injuries: showHistory ? rec.injuries.map((i) => ({ ...i })) : [],

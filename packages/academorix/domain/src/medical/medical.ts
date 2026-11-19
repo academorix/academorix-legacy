@@ -307,6 +307,14 @@ export function eligibilityClearance(
   return "valid";
 }
 
+/**
+ * Whether one clearance's expiry date has passed on `today` (the day eligibility is read on): sent
+ * on every clearance row so no screen decides it from the browser's clock (FU-W9-7). No expiry date
+ * never expires; the last day itself is still in date.
+ */
+export const clearanceExpired = (c: Pick<Clearance, "expiresOn">, today: IsoDate): boolean =>
+  c.expiresOn !== null && c.expiresOn < today;
+
 /** A step of the pre-participation clearance lifecycle: a reminder threshold, or the lapse. */
 export type ClearanceStep = 30 | 14 | 7 | 0 | "lapsed";
 

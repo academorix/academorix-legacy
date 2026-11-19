@@ -105,6 +105,11 @@ export interface ClearanceViewWire {
   recordedAt: string;
   issuedByName: string;
   injuryLabel: string | null;
+  /**
+   * Whether its expiry date has passed, read on the server's day (the same day as the profile's
+   * eligibility word), so no screen decides it from the browser's clock (FU-W9-7).
+   */
+  expired: boolean;
 }
 
 export interface InjuryWire {

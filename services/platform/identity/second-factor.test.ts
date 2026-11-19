@@ -14,6 +14,8 @@ describe("second factor of a sign-in (spec 044; operator console 046 5.3)", () =
       "/sign-in/email",
       "/sign-in/social",
       "/magic-link/verify",
+      "/sign-in/email-otp",
+      "/sign-in/magic-link",
       "/sign-up/email",
       "/verify-email",
       "/two-factor/enable",

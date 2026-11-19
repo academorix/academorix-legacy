@@ -73,6 +73,9 @@ CREATE INDEX workforce_swaps_tenant_idx ON workforce_swaps (tenant_id);
 CREATE INDEX workforce_swaps_tenant_staff_idx ON workforce_swaps (tenant_id, from_staff_id);
 CREATE INDEX workforce_swaps_tenant_taker_idx ON workforce_swaps (tenant_id, to_staff_id);
 CREATE INDEX workforce_swaps_tenant_shift_idx ON workforce_swaps (tenant_id, shift_id);
+-- One live request (asked or accepted) per shift and kind: two askers racing can't both win.
+CREATE UNIQUE INDEX workforce_swaps_live_uq
+  ON workforce_swaps (tenant_id, shift_id, kind) WHERE state IN ('asked','accepted');
 
 CREATE TABLE workforce_availability (
   id            uuid PRIMARY KEY,                   -- wav_…

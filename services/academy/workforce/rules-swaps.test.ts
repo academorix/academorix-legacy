@@ -7,7 +7,10 @@ import {
   exchangedShiftIds,
   isLive,
   isOpenOffer,
+  isParty,
   isTakerRefusal,
+  isUniqueViolation,
+  managerIsParty,
   liveConflict,
   movesOf,
   responderRefusal,
@@ -221,5 +224,30 @@ describe("eligibility refusals", () => {
     expect(isTakerRefusal("workforce_taker_has_overlap")).toBe(true);
     expect(isTakerRefusal("workforce_swap_closed")).toBe(false);
     expect(isTakerRefusal(undefined)).toBe(false);
+  });
+});
+
+describe("parties", () => {
+  const swap = { fromStaffId: "usr_a", toStaffId: "usr_b" };
+
+  it("the asker and the named taker are parties; a manager who is one can't decide", () => {
+    expect(isParty(swap, "usr_a")).toBe(true);
+    expect(isParty(swap, "usr_b")).toBe(true);
+    expect(isParty(swap, "usr_c")).toBe(false);
+    expect(isParty({ fromStaffId: "usr_a", toStaffId: null }, "usr_c")).toBe(false);
+    expect(managerIsParty(swap, "usr_a")).toBe(true);
+    expect(managerIsParty(swap, "usr_b")).toBe(true);
+    expect(managerIsParty(swap, "usr_m")).toBe(false);
+  });
+});
+
+describe("unique violations", () => {
+  it("knows Postgres 23505, also wrapped, and nothing else", () => {
+    expect(isUniqueViolation({ code: "23505" })).toBe(true);
+    expect(isUniqueViolation({ code: "XX", cause: { code: "23505" } })).toBe(true);
+    expect(isUniqueViolation({ code: "40P01" })).toBe(false);
+    expect(isUniqueViolation(new Error("boom"))).toBe(false);
+    expect(isUniqueViolation(null)).toBe(false);
+    expect(isUniqueViolation("23505")).toBe(false);
   });
 });

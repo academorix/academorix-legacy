@@ -130,6 +130,31 @@ describe("academy theme", () => {
     }
   });
 
+  it("refuses an accent that fails the contrast gate, with the reason, and stores nothing (L22)", async () => {
+    type Refusal = {
+      code?: string;
+      message?: string;
+      details?: { findings?: { code: string; subject: string; expected: string | null }[] };
+    };
+    const err = await tenancy
+      .saveTenantTheme({ idempotencyKey: idem(), theme: theme({ accent: "#d9f99d" }) }, A.owner)
+      .then(
+        () => null,
+        (e: unknown) => e as Refusal,
+      );
+    expect(err?.code).toBe("invalid_argument");
+    const f = err?.details?.findings?.[0];
+    expect(f?.code).toBe("CONTRAST_UNRESOLVABLE");
+    expect(f?.subject).toBe("accent");
+    expect(f?.expected).toMatch(/^3:1 key ledge/);
+    expect(err?.message).toMatch(/key ledge/);
+    const saved = await tenancy.saveTenantTheme(
+      { idempotencyKey: idem(), theme: theme({ accent: "#0b6e4f" }) },
+      A.owner,
+    );
+    expect(saved.theme?.accent).toContain("oklch");
+  });
+
   it("only settings.tenant.edit may save", async () => {
     expect(
       await code(tenancy.saveTenantTheme({ idempotencyKey: idem(), theme: theme() }, A.coach)),

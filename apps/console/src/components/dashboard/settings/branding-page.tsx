@@ -9,6 +9,7 @@ import { BrandingEditor } from "./branding-editor/editor";
 import { FrameworkCards } from "./framework/framework-page";
 import { BrandingAddressCard } from "./branding-address-card";
 import { BrandingAreaNav } from "./branding-area-nav";
+import { BrandingDocumentsCard } from "./branding-documents-card";
 import { BrandStudioCards } from "./branding-studio/brand-studio-cards";
 import { SettingsPage } from "./kit";
 import { ReplyToVerificationCard } from "./reply-to-card";
@@ -62,6 +63,8 @@ export function BrandingSettingsPage() {
         {/* spec 057 V.7: email sender and reply-to, then the code that confirms the reply-to. */}
         <FrameworkCards groups={["email"]} page="branding" scope="tenant" />
         <ReplyToVerificationCard />
+        {/* Row 12.33: the footer line on invoice and receipt PDFs. */}
+        <BrandingDocumentsCard />
         {/* spec 057 V.18: the push short name and its switch (and the operator's fallback). */}
         <FrameworkCards groups={["platform", "push"]} page="branding" scope="tenant" />
       </div>

@@ -23,6 +23,7 @@ import { ErrorNote, FormSkeleton } from "../ui";
 import { useCategoryOffered, useNotificationLabels } from "./labels";
 import { EnumCombobox } from "../pickers";
 import { ChannelsCard } from "./channels-card";
+import { unavailableFallbacks } from "./channels-model";
 import { WeeklyDigestsCard } from "./weekly-digests-card";
 
 /*
@@ -384,6 +385,27 @@ function Editor({ settings }: { settings: AdminNotificationSettings }) {
             if (next) setDraft((d) => ({ ...d, fallback: next }));
           }}
         />
+        {unavailableFallbacks(draft.fallback, settings.channels).length > 0 ? (
+          <p className="type-small mt-3 text-warning" role="status">
+            {t("console.ops.notifications.settings.fallbackUnavailable", {
+              channels: format.list(
+                unavailableFallbacks(draft.fallback, settings.channels).map((c) =>
+                  labels.channel(c),
+                ),
+              ),
+            })}
+          </p>
+        ) : null}
+        {settings.channels.find((c) => c.channel === "whatsapp")?.available === false ? (
+          <p className="type-small mt-3 text-muted">
+            {t("console.ops.notifications.settings.fallbackWhatsappOff")}
+          </p>
+        ) : null}
+        {readOnly ? (
+          <p className="type-small mt-3 text-muted">
+            {t("console.ops.notifications.settings.viewOnly")}
+          </p>
+        ) : null}
       </SettingsCard>
 
       <ChannelsCard readOnly={readOnly} settings={settings} />

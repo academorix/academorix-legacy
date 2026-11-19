@@ -442,4 +442,6 @@ test("every document page carries its own typed node, with the one Organization 
   assert.match(route, /<DocPageLd doc=\{doc\} locale=\{locale\} \/>/);
   assert.match(route, /kind: webPageKind\(path\)/);
   assert.match(route, /publisherId: organizationId\(SITE_URL\)/);
+  // The same language tag as the WebSite node (`htmlLang`), not the bare route locale.
+  assert.match(route, /inLanguage: LOCALE_META\[locale\]\.htmlLang/);
 });

@@ -3,7 +3,7 @@ import { stegaClean } from "next-sanity";
 import { notFound } from "next/navigation";
 
 import { TranslationNotice } from "./util/translation-notice";
-import { DEFAULT_LOCALE, isLocale, localePath, type Locale } from "@/lib/i18n/locale";
+import { DEFAULT_LOCALE, LOCALE_META, isLocale, localePath, type Locale } from "@/lib/i18n/locale";
 import {
   getAll,
   getPage,
@@ -54,7 +54,8 @@ function DocPageLd({ doc, locale }: { doc: AnyDoc; locale: Locale }) {
         name: stegaClean(doc.seo.title),
         description: stegaClean(doc.seo.description ?? ""),
         url: absoluteUrl(localePath(path, locale)),
-        inLanguage: locale,
+        // The same language tag as the WebSite node of the shell (`htmlLang`).
+        inLanguage: LOCALE_META[locale].htmlLang,
         siteUrl: SITE_URL,
         siteName: SITE_NAME,
         publisherId: organizationId(SITE_URL),

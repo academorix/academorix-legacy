@@ -20,6 +20,7 @@ import {
   followFocusAndForeground,
   linkFor,
   separateFieldFill,
+  keepNeutral,
   tint,
   type AccentFamily,
 } from "./derive";
@@ -176,6 +177,13 @@ export function computeTheme(
           if (v !== undefined) out[mode][n] = v;
         }
   }
+
+  // The neutral band: whatever an academy's tint or a preset put on the grounds, surfaces, edges and
+  // fields, none is red to pink and none is more than a whisper of chroma (derive.ts `keepNeutral`).
+  for (const mode of MODES)
+    for (const g of ["surfaces", "default", "fields"] as const)
+      for (const n of TOKEN_GROUPS[g])
+        if (n !== "field-border-focus") out[mode][n] = keepNeutral(out[mode][n], BASELINE[mode][n]);
 
   // Locked semantics, always the baseline's (2.3), a distinct field fill and a real edge, then the gate
   // (3.1–3.3, 8.9).

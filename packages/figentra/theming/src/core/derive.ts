@@ -85,10 +85,38 @@ export function deriveAccent(primary: Oklch): Oklch {
 /** Below this chroma a colour is grey: surfaces keep the baseline tint. */
 const TINT_MIN_CHROMA = 0.04;
 
-/** Neutral tokens take the primary's hue at a whisper of chroma (0.004–0.015). */
+/**
+ * THE NEUTRAL BAND (owner, 19 Nov: "why is there a reddish background?"; lead: K approved). Grounds,
+ * surfaces, edges, fields and the default group are neutrals: warm at most, never red, with a very low
+ * chroma. Red is for danger only. The red-to-pink range runs from 330 degrees round through 0 to 50
+ * (OKLCH hue); a neutral below `HUELESS` chroma has no hue to speak of.
+ */
+export const NEUTRAL_MAX_CHROMA = 0.02;
+export const NEUTRAL_HUELESS = 0.004;
+export const inRedToPink = (hue: number): boolean => hue >= 330 || hue <= 50;
+
+/**
+ * A neutral token kept inside the band: a hue in the red-to-pink range goes back to the baseline's own
+ * hue for that token, and the chroma never passes 0.02. Lightness never moves, so the ladder, the field
+ * fill and the contrast gate see the same steps.
+ */
+export function keepNeutral(value: string, baseline: string): string {
+  const c = toOklch(value);
+  if (!Number.isFinite(c.h) || c.c < NEUTRAL_HUELESS) return value;
+  if (!inRedToPink(c.h) && c.c <= NEUTRAL_MAX_CHROMA) return value;
+  if (!inRedToPink(c.h)) return formatOklch({ ...c, c: NEUTRAL_MAX_CHROMA });
+  // Red to pink: the baseline's own hue for this token, or plain grey when the baseline has none
+  // (the white surface: a hue on white is a tint with nothing to hold it).
+  const b = toOklch(baseline);
+  return b.c >= NEUTRAL_HUELESS
+    ? formatOklch({ ...c, h: b.h, c: Math.min(c.c, NEUTRAL_MAX_CHROMA) })
+    : formatOklch({ ...c, h: 0, c: 0 });
+}
+
+/** Neutral tokens take the primary's hue at a whisper of chroma (0.004–0.015), never a red-to-pink hue. */
 export function tint(value: string, primary: Oklch): string {
   const c = toOklch(value);
-  if (primary.c < TINT_MIN_CHROMA || c.c === 0) return value;
+  if (primary.c < TINT_MIN_CHROMA || c.c === 0 || inRedToPink(primary.h)) return value;
   return formatOklch({ ...c, c: clamp(c.c, 0.004, 0.015), h: primary.h });
 }
 

@@ -112,10 +112,14 @@ test.describe("communication & settings (owner)", () => {
     const phone = page.getByRole("textbox", { name: /^Phone/ });
     const email = page.getByRole("textbox", { name: /^Email/ });
     await expect(phone).toBeEditable();
-    // The organisation's contact is required since #52 (0dd925afd); the bare seed leaves the
-    // email empty, so give it one first (a save of its own).
-    if (!(await email.inputValue())) {
-      await email.fill("office@elite.academy");
+    // The organisation's contact (email AND phone) is required since #52 (0dd925afd); the bare
+    // seed leaves both empty, so give the empty ones a value first (a save of its own). With
+    // only the email filled, Save rightly refuses on the empty phone (item 46, train 13b).
+    const emptyEmail = !(await email.inputValue());
+    const emptyPhone = !(await phone.inputValue());
+    if (emptyEmail) await email.fill("office@elite.academy");
+    if (emptyPhone) await phone.fill("+971 4 000 0001");
+    if (emptyEmail || emptyPhone) {
       await bar.getByRole("button", { name: "Save" }).click();
       await expect(bar).toBeHidden();
     }

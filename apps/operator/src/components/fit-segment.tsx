@@ -1,23 +1,22 @@
-import { ChevronDown } from "@gravity-ui/icons";
 import { Segment } from "@heroui-pro/react/segment";
-import { Label, ListBox, Select } from "@heroui/react";
 import { cn as clsx } from "@heroui/styles";
 import {
   useLayoutEffect,
   useRef,
   useState,
   type ComponentType,
-  type Key,
   type ReactNode,
   type SVGProps,
 } from "react";
 
 import { segmentFits } from "@/lib/segment-fit";
 
+import { Picker } from "./picker";
+
 /*
  * FitSegment — the one single-choice view switch (docs/standards/ui.md L21): the library's Segment,
  * equal parts at phone width while every label fits uncut; when one would be cut (or the switch is
- * wider than its row) the same options, label and onChange become the library's Select. Never a
+ * wider than its row) the same options, label and onChange become Ops' searchable Picker. Never a
  * sideways scroll, never a cut label. A hidden probe measures the labels' natural widths.
  */
 
@@ -126,30 +125,16 @@ export function FitSegment<T extends string>({
           ))}
         </Segment>
       ) : (
-        <Select
-          aria-label={ariaLabel}
+        // Ops' one searchable picker (check-pickers): the same options, label and onChange.
+        <Picker
           className="w-full"
-          selectedKey={selected ?? defaultValue ?? options[0]?.id ?? null}
-          onSelectionChange={(k: Key | null) => {
-            if (k !== null && String(k) !== selected) onChange?.(String(k) as T);
+          label={ariaLabel ?? ""}
+          options={options.map((o) => ({ id: o.id, label: textOf(o) }))}
+          value={selected ?? defaultValue ?? options[0]?.id ?? null}
+          onChange={(id) => {
+            if (id !== null && id !== selected) onChange?.(id as T);
           }}
-        >
-          <Label className="sr-only">{ariaLabel}</Label>
-          <Select.Trigger>
-            <Select.Value />
-            <ChevronDown aria-hidden className="size-4 shrink-0 text-muted" />
-          </Select.Trigger>
-          <Select.Popover>
-            <ListBox>
-              {options.map((o) => (
-                <ListBox.Item key={o.id} id={o.id} isDisabled={o.isDisabled} textValue={textOf(o)}>
-                  {o.label}
-                  <ListBox.ItemIndicator />
-                </ListBox.Item>
-              ))}
-            </ListBox>
-          </Select.Popover>
-        </Select>
+        />
       )}
     </div>
   );

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { checkVenue, type CheckResult } from "./checks";
 import type { VenueModel } from "./model";
-import { checkPins } from "./pins";
+import { checkPins, issuePins, type PinnableIssue } from "./pins";
 import { alAinFootball } from "./samples/index";
 
 const model = {
@@ -93,5 +93,57 @@ describe("checkPins", () => {
     expect(pins.length).toBe(distinct.size);
     expect(pins.length).toBeGreaterThan(0);
     for (const p of pins) expect(["warn", "fail"]).toContain(p.level);
+  });
+});
+
+const issue = (over: Partial<PinnableIssue>): PinnableIssue => ({
+  id: "i1",
+  spaceId: null,
+  x: 4,
+  y: 9,
+  levelIndex: null,
+  kind: "damage",
+  status: "open",
+  ...over,
+});
+
+describe("issuePins", () => {
+  it("pins open and in-progress issues at their own point, never a resolved one", () => {
+    const pins = issuePins([
+      issue({ id: "a" }),
+      issue({ id: "b", status: "in_progress", spaceId: "s1", levelIndex: 2 }),
+      issue({ id: "c", status: "resolved" }),
+    ]);
+    expect(pins.map((p) => p.id)).toEqual(["issue:a", "issue:b"]);
+    expect(pins[1]).toMatchObject({
+      source: "issue",
+      topic: "issue",
+      x: 4,
+      y: 9,
+      spaceId: "s1",
+      levelIndex: 2,
+    });
+  });
+
+  it("an open safety issue is a fail, every other one a warn; fails come first", () => {
+    const pins = issuePins([
+      issue({ id: "a", kind: "cleaning" }),
+      issue({ id: "b", kind: "safety" }),
+      issue({ id: "c", kind: "safety", status: "in_progress" }),
+    ]);
+    expect(pins.map((p) => [p.id, p.level])).toEqual([
+      ["issue:b", "fail"],
+      ["issue:a", "warn"],
+      ["issue:c", "warn"],
+    ]);
+  });
+
+  it("carries the kind word and no note, reporter or person; a point that is not a number gets no pin", () => {
+    const [p] = issuePins([issue({})]);
+    expect(p!.message).toBe("damage");
+    expect(Object.keys(p!).sort()).toEqual(
+      ["id", "level", "levelIndex", "message", "source", "spaceId", "topic", "x", "y"].sort(),
+    );
+    expect(issuePins([issue({ x: Number.NaN })])).toEqual([]);
   });
 });

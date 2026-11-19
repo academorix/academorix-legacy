@@ -235,8 +235,8 @@ export function VenuePlan(p: VenuePlanProps) {
                 role="button"
                 tabIndex={0}
                 transform={`translate(${f(pin.x)} ${f(pin.y)})`}
-                onClick={() => p.onSelect(pin.spaceId)}
-                onKeyDown={key(pin.spaceId)}
+                onClick={() => pin.spaceId && p.onSelect(pin.spaceId)}
+                onKeyDown={pin.spaceId ? key(pin.spaceId) : undefined}
               >
                 <circle r={r} />
                 <text dominantBaseline="central" fontSize={r * 1.5} textAnchor="middle">

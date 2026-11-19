@@ -17,13 +17,17 @@ export interface VenuePin {
   source: "check" | "issue";
   topic: CheckTopic | "issue";
   level: PinLevel;
-  spaceId: string;
+  /** The space it is about; null for an issue pinned to a point that is in no schedule space. */
+  spaceId: string | null;
   /** The middle of the space on the plan (metres, the model's own frame, rotation ignored: a pin sits at the centre). */
   x: number;
   y: number;
   /** The building level it is on (null outdoors). */
   levelIndex: number | null;
-  /** The check's own words (about a place, never a person). */
+  /**
+   * A check pin: the check's own words (about a place, never a person). An issue pin: the issue's KIND word (`damage`,
+   * `safety`, ...) for the console to map to its catalogue string; the staff note is never in a pin.
+   */
   message: string;
 }
 
@@ -65,7 +69,48 @@ export function checkPins(model: VenueModel, results: readonly CheckResult[]): V
   return pins.sort(
     (a, b) =>
       Number(b.level === "fail") - Number(a.level === "fail") ||
-      a.spaceId.localeCompare(b.spaceId) ||
+      (a.spaceId ?? "").localeCompare(b.spaceId ?? "") ||
       a.topic.localeCompare(b.topic),
   );
+}
+
+/** What an issue pin needs of a reported issue: no note, no reporter (a pin has no field for a person). */
+export interface PinnableIssue {
+  id: string;
+  /** The schedule space it concerns, as the model's space id when the caller has mapped it; null if none. */
+  spaceId: string | null;
+  x: number;
+  y: number;
+  levelIndex: number | null;
+  kind: string;
+  status: string;
+}
+
+/**
+ * The pins for staff-reported issues: an open or in-progress issue pins at its own point; a resolved one never. A safety
+ * issue that is still open is a `fail`, every other open or in-progress issue a `warn`. Same shape and order as
+ * `checkPins` (fails first, then by id), so a screen can draw both lists together.
+ */
+export function issuePins(issues: readonly PinnableIssue[]): VenuePin[] {
+  return issues
+    .filter(
+      (i) =>
+        (i.status === "open" || i.status === "in_progress") &&
+        Number.isFinite(i.x) &&
+        Number.isFinite(i.y),
+    )
+    .map((i): VenuePin => ({
+      id: `issue:${i.id}`,
+      source: "issue",
+      topic: "issue",
+      level: i.kind === "safety" && i.status === "open" ? "fail" : "warn",
+      spaceId: i.spaceId,
+      x: i.x,
+      y: i.y,
+      levelIndex: i.levelIndex,
+      message: i.kind,
+    }))
+    .sort(
+      (a, b) => Number(b.level === "fail") - Number(a.level === "fail") || a.id.localeCompare(b.id),
+    );
 }

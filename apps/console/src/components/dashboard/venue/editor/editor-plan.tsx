@@ -1195,7 +1195,11 @@ export function EditorPlan(p: EditorPlanProps) {
                 })
             : null}
           {p.pins
-            ?.filter((pin) => shown.some((s) => s.id === pin.spaceId))
+            ?.filter((pin) =>
+              pin.spaceId === null
+                ? pin.levelIndex === null
+                : shown.some((s) => s.id === pin.spaceId),
+            )
             .map((pin) => {
               const c = toScreen([pin.x, pin.y]);
               return (

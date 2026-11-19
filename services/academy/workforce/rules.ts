@@ -24,15 +24,35 @@ import { InvalidInputError, parseIsoDate, parseIsoDateTime } from "@academorix/d
  * CLOCK_METHODS, CLOCK_FLAGS.
  */
 
-export const SHIFT_STATUSES = ["open", "assigned", "cancelled"] as const;
-export type ShiftStatus = (typeof SHIFT_STATUSES)[number];
+// The closed words are written out as explicit unions: Encore's parser refuses a `(typeof LIST)[number]`
+// type once an endpoint's request or response type reaches it (precedent: 31ae6cbd1a). Each list is checked
+// against its union at the type level below, so a word added to one and not the other fails the typecheck.
 
-export const ASSIGNMENT_STATUSES = ["assigned", "confirmed", "released"] as const;
-export type AssignmentStatus = (typeof ASSIGNMENT_STATUSES)[number];
+export type ShiftStatus = "open" | "assigned" | "cancelled";
+export const SHIFT_STATUSES = [
+  "open",
+  "assigned",
+  "cancelled",
+] as const satisfies readonly ShiftStatus[];
 
-export const SWAP_KINDS = ["swap", "cover"] as const;
-export type SwapKind = (typeof SWAP_KINDS)[number];
+export type AssignmentStatus = "assigned" | "confirmed" | "released";
+export const ASSIGNMENT_STATUSES = [
+  "assigned",
+  "confirmed",
+  "released",
+] as const satisfies readonly AssignmentStatus[];
 
+export type SwapKind = "swap" | "cover";
+export const SWAP_KINDS = ["swap", "cover"] as const satisfies readonly SwapKind[];
+
+export type SwapState =
+  | "asked"
+  | "accepted"
+  | "approved"
+  | "declined"
+  | "cancelled"
+  | "rejected"
+  | "expired";
 export const SWAP_STATES = [
   "asked",
   "accepted",
@@ -41,25 +61,43 @@ export const SWAP_STATES = [
   "cancelled",
   "rejected",
   "expired",
-] as const;
-export type SwapState = (typeof SWAP_STATES)[number];
+] as const satisfies readonly SwapState[];
 
-export const AVAILABILITY_KINDS = ["weekly", "date"] as const;
-export type AvailabilityKind = (typeof AVAILABILITY_KINDS)[number];
+export type AvailabilityKind = "weekly" | "date";
+export const AVAILABILITY_KINDS = ["weekly", "date"] as const satisfies readonly AvailabilityKind[];
 
-export const LEAVE_KINDS = ["annual", "sick", "unpaid", "other"] as const;
-export type LeaveKind = (typeof LEAVE_KINDS)[number];
+export type LeaveKind = "annual" | "sick" | "unpaid" | "other";
+export const LEAVE_KINDS = [
+  "annual",
+  "sick",
+  "unpaid",
+  "other",
+] as const satisfies readonly LeaveKind[];
 
-export const LEAVE_STATES = ["requested", "approved", "declined", "cancelled"] as const;
-export type LeaveState = (typeof LEAVE_STATES)[number];
+export type LeaveState = "requested" | "approved" | "declined" | "cancelled";
+export const LEAVE_STATES = [
+  "requested",
+  "approved",
+  "declined",
+  "cancelled",
+] as const satisfies readonly LeaveState[];
 
-export const CLOCK_KINDS = ["in", "out"] as const;
-export type ClockKind = (typeof CLOCK_KINDS)[number];
+export type ClockKind = "in" | "out";
+export const CLOCK_KINDS = ["in", "out"] as const satisfies readonly ClockKind[];
 
-export const CLOCK_METHODS = ["own_phone", "manager"] as const;
-export type ClockMethod = (typeof CLOCK_METHODS)[number];
+export type ClockMethod = "own_phone" | "manager";
+export const CLOCK_METHODS = ["own_phone", "manager"] as const satisfies readonly ClockMethod[];
 
 /** The words a clock event's `flags` may hold. */
+export type ClockFlag =
+  | "off_site"
+  | "remote"
+  | "offline"
+  | "late"
+  | "early"
+  | "no_shift"
+  | "no_venue_pin"
+  | "manual";
 export const CLOCK_FLAGS = [
   "off_site",
   "remote",
@@ -69,8 +107,25 @@ export const CLOCK_FLAGS = [
   "no_shift",
   "no_venue_pin",
   "manual",
-] as const;
-export type ClockFlag = (typeof CLOCK_FLAGS)[number];
+] as const satisfies readonly ClockFlag[];
+
+/** `true` when the list holds every member of the union (not exported: no endpoint type reaches it). */
+type Complete<U, L extends readonly unknown[]> = [Exclude<U, L[number]>] extends [never]
+  ? true
+  : false;
+const listsAreComplete: [
+  Complete<ShiftStatus, typeof SHIFT_STATUSES>,
+  Complete<AssignmentStatus, typeof ASSIGNMENT_STATUSES>,
+  Complete<SwapKind, typeof SWAP_KINDS>,
+  Complete<SwapState, typeof SWAP_STATES>,
+  Complete<AvailabilityKind, typeof AVAILABILITY_KINDS>,
+  Complete<LeaveKind, typeof LEAVE_KINDS>,
+  Complete<LeaveState, typeof LEAVE_STATES>,
+  Complete<ClockKind, typeof CLOCK_KINDS>,
+  Complete<ClockMethod, typeof CLOCK_METHODS>,
+  Complete<ClockFlag, typeof CLOCK_FLAGS>,
+] = [true, true, true, true, true, true, true, true, true, true];
+void listsAreComplete;
 
 /** A role on a shift: 1 to 60 characters. */
 export const ROLE_MAX = 60;

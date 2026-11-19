@@ -36,6 +36,11 @@ export interface ResourceColumn<T> {
   /** Leave the column out of CSV exports (e.g. an avatar). */
   csv?: false;
   /**
+   * What a CSV export writes, when it differs from `value` (which also sorts): an amount sorts by
+   * its integer minor units but is written formatted, never as raw minor units (CN-20b).
+   */
+  csvValue?: (row: T) => string;
+  /**
    * The group a row falls in when the list is grouped by this column (R1-12): a short, plain
    * label ("Active", "U10 Boys"). Absent = the list cannot be grouped by this column.
    */

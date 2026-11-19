@@ -53,7 +53,14 @@ export function CodeStep({
   }, [error]);
   const [now, setNow] = useState(() => Date.now());
   // One new code per press: locked until the new send moves `sentAt`, so a double tap sends once.
+  // A resend that FAILS leaves `sentAt` where it was and reports an error: the lock is released
+  // then, so the person can press again (adjusted while rendering, not in an effect).
   const [pressedFor, setPressedFor] = useState<number | null>(null);
+  const [errorSeen, setErrorSeen] = useState(error);
+  if (error !== errorSeen) {
+    setErrorSeen(error);
+    if (error && pressedFor !== null) setPressedFor(null);
+  }
   const resending = pressedFor === sentAt;
   const left = resendLeft(now, sentAt);
   useEffect(() => {

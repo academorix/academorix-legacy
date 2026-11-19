@@ -6,6 +6,7 @@
 #
 # Fields per seat: id (the lane name or session name), kind (lane | mac-session), role (a file in .agents/agents),
 # band, machine, model, effort, status, owns (what only this seat edits; the files it claims go on its state page).
+# The model and effort of a Mac session are set by the owner in that session, not by this file or a run script.
 # `since` is the date (UTC) of the seat's start marker /work/state/started-<lane> on the build box; `unknown` for the Mac sessions.
 # There is no `memory:` field: what a role learns goes into its role file by review, a seat keeps its notes on its state page.
 # `unknown` means the value cannot be read from the box tonight: it is not guessed.
@@ -15,6 +16,11 @@ version: 1
 team: figentra
 assigned_to: academorix
 bands: [lead, deputy, builder, integrator, reviewer, tester, operations, steward]
+
+# The copy step (tools/scripts/agents-sync.mjs): the hand-written files that may stay in .claude/agents. Once any copy
+# exists, a file there without the provenance line that is not listed here fails the check. Take a name out when it is adopted.
+copy:
+  hand_written: [mobile-builder]
 
 # Machines
 machines:
@@ -42,13 +48,13 @@ roles:
 
 seats:
   # Mac sessions
-  - { id: launching, kind: mac-session, since: unknown, name: "Academorix Launching", role: lead, band: lead, machine: mac, model: unknown, effort: unknown, status: running,
+  - { id: launching, kind: mac-session, since: unknown, name: "Academorix Launching", role: lead, band: lead, machine: mac, model: set by the owner, effort: set by the owner, status: running,
       owns: "priorities, design, verdicts on high-risk work, checking every train; the owner-facing decisions" }
-  - { id: build-box, kind: mac-session, since: unknown, name: "Academorix Build Box", role: build-deputy, band: deputy, machine: mac, model: unknown, effort: unknown, status: running,
+  - { id: build-box, kind: mac-session, since: unknown, name: "Academorix Build Box", role: build-deputy, band: deputy, machine: mac, model: set by the owner, effort: set by the owner, status: running,
       owns: "builders, integrators, trains and machines; the lanes' hand-over files; /work/state/train" }
-  - { id: reading, kind: mac-session, since: unknown, name: "Reading", role: quality-deputy, band: deputy, machine: mac, model: unknown, effort: unknown, status: running,
+  - { id: reading, kind: mac-session, since: unknown, name: "Reading", role: quality-deputy, band: deputy, machine: mac, model: set by the owner, effort: set by the owner, status: running,
       owns: "proposed: reviewers, testers and the reading of failed runs (today: reading of the waves)" }
-  - { id: hub, kind: mac-session, since: unknown, name: "Academorix Hub", role: knowledge, band: steward, machine: mac, model: unknown, effort: unknown, status: running,
+  - { id: hub, kind: mac-session, since: unknown, name: "Academorix Hub", role: knowledge, band: steward, machine: mac, model: set by the owner, effort: set by the owner, status: running,
       owns: "the Hub, the product capsules, the two backlog files (documents)" }
 
   # Builders, backend

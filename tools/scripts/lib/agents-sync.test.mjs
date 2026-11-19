@@ -5,7 +5,15 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { run } from "../checks/agents-sync.mjs";
 import { apply } from "../agents-sync.mjs";
-import { PROVENANCE, plan, projectRole, readTierMap, splitFrontmatter } from "./agents-sync.mjs";
+import {
+  PROVENANCE,
+  plan,
+  problems,
+  projectRole,
+  readTierMap,
+  splitFrontmatter,
+  strictYaml,
+} from "./agents-sync.mjs";
 
 const MODELS = `tiers: [economy, standard, frontier]
 claude:
@@ -13,64 +21,86 @@ claude:
   standard: { model: sonnet, effort: high }
   frontier: { model: opus, effort: high }
 `;
-const role = (name, extra = "", tier = "standard", status = "used") =>
-  `---\nname: ${name}\ndescription: Does ${name}: carefully.\nband: builder\ntier: ${tier}\ntools: Read, Grep\nstatus: ${status}\n${extra}---\n\n# ${name}\n\nBody.\n`;
+const role = (name, { tier = "standard", status = "used", description } = {}) =>
+  `---\nname: ${name}\ndescription: ${description ?? `"Does ${name}: carefully."`}\nband: builder\n${tier ? `tier: ${tier}\n` : ""}tools: Read, Grep\nstatus: ${status}\n---\n\n# ${name}\n\nBody.\n`;
 
-function tree(files) {
+function tree(files, { handWritten = [] } = {}) {
   const root = mkdtempSync(join(tmpdir(), "agents-sync-"));
   mkdirSync(join(root, ".agents/agents"), { recursive: true });
   writeFileSync(join(root, ".agents/models.yaml"), MODELS);
+  writeFileSync(
+    join(root, ".agents/roster.yml"),
+    `version: 1\ncopy:\n  hand_written: [${handWritten.join(", ")}]\n`,
+  );
   for (const [path, text] of Object.entries(files)) {
     mkdirSync(join(root, path, ".."), { recursive: true });
     writeFileSync(join(root, path), text);
   }
   return root;
 }
+const states = (root) => plan(root).map((e) => e.state);
+const errors = async (root) => (await run({ root })).filter((f) => f.severity === "error");
+const cleanup = (root) => rmSync(root, { recursive: true });
 
 test("the copy names the real model and effort of the tier and drops the custom fields", () => {
   const map = readTierMap(MODELS);
-  const { text } = projectRole(role("alpha", "", "frontier"), "alpha.md", map);
+  const { text } = projectRole(role("alpha", { tier: "frontier" }), "alpha.md", map);
   const fm = splitFrontmatter(text);
   assert.equal(fm.fields.get("model"), "opus");
   assert.equal(fm.fields.get("effort"), "high");
-  assert.equal(fm.fields.get("description"), "Does alpha: carefully.");
+  assert.equal(fm.fields.get("description"), '"Does alpha: carefully."');
   for (const dropped of ["band", "tier", "status"]) assert.equal(fm.fields.has(dropped), false);
   assert.ok(fm.body.startsWith(PROVENANCE));
-  assert.ok(fm.body.includes("# alpha"));
+  assert.equal(strictYaml(fm.raw), null);
 });
 
-test("an unknown tier or a missing description is an error, not a guess", () => {
+test("an unknown tier, a missing description or an unquoted ': ' is an error, not a guess", () => {
   const map = readTierMap(MODELS);
-  assert.match(projectRole(role("a", "", "ultra"), "a.md", map).error, /ultra/);
+  assert.match(projectRole(role("a", { tier: "ultra" }), "a.md", map).error, /ultra/);
   assert.match(
     projectRole("---\nname: a\ntier: standard\n---\n", "a.md", map).error,
     /description/,
   );
+  const unquoted = role("a", { description: "Does a: carefully." });
+  assert.match(projectRole(unquoted, "a.md", map).error, /strict YAML/);
 });
 
-test("only roles with status used and a tier are planned; old roles and proposed ones are left out", () => {
+test("a used role without a tier fails; proposed roles and old roles without a status are left out", async () => {
   const root = tree({
     ".agents/agents/alpha.md": role("alpha"),
-    ".agents/agents/beta.md": role("beta", "", "standard", "proposed"),
+    ".agents/agents/notier.md": role("notier", { tier: "" }),
+    ".agents/agents/beta.md": role("beta", { status: "proposed" }),
     ".agents/agents/old.md": "---\nname: old\ndescription: x\nmodel: opus\n---\nbody\n",
     ".agents/agents/README.md": "# readme\n",
   });
   try {
     assert.deepEqual(
       plan(root).map((e) => [e.file, e.state]),
-      [["alpha.md", "missing"]],
+      [
+        ["alpha.md", "missing"],
+        ["notier.md", "error"],
+      ],
     );
+    const errs = await errors(root);
+    assert.deepEqual(
+      errs.map((f) => [f.rule, f.blocking]),
+      [["bad-source", true]],
+    );
+    assert.match(errs[0].message, /no tier/);
   } finally {
-    rmSync(root, { recursive: true });
+    cleanup(root);
   }
 });
 
-test("write, then same; an edited copy is drift; a hand-written file is kept unless adopted", async () => {
-  const root = tree({
-    ".agents/agents/alpha.md": role("alpha"),
-    ".agents/agents/gamma.md": role("gamma"),
-    ".claude/agents/gamma.md": "---\nname: gamma\ndescription: by hand\n---\nmine\n",
-  });
+test("write, then same; an edited copy is blocking drift; a listed hand-written file is kept unless adopted", async () => {
+  const root = tree(
+    {
+      ".agents/agents/alpha.md": role("alpha"),
+      ".agents/agents/gamma.md": role("gamma"),
+      ".claude/agents/gamma.md": "---\nname: gamma\ndescription: by hand\n---\nmine\n",
+    },
+    { handWritten: ["gamma"] },
+  );
   try {
     const first = plan(root);
     assert.deepEqual(
@@ -82,19 +112,15 @@ test("write, then same; an edited copy is drift; a hand-written file is kept unl
       readFileSync(join(root, ".claude/agents/gamma.md"), "utf8").includes("mine"),
       true,
     );
-    assert.deepEqual(
-      plan(root).map((e) => e.state),
-      ["same", "clash"],
-    );
+    assert.deepEqual(states(root), ["same", "clash"]);
+    assert.equal((await errors(root)).length, 0);
 
-    writeFileSync(
-      join(root, ".claude/agents/alpha.md"),
-      readFileSync(join(root, ".claude/agents/alpha.md"), "utf8") + "edited\n",
-    );
+    const alpha = join(root, ".claude/agents/alpha.md");
+    writeFileSync(alpha, `${readFileSync(alpha, "utf8")}edited\n`);
     const findings = await run({ root });
     assert.deepEqual(
-      findings.filter((f) => f.severity === "error").map((f) => [f.rule, f.path]),
-      [["drift", ".claude/agents/alpha.md"]],
+      findings.filter((f) => f.severity === "error").map((f) => [f.rule, f.path, f.blocking]),
+      [["drift", ".claude/agents/alpha.md", true]],
     );
     assert.ok(findings.some((f) => f.rule === "hand-written" && f.severity === "info"));
 
@@ -102,34 +128,104 @@ test("write, then same; an edited copy is drift; a hand-written file is kept unl
       "alpha.md",
       "gamma.md",
     ]);
-    assert.deepEqual(
-      plan(root).map((e) => e.state),
-      ["same", "same"],
-    );
-    assert.equal((await run({ root })).filter((f) => f.severity === "error").length, 0);
+    assert.deepEqual(states(root), ["same", "same"]);
+    assert.equal((await errors(root)).length, 0);
   } finally {
-    rmSync(root, { recursive: true });
+    cleanup(root);
   }
 });
 
-test("a copy whose source is gone is an orphan error", async () => {
+test("once a copy exists a deleted copy fails, and before the first copy it is information only", async () => {
   const root = tree({
     ".agents/agents/alpha.md": role("alpha"),
+    ".agents/agents/beta.md": role("beta"),
   });
+  try {
+    assert.equal((await errors(root)).length, 0);
+    assert.equal(problems(plan(root)).length, 0);
+    apply(plan(root), { rootDir: root });
+    assert.equal((await errors(root)).length, 0);
+    rmSync(join(root, ".claude/agents/beta.md"));
+    const errs = await errors(root);
+    assert.deepEqual(
+      errs.map((f) => [f.rule, f.path, f.blocking]),
+      [["missing", ".claude/agents/beta.md", true]],
+    );
+  } finally {
+    cleanup(root);
+  }
+});
+
+test("a copy whose provenance line was stripped fails unless it is listed as hand-written", async () => {
+  const files = {
+    ".agents/agents/alpha.md": role("alpha"),
+    ".agents/agents/beta.md": role("beta"),
+  };
+  for (const listed of [false, true]) {
+    const root = tree(files, { handWritten: listed ? ["beta"] : [] });
+    try {
+      apply(plan(root), { rootDir: root });
+      const beta = join(root, ".claude/agents/beta.md");
+      writeFileSync(
+        beta,
+        readFileSync(beta, "utf8")
+          .split("\n")
+          .filter((l) => !l.includes(PROVENANCE))
+          .join("\n"),
+      );
+      const errs = await errors(root);
+      if (listed) assert.equal(errs.length, 0);
+      else
+        assert.deepEqual(
+          errs.map((f) => [f.rule, f.blocking]),
+          [["unlisted", true]],
+        );
+    } finally {
+      cleanup(root);
+    }
+  }
+});
+
+test("a copy whose source is gone is a blocking orphan", async () => {
+  const root = tree({ ".agents/agents/alpha.md": role("alpha") });
   try {
     apply(plan(root), { rootDir: root });
     rmSync(join(root, ".agents/agents/alpha.md"));
+    const errs = await errors(root);
     assert.deepEqual(
-      (await run({ root })).map((f) => f.rule),
-      ["orphan"],
+      errs.map((f) => [f.rule, f.blocking]),
+      [["orphan", true]],
     );
   } finally {
-    rmSync(root, { recursive: true });
+    cleanup(root);
   }
 });
 
-test("before the switch-over the check on the real tree reports information only", async () => {
+test("when the yaml package cannot be loaded the check fails and is blocking, it does not skip", async () => {
+  const root = tree({ ".agents/agents/alpha.md": role("alpha") });
+  try {
+    const findings = await run({
+      root,
+      load: async () => {
+        throw new Error("Cannot find package 'yaml'");
+      },
+    });
+    assert.deepEqual(
+      findings.map((f) => [f.rule, f.severity, f.blocking]),
+      [["yaml-missing", "error", true]],
+    );
+  } finally {
+    cleanup(root);
+  }
+});
+
+test("on the real tree every used role copies as strict YAML, and nothing fails before the switch-over", async () => {
   const here = new URL("../../..", import.meta.url).pathname;
-  const findings = await run({ root: here });
-  assert.equal(findings.filter((f) => f.severity === "error").length, 0);
+  const entries = plan(here);
+  assert.ok(entries.length >= 13);
+  assert.deepEqual(
+    entries.filter((e) => e.state === "error"),
+    [],
+  );
+  assert.equal((await run({ root: here })).filter((f) => f.severity === "error").length, 0);
 });

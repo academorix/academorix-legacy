@@ -1,69 +1,91 @@
-// repo-check adapter: a role file copied into .claude/agents has not drifted from its source.
-// Only a file the copy step wrote (it carries the provenance line) can drift; hand-written files and
-// roles not copied yet are information, so the check is quiet until the switch-over.
+// repo-check adapter: the role files copied into .claude/agents match their sources.
+// Blocking (lead's verdict, 19 Nov): a copy that differs, a copy whose source is gone, a source that cannot be
+// copied, and, once any copy exists, a missing copy and a hand-written file not listed in the roster
+// (`copy.hand_written`). Before the first copy only information is reported, so it is quiet until the switch-over.
+// If the yaml package cannot be loaded the check fails: it never skips itself.
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { finding } from "../lib/findings.mjs";
-import { MODELS_FILE, SOURCE_DIR, TARGET_DIR, plan } from "../lib/agents-sync.mjs";
 
+const MODELS_FILE = ".agents/models.yaml";
+const SOURCE_DIR = ".agents/agents";
+const TARGET_DIR = ".claude/agents";
 const FIX = "Edit the source in .agents/agents and run `pnpm agents:sync`; never edit a copy.";
 
-export async function run({ root }) {
+const MESSAGES = {
+  drift: (src, dst) => [`${dst} differs from a fresh copy of ${src}.`, FIX],
+  orphan: (src, dst) => [
+    `${dst} was copied from a role file that is gone or no longer used.`,
+    "Remove the copy, or restore the source with status: used.",
+  ],
+  "bad-source": (src, dst, e) => [
+    `${src}: ${e.message}.`,
+    "A role file needs name, a quoted description, and a tier that models.yaml defines.",
+  ],
+  missing: (src, dst) => [
+    `${dst} is missing: ${src} is used and other copies exist.`,
+    "Run `pnpm agents:sync`.",
+  ],
+  unlisted: (src, dst) => [
+    `${dst} has no provenance line and is not listed under copy.hand_written in the roster.`,
+    "Run `pnpm agents:sync` to restore the copy, or list the hand-written file in .agents/roster.yml.",
+  ],
+};
+
+export async function run({ root, load = () => import("../lib/agents-sync.mjs") }) {
   if (!existsSync(join(root, MODELS_FILE)) || !existsSync(join(root, SOURCE_DIR))) return [];
+  let lib;
+  try {
+    lib = await load();
+  } catch (error) {
+    return [
+      finding({
+        check: "agents-sync",
+        rule: "yaml-missing",
+        severity: "error",
+        blocking: true,
+        message: `The copy step cannot load its yaml package: ${String(error.message).split("\n")[0]}`,
+        fix: "Run `pnpm install`.",
+      }),
+    ];
+  }
   let entries;
   try {
-    entries = plan(root);
+    entries = lib.plan(root);
   } catch (error) {
     return [
       finding({
         check: "agents-sync",
         rule: "unreadable",
         severity: "error",
+        blocking: true,
         path: MODELS_FILE,
         message: String(error.message),
         fix: "Keep .agents/models.yaml a map of tier to { model, effort } under `claude`.",
       }),
     ];
   }
-  const out = [];
-  for (const e of entries) {
+  const failing = new Set(lib.problems(entries).map((p) => p.e));
+  const out = lib.problems(entries).map(({ e, rule }) => {
     const src = `${SOURCE_DIR}/${e.file}`;
     const dst = `${TARGET_DIR}/${e.file}`;
-    if (e.state === "drift")
-      out.push(
-        finding({
-          check: "agents-sync",
-          rule: "drift",
-          severity: "error",
-          path: dst,
-          message: `${dst} differs from a fresh copy of ${src}.`,
-          fix: FIX,
-          fixable: true,
-        }),
-      );
-    else if (e.state === "orphan")
-      out.push(
-        finding({
-          check: "agents-sync",
-          rule: "orphan",
-          severity: "error",
-          path: dst,
-          message: `${dst} was copied from a role file that is gone or no longer used.`,
-          fix: "Remove the copy, or restore the source with status: used.",
-        }),
-      );
-    else if (e.state === "error")
-      out.push(
-        finding({
-          check: "agents-sync",
-          rule: "bad-source",
-          severity: "error",
-          path: src,
-          message: `${src}: ${e.message}.`,
-          fix: "A role file needs name, description and a tier that models.yaml defines.",
-        }),
-      );
-    else if (e.state === "clash")
+    const [message, fix] = MESSAGES[rule](src, dst, e);
+    return finding({
+      check: "agents-sync",
+      rule,
+      severity: "error",
+      blocking: true,
+      path: rule === "bad-source" ? src : dst,
+      message,
+      fix,
+      fixable: rule === "drift" || rule === "missing",
+    });
+  });
+  for (const e of entries) {
+    if (failing.has(e)) continue;
+    const src = `${SOURCE_DIR}/${e.file}`;
+    const dst = `${TARGET_DIR}/${e.file}`;
+    if (e.state === "clash")
       out.push(
         finding({
           check: "agents-sync",

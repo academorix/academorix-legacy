@@ -9,7 +9,7 @@
     "lint": "turbo run lint",
     "format": "oxfmt .",
     "format:check": "oxfmt --check .",
-    "verify": "pnpm catalog:check && pnpm format:check && pnpm migrations:check && turbo run lint typecheck test build",
+    "verify": "pnpm catalog:check && pnpm agents:check && pnpm format:check && pnpm migrations:check && turbo run lint typecheck test build",
     "verify:fast": "turbo run typecheck test",
     "verify:affected": "turbo run lint format:check typecheck test build --affected",
     "boundaries": "turbo boundaries",

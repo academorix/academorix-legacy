@@ -41,9 +41,14 @@ node tools/scripts/repo-check.mjs --only agents-sync                # the same c
 ```
 
 A copied file opens, after its frontmatter, with a provenance line; a file without it is
-hand-written and is never overwritten unless named in `--adopt`. The repository check reports a
-drifted or orphaned copy as an error and everything else as information, so it is quiet until the
-switch-over. Run `pnpm agents:sync` only after the base's first green run.
+hand-written and is never overwritten unless named in `--adopt`. Hand-written files that may stay
+are listed under `copy.hand_written` in `roster.yml`. **Blocking** (the lead's verdict, 19 Nov): a
+copy that differs, a copy whose source is gone, a used role without a tier or with a description
+that is not strict YAML (quote it), and, once any copy exists, a missing copy and a hand-written
+file that is not listed (a stripped provenance line looks exactly like one). Before the first copy
+only information is reported, so the check is quiet until the switch-over. Without the `yaml`
+package the check and `pnpm agents:check` fail; they never skip. `pnpm agents:check` runs inside
+`pnpm verify`. Run `pnpm agents:sync` only after the base's first green run.
 
 ## Projection: where it stands and the decision (19 Nov 2026)
 

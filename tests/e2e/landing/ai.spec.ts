@@ -6,8 +6,8 @@ import { declineConsent, openLanding } from "../support/landing";
  * `/ai`, Academorix AI (apps/web/components/land/sections/ai, notes in JOURNEY-NOTES.md; content in
  * apps/web/lib/marketing/content/docs/land/ai.ts). The hero rotates through sports
  * (docs/standards/ui.md carousel rules: at most six slides, progress tied to tabs, pause on keyboard
- * focus / Pause / off screen, reduced motion = first sport with manual tabs; owner 15 Nov: the mouse
- * does not pause it) on the page's own ground, so the product bar over it is never a grey band.
+ * focus / hover / Pause / off screen, reduced motion = first sport with manual tabs; ui.md 5g.11 and
+ * follow-up 49: a resting mouse pauses it) on the page's own ground, so the product bar over it is never a grey band.
  * Below it the journey is one scroll over a pinned stage, the page's one inverse stage: every chapter
  * has its own address and a link in the rail, and every step's words are in the page. After it come
  * what comes out, for coaches, for the office, credits, consent and data use, and the questions.
@@ -30,7 +30,7 @@ const ANCHORS = [
   "questions",
 ];
 
-/** Moves the pointer off the carousels (onto the header's empty edge), so hovering does not pause them. */
+/** Moves the pointer off the carousels (onto the header's empty edge), so hovering does not hold them. */
 async function pointerAway(page: import("@playwright/test").Page) {
   await page.mouse.move(2, 4);
 }

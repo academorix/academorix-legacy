@@ -4,14 +4,13 @@
  * The hero's sport carousel: one session photo per sport, each dissolving into the brand's bars,
  * with one thing Academorix AI prepared for that sport on a card over the photo. The library Tabs
  * name the sports (arrow keys move between them); it moves on every 6 s (a progress line in each tab shows the wait) and pauses
- * on keyboard focus, off screen, a hidden tab or the Pause button (a mouse resting over it does not
- * stop it, owner 15 Nov); under reduced motion it stays on the first sport with manual tabs
+ * on keyboard focus, a mouse resting over it, off screen, a hidden tab or the Pause button; under reduced motion it stays on the first sport with manual tabs
  * (docs/standards/ui.md 5g.11, Carousels). The box never changes size.
  *
  * Only the slide shown and the next one are loaded; the first is the page's largest paint.
  */
 import { Pause, Play } from "@gravity-ui/icons";
-import { Tabs, ToggleButton } from "@heroui/react";
+import { Button, Tabs } from "@heroui/react";
 import Image from "next/image";
 import { useCallback, useRef, useState, type ReactNode } from "react";
 import type { Key } from "react-aria-components";
@@ -139,15 +138,14 @@ export function HeroCarousel({
                 </Tabs.List>
               </Tabs.ListContainer>
               {auto.reduced ? null : (
-                <ToggleButton
+                <Button
                   isIconOnly
                   aria-label={auto.playing ? pauseLabel : playLabel}
-                  isSelected={!auto.playing}
                   variant="ghost"
-                  onChange={(paused) => auto.setPlaying(!paused)}
+                  onPress={() => auto.setPlaying(!auto.playing)}
                 >
                   {auto.playing ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}
-                </ToggleButton>
+                </Button>
               )}
             </div>
           </div>

@@ -380,6 +380,11 @@ jobs:
           # job's own never-started container (the names of THIS app's local id only, never another job's) is removed
           # before the first attempt (a leftover of this runner folder) and before the retry. Not a cure for the 15 s.
           bash ../.github/actions/encore-cli/remove-own-created-container.sh .
+          # This shard's OWN namespace, so its test cluster (and its SQL container: sqldb-<app>-test-<namespace>-<id>) is
+          # its own. `encore test` runs against the active namespace, `default` unless switched, and every job on a
+          # machine that tests this app folder there asks for the same container name: box 2, 19 Nov, a shared
+          # test-default container was killed under a running shard (exit 137, no OOM). Removed again by the always() step.
+          bash ../.github/actions/encore-cli/own-namespace.sh start "shard-${{ matrix.shard }}" .
           if ! encore test "${files[@]}" 2>&1 | tee "$RUNNER_TEMP/encore-test.log"; then
             if grep -q "dialing daemon" "$RUNNER_TEMP/encore-test.log"; then
               echo "::warning::Encore daemon did not start; retrying once"
@@ -390,6 +395,13 @@ jobs:
               exit 1
             fi
           fi
+      # Whatever this shard created: its containers (names that carry this app's local id AND this shard's namespace
+      # id, nobody else's) and its namespace. Also after a failed or cancelled step; never fails.
+      - name: Remove this shard's own namespace and SQL container
+        if: always()
+        working-directory: services
+        shell: bash
+        run: bash ../.github/actions/encore-cli/own-namespace.sh stop .
       - name: The pnpm install Encore ran
         if: failure()
         run: tail -80 "$RUNNER_TEMP/encore-pnpm.log" 2>/dev/null || echo "Encore did not call pnpm"
@@ -502,7 +514,14 @@ jobs:
         # reset over a POPULATED world (the first resets an empty one).
         run: |
           sed -i -E 's/"id":[[:space:]]*"[^"]*"/"id": ""/' encore.app
+          # Its own namespace (see the shards' step): the seed run must not share a test container with another job.
+          bash ../.github/actions/encore-cli/own-namespace.sh start seed .
           SEED_COVERAGE=1 encore test lib/seed/coverage.test.ts
+      - name: Remove the seed job's own namespace and SQL container
+        if: always()
+        working-directory: services
+        shell: bash
+        run: bash ../.github/actions/encore-cli/own-namespace.sh stop .
 
   # Production only: the owner's /approve (asked while the tests run). Staging never waits.
   approve-production:

@@ -29,8 +29,12 @@ PORT="${PORT:-4000}"
 # sqldb-<app>-<type>-<namespace>-<id>. Only a name that carries the namespace counts; no other
 # container is ever taken, so a command cannot reach another job's database.
 postgres_container() {
-  local names pg
-  names="$(docker ps --all --format '{{.Names}}' | grep '^sqldb-' | grep -v -- '-test-' || true)"
+  local names pg app_id
+  # This checkout's own Encore app id (services/.encore/manifest.json "local_id"): a container of ANOTHER checkout on the
+  # same machine can carry the same namespace name, and the cleanup below removes what this returns, so the name must
+  # start with this app's id as well as carry this job's namespace.
+  app_id="$(sed -n 's/.*"local_id"[[:space:]]*:[[:space:]]*"\([a-z0-9]*\)".*/\1/p' services/.encore/manifest.json 2>/dev/null | head -n1 || true)"
+  names="$(docker ps --all --format '{{.Names}}' | grep "^sqldb-${app_id}${app_id:+-}" | grep -v -- '-test-' || true)"
   pg="$(printf '%s\n' "$names" | grep -- "-${NAMESPACE}-" | head -n 1 || true)"
   if [ -z "$pg" ]; then
     echo "no Postgres container for namespace $NAMESPACE; sqldb containers on this machine:" >&2

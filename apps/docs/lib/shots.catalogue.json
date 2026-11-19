@@ -58,5 +58,20 @@
       "en": "The console's Visitors page for Elite Sports Academy, listing visitors on site and day passes.",
       "ar": "صفحة الزوار في لوحة التحكم لأكاديمية إيليت الرياضية، وفيها الزوار في المقر والتصاريح اليومية."
     }
+  },
+  "console-invoices": {
+    "app": "console",
+    "path": "/finance/invoices",
+    "as": "karim@elite.academy",
+    "width": 1440,
+    "height": 900,
+    "caption": {
+      "en": "Invoices in the console, with status and balance.",
+      "ar": "الفواتير في لوحة التحكم مع الحالة والرصيد."
+    },
+    "alt": {
+      "en": "The console's Invoices page for Elite Sports Academy.",
+      "ar": "صفحة الفواتير في لوحة التحكم لأكاديمية إيليت الرياضية."
+    }
   }
 }

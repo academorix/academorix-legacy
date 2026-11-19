@@ -1,7 +1,14 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { canUndo, latestUndoable, undoOutcome, type ImportBatchLike } from "./import-undo-model";
+import {
+  canUndo,
+  latestUndoable,
+  RECENT_IMPORTS_SHOWN,
+  recentImports,
+  undoOutcome,
+  type ImportBatchLike,
+} from "./import-undo-model";
 
 const batch = (over: Partial<ImportBatchLike>): ImportBatchLike => ({
   id: "b",
@@ -38,5 +45,24 @@ describe("canUndo and undoOutcome", () => {
     assert.equal(undoOutcome({ archived: 12, skipped: 0, failed: [] }), "done");
     assert.equal(undoOutcome({ archived: 10, skipped: 0, failed: [{}, {}] }), "partly");
     assert.equal(undoOutcome({ archived: 0, skipped: 12, failed: [] }), "nothing");
+  });
+});
+
+describe("recentImports", () => {
+  it("lists the newest batches first, at most RECENT_IMPORTS_SHOWN", () => {
+    const list = Array.from({ length: 8 }, (_, i) =>
+      batch({ id: `b${i}`, createdAt: `2026-11-1${i}T10:00:00Z` }),
+    );
+    const shown = recentImports(list);
+    assert.equal(shown.length, RECENT_IMPORTS_SHOWN);
+    assert.deepEqual(
+      shown.map((b) => b.id),
+      ["b7", "b6", "b5", "b4", "b3"],
+    );
+    assert.equal(list[0]?.id, "b0", "the server's list is left as it was");
+  });
+  it("keeps undone and emptied batches (they show their status, not an Undo)", () => {
+    const shown = recentImports([batch({ id: "u", undoneAt: "2026-11-20T10:01:00Z" })]);
+    assert.equal(shown[0]?.id, "u");
   });
 });

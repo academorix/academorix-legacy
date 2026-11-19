@@ -25,6 +25,16 @@ export function latestUndoable<T extends ImportBatchLike>(batches: readonly T[])
   return best;
 }
 
+/** How many batches the "Recent imports" list shows. */
+export const RECENT_IMPORTS_SHOWN = 5;
+
+/** The "Recent imports" list: the newest batches first, at most RECENT_IMPORTS_SHOWN. */
+export function recentImports<T extends ImportBatchLike>(batches: readonly T[]): T[] {
+  return [...batches]
+    .sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0))
+    .slice(0, RECENT_IMPORTS_SHOWN);
+}
+
 /** Whether a batch in the "Recent imports" list may still be undone. */
 export const canUndo = (b: ImportBatchLike): boolean => b.undoneAt === null && b.stillActive > 0;
 

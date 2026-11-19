@@ -6,7 +6,8 @@
    C1 segmented groups: concentric radii        C2 select-like triggers: one white surface + one edge
    C3 ArrowLink: the arrow and the underline    C4 Callout: one family for info / warning / danger / success
    B1 header over a hero: the header's tone     G  ImmersiveHero: full bleed, motion that replays on view
-   I1 LogoMarquee ("Works with")                 I2 FeatureThumb: a composed miniature */
+   I1 LogoMarquee ("Works with")                 I2 FeatureThumb: a composed miniature
+   M2 ProofPoints: the one row of short facts, replaces every tiny-check row */
 
 :root {
   /* Segmented groups: the selected pill sits inside the group by this inset, on every side. */
@@ -435,5 +436,55 @@
       transform: none !important;
       animation: none !important;
     }
+  }
+
+  /* ── M2 · ProofPoints ─────────────────────────────────────────────────────────────────────────
+     A 20 px icon in a 32 px tile tinted with the brand colour, then the sentence at body size (16 px;
+     never a caption, never under 15 px), left-aligned. One column on a phone, two from the tablet width,
+     four on a desktop (two when `data-columns="2"`). */
+  .proof-points {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.25rem 1.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  @media (min-width: 40rem) {
+    .proof-points {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 64rem) {
+    .proof-points[data-columns="4"] {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+  .proof-points__item {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    text-align: start;
+  }
+  .proof-points__tile {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: 2rem;
+    block-size: 2rem;
+    border-radius: var(--radius-surface-size, 6px);
+    background-color: color-mix(in oklch, var(--accent) 14%, var(--surface));
+    color: var(--accent-soft-foreground, var(--accent));
+  }
+  .proof-points__icon {
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+  }
+  .proof-points__text {
+    font-size: 1rem;
+    line-height: 1.5;
+    color: var(--foreground);
+    /* Aligned with the tile's first line, not its middle. */
+    padding-block-start: 0.25rem;
   }
 }

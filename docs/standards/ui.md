@@ -951,6 +951,12 @@ by page. The words always come from the app.
   with one edge on the ground ("Surfaces"); "Coming" chips sit inside the padding, never on the frame edge. A
   placeholder (a dashed poster box, grey bars) is never a thumbnail: it gets real demo-world content or goes. Each
   thumbnail is rendered per language.
+- **M2 `ProofPoints`.** The one row of short facts ("One owner and one due date per case"). It replaces every
+  tiny-check row on the site and in the product pages: a 20 px icon (the check unless the point brings its own) in
+  a 32 px tile tinted with the brand colour, then the sentence at body size, 16 px, never a caption and never under
+  15 px, left-aligned (start in Arabic). Two or four columns on a desktop, two on a tablet, one on a phone. The
+  icon is decoration (`aria-hidden`); the sentence is the content; the row is a list. A fact that needs more than
+  two lines is a card, not a point. The words come from the page.
 
 ### Choosing how something looks: picture choices
 

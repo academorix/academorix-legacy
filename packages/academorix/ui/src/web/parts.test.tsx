@@ -11,6 +11,7 @@ import {
   HeaderToneProvider,
   ImmersiveHero,
   LogoMarquee,
+  ProofPoints,
 } from "./index";
 
 const css = readFileSync(new URL("../../css/parts.css", import.meta.url), "utf8");
@@ -237,5 +238,53 @@ describe("FeatureThumb (I2)", () => {
     );
     // No grey band in the miniature.
     expect(thumb).not.toMatch(/surface-secondary|surface-tertiary/);
+  });
+});
+
+describe("ProofPoints (M2)", () => {
+  it("is a list: a decorative icon tile and the sentence as text, a check unless the point brings an icon", () => {
+    const html = renderToStaticMarkup(
+      <ProofPoints
+        columns={2}
+        items={[
+          { text: "One owner and one due date per case" },
+          { text: "Every change is logged" },
+        ]}
+        label="What a case guarantees"
+      />,
+    );
+    expect(html).toContain('class="proof-points"');
+    expect(html).toContain('data-columns="2"');
+    expect(html).toContain('aria-label="What a case guarantees"');
+    expect(html.match(/<li /g)).toHaveLength(2);
+    expect(html.match(/class="proof-points__tile"/g)).toHaveLength(2);
+    expect(html).toContain('aria-hidden="true"');
+    expect(html).toContain("One owner and one due date per case");
+    expect(html).toContain('<span class="proof-points__text">Every change is logged</span>');
+  });
+
+  it("four columns by default", () => {
+    expect(renderToStaticMarkup(<ProofPoints items={[{ text: "A" }]} />)).toContain(
+      'data-columns="4"',
+    );
+  });
+
+  it("css: 20 px icon in a 32 px brand-tinted tile, body-size text never under 15 px, left-aligned, 1 / 2 / 4 columns", () => {
+    const tile = rule(".proof-points__tile");
+    expect(tile).toContain("inline-size: 2rem");
+    expect(tile).toContain("block-size: 2rem");
+    expect(tile).toMatch(/background-color: color-mix\(in oklch, var\(--accent\)/);
+    expect(rule(".proof-points__icon")).toContain("inline-size: 1.25rem");
+    const text = rule(".proof-points__text");
+    expect(text).toContain("font-size: 1rem");
+    const sizes = [...css.matchAll(/\.proof-points[^{]*\{[^}]*font-size:\s*([\d.]+)(rem|px)/g)];
+    for (const [, n, unit] of sizes)
+      expect(unit === "rem" ? Number(n) * 16 : Number(n)).toBeGreaterThanOrEqual(15);
+    expect(rule(".proof-points__item")).toContain("text-align: start");
+    expect(rule(".proof-points")).toContain("grid-template-columns: 1fr");
+    expect(css).toMatch(
+      /@media \(min-width: 40rem\) \{\s*\.proof-points \{\s*grid-template-columns: repeat\(2/,
+    );
+    expect(css).toMatch(/\.proof-points\[data-columns="4"\] \{\s*grid-template-columns: repeat\(4/);
   });
 });

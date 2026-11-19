@@ -12021,7 +12021,7 @@
   "console.teams.form.sport": "Sport",
   "console.teams.form.sportRequired": "Choose the sport.",
   "console.teams.import.action": "Import CSV",
-  "console.teams.import.confirmNote": "Teams are created without a season or coaches. Level and capacity default to Development and 18 when empty. A team whose name is already used in its branch is skipped.",
+  "console.teams.import.confirmNote": "Teams join the season named in the file, else the academy's active season (or its only upcoming one); with none to choose they are created without a season. Teams are created without coaches. Level and capacity default to Development and 18 when empty. A team whose name is already used in its branch is skipped.",
   "console.teams.import.description": "Create many teams at once from a spreadsheet.",
   "console.teams.import.field.age_group": "Age group",
   "console.teams.import.field.branch": "Branch",

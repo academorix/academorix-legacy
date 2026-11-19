@@ -16,7 +16,7 @@ import type { Locale } from "@/lib/i18n/locale";
 import { getSiteSettings } from "@/lib/marketing/content";
 import { visualEditingEnabled } from "@/lib/sanity/fetch";
 
-import { PreviewBanner } from "../states/preview-banner";
+import { PreviewBannerLoader } from "../states/preview-banner-loader";
 import { announcementFor, SITEWIDE_PATH } from "../sections/founding/announcement";
 import { AnnouncementBarView } from "./announcement-bar-client";
 import { ANNOUNCEMENT_OFF_ATTR, ANNOUNCEMENT_STORAGE_KEY } from "./announcement-bar-keys";
@@ -27,7 +27,7 @@ export async function AnnouncementBar({ locale }: { locale: Locale }) {
   // announcement draws as usual.
   if (await visualEditingEnabled()) {
     const { states } = await getSiteSettings(locale);
-    if (states) return <PreviewBanner copy={states.preview} />;
+    if (states) return <PreviewBannerLoader copy={states.preview} />;
   }
   const [home, sitewide] = await Promise.all([
     announcementFor("/", locale),

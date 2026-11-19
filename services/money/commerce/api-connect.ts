@@ -294,8 +294,9 @@ export const connectStatus = api(
     auth: true,
     method: "GET",
     path: "/commerce/admin/connect",
-    // Carries the payout bank's last 4: not for an operator in a support session.
-    tags: ["financial"],
+    // Not tagged financial (CN-15): it moves no money and changes no bank or card details
+    // (support AGENTS.md), so an operator in a support session can see where the academy's Stripe
+    // step stands. The payout bank and schedule are dropped for that operator below.
   },
   async (): Promise<ConnectStatusWire> =>
     guard(async () => {
@@ -304,10 +305,13 @@ export const connectStatus = api(
       const full = await connectStatusOf(a);
       // The payout bank follows the rule of GET …/connect/payouts: with no passkey or two-step
       // verification on the account the status still answers, without the bank and schedule.
-      const wire = await requireEnrolledSecondFactor(a, () => identity.secondFactorEnrolled()).then(
-        () => full,
-        () => withPayout(full, null),
-      );
+      // An operator acting for this member in a support session never gets the bank or schedule.
+      const wire = a.actingFor
+        ? withPayout(full, null)
+        : await requireEnrolledSecondFactor(a, () => identity.secondFactorEnrolled()).then(
+            () => full,
+            () => withPayout(full, null),
+          );
       // Not connected and the academy's country has no Stripe Connect yet: the console hides the
       // Connect button and says cash / bank transfer recording still works.
       return wire.connected

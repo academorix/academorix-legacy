@@ -163,11 +163,15 @@ describe("support sessions and logging (static)", () => {
   const src = readFileSync(join(__dirname, "api-connect.ts"), "utf8");
   const stripeSrc = readFileSync(join(__dirname, "stripe.ts"), "utf8");
 
-  for (const path of [
-    "/commerce/admin/connect",
-    "/commerce/admin/connect/payouts",
-    "/commerce/admin/connect/balance",
-  ])
+  it("GET /commerce/admin/connect is not tagged financial: a support session reads the status (CN-15)", () => {
+    const at = src.indexOf('path: "/commerce/admin/connect",');
+    const around = src.slice(src.lastIndexOf("api(", at), at + 400);
+    expect(around).not.toMatch(/tags: \["financial"\]/);
+    // ...and an operator acting for the member never gets the payout bank or schedule.
+    expect(src).toMatch(/a\.actingFor\s*\?\s*withPayout\(full, null\)/);
+  });
+
+  for (const path of ["/commerce/admin/connect/payouts", "/commerce/admin/connect/balance"])
     it(`GET ${path} is tagged financial, so an operator in a support session is refused`, () => {
       const at = src.indexOf(`path: "${path}",`);
       expect(at).toBeGreaterThan(0);

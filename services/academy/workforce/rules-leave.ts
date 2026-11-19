@@ -321,13 +321,16 @@ export function usedDays(
 /** What is left of an entitlement (negative when more was approved than the entitlement). */
 export const remainingDays = (entitled: number, used: number): number => entitled - used;
 
-/** Refuses when `add` more days would pass the entitlement of `year`. */
+/** Refuses when `add` more days would pass the entitlement of `year` (`add` of 0 always passes). */
 export function assertWithinBalance(
   year: number,
   entitled: number,
   used: number,
   add: number,
 ): void {
+  // A year the request puts no days in (a range split across years) is never refused here, even
+  // when that year was already overdrawn by earlier approvals.
+  if (add === 0) return;
   if (used + add > entitled)
     throw new LeaveRuleError(
       "workforce_leave_balance_exceeded",

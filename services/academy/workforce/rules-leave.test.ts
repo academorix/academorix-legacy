@@ -28,6 +28,15 @@ const refusal = (fn: () => unknown): string => {
   }
 };
 
+const thrown = (fn: () => unknown): unknown => {
+  try {
+    fn();
+  } catch (e) {
+    return e;
+  }
+  return undefined;
+};
+
 const weekly = (weekday: number, fromMinute: number, toMinute: number, available = true) => ({
   kind: "weekly" as const,
   weekday,
@@ -264,13 +273,9 @@ describe("notice days", () => {
   });
 
   it("the refusal is a precondition", () => {
-    try {
-      assertNotice("annual", "2026-11-19", "2026-11-19", 3);
-      throw new Error("expected a refusal");
-    } catch (e) {
-      expect(e).toBeInstanceOf(LeaveRuleError);
-      expect((e as LeaveRuleError).kind).toBe("precondition");
-    }
+    const e = thrown(() => assertNotice("annual", "2026-11-19", "2026-11-19", 3));
+    expect(e).toBeInstanceOf(LeaveRuleError);
+    expect((e as LeaveRuleError).kind).toBe("precondition");
   });
 });
 
@@ -346,15 +351,14 @@ describe("balance maths", () => {
     expect(refusal(() => assertWithinBalance(2026, 0, 0, 1))).toBe(
       "workforce_leave_balance_exceeded",
     );
-    expect(refusal(() => assertWithinBalance(2026, 5, 8, 0))).toBe(
+    // Adding no days to a year is never refused, even if that year is already overdrawn.
+    expect(refusal(() => assertWithinBalance(2026, 5, 8, 0))).toBe("ok");
+    expect(refusal(() => assertWithinBalance(2026, 5, 8, 1))).toBe(
       "workforce_leave_balance_exceeded",
     );
-    try {
-      assertWithinBalance(2026, 30, 28, 5);
-    } catch (e) {
-      expect((e as LeaveRuleError).kind).toBe("precondition");
-      expect((e as LeaveRuleError).message).toContain("2 annual leave days left for 2026");
-    }
+    const e = thrown(() => assertWithinBalance(2026, 30, 28, 5)) as LeaveRuleError;
+    expect(e.kind).toBe("precondition");
+    expect(e.message).toContain("2 annual leave days left for 2026");
   });
 });
 

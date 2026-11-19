@@ -117,12 +117,11 @@ describe("Elite's announcement", () => {
   const i = ids();
   const bar = announcementOf(elite, i, NOW)!;
 
-  it("says the camp's early-bird price and the day it ends, in each language", () => {
-    expect(bar.text.en).toBe("Early bird: winter camp AED 540.00 until 6 December.");
-    expect(bar.text.ar).toContain("540.00");
-    expect(bar.text.ar).toContain("6 ديسمبر");
-    expect(bar.text.ru).toContain("540.00");
-    expect(bar.text.ru).toContain("6 декабря");
+  it("says the day the early bird ends, with no price", () => {
+    expect(bar.text.en).toBe("Early bird: winter camp until 6 December.");
+    expect(bar.text.ar).toBe("الحجز المبكر لمعسكر الشتاء متاح حتى 6 ديسمبر.");
+    expect(bar.text.ru).toBe("Ранняя запись: зимний лагерь до 6 декабря.");
+    for (const l of ["en", "ar", "ru"] as const) expect(bar.text[l]).not.toContain("540.00");
     expect(bar.link?.label.en).toBe("See the offer");
     expect((bar.link?.label.en ?? "").length).toBeLessThanOrEqual(30);
     expect(bar.offerRef).toBe(i.offers!.get("earlybird"));

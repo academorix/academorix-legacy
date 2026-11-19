@@ -162,7 +162,7 @@ export interface SiteCampSpec {
 
 /**
  * The announcement bar tied to an offer (board EditorAnnouncementBar): "Early bird: winter camp
- * AED 540.00 until 6 December." for a fixed discount on one camp. It starts `startedDaysAgo` days
+ * until 6 December." (no price) for a fixed discount on one camp. It starts `startedDaysAgo` days
  * ago and ends with the offer.
  */
 export interface SiteAnnouncementSpec {

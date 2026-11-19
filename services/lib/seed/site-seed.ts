@@ -292,9 +292,11 @@ export const dubaiInstant = (date: string, time: string): string =>
   new Date(`${date}T${time}:00+04:00`).toISOString();
 
 /**
- * The announcement bar tied to an offer: "Early bird: winter camp AED 540.00 until 6 December."
- * It started `startedDaysAgo` days ago (Dubai midnight) and ends with the offer, at 23:59. Null
- * when the offer or camp was not made, or the offer is no fixed discount on a dated offer.
+ * The announcement bar tied to an offer: "Early bird: winter camp until 6 December." It names no
+ * price: the camp's after price shows only for an unrestricted discount, and check-out restricts
+ * every discount, so the bar must not promise one the offer card does not show. It started
+ * `startedDaysAgo` days ago (Dubai midnight) and ends with the offer, at 23:59. Null when the
+ * offer or camp was not made, or the offer is no fixed discount on a dated offer.
  */
 export function announcementOf(
   spec: SiteAcademySpec,
@@ -309,13 +311,12 @@ export function announcementOf(
     return null;
   const ends = dubaiDate(now, offer.endsInDays);
   const [, month, day] = ends.split("-").map(Number) as [number, number, number];
-  const price = plainMoney(camp.priceMinor - offer.value);
   const on = (l: "en" | "ar" | "ru") => `${day} ${MONTHS[l][month - 1]}`;
   return {
     text: {
-      en: `Early bird: winter camp AED ${price} until ${on("en")}.`,
-      ar: `الحجز المبكر: معسكر الشتاء بسعر ${price} درهم حتى ${on("ar")}.`,
-      ru: `Ранняя запись: зимний лагерь ${price} AED до ${on("ru")}.`,
+      en: `Early bird: winter camp until ${on("en")}.`,
+      ar: `الحجز المبكر لمعسكر الشتاء متاح حتى ${on("ar")}.`,
+      ru: `Ранняя запись: зимний лагерь до ${on("ru")}.`,
     },
     link: {
       label: { en: "See the offer", ar: "اطّلع على العرض", ru: "Смотреть предложение" },

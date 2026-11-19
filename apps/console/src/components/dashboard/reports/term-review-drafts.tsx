@@ -20,15 +20,23 @@ import { termDraftRuns, termDraftStatus } from "./term-review-drafts-model";
  * discarding it, and sharing it with the family. Until the server lists the coach's `ai_drafts`
  * the text opens from the inbox link, never here.
  */
+type Workflow = NonNullable<ReturnType<typeof useAssistantWorkflows>["data"]>["workflows"][number];
+
 export function TermReviewDrafts() {
-  const t = useT();
   const on = useFlag("ai.workflows.termReports");
   const workflows = useAssistantWorkflows(on);
   const available = (workflows.data?.workflows ?? []).find(
     (w) => w.kind === "term_report" && w.available,
   );
-  const jobs = useMyAssistantJobs();
   if (!on || !available) return null;
+  // The coach's runs are asked for only once the flag and the server both say yes (review of
+  // R1-106): with the flag off, opening a term review sends no jobs request.
+  return <TermReviewDraftsBody available={available} />;
+}
+
+function TermReviewDraftsBody({ available }: { available: Workflow }) {
+  const t = useT();
+  const jobs = useMyAssistantJobs();
   const runs = termDraftRuns(jobs.data?.jobs ?? []);
   const label: Record<string, string> = {
     pending: t("console.ops.reports.termReview.drafts.status.pending"),

@@ -399,6 +399,7 @@ export const ACADEMY_CARE_ERROR_CODES = [
   "safety_choose_what_happened",
   "safety_code_lives_between_15_minutes",
   "safety_code_not_found",
+  "safety_consent_wording_changed",
   "safety_enter_both_dates",
   "safety_enter_only_last_4_characters",
   "safety_evidence_not_found",

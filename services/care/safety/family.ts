@@ -593,6 +593,8 @@ export const setConsent = api(
     kind: string;
     granted: boolean;
     note?: string | null;
+    /** The wording version the person had on screen; an app that does not send it is given the current one. */
+    shownTextVersion?: string | null;
   }): Promise<ConsentCenterWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -617,6 +619,18 @@ export const setConsent = api(
         // matched to the words the person read. The same answer to the same words is not
         // recorded again; the same answer to a newer wording is.
         const textVersion = consentTextVersion(kind);
+        // A decision is never recorded against words other than the ones the person read: when the
+        // app says which version it showed and the wording has moved on, the answer is refused so
+        // the app reloads and shows the new words (MB-3).
+        if (
+          textVersion !== null &&
+          req.shownTextVersion != null &&
+          req.shownTextVersion !== textVersion
+        )
+          throw coded.failedPrecondition(
+            "safety_consent_wording_changed",
+            "The consent wording changed. Reload and read it again.",
+          );
         const before = latestConsent(entries, x.id, kind)?.textVersion ?? null;
         if (!(cur.at !== null && cur.granted === req.granted && before === textVersion)) {
           await rememberCaller(em, a, asSelf ? "athlete" : "guardian");

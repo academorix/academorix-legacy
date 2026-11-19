@@ -243,6 +243,33 @@ describe("consent center + access log", () => {
     ).toBe("invalid_argument");
   });
 
+  it("MB-3: a decision given against a wording the person was not shown is refused", async () => {
+    const g = { authData: w.guardian };
+    // The version the app showed is not the current one: refused, nothing recorded.
+    expect(
+      await code(
+        safety.setConsent(
+          {
+            idempotencyKey: idem(),
+            athleteId: adam,
+            kind: "ai",
+            granted: true,
+            shownTextVersion: "1999-01-01.0",
+          },
+          g,
+        ),
+      ),
+    ).toBe("failed_precondition");
+    // An app that does not say which version it showed is given the current one, as before.
+    const v = await safety.setConsent(
+      { idempotencyKey: idem(), athleteId: adam, kind: "ai", granted: true },
+      g,
+    );
+    expect(v.history.filter((h) => h.kind === "ai").every((h) => h.textVersion !== null)).toBe(
+      true,
+    );
+  });
+
   it("AI consent (C9): opt-in, read by the assistant, withdrawal applies to the next read", async () => {
     const g = { authData: w.guardian };
     const asCoach = { authData: w.coach };

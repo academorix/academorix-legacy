@@ -255,6 +255,7 @@ export const SERVICE_ERROR_CODES = [
   "commerce_unknown_payment_method",
   "commerce_unknown_product_kind",
   "commerce_update_app_to_pay",
+  "commerce_utilisation_rollforward_or_sessions",
   "commerce_wallet_amount_must_be_whole_minor_units",
   "commerce_window_ends_before_it_starts",
   "commerce_write_reply",

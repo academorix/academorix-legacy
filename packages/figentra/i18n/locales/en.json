@@ -26663,5 +26663,6 @@
   "marketing.consent.emptyHint": "Answers appear here as families and adult athletes give or withdraw consent.",
   "marketing.consent.unavailable": "The ledger is not available yet",
   "marketing.consent.unavailableHint": "The list will show here once the server can answer it. Open a person's page to see their own history.",
-  "marketing.consent.value.pending_double_opt_in": "Waiting to confirm"
+  "marketing.consent.value.pending_double_opt_in": "Waiting to confirm",
+  "console.record.team.tab.cards": "Cards"
 }

@@ -26665,5 +26665,6 @@
   "marketing.consent.emptyHint": "Ответы появятся здесь, когда семьи и взрослые спортсмены дадут или отзовут согласие.",
   "marketing.consent.unavailable": "Журнал пока недоступен",
   "marketing.consent.unavailableHint": "Список появится здесь, когда сервер сможет его отдать. Откройте страницу человека, чтобы увидеть его историю.",
-  "marketing.consent.value.pending_double_opt_in": "Ждёт подтверждения"
+  "marketing.consent.value.pending_double_opt_in": "Ждёт подтверждения",
+  "console.record.team.tab.cards": "Карточки"
 }

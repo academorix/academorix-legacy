@@ -26663,5 +26663,6 @@
   "marketing.consent.emptyHint": "تظهر الإجابات هنا عندما تمنح العائلات والرياضيون البالغون الموافقة أو يسحبونها.",
   "marketing.consent.unavailable": "السجل غير متاح بعد",
   "marketing.consent.unavailableHint": "ستظهر القائمة هنا عندما يستطيع الخادم تقديمها. افتح صفحة الشخص لرؤية سجله.",
-  "marketing.consent.value.pending_double_opt_in": "بانتظار التأكيد"
+  "marketing.consent.value.pending_double_opt_in": "بانتظار التأكيد",
+  "console.record.team.tab.cards": "البطاقات"
 }

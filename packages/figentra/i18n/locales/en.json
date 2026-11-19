@@ -25801,7 +25801,7 @@
   "console.finance.r163.policy.excusedMakeUp.no": "An excused absence earns no make-up credit.",
   "console.finance.r163.policy.academy.release": "If the academy cancels, the session comes back.",
   "console.finance.r163.policy.academy.make_up": "If the academy cancels, the session comes back with a make-up credit.",
-  "console.finance.r163.policy.academy.refund": "If the academy cancels, the session comes back and a pay-as-you-go payment is refunded.",
+  "console.finance.r163.policy.academy.refund": "If the academy cancels, the session comes back and what was paid for it is refunded.",
   "console.finance.r163.policy.hold": "A booking waiting for payment is held for {minutes} minutes.",
   "console.finance.r163.policy.expiry": "Credits are valid for {days} days.",
   "console.finance.r163.policy.parent.yes": "Parents may choose what pays for a booking.",
@@ -26669,5 +26669,6 @@
   "console.gradings.chooseStudentsWhy": "Students who are ready to grade are ticked. Untick anyone who should not sit this grading.",
   "console.gradings.noneReadyPlan": "No student of this team is ready to grade yet. You can plan the grading now and add students later.",
   "console.gradings.chosenCount": "{count, plural, one {# student} other {# students}}",
-  "console.gradings.addMore": "Add more students"
+  "console.gradings.addMore": "Add more students",
+  "console.finance.r163.policy.academy.payg": "Whatever this setting, a pay-as-you-go payment for a session the academy cancels is always returned: refunded, voided or credited."
 }

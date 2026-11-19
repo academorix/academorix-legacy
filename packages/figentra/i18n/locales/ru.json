@@ -25801,7 +25801,7 @@
   "console.finance.r163.policy.excusedMakeUp.no": "За уважительный пропуск отработка не начисляется.",
   "console.finance.r163.policy.academy.release": "Если академия отменяет занятие, оно возвращается.",
   "console.finance.r163.policy.academy.make_up": "Если академия отменяет занятие, оно возвращается вместе с отработкой.",
-  "console.finance.r163.policy.academy.refund": "Если академия отменяет занятие, оно возвращается, а разовая оплата возвращается деньгами.",
+  "console.finance.r163.policy.academy.refund": "Если академия отменяет занятие, оно возвращается, а оплата за него возвращается деньгами.",
   "console.finance.r163.policy.hold": "Запись в ожидании оплаты удерживается {minutes} мин.",
   "console.finance.r163.policy.expiry": "Занятия действуют {days} дн.",
   "console.finance.r163.policy.parent.yes": "Родители могут выбрать, чем оплачивается запись.",
@@ -26671,5 +26671,6 @@
   "console.gradings.chooseStudentsWhy": "Ученики, готовые к аттестации, уже отмечены. Снимите отметку с тех, кто не должен её сдавать.",
   "console.gradings.noneReadyPlan": "В этой команде пока нет учеников, готовых к аттестации. Вы можете запланировать её сейчас и добавить учеников позже.",
   "console.gradings.chosenCount": "{count, plural, one {# ученик} few {# ученика} many {# учеников} other {# ученика}}",
-  "console.gradings.addMore": "Добавить учеников"
+  "console.gradings.addMore": "Добавить учеников",
+  "console.finance.r163.policy.academy.payg": "При любой настройке разовая оплата за занятие, которое отменила академия, всегда возвращается: деньгами, отменой платежа или кредитом."
 }

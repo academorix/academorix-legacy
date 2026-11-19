@@ -25801,7 +25801,7 @@
   "console.finance.r163.policy.excusedMakeUp.no": "الغياب بعذر لا يمنح رصيد تعويض.",
   "console.finance.r163.policy.academy.release": "إذا ألغت الأكاديمية الحصة تعود إلى الأسرة.",
   "console.finance.r163.policy.academy.make_up": "إذا ألغت الأكاديمية الحصة تعود مع رصيد تعويض.",
-  "console.finance.r163.policy.academy.refund": "إذا ألغت الأكاديمية الحصة تعود وتُردّ دفعة الدفع عند الحضور.",
+  "console.finance.r163.policy.academy.refund": "إذا ألغت الأكاديمية الحصة تعود، ويُردّ ما دُفع مقابلها.",
   "console.finance.r163.policy.hold": "يُحتفظ بالحجز بانتظار الدفع لمدة {minutes} دقيقة.",
   "console.finance.r163.policy.expiry": "الأرصدة صالحة لمدة {days} يومًا.",
   "console.finance.r163.policy.parent.yes": "يمكن لأولياء الأمور اختيار ما يُدفع به الحجز.",
@@ -26669,5 +26669,6 @@
   "console.gradings.chooseStudentsWhy": "الطلاب الجاهزون للتقييم محددون. ألغِ تحديد من لا ينبغي أن يجلس لهذا التقييم.",
   "console.gradings.noneReadyPlan": "لا يوجد طالب في هذا الفريق جاهز للتقييم بعد. يمكنك تخطيط التقييم الآن وإضافة الطلاب لاحقًا.",
   "console.gradings.chosenCount": "{count, plural, zero {لا طلاب} one {طالب واحد} two {طالبان} few {# طلاب} many {# طالبًا} other {# طالب}}",
-  "console.gradings.addMore": "إضافة المزيد من الطلاب"
+  "console.gradings.addMore": "إضافة المزيد من الطلاب",
+  "console.finance.r163.policy.academy.payg": "مهما كان هذا الإعداد، تُعاد دائمًا دفعة الحصة المدفوعة لكل حصة عندما تلغيها الأكاديمية: تُردّ أو تُلغى أو تُضاف رصيدًا."
 }

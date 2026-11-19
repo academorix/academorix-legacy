@@ -19,9 +19,10 @@ import { Button } from "@heroui/react";
 import { useState } from "react";
 
 import { StatusChip } from "@/components/platform/status";
-import { useT } from "@/lib/i18n";
+import { useI18n } from "@/lib/i18n";
 
 import { SettingsCard } from "../settings/kit";
+import { blockedLanguages, testOutcome, type TestOutcome } from "./channels-model";
 import { useNotificationLabels } from "./labels";
 
 /*
@@ -49,25 +50,36 @@ export function ChannelsCard({
   settings: AdminNotificationSettings;
   readOnly: boolean;
 }) {
-  const t = useT();
+  const { t, format } = useI18n();
   const labels = useNotificationLabels();
   const test = useTestNotificationChannel();
   const [testing, setTesting] = useState<NotificationChannel | null>(null);
+  // The last result per channel stays on the row; a toast alone is gone before it is read.
+  const [results, setResults] = useState<Partial<Record<NotificationChannel, TestOutcome>>>({});
+  const blocked = blockedLanguages(settings.whatsappTemplate.languages);
 
   const onTest = async (channel: NotificationChannel) => {
     setTesting(channel);
     try {
       const r = await test.mutateAsync({ channel });
-      if (r.status === "sent")
+      const outcome = testOutcome(r);
+      setResults((m) => ({ ...m, [channel]: outcome }));
+      if (outcome === "sent")
         notify.success(
           t("console.ops.notifications.settings.testSent", { channel: labels.channel(channel) }),
         );
-      else
+      else if (outcome === "skipped")
         notify.warning(
           t("console.ops.notifications.settings.testNotSent", { channel: labels.channel(channel) }),
           { description: r.note ?? undefined },
         );
+      else
+        notify.danger(
+          t("console.ops.notifications.settings.testNotSent", { channel: labels.channel(channel) }),
+          { description: r.note ?? t("console.ops.notifications.settings.tryAgain") },
+        );
     } catch (e) {
+      setResults((m) => ({ ...m, [channel]: "failed" }));
       notify.danger(
         t("console.ops.notifications.settings.testNotSent", { channel: labels.channel(channel) }),
         {
@@ -85,6 +97,11 @@ export function ChannelsCard({
       helper={t("console.ops.notifications.settings.channelsHint")}
       title={t("console.ops.notifications.settings.channels")}
     >
+      {settings.channels.length === 0 ? (
+        <p className="type-small px-4 py-3 text-muted sm:px-5">
+          {t("console.ops.notifications.settings.channelsEmpty")}
+        </p>
+      ) : null}
       <ul>
         {settings.channels.map((c) => (
           <li
@@ -107,6 +124,30 @@ export function ChannelsCard({
                       label={`${l.language.toUpperCase()} · ${t(`console.ops.notifications.settings.templateStatus.${l.status}`)}`}
                     />
                   ))}
+                  {settings.whatsappTemplate.languages.length === 0 ? (
+                    <span className="type-small text-muted">
+                      {t("console.ops.notifications.settings.templatesNone")}
+                    </span>
+                  ) : null}
+                </span>
+              ) : null}
+              {c.channel === "whatsapp" && blocked.length > 0 ? (
+                <span className="type-small mt-1 block text-muted">
+                  {t("console.ops.notifications.settings.templatesBlocked", {
+                    languages: format.list(blocked.map((l) => l.toUpperCase())),
+                  })}
+                </span>
+              ) : null}
+              {results[c.channel] ? (
+                <span className="type-small mt-1 block text-muted" role="status">
+                  {t(
+                    `console.ops.notifications.settings.testResult.${results[c.channel] ?? "failed"}`,
+                  )}
+                </span>
+              ) : null}
+              {!readOnly && !c.available ? (
+                <span className="type-small mt-1 block text-muted">
+                  {t("console.ops.notifications.settings.testNeedsSetup")}
                 </span>
               ) : null}
             </span>
@@ -126,6 +167,7 @@ export function ChannelsCard({
                 })}
                 isDisabled={!c.available || (testing !== null && testing !== c.channel)}
                 isPending={testing === c.channel}
+                className="min-h-11 sm:min-h-0"
                 size="sm"
                 variant="secondary"
                 onPress={() => void onTest(c.channel)}

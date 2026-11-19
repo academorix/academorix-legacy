@@ -284,7 +284,8 @@ describe("decidePhoneClock", () => {
   });
 
   it("a weak reading is unknown and not refused", () => {
-    const d = decidePhoneClock(phone({ point: north(900), accuracyM: 500 }));
+    // 300 m away with a 500 m circle could still be inside the 150 m radius (300 - 500 < 150)
+    const d = decidePhoneClock(phone({ point: north(300), accuracyM: 500 }));
     expect(d.refused).toBeNull();
     expect(d.atVenue).toBeNull();
     expect(d.flags).toEqual(["weak_location"]);
@@ -340,5 +341,51 @@ describe("decidePhoneClock", () => {
       phone({ now: at(120), phoneSeenAt: at(40), lastKind: "in", shift: shift({ offSite: true }) }),
     );
     expect(d.flags).toEqual(["off_site", "offline", "late", "duplicate_in"]);
+  });
+
+  describe("missing location setting", () => {
+    it("flag (the default) records a clock-in with no reading and the weak_location flag", () => {
+      for (const missingLocation of [undefined, "flag" as const]) {
+        const d = decidePhoneClock(phone({ point: null, accuracyM: null, missingLocation }));
+        expect(d.refused).toBeNull();
+        expect(d.flags).toEqual(["weak_location"]);
+      }
+    });
+
+    it("refuse turns a clock-in with no reading at all into location_required", () => {
+      const d = decidePhoneClock(
+        phone({ point: null, accuracyM: null, missingLocation: "refuse" }),
+      );
+      expect(d.refused).toBe("location_required");
+    });
+
+    it("refuse also applies to a venue with no pin and to a clock-in with no shift when nothing was sent", () => {
+      expect(
+        decidePhoneClock(phone({ point: null, pin: null, missingLocation: "refuse" })).refused,
+      ).toBe("location_required");
+      expect(
+        decidePhoneClock(phone({ point: null, shift: null, missingLocation: "refuse" })).refused,
+      ).toBe("location_required");
+    });
+
+    it("refuse never refuses a reading that was sent: weak, pinless or on site stays as before", () => {
+      const weak = decidePhoneClock(
+        phone({ point: north(300), accuracyM: 500, missingLocation: "refuse" }),
+      );
+      expect(weak.refused).toBeNull();
+      expect(weak.flags).toEqual(["weak_location"]);
+      const noPin = decidePhoneClock(phone({ pin: null, missingLocation: "refuse" }));
+      expect(noPin.refused).toBeNull();
+      expect(noPin.flags).toEqual(["no_venue_pin"]);
+      const here = decidePhoneClock(phone({ point: north(10), missingLocation: "refuse" }));
+      expect(here.refused).toBeNull();
+      expect(here.flags).toEqual([]);
+    });
+
+    it("refuse leaves the away-from-the-venue refusal as it was", () => {
+      expect(
+        decidePhoneClock(phone({ point: north(900), missingLocation: "refuse" })).refused,
+      ).toBe("not_at_venue");
+    });
   });
 });

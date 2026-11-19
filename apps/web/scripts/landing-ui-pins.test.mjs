@@ -1,0 +1,372 @@
+/**
+ * Pins for the landing's control and motion fixes (the lead's follow-ups, wave 1 to 7 reviews). Every
+ * pin reads source or CSS (or renders the one small component that carries behaviour) so that a later
+ * edit that undoes a fix fails here, not in a person's eye:
+ *   - the 44 px touch rule in styles/land/kit-rules.css covers every library control the owner named, by
+ *     width AND by pointer: coarse (items 19, 38, 39, 42, 53, 54);
+ *   - the progress line of the carousel and the day rail (items 43, 44, 47, 48): its states, that both
+ *     render it, that reduced motion renders none, that the end of the fill advances, that its stylesheet is
+ *     imported and its rule exists;
+ *   - `--focus: var(--ink)` in the dark add-on lime scope (56, 57);
+ *   - the header's lit state and focus ring (51, 52, 60, 61), the theme switch (54, 55);
+ *   - the share buttons' 44 floor (K7) and the tray's own rounding (32, 62);
+ *   - the picker sheets close on the chosen row (24, 40), the estimator applies a typed count (16);
+ *   - the three guard tests are wired into `test` (19, 38) and the audit names its residual risk (20, 21).
+ * No network, no browser. Run: `pnpm --filter @academorix/web test`.
+ */
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { dirname, resolve } from "node:path";
+import { describe, it } from "node:test";
+import { fileURLToPath } from "node:url";
+
+import { createElement as h } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import ts from "typescript";
+
+import "../../../tools/scripts/ts-resolve.mjs";
+
+const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const ROOT = resolve(WEB, "../..");
+const read = (...p) => readFileSync(resolve(WEB, ...p), "utf8");
+const css = (name) => read("styles", "land", name);
+
+/** The text of the first rule (or media block) whose header contains `needle`, braces balanced. */
+function block(text, needle, from = 0) {
+  const at = text.indexOf(needle, from);
+  assert.ok(at >= 0, `not found: ${needle}`);
+  const open = text.indexOf("{", at);
+  let depth = 0;
+  for (let i = open; i < text.length; i++) {
+    if (text[i] === "{") depth++;
+    else if (text[i] === "}" && --depth === 0) return text.slice(at, i + 1);
+  }
+  throw new Error(`unbalanced block at ${needle}`);
+}
+
+/* ------------------------------------------------------------------------------ 1. the touch rule */
+
+describe("the 44 px touch rule (kit-rules.css)", () => {
+  const kit = css("kit-rules.css");
+  const media = block(kit, "@media (max-width: 767px), (pointer: coarse)");
+
+  it("applies on a narrow screen AND on a coarse pointer, whatever the width", () => {
+    assert.match(media, /^@media \(max-width: 767px\), \(pointer: coarse\)/);
+  });
+
+  it("gives every library control a 44 px height: buttons, tabs, segment and navbar items, close buttons", () => {
+    const heights = block(media, ".button,");
+    const selectors = heights.slice(0, heights.indexOf("{"));
+    for (const s of [
+      ".button",
+      ".tabs__tab",
+      ".segment__item",
+      ".navbar__item",
+      ".close-button",
+      ".modal__close-trigger",
+      ".drawer__close-trigger",
+      ".alert-dialog__close-trigger",
+    ])
+      assert.ok(
+        selectors.split(",").some((x) => x.trim() === s),
+        `${s} is in the touch rule`,
+      );
+    assert.match(heights, /min-block-size:\s*44px/);
+  });
+
+  it("gives the icon-only button and every close button a 44 px width too", () => {
+    const second = media.slice(media.indexOf(".button.button--icon-only"));
+    const selectors = second.slice(0, second.indexOf("{"));
+    for (const s of [
+      ".button.button--icon-only",
+      ".close-button",
+      ".modal__close-trigger",
+      ".drawer__close-trigger",
+      ".alert-dialog__close-trigger",
+    ])
+      assert.ok(
+        selectors.split(",").some((x) => x.trim() === s),
+        `${s} has a 44 px width`,
+      );
+    assert.match(second, /min-inline-size:\s*44px/);
+  });
+
+  it("the hand-built controls keep their own 44 px floors (menu, announcement, share, theme switch)", () => {
+    const menu = read("components/land/shell/mobile-menu.tsx");
+    assert.equal((menu.match(/size-11 min-h-11 min-w-11/g) ?? []).length, 2, "open and close");
+    assert.match(
+      read("components/land/shell/announcement-bar-client.tsx"),
+      /ld-annc-x max-md:size-11 max-md:min-h-11 max-md:min-w-11/,
+    );
+    const share = block(css("library.css"), ".rs-sbtn {");
+    assert.match(share, /min-inline-size:\s*44px/);
+    assert.match(share, /min-block-size:\s*44px/);
+    assert.match(read("components/land/sections/library/article-client.tsx"), /"rs-sbtn"/);
+  });
+
+  it("the footer pickers' trigger is a 44 px target on phones and the sheet's rows are too", () => {
+    const picker = read("components/land/util/preferences/picker.tsx");
+    assert.match(picker, /<Select\.Trigger className="max-md:min-h-11"/);
+    assert.match(picker, /className="min-h-11"/);
+    assert.match(read("components/land/sections/pricing/currency-picker.tsx"), /max-md:min-h-11/);
+  });
+});
+
+/* ---------------------------------------------------------------------------- 2. the progress line */
+
+describe("the progress line of the carousel and the day rail", () => {
+  const require = createRequire(import.meta.url);
+  const out = ts.transpileModule(read("components/land/util/tab-progress.tsx"), {
+    compilerOptions: {
+      module: ts.ModuleKind.CommonJS,
+      target: ts.ScriptTarget.ES2022,
+      jsx: ts.JsxEmit.ReactJSX,
+      esModuleInterop: true,
+    },
+  }).outputText;
+  const mod = { exports: {} };
+  new Function("exports", "require", "module", out)(mod.exports, (id) => require(id), mod);
+  const { TabProgress, tabProgressState } = mod.exports;
+
+  it("the state of each tab: shown ones full, the active one filling, the rest empty", () => {
+    assert.deepEqual(
+      [0, 1, 2, 3].map((i) => tabProgressState(i, 2)),
+      ["done", "done", "active", "idle"],
+    );
+    assert.equal(tabProgressState(0, 0), "active");
+  });
+
+  it("renders a track in every state and a fill only for the active and the shown tabs", () => {
+    const html = (state, run = true) =>
+      renderToStaticMarkup(h(TabProgress, { state, run, holdMs: 5000, onDone: () => {} }));
+    assert.match(html("idle"), /class="ld-tabprog" data-state="idle"/);
+    assert.ok(!html("idle").includes("<i"), "an idle tab has no fill");
+    assert.match(html("done"), /data-state="done"><i/);
+    const active = html("active");
+    assert.match(active, /data-state="active"><i data-run=""/);
+    assert.match(active, /animation-duration:\s*5000ms/);
+    assert.ok(!html("active", false).includes("data-run"), "held (run false): the fill stops");
+    assert.match(active, /aria-hidden="true"/);
+  });
+
+  it("the end of the fill advances: onAnimationEnd is the active tab's onDone, and only that", () => {
+    const src = read("components/land/util/tab-progress.tsx");
+    assert.match(src, /onAnimationEnd=\{state === "active" \? onDone : undefined\}/);
+  });
+
+  it("the hero carousel and the day rail both render it, hold it by Pause, hover, focus and screen, and render none under reduced motion", () => {
+    const hero = read("components/land/sections/ai/hero-carousel.tsx");
+    assert.match(hero, /<TabProgress/);
+    assert.match(hero, /auto\.reduced \|\| count < 2 \? null/);
+    assert.match(hero, /onDone=\{\(\) => show\(index \+ 1\)\}/);
+    assert.match(hero, /const running = auto\.running && count > 1/);
+    const auto = read("components/land/sections/ai/autoplay.ts");
+    assert.match(auto, /running: playing && !reduced && !focus && !hover && onScreen && visible/);
+    const day = read("components/land/sections/home/day-scene.tsx");
+    assert.match(day, /<TabProgress/);
+    assert.match(day, /auto && !reduced && active >= 0 && steps\.length > 1/);
+    assert.match(day, /onDone=\{\(\) => setActive\(\(active \+ 1\) % steps\.length\)\}/);
+    assert.match(
+      day,
+      /auto && seen && !hidden && !hover && !focus && !reduced && steps\.length > 1 && active >= 0/,
+    );
+    // The hold is the standard's 5 to 7 s (ui.md 5g.11).
+    const hold = (src) => Number(/const HOLD_MS = (\d+);/.exec(src)[1]);
+    for (const ms of [hold(hero), hold(day)]) assert.ok(ms >= 5000 && ms <= 7000, `hold ${ms}`);
+  });
+
+  it("the stylesheet is imported and carries the track, the fill, the pause and the reduced-motion rule", () => {
+    assert.match(read("styles/globals.css"), /@import "\.\/land\/tab-progress\.css";/);
+    const tab = css("tab-progress.css");
+    assert.match(tab, /\.ld-tabprog \{/);
+    assert.match(tab, /animation: ld-tabprog-fill 6000ms linear both paused/);
+    assert.match(tab, /\.ld-tabprog > i\[data-run\] \{\s*animation-play-state: running/);
+    assert.match(tab, /@keyframes ld-tabprog-fill/);
+    const reduced = block(tab, "@media (prefers-reduced-motion: reduce)");
+    assert.match(reduced, /\.ld-tabprog \{\s*display: none/);
+    // The carousel advances only through animationend, so the line is never hidden by a breakpoint.
+    assert.ok(!/@media \(max-width[^)]*\)[^{]*\{[^}]*\.ld-tabprog[^}]*display:\s*none/.test(tab));
+  });
+
+  it("the pause control is a plain button (its name flips with its icon), not a pressed toggle (25)", () => {
+    const hero = read("components/land/sections/ai/hero-carousel.tsx");
+    assert.ok(!/ToggleButton/.test(hero));
+    assert.match(hero, /aria-label=\{auto\.playing \? pauseLabel : playLabel\}/);
+  });
+});
+
+/* ------------------------------------------------------------------- 3. focus, header, theme switch */
+
+describe("focus and lit states", () => {
+  it("the focus ring is ink on the dark add-on lime scope (56, 57)", () => {
+    const land = read("styles/land.css");
+    const at = land.indexOf(':is(.dark, [data-theme="dark"])\n  :is(\n    .ao-hero.ao-sa-hero,');
+    assert.ok(at >= 0, "the dark add-on lime scope list is in land.css");
+    const scope = block(land, ":is(.dark", at);
+    for (const s of [
+      ".ao-hero.ao-sa-hero",
+      ".ao-va-volt",
+      ".ao-pw-volt",
+      ".ao-em-volt",
+      ".ao-ad-volt",
+      ".ao-od-volt",
+      ".ao-sh-volt",
+      ".ao-ops-volt",
+    ])
+      assert.ok(scope.includes(s), `${s} is in the dark scope`);
+    assert.match(scope, /--focus: var\(--ink\);/);
+    // The same pin on the light lime band above it.
+    assert.ok((land.match(/--focus: var\(--ink\);/g) ?? []).length >= 2);
+  });
+
+  it("every .ao-*-volt hero in the add-on styles is in that scope (a new one must be added)", () => {
+    const land = read("styles/land.css");
+    const scope = block(
+      land,
+      ":is(.dark",
+      land.indexOf(':is(.dark, [data-theme="dark"])\n  :is(\n    .ao-hero.ao-sa-hero,'),
+    );
+    const names = new Set();
+    for (const f of [
+      "addons.css",
+      "addons-showcase-studio.css",
+      "addons-brand.css",
+      "addons-sms-sender.css",
+      "addons-developer-tools.css",
+      "addons-email-sender.css",
+      "addons-own-domain.css",
+      "addons-white-label.css",
+      "addons-whatsapp-number.css",
+    ])
+      for (const m of css(f).matchAll(/\.(ao-[a-z]+-volt)\b/g)) names.add(m[1]);
+    for (const n of names) assert.ok(scope.includes(`.${n}`), `.${n} is missing from the scope`);
+  });
+
+  it("the header's current page and open menu are lit, and every item shows a focus ring (51, 52, 60, 61)", () => {
+    assert.match(read("styles/globals.css"), /@import "\.\/land\/navbar-current\.css";/);
+    const nav = css("navbar-current.css");
+    const lit = nav.slice(0, nav.indexOf("{", nav.indexOf('.navbar__item[aria-expanded="true"]')));
+    for (const s of [
+      '.navbar__item[data-current="true"]',
+      '.navbar__item[aria-current="page"]',
+      '.navbar__item[aria-expanded="true"]',
+    ])
+      assert.ok(lit.includes(s), `${s} is lit`);
+    const rule = block(nav, '.navbar__item[data-current="true"]');
+    assert.match(rule, /background-color:\s*var\(--accent-soft\)/);
+    assert.match(rule, /font-weight:\s*600/);
+    const ring = block(nav, ".navbar__item:focus-visible");
+    assert.match(ring, /outline:\s*2px solid var\(--focus\)/);
+    assert.match(ring, /outline-offset:\s*2px/);
+  });
+
+  it("the theme switch shows its chosen option, is 44 px on phones, and has no fade on hover but a pressed step (54, 55)", () => {
+    assert.match(read("styles/globals.css"), /@import "\.\/land\/theme-switch\.css";/);
+    const sw = css("theme-switch.css");
+    assert.match(
+      sw,
+      /\.ld-theme-switch \.segment__indicator \{\s*background-color: var\(--accent-soft\)/,
+    );
+    const chosen = block(sw, '.ld-theme-switch .segment__item[data-selected="true"]');
+    assert.match(chosen, /font-weight:\s*600/);
+    assert.match(chosen, /color:\s*var\(--accent-soft-foreground\)/);
+    const phone = block(sw, "@media (max-width: 767px)");
+    assert.match(phone, /\.ld-theme-switch \.segment__item \{\s*min-block-size: 44px/);
+    // L14: one edge, drawn by the group; the chosen item has no shadow of its own.
+    assert.match(sw, /\.segment__indicator,\s*\.tabs__indicator \{\s*box-shadow: none/);
+    // 55: hover never fades the label (the library's opacity .7), and a press has its own step.
+    const hover = block(
+      sw,
+      '.segment__item:not([data-selected="true"]):not([data-disabled="true"]):hover',
+    );
+    assert.match(hover, /opacity:\s*1/);
+    assert.match(hover, /color:\s*var\(--foreground\)/);
+    const pressed = block(sw, '[data-pressed="true"]');
+    assert.match(pressed, /background-color:/);
+    // The theme switch is a library Segment, not a hand-made control.
+    assert.match(read("components/land/shell/theme-switch.tsx"), /Segment/);
+  });
+});
+
+/* ------------------------------------------------------------ 4. trays, pickers and the estimator */
+
+describe("trays, pickers and the estimator", () => {
+  it("a tray does not clip, and what fills it rounds its own corners; the hairline is an overlay (32, 62)", () => {
+    const mod = css("modules.css");
+    const tray = block(mod, ".mod-tray {");
+    assert.ok(!/overflow:\s*hidden/.test(tray), "the tray does not clip (a shadow may leave it)");
+    assert.match(tray, /--tray-r: var\(--radius-lg\)/);
+    assert.match(
+      mod,
+      /\.mod-tray::after,\s*\.mod-split-s\.is-tray::after \{[^}]*pointer-events: none/,
+    );
+    assert.match(
+      mod,
+      /\.mod-tray :is\(img, picture, video\),\s*\.mod-split-s\.is-tray > :is\(img, picture, video\) \{\s*border-radius: var\(--tray-r\)/,
+    );
+    assert.match(
+      mod,
+      /:where\(\.mod-tray, \.mod-split-s\.is-tray\) > :where\(\*\) \{\s*border-radius: var\(--tray-r\)/,
+    );
+    assert.match(mod, /\[data-ld-frame\] > \.axl \{\s*border-radius: var\(--tray-r\)/);
+  });
+
+  it("pressing the chosen row in a picker sheet closes it (24, 40)", () => {
+    const picker = read("components/land/util/preferences/picker.tsx");
+    assert.match(picker, /onPress=\{\(\) => \{\s*if \(o\.id === selected\) setOpen\(false\);/);
+    const cur = read("components/land/sections/pricing/currency-picker.tsx");
+    assert.match(cur, /onPress=\{\(\) => \{\s*if \(c === currency\) setOpen\(false\);/);
+  });
+
+  it("the estimator prices a typed whole number as it is typed, and waits for anything else (16)", async () => {
+    const { typedCount } = await import("../components/land/sections/pricing/typed-count.ts");
+    assert.equal(typedCount("12", 1, 50, 1), 12);
+    assert.equal(typedCount(" 7 ", 1, 50, 1), 7);
+    for (const bad of ["", "0", "51", "1.5", "-3", "1e2", "abc", "99999999999999999999"])
+      assert.equal(typedCount(bad, 1, 50, 1), null, `"${bad}" waits for the commit`);
+    assert.equal(typedCount("15", 5, 50, 5), 15);
+    assert.equal(typedCount("16", 5, 50, 5), null, "off the step waits");
+    const controls = read("components/land/sections/pricing/controls.tsx");
+    assert.match(
+      controls,
+      /onInput=\{\(e\) => \{\s*const n = typedCount\(e\.currentTarget\.value, min, max, step\);/,
+    );
+  });
+});
+
+/* -------------------------------------------------------------------- 5. wiring and the audit text */
+
+describe("wiring and the audit", () => {
+  const pkg = JSON.parse(readFileSync(resolve(WEB, "package.json"), "utf8"));
+  const test = String(pkg.scripts.test);
+  const wired = (name) =>
+    new RegExp(`(?:^|\\s)scripts/${name.replace(".", "\\.")}(?=\\s|$)`).test(test);
+
+  it("the guard tests and this file run in the test script, and the wiring guard is wired (19, 38)", () => {
+    for (const n of [
+      "analytics-rules.test.mjs",
+      "consent-banner.test.mjs",
+      "referrer-policy.test.mjs",
+      "landing-ui-pins.test.mjs",
+      "test-wiring.test.mjs",
+    ])
+      assert.ok(wired(n), `${n} is in the test script`);
+  });
+
+  it("the audit marks F3 mitigated, not closed, and names the residual risk (20, 21)", () => {
+    const doc = readFileSync(
+      resolve(ROOT, "docs/plans/landing-analytics-audit-2026-11-17.md"),
+      "utf8",
+    );
+    const f3 = doc.split("\n").find((l) => l.startsWith("| F3 |"));
+    assert.ok(f3, "the F3 row exists");
+    assert.match(f3, /Mitigated, not closed/);
+    assert.match(f3, /Residual risk, in four parts/);
+    assert.match(f3, /client navigation/);
+    assert.match(f3, /router push/);
+    assert.match(f3, /withdrawal/);
+    assert.match(f3, /PostHog/);
+    assert.ok(!/26 checks/.test(doc), "the old check count is gone");
+  });
+});

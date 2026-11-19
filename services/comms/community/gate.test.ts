@@ -266,11 +266,16 @@ describe("community gate: the flag store is unreadable (S1, owner review 2026-11
   });
 
   it("a fresh read throws on catalogue defaults, so a switch-off never purges an academy that is still on (L3)", async () => {
-    await setCommunity(W.tenantId, null);
+    // An academy of its own, whose override was never set: the previous test switched W off, and the real
+    // `community-switched-off` subscriber (Pub/Sub is delivered in tests) then purges W's facts a few hundred ms
+    // later, legitimately (it read the flag as off), which can land anywhere in this test (train 11, shard 6: 4 facts
+    // before, 0 after). Nothing is in flight for this one, so the only thing that can change its facts is the call
+    // under test.
+    const P = await communityWorld("cmgatepurge");
     const msg = {
       version: 1 as const,
       layer: "tenant" as const,
-      subject: W.tenantId,
+      subject: P.tenantId,
       key: "community",
       before: "true",
       after: "false",
@@ -278,12 +283,14 @@ describe("community gate: the flag store is unreadable (S1, owner review 2026-11
       occurredAt: new Date().toISOString(),
     };
     const facts = async () =>
-      withTenant(await getOrm(), { tenantID: W.tenantId }, (em) => em.count(AthleteFactRow, {}));
+      withTenant(await getOrm(), { tenantID: P.tenantId }, (em) => em.count(AthleteFactRow, {}));
     flagStoreUnreachableForTest(true);
     try {
       resetGateCache();
-      await expect(communityOnForAcademy(W.tenantId, { fresh: true })).rejects.toThrow();
+      await expect(communityOnForAcademy(P.tenantId, { fresh: true })).rejects.toThrow();
       const before = await facts();
+      // Facts to lose: with none the check below would pass whatever the handler did.
+      expect(before).toBeGreaterThan(0);
       await expect(onFlagOverrideChanged(msg)).rejects.toThrow();
       expect(await facts()).toBe(before);
     } finally {
@@ -292,6 +299,7 @@ describe("community gate: the flag store is unreadable (S1, owner review 2026-11
     }
     // Readable again: the same message is an ordinary "still on" and removes nothing.
     expect((await onFlagOverrideChanged(msg)).purged).toBe(0);
+    expect(await facts()).toBeGreaterThan(0);
   });
 
   it("with the store readable and no override, the module answers as its default", async () => {

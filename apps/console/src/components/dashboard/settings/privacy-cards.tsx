@@ -28,6 +28,7 @@ import { formatDate } from "../format";
 import { EntityCombobox } from "../pickers";
 import { ReasonDialog } from "../reason-dialog";
 import { ErrorNote, RowsSkeleton } from "../ui";
+import { ErasureProgress } from "./erasure-progress";
 import { SettingsRow, SettingsRows } from "./kit";
 
 /*
@@ -177,10 +178,20 @@ export function CloseAcademyBody() {
   const c = closure.data;
 
   if (c.status === "erased")
-    return <p className="type-small text-muted">{t("console.settings.privacy.close.erased")}</p>;
+    return (
+      <div className="space-y-3">
+        <p className="type-small text-muted">{t("console.settings.privacy.close.erased")}</p>
+        <ErasureProgress closure={c} />
+      </div>
+    );
 
   if (c.status === "erasing")
-    return <p className="type-small text-muted">{t("console.settings.privacy.close.erasing")}</p>;
+    return (
+      <div className="space-y-3">
+        <p className="type-small text-muted">{t("console.settings.privacy.close.erasing")}</p>
+        <ErasureProgress closure={c} />
+      </div>
+    );
 
   if (c.status === "closing")
     return (
@@ -190,6 +201,7 @@ export function CloseAcademyBody() {
             date: c.eraseAfter ? formatDate(c.eraseAfter) : "",
           })}
         </p>
+        <ErasureProgress closure={c} />
         <Button
           isPending={cancel.isPending}
           variant="secondary"

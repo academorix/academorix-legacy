@@ -365,6 +365,10 @@ const SearchResults = named(() => import("@/routes/search"), "default");
 const MySecurity = named(() => import("@/routes/me-security"), "MySecurityPage");
 // "Get the apps" (X19): a sub-page reached from the account menu and the help panel.
 const AppsPage = named(() => import("@/components/dashboard/apps/apps-page"), "AppsPage");
+const StreamingAppPage = named(
+  () => import("@/components/dashboard/apps/streaming-app-page"),
+  "StreamingAppPage",
+);
 // Commerce (orders, refunds, returns, disputes, cases, wallets, discounts, payment plans).
 const Orders = named(() => import("@/components/dashboard/commerce/orders-view"), "OrdersView");
 const OrderCreate = named(
@@ -1475,6 +1479,10 @@ export const routes: RouteObject[] = [
             element: <ByShell old={page("auth.security.title", <MySecurity />)} />,
           },
           { path: "apps", element: page("console.appsPage.title", <AppsPage />) },
+          {
+            path: "apps/streaming",
+            element: page("console.apps.streaming.title", <StreamingAppPage />),
+          },
           { path: "search", element: page("console.search.title", <SearchResults />) },
           {
             path: "me/notifications",

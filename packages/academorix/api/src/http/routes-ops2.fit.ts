@@ -197,4 +197,16 @@ export const OPS2_ROUTE_SERVES = {
     fits<Serves<Wire<"assistant", "assistantWorkflows">, Out<"assistantWorkflows">>>(true),
   setAssistantWorkflow:
     fits<Serves<Wire<"assistant", "setAssistantWorkflow">, Out<"setAssistantWorkflow">>>(true),
+  assistantTermDrafts:
+    fits<Serves<Wire<"assistant", "assistantTermDrafts">, Out<"assistantTermDrafts">>>(true),
+  editAssistantTermDraft:
+    fits<Serves<Wire<"assistant", "editAssistantTermDraft">, Out<"editAssistantTermDraft">>>(true),
+  setAssistantTermDraftStatus:
+    fits<
+      Serves<Wire<"assistant", "setAssistantTermDraftStatus">, Out<"setAssistantTermDraftStatus">>
+    >(true),
+  shareAssistantTermDraft:
+    fits<Serves<Wire<"assistant", "shareAssistantTermDraft">, Out<"shareAssistantTermDraft">>>(
+      true,
+    ),
 } as const;

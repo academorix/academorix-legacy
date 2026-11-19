@@ -424,6 +424,21 @@ export interface AssistantApi extends AiCreditsApi {
   /** Opt in (only while available) or out (always) of one workflow: the caller's own choice. */
   setAssistantWorkflow(input: SetAssistantWorkflowInput): Promise<AssistantWorkflow>;
   /**
+   * The caller's own term report drafts (`ai.workflows.termReports`), newest first, optionally for
+   * one athlete and / or term. The coach only: anyone else's is not_found; a child whose AI consent
+   * is withdrawn is never returned.
+   */
+  assistantTermDrafts(q?: {
+    athleteId?: string;
+    termKey?: string;
+  }): Promise<{ drafts: readonly TermDraft[] }>;
+  /** Replace a draft's text (2000 characters at most); a kept draft goes back to `draft`. */
+  editAssistantTermDraft(input: EditTermDraftInput): Promise<TermDraft>;
+  /** Keep or discard a draft (not once shared). */
+  setAssistantTermDraftStatus(input: SetTermDraftStatusInput): Promise<TermDraft>;
+  /** Share a kept draft with the family as a shared coach note (once; the term review shows it). */
+  shareAssistantTermDraft(input: ShareTermDraftInput): Promise<TermDraft>;
+  /**
    * The Sidekick settings drawer (`ai.sidekick.settings`; not_found while off): the tabs this
    * person gets (the server's answer, never a client role check) and their own preferences.
    */
@@ -625,6 +640,38 @@ export interface AssistantWorkflow {
   optedIn: boolean;
   /** en | ar | ru — the language it is written in (null when not opted in). */
   locale: string | null;
+}
+
+export type TermDraftStatus = "draft" | "kept" | "discarded" | "shared";
+
+export interface TermDraft {
+  /** `aid_…` */
+  id: string;
+  athleteId: string;
+  athleteFirstName: string;
+  /** For example 2026-T1. */
+  termKey: string;
+  text: string;
+  status: TermDraftStatus;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface EditTermDraftInput {
+  idempotencyKey: string;
+  id: string;
+  text: string;
+}
+
+export interface SetTermDraftStatusInput {
+  idempotencyKey: string;
+  id: string;
+  status: "kept" | "discarded";
+}
+
+export interface ShareTermDraftInput {
+  idempotencyKey: string;
+  id: string;
 }
 
 export interface SetAssistantWorkflowInput {

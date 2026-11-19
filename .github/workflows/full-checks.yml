@@ -25,6 +25,9 @@ name: full-checks
 on:
   push:
     branches: ["integrate/**", "train/**"]
+  # The merge queue (needs Enterprise Cloud for a private repository; not on our plan yet): the same checks on a merge group,
+  # the exact tree that would land on main. Its ref is unique per group, so the groups below never share a key.
+  merge_group:
 
 permissions:
   contents: read
@@ -90,9 +93,11 @@ jobs:
     runs-on: ${{ vars.RUN_JOBS_RUNNER || vars.CI_RUNNER || 'ubuntu-latest' }}
     # Setup + start (~10 min) + the seed (≤ 45 min) + the two specs, as e2e.yml's backend rows.
     timeout-minutes: 110
-    # One pilot job at a time in the repository; a newer one waits, none is cancelled.
+    # One pilot job at a time PER REF (a train, an integration branch, a merge group); a newer one on the same ref waits, none is
+    # cancelled. Not repository-wide any more: that made train 9's pilot wait for train 8's, and would make every merge group wait
+    # behind the one before it. On a shared self-hosted machine the machine lock below still lets one pilot run at a time.
     concurrency:
-      group: full-checks-pilot
+      group: full-checks-pilot-${{ github.ref }}
       cancel-in-progress: false
     env:
       CI: "1"

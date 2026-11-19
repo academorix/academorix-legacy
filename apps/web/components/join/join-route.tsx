@@ -22,6 +22,7 @@ import type { BrandIllustrationName } from "@academorix/brand/illustrations";
 import { normalizeReferralCode } from "@academorix/domain";
 import type { Metadata } from "next";
 
+import { PlainShell } from "@/components/land/shell/plain-shell";
 import { FlowHero, FlowLabel } from "@/components/land/sections/flows/flow-hero";
 import { FlowStoreBadges, OpenInApp } from "@/components/land/sections/flows/store-badges";
 import {
@@ -190,6 +191,7 @@ export function joinRoute(kind: OpenInAppKind = "join") {
           title={labels.title}
           titleId="join-title"
         >
+          <PlainShell />
           {ref ? (
             <div className="flex flex-col gap-1.5">
               <FlowLabel>{REFERRAL[copyLocale(locale)].code}</FlowLabel>

@@ -130,3 +130,20 @@ test("a link without a usable token says it is incomplete, in every kind and lan
   const magic = read(WEB, "components", "auth", "magic-link-route.tsx");
   assert.match(magic, /lede=\{token \? labels\.body : labels\.missing\}/);
 });
+
+test("the token pages (join, sign, magic link, share) are drawn in the plain public shell, like pay (owner item 22)", () => {
+  for (const f of [
+    ["components", "join", "join-route.tsx"],
+    ["components", "auth", "magic-link-route.tsx"],
+    ["components", "share", "share-route.tsx"],
+    ["components", "pay", "pay-route.tsx"],
+  ]) {
+    const src = read(WEB, ...f);
+    assert.match(
+      src,
+      /import \{ PlainShell \} from "@\/components\/land\/shell\/plain-shell";/,
+      f.join("/"),
+    );
+    assert.match(src, /<PlainShell \/>/, `${f.join("/")} renders the marker`);
+  }
+});

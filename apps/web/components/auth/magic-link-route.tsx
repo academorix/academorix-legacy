@@ -11,6 +11,7 @@
  */
 import type { Metadata } from "next";
 
+import { PlainShell } from "@/components/land/shell/plain-shell";
 import { FlowHero } from "@/components/land/sections/flows/flow-hero";
 import { OpenInApp } from "@/components/land/sections/flows/store-badges";
 import { DEFAULT_LOCALE, copyLocale, isLocale, type CopyLocale } from "@/lib/i18n/locale";
@@ -76,6 +77,7 @@ export function magicLinkRoute() {
           title={labels.title}
           titleId="magic-title"
         >
+          <PlainShell />
           {token ? (
             <OpenInApp href={`academorix://magic-link?token=${encodeURIComponent(token)}`}>
               {labels.open}

@@ -1009,7 +1009,7 @@ class WebsiteRun {
 
   /**
    * A picture of athletes is public only while every one tagged has photo consent (people's
-   * answer AND the Consent Centre's yes). People's answer is the world's; the Consent Centre yes
+   * answer AND the Consent Centre's Photo and Marketing yes). People's answer is the world's; the Consent Centre yes
    * is recorded here by the child's guardian when it is missing (the care area records the same).
    */
   private async photoConsent(): Promise<string | null> {
@@ -1019,53 +1019,56 @@ class WebsiteRun {
       authData: authAs({ tenantID: this.input.tenantId, name: "Website seed" }),
     });
     let n = 0;
+    // A child on the public website needs the Photo yes AND the Marketing yes (site-images.ts).
     for (const [seedId, athleteId] of this.athleteIds) {
-      if (decisions.some((d) => d.athleteId === athleteId && d.kind === "photo")) continue;
-      const g = this.input.world.guardians.find((x) => x.athleteId === seedId);
-      if (!g || !this.input.userIds.get(g.userId)) continue;
-      const consent = () =>
-        safety.setConsent(
-          {
-            idempotencyKey: this.key("photo-consent", seedId),
-            athleteId,
-            kind: "photo",
-            granted: true,
-            note: null,
-          },
-          this.as(g.userId, [["guardian", this.input.rootPath]]),
-        );
-      // Safety learns of the athlete and the guardian's link by events. A seed (and `encore
-      // test`) must not depend on their timing: when safety does not know the athlete yet, its
-      // own feed (an idempotent upsert, the events carry the rest later) tells it, then retry.
-      try {
-        await consent();
-      } catch (e) {
-        if (!NOT_YET_ATHLETE.test(message(e))) throw e;
-        const a = this.input.world.athletes.find((x) => x.id === seedId);
-        const guardian = this.input.world.users.find((u) => u.id === g.userId);
-        if (a)
-          await safety.syncAthlete(
+      for (const kind of ["photo", "marketing"] as const) {
+        if (decisions.some((d) => d.athleteId === athleteId && d.kind === kind)) continue;
+        const g = this.input.world.guardians.find((x) => x.athleteId === seedId);
+        if (!g || !this.input.userIds.get(g.userId)) continue;
+        const consent = () =>
+          safety.setConsent(
             {
+              idempotencyKey: this.key(`${kind}-consent`, seedId),
               athleteId,
-              scopePath: this.input.rootPath,
-              firstName: a.firstName,
-              lastName: a.lastName,
-              dateOfBirth: a.dateOfBirth,
-              guardians: [
-                {
-                  userId: this.input.userIds.get(g.userId)!,
-                  name: guardian ? `${guardian.firstName} ${guardian.lastName}` : null,
-                  isPrimary: true,
-                },
-              ],
+              kind,
+              granted: true,
+              note: null,
             },
-            this.seeder,
+            this.as(g.userId, [["guardian", this.input.rootPath]]),
           );
-        await untilReady(consent, NOT_YET_ATHLETE);
+        // Safety learns of the athlete and the guardian's link by events. A seed (and `encore
+        // test`) must not depend on their timing: when safety does not know the athlete yet, its
+        // own feed (an idempotent upsert, the events carry the rest later) tells it, then retry.
+        try {
+          await consent();
+        } catch (e) {
+          if (!NOT_YET_ATHLETE.test(message(e))) throw e;
+          const a = this.input.world.athletes.find((x) => x.id === seedId);
+          const guardian = this.input.world.users.find((u) => u.id === g.userId);
+          if (a)
+            await safety.syncAthlete(
+              {
+                athleteId,
+                scopePath: this.input.rootPath,
+                firstName: a.firstName,
+                lastName: a.lastName,
+                dateOfBirth: a.dateOfBirth,
+                guardians: [
+                  {
+                    userId: this.input.userIds.get(g.userId)!,
+                    name: guardian ? `${guardian.firstName} ${guardian.lastName}` : null,
+                    isPrimary: true,
+                  },
+                ],
+              },
+              this.seeder,
+            );
+          await untilReady(consent, NOT_YET_ATHLETE);
+        }
+        n++;
       }
-      n++;
     }
-    return n ? `${n} photo yes` : null;
+    return n ? `${n} photo and marketing yes` : null;
   }
 
   private declarationOf(asset: string): { people: SiteImagePeople; athletes: string[] } {

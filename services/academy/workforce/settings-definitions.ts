@@ -5,6 +5,8 @@ import { defineSettings } from "@academorix/settings";
  * `pnpm settings:gen` import it). The academy sets them; the platform default applies until it
  * does. None of them is a security rule: the bounds are strict so a value can't switch a check
  * off (clock-in always checks the place, a swap always checks leave, availability and overlap).
+ * The last two only let an academy pick the STRICTER choice: refuse a clock-in that sent no
+ * location reading, and narrow a branch manager's rota to their own venues.
  */
 
 const EDIT = { tenant: "workforce.manage" } as const;
@@ -89,6 +91,33 @@ export default defineSettings("workforce", {
     ui: { min: 50, max: 1000, unit: "setting.unit.meters" },
     surfaces: ["console"],
   },
+  // A phone clock-in that sent no location reading at all: "flag" (default) records it with the
+  // flag weak_location; "refuse" answers workforce_location_required and records nothing. A
+  // reading that is only imprecise, or a venue with no pin, is never refused.
+  "workforce.clock.missingLocation": {
+    type: "enum",
+    default: "flag",
+    scopes: ["platform", "tenant"],
+    permission: EDIT,
+    // Strictest first: an academy may pick "refuse" over a platform "flag", never the reverse.
+    stricterOnly: { kind: "rank" },
+    sensitivity: "public",
+    i18n: {
+      label: "setting.workforce.clock.missingLocation",
+      description: "setting.workforce.clock.missingLocation.description",
+    },
+    keywords: ["clock", "location", "gps", "place", "refuse", "flag", "workforce"],
+    page: "workforce",
+    group: "clock",
+    order: 4,
+    ui: {
+      options: [
+        { id: "refuse", i18n: "setting.option.workforceMissingLocation.refuse" },
+        { id: "flag", i18n: "setting.option.workforceMissingLocation.flag" },
+      ],
+    },
+    surfaces: ["console"],
+  },
   // Whole days of notice a leave request needs before its first day (0 = none).
   "workforce.leave.noticeDays": {
     type: "integer",
@@ -106,6 +135,29 @@ export default defineSettings("workforce", {
     group: "leave",
     order: 1,
     ui: { min: 0, max: 60, unit: "setting.unit.days" },
+    surfaces: ["console"],
+  },
+  // On (default): a manager or viewer with the permission at any branch sees and manages the whole
+  // academy's rota. Off: their reach stops at the venues inside the scope where they hold it
+  // (owners and admins with academy-wide grants still see everything). Leave, availability and
+  // balances are staff-level and are not narrowed. Lockable: Ops can write "off" with `enforced`
+  // so no academy turns it back on (the stricter choice is the false one, which stricterOnly
+  // "true" can't express).
+  "workforce.rota.branchManagersSeeAll": {
+    type: "boolean",
+    default: true,
+    scopes: ["platform", "tenant"],
+    permission: EDIT,
+    lockable: true,
+    sensitivity: "public",
+    i18n: {
+      label: "setting.workforce.rota.branchManagersSeeAll",
+      description: "setting.workforce.rota.branchManagersSeeAll.description",
+    },
+    keywords: ["rota", "branch", "manager", "venue", "scope", "reach", "workforce"],
+    page: "workforce",
+    group: "rota",
+    order: 1,
     surfaces: ["console"],
   },
 });

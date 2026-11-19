@@ -24391,6 +24391,7 @@ export namespace assistant {
             this.assistantOperatorFeedback = this.assistantOperatorFeedback.bind(this)
             this.assistantRequests = this.assistantRequests.bind(this)
             this.assistantRun = this.assistantRun.bind(this)
+            this.assistantTermDrafts = this.assistantTermDrafts.bind(this)
             this.assistantThread = this.assistantThread.bind(this)
             this.assistantThreads = this.assistantThreads.bind(this)
             this.assistantWaitlist = this.assistantWaitlist.bind(this)
@@ -24402,6 +24403,7 @@ export namespace assistant {
             this.deleteAssistantThread = this.deleteAssistantThread.bind(this)
             this.discardMatchReport = this.discardMatchReport.bind(this)
             this.discardStoryDraft = this.discardStoryDraft.bind(this)
+            this.editAssistantTermDraft = this.editAssistantTermDraft.bind(this)
             this.editStoryDraft = this.editStoryDraft.bind(this)
             this.generateMatchReports = this.generateMatchReports.bind(this)
             this.matchReports = this.matchReports.bind(this)
@@ -24417,7 +24419,9 @@ export namespace assistant {
             this.setAcademyAiFeatures = this.setAcademyAiFeatures.bind(this)
             this.setAiPermissions = this.setAiPermissions.bind(this)
             this.setAiPreferences = this.setAiPreferences.bind(this)
+            this.setAssistantTermDraftStatus = this.setAssistantTermDraftStatus.bind(this)
             this.setAssistantWorkflow = this.setAssistantWorkflow.bind(this)
+            this.shareAssistantTermDraft = this.shareAssistantTermDraft.bind(this)
             this.sidekickSettings = this.sidekickSettings.bind(this)
             this.storyDrafts = this.storyDrafts.bind(this)
         }
@@ -24655,6 +24659,25 @@ export namespace assistant {
             return await resp.json() as AssistantRunWire
         }
 
+        public async assistantTermDrafts(params: {
+    athleteId?: string
+    termKey?: string
+}): Promise<{
+    drafts: workflows.TermDraftWire[]
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                athleteId: params.athleteId,
+                termKey:   params.termKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/assistant/term-drafts`, undefined, {query})
+            return await resp.json() as {
+    drafts: workflows.TermDraftWire[]
+}
+        }
+
         /**
          * GET /assistant/threads/:id — one of the caller's threads with its messages, oldest first.
          */
@@ -24826,6 +24849,25 @@ export namespace assistant {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/assistant/stories/drafts/${encodeURIComponent(id)}/discard`, undefined, {headers})
             return await resp.json() as stories.StoryDraftWire
+        }
+
+        public async editAssistantTermDraft(id: string, params: {
+    idempotencyKey: string
+    text: string
+}): Promise<workflows.TermDraftWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                text: params.text,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/assistant/term-drafts/${encodeURIComponent(id)}/text`, JSON.stringify(body), {headers})
+            return await resp.json() as workflows.TermDraftWire
         }
 
         public async editStoryDraft(id: string, params: {
@@ -25058,6 +25100,28 @@ export namespace assistant {
             return await resp.json() as SidekickSettingsWire
         }
 
+        public async setAssistantTermDraftStatus(id: string, params: {
+    idempotencyKey: string
+    /**
+     * kept | discarded
+     */
+    status: string
+}): Promise<workflows.TermDraftWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                status: params.status,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/assistant/term-drafts/${encodeURIComponent(id)}/status`, JSON.stringify(body), {headers})
+            return await resp.json() as workflows.TermDraftWire
+        }
+
         public async setAssistantWorkflow(kind: string, params: workflows.SetWorkflowRequest): Promise<workflows.AssistantWorkflowWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -25073,6 +25137,19 @@ export namespace assistant {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/assistant/workflows/${encodeURIComponent(kind)}`, JSON.stringify(body), {headers})
             return await resp.json() as workflows.AssistantWorkflowWire
+        }
+
+        public async shareAssistantTermDraft(id: string, params: {
+    idempotencyKey: string
+}): Promise<workflows.TermDraftWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/assistant/term-drafts/${encodeURIComponent(id)}/share`, undefined, {headers})
+            return await resp.json() as workflows.TermDraftWire
         }
 
         public async sidekickSettings(): Promise<SidekickSettingsWire> {
@@ -54605,6 +54682,23 @@ export namespace workflows {
          * en | ar | ru (default en): the language the text is written in.
          */
         locale?: string | null
+    }
+
+    export type TermDraftStatus = "draft" | "kept" | "discarded" | "shared"
+
+    export interface TermDraftWire {
+        id: string
+        athleteId: string
+        athleteFirstName: string
+        termKey: string
+        text: string
+        /**
+         * draft | kept | discarded | shared
+         */
+        status: TermDraftStatus
+
+        createdAt: string
+        updatedAt: string
     }
 }
 

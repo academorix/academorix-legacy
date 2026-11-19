@@ -284,6 +284,9 @@ export const ASSISTANT_SENSITIVE_STEMS_AR = [
   "نفسي", // psychological (also "my self": the cost of a refusal list)
   "تنمر", // bullying
   "طواري", // emergency (طوارئ)
+  "مريض", // patient, ill
+  "اضطراب", // disorder, disturbance
+  "مصدوم", // injured (also Persian)
   // Persian (letters already folded: ی->ي, ک->ك, آ->ا)
   "پزشك", // doctor, medicine
   "درمان", // treatment
@@ -293,6 +296,8 @@ export const ASSISTANT_SENSITIVE_STEMS_AR = [
   "دارو", // medicine
   "اورژانس", // emergency
   "سلامت", // health, safety
+  "بيمار", // patient, ill (بیمار, بیماران: the Persian plural takes -ان)
+  "ايمني", // safety (ایمنی)
 ] as const;
 
 /**
@@ -330,11 +335,15 @@ export function normaliseArabic(text: string): string {
 
 const ARABIC_SCRIPT = /[\u0600-\u06FF\u0750-\u077F]/;
 
-/** Ordinary Arabic prefixes (and, so, with, for, like, the) and suffixes (pronouns, plurals, endings). */
+/**
+ * Ordinary Arabic prefixes (and, so, with, for, like, the) and suffixes: a plural or dual ending (ات ون
+ * ين ان) and then a pronoun or ending, each optional, so "إصاباتهم" (their injuries) and "بلاغاتها" (her
+ * reports) read like "إصابات" and "إصابتهم".
+ */
 const AR_PREFIX =
   "(?:\u0648\u0627\u0644|\u0628\u0627\u0644|\u0641\u0627\u0644|\u0643\u0627\u0644|\u0644\u0644|\u0627\u0644|\u0648|\u0641|\u0628|\u0644|\u0643)*";
 const AR_SUFFIX =
-  "(?:\u062A\u0647\u0627|\u062A\u0647\u0645|\u062A\u0643\u0645|\u062A\u0646\u0627|\u062A\u0643|\u062A\u064A|\u0647\u0627|\u0647\u0645|\u0647\u0646|\u0643\u0645|\u0646\u0627|\u0627\u062A|\u0648\u0646|\u064A\u0646|\u0627\u0646|\u0647|\u0643|\u064A|\u0627|\u062A)?";
+  "(?:\u0627\u062A|\u0648\u0646|\u064A\u0646|\u0627\u0646)?(?:\u062A\u0647\u0627|\u062A\u0647\u0645|\u062A\u0643\u0645|\u062A\u0646\u0627|\u062A\u0643|\u062A\u064A|\u0647\u0627|\u0647\u0645|\u0647\u0646|\u0643\u0645|\u0646\u0627|\u0647|\u0643|\u064A|\u0627|\u062A)?";
 
 /**
  * Free text matches on WORDS, like the Latin side: a stem form, with the ordinary prefixes before it

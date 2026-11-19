@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import {
+  articleLd,
   breadcrumbLd,
   countriesOfCurrencies,
   faqLd,
@@ -13,6 +14,8 @@ import {
   organizationId,
   organizationLd,
   softwareAppLd,
+  webPageKind,
+  webPageLd,
   websiteLd,
 } from "../lib/marketing/ld.ts";
 
@@ -279,6 +282,11 @@ const REQUIRED = {
   ListItem: ["position", "name", "item"],
   MobileApplication: ["name", "operatingSystem", "applicationCategory"],
   FAQPage: ["mainEntity"],
+  WebPage: ["name", "url", "inLanguage"],
+  AboutPage: ["name", "url", "inLanguage"],
+  ContactPage: ["name", "url", "inLanguage"],
+  Article: ["headline", "datePublished", "author", "publisher"],
+  Person: ["name"],
   Question: ["name", "acceptedAnswer"],
   Answer: ["text"],
   Organization: ["name", "url", "logo"],
@@ -328,6 +336,22 @@ test("every builder emits schema.org nodes with their required properties", () =
     breadcrumbLd([{ name: "Home", url: "https://a.test/" }]),
     mobileAppLd({ name: "A", description: "d", stores: [] }),
     faqLd([{ q: "Why?", a: "Because." }]),
+    webPageLd({
+      name: "A",
+      url: "https://a.test/x",
+      inLanguage: "en",
+      siteUrl: "https://a.test",
+      siteName: "A",
+    }),
+    articleLd({
+      headline: "H",
+      url: "https://a.test/r/h",
+      inLanguage: "en",
+      datePublished: "2026-11-01",
+      authorName: "Sam Writer",
+      publisherName: "A",
+      publisherId: "https://a.test/#organization",
+    }),
     organizationLd({ ...ORG, sameAs: ["https://x.test/a"] }),
     softwareAppLd({
       name: "A",
@@ -345,4 +369,70 @@ test("the validator catches a missing required property", () => {
     "$.mainEntity[0].acceptedAnswer: Answer needs text",
   ]);
   assert.deepEqual(schemaErrors(breadcrumbLd([])), ["$: BreadcrumbList needs itemListElement"]);
+});
+
+test("pages are typed by their path: About and Contact, every other page a WebPage (SEO-T15)", () => {
+  assert.equal(webPageKind("/about"), "AboutPage");
+  assert.equal(webPageKind("/about/"), "AboutPage");
+  assert.equal(webPageKind("/contact"), "ContactPage");
+  assert.equal(webPageKind("/pricing"), "WebPage");
+  assert.equal(webPageKind("/"), "WebPage");
+  assert.equal(webPageKind("/about/facts"), "WebPage", "only the About page itself");
+});
+
+test("the page node names its site and publisher, and carries only what the page says", () => {
+  const ld = webPageLd({
+    kind: "ContactPage",
+    name: "Contact",
+    url: "https://a.test/contact",
+    inLanguage: "ar",
+    siteUrl: "https://a.test",
+    siteName: "A",
+    publisherId: "https://a.test/#organization",
+  });
+  assert.equal(ld["@type"], "ContactPage");
+  assert.equal(ld["@id"], "https://a.test/contact#webpage");
+  assert.deepEqual(ld.isPartOf, { "@type": "WebSite", name: "A", url: "https://a.test" });
+  assert.deepEqual(ld.publisher, { "@id": "https://a.test/#organization" });
+  assert.ok(!("description" in ld), "no description when the page has none");
+  assert.equal(
+    webPageLd({ name: "N", url: "https://a.test/n", inLanguage: "en", siteUrl: "https://a.test" })[
+      "@type"
+    ],
+    "WebPage",
+  );
+});
+
+test("an article names its author and picture honestly", () => {
+  const base = {
+    headline: "H",
+    url: "https://a.test/r/h",
+    inLanguage: "en",
+    datePublished: "2026-11-01",
+    publisherName: "Academorix",
+  };
+  const byPerson = articleLd({
+    ...base,
+    authorName: "Sam Writer",
+    image: ["https://a.test/og.png"],
+  });
+  assert.deepEqual(byPerson.author, { "@type": "Person", name: "Sam Writer" });
+  assert.deepEqual(byPerson.image, ["https://a.test/og.png"]);
+  assert.equal(byPerson.dateModified, "2026-11-01", "modified defaults to published");
+  // The site's own name, or nobody, is the organisation; a non-https or missing picture is left out.
+  for (const authorName of ["Academorix", "academorix", "  ", undefined]) {
+    assert.deepEqual(articleLd({ ...base, authorName }).author, {
+      "@type": "Organization",
+      name: "Academorix",
+    });
+    assert.deepEqual(
+      articleLd({ ...base, authorName, publisherId: "https://a.test/#organization" }).author,
+      {
+        "@id": "https://a.test/#organization",
+      },
+    );
+  }
+  const bare = articleLd({ ...base, image: ["http://a.test/x.png", undefined] });
+  assert.ok(!("image" in bare), "no guessed picture");
+  assert.deepEqual(articleLd({ ...base, dateModified: "2026-11-05" }).dateModified, "2026-11-05");
 });

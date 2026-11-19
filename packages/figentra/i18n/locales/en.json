@@ -26876,5 +26876,21 @@
   "help.page.marketing-consent.faq.f1.a": "No. The ledger is append-only; a change of mind is a new entry that takes over from the old one.",
   "help.page.marketing-consent.faq.f2.q": "Why does the CSV hold fewer rows than the ledger?",
   "help.page.marketing-consent.faq.f2.a": "It exports the entries loaded on screen. Load more first to include older ones.",
-  "nav.desc.marketing-consent": "Every marketing yes and no, with its wording and date"
+  "nav.desc.marketing-consent": "Every marketing yes and no, with its wording and date",
+  "console.analytics.tabs": "Analytics views",
+  "console.analytics.tab.onboarding": "Onboarding",
+  "console.analytics.tab.search": "Search",
+  "console.analytics.tab.social": "Social",
+  "console.search.analytics.notCollected": "Search terms are not collected yet",
+  "console.search.analytics.notCollectedHint": "Once collected, you will see how often terms are searched and which ones find nothing. Counts only, never who searched.",
+  "console.social.analytics.kpis": "Social sharing figures",
+  "console.social.analytics.empty": "Nothing shared to social channels yet",
+  "console.social.analytics.emptyHint": "Counts appear here once a post is shared to one of your channels.",
+  "console.social.analytics.total": "Shared",
+  "console.social.analytics.sent": "Sent",
+  "console.social.analytics.needsAttention": "Needs a look",
+  "console.social.analytics.takeDown": "To take down",
+  "console.social.analytics.byChannel": "By channel",
+  "console.social.analytics.channel": "Channel",
+  "console.social.analytics.service": "Network"
 }

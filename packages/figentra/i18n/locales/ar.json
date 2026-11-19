@@ -26876,5 +26876,21 @@
   "help.page.marketing-consent.faq.f1.a": "لا. السجل للإضافة فقط؛ وتغيير الرأي إدخال جديد يحل محل القديم.",
   "help.page.marketing-consent.faq.f2.q": "لماذا يحتوي ملف CSV على صفوف أقل من السجل؟",
   "help.page.marketing-consent.faq.f2.a": "يصدّر الإدخالات المحمّلة على الشاشة. حمّل المزيد أولًا لتشمل الأقدم.",
-  "nav.desc.marketing-consent": "كل موافقة أو رفض تسويقي مع صياغته وتاريخه"
+  "nav.desc.marketing-consent": "كل موافقة أو رفض تسويقي مع صياغته وتاريخه",
+  "console.analytics.tabs": "عروض التحليلات",
+  "console.analytics.tab.onboarding": "الانضمام",
+  "console.analytics.tab.search": "البحث",
+  "console.analytics.tab.social": "التواصل الاجتماعي",
+  "console.search.analytics.notCollected": "لا تُجمع عبارات البحث بعد",
+  "console.search.analytics.notCollectedHint": "عند بدء الجمع سترى عدد مرات البحث عن كل عبارة والعبارات التي لا تعطي نتائج. أعداد فقط، دون معرفة من بحث.",
+  "console.social.analytics.kpis": "أرقام المشاركة الاجتماعية",
+  "console.social.analytics.empty": "لم تتم مشاركة أي شيء على القنوات الاجتماعية بعد",
+  "console.social.analytics.emptyHint": "تظهر الأعداد هنا بعد مشاركة منشور على إحدى قنواتك.",
+  "console.social.analytics.total": "المشارَك",
+  "console.social.analytics.sent": "أُرسل",
+  "console.social.analytics.needsAttention": "يحتاج مراجعة",
+  "console.social.analytics.takeDown": "للإزالة",
+  "console.social.analytics.byChannel": "حسب القناة",
+  "console.social.analytics.channel": "القناة",
+  "console.social.analytics.service": "الشبكة"
 }

@@ -26878,5 +26878,21 @@
   "help.page.marketing-consent.faq.f1.a": "Нет. Журнал только дополняется; перемена решения — это новая запись, заменяющая прежнюю.",
   "help.page.marketing-consent.faq.f2.q": "Почему в CSV меньше строк, чем в журнале?",
   "help.page.marketing-consent.faq.f2.a": "Выгружаются записи, загруженные на экране. Сначала загрузите ещё, чтобы включить более старые.",
-  "nav.desc.marketing-consent": "Каждое согласие и отказ от маркетинга с формулировкой и датой"
+  "nav.desc.marketing-consent": "Каждое согласие и отказ от маркетинга с формулировкой и датой",
+  "console.analytics.tabs": "Разделы аналитики",
+  "console.analytics.tab.onboarding": "Онбординг",
+  "console.analytics.tab.search": "Поиск",
+  "console.analytics.tab.social": "Соцсети",
+  "console.search.analytics.notCollected": "Поисковые запросы пока не собираются",
+  "console.search.analytics.notCollectedHint": "Когда сбор начнётся, здесь появится, как часто ищут каждый запрос и какие ничего не находят. Только числа, без данных о том, кто искал.",
+  "console.social.analytics.kpis": "Показатели публикаций в соцсетях",
+  "console.social.analytics.empty": "В соцсетях пока ничего не опубликовано",
+  "console.social.analytics.emptyHint": "Числа появятся здесь, когда пост будет опубликован в одном из ваших каналов.",
+  "console.social.analytics.total": "Опубликовано",
+  "console.social.analytics.sent": "Отправлено",
+  "console.social.analytics.needsAttention": "Требует внимания",
+  "console.social.analytics.takeDown": "Нужно удалить",
+  "console.social.analytics.byChannel": "По каналам",
+  "console.social.analytics.channel": "Канал",
+  "console.social.analytics.service": "Сеть"
 }

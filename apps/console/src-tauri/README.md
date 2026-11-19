@@ -410,7 +410,7 @@ spctl --assess --type open --context context:primary-signature -v "$DMG"   # "ac
 A development identity (`ACADEMORIX_LOCAL_SIGN_IDENTITY`, staging builds only) is for testing on one
 Mac and is never distributed.
 
-## Release (backlog 3D.12, [ADR-0022](../../../docs/adr/0022-desktop-release-pipeline.md))
+## Release (backlog 3D.12; its decision record has no number yet, ADR-0022 is outbound webhooks)
 
 `.github/workflows/desktop-release.yml` builds macOS (universal) and Windows (x64 + arm64) with `tauri-action`
 (owner decision 3D.1 in [ADR-0013](../../../docs/adr/0013-desktop-app-scope.md); Linux later, its signing above stays ready)

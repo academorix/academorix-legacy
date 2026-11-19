@@ -1,17 +1,7 @@
 import { isIdentityError, passkeyErrorName } from "@academorix/identity";
 import type { SignInOutcome } from "@academorix/identity";
 import { ArrowLeft, CircleInfo, Fingerprint, Smartphone } from "@gravity-ui/icons";
-import {
-  Alert,
-  Button,
-  Card,
-  FieldError,
-  Input,
-  InputOTP,
-  Label,
-  REGEXP_ONLY_DIGITS,
-  TextField,
-} from "@heroui/react";
+import { Alert, Button, Card, FieldError, Input, InputOTP, Label, TextField } from "@heroui/react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link as RouterLink } from "react-router";
 
@@ -23,6 +13,7 @@ import { useT } from "@/lib/i18n";
 import {
   afterSignIn,
   classify,
+  CODE_INPUT_PATTERN,
   cleanCode,
   codeComplete,
   otherFactor,
@@ -285,10 +276,10 @@ export function SignIn({ end, onSignedIn }: { end: SessionEnd; onSignedIn: () =>
                 isInvalid={Boolean(problem)}
                 maxLength={6}
                 name="code"
-                pattern={REGEXP_ONLY_DIGITS}
+                pattern={CODE_INPUT_PATTERN}
                 value={code}
                 onChange={(v) => setCode(cleanCode("code", v))}
-                onComplete={(v) => void verify(v)}
+                onComplete={(v) => void verify(cleanCode("code", v))}
               >
                 <InputOTP.Group dir="ltr">
                   {[0, 1, 2].map((i) => (

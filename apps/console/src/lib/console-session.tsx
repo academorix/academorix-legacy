@@ -42,6 +42,7 @@ import { clearSignedInHint, setSignedInHint } from "./signed-in-hint";
 import { clearMemberCaches, setLiveMember } from "./remote-config";
 import { dropSupportToken, endSupportSession, readSupportToken } from "./support-session";
 import { clearAcademyBrand } from "./theme";
+import { clearRecents } from "@/components/platform/command-center/recents";
 import { takeUaePassLogout } from "./uae-pass-session";
 import { APP_ENV } from "./config";
 import { unsubscribeWebPush } from "./web-push";
@@ -194,7 +195,11 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
     }).then((v) => {
       if (!live) return;
       // A session that ended while the browser was closed leaves the last academy's stored theme.
-      if (!v) clearAcademyBrand({ keepLive: false });
+      if (!v) {
+        clearAcademyBrand({ keepLive: false });
+        // Nor do the names of records opened from search stay behind on a shared computer.
+        clearRecents();
+      }
       setSignedIn(v);
     });
     return () => {
@@ -249,6 +254,8 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
     }
     // The academy's brand does not outlive its session: the sign-in page that follows is neutral.
     clearAcademyBrand();
+    // Nor does the Recent list of search (5g.3), on any way the session ends.
+    clearRecents();
     clear();
   }, [signedIn, onSignup, unauthenticated, notConsole, clear, lastEmail]);
 
@@ -381,6 +388,8 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
     clearUserDrafts(browserDraftStorage(), me?.user.id);
     // And the local record of which tours this person has seen (the server keeps the real one).
     clearConsoleTours(me?.user.id);
+    // And the Recent list of search (5g.3: cleared at sign-out).
+    clearRecents();
     // This browser's push subscription goes too (row 11.17), revoked while the session still works.
     await unsubscribeWebPush((token) => api.unregisterPushDevice({ token })).catch(() => undefined);
     // A Website editor preview token this tab holds ends with the session (sites-builder §10).

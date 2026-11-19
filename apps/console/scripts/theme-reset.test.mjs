@@ -138,7 +138,11 @@ test("session call sites reset the brand: sign-out, expiry, signed-out cold star
   const code = read("../src/lib/console-session.tsx");
   assert.match(code, /setEnded\("signed_out"\);\s*clearAcademyBrand\(\)/);
   assert.match(code, /setEnded\("expired"\);[\s\S]*?clearAcademyBrand\(\)/);
-  assert.match(code, /if \(!v\) clearAcademyBrand\(\{ keepLive: false \}\)/);
+  // A signed-out cold start also clears the search recents (follow-up 34), so it is a block.
+  assert.match(
+    code,
+    /if \(!v\) \{[\s\S]*?clearAcademyBrand\(\{ keepLive: false \}\);[\s\S]*?clearRecents\(\);[\s\S]*?\}/,
+  );
   assert.match(code, /clearAcademyBrand\(\{ keepLive: true \}\)/);
 });
 

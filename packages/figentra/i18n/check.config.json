@@ -93,7 +93,10 @@
     "setting.option.aiProvider.anthropic",
     "console.apps.store.android",
     "console.ai.allowances.sidekick",
-    "mobile.ai.allowances.sidekick"
+    "mobile.ai.allowances.sidekick",
+    "console.brand.r148.pass.apple",
+    "console.brand.r148.pass.google",
+    "console.money.r119.zatca.col"
   ],
   "allow": [
     "Academorix",

@@ -53,10 +53,14 @@ export function onSheetOpenChange(open: boolean, leave: () => void) {
   if (!open) leave();
 }
 
-/** "Allow all" covers only what was offered: no advertising yes where no pixel is asked for. */
+/**
+ * "Allow all" covers only what was offered: no advertising yes where no pixel is asked for, and
+ * never a replay yes: the landing offers no session replay (the banner and the sheet never name
+ * it), so the stored answer and the `consent_updated` event say `replay: false`. The package's
+ * `acceptAll()` stores replay true and is therefore not used here (follow-up 7, hr-03).
+ */
 export function allowAll(consent: ConsentActions, offerAdvertising: boolean): Saved {
-  if (offerAdvertising) consent.acceptAll();
-  else consent.save(true, true, false);
+  consent.save(true, false, offerAdvertising);
   return { analytics: true, advertising: offerAdvertising };
 }
 

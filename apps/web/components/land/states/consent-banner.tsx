@@ -107,10 +107,15 @@ export function LandConsentBanner({
     return () => window.clearTimeout(id);
   }, [saved]);
 
+  // Leaving without Save drops what the switches were turned to: they show what is stored again, so
+  // the sheet never says "off" while analytics is still allowed (follow-up 8).
+  const stored = consent.state.choices;
   const leave = useCallback(() => {
     if (closesSettingsOnLeave({ settingsOpen, decided })) closeSettings();
     setChoosing(false);
-  }, [settingsOpen, decided, closeSettings]);
+    setAnalytics(stored.analytics);
+    setAdvertising(stored.advertising);
+  }, [settingsOpen, decided, closeSettings, stored.analytics, stored.advertising]);
 
   // The store first, then the banner's own state: the order the answers always had.
   const done = (result: Saved) => {

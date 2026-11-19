@@ -189,7 +189,9 @@ describe("the answers", () => {
       const a = spy();
       const b = spy();
       assert.deepEqual(logic.allowAll(a, offer), old.allowAll(b, offer));
-      assert.deepEqual(a.calls, b.calls);
+      // One change on purpose (follow-up 7): never a replay yes, the landing offers no replay.
+      assert.deepEqual(a.calls, [["save", true, false, offer]]);
+      assert.equal(b.calls.length, 1);
     }
     {
       const a = spy();
@@ -231,8 +233,21 @@ describe("the answers", () => {
       const b = realConsent();
       next(a);
       before(b);
-      assert.deepEqual(a.store.get(), b.store.get(), name);
-      assert.deepEqual(a.events, b.events, name);
+      const same = (x) => ({ ...x, choices: { ...x.choices, replay: false } });
+      if (name.startsWith("allowAll")) {
+        // The old answer stored replay true; the new one stores replay false, everything else equal.
+        assert.equal(b.store.get().choices.replay, true, `${name}: the old answer`);
+        assert.deepEqual(a.store.get(), same(b.store.get()), name);
+        assert.deepEqual(
+          a.events,
+          b.events.map(([an, , ad]) => [an, false, ad]),
+          name,
+        );
+      } else {
+        assert.deepEqual(a.store.get(), b.store.get(), name);
+        assert.deepEqual(a.events, b.events, name);
+      }
+      assert.equal(a.store.get().choices.replay, false, `${name}: never a replay yes`);
       assert.equal(a.store.get().status, "set", name);
     }
   });
@@ -269,6 +284,17 @@ describe("the answers", () => {
 describe("the banner's source", () => {
   const src = readFileSync(`${WEB}/components/land/states/consent-banner.tsx`, "utf8");
   const flows = readFileSync(`${WEB}/styles/land/flows.css`, "utf8");
+
+  it("follow-up 8: leaving the sheet without Save puts the switches back to the stored choices", () => {
+    const leave = src.slice(
+      src.indexOf("const leave = useCallback"),
+      src.indexOf("// The store first"),
+    );
+    assert.match(leave, /setAnalytics\(stored\.analytics\)/);
+    assert.match(leave, /setAdvertising\(stored\.advertising\)/);
+    assert.match(leave, /closesSettingsOnLeave\(\{ settingsOpen, decided \}\)/);
+    assert.match(leave, /setChoosing\(false\)/);
+  });
 
   it("renders nothing before it has mounted, and decides through the logic functions", () => {
     assert.match(src, /useSyncExternalStore\(subscribeNothing, onClient, onServer\)/);

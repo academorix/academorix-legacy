@@ -75,7 +75,7 @@ function Frame({ children }: { children: ReactNode }) {
   const workSurface = useWorkSurfaceRegistration();
   const onSurface = Boolean(workSurface) && !phone;
   const rail = useWorkSurfaceRail(onSurface);
-  // Support chat (Chatwoot or Intercom by `support.chat.provider`): the one mount point.
+  // Support chat (Chatwoot, by `support.chat.provider`): the one mount point (C11).
   const chat = useSupportChat();
 
   useEffect(() => rememberRoute(pathname, search), [pathname, search]);

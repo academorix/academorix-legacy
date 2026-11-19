@@ -650,6 +650,11 @@ export const MONEY_ROUTES: HttpRoutes = {
     endpoint: "GET /commerce/admin/connect/payouts",
     impl: (c) => () => wire(c.enc.commerce.connectPayouts()),
   },
+  connectPayoutsCsv: {
+    service: "commerce",
+    endpoint: "GET /commerce/admin/connect/payouts/csv",
+    impl: (c) => () => wire(c.enc.commerce.connectPayoutsCsv()),
+  },
   connectBalance: {
     service: "commerce",
     endpoint: "GET /commerce/admin/connect/balance",

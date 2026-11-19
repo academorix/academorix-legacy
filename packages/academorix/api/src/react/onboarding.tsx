@@ -527,6 +527,15 @@ export const useConnectPayouts = (enabled = true) => {
   });
 };
 
+/**
+ * The recent payouts as a CSV (spec 058 E.41). A mutation: every export is audited on the
+ * server, so it is taken on a press, never on mount, and never cached.
+ */
+export const useConnectPayoutsCsv = () => {
+  const api = useApi();
+  return useMutation({ mutationFn: () => api.connectPayoutsCsv(), gcTime: 0 });
+};
+
 /** The Academorix Pay merchant wallet (ledger-derived balance per currency). */
 export const useConnectBalance = (enabled = true) => {
   const api = useApi();

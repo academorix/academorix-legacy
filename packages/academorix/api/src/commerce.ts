@@ -1118,6 +1118,14 @@ export interface SessionFundingRow {
   promotionMinor: number;
 }
 
+/** The payouts CSV file the server builds (money in minor units beside the currency; CRLF). */
+export interface ConnectPayoutsCsv {
+  filename: string;
+  csv: string;
+  /** Data rows, header excluded. */
+  rows: number;
+}
+
 /** Which part of the session report the CSV holds (spec 058 E.41). */
 export type SessionReportCsvPart = "utilisation" | "rollforward" | "sessions";
 
@@ -1392,6 +1400,8 @@ export interface CommerceApi {
   startConnectOAuth(input: { redirectUri: string }): Promise<{ url: string }>;
   completeConnectOAuth(input: Idempotent & { code: string; state: string }): Promise<ConnectStatus>;
   connectPayouts(): Promise<{ payouts: readonly ConnectPayout[]; status: ConnectStatus }>;
+  /** Spec 058 E.41: the recent payouts as a CSV (`finance.manage` + `reports.export`, audited). */
+  connectPayoutsCsv(): Promise<ConnectPayoutsCsv>;
   /** The merchant wallet per currency and Academorix Pay's fee in basis points. */
   connectBalance(): Promise<{
     balances: readonly MerchantBalance[];

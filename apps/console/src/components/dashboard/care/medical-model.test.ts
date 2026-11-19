@@ -130,6 +130,33 @@ describe("rosterAlerts", () => {
 });
 
 describe("profileAlerts", () => {
+  it("passes the server's clearanceExpiresOn through and never re-reads it against the clock (N6)", () => {
+    const base = { clearances: [], injuries: [], profile: null };
+    // The server says valid, with a date already past by the browser's clock: still no lapse alert.
+    const valid = profileAlerts(
+      { ...base, clearance: "valid" as const, clearanceExpiresOn: "2020-01-01" },
+      TODAY,
+    );
+    assert.deepEqual(
+      valid.map((a) => a.id),
+      [],
+    );
+    // The server says expired: the lapse alert, whatever the date says.
+    const expired = profileAlerts(
+      { ...base, clearance: "expired" as const, clearanceExpiresOn: "2099-12-31" },
+      TODAY,
+    );
+    assert.deepEqual(
+      expired.map((a) => a.id),
+      ["clearance_lapsed"],
+    );
+    // The reading carries the server's date as given.
+    assert.equal(
+      clearanceReading({ clearance: "expired", clearanceExpiresOn: "2026-10-31" }, TODAY).date,
+      "2026-10-31",
+    );
+  });
+
   it("names severe allergies and open injuries; no card means no allergy alert", () => {
     const base = {
       clearance: "valid" as const,

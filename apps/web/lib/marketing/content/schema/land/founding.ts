@@ -171,6 +171,8 @@ export interface FoundingApplySection extends SectionBase {
     privacy: LinkRef;
     /** Accessible name of the close button of a list opened as a sheet at phone width. */
     close: string;
+    /** A searched list with no option for what was typed: "No matches for “{query}”" (the demo picker's word). */
+    noMatches: string;
   };
   success: {
     chip: string;

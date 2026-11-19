@@ -95,7 +95,7 @@ function BrandBand({ ctx }: { ctx: SiteCtx }) {
           </h2>
           <p className="st-lead">{c.ctaBody}</p>
         </div>
-        <div className="st-actions">
+        <div className="st-actions" data-st-primary="">
           {book ? (
             <Btn ctx={ctx} link={book}>
               {c.bookTrial}
@@ -214,7 +214,7 @@ async function PostPage({ input, slug }: { input: GeneratedInput; slug: string }
           <article className="w4-prose">
             <PostBody body={body} ctx={ctx} images={p.images} />
             {p.links.length ? (
-              <div className="st-actions">
+              <div className="st-actions" data-st-primary="">
                 {p.links.map((l, i) => (
                   <Btn key={l.href + i} ctx={ctx} link={l} look={i === 0 ? "fill" : "ghost"} />
                 ))}

@@ -520,7 +520,7 @@ export const branchPage: GeneratedPage = {
                       </h2>
                       <p className="st-lead">{c.ctaBody}</p>
                     </div>
-                    <div className="st-actions">
+                    <div className="st-actions" data-st-primary="">
                       {book ? (
                         <Btn ctx={ctx} link={book}>
                           {c.bookTrial}

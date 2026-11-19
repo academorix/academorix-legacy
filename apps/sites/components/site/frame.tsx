@@ -2,12 +2,14 @@ import { announcementState, type SiteLocale } from "@academorix/domain";
 import type { ReactNode } from "react";
 
 import { howVerifiedLink, landingOrigin } from "@/lib/app-links";
+import { generatedKey } from "@/lib/generated-pages";
 import { announcementLink } from "@/lib/offers";
 import { themeSwitchOn } from "@/lib/site-theme";
 import { fill, LANGUAGE_NAMES } from "@/lib/words";
 import { commaOf } from "@/lib/locales";
 import { timeText } from "@/lib/v2-view";
 
+import { REGISTER_BASE, TRIAL_BASE } from "./booking/model";
 import { BranchRow, BranchSwitch } from "./branch-switch";
 import { academyMark, t, type SiteCtx } from "./ctx";
 import { ExtLink } from "./ext";
@@ -190,10 +192,24 @@ function NameLine({
   );
 }
 
-/** The page opens with its own primary button (a hero's or a call to action's): the header's steps back. */
+/** A generated trial or registration page: its form's own button is the page's main action. */
+const bookingPage = (ctx: SiteCtx) =>
+  ctx.page.id === "generated" &&
+  [TRIAL_BASE, REGISTER_BASE].some((b) => ctx.page.path === b || ctx.page.path.startsWith(`${b}/`));
+
+/**
+ * The page opens with its own primary button (a hero's, a call to action's, an open day's; a programme
+ * page's or a booking form's own): one main action per view, so the header's steps back to the flat secondary.
+ */
 function leadHasPrimary(ctx: SiteCtx): boolean {
+  if (ctx.page.id === "generated")
+    return !!generatedKey(ctx.page.path, "programme") || bookingPage(ctx);
   const lead = ctx.page.sections[0] as { kind?: string; cta?: unknown; link?: unknown } | undefined;
-  return lead?.kind === "hero" ? !!lead.cta : lead?.kind === "cta" ? !!lead.link : false;
+  return lead?.kind === "hero" || lead?.kind === "openday"
+    ? !!lead.cta
+    : lead?.kind === "cta"
+      ? !!lead.link
+      : false;
 }
 
 export function SiteHeader({ ctx }: { ctx: SiteCtx }) {
@@ -373,13 +389,13 @@ function nextTrial(ctx: SiteCtx): { date: string; time: string; at: string } | n
 /**
  * The bar that stays at the foot of a phone screen (canvas SiteHomePhone, SiteHomePhoneAr,
  * st-stickybar): the header's one button, kept in reach. Only when the header has a button, never
- * on the page that button opens or on the not-found view; phones only (CSS). When the button leads
+ * on the page that button opens, a booking form's page or on the not-found view; phones only (CSS). When the button leads
  * to the trial booking, the first line and the next trial date that can be booked go beside it.
  */
 function StickyBar({ ctx }: { ctx: SiteCtx }) {
   const button = ctx.doc.header.button;
   if (!button || !t(ctx, button.label) || ctx.missing) return null;
-  if (isCurrent(ctx, button.href)) return null;
+  if (isCurrent(ctx, button.href) || bookingPage(ctx)) return null;
   const trial = /(^|\/)trials?(\b|\/|$)|#[^#]*trial/.test(button.href);
   const next = trial ? nextTrial(ctx) : null;
   return (

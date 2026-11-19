@@ -297,7 +297,7 @@ function ProgrammeBody({
               </dl>
               {full ? (
                 section.register || contact || elsewhere ? (
-                  <div className="st-actions">
+                  <div className="st-actions" data-st-primary="">
                     {section.register ? (
                       <Btn ctx={ctx} link={section.register} look="fill">
                         {c.joinWaitlist}
@@ -316,7 +316,7 @@ function ProgrammeBody({
                   </div>
                 ) : null
               ) : bookAction || section.register ? (
-                <div className="st-actions">
+                <div className="st-actions" data-st-primary="">
                   {bookAction}
                   <Btn ctx={ctx} link={section.register} look={bookAction ? "ghost" : "fill"} />
                 </div>
@@ -428,7 +428,7 @@ function ProgrammeBody({
                 {c.ctaTitle}
               </h2>
             </div>
-            <div className="st-actions">
+            <div className="st-actions" data-st-primary="">
               {book ? (
                 <Btn ctx={ctx} link={book}>
                   {c.bookTrial}

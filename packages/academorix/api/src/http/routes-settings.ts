@@ -153,6 +153,17 @@ export const SETTINGS_ROUTES: Routes = {
     impl: (c) => (i) =>
       wire(c.enc.tenancy.removeCustomDomain(i.domainId, { idempotencyKey: i.idempotencyKey })),
   },
+  emailCustomDomainSteps: {
+    service: "tenancy",
+    endpoint: "POST /tenancy/domains/:domainId/email-steps",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.tenancy.emailDomainSteps(i.domainId, {
+          idempotencyKey: i.idempotencyKey,
+          ...(i.to ? { to: i.to } : {}),
+        }),
+      ),
+  },
   domainConnectOffer: {
     service: "tenancy",
     endpoint: "GET /tenancy/domains/:domainId/connect",

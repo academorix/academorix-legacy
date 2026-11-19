@@ -1239,10 +1239,10 @@ export const CAPABILITY_FLAGS = {
   },
   /**
    * The academy Website editor (plan sites-builder-2026-11-12): the full-screen editor, the v2
-   * site document (`PUT /marketing/site` with a v2 draft) and its preview. On in every
-   * environment from launch (owner decision 2026-11-14); a Platform Operator can turn it off for
-   * one academy.
-   * With it off, Settings → Website and Settings → Branding behave exactly as before.
+   * site document (`PUT /marketing/site` with a v2 draft) and its preview. On everywhere from
+   * day 1 (owner, 15 Nov): development, staging and production. A Platform Operator can turn it
+   * off for one academy (tenant override) or for every academy (global override); with it off,
+   * Settings → Website and Settings → Branding behave exactly as before.
    */
   "sites.builder": {
     label: "Website editor",
@@ -1255,10 +1255,10 @@ export const CAPABILITY_FLAGS = {
   /**
    * The redesigned academy website renderer (plan sites-builder-2026-11-12, Stage 1). Read when
    * the academy publishes: the publish records which renderer the live copy uses, because the
-   * public site has no signed-in caller to read flags with. On from launch in staging
-   * and production (owner decision 2026-11-14); a Platform Operator can turn it off for one
-   * academy, and it takes effect at its next publish. A
-   * site saved by the Website editor (v2) always uses the new renderer.
+   * public site has no signed-in caller to read flags with. On everywhere from day 1 (owner,
+   * 15 Nov): development, staging and production. A Platform Operator can turn it off for one
+   * academy (tenant override) or globally; either way it takes effect at the academy's next
+   * publish. A site saved by the Website editor (v2) always uses the new renderer.
    */
   "sites.renderer": {
     label: "Website: new design",
@@ -1272,16 +1272,35 @@ export const CAPABILITY_FLAGS = {
    * Website co-editing (plan sites-builder-2026-11-12 §18, Stage 3b): several members edit one
    * shared live draft of the website at once (`/website/sync`, a Yjs document stored by
    * marketing), instead of the Website editor's autosave with its version guard. Needs
-   * `sites.builder` too; both are checked on the server. On from launch in staging and
-   * production (owner decision 2026-11-14); a Platform Operator can turn it off for one academy.
-   * With it off the Website editor behaves
-   * exactly as in 3a.
+   * `sites.builder` too; both are checked on the server. On everywhere from day 1 (owner,
+   * 15 Nov): development, staging and production. A Platform Operator can turn it off for one
+   * academy (tenant override) or globally; with it off the Website editor behaves exactly as in
+   * 3a (autosave with its version guard).
    */
   "sites.coedit": {
     label: "Website: edit together",
     kind: "capability",
     type: "boolean",
-    default: { development: false, staging: true, production: true },
+    default: { development: true, staging: true, production: true },
+    tenantOverridable: true,
+    userOverridable: false,
+  },
+  /**
+   * Website widgets (study 03-embed-widgets §12, canvas EmbedSetup / EmbedSnippet / EmbedKeys /
+   * EmbedUsage): the console's "Add a widget to your site" screens at `/website/widgets`, which
+   * build the code an academy pastes on a site it already runs from its published website's own
+   * choices. Needs a published website from the Website editor (`sites.builder`); who may set
+   * widgets up is `site.content.edit`. The widget frames themselves are switched on the sites
+   * Worker (`SITES_WIDGETS=on` in `apps/sites/wrangler.jsonc`). On everywhere from day 1 (owner,
+   * 15 Nov): development, staging and production. A Platform Operator can turn it off for one
+   * academy (tenant override) or globally; the frames themselves go off only by setting
+   * `SITES_WIDGETS` to anything but "on" on the Worker.
+   */
+  "sites.widgets": {
+    label: "Website widgets",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: true },
     tenantOverridable: true,
     userOverridable: false,
   },

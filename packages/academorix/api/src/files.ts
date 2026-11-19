@@ -61,6 +61,12 @@ export const UPLOAD_PURPOSES = [
   "community_media",
   // tenancy (2026-11-14): a staff member's official photo (signed only through tenancy).
   "staff_official_photo",
+  // marketing (sites revamp): a picture on the academy's public website (registered through
+  // `registerSiteImage`; the public site serves it only by the picture rule).
+  "site_image",
+  // marketing (sites revamp wave 3f): a PDF the academy offers as a download section on its site
+  // (`site_download`: PDF only, at most 10 MB; the site serves it at `/sites/download/<key>`).
+  "site_download",
 ] as const;
 export type UploadPurpose = (typeof UPLOAD_PURPOSES)[number];
 

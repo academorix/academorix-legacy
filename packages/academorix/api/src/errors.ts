@@ -43,6 +43,17 @@ export function stableErrorCode(e: unknown): string | undefined {
   return x.status === 429 ? "rate_limited" : undefined;
 }
 
+/**
+ * The request id a service put in an error's details (`requestId`), for "Request wwd-55e0" on an
+ * error screen; undefined when the error has none (fixture errors, services that do not send one).
+ * Only the live client's `HttpApiError.extra` can carry it.
+ */
+export function requestIdOf(e: unknown): string | undefined {
+  if (!(e instanceof ApiError)) return undefined;
+  const id = (e as ApiError & { extra?: { requestId?: unknown } | null }).extra?.requestId;
+  return typeof id === "string" && /^[A-Za-z0-9_-]{6,64}$/.test(id) ? id : undefined;
+}
+
 /** Why a switched-off service is off, in words a member can act on (keyed by Encore service). */
 export const SERVICE_OFF_REASONS: Readonly<Record<string, string>> = {
   "person-registry": "Global ID links are switched off in this region.",

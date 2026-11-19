@@ -228,6 +228,27 @@ export const MARKETING_ROUTES: HttpRoutes = {
     endpoint: "PUT /marketing/site/v2/revert",
     impl: (c) => (i) => wire(c.enc.marketing.revertSite({ idempotencyKey: i.idempotencyKey })),
   },
+  siteVersions: {
+    service: "marketing",
+    endpoint: "GET /marketing/site/v2/versions",
+    impl: (c) => () => wire(c.enc.marketing.siteVersions()),
+  },
+  siteVersion: {
+    service: "marketing",
+    endpoint: "GET /marketing/site/v2/versions/:id",
+    impl: (c) => (id) => wire(c.enc.marketing.siteVersion(id)),
+  },
+  restoreSiteVersion: {
+    service: "marketing",
+    endpoint: "POST /marketing/site/v2/versions/:id/restore",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.marketing.restoreSiteVersion(i.id, {
+          idempotencyKey: i.idempotencyKey,
+          version: i.version,
+        }),
+      ),
+  },
   unpublishSite: {
     service: "marketing",
     endpoint: "PUT /marketing/site/unpublish",

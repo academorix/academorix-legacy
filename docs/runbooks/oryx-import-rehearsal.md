@@ -57,13 +57,13 @@ rehearsal files are **not** used on the day. Never send the export to anyone, ne
 
 1. **Practice first.** Sign in as owner. Create a practice academy (Settings, then Academies, then Add; name it
    "Practice"). Run steps 2 to 8 below there with the first 20 rows of your files. Look at what you see in step 9. Only then
-   do the real academy. _The screen names below are taken from the code where it names them (Teams, Families, Finance › Invoices › Import balances); the others (Settings › Team › Invite, the Seasons page, the Archive button) are **to be confirmed against the console before Thursday**. If a label differs from your screen, stop and ask: do not guess._
-2. **Season.** In the real academy open **Teams, then Seasons**. There must be exactly one season marked **Active**
-   (for example "2026/27"). If there is none, create it and press **Activate**. You should see one Active season.
-3. **Staff.** Open **Settings, then Team, then Invite, then Import file**. Choose your staff file (columns:
+   do the real academy. _The screen names below were checked against the console's code on 20 Nov (the rail in `nav.ts`, the routes in `router.tsx`, the English catalogue): Academy › Seasons, People › Staff › Import CSV, Teams › Import CSV, Athletes, Families, Finance › Invoices › Import balances, and the buttons "Activate season" and "Archive season". Still **to be confirmed on the live console before Thursday** (not in the code as one label): the path to the Practice academy in this step. If a label differs from your screen, stop and ask: do not guess._
+2. **Season.** In the real academy open **Academy, then Seasons**. There must be exactly one season marked **Active**
+   (for example "2026/27"). If there is none, create it, open it and press **Activate season**. You should see one Active season.
+3. **Staff.** Open **People, then Staff**, press **Import CSV**. Choose your staff file (columns:
    `email`, `name`, `role`; roles: coach, head_coach, front_desk, admin, branch_manager, finance, medical). Press
    **Check**. You should see "N valid, 0 invalid". Press **Import**. You should see "N invited".
-4. **Teams.** Open **Teams, then Import**. File columns: `name`, `branch`, `sport`, `age_group`, `level`, `capacity`,
+4. **Teams.** Open **Teams**, press **Import CSV**. File columns: `name`, `branch`, `sport`, `age_group`, `level`, `capacity`,
    `season` (the last may stay empty: the Active season is used). Press **Check**, then **Import**. You should see the
    teams in the list, each in the Active season.
 5. **Athletes.** Open **Athletes, then Import**. Columns: `first_name`, `last_name`, `date_of_birth`, `gender`,

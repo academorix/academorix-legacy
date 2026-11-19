@@ -588,6 +588,10 @@ const MarketingReferrals = named(
   () => import("@/components/dashboard/marketing/referrals-view"),
   "MarketingReferralsView",
 );
+const ConsentLedger = named(
+  () => import("@/components/dashboard/marketing/consent-ledger-view"),
+  "ConsentLedgerView",
+);
 const ShortLinks = named(
   () => import("@/components/dashboard/marketing/short-links-view"),
   "ShortLinksView",
@@ -1399,6 +1403,10 @@ export const routes: RouteObject[] = [
           {
             path: "marketing/referrals",
             element: page("marketing.referrals.pageTitle", <MarketingReferrals />),
+          },
+          {
+            path: "marketing/consent",
+            element: page("marketing.consent.pageTitle", <ConsentLedger />),
           },
           {
             path: "marketing/short-links",

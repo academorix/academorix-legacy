@@ -1090,6 +1090,15 @@ export const NAV: readonly NavEntry[] = [
         keywords: ["referral", "invite", "refer a friend", "free month", "reward"],
       },
       {
+        id: "marketing-consent",
+        label: "Consent ledger", // i18n-ignore: English fallback, catalog key by id
+        href: `${D}/marketing/consent`,
+        pictogram: "report",
+        module: "M10",
+        status: "live",
+        keywords: ["consent", "opt in", "opt out", "unsubscribe", "ledger", "gdpr"],
+      },
+      {
         id: "marketing-short-links",
         label: "Short links", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/marketing/short-links`,
@@ -1448,6 +1457,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
           "marketing-automations",
           "marketing-audiences",
           "marketing-referrals",
+          "marketing-consent",
           "marketing-short-links",
           "marketing-reports",
         ],

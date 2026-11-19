@@ -26664,5 +26664,10 @@
   "marketing.consent.unavailable": "The ledger is not available yet",
   "marketing.consent.unavailableHint": "The list will show here once the server can answer it. Open a person's page to see their own history.",
   "marketing.consent.value.pending_double_opt_in": "Waiting to confirm",
-  "console.record.team.tab.cards": "Cards"
+  "console.record.team.tab.cards": "Cards",
+  "console.gradings.chooseStudents": "Choose students",
+  "console.gradings.chooseStudentsWhy": "Students who are ready to grade are ticked. Untick anyone who should not sit this grading.",
+  "console.gradings.noneReadyPlan": "No student of this team is ready to grade yet. You can plan the grading now and add students later.",
+  "console.gradings.chosenCount": "{count, plural, one {# student} other {# students}}",
+  "console.gradings.addMore": "Add more students"
 }

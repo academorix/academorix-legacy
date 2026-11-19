@@ -26664,5 +26664,10 @@
   "marketing.consent.unavailable": "السجل غير متاح بعد",
   "marketing.consent.unavailableHint": "ستظهر القائمة هنا عندما يستطيع الخادم تقديمها. افتح صفحة الشخص لرؤية سجله.",
   "marketing.consent.value.pending_double_opt_in": "بانتظار التأكيد",
-  "console.record.team.tab.cards": "البطاقات"
+  "console.record.team.tab.cards": "البطاقات",
+  "console.gradings.chooseStudents": "اختيار الطلاب",
+  "console.gradings.chooseStudentsWhy": "الطلاب الجاهزون للتقييم محددون. ألغِ تحديد من لا ينبغي أن يجلس لهذا التقييم.",
+  "console.gradings.noneReadyPlan": "لا يوجد طالب في هذا الفريق جاهز للتقييم بعد. يمكنك تخطيط التقييم الآن وإضافة الطلاب لاحقًا.",
+  "console.gradings.chosenCount": "{count, plural, zero {لا طلاب} one {طالب واحد} two {طالبان} few {# طلاب} many {# طالبًا} other {# طالب}}",
+  "console.gradings.addMore": "إضافة المزيد من الطلاب"
 }

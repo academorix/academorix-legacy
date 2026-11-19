@@ -26666,5 +26666,10 @@
   "marketing.consent.unavailable": "Журнал пока недоступен",
   "marketing.consent.unavailableHint": "Список появится здесь, когда сервер сможет его отдать. Откройте страницу человека, чтобы увидеть его историю.",
   "marketing.consent.value.pending_double_opt_in": "Ждёт подтверждения",
-  "console.record.team.tab.cards": "Карточки"
+  "console.record.team.tab.cards": "Карточки",
+  "console.gradings.chooseStudents": "Выбор учеников",
+  "console.gradings.chooseStudentsWhy": "Ученики, готовые к аттестации, уже отмечены. Снимите отметку с тех, кто не должен её сдавать.",
+  "console.gradings.noneReadyPlan": "В этой команде пока нет учеников, готовых к аттестации. Вы можете запланировать её сейчас и добавить учеников позже.",
+  "console.gradings.chosenCount": "{count, plural, one {# ученик} few {# ученика} many {# учеников} other {# ученика}}",
+  "console.gradings.addMore": "Добавить учеников"
 }

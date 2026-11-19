@@ -57,6 +57,10 @@ on:
   # when nothing the backend depends on changed.
   pull_request:
     branches: [main, "integrate/**"]
+  # The merge queue (needs Enterprise Cloud for a private repository; not on our plan yet). A merge group is the exact tree that
+  # would land on main: the full suite, like a pull request into main. No path filter exists for this event, which is right: the
+  # gate must always report.
+  merge_group:
   push:
     branches: [main, "integrate/**"]
     # Everything an Encore test reads: the backend, the packages, and the data tests scan at run time
@@ -254,6 +258,9 @@ jobs:
               elif [ "$BASE_REF" = main ]; then plan --full-unless-notes "pull request into main"
               else plan
               fi ;;
+            merge_group)
+              # The tree that would land on main: the whole suite, whatever the notes (no comparison base to narrow by).
+              plan --full "merge group" ;;
             push)
               # PROOF is only ever set by the step above, which needs ENCORE_REUSE_PROOF=true.
               if [ -n "$PROOF" ]; then skip reused "this tree already passed the full suite ($PROOF)"

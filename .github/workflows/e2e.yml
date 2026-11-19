@@ -38,6 +38,9 @@ on:
     branches: [main, "integrate/**"]
   push:
     branches: ["integrate/**"]
+  # The merge queue (needs Enterprise Cloud for a private repository; not on our plan yet): every job here runs the same on a merge
+  # group. The concurrency group is per ref (a queue ref is unique) and nothing cancels a merge group.
+  merge_group:
   workflow_dispatch:
 
 concurrency:

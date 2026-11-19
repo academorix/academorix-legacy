@@ -33,6 +33,10 @@ on:
   pull_request:
   push:
     branches: [main, "integrate/**"]
+  # The merge queue (not available on our plan yet: it needs Enterprise Cloud for a private repository): a merge group is the
+  # exact tree that would land on main, so it verifies everything (the scope step narrows only for a pull request), never
+  # cancels (concurrency below: cancel only for pull_request, one group per queue ref) and never reads the remote Turbo cache.
+  merge_group:
   workflow_dispatch:
 
 permissions:
@@ -111,6 +115,9 @@ jobs:
           gate=false
           if [ "$GITHUB_EVENT_NAME" = pull_request ] && [ "$BASE_REF" = main ]; then
             echo "Pull request into main: local cache only (a gate never reads the remote cache)"; exit 0
+          fi
+          if [ "$GITHUB_EVENT_NAME" = merge_group ]; then
+            echo "Merge group: local cache only (a gate never reads the remote cache)"; exit 0
           fi
           if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ]; then gate=true; fi
           token="$READ_TOKEN"; cache="local:rw,remote:r"

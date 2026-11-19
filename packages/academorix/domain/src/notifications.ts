@@ -1836,13 +1836,22 @@ export function toNotification(intent: NotificationIntent, id: string): Notifica
 
 // ───────────────────────────── delivery log & retries ─────────────────────────────
 
-export const DELIVERY_STATUSES = ["queued", "sent", "delivered", "failed", "bounced"] as const;
+/** `skipped`: the channel was not set up or the address cannot receive (the server records why). */
+export const DELIVERY_STATUSES = [
+  "queued",
+  "sent",
+  "delivered",
+  "skipped",
+  "failed",
+  "bounced",
+] as const;
 export type DeliveryStatus = (typeof DELIVERY_STATUSES)[number];
 
 const TRANSITIONS: Record<DeliveryStatus, DeliveryStatus[]> = {
-  queued: ["sent", "failed", "bounced"],
+  queued: ["sent", "skipped", "failed", "bounced"],
   sent: ["delivered", "failed", "bounced"],
   delivered: [],
+  skipped: [], // terminal: the channel was not set up or cannot receive; the server writes why
   failed: ["queued"], // a retry re-queues
   bounced: [], // terminal: the address/device is bad
 };

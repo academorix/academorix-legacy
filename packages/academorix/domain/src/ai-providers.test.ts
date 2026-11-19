@@ -22,6 +22,9 @@ const model = (id: string, over: Partial<AiModelOption> = {}): AiModelOption => 
   reason: null,
   reasonText: null,
   regions: ["eu-north-1"],
+  availableIn: ["eu-north-1"],
+  price: { inPer1k: "0.0012", outPer1k: "0.00384", currency: "USD", readAt: "2026-11-12" },
+  addendumNamed: true,
   checkedAt: "2026-11-19T00:00:00Z",
   ...over,
 });
@@ -50,6 +53,34 @@ describe("the defaults", () => {
 
   it("offer no trigger that is a refusal or a safety block", () => {
     expect([...AI_FALLBACK_TRIGGERS]).toEqual(["timeout", "overload", "server_error"]);
+  });
+});
+
+describe("the model rows carry what Ops needs to choose (lead, 19 Nov)", () => {
+  it("a not-yet model names the allowed regions where it is offered", () => {
+    const m = model("zai.glm-5", {
+      state: "not_yet",
+      reason: "region_not_allowed",
+      reasonText: "Not offered in eu-west-1; offered in us-east-1, us-west-2, eu-north-1.",
+      availableIn: ["us-east-1", "us-west-2", "eu-north-1"],
+    });
+    expect(aiModelSelectable(m)).toBe(false);
+    expect(m.availableIn).toEqual(["us-east-1", "us-west-2", "eu-north-1"]);
+  });
+
+  it("the price is decimal text from the catalogue with the date it was read, and may be absent", () => {
+    expect(model("x").price).toEqual({
+      inPer1k: "0.0012",
+      outPer1k: "0.00384",
+      currency: "USD",
+      readAt: "2026-11-12",
+    });
+    expect(model("x", { price: null }).price).toBeNull();
+  });
+
+  it("a provider not named in the addendum is a note, not a block", () => {
+    const m = model("zai.glm-5", { addendumNamed: false });
+    expect(aiModelSelectable(m)).toBe(true);
   });
 });
 

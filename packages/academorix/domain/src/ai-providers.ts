@@ -52,8 +52,29 @@ export interface AiModelOption {
   reasonText: string | null;
   /** The regions the catalogue lists it in. */
   regions: string[];
+  /**
+   * Availability is PER REGION (lead, 19 Nov): the regions, among the ones the owner's exception allows,
+   * where the read-only check found it offered. When it is not offered in the current region but is in
+   * another allowed one, `reason` is `region_not_allowed` and this names them ("us-east-1, eu-north-1").
+   */
+  availableIn: string[];
+  /** The price per 1,000 tokens as the catalogue holds it: decimal text, never computed in a screen. */
+  price: { inPer1k: string; outPer1k: string; currency: string; readAt: string } | null;
+  /** The provider is named in the AI addendum. A note informs; it never blocks (the owner's "all in"). */
+  addendumNamed: boolean;
   /** When the server's read-only availability check last ran (cached briefly; Recheck refreshes). */
   checkedAt: string | null;
+}
+
+/** The result of the "Test" action: ONE tiny real call, on a person's click only, with its cost. */
+export interface AiModelTestResult {
+  status: AiProviderStatusKind;
+  message: string;
+  tokensIn: number;
+  tokensOut: number;
+  /** What the call cost, as decimal text with its currency; written to the ledger by the server. */
+  cost: string | null;
+  currency: string;
 }
 
 /** Whether a model may be chosen: only an available one. */

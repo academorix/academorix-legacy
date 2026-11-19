@@ -683,6 +683,7 @@ export const CONTRACT_METHODS = {
   markAnnouncementRead: { part: "CoreApi", service: "notifications", endpoint: "POST /notifications/announcements/:announcementId/read", encore: ["notifications.markAnnouncementRead"], idempotent: false, resource: null, sensitive: false },
   markAttendance: { part: "CoreApi", service: "attendance", endpoint: "POST /attendance/:eventId/marks", encore: ["attendance.markAthlete"], idempotent: true, resource: null, sensitive: false },
   markDelivered: { part: "MessagingApi", service: "messaging", endpoint: "PUT /messages/delivered", encore: ["messaging.markDelivered"], idempotent: false, resource: null, sensitive: false },
+  marketingConsentLedger: { part: "MarketingApi", service: "marketing", endpoint: "GET /marketing/consent", encore: ["marketing.marketingConsentLedger"], idempotent: false, resource: null, sensitive: false },
   marketingOverview: { part: "MarketingApi", service: "marketing", endpoint: "GET /marketing/overview", encore: ["marketing.marketingOverview"], idempotent: false, resource: null, sensitive: false },
   marketingReport: { part: "MarketingApi", service: "marketing", endpoint: "GET /marketing/reports", encore: ["marketing.marketingReport"], idempotent: false, resource: null, sensitive: false },
   marketingReportCsv: { part: "MarketingApi", service: "marketing", endpoint: "GET /marketing/reports/export", encore: ["marketing.marketingReportCsv"], idempotent: false, resource: null, sensitive: false },

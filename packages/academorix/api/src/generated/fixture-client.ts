@@ -561,6 +561,7 @@ export function createFixtureClient(
     markAnnouncementRead: (...args) => run("markAnnouncementRead", args),
     markAttendance: (...args) => run("markAttendance", args),
     markDelivered: (...args) => run("markDelivered", args),
+    marketingConsentLedger: (...args) => run("marketingConsentLedger", args),
     marketingOverview: (...args) => run("marketingOverview", args),
     marketingReport: (...args) => run("marketingReport", args),
     marketingReportCsv: (...args) => run("marketingReportCsv", args),

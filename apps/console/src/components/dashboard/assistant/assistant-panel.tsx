@@ -20,6 +20,7 @@ import {
   useAiSettings,
   useApi,
   useAssistantAvailability,
+  useSidekickSettings,
   useMyAiCredits,
   useAssistantChat,
   useAssistantDraftFeedback,
@@ -97,6 +98,8 @@ import { contextLabel, quickActions, suggestedPrompts, type QuickAction } from "
 import { StepProgress } from "./step-progress";
 import { ConversationsMenu, ThreadTitle } from "./thread-menu";
 import { WebToggle } from "./web-toggle";
+import { MentionMenu, useMention } from "./composer-mentions";
+import { DictationButton, dictationSupported } from "./composer-voice";
 
 /*
  * The Academorix Assistant panel — the console's one AI surface (no AI pages, no sidebar
@@ -264,6 +267,15 @@ function AssistantSurface({ variant }: { variant: "sheet" | "slot" }) {
   });
   const [saved] = useState(readSaved);
   const [draft, setDraft] = useState("");
+  // Composer extras: "@" mentions (plain text) and on-device dictation (`ai.dictation` + browser).
+  const composerBox = useRef<HTMLDivElement>(null);
+  const mention = useMention({ draft, setDraft, box: composerBox, enabled: isOpen && !choosing });
+  const sidekick = useSidekickSettings(
+    isOpen &&
+      availability.data?.features?.settings === true &&
+      availability.data?.features?.dictation === true,
+  );
+  const dictation = sidekick.data?.dictation === true && dictationSupported();
   const [turns, setTurns] = useState<Turn[]>(saved.turns);
   const [threadId, setThreadId] = useState<string | null>(saved.threadId);
   const [threadTitle, setThreadTitle] = useState<string | null>(null);
@@ -806,49 +818,61 @@ function AssistantSurface({ variant }: { variant: "sheet" | "slot" }) {
       {notForRole ? <AiNotForRole className="py-2" /> : null}
       {turns.length && !notForRole ? <Suggestions compact prompts={prompts} onPick={ask} /> : null}
       {notForRole ? null : (
-        <PromptInput
-          className="w-full"
-          size="sm"
-          status={busy ? "streaming" : "ready"}
-          value={draft}
-          onStop={stop}
-          onSubmit={() => ask(draft)}
-          onValueChange={setDraft}
-        >
-          <PromptInput.Shell>
-            <PromptInput.Content>
-              <PromptInput.TextArea
-                aria-label={t("console.assistant.input")}
-                data-testid="assistant-input"
-                placeholder={t("console.assistant.placeholder")}
-              />
-            </PromptInput.Content>
-            <PromptInput.Toolbar>
-              {webOn ? (
-                <PromptInput.ToolbarStart>
-                  <WebToggle isDisabled={busy} selected={web} onChange={setWeb} />
-                </PromptInput.ToolbarStart>
-              ) : null}
-              <PromptInput.ToolbarEnd>
-                <PromptInput.Send
-                  aria-label={t(busy ? "console.assistant.stop" : "console.assistant.send")}
+        <div ref={composerBox} className="w-full" onKeyDownCapture={mention.onKeyDownCapture}>
+          <MentionMenu mention={mention} />
+          <PromptInput
+            className="w-full"
+            size="sm"
+            status={busy ? "streaming" : "ready"}
+            value={draft}
+            onStop={stop}
+            onSubmit={() => ask(draft)}
+            onValueChange={setDraft}
+          >
+            <PromptInput.Shell>
+              <PromptInput.Content>
+                <PromptInput.TextArea
+                  aria-label={t("console.assistant.input")}
+                  data-testid="assistant-input"
+                  placeholder={t("console.assistant.placeholder")}
                 />
-              </PromptInput.ToolbarEnd>
-            </PromptInput.Toolbar>
-          </PromptInput.Shell>
-          <PromptInput.Footer>
-            {webOn && web ? (
-              <span className="block" data-testid="assistant-web-hint">
-                {t("console.assistant.web.hint")}
+              </PromptInput.Content>
+              <PromptInput.Toolbar>
+                {webOn ? (
+                  <PromptInput.ToolbarStart>
+                    <WebToggle isDisabled={busy} selected={web} onChange={setWeb} />
+                  </PromptInput.ToolbarStart>
+                ) : null}
+                <PromptInput.ToolbarEnd>
+                  {dictation ? (
+                    <DictationButton
+                      isDisabled={busy}
+                      lang={aiLocale}
+                      onText={(said) =>
+                        setDraft((d) => (d.trim() ? `${d.trimEnd()} ${said}` : said))
+                      }
+                    />
+                  ) : null}
+                  <PromptInput.Send
+                    aria-label={t(busy ? "console.assistant.stop" : "console.assistant.send")}
+                  />
+                </PromptInput.ToolbarEnd>
+              </PromptInput.Toolbar>
+            </PromptInput.Shell>
+            <PromptInput.Footer>
+              {webOn && web ? (
+                <span className="block" data-testid="assistant-web-hint">
+                  {t("console.assistant.web.hint")}
+                </span>
+              ) : null}
+              {/* Free text goes to the model as typed: say what must stay out (DPIA). */}
+              <span className="block font-medium text-foreground">
+                {t("console.assistant.freeTextGuard")}
               </span>
-            ) : null}
-            {/* Free text goes to the model as typed: say what must stay out (DPIA). */}
-            <span className="block font-medium text-foreground">
-              {t("console.assistant.freeTextGuard")}
-            </span>
-            {t("console.assistant.footer")}
-          </PromptInput.Footer>
-        </PromptInput>
+              {t("console.assistant.footer")}
+            </PromptInput.Footer>
+          </PromptInput>
+        </div>
       )}
     </>
   );

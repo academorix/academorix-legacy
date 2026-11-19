@@ -11,6 +11,8 @@ import { notify } from "@/components/platform";
 // map's MapLibre core (vite.config.ts `maplibreWorker`) and hands the map its URL.
 import mapWorkerUrl from "virtual:maplibre-worker-url";
 
+import { resolveMapStyles } from "./map-style";
+
 /*
  * VenueMap — branches and venues as pins on a HeroUI Pro Map (MapLibre). One component
  * for every console map (Schedule → Map, Structure → Branches, Facilities). Lazy-load it
@@ -23,14 +25,14 @@ import mapWorkerUrl from "virtual:maplibre-worker-url";
  * another page leaves the wheel to the page (Ctrl or Command to zoom). Reduced motion: no
  * arrival, flight or pulse.
  *
- * Tiles: CARTO's public Positron / Dark Matter vector styles (no key). A self-hosted or
- * keyed provider replaces MAP_STYLES; nothing else changes.
+ * Tiles: our own style files when VITE_MAP_STYLE_LIGHT / VITE_MAP_STYLE_DARK name them (https only,
+ * `map-style.ts`), else CARTO's public Positron / Dark Matter vector styles (no key).
  */
 
-export const MAP_STYLES = {
-  light: "https://basemaps.cartocdn.com/gl/positron-gl-style/style.json",
-  dark: "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json",
-} as const;
+export const MAP_STYLES = resolveMapStyles(
+  import.meta.env.VITE_MAP_STYLE_LIGHT,
+  import.meta.env.VITE_MAP_STYLE_DARK,
+);
 
 export interface VenuePin {
   id: string;

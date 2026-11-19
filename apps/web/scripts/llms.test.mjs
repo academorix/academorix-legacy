@@ -156,3 +156,105 @@ test("the facts page is indexable in en, ar, ru; a draft locale is held back", (
   const sitemap = read("../app/sitemap.ts");
   assert.match(sitemap, /LOCALES\.filter\(\(l\) => !FACTS_DRAFT_LOCALES\.includes\(l\)\)/);
 });
+
+/* ------------------------------------------------------------------------ /llms-full.txt (SEO-T13) */
+
+const { llmsFullTxt, pageText } = await import("../lib/marketing/llms-full.ts");
+
+test("pageText reads the words of a page's sections and nothing else", () => {
+  const sections = [
+    {
+      _type: "hero",
+      _key: "k1",
+      eyebrow: "Schedule",
+      title: "One timetable",
+      lede: "Sessions,\nspaces and coaches.",
+      href: "/pricing",
+      shot: { alt: "A picture", src: "/shots/a.webp", caption: "never read" },
+      checks: ["Clash check", "Waitlist"],
+      icon: "calendar",
+      cards: [
+        { title: "Rooms", body: "Each room has its own day." },
+        { title: "Same", text: "Same" },
+      ],
+    },
+    { _type: "faq", items: [{ q: "Is there a trial?", a: "Yes, 14 days." }], seo: { title: "no" } },
+  ];
+  assert.deepEqual(pageText(sections), [
+    "Schedule",
+    "One timetable",
+    "Sessions, spaces and coaches.",
+    "Clash check",
+    "Waitlist",
+    "Rooms",
+    "Each room has its own day.",
+    "Same",
+    "Is there a trial?",
+    "Yes, 14 days.",
+  ]);
+  // No ids, links, pictures, icons or settings leak in.
+  const all = pageText(sections).join(" ");
+  assert.doesNotMatch(all, /k1|\/pricing|webp|calendar|never read|A picture/);
+  assert.deepEqual(pageText(sections, 3).length, 3, "the limit holds");
+  assert.deepEqual(pageText(undefined), []);
+});
+
+test("/llms-full.txt is /llms.txt then a block per page that has words", () => {
+  const body = llmsFullTxt(FACTS, FACTS_LABELS.en, [
+    {
+      title: "Schedule",
+      url: "https://academorix.com/product/schedule",
+      description: "One timetable.",
+      text: ["Sessions, spaces and coaches.", "Waitlist"],
+    },
+    { title: "Empty", url: "https://academorix.com/empty", text: [] },
+  ]);
+  assert.ok(
+    body.startsWith(llmsTxt(FACTS, FACTS_LABELS.en).trimEnd()),
+    "the llms.txt text comes first",
+  );
+  assert.match(body, /\n# The pages in full\n/);
+  assert.match(
+    body,
+    /## Schedule\n\nhttps:\/\/academorix\.com\/product\/schedule\n\nOne timetable\.\n\n- Sessions, spaces and coaches\.\n- Waitlist/,
+  );
+  assert.doesNotMatch(body, /## Empty/, "a page with no words is left out");
+  assert.ok(body.endsWith("\n") && !body.endsWith("\n\n"));
+});
+
+test("the /llms-full.txt route is static, English, and leaves hidden and noindex pages out", () => {
+  const route = read("../app/llms-full.txt/route.ts");
+  assert.match(route, /export const dynamic = "force-static"/);
+  assert.match(route, /getSiteFacts\("en"\)/);
+  assert.match(route, /!d\.seo\.noIndex && !isHiddenPath\(pathOf\(d\), hidden\)/);
+  assert.match(route, /text\/plain; charset=utf-8/);
+});
+
+test("a feature marked Beta or Coming is never a plain fact in /llms-full.txt", () => {
+  const sections = [
+    {
+      _type: "list",
+      items: [
+        { title: "Wallet passes", body: "Cards in the wallet.", status: "coming" },
+        { title: "Reminders", body: "Drafted for you.", status: "beta" },
+        { title: "Scheduling", body: "One timetable.", status: "shipped" },
+        { title: "Attendance", body: "A register." },
+      ],
+    },
+  ];
+  assert.deepEqual(pageText(sections), [
+    "Wallet passes (Coming)",
+    "Cards in the wallet.",
+    "Reminders (Beta)",
+    "Drafted for you.",
+    "Scheduling",
+    "One timetable.",
+    "Attendance",
+    "A register.",
+  ]);
+  // A section-level status marks the section's first line.
+  assert.deepEqual(pageText([{ title: "AI", body: "Briefs.", status: "beta" }]), [
+    "AI (Beta)",
+    "Briefs.",
+  ]);
+});

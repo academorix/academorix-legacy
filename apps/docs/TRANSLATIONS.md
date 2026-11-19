@@ -32,11 +32,11 @@ Page not found, Contact support, Light / Dark …) their wording is reused; the 
 | Section | File | Arabic | Russian |
 | --- | --- | --- | --- |
 | Home: Academorix Help Centre | `index.mdx` | needs native translation | needs native translation |
-| Getting started: Getting started as an academy owner | `getting-started/owners.mdx` | needs native translation | needs native translation |
+| Getting started: Getting started as an owner | `getting-started/owners.mdx` | needs native translation | needs native translation |
 | Getting started: Getting started as staff | `getting-started/staff.mdx` | needs native translation | needs native translation |
 | Getting started: Roles and what each can do | `getting-started/roles.mdx` | needs native translation | needs native translation |
-| Getting started: Signing in and two-step verification | `getting-started/sign-in-and-security.mdx` | needs native translation | needs native translation |
-| Academy setup: Organisations, branches and regions | `academy-setup/structure.mdx` | needs native translation | needs native translation |
+| Getting started: Signing in and security | `getting-started/sign-in-and-security.mdx` | needs native translation | needs native translation |
+| Academy setup: Branches and regions | `academy-setup/structure.mdx` | needs native translation | needs native translation |
 | Academy setup: Seasons, age groups and teams | `academy-setup/seasons-and-teams.mdx` | needs native translation | needs native translation |
 | Academy setup: Sports and terminology | `academy-setup/sports-and-terminology.mdx` | needs native translation | needs native translation |
 | Academy setup: Settings and branding | `academy-setup/settings.mdx` | needs native translation | needs native translation |
@@ -51,7 +51,7 @@ Page not found, Contact support, Light / Dark …) their wording is reused; the 
 | Payments and invoices: Invoices and payment plans | `payments-and-invoices/invoices.mdx` | needs native translation | needs native translation |
 | Payments and invoices: Taking payments | `payments-and-invoices/taking-payments.mdx` | needs native translation | needs native translation |
 | Payments and invoices: Refunds and wallet credit | `payments-and-invoices/refunds.mdx` | needs native translation | needs native translation |
-| Payments and invoices: Memberships, pricing and discounts | `payments-and-invoices/memberships-and-pricing.mdx` | needs native translation | needs native translation |
+| Payments and invoices: Memberships and pricing | `payments-and-invoices/memberships-and-pricing.mdx` | needs native translation | needs native translation |
 | Safeguarding and medical: What staff can and can't see | `safety/who-can-see-what.mdx` | needs native translation | needs native translation |
 | Safeguarding and medical: Raising a safeguarding concern | `safety/raising-a-concern.mdx` | needs native translation | needs native translation |
 | Safeguarding and medical: Incidents and emergencies | `safety/incidents-and-emergencies.mdx` | needs native translation | needs native translation |
@@ -66,7 +66,7 @@ Page not found, Contact support, Light / Dark …) their wording is reused; the 
 | Privacy and data: Exporting or deleting your data | `privacy-and-data/your-data.mdx` | needs native translation | needs native translation |
 | Privacy and data: Cookies and analytics choices | `privacy-and-data/cookies-and-analytics.mdx` | needs native translation | needs native translation |
 | Troubleshooting: Problems signing in | `troubleshooting/signing-in.mdx` | needs native translation | needs native translation |
-| Troubleshooting: Emails and notifications not arriving | `troubleshooting/messages-not-arriving.mdx` | needs native translation | needs native translation |
+| Troubleshooting: Messages not arriving | `troubleshooting/messages-not-arriving.mdx` | needs native translation | needs native translation |
 | Troubleshooting: A page or record is missing | `troubleshooting/missing-pages-or-data.mdx` | needs native translation | needs native translation |
 | Troubleshooting: App updates and working offline | `troubleshooting/app-problems.mdx` | needs native translation | needs native translation |
 | Troubleshooting: Letting support see your account | `troubleshooting/support-access.mdx` | needs native translation | needs native translation |

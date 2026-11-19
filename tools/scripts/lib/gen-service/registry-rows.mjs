@@ -45,33 +45,36 @@ export function registryRows(model) {
 
 /**
  * The registry after the declared services own their rows. `existing` is the parsed committed file;
- * `declared` maps each declared service name to its rows. Rows of every other service are kept, in their
- * order. A declared service's rows are written where its first old row was (or at the end when it had
- * none). An old row of a declared service that the declaration does NOT emit again (the endpoint names no
- * `meta.resource`) is DROPPED from the result and reported in `dropped`: the caller refuses to write while
- * anything would be dropped, because the hooks generator reads those rows (reviewer finding, 19 Nov: the
- * first run after a conversion silently removed 50 committed rows).
+ * `declared` maps each declared service name to `{ rows, endpoints }`: its emitted rows and the names of
+ * every endpoint the declaration DECLARES (a hand-written endpoint, listed under `handWritten`, is not
+ * declared: its old row is not the generator's and stays where it is). Rows of every other service are
+ * kept, in their order. A declared service's emitted rows are written where its first old row of a declared
+ * endpoint was (or at the end when it had none). An old row of a DECLARED endpoint that is not emitted again
+ * (it names no `meta.resource`) is DROPPED from the result and reported in `dropped`: the caller refuses to
+ * write while anything would be dropped, because the hooks generator reads those rows (reviewer finding,
+ * 19 Nov: the first run after a conversion silently removed 50 committed rows).
  * @param {Record<string, object>} existing
- * @param {Map<string, [string, object][]>} declared
+ * @param {Map<string, { rows: [string, object][], endpoints: string[] }>} declared
  * @returns {{ rows: Record<string, object>, dropped: string[] }}
  */
 export function mergeRegistry(existing, declared) {
-  const owner = (key) => {
+  const split = (key) => {
     const dot = key.indexOf(".");
-    return dot < 0 ? null : key.slice(0, dot);
+    return dot < 0 ? [null, key] : [key.slice(0, dot), key.slice(dot + 1)];
   };
   const out = {};
   const dropped = [];
   const placed = new Set();
-  const emitted = new Set([...declared.values()].flatMap((rows) => rows.map(([k]) => k)));
+  const emitted = new Set([...declared.values()].flatMap((d) => d.rows.map(([k]) => k)));
   const place = (service) => {
     if (placed.has(service)) return;
     placed.add(service);
-    for (const [k, v] of declared.get(service) ?? []) out[k] = v;
+    for (const [k, v] of declared.get(service)?.rows ?? []) out[k] = v;
   };
   for (const [key, row] of Object.entries(existing)) {
-    const service = owner(key);
-    if (service !== null && declared.has(service)) {
+    const [service, endpoint] = split(key);
+    const d = service === null ? undefined : declared.get(service);
+    if (d && d.endpoints.includes(endpoint)) {
       if (!emitted.has(key)) dropped.push(key);
       place(service);
     } else out[key] = row;

@@ -5758,7 +5758,12 @@ describe("registry rows: services/endpoints.json is emitted from the declaration
       "things.renameThing": { n: 3 },
       "b.two": { n: 4 },
     };
-    const { rows, dropped } = mergeRegistry(existing, new Map([["things", registryRows(model)]]));
+    const { rows, dropped } = mergeRegistry(
+      existing,
+      new Map([
+        ["things", { rows: registryRows(model), endpoints: model.endpoints.map((e) => e.name) }],
+      ]),
+    );
     assert.deepEqual(Object.keys(rows), [
       "a.one",
       "things.listThings",
@@ -5769,24 +5774,52 @@ describe("registry rows: services/endpoints.json is emitted from the declaration
     assert.deepEqual(rows["a.one"], { n: 1 });
     assert.deepEqual(dropped, []);
     // A service that was never in the file is appended.
-    const appended = mergeRegistry(existing, new Map([["fresh", [["fresh.q", { n: 9 }]]]]));
+    const appended = mergeRegistry(
+      existing,
+      new Map([["fresh", { rows: [["fresh.q", { n: 9 }]], endpoints: ["q"] }]]),
+    );
     assert.deepEqual(Object.keys(appended.rows), [...Object.keys(existing), "fresh.q"]);
     assert.deepEqual(appended.dropped, []);
   });
 
-  test("merge: an old row of a declared service that is not emitted again is REPORTED, never silently lost", () => {
+  test("merge: an old row of a DECLARED endpoint that is not emitted again is REPORTED, never silently lost", () => {
     const existing = {
       "a.one": { n: 1 },
       "things.old": { n: 2 },
       "things.listThings": { n: 3 },
       "things.older": { n: 4 },
     };
-    const { dropped } = mergeRegistry(existing, new Map([["things", registryRows(model)]]));
+    const declared = (rows, endpoints) => new Map([["things", { rows, endpoints }]]);
+    const names = [...model.endpoints.map((e) => e.name), "old", "older"];
+    const { dropped } = mergeRegistry(existing, declared(registryRows(model), names));
     assert.deepEqual(dropped, ["things.old", "things.older"]);
-    // A declared service that emits nothing (no meta.resource anywhere) would lose every old row: all of them are reported.
-    const none = mergeRegistry(existing, new Map([["things", []]]));
+    // A declared service that emits nothing (no meta.resource anywhere) would lose every old row of a declared endpoint.
+    const none = mergeRegistry(existing, declared([], ["old", "listThings", "older"]));
     assert.deepEqual(none.dropped, ["things.old", "things.listThings", "things.older"]);
     assert.deepEqual(Object.keys(none.rows), ["a.one"]);
+  });
+
+  test("merge: the old row of a HAND-WRITTEN endpoint (not declared) is kept where it is, not dropped", () => {
+    const existing = {
+      "things.handWrittenOne": { n: 1 },
+      "things.listThings": { n: 2 },
+      "b.two": { n: 3 },
+    };
+    const { rows, dropped } = mergeRegistry(
+      existing,
+      new Map([
+        ["things", { rows: registryRows(model), endpoints: model.endpoints.map((e) => e.name) }],
+      ]),
+    );
+    assert.deepEqual(dropped, []);
+    assert.deepEqual(Object.keys(rows), [
+      "things.handWrittenOne",
+      "things.listThings",
+      "things.renameThing",
+      "things.removeThing",
+      "b.two",
+    ]);
+    assert.deepEqual(rows["things.handWrittenOne"], { n: 1 });
   });
 
   describe("--registry on the command line", () => {
@@ -5855,7 +5888,7 @@ describe("registry rows: services/endpoints.json is emitted from the declaration
       const file = join(r, "services/endpoints.json");
       const committed = `${JSON.stringify(
         {
-          "gadgets.oldGadgetRow": {
+          "gadgets.removeGadget": {
             expose: true,
             auth: true,
             method: "GET",
@@ -5871,7 +5904,7 @@ describe("registry rows: services/endpoints.json is emitted from the declaration
       let x = cli(r, "--all", "--registry");
       assert.equal(x.status, 1, x.stdout + x.stderr);
       assert.match(x.stdout, /would be dropped/);
-      assert.match(x.stdout, /gadgets\.oldGadgetRow/);
+      assert.match(x.stdout, /gadgets\.removeGadget/);
       assert.equal(read(file), committed, "the file is untouched");
       x = cli(r, "--all", "--registry", "--check");
       assert.equal(x.status, 1);

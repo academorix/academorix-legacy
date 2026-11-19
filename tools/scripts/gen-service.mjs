@@ -202,7 +202,12 @@ export const REGISTRY_FILE = "services/endpoints.json";
 export function registryText({ root = toolsRoot, generated, format = oxfmt }) {
   const path = join(root, REGISTRY_FILE);
   const existing = existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : {};
-  const declared = new Map(generated.map((g) => [g.declaration.name, registryRows(g.declaration)]));
+  const declared = new Map(
+    generated.map((g) => [
+      g.declaration.name,
+      { rows: registryRows(g.declaration), endpoints: g.declaration.endpoints.map((e) => e.name) },
+    ]),
+  );
   const { rows, dropped } = mergeRegistry(existing, declared);
   return { text: format(REGISTRY_FILE, `${JSON.stringify(rows, null, 2)}\n`), dropped };
 }

@@ -1,9 +1,10 @@
 import { confinedRole, tryFromPublicId, withTenant } from "@academorix/db";
-import { foundingOffer, isFoundingOfferKey } from "@academorix/domain";
+import { foundingOffer } from "@academorix/domain";
 import { api } from "encore.dev/api";
 import type { EntityManager } from "@mikro-orm/postgresql";
 
 import { coded, guard } from "../../lib/errors";
+import { billingCatalogue } from "./billing-catalogue";
 import {
   assertGrantable,
   clearTenantGrant,
@@ -61,7 +62,7 @@ export async function offerStatusOf(
   if (!s?.offer) return null;
   const sub = await subscriptionRow(em);
   const quote = await pricingQuoteOf(em, sub, now);
-  const w = offerWire(s.offer, quote, s.offerGrantedAt ?? null, now);
+  const w = offerWire(s.offer, quote, s.offerGrantedAt ?? null, now, await billingCatalogue(now));
   if (!w) return null;
   return {
     key: w.key,
@@ -150,7 +151,7 @@ export const opsSetFoundingOffer = api(
     guard(async () => {
       const uuid = tenantUuid(req.id);
       const key = req.offer ?? null;
-      if (key !== null && !isFoundingOfferKey(key))
+      if (key !== null && !foundingOffer(key, (await billingCatalogue()).foundingOffers))
         throw coded.invalidArgument("tenancy_unknown_founding_offer", "unknown founding offer");
       if (!req.operatorId)
         throw coded.invalidArgument("tenancy_operator_is_required", "the operator is required");
@@ -212,7 +213,7 @@ async function setInLock(
     await clearTenantGrant(tx, tenantId);
     return { before, after: null, changed: true };
   }
-  if (!foundingOffer(key))
+  if (!foundingOffer(key, (await billingCatalogue()).foundingOffers))
     throw coded.invalidArgument("tenancy_unknown_founding_offer", "unknown founding offer");
   // The cap counts every other holder and open offer invite; this academy's own grant is left out.
   await assertGrantable(tx, key, offerNow(), { tenantId });

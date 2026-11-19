@@ -1,6 +1,8 @@
 import { api } from "encore.dev/api";
 import { foundingOffer } from "@academorix/domain";
 
+import { billingCatalogue } from "./billing-catalogue";
+
 import { guard } from "../../lib/errors";
 import { db } from "./db";
 import { offerNow, offersHeld } from "./founding-grants";
@@ -24,7 +26,7 @@ export const foundingPlaces = api(
   { expose: false, method: "POST", path: "/internal/tenancy/founding-places" },
   async (req: { key: string }): Promise<FoundingPlaces> =>
     guard(async () => {
-      const o = foundingOffer(req.key);
+      const o = foundingOffer(req.key, (await billingCatalogue()).foundingOffers);
       if (!o) return { key: req.key, maxGrants: null, held: null, left: null, open: false };
       const open = offerNow().getTime() <= new Date(o.grantableUntil).getTime();
       const held = await offersHeld(db, req.key);

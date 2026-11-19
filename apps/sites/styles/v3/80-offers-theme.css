@@ -1,0 +1,111 @@
+/* Offers in the fees section (canvas SiteOffers) and the visitor's light / dark control (canvas
+   SiteThemeSwitch): the footer's segmented control beside the languages, the phone menu's full-width
+   row, and the footer's brand column widened to fit it (2.6fr). */
+.ax .st-offer {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+.ax .st-offer.sx-ended {
+  background: var(--st-ground-2);
+  border-style: dashed;
+}
+.ax .st-offer.sx-ended .st-h3 {
+  color: var(--muted);
+}
+.ax .st-offer:target {
+  box-shadow: inset 0 0 0 2px var(--link);
+}
+.ax .st-seg {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--separator);
+  border-radius: var(--radius);
+  flex: none;
+}
+.ax .st-seg > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: calc(var(--radius) - 2px);
+  background: transparent;
+  color: var(--muted);
+  font: 500 13px/1 var(--font-sans);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.ax .st-seg .ic {
+  width: 14px;
+  height: 14px;
+}
+.ax .st-seg > button:active {
+  transform: scale(0.98);
+}
+.ax .st-seg > button[aria-checked="true"] {
+  background: var(--default);
+  color: var(--foreground);
+  font-weight: 600;
+}
+.ax .st-seg-m {
+  display: flex;
+  width: 100%;
+}
+/* L21 at phone width: every option stays visible in equal parts and a long label wraps, it is never cut */
+.ax .st-seg-m > button {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 44px;
+  height: auto;
+  padding-block: 6px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.15;
+  text-align: center;
+  font-size: 15px;
+  padding-inline: 6px;
+}
+.ax .st-seg-m .ic {
+  width: 16px;
+  height: 16px;
+}
+.ax .st-ft {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+}
+.ax .st-vr {
+  width: 1px;
+  height: 20px;
+  background: var(--separator);
+}
+.ax .st-mth {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px var(--st-gut);
+  border-block-end: 1px solid var(--st-line-soft);
+}
+.ax .st-mth .st-menu-h {
+  padding: 0;
+}
+@media (hover: hover) {
+  .ax .st-seg > button:hover:not([aria-checked="true"]),
+  .ax .st-seg-m > button:hover:not([aria-checked="true"]) {
+    background: color-mix(in oklab, var(--foreground) 12%, transparent);
+    color: var(--foreground);
+  }
+}
+@media (min-width: 768px) {
+  .ax .st-foot-sw .st-foot-top {
+    grid-template-columns: minmax(0, 2.6fr) repeat(3, minmax(0, 1fr));
+  }
+  .ax .st-foot-sw .st-langs {
+    gap: 4px 14px;
+  }
+}

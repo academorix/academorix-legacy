@@ -12,6 +12,10 @@
 name: landing-touch-targets
 
 on:
+  # A measurement run before this file is on the default branch (workflow_dispatch needs it there): the Build Box
+  # pushes a branch of exactly this name at the commit to measure. Report only (no `enforce` on a push).
+  push:
+    branches: ["measure/landing-touch-targets"]
   workflow_dispatch:
     inputs:
       enforce:

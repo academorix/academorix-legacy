@@ -1,0 +1,303 @@
+# update-snapshots — write Playwright visual baselines (and measure the Venue 3D chunk) on a hosted runner.
+#
+#   Manual only (workflow_dispatch). It never commits and never pushes: it uploads the written images as
+#   an artifact with their repository paths; a person downloads it, unpacks it at the repository root and
+#   commits the images by explicit path.
+#
+# Why: the build box's Chromium lacks libatk, so it can write neither the pilot screens' baselines nor
+# a console build's size for the 3D budget. A hosted runner (or the CI machine) has both.
+#
+# Inputs:
+#   project     Playwright project to run with --update-snapshots. Default `pilot-visual`: the 28 pilot screen
+#               baselines (7 screens x light/dark x en/ar; tests/e2e/pilot/visual, its own config
+#               pilot/visual/playwright.config.ts, images land next to the spec). Empty = skip the snapshot job.
+#               Supported: pilot-visual, journeys, console, console-mobile, a11y, a11y-rtl, landing, landing-mobile.
+#   grep        optional --grep filter (a test title regular expression).
+#   measure-3d  also build apps/console and print the Venue 3D chunk (the JS chunks holding three.js) raw and
+#               gzip size against the 220 KiB budget (ci/scripts/console-bundle-budget.mjs). Fails only when that
+#               script's own check fails.
+#
+# Backend: every project except a11y*/landing* reads a live, seeded demo world. For those the job does what the
+# e2e workflow's `e2e-world` job does in one job: `encore run` + the demo seed (15-30 minutes, tests/e2e/ci/backend.sh),
+# and, for pilot-visual / journeys, the console dev server on :3200 (the only local origin besides :4200 that the API
+# accepts). A project without a backend gets a free port for its console / landing server.
+name: update snapshots
+
+on:
+  workflow_dispatch:
+    inputs:
+      project:
+        description: "Playwright project to write snapshots for (empty: skip the snapshot job)"
+        type: string
+        default: pilot-visual
+      grep:
+        description: "Optional test filter (--grep); empty runs the whole project"
+        type: string
+        default: ""
+      measure-3d:
+        description: "Also build the console and print the Venue 3D chunk size against its 220 KiB budget"
+        type: boolean
+        default: false
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  snapshots:
+    name: snapshots (${{ inputs.project }})
+    if: ${{ inputs.project != '' }}
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    # Setup + the seed (up to ~45 min for a backend project) + the run + the upload.
+    timeout-minutes: 120
+    env:
+      CI: "1"
+      TURBO_TELEMETRY_DISABLED: 1
+      # The backend projects' API and this job's own Encore namespace (backend.sh finds its Postgres container by it).
+      API_URL: http://localhost:4008
+      E2E_API_URL: http://localhost:4008
+      VITE_API_URL: http://localhost:4008
+      E2E_CONSOLE_URL: http://localhost:3200
+      E2E_ENCORE_NAMESPACE: snapshots-${{ github.run_id }}-${{ github.run_attempt }}
+      # Encore runs its own pnpm install; pnpm asks before it rebuilds node_modules, and fails without a terminal.
+      npm_config_confirm_modules_purge: "false"
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+      - name: Set up the workspace
+        uses: ./.github/actions/setup
+        with:
+          heroui-token: ${{ secrets.HEROUI_AUTH_TOKEN }}
+          uniwind-token: ${{ secrets.UNIWIND_AUTH_TOKEN }}
+      - name: Plan the run (config, servers, ports)
+        shell: bash
+        # The inputs reach the script as environment variables only, never pasted into it.
+        env:
+          INPUT_PROJECT: ${{ inputs.project }}
+        run: |
+          set -euo pipefail
+          project="$INPUT_PROJECT"
+          case "$project" in
+            *[!A-Za-z0-9_-]*) echo "::error::the project name '$project' may hold letters, digits, - and _ only"; exit 1 ;;
+          esac
+
+          config_args=""
+          only=""
+          backend=false
+          console_dev=false
+          case "$project" in
+            pilot-visual)
+              # Its own config (a project of that name is not in tests/e2e/playwright.config.ts); it starts no server.
+              if [ ! -f tests/e2e/pilot/visual/playwright.config.ts ]; then
+                echo "::error::tests/e2e/pilot/visual/playwright.config.ts is not in this checkout: run this workflow on a branch that has the pilot visual spec"
+                exit 1
+              fi
+              config_args="-c pilot/visual/playwright.config.ts"
+              backend=true; console_dev=true ;;
+            journeys)        only=journeys; backend=true; console_dev=true ;;
+            console|console-mobile) only=console; backend=true ;;
+            a11y|a11y-rtl)   ;;
+            landing|landing-mobile) only=landing ;;
+            *) echo "::error::unsupported project '$project' (supported: pilot-visual, journeys, console, console-mobile, a11y, a11y-rtl, landing, landing-mobile)"; exit 1 ;;
+          esac
+
+          {
+            echo "SNAP_PROJECT=$project"
+            echo "SNAP_CONFIG_ARGS=$config_args"
+            echo "SNAP_BACKEND=$backend"
+            echo "SNAP_CONSOLE_DEV=$console_dev"
+            echo "E2E_ONLY=$only"
+          } >> "$GITHUB_ENV"
+
+          # A row without a backend gets its own free ports (the config reads E2E_CONSOLE_PORT / E2E_LANDING_PORT).
+          # A backend row keeps the console on :4200 (preview) or :3200 (dev), the only local origins the API accepts.
+          if [ "$backend" = false ]; then
+            free_port() { node -e 'const s=require("net").createServer();s.listen(0,()=>{console.log(s.address().port);s.close()})'; }
+            echo "E2E_CONSOLE_PORT=$(free_port)" >> "$GITHUB_ENV"
+            echo "E2E_LANDING_PORT=$(free_port)" >> "$GITHUB_ENV"
+          fi
+          echo "project=$project config='$config_args' E2E_ONLY='$only' backend=$backend console_dev=$console_dev"
+      - name: Chromium
+        shell: bash
+        # Self-hosted runners share one machine: the system libraries install under one machine-wide lock and the
+        # browser goes into this runner's own temp folder. GitHub-hosted runners keep the plain install.
+        run: |
+          if [ "${{ runner.environment }}" = "self-hosted" ]; then
+            echo "PLAYWRIGHT_BROWSERS_PATH=${{ runner.temp }}/ms-playwright" >> "$GITHUB_ENV"
+            export PLAYWRIGHT_BROWSERS_PATH="${{ runner.temp }}/ms-playwright"
+            flock -w 900 /tmp/academorix-ci-apt.lock pnpm --filter @academorix/e2e exec playwright install-deps chromium
+            pnpm --filter @academorix/e2e exec playwright install chromium
+          else
+            pnpm --filter @academorix/e2e exec playwright install --with-deps chromium
+          fi
+      - name: Encore CLI
+        if: env.SNAP_BACKEND == 'true'
+        # Pinned to the lockfile's encore.dev version and cached per version (shared action).
+        uses: ./.github/actions/encore-cli
+      - name: Demo password
+        if: env.SNAP_BACKEND == 'true'
+        # Derived from the run id, masked, written to no file: it guards a database that lives and dies on this runner.
+        run: |
+          pw="$(printf 'academorix-e2e-demo|%s' "$GITHUB_RUN_ID" | sha256sum | cut -c1-48)"
+          echo "::add-mask::$pw"
+          echo "ACADEMORIX_DEMO_PASSWORD=$pw" >> "$GITHUB_ENV"
+      - name: Start the backend and seed the demo world
+        if: env.SNAP_BACKEND == 'true'
+        run: |
+          tests/e2e/ci/backend.sh start
+          tests/e2e/ci/backend.sh seed
+      - name: Console dev server
+        if: env.SNAP_CONSOLE_DEV == 'true'
+        run: |
+          # Its own process group, so the cleanup step can end it with everything it started.
+          setsid nohup pnpm --filter @academorix/console dev > "$RUNNER_TEMP/console-dev.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/console-dev.pid"
+          for _ in $(seq 1 90); do
+            curl -s -o /dev/null --max-time 3 "$E2E_CONSOLE_URL" && exit 0
+            sleep 2
+          done
+          echo "console dev server not reachable within 3 minutes"; tail -n 40 "$RUNNER_TEMP/console-dev.log"; exit 1
+      - name: Playwright --update-snapshots
+        id: playwright
+        shell: bash
+        env:
+          INPUT_GREP: ${{ inputs.grep }}
+        # The config starts the console / landing server itself where the project needs one (webServer, keyed on
+        # E2E_ONLY). No retries: a snapshot that needed one is not a baseline.
+        run: |
+          set -euo pipefail
+          args=(test)
+          # shellcheck disable=SC2086
+          [ -n "$SNAP_CONFIG_ARGS" ] && args+=($SNAP_CONFIG_ARGS)
+          args+=("--project=$SNAP_PROJECT" --update-snapshots --retries=0 --workers=2)
+          [ -n "$INPUT_GREP" ] && args+=(--grep "$INPUT_GREP")
+          echo "playwright ${args[*]}"
+          pnpm --filter @academorix/e2e exec playwright "${args[@]}"
+      - name: Collect the written snapshot files
+        id: collect
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/snapshot-files"
+          rm -rf "$out"; mkdir -p "$out"
+          # New (untracked) and rewritten (modified) images under tests/e2e; run output and reports are not snapshots.
+          # grep exits 1 when nothing matches: that is "0 snapshot files" (reported below), not a failure here.
+          git status --porcelain --untracked-files=all -- 'tests/e2e' \
+            | sed -E 's/^.. //' \
+            | { grep -E '\.png$' || test $? -eq 1; } \
+            | { grep -Ev '^tests/e2e/(test-results|playwright-report)/' || test $? -eq 1; } \
+            | sort > "$RUNNER_TEMP/snapshot-list.txt"
+          count="$(wc -l < "$RUNNER_TEMP/snapshot-list.txt" | tr -d ' ')"
+          while IFS= read -r f; do cp --parents "$f" "$out/"; done < "$RUNNER_TEMP/snapshot-list.txt"
+          cp "$RUNNER_TEMP/snapshot-list.txt" "$out/SNAPSHOT-FILES.txt"
+          echo "$count snapshot files"
+          cat "$RUNNER_TEMP/snapshot-list.txt"
+          echo "SNAP_COUNT=$count" >> "$GITHUB_ENV"
+          if [ "$count" -eq 0 ]; then
+            echo "::error::0 snapshot files changed or added: the run wrote nothing (are the baselines already identical?)"
+            exit 1
+          fi
+      - name: Upload the snapshot files
+        uses: actions/upload-artifact@v7
+        with:
+          name: snapshots-${{ github.run_id }}-${{ inputs.project }}
+          path: ${{ runner.temp }}/snapshot-files
+          if-no-files-found: error
+          retention-days: 14
+      - name: Job summary (how to commit the images)
+        shell: bash
+        env:
+          INPUT_GREP: ${{ inputs.grep }}
+        run: |
+          {
+            echo "## Snapshots written: $SNAP_COUNT files"
+            echo
+            echo "Project \`$SNAP_PROJECT\`, branch \`${GITHUB_REF_NAME}\`, commit \`${GITHUB_SHA}\`${INPUT_GREP:+, grep \`$INPUT_GREP\`}."
+            echo
+            echo "This workflow never commits or pushes. To keep the images:"
+            echo
+            echo "1. Download the artifact \`snapshots-${GITHUB_RUN_ID}-${SNAP_PROJECT}\` from this run (paths inside it are repository paths)."
+            echo "2. Unpack it at the repository root on the branch the images belong to."
+            echo "3. Commit the files listed below by explicit path (never \`git add -A\`); the list is also in the artifact as \`SNAPSHOT-FILES.txt\`."
+            echo
+            echo '```'
+            cat "$RUNNER_TEMP/snapshot-list.txt"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Backend and server logs
+        if: failure()
+        run: |
+          for f in encore-run console-dev seed-world; do
+            for ext in log json; do
+              [ -f "$RUNNER_TEMP/$f.$ext" ] && { echo "::group::$f.$ext"; tail -c 6000 "$RUNNER_TEMP/$f.$ext"; echo; echo "::endgroup::"; }
+            done
+          done
+          exit 0
+      - name: Upload the run output (failure)
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: snapshots-failure-${{ github.run_id }}
+          path: |
+            tests/e2e/playwright-report
+            tests/e2e/test-results
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Stop the backend and the console server, remove the database
+        # Also after a failure or a cancel: nothing of this job outlives it.
+        if: always() && env.SNAP_BACKEND == 'true'
+        run: tests/e2e/ci/backend.sh cleanup
+
+  measure-3d:
+    name: measure the Venue 3D chunk
+    if: ${{ inputs.measure-3d }}
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 45
+    env:
+      CI: "1"
+      TURBO_TELEMETRY_DISABLED: 1
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+      - name: Set up the workspace
+        uses: ./.github/actions/setup
+        with:
+          heroui-token: ${{ secrets.HEROUI_AUTH_TOKEN }}
+          uniwind-token: ${{ secrets.UNIWIND_AUTH_TOKEN }}
+      - name: Build the console (vite build only; the budget check runs last, below)
+        run: pnpm --filter @academorix/console exec vite build
+      - name: Bundle report (the repo's budget script, sizes only)
+        run: node ci/scripts/console-bundle-budget.mjs --report
+      - name: Venue 3D chunk size (raw and gzip) against the 220 KiB budget
+        shell: bash
+        env:
+          BUDGET_KIB: "220"
+        run: |
+          node --input-type=module <<'EOF' | tee "$RUNNER_TEMP/venue-3d.md"
+          import { readdirSync, readFileSync } from "node:fs";
+          import { gzipSync } from "node:zlib";
+          // The marker the repo's budget script uses for three.js in a built chunk: its strings name the renderer.
+          const MARKER = "WebGLRenderer";
+          const dir = "apps/console/dist/assets";
+          const kib = (n) => (n / 1024).toFixed(1);
+          const budget = Number(process.env.BUDGET_KIB);
+          const rows = [];
+          for (const name of readdirSync(dir).filter((f) => f.endsWith(".js"))) {
+            const buf = readFileSync(`${dir}/${name}`);
+            if (buf.includes(MARKER)) rows.push({ name, raw: buf.length, gzip: gzipSync(buf, { level: 9 }).length });
+          }
+          const raw = rows.reduce((a, r) => a + r.raw, 0);
+          const gzip = rows.reduce((a, r) => a + r.gzip, 0);
+          console.log("### Venue 3D chunk (JS chunks that hold three.js)");
+          console.log();
+          for (const r of rows) console.log(`- \`${r.name}\`: raw ${kib(r.raw)} KiB, gzip ${kib(r.gzip)} KiB`);
+          console.log();
+          console.log(`${rows.length} chunk(s): raw ${kib(raw)} KiB, gzip ${kib(gzip)} KiB, budget ${budget} KiB gzip (${gzip <= budget * 1024 ? "within" : "OVER"})`);
+          if (rows.length === 0) console.log("No chunk holds three.js: this checkout has no Venue 3D, or the marker no longer finds it.");
+          EOF
+          cat "$RUNNER_TEMP/venue-3d.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Budget check (the repo's own script; the only gate of this job)
+        run: node ci/scripts/console-bundle-budget.mjs

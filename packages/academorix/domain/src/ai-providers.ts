@@ -8,8 +8,12 @@ import type { AiProviderStatusKind } from "./ai-provider-status";
  * the server's reply wins where it differs from sections A and B).
  */
 
-export const AI_PROVIDER_IDS = ["anthropic", "bedrock"] as const;
-export type AiProviderId = (typeof AI_PROVIDER_IDS)[number];
+/**
+ * A provider id as the server names it. The list of providers is NOT written here or in a screen: it
+ * comes from the settings (`AiProviderSwitchView.providers`, `AiOwnKeysView.providers`). The pilot's
+ * list is Anthropic (primary) and Bedrock with the zai.glm-5 model (the fallback); the server decides.
+ */
+export type AiProviderId = string;
 
 /** What may start the fallback. NEVER a refusal or a safety block: there is no such value to choose. */
 export const AI_FALLBACK_TRIGGERS = ["timeout", "overload", "server_error"] as const;

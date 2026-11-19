@@ -99,6 +99,11 @@ export function PricingCurrencyPicker({
                     className="max-md:min-h-11"
                     id={c}
                     textValue={n ? `${c} ${n.long ?? n.name}` : c}
+                    // Pressing the chosen currency is no change, so no selection is reported: it
+                    // still confirms and closes (follow-ups 24 and 40).
+                    onPress={() => {
+                      if (c === currency) setOpen(false);
+                    }}
                   >
                     {({ isSelected }) => (
                       <>

@@ -155,7 +155,17 @@ export function PreferencePicker({
                 }}
               >
                 {options.map((o) => (
-                  <ListBox.Item key={o.id} className="min-h-11" id={o.id} textValue={o.textValue}>
+                  <ListBox.Item
+                    key={o.id}
+                    className="min-h-11"
+                    id={o.id}
+                    textValue={o.textValue}
+                    // The chosen row is not a change, so the list reports no selection: pressing it
+                    // still confirms and closes the sheet (follow-ups 24 and 40).
+                    onPress={() => {
+                      if (o.id === selected) setOpen(false);
+                    }}
+                  >
                     {row(o)}
                   </ListBox.Item>
                 ))}

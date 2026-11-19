@@ -77,6 +77,8 @@ import {
 import { useT } from "@/lib/i18n";
 import { useAllOfLevel } from "@academorix/tenancy";
 import { useNow } from "@/lib/use-now";
+import { MeetPanel } from "./meet-panel";
+import { RoundsPanel } from "./rounds-panel";
 import { academyToday } from "../datetime";
 
 /*
@@ -376,6 +378,9 @@ function CompetitionDetailBody({ d }: { d: CompetitionDetail }) {
                 ? t("console.rest.competition.tab.bracket")
                 : t("console.rest.competition.tab.rounds"),
           },
+          ...(c.format === "gala"
+            ? [{ id: "meet", label: t("console.rest.competition.tab.meet") }]
+            : [{ id: "order", label: t("console.rest.competition.tab.order") }]),
           { id: "entries", label: t("console.rest.competition.tab.entries") },
         ]}
       >
@@ -386,6 +391,9 @@ function CompetitionDetailBody({ d }: { d: CompetitionDetail }) {
         ) : null}
         <PageTabs.Panel className="pt-4" id="rounds">
           {c.format === "cup" ? <Bracket d={d} /> : <Rounds d={d} />}
+        </PageTabs.Panel>
+        <PageTabs.Panel className="pt-4" id={c.format === "gala" ? "meet" : "order"}>
+          {c.format === "gala" ? <MeetPanel d={d} /> : <RoundsPanel d={d} />}
         </PageTabs.Panel>
         <PageTabs.Panel className="pt-4" id="entries">
           <Entries d={d} />

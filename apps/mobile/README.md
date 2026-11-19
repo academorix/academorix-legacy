@@ -106,8 +106,8 @@ eas build --profile preview --platform ios     # install from the build page / Q
 ```
 
 `staging` is the store build of the same configuration (staging API), sent to TestFlight by the
-`staging` EAS Workflow on every push to `main` — see
-[`docs/MOBILE-RELEASE.md`](../../docs/MOBILE-RELEASE.md).
+`staging` EAS Workflow, which is started by hand (`workflow_dispatch` only; it does not run on a push
+to `main`) — see [`docs/runbooks/mobile-release.md`](../../docs/runbooks/mobile-release.md).
 
 ## Card payments (Stripe test mode)
 

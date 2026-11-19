@@ -11032,6 +11032,10 @@ export namespace medical {
 
         canEditProfile: boolean
         canManageClearances: boolean
+        /**
+         * The date the server's clearance word is decided from (pre-participation), or null.
+         */
+        clearanceExpiresOn: string | null
     }
 
     export interface MedicalProfileWire {
@@ -11060,6 +11064,10 @@ export namespace medical {
         openInjuries: number
         immunisationsDue: number | null
         severeAllergy: boolean | null
+        /**
+         * The server's own rule for recording a clearance or injury for this athlete (same scope).
+         */
+        canManageClearances: boolean
     }
 
     export interface MedicalRosterWire {
@@ -27276,7 +27284,7 @@ export namespace commerce {
         availableMinor: number | null
 
         /**
-         * Stripe's pending balance, on the way to the bank (null: Stripe not read).
+         * Stripe's pending balance: card money not yet available to pay out. Money in a payout already in transit is in neither figure (null: Stripe not read).
          */
         onTheWayMinor: number | null
 
@@ -29825,6 +29833,7 @@ export namespace commerce {
         public async listEntitlementExceptions(params: entitlements.ListExceptionsRequest): Promise<{
     exceptions: entitlements.EntitlementExceptionWire[]
     open: number
+    canResolve: boolean
 }> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
@@ -29838,6 +29847,7 @@ export namespace commerce {
             return await resp.json() as {
     exceptions: entitlements.EntitlementExceptionWire[]
     open: number
+    canResolve: boolean
 }
         }
 
@@ -29884,6 +29894,7 @@ export namespace commerce {
         public async listExtras(params: entitlements.ListExtrasRequest): Promise<{
     extras: entitlements.ExtraWire[]
     open: number
+    canDecide: boolean
 }> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
@@ -29897,6 +29908,7 @@ export namespace commerce {
             return await resp.json() as {
     extras: entitlements.ExtraWire[]
     open: number
+    canDecide: boolean
 }
         }
 
@@ -35422,7 +35434,9 @@ export namespace identity {
         /**
          * The account has a password (a credential account with one set). False for passkey-only, SSO
          * and magic-link accounts: turning on two-step asks for the password, so they add a passkey or
-         * set a password first.
+         * set a password first. An account on the operator roster is the one
+         * exception (N8): it manages its authenticator with no password while
+         * `security.factor.passwordlessOperators` is on.
          */
         hasPassword: boolean
     }

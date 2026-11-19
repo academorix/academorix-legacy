@@ -464,7 +464,10 @@ export interface SiteFormView {
   outcome: SiteFormOutcome | null;
   reference: string | null;
   sentAt: string | null;
-  /** Masked copies the done page names ("We sent a copy by text message to …"). */
+  /**
+   * The masked copy the done page names ("We sent a copy by text message to …"): the proved contact
+   * only (the channel the code was confirmed on), and empty until the form is sent.
+   */
   copies: { channel: SiteFormChannel; to: string }[];
   choice: SiteFormChoice;
   ageBand: SiteAgeBand | null;

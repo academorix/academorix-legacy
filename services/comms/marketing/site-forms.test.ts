@@ -34,6 +34,7 @@ import {
   START_CONTACT,
   START_SMS_TENANT,
   START_TENANT,
+  viewOf,
   workerAuthorised,
 } from "./site-forms";
 import { publicKey } from "./site-v2";
@@ -196,6 +197,36 @@ describe("site forms: pure rules", () => {
     expect(workerAuthorised(undefined, undefined, false)).toBe(false);
     expect(workerAuthorised("x", "y", false)).toBe(false);
     expect(workerAuthorised("abc", "abc", false)).toBe(true);
+  });
+
+  it("the done page lists only the copy that was sent: the proved contact, never the other one (SI20 b)", () => {
+    const row = (over: Record<string, unknown>) =>
+      ({
+        kind: "register",
+        status: "sent",
+        channel: "email",
+        contact_masks: { email: "f•••@family.example", sms: "+971 ••• ••12" },
+        choice: { trial: null, programme: null, branch: null, sport: null },
+        details: null,
+        tries: 0,
+        outcome: "request",
+        seq: 7,
+        expires_at: new Date(Date.now() + 60_000),
+        resend_at: null,
+        paused_until: null,
+        code_expires_at: null,
+        sent_at: new Date(),
+        ...over,
+      }) as never;
+    const both = ["sms", "email"] as const;
+    // Both contacts typed, proved by email: the text number received nothing.
+    expect(viewOf(row({}), both).copies).toEqual([{ channel: "email", to: "f•••@family.example" }]);
+    // Proved by text: the email received nothing.
+    expect(viewOf(row({ channel: "sms" }), both).copies).toEqual([
+      { channel: "sms", to: "+971 ••• ••12" },
+    ]);
+    // Not sent yet: no copy to name, even with both contacts typed.
+    expect(viewOf(row({ status: "pending" }), both).copies).toEqual([]);
   });
 
   it("text messages have their own lower per-academy cap; email and in-app keep the shared one", () => {

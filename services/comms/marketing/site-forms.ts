@@ -429,9 +429,12 @@ export function viewOf(
     outcome: r.outcome,
     reference: r.seq ? formReference(r.kind, r.seq) : null,
     sentAt: iso(r.sent_at),
-    copies: (["sms", "email"] as const).flatMap((c) =>
-      masks[c] ? [{ channel: c, to: masks[c]! }] : [],
-    ),
+    // The family's copy goes only to the contact the code proved, so that is the only one named
+    // (the other was never verified and received nothing), and only once the form was sent.
+    copies:
+      r.status === "sent" && masks[r.channel]
+        ? [{ channel: r.channel, to: masks[r.channel]! }]
+        : [],
     choice: {
       trial: r.choice.trial,
       programme: r.choice.programme,

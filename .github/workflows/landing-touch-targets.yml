@@ -35,6 +35,10 @@ jobs:
       CI: "1"
       TURBO_TELEMETRY_DISABLED: 1
       E2E_ONLY: landing
+      # Own ports (e2e.yml rows use 4110-4112 and 4210-4212): reuseExistingServer is off in CI, so a clash on a
+      # shared runner would fail the server start.
+      E2E_LANDING_PORT: 4120
+      E2E_CONSOLE_PORT: 4220
       LANDING_TOUCH_ENFORCE: ${{ inputs.enforce && '1' || '0' }}
     steps:
       - uses: actions/checkout@v7
@@ -58,10 +62,11 @@ jobs:
       - name: Measure (touch targets, landing-mobile)
         shell: bash
         # No retries: a measurement that passes on a second try is not a measurement. pipefail keeps the exit code of
-        # Playwright through the tee.
+        # Playwright through the tee. The list reporter prints the spec's console lines (the config's CI reporters
+        # do not); html stays for the artifact.
         run: |
           set -o pipefail
-          pnpm --filter @academorix/e2e exec playwright test --project=landing-mobile touch-targets --workers=2 --retries=0 \
+          pnpm --filter @academorix/e2e exec playwright test --project=landing-mobile touch-targets --workers=2 --retries=0 --reporter=list,html \
             2>&1 | tee "$RUNNER_TEMP/touch-targets.log"
       - name: Findings in the step summary
         if: ${{ always() }}
@@ -72,7 +77,7 @@ jobs:
             echo
             if grep -q 'touch-targets |' "$RUNNER_TEMP/touch-targets.log" 2>/dev/null; then
               echo '```'
-              grep 'touch-targets |' "$RUNNER_TEMP/touch-targets.log"
+              grep -o 'touch-targets |.*' "$RUNNER_TEMP/touch-targets.log"
               echo '```'
             else
               echo "No report line was written (the run stopped before the measurement; see the Playwright step)."

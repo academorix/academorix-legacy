@@ -10,8 +10,9 @@ import { openLanding } from "../support/landing";
  *
  * What counts as a target: a visible link, button, input, select, textarea, summary or `[role=button]`.
  * Skipped, because they are exempt or not a target of their own: a link that sits inline in a sentence
- * (its parent has other text), a native control hidden for a styled one (opacity 0 with a label),
- * anything hidden or off-screen, and an element inside `[aria-hidden=true]`.
+ * (its parent has other text), an element with opacity 0 (a native control hidden for a styled one),
+ * a visually hidden 1 px box (the skip link until focused), anything hidden or off-screen, and an element
+ * inside `[aria-hidden=true]`. The consent banner is not dismissed: its buttons are measured on every page.
  * Runs in the `landing-mobile` project only (375 x 812, touch).
  */
 
@@ -61,6 +62,8 @@ function measureTargets(limit: number): Small[] {
     const cs = getComputedStyle(el);
     if (cs.visibility === "hidden" || cs.display === "none" || Number(cs.opacity) === 0) continue;
     if (r.bottom < 0 || r.right < 0 || r.left > window.innerWidth + 1) continue;
+    // Visually hidden (`sr-only`: a 1 px clipped box, e.g. the skip link until it is focused) is not a target.
+    if (r.width <= 1 && r.height <= 1) continue;
     // A link inside running text is exempt: its parent holds text of its own around it.
     if (el.tagName === "A" && cs.display === "inline") {
       const parent = el.parentElement;
@@ -87,9 +90,10 @@ test.describe("landing touch targets (phone width, report first)", () => {
   for (const path of PAGES) {
     test(`touch targets: ${path}`, async ({ page }, testInfo) => {
       test.skip(testInfo.project.name !== "landing-mobile", "measured at the phone width only");
+      // Before the page loads: the entrance runtime decides "no motion" once, at start.
+      await page.emulateMedia({ reducedMotion: "reduce" });
       await openLanding(page, path);
       await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
-      await page.emulateMedia({ reducedMotion: "reduce" });
       await page.evaluate(() => document.fonts.ready.then(() => undefined));
 
       const small = await page.evaluate(measureTargets, TARGET_PX);

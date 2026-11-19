@@ -2,6 +2,7 @@
 
 - Status: Accepted (billing per organization vs per academy: open, owner decision)
 - Date: 2026-10-16
+- Amended by: ADR 0050 (2026-11-16, the website revamp: see its sections for this record)
 - Deciders: the owner (plan approved 2026-09-30, `docs/LAUNCH-PLAN.md` "Organizations and academies, Stripe-style"); Claude (design)
 - Row: `REMAINING-TASKS.md` 2.12
 

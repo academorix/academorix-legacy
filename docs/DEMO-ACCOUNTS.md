@@ -89,6 +89,10 @@ coverage test's `assertPopulated`):
   (slugs: `services/lib/seed/portraits.ts`), athletes get card photos (with `-cutout.png`) and pickup people photos;
   missing files are skipped. Staff avatars have no write path yet.
 
+Services added after the demo world was first loaded (the Elite community, one analysed match, Academorix's website promotions) are filled
+by the **top-up**, `bash tools/scripts/seed-env.sh <env> --top-up` (`docs/staging.md`, "Top-up"): additive, idempotent, never wipes.
+Sign in as Reem to moderate the community and review the match, as Sara or Khalid to read and comment as a family.
+
 Reset to a clean demo world with `bash tools/scripts/seed-env.sh <env> --reset` — a FULL wipe of every app table
 in every service (real sign-ups included), then the demo world; you type the environment's name to confirm. Ids
 change on every reset; address records by slug, email or name.

@@ -23,6 +23,10 @@ themselves elsewhere. Staging has the same demo world, so every persona can be s
 journeys with `ACADEMORIX_DEMO_PASSWORD` set to the Infisical `DemoAccountPassword` value in your shell — never in a
 file) plus the device-only checklist.
 
+A staging database seeded before a service existed has that service empty: `bash tools/scripts/seed-env.sh staging --top-up`
+(or `staging-aws`) fills the Elite community, one analysed match and the website promotions without a reset or any change to what
+exists (`docs/staging.md`, "Top-up"). Run it, not a reset, before testing those areas.
+
 ## Credentials
 
 No credential is in a test, a flow or a fixture. After `encore run`, load the seed once with a password of your

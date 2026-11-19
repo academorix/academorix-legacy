@@ -257,6 +257,80 @@ people, teams, sessions and money on the same relative days. Database ids are mi
 (UUIDv7) and differ between environments and after each reset — address demo records by slug, email or name, never
 by id. Stable ids would need every create path to accept a caller-chosen id (see the plan below).
 
+### Top-up: the services added after the demo world was loaded
+
+A staging database that was seeded before a service existed has that service **empty** (the demo world loads each
+service's own seed, `docs/staging.md` above). The **top-up** fills only those services, for the demo academies that
+already exist, without a reset: a mode of the same run (`mode: "top-up"`, `tenancy/demo-topup*.ts`,
+`lib/seed/top-up.ts`), same trigger, same `SeedKey`, same rate limit, same one-run-at-a-time rule.
+
+**Run it** (the build lane, after the deploy that brings the services; nothing is deployed by it):
+
+```bash
+bash tools/scripts/seed-env.sh staging --top-up        # Encore `staging`
+bash tools/scripts/seed-env.sh staging-aws --top-up    # Encore `staging-aws` (UAE)
+```
+
+The script reads that environment's `SeedKey` from Infisical (`/services/backend`, `staging` values) into a shell
+variable and hands it to curl on stdin: never echoed, never on a command line, never in a file (the same code as the
+seed; do not pass the key yourself). It queues `POST /ops/seed-demo` with `{ "mode": "top-up" }`, follows the run
+(a minute or two) and prints one line per step, then `coverage: N/N top-up tables have rows`. Exit status 0 only when
+every step is `ok` and no top-up table is empty. Locally: `bash tools/scripts/seed-env.sh local --top-up`
+(`POST /dev/seed-world` with `{ "topUp": true }`). A top-up cannot be combined with `--reset`.
+
+| Step | What it does | Rows |
+| --- | --- | --- |
+| `topup.tenants` | finds the demo academies (`elite`, `ace`, `dunes`) and their people, read only; stops the run when there is no demo academy (run the seed first) | none |
+| `topup.website` | Academorix's own site (Ops > Website): four invented promotions (a live pricing-page note, a live resources banner, one waiting for a second operator, one ended) | 4 in `website_promotions` (global table) |
+| `topup.site-sync` | nothing to seed: co-editing has no database, the shared draft is marketing's and lives in memory per instance | none |
+| `topup.community.elite` | the Elite community, through the community's own endpoints as the demo people: 8 posts (owner, admin, branch manager, three coaches; academy, branch and team audiences), 10 comments and replies from two families and an adult athlete, 14 reactions, 7 follows, and one comment waiting in the moderator's queue (it carries the demo's reserved phone number, so the contact-details rule holds it). No child is named, no photo is used, no consent is touched | posts, comments, reactions, follows, rules acceptances, athlete facts |
+| `topup.community.ace`, `.dunes` | skipped, with the reason: the community opens only where a safeguarding lead exists, which the demo gives Elite only | none |
+| `topup.video.elite` | one analysed match: the played fixture of Elite's football team, run end to end through the video service as the team's head coach with a tiny placeholder file (2048 zero bytes, **not footage**) and the local fake runner's canned result (tracks, events, per-player numbers), ending in review with identities suggested only among consented athletes. No GPU, no provider, no cost | 1 match, 1 job, tracks, events, metrics (heat maps and positions while their flags are on) |
+| `topup.video.ace`, `.dunes` | skipped: no played fixture of their own team (the base world's league is football) | none |
+| `topup.coverage` | counts the tables the top-up fills (`TOP_UP_FILLED_TABLES`); fails the step when one is empty | none |
+
+**What it never does:** wipe, delete or update a row; create an academy, a person, an account or a password; change a
+flag, a plan or a consent; touch production (refused in code, with or without the key, by the same policy as the seed:
+`seedAllowed`, `not_found`); print a secret. **Rules it keeps:** a rerun finds its own rows and adds nothing (checked by
+reading first: posts by their text, comments as their author, a reaction by `mine`); an academy
+whose community already has a post that is not the top-up's own is left alone, and an academy that already holds **any**
+video match or analysis run (its own coach's included) is left alone too: the top-up never adds a second match beside it
+or adopts one waiting for its upload; every academy row goes through the
+owning service's own tenant-scoped endpoint, so tenant isolation, audit and events are the production ones.
+
+**The one setting it writes.** The community stays closed until the academy names a moderation contact. The Elite step
+sets `community.moderationContact` (academy scope) to `safeguarding@elite.academy` **only when the setting has no stored
+value at all** (no row, or one a person reset to inherited): the write carries `expectedVersion: 0`, so the settings
+service itself refuses it if a row appeared meanwhile. A stored value is never replaced, even a blank one or one a person
+set; then the community stays paused and the step fails with `still paused: moderationContact` (the owner names a contact
+in Settings > Privacy, then run the top-up again).
+
+**Three things it will not do for you.** (0) *Video runs only on the fake runner.* The global flag `video.analysis.runner`
+must read `fake` (its default); on any other value (`batch`, `rfdetr`) the step says `skipped: the video runner is ...` and
+starts nothing, so a top-up never starts a real, metered job on a placeholder file. (1) *Video needs the academy's AI on.* The analysis gate asks the academy's own
+AI switch with the current notice accepted (Settings > AI); the top-up never flips it, so on an academy with AI off the
+step says `skipped: Academorix AI is off for this academy`. Switch it on as the owner, then run the top-up again.
+(2) *Flags.* `community` and `video.analysis` are on in staging by default; where they are off the step says so and
+does nothing. The price catalogue (version 1 is an operator's import; the prices are the owner's) and the providers'
+wording (the rows exist from the migrations; filling them would update them) are left to Ops.
+
+**Reading the result.** The run record says `succeeded` when every step ran; `topup.coverage` can still fail the script
+(exit 1) because a top-up table is empty, for example an academy whose Academorix AI is off (video skipped) or whose
+`community` or `video.analysis` flag is off. Read the step lines, not the exit status alone. When a step throws (only
+`topup.tenants`, when no demo academy exists, or a service call that fails), the stored error ends with the hint to **run
+the top-up again** (`seed-env.sh <env> --top-up`, it adds only what is missing), naming the step and its reason; it never
+says to run `seed`, because a top-up creates no academy.
+
+**Registered in the seed's service list.** `video-analysis` is now one of the services of the demo world (`SERVICES`,
+`tenancy/demo-run.ts`), so its tenant-scoped, seed-policy-guarded `purgeSample` and `purgeReviewTenant` also run on the
+"remove sample data" and App Store review refresh paths, and `purgeAll` on `--reset` (the reset guard is unchanged); none
+of them is on the top-up path.
+
+**See the result:** the printed step lines; `GET /ops/seed-demo/runs/<runId>` (same key header) for the stored result;
+sign in as `reem@elite.academy` (console: Community, the moderation queue, Video, Ops > Website for the promotions
+needs an operator) or `sara@elite.academy` (app: the community feed). After a `--reset` the new services are empty again
+until the top-up is run again; the base `seed` does not run it.
+
 ### App Store review academy (production)
 
 The **one** seed production allows: `POST /ops/seed-demo` with body `{ "mode": "review" }` creates or refreshes

@@ -172,6 +172,19 @@ const previewProjects: Project[] = [
   },
 ];
 
+/**
+ * The Academy-sites widget check exists only when asked for (E2E_ONLY=sites): the spec starts its own tiny
+ * static servers (the academy site's loader and frame, two customer websites) and needs no webServer.
+ * Run: E2E_ONLY=sites pnpm --filter @academorix/e2e exec playwright test --project=sites
+ */
+const sitesProjects: Project[] = [
+  {
+    name: "sites",
+    testDir: "./sites",
+    use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 } },
+  },
+];
+
 /** The smoke projects exist only when asked for (E2E_ONLY=smoke): deployed staging/prod, no servers started. */
 const smokeProjects: Project[] = [
   {
@@ -265,6 +278,7 @@ export default defineConfig({
     ...(only === "mobile-contract" ? mobileContractProjects : []),
     ...(only === "smoke" ? smokeProjects : []),
     ...(only === "preview" ? previewProjects : []),
+    ...(only === "sites" ? sitesProjects : []),
     ...(only === "journeys" ? journeyProjects : []),
     {
       name: "console-setup",
@@ -360,7 +374,8 @@ export default defineConfig({
     only === "api" ||
     only === "smoke" ||
     only === "mobile-contract" ||
-    only === "preview"
+    only === "preview" ||
+    only === "sites"
       ? []
       : only === "console" || a11yOnly
         ? [consoleServer]

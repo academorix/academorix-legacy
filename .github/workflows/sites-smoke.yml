@@ -1,0 +1,344 @@
+# sites-smoke — the two Academy-sites checks that need a real browser or a real WordPress.
+#
+#   manual run only (workflow_dispatch). Test only: nothing here deploys, no secret but the two UI
+#   licence tokens the Playwright job's install needs (as e2e.yml passes them), no environment.
+#
+# Feature audit ST-9 (land-4), rows 856 and 857 of land-2:
+#
+#   widget-frame      SI36  "one real-browser check that a form submits inside the frame". The REAL widgets
+#                           loader (latest 1.x and the pinned file with its integrity hash) and the REAL
+#                           frame.js run in Chromium, embedded the way a customer's website embeds them,
+#                           across three origins. Asserts the sandbox attribute (exactly five words, allow-forms
+#                           in), that a native form submit inside the frame reaches the server and the page
+#                           around it does not navigate, that the same frame WITHOUT allow-forms is blocked
+#                           (so the check can fail), the postMessage contract (wrong origin, wrong window and
+#                           wrong shape are ignored), framing only for the key's allowed sites, language and
+#                           direction. tests/e2e/sites, project `sites`, E2E_ONLY=sites.
+#   wordpress-php     SI7   php -l of every plugin file and the plugin's own stand-in-WordPress harness
+#                           (integrations/wordpress/tests/harness/smoke.php, which applies the registered
+#                           sanitizer on update_option), on PHP 7.4 (the plugin's minimum) and 8.3.
+#   wordpress-real    SI7   a REAL WordPress (official image) with a REAL MariaDB, the plugin activated, and
+#                           WP-CLI running the plugin's own admin handlers (save connection, browser check
+#                           result, settings form, disconnect): the connection is read back from the
+#                           wp_options table, from a new PHP process, and from the rendered front page.
+#
+# What stays manual (also printed in each job's summary): see the notes at the end of each job.
+#
+# Needs the sites-revamp pieces in the tree: apps/sites/public/embed (loader 1.2.0, SI36) and
+# integrations/wordpress (the plugin and its harness, SI7). A run on a branch without them fails in its
+# first step and says so; it never passes on nothing.
+name: sites-smoke
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: sites-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  widget-frame:
+    name: SI36 widget frame in a real browser
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 30
+    env:
+      CI: "1"
+      E2E_ONLY: sites
+      TURBO_TELEMETRY_DISABLED: 1
+      PLAYWRIGHT_JSON_OUTPUT_NAME: test-results/sites-results.json
+    steps:
+      - uses: actions/checkout@v7
+      - name: The loader files are in the tree
+        shell: bash
+        run: |
+          set -euo pipefail
+          for f in apps/sites/public/embed/versions.json apps/sites/public/embed/v1/loader.js \
+            apps/sites/public/embed/v1/frame.js apps/sites/security-headers.mjs; do
+            [ -f "$f" ] || { echo "::error::$f is missing: this branch does not carry the sites-revamp widgets loader (SI36)"; exit 1; }
+          done
+      - uses: ./.github/actions/setup
+        with:
+          heroui-token: ${{ secrets.HEROUI_AUTH_TOKEN }}
+          uniwind-token: ${{ secrets.UNIWIND_AUTH_TOKEN }}
+      - name: The pinned loader matches its integrity hash, and allow-forms is in the sandbox
+        shell: bash
+        run: |
+          set -euo pipefail
+          node -e '
+            const fs = require("node:fs");
+            const crypto = require("node:crypto");
+            const dir = "apps/sites/public/embed/";
+            const v = JSON.parse(fs.readFileSync(dir + "versions.json", "utf8"));
+            const file = fs.readFileSync(dir + "v" + v.latest + "/loader.js", "utf8");
+            const hash = "sha384-" + crypto.createHash("sha384").update(file, "utf8").digest("base64");
+            console.log("latest", v.latest, "integrity in versions.json", v.versions[v.latest]);
+            console.log("sha384 of v" + v.latest + "/loader.js", hash);
+            if (hash !== v.versions[v.latest]) { console.error("::error::the pinned loader does not match its integrity hash"); process.exit(1); }
+            const latest = fs.readFileSync(dir + "v1/loader.js", "utf8");
+            if (latest !== file) { console.error("::error::v1/loader.js is not the same bytes as v" + v.latest + "/loader.js"); process.exit(1); }
+            const sb = /sandbox:\s*\n?\s*"([^"]+)"/.exec(file);
+            console.log("sandbox in the loader source:", sb ? sb[1] : "NOT FOUND");
+            if (!sb || !sb[1].split(/\s+/).includes("allow-forms")) { console.error("::error::allow-forms is not in the loader sandbox"); process.exit(1); }
+          '
+      - name: Chromium
+        shell: bash
+        # Same as e2e.yml: self-hosted runners share a machine, so the libraries install under one lock.
+        run: |
+          if [ "${{ runner.environment }}" = "self-hosted" ]; then
+            echo "PLAYWRIGHT_BROWSERS_PATH=${{ runner.temp }}/ms-playwright" >> "$GITHUB_ENV"
+            export PLAYWRIGHT_BROWSERS_PATH="${{ runner.temp }}/ms-playwright"
+            flock -w 900 /tmp/academorix-ci-apt.lock pnpm --filter @academorix/e2e exec playwright install-deps chromium
+            pnpm --filter @academorix/e2e exec playwright install chromium
+          else
+            pnpm --filter @academorix/e2e exec playwright install --with-deps chromium
+          fi
+      - name: Playwright sites, no retries (a flaky check is a failed check)
+        shell: bash
+        # The spec starts its own servers (no webServer), on free ports. --retries=0 overrides the config's
+        # two CI retries, so a pass is a first-time pass. The list reporter prints every test by name.
+        run: |
+          set -o pipefail
+          pnpm --filter @academorix/e2e exec playwright test --project=sites --workers=2 --retries=0 \
+            --reporter=list,html,json | tee sites-playwright.log
+      - name: Summary
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "## SI36: widget frame in a real browser (Chromium)"
+            node -e '
+              const fs = require("node:fs");
+              const p = "tests/e2e/test-results/sites-results.json";
+              if (!fs.existsSync(p)) { console.log("No result file: the run stopped before the tests."); process.exit(0); }
+              const s = JSON.parse(fs.readFileSync(p, "utf8")).stats;
+              console.log("");
+              console.log("| passed | failed | flaky | skipped |");
+              console.log("| --- | --- | --- | --- |");
+              console.log(`| ${s.expected} | ${s.unexpected} | ${s.flaky} | ${s.skipped} |`);
+            '
+            echo ""
+            echo "Asserted: the loader (latest and pinned with its integrity hash) builds one titled frame with the sandbox"
+            echo "\`allow-forms allow-popups allow-popups-to-escape-sandbox allow-same-origin allow-scripts\`; a native form submit inside"
+            echo "the frame reaches the server while the customer's page stays put; the same frame without allow-forms is"
+            echo "blocked by the browser; messages from the wrong origin, the wrong window or the wrong shape are ignored;"
+            echo "only a valid key on an allowed website gets a framable answer; language prefix and right-to-left."
+            echo ""
+            echo "**Stays manual** (needs the whole platform, not a stand-in): one look at the REAL frame of a staging academy"
+            echo "site with a real key. The frame document here is a stand-in with the real contract; the real one is the Next"
+            echo "route behind the Cloudflare Worker and the marketing API (key and allowed-sites check, hydrated server-action"
+            echo "forms, the Turnstile check). Also not run: Firefox and Safari, the \`mode=\"button\"\` dialog, Turnstile."
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: sites-widget-frame
+          path: |
+            tests/e2e/playwright-report
+            tests/e2e/test-results
+            sites-playwright.log
+          if-no-files-found: warn
+          retention-days: 7
+
+  wordpress-php:
+    name: SI7 plugin PHP lint and harness (PHP ${{ matrix.php }})
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ["7.4", "8.3"]
+    steps:
+      - uses: actions/checkout@v7
+      - name: The plugin and its harness are in the tree
+        shell: bash
+        run: |
+          set -euo pipefail
+          for f in integrations/wordpress/academorix-widgets/academorix-widgets.php \
+            integrations/wordpress/academorix-widgets/includes/settings.php \
+            integrations/wordpress/tests/harness/smoke.php integrations/wordpress/tests/harness/stubs.php; do
+            [ -f "$f" ] || { echo "::error::$f is missing: this branch does not carry the WordPress plugin (SI7)"; exit 1; }
+          done
+      - name: php -l on every plugin file
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --rm -v "$PWD/integrations/wordpress:/w:ro" -w /w php:${{ matrix.php }}-cli sh -c '
+            n=0
+            for f in $(find academorix-widgets tests -name "*.php" | sort); do
+              php -l "$f" >/dev/null || { echo "syntax error in $f"; exit 1; }
+              n=$((n + 1))
+            done
+            echo "php -l: $n files, no syntax errors"
+          '
+      - name: The plugin's stand-in WordPress harness (applies the registered sanitizer on every update_option)
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --rm -v "$PWD/integrations/wordpress:/w:ro" -w /w php:${{ matrix.php }}-cli \
+            php -d error_reporting=-1 -d display_errors=1 tests/harness/smoke.php | tee smoke.jsonl
+          total="$(grep -c '^{"name"' smoke.jsonl || true)"
+          failed="$(grep -c '"ok":false' smoke.jsonl || true)"
+          stray="$(grep -vc '^{"name"' smoke.jsonl || true)"
+          echo "checks: $total, failed: $failed, lines that are not a check (PHP warnings, notices): $stray"
+          if [ "$total" -lt 90 ]; then echo "::error::fewer than 90 checks ran (the harness prints about 110): it stopped early"; exit 1; fi
+          if [ "$failed" -ne 0 ]; then grep '"ok":false' smoke.jsonl; echo "::error::$failed harness checks failed"; exit 1; fi
+          if [ "$stray" -ne 0 ]; then grep -v '^{"name"' smoke.jsonl; echo "::error::PHP printed warnings or notices"; exit 1; fi
+          # The SI7 checks must be among them (the harness registers the sanitizer, so the bug can fail).
+          grep -q 'sanitizer: the connection answer is kept (no reconnect loop)' smoke.jsonl
+          grep -q 'sanitizer: a form save with the same pair keeps the connection' smoke.jsonl
+      - name: Summary
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "## SI7: plugin PHP ${{ matrix.php }}"
+            echo "php -l on every plugin file, then integrations/wordpress/tests/harness/smoke.php against the stand-in WordPress."
+            echo "A stray PHP warning or notice fails the job. See the job \`wordpress-real\` for the real WordPress."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  wordpress-real:
+    name: SI7 stored connection in a real WordPress
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 30
+    env:
+      WP_NAME: amx-wp-${{ github.run_id }}-${{ github.run_attempt }}
+      DB_NAME: amx-db-${{ github.run_id }}-${{ github.run_attempt }}
+      NET_NAME: amx-net-${{ github.run_id }}-${{ github.run_attempt }}
+      VOL_NAME: amx-vol-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: The plugin and the check script are in the tree
+        shell: bash
+        run: |
+          set -euo pipefail
+          for f in integrations/wordpress/academorix-widgets/academorix-widgets.php \
+            tests/e2e/sites/wordpress/stored-connection.php tests/e2e/sites/wordpress/mu-plugin.php; do
+            [ -f "$f" ] || { echo "::error::$f is missing: this branch does not carry the WordPress plugin (SI7)"; exit 1; }
+          done
+      - name: MariaDB and WordPress (official images, throw-away passwords)
+        shell: bash
+        run: |
+          set -euo pipefail
+          DBPW="$(openssl rand -hex 16)"; ADMINPW="$(openssl rand -hex 16)"
+          echo "::add-mask::$DBPW"; echo "::add-mask::$ADMINPW"
+          echo "DBPW=$DBPW" >> "$GITHUB_ENV"; echo "ADMINPW=$ADMINPW" >> "$GITHUB_ENV"
+          docker network create "$NET_NAME"
+          docker volume create "$VOL_NAME"
+          docker run -d --name "$DB_NAME" --network "$NET_NAME" \
+            -e MARIADB_ROOT_PASSWORD="$DBPW" -e MARIADB_DATABASE=wordpress mariadb:11
+          for i in $(seq 1 60); do
+            if docker run --rm --network "$NET_NAME" mariadb:11 \
+              mariadb -h"$DB_NAME" -uroot -p"$DBPW" -e 'select 1' >/dev/null 2>&1; then break; fi
+            if [ "$i" = 60 ]; then docker logs "$DB_NAME"; echo "::error::MariaDB did not come up"; exit 1; fi
+            sleep 2
+          done
+          docker run -d --name "$WP_NAME" --network "$NET_NAME" -p 127.0.0.1::80 -v "$VOL_NAME":/var/www/html \
+            -e WORDPRESS_DB_HOST="$DB_NAME" -e WORDPRESS_DB_USER=root -e WORDPRESS_DB_PASSWORD="$DBPW" \
+            -e WORDPRESS_DB_NAME=wordpress wordpress:6-php8.3-apache
+          for i in $(seq 1 60); do
+            if docker exec "$WP_NAME" sh -c 'test -f /var/www/html/wp-includes/version.php && test -f /var/www/html/wp-config.php'; then break; fi
+            if [ "$i" = 60 ]; then docker logs "$WP_NAME"; echo "::error::WordPress files did not appear"; exit 1; fi
+            sleep 2
+          done
+          PORT="$(docker port "$WP_NAME" 80/tcp | head -1 | sed 's/.*://')"
+          echo "PORT=$PORT" >> "$GITHUB_ENV"
+          echo "WordPress on 127.0.0.1:$PORT: $(docker exec "$WP_NAME" php -r 'include "/var/www/html/wp-includes/version.php"; echo $wp_version;')"
+      - name: Put the plugin and the check in place, install WordPress, activate the plugin
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker exec "$WP_NAME" mkdir -p /var/www/html/wp-content/mu-plugins
+          docker cp integrations/wordpress/academorix-widgets "$WP_NAME":/var/www/html/wp-content/plugins/academorix-widgets
+          docker cp tests/e2e/sites/wordpress/mu-plugin.php "$WP_NAME":/var/www/html/wp-content/mu-plugins/amx-smoke.php
+          docker cp tests/e2e/sites/wordpress/stored-connection.php "$WP_NAME":/var/www/html/amx-stored-connection.php
+          docker exec -u 0 "$WP_NAME" chown -R www-data:www-data /var/www/html/wp-content /var/www/html/amx-stored-connection.php
+          cat > wp.sh <<'EOS'
+          #!/usr/bin/env bash
+          # WP-CLI in the WordPress container's files and network, as www-data (uid 33 of the Debian image).
+          exec docker run --rm --volumes-from "$WP_NAME" --network "container:$WP_NAME" --user 33:33 \
+            -e WORDPRESS_DB_HOST="$DB_NAME" -e WORDPRESS_DB_USER=root -e WORDPRESS_DB_PASSWORD="$DBPW" \
+            -e WORDPRESS_DB_NAME=wordpress wordpress:cli "$@"
+          EOS
+          chmod +x wp.sh
+          ./wp.sh core install --url="http://127.0.0.1:$PORT" --title="Elite Sports (CI)" --admin_user=admin \
+            --admin_password="$ADMINPW" --admin_email=ci@example.invalid --skip-email
+          ./wp.sh plugin activate academorix-widgets
+          ./wp.sh plugin list --fields=name,status,version
+      - name: Write the connection through the plugin's own handlers, read it from the database
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./wp.sh eval-file /var/www/html/amx-stored-connection.php write | tee write.jsonl
+          total="$(grep -c '^{"name"' write.jsonl || true)"
+          echo "checks: $total, failed: $(grep -c '"ok":false' write.jsonl || true)"
+          if [ "$total" -lt 15 ]; then echo "::error::fewer than 15 checks ran"; exit 1; fi
+          if grep -q '"ok":false' write.jsonl; then grep '"ok":false' write.jsonl; exit 1; fi
+          grep -vq '^{"name"' write.jsonl && { grep -v '^{"name"' write.jsonl; echo "::error::PHP printed something that is not a check"; exit 1; } || true
+      - name: Read it again in a NEW PHP process
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./wp.sh eval-file /var/www/html/amx-stored-connection.php read | tee read.jsonl
+          grep -q '"name":"read: the connection record survived' read.jsonl
+          if grep -q '"ok":false' read.jsonl; then grep '"ok":false' read.jsonl; exit 1; fi
+      - name: A page with the shortcode prints the stored key and the academy's loader
+        shell: bash
+        run: |
+          set -euo pipefail
+          ID="$(./wp.sh post create --post_type=page --post_status=publish --post_title=Widgets \
+            --post_content='[academorix widget="timetable"]' --porcelain)"
+          curl -fsS "http://127.0.0.1:$PORT/?page_id=$ID" -o page.html
+          grep -o '<academorix-timetable[^>]*>' page.html
+          grep -o '<script[^>]*academorix-widgets-loader[^>]*>' page.html
+          grep -Eq '<academorix-timetable [^>]*lang="en"' page.html
+          grep -Eq '<script[^>]*data-key="pk_test_ae1_a{32}"[^>]*embed/v1/loader.js|<script[^>]*embed/v1/loader.js[^>]*data-key="pk_test_ae1_a{32}"' page.html
+          grep -q 'https://elitesports.sites.academorix.com/embed/v1/loader.js' page.html
+          echo "The page carries the stored key and the academy's loader address."
+      - name: PHP errors from the plugin in WordPress's log
+        shell: bash
+        run: |
+          docker logs "$WP_NAME" > wordpress.log 2>&1 || true
+          if grep -E 'PHP (Warning|Fatal error|Notice|Deprecated|Parse error)' wordpress.log | grep -i 'academorix'; then
+            echo "::error::the plugin raised a PHP error or notice in a real WordPress"
+            exit 1
+          fi
+          echo "no PHP warning, notice or fatal from the plugin"
+      - name: Summary
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "## SI7: stored connection in a real WordPress"
+            echo ""
+            echo "WordPress 6 (official \`wordpress:6-php8.3-apache\`) with MariaDB 11; the plugin activated; WP-CLI ran the plugin's own"
+            echo "handlers (save the connection, the browser's check result, the settings form, disconnect) with the sanitizer"
+            echo "registered as \`register_setting\` registers it, read the option from the \`wp_options\` table, again in a new PHP"
+            echo "process, and rendered a page with the shortcode."
+            echo ""
+            echo "**Stays manual**: the clicks. The connect handshake (assets/admin.js in an admin's browser against the console's"
+            echo "approval page and the real API: \`/sites/connect/requests\`, \`/poll\`, \`/left\`, \`/sites/widget-access\`), the real"
+            echo "nonce round trip through wp-admin/admin-post.php and admin-ajax.php (here the handlers are called in one process"
+            echo "with a nonce made for the same user), the block editor, the zip (\`build.sh\`), the WordPress.org Plugin Check,"
+            echo "multisite, and other PHP and WordPress versions than the ones named above."
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: sites-wordpress-real
+          path: |
+            write.jsonl
+            read.jsonl
+            page.html
+            wordpress.log
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Remove the containers, the network and the volume
+        if: always()
+        shell: bash
+        run: |
+          docker rm -f "$WP_NAME" "$DB_NAME" >/dev/null 2>&1 || true
+          docker network rm "$NET_NAME" >/dev/null 2>&1 || true
+          docker volume rm "$VOL_NAME" >/dev/null 2>&1 || true

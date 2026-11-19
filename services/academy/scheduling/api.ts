@@ -1162,6 +1162,8 @@ interface SaveResourceRequest {
   shared?: boolean;
   staffId?: string | null;
   sportKeys?: string[];
+  /** Where the space is on the map (Schedule → Map draws a venue with one as a pin). Omitted = unchanged. */
+  location?: { lat: number; lng: number } | null;
 }
 
 const RESOURCE_KINDS = ["venue", "hall", "court", "pitch", "pool", "lane", "coach"];
@@ -1218,6 +1220,19 @@ export async function upsertResource(
   req: Omit<SaveResourceRequest, "idempotencyKey">,
 ) {
   const now = new Date();
+  if (
+    req.location &&
+    !(
+      Number.isFinite(req.location.lat) &&
+      Number.isFinite(req.location.lng) &&
+      Math.abs(req.location.lat) <= 90 &&
+      Math.abs(req.location.lng) <= 180
+    )
+  )
+    throw coded.invalidArgument(
+      "scheduling_choose_valid_map_location",
+      "choose a valid place on the map",
+    );
   if (req.parentId) {
     const parent = await em.findOne(ResourceRow, { id: req.parentId as never, archivedAt: null });
     if (!parent)
@@ -1236,6 +1251,7 @@ export async function upsertResource(
     if (req.capacity !== undefined) r.capacity = req.capacity;
     if (req.shared !== undefined) r.shared = req.shared;
     if (req.sportKeys) r.sportKeys = req.sportKeys;
+    if (req.location !== undefined) r.location = req.location;
     // Moving a space under another (a pitch under its venue, Venue in 3D D8). Never under itself or its
     // own descendants, and only within the same branch.
     if (req.parentId !== undefined && (req.parentId ?? null) !== (r.parentId ?? null)) {
@@ -1281,7 +1297,7 @@ export async function upsertResource(
     staffId: (req.staffId ?? null) as never,
     sportKeys: req.sportKeys ?? [],
     sortOrder: order,
-    location: null,
+    location: req.location ?? null,
     archivedAt: null,
     version: 1,
     createdAt: now,

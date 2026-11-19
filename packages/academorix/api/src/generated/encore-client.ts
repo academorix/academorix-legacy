@@ -9035,6 +9035,13 @@ export namespace scheduling {
         shared?: boolean
         staffId?: string | null
         sportKeys?: string[]
+        /**
+         * Where the space is on the map (Schedule → Map draws a venue with one as a pin). Omitted = unchanged.
+         */
+        location?: {
+            lat: number
+            lng: number
+        } | null
     }
 
     export interface ScheduleBoardWire {
@@ -9992,6 +9999,7 @@ export namespace scheduling {
                 capacity:      params.capacity,
                 id:            params.id,
                 kind:          params.kind,
+                location:      params.location,
                 name:          params.name,
                 parentId:      params.parentId,
                 shared:        params.shared,

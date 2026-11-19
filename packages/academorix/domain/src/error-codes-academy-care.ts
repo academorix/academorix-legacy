@@ -447,6 +447,7 @@ export const ACADEMY_CARE_ERROR_CODES = [
   "scheduling_booking_not_found",
   "scheduling_calendar_link_not_found",
   "scheduling_cannot_change_rsvp",
+  "scheduling_choose_valid_map_location",
   "scheduling_coach_not_found",
   "scheduling_coach_s_team_is_not",
   "scheduling_confirm_to_continue",

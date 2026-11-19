@@ -1,3 +1,6 @@
+import { apiAs } from "../support/live/api";
+import { isLocalApi } from "../support/live/env";
+import { ELITE, staff } from "../support/live/personas";
 import { expect, test } from "../support/live/test";
 import { declineConsent, horizontalOverflow, openConsole, useLocale } from "../support/live/ui";
 
@@ -6,7 +9,33 @@ import { declineConsent, horizontalOverflow, openConsole, useLocale } from "../s
  * per-browser preference set before first paint. Checks structure, not copy: <html dir="rtl">,
  * the sidebar on the right, the table's row header at the inline start, and no horizontal
  * scroll. (Copy review is a human task: docs/TESTING.md.)
+ *
+ * The console does not keep that choice to the browser: when the account has no saved language, it
+ * uploads the device's (`locale-sync-model.ts` `toWrites`: `appearance.locale` and
+ * `appearance.digits`, user scope), and every later session of that account reads it back and
+ * switches to it after first paint. So the owner would stay Arabic for J8 and J9, which run after
+ * this file on the same database and assert English words (train 11: J8 "New automation" and "We
+ * couldn't find this automation." not found, with the page in Arabic). After each owner test the
+ * two saved values are therefore removed again.
  */
+
+/** Gives the owner's saved language and digits back to "none", so the next journey starts English. */
+async function forgetOwnerLanguage(): Promise<void> {
+  if (!isLocalApi) return; // a deployed academy has no dev sign-in here; its owner is reset by hand
+  const owner = await apiAs(staff.owner.email, ELITE);
+  try {
+    for (const key of ["appearance.locale", "appearance.digits"]) {
+      const r = await owner.api.remove("/settings/values", { scope: "user", key });
+      // Nothing saved is fine: the console only uploads a value when the device differs from English.
+      expect(
+        [200, 204, 404],
+        `forget ${key}: ${r.status} ${r.code ?? ""} ${r.message ?? ""}`,
+      ).toContain(r.status);
+    }
+  } finally {
+    await owner.dispose();
+  }
+}
 
 test.describe("signed out", () => {
   test.use({ persona: null });
@@ -26,6 +55,11 @@ test.describe("owner, Arabic", () => {
 
   test.beforeEach(async ({ page }) => {
     await useLocale(page, "ar");
+  });
+
+  // Whatever the console uploaded from this Arabic browser must not outlive the test (see the head).
+  test.afterEach(async () => {
+    await forgetOwnerLanguage();
   });
 
   test("the dashboard mirrors: sidebar on the right, KPI strip present", async ({ page }) => {

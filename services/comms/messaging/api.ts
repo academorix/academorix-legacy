@@ -737,11 +737,19 @@ export async function notify(intents: readonly NotificationIntent[]) {
 
 const live = (m: Message) => m.retainUntil.getTime() > Date.now();
 
+/** Staff, and a safeguarding oversight reader, see the full role line; a family never does. */
+const staffView = (v: Viewer, oversight = false): boolean => v.isStaff || v.canOversee || oversight;
+
 function memberDetail(
   m: { userId: string; kind: string; minor: boolean },
   athleteIds: readonly string[],
   ctx: Ctx | null,
+  /** From `staffView(viewer)`. */
+  staff: boolean,
 ): string {
+  // A family viewer sees "Guardian" for a guardian and nothing for anyone else: the role line names
+  // children (and titles), and another child's first name never reaches a family (MB-4c).
+  if (!staff) return m.kind === "guardian" ? "Guardian" : "";
   if (m.kind === "guardian") {
     const kids = (ctx?.athletes ?? []).filter(
       (x) => athleteIds.includes(x.id) && x.guardianUserIds.includes(m.userId),
@@ -828,7 +836,7 @@ async function detail(
       name: x.name,
       kind: x.kind,
       copied: x.addedBy === "system",
-      detail: memberDetail(x, t.athleteIds, ctx),
+      detail: memberDetail(x, t.athleteIds, ctx, staffView(v, oversight)),
     })),
     athletes: t.athleteIds.map((id) => ({ id, name: names.get(id) ?? "Athlete" })),
     lastMessage: last
@@ -1176,7 +1184,7 @@ export const previewThread = api(
             name: m.name,
             kind: m.kind,
             copied: m.addedBy === "system",
-            detail: memberDetail(m, about, ctx),
+            detail: memberDetail(m, about, ctx, staffView(v)),
           })),
         },
       ]);

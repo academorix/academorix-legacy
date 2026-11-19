@@ -76,6 +76,17 @@ describe("threads under the safeguarding rules", () => {
     );
     threadId = t.id;
     expect(t.athletes.map((x) => x.name)).toEqual(["Adam Haddad"]);
+    // MB-4c: a family viewer's role lines are "Guardian" or empty, never a child's name; staff see
+    // the full role line.
+    const asFamily = await messaging.messageThread({ threadId }, { authData: w.guardian });
+    for (const m of asFamily.members) expect(["Guardian", ""]).toContain(m.detail);
+    const asStaff = await messaging.messageThread({ threadId }, { authData: w.headCoach });
+    expect(asStaff.members.some((m) => m.detail.endsWith("'s guardian"))).toBe(true);
+    const preview = await messaging.previewThread(
+      { userIds: [w.headCoach.userID] },
+      { authData: w.guardian },
+    );
+    for (const m of preview.members) expect(["Guardian", ""]).toContain(m.detail);
   });
 
   it("staff message colleagues in a thread about no child; families still see only their staff", async () => {

@@ -54,7 +54,13 @@ import { credentialsFor, loadSmsConfig, setSmsStatus } from "./sms-config";
 import { fixedTextWording, managedQuotaReached, unmetered } from "./quota";
 import { MESSAGE_LINK_DAYS, shorten } from "./short-links";
 import { renderCopy } from "./copy";
-import { DEFAULT_TIME_ZONE, familyCopy, hasFamilyCopy, type FamilyContext } from "./family-copy";
+import {
+  DEFAULT_TIME_ZONE,
+  familyCopy,
+  familyLocale,
+  hasFamilyCopy,
+  type FamilyContext,
+} from "./family-copy";
 import { staffCopy } from "./templates";
 import { smsText, textNotice } from "./text-copy";
 import { financeEmailPolicyFrom } from "./finance-email";
@@ -635,7 +641,7 @@ export async function familyContext(
     recipientDigits(tenantId, userId),
     academyZone(tenantId),
   ]);
-  return { locale, digits, timeZone };
+  return { locale: familyLocale(locale), digits, timeZone };
 }
 
 /** The built-in family wording for an intent, in its recipient's language; null = keep the producer's. */
@@ -944,7 +950,7 @@ export async function emailFor(
         ...frame,
         payerFirstName: first,
         invoiceNumber: String(d.number ?? d.invoiceId ?? ""),
-        athleteName: str(d.athleteName) ?? FAMILY[locale],
+        athleteName: str(d.athleteName) ?? FAMILY[familyLocale(locale)],
         amount: money(d, digits),
         // Billing day 1 (item 10, review L3): the due date before it is overdue ("due soon",
         // "due today"); the "Pay by" day (due + grace) only once it is overdue — as the push says.
@@ -962,7 +968,7 @@ export async function emailFor(
         ...frame,
         payerFirstName: first,
         invoiceNumber: String(d.number ?? d.invoiceId ?? ""),
-        athleteName: str(d.athleteName) ?? FAMILY[locale],
+        athleteName: str(d.athleteName) ?? FAMILY[familyLocale(locale)],
         amount: money(d, digits),
         reason:
           str(d.reason) ??
@@ -1016,7 +1022,7 @@ export async function emailFor(
       return renderEmail("session-change", {
         ...frame,
         change: n.kind === "session_cancelled" ? "cancelled" : "moved",
-        athleteName: str(d.athleteName) ?? CHILD[locale],
+        athleteName: str(d.athleteName) ?? CHILD[familyLocale(locale)],
         sessionTitle: String(d.title ?? n.title),
         when: String(d.startsAt ?? ""),
         previousWhen: str(d.previousStartsAt),
@@ -1037,7 +1043,7 @@ export async function emailFor(
             : n.kind === "document_rejected"
               ? "rejected"
               : "signature",
-        athleteFirstName: str(d.athleteFirstName) ?? CHILD[locale],
+        athleteFirstName: str(d.athleteFirstName) ?? CHILD[familyLocale(locale)],
         documentLabel: str(d.documentLabel) ?? n.title,
         dateLabel:
           n.kind === "document_expiring"
@@ -1052,7 +1058,7 @@ export async function emailFor(
     case "safeguarding.pickup_notice":
       return renderEmail("pickup-notice", {
         ...frame,
-        athleteName: str(d.athleteFirstName) ?? CHILD[locale],
+        athleteName: str(d.athleteFirstName) ?? CHILD[familyLocale(locale)],
         collectedBy: String(d.pickupBy ?? ""),
         at: str(d.localTime) ?? String(d.at ?? "").slice(11, 16),
         url,
@@ -1320,7 +1326,7 @@ export async function channelText(
     if (!hasFamilyCopy(n.category, n.kind)) return copy;
     const c = await context();
     const family = familyCopy(n.category, n.kind, n.data, {
-      locale: c.locale,
+      locale: familyLocale(c.locale),
       timeZone: c.timeZone ?? DEFAULT_TIME_ZONE,
       digits: c.digits ?? "latn",
     });
@@ -1733,7 +1739,7 @@ export async function publishDelivery(
   dl: Pick<DeliveryE, "id" | "recipientUserId" | "channel" | "provider" | "accountModel" | "units">,
   n: Pick<NotificationE, "category" | "data">,
   status: DeliveryUpdatedV1["status"],
-  error: string | null,
+  failure: string | null,
   at = new Date(),
 ) {
   const d = n.data as Record<string, unknown>;
@@ -1748,7 +1754,7 @@ export async function publishDelivery(
       recipientUserId: dl.recipientUserId,
       channel: dl.channel,
       status,
-      error,
+      error: failure,
       provider: dl.provider ?? null,
       accountModel: dl.accountModel ?? null,
       units: dl.units ?? null,

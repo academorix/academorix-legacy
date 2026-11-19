@@ -14,6 +14,7 @@ import { authAs } from "../../lib/synthetic-auth";
 import { recordSystemAudit } from "./audit-publish";
 import { publishBrandAsset } from "./brand-assets";
 import { isDerivable } from "./derive";
+import { hasPdfMagic, needsPdfMagic } from "./pdf-magic";
 import { careFiles } from "./bucket";
 import { FileRow, type FileEntity } from "./entities";
 import { fileDerive, fileQuarantined, fileUploaded, type FileUploadedV1 } from "./events";
@@ -164,6 +165,18 @@ export function guardDutyProvider(
       return verdict;
     },
   };
+}
+
+/**
+ * The content rules that sit in front of any provider (finding 47): a website download must start
+ * with `%PDF-`. A file that does not is `unscannable`: quarantined, removed, never downloadable,
+ * and the uploader hears it like any other refused file. Null = the provider decides.
+ */
+export async function contentVerdict(
+  f: Pick<FileEntity, "purpose" | "objectKey">,
+): Promise<Verdict | null> {
+  if (!needsPdfMagic(f.purpose)) return null;
+  return hasPdfMagic(await careFiles.download(f.objectKey)) ? null : "unscannable";
 }
 
 let scanOverride: ScanProvider | null = null;
@@ -333,7 +346,7 @@ export async function onFileUploaded(
   }
   let verdict: Verdict | null;
   try {
-    verdict = await provider.scan(f.objectKey);
+    verdict = (await contentVerdict(f)) ?? (await provider.scan(f.objectKey));
   } catch (e) {
     // A concurrent delivery decided first (and removed an infected object): settle like a redelivery.
     const now = await loadFile(msg.tenantId, msg.fileId);
@@ -370,7 +383,7 @@ export async function recheckScan(
     try {
       const f = await loadFile(tenantId, fileId);
       if (f?.status !== "scanning") return null; // decided elsewhere (sweep) or gone
-      const verdict = await provider.scan(f.objectKey);
+      const verdict = (await contentVerdict(f)) ?? (await provider.scan(f.objectKey));
       if (verdict) {
         await applyVerdict(tenantId, fileId, verdict, provider.name);
         return verdict;
@@ -443,7 +456,7 @@ export async function sweepScans(
         settled++;
         continue;
       }
-      const verdict = await provider.scan(r.object_key);
+      const verdict = (await contentVerdict(f)) ?? (await provider.scan(r.object_key));
       if (verdict) {
         await applyVerdict(tenantId, fileId, verdict, provider.name);
         settled++;

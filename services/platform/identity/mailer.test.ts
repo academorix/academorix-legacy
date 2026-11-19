@@ -40,10 +40,14 @@ describe("factor_added and factor_removed emails", () => {
         expect(out.html).toContain("/forgot-password");
 
         // Arabic has RTL and Arabic letters.
-        if (locale === "ar") {
-          expect(out.html).toContain('dir="rtl"');
-          expect(out.html).toMatch(/[\u0600-\u06FF]/);
-        }
+        expect(
+          locale !== "ar" || out.html.includes('dir="rtl"'),
+          "Arabic mail is right-to-left",
+        ).toBe(true);
+        expect(
+          locale !== "ar" || /[\u0600-\u06FF]/.test(out.html),
+          "Arabic mail has Arabic letters",
+        ).toBe(true);
 
         // Text part never contains the recipient address.
         expect(out.text).not.toContain("test@example.test");
@@ -123,4 +127,27 @@ describe("password_changed email", () => {
       "Your Academorix password was changed",
     );
   });
+});
+
+describe("step_up_code email", () => {
+  for (const locale of ["en", "ar", "ru"] as const)
+    it(`carries the code in the subject and the text in ${locale}`, async () => {
+      const out = await renderAuthEmail(
+        {
+          kind: "step_up_code",
+          to: "test@example.test",
+          code: "482913",
+          expiresInMinutes: 10,
+          dedupe: "x",
+        },
+        locale,
+      );
+      expect(out.subject).toContain("482913");
+      expect(out.text).toContain("482913");
+      expect(out.text).not.toContain("test@example.test");
+      expect(
+        locale !== "ar" || out.html.includes('dir="rtl"'),
+        "Arabic mail is right-to-left",
+      ).toBe(true);
+    });
 });

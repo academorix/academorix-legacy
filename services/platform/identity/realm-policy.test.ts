@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { refusedForRealmFactor } from "../../lib/principal-guard";
 import { hasFreshSecondFactor } from "../../lib/step-up";
 import { signInMethodForPath } from "./sign-in-method";
-import { judgeRealmSession } from "./realm-policy";
+import { judgeRealmSession, realmFactorProved } from "./realm-policy";
 
 /*
  * Sign-in by realm, step e: a realm's policy on a session bound to its host (pure rules; the
@@ -91,6 +91,51 @@ describe("realm session policy", () => {
     ).toMatchObject({ factorDue: false });
     expect(refusedForRealmFactor({ factorDue: true, tags: [] })).toBe(true);
     expect(refusedForRealmFactor({ factorDue: true, tags: ["personal"] })).toBe(false);
+  });
+
+  it("a code emailed for a step-up is not a second factor: the realm's requirement stays due", () => {
+    const emailed = { secondFactor: "email_code", secondFactorAt: ago(1) };
+    // An authority requires a factor by default; an organization that saved `everyone` does too.
+    const orgRequiring = {
+      ...defaultSignInPolicy("organization"),
+      secondFactor: "everyone" as const,
+    };
+    for (const policy of [authority, orgRequiring]) {
+      expect(judgeRealmSession(policy, facts(emailed), NOW)).toMatchObject({
+        ok: true,
+        factorDue: true,
+      });
+      // The same row after a real factor: authenticator, backup code or passkey.
+      for (const f of ["totp", "backup_code", "passkey"])
+        expect(
+          judgeRealmSession(policy, facts({ secondFactor: f, secondFactorAt: ago(1) }), NOW),
+        ).toMatchObject({ factorDue: false });
+    }
+    // The provider's own MFA still meets it, with or without an emailed code on the row.
+    expect(
+      judgeRealmSession(authority, facts({ ...emailed, providerMfa: true }), NOW),
+    ).toMatchObject({ factorDue: false });
+    // A policy that asks for none is unaffected.
+    expect(
+      judgeRealmSession({ ...authority, secondFactor: "off" }, facts(emailed), NOW),
+    ).toMatchObject({ factorDue: false });
+  });
+
+  it("realmFactorProved: the label decides, an unlabelled stamp counts, nothing does not", () => {
+    const f = (over: Partial<Parameters<typeof realmFactorProved>[0]>) => ({
+      secondFactor: null,
+      secondFactorAt: null,
+      providerMfa: false,
+      ...over,
+    });
+    expect(realmFactorProved(f({}))).toBe(false);
+    expect(realmFactorProved(f({ secondFactor: "email_code" }))).toBe(false);
+    expect(realmFactorProved(f({ secondFactor: "email_code", secondFactorAt: ago(1) }))).toBe(
+      false,
+    );
+    expect(realmFactorProved(f({ secondFactor: "passkey" }))).toBe(true);
+    expect(realmFactorProved(f({ secondFactorAt: ago(1) }))).toBe(true);
+    expect(realmFactorProved(f({ providerMfa: true }))).toBe(true);
   });
 
   it("uses the realm's step-up window, never over an hour", () => {

@@ -6,7 +6,9 @@ import { identity, tenancy } from "~encore/clients";
 
 import { testSlug } from "../../lib/testing";
 
+import { PREVIEW_OPERATOR } from "../../lib/seed/preview-operator";
 import { getAuth } from "./better-auth";
+import { demoAccountAllowed } from "./demo-accounts";
 import { db } from "./db";
 import { withUser } from "./membership-store";
 
@@ -35,6 +37,19 @@ const MAYA = {
 
 const signIn = async (email: string, password: string) =>
   code(getAuth().api.signInEmail({ body: { email, password } }));
+
+describe("the operator account (preview, and a local run for the dev seed)", () => {
+  const env = (name: string, type: string, cloud: string) => ({ name, type, cloud });
+  it("is admitted in previews and a local run, never staging or production", () => {
+    const op = PREVIEW_OPERATOR.email;
+    expect(demoAccountAllowed(op, env("pr-1", "ephemeral", "aws"))).toBe(true);
+    expect(demoAccountAllowed(op, env("local", "development", "local"))).toBe(true);
+    expect(demoAccountAllowed(op, env("staging", "development", "aws"))).toBe(false);
+    expect(demoAccountAllowed(op, env("production", "production", "aws"))).toBe(false);
+    // A cloud "development" environment is on the internet: the open seed is not allowed there.
+    expect(demoAccountAllowed(op, env("dev-shared", "development", "aws"))).toBe(false);
+  });
+});
 
 describe("ensureDemoAccount", () => {
   it("refuses any address outside the demo world", async () => {

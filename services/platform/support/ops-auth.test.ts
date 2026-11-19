@@ -343,6 +343,20 @@ describe("ops auth hardening (support)", () => {
     ]);
   });
 
+  it("the session lists website_content for an operator who holds it, with the rest of the roster row", async () => {
+    const web = await operatorWithCapabilities(["website_content"]);
+    expect((await support.supportSession({ authData: web })).capabilities).toEqual([
+      "website_content",
+    ]);
+    const both = await operatorWithCapabilities(["support", "website_content"]);
+    const s = await support.supportSession({ authData: both });
+    expect(s.operator).toBe(true);
+    expect([...s.capabilities].sort()).toEqual(["support", "website_content"]);
+    // Support alone never gains it, and a member sees none.
+    const member = await support.supportSession({ authData: W.owner });
+    expect(member.capabilities).toEqual([]);
+  });
+
   it("platform_config carries flags and the banner only; billing carries plan and trial only", async () => {
     const cfg = await operatorWithCapabilities(["platform_config"]);
     const bil = await operatorWithCapabilities(["billing"]);

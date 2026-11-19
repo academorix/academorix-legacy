@@ -1,10 +1,11 @@
 import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 
-import type { AuthData } from "../../lib/auth-data";
-import { can, tenantCaller } from "../../lib/authz";
+import { tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { getOrm } from "./orm";
+import { maySiteFees } from "./site-fees-rule";
+import { offerRefsState } from "./site-offers";
 
 /** A uuid list as one Postgres array literal for `= ANY(?::uuid[])` (the ORM would expand an array). */
 const pgArray = (uuids: readonly string[]): string => `{${uuids.join(",")}}`;
@@ -17,8 +18,9 @@ const pgArray = (uuids: readonly string[]): string => `{${uuids.join(",")}}`;
  *
  *   sitePlans            internal, no caller: marketing passes the tenant it resolved from the
  *                        website host (never client input) and the chosen refs. Active plans only.
- *   siteChoicesAllowed   internal, as the signed-in editor: a plan may be chosen, and a programme's
- *                        fee shown, only by someone who prices plans or runs finance (review F6).
+ *   siteChoicesAllowed   internal, as the signed-in editor: a plan, an offer or a camp may be
+ *                        chosen, and a programme's fee shown, only by someone who prices plans or
+ *                        runs finance (review F6, `maySiteFees`). Offers: site-offers.ts.
  */
 
 export interface SitePlanFacts {
@@ -36,10 +38,6 @@ const uuidOf = (ref: string): string | null => {
     return null;
   }
 };
-
-/** Who may put a price on the public website: the staff who price plans or run finance. */
-export const maySiteFees = (a: AuthData): boolean =>
-  can(a, "discounts.manage", null) || can(a, "finance.manage", null);
 
 export const sitePlans = api(
   { expose: false, method: "POST", path: "/internal/commerce/site-plans" },
@@ -75,22 +73,55 @@ export const sitePlans = api(
     }),
 );
 
-/** Of the plan refs, those the caller may put on the site; `fees` says whether any price may be. */
+/**
+ * Of the refs, those the caller may put on the site; `fees` says whether any price may be. Plans
+ * (`pln_…`), offers (`sibling`, `dsc_…`) and camps (`prd_…`) are all fees, so one rule: pricing or
+ * finance staff. `unavailable` (only when there is any) names an offer that has ended or is off,
+ * and a camp that is no longer sold: such a choice cannot be saved (board EditorSectionFees).
+ * `today` is the academy's day (`YYYY-MM-DD`); marketing reads its zone.
+ */
 export const siteChoicesAllowed = api(
   { expose: false, auth: true, method: "POST", path: "/internal/commerce/site-choices-allowed" },
-  async (req: { refs: string[] }): Promise<{ allowed: string[]; fees: boolean }> =>
+  async (req: {
+    refs: string[];
+    today?: string;
+  }): Promise<{
+    allowed: string[];
+    fees: boolean;
+    unavailable?: { ref: string; why: "ended" | "off" }[];
+  }> =>
     guard(async () => {
       const a = tenantCaller();
       if (!maySiteFees(a)) return { allowed: [], fees: false };
-      const ids = req.refs.slice(0, 200).flatMap((r) => uuidOf(r) ?? []);
-      if (!ids.length) return { allowed: [], fees: true };
-      const rows = await withTenant(await getOrm(), a, (em) =>
-        em.execute<{ id: string }[]>(
-          `SELECT id::text AS id FROM membership_plans WHERE tenant_id = ?::uuid AND id = ANY(?::uuid[])`,
-          [fromPublicId("tenant", a.tenantID), pgArray(ids)],
-        ),
+      const refs = req.refs.slice(0, 200);
+      const ids = refs.flatMap((r) => uuidOf(r) ?? []);
+      const others = refs.filter(
+        (r) => r === "sibling" || r.startsWith("dsc_") || r.startsWith("prd_"),
       );
-      const ok = new Set(rows.map((r) => toPublicId("plan", r.id)));
-      return { allowed: req.refs.filter((r) => ok.has(r)), fees: true };
+      if (!ids.length && !others.length) return { allowed: [], fees: true };
+      const today = req.today && /^\d{4}-\d{2}-\d{2}$/.test(req.today) ? req.today : undefined;
+      return withTenant(await getOrm(), a, async (em) => {
+        const rows = ids.length
+          ? await em.execute<{ id: string }[]>(
+              `SELECT id::text AS id FROM membership_plans WHERE tenant_id = ?::uuid AND id = ANY(?::uuid[])`,
+              [fromPublicId("tenant", a.tenantID), pgArray(ids)],
+            )
+          : [];
+        const ok = new Set(rows.map((r) => toPublicId("plan", r.id)));
+        const states = others.length
+          ? await offerRefsState(
+              em,
+              a.tenantID,
+              others,
+              today ?? new Date().toISOString().slice(0, 10),
+            )
+          : { exist: new Set<string>(), unavailable: [] };
+        for (const r of states.exist) ok.add(r);
+        return {
+          allowed: refs.filter((r) => ok.has(r)),
+          fees: true,
+          ...(states.unavailable.length ? { unavailable: states.unavailable } : {}),
+        };
+      });
     }),
 );

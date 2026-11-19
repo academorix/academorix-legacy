@@ -18,6 +18,7 @@ import {
   ENROL_START_PATHS,
   enrolmentDecision,
   enrolmentDecisionFor,
+  isOperatorSessionFactor,
   issueOperatorSignIn,
   OPERATOR_CODE_MAX_ATTEMPTS,
   OPERATOR_RESEND_SECONDS,
@@ -363,6 +364,13 @@ describe("passwordless Ops sign-in", () => {
 
   // --- enrolment -------------------------------------------------------------------------------
 
+  it("isOperatorSessionFactor: only totp, a backup code and a passkey count; an emailed code never does", () => {
+    for (const f of ["totp", "backup_code", "passkey"])
+      expect(isOperatorSessionFactor(f)).toBe(true);
+    for (const f of ["email_code", "", "sso", null, undefined])
+      expect(isOperatorSessionFactor(f)).toBe(false);
+  });
+
   it("enrolmentDecision: who may add a second factor", () => {
     const now = Date.parse("2026-11-13T12:00:00Z");
     const soon = "2026-11-14T12:00:00Z";
@@ -379,6 +387,12 @@ describe("passwordless Ops sign-in", () => {
     // never, even while "invited".
     expect(enrolmentDecision({ ...base, hasFactor: true })).toBe("not_invited");
     expect(enrolmentDecision({ ...base, hasFactor: true, enrolUntil: soon })).toBe("not_invited");
+    // An emailed step-up code (`email_code`) is a mailbox proof, never an operator factor: a session
+    // stamped with it is still a session with no factor (not allowed while not invited).
+    expect(enrolmentDecision({ ...base, hasFactor: true, sessionFactor: "email_code" })).toBe(
+      "not_invited",
+    );
+    expect(enrolmentDecision({ ...base, sessionFactor: "email_code" })).toBe("not_invited");
     // A session that proved a factor may add another.
     expect(enrolmentDecision({ ...base, hasFactor: true, sessionFactor: "passkey" })).toBe("allow");
   });

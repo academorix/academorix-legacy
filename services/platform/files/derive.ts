@@ -5,6 +5,7 @@ import decodeHeic from "heic-decode";
 import sharp from "sharp";
 
 import { publishBrandAsset } from "./brand-assets";
+import { SITE_IMAGE_PURPOSE } from "./site-image-purpose";
 import { careFiles, variantKey, variantMime } from "./bucket";
 import { FileRow, type FileEntity } from "./entities";
 import { fileDerive, type FileDeriveV1 } from "./events";
@@ -32,9 +33,21 @@ import { isSanitizedSvg, SVG_MIME } from "./svg-sanitize";
  */
 
 export const VARIANTS = ["256", "1024"] as const;
-export type Variant = (typeof VARIANTS)[number] | LogoIconVariant;
+/**
+ * An academy website picture (`site_image`, sites revamp content contract §2) gets five widths
+ * instead (`SITE_IMAGE_WIDTHS` in @academorix/domain: 192 for an avatar, then 480, 750, 960 and
+ * 1600 for a page): the public site asks for one of them through `GET /sites/image`, never for
+ * the original. Ascending; the last one is the largest, whose size the file row records.
+ */
+export const SITE_IMAGE_VARIANTS = ["192", "480", "750", "960", "1600"] as const;
+export type Variant =
+  | (typeof VARIANTS)[number]
+  | (typeof SITE_IMAGE_VARIANTS)[number]
+  | LogoIconVariant;
 export const isVariant = (v: string): v is Variant =>
-  (VARIANTS as readonly string[]).includes(v) || isLogoIconVariant(v);
+  (VARIANTS as readonly string[]).includes(v) ||
+  (SITE_IMAGE_VARIANTS as readonly string[]).includes(v) ||
+  isLogoIconVariant(v);
 
 const DERIVED_PURPOSES: ReadonlySet<string> = new Set([
   "profile_photo",
@@ -54,6 +67,8 @@ const DERIVED_PURPOSES: ReadonlySet<string> = new Set([
   "community_media",
   // A staff official photo (2026-11-14): shown only as its EXIF-free copy, signed by tenancy.
   "staff_official_photo",
+  // An academy website picture: the public only ever gets a derived width, EXIF / GPS stripped.
+  "site_image",
 ]);
 
 export const isDerivable = (f: Pick<FileEntity, "purpose" | "mime">): boolean =>
@@ -67,6 +82,17 @@ export const renderVariant = (bytes: Buffer, px: number): Promise<Buffer> =>
   sharp(bytes, { limitInputPixels: 64_000_000 })
     .rotate()
     .resize({ width: px, height: px, fit: "inside", withoutEnlargement: true })
+    .webp({ quality: 78 })
+    .toBuffer();
+
+/**
+ * One website width (`site_image`): `px` wide (never enlarged), at most twice as tall, WebP with
+ * no metadata, orientation baked in.
+ */
+export const renderWidthVariant = (bytes: Buffer, px: number): Promise<Buffer> =>
+  sharp(bytes, { limitInputPixels: 64_000_000 })
+    .rotate()
+    .resize({ width: px, height: px * 2, fit: "inside", withoutEnlargement: true })
     .webp({ quality: 78 })
     .toBuffer();
 
@@ -125,7 +151,10 @@ export async function deriveFile(tenantId: string, fileId: string): Promise<Vari
     em.findOne(FileRow, { id: fileId as never }),
   );
   if (!f || f.status !== "clean" || !isDerivable(f)) return [];
-  if (f.variants.length) return f.variants.filter(isVariant);
+  const isSite = f.purpose === SITE_IMAGE_PURPOSE;
+  // A website picture made before a width existed (750, 192) gets just the missing widths.
+  const missing = isSite ? SITE_IMAGE_VARIANTS.filter((v) => !f.variants.includes(v)) : [];
+  if (f.variants.length && !missing.length) return f.variants.filter(isVariant);
   const original = await careFiles.download(f.objectKey);
   const rendered: [Variant, Buffer][] = [];
   try {
@@ -134,6 +163,9 @@ export async function deriveFile(tenantId: string, fileId: string): Promise<Vari
       if (!isSanitizedSvg(original)) throw new Error("stored svg is not sanitised");
       for (const r of await renderSvgLogoVariants(original, VARIANTS))
         if (isVariant(r.name)) rendered.push([r.name, r.bytes]);
+    } else if (f.purpose === SITE_IMAGE_PURPOSE) {
+      // JPEG / PNG / WebP only (checked at upload): sharp's own decoders, no HEIC path.
+      for (const v of missing) rendered.push([v, await renderWidthVariant(original, Number(v))]);
     } else if (isHeic(original, f.mime)) {
       const pixels = await heicDecoder(original);
       for (const v of VARIANTS) rendered.push([v, await renderPixelsVariant(pixels, Number(v))]);
@@ -151,10 +183,24 @@ export async function deriveFile(tenantId: string, fileId: string): Promise<Vari
   }
   for (const [v, bytes] of rendered)
     await careFiles.upload(variantKey(f.objectKey, v), bytes, { contentType: variantMime(v) });
-  const done = rendered.map(([v]) => v);
+  const made = rendered.map(([v]) => v);
+  // A website picture keeps the widths it already had, in the list's order.
+  const done: Variant[] = isSite
+    ? SITE_IMAGE_VARIANTS.filter((v) => made.includes(v) || f.variants.includes(v))
+    : made;
+  // A website picture's size is its largest width's (the page sets width / height from it, so
+  // nothing shifts while it loads).
+  const largest = isSite ? rendered.find(([v]) => v === "1600")?.[1] : undefined;
+  const size = largest ? await sharp(largest).metadata() : null;
   const row = await withTenant(orm, { tenantID: tenantId }, async (em) => {
     const r = await em.findOne(FileRow, { id: fileId as never });
-    if (r) r.variants = done;
+    if (r) {
+      r.variants = done;
+      if (size?.width && size.height) {
+        r.width = size.width;
+        r.height = size.height;
+      }
+    }
     return r;
   });
   // Removed while we rendered: leave no orphaned copies behind.

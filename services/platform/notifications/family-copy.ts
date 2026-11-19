@@ -20,6 +20,14 @@ import { formatMoney } from "@academorix/domain";
 
 export type FamilyLocale = "en" | "ar" | "ru";
 
+/**
+ * The family wording exists in English, Arabic and Russian (the platform words in the other twelve
+ * languages arrive with wave 9): any other language's recipient reads English, in that language's
+ * mail frame. One place, so the day a language's family copy lands only this changes.
+ */
+export const familyLocale = (l: string | null | undefined): FamilyLocale =>
+  l === "ar" || l === "ru" ? l : "en";
+
 export interface FamilyContext {
   locale: FamilyLocale;
   /** The academy's IANA time zone (a bad one falls back to `DEFAULT_TIME_ZONE`). */
@@ -124,6 +132,21 @@ const render = (t: string, slots: Record<string, string>) =>
 
 /** The catalogue: variant id → words. A kind may have several variants (see `choose`). */
 const COPY: Record<string, Entry> = {
+  // Sites revamp: fixed words, the ask's id only (never the quote, a name or a child).
+  "documents.quote_permission_asked": {
+    en: {
+      title: "May we quote you?",
+      body: "The academy asks to share your feedback on its website. Open the app to choose how you are named, or say no.",
+    },
+    ar: {
+      title: "هل يمكننا اقتباس كلماتك؟",
+      body: "تطلب الأكاديمية مشاركة ملاحظاتك على موقعها الإلكتروني. افتح التطبيق لتختار كيف يظهر اسمك، أو لترفض.",
+    },
+    ru: {
+      title: "Можно вас процитировать?",
+      body: "Академия просит разрешения разместить ваш отзыв на своём сайте. Откройте приложение, чтобы выбрать, как вас подписать, или отказаться.",
+    },
+  },
   "payments.invoice_issued": {
     en: { title: "Invoice {{number}}", body: "{{amount}} — due {{dueOn}}." },
     ar: { title: "الفاتورة {{number}}", body: "{{amount}} — تاريخ الاستحقاق {{dueOn}}." },
@@ -521,6 +544,9 @@ function choose(key: string, d: Record<string, unknown>, c: FamilyContext): Chos
       return { id: key, slots: { title: text(d.title) }, needs: ["title"] };
     case "attendance.marked_absent":
     case "attendance.marked_late":
+      return { id: key, slots: {}, needs: [] };
+    case "documents.quote_permission_asked":
+      // Fixed words: the ask's id only, never the quote, a name or a child.
       return { id: key, slots: {}, needs: [] };
     case "attendance.absence_streak": {
       // The coaches' copy (no audience mark) keeps the producer's text.

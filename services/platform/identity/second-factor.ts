@@ -21,7 +21,7 @@ const BY_PATH: Readonly<Record<string, SecondFactor>> = {
   "/passkey/verify-authentication": "passkey",
 };
 
-const FACTORS: readonly string[] = ["totp", "backup_code", "passkey"];
+const FACTORS: readonly string[] = ["totp", "backup_code", "passkey", "email_code"];
 
 /** The factor a session created by the Better Auth endpoint at `path` was signed in with. */
 export function secondFactorForPath(path: string | null | undefined): SecondFactor | null {

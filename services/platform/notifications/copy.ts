@@ -7,7 +7,7 @@ import {
 import { EMAIL_LOCALES, type EmailLocale } from "@academorix/emails";
 import type { EntityManager } from "@mikro-orm/postgresql";
 
-import { formatInstant, type FamilyContext } from "./family-copy";
+import { familyLocale, formatInstant, type FamilyContext } from "./family-copy";
 import { NOTIFICATION_TEMPLATES } from "./templates";
 
 /*
@@ -144,7 +144,7 @@ export function applyCopy(
     defaultTitle: n.title,
     defaultBody: n.body,
   };
-  const ctx = local ? { locale, ...local } : undefined;
+  const ctx = local ? { locale: familyLocale(locale), ...local } : undefined;
   return {
     title: row.subject ? fill(row.subject, vars, ctx) : n.title,
     body: fill(row.body, vars, ctx),

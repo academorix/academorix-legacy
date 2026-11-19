@@ -10,7 +10,7 @@ import {
 import { testSlug } from "../../lib/testing";
 import { resolveAuth } from "./auth";
 import { getAuth } from "./better-auth";
-import { devSessionFactor, devSignInAllowed } from "./dev-sign-in";
+import { devSessionFactor, devSessionFreshFactor, devSignInAllowed } from "./dev-sign-in";
 
 describe("POST /dev/sign-in (local smoke-test sessions)", () => {
   it("is allowed only on Encore's local cloud in a development or test environment", () => {
@@ -101,6 +101,42 @@ describe("POST /dev/sign-in (local smoke-test sessions)", () => {
     expect(b.secondFactorAt ?? null).toBeNull();
     await expect(requireEnrolledSecondFactor(b, notEnrolled)).resolves.toBeUndefined();
     expect(hasFreshSecondFactor(b)).toBe(false);
+  });
+
+  it("a fresh second factor is stamped only when asked, only locally, and then a step-up passes", async () => {
+    for (const env of [
+      { cloud: "local", type: "development" },
+      { cloud: "local", type: "test" },
+    ]) {
+      expect(devSessionFreshFactor(env, true)).toBe(true);
+      expect(devSessionFreshFactor(env, false)).toBe(false);
+      expect(devSessionFreshFactor(env, undefined)).toBe(false);
+    }
+    for (const env of [
+      { cloud: "aws", type: "production" },
+      { cloud: "encore", type: "development" },
+      { cloud: "encore", type: "ephemeral" },
+      { cloud: "local", type: "production" },
+    ])
+      expect(devSessionFreshFactor(env, true), JSON.stringify(env)).toBe(false);
+
+    const email = `${testSlug("dev-fresh")}@example.test`;
+    await identity.createUser({
+      email,
+      name: "Fresh Person",
+      password: null,
+      givenName: "Fresh",
+      familyName: "Person",
+    });
+    const plain = await resolveAuth({
+      authorization: `Bearer ${(await identity.devSignIn({ email, secondFactor: true })).token}`,
+    });
+    expect(hasFreshSecondFactor(plain)).toBe(false);
+    const fresh = await resolveAuth({
+      authorization: `Bearer ${(await identity.devSignIn({ email, freshSecondFactor: true })).token}`,
+    });
+    expect(fresh.secondFactor).toBe("totp");
+    expect(hasFreshSecondFactor(fresh)).toBe(true);
   });
 
   it("lists only the demo accounts the dev seed created in this database", async () => {

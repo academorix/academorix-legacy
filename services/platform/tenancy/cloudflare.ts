@@ -24,6 +24,8 @@ export interface CustomHostname {
   sslStatus: string;
   /** Cloudflare's first validation / verification error, when stuck. */
   error: string | null;
+  /** When the issued certificate ends (ISO), once there is one. */
+  validUntil?: string | null;
 }
 
 /** The Cloudflare calls tenancy makes, injectable for tests. */
@@ -36,7 +38,12 @@ export interface CustomHostnames {
 interface CfResult {
   id: string;
   status?: string;
-  ssl?: { status?: string; validation_errors?: { message?: string }[] };
+  ssl?: {
+    status?: string;
+    validation_errors?: { message?: string }[];
+    expires_on?: string;
+    certificates?: { expires_on?: string }[];
+  };
   verification_errors?: string[];
 }
 
@@ -45,7 +52,15 @@ export const toCustomHostname = (r: CfResult): CustomHostname => ({
   status: r.status ?? "pending",
   sslStatus: r.ssl?.status ?? "pending",
   error: r.ssl?.validation_errors?.[0]?.message ?? r.verification_errors?.[0] ?? null,
+  validUntil: validUntilOf(r.ssl?.expires_on ?? r.ssl?.certificates?.[0]?.expires_on),
 });
+
+/** An ISO instant from Cloudflare's date, or null when it is absent or unreadable. */
+function validUntilOf(v: string | undefined): string | null {
+  if (!v) return null;
+  const t = Date.parse(v);
+  return Number.isNaN(t) ? null : new Date(t).toISOString();
+}
 
 /** The live client, or null when Cloudflare for SaaS isn't configured in this environment. */
 export function customHostnames(): CustomHostnames | null {

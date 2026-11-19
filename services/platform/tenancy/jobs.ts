@@ -15,6 +15,7 @@ import {
 } from "../../lib/workflow-runs";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
+import { domainHealthSweep } from "./domain-health";
 import { sweepCustomDomains } from "./domains";
 import { recoverDemoSeed } from "./demo-ops";
 import { dunningSweep } from "./dunning";
@@ -53,11 +54,18 @@ export const _erasureSweep = new CronJob("tenancy-erasure-sweep", {
   endpoint: erasureSweep,
 });
 
-/** Custom domains not live yet: DNS + certificate re-check for their first 72 h (ADR 0014 §7). */
+/** Custom domains not live yet: DNS + certificate re-check every 5 min for 14 days (ADR 0014 §7). */
 export const _customDomainSweep = new CronJob("tenancy-custom-domain-sweep", {
   title: "Re-check custom domains that aren't live yet",
-  every: "10m",
+  every: "5m",
   endpoint: sweepCustomDomains,
+});
+
+/** A live custom domain's daily health: DNS and certificate (domain-health.ts), 06:00 in Dubai. */
+export const _customDomainHealth = new CronJob("tenancy-custom-domain-health", {
+  title: "Check that live custom domains still have their records and certificate",
+  schedule: "0 2 * * *",
+  endpoint: domainHealthSweep,
 });
 
 /** Approved staff transfers whose effective date has come (row 2.13). */

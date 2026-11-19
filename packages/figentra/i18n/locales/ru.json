@@ -27121,5 +27121,14 @@
   "console.apps.r172.unlocked": "Доступно",
   "console.apps.r172.locked": "Закрыто, пока не подключено приложение",
   "console.settings.connectors.secretsTitle": "Ключи и секреты только для записи",
-  "console.settings.connectors.secretsNote": "После сохранения ключ или секрет больше не показывается. Его можно заменить, но не прочитать."
+  "console.settings.connectors.secretsNote": "После сохранения ключ или секрет больше не показывается. Его можно заменить, но не прочитать.",
+  "console.athletes.importUndo.title": "Отменить этот импорт",
+  "console.athletes.importUndo.body": "{count, plural, one {# спортсмен из этого импорта всё ещё активен.} few {# спортсмена из этого импорта всё ещё активны.} many {# спортсменов из этого импорта всё ещё активны.} other {# спортсмена из этого импорта всё ещё активны.}}",
+  "console.athletes.importUndo.action": "Отменить импорт",
+  "console.athletes.importUndo.confirmTitle": "Отменить этот импорт?",
+  "console.athletes.importUndo.confirmBody": "{count, plural, one {# спортсмен будет перенесён в архив.} few {# спортсмена будут перенесены в архив.} many {# спортсменов будут перенесены в архив.} other {# спортсмена будут перенесены в архив.}} Их можно восстановить с их страницы; семьи остаются без изменений.",
+  "console.athletes.importUndo.confirm": "{count, plural, one {Архивировать # спортсмена} few {Архивировать # спортсменов} many {Архивировать # спортсменов} other {Архивировать # спортсмена}}",
+  "console.athletes.importUndo.done": "{count, plural, one {# спортсмен перенесён в архив.} few {# спортсмена перенесены в архив.} many {# спортсменов перенесены в архив.} other {# спортсмена перенесены в архив.}} Их можно восстановить с их страницы.",
+  "console.athletes.importUndo.partly": "В архиве: {archived}; не удалось: {failed}. Попробуйте отменить ещё раз.",
+  "console.athletes.importUndo.nothing": "Отменять нечего: эти спортсмены уже в архиве."
 }

@@ -27119,5 +27119,14 @@
   "console.apps.r172.unlocked": "Unlocked",
   "console.apps.r172.locked": "Locked until an app is connected",
   "console.settings.connectors.secretsTitle": "Keys and secrets are write-only",
-  "console.settings.connectors.secretsNote": "Once saved, a key or secret is never shown again. You can replace it, not read it."
+  "console.settings.connectors.secretsNote": "Once saved, a key or secret is never shown again. You can replace it, not read it.",
+  "console.athletes.importUndo.title": "Undo this import",
+  "console.athletes.importUndo.body": "{count, plural, one {# athlete from this import is still active.} other {# athletes from this import are still active.}}",
+  "console.athletes.importUndo.action": "Undo this import",
+  "console.athletes.importUndo.confirmTitle": "Undo this import?",
+  "console.athletes.importUndo.confirmBody": "{count, plural, one {# athlete will be archived.} other {# athletes will be archived.}} You can restore them from their page; the families are left as they are.",
+  "console.athletes.importUndo.confirm": "{count, plural, one {Archive # athlete} other {Archive # athletes}}",
+  "console.athletes.importUndo.done": "{count, plural, one {# athlete archived.} other {# athletes archived.}} You can restore them from their page.",
+  "console.athletes.importUndo.partly": "{archived} archived; {failed} could not be archived. Try the undo again.",
+  "console.athletes.importUndo.nothing": "Nothing to undo: those athletes are already archived."
 }

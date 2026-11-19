@@ -27119,5 +27119,14 @@
   "console.apps.r172.unlocked": "مفعّلة",
   "console.apps.r172.locked": "مقفلة حتى يتم ربط تطبيق",
   "console.settings.connectors.secretsTitle": "المفاتيح والأسرار للكتابة فقط",
-  "console.settings.connectors.secretsNote": "بعد الحفظ لا يُعرض المفتاح أو السر مرة أخرى. يمكنك استبداله لكن لا يمكنك قراءته."
+  "console.settings.connectors.secretsNote": "بعد الحفظ لا يُعرض المفتاح أو السر مرة أخرى. يمكنك استبداله لكن لا يمكنك قراءته.",
+  "console.athletes.importUndo.title": "التراجع عن هذا الاستيراد",
+  "console.athletes.importUndo.body": "{count, plural, zero {لا يوجد لاعبون نشطون من هذا الاستيراد.} one {لاعب واحد من هذا الاستيراد ما زال نشطًا.} two {لاعبان من هذا الاستيراد ما زالا نشطين.} few {# لاعبين من هذا الاستيراد ما زالوا نشطين.} many {# لاعبًا من هذا الاستيراد ما زالوا نشطين.} other {# لاعب من هذا الاستيراد ما زالوا نشطين.}}",
+  "console.athletes.importUndo.action": "تراجع عن الاستيراد",
+  "console.athletes.importUndo.confirmTitle": "التراجع عن هذا الاستيراد؟",
+  "console.athletes.importUndo.confirmBody": "{count, plural, one {سيُؤرشف لاعب واحد.} two {سيُؤرشف لاعبان.} few {سيُؤرشف # لاعبين.} many {سيُؤرشف # لاعبًا.} other {سيُؤرشف # لاعب.}} يمكنك استعادتهم من صفحاتهم، وتبقى العائلات كما هي.",
+  "console.athletes.importUndo.confirm": "{count, plural, one {أرشفة لاعب واحد} two {أرشفة لاعبين} few {أرشفة # لاعبين} many {أرشفة # لاعبًا} other {أرشفة # لاعب}}",
+  "console.athletes.importUndo.done": "{count, plural, one {أُرشف لاعب واحد.} two {أُرشف لاعبان.} few {أُرشف # لاعبين.} many {أُرشف # لاعبًا.} other {أُرشف # لاعب.}} يمكنك استعادتهم من صفحاتهم.",
+  "console.athletes.importUndo.partly": "أُرشف {archived}، وتعذّرت أرشفة {failed}. أعد محاولة التراجع.",
+  "console.athletes.importUndo.nothing": "لا شيء للتراجع عنه: هؤلاء اللاعبون مؤرشفون بالفعل."
 }

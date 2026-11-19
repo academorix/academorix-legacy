@@ -33,17 +33,41 @@ export const INDEXABLE = /^https:\/\/(www\.)?academorix\.com$/.test(SITE_URL);
 
 export const SITE_NAME = "Academorix";
 
+/** The registered company behind the brand: its legal name and its seat (ISO country code). */
+export interface LegalEntity {
+  legalName: string;
+  addressLocality: string;
+  addressCountry: string;
+}
+
 /**
- * The registered company behind the brand, as the footer's legal notice and the legal pages
- * state it ("Academorix is a brand of Figentra Technologies LLC"). In the Organization
- * JSON-LD (SEO audit L13) Academorix is the node, this is its `legalName` and seat, and the
- * company is also named as its `parentOrganization`; change it only with those pages.
+ * The fallback for the registered company behind the brand, and the value `siteSettings.legalEntity`
+ * is seeded with. Sanity is the source (`legalEntityOf`): this is what the site states while the
+ * dataset has no `legalEntity` yet or a field of it is blank. The footer's legal notice and the
+ * legal pages state the same name ("Academorix is a brand of Figentra Technologies LLC"). In the
+ * Organization JSON-LD (SEO audit L13) Academorix is the node, this is its `legalName` and seat,
+ * and the company is also named as its `parentOrganization`.
  */
-export const LEGAL_ENTITY = {
+export const LEGAL_ENTITY: LegalEntity = {
   legalName: "Figentra Technologies LLC",
   addressLocality: "Ras Al Khaimah",
   addressCountry: "AE",
-} as const;
+};
+
+/**
+ * The legal entity to publish: each field of `siteSettings.legalEntity` when it holds text, else the
+ * code value in `LEGAL_ENTITY` (an older dataset has no such object, GROQ answers `null`).
+ */
+export function legalEntityOf(
+  fromSettings: Partial<Record<keyof LegalEntity, string | null>> | null | undefined,
+): LegalEntity {
+  const pick = (key: keyof LegalEntity) => fromSettings?.[key]?.trim() || LEGAL_ENTITY[key];
+  return {
+    legalName: pick("legalName"),
+    addressLocality: pick("addressLocality"),
+    addressCountry: pick("addressCountry"),
+  };
+}
 
 /**
  * Academorix's own social profiles, confirmed by the owner (2026-11-12): the Organization

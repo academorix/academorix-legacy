@@ -17,6 +17,11 @@ export const SITE_SETTINGS: SiteSettingsDoc = {
       "Schedules, squads, attendance, progress, safeguarding and payments for sports academies — one app for coaches, families and athletes and a console for owners.",
   },
   contact: { email: "hello@academorix.com" },
+  legalEntity: {
+    legalName: "Figentra Technologies LLC",
+    addressLocality: "Ras Al Khaimah",
+    addressCountry: "AE",
+  },
   social: [],
   footer: {
     tagline:

@@ -33,13 +33,13 @@ import {
 import { defineShareMeta } from "./share-meta";
 import {
   INDEXABLE,
-  LEGAL_ENTITY,
   PARENT_COMPANY_PROFILES,
   SITE_NAME,
   SITE_URL,
   SOCIAL_PROFILES,
   STORE_URLS,
   absoluteUrl,
+  legalEntityOf,
 } from "./site";
 import { verificationMeta } from "./verification";
 import { BRAND_GROUND, manifestPath, siteIcons } from "./web-app";
@@ -191,17 +191,22 @@ export function pathMetadata(
  * `sameAs`). The company is also its `parentOrganization`, with the company's own pages. The description is `siteSettings.seoDefaults`.
  */
 export function organizationLd(settings: SiteSettingsDoc, areaServed: readonly string[] = []) {
+  const entity = legalEntityOf({
+    legalName: stegaClean(settings.legalEntity?.legalName),
+    addressLocality: stegaClean(settings.legalEntity?.addressLocality),
+    addressCountry: stegaClean(settings.legalEntity?.addressCountry),
+  });
   return orgLd({
     id: organizationId(SITE_URL),
     name: SITE_NAME,
-    legalName: LEGAL_ENTITY.legalName,
+    legalName: entity.legalName,
     url: SITE_URL,
     logo: absoluteUrl("/brand/wordmark.light.svg"),
     description: stegaClean(settings.seoDefaults.organizationDescription),
     email: settings.contact.email,
     address: {
-      addressLocality: LEGAL_ENTITY.addressLocality,
-      addressCountry: LEGAL_ENTITY.addressCountry,
+      addressLocality: entity.addressLocality,
+      addressCountry: entity.addressCountry,
     },
     areaServed,
     sameAs: [
@@ -209,7 +214,7 @@ export function organizationLd(settings: SiteSettingsDoc, areaServed: readonly s
     ],
     // "Academorix is a brand of Figentra Technologies LLC": the company is the parent node,
     // and its own pages (LinkedIn, Meta) belong to it, not to the brand's `sameAs`.
-    parent: { name: LEGAL_ENTITY.legalName, sameAs: PARENT_COMPANY_PROFILES },
+    parent: { name: entity.legalName, sameAs: PARENT_COMPANY_PROFILES },
   });
 }
 

@@ -48,6 +48,16 @@ export interface SeoDefaults {
   softwareDescription: string;
 }
 
+/** The registered company behind the brand (Organization JSON-LD `legalName`, seat and parent). */
+export interface LegalEntityCopy {
+  /** The company's legal name, e.g. "Figentra Technologies LLC". */
+  legalName: string;
+  /** City of the seat, e.g. "Ras Al Khaimah". */
+  addressLocality: string;
+  /** ISO 3166-1 alpha-2 code of the seat's country, e.g. "AE". */
+  addressCountry: string;
+}
+
 export interface FooterCopy {
   tagline: string;
   motto: string;
@@ -819,6 +829,8 @@ export interface SiteSettingsDoc {
   ogImage?: SanityImageRef;
   seoDefaults: SeoDefaults;
   contact: ContactDetails;
+  /** The registered company. Optional until the dataset is re-seeded: `legalEntityOf` falls back to code. */
+  legalEntity?: LegalEntityCopy;
   social?: SocialLink[];
   footer: FooterCopy;
   chrome: ChromeCopy;

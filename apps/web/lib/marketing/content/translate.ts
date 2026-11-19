@@ -89,6 +89,10 @@ export const TECHNICAL_KEYS: ReadonlySet<string> = new Set([
   "anchor",
   "slug",
   "current",
+  // The registered company: a legal name, its city and country code are facts, never translated.
+  "legalName",
+  "addressLocality",
+  "addressCountry",
   "path",
   "language",
   "id",

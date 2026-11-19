@@ -290,7 +290,7 @@ jobs:
           set -euo pipefail
           ID="$(./wp.sh post create --post_type=page --post_status=publish --post_title=Widgets \
             --post_content='[academorix widget="timetable"]' --porcelain)"
-          curl -fsS "http://127.0.0.1:$PORT/?page_id=$ID" -o page.html
+          curl -fsSL "http://127.0.0.1:$PORT/?page_id=$ID" -o page.html
           grep -o '<academorix-timetable[^>]*>' page.html
           grep -o '<script[^>]*academorix-widgets-loader[^>]*>' page.html
           grep -Eq '<academorix-timetable [^>]*lang="en"' page.html
@@ -299,13 +299,16 @@ jobs:
           echo "The page carries the stored key and the academy's loader address."
       - name: PHP errors from the plugin in WordPress's log
         shell: bash
+        # The official image logs warnings, fatals and parse errors only (its error-logging.ini leaves out
+        # notices and deprecations, WP_DEBUG is off): notices and deprecations are covered by the wordpress-php
+        # job, which runs the plugin with error_reporting=-1.
         run: |
           docker logs "$WP_NAME" > wordpress.log 2>&1 || true
-          if grep -E 'PHP (Warning|Fatal error|Notice|Deprecated|Parse error)' wordpress.log | grep -i 'academorix'; then
-            echo "::error::the plugin raised a PHP error or notice in a real WordPress"
+          if grep -E 'PHP (Warning|Fatal error|Parse error)' wordpress.log | grep -i 'academorix'; then
+            echo "::error::the plugin raised a PHP warning, fatal or parse error in a real WordPress"
             exit 1
           fi
-          echo "no PHP warning, notice or fatal from the plugin"
+          echo "no PHP warning, fatal or parse error from the plugin in WordPress's log"
       - name: Summary
         if: always()
         shell: bash

@@ -21,6 +21,27 @@ type T = ReturnType<typeof useT>;
 /** The server writes a hire's line as this exact word; the page replaces it with the catalogue's word. */
 export const HIRED_LINE = "Hired";
 
+/** The catalogue's words for the fixed lines the server writes instead of a title (L2): a hire, a staff hold, a session with no group name. */
+export interface LineWords {
+  hired: string;
+  held: string;
+  session: string;
+}
+
+/** A fixed server line becomes the catalogue's word; a team's name stays as it is. */
+export function lineText(line: string | null | undefined, w: LineWords): string | undefined {
+  switch (line) {
+    case "Hired":
+      return w.hired;
+    case "Held":
+      return w.held;
+    case "Session":
+      return w.session;
+    default:
+      return line ?? undefined;
+  }
+}
+
 /** The list twin's groups, most urgent first. */
 export const GROUPS: readonly VenueLiveStatus[] = [
   "clash",
@@ -62,12 +83,12 @@ export function groupSpaces(spaces: readonly Space[], live: VenueLiveShape | nul
 export function toEngineLive(
   data: VenueLiveShape | undefined,
   clock: (iso: string) => string,
-  hired: string,
+  lineWords: LineWords,
 ): VenueLive | null {
   if (!data) return null;
   const spaces: VenueLive["spaces"] = {};
   for (const [id, s] of Object.entries(data.spaces)) {
-    const name = s.line === HIRED_LINE ? hired : s.line;
+    const name = lineText(s.line, lineWords);
     spaces[id] = {
       status: s.status,
       line: s.status === "next" && s.startsAt ? `${clock(s.startsAt)} ${name ?? ""}`.trim() : name,
@@ -118,6 +139,21 @@ export function momentToday(hour: number, timeZone: string, now = Date.now()): s
   return zonedWallToUtc(`${day}T${hh}:${mm}`, timeZone).toISOString();
 }
 
+/**
+ * The calendar date and the UTC offset (hours, quarter hours kept) of an instant in a zone: what the 3D sun
+ * needs to place itself over the venue's real spot. Taken from the data's own instant, never the clock.
+ */
+export function placeAt(
+  instant: string | number,
+  timeZone: string,
+): { date: string; utcOffset: number } {
+  const at = new Date(instant);
+  const local = utcToLocal(at, timeZone);
+  const wall = Date.parse(`${local.slice(0, 16)}:00Z`);
+  const minute = Math.floor(at.getTime() / 60_000) * 60_000;
+  return { date: local.slice(0, 10), utcOffset: Math.round(((wall - minute) / 3_600_000) * 4) / 4 };
+}
+
 /** A decimal hour as "17:30" (24 h; the slider's own text). */
 export const hhmm = (h: number) =>
   `${String(Math.floor(h)).padStart(2, "0")}:${String(Math.round((h % 1) * 60)).padStart(2, "0")}`;
@@ -134,3 +170,34 @@ export const sliderNow = (timeZone: string, now = Date.now()): number =>
   );
 
 export type { VenueLiveSpaceState };
+
+/**
+ * The floor to show after a space is chosen. A floor shown alone follows the choice. The Plan draws one floor even on
+ * "All floors" (the ground), so there a space on another floor brings its floor up; the 3D shows every floor and keeps
+ * "All floors". `level` is the floor shown alone (null = every floor); the answer is the new `level` (unchanged when
+ * nothing should move).
+ */
+export function floorAfterChoice(
+  level: number | null,
+  spaceLevel: number | null | undefined,
+  planShown: boolean,
+  hasLevels: boolean,
+): number | null {
+  if (spaceLevel == null || !hasLevels || level === spaceLevel) return level;
+  if (level !== null || (planShown && spaceLevel !== 0)) return spaceLevel;
+  return level;
+}
+
+/**
+ * Whether the page says "last updated at hh:mm": there is an answer to keep showing and the latest refresh failed, is
+ * paused, or the browser is offline. Without an answer there is nothing stale to show.
+ */
+export function isStale(input: {
+  isError: boolean;
+  online: boolean;
+  fetchStatus: "fetching" | "paused" | "idle";
+  hasData: boolean;
+}): boolean {
+  const offline = !input.online || input.fetchStatus === "paused";
+  return (input.isError || offline) && input.hasData;
+}

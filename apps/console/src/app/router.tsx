@@ -218,6 +218,10 @@ const VenueLive = named(
   () => import("@/components/dashboard/venue/live/venue-live-view"),
   "VenueLiveView",
 );
+const VenueWall = named(
+  () => import("@/components/dashboard/venue/wall/venue-wall-view"),
+  "VenueWallView",
+);
 const FacilityBookings = named(
   () => import("@/components/dashboard/facilities/bookings-view"),
   "BookingsView",
@@ -650,6 +654,12 @@ export const routes: RouteObject[] = [
         children: [
           { path: "front-desk/kiosk", element: fullPage("console.kiosk.title", <Kiosk />) },
         ],
+      },
+      // The Venue wall (Venue in 3D, G9): the venue alone on a big screen. Signed in and gated like the live
+      // page (`/venue`, same role and module check), but no shell and no activity beacon.
+      {
+        element: <KioskGate />,
+        children: [{ path: "venue/wall", element: fullPage("nav.item.venue", <VenueWall />) }],
       },
       {
         element: <ConsoleGate />,

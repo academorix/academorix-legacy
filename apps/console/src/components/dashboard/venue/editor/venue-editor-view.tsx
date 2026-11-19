@@ -2,6 +2,7 @@ import type { VenueScheduleSpace } from "@academorix/api";
 import type { Id } from "@academorix/domain";
 import {
   calibratePlacement,
+  checkPins,
   checkVenue,
   emptyVenue,
   linkSpace,
@@ -14,77 +15,63 @@ import {
   type Vec2,
   type VenueModel,
 } from "@academorix/venue";
-import {
-  ArrowLeft,
-  ArrowsExpand,
-  ArrowUturnCcwLeft,
-  ArrowUturnCwRight,
-  CircleExclamationFill,
-  Cube,
-  Flag,
-  LayersVertical,
-  LayoutColumns,
-  LayoutSideContentLeft,
-  LayoutSideContentRight,
-  Minus,
-  Plus,
-  Route,
-  Square,
-  SquareDashed,
-  VectorSquare,
-} from "@gravity-ui/icons";
-import { Button, Dropdown, Tooltip } from "@heroui/react";
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ComponentType,
-  type SVGProps,
-} from "react";
+import type { VenueView } from "@academorix/venue/scene";
+import { ArrowLeft, ArrowsExpand, Compass, Minus, Plus, Target } from "@gravity-ui/icons";
+import { Button, Dropdown } from "@heroui/react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 
 import { useMediaQuery } from "@/components/dashboard/crud/use-media-query";
 import { useLeaveGuard } from "@/components/dashboard/drawer/leave-guard";
-import { usePersistentFlag } from "@/components/dashboard/layout/page-shell";
 import { useShellChrome } from "@/components/dashboard/layout/shell-layout";
-import { ViewSegment } from "@/components/dashboard/layout/view-segment";
-import { ToolbarToggle } from "@/components/platform/toolbar-toggle";
+import { Notice as NoticeStrip } from "@/components/platform/notice";
 import { useT } from "@/lib/i18n";
 
 import { LazyVenue3D } from "../venue-3d";
+import { DockedPanel } from "./docked-panel";
 import { EditorAside, type AsideTab } from "./editor-aside";
 import { EditorLibrary, kindForResource } from "./editor-library";
 import { EditorPlan, type EditorPlanApi } from "./editor-plan";
+import { EditorToolbar, type MoreAction } from "./editor-toolbar";
 import { MetreField } from "./fields";
 import { plainName, useKindLabel } from "./kind-label";
+import { DEFAULT_LAYERS, type PlanLayers } from "./layers";
+import {
+  activeBuilding,
+  buildingAt,
+  levelOf,
+  multiLevelBuildings,
+  type BuildingLevels,
+} from "./level-view";
+import { PhoneSheet, type SheetState, type SheetView } from "./phone-sheet";
 import { placeKind } from "./place";
-import type { CalibrationPoints, EditorMode, EditorTool, Selection, Underlay } from "./types";
+import { SurfaceControls, type SurfaceControl } from "./surface-controls";
+import type { CalibrationPoints, EditorMode, EditorTool, Selection } from "./types";
+import { UnderlayKeepContext, useStoredUnderlay } from "./use-stored-underlay";
+import { usePanels, useElementWidth } from "./use-panels";
 import { useVenueDescribe } from "./use-venue-describe";
 import { useVenueEditor, type VenueEditor } from "./use-venue-editor";
+import { useVenueCrumb } from "../use-venue-crumb";
 
 /*
  * The venue editor (Venue in 3D, step 2; VENUE-3D-REQUIREMENTS E1, E3, E4, E7). Draw a venue to scale: pick a
  * space from the library, place it, move, turn and resize it with snapping; draw buildings and levels; trace
  * over a picture or a DXF; see the Plan and the 3D scene as you go; the draft saves itself and Publish makes it
  * live. A work surface (W1 to W12): the rail folds, no page header, one 48 px toolbar, the library docked at the
- * start and the aside at the end, both pushing the surface. Only a manager (the server's `canManage`) edits.
+ * start and the aside at the end, both resizable and pushing the surface (one bottom sheet on a narrow screen),
+ * the controls in one stack at the bottom end corner. Only a manager (the server's `canManage`) edits.
  * Places only: no person is drawn or named here.
  */
 
-const RAIL = 64;
-const LIST_W = 320;
-const ASIDE_W = 360;
-const SURFACE_MIN = 640;
 const NO_SPACES: VenueScheduleSpace[] = [];
 
-const TOOL_ICON: Record<EditorTool, ComponentType<SVGProps<SVGSVGElement>>> = {
-  select: SquareDashed,
-  building: VectorSquare,
-  gate: Flag,
-  path: Route,
-};
+/**
+ * The save found the draft changed on the server (the person's own edits are kept). `use-venue-editor` returns
+ * these two; read through a local type so this file compiles whichever side lands first.
+ */
+type Conflict = { serverDraftVersion: number } | null;
+type ConflictChoice = "keep-mine" | "use-server";
+type WithConflict = { conflict?: Conflict; resolveConflict?(choice: ConflictChoice): void };
 
 export function VenueEditorView() {
   const t = useT();
@@ -94,6 +81,7 @@ export function VenueEditorView() {
   useShellChrome("canvas", wide);
   const navigate = useNavigate();
   const editor = useVenueEditor(venueId);
+  useVenueCrumb(editor.summary?.name);
   const leave = useLeaveGuard(editor.dirty || editor.saveState === "saving");
   const back = `/academy/facilities/venue-bench?venue=${encodeURIComponent(venueId)}`;
 
@@ -256,45 +244,6 @@ function StartScreen({
 
 // --- the editor ---------------------------------------------------------------------------------
 
-function IconTip({
-  label,
-  icon: Icon,
-  onPress,
-  isDisabled,
-  pressed,
-  flip,
-  testId,
-  expanded,
-}: {
-  label: string;
-  icon: ComponentType<SVGProps<SVGSVGElement>>;
-  onPress(): void;
-  isDisabled?: boolean;
-  pressed?: boolean;
-  flip?: boolean;
-  testId?: string;
-  expanded?: boolean;
-}) {
-  return (
-    <Tooltip delay={300}>
-      <Button
-        isIconOnly
-        aria-expanded={expanded}
-        aria-label={label}
-        aria-pressed={pressed}
-        data-testid={testId}
-        isDisabled={isDisabled}
-        size="sm"
-        variant="ghost"
-        onPress={onPress}
-      >
-        <Icon aria-hidden className={`size-4 ${flip ? "rtl:-scale-x-100" : ""}`} />
-      </Button>
-      <Tooltip.Content>{label}</Tooltip.Content>
-    </Tooltip>
-  );
-}
-
 function EditorShell({
   editor,
   model,
@@ -314,33 +263,52 @@ function EditorShell({
   const [selectionRaw, setSelection] = useState<Selection>(null);
   const [hovered, setHovered] = useState<string | null>(null);
   const [snap, setSnap] = useState(true);
-  const [level, setLevel] = useState(0);
+  // the level each building shows: per building, never one number for all (outdoor spaces always show)
+  const [levelBy, setLevelBy] = useState<BuildingLevels>({});
+  const [layers, setLayers] = useState<PlanLayers>(DEFAULT_LAYERS);
   const [tab, setTab] = useState<AsideTab>("properties");
-  const [listOpen, setListOpen] = usePersistentFlag("academorix.venueEditor.list", true);
-  const [asideOpen, setAsideOpen] = usePersistentFlag("academorix.venueEditor.aside", true);
   const [no3d, setNo3d] = useState(false);
-  const [underlay, setUnderlay] = useState<Underlay | null>(null);
+  // the tracing picture: kept in this browser's own storage, never in the venue (E3)
+  const {
+    underlay,
+    setUnderlay,
+    keep: underlayKeep,
+  } = useStoredUnderlay(editor.summary?.venueId ?? "");
   const [aligning, setAligning] = useState(false);
   const [calibrating, setCalibrating] = useState(false);
   const [points, setPoints] = useState<CalibrationPoints>({ a: null, b: null });
   const planApi = useRef<EditorPlanApi>(null);
+  const view3d = useRef<VenueView | null>(null);
+  const [turned, setTurned] = useState(false);
 
-  // --- panels: docked, pushing the surface; never under 640 px of surface (W5) ----------------------
-  const roomy = useMediaQuery(`(min-width: ${RAIL + LIST_W + ASIDE_W + SURFACE_MIN}px)`);
-  const openList = (v: boolean) => {
-    setListOpen(v);
-    if (v && !roomy) setAsideOpen(false);
+  // the save found the draft changed elsewhere: the person's edits stay; they choose (kept apart from the hook's type)
+  const { conflict = null, resolveConflict } = editor as VenueEditor & WithConflict;
+
+  // --- panels: docked, resizable, pushing the surface; one bottom sheet when narrow (W5, W10) --------
+  const root = useRef<HTMLDivElement>(null);
+  const container = useElementWidth(root);
+  const panels = usePanels(container);
+  const [sheet, setSheet] = useState<SheetState>("peek");
+  const [sheetView, setSheetView] = useState<SheetView>("list");
+  const listShown = panels.sheet ? sheet !== "peek" && sheetView === "list" : panels.list.open;
+  const asideShown = panels.sheet ? sheet !== "peek" && sheetView === "aside" : panels.aside.open;
+  const showSheet = useCallback((view: SheetView) => {
+    setSheetView(view);
+    setSheet((cur) => (cur === "peek" ? "half" : cur));
+  }, []);
+  const toggleSheet = (view: SheetView) => {
+    if (sheet !== "peek" && sheetView === view) setSheet("peek");
+    else showSheet(view);
   };
-  const openAside = useCallback(
-    (v: boolean) => {
-      setAsideOpen(v);
-      if (v && !roomy) setListOpen(false);
-    },
-    [roomy, setAsideOpen, setListOpen],
-  );
-  useEffect(() => {
-    if (!roomy && listOpen && asideOpen) setListOpen(false);
-  }, [roomy, listOpen, asideOpen, setListOpen]);
+  const { sheet: sheetMode, aside: asidePanel, setOpen: setPanelOpen } = panels;
+  const openAside = useCallback(() => {
+    if (sheetMode) showSheet("aside");
+    else if (!asidePanel.open) setPanelOpen("aside", true);
+  }, [asidePanel.open, setPanelOpen, sheetMode, showSheet]);
+  const openAsideOn = (next: AsideTab) => {
+    setTab(next);
+    openAside();
+  };
 
   // --- derived --------------------------------------------------------------------------------------
   const schedule: VenueScheduleSpace[] = editor.shape?.scheduleSpaces ?? NO_SPACES;
@@ -353,15 +321,7 @@ function EditorShell({
     [model, schedule],
   );
   const failing = tally(checks).fail;
-  const levelList = useMemo(
-    () =>
-      model.buildings.reduce(
-        (best, b) => (b.levels.length > best.length ? b.levels : best),
-        [] as VenueModel["buildings"][number]["levels"],
-      ),
-    [model.buildings],
-  );
-  const activeLevel = Math.min(level, Math.max(0, levelList.length - 1));
+  const pins = useMemo(() => checkPins(model, checks), [model, checks]);
   const selection: Selection = useMemo(() => {
     const s = selectionRaw;
     if (!s) return null;
@@ -380,19 +340,37 @@ function EditorShell({
     const b = model.buildings.find((x) => x.id === buildingId);
     return b ? `${b.name} · ${b.levels[lv]?.name ?? ""}` : null;
   };
+  const setLevel = useCallback(
+    (buildingId: string, level: number) => setLevelBy((cur) => ({ ...cur, [buildingId]: level })),
+    [],
+  );
+  const levelBuilding = activeBuilding(model, selection);
+  const nameBuilding = multiLevelBuildings(model).length > 1;
 
   const select = useCallback(
     (s: Selection) => {
       setSelection(s);
       if (!s) return;
       setTab("properties");
-      openAside(true);
+      openAside();
       if (s.type === "space") {
         const sp = model.spaces.find((x) => x.id === s.id);
-        if (sp && sp.level !== null) setLevel(sp.level);
+        // choosing a room on another floor shows that floor of its building
+        if (sp?.buildingId && sp.level !== null) setLevel(sp.buildingId, sp.level);
       }
     },
-    [model.spaces, openAside],
+    [model.spaces, openAside, setLevel],
+  );
+  // a row of the list (or of the checks) flies the plan to its shape and chooses it (W9)
+  const selectAndShow = useCallback(
+    (s: Selection) => {
+      select(s);
+      if (s?.type === "space") {
+        const sp = model.spaces.find((x) => x.id === s.id);
+        if (sp) planApi.current?.panTo([sp.rect[0] + sp.rect[2] / 2, sp.rect[1] + sp.rect[3] / 2]);
+      }
+    },
+    [model.spaces, select],
   );
 
   // "Describe it" (E5): the Assistant's draft waits here until "Use this draft" (one undoable step)
@@ -402,7 +380,7 @@ function EditorShell({
     editor.commit,
     () => {
       setSelection(null);
-      setLevel(0);
+      setLevelBy({});
     },
     editor.undo,
   );
@@ -450,11 +428,13 @@ function EditorShell({
         plainName(kindLabel(kindKey)),
         model.spaces.map((s) => s.name),
       );
+    // a room goes on the floor its building is showing; outdoors it has no floor
+    const inside = buildingAt(model, at);
     const r = placeKind(
       model,
       kindKey,
       at,
-      { level: activeLevel, snap, parentId, name },
+      { level: inside ? levelOf(levelBy, inside) : 0, snap, parentId, name },
       nextSpaceId,
     );
     if (!r) return;
@@ -489,7 +469,6 @@ function EditorShell({
   };
 
   // --- toolbar --------------------------------------------------------------------------------------
-  const saveText = t(`console.venueEditor.save.${editor.saveState}`);
   const blocked = failing > 0;
   const outline = model.plot.outline;
   const plotOrigin: Vec2 = [
@@ -505,6 +484,10 @@ function EditorShell({
     : aligning
       ? t("console.venueEditor.hint.align")
       : t(`console.venueEditor.hint.${tool}`);
+  const onMore = (action: MoreAction) => {
+    if (action === "snap") setSnap((on) => !on);
+    else openAsideOn(action === "underlay" ? "underlay" : "describe");
+  };
 
   const threeD = useMemo(() => ({ explode: false, isolate: null as number | null }), []);
   const nameOf = useCallback(
@@ -512,298 +495,344 @@ function EditorShell({
     [model.spaces],
   );
 
-  return (
-    <div className="flex h-full min-h-0 w-full" data-testid="venue-editor">
-      {listOpen ? (
-        <aside
-          aria-label={t("console.venueEditor.list")}
-          className="flex h-full w-80 shrink-0 flex-col border-e border-separator bg-surface"
-        >
-          <EditorLibrary
-            hovered={hovered}
-            levelName={levelName}
-            model={model}
-            schedule={schedule}
-            selection={selection}
-            onHover={setHovered}
-            onLink={(rid) => {
-              if (selection?.type === "space") editor.commit(linkSpace(model, selection.id, rid));
-            }}
-            onPlaceKind={(k) => place(k, centre())}
-            onPlaceUnplaced={(r) =>
-              place(kindForResource(r.kind), centre(), { name: r.name, link: r.id })
-            }
-            onSelect={select}
-          />
-        </aside>
-      ) : null}
+  // --- the controls: one stack at the bottom end corner of each surface (W8) -----------------------
+  const planControls: SurfaceControl[] = [
+    {
+      id: "zoomIn",
+      label: t("console.venueBench.control.zoomIn"),
+      icon: Plus,
+      keys: ["+"],
+      run: () => planApi.current?.zoomBy(1.4),
+    },
+    {
+      id: "zoomOut",
+      label: t("console.venueBench.control.zoomOut"),
+      icon: Minus,
+      keys: ["-"],
+      run: () => planApi.current?.zoomBy(0.7),
+    },
+    {
+      id: "fitPlot",
+      label: t("console.venueEditor.control.fitPlot"),
+      icon: Target,
+      testId: "fit-plot",
+      run: () => planApi.current?.fit(),
+    },
+    {
+      id: "fitAll",
+      label: t("console.venueEditor.control.fitAll"),
+      icon: ArrowsExpand,
+      testId: "fit-all",
+      run: () => planApi.current?.fitAll(),
+    },
+  ];
+  const threeDControls: SurfaceControl[] = [
+    {
+      id: "zoomIn",
+      label: t("console.venueBench.control.zoomIn"),
+      icon: Plus,
+      run: () => view3d.current?.zoomBy(0.7),
+    },
+    {
+      id: "zoomOut",
+      label: t("console.venueBench.control.zoomOut"),
+      icon: Minus,
+      run: () => view3d.current?.zoomBy(1.4),
+    },
+    {
+      id: "fitPlot",
+      label: t("console.venueEditor.control.fitPlot"),
+      icon: Target,
+      run: () => view3d.current?.fitAll(),
+    },
+    {
+      // only while the view is turned: a plan never turns, so it has none
+      id: "north",
+      label: t("console.venueBench.control.north"),
+      icon: Compass,
+      hidden: !turned,
+      run: () => {
+        view3d.current?.resetNorth();
+        setTurned(false);
+      },
+    },
+  ];
 
-      <section aria-label={surfaceTitle} className="flex min-w-0 flex-1 flex-col">
-        <div className="flex h-12 shrink-0 items-center gap-1.5 border-b border-separator px-2">
-          <IconTip
-            expanded={listOpen}
-            flip
-            icon={LayoutSideContentLeft} // rtl-mirrored: IconTip flips it with rtl:-scale-x-100
-            label={t("console.venueEditor.toggleList")}
-            onPress={() => openList(!listOpen)}
-          />
-          <IconTip
-            flip
-            icon={ArrowLeft} // rtl-mirrored: IconTip flips it with rtl:-scale-x-100
-            label={t("console.venueEditor.backToVenue")}
-            onPress={back}
-          />
-          <span className="max-w-48 truncate type-label" title={venue}>
-            {venue}
-          </span>
-          <span
-            className={`hidden whitespace-nowrap type-caption md:inline ${editor.saveState === "failed" ? "text-danger" : "text-muted"}`}
-            data-testid="save-state"
-            role="status"
-          >
-            {saveText}
-          </span>
-          <IconTip
-            flip
-            icon={ArrowUturnCcwLeft} // rtl-mirrored: IconTip flips it with rtl:-scale-x-100
-            isDisabled={!editor.history?.canUndo}
-            label={t("console.venueEditor.undo")}
-            testId="undo"
-            onPress={editor.undo}
-          />
-          <IconTip
-            flip
-            icon={ArrowUturnCwRight} // rtl-mirrored: IconTip flips it with rtl:-scale-x-100
-            isDisabled={!editor.history?.canRedo}
-            label={t("console.venueEditor.redo")}
-            testId="redo"
-            onPress={editor.redo}
-          />
-          <ViewSegment
-            ariaLabel={t("console.venueEditor.tools")}
-            options={(["select", "building", "gate", "path"] as const).map((k) => ({
-              id: k,
-              icon: TOOL_ICON[k],
-              textValue: t(`console.venueEditor.tool.${k}`),
-              label: <span className="sr-only">{t(`console.venueEditor.tool.${k}`)}</span>,
-            }))}
+  // --- the panels' contents, the same in a docked panel or in the sheet ---------------------------
+  const library = (
+    <EditorLibrary
+      hovered={hovered}
+      levelName={levelName}
+      model={model}
+      schedule={schedule}
+      selection={selection}
+      onHover={setHovered}
+      onLink={(rid) => {
+        if (selection?.type === "space") editor.commit(linkSpace(model, selection.id, rid));
+      }}
+      onPlaceKind={(k) => place(k, centre())}
+      onPlaceUnplaced={(r) =>
+        place(kindForResource(r.kind), centre(), { name: r.name, link: r.id })
+      }
+      onSelect={selectAndShow}
+    />
+  );
+  const aside = (
+    <EditorAside
+      aligning={aligning}
+      calibrating={calibrating}
+      checks={checks}
+      commit={editor.commit}
+      describe={describe}
+      layers={layers}
+      levels={levelBy}
+      model={model}
+      plotOrigin={plotOrigin}
+      plotWidth={plotWidth}
+      points={points}
+      schedule={schedule}
+      selection={selection}
+      tab={tab}
+      underlay={underlay}
+      onAligning={(on) => {
+        setAligning(on);
+        if (on) {
+          setTool("select");
+          setCalibrating(false);
+        }
+      }}
+      onApplyScale={applyScale}
+      onCalibrating={startCalibrating}
+      onLayers={setLayers}
+      onLevel={setLevel}
+      onSelect={selectAndShow}
+      onTab={setTab}
+      onUnderlay={setUnderlay}
+    />
+  );
+
+  // --- the one line under the toolbar: the more serious notice stays (conflict, then a held Publish) ---
+  const strip = conflict ? (
+    <NoticeStrip
+      actions={
+        <>
+          <Button
+            data-testid="conflict-keep"
             size="sm"
-            value={tool}
-            onChange={(v) => {
+            variant="secondary"
+            onPress={() => void resolveConflict?.("keep-mine")}
+          >
+            {t("console.venueEditor.conflict.keepMine")}
+          </Button>
+          <Button
+            data-testid="conflict-server"
+            size="sm"
+            variant="secondary"
+            onPress={() => void resolveConflict?.("use-server")}
+          >
+            {t("console.venueEditor.conflict.useServer")}
+          </Button>
+        </>
+      }
+      data-testid="draft-conflict"
+      kind="warning"
+      layout="banner"
+    >
+      {t("console.venueEditor.conflict.body")}
+    </NoticeStrip>
+  ) : blocked ? (
+    <NoticeStrip
+      actions={
+        <Button size="sm" variant="secondary" onPress={() => openAsideOn("checks")}>
+          {t("console.venueEditor.checks.see")}
+        </Button>
+      }
+      kind="warning"
+      layout="banner"
+    >
+      {t("console.venueEditor.publishBlocked", { n: failing })}
+    </NoticeStrip>
+  ) : no3d && mode !== "plan" ? (
+    <NoticeStrip kind="info" layout="banner">
+      {t("console.venueEditor.no3d")}
+    </NoticeStrip>
+  ) : null;
+
+  return (
+    <UnderlayKeepContext.Provider value={underlayKeep}>
+      <div ref={root} className="flex h-full min-h-0 w-full" data-testid="venue-editor">
+        {panels.sheet ? null : (
+          <DockedPanel
+            container={container}
+            label={t("console.venueEditor.list")}
+            max={panels.list.max}
+            open={panels.list.open}
+            otherOpenWidth={panels.aside.open ? panels.aside.width : 0}
+            side="start"
+            spec={panels.list.spec}
+            testId="editor-list"
+            width={panels.list.width}
+            onWidth={(w) => panels.setWidth("list", w)}
+          >
+            {library}
+          </DockedPanel>
+        )}
+
+        <section aria-label={surfaceTitle} className="flex min-w-0 flex-1 flex-col">
+          <EditorToolbar
+            asideOpen={asideShown}
+            building={levelBuilding}
+            canRedo={Boolean(editor.history?.canRedo)}
+            canUndo={Boolean(editor.history?.canUndo)}
+            failing={failing}
+            levels={levelBy}
+            listOpen={listShown}
+            mode={mode}
+            nameBuilding={nameBuilding}
+            no3d={no3d}
+            publishing={editor.publishing}
+            saveState={editor.saveState}
+            snap={snap}
+            tool={tool}
+            venue={venue}
+            onBack={back}
+            onLevel={setLevel}
+            onMode={setMode}
+            onMore={onMore}
+            onPublish={() => void editor.publish()}
+            onRedo={editor.redo}
+            onTool={(v) => {
               setTool(v);
               if (v !== "select") setAligning(false);
             }}
+            onToggleAside={() =>
+              panels.sheet ? toggleSheet("aside") : panels.setOpen("aside", !panels.aside.open)
+            }
+            onToggleList={() =>
+              panels.sheet ? toggleSheet("list") : panels.setOpen("list", !panels.list.open)
+            }
+            onUndo={editor.undo}
           />
-          <ToolbarToggle isSelected={snap} onChange={setSnap}>
-            {t("console.venueEditor.snap")}
-          </ToolbarToggle>
-          <span className="flex-1" />
-          <ViewSegment
-            ariaLabel={t("console.venueEditor.mode")}
-            options={[
-              { id: "plan", label: t("console.venueEditor.modePlan"), icon: Square },
-              { id: "side", label: t("console.venueEditor.modeSide"), icon: LayoutColumns },
-              { id: "3d", label: t("console.venueEditor.mode3d"), icon: Cube, isDisabled: no3d },
-            ]}
-            size="sm"
-            value={mode}
-            onChange={setMode}
-          />
-          {blocked ? (
-            <span
-              className="hidden whitespace-nowrap type-caption text-danger xl:inline"
-              id="publish-reason"
-            >
-              {t("console.venueEditor.publishBlocked", { n: failing })}
-            </span>
-          ) : null}
-          <Button
-            aria-describedby={blocked ? "publish-reason" : undefined}
-            data-testid="publish"
-            isDisabled={blocked}
-            isPending={editor.publishing}
-            size="sm"
-            variant="primary"
-            onPress={() => void editor.publish()}
-          >
-            {t("console.venueEditor.publish")}
-          </Button>
-          <IconTip
-            expanded={asideOpen}
-            flip
-            icon={LayoutSideContentRight} // rtl-mirrored: IconTip flips it with rtl:-scale-x-100
-            label={t("console.venueEditor.toggleAside")}
-            onPress={() => openAside(!asideOpen)}
-          />
-        </div>
+          {strip}
 
-        {no3d && mode !== "plan" ? (
-          <p className="border-b border-separator px-4 py-2 type-small text-muted" role="status">
-            {t("console.venueEditor.no3d")}
-          </p>
-        ) : null}
-        {blocked ? (
-          <p
-            className="flex items-center gap-2 border-b border-separator px-4 py-1.5 type-small text-danger xl:hidden"
-            role="status"
-          >
-            <CircleExclamationFill aria-hidden className="size-4 shrink-0" />
-            {t("console.venueEditor.publishBlocked", { n: failing })}
-          </p>
-        ) : null}
-
-        <div className="relative flex min-h-0 flex-1">
-          {showPlan ? (
-            <div
-              className={`relative min-w-0 ${show3d ? "flex-1 border-e border-separator" : "flex-1"}`}
-            >
-              <EditorPlan
-                aligning={aligning}
-                api={planApi}
-                ariaLabel={t("console.venueEditor.planOf", { venue })}
-                buildingLabel={(name, n) =>
-                  n > 1 ? t("console.venueEditor.buildingLabel", { name, n }) : name
-                }
-                calibration={
-                  calibrating
-                    ? {
-                        points,
-                        onPoint: (pt) =>
-                          setPoints((cur) =>
-                            !cur.a || (cur.a && cur.b) ? { a: pt, b: null } : { a: cur.a, b: pt },
-                          ),
-                      }
-                    : null
-                }
-                commit={editor.commit}
-                hovered={hovered}
-                labelOf={nameOf}
-                level={activeLevel}
-                model={model}
-                selection={selection}
-                snap={snap}
-                tool={tool}
-                underlay={underlay}
-                onDropKind={(k, at) => place(k, at)}
-                onHover={setHovered}
-                onSelect={select}
-                onTool={setTool}
-                onUnderlay={setUnderlay}
-              />
-              <span className="pointer-events-none absolute bottom-3 start-3 flex max-w-[60%] flex-col gap-1">
-                <span className="w-fit rounded-control bg-overlay px-2 py-1 type-caption text-muted">
-                  {t("console.venueEditor.planScale", {
-                    w: model.plot.size[0],
-                    d: model.plot.size[1],
-                  })}
-                </span>
-                <span
-                  className="w-fit rounded-control bg-overlay px-2 py-1 type-caption text-foreground"
-                  role="status"
-                >
-                  {hint}
-                </span>
-              </span>
-              {/* controls: bottom end corner, one stack (W8) */}
-              <div className="absolute bottom-3 end-3 flex flex-col gap-1 rounded-surface border border-separator bg-overlay p-1 shadow-[var(--overlay-shadow)]">
-                <IconTip
-                  icon={Plus}
-                  label={t("console.venueBench.control.zoomIn")}
-                  onPress={() => planApi.current?.zoomBy(1.4)}
+          <div className="relative flex min-h-0 flex-1">
+            {showPlan ? (
+              <div
+                className={`relative min-w-0 ${show3d ? "flex-1 border-e border-separator" : "flex-1"}`}
+              >
+                <EditorPlan
+                  aligning={aligning}
+                  api={planApi}
+                  ariaLabel={t("console.venueEditor.planOf", { venue })}
+                  pins={pins}
+                  arrivalKey={editor.summary?.venueId ?? venue}
+                  buildingLabel={(name, n) =>
+                    n > 1 ? t("console.venueEditor.buildingLabel", { name, n }) : name
+                  }
+                  calibration={
+                    calibrating
+                      ? {
+                          points,
+                          onPoint: (pt) =>
+                            setPoints((cur) =>
+                              !cur.a || (cur.a && cur.b) ? { a: pt, b: null } : { a: cur.a, b: pt },
+                            ),
+                        }
+                      : null
+                  }
+                  commit={editor.commit}
+                  hovered={hovered}
+                  labelOf={nameOf}
+                  layers={layers}
+                  levels={levelBy}
+                  model={model}
+                  selection={selection}
+                  snap={snap}
+                  tool={tool}
+                  underlay={underlay}
+                  onDropKind={(k, at) => place(k, at)}
+                  onHover={setHovered}
+                  onSelect={select}
+                  onTool={setTool}
+                  onUnderlay={setUnderlay}
                 />
-                <IconTip
-                  icon={Minus}
-                  label={t("console.venueBench.control.zoomOut")}
-                  onPress={() => planApi.current?.zoomBy(0.7)}
-                />
-                <IconTip
-                  icon={ArrowsExpand}
-                  label={t("console.venueBench.control.fit")}
-                  onPress={() => planApi.current?.fit()}
-                />
-              </div>
-            </div>
-          ) : null}
-          {show3d ? (
-            <div className="relative min-w-0 flex-1">
-              <LazyVenue3D
-                hour={17}
-                hovered={hovered}
-                labelOf={nameOf}
-                levels={threeD}
-                model={model}
-                reducedMotion={reduce}
-                selected={selection?.type === "space" ? selection.id : null}
-                onHover={setHovered}
-                onSelect={(id) => select(id ? { type: "space", id } : null)}
-                onUnavailable={() => setNo3d(true)}
-                onView={() => undefined}
-              />
-            </div>
-          ) : null}
-          {levelList.length > 1 ? (
-            <div
-              aria-label={t("console.venueBench.levels")}
-              className="absolute start-3 top-3 flex flex-col gap-1 rounded-surface border border-separator bg-overlay p-1"
-              role="group"
-            >
-              {levelList
-                .map((l, k) => ({ l, k }))
-                .reverse()
-                .map(({ l, k }) => (
-                  <Button
-                    key={`${l.id}-${k}`}
-                    isIconOnly
-                    aria-label={t("console.venueBench.levelNamed", { name: l.name })}
-                    aria-pressed={activeLevel === k}
-                    data-testid={`level-${k}`}
-                    size="sm"
-                    variant={activeLevel === k ? "secondary" : "ghost"}
-                    onPress={() => setLevel(k)}
+                {/* the scale and the one-line hint: bottom start corner (W5) */}
+                <span className="pointer-events-none absolute bottom-3 start-3 flex max-w-[60%] flex-col gap-1">
+                  <span className="w-fit rounded-control bg-overlay px-2 py-1 type-caption text-muted">
+                    {t("console.venueEditor.planScale", {
+                      w: model.plot.size[0],
+                      d: model.plot.size[1],
+                    })}
+                  </span>
+                  <span
+                    className="w-fit rounded-control bg-overlay px-2 py-1 type-caption text-foreground"
+                    role="status"
                   >
-                    {l.short}
-                  </Button>
-                ))}
-              <LayersVertical aria-hidden className="mx-auto size-4 text-muted" />
-            </div>
-          ) : null}
-        </div>
-      </section>
+                    {hint}
+                  </span>
+                </span>
+                <SurfaceControls items={planControls} />
+              </div>
+            ) : null}
+            {show3d ? (
+              <div
+                className="relative min-w-0 flex-1"
+                // turning the view by dragging is what "reset north" undoes; the engine has no pose to read
+                onPointerMove={(e) => {
+                  if (e.buttons && !turned) setTurned(true);
+                }}
+              >
+                <LazyVenue3D
+                  hour={17}
+                  hovered={hovered}
+                  labelOf={nameOf}
+                  levels={threeD}
+                  model={model}
+                  reducedMotion={reduce}
+                  selected={selection?.type === "space" ? selection.id : null}
+                  onHover={setHovered}
+                  onSelect={(id) => select(id ? { type: "space", id } : null)}
+                  onUnavailable={() => setNo3d(true)}
+                  onView={(v) => {
+                    view3d.current = v;
+                    if (!v) setTurned(false);
+                  }}
+                />
+                <SurfaceControls items={threeDControls} />
+              </div>
+            ) : null}
+          </div>
 
-      {asideOpen ? (
-        <aside
-          aria-label={t("console.venueEditor.aside")}
-          className="flex h-full w-[360px] shrink-0 flex-col border-s border-separator bg-surface"
-        >
-          <EditorAside
-            aligning={aligning}
-            calibrating={calibrating}
-            checks={checks}
-            commit={editor.commit}
-            describe={describe}
-            model={model}
-            plotOrigin={plotOrigin}
-            plotWidth={plotWidth}
-            points={points}
-            schedule={schedule}
-            selection={selection}
-            tab={tab}
-            underlay={underlay}
-            onAligning={(on) => {
-              setAligning(on);
-              if (on) {
-                setTool("select");
-                setCalibrating(false);
-              }
-            }}
-            onApplyScale={applyScale}
-            onCalibrating={startCalibrating}
-            onSelect={select}
-            onTab={setTab}
-            onUnderlay={setUnderlay}
-          />
-        </aside>
-      ) : null}
-    </div>
+          {panels.sheet ? (
+            <PhoneSheet
+              aside={aside}
+              count={model.spaces.length}
+              list={library}
+              state={sheet}
+              view={sheetView}
+              onState={setSheet}
+              onView={setSheetView}
+            />
+          ) : null}
+        </section>
+
+        {panels.sheet ? null : (
+          <DockedPanel
+            container={container}
+            label={t("console.venueEditor.aside")}
+            max={panels.aside.max}
+            open={panels.aside.open}
+            otherOpenWidth={panels.list.open ? panels.list.width : 0}
+            side="end"
+            spec={panels.aside.spec}
+            testId="editor-aside"
+            width={panels.aside.width}
+            onWidth={(w) => panels.setWidth("aside", w)}
+          >
+            {aside}
+          </DockedPanel>
+        )}
+      </div>
+    </UnderlayKeepContext.Provider>
   );
 }

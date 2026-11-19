@@ -12,6 +12,9 @@ import { AiMark } from "@/components/platform/ai-mark";
 import { useT } from "@/lib/i18n";
 
 import { DescribePanel } from "./describe-panel";
+import { AsideLayers } from "./editor-layers";
+import type { PlanLayers } from "./layers";
+import type { BuildingLevels } from "./level-view";
 import { PropertiesPanel } from "./properties-panel";
 import type { CalibrationPoints, Selection, Underlay } from "./types";
 import { UnderlayPanel } from "./underlay-panel";
@@ -19,7 +22,9 @@ import type { VenueDescribe } from "./use-venue-describe";
 
 /*
  * The aside (W5): Properties of the selection, the venue's Checks live, and the tracing Underlay. Details of a
- * chosen shape open here and never in a dialog (W7).
+ * chosen shape open here and never in a dialog (W7). With nothing chosen, Properties holds what belongs to the
+ * surface itself: the layers of the plan, the level of each building and the full legend, then the plot's own
+ * settings.
  */
 
 export type AsideTab = "properties" | "checks" | "underlay" | "describe";
@@ -57,6 +62,10 @@ export function EditorAside(p: {
   points: CalibrationPoints;
   onApplyScale(realMetres: number): void;
   describe: VenueDescribe;
+  layers: PlanLayers;
+  onLayers(next: PlanLayers): void;
+  levels: BuildingLevels;
+  onLevel(buildingId: string, level: number): void;
 }) {
   const t = useT();
   const c = tally(p.checks);
@@ -84,6 +93,17 @@ export function EditorAside(p: {
         </Tabs.Tab>
       </Tabs.List>
       <Tabs.Panel className="min-h-0 flex-1 overflow-y-auto px-4 pb-6" id="properties">
+        {p.selection ? null : (
+          <AsideLayers
+            layers={p.layers}
+            levels={p.levels}
+            model={p.model}
+            underlay={p.underlay}
+            onLayers={p.onLayers}
+            onLevel={p.onLevel}
+            onUnderlay={p.onUnderlay}
+          />
+        )}
         <PropertiesPanel
           commit={p.commit}
           model={p.model}

@@ -138,8 +138,46 @@ test("session call sites reset the brand: sign-out, expiry, signed-out cold star
   const code = read("../src/lib/console-session.tsx");
   assert.match(code, /setEnded\("signed_out"\);\s*clearAcademyBrand\(\)/);
   assert.match(code, /setEnded\("expired"\);[\s\S]*?clearAcademyBrand\(\)/);
-  assert.match(code, /if \(!v\) clearAcademyBrand\(\{ keepLive: false \}\)/);
+  assert.match(code, /if \(!v\) \{\s*clearAcademyBrand\(\{ keepLive: false \}\)/);
   assert.match(code, /clearAcademyBrand\(\{ keepLive: true \}\)/);
+});
+
+test("the venue editor's browser data ends with an explicit sign-out and when another person signs in, never at expiry", () => {
+  const code = read("../src/lib/console-session.tsx");
+  // explicit sign-out: cleared
+  assert.match(
+    code,
+    /setEnded\("signed_out"\);\s*clearAcademyBrand\(\);[\s\S]*?await forgetVenueLocalData\(\);\s*clear\(\);/,
+  );
+  // ...and the sign-out WAITS for it (F38): the clearing returns a promise that never rejects
+  assert.match(code, /const forgetVenueLocalData = \(\): Promise<void> =>/);
+  assert.match(code, /\.then\(\(\) => undefined\)\s*\.catch\(\(\) => undefined\)/);
+  // a person signing in: whatever belongs to anybody else goes, this person's own stays
+  assert.match(code, /forgetOthersVenueLocalData\(who\.user\.id\)/);
+  assert.match(code, /m\.purgeOthersLocalData\(userId\)/);
+  // expiry (the gate's effect): the tracing picture goes (the sensitive item), the unsaved drafts stay: the only copy
+  const expiry = code.slice(
+    code.indexOf("rememberExpiredEmail(lastEmail)"),
+    code.indexOf("clear();", code.indexOf('setEnded("expired")')),
+  );
+  assert.match(expiry, /forgetVenueUnderlays\(\);\s*setEnded\("expired"\)/);
+  assert.doesNotMatch(expiry, /forgetVenueLocalData|forgetOthersVenueLocalData/);
+  assert.match(code, /m\.clearVenueUnderlays\(\)/);
+  const core = read("../src/components/dashboard/venue/editor/local-data-core.ts");
+  const underlays = core.slice(core.indexOf("export async function clearVenueUnderlays"));
+  assert.match(underlays.slice(0, underlays.indexOf("}")), /clearAllUnderlays\(\)/);
+  assert.doesNotMatch(underlays.slice(0, underlays.indexOf("}")), /mirrorPurge/); // the drafts stay
+  const cold = code.slice(code.indexOf("if (!v) {"), code.indexOf("setSignedIn(v)"));
+  assert.match(cold, /clearAcademyBrand\(\{ keepLive: false \}\)/);
+  assert.doesNotMatch(cold, /forgetVenueLocalData|forgetOthersVenueLocalData/);
+  // the full clear is called once: at the explicit sign-out
+  assert.equal((code.match(/forgetVenueLocalData\(\)/g) ?? []).length, 1);
+});
+
+test("the venue editor no longer clears its data on a brand reset (which also fires at expiry)", () => {
+  const code = read("../src/components/dashboard/venue/editor/local-data.ts");
+  assert.doesNotMatch(code, /BRAND_RESET_EVENT|clearVenueLocalData\(\)/);
+  assert.match(code, /purgeOthersLocalData\(userId\)/);
 });
 
 test("the console gate drops a stored brand that is not the session's academy", () => {

@@ -1,4 +1,10 @@
-import { planDrawing, type MarkOp, type VenueLive, type VenueModel } from "@academorix/venue";
+import {
+  planDrawing,
+  type MarkOp,
+  type VenueLive,
+  type VenueModel,
+  type VenuePin,
+} from "@academorix/venue";
 import { useMemo, type KeyboardEvent } from "react";
 
 /*
@@ -21,6 +27,12 @@ export interface VenuePlanProps {
   live?: VenueLive | null;
   /** The live page: the words of a chip over a space (null = no chip). Needs `live`. */
   chip?: (spaceId: string) => string | null;
+  /**
+   * A failed or doubtful check pinned to its space (`checkPins`). Only the pins on this level and outdoors are drawn. A
+   * pin is a button that selects its space; a fail is a filled disc, a warning an open ring, both carry a mark, so
+   * colour is never the only signal.
+   */
+  pins?: readonly VenuePin[];
 }
 
 const f = (v: number) => Math.round(v * 100) / 100;
@@ -210,6 +222,29 @@ export function VenuePlan(p: VenuePlanProps) {
                 );
               })
           : null}
+        {p.pins
+          ?.filter((pin) => pin.levelIndex === null || pin.levelIndex === p.level)
+          .map((pin) => {
+            const r = Math.max(1.3, W / 80);
+            return (
+              <g
+                key={pin.id}
+                aria-label={pin.message}
+                className="venue-plan__pin"
+                data-level={pin.level}
+                role="button"
+                tabIndex={0}
+                transform={`translate(${f(pin.x)} ${f(pin.y)})`}
+                onClick={() => pin.spaceId && p.onSelect(pin.spaceId)}
+                onKeyDown={pin.spaceId ? key(pin.spaceId) : undefined}
+              >
+                <circle r={r} />
+                <text dominantBaseline="central" fontSize={r * 1.5} textAnchor="middle">
+                  !
+                </text>
+              </g>
+            );
+          })}
         {d.gates.map((g) => (
           <line
             key={g.id}

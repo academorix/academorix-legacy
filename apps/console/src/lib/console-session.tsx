@@ -167,6 +167,33 @@ export async function desktopSessionSettled(): Promise<boolean> {
   return !isDesktop() || (await resumePendingEnd(desktopEnd)) !== "pending";
 }
 
+/**
+ * What the Venue editor keeps in this browser (a tracing picture, unsaved drafts: never uploaded) ends with an explicit
+ * sign-out and with a different person signing in, like the academy's brand. When a session merely EXPIRES only the
+ * tracing picture goes (the sensitive item); the mirrored draft stays: it is the only copy of the person's unsaved
+ * work and the same person comes back to it. A signed-out cold start clears nothing (it cannot tell an expiry from a
+ * sign-out made in another tab). Loaded only now, so the editor's code is not part of the first load.
+ */
+const forgetVenueLocalData = (): Promise<void> =>
+  import("@/components/dashboard/venue/editor/local-data-core")
+    .then((m) => m.clearVenueLocalData())
+    .then(() => undefined)
+    .catch(() => undefined);
+
+/** A session expired: the tracing picture goes, the unsaved drafts stay (they are the person's only copy). */
+const forgetVenueUnderlays = (): void => {
+  void import("@/components/dashboard/venue/editor/local-data-core")
+    .then((m) => m.clearVenueUnderlays())
+    .catch(() => undefined);
+};
+
+/** A person signed in: whatever the editor kept for anybody else goes; this person's own (any academy) stays. */
+const forgetOthersVenueLocalData = (userId: string): void => {
+  void import("@/components/dashboard/venue/editor/local-data-core")
+    .then((m) => m.purgeOthersLocalData(userId))
+    .catch(() => undefined);
+};
+
 const SessionContext = createContext<ConsoleSession | null>(null);
 
 export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
@@ -194,7 +221,9 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
     }).then((v) => {
       if (!live) return;
       // A session that ended while the browser was closed leaves the last academy's stored theme.
-      if (!v) clearAcademyBrand({ keepLive: false });
+      if (!v) {
+        clearAcademyBrand({ keepLive: false });
+      }
       setSignedIn(v);
     });
     return () => {
@@ -245,6 +274,7 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
     if (unauthenticated) {
       // Spec 044, 9.1: the expiry screen keeps the email filled (this tab only).
       rememberExpiredEmail(lastEmail);
+      forgetVenueUnderlays();
       setEnded("expired");
     }
     // The academy's brand does not outlive its session: the sign-in page that follows is neutral.
@@ -287,6 +317,8 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
       // A new session never inherits the last academy's stored brand (A then B: no flash of A).
       // Storage only: the page's own (workspace) brand stays as the person sees it now.
       clearAcademyBrand({ keepLive: true });
+      // The editor's local data of anybody else on this browser goes; this person's own stays (V4).
+      forgetOthersVenueLocalData(who.user.id);
       await qc.cancelQueries().catch(() => undefined);
       qc.clear();
       qc.setQueryData(queryKeys.me, who);
@@ -390,6 +422,8 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
     } finally {
       setEnded("signed_out");
       clearAcademyBrand();
+      // Sign-out WAITS for the editor's local data to be cleared (never a failure: a blocked store is logged nowhere).
+      await forgetVenueLocalData();
       clear();
       // Remote config (spec 042): the academies' Member Configs go; the Bootstrap Config stays.
       clearMemberCaches();

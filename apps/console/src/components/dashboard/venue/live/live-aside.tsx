@@ -9,7 +9,7 @@ import { formatTime, formatTimeRange } from "@/components/dashboard/datetime";
 import { useT } from "@/lib/i18n";
 
 import { STATUS_COLOR } from "./live-list";
-import { countText, HIRED_LINE, type Words } from "./live-state";
+import { countText, HIRED_LINE, lineText, type LineWords, type Words } from "./live-state";
 
 /*
  * The aside (W5, W7): Now (the figures of the moment) and Details (the chosen space: what is on, what comes
@@ -24,6 +24,7 @@ export interface LiveAsideProps {
   data: VenueLiveShape | undefined;
   live: VenueLive | null;
   words: Words;
+  lineWords: LineWords;
   counted: boolean;
   /** "Now" or the moment shown ("17:30"), in the academy's clock. */
   momentLabel: string;
@@ -112,7 +113,7 @@ function DetailsPanel(p: LiveAsideProps) {
   if (!p.space)
     return <p className="pt-4 type-small text-muted">{t("console.venue.details.choose")}</p>;
   const l = liveLabel(p.space.id, p.live);
-  const line = row?.line === HIRED_LINE ? p.words.hired : row?.line;
+  const line = lineText(row?.line, p.lineWords);
   const counts = countText(row?.count, p.counted, t);
   return (
     <div className="flex flex-col gap-4 pt-2" data-testid="space-details">
@@ -169,7 +170,10 @@ function DetailsPanel(p: LiveAsideProps) {
                   {formatTimeRange(u.startsAt, u.endsAt)}
                 </span>
                 <span className="type-caption text-muted">
-                  {[t(`console.venue.upcoming.${u.kind}`), u.line === HIRED_LINE ? null : u.line]
+                  {[
+                    t(`console.venue.upcoming.${u.kind}`),
+                    u.line === HIRED_LINE ? null : lineText(u.line, p.lineWords),
+                  ]
                     .filter(Boolean)
                     .join(" · ")}
                 </span>

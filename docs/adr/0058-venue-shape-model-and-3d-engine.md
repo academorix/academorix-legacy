@@ -95,3 +95,17 @@ checks and a phone all read the same document.
 - Weak devices: three quality steps chosen by the device, a step down when the frame rate stays under 30, and the
   Plan with the same content when there is no WebGL or the person asks for reduced motion (G10, G11).
 - Phones reuse the engine only after the frame-rate test passes on a mid-range phone (step 8).
+
+## As built (17 Nov 2026, lane venue-build; not yet checked by the check lane)
+
+- The model, engine, bench, editor, live page, Assistant draft and wall (`/venue/wall`) are in the tree; the facilities
+  service holds drafts and versions with the draft version in the UPDATE (two saves on one version cannot both win),
+  coalesced autosave audit, and a restore that keeps unpublished work.
+- **Privacy rule added by building it (L2):** the live wire carries a team's name or a fixed word ("Session", "Held",
+  "Hired"), never a session's or a hold's free-text title. Names in the model are refused when they hold an email or a
+  phone number (D7).
+- The 3D library is still loaded only when 3D opens; the bundle budget now fails when the first-load files contain
+  three.js and carries a separate limit for the 3D chunks (a placeholder, to be tightened after the first build).
+- Not built yet: satellite and tracing on a provider's picture (the map decision stands: our own tiles for the map, Esri
+  World Imagery to look at, tracing on the academy's own picture first), drawing from a picture (the AI service takes
+  no image yet), the phone app, Oversight and Planner surfaces, issues on the plan and the Building layer.

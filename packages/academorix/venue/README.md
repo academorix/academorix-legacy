@@ -27,3 +27,32 @@ scene from one set of data. Nobody models by hand; people are never drawn.
 - `pnpm --filter @academorix/venue pictures`: T3, the picture test. Six fixed views of each sample (plus "inside the pool" for the two with a pool) in Chromium
   (software WebGL), compared with `picture/approved/*.webp`; a side-by-side report in `picture/out/report.html`.
   Reporting mode by default; `--blocking` once the pictures are stable; `pictures:approve` after a person looked.
+
+## What a host does with the view (`createVenueView`, `@academorix/venue/scene`)
+
+| Call or option | What it is for |
+| --- | --- |
+| `setModel(model)` | builds the scene; a cleared selection or hover is reported through `onSelect(null)` / `onHover(null)` |
+| `setPlace({ pin, bearingDeg, date, utcOffset })` | the sun and shadows for the venue's own place and day (the defaults apply only when nothing is passed) |
+| `setTime(hour)`, `setLive(live)` | the hour on the slider; what is on now (counts and words only, never a person) |
+| `setLevels({ explode, isolate })` | levels lifted apart, one level alone |
+| `quality` option, `setQuality(q)` | `high`, `medium`, `low` or `auto`; `auto` starts from the device (`initialQuality`) and steps down by itself under 30 frames a second |
+| `setWall(true)` | the slow orbit for a reception screen: no controls, no picking |
+| `onContextLost`, `onContextRestored` | the browser took the graphics away: the host falls back to the Plan |
+| `dispose()` | frees geometries, instanced buffers, shadow maps, lights, shared textures, painter canvases and forces the context loss; call it on unmount |
+
+`anchors()` returns reused objects: a host that keeps one must copy it.
+
+## What the checks say (`checkVenue`)
+
+Sizes per kind (named rule sets), overlaps, plot and building bounds, links to schedule spaces, and, since 17 Nov: a
+space's run-off crossing a path, a space on a gate's opening, a path or gate outside the plot, a fixture inside a
+pitch (all fail), and a path ending inside a space's run-off (a warning). Names, uses and gate notes that hold an email,
+a link with credentials or a run of 7 or more digits are refused by the schema (`holdsContact`, D7); `spec` keys are
+limited to what a kind declares (unknown ones are dropped on read, `validateForWrite` names them).
+
+## Boundary
+
+`@academorix/venue` imports no other workspace package, and no React. Services use the root export only; three.js is
+reached through `./scene` from code loaded when 3D is opened (a build check fails if the console's first load contains
+it, and the 3D chunks have their own limit in `ci/scripts/console-bundle-budget.json`).

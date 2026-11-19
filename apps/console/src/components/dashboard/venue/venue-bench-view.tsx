@@ -7,6 +7,7 @@ import {
 import type { VenueStatus } from "@academorix/api";
 import type { Id } from "@academorix/domain";
 import {
+  checkPins,
   checkVenue,
   choosableSpaces,
   kindOf,
@@ -17,7 +18,7 @@ import {
   type CheckResult,
   type VenueModel,
 } from "@academorix/venue";
-import type { SceneCounts, VenueView } from "@academorix/venue/scene";
+import type { Quality, SceneCounts, VenueView } from "@academorix/venue/scene";
 import {
   CircleCheckFill,
   CircleInfo,
@@ -26,6 +27,7 @@ import {
   Copy,
   Cube,
   Ellipsis,
+  Gear,
   LayersVertical,
   LayoutColumns,
   LayoutSideContentLeft,
@@ -57,11 +59,15 @@ import { useMediaQuery } from "@/components/dashboard/crud/use-media-query";
 import { usePersistentFlag } from "@/components/dashboard/layout/page-shell";
 import { useShellChrome } from "@/components/dashboard/layout/shell-layout";
 import { useUrlView, ViewSegment } from "@/components/dashboard/layout/view-segment";
+import { ErrorState } from "@/components/platform/error-state";
 import { notify } from "@/components/platform/notify";
 import { useT } from "@/lib/i18n";
 
+import { floorAfterChoice } from "./live/live-state";
+import { useStored } from "./live/use-stored";
 import { LazyVenue3D } from "./venue-3d";
 import { VenuePlan } from "./venue-plan";
+import { benchPlace } from "./wall/bench-place";
 
 /*
  * The Venue bench (Venue in 3D, step 1; VENUE-3D-REQUIREMENTS 9.3): a developer tool that opens any venue of
@@ -84,6 +90,12 @@ const RAIL = 64;
 const LIST_W = 320;
 const ASIDE_W = 360;
 const SURFACE_MIN = 640;
+
+/** The bench keeps its own 3D quality choice, apart from the live page's. */
+const BENCH_QUALITY_KEY = "academorix.venueBench.quality";
+type QualityChoice = Quality | "auto";
+const QUALITIES: readonly QualityChoice[] = ["auto", "high", "medium", "low"];
+const isQuality = (v: string | null): v is QualityChoice => QUALITIES.includes(v as QualityChoice);
 
 const hhmm = (h: number) =>
   `${String(Math.floor(h)).padStart(2, "0")}:${String(Math.round((h % 1) * 60)).padStart(2, "0")}`;
@@ -151,6 +163,7 @@ export function VenueBenchView() {
     [model, academyId, schedule],
   );
   const counts = tally(checks);
+  const pins = useMemo(() => (model ? checkPins(model, checks) : []), [model, checks]);
   const spaces = useMemo(() => (model ? choosableSpaces(model) : []), [model]);
   const levels = model?.buildings.find((b) => b.levels.length > 1)?.levels ?? [];
   useEffect(() => {
@@ -161,8 +174,9 @@ export function VenueBenchView() {
   const select = (id: string | null) => {
     setParam("space", id);
     const sp = id ? model?.spaces.find((x) => x.id === id) : null;
-    if (sp && sp.level != null && levels.length && level !== null && level !== sp.level)
-      setLevel(sp.level);
+    // The Plan draws one floor even on "All floors" (the ground): a space on another floor brings its floor up;
+    // the 3D shows every floor and keeps "All floors".
+    setLevel(floorAfterChoice(level, sp?.level, !show3d, levels.length > 0));
     if (id) {
       setTab("details");
       if (!asideOpen) openAside(true);
@@ -172,6 +186,20 @@ export function VenueBenchView() {
   // --- 3D view handle and the bench's measurements --------------------------------------------------
   const view = useRef<VenueView | null>(null);
   const [no3d, setNo3d] = useState(false);
+  /** The graphics were reset under the page (rather than the device offering none): the line says so. */
+  const [lost, setLost] = useState(false);
+  // 3D quality (G10): the person's choice, remembered for the bench; Auto steps down on a slow frame rate.
+  const [storedQuality, storeQuality] = useStored(BENCH_QUALITY_KEY);
+  const quality: QualityChoice = isQuality(storedQuality) ? storedQuality : "auto";
+  // The sun over the venue's real spot at the clock the bench shows (G3).
+  const pinLat = model?.plot.pin?.lat;
+  const pinLng = model?.plot.pin?.lng;
+  const [mountedAt] = useState(() => new Date());
+  const place = useMemo(
+    () =>
+      benchPlace(pinLat == null || pinLng == null ? null : { lat: pinLat, lng: pinLng }, mountedAt),
+    [pinLat, pinLng, mountedAt],
+  );
   const [build, setBuild] = useState<{ buildMs: number; counts: SceneCounts } | null>(null);
   const [fps, setFps] = useState<number | null>(null);
   const [measured, setMeasured] = useState<{ median: number; worst: number } | null>(null);
@@ -256,6 +284,7 @@ export function VenueBenchView() {
         label={(id) => nameOf(id)}
         level={levels.length ? (level ?? 0) : 0}
         model={model}
+        pins={pins}
         selected={selected}
         onHover={setHovered}
         onSelect={select}
@@ -274,8 +303,14 @@ export function VenueBenchView() {
         labelOf={nameOf}
         levels={{ explode, isolate: levels.length && !explode ? level : null }}
         model={model}
+        place={place}
+        quality={quality}
         reducedMotion={reduce}
         selected={selected}
+        onContextLost={() => {
+          setLost(true);
+          setNo3d(true);
+        }}
         onHover={setHovered}
         onSelect={select}
         onUnavailable={() => setNo3d(true)}
@@ -472,6 +507,37 @@ export function VenueBenchView() {
             value={mode}
             onChange={setMode}
           />
+          {show3d ? (
+            <Dropdown>
+              <Button
+                isIconOnly
+                aria-label={t("console.venue.quality")}
+                data-testid="venue-quality"
+                size="sm"
+                variant="ghost"
+              >
+                <Gear aria-hidden className="size-4" />
+              </Button>
+              <Dropdown.Popover placement="bottom end">
+                <Dropdown.Menu
+                  aria-label={t("console.venue.quality")}
+                  selectedKeys={new Set([quality])}
+                  selectionMode="single"
+                  onAction={(k) => {
+                    const v = String(k);
+                    if (isQuality(v)) storeQuality(v);
+                  }}
+                >
+                  {QUALITIES.map((q) => (
+                    <Dropdown.Item key={q} id={q} textValue={t(`console.venue.quality.${q}`)}>
+                      <Label>{t(`console.venue.quality.${q}`)}</Label>
+                      <Dropdown.ItemIndicator />
+                    </Dropdown.Item>
+                  ))}
+                </Dropdown.Menu>
+              </Dropdown.Popover>
+            </Dropdown>
+          ) : null}
           <Dropdown>
             <Button isIconOnly aria-label={t("console.venueBench.more")} size="sm" variant="ghost">
               <Ellipsis aria-hidden className="size-4" />
@@ -483,7 +549,8 @@ export function VenueBenchView() {
                   if (k === "copy" && model) {
                     void navigator.clipboard
                       .writeText(JSON.stringify(model, null, 2))
-                      .then(() => notify.success(t("console.venueBench.copied")));
+                      .then(() => notify.success(t("console.venueBench.copied")))
+                      .catch(() => notify.warning(t("console.venueBench.copyFailed")));
                   }
                   if (k === "paste") {
                     setTab("model");
@@ -523,13 +590,25 @@ export function VenueBenchView() {
         </div>
 
         {no3d && mode !== "plan" ? (
-          <p className="border-b border-separator px-4 py-2 type-small text-muted" role="status">
-            {t("console.venueBench.no3d")}
+          <p
+            className="border-b border-separator px-4 py-2 type-small text-muted"
+            data-testid="no-3d"
+            role="status"
+          >
+            {lost ? t("console.venue.contextLost") : t("console.venueBench.no3d")}
           </p>
         ) : null}
 
         <div className="relative flex min-h-0 flex-1">
-          {!model ? (
+          {!model && academyId && (venues.isError || shape.isError) ? (
+            // a failed load is not "not set up": say so and offer the retry
+            <div className="flex flex-1 items-center justify-center p-8">
+              <ErrorState
+                error={venues.isError ? venues.error : shape.error}
+                onRetry={() => void (venues.isError ? venues.refetch() : shape.refetch())}
+              />
+            </div>
+          ) : !model ? (
             <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
               <p className="type-heading-sm">
                 {academyId && shape.isLoading
@@ -819,6 +898,7 @@ function ChecksPanel(p: {
           isPending={p.measuring}
           size="sm"
           variant="secondary"
+          data-testid="measure-fps"
           onPress={p.onMeasure}
         >
           {t("console.venueBench.measure")}

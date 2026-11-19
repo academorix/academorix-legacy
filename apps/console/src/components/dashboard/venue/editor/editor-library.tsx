@@ -11,9 +11,11 @@ import { useKindLabel } from "./kind-label";
 import type { Selection } from "./types";
 
 /*
- * The start panel (W5): the list twin of the plan. Three tabs: the library (every kind with its standard size,
- * searchable; a click places it at the middle of the plan, or drag it onto the plan), the spaces placed so far,
- * and the schedule spaces "not placed yet" (D8) with a link action. Places only: nothing here names a person.
+ * The secondary sidebar (W5): the list twin of the plan. Three tabs: the library (every kind with its standard
+ * size, searchable; a click places it at the middle of the plan, or drag it onto the plan), the spaces placed so
+ * far (their count in the tab, hovering a row lights its shape and choosing one flies to it), and the schedule
+ * spaces "not placed yet" (D8) with a link action. It is resizable from 280 to 420 px: every row truncates its
+ * name at the end. Places only: nothing here names a person.
  */
 
 type Tab = "library" | "placed" | "unplaced";
@@ -59,7 +61,10 @@ export function EditorLibrary(p: {
       selectedKey={tab}
       onSelectionChange={(k) => setTab(k as Tab)}
     >
-      <Tabs.List aria-label={t("console.venueEditor.list")} className="h-12 shrink-0 px-2">
+      <Tabs.List
+        aria-label={t("console.venueEditor.list")}
+        className="h-12 shrink-0 overflow-x-auto px-2"
+      >
         <Tabs.Tab id="library">{t("console.venueEditor.tab.library")}</Tabs.Tab>
         <Tabs.Tab id="placed">
           {t("console.venueEditor.tab.placed", { n: p.model.spaces.length })}

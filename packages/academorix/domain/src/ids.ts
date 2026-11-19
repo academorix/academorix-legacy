@@ -506,6 +506,11 @@ export const ID_PREFIX = {
   workforceLeaveBalance: "wlb",
   /** Workforce: one clock-in or clock-out event (append-only). */
   workforceClockEvent: "wck",
+  // --- Media day: AI studio portraits (services/coaching/mediaday; module flag `mediaday`) ---
+  /** Media day: one portrait job (a reference photo and kit photos in, a portrait file out). */
+  mediadayPortrait: "mdp",
+  /** Media day: one status change of a portrait job (append-only trail). */
+  mediadayPortraitEvent: "mde",
 } as const;
 
 export type IdKind = keyof typeof ID_PREFIX;

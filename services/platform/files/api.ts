@@ -145,6 +145,10 @@ const PURPOSES = [
   // section). PDF only; marketing attaches it to the site and signs it for
   // `GET /sites/download/:key` only while a visitor can see the section.
   SITE_DOWNLOAD_PURPOSE,
+  // media day (services/coaching/mediaday): a child's reference photo and the kit photos of one
+  // portrait job. Attached to the athlete by mediaday; never readable through `downloadUrl`.
+  "portrait_reference",
+  "portrait_kit",
 ] as const;
 
 /**
@@ -155,6 +159,18 @@ const VARIANT_ONLY: ReadonlySet<string> = new Set([
   "community_media",
   "staff_official_photo",
   SITE_IMAGE_PURPOSE,
+]);
+
+/**
+ * Media day files (services/coaching/mediaday): the reference photo and kit photos a portrait job
+ * reads, and the portrait it makes. Private: the generic download route answers nobody for them
+ * (not even the uploader); only mediaday signs a portrait, through `ownedFileUrl`, once its own
+ * consent, review and approval checks pass.
+ */
+export const MEDIADAY_PURPOSES: ReadonlySet<string> = new Set([
+  "portrait_reference",
+  "portrait_kit",
+  "portrait_result",
 ]);
 
 /**
@@ -710,6 +726,10 @@ function mayRead(a: AuthData, f: FileEntity): boolean {
     // of everyone left visible on every read; never by the generic route, not even for its
     // uploader.
     HIGHLIGHT_PURPOSES.has(f.purpose) ||
+    // A Media day reference photo, kit photo or portrait is signed only through its owner,
+    // mediaday (`ownedFileUrl`), after its consent and approval checks; never by the generic
+    // route, not even for its uploader.
+    MEDIADAY_PURPOSES.has(f.purpose) ||
     // A skills challenge clip is sealed the same way (only the worker reads it).
     f.purpose === SKILL_CLIP_PURPOSE ||
     // A media item taken down (ACA-893: staff with media.manage, or a consent withdrawal) is
@@ -798,6 +818,9 @@ const ONE_OWNER_PURPOSES: ReadonlySet<string> = new Set([
   "requirement_document",
   SITE_IMAGE_PURPOSE,
   SITE_DOWNLOAD_PURPOSE,
+  // A child's reference and kit photos belong to one athlete's portrait job (Media day).
+  "portrait_reference",
+  "portrait_kit",
 ]);
 
 /**
@@ -1132,6 +1155,9 @@ const GENERATED: Record<string, readonly string[]> = {
   // Trial-day assessment (video.trialDay): one trialist's blurred clip, owned by the assessment
   // (video-analysis); removed on consent withdrawal and when the trial's retention ends.
   trial_clip: ["video/mp4"],
+  // Media day (services/coaching/mediaday): the portrait a job made, owned by the athlete;
+  // removed with the athlete's consent withdrawal. The local fake provider's placeholder is a PNG.
+  portrait_result: ["image/png"],
 };
 const GENERATED_MAX_BYTES = 10 * 1024 * 1024;
 /** An export is a day's temporary file, not kept storage: a larger cap and no plan allowance. */

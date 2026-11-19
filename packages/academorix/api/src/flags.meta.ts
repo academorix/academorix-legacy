@@ -285,6 +285,12 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     reason: "off for the pilot: the workforce service is server only until its screens exist",
     removal: "services/academy/workforce/README.md",
   },
+  mediaday: {
+    owner: "platform",
+    expires: "2027-03-31",
+    reason: "off until the Media day privacy assessment is signed and a real provider is approved",
+    removal: "services/coaching/mediaday/README.md",
+  },
   academyBranding: {
     owner: "platform",
     permanent: true,

@@ -113,6 +113,7 @@ const PILOT_OFF_SET = [
   "goals",
   "identityDocuments",
   "marketing",
+  "mediaday",
   "messages",
   "pathways",
   "payments",
@@ -157,6 +158,7 @@ describe("module flags", () => {
   it("every module is on in production but the pilot-off set (owner decision D2, ACA-2011, 21 Nov 2026)", () => {
     // Switched on 2026-11-14 (identityDocuments, marketing among them) and cut back for the Oryx
     // pilot by D2: an operator turns each on per academy. What protects each is code, not this default.
+    // mediaday (AI portraits of children) stays off until its privacy assessment is signed.
     expect([...PILOT_OFF_MODULES].sort()).toEqual(PILOT_OFF_SET);
     expect(MODULE_KEYS.filter((k) => !MODULE_FLAGS[k].pilot).sort()).toEqual(PILOT_OFF_SET);
     // Each carries a note saying why (the next reader of flags.ts).

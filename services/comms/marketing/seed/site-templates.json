@@ -1,0 +1,5 @@
+{
+  "about": "The twelve new languages of the four starter templates (owner, 16 Nov 2026). English, Arabic and Russian are written in site-templates.ts; this file adds one text per language code (hi ur bn ml fil fa zh-Hans fr es pt-BR de tr) under the same names. 'words' is a word name to a text per language; 'templates' is a template key to its name and description per language. A language with no entry has no text yet and the starting site shows the default language's words. The translation wave fills this file; the catalogue tops the seeded templates up with it, never over a text someone wrote.",
+  "words": {},
+  "templates": {}
+}

@@ -22,6 +22,7 @@ export const TOKEN_GROUPS = {
     "scrollbar",
     "segment",
     "segment-foreground",
+    "segment-edge",
   ],
   default: ["default", "default-foreground", "default-hover"],
   fields: [

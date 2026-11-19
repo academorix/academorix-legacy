@@ -108,7 +108,8 @@ export const COPY: Record<Lang, HelpCopy> = {
     },
   },
   ru: {
-    title: "Справочный центр",
+    // Short on purpose: the long form does not fit beside the sidebar toggle at 288 px.
+    title: "Справка",
     description:
       "Руководства Academorix: настройка академии, люди и семьи, расписание, платежи, безопасность и мобильное приложение.",
     heroTitle: "Чем мы можем помочь?",

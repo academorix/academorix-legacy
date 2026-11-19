@@ -39,9 +39,9 @@ Page not found, Contact support, Light / Dark …) their wording is reused; the 
 | Academy setup: Organisations, branches and regions | `academy-setup/structure.mdx` | needs native translation | needs native translation |
 | Academy setup: Seasons, age groups and teams | `academy-setup/seasons-and-teams.mdx` | needs native translation | needs native translation |
 | Academy setup: Sports and terminology | `academy-setup/sports-and-terminology.mdx` | needs native translation | needs native translation |
-| Academy setup: Academy settings, branding and notifications | `academy-setup/settings.mdx` | needs native translation | needs native translation |
+| Academy setup: Settings and branding | `academy-setup/settings.mdx` | needs native translation | needs native translation |
 | People and families: Athletes | `people-and-families/athletes.mdx` | needs native translation | needs native translation |
-| People and families: Registrations, waitlists, offers and trials | `people-and-families/registrations.mdx` | needs native translation | needs native translation |
+| People and families: Registrations and trials | `people-and-families/registrations.mdx` | needs native translation | needs native translation |
 | People and families: Families and guardians | `people-and-families/families.mdx` | needs native translation | needs native translation |
 | People and families: Staff, invitations and credentials | `people-and-families/staff-and-credentials.mdx` | needs native translation | needs native translation |
 | Schedule and attendance: Scheduling sessions | `schedule-and-attendance/sessions.mdx` | needs native translation | needs native translation |
@@ -54,9 +54,9 @@ Page not found, Contact support, Light / Dark …) their wording is reused; the 
 | Payments and invoices: Memberships, pricing and discounts | `payments-and-invoices/memberships-and-pricing.mdx` | needs native translation | needs native translation |
 | Safeguarding and medical: What staff can and can't see | `safety/who-can-see-what.mdx` | needs native translation | needs native translation |
 | Safeguarding and medical: Raising a safeguarding concern | `safety/raising-a-concern.mdx` | needs native translation | needs native translation |
-| Safeguarding and medical: Incidents, return to play and emergencies | `safety/incidents-and-emergencies.mdx` | needs native translation | needs native translation |
+| Safeguarding and medical: Incidents and emergencies | `safety/incidents-and-emergencies.mdx` | needs native translation | needs native translation |
 | Safeguarding and medical: Consents and the access log | `safety/consents-and-access-log.mdx` | needs native translation | needs native translation |
-| The mobile app: Getting the app and joining your academy | `mobile-app/getting-the-app.mdx` | needs native translation | needs native translation |
+| The mobile app: Getting the app | `mobile-app/getting-the-app.mdx` | needs native translation | needs native translation |
 | The mobile app: The app for families | `mobile-app/families.mdx` | needs native translation | needs native translation |
 | The mobile app: The app for coaches and staff | `mobile-app/coaches.mdx` | needs native translation | needs native translation |
 | The mobile app: The app for athletes | `mobile-app/athletes.mdx` | needs native translation | needs native translation |

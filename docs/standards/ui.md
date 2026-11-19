@@ -1310,7 +1310,13 @@ console and Ops after the C look, `controls.css` and `controls-rows.css`, so the
 `.card` variant and every `.table-root` variant the surface, the edge and no shadow, the muted header and the
 hairline rows, and the tinted rows. The landing's frames (`apps/web/styles/land.css`) follow item 5: no grey tray,
 the address bar on the surface, the stage a surface with one edge. HeroUI Native (the phone) draws the same ladder
-with its own tokens: `surface` on `background`, one `border`, no shadow.
+with its own tokens: `surface` on `background`, one `border`, no shadow. The phone's tokens
+(`packages/figentra/theming/css/native.css`) carry the same lightness values, measured by mobile-revamp: ground to
+surface 0.015 (1.04:1) in light and 0.070 (1.13:1) in dark; the edge (`--color-border`) on the surface 1.48:1 in
+light and 1.83:1 in dark (light edge on the ground 1.42:1); the chosen and pressed row tint (`--color-accent-soft`,
+oklch 0.95 0.08 130 in light, 0.30 0.07 130 in dark) is 1.13:1 against the light surface. On the phone the edge
+carries the light-mode separation, as on the web; grey notice boxes are the surface with one edge, and a Pro Table
+header sits on the surface with a hairline.
 
 ### One field look
 

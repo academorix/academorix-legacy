@@ -911,6 +911,47 @@ Where it lives:
   twin of the console's `ViewSegment`. Existing screens that render `Segment` directly move to it as they are
   touched.
 
+### Shared parts (owner feedback, 19 Nov 2026)
+
+One set of parts for the landing AND the console, in `packages/academorix/ui` (`@academorix/ui/web`, styles
+`@academorix/ui/parts.css`, imported after the HeroUI styles and the theming layer). Fix a cause here, never page
+by page. The words always come from the app.
+
+- **B1 Header over a hero.** A hero declares its tone (`data-hero-tone`, `HeaderToneProvider`, `ImmersiveHero`).
+  At the top, both bars (the main bar and the product sub-bar) are transparent over the hero and use its text
+  colours; once the hero has scrolled away they both become the solid header of the page theme. There is never a
+  grey sub-bar: the sub-bar follows the main bar. The app's header reads `useHeaderMode()` and sets
+  `data-header-mode` (`over-hero` | `solid`) and `data-header-tone` (`dark` | `light`) on its root.
+- **C1 Segmented and radio groups.** Concentric radii: the inner radius is the outer radius minus the inset, with a
+  2 to 3 px inset (`--seg-inset`, 3 px) on every side, so the selected pill never touches the group's edge. A group
+  we draw carries `data-segmented`; the Pro `Segment` parts follow the same rule.
+- **C2 Select-like triggers** (select, dropdown, language, date, combo, autocomplete): the default is the white
+  `surface` with ONE edge. Hover: the edge strengthens, the fill stays white. Pressed or open: the accent focus
+  ring, and the chevron turns. Disabled: muted text, the edge does not change.
+- **C3 `ArrowLink`.** The one text link with an arrow. Hover and focus: the arrow moves 4 px in the reading
+  direction (150 ms ease-out; mirrored in Arabic) and the text gains an underline with a 4 px offset. The colour does
+  not change (colour is never the only signal). Reduced motion: the underline only.
+- **C4 `Callout`.** One family for info, warning, danger and success: the same radius, padding, icon slot, tint and
+  edge rule; the tone changes two variables only. A warning in a frame and a callout in the text are the same part;
+  "The pain" is one of them, never a red-edged box of its own.
+- **G `ImmersiveHero`** (approved by the lead; the page wiring waits for the concept board). Full bleed, starting under
+  the header, which is transparent on it (B1); the copy stays on the page grid and the picture uses the whole width.
+  Motion with meaning: its pieces arrive in reading order (`heroStep(n)`), it replays when it scrolls into view,
+  rests after about 6 s (never an endless loop), and under reduced motion, and with no script, the final still frame
+  shows.
+- **I1 `LogoMarquee`** ("Works with"). One row, a continuous slow scroll of about 40 s a loop, paused on hover and
+  focus, faded edges; real logos at one height on the ground in monochrome, each vendor's own mark under its brand
+  terms, no boxes and no letter avatars, accessible text on every logo; a logo that is not available yet carries a
+  small "Coming" chip inline; reduced motion shows a still, wrapped row; Arabic scrolls the other way. Limits: only
+  providers we really integrate with in code (the services inventory is the source), and NEVER a customer's or an
+  academy's logo (no customer logos or figures).
+- **I2 `FeatureThumb`.** A composed miniature, not a crop of a full screen: ONE focal element of the screen (a card,
+  a list or a chart), whole and centred, at the section-card scale (type 13 px, never larger than the page's body
+  text); at most one edge fades, and nothing is cut mid-word or mid-button (text ends in an ellipsis); a white surface
+  with one edge on the ground ("Surfaces"); "Coming" chips sit inside the padding, never on the frame edge. A
+  placeholder (a dashed poster box, grey bars) is never a thumbnail: it gets real demo-world content or goes. Each
+  thumbnail is rendered per language.
+
 ### Choosing how something looks: picture choices
 
 A choice that changes how something looks or is laid out is offered as picture choice cards (owner

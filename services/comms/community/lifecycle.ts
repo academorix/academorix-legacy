@@ -759,6 +759,10 @@ export async function onFlagOverrideChanged(
     // The facts lock first (L1 / F7): a copy being made right now finishes before the delete
     // (and is deleted with the rest); one that starts after it reads the flag afresh: off.
     await lockFacts(em, tenantId);
+    // Read again, now that the lock is ours: an operator who switched the community back on while the steps above
+    // ran must not have the copy deleted under them (it would only be copied again, but nothing needs to go). An
+    // unreadable store throws here too: nothing is deleted and the message is redelivered.
+    if (await communityOnForAcademy(tenantId, { fresh: true })) return 0;
     await em.execute("UPDATE known_tenants SET facts_synced_at = NULL WHERE tenant_id = ?", [
       fromPublicId("tenant", tenantId),
     ]);

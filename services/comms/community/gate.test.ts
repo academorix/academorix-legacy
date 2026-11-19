@@ -10,6 +10,7 @@ import type { AuthData } from "../../lib/auth-data";
 import { authAs, idem } from "../../lib/testing";
 import { flagStoreUnreachableForTest } from "../../platform/config/store";
 import { AthleteFactRow, LiveRow, PostRow } from "./entities";
+import { hub } from "./fanout";
 import { communityOnForAcademy, gateKey, resetGateCache } from "./gate";
 import {
   onAthleteUpdated,
@@ -419,6 +420,37 @@ describe("community gate: switched off, the athlete facts copy goes", () => {
     ];
     for (const m of messages) expect((await onFlagOverrideChanged(m)).purged).toBe(0);
     expect(await factCount()).toBeGreaterThan(0);
+  });
+
+  it("an academy switched back on while the purge is running keeps its facts (the flag is read again under the lock)", async () => {
+    const R = await communityWorld("cmpurgerecheck");
+    const count = async () =>
+      withTenant(await getOrm(), { tenantID: R.tenantId }, (em) => em.count(AthleteFactRow, {}));
+    expect(await count()).toBeGreaterThan(0);
+    // Closing the academy's streams is the purge's last step before the delete: the operator switches back on there.
+    const close = vi.spyOn(hub, "closeTenant").mockImplementation(async () => {
+      await setCommunity(R.tenantId, null);
+    });
+    try {
+      await setCommunity(R.tenantId, false);
+      const msg = {
+        version: 1 as const,
+        layer: "tenant" as const,
+        subject: R.tenantId,
+        key: "community",
+        before: "true",
+        after: "false",
+        actorUserId: operator.userID,
+        occurredAt: new Date().toISOString(),
+      };
+      expect((await onFlagOverrideChanged(msg)).purged).toBe(0);
+      // The real subscriber handles the same switch-off, through the same steps: let it finish too.
+      await new Promise((r) => setTimeout(r, 1_500));
+      expect(await count()).toBeGreaterThan(0);
+    } finally {
+      close.mockRestore();
+      await setCommunity(R.tenantId, null);
+    }
   });
 
   it("switching it off deletes the facts and keeps the posts; back on, the next request copies them again", async () => {

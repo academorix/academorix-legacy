@@ -26,8 +26,8 @@ rules. Start with these entry points and read them before changing anything:
    ci, chore, revert.
 3. Stage explicit paths (`git add <path>`), never `git add -A` or `git add .`: several sessions may
    share a working tree.
-4. Never force-push and never push to `main` (`AGENTS.md` rule 9). The box rules also forbid
-   skipping hooks (`--no-verify`); `LEFTHOOK=0` only on the owner's word (`lefthook.yml`).
+4. Never force-push and never push to `main` (`AGENTS.md` rule 9). Do not skip hooks (`--no-verify`);
+   bypass a hook once with `LEFTHOOK=0` only on the owner's word (`lefthook.yml`).
 5. Secret values never go in a file, a log or a message. Name the secret, never its value
    (`AGENTS.md` rule 8, `docs/runbooks/integrations-and-secrets.md`).
 
@@ -43,7 +43,8 @@ Nothing heavy runs from a hook. Typecheck, tests and the gate run on the testbed
 
 ## Verify
 
-- `pnpm verify` checks every workspace (catalog check, format, lint, typecheck, test, build).
+- `pnpm verify` checks every workspace: the catalog check, the format check, the migrations check, then lint,
+  typecheck, test and build through turbo.
 - `pnpm --filter <package> typecheck` is the quick check of the one package you touched, for
   example `pnpm --filter @academorix/mobile typecheck`.
 - `pnpm format` formats; `pnpm format:check` and `pnpm lint` check.
@@ -80,8 +81,8 @@ preset; nothing in this repository runs `fflow`, so leave them as they are.
 
 ## Formatting and spelling
 
-- oxfmt formats Markdown, YAML and JSON (`.oxfmtrc.jsonc`); lefthook checks staged files and CI
-  checks the rest.
+- oxfmt formats TypeScript, JavaScript, JSON and CSS (`.oxfmtrc.jsonc`; it ignores Markdown, YAML and
+  generated files); lefthook checks the staged files and CI checks the rest.
 - Spelling is British English with US English accepted (`cspell.config.yaml`); add a project word
   there, never inline.
 

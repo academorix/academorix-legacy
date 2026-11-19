@@ -35,7 +35,7 @@ Open rows per section, grouped by who can move them. Speed run = P0 rows Claude 
 | 5. Landing, Sanity, SEO | 11 | — | 5.10, 5.13, 5.14 | 5.1, 5.2, 5.3, 5.7, 5.11, 5.12 |
 | 6. Infra & CI | 4 | — | — | 6.1, 6.2, 6.8, 6.9 |
 | 7. Security & compliance | 9 | — | 7.9, 7.10 | 7.1, 7.2, 7.3, 7.4, 7.5, 7.6, 7.8 |
-| 8. Owner decisions (blocking work) | 30 | — | — | 8.1–8.30 (decisions) |
+| 8. Owner decisions (blocking work) | 10 | — | — | 8.1, 8.3, 8.4, 8.9, 8.10, 8.15 to 8.19 (decisions; the other 20 are decided) |
 | 9. Sales & marketing | 9 | — | 9.1, 9.3, 9.4 | 9.5, 9.6, 9.7, 9.8, 9.9, 9.11 |
 | 10. Docs hygiene | 2 | — | 10.7, 10.8 | — |
 | 11. Share, SEO, localization, email (owner request 2026-10-14) | 7 | — | 11.4, 11.7, 11.17, 11.21 | 11.15, 11.16 |
@@ -49,7 +49,7 @@ Open rows per section, grouped by who can move them. Speed run = P0 rows Claude 
 | 19. Release checklist (every store release) | 12 | — | — | 19.1, 19.2, 19.3, 19.4, 19.5, 19.6, 19.7, 19.8, 19.9, 19.10, 19.11, 19.12 |
 | 20. Owner review 2026-10-17 | 17 | — | 20.7, 20.13, 20.14, 20.19, 20.28, 20.29, 20.32, 20.36, 20.37, 20.38 | 20.5, 20.15, 20.16, 20.17, 20.22, 20.27, 20.39 |
 | 21. Oversight: the authorities' command centre (owner decision 16 Nov 2026) | 12 | — | 21.1, 21.2, 21.3, 21.4, 21.5, 21.6, 21.7, 21.8 | 21.9, 21.10, 21.11, 21.12 |
-| **Total** | **325** | | | |
+| **Total** | **305** | | | |
 
 ---
 

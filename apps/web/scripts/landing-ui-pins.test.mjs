@@ -107,6 +107,12 @@ describe("the 44 px touch rule (kit-rules.css)", () => {
     assert.match(read("components/land/sections/library/article-client.tsx"), /"rs-sbtn"/);
   });
 
+  it("L16: the header's and the footer's pickers are 32 px on a desktop pointer, like the small controls beside them", () => {
+    const rule = block(css("kit-rules.css"), "@media (min-width: 768px) and (pointer: fine)");
+    assert.match(rule, /\.ld-header-in \.select__trigger,\s*footer \.select__trigger/);
+    assert.match(rule, /height:\s*32px/);
+  });
+
   it("the footer pickers' trigger is a 44 px target on phones and the sheet's rows are too", () => {
     const picker = read("components/land/util/preferences/picker.tsx");
     assert.match(picker, /<Select\.Trigger className="max-md:min-h-11"/);

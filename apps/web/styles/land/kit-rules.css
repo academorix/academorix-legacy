@@ -90,6 +90,20 @@
   }
 }
 
+/* ── 2b · controls in one row share one height (L16, ui.md notice 18 Nov) ─────────────────────────────
+   The header's row (menu items 32, small buttons 32) and the footer's row (the theme switch group 32) are
+   small controls: the language and currency pickers beside them are 32 too, not the library's 36. On touch
+   the 44 px rule above takes over for all of them. */
+@layer components {
+  @media (min-width: 768px) and (pointer: fine) {
+    .ld-header-in .select__trigger,
+    footer .select__trigger {
+      height: 32px;
+      min-height: 0;
+    }
+  }
+}
+
 /* ── 3 · arrow links (kit More / MoreLabel) ──────────────────────────────────────────────────────────
    Words, then an arrow centred on the words' x-height with an 8px gap. The arrow rests on the
    baseline in a baseline-aligned row and is lowered by (half its height - half the x-height): 1ex is

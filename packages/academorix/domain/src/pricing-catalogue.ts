@@ -535,7 +535,7 @@ export const ADD_ONS: Readonly<Record<AddOnId, AddOnDefinition>> = {
       enterprise: inc(),
     },
     onDowngrade: "end_at_period_end",
-    launchState: "live",
+    launchState: "after_launch",
     rule: "R3",
   }),
   extra_academy: addOn({

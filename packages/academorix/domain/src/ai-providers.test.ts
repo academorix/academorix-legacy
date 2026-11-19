@@ -22,9 +22,11 @@ const model = (id: string, over: Partial<AiModelOption> = {}): AiModelOption => 
   reason: null,
   reasonText: null,
   regions: ["eu-north-1"],
-  availableIn: ["eu-north-1"],
-  price: { inPer1k: "0.0012", outPer1k: "0.00384", currency: "USD", readAt: "2026-11-12" },
-  addendumNamed: true,
+  provider: "bedrock",
+  region: "eu-north-1",
+  otherRegions: [],
+  price: { inputPer1k: "0.0012", outputPer1k: "0.00384", readAt: "2026-11-12" },
+  notes: [],
   checkedAt: "2026-11-19T00:00:00Z",
   ...over,
 });
@@ -60,26 +62,25 @@ describe("the model rows carry what Ops needs to choose (lead, 19 Nov)", () => {
   it("a not-yet model names the allowed regions where it is offered", () => {
     const m = model("zai.glm-5", {
       state: "not_yet",
-      reason: "region_not_allowed",
+      reason: "not_offered_in_region",
       reasonText: "Not offered in eu-west-1; offered in us-east-1, us-west-2, eu-north-1.",
-      availableIn: ["us-east-1", "us-west-2", "eu-north-1"],
+      otherRegions: ["us-east-1", "us-west-2", "eu-north-1"],
     });
     expect(aiModelSelectable(m)).toBe(false);
-    expect(m.availableIn).toEqual(["us-east-1", "us-west-2", "eu-north-1"]);
+    expect(m.otherRegions).toEqual(["us-east-1", "us-west-2", "eu-north-1"]);
   });
 
   it("the price is decimal text from the catalogue with the date it was read, and may be absent", () => {
     expect(model("x").price).toEqual({
-      inPer1k: "0.0012",
-      outPer1k: "0.00384",
-      currency: "USD",
+      inputPer1k: "0.0012",
+      outputPer1k: "0.00384",
       readAt: "2026-11-12",
     });
     expect(model("x", { price: null }).price).toBeNull();
   });
 
   it("a provider not named in the addendum is a note, not a block", () => {
-    const m = model("zai.glm-5", { addendumNamed: false });
+    const m = model("zai.glm-5", { notes: ["not_named_in_addendum"] });
     expect(aiModelSelectable(m)).toBe(true);
   });
 });
@@ -95,7 +96,7 @@ describe("the model dropdown (owner, 19 Nov)", () => {
     model("now-a"),
     model("region", {
       state: "not_yet",
-      reason: "region_not_allowed",
+      reason: "not_offered_in_region",
       reasonText: "Offered only outside the allowed regions.",
     }),
     model("now-b"),
@@ -107,7 +108,7 @@ describe("the model dropdown (owner, 19 Nov)", () => {
       aiModelSelectable(
         model("x", {
           state: "not_yet",
-          reason: "paperwork_pending",
+          reason: "key_not_set",
           reasonText: "The addendum does not name this provider yet.",
         }),
       ),
@@ -121,7 +122,7 @@ describe("the model dropdown (owner, 19 Nov)", () => {
 
   it("keeps the reason of a not-yet model for the greyed entry", () => {
     const greyed = aiModelChoices(list).filter((m) => !aiModelSelectable(m));
-    expect(greyed.map((m) => m.reason)).toEqual(["access_not_granted", "region_not_allowed"]);
+    expect(greyed.map((m) => m.reason)).toEqual(["access_not_granted", "not_offered_in_region"]);
   });
 });
 
@@ -148,7 +149,7 @@ describe("validateAiSwitch", () => {
         models: [
           model("claude-a", {
             state: "not_yet",
-            reason: "region_not_allowed",
+            reason: "not_offered_in_region",
             reasonText: "Offered only outside the allowed regions.",
           }),
         ],

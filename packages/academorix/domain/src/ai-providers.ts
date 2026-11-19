@@ -34,12 +34,14 @@ export interface AiProviderHealth {
 export type AiModelState = "available" | "not_yet" | "retired";
 
 export type AiModelWhyNot =
-  | "region_not_allowed"
+  | "not_offered_in_region"
   | "access_not_granted"
   | "key_not_set"
   | "no_price"
-  | "paperwork_pending"
   | "check_failed";
+
+/** A note that informs and never greys a row (the owner's "all in"). */
+export type AiModelNote = "not_named_in_addendum";
 
 /** A model of the catalogue setting (provider, model id, regions); never written into a screen. */
 export interface AiModelOption {
@@ -50,18 +52,22 @@ export interface AiModelOption {
   reason: AiModelWhyNot | null;
   /** The server's sentence for the reason, shown as it is; null for an available model. */
   reasonText: string | null;
+  /** The provider that offers it. */
+  provider: AiProviderId;
+  /** The region the data goes to when this model answers. */
+  region: string;
   /** The regions the catalogue lists it in. */
   regions: string[];
   /**
-   * Availability is PER REGION (lead, 19 Nov): the regions, among the ones the owner's exception allows,
-   * where the read-only check found it offered. When it is not offered in the current region but is in
-   * another allowed one, `reason` is `region_not_allowed` and this names them ("us-east-1, eu-north-1").
+   * Availability is PER REGION (lead, 19 Nov): when the model is not offered in the current region
+   * but is in other allowed ones, `reason` is `not_offered_in_region`, this lists them and the
+   * server's `reasonText` names them ("us-east-1, us-west-2, eu-north-1").
    */
-  availableIn: string[];
-  /** The price per 1,000 tokens as the catalogue holds it: decimal text, never computed in a screen. */
-  price: { inPer1k: string; outPer1k: string; currency: string; readAt: string } | null;
-  /** The provider is named in the AI addendum. A note informs; it never blocks (the owner's "all in"). */
-  addendumNamed: boolean;
+  otherRegions: string[];
+  /** Price per 1,000 tokens as the server sends it: decimal text, never computed in a screen. */
+  price: { inputPer1k: string; outputPer1k: string; readAt: string } | null;
+  /** Notes that inform: a provider not yet named in the AI addendum. They never block. */
+  notes: AiModelNote[];
   /** When the server's read-only availability check last ran (cached briefly; Recheck refreshes). */
   checkedAt: string | null;
 }
@@ -70,11 +76,9 @@ export interface AiModelOption {
 export interface AiModelTestResult {
   status: AiProviderStatusKind;
   message: string;
-  tokensIn: number;
-  tokensOut: number;
-  /** What the call cost, as decimal text with its currency; written to the ledger by the server. */
-  cost: string | null;
-  currency: string;
+  tokens: number;
+  /** What the call cost in US dollars as decimal text; the server writes it to the ledger. */
+  costUsd: string;
 }
 
 /** Whether a model may be chosen: only an available one. */
@@ -112,6 +116,8 @@ export interface AiProviderSwitchView extends AiProviderSwitch {
   providers: AiProviderRow[];
   /** When the catalogue availability was last read (the Recheck button refreshes it). */
   catalogueCheckedAt: string | null;
+  /** The daily read-only recheck is on (a setting, default on; it costs nothing). Shown as text. */
+  dailyRecheck: boolean;
   history: Array<{ at: string; byName: string; change: string }>;
 }
 

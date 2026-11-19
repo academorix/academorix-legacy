@@ -146,6 +146,7 @@ describe("GET /identity/me/security", () => {
       backupCodesRemaining: null,
       requirement: "none",
       graceEndsAt: null,
+      hasPassword: false,
     });
 
     const owner = authAs({ tenantID: t.tenantId, grants: [grant("owner", t.rootPath)] });
@@ -169,5 +170,29 @@ describe("GET /identity/me/security", () => {
     // Another tenant's member is not covered by this academy's policy.
     const other = authAs({ tenantID: null, userID: u.userId });
     expect((await identity.mySecurity({ authData: other })).requirement).toBe("none");
+  });
+
+  it("says whether the account has a password (two-step asks for it)", async () => {
+    const withPassword = await identity.createUser({
+      email: `${testSlug("pw")}@example.test`,
+      name: "Paula Password",
+      password: "a long enough test password 7",
+      givenName: "Paula",
+      familyName: "Password",
+    });
+    const passkeyOnly = await identity.createUser({
+      email: `${testSlug("nopw")}@example.test`,
+      name: "Nadia Nopass",
+      password: null,
+      givenName: "Nadia",
+      familyName: "Nopass",
+    });
+    const as = (userID: string) => authAs({ tenantID: null, userID });
+    expect((await identity.mySecurity({ authData: as(withPassword.userId) })).hasPassword).toBe(
+      true,
+    );
+    expect((await identity.mySecurity({ authData: as(passkeyOnly.userId) })).hasPassword).toBe(
+      false,
+    );
   });
 });

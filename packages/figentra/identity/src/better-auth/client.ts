@@ -376,6 +376,10 @@ export function fromBetterAuthClient(
     async operatorSignInWithCode(input) {
       await api("/auth/operator-sign-in/code", input);
     },
+    // The academy console's typed code (identity sign-in-code.ts, Better Auth's emailOTP route).
+    async signInWithEmailCode(input) {
+      await api("/auth/sign-in/email-otp", { email: input.email, otp: input.code });
+    },
 
     // No Idempotency-Key: each call mints a fresh code (identity custom-host-sign-in.ts).
     authorizeCustomHost: (input) =>

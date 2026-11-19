@@ -72,9 +72,15 @@ export const mySecurity = api(
     guard(async () => {
       const a = caller();
       const uid = fromPublicId("user", a.userID);
-      const row = await db.queryRow<{ passkeys: number; totp: boolean | null }>`
+      const row = await db.queryRow<{
+        passkeys: number;
+        totp: boolean | null;
+        password: boolean;
+      }>`
         SELECT (SELECT count(*)::int FROM passkey WHERE "userId" = ${uid}) AS passkeys,
-               (SELECT "twoFactorEnabled" FROM "user" WHERE id = ${uid}) AS totp`;
+               (SELECT "twoFactorEnabled" FROM "user" WHERE id = ${uid}) AS totp,
+               EXISTS (SELECT 1 FROM account WHERE "userId" = ${uid}
+                         AND "providerId" = 'credential' AND password IS NOT NULL) AS password`;
       const factors = { passkeys: row?.passkeys ?? 0, totp: row?.totp === true };
       // Enrolment due (BL 3.1): AuthData's grants were removed, so the roles come from iam.
       const grants =
@@ -86,14 +92,17 @@ export const mySecurity = api(
       const applies = !!policy && roles.some((r) => policy.requireFor.includes(r));
       const graceStartedAt =
         a.tenantID && policy ? await graceStart(a.userID, a.tenantID, applies) : null;
-      return securityStatusFrom({
-        roles,
-        policy,
-        graceStartedAt,
-        factors,
-        backupCodesRemaining: factors.totp ? await backupCodesLeft(uid) : null,
-        now: new Date(Math.max(Date.now(), graceStartedAt?.getTime() ?? 0)),
-      });
+      return {
+        ...securityStatusFrom({
+          roles,
+          policy,
+          graceStartedAt,
+          factors,
+          backupCodesRemaining: factors.totp ? await backupCodesLeft(uid) : null,
+          now: new Date(Math.max(Date.now(), graceStartedAt?.getTime() ?? 0)),
+        }),
+        hasPassword: row?.password === true,
+      };
     }),
 );
 

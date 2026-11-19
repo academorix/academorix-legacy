@@ -114,7 +114,7 @@ export function WelcomeTour() {
         if (s === "search")
           return (
             <>
-              <ShortcutKbd shortcut={SHORTCUTS.palette} />
+              <ShortcutKbd decorative={false} shortcut={SHORTCUTS.palette} />
               <Button size="sm" variant="ghost" onPress={() => tryIt(OPEN_PALETTE_EVENT)}>
                 {t("console.welcome.search.try")}
               </Button>

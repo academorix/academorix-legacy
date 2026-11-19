@@ -30,7 +30,7 @@ export default function DesktopShortcuts() {
           <div key={id} className="flex items-start justify-between gap-4 py-2.5">
             <dt className="type-small">{dt(label)}</dt>
             <dd className="bidi-ltr shrink-0">
-              <ShortcutKbd shortcut={DESKTOP_SHORTCUTS[id]} />
+              <ShortcutKbd decorative={false} shortcut={DESKTOP_SHORTCUTS[id]} />
             </dd>
           </div>
         ))}
@@ -39,6 +39,7 @@ export default function DesktopShortcuts() {
           <dd className="bidi-ltr shrink-0">
             <ShortcutKbd
               always
+              decorative={false}
               shortcut={isMac() ? { ctrl: true, mod: true, key: "F" } : { key: "F11" }}
             />
           </dd>

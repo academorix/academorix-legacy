@@ -65,7 +65,8 @@ export interface ClearanceRowFacts {
   outcome: string;
   issuedOn: string;
   recordedAt: string;
-  expiresOn?: string | null;
+  /** The server's word that its expiry date has passed (FU-W9-7). */
+  expired: boolean;
 }
 
 /**
@@ -83,12 +84,12 @@ function replaceGroup(c: ClearanceRowFacts): string | null {
  * The chip of one clearance in the athlete's list. A clearance with a newer one for the same
  * pre-participation or the same injury reads "replaced", never a red "Not cleared" beside its own
  * word "Cleared" (X11). For the pre-participation one in force, `serverClearance` (the profile's
- * eligibility word) decides the date part instead of the browser's clock.
+ * eligibility word) decides; for every other row the server's `expired` does (FU-W9-7), never the
+ * browser's clock.
  */
 export function clearanceRowState(
   c: ClearanceRowFacts,
   all: readonly ClearanceRowFacts[],
-  _today?: string,
   serverClearance?: RosterClearance,
 ): "cleared" | "not_cleared" | "replaced" {
   const group = replaceGroup(c);
@@ -107,8 +108,7 @@ export function clearanceRowState(
   if (c.outcome === "not_cleared") return "not_cleared";
   if (c.kind === "pre_participation" && group !== null && serverClearance)
     return serverClearance === "expired" ? "not_cleared" : "cleared";
-  // N6: waits for a server `expired` flag on each clearance row (other kinds keep the date check).
-  return c.expiresOn && c.expiresOn < (_today ?? "") ? "not_cleared" : "cleared";
+  return c.expired ? "not_cleared" : "cleared";
 }
 
 /**

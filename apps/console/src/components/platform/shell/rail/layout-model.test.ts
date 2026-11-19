@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import {
+  CONSOLE_LAYOUT_UNHIDEABLE,
   CONSOLE_TOPBAR_MAX,
   EMPTY_CONSOLE_LAYOUT,
   type ConsoleLayoutValue,
@@ -192,4 +193,11 @@ it("a role is read only from the defaults' own entries, never an inherited prope
   assert.equal(roleLayout(defaults, "toString"), null);
   assert.deepEqual(roleLayout(defaults, "coach")?.sections, ["people"]);
   assert.equal(effectiveLayout(null, defaults, "__proto__"), null);
+});
+
+describe("the places a person can never hide", () => {
+  it("every id is a real rail page (lead follow-up on nr-23: no dead ids)", () => {
+    const pages = new Set(railSections(rail()).flatMap((sec) => sec.pages.map((p) => p.id)));
+    for (const id of CONSOLE_LAYOUT_UNHIDEABLE) assert.ok(pages.has(id), id);
+  });
 });

@@ -125,26 +125,48 @@ async function coachesFor(owner: LiveApi, teamId: string, draft: (c: string[]) =
   throw new Error(`no coach of the team can take the session: ${blocks.join("; ")}`);
 }
 
+/**
+ * The start offsets tried, in minutes after the first choice: a clean slot for the team's coaches is
+ * looked for hour by hour, because the demo world already gives the team's coach sessions of their
+ * own (train 11: "The coach is coaching Advanced Swim Squad — technique 03:13–04:13" blocked the
+ * slot ten minutes from now on all three attempts, so the journey never started).
+ */
+const SLOT_STEPS = [0, 70, 140, 210, 280, 350];
+
 async function newSession(owner: LiveApi, teamId: string, title: string, minutes: number) {
-  const startLocal = localStart(minutes);
-  const draft = (coachStaffIds: string[]): JsonObject => ({
-    teamId,
-    kind: "training",
-    title,
-    startLocal,
-    durationMinutes: 60,
-    resourceIds: [],
-    coachStaffIds,
-    recurrence: null,
-    skipBreaks: false,
-    rsvp: {
-      required: false,
-      opensDaysBefore: 7,
-      closesHoursBefore: 0,
-      reminderHoursBefore: null,
-    },
-  });
-  const coachStaffIds = await coachesFor(owner, teamId, draft);
+  const draftAt =
+    (startLocal: string) =>
+    (coachStaffIds: string[]): JsonObject => ({
+      teamId,
+      kind: "training",
+      title,
+      startLocal,
+      durationMinutes: 60,
+      resourceIds: [],
+      coachStaffIds,
+      recurrence: null,
+      skipBreaks: false,
+      rsvp: {
+        required: false,
+        opensDaysBefore: 7,
+        closesHoursBefore: 0,
+        reminderHoursBefore: null,
+      },
+    });
+  let draft = draftAt(localStart(minutes));
+  let coachStaffIds: string[] | undefined;
+  const refused: string[] = [];
+  for (const step of SLOT_STEPS) {
+    draft = draftAt(localStart(minutes + step));
+    try {
+      coachStaffIds = await coachesFor(owner, teamId, draft);
+      break;
+    } catch (e) {
+      refused.push(`+${step} min: ${(e as Error).message}`);
+    }
+  }
+  if (!coachStaffIds)
+    throw new Error(`no slot of the team is free for its coaches: ${refused.join(" | ")}`);
   const created = expectOk(
     await owner.post("/schedule/sessions", { ...draft(coachStaffIds), acknowledgeWarnings: true }),
     "POST /schedule/sessions",

@@ -45,11 +45,9 @@ const OTHER_CORNERS = 475;
 // only go down; nobody raises them. A file that must be exempt goes through the plan, not here.
 const ALLOW_ENTRIES = 11;
 const ALLOW_FILES = 18;
-// 122 on 2026-11-17: the sites revamp's Website editor adds 21 (101 before), each one a chip, an
-// avatar, a step number or a status dot (team-switches, site-presence, the widget and connect step
-// numbers, the schedule and domain step marks, the editor's count badge). Defaulted by the sites lane;
-// the design lane may convert the hand-drawn marks and lower it again.
-const PILLS = 122;
+// 101: the ceiling stays where the base had it. The sites revamp's Website editor draws its chips, count and
+// avatar through the library parts (Chip, Avatar) and its step numbers, dots and bars on the control radius.
+const PILLS = 101;
 const ARBITRARY_RADII = 1;
 // Temporary, dated allowances (ci/scripts/temporary-debts.json: owner console-revamp, restore by 15 Dec 2026);
 // past the date, or without a valid entry, the ceilings above apply again.

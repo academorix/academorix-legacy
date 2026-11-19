@@ -178,6 +178,9 @@ export function policySentences(p: PolicyLike): Sentence[] {
     { key: `${P}policy.excused.${p.excused}` },
     { key: `${P}policy.excusedMakeUp.${p.excusedMakeUp ? "yes" : "no"}` },
     { key: `${P}policy.academy.${p.academyCancel}` },
+    // The server returns a pay-as-you-go payment on any academy cancellation, whatever the setting
+    // (follow-up 65, CN-22a): said once, so no option reads as the only one that returns it.
+    { key: `${P}policy.academy.payg` },
     { key: `${P}policy.hold`, params: { minutes: p.holdMinutes } },
     { key: `${P}policy.expiry`, params: { days: p.creditExpiryDays } },
     { key: `${P}policy.parent.${p.parentOverride ? "yes" : "no"}` },

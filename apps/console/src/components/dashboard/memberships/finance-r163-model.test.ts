@@ -110,13 +110,19 @@ const policy: PolicyLike = {
 describe("policySentences", () => {
   it("gives one sentence per rule", () => {
     const s = policySentences(policy);
-    assert.equal(s.length, 12);
+    assert.equal(s.length, 13);
     assert.deepEqual(s[0], {
       key: "console.finance.r163.policy.cancel.window",
       params: { hours: 12 },
     });
     assert.equal(s[1]?.key, "console.finance.r163.policy.late.forfeit");
     assert.equal(s[5]?.key, "console.finance.r163.policy.academy.make_up");
+  });
+  it("says a pay-as-you-go payment always comes back on an academy cancellation (CN-22a)", () => {
+    for (const academyCancel of ["release", "make_up", "refund"] as const) {
+      const s = policySentences({ ...policy, academyCancel });
+      assert.equal(s[6]?.key, "console.finance.r163.policy.academy.payg");
+    }
   });
   it("treats a zero window as cancel any time", () => {
     assert.equal(

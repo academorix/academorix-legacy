@@ -17,6 +17,7 @@ export const SECTION_ICONS: Record<string, HelpPictogram> = {
 export const PAGE_ICONS: Record<string, HelpPictogram> = {
   "getting-started/owners": "ui-home",
   "getting-started/staff": "coach",
+  "getting-started/front-desk": "ui-ok",
   "getting-started/roles": "ui-me",
   "getting-started/sign-in-and-security": "ui-lock",
   "academy-setup/structure": "venue",

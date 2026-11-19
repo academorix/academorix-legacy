@@ -34,6 +34,7 @@ Page not found, Contact support, Light / Dark …) their wording is reused; the 
 | Home: Academorix Help Centre | `index.mdx` | needs native translation | needs native translation |
 | Getting started: Getting started as an owner | `getting-started/owners.mdx` | needs native translation | needs native translation |
 | Getting started: Getting started as staff | `getting-started/staff.mdx` | needs native translation | needs native translation |
+| Getting started: Working the front desk | `getting-started/front-desk.mdx` | translated (2026-11-20, drafted by the assistant from the console's Arabic catalogue; Qossai reviews the wording) | needs native translation |
 | Getting started: Roles and what each can do | `getting-started/roles.mdx` | needs native translation | needs native translation |
 | Getting started: Signing in and security | `getting-started/sign-in-and-security.mdx` | needs native translation | needs native translation |
 | Academy setup: Branches and regions | `academy-setup/structure.mdx` | needs native translation | needs native translation |

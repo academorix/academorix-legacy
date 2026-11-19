@@ -1,1 +1,4 @@
-{ "title": "Getting started", "pages": ["owners", "staff", "roles", "sign-in-and-security"] }
+{
+  "title": "Getting started",
+  "pages": ["owners", "staff", "front-desk", "roles", "sign-in-and-security"]
+}

@@ -28,5 +28,35 @@
       "en": "The console's Seasons page for Elite Sports Academy.",
       "ar": "صفحة المواسم في لوحة التحكم لأكاديمية إيليت الرياضية."
     }
+  },
+  "console-reception": {
+    "app": "console",
+    "path": "/front-desk",
+    "as": "hessa@elite.academy",
+    "width": 1440,
+    "height": 900,
+    "caption": {
+      "en": "Reception in the console: today's arrivals, pickups and walk-ins.",
+      "ar": "الاستقبال في لوحة التحكم: وصول اليوم والاستلام والزيارات المباشرة."
+    },
+    "alt": {
+      "en": "The console's Reception page for Elite Sports Academy, showing today's sessions and arrivals.",
+      "ar": "صفحة الاستقبال في لوحة التحكم لأكاديمية إيليت الرياضية، وفيها حصص اليوم والوصول."
+    }
+  },
+  "console-visitors": {
+    "app": "console",
+    "path": "/front-desk/visitors",
+    "as": "hessa@elite.academy",
+    "width": 1440,
+    "height": 900,
+    "caption": {
+      "en": "The visitor log: who is on site, with whom, and the day passes sold.",
+      "ar": "سجل الزوار: من هو في المقر ومع من، والتصاريح اليومية المباعة."
+    },
+    "alt": {
+      "en": "The console's Visitors page for Elite Sports Academy, listing visitors on site and day passes.",
+      "ar": "صفحة الزوار في لوحة التحكم لأكاديمية إيليت الرياضية، وفيها الزوار في المقر والتصاريح اليومية."
+    }
   }
 }

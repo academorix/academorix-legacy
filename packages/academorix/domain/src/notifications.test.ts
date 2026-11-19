@@ -34,6 +34,8 @@ import {
   NOTIFICATION_CATEGORIES,
   NOTIFICATION_CATEGORY_MODULES,
   notificationCategoryOffered,
+  endOfDayIn,
+  needsYouDeadline,
 } from "./notifications";
 
 const prefs = (over: Partial<Preference> = {}): Preference => ({
@@ -582,5 +584,34 @@ describe("billing-exempt notices (the owner's never-metered list)", () => {
     }
     expect(isUrgent(k("attendance.session_update"))).toBe(false);
     expect(isMandatory(k("attendance.checked_in"))).toBe(false);
+  });
+});
+
+describe("needsYouDeadline: a bare day ends in the academy's time zone (FU-NR04-1)", () => {
+  it("ends at 23:59:59.999 academy time, not UTC", () => {
+    // Dubai is UTC+4: the 21st ends at 19:59:59.999 UTC.
+    expect(endOfDayIn("2026-11-21", "Asia/Dubai")).toBe(Date.parse("2026-11-21T19:59:59.999Z"));
+    expect(endOfDayIn("2026-11-21", "UTC")).toBe(Date.parse("2026-11-21T23:59:59.999Z"));
+    // A zone behind UTC ends later in UTC.
+    expect(endOfDayIn("2026-11-21", "America/New_York")).toBe(
+      Date.parse("2026-11-22T04:59:59.999Z"),
+    );
+    // A DST day: London on 2026-03-29 (clocks go forward) ends at 22:59:59.999 UTC.
+    expect(endOfDayIn("2026-03-29", "Europe/London")).toBe(Date.parse("2026-03-29T22:59:59.999Z"));
+  });
+  it("uses the zone it is given; an exact time is kept; UTC by default", () => {
+    const data = { dueOn: "2026-11-21" };
+    expect(needsYouDeadline("payments", "invoice_issued", data, "Asia/Dubai")).toBe(
+      "2026-11-21T19:59:59.999Z",
+    );
+    expect(needsYouDeadline("payments", "invoice_issued", data)).toBe("2026-11-21T23:59:59.999Z");
+    expect(
+      needsYouDeadline(
+        "payments",
+        "invoice_issued",
+        { dueOn: "2026-11-21T08:00:00Z" },
+        "Asia/Dubai",
+      ),
+    ).toBe("2026-11-21T08:00:00.000Z");
   });
 });

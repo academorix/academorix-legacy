@@ -38,6 +38,7 @@ import { heartbeats, idempotencyStore } from "./cache";
 import { recordAnnouncementReads } from "./engagement";
 import {
   academyOf,
+  academyZone,
   channelAvailability,
   defaultsFrom,
   FALLBACK_CHANNELS,
@@ -146,7 +147,11 @@ async function inboxHintsShown(): Promise<boolean> {
   }
 }
 
-const noteWire = (n: NotificationE, hints = false): NotificationWire => ({
+/**
+ * A notice on the wire. `zone` is the academy's time zone: a deadline given as a bare day ends at
+ * the end of that day there, not in UTC (FU-NR04-1).
+ */
+const noteWire = (n: NotificationE, hints = false, zone = "UTC"): NotificationWire => ({
   id: n.id,
   recipientUserId: n.recipientUserId,
   category: n.category,
@@ -162,7 +167,7 @@ const noteWire = (n: NotificationE, hints = false): NotificationWire => ({
   actions: n.actions,
   actedWith: n.actedWith ?? null,
   needsYou: needsYou(n.category, n.kind),
-  deadline: needsYouDeadline(n.category, n.kind, n.data),
+  deadline: needsYouDeadline(n.category, n.kind, n.data, zone),
   data: n.data,
   ai: hints && n.ai ? n.ai : null,
 });
@@ -313,8 +318,12 @@ export const notifications = api(
         );
         const page = rows.slice(0, limit);
         const hints = page.some((n) => !!n.ai) && (await inboxHintsShown());
+        // The academy's zone, read once, only when a notice on the page can carry a deadline.
+        const zone = page.some((n) => needsYou(n.category, n.kind))
+          ? await academyZone(a.tenantID)
+          : "UTC";
         return {
-          items: page.map((n) => noteWire(n, hints)),
+          items: page.map((n) => noteWire(n, hints, zone)),
           nextCursor: rows.length > limit ? page.at(-1)!.createdAt.toISOString() : null,
           counts: await counts(em, a.userID, tenantUuid, isSuspended(a)),
         };
@@ -444,7 +453,7 @@ export const actOnNotification = api(
             n.actedWith = req.action;
             n.readAt ??= new Date();
             await em.flush();
-            return noteWire(n);
+            return noteWire(n, false, await academyZone(a.tenantID));
           }),
       );
     }),

@@ -1787,18 +1787,58 @@ export function needsYouRule(category: string, kind: string): NeedsYouRule {
 export const needsYou = (category: string, kind: string): boolean =>
   needsYouRule(category, kind) !== false;
 
-/** The notice's time limit as an ISO time (a bare day means the end of that day, UTC), or null. */
+/** How far `timeZone` is ahead of UTC at the instant `ms`, in minutes (0 for an unknown zone). */
+function zoneOffsetMinutes(ms: number, timeZone: string): number {
+  try {
+    const parts = new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      hourCycle: "h23",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+    }).formatToParts(new Date(ms));
+    const n = (t: string) => Number(parts.find((p) => p.type === t)?.value ?? 0);
+    const asUtc = Date.UTC(
+      n("year"),
+      n("month") - 1,
+      n("day"),
+      n("hour"),
+      n("minute"),
+      n("second"),
+    );
+    return Math.round((asUtc - Math.floor(ms / 1000) * 1000) / 60_000);
+  } catch {
+    return 0;
+  }
+}
+
+/** The last millisecond of `day` (YYYY-MM-DD) in `timeZone`, as epoch ms. */
+export function endOfDayIn(day: string, timeZone: string): number {
+  const utcEnd = Date.parse(`${day}T23:59:59.999Z`);
+  // The zone's offset at that wall time; a second pass settles a day that changes offset (DST).
+  const first = utcEnd - zoneOffsetMinutes(utcEnd, timeZone) * 60_000;
+  return utcEnd - zoneOffsetMinutes(first, timeZone) * 60_000;
+}
+
+/**
+ * The notice's time limit as an ISO time, or null. A bare day means the end of that day in the
+ * ACADEMY's time zone (`timeZone`; UTC when none is known), not in UTC: a deadline "on the 21st"
+ * in Dubai ends at 23:59 Dubai time.
+ */
 export function needsYouDeadline(
   category: string,
   kind: string,
   data: Record<string, unknown>,
+  timeZone = "UTC",
 ): string | null {
   const rule = needsYouRule(category, kind);
   if (typeof rule !== "object") return null;
   const v = data[rule.deadline];
   if (typeof v !== "string" || v === "") return null;
-  const at = /^\d{4}-\d{2}-\d{2}$/.test(v) ? `${v}T23:59:59.999Z` : v;
-  const t = Date.parse(at);
+  const t = /^\d{4}-\d{2}-\d{2}$/.test(v) ? endOfDayIn(v, timeZone) : Date.parse(v);
   return Number.isNaN(t) ? null : new Date(t).toISOString();
 }
 

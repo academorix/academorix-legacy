@@ -742,7 +742,7 @@ function StepMark({ done, current, failed }: { done: boolean; current: boolean; 
     <span
       aria-hidden
       className={clsx(
-        "mt-0.5 grid size-6 shrink-0 place-items-center rounded-full border-2",
+        "mt-0.5 grid size-6 shrink-0 place-items-center rounded-control border-2",
         done && "border-success/30 bg-success-soft text-success",
         current && "border-accent bg-transparent",
         failed && "border-danger/40 bg-danger-soft text-danger",

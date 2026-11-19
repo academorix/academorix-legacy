@@ -69,7 +69,7 @@ export function HeroBackgroundPreview({ kind }: { kind: SiteHeroBackground }) {
       <Mini className="relative bg-foreground/60">
         {/* A landscape: a hill and a sun, the words over it. */}
         <span className="absolute inset-x-0 bottom-0 h-2/5 bg-foreground/40" />
-        <span className="absolute end-3 top-2 size-2.5 rounded-full bg-surface/70" />
+        <span className="absolute end-3 top-2 size-2.5 rounded-control bg-surface/70" />
         <span className="relative grid gap-1">
           <Head className="bg-surface" w="58%" />
           <Line className="bg-surface/70" w="40%" />

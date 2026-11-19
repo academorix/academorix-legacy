@@ -223,3 +223,40 @@ h1,
   letter-spacing: 0;
   text-transform: none;
 }
+
+/* Numbered steps (components/parts.tsx): a counter on a surface disc, a hairline between steps. */
+.help-steps {
+  counter-reset: help-step;
+}
+.help-step {
+  position: relative;
+  counter-increment: help-step;
+  padding-inline-start: 2.75rem;
+  padding-block-end: 1.5rem;
+}
+.help-step::before {
+  content: counter(help-step);
+  position: absolute;
+  inset-inline-start: 0;
+  top: 0;
+  display: flex;
+  height: 1.75rem;
+  width: 1.75rem;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  border-radius: 9999px;
+  background: var(--surface);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.help-step:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0.875rem;
+  top: 2rem;
+  bottom: 0.25rem;
+  width: 1px;
+  background: var(--border);
+}

@@ -140,8 +140,9 @@ counting POSTs described under the content bridge. The PII table (including the 
    `website` edits it (add a start; add Arabic and Russian words), submits it, and a DIFFERENT operator approves.
 3. Version 1 of the price catalogue: an operator runs `POST .../catalogue/import`, then submit, a second
    operator approves, schedule. Nothing reads the record until step 4.
-4. The flag `billing.catalogue.fromRecord` stays OFF until "Before the flag" is done. Turning it on today
-   only changes the public site and the promotions' placeholders, not what billing charges.
+4. The flag `billing.catalogue.fromRecord` is ON in staging and production since ACA-1543 (OFF in
+   development). It decides for both the public site and billing (tenancy), and changes nothing until step 3
+   is done: the import equals the code (parity test `billing-catalogue.test.ts` in the domain package).
 5. Provider site fields (Unifonic and Twilio are subprocessors because the code sends through Academorix's managed accounts; Intercom is locked to "never"; both are shown locked in Ops): seeds mark Anthropic, Amazon Bedrock, Expo, Resend and AWS as subprocessors. Resend
    has no processing location yet. Owner answers of 2026-11-16 (migration 5): Stripe and Cloudflare are
    subprocessors (yes) but where they process is NOT known, so their locations stay empty and they stay in the
@@ -160,13 +161,39 @@ counting POSTs described under the content bridge. The PII table (including the 
    landing reads them over the price book. The founding bar never shows on the page its link
    leads to (`/founding`): the seed excludes it and `public.ts` drops a bar whose link equals the page.
 
-## Before the flag (billing is NOT rewired)
+## Billing reads the stored catalogue (ACA-1543, move 1)
 
-Billing charges plan prices from `PRICE_BOOK_VERSIONS` (`@academorix/domain` price-books), the founding
-offer and its lock from `FOUNDING_OFFERS`, and the trial from `TRIAL_DAYS`. Before the flag is turned on in
-production, each reader below must take the catalogue from `catalogueInForce` (and the price-book version
-numbering pinned on subscriptions must be reconciled with catalogue versions), then `BILLING_READS_RESOLVER`
-in `catalogue-rule.ts` becomes true. Readers are listed in the build report (file:line).
+Billing (tenancy) takes plan prices, founding offers and the trial length from the stored catalogue.
+`BILLING_READS_RESOLVER` is true. What it means, in one place:
+
+- **How.** `POST /internal/website/billing-catalogue` (`billing-catalogue.ts`) hands tenancy every approved,
+  scheduled version while the flag is on (an empty list while it is off). Tenancy (`tenancy/billing-catalogue.ts`)
+  caches that list 30 s and lays it over the code with `billingCatalogueFrom` (`@academorix/domain`,
+  `billing-catalogue.ts`). The public catalogue's yearly amounts use the same price books.
+- **Code stays the seed and fallback.** Flag off, no version in force, a version that does not parse, or the
+  website service unanswered (the last list read is kept; none yet = the code): the code's price books, offers
+  and trial are charged, as before.
+- **Version numbers.** The code's price-book versions keep their numbers. A stored version whose plan prices
+  differ from the version before it becomes price-book version `100 + its catalogue version`, starting at its
+  exact instant (midnight in Dubai). A version that only changes words, allowances or add-ons adds nothing, so
+  pins do not move. A subscription pinned to a derived version while the flag is later turned off cannot be
+  quoted (`tenancy_price_book_version_unavailable`): never turn the flag off once a derived version is pinned.
+- **What the catalogue prices.** The Gulf (`high`) book's AED, SAR and USD plan prices; QAR follows AED where the
+  two have the same digits. KWD, BHD, OMR, EGP and the `low` book's USD are still authored in the code. An
+  owner-set yearly price is dropped for a plan whose monthly price moved.
+- **Still pinned to the code.** The AED list price (`plan: <p> AED price differs from ACADEMY_PLANS`): the
+  console's Enterprise "from" line, the landing's AED figures and Ops' revenue figure still read
+  `ACADEMY_PLANS`. Lift that rule when those readers read the catalogue. Add-ons, packs and meters are not
+  charged from the record yet (organization seats too); the trial's plan, card rule and allowances stay the code's
+  (only `trial.days` may differ, 1 to 90).
+- **Founding offers.** Stored offers replace the code's of the same key; a key the stored version lacks stays.
+  Cap, deadline, lock length and prices are read from the offer in force. Editing `lockMonths` changes when
+  existing holders' lock ends (`offerActive` recomputes it); the price an academy already pays stays on its Stripe price.
+- **The trial.** A new academy's trial length is the version in force at sign-up; its end is stored, so a running
+  trial never moves. Reminder days (10, 14) stay fixed.
+- **Proof.** `packages/academorix/domain/src/billing-catalogue.test.ts` (parity: the stored import equals the code
+  for every plan, add-on, pack, meter, quote and market) and `tenancy/billing-reads-catalogue.test.ts` (no reader
+  call forgets the catalogue).
 
 Existing subscribers keep their price: a subscription pins its quote (book, version, currency) and
 `priceQuote` honours the pin while that version exists; a founding academy keeps its offer for `lockMonths`

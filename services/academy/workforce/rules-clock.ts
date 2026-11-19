@@ -266,9 +266,12 @@ export function decidePhoneClock(input: PhoneClockInput): PhoneClockDecision {
   for (const f of consistencyFlags(input.kind, input.lastKind)) flags.add(f);
 
   // No reading at all (not just an imprecise one) under the academy's stricter choice: refused before
-  // anything is written. An unknown from a wide accuracy circle or a venue with no pin stays a flag.
+  // anything is written. An unknown from a wide accuracy circle or a venue with no pin stays a flag. A shift
+  // that is off site or remote has no place to prove, so it is never refused for a missing reading.
   const refused =
-    input.missingLocation === "refuse" && input.point === null
+    input.missingLocation === "refuse" &&
+    input.point === null &&
+    !(shift !== null && (shift.offSite || shift.remoteAllowed))
       ? "location_required"
       : atVenue === false && shift !== null && !shift.offSite && !shift.remoteAllowed
         ? "not_at_venue"

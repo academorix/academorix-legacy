@@ -368,6 +368,15 @@ describe("decidePhoneClock", () => {
       ).toBe("location_required");
     });
 
+    it("refuse never refuses a missing reading on an off-site or remote shift (no place to prove)", () => {
+      for (const s of [shift({ offSite: true }), shift({ remoteAllowed: true })])
+        expect(
+          decidePhoneClock(
+            phone({ point: null, accuracyM: null, shift: s, missingLocation: "refuse" }),
+          ).refused,
+        ).toBeNull();
+    });
+
     it("refuse never refuses a reading that was sent: weak, pinless or on site stays as before", () => {
       const weak = decidePhoneClock(
         phone({ point: north(300), accuracyM: 500, missingLocation: "refuse" }),

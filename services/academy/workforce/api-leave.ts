@@ -1,9 +1,10 @@
 import { newPublicId, withTenant } from "@academorix/db";
-import { InvalidInputError, localDateOf } from "@academorix/domain";
+import { InvalidInputError, localDateOf, parseIsoDate } from "@academorix/domain";
 import { LockMode } from "@mikro-orm/core";
 import { api, type Header, type Query } from "encore.dev/api";
 import { iam } from "~encore/clients";
 
+import { can } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
@@ -120,6 +121,20 @@ function noteOf(v: unknown, field: string): string | null {
   }
 }
 
+/**
+ * A per-person advisory lock held to the end of the transaction (it releases on commit or
+ * rollback): two writes for the same person and `key` run one after the other, and the second
+ * reads what the first committed. Used where a check reads rows another request could change.
+ */
+async function lockPerson(em: Em, tenantId: string, key: string): Promise<void> {
+  await em.execute("SELECT pg_advisory_xact_lock(hashtextextended(?, 0))", [
+    `workforce:${tenantId}:${key}`,
+  ]);
+}
+
+/** A sick-leave kind and dates say why someone is away: personal data in the audit. */
+const kindClass = (kind: string): "pii" | "internal" => (kind === "sick" ? "pii" : "internal");
+
 const leaveNotFound = () => coded.notFound("workforce_leave_not_found", "leave request not found");
 
 const spanOf = (r: LeaveRequestEntity): LeaveSpan => ({
@@ -192,6 +207,7 @@ export const saveAvailability = api(
         async () => {
           const now = new Date();
           const out = await withTenant(await getOrm(), a, async (em) => {
+            await lockPerson(em, a.tenantID, `wav:${staffId}`);
             await em.nativeDelete(AvailabilityRow, { staffId: staffId as never });
             for (const w of windows)
               em.create(AvailabilityRow, {
@@ -327,16 +343,6 @@ export const requestLeave = api(
       const { a, staffId } = selfCaller();
       await assertModuleOn(a);
       const leave = parseLeaveRequest(req);
-      if (leave.kind === "annual") {
-        const { noticeDays } = await workforceSettings(a.tenantID);
-        if (noticeDays > 0)
-          assertNotice(
-            leave.kind,
-            leave.fromDate,
-            localDateOf(new Date(), await academyTimeZone()),
-            noticeDays,
-          );
-      }
       return idempotent(
         idempotencyStore,
         {
@@ -346,8 +352,21 @@ export const requestLeave = api(
           key: req.idempotencyKey,
         },
         async () => {
+          // The notice rule (annual leave only), read before any write.
+          if (leave.kind === "annual") {
+            const { noticeDays } = await workforceSettings(a.tenantID);
+            if (noticeDays > 0)
+              assertNotice(
+                leave.kind,
+                leave.fromDate,
+                localDateOf(new Date(), await academyTimeZone()),
+                noticeDays,
+              );
+          }
           const now = new Date();
           const out = await withTenant(await getOrm(), a, async (em) => {
+            // One request at a time per person: the overlap and balance checks read their rows.
+            await lockPerson(em, a.tenantID, `leave:${staffId}`);
             const mine = await em.find(LeaveRequestRow, {
               staffId: staffId as never,
               state: { $in: ["requested", "approved"] },
@@ -389,9 +408,9 @@ export const requestLeave = api(
             target: { type: "workforce_leave", id: out.id },
             changes: [
               { field: "staffId", after: staffId, class: "internal" },
-              { field: "kind", after: out.kind, class: "internal" },
-              { field: "fromDate", after: out.fromDate, class: "internal" },
-              { field: "toDate", after: out.toDate, class: "internal" },
+              { field: "kind", after: out.kind, class: kindClass(out.kind) },
+              { field: "fromDate", after: out.fromDate, class: kindClass(out.kind) },
+              { field: "toDate", after: out.toDate, class: kindClass(out.kind) },
               { field: "days", after: out.days, class: "internal" },
             ],
             idempotencyKey: req.idempotencyKey,
@@ -421,16 +440,18 @@ interface ListLeaveRequest {
 
 const Q_STATE: ReadonlySet<string> = new Set(LEAVE_STATES);
 const Q_KIND: ReadonlySet<string> = new Set(LEAVE_KINDS);
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
-
 function queryDate(v: string | undefined, field: string): string | null {
   if (v === undefined || v === "") return null;
-  if (!DATE.test(v) || Number.isNaN(Date.parse(`${v}T00:00:00Z`)))
-    throw coded.invalidArgument(
-      "workforce_invalid_argument",
-      `${field} must be a date like 2026-09-01`,
-    );
-  return v;
+  try {
+    return parseIsoDate(v, field);
+  } catch (e) {
+    if (e instanceof InvalidInputError || e instanceof RangeError)
+      throw coded.invalidArgument(
+        "workforce_invalid_argument",
+        `${field} must be a date like 2026-09-01`,
+      );
+    throw e;
+  }
 }
 
 export const listLeave = api(
@@ -469,7 +490,17 @@ export const listLeave = api(
           { orderBy: [{ createdAt: "desc" }, { id: "desc" }], limit: limit + 1 },
         );
         const page = pageOf(rows, limit, (r) => ({ at: r.createdAt, id: r.id as string }));
-        return { items: page.rows.map(leaveWire), nextCursor: page.nextCursor };
+        // A sick-leave reason is for the person and the managers: a view-only holder sees none.
+        const seesNotes = can(who.a, "workforce.manage", null);
+        return {
+          items: page.rows.map((r) => {
+            const w = leaveWire(r);
+            return seesNotes || r.staffId === who.a.userID
+              ? w
+              : { ...w, note: null, decisionNote: null };
+          }),
+          nextCursor: page.nextCursor,
+        };
       });
     }),
 );
@@ -528,9 +559,12 @@ async function decideLeave(
         if (!row) throw leaveNotFound();
         if (row.state !== "requested")
           throw coded.aborted("workforce_leave_closed", `that request is already ${row.state}`);
-        // The balance may have moved since it was asked: approval re-checks it.
-        if (to === "approved" && row.kind === "annual" && row.staffId)
+        // The balance may have moved since it was asked: approval re-checks it, under the same
+        // per-person lock as a request, so two approvals can't both spend the last days.
+        if (to === "approved" && row.kind === "annual" && row.staffId) {
+          await lockPerson(em, a.tenantID, `leave:${row.staffId}`);
           await annualBalance(em, row.staffId as string, row, row.id as string);
+        }
         row.state = to;
         row.decidedBy = a.userID as never;
         row.decidedAt = now;
@@ -546,7 +580,7 @@ async function decideLeave(
         changes: [
           { field: "state", before: "requested", after: to, class: "internal" },
           { field: "staffId", after: out.staffId, class: "internal" },
-          { field: "kind", after: out.kind, class: "internal" },
+          { field: "kind", after: out.kind, class: kindClass(out.kind) },
           { field: "days", after: out.days, class: "internal" },
           ...(selfDecided
             ? [{ field: "selfDecided", after: true, class: "internal" as const }]
@@ -579,7 +613,6 @@ export const cancelLeave = api(
       const { a, staffId } = selfCaller();
       await assertModuleOn(a);
       checkId("workforceLeave", req.id);
-      const today = localDateOf(new Date(), await academyTimeZone());
       return idempotent(
         idempotencyStore,
         {
@@ -589,8 +622,16 @@ export const cancelLeave = api(
           key: req.idempotencyKey,
         },
         async () => {
+          const orm = await getOrm();
+          // The academy's date matters only for approved leave: read it (outside the transaction) then.
+          const peek = await withTenant(orm, a, (em) =>
+            em.findOne(LeaveRequestRow, { id: req.id as never, staffId: staffId as never }),
+          );
+          if (!peek) throw leaveNotFound();
+          const today =
+            peek.state === "approved" ? localDateOf(new Date(), await academyTimeZone()) : null;
           const now = new Date();
-          const done = await withTenant(await getOrm(), a, async (em) => {
+          const done = await withTenant(orm, a, async (em) => {
             const row = await em.findOne(
               LeaveRequestRow,
               { id: req.id as never, staffId: staffId as never },
@@ -603,7 +644,9 @@ export const cancelLeave = api(
               throw coded.aborted("workforce_leave_closed", "that request was already declined");
             const was = row.state;
             // Approved leave can be withdrawn only before it starts.
-            if (was === "approved" && row.fromDate <= today)
+            if (was === "approved" && today === null)
+              throw coded.aborted("workforce_leave_closed", "that request changed, reload it");
+            if (was === "approved" && today !== null && row.fromDate <= today)
               throw coded.failedPrecondition(
                 "workforce_leave_closed",
                 "approved leave can only be cancelled before it starts",
@@ -620,7 +663,7 @@ export const cancelLeave = api(
               target: { type: "workforce_leave", id: done.wire.id },
               changes: [
                 { field: "state", before: done.was, after: "cancelled", class: "internal" },
-                { field: "kind", after: done.wire.kind, class: "internal" },
+                { field: "kind", after: done.wire.kind, class: kindClass(done.wire.kind) },
                 { field: "days", after: done.wire.days, class: "internal" },
               ],
               idempotencyKey: req.idempotencyKey,
@@ -683,6 +726,9 @@ export const setLeaveBalance = api(
         async () => {
           const now = new Date();
           const done = await withTenant(await getOrm(), a, async (em) => {
+            // The same per-person lock as a request or an approval: a first-time set can't race
+            // another into the unique key, and an approval sees the entitlement as just saved.
+            await lockPerson(em, a.tenantID, `leave:${req.staffId}`);
             let row = await em.findOne(LeaveBalanceRow, {
               staffId: req.staffId as never,
               year: set.year,

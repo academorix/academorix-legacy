@@ -57,10 +57,12 @@ The owner signs in to Ops only. Rules the design rests on:
 - Money is integer minor units; the formatted strings come from `catalogue-wire.ts` (`formatFixed`, always
   two decimals: `formatMoney` drops the decimals of a whole amount, which the public price book must not). Yearly amounts come from `quotedPeriodMinor` (what billing charges), never a multiplication.
 - THE one resolver: `catalogueInForce` (`catalogue-resolver.ts`). Flag `billing.catalogue.fromRecord` OFF
-  (default everywhere) = the code price book; ON = the approved version in force. The public catalogue and
-  the promotions' `{price}` / `{months}` read only it. Billing is NOT rewired: see README "Before the flag".
-  Until then `chargedFromCodeProblems` keeps plan prices, founding terms and the trial of a version equal to
-  what is charged; flip `BILLING_READS_RESOLVER` in the change that rewires billing.
+  (off in development, ON in staging and production) = the approved version in force, with the code as
+  seed and fallback. The public catalogue and the promotions' `{price}` / `{months}` read it, and billing
+  (tenancy) reads the same stored versions through `billing-catalogue.ts` and `billingCatalogueFrom`
+  (ACA-1543): see README "Billing reads the stored catalogue". `BILLING_READS_RESOLVER` is true, so
+  `chargedFromCodeProblems` only keeps the trial's non-length fields equal to the code; the AED list price
+  stays equal to `ACADEMY_PLANS` (`catalogueProblems`) until the console, landing and Ops read the catalogue.
 - A status chip tied to an add-on that is not on sale (`launchState` soon / after_launch) can only be Coming,
   except the explicit owner override list `OWNER_LIVE_OVERRIDES` (`status-rule.ts`: own domain, payroll and
   WPS, Shop, Workforce (formerly Operations) are Live by the owner's decision of 2026-11-16). Delete an entry once the price book

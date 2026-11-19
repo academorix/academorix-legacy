@@ -141,7 +141,8 @@ interface ClockRequest {
 }
 
 export const clock = api(
-  { expose: true, auth: true, method: "POST", path: "/workforce/clock" },
+  // sensitive: the body carries the phone's coordinates, which must never reach a trace (they are not stored)
+  { expose: true, auth: true, method: "POST", path: "/workforce/clock", sensitive: true },
   async (req: ClockRequest): Promise<ClockEventWire> =>
     guard(async () => {
       const { a, staffId } = selfCaller();
@@ -226,7 +227,13 @@ export const clock = api(
             };
           });
 
-          const pin = ctx.venueId ? (await venuePin(ctx.venueId)).pin : null;
+          // A scheduling outage must not stop a clock-in: with no pin the place is unknown and flagged.
+          const pin = ctx.venueId
+            ? await venuePin(ctx.venueId).then(
+                (v) => v.pin,
+                () => null,
+              )
+            : null;
           const d = decidePhoneClock({
             kind,
             now,

@@ -115,7 +115,8 @@ export function cleanReason(
  * The place check. Only the verdict leaves: `distanceM` is whole metres, never a coordinate.
  *  - no venue pin            -> unknown, `no_venue_pin`
  *  - no reading from phone   -> unknown, `weak_location`
- *  - accuracy circle wider than the place radius -> unknown, `weak_location` (distance kept)
+ *  - accuracy circle wider than the place radius -> unknown, `weak_location` (distance kept), unless the
+ *    venue is out of reach even at the best case (distance - accuracy > radius): then not at the venue
  *  - otherwise               -> at the venue when the distance is within the radius
  */
 export function placeVerdict(input: {
@@ -127,8 +128,13 @@ export function placeVerdict(input: {
   if (!input.pin) return { atVenue: null, distanceM: null, flags: ["no_venue_pin"] };
   if (!input.point) return { atVenue: null, distanceM: null, flags: ["weak_location"] };
   const distanceM = Math.round(haversineMeters(input.pin, input.point));
-  if (input.accuracyM !== null && input.accuracyM > input.radiusMeters)
+  if (input.accuracyM !== null && input.accuracyM > input.radiusMeters) {
+    // A wide accuracy circle only means "unknown" while it could still reach the venue: a phone that is
+    // outside even at its best case cannot pass by sending a huge accuracy.
+    if (distanceM - input.accuracyM > input.radiusMeters)
+      return { atVenue: false, distanceM, flags: [] };
     return { atVenue: null, distanceM, flags: ["weak_location"] };
+  }
   return { atVenue: distanceM <= input.radiusMeters, distanceM, flags: [] };
 }
 

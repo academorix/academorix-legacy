@@ -26670,5 +26670,7 @@
   "console.gradings.noneReadyPlan": "No student of this team is ready to grade yet. You can plan the grading now and add students later.",
   "console.gradings.chosenCount": "{count, plural, one {# student} other {# students}}",
   "console.gradings.addMore": "Add more students",
-  "console.finance.r163.policy.academy.payg": "Whatever this setting, a pay-as-you-go payment for a session the academy cancels is always returned: refunded, voided or credited."
+  "console.finance.r163.policy.academy.payg": "Whatever this setting, a pay-as-you-go payment for a session the academy cancels is always returned: refunded, voided or credited.",
+  "marketing.consent.searchLabel": "Search by name",
+  "marketing.consent.searchPlaceholder": "A guardian or adult athlete"
 }

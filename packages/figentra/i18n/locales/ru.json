@@ -26672,5 +26672,7 @@
   "console.gradings.noneReadyPlan": "В этой команде пока нет учеников, готовых к аттестации. Вы можете запланировать её сейчас и добавить учеников позже.",
   "console.gradings.chosenCount": "{count, plural, one {# ученик} few {# ученика} many {# учеников} other {# ученика}}",
   "console.gradings.addMore": "Добавить учеников",
-  "console.finance.r163.policy.academy.payg": "При любой настройке разовая оплата за занятие, которое отменила академия, всегда возвращается: деньгами, отменой платежа или кредитом."
+  "console.finance.r163.policy.academy.payg": "При любой настройке разовая оплата за занятие, которое отменила академия, всегда возвращается: деньгами, отменой платежа или кредитом.",
+  "marketing.consent.searchLabel": "Поиск по имени",
+  "marketing.consent.searchPlaceholder": "Опекун или взрослый спортсмен"
 }

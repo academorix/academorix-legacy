@@ -161,15 +161,15 @@ export function structureProblems(raw: unknown): string[] {
 }
 
 /**
- * Whether billing (tenancy) already reads plan prices, the founding offer and the trial from the
- * resolver. FALSE today: tenancy charges plan prices from `PRICE_BOOK_VERSIONS`
- * (`@academorix/domain` price-books), the founding offer and its lock from `FOUNDING_OFFERS`, and
- * the trial from `TRIAL_DAYS`. Until it is true, `chargedFromCodeProblems` keeps those parts of a
- * version equal to what is charged, so a site price and a charged price can never differ even if
- * the flag is turned on. Flip it in the same change that rewires those readers (README, "Before
- * the flag").
+ * Whether billing (tenancy) reads plan prices, the founding offer and the trial from the stored
+ * catalogue: TRUE since ACA-1543 (move 1). Tenancy takes them from `billingCatalogueFrom`
+ * (@academorix/domain), made of the approved versions this service hands over
+ * (`billing-catalogue.ts`), with the code's price books, `FOUNDING_OFFERS` and trial as the seed and
+ * the fallback. With it true, `chargedFromCodeProblems` no longer pins a version's plan prices,
+ * founding terms and trial to the code, because billing charges what the version says. It stays a
+ * parameter so the guard (and its tests) can still be run in the old mode.
  */
-export const BILLING_READS_RESOLVER = false;
+export const BILLING_READS_RESOLVER = true;
 
 /**
  * Parts of a version that billing still takes from the code, so a version may not change them yet

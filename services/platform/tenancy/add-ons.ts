@@ -20,7 +20,10 @@ import { getOrm } from "./orm";
  *                                               (marketing: the editor's "active since", the
  *                                               branded app's banner)
  *   POST /internal/tenancy/add-ons/start        start one (billing on a purchase, Ops on a grant,
- *                                               the dev seed); audited as the named system
+ *                                               the dev seed); audited as the named system; while an
+ *                                               end is still scheduled, a start LATER than the
+ *                                               stretch's own start cancels that end (audited), a
+ *                                               replay of the same start leaves it alone
  *   POST /internal/tenancy/add-ons/end          end the running stretch (now, or on a date up to a
  *                                               year ahead: it runs, and is paid for, until then);
  *                                               audited
@@ -160,7 +163,11 @@ function checked(req: { addOn: string; source?: string }): {
 
 /**
  * `POST /internal/tenancy/add-ons/start` — start an add-on for one academy (a no-op while it
- * already runs: the running stretch keeps its date). `at` defaults to now.
+ * already runs: the running stretch keeps its date). `at` defaults to now. While an end is still
+ * scheduled the stretch runs: a start whose `at` is LATER than the stretch's own start (or has
+ * none) is a renewal and cancels that end, audited with the end it cancelled; a start whose `at`
+ * is the stretch's start (or earlier) is a replay of the call that began it and leaves the
+ * scheduled end alone. A billing caller therefore sends the purchase's own time as `at`.
  */
 export const startAddOn = api(
   { expose: false, method: "POST", path: "/internal/tenancy/add-ons/start" },
@@ -195,16 +202,51 @@ export const startAddOn = api(
       // retry after a failed publish repairs the line and never repeats it (Y12).
       const since = await withTenant(await getOrm(), { tenantID: req.tenantId }, async (em) => {
         const tenant = fromPublicId("tenant", req.tenantId);
-        // A stretch with an end date still ahead is running: it keeps its start, and a start now
-        // CANCELS that scheduled end (a renewal or a new grant while the end waits: the add-on goes on).
-        // It is no longer a silent no-op that leaves the end in place (follow-ups 59 and 62).
-        const scheduled = await em.execute<{ active_since: Date }[]>(
-          `UPDATE tenant_add_ons SET ended_at = NULL
+        // A stretch with an end date still ahead is running and keeps its start.
+        const scheduled = await em.execute<
+          { active_since: Date; ended_at: Date; version: string }[]
+        >(
+          `SELECT active_since, ended_at, xmin::text AS version FROM tenant_add_ons
             WHERE tenant_id = ?::uuid AND add_on = ? AND ended_at > now()
-            RETURNING active_since`,
+            FOR UPDATE`,
           [tenant, addOn],
         );
-        if (scheduled.length > 0) return new Date(scheduled[0]!.active_since);
+        if (scheduled[0]) {
+          const start = new Date(scheduled[0].active_since);
+          // A replay of the start that began this stretch (the same `at`, or an earlier one) is
+          // idempotent: it must not undo an end that was scheduled since.
+          if (req.at !== undefined && at.getTime() <= start.getTime()) return start;
+          // A renewal or a new grant while the end waits: the add-on goes on, and the end that was
+          // paid for until then is cancelled on the record, with the date it had.
+          const [cancelled] = await em.execute<{ ended_at: Date }[]>(
+            `UPDATE tenant_add_ons SET ended_at = NULL
+              WHERE tenant_id = ?::uuid AND add_on = ? AND active_since = ?::timestamptz
+                AND ended_at > now()
+              RETURNING ended_at`,
+            [tenant, addOn, start],
+          );
+          if (cancelled) {
+            const was = new Date(scheduled[0].ended_at).toISOString();
+            // Sent before the commit under a key of the stretch, the end it cancelled and that end's row
+            // version (`xmin`, new on every write of the row): a failed publish rolls the cancel back, so
+            // the retry sees the same end and sends the same key (no lost line, no repeat), while the same
+            // end date set again after this cancel is another version and so another line.
+            await recordSystemAudit(req.tenantId, "Apps", {
+              action: "add_on.ended",
+              scopePath: "root",
+              target: { type: "settings", id: `add_on:${addOn}`, label: addOn },
+              changes: [
+                { field: "endsAt", before: was, after: null, class: "public" },
+                ...(req.by
+                  ? [{ field: "operator", before: null, after: req.by, class: "internal" }]
+                  : []),
+              ],
+              reason: "scheduled end cancelled",
+              dedupeKey: `add_on.end_cancelled:${req.tenantId}:${addOn}:${start.toISOString()}:${was}:${scheduled[0].version}`,
+            });
+          }
+          return start;
+        }
         const rows = await em.execute<{ add_on: string }[]>(
           `INSERT INTO tenant_add_ons (tenant_id, add_on, source, active_since, created_by)
            VALUES (?::uuid, ?, ?, ?, ?)
@@ -242,9 +284,12 @@ export const startAddOn = api(
 /**
  * `POST /internal/tenancy/add-ons/end` — end the running stretch of an add-on (no-op if none).
  * `at` omitted = now; a past or present date ends it now; a future date (at most a year ahead)
- * keeps it running until then. A date before the stretch's start is refused. The audit line has a
- * stable key from (academy, add-on, the stretch's start), so a retry after a failed publish
- * neither skips nor repeats it, whatever `at` the retry passes.
+ * keeps it running until then. A date before the stretch's start is refused. The audit line
+ * states the end time STORED on the row (never the request's), and its key is (academy, add-on,
+ * the stretch's start, that stored end, the row's version `xmin`): a retry after a failed publish,
+ * whatever `at` it passes, finds the same stored end and version and so neither skips nor repeats
+ * the line, while a call that moves the end to another time, or sets the same time again after a
+ * cancel, is a new line (naming the end it replaced).
  */
 export const endAddOn = api(
   { expose: false, method: "POST", path: "/internal/tenancy/add-ons/end" },
@@ -258,50 +303,87 @@ export const endAddOn = api(
       if (at.getTime() > now + MAX_END_AHEAD_MS)
         throw coded.invalidArgument("tenancy_unknown_add_on", "at is more than a year ahead");
       const tenant = fromPublicId("tenant", req.tenantId);
-      const { ended, since } = await withTenant(
+      const { ended, since, endsAt, before, version } = await withTenant(
         await getOrm(),
         { tenantID: req.tenantId },
         async (em) => {
           // The stretch that runs now (or whose end is still ahead): the only one that can end.
-          const live = await em.execute<{ active_since: Date }[]>(
-            `SELECT active_since FROM tenant_add_ons
+          const live = await em.execute<
+            { active_since: Date; ended_at: Date | null; version: string }[]
+          >(
+            `SELECT active_since, ended_at, xmin::text AS version FROM tenant_add_ons
               WHERE tenant_id = ?::uuid AND add_on = ? AND (ended_at IS NULL OR ended_at > now())
               FOR UPDATE`,
             [tenant, addOn],
           );
           if (!live.length) {
-            // Ended in the last week: a retry of a call whose audit may not have gone out. The line's
-            // key is the stretch's start, so whatever time the retry passes finds the same line.
-            const last = await em.execute<{ active_since: Date }[]>(
-              `SELECT active_since FROM tenant_add_ons
+            // Ended in the last week: a retry of a call whose audit may not have gone out. The line
+            // carries the end the row holds, so whatever time the retry passes finds the same line.
+            const last = await em.execute<
+              { active_since: Date; ended_at: Date; version: string }[]
+            >(
+              `SELECT active_since, ended_at, xmin::text AS version FROM tenant_add_ons
                 WHERE tenant_id = ?::uuid AND add_on = ? AND ended_at <= now()
                   AND ended_at > now() - interval '7 days'
                 ORDER BY active_since DESC LIMIT 1`,
               [tenant, addOn],
             );
-            return { ended: false, since: last[0] ? new Date(last[0].active_since) : null };
+            return {
+              ended: false,
+              since: last[0] ? new Date(last[0].active_since) : null,
+              endsAt: last[0] ? new Date(last[0].ended_at) : null,
+              before: null as Date | null,
+              version: last[0]?.version ?? "",
+            };
           }
           if (at.getTime() < new Date(live[0]!.active_since).getTime())
             throw coded.invalidArgument(
               "tenancy_unknown_add_on",
               "at is before the add-on started",
             );
-          await em.execute(
+          const stretch = new Date(live[0]!.active_since);
+          // The same end date again (a retry of a scheduled end) writes nothing: the row keeps its
+          // version, so the retry's audit line carries the first line's key. Its `before` is null, as
+          // on the retry of a past end: the call it repeats is the one that set this date.
+          if (live[0]!.ended_at && new Date(live[0]!.ended_at).getTime() === at.getTime())
+            return {
+              ended: true,
+              since: stretch,
+              endsAt: new Date(live[0]!.ended_at),
+              before: null as Date | null,
+              version: live[0]!.version,
+            };
+          const stored = await em.execute<{ ended_at: Date; version: string }[]>(
             `UPDATE tenant_add_ons SET ended_at = ?::timestamptz
-              WHERE tenant_id = ?::uuid AND add_on = ? AND (ended_at IS NULL OR ended_at > now())`,
+              WHERE tenant_id = ?::uuid AND add_on = ? AND (ended_at IS NULL OR ended_at > now())
+              RETURNING ended_at, xmin::text AS version`,
             [at, tenant, addOn],
           );
-          return { ended: true, since: new Date(live[0]!.active_since) };
+          return {
+            ended: true,
+            since: stretch,
+            endsAt: stored[0] ? new Date(stored[0].ended_at) : at,
+            before: live[0]!.ended_at ? new Date(live[0]!.ended_at) : null,
+            version: stored[0]?.version ?? live[0]!.version,
+          };
         },
       );
-      if (since)
+      if (since && endsAt)
         await recordSystemAudit(req.tenantId, "Apps", {
           action: "add_on.ended",
           scopePath: "root",
           target: { type: "settings", id: `add_on:${addOn}`, label: addOn },
-          changes: [{ field: "endsAt", before: null, after: at.toISOString(), class: "public" }],
-          // Stable per stretch: a retry with another (or no) time neither skips nor repeats the line.
-          dedupeKey: `add_on.ended:${req.tenantId}:${addOn}:${since.toISOString()}`,
+          changes: [
+            {
+              field: "endsAt",
+              before: before ? before.toISOString() : null,
+              after: endsAt.toISOString(),
+              class: "public",
+            },
+          ],
+          // Per stretch, stored end and row version: the same end sent again is one line, another end
+          // is its own, and so is the same date set again after a cancel (the cancel was a write).
+          dedupeKey: `add_on.ended:${req.tenantId}:${addOn}:${since.toISOString()}:${endsAt.toISOString()}:${version}`,
         });
       return { ended };
     }),

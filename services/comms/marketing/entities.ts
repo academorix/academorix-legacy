@@ -407,7 +407,8 @@ export const ConsentConfirmationRow = defineEntity({
   tableName: "consent_confirmations",
   filters: tenantFilters(),
   properties: {
-    ...tenantColumns(),
+    // The key is (tenant_id, import_id, user_id), as migration 15 creates it.
+    tenantId: publicIdPk("tenant").fieldName("tenant_id"),
     importId: publicIdPk("contactImport"),
     userId: publicIdPk("user"),
     channels: p.array().columnType("text[]"),

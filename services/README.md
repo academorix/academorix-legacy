@@ -10,7 +10,8 @@ services/
   platform/             identity, iam, tenancy, audit, config, settings, files, notifications, presence,
                         live, activity, support, ai, person-registry, onboarding, ocr, verification,
                         wallet, webhooks, website
-  academy/              structure, people, scheduling, attendance, facilities, competition, calendar-sync, front-desk
+  academy/              structure, people, scheduling, attendance, facilities, competition, calendar-sync, front-desk,
+                        workforce
   coaching/             development, studio, studio-sync, wearables
   care/                 safety, medical, documents
   money/                commerce, finance

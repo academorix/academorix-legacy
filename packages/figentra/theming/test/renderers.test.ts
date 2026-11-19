@@ -22,6 +22,7 @@ import {
   MANAGED_VARS,
   prePaintRecord,
   prePaintScript,
+  themeColor,
   type RootLike,
 } from "../src/web";
 import { defs, PRESET_IDS, randomInput, rng } from "./fixtures";
@@ -72,12 +73,19 @@ function runPrePaint(
   cookie = "",
 ) {
   const root = fakeRoot();
+  // Two theme-color metas, like the HTML shell's light / dark pair.
+  const metas = [new Map<string, string>(), new Map<string, string>()];
   const fn = new Function("document", "window", src);
   fn(
-    { documentElement: root, cookie },
+    {
+      documentElement: root,
+      cookie,
+      querySelectorAll: () =>
+        metas.map((m) => ({ setAttribute: (k: string, v: string) => void m.set(k, v) })),
+    },
     { localStorage: kv, matchMedia: () => ({ matches: prefersDark }) },
   );
-  return root;
+  return Object.assign(root, { metas });
 }
 
 describe("Property 7: pre-paint equals computed (5.1–5.3, 5.7)", () => {
@@ -108,6 +116,8 @@ describe("Property 7: pre-paint equals computed (5.1–5.3, 5.7)", () => {
         expect(painted.classes.has(mode)).toBe(true);
         expect(painted.style.fontSize).toBe(applied.style.fontSize);
         expect(painted.attrs.get("data-theme-hash")).toBe(out.hash);
+        // The browser bar gets the academy's colour before the app mounts (theme-color metas).
+        for (const m of painted.metas) expect(m.get("content")).toBe(themeColor(out, mode));
       }
     }
   });

@@ -130,6 +130,15 @@ describe("a stored version that changes a plan price", () => {
     expect(quoteForPlanChange(pinned, "pro", "business", atNew, c.versions).version).toBe(102);
   });
 
+  it("starts at midnight in Dubai, the same instant the site switches", () => {
+    const dubai = stored(2, "2026-12-31T20:00:00.000Z", proUp); // 1 Jan 2027, 00:00 in Dubai
+    const c = billingCatalogueFrom([IMPORT, dubai], new Date("2027-02-01T00:00:00Z"));
+    expect(c.versions.at(-1)!.effectiveFrom).toBe("2027-01-01");
+    const q = (iso: string) => priceQuote("AE", new Date(iso), null, c.versions).version;
+    expect(q("2026-12-31T19:59:59.999Z")).toBe(4);
+    expect(q("2026-12-31T20:00:00.000Z")).toBe(102);
+  });
+
   it("drops an owner-set yearly price for the plan whose monthly price moved, and keeps the rest", () => {
     const usd = edited((b) => {
       (b.plans.starter.monthly as { USD: number }).USD = 7_500;

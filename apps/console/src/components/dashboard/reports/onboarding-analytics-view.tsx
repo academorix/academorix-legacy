@@ -27,9 +27,15 @@ export function OnboardingAnalyticsView() {
   const [params, setParams] = useSearchParams();
   const raw = params.get("journey");
   const journey: JourneyId = JOURNEYS.find((j) => j === raw) ?? "personal";
-  const title = t("console.onb.analytics.title");
   const rawTab = params.get("tab");
   const tab = rawTab === "search" || rawTab === "social" ? rawTab : "onboarding";
+  // Search and Social are not onboarding: a neutral title there (review of R1-102).
+  const title =
+    tab === "onboarding" ? t("console.onb.analytics.title") : t("console.analytics.title");
+  const description =
+    tab === "onboarding"
+      ? t("console.onb.analytics.description")
+      : t("console.analytics.description");
 
   if (!allowed)
     return (
@@ -42,7 +48,7 @@ export function OnboardingAnalyticsView() {
     );
 
   return (
-    <PageShell description={t("console.onb.analytics.description")} title={title} variant="list">
+    <PageShell description={description} title={title} variant="list">
       <div className="space-y-6">
         <ViewSwitcher
           ariaLabel={t("console.analytics.tabs")}

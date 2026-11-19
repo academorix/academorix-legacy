@@ -145,6 +145,15 @@ const PAGES: Readonly<Record<string, readonly [string, readonly string[]]>> = {
     "/marketing/automations",
     ["marketing-audiences", "marketing-templates", "marketing-campaigns"],
   ],
+  "marketing-overview": [
+    "/marketing",
+    ["marketing-campaigns", "marketing-audiences", "marketing-reports"],
+  ],
+  "marketing-consent": [
+    "/marketing/consent",
+    ["marketing-audiences", "consents", "marketing-settings"],
+  ],
+  "studio-season": ["/studio/season", ["studio", "teams", "calendar"]],
   "marketing-short-links": [
     "/marketing/short-links",
     ["marketing-campaigns", "marketing-reports", "marketing-settings"],

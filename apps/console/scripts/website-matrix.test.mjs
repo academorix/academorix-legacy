@@ -73,7 +73,8 @@ test("(a) every kind has a renderer, routed by sections/index.tsx", () => {
     );
   }
   // And no renderer file the matrix does not know (blocks, fees-offers are helpers).
-  const helpers = new Set(["index.tsx", "blocks.tsx", "fees-offers.tsx"]);
+  // (openday-enhance.tsx is the open-day banner's client enhancement, drawn by openday.tsx.)
+  const helpers = new Set(["index.tsx", "blocks.tsx", "fees-offers.tsx", "openday-enhance.tsx"]);
   const known = new Set(KINDS.map((r) => r.renderer));
   for (const f of readdirSync(new URL(SECTIONS, ROOT)))
     if (f.endsWith(".tsx") && !helpers.has(f))

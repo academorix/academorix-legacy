@@ -9,7 +9,9 @@
   per-academy and per-user flag writes, the platform banner, platform-scope settings), `billing`
   (plan, trial, credit, founding offer, unpaid hold, billing-country review), `releases`
   (minimum / force-update versions), `roster`, `verification_review` (the verification review
-  console reads it through `operatorCapabilities`).
+  console reads it through `operatorCapabilities`), `website_content` (the websites' words catalogue, starter
+  templates, policy templates and the native readers' records, served by marketing under `/marketing/ops/*`
+  after `operatorCapabilities`, ADR 0050 section 5; making words live needs a fresh second factor).
 - Migration 7 gave every operator who held `support` both `platform_config` and `billing`, one
   `operator_roster_changes` row each (`changed_by` NULL), so nobody lost access silently. They
   keep both until a roster holder prunes them on the Operators screen: until then `support` alone

@@ -13,6 +13,7 @@ import { notify } from "@/components/platform/notify";
 import { useI18n } from "@/lib/i18n";
 
 import { formatDate, formatNumber } from "../format";
+import { meterView } from "./billing-usage-model";
 
 /*
  * Settings → AI, the two allowances (owner decision 2026-11-12): a "Sidekick" meter (credits) and
@@ -22,15 +23,6 @@ import { formatDate, formatNumber } from "../format";
  * and shows nothing; with both off the card isn't drawn. Every figure is the server's ledger.
  * Packs on sale come from `GET /tenancy/billing` (none while their flag is off).
  */
-
-type Tone = "default" | "warning" | "danger";
-
-/** 80% / 100% of the allowance, in words as well as colour. */
-function toneOf(used: number, limit: number | null): Tone {
-  if (limit === null || limit <= 0) return "default";
-  if (used * 100 >= limit * 100) return "danger";
-  return used * 100 >= limit * 80 ? "warning" : "default";
-}
 
 export function AiAllowancesCard() {
   const { t } = useI18n();
@@ -59,7 +51,9 @@ export function AiAllowancesCard() {
       {a.sidekick ? (
         <Meter
           label={t("console.ai.allowances.sidekick")}
+          cap={a.sidekick.academyCap}
           limit={a.sidekick.allowance}
+          packsLeft={a.sidekick.packsLeft}
           packsLine={
             a.sidekick.packsLeft > 0
               ? t("console.ai.allowances.sidekick.packsLeft", { count: a.sidekick.packsLeft })
@@ -86,7 +80,9 @@ export function AiAllowancesCard() {
       {a.video ? (
         <Meter
           label={t("console.ai.allowances.video")}
+          cap={a.video.academyCap}
           limit={a.video.allowance}
+          packsLeft={a.video.packsLeft}
           note={t("console.ai.allowances.video.unit", { minutes: a.video.minutesPerVideo })}
           packsLine={
             a.video.packsLeft > 0
@@ -117,6 +113,8 @@ function Meter(p: {
   label: string;
   used: number;
   limit: number | null;
+  cap: number | null;
+  packsLeft: number;
   usedLine: string;
   packsLine: string | null;
   note?: string;
@@ -124,7 +122,13 @@ function Meter(p: {
   testId: string;
 }) {
   const { t } = useI18n();
-  const tone = toneOf(p.used, p.limit);
+  const view = meterView({
+    used: p.used,
+    allowance: p.limit,
+    cap: p.cap,
+    packsLeft: p.packsLeft,
+  });
+  const tone = view.tone;
   return (
     <div className="space-y-1.5" data-testid={p.testId}>
       {p.limit !== null && p.limit > 0 ? (
@@ -144,9 +148,22 @@ function Meter(p: {
       )}
       <p className="type-small tabular-nums">
         {p.usedLine}
-        {tone === "danger" ? ` · ${t("console.ai.allowances.usedUp")}` : ""}
-        {tone === "warning" ? ` · ${t("console.ai.allowances.nearLimit")}` : ""}
+        {view.state === "atCap" ? ` · ${t("console.billing.usage.atCap")}` : ""}
+        {view.state === "overAllowance" ? ` · ${t("console.billing.usage.overAllowance")}` : ""}
+        {view.state === "near" ? ` · ${t("console.ai.allowances.nearLimit")}` : ""}
       </p>
+      {view.cap !== null ? (
+        <p className="type-small text-muted tabular-nums" data-testid={`${p.testId}-cap`}>
+          {t("console.billing.usage.cap", { cap: formatNumber(view.cap) })}
+          {view.overAllowance > 0
+            ? ` · ${t("console.billing.usage.overCovered", { count: formatNumber(view.overAllowance) })}`
+            : ""}
+        </p>
+      ) : view.overAllowance > 0 ? (
+        <p className="type-small text-muted tabular-nums">
+          {t("console.billing.usage.overCovered", { count: formatNumber(view.overAllowance) })}
+        </p>
+      ) : null}
       {p.running || p.packsLine || p.note ? (
         <p className="type-small text-muted">
           {[p.running, p.packsLine, p.note].filter(Boolean).join(" · ")}

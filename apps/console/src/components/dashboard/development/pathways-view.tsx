@@ -1,3 +1,4 @@
+import { PageState } from "@/components/platform/page-states";
 import { EmptyState } from "@/components/platform/empty-state";
 import { notify, ResourceKpis, ToolbarToggle } from "@/components/platform";
 import type {
@@ -57,7 +58,7 @@ import { useT } from "@/lib/i18n";
 
 import { useAllowed } from "../athletes/use-allowed";
 import { DrawerSection, ResourceDrawer, RouteDrawer } from "../drawer";
-import { ResourceColumn, ResourceTable, runBulk, useResource, type BulkAction } from "../crud";
+import { ResourceTable, runBulk, useResource, type BulkAction, type ResourceColumn } from "../crud";
 import { EnumCombobox } from "../pickers";
 import { ReasonDialog } from "../reason-dialog";
 import type { FormField, FormValues } from "../crud/types";
@@ -68,6 +69,8 @@ import { NAV } from "../nav";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { PickSelect } from "./kit";
 import { FromTo } from "../from-to";
+import { useNow } from "@/lib/use-now";
+import { academyToday } from "../datetime";
 
 /*
  * Development → Pathways & scouting
@@ -182,13 +185,15 @@ function Pathways() {
           setParams(next, { replace: true });
         }}
       />
-      {board.isError ? (
-        <ErrorNote error={board.error} onRetry={() => void board.refetch()} />
-      ) : board.isPending ? (
-        <RowsSkeleton label={t("console.development.pathways.loadingStages")} rows={6} />
-      ) : (
-        <Board board={board.data} />
-      )}
+      <PageState
+        error={board.error}
+        isPending={board.isPending}
+        label={t("console.development.pathways.loadingStages")}
+        onRetry={() => void board.refetch()}
+        rows={6}
+      >
+        {board.data ? <Board board={board.data} /> : null}
+      </PageState>
     </div>
   );
 }
@@ -385,7 +390,7 @@ function usePromoteFlow() {
         draft: false,
         initialValues: (d) => ({
           toTeamId: d.candidate.toStage.teams[0]?.id ?? null,
-          effectiveOn: new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10),
+          effectiveOn: academyToday(new Date(Date.now() + 7 * 86_400_000)),
           overrideReason: "",
         }),
         steps: [
@@ -475,10 +480,17 @@ export function PromoteRoute() {
 function Scouting() {
   const t = useT();
   const q = useScoutingOverview();
-  if (q.isError) return <ErrorNote error={q.error} onRetry={() => void q.refetch()} />;
-  if (q.isPending)
-    return <RowsSkeleton label={t("console.development.pathways.loadingScouting")} rows={6} />;
-  return <ScoutingBody o={q.data} query={q} />;
+  return (
+    <PageState
+      error={q.error}
+      isPending={q.isPending}
+      label={t("console.development.pathways.loadingScouting")}
+      onRetry={() => void q.refetch()}
+      rows={6}
+    >
+      {q.data ? <ScoutingBody o={q.data} query={q} /> : null}
+    </PageState>
+  );
 }
 
 const crmNavLive = () =>
@@ -909,7 +921,11 @@ export function ScoutingSubjectRoute() {
   const q = useScoutingNotes(subject);
   const name = q.data?.[0]?.subject.name ?? t("console.development.pathways.scoutingNotes");
   return (
-    <RouteDrawer ariaLabel={t("console.development.pathways.scoutingNotes")} size="lg">
+    <RouteDrawer
+      kind="scouting-notes"
+      ariaLabel={t("console.development.pathways.scoutingNotes")}
+      size="lg"
+    >
       <ResourceDrawer
         cancelLabel={t("console.development.pathways.close")}
         primary={{
@@ -923,37 +939,44 @@ export function ScoutingSubjectRoute() {
         subtitle={q.data?.[0]?.subject.detail}
         title={name}
       >
-        {q.isError ? (
-          <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
-        ) : q.isPending ? (
-          <RowsSkeleton label={t("console.development.pathways.loadingNotes")} rows={4} />
-        ) : q.data.length === 0 ? (
-          <EmptyState
-            title={t("console.development.pathways.noNotes")}
-            why={t("console.development.pathways.noNotesWhy")}
-          />
-        ) : (
-          <div className="space-y-4">
-            {q.data.map((n) => (
-              <DrawerSection
-                key={n.id}
-                title={`${n.authorName} · ${formatDate(n.createdAt.slice(0, 10))}`}
-              >
-                <p className="flex flex-wrap items-center gap-2">
-                  <Stars value={n.rating} />
-                  <Chip size="sm" variant="soft">
-                    <Chip.Label>{t(VISIBILITY_LABEL[n.visibility])}</Chip.Label>
-                  </Chip>
-                  {n.context ? <span className="type-small text-muted">{n.context}</span> : null}
-                </p>
-                <p className={clsx("max-w-prose type-small whitespace-pre-line")}>{n.body}</p>
-                {n.tags.length ? (
-                  <p className="type-small text-muted">{n.tags.join(", ")}</p>
-                ) : null}
-              </DrawerSection>
-            ))}
-          </div>
-        )}
+        <PageState
+          error={q.error}
+          isPending={q.isPending}
+          label={t("console.development.pathways.loadingNotes")}
+          onRetry={() => void q.refetch()}
+        >
+          {q.data ? (
+            q.data.length === 0 ? (
+              <EmptyState
+                title={t("console.development.pathways.noNotes")}
+                why={t("console.development.pathways.noNotesWhy")}
+              />
+            ) : (
+              <div className="space-y-4">
+                {q.data.map((n) => (
+                  <DrawerSection
+                    key={n.id}
+                    title={`${n.authorName} · ${formatDate(n.createdAt.slice(0, 10))}`}
+                  >
+                    <p className="flex flex-wrap items-center gap-2">
+                      <Stars value={n.rating} />
+                      <Chip size="sm" variant="soft">
+                        <Chip.Label>{t(VISIBILITY_LABEL[n.visibility])}</Chip.Label>
+                      </Chip>
+                      {n.context ? (
+                        <span className="type-small text-muted">{n.context}</span>
+                      ) : null}
+                    </p>
+                    <p className={clsx("max-w-prose type-small whitespace-pre-line")}>{n.body}</p>
+                    {n.tags.length ? (
+                      <p className="type-small text-muted">{n.tags.join(", ")}</p>
+                    ) : null}
+                  </DrawerSection>
+                ))}
+              </div>
+            )
+          ) : null}
+        </PageState>
       </ResourceDrawer>
     </RouteDrawer>
   );
@@ -1160,10 +1183,11 @@ function useProspectFlow() {
 }
 
 export function ProspectCreateRoute() {
+  const openedAt = useNow();
   const t = useT();
   const prospectFlow = useProspectFlow();
   const save = useSaveProspect();
-  const data = useMemo(() => ({ thisYear: new Date().getFullYear() }), []);
+  const data = useMemo(() => ({ thisYear: new Date(openedAt).getFullYear() }), [openedAt]);
   return (
     <CreateFlow
       data={data}
@@ -1232,6 +1256,7 @@ function useInviteFlow() {
 }
 
 export function TrialInviteRoute() {
+  const openedAt = useNow();
   const t = useT();
   const inviteFlow = useInviteFlow();
   const { prospectId } = useParams();
@@ -1244,10 +1269,10 @@ export function TrialInviteRoute() {
         ? {
             name: `${p.firstName} ${p.lastName}`,
             contact: p.contactEmail,
-            today: new Date().toISOString().slice(0, 10),
+            today: academyToday(new Date(openedAt)),
           }
         : undefined,
-    [p],
+    [openedAt, p],
   );
   return (
     <CreateFlow

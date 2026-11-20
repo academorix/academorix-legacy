@@ -53,7 +53,8 @@ import {
 } from "@gravity-ui/icons";
 import { Button, Card, Chip } from "@heroui/react";
 import { clsx } from "clsx";
-import { useEffect, useMemo, useState } from "react";
+import { DRAG_HANDLE_DRAGGING, DRAG_HANDLE_STATES } from "@/components/platform/drag-handle";
+import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
 import { useLeaveGuard } from "@/components/dashboard/drawer";
@@ -161,7 +162,7 @@ function BlockRow({
       className={clsx(
         "relative flex gap-2 rounded-xl border bg-surface p-2.5 ps-3",
         flagged ? "border-warning" : "border-border",
-        isDragging && "z-10 opacity-70 shadow-lg",
+        isDragging && "opacity-70 shadow-overlay",
       )}
       style={{ transform: CSS.Transform.toString(transform), transition }}
     >
@@ -172,7 +173,7 @@ function BlockRow({
       {!readOnly ? (
         <button
           aria-label={t("console.studio.plan.reorder", { title: block.title })}
-          className="cursor-grab self-start p-1 text-muted"
+          className={clsx("self-start p-1", DRAG_HANDLE_STATES, isDragging && DRAG_HANDLE_DRAGGING)}
           type="button"
           {...attributes}
           {...listeners}
@@ -298,14 +299,18 @@ function PlanBuilder({ plan }: { plan: StudioPlanView }) {
   const [blocks, setBlocks] = useState<PlanBlock[]>(plan.blocks.map((b) => ({ ...b })));
   const [version, setVersion] = useState(plan.version);
   // Attaching to a session bumps the server version; follow it.
-  useEffect(() => setVersion((v) => Math.max(v, plan.version)), [plan.version]);
+  const [seenVersion, setSeenVersion] = useState(plan.version);
+  if (seenVersion !== plan.version) {
+    setSeenVersion(plan.version);
+    setVersion((v) => Math.max(v, plan.version));
+  }
   const [q, setQ] = useState("");
   const [dragging, setDragging] = useState<DragData | null>(null);
   const drillsQ = useStudioDrills({ sportKey: plan.sportKey });
   const teams = useStudioTeams();
   const save = useSaveStudioPlan();
   const archive = useArchiveStudioItem();
-  const drills = drillsQ.data ?? [];
+  const drills = useMemo(() => drillsQ.data ?? [], [drillsQ.data]);
   const byId = useMemo(() => new Map(drills.map((d) => [d.id as string, d])), [drills]);
   const visibleDrills = drills.filter(
     (d) =>

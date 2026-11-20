@@ -44,7 +44,7 @@ import { CSS } from "@dnd-kit/utilities";
 import { ArrowLeft, CircleExclamation, FloppyDisk, TriangleExclamation } from "@gravity-ui/icons";
 import { Button, Card, Chip } from "@heroui/react";
 import { clsx } from "clsx";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
 import { useLeaveGuard } from "@/components/dashboard/drawer";
@@ -94,8 +94,13 @@ function SlotTarget({
   readOnly: boolean;
 }) {
   const t = useT();
-  const drop = useDroppable({ id: `slot:${slotId}` });
-  const drag = useDraggable({
+  const { setNodeRef: setDropRef, isOver } = useDroppable({ id: `slot:${slotId}` });
+  const {
+    setNodeRef: setDragRef,
+    isDragging,
+    attributes,
+    listeners,
+  } = useDraggable({
     id: `slotp:${player?.athleteId ?? slotId}`,
     data: player ? ({ type: "player", player, from: "slot" } satisfies DragData) : undefined,
     disabled: readOnly || !player,
@@ -104,13 +109,13 @@ function SlotTarget({
     player && (player.availability !== "available" || player.eligibility === "ineligible");
   return (
     <div
-      ref={drop.setNodeRef}
+      ref={setDropRef}
       className="absolute flex w-24 -translate-x-1/2 -translate-y-1/2 flex-col items-center"
       // rtl-physical: pitch coordinates — the formation does not mirror in Arabic
       style={{ left: `${left}%`, top: `${top}%` }}
     >
       <div
-        ref={drag.setNodeRef}
+        ref={setDragRef}
         aria-label={
           player
             ? captain
@@ -123,13 +128,13 @@ function SlotTarget({
           player
             ? "border-foreground bg-accent text-accent-foreground"
             : "border-dashed border-white/80 bg-black/25 text-white",
-          drop.isOver && "ring-4 ring-white/70",
+          isOver && "ring-4 ring-white/70",
           warn && "outline-2 outline-offset-2 outline-warning outline-dashed",
           player && !readOnly && "cursor-grab",
-          drag.isDragging && "opacity-40",
+          isDragging && "opacity-40",
         )}
-        {...drag.attributes}
-        {...drag.listeners}
+        {...attributes}
+        {...listeners}
       >
         {player ? (player.number ?? player.label.slice(0, 2)) : role}
       </div>
@@ -153,8 +158,9 @@ function BenchItem({ player, readOnly }: { player: StudioPlayer; readOnly: boole
       ref={setNodeRef}
       className={clsx(
         "flex items-center gap-2 rounded-lg border border-border bg-surface px-2 py-1.5",
-        !readOnly && "cursor-grab",
-        isDragging && "opacity-50",
+        !readOnly &&
+          "cursor-grab outline-none hover:bg-default focus-visible:ring-2 focus-visible:ring-focus active:cursor-grabbing",
+        isDragging && "relative z-10 cursor-grabbing opacity-70 shadow-overlay",
       )}
       style={{ transform: CSS.Transform.toString(transform), transition }}
       {...attributes}
@@ -217,7 +223,11 @@ function LineupBuilder({ lineup }: { lineup: StudioLineupView }) {
     notes: lineup.notes,
   });
   const [version, setVersion] = useState(lineup.version);
-  useEffect(() => setVersion((v) => Math.max(v, lineup.version)), [lineup.version]);
+  const [seenVersion, setSeenVersion] = useState(lineup.version);
+  if (seenVersion !== lineup.version) {
+    setSeenVersion(lineup.version);
+    setVersion((v) => Math.max(v, lineup.version));
+  }
   const [dragging, setDragging] = useState<StudioPlayer | null>(null);
   const squadQ = useStudioSquad(lineup.teamId, lineup.eventId);
   const save = useSaveStudioLineup();

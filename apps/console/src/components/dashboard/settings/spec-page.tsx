@@ -34,6 +34,7 @@ import { settingsItem } from "./registry";
 import { useScopeKey } from "./settings-shell";
 import { useSettingsScope } from "./scope";
 import { settingsSpecs, type SpecContext } from "./specs";
+import { WalletsRulesCard } from "./wallets-rules-card";
 
 /** /settings/:page — a coded settings page (specs.tsx). */
 export function SpecSettingsPage() {
@@ -164,6 +165,8 @@ export function SpecSettingsPage() {
       {page === "privacy" ? (
         <FrameworkCards groups={["community"]} page="privacy" scope="tenant" />
       ) : null}
+      {/* The server's credit rules (payments page, credits group; academy scope only), R1 12.33. */}
+      {page === "wallets" ? <WalletsRulesCard /> : null}
       <ContextualSaveBar
         dirty={draft.dirty}
         saving={draft.saving}

@@ -1,6 +1,7 @@
+import { PageState } from "@/components/platform/page-states";
 import { EmptyState } from "@/components/platform/empty-state";
 import type { AdminAthleteRow, AthleteAssessment } from "@academorix/api";
-import { useAdminAthletes, useAthleteAssessments } from "@academorix/api/react";
+import { useAdminAthletes, useAthleteAssessments, useAthleteGoals } from "@academorix/api/react";
 import {
   skillProfile,
   sport,
@@ -20,8 +21,8 @@ import { DrawerSection, ResourceDrawer, RouteDrawer } from "../drawer";
 import { formatDate } from "../format";
 import { FromTo } from "../from-to";
 import { PageShell } from "../layout";
-import { ErrorNote, RowsSkeleton } from "../ui";
 import { Sparkline, TrendMark } from "./kit";
+import { attributeBreakdown, gapToTarget, skillTargets } from "./skill-taxonomy-model";
 
 /*
  * Development → Progress & skill cards, Assessments (plan §28–30, spec 051 task 3.2)
@@ -72,11 +73,13 @@ function AthletesPage({ mode }: { mode: Mode }) {
       title={title}
       variant="list"
     >
-      {q.isError ? (
-        <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
-      ) : q.isPending ? (
-        <RowsSkeleton label={t("console.development.skills.loading")} rows={6} />
-      ) : (
+      <PageState
+        error={q.error}
+        isPending={q.isPending}
+        label={t("console.development.skills.loading")}
+        onRetry={() => void q.refetch()}
+        rows={6}
+      >
         <ResourceTable
           ariaLabel={title}
           columns={columns}
@@ -89,7 +92,7 @@ function AthletesPage({ mode }: { mode: Mode }) {
           onView={(r) => void navigate(r.athlete.id)}
           resource={list}
         />
-      )}
+      </PageState>
     </PageShell>
   );
 }
@@ -107,10 +110,15 @@ function bySport(assessments: readonly AthleteAssessment[]) {
   );
 }
 
-const profileOf = (key: SportKey, rows: readonly AthleteAssessment[]) =>
+const profileOf = (
+  key: SportKey,
+  rows: readonly AthleteAssessment[],
+  targets: Readonly<Record<string, number>> = {},
+) =>
   skillProfile(
     sport(key).attributeSet.attributes,
     rows.map((a) => ({ at: a.assessedAt, values: a.values })),
+    targets,
   );
 
 function AthleteDrawer({
@@ -130,24 +138,27 @@ function AthleteDrawer({
   const title = row ? name(row) : t(`console.development.skills.${mode}.drawer`);
   const groups = useMemo(() => bySport(q.data ?? []), [q.data]);
   return (
-    <RouteDrawer ariaLabel={t(`console.development.skills.${mode}.drawer`)} size="lg">
+    <RouteDrawer kind="skill" ariaLabel={t(`console.development.skills.${mode}.drawer`)} size="lg">
       <ResourceDrawer
         cancelLabel={t("console.development.skills.close")}
         subtitle={row?.teams.map((team) => team.name).join(", ")}
         title={title}
       >
-        {q.isError ? (
-          <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
-        ) : q.isPending ? (
-          <RowsSkeleton label={t("console.development.skills.loading")} rows={4} />
-        ) : groups.length === 0 ? (
-          <EmptyState
-            title={t("console.development.skills.noAssessments")}
-            why={t("console.development.skills.noAssessmentsWhy")}
-          />
-        ) : (
-          <div className="space-y-6">{children(groups, id)}</div>
-        )}
+        <PageState
+          error={q.error}
+          isPending={q.isPending}
+          label={t("console.development.skills.loading")}
+          onRetry={() => void q.refetch()}
+        >
+          {groups.length === 0 ? (
+            <EmptyState
+              title={t("console.development.skills.noAssessments")}
+              why={t("console.development.skills.noAssessmentsWhy")}
+            />
+          ) : (
+            <div className="space-y-6">{children(groups, id)}</div>
+          )}
+        </PageState>
         <div className="mt-6">
           <Button
             size="sm"
@@ -162,8 +173,9 @@ function AthleteDrawer({
   );
 }
 
-function CategoryRow({ c }: { c: SkillCategoryProfile }) {
+function CategoryRow({ c, withTarget = false }: { c: SkillCategoryProfile; withTarget?: boolean }) {
   const t = useT();
+  const gap = gapToTarget(c.current, c.target);
   const label = t(`console.development.skills.category.${c.category satisfies SkillCategory}`);
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-2 py-2">
@@ -182,6 +194,14 @@ function CategoryRow({ c }: { c: SkillCategoryProfile }) {
         )}
       </span>
       <TrendMark direction={c.trend} showLabel />
+      {withTarget && c.target !== null ? (
+        <span className="type-small text-muted tabular-nums">
+          {t("console.development.skills.target", { target: c.target })}
+          {gap !== null
+            ? ` · ${t(gap > 0 ? "console.development.skills.toGo" : "console.development.skills.reached", { gap: Math.abs(gap) })}`
+            : ""}
+        </span>
+      ) : null}
       <Sparkline
         label={t("console.development.skills.overTime", { category: label })}
         lowerIsBetter={false}
@@ -193,8 +213,66 @@ function CategoryRow({ c }: { c: SkillCategoryProfile }) {
   );
 }
 
+/** Every rated attribute under its category: current, change since the last assessment, target. */
+function AttributeList({
+  sportKey,
+  rows,
+  targets,
+}: {
+  sportKey: SportKey;
+  rows: readonly AthleteAssessment[];
+  targets: Readonly<Record<string, number>>;
+}) {
+  const t = useT();
+  const groups = attributeBreakdown(sport(sportKey).attributeSet.attributes, rows, targets).filter(
+    (g) => g.rows.some((r) => r.current !== null),
+  );
+  return (
+    <div className="mt-3 space-y-3">
+      {groups.map((g) => (
+        <section
+          key={g.category}
+          aria-label={t(`console.development.skills.category.${g.category}`)}
+        >
+          <h4 className="type-small font-semibold text-muted">
+            {t(`console.development.skills.category.${g.category}`)}
+          </h4>
+          <ul className="divide-y divide-border">
+            {g.rows
+              .filter((r) => r.current !== null)
+              .map((r) => (
+                <li
+                  key={r.key}
+                  className="flex min-h-11 flex-wrap items-center gap-x-4 gap-y-1 py-1"
+                >
+                  <span className="min-w-28 flex-1">{r.label}</span>
+                  <span className="tabular-nums font-semibold">{r.current}</span>
+                  <TrendMark direction={r.trend} showLabel />
+                  {r.change !== null && r.change !== 0 ? (
+                    <span className="type-small text-muted tabular-nums">
+                      {r.change > 0 ? `+${r.change}` : r.change}
+                    </span>
+                  ) : null}
+                  {r.target !== null ? (
+                    <span className="type-small text-muted tabular-nums">
+                      {t("console.development.skills.target", { target: r.target })}
+                    </span>
+                  ) : null}
+                </li>
+              ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
+}
+
 export function AthleteProgressRoute() {
   const t = useT();
+  const { athleteId } = useParams();
+  // The server's goal targets (hidden for a young athlete's family): never invented here.
+  const goals = useAthleteGoals(athleteId as Id<"athlete">);
+  const targets = skillTargets(goals.data?.current ?? []);
   return (
     <AthleteDrawer mode="progress">
       {(groups) =>
@@ -207,10 +285,16 @@ export function AthleteProgressRoute() {
             })}
           >
             <ul className="divide-y divide-border">
-              {profileOf(key, rows).map((c) => (
-                <CategoryRow key={c.category} c={c} />
+              {profileOf(key, rows, targets).map((c) => (
+                <CategoryRow key={c.category} c={c} withTarget />
               ))}
             </ul>
+            <details className="mt-2">
+              <summary className="type-small min-h-11 cursor-pointer py-2 font-semibold">
+                {t("console.development.skills.attributes")}
+              </summary>
+              <AttributeList sportKey={key} rows={rows} targets={targets} />
+            </details>
           </DrawerSection>
         ))
       }

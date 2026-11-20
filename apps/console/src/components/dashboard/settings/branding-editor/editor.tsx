@@ -29,7 +29,10 @@ import { EnumCombobox } from "../../pickers";
 import { BrandImportCard } from "../brand-import-card";
 import { ContextualSaveBar, ReadOnlyNote, SettingsCard } from "../kit";
 import { BrandingHealthCard, ColorControl, controlOf, FindingList, toWire } from "./controls";
+import { ColourGuard } from "../branding-studio/colour-guard";
 import { PreviewPane } from "./preview-pane";
+import { PreviewWall } from "../branding-studio/preview-wall";
+import { useSampleWords } from "./sample-words";
 
 /*
  * Settings → Branding as a two-pane brand editor (spec 043, requirement 7; backlog V9 / M12).
@@ -55,6 +58,8 @@ export function BrandingEditor({ saved, canEdit }: { saved: TenantThemeInput; ca
     Pick<Finding, "code" | "subject" | "expected">[]
   >([]);
   const [confirmReset, setConfirmReset] = useState(false);
+  const [confirmSave, setConfirmSave] = useState(false);
+  const words = useSampleWords();
   const twoPane = useMediaQuery(TWO_PANE);
 
   // 7.2: recompute on every edit; the deferred value keeps typing responsive (well under 100 ms).
@@ -86,31 +91,42 @@ export function BrandingEditor({ saved, canEdit }: { saved: TenantThemeInput; ca
   const at = (control: ReturnType<typeof controlOf>) =>
     findings.filter((f) => controlOf(f) === control);
 
-  const onSave = () =>
+  // A brand save reaches every member's screen, so it asks first (`confirmSave`), and the
+  // success toast offers Undo: the server's save is idempotent, so putting the previous theme
+  // back (or none, when the academy had no brand) is one more save.
+  const hadBrand = JSON.stringify(saved) !== JSON.stringify(EMPTY_TENANT_THEME);
+  const undo = () =>
     save.mutate(
-      { theme: toWire(draft) },
+      { theme: hadBrand ? toWire(saved) : null },
       {
-        onSuccess: () => {
-          notify.success(t("theming.branding.saved"));
-          track("branding_saved", {
-            has_logo_dark: !!draft.logo.dark,
-            radius: draft.radius,
-            font: draft.fontId ?? "baseline",
-            mode_locked: !draft.allowUserMode,
-            findings: output.findings.length,
-          });
-        },
-        onError: (e) => {
-          // 7.5: keep the draft, show the server's finding at its control.
-          if (isApiError(e, "invalid_argument") && e.details.length)
-            setServerFindings(
-              e.details.map((d) => ({
-                code: d.message as Finding["code"],
-                subject: d.field as FindingSubject,
-              })),
-            );
-          notify.danger(t("theming.branding.saveFailed"));
-        },
+        onSuccess: () => notify.success(t("console.brand.r128.save.undone")),
+        onError: () => notify.danger(t("theming.branding.saveFailed")),
+      },
+    );
+  const doSave = () =>
+    save.mutateAsync({ theme: toWire(draft) }).then(
+      () => {
+        notify.success(t("theming.branding.saved"), {
+          action: { label: t("console.brand.r128.save.undo"), onPress: undo },
+        });
+        track("branding_saved", {
+          has_logo_dark: !!draft.logo.dark,
+          radius: draft.radius,
+          font: draft.fontId ?? "baseline",
+          mode_locked: !draft.allowUserMode,
+          findings: output.findings.length,
+        });
+      },
+      (e: unknown) => {
+        // 7.5: keep the draft, show the server's finding at its control.
+        if (isApiError(e, "invalid_argument") && e.details.length)
+          setServerFindings(
+            e.details.map((d) => ({
+              code: d.message as Finding["code"],
+              subject: d.field as FindingSubject,
+            })),
+          );
+        notify.danger(t("theming.branding.saveFailed"));
       },
     );
 
@@ -205,24 +221,40 @@ export function BrandingEditor({ saved, canEdit }: { saved: TenantThemeInput; ca
             title={t("theming.branding.colours.title")}
           >
             <div className="grid gap-5 sm:grid-cols-2">
-              <ColorControl
-                description={t("theming.branding.primary.description")}
-                emptyLabel={t("theming.branding.default")}
-                findings={at("primary")}
-                isDisabled={!canEdit}
-                label={t("theming.branding.primary")}
-                value={draft.primary}
-                onChange={(primary) => set({ primary })}
-              />
-              <ColorControl
-                description={t("theming.branding.accent.description")}
-                emptyLabel={t("theming.branding.derived")}
-                findings={at("accent")}
-                isDisabled={!canEdit}
-                label={t("theming.branding.accent")}
-                value={draft.accent}
-                onChange={(accent) => set({ accent })}
-              />
+              <div className="space-y-2">
+                <ColorControl
+                  description={t("theming.branding.primary.description")}
+                  emptyLabel={t("theming.branding.default")}
+                  findings={at("primary")}
+                  isDisabled={!canEdit}
+                  label={t("theming.branding.primary")}
+                  value={draft.primary}
+                  onChange={(primary) => set({ primary })}
+                />
+                <ColourGuard
+                  isDisabled={!canEdit}
+                  label={t("theming.branding.primary")}
+                  value={draft.primary}
+                  onUse={(primary) => set({ primary })}
+                />
+              </div>
+              <div className="space-y-2">
+                <ColorControl
+                  description={t("theming.branding.accent.description")}
+                  emptyLabel={t("theming.branding.derived")}
+                  findings={at("accent")}
+                  isDisabled={!canEdit}
+                  label={t("theming.branding.accent")}
+                  value={draft.accent}
+                  onChange={(accent) => set({ accent })}
+                />
+                <ColourGuard
+                  isDisabled={!canEdit}
+                  label={t("theming.branding.accent")}
+                  value={draft.accent}
+                  onUse={(accent) => set({ accent })}
+                />
+              </div>
             </div>
             <BrandStatusNote colours={[draft.primary, draft.accent]} />
           </SettingsCard>
@@ -291,6 +323,12 @@ export function BrandingEditor({ saved, canEdit }: { saved: TenantThemeInput; ca
         ) : null}
       </div>
 
+      <PreviewWall
+        academyName={tenant?.name || t("console.onb.branding.yourAcademy")}
+        output={output}
+        words={words}
+      />
+
       {canEdit ? (
         <div className="flex justify-end">
           <Button variant="tertiary" onPress={() => setConfirmReset(true)}>
@@ -316,11 +354,21 @@ export function BrandingEditor({ saved, canEdit }: { saved: TenantThemeInput; ca
         }
         onOpenChange={setConfirmReset}
       />
+      <ConfirmDialog
+        isOpen={confirmSave}
+        spec={{
+          title: t("console.brand.r128.save.title"),
+          body: t("console.brand.r128.save.body"),
+          confirmLabel: t("console.brand.r128.save.confirm"),
+        }}
+        onConfirm={doSave}
+        onOpenChange={setConfirmSave}
+      />
       <ContextualSaveBar
         dirty={dirty && canEdit}
         saving={save.isPending}
         onDiscard={() => setDraft(saved)}
-        onSave={onSave}
+        onSave={() => setConfirmSave(true)}
       />
     </div>
   );

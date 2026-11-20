@@ -11,6 +11,7 @@ import { useT } from "@/lib/i18n";
 import { ResourcePageHeader, ResourceTable, useResource, type ResourceColumn } from "../crud";
 import { ALL } from "../filters";
 import { useCategoryOffered, useNotificationLabels } from "./labels";
+import { templateAudience } from "./r183-model";
 import { TemplateCopySheet } from "./template-copy-sheet";
 
 /*
@@ -74,6 +75,16 @@ export function NotificationTemplatesView() {
         header: t("console.ops.notifications.log.channel"),
         card: "field",
         value: (r) => r.channels.map(labels.channel).join(", "),
+      },
+      {
+        id: "audience",
+        header: t("console.notify.r183.tpl.audience"),
+        card: "field",
+        value: (r) =>
+          t.dynamic(
+            `console.notify.r183.tpl.audience.${templateAudience(r.category)}`,
+            templateAudience(r.category),
+          ),
       },
       {
         id: "email",

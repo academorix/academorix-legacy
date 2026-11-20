@@ -537,13 +537,17 @@ function ScheduleForm({ offer, currency }: { offer: PricingOffer; currency: stri
         <>
           <p className="type-small">
             {t(
-              change?.direction === "up"
-                ? "console.finance.r163.price.reviewUp"
-                : change?.direction === "down"
-                  ? "console.finance.r163.price.reviewDown"
-                  : change?.direction === "same"
-                    ? "console.finance.r163.price.reviewSame"
-                    : "console.finance.r163.price.reviewFirst",
+              offer.kind === "plan"
+                ? replaced
+                  ? "console.finance.r163.price.reviewPlan"
+                  : "console.finance.r163.price.reviewPlanFirst"
+                : change?.direction === "up"
+                  ? "console.finance.r163.price.reviewUp"
+                  : change?.direction === "down"
+                    ? "console.finance.r163.price.reviewDown"
+                    : change?.direction === "same"
+                      ? "console.finance.r163.price.reviewSame"
+                      : "console.finance.r163.price.reviewFirst",
               {
                 name: offer.name,
                 price: formatMoney(money(nextMinor, currency)),

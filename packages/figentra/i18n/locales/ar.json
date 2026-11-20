@@ -38,6 +38,8 @@
   "console.finance.r163.price.new": "السعر الجديد",
   "console.finance.r163.price.reach": "اعتبارًا من ذلك التاريخ تعتمد الحجوزات والفواتير الجديدة هذا السعر. أما الفواتير الصادرة والحجوزات القائمة فتبقى بسعرها السابق.",
   "console.finance.r163.price.reachPlan": "يسجّل هذا سعر الخطة من ذلك التاريخ. لا تُصدَر فواتير الخطة منه، فلا تتغير فاتورة أي عضو بسببه. وتسري شروط الحصص في هذا الإصدار من ذلك التاريخ.",
+  "console.finance.r163.price.reviewPlan": "اعتبارًا من {date}، السعر المسجَّل على {name} هو {price}، والإصدار الذي يحلّ محلّه هو {was}. هذا تسجيل فقط: لا يغيّر ما يدفعه العضو.",
+  "console.finance.r163.price.reviewPlanFirst": "اعتبارًا من {date}، السعر المسجَّل على {name} هو {price}. هذا تسجيل فقط: لا يغيّر ما يدفعه العضو.",
   "console.finance.r163.price.stepPrice": "السعر والتاريخ",
   "console.finance.r163.price.toReview": "مراجعة السعر",
   "console.finance.r163.price.today": "اليوم",

@@ -38,6 +38,8 @@
   "console.finance.r163.price.new": "New price",
   "console.finance.r163.price.reach": "From that date, new bookings and new invoices use this price. Invoices already issued and bookings already made keep the price they had.",
   "console.finance.r163.price.reachPlan": "This records the plan's price from that date. Plan invoices are not billed from it, so no member's plan invoice changes because of it. The session terms in this version still apply from that date.",
+  "console.finance.r163.price.reviewPlan": "From {date}, the price recorded on {name} is {price}; the version it replaces is {was}. This is a record: it does not change what a member pays.",
+  "console.finance.r163.price.reviewPlanFirst": "From {date}, the price recorded on {name} is {price}. This is a record: it does not change what a member pays.",
   "console.finance.r163.price.stepPrice": "Price and date",
   "console.finance.r163.price.toReview": "Review the price",
   "console.finance.r163.price.today": "Today",

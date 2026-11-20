@@ -26,7 +26,8 @@ import { assertCanWork } from "./eligibility";
 import { AssignmentRow, ShiftRow, SwapRow, type ShiftEntity } from "./entities";
 import { getOrm } from "./orm";
 import { cleanNote, parseShiftWindow, ROLE_MAX, SHIFT_STATUSES, type ShiftStatus } from "./rules";
-import { readAcademy } from "./venues";
+import { announceChange } from "./rota-notify";
+import { academyTimeZone, readAcademy } from "./venues";
 import {
   assignmentWire,
   shiftWire,
@@ -369,7 +370,13 @@ export const assignShift = api(
               status: { $ne: "released" },
             });
             if (live.some((l) => l.staffId === req.staffId))
-              return { changed: false, replaced: 0, shift: await withAssignments(em, shift) };
+              return {
+                changed: false,
+                replaced: 0,
+                touched: [] as string[],
+                published: false,
+                shift: await withAssignments(em, shift),
+              };
             // One overlap check at a time per person, so two rota writes can't both pass it.
             await em.execute("SELECT pg_advisory_xact_lock(hashtextextended(?, 0))", [
               `workforce:staff:${a.tenantID}:${req.staffId}`,
@@ -397,6 +404,11 @@ export const assignShift = api(
             return {
               changed: true,
               replaced: live.length,
+              // A published shift tells only the people the change touches: who left and who arrived.
+              touched: [...live.map((l) => l.staffId as string | null), req.staffId].filter(
+                (x): x is string => !!x,
+              ),
+              published: shift.publishedAt !== null,
               shift: await withAssignments(em, shift),
             };
           });
@@ -411,6 +423,13 @@ export const assignShift = api(
               ],
               idempotencyKey: req.idempotencyKey,
             });
+          if (done.changed && done.published)
+            await announceChange(
+              a.tenantID,
+              done.touched,
+              { id: req.id, version: done.shift.version, startsAt: new Date(done.shift.startsAt) },
+              timeZone,
+            );
           return done.shift;
         },
       );
@@ -449,7 +468,13 @@ export const cancelShift = api(
             if (!shift) throw shiftNotFound();
             assertVenueReach(reach, shift.venueId as string, shiftNotFound);
             if (shift.status === "cancelled")
-              return { changed: false, swaps: 0, shift: await withAssignments(em, shift) };
+              return {
+                changed: false,
+                swaps: 0,
+                touched: [] as string[],
+                published: false,
+                shift: await withAssignments(em, shift),
+              };
             shift.status = "cancelled";
             shift.updatedAt = now;
             shift.version += 1;
@@ -463,7 +488,17 @@ export const cancelShift = api(
               s.updatedAt = now;
             }
             await em.flush();
-            return { changed: true, swaps: swaps.length, shift: await withAssignments(em, shift) };
+            const held = await liveAssignments(em, [req.id]);
+            return {
+              changed: true,
+              swaps: swaps.length,
+              // A published shift tells only whoever held it.
+              touched: (held.get(req.id) ?? [])
+                .map((l) => l.staffId)
+                .filter((x): x is string => !!x),
+              published: shift.publishedAt !== null,
+              shift: await withAssignments(em, shift),
+            };
           });
           if (done.changed)
             await recordAudit(a, a.tenantID, {
@@ -474,6 +509,13 @@ export const cancelShift = api(
               reason,
               idempotencyKey: req.idempotencyKey,
             });
+          if (done.changed && done.published)
+            await announceChange(
+              a.tenantID,
+              done.touched,
+              { id: req.id, version: done.shift.version, startsAt: new Date(done.shift.startsAt) },
+              await academyTimeZone(),
+            );
           return done.shift;
         },
       );

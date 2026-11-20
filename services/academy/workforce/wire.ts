@@ -6,7 +6,11 @@ import type {
   LeaveRequestEntity,
   ShiftEntity,
   SwapEntity,
+  TemplateEntity,
+  TemplateSlotEntity,
 } from "./entities";
+import type { PlanFindingKind, PlanSeverity } from "./rules-plan";
+import type { TemplateCredential } from "./rules-templates";
 import type {
   AssignmentStatus,
   AvailabilityKind,
@@ -43,6 +47,12 @@ export interface ShiftWire {
   createdAt: string;
   updatedAt: string;
   version: number;
+  /** When the rota was published to the people on it; null while a draft. */
+  publishedAt: string | null;
+  publishedBy: string | null;
+  /** The template slot this shift was generated from, and which seat of it; else null. */
+  templateSlotId: string | null;
+  templateSeat: number | null;
 }
 
 export interface AssignmentWire {
@@ -140,6 +150,44 @@ export interface ClockEventWire {
   createdAt: string;
 }
 
+export interface TemplateSlotWire {
+  id: string;
+  templateId: string;
+  /** 0 (Sunday) to 6, in the academy's zone. */
+  weekday: number;
+  /** Local minute of the day the slot starts (0..1439) and ends (1..1440). */
+  startMinute: number;
+  endMinute: number;
+  role: string;
+  requiredStaff: number;
+  requiredCredential: TemplateCredential | null;
+  offSite: boolean;
+  remoteAllowed: boolean;
+}
+
+export interface TemplateWire {
+  id: string;
+  name: string;
+  venueId: string;
+  note: string | null;
+  archivedAt: string | null;
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
+  version: number;
+  slots: TemplateSlotWire[];
+}
+
+/** One thing the plan check found: ids, closed words and numbers only (never a name or free text). */
+export interface PlanFindingWire {
+  kind: PlanFindingKind;
+  severity: PlanSeverity;
+  staffId: string | null;
+  shiftId: string | null;
+  value: number | null;
+  limit: number | null;
+}
+
 const iso = (d: Date | null | undefined): string | null => d?.toISOString() ?? null;
 
 export const shiftWire = (r: ShiftEntity): ShiftWire => ({
@@ -156,6 +204,10 @@ export const shiftWire = (r: ShiftEntity): ShiftWire => ({
   createdAt: r.createdAt.toISOString(),
   updatedAt: r.updatedAt.toISOString(),
   version: r.version,
+  publishedAt: iso(r.publishedAt),
+  publishedBy: (r.publishedBy as string | null) ?? null,
+  templateSlotId: (r.templateSlotId as string | null) ?? null,
+  templateSeat: r.templateSeat ?? null,
 });
 
 export const assignmentWire = (r: AssignmentEntity): AssignmentWire => ({
@@ -241,4 +293,37 @@ export const clockEventWire = (r: ClockEventEntity): ClockEventWire => ({
   reason: r.reason ?? null,
   enteredBy: (r.enteredBy as string | null) ?? null,
   createdAt: r.createdAt.toISOString(),
+});
+
+export const templateSlotWire = (r: TemplateSlotEntity): TemplateSlotWire => ({
+  id: r.id as string,
+  templateId: r.templateId as string,
+  weekday: r.weekday,
+  startMinute: r.startMinute,
+  endMinute: r.endMinute,
+  role: r.role,
+  requiredStaff: r.requiredStaff,
+  requiredCredential: (r.requiredCredential ?? null) as TemplateCredential | null,
+  offSite: r.offSite,
+  remoteAllowed: r.remoteAllowed,
+});
+
+export const templateWire = (
+  r: TemplateEntity,
+  slots: readonly TemplateSlotEntity[],
+): TemplateWire => ({
+  id: r.id as string,
+  name: r.name,
+  venueId: r.venueId as string,
+  note: r.note ?? null,
+  archivedAt: iso(r.archivedAt),
+  createdBy: r.createdBy as string,
+  createdAt: r.createdAt.toISOString(),
+  updatedAt: r.updatedAt.toISOString(),
+  version: r.version,
+  slots: [...slots]
+    .sort(
+      (a, b) => a.weekday - b.weekday || a.startMinute - b.startMinute || a.id.localeCompare(b.id),
+    )
+    .map(templateSlotWire),
 });

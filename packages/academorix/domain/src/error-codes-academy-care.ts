@@ -684,4 +684,7 @@ export const ACADEMY_CARE_ERROR_CODES = [
   "workforce_location_required",
   "workforce_no_shift_to_clock",
   "workforce_manual_entry_needs_reason",
+  "workforce_template_not_found",
+  "workforce_template_archived",
+  "workforce_publish_blocked",
 ] as const;

@@ -1331,15 +1331,14 @@ export const CAPABILITY_FLAGS = {
   /**
    * The console's new shell (console revamp R1-04 to R1-15, docs/plans/console-revamp-2026-11-13.md
    * section 4): the new frame, rail, top bar, panel slot, account menu, Settings window and Activity.
-   * On in development and staging since R1-15 and the scope switcher (plan section 4), off in
-   * production until the gate (R1-16) turns it on and the old shell is removed; overridable per
-   * academy and per person. The Ops console uses no flag.
+   * On everywhere from day 1 (owner rule, 20 Nov: every feature ships enabled); an academy or a
+   * person can still turn it off while the old shell exists. The Ops console uses no flag.
    */
   "console.shell.v2": {
     label: "Console: the new shell",
     kind: "capability",
     type: "boolean",
-    default: { development: true, staging: true, production: false },
+    default: { development: true, staging: true, production: true },
     tenantOverridable: true,
     userOverridable: true,
   },

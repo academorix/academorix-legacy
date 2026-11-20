@@ -18,7 +18,7 @@
   "console.billing.usage.memberCap": "الحد لكل عضو",
   "console.billing.usage.noCap": "بلا حد",
   "console.money.r118.approve.bodyCard": "تعود {amount} إلى بطاقة {payer}. لا يمكن التراجع عن ذلك.",
-  "console.money.r118.approve.bodyFailed": "فشل استرداد {amount} إلى بطاقة {payer}. تؤدي الموافقة إلى تسويته من جديد.",
+  "console.money.r118.approve.bodyFailed": "فشل استرداد {amount} إلى بطاقة {payer}. تؤدي الموافقة إلى إضافة {amount} إلى محفظتهم بدلاً من ذلك.",
   "console.money.r118.approve.bodyManual": "تُسلَّم {amount} إلى {payer} يدويًا. لا تتحرك أي أموال حتى يسجل أحدهم أنها سُلمت.",
   "console.money.r118.approve.bodyWallet": "تُضاف {amount} إلى محفظة {payer} كرصيد. لا يمكن التراجع عن ذلك.",
   "console.money.r118.approve.label": "الموافقة على {amount}",

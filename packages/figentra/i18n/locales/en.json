@@ -18,7 +18,7 @@
   "console.billing.usage.memberCap": "Cap per member",
   "console.billing.usage.noCap": "No cap",
   "console.money.r118.approve.bodyCard": "{amount} goes back to {payer}'s card. This cannot be undone.",
-  "console.money.r118.approve.bodyFailed": "The card refund of {amount} to {payer} failed. Approving settles it again.",
+  "console.money.r118.approve.bodyFailed": "The card refund of {amount} to {payer} failed. Approving adds {amount} to their wallet instead.",
   "console.money.r118.approve.bodyManual": "{amount} for {payer} is paid out by hand. No money moves until someone marks it paid out.",
   "console.money.r118.approve.bodyWallet": "{amount} is added to {payer}'s wallet as credit. This cannot be undone.",
   "console.money.r118.approve.label": "Approve {amount}",

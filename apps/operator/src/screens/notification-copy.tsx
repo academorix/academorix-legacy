@@ -358,6 +358,7 @@ function CopyPanel({
               key={c.channel}
               actions={channelActions(c, detail.canEdit)}
               channel={c}
+              locale={locale}
               onAction={(action) => {
                 const start = startingText(c);
                 setDialog({ action, channel: c, ...start });
@@ -380,10 +381,10 @@ function CopyPanel({
         onConfirm={confirm}
       >
         {dialog && dialog.action === "edit" ? (
-          <WordingFields dialog={dialog} problem={problem} onChange={setDialog} />
+          <WordingFields dialog={dialog} locale={locale} problem={problem} onChange={setDialog} />
         ) : null}
         {dialog && dialog.action === "publish" && dialog.channel.draft ? (
-          <Preview version={dialog.channel.draft} />
+          <Preview locale={locale} version={dialog.channel.draft} />
         ) : null}
       </ReasonDialog>
     </section>
@@ -430,10 +431,12 @@ function Variables({ variables }: { variables: OperatorCopyDetail["variables"] }
 /** One channel in the open language: what is served, the draft, the buttons and the history. */
 function ChannelBlock({
   channel,
+  locale,
   actions,
   onAction,
 }: {
   channel: OperatorCopyChannel;
+  locale: CopyLocale;
   actions: ReturnType<typeof channelActions>;
   onAction: (action: Action) => void;
 }) {
@@ -482,14 +485,14 @@ function ChannelBlock({
         <>
           <Block title={t("ops.notificationCopy.served")}>
             {channel.published ? (
-              <Preview version={channel.published} />
+              <Preview locale={locale} version={channel.published} />
             ) : (
               <p className="text-sm text-muted">{t("ops.notificationCopy.codeText")}</p>
             )}
           </Block>
           <Block title={t("ops.notificationCopy.draft")}>
             {channel.draft ? (
-              <Preview version={channel.draft} />
+              <Preview locale={locale} version={channel.draft} />
             ) : (
               <p className="text-sm text-muted">{t("ops.notificationCopy.noDraft")}</p>
             )}
@@ -536,6 +539,9 @@ function ChannelBlock({
   );
 }
 
+/** The direction text in this language is written in: a field that starts with a {{variable}} is not guessed from it. */
+const dirOf = (locale: CopyLocale): "rtl" | "ltr" => (locale === "ar" ? "rtl" : "ltr");
+
 function Block({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="space-y-1">
@@ -546,17 +552,17 @@ function Block({ title, children }: { title: string; children: ReactNode }) {
 }
 
 /** The server's preview of a version: the wording with the sample values filled in. */
-function Preview({ version }: { version: OperatorCopyVersion }) {
+function Preview({ version, locale }: { version: OperatorCopyVersion; locale: CopyLocale }) {
   const { t, format } = useI18n();
   return (
     <div className="space-y-1 rounded-control border border-separator p-3 text-sm">
       {version.preview.subject ? (
         <p className="font-medium">
-          <span dir="auto">{version.preview.subject}</span>
+          <span dir={dirOf(locale)}>{version.preview.subject}</span>
         </p>
       ) : null}
       <p className="whitespace-pre-wrap">
-        <span dir="auto">{version.preview.body}</span>
+        <span dir={dirOf(locale)}>{version.preview.body}</span>
       </p>
       <p className="text-xs text-muted">
         {t("ops.notificationCopy.version", { n: version.version })}
@@ -597,10 +603,12 @@ function HistoryLine({ version }: { version: OperatorCopyVersion }) {
 /** The draft's fields: a title where the channel has one, the message, and what stops it being saved. */
 function WordingFields({
   dialog,
+  locale,
   problem,
   onChange,
 }: {
   dialog: Dialog;
+  locale: CopyLocale;
   problem: DraftProblem | null;
   onChange: (d: Dialog) => void;
 }) {
@@ -614,7 +622,7 @@ function WordingFields({
           onChange={(subject) => onChange({ ...dialog, subject })}
         >
           <Label>{t("ops.notificationCopy.subject")}</Label>
-          <Input dir="auto" maxLength={SUBJECT_MAX} />
+          <Input dir={dirOf(locale)} maxLength={SUBJECT_MAX} />
         </TextField>
       ) : null}
       <TextField
@@ -624,7 +632,7 @@ function WordingFields({
         onChange={(body) => onChange({ ...dialog, body })}
       >
         <Label>{t("ops.notificationCopy.body")}</Label>
-        <TextArea dir="auto" rows={6} />
+        <TextArea dir={dirOf(locale)} rows={6} />
         <Description>
           {t("ops.notificationCopy.chars", { n: dialog.body.trim().length, max: BODY_MAX })}
         </Description>

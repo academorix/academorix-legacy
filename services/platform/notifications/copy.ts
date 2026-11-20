@@ -192,9 +192,9 @@ export async function renderCopy(
   const own = await publishedCopy(em, key, channel);
   const platform = await publishedPlatformCopy(em, key, channel);
   const rows = [...own, ...platform.filter((p) => !own.some((o) => o.locale === p.locale))];
-  if (rows.length === 0) {
-    // Spec 058 E.29: kinds with built-in copy speak the recipient's language (en / ar / ru). A
-    // seat-only booking notice shares the key but has no built-in wording: the producer's text.
+  // Spec 058 E.29: kinds with built-in copy speak the recipient's language (en / ar / ru). A
+  // seat-only booking notice shares the key but has no built-in wording: the producer's text.
+  const standard = async (): Promise<{ title: string; body: string; overridden: boolean }> => {
     const data = (n.data ?? {}) as Record<string, unknown>;
     if (!BUILT_IN_COPY_KEYS.has(key) || !ENTITLEMENT_NOTICE_COPY[entitlementCopyKey(key, data)])
       return { title: n.title, body: n.body, overridden: false };
@@ -203,8 +203,12 @@ export async function renderCopy(
     return built
       ? { ...built, overridden: false }
       : { title: n.title, body: n.body, overridden: false };
-  }
+  };
+  if (rows.length === 0) return standard();
   const c = await context();
+  // Rows exist, but none in the recipient's language: the standard wording in that language (a
+  // platform or academy row for English only never hides the built-in Arabic or Russian text).
+  if (!rows.some((r) => r.locale === c.locale)) return standard();
   const out = applyCopy(
     n,
     rows,
@@ -212,5 +216,5 @@ export async function renderCopy(
     c.academyName,
     c.timeZone ? { timeZone: c.timeZone, digits: c.digits ?? "latn" } : undefined,
   );
-  return { ...out, overridden: rows.some((r) => r.locale === c.locale) };
+  return { ...out, overridden: true };
 }

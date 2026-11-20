@@ -23,7 +23,8 @@ const KEY = "rsvp.rsvp_summary"; // read + render tests
 const CACHE_KEY = "schedule.fixture_result"; // the cache test
 const RENDER_KEY = KEY;
 const UNKNOWN_KEY = "zz.never_written";
-const KEYS = [KEY, CACHE_KEY];
+const BUILT_IN_KEY = "payments.session_units_low"; // a notice with built-in en / ar / ru wording
+const KEYS = [KEY, CACHE_KEY, BUILT_IN_KEY];
 
 type Status = "draft" | "published" | "withdrawn";
 
@@ -245,6 +246,30 @@ describe("renderCopy: academy copy > platform copy > the producer's text", () =>
     await put(KEY, "ar", "push", 1, "published", "فقط بالعربية");
     expect(await render(B, "en")).toEqual({ title: n.title, body: n.body, overridden: false });
     expect(await render(B, "ru")).toEqual({ title: n.title, body: n.body, overridden: false });
+  });
+
+  it("rows only in another language never hide a notice's built-in wording in the recipient's", async () => {
+    const units = {
+      category: "payments",
+      kind: "session_units_low",
+      title: "Producer title",
+      body: "Producer body",
+      data: { available: 2 },
+    };
+    await put(BUILT_IN_KEY, "en", "push", 1, "published", "Platform: {{available}} left", "Low");
+    // English: the platform's wording. Arabic and Russian: the built-in wording of that language,
+    // not the producer's English and not the platform's English.
+    expect(await render(B, "en", "push", units)).toMatchObject({
+      body: "Platform: 2 left",
+      overridden: true,
+    });
+    for (const locale of ["ar", "ru"] as const) {
+      const out = await render(B, locale, "push", units);
+      expect(out.overridden).toBe(false);
+      expect(out.body).not.toBe(units.body);
+      expect(out.body).not.toContain("Platform");
+      expect(out.body).toContain("2");
+    }
   });
 
   it("the producer's text when neither has copy (another key, another channel)", async () => {

@@ -10,6 +10,7 @@ import type {
 
 import { parseColor, textOn, toHex } from "./color.ts";
 import { generatedOn, generatedPath, generatedUrl } from "./generated-pages.ts";
+import { isSiteImageKey, siteImageSrc } from "./site-image.ts";
 import { CLASSIC_LOCALES, LOCALES, OG_LOCALE } from "./locales.ts";
 
 /*
@@ -151,16 +152,30 @@ export interface ShareImage {
   height?: number;
 }
 
+/** The width a share picture is asked at: the largest page variant (1600, same-origin `/~img/`). */
+export const SHARE_PICTURE_WIDTH = 1600;
+
 /**
- * The picture a shared link shows: the image the academy set, else its logo, else the academy's
- * generated card (its name on its brand colour). `ogImage` and `logo` are already checked https
- * (`httpsUrl`).
+ * The picture a shared link shows: the academy's own website picture it chose (`ogImageKey`, the
+ * same-origin `/~img/` address at 1600 on the primary host), else the https address it set, else
+ * its logo, else the academy's generated card (its name on its brand colour). `ogImage` and `logo`
+ * are already checked https (`httpsUrl`). A key the public site no longer carries (the picture was
+ * removed, withdrawn or never public) simply is not here, so the page falls to the next choice.
  */
 export function shareImage(o: {
+  ogImageKey?: string | null;
   ogImage: string | null;
   logo: string | null;
   origin: string;
 }): ShareImage {
+  // Only the academy's own pictures (`img_`), never a coach's photo key (`stf_`).
+  if (isSiteImageKey(o.ogImageKey) && o.ogImageKey.startsWith("img_"))
+    return {
+      url: `${o.origin.replace(/\/+$/, "")}${siteImageSrc(o.ogImageKey, SHARE_PICTURE_WIDTH)}`,
+      card: "summary_large_image",
+      width: 1200,
+      height: 630,
+    };
   if (o.ogImage) return { url: o.ogImage, card: "summary_large_image", width: 1200, height: 630 };
   if (o.logo) return { url: o.logo, card: "summary" };
   return {

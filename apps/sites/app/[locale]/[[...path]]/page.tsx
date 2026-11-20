@@ -166,6 +166,7 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
   const origin = siteOrigin(found.primaryHost);
   const url = pageUrl(origin, page.path, locale, fallback);
   const image = shareImage({
+    ogImageKey: seo.ogImageKey,
     ogImage: httpsUrl(seo.ogImage),
     logo: httpsUrl(found.academy.logoUrl),
     origin,

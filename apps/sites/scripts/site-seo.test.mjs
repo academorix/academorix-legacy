@@ -15,6 +15,7 @@ import {
   DEFAULT_ICON,
   DEFAULT_SHARE_IMAGE,
   GENERATED_SHARE_IMAGE,
+  SHARE_PICTURE_WIDTH,
   googleVerificationFor,
   indexableEnv,
   languageAlternates,
@@ -189,6 +190,39 @@ test("share image: the academy's image, else its logo, else its generated card (
   // The card's address has a dot, so the catch-all page rewrite leaves it to its own route.
   assert.match(GENERATED_SHARE_IMAGE, /\./);
   assert.ok(existsSync(join(SITES, "app", "og.png", "route.tsx")));
+});
+
+test("share image: the academy's own website picture wins, same-origin at 1600 (SEO-T10)", () => {
+  const logo = "https://cdn.example/logo.png";
+  const key = "img_0000000009";
+  assert.equal(SHARE_PICTURE_WIDTH, 1600);
+  // The picture beats the pasted address and the logo; the card is the large one.
+  assert.deepEqual(
+    shareImage({ ogImageKey: key, ogImage: "https://cdn.example/og.png", logo, origin: ORIGIN }),
+    { url: `${ORIGIN}/~img/${key}?w=1600`, card: "summary_large_image", width: 1200, height: 630 },
+  );
+  // A trailing slash on the origin never doubles up.
+  assert.equal(
+    shareImage({ ogImageKey: key, ogImage: null, logo: null, origin: `${ORIGIN}/` }).url,
+    `${ORIGIN}/~img/${key}?w=1600`,
+  );
+  // Fallbacks: no key (the public site dropped a removed picture) -> the address -> the logo -> the card.
+  assert.equal(
+    shareImage({ ogImageKey: null, ogImage: "https://cdn.example/og.png", logo, origin: ORIGIN })
+      .url,
+    "https://cdn.example/og.png",
+  );
+  assert.equal(shareImage({ ogImage: null, logo, origin: ORIGIN }).url, logo);
+  assert.equal(
+    shareImage({ ogImageKey: undefined, ogImage: null, logo: null, origin: ORIGIN }).url,
+    `${ORIGIN}${GENERATED_SHARE_IMAGE}`,
+  );
+  // Never a coach's photo key, a malformed key or an address passed as a key.
+  for (const bad of ["stf_0000000001", "img_x", "https://evil.example/x.png", "../etc"])
+    assert.equal(
+      shareImage({ ogImageKey: bad, ogImage: null, logo: null, origin: ORIGIN }).url,
+      `${ORIGIN}${GENERATED_SHARE_IMAGE}`,
+    );
 });
 
 test("share card: the name on the brand colour, readable, Latin names only (A2)", () => {

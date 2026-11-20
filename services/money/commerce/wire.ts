@@ -720,3 +720,48 @@ export interface CardSetupWire {
   /** The Stripe account the SetupIntent (and the saved card) lives ON; null: the platform. */
   stripeAccountId: string | null;
 }
+
+/** An athlete on a school billing account with the school's share (ACA-783). */
+export interface BillingAccountAthleteWire {
+  athleteId: string;
+  /** `percent` (a whole percent, 1 to 100) or `fixed_minor` (an integer in minor units). */
+  splitKind: "percent" | "fixed_minor";
+  splitValue: number;
+  validFrom: string;
+  validTo: string | null;
+}
+
+/**
+ * A school billing account as finance staff see it (ACA-783, slice 1). The contact is a person at
+ * the school, not a user: personal data, shown to `finance.manage` staff only.
+ */
+export interface BillingAccountWire {
+  id: string;
+  kind: "school";
+  legalName: string;
+  taxNumber: string | null;
+  contactName: string | null;
+  contactEmail: string | null;
+  termsDays: number;
+  currency: string;
+  status: "active" | "archived";
+  version: number;
+  athleteCount: number;
+  purchaseOrderCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** A purchase order under an account; `capMinor` is a stored limit, not enforced yet. */
+export interface PurchaseOrderWire {
+  id: string;
+  accountId: string;
+  number: string;
+  capMinor: number | null;
+  validFrom: string;
+  validTo: string | null;
+  status: "open" | "closed";
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+}

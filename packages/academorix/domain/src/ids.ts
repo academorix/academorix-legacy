@@ -191,6 +191,10 @@ export const ID_PREFIX = {
   debitNote: "dbn",
   /** Commerce: a catalogue product. */
   product: "prd",
+  /** Commerce: a school billing account (a school that pays for several children; ACA-783). */
+  billingAccount: "bac",
+  /** Commerce: a purchase order under a billing account (ACA-783). */
+  purchaseOrder: "bpo",
   /** Commerce: a saved card (brand / last4 / expiry + provider ref only). */
   paymentMethod: "pmt",
   /** Commerce: a provider payment attempt (Stripe PaymentIntent) for an invoice. */

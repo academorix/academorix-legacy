@@ -26801,6 +26801,63 @@ export namespace commerce {
         role: string
     }
 
+    export interface AttachAthleteRequest {
+        athleteId: string
+        /**
+         * `percent`: a whole percent 1 to 100; `fixed_minor`: an integer in minor units.
+         */
+        splitKind: "percent" | "fixed_minor"
+
+        splitValue: number
+        /**
+         * First day the share applies, `YYYY-MM-DD`.
+         */
+        validFrom: string
+
+        /**
+         * Last day (inclusive); absent or null: open ended.
+         */
+        validTo?: string | null
+
+        idempotencyKey: string
+    }
+
+    /**
+     * An athlete on a school billing account with the school's share (ACA-783).
+     */
+    export interface BillingAccountAthleteWire {
+        athleteId: string
+        /**
+         * `percent` (a whole percent, 1 to 100) or `fixed_minor` (an integer in minor units).
+         */
+        splitKind: "percent" | "fixed_minor"
+
+        splitValue: number
+        validFrom: string
+        validTo: string | null
+    }
+
+    /**
+     * A school billing account as finance staff see it (ACA-783, slice 1). The contact is a person at
+     * the school, not a user: personal data, shown to `finance.manage` staff only.
+     */
+    export interface BillingAccountWire {
+        id: string
+        kind: "school"
+        legalName: string
+        taxNumber: string | null
+        contactName: string | null
+        contactEmail: string | null
+        termsDays: number
+        currency: string
+        status: "active" | "archived"
+        version: number
+        athleteCount: number
+        purchaseOrderCount: number
+        createdAt: string
+        updatedAt: string
+    }
+
     export interface BookingPolicy {
         /**
          * `booking.cancelWindowHours`: cancel at least this long before the start to get units back.
@@ -27216,6 +27273,15 @@ export namespace commerce {
          * Why no card can be charged for this order at all (card payments off, amount refused); null: fine.
          */
         blocker: string | null
+    }
+
+    export interface DetachAthleteRequest {
+        /**
+         * Only the share that starts on this day; absent: every share of the athlete on the account.
+         */
+        validFrom?: string | null
+
+        idempotencyKey: string
     }
 
     /**
@@ -28290,6 +28356,22 @@ export namespace commerce {
         active: boolean
     }
 
+    /**
+     * A purchase order under an account; `capMinor` is a stored limit, not enforced yet.
+     */
+    export interface PurchaseOrderWire {
+        id: string
+        accountId: string
+        number: string
+        capMinor: number | null
+        validFrom: string
+        validTo: string | null
+        status: "open" | "closed"
+        version: number
+        createdAt: string
+        updatedAt: string
+    }
+
     export interface QuoteRequest {
         invoiceId?: string
         orderId?: string
@@ -28501,6 +28583,79 @@ export namespace commerce {
     export interface ReversePaymentRequest {
         idempotencyKey: string
         reason: string
+    }
+
+    export interface SaveBillingAccountRequest {
+        /**
+         * Absent: create.
+         */
+        id?: string
+
+        /**
+         * Only `school` for now; a company or sponsor is a later migration.
+         */
+        kind?: "school"
+
+        legalName: string
+        taxNumber?: string | null
+        /**
+         * A person at the school, not a user: personal data.
+         */
+        contactName?: string | null
+
+        contactEmail?: string | null
+        /**
+         * Payment terms in days, 0 to 120; absent: 30 on create, unchanged on update.
+         */
+        termsDays?: number
+
+        /**
+         * Three capital letters; fixed once a fixed share or a capped purchase order exists.
+         */
+        currency: string
+
+        /**
+         * Absent: active on create, unchanged on update. `archived` stops new athletes and orders.
+         */
+        status?: "active" | "archived"
+
+        /**
+         * An update's expected version (a stale screen answers `aborted`).
+         */
+        version?: number
+
+        idempotencyKey: string
+    }
+
+    export interface SavePurchaseOrderRequest {
+        /**
+         * Absent: create.
+         */
+        purchaseOrderId?: string
+
+        /**
+         * The school's own number; unique on the account.
+         */
+        number: string
+
+        /**
+         * A stored limit in minor units (an integer, 0 or more), or null for none. Not enforced yet.
+         */
+        capMinor?: number | null
+
+        validFrom: string
+        validTo?: string | null
+        /**
+         * Absent: open on create, unchanged on update.
+         */
+        status?: "open" | "closed"
+
+        /**
+         * An update's expected version (a stale screen answers `aborted`).
+         */
+        version?: number
+
+        idempotencyKey: string
     }
 
     export interface SavedPaymentMethodWire {
@@ -28898,6 +29053,7 @@ export namespace commerce {
             this.adjustEntitlement = this.adjustEntitlement.bind(this)
             this.adjustWallet = this.adjustWallet.bind(this)
             this.adminAssignees = this.adminAssignees.bind(this)
+            this.adminBillingAccounts = this.adminBillingAccounts.bind(this)
             this.adminCases = this.adminCases.bind(this)
             this.adminDiscounts = this.adminDiscounts.bind(this)
             this.adminDisputes = this.adminDisputes.bind(this)
@@ -28912,6 +29068,7 @@ export namespace commerce {
             this.adminPayers = this.adminPayers.bind(this)
             this.adminPaymentPlans = this.adminPaymentPlans.bind(this)
             this.adminProducts = this.adminProducts.bind(this)
+            this.adminPurchaseOrders = this.adminPurchaseOrders.bind(this)
             this.adminRefunds = this.adminRefunds.bind(this)
             this.adminReturns = this.adminReturns.bind(this)
             this.adminUpdateMembership = this.adminUpdateMembership.bind(this)
@@ -28924,6 +29081,8 @@ export namespace commerce {
             this.archivePolicyVersion = this.archivePolicyVersion.bind(this)
             this.archivePriceVersion = this.archivePriceVersion.bind(this)
             this.assignCases = this.assignCases.bind(this)
+            this.attachBillingAccountAthlete = this.attachBillingAccountAthlete.bind(this)
+            this.billingAccountAthletes = this.billingAccountAthletes.bind(this)
             this.buyPack = this.buyPack.bind(this)
             this.cancelPaymentPlans = this.cancelPaymentPlans.bind(this)
             this.chargeDeskCardOnFile = this.chargeDeskCardOnFile.bind(this)
@@ -28949,6 +29108,7 @@ export namespace commerce {
             this.decideRefunds = this.decideRefunds.bind(this)
             this.deferredRevenueSummary = this.deferredRevenueSummary.bind(this)
             this.deskSavedCards = this.deskSavedCards.bind(this)
+            this.detachBillingAccountAthlete = this.detachBillingAccountAthlete.bind(this)
             this.exportTaxDocuments = this.exportTaxDocuments.bind(this)
             this.familyBilling = this.familyBilling.bind(this)
             this.familyInvoice = this.familyInvoice.bind(this)
@@ -29012,6 +29172,8 @@ export namespace commerce {
             this.resolveFinanceAlert = this.resolveFinanceAlert.bind(this)
             this.reverseInvoicePayment = this.reverseInvoicePayment.bind(this)
             this.revokeExtraAuthorization = this.revokeExtraAuthorization.bind(this)
+            this.saveBillingAccount = this.saveBillingAccount.bind(this)
+            this.savePurchaseOrder = this.savePurchaseOrder.bind(this)
             this.savedPaymentMethods = this.savedPaymentMethods.bind(this)
             this.searchCommerce = this.searchCommerce.bind(this)
             this.seedCommerce = this.seedCommerce.bind(this)
@@ -29174,6 +29336,19 @@ export namespace commerce {
             const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/assignees`)
             return await resp.json() as {
     assignees: AssigneeWire[]
+}
+        }
+
+        /**
+         * `GET /commerce/admin/billing-accounts` — every account with its athlete and order counts.
+         */
+        public async adminBillingAccounts(): Promise<{
+    accounts: BillingAccountWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/billing-accounts`)
+            return await resp.json() as {
+    accounts: BillingAccountWire[]
 }
         }
 
@@ -29429,6 +29604,19 @@ export namespace commerce {
         }
 
         /**
+         * `GET /commerce/admin/billing-accounts/:id/purchase-orders` — an account's purchase orders.
+         */
+        public async adminPurchaseOrders(id: string): Promise<{
+    purchaseOrders: PurchaseOrderWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/billing-accounts/${encodeURIComponent(id)}/purchase-orders`)
+            return await resp.json() as {
+    purchaseOrders: PurchaseOrderWire[]
+}
+        }
+
+        /**
          * `GET /commerce/admin/refunds` — the approval queue (and history).
          */
         public async adminRefunds(params: {
@@ -29665,6 +29853,44 @@ export namespace commerce {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/cases/assign`, JSON.stringify(body), {headers})
             return await resp.json() as BulkResultWire
+        }
+
+        /**
+         * `POST /commerce/admin/billing-accounts/:id/athletes` — attach an athlete with a share, or change
+         * the share that starts on the same day. The percent shares valid on one day across all of an
+         * athlete's accounts may not exceed 100.
+         */
+        public async attachBillingAccountAthlete(id: string, params: AttachAthleteRequest): Promise<BillingAccountAthleteWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                athleteId:  params.athleteId,
+                splitKind:  params.splitKind,
+                splitValue: params.splitValue,
+                validFrom:  params.validFrom,
+                validTo:    params.validTo,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/billing-accounts/${encodeURIComponent(id)}/athletes`, JSON.stringify(body), {headers})
+            return await resp.json() as BillingAccountAthleteWire
+        }
+
+        /**
+         * `GET /commerce/admin/billing-accounts/:id/athletes` — the athletes on an account, with shares.
+         */
+        public async billingAccountAthletes(id: string): Promise<{
+    athletes: BillingAccountAthleteWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/billing-accounts/${encodeURIComponent(id)}/athletes`)
+            return await resp.json() as {
+    athletes: BillingAccountAthleteWire[]
+}
         }
 
         /**
@@ -30186,6 +30412,29 @@ export namespace commerce {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/orders/${encodeURIComponent(id)}/saved-cards`)
             return await resp.json() as DeskSavedCardsWire
+        }
+
+        /**
+         * `POST /commerce/admin/billing-accounts/:id/athletes/:athleteId/detach` — take an athlete off.
+         */
+        public async detachBillingAccountAthlete(id: string, athleteId: string, params: DetachAthleteRequest): Promise<{
+    detached: number
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                validFrom: params.validFrom,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/billing-accounts/${encodeURIComponent(id)}/athletes/${encodeURIComponent(athleteId)}/detach`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    detached: number
+}
         }
 
         /**
@@ -31520,6 +31769,59 @@ export namespace commerce {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/commerce/extras/authorizations/${encodeURIComponent(id)}/revoke`, undefined, {headers})
             return await resp.json() as entitlements.ExtraAuthorizationWire
+        }
+
+        /**
+         * `POST /commerce/admin/billing-accounts` — create or update one account.
+         */
+        public async saveBillingAccount(params: SaveBillingAccountRequest): Promise<BillingAccountWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                contactEmail: params.contactEmail,
+                contactName:  params.contactName,
+                currency:     params.currency,
+                id:           params.id,
+                kind:         params.kind,
+                legalName:    params.legalName,
+                status:       params.status,
+                taxNumber:    params.taxNumber,
+                termsDays:    params.termsDays,
+                version:      params.version,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/billing-accounts`, JSON.stringify(body), {headers})
+            return await resp.json() as BillingAccountWire
+        }
+
+        /**
+         * `POST /commerce/admin/billing-accounts/:id/purchase-orders` — create or update a purchase order.
+         */
+        public async savePurchaseOrder(id: string, params: SavePurchaseOrderRequest): Promise<PurchaseOrderWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                capMinor:        params.capMinor,
+                number:          params.number,
+                purchaseOrderId: params.purchaseOrderId,
+                status:          params.status,
+                validFrom:       params.validFrom,
+                validTo:         params.validTo,
+                version:         params.version,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/billing-accounts/${encodeURIComponent(id)}/purchase-orders`, JSON.stringify(body), {headers})
+            return await resp.json() as PurchaseOrderWire
         }
 
         /**

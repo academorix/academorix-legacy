@@ -132,6 +132,29 @@ sibling rule, instalment plans, membership billing and dunning, ZATCA invoice da
 | `invoicePayStates`                                                                  | POST               | `/internal/commerce/invoice-pay-states`                  | internal (people offers): number, status, amount still due and pay path of up to 100 invoices by id        |
 | `runDunning` / `runCreditExpiry` / `relayOutbox`                                    | POST               | `/internal/commerce/…`                                   | internal (crons; tests pass a day)                                                                        |
 
+### School billing accounts (ACA-783, backlog P33 / R1-67 "Schools that pay", slice 1) — `api-schools.ts`
+
+Data model and admin only. A **school** (later a company or a sponsor) that pays for several children: a billing account (`billing_accounts`, kind `school`), the athletes attached to it with a split rule (`billing_account_athletes`) and purchase orders under it (`purchase_orders`), migration 47. Tenant-wide like `products`, RLS enabled + forced, hard-deleted with the academy. All endpoints need `finance.manage` (checked before the write), writes carry an `Idempotency-Key`, updates carry `version`.
+
+| Endpoint | Method | Path | Gate |
+| --- | --- | --- | --- |
+| `adminBillingAccounts` / `saveBillingAccount` | GET / POST | `/commerce/admin/billing-accounts` | finance.manage; list carries athlete and purchase order counts; create without `id`, update with `id` + `version` |
+| `billingAccountAthletes` / `attachBillingAccountAthlete` | GET / POST | `/commerce/admin/billing-accounts/:id/athletes` | finance.manage; attach, or change the share starting the same day; the athlete must be in the academy (checked with people); percent shares of one athlete valid on one day total at most 100 across accounts |
+| `detachBillingAccountAthlete` | POST | `/commerce/admin/billing-accounts/:id/athletes/:athleteId/detach` | finance.manage; one share by `validFrom`, or all of the athlete's shares on the account |
+| `adminPurchaseOrders` / `savePurchaseOrder` | GET / POST | `/commerce/admin/billing-accounts/:id/purchase-orders` | finance.manage; the number is unique per account |
+
+**Assumptions** (the only source line is `BACKLOG-NOW.md:846`; the console boards SchoolBilling, SchoolBillingRecord, SchoolInvoiceNew and SchoolBillingSplit are not readable here):
+
+- The payer of a school invoice is the account, not a user; **invoices are untouched in this slice** (`invoices.payer_user_id` stays NOT NULL). Issuing to an account needs a nullable payer and an `account_id` on invoices, a ZATCA B2B buyer and pay-link handling: a later slice.
+- Split: `percent` (a whole percent, 1 to 100) or `fixed_minor` (an integer in minor units), effective from `valid_from` to an inclusive `valid_to` (open ended when absent). The percent shares of one athlete valid on the same day, across all accounts, add up to at most 100, checked in the same transaction under a per-athlete advisory lock (`school-split.ts` `splitTotalOk`). Fixed amounts are not in that total; how they combine with percents is for the invoice slice.
+- A purchase order's `cap_minor` is a **stored limit only**: nothing enforces it. The amount consumed will be derived from invoices later, never stored.
+- The billing contact is a person at the school, not a user: personal data, audited by field name only, kept while the account exists, deleted with the academy. An archived account takes no new athletes or purchase orders; its data stays readable.
+- The currency of an account cannot change while it holds a fixed share or a capped purchase order.
+
+**Open owner questions:** is the split a percent, a fixed amount or both per child? Is a purchase order a hard cap (refuse invoices past it) or a reference with a budget? Who is the school's contact (a bare person as here, or a user with a login)? Is a school, a company and a sponsor one account kind with one flow?
+
+**Not in this slice:** school invoice issue, applying the split and drawing a purchase order down on invoices, console screens, mobile.
+
 ### Pilot billing (BE-1, 2026-09-30)
 
 | Endpoint                                                      | Method           | Path                                                                                                 | Gate                                                                                                      |

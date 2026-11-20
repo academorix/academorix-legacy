@@ -28,6 +28,8 @@ export type AuditTargetType =
   | "consent"
   | "invoice"
   | "finance_alert"
+  | "billing_account"
+  | "purchase_order"
   | "order"
   | "refund"
   | "return"
@@ -210,6 +212,8 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   consent: "Consent",
   invoice: "Invoice",
   finance_alert: "Finance alert",
+  billing_account: "School billing account",
+  purchase_order: "Purchase order",
   order: "Order",
   refund: "Refund",
   return: "Return",
@@ -548,6 +552,27 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "financial",
   ),
   "dispute.accepted": a("Dispute accepted", "billing", "dispute", "transition", "financial"),
+  // School billing accounts (ACA-783, services/money/commerce/api-schools.ts): ids, counts and
+  // field names only, never the contact's name or email or the tax number
+  "billing_account.saved": a(
+    "School billing account saved",
+    "billing",
+    "billing_account",
+    "update",
+  ),
+  "billing_account.athlete_attached": a(
+    "Athlete attached to a school billing account",
+    "billing",
+    "billing_account",
+    "update",
+  ),
+  "billing_account.athlete_detached": a(
+    "Athlete detached from a school billing account",
+    "billing",
+    "billing_account",
+    "update",
+  ),
+  "purchase_order.saved": a("Purchase order saved", "billing", "purchase_order", "update"),
   // money services (agent-be-money): the Encore commerce / notifications services
   "invoice.issued": a("Invoice issued", "billing", "invoice", "create", "financial"),
   "invoice.reminder_sent": a("Invoice reminder sent", "billing", "invoice", "update", "financial"),

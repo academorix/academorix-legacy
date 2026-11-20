@@ -1,9 +1,10 @@
-import { withTenant } from "@academorix/db";
+import { toPublicId, withGlobal, withTenant } from "@academorix/db";
 import { APIError, ErrCode } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { ai } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
+import { authAs } from "../../lib/synthetic-auth";
 import { PortraitJobRow } from "./entities";
 import type { PortraitFailureCode } from "./failure";
 import { getOrm } from "./orm";
@@ -16,6 +17,14 @@ import { getOrm } from "./orm";
  * charged. The plan's monthly credits, then purchased credits, the academy's cap and each member's
  * cap are all the AI ledger's rules, read there.
  */
+
+/** The person who asked for the portrait: the AI ledger charges, caps and alerts as them. */
+export const requesterAuth = (tenantId: string, requestedBy: string | null): AuthData =>
+  authAs({
+    tenantID: tenantId,
+    name: "Media day",
+    ...(requestedBy ? { userID: requestedBy } : {}),
+  });
 
 /** Why the ledger said no, as the word a job carries; anything else is the ledger being away. */
 export function refusalCode(e: unknown): PortraitFailureCode {
@@ -79,4 +88,39 @@ export async function chargePortrait(
     warn("mediaday: a portrait was not metered", { job: c.jobId });
     return null;
   }
+}
+
+/**
+ * The sweep: succeeded portraits of the last 7 days whose charge could not be written at the time
+ * (the AI ledger was away at the last step) are charged now, at the cost the job kept. The charge
+ * is keyed by the job, so a portrait that was in fact metered is never charged twice. One that
+ * fails again stays for the next run; counts only.
+ */
+export async function meterUnmetered(max: number): Promise<{ found: number; metered: number }> {
+  const rows = await withGlobal(await getOrm(), (em) =>
+    em.execute<
+      {
+        out_tenant: string;
+        out_job: string;
+        out_requested_by: string | null;
+        out_provider: string;
+        out_cost: number;
+      }[]
+    >(`SELECT * FROM mediaday_unmetered_jobs(?)`, [max]),
+  );
+  let metered = 0;
+  for (const r of rows) {
+    const tenantId = toPublicId("tenant", r.out_tenant) as string;
+    const credits = await chargePortrait(
+      { tenantId, jobId: toPublicId("mediadayPortrait", r.out_job) as string },
+      { provider: r.out_provider, costMicros: Number(r.out_cost) },
+      null,
+      requesterAuth(
+        tenantId,
+        r.out_requested_by ? (toPublicId("user", r.out_requested_by) as string) : null,
+      ),
+    );
+    if (credits !== null) metered += 1;
+  }
+  return { found: rows.length, metered };
 }

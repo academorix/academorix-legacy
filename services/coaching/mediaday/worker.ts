@@ -15,7 +15,7 @@ import { PortraitEventRow, PortraitJobRow, type PortraitJobEntity } from "./enti
 import { isRetryableFailure, type PortraitFailureCode } from "./failure";
 import { getOrm } from "./orm";
 import { releaseInputs } from "./cleanup";
-import { chargePortrait, holdCredits, refusalCode, releaseCredits } from "./credits";
+import { chargePortrait, holdCredits, refusalCode, releaseCredits, requesterAuth } from "./credits";
 import { checkFiles, readBytes, removeFiles, RESULT_PURPOSE, storeResult } from "./portrait-files";
 import { portraitProvider } from "./provider";
 
@@ -133,10 +133,6 @@ async function settleFailure(
 
 const systemAuth = (c: Claimed) => authAs({ tenantID: c.tenantId, name: ACTOR });
 
-/** The person who asked for the portrait: the AI ledger charges, caps and alerts as them (MD-8). */
-const requesterAuth = (c: Claimed, requestedBy: string | null) =>
-  authAs({ tenantID: c.tenantId, name: ACTOR, ...(requestedBy ? { userID: requestedBy } : {}) });
-
 /** Run one claimed job end to end. Never throws for a provider or file problem. */
 export async function processJob(c: Claimed): Promise<Outcome> {
   const orm = await getOrm();
@@ -190,7 +186,9 @@ export async function processJob(c: Claimed): Promise<Outcome> {
   // MD-8: the shared AI ledger first. Nothing is paid to a provider while the academy's AI is off
   // or its credits are paused; the 1-credit hold is given back by every exit that is not a
   // succeeded portrait (a failed attempt is never charged), and spent by the charge below.
-  const asRequester = { authData: requesterAuth(c, (row.requestedBy as string | null) ?? null) };
+  const asRequester = {
+    authData: requesterAuth(c.tenantId, (row.requestedBy as string | null) ?? null),
+  };
   let holdId: string | null;
   try {
     holdId = await holdCredits(c.jobId, asRequester.authData);
@@ -233,6 +231,7 @@ export async function processJob(c: Claimed): Promise<Outcome> {
       locked.failureCode = null;
       locked.retryAfter = null;
       locked.finishedAt = now;
+      locked.costMicros = result.costMicros;
       locked.updatedAt = now;
       locked.version += 1;
       await em.flush();

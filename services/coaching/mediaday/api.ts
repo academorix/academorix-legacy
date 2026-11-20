@@ -27,7 +27,7 @@ import {
 } from "./authz";
 import { idempotencyStore } from "./cache";
 import { releaseInputs } from "./cleanup";
-import { checkCredits } from "./credits";
+import { checkCredits, meterUnmetered } from "./credits";
 import { PortraitEventRow, PortraitJobRow } from "./entities";
 import { getOrm } from "./orm";
 import { attachToAthlete, checkFiles } from "./portrait-files";
@@ -135,6 +135,7 @@ export const requestPortrait = api(
               failureCode: null,
               attempts: 0,
               credits: null,
+              costMicros: null,
               retryAfter: null,
               createdAt: now,
               startedAt: null,
@@ -330,4 +331,16 @@ const RUN_BATCH = 5;
 export const runPortraitJob = api(
   { expose: false, method: "POST", path: "/internal/mediaday/run-jobs" },
   async (): Promise<{ claimed: number; succeeded: number }> => runJobs(RUN_BATCH),
+);
+
+/** Portraits one sweep meters (the cron runs every ten minutes). */
+const METER_BATCH = 20;
+
+/**
+ * Cron target (MD-8): charges succeeded portraits whose AI-credit charge failed at the time, at
+ * the cost the job kept (`credits.ts` `meterUnmetered`). Not exposed; counts only.
+ */
+export const meterPortraitJobs = api(
+  { expose: false, method: "POST", path: "/internal/mediaday/meter-jobs" },
+  async (): Promise<{ found: number; metered: number }> => meterUnmetered(METER_BATCH),
 );

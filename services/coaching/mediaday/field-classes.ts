@@ -23,6 +23,7 @@ export const FIELD_CLASSES = defineFieldClasses({
     failureCode: "internal",
     attempts: "internal",
     credits: "internal",
+    costMicros: "internal",
     retryAfter: "internal",
     createdAt: "internal",
     startedAt: "internal",

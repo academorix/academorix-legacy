@@ -85,9 +85,11 @@ and nothing is created); the worker asks again, with a 1-credit hold, before the
 every exit that is not a succeeded portrait gives the hold back (`ai.releasePortrait`); once the job
 is settled `succeeded` the portrait is charged once (`ai.meterPortrait`, keyed by the job, a retry
 charges nothing) and the credits are kept on the job (`portrait_jobs.credits`, migration 2). A
-ledger failure at that last step never undoes the portrait: `credits` stays empty (`status =
-'succeeded' AND credits IS NULL` finds it) and the job id is logged; a sweep that meters those jobs
-is a follow-up. An operator switches the whole thing off with `ai.capabilities.off` = `mediaday`.
+ledger failure at that last step never undoes the portrait: `credits` stays empty and the job id is
+logged. The job keeps the provider's reported cost (`cost_micros`, migration 3), and a sweep (cron
+`mediaday-meter-jobs`, every ten minutes, `credits.ts` `meterUnmetered` through the function
+`mediaday_unmetered_jobs`) charges the succeeded portraits of the last week that are still
+unmetered, once, as the person who asked. An operator switches the whole thing off with `ai.capabilities.off` = `mediaday`.
 The real provider stays blocked until the privacy assessment is signed and UAE processing is
 settled: the fake is the only allowed provider.
 

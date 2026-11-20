@@ -37,6 +37,8 @@ export const PortraitJobRow = defineEntity({
      * metered, and for a job that never succeeded (a failed attempt is never charged).
      */
     credits: p.integer().nullable(),
+    /** What the provider reported for the succeeded portrait, micro-US$ (migration 3): the sweep's cost. */
+    costMicros: p.integer().nullable(),
     /** A retry waits until this instant (backoff: attempts minutes after a failed attempt). */
     retryAfter: ts().nullable(),
     createdAt: ts(),

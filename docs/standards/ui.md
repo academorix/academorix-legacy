@@ -911,6 +911,85 @@ Where it lives:
   twin of the console's `ViewSegment`. Existing screens that render `Segment` directly move to it as they are
   touched.
 
+### Shared parts (owner feedback, 19 Nov 2026)
+
+One set of parts for the landing AND the console, in `packages/academorix/ui` (`@academorix/ui/web`, styles
+`@academorix/ui/parts.css`, imported after the HeroUI styles and the theming layer). Fix a cause here, never page
+by page. The words always come from the app.
+
+- **B1 Header over a hero.** A hero declares its tone (`data-hero-tone`, `HeaderToneProvider`, `ImmersiveHero`).
+  At the top, both bars (the main bar and the product sub-bar) are transparent over the hero and use its text
+  colours; once the hero has scrolled away they both become the solid header of the page theme. There is never a
+  grey sub-bar: the sub-bar follows the main bar. The app's header reads `useHeaderMode()` and sets
+  `data-header-mode` (`over-hero` | `solid`) and `data-header-tone` (`dark` | `light`) on its root.
+- **C1 Segmented and radio groups.** Concentric radii: the inner radius is the outer radius minus the inset, with a
+  2 to 3 px inset (`--seg-inset`, 3 px) on every side, so the selected pill never touches the group's edge. A group
+  we draw carries `data-segmented`; the Pro `Segment` parts follow the same rule.
+- **C2 Select-like triggers** (select, dropdown, language, date, combo, autocomplete): the default is the white
+  `surface` with ONE edge. Hover: the edge strengthens, the fill stays white. Pressed or open: the accent focus
+  ring, and the chevron turns. Disabled: muted text, the edge does not change.
+- **C3 `ArrowLink`.** The one text link with an arrow. Hover and focus: the arrow moves 4 px in the reading
+  direction (150 ms ease-out; mirrored in Arabic) and the text gains an underline with a 4 px offset. The colour does
+  not change (colour is never the only signal). Reduced motion: the underline only.
+- **C4 `Callout`.** One family for info, warning, danger and success: the same radius, padding, icon slot, tint and
+  edge rule; the tone changes two variables only. A warning in a frame and a callout in the text are the same part;
+  "The pain" is one of them, never a red-edged box of its own.
+- **G `ImmersiveHero`** (approved by the lead; the page wiring waits for the concept board). Full bleed, starting under
+  the header, which is transparent on it (B1); the copy stays on the page grid and the picture uses the whole width.
+  Motion with meaning: its pieces arrive in reading order (`heroStep(n)`), it replays when it scrolls into view,
+  rests after about 6 s (never an endless loop), and under reduced motion, and with no script, the final still frame
+  shows.
+- **I1 `LogoMarquee`** ("Works with"). One row, a continuous slow scroll of about 40 s a loop, paused on hover and
+  focus, faded edges; real logos at one height on the ground in monochrome, each vendor's own mark under its brand
+  terms, no boxes and no letter avatars, accessible text on every logo; a logo that is not available yet carries a
+  small "Coming" chip inline; reduced motion shows a still, wrapped row; Arabic scrolls the other way. Limits: only
+  providers we really integrate with in code (the services inventory is the source), and NEVER a customer's or an
+  academy's logo (no customer logos or figures).
+- **I2 `FeatureThumb`.** A composed miniature, not a crop of a full screen: ONE focal element of the screen (a card,
+  a list or a chart), whole and centred, at the section-card scale (type 13 px, never larger than the page's body
+  text); at most one edge fades, and nothing is cut mid-word or mid-button (text ends in an ellipsis); a white surface
+  with one edge on the ground ("Surfaces"); "Coming" chips sit inside the padding, never on the frame edge. A
+  placeholder (a dashed poster box, grey bars) is never a thumbnail: it gets real demo-world content or goes. Each
+  thumbnail is rendered per language.
+- **M2 `ProofPoints`.** The one row of short facts ("One owner and one due date per case"). It replaces every
+  tiny-check row on the site and in the product pages: a 20 px icon (the check unless the point brings its own) in
+  a 32 px tile tinted with the brand colour, then the sentence at body size, 16 px, never a caption and never under
+  15 px, left-aligned (start in Arabic). Two or four columns on a desktop, two on a tablet, one on a phone. The
+  icon is decoration (`aria-hidden`); the sentence is the content; the row is a list. A fact that needs more than
+  two lines is a card, not a point. The words come from the page.
+- **J `PersonAvatar`** (owner, 19 Nov: every avatar changes to the cast; lead ruling). The one picture of a person
+  on the web (`@academorix/ui/web`, rules in `person-avatar-model.ts`). An **athlete** is the 3D head of the cast
+  (`castId` = the image's file stem, `char-zayd`, `char-lib-07`; `castImageUrl(id, size, base)` builds the address,
+  webp as shipped, and refuses anything that is not a lowercase id); nothing is drawn per athlete. A **guardian** is a
+  neutral initials chip (no colour per person, never the old flat avatar) until adult heads exist. **Staff** show the
+  approved official photo the app hands over as a signed URL (never built from a name or an id), with the verified
+  mark (`verified` + the app's own `verifiedLabel`), and the initials chip until there is one. Round, one edge,
+  five sizes: xs 24, sm 32, md 40, lg 56, xl 80. The name is the accessible name (`alt` on the image, `aria-label` on
+  the chip); initials are the first and last word's first letter, the Arabic article "ال" never one. Where this
+  conflicts with the older "Avatars" rules in 5f (drawn avatars for athletes and families), this entry wins and 5f is
+  updated when the products have switched.
+- **T `StoryScene` and `Spotlight`** (the console tour, lead ruling 19 Nov; the tour record's slide carries `scene`,
+  `spotlight`, `picture` and the words). **`StoryScene`** hosts a slide's live mini-scene: the app registers scene
+  components (real console components in demo mode) by key; an empty or unknown key shows the slide's `picture`
+  only, never an error. The frame is decoration (`aria-hidden`, `inert`, a surface with one edge); the scene receives
+  `playing` and a `cycle` that rises on each loop (one play about 9 s, never under 3 s), plays only while on screen
+  with the page visible, and under reduced motion shows its final still frame (`cycle` stays 0). It inherits `dir`,
+  so it mirrors in Arabic. Words never come from a scene. **`Spotlight`** is the coach mark: the page is dimmed
+  except a ring round the target, found by its guide anchor (`data-guide-id`, the attribute the guide player and the
+  Sidekick use; a null or missing anchor draws nothing and calls `onMissing`, so the slide shows without a ring);
+  the card sits on the side with room (below, above, then the end side, the start side in Arabic) and is never cut
+  off. It is a labelled dialog: focus moves into the card, Tab stays inside it, Escape closes it, focus goes back to
+  where it was. It scrolls the target into view, follows scroll and resize, and under reduced motion nothing moves.
+  The card's heading, body and buttons are the caller's words.
+- **`ConfirmDialog`** (the feedback family's confirmation; `@academorix/ui/web`). For what cannot be undone or touches
+  other people; a reversible action offers Undo in its toast instead. HeroUI `AlertDialog`: the page behind is dimmed,
+  outside press and Escape do not close it, the icon is danger (or neutral for a plain confirm). **Cancel is flat and
+  takes the focus first**, so Enter never confirms by accident. The confirm button repeats the verb and its object
+  ("Revoke link", never "OK"); a dangerous one is the one red key on its ledge, a plain one the neutral secondary. While
+  the work runs the button shows its waiting words and cannot be pressed twice; if the work throws, the dialog stays
+  open and the caller shows the error. The words are the caller's. The console's own `crud/confirm-dialog.tsx` (with
+  its shortcut) moves onto this when console-revamp next touches it.
+
 ### Choosing how something looks: picture choices
 
 A choice that changes how something looks or is laid out is offered as picture choice cards (owner

@@ -1,0 +1,213 @@
+/* controls-rows.css: the C look, second half (C2, C4, C5, C8, C9: checks and switches, list, menu
+   and rail rows, choice cards, tags, fields, touch targets, reduced motion). HAND-WRITTEN, not
+   generated. Imported right after controls.css (which holds the tokens, the keyframes and C1 to C3),
+   by the console and Ops: together they are one file split in two, in the same order. */
+
+@layer components {
+  /* C5. On is solid lime with a dark keyline. The check, the dot and the knob already move in the library. */
+  .checkbox:is([aria-checked="true"], [data-selected="true"], [data-indeterminate="true"]):not(
+      [data-invalid="true"]
+    ):not([aria-invalid="true"])
+    .checkbox__control {
+    border-color: var(--key-edge);
+  }
+  .radio:is([data-selected], :has(input:checked)):not([data-invalid="true"]) .radio__control {
+    border-color: var(--key-edge);
+  }
+  .radio[data-selected] .radio__indicator:empty::before,
+  .radio:has(input:checked) .radio__indicator:empty::before {
+    scale: 0.4375;
+  }
+  .switch__control {
+    --tw-shadow: inset 0 0 0 1.5px var(--field-border);
+  }
+  .switch:is([aria-checked="true"], [data-selected="true"]) .switch__control {
+    --tw-shadow: inset 0 0 0 1.5px var(--key-edge);
+  }
+  .switch__thumb,
+  .switch:is([aria-checked="true"], [data-selected="true"]) .switch__thumb {
+    background-color: var(--knob);
+    color: var(--foreground);
+  }
+  .switch__thumb {
+    box-shadow: inset 0 0 0 1.5px var(--field-border);
+  }
+  .switch:is([aria-checked="true"], [data-selected="true"]) .switch__thumb {
+    box-shadow: inset 0 0 0 1.5px var(--key-edge);
+  }
+
+  /* C2. ListBox, Menu, Dropdown rows: chosen is lit with the check at the end; pointing gives a faint glow. */
+  .list-box-item:is([aria-selected="true"], [data-selected="true"]),
+  .menu-item:is([aria-selected="true"], [data-selected="true"], [aria-checked="true"]) {
+    background-color: var(--accent-soft);
+    color: var(--accent-soft-foreground);
+    font-weight: 600;
+  }
+  .list-box-item:is([aria-selected="true"], [data-selected="true"]) .list-box-item__indicator,
+  .menu-item:is([aria-selected="true"], [data-selected="true"], [aria-checked="true"])
+    .menu-item__indicator {
+    color: var(--accent-soft-foreground);
+  }
+  .menu-item:has(.menu-item__indicator):not([data-has-submenu="true"]) {
+    padding-inline-start: calc(var(--spacing, 0.25rem) * 2);
+    padding-inline-end: calc(var(--spacing, 0.25rem) * 7);
+  }
+  .menu-item__indicator {
+    inset-inline-start: auto;
+    inset-inline-end: calc(var(--spacing, 0.25rem) * 2);
+  }
+  .menu-item[data-has-submenu="true"] .menu-item__indicator {
+    inset-inline-end: calc(var(--spacing, 0.25rem) * 2);
+  }
+  @media (hover: hover) {
+    .list-box-item:not([aria-selected="true"]):not([data-selected="true"]):is(
+        :hover,
+        [data-hovered="true"]
+      ),
+    .menu-item:not([aria-selected="true"]):not([data-selected="true"]):not(
+        [aria-checked="true"]
+      ):is(:hover, [data-hovered="true"]) {
+      background-color: var(--glow);
+    }
+    .list-box-item:is([aria-selected="true"], [data-selected="true"]):is(
+        :hover,
+        [data-hovered="true"]
+      ),
+    .menu-item:is([aria-selected="true"], [data-selected="true"], [aria-checked="true"]):is(
+        :hover,
+        [data-hovered="true"]
+      ) {
+      background-color: var(--accent-soft-hover);
+    }
+  }
+  .list-box-item:not([aria-selected="true"]):not([data-selected="true"]):is(
+      :active,
+      [data-pressed="true"]
+    ),
+  .menu-item:not([aria-selected="true"]):not([data-selected="true"]):not([aria-checked="true"]):is(
+      :active,
+      [data-pressed="true"]
+    ) {
+    background-color: var(--glow-strong);
+  }
+
+  /* Rows and small pressables that scaled when pressed stay still (C1: only the main action travels). */
+  :is(
+    .list-box-item,
+    .menu-item,
+    .dropdown__trigger,
+    .close-button,
+    .pagination__link,
+    .sidebar__menu-action,
+    .drop-zone__trigger,
+    .emoji-picker__trigger,
+    .number-stepper__decrement-button,
+    .number-stepper__increment-button
+  ):is(:active, [data-pressed="true"]) {
+    transform: none;
+  }
+
+  /* C2. Navigation rail (Pro Sidebar) and command palette rows. */
+  .sidebar__menu-item[data-current="true"] .sidebar__menu-item-content {
+    background-color: var(--accent-soft);
+    color: var(--accent-soft-foreground);
+  }
+  .sidebar__menu-item[data-current="true"]
+    :is(.sidebar__menu-label, .sidebar__menu-icon, .sidebar__menu-chip) {
+    color: var(--accent-soft-foreground);
+    font-weight: 600;
+  }
+  @media (hover: hover) {
+    .sidebar__menu-item:not([data-current="true"]):is(:hover, [data-hovered="true"])
+      .sidebar__menu-item-content {
+      background-color: var(--glow);
+    }
+  }
+  .command__item[data-focused="true"] {
+    background-color: var(--glow);
+  }
+
+  /* C2. Choice cards (Pro RadioButtonGroup): lit, one fine edge; the keyboard ring is kept. */
+  .radio-button-group__item[data-selected="true"]:not([data-focus-visible="true"]):not(
+      :focus-visible
+    ) {
+    --tw-ring-shadow: 0 0 #0000;
+    background-color: var(--accent-soft);
+    border-color: var(--lit-edge);
+  }
+
+  /* C2. Selected tags: lit, bold, one fine edge. */
+  .tag:is([data-selected="true"], [aria-selected="true"]) {
+    --tw-shadow: inset 0 0 0 1px var(--lit-edge);
+    font-weight: 600;
+  }
+
+  /* C4. Fields are wells: the secondary variants take the white well, never a grey fill, never a ledge. */
+  .input--secondary {
+    --input-bg: var(--field-background);
+    --input-bg-hover: var(--field-hover);
+    --input-bg-focus: var(--field-focus);
+  }
+  .select--secondary .select__trigger {
+    --select-trigger-bg: var(--field-background);
+    --select-trigger-bg-hover: var(--field-hover);
+    --select-trigger-bg-focus: var(--field-focus);
+  }
+
+  /* C8. A field shakes once when a mistake is found. */
+  .input[data-invalid="true"],
+  .textarea[data-invalid="true"],
+  .input-group[data-invalid="true"],
+  .search-field__group[data-invalid="true"],
+  .select:is([data-invalid="true"], [aria-invalid="true"]) .select__trigger {
+    animation: field-shake 220ms var(--ease-out, ease-out) 1;
+  }
+
+  /* C9. 44 px touch targets on phones and tablets (K5): a narrow screen OR a touch pointer, so a
+     tablet held either way gets them too. The compact and dense control and row rules (roles.css,
+     from console-look.ts) apply only at min-width 768px with a fine pointer, so they never undo this. */
+  @media (max-width: 767px), (pointer: coarse) {
+    .button,
+    .toggle-button,
+    .segment__item,
+    .tabs__tab,
+    .list-box-item,
+    .menu-item,
+    .input,
+    .input-group,
+    .search-field__group,
+    .select__trigger {
+      min-height: 44px;
+    }
+    .button--icon-only {
+      min-width: 44px;
+    }
+    /* The library close button is 24 px: 44 by 44 like an icon button (K5). */
+    .close-button {
+      min-width: 44px;
+      min-height: 44px;
+    }
+  }
+
+  /* C8. Reduced motion: at once, a pressed key just loses its ledge, no shake. */
+  @media (prefers-reduced-motion: reduce) {
+    .button--primary,
+    .button--danger,
+    .segment__indicator,
+    .tabs__indicator,
+    .switch__thumb {
+      transition: none;
+    }
+    .button.button--primary:is(:active, [data-pressed="true"], [data-pending="true"]),
+    .button.button--danger:is(:active, [data-pressed="true"], [data-pending="true"]) {
+      border-width: 0;
+    }
+    .input[data-invalid="true"],
+    .textarea[data-invalid="true"],
+    .input-group[data-invalid="true"],
+    .search-field__group[data-invalid="true"],
+    .select:is([data-invalid="true"], [aria-invalid="true"]) .select__trigger {
+      animation: none;
+    }
+  }
+}

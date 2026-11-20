@@ -5,6 +5,7 @@ import type { AcademorixClient } from "../client";
 import { newIdempotencyKey } from "../idempotency";
 import type { AccessLogQuery } from "../safety";
 import { useApi } from "./api-context";
+import { EVIDENCE_RESIGN_MS, evidenceRefetchInterval } from "./evidence-refetch";
 
 /*
  * Guardian safety hooks. Every key sits under "safety" (family + coach reads) or
@@ -262,8 +263,9 @@ export const useCaseEvidenceUrl = (caseId: string | null, fileId: string | null)
     queryKey: safetyKeys.caseEvidence(caseId ?? "", fileId ?? ""),
     queryFn: () => api.caseEvidenceUrl({ caseId: caseId!, fileId: fileId! }),
     enabled: !!caseId && !!fileId,
-    staleTime: 4 * 60_000,
-    refetchInterval: 4 * 60_000,
+    staleTime: EVIDENCE_RESIGN_MS,
+    // re-signed in time while it reads; a link that could not be read (not found, scanning) is never retried on a timer (CN-26)
+    refetchInterval: (query) => evidenceRefetchInterval(query.state),
     gcTime: 0,
     retry: false,
   });

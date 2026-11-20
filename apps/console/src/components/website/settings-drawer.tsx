@@ -39,6 +39,7 @@ import { BetaConfirm } from "./beta-confirm";
 import { EditorDrawer, EditorSegment } from "./editor-bits";
 import { AppSettings } from "./editor-app";
 import { LangText, NATIVE_LANGUAGE, PlainText, Toggle, dirOf, type LangProps } from "./fields";
+import { ShareImageField } from "./panel-pictures";
 import { BetaTag, LanguageAdd, useLanguageName } from "./language-switch";
 import { inCatalogueOrder, isBetaLanguage, languageInfo, needsBetaConfirm } from "./languages.ts";
 import { missingFieldsLine } from "./publish-languages";
@@ -375,15 +376,29 @@ function SeoFields({
   const title = seo.title?.[lp.lang] || seo.title?.[lp.defaultLocale] || academy;
   const description = seo.description?.[lp.lang] || seo.description?.[lp.defaultLocale] || "";
   const host = siteHost ? `${siteHost}${lp.lang === lp.defaultLocale ? "" : `/${lp.lang}`}` : null;
+  const ownImage = !!(seo.ogImageKey || seo.ogImage);
+  // The picker first (one of the website's own pictures, nobody in it), then the address as the
+  // fallback for sites that already use one.
   const image = (
-    <PlainText
-      help={t("console.settings.website.ogImageHelp")}
-      inputMode="url"
-      label={t("console.settings.website.ogImage")}
-      maxLength={SITE_LIMITS.url}
-      value={seo.ogImage ?? ""}
-      onChange={(v) => onChange({ ...seo, ogImage: v.trim() || null })}
-    />
+    <div className="grid gap-4">
+      <ShareImageField
+        crumb={t("console.settings.website.ogImage")}
+        defaultLocale={lp.defaultLocale}
+        help={t("console.website.settings.ogImagePickHelp")}
+        label={t("console.settings.website.ogImage")}
+        lang={lp.lang}
+        value={seo.ogImageKey}
+        onChange={(ogImageKey) => onChange({ ...seo, ogImageKey })}
+      />
+      <PlainText
+        help={t("console.settings.website.ogImageHelp")}
+        inputMode="url"
+        label={t("console.website.settings.ogImagePaste")}
+        maxLength={SITE_LIMITS.url}
+        value={seo.ogImage ?? ""}
+        onChange={(v) => onChange({ ...seo, ogImage: v.trim() || null })}
+      />
+    </div>
   );
   return (
     <div className="grid gap-4">
@@ -441,7 +456,7 @@ function SeoFields({
                 className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-control border border-separator"
                 style={{ background: branding?.color ?? "var(--accent)" }}
               >
-                {branding?.logoUrl && !seo.ogImage ? (
+                {branding?.logoUrl && !ownImage ? (
                   <img alt="" className="max-h-9 max-w-10 object-contain" src={branding.logoUrl} />
                 ) : (
                   <Globe className="size-6 text-accent-foreground" />
@@ -449,19 +464,21 @@ function SeoFields({
               </span>
               <span className="grid min-w-0 flex-1 gap-1">
                 <span className="type-small">
-                  {seo.ogImage
+                  {ownImage
                     ? t("console.website.settings.ownImage")
                     : t("console.website.settings.logoImage")}
                 </span>
                 <span className="type-caption break-all text-muted">
-                  {seo.ogImage ?? t("console.website.settings.logoImageHelp")}
+                  {seo.ogImageKey
+                    ? t("console.website.settings.ogImageFromPictures")
+                    : (seo.ogImage ?? t("console.website.settings.logoImageHelp"))}
                 </span>
               </span>
               <Button size="sm" variant="secondary" onPress={() => setChanging((v) => !v)}>
                 {t("console.website.settings.changeImage")}
               </Button>
             </div>
-            {changing || seo.ogImage ? image : null}
+            {changing || ownImage ? image : null}
           </div>
         </>
       ) : (

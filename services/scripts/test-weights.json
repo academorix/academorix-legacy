@@ -558,6 +558,7 @@
     "platform/website/content.test.ts": 30000,
     "platform/website/isolation.test.ts": 3000,
     "platform/website/limit-rule.test.ts": 100,
+    "platform/website/locales.test.ts": 100,
     "platform/website/migrations.test.ts": 600,
     "platform/website/promotion-rule.test.ts": 100,
     "platform/website/provider-catalogue.test.ts": 100,

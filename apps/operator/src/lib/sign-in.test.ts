@@ -10,6 +10,7 @@ import {
   otherFactor,
   resetLinkExpired,
   validEmail,
+  CODE_INPUT_PATTERN,
 } from "./sign-in.ts";
 
 test("an email must look like one before the password step", () => {
@@ -33,6 +34,16 @@ test("a password answer leads to the session, a second factor, or a failure", ()
 
 test("codes are cleaned per factor and checked for completeness", () => {
   assert.equal(cleanCode("code", "12a3 456789"), "123456");
+  // Arabic-Indic digits from an Arabic keyboard become the code's digits.
+  assert.equal(cleanCode("code", "١٢٣ ٤٥٦"), "123456");
+  // Persian and full-width digits too (SI35).
+  assert.equal(cleanCode("code", "۱۲۳۴۵۶"), "123456");
+  assert.equal(cleanCode("code", "１２３４５６"), "123456");
+  assert.equal(cleanCode("code", "1٢۳４5٦"), "123456");
+  // The field lets them through, so they reach the normaliser before any check.
+  const field = new RegExp(CODE_INPUT_PATTERN);
+  for (const typed of ["١٢٣", "۱۲۳", "１２３", "123"]) assert.ok(field.test(typed), typed);
+  assert.ok(!field.test("12a"));
   assert.equal(cleanCode("backup", "  abcd-efgh "), "abcd-efgh");
   assert.equal(codeComplete("code", "12345"), false);
   assert.equal(codeComplete("code", "123456"), true);

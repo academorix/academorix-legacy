@@ -36,9 +36,32 @@ export function afterSignIn(outcome: OutcomeLike): AfterSignIn {
 export const otherFactor = (step: "code" | "backup"): "code" | "backup" =>
   step === "code" ? "backup" : "code";
 
-/** A code as typed: an authenticator code is six digits, a backup code is kept as printed. */
+/** The digit blocks a keyboard may type: Arabic-Indic, Persian (Extended Arabic-Indic), full-width. */
+const DIGIT_ZEROS = [0x0660, 0x06f0, 0xff10] as const;
+
+/** Any of those digits as its Latin digit (SI35); everything else is left as typed. */
+export function latinDigits(value: string): string {
+  return value.replace(/[\u0660-\u0669\u06F0-\u06F9\uFF10-\uFF19]/g, (d) => {
+    const code = d.charCodeAt(0);
+    const zero = DIGIT_ZEROS.find((z) => code >= z && code <= z + 9)!;
+    return String(code - zero);
+  });
+}
+
+/**
+ * The code field accepts these characters while typing, so a non-Latin digit reaches the
+ * normaliser instead of being dropped by the field (normalise first, then validate).
+ */
+export const CODE_INPUT_PATTERN = "^[0-9\u0660-\u0669\u06F0-\u06F9\uFF10-\uFF19]*$";
+
+/**
+ * A code as typed: an authenticator code is six digits, typed as Latin, Arabic-Indic (٠-٩),
+ * Persian (۰-۹) or full-width (０-９) digits, normalised to Latin; a backup code is kept as
+ * printed.
+ */
 export function cleanCode(step: "code" | "backup", value: string): string {
-  return step === "code" ? value.replace(/\D/g, "").slice(0, 6) : value.trim().slice(0, 32);
+  if (step === "backup") return value.trim().slice(0, 32);
+  return latinDigits(value).replace(/\D/g, "").slice(0, 6);
 }
 
 export const codeComplete = (step: "code" | "backup", value: string): boolean =>

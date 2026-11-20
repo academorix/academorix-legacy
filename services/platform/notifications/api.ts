@@ -4,6 +4,9 @@ import {
   describeAudience,
   inFolder,
   isLockedCell,
+  NEEDS_YOU_KEYS,
+  needsYou,
+  needsYouDeadline,
   NOTIFICATION_CATEGORIES,
   NOTIFICATION_CATEGORY_MODULES,
   NOTIFICATION_CHANNELS,
@@ -35,6 +38,7 @@ import { heartbeats, idempotencyStore } from "./cache";
 import { recordAnnouncementReads } from "./engagement";
 import {
   academyOf,
+  academyZone,
   channelAvailability,
   defaultsFrom,
   FALLBACK_CHANNELS,
@@ -117,6 +121,10 @@ export interface NotificationWire {
   deepLink: { mobile: string; console: string } | null;
   actions: { kind: string; label: string; navigates: boolean }[];
   actedWith: string | null;
+  /** Waits on the reader (R1-08 "Needs you"): derived from the kind (`NEEDS_YOU` in domain). */
+  needsYou: boolean;
+  /** The time limit of a needs-you notice whose kind has one (ISO time), else null. */
+  deadline: string | null;
   data: Record<string, string | number | boolean | null>;
   /**
    * "Let AI draft this" (plan ai-full-scope §5): present only while `ai.hints` is on and the
@@ -139,7 +147,11 @@ async function inboxHintsShown(): Promise<boolean> {
   }
 }
 
-const noteWire = (n: NotificationE, hints = false): NotificationWire => ({
+/**
+ * A notice on the wire. `zone` is the academy's time zone: a deadline given as a bare day ends at
+ * the end of that day there, not in UTC (FU-NR04-1).
+ */
+const noteWire = (n: NotificationE, hints = false, zone = "UTC"): NotificationWire => ({
   id: n.id,
   recipientUserId: n.recipientUserId,
   category: n.category,
@@ -154,6 +166,8 @@ const noteWire = (n: NotificationE, hints = false): NotificationWire => ({
   deepLink: n.deepLink ?? null,
   actions: n.actions,
   actedWith: n.actedWith ?? null,
+  needsYou: needsYou(n.category, n.kind),
+  deadline: needsYouDeadline(n.category, n.kind, n.data, zone),
   data: n.data,
   ai: hints && n.ai ? n.ai : null,
 });
@@ -163,6 +177,11 @@ export interface NotificationCountsWire {
   read: number;
   archived: number;
   unreadByCategory: Record<string, number>;
+  /**
+   * Notices waiting on the caller in the active academy: a needs-you kind not yet archived and
+   * not yet answered by an inline action. The only count the console's Activity badge shows.
+   */
+  needsYou: number;
 }
 
 /**
@@ -182,6 +201,9 @@ const isSafetyNotice = (n: { category: string; kind: string }) =>
   n.category === "safeguarding" ||
   (n.category === "staff" && SUSPENDED_STAFF_KINDS.includes(n.kind));
 
+/** The console's Updates tab keeps news this long; it is never counted. */
+const UPDATES_KEPT_DAYS = 30;
+
 async function counts(
   em: EntityManager,
   userId: string,
@@ -189,17 +211,24 @@ async function counts(
   suspended = false,
 ): Promise<NotificationCountsWire> {
   const rows = await em.execute<
-    { category: string; unread: string; read: string; archived: string }[]
+    { category: string; unread: string; read: string; archived: string; needs_you: string }[]
   >(
     `SELECT category,
+            COUNT(*) FILTER (WHERE archived_at IS NULL AND acted_with IS NULL
+                               AND category || '.' || kind = ANY(?::text[]))::text AS needs_you,
             COUNT(*) FILTER (WHERE archived_at IS NULL AND read_at IS NULL)::text AS unread,
             COUNT(*) FILTER (WHERE archived_at IS NULL AND read_at IS NOT NULL)::text AS read,
             COUNT(*) FILTER (WHERE archived_at IS NOT NULL)::text AS archived
        FROM notifications WHERE tenant_id = ?::uuid AND recipient_user_id = ? AND in_inbox
         ${suspended ? `AND ${SUSPENDED_SQL}` : ""} GROUP BY category`,
     suspended
-      ? [tenantUuid, fromPublicId("user", userId), `{${SUSPENDED_STAFF_KINDS.join(",")}}`]
-      : [tenantUuid, fromPublicId("user", userId)],
+      ? [
+          `{${NEEDS_YOU_KEYS.join(",")}}`,
+          tenantUuid,
+          fromPublicId("user", userId),
+          `{${SUSPENDED_STAFF_KINDS.join(",")}}`,
+        ]
+      : [`{${NEEDS_YOU_KEYS.join(",")}}`, tenantUuid, fromPublicId("user", userId)],
   );
   const by = Object.fromEntries(NOTIFICATION_CATEGORIES.map((c) => [c, 0])) as Record<
     string,
@@ -208,13 +237,15 @@ async function counts(
   let unread = 0;
   let readN = 0;
   let archived = 0;
+  let needs = 0;
   for (const r of rows) {
     by[r.category] = Number(r.unread);
     unread += Number(r.unread);
     readN += Number(r.read);
     archived += Number(r.archived);
+    needs += Number(r.needs_you);
   }
-  return { unread, read: readN, archived, unreadByCategory: by };
+  return { unread, read: readN, archived, unreadByCategory: by, needsYou: needs };
 }
 
 /** `GET /notifications` — the caller's inbox (All / Unread / Read / Archived), newest first. */
@@ -223,6 +254,8 @@ export const notifications = api(
   async (req: {
     folder?: Query<"folder">;
     category?: Query<"category">;
+    /** `needs-you`: waiting on the caller (unanswered); `updates`: everything else. */
+    tab?: Query<"tab">;
     athleteId?: Query<"athleteId">;
     cursor?: Query<"cursor">;
     limit?: Query<number, "limit">;
@@ -241,8 +274,34 @@ export const notifications = api(
         if (req.category) where.category = req.category;
         // Suspended: the child-safety notices only (see SUSPENDED_SQL).
         if (isSuspended(a)) Object.assign(where, suspendedFilter());
+        if (req.tab !== undefined && req.tab !== "needs-you" && req.tab !== "updates")
+          throw coded.invalidArgument(
+            "notifications_unknown_tab",
+            'tab must be "needs-you" or "updates"',
+          );
+        if (req.tab) {
+          const byCategory = new Map<string, string[]>();
+          for (const key of NEEDS_YOU_KEYS) {
+            const [c, k] = key.split(".") as [string, string];
+            byCategory.set(c, [...(byCategory.get(c) ?? []), k]);
+          }
+          const pending = {
+            $or: [...byCategory].map(([category, kinds]) => ({ category, kind: { $in: kinds } })),
+          };
+          const waiting = { $and: [pending, { actedWith: null }] };
+          if (req.tab === "needs-you") where.$and = waiting.$and;
+          else {
+            // Updates: everything not waiting on the caller, kept 30 days.
+            where.$not = waiting;
+            where.createdAt = { $gte: new Date(Date.now() - UPDATES_KEPT_DAYS * 86_400_000) };
+          }
+        }
         if (req.athleteId) where.athleteId = req.athleteId;
-        if (req.cursor) where.createdAt = { $lt: new Date(parseIsoDateTime(req.cursor, "cursor")) };
+        if (req.cursor)
+          where.createdAt = {
+            ...(where.createdAt as object | undefined),
+            $lt: new Date(parseIsoDateTime(req.cursor, "cursor")),
+          };
         const rows = (
           await em.find(NotificationRow, where, {
             orderBy: { createdAt: "desc" },
@@ -259,8 +318,12 @@ export const notifications = api(
         );
         const page = rows.slice(0, limit);
         const hints = page.some((n) => !!n.ai) && (await inboxHintsShown());
+        // The academy's zone, read once, only when a notice on the page can carry a deadline.
+        const zone = page.some((n) => needsYou(n.category, n.kind))
+          ? await academyZone(a.tenantID)
+          : "UTC";
         return {
-          items: page.map((n) => noteWire(n, hints)),
+          items: page.map((n) => noteWire(n, hints, zone)),
           nextCursor: rows.length > limit ? page.at(-1)!.createdAt.toISOString() : null,
           counts: await counts(em, a.userID, tenantUuid, isSuspended(a)),
         };
@@ -390,7 +453,7 @@ export const actOnNotification = api(
             n.actedWith = req.action;
             n.readAt ??= new Date();
             await em.flush();
-            return noteWire(n);
+            return noteWire(n, false, await academyZone(a.tenantID));
           }),
       );
     }),
@@ -534,7 +597,8 @@ function checkPatch(p: PreferencePatchWire) {
       }
   if (p.timezone)
     try {
-      new Intl.DateTimeFormat("en", { timeZone: p.timezone });
+      // Throws a RangeError for a zone the runtime does not know (constructing is the check).
+      Intl.DateTimeFormat("en", { timeZone: p.timezone });
     } catch {
       throw coded.invalidArgument("notifications_unknown_timezone", "Unknown timezone");
     }
@@ -1505,7 +1569,7 @@ export const deliveredIntents = api(
 export const runDeliveries = api(
   { expose: false, method: "POST", path: "/internal/notifications/deliveries/run" },
   async (): Promise<{ attempted: number; announcements: number }> => {
-    let announcements = 0;
+    let released = 0;
     const attempted = await forEachTenant("deliveries", async (t) => {
       const due = await withTenant(await getOrm(), { tenantID: t }, async (em) => {
         const rows = await em.find(AnnouncementRow, {
@@ -1529,13 +1593,13 @@ export const runDeliveries = api(
           },
           ann.recipientIds.map((u) => toPublicId("user", u)),
         );
-        announcements++;
+        released++;
       }
       return dispatchDue(t);
     });
     // Heartbeat for GET /health/deep: best effort, never fails the run.
     await heartbeats.set({ name: "deliveries" }, Date.now()).catch(() => undefined);
-    return { attempted, announcements };
+    return { attempted, announcements: released };
   },
 );
 

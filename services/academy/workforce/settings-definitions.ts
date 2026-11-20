@@ -6,7 +6,8 @@ import { defineSettings } from "@academorix/settings";
  * does. None of them is a security rule: the bounds are strict so a value can't switch a check
  * off (clock-in always checks the place, a swap always checks leave, availability and overlap).
  * The last two only let an academy pick the STRICTER choice: refuse a clock-in that sent no
- * location reading, and narrow a branch manager's rota to their own venues.
+ * location reading, and narrow a branch manager's rota to their own venues. The two planning
+ * limits (rest between shifts, hours in a week) can only be made stricter by an academy.
  */
 
 const EDIT = { tenant: "workforce.manage" } as const;
@@ -158,6 +159,48 @@ export default defineSettings("workforce", {
     page: "workforce",
     group: "rota",
     order: 1,
+    surfaces: ["console"],
+  },
+  // Hours of rest between one person's two shifts the rota checks while planning. A shorter gap is
+  // a blocking finding when the rota is published. The academy may only RAISE the platform value.
+  "workforce.rota.minRestHours": {
+    type: "integer",
+    default: 11,
+    scopes: ["platform", "tenant"],
+    permission: EDIT,
+    validate: (v) => (wholeBetween(v, 0, 24) ? null : "Choose 0 to 24"),
+    sensitivity: "public",
+    stricterOnly: { kind: "min" },
+    i18n: {
+      label: "setting.workforce.rota.minRestHours",
+      description: "setting.workforce.rota.minRestHours.description",
+    },
+    keywords: ["rota", "rest", "gap", "hours", "shift", "planning", "workforce"],
+    page: "workforce",
+    group: "rota",
+    order: 2,
+    ui: { min: 0, max: 24, unit: "setting.unit.hours" },
+    surfaces: ["console"],
+  },
+  // Hours one person may be planned in a local week (Monday to Sunday). More is a blocking finding
+  // when the rota is published. The academy may only LOWER the platform value.
+  "workforce.rota.maxWeeklyHours": {
+    type: "integer",
+    default: 48,
+    scopes: ["platform", "tenant"],
+    permission: EDIT,
+    validate: (v) => (wholeBetween(v, 1, 84) ? null : "Choose 1 to 84"),
+    sensitivity: "public",
+    stricterOnly: { kind: "max" },
+    i18n: {
+      label: "setting.workforce.rota.maxWeeklyHours",
+      description: "setting.workforce.rota.maxWeeklyHours.description",
+    },
+    keywords: ["rota", "weekly", "hours", "overtime", "limit", "shift", "planning", "workforce"],
+    page: "workforce",
+    group: "rota",
+    order: 3,
+    ui: { min: 1, max: 84, unit: "setting.unit.hours" },
     surfaces: ["console"],
   },
 });

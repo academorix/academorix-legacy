@@ -181,6 +181,8 @@ export type AuditTargetType =
   | "form_definition"
   // workforce: duty rota, swaps, availability, leave, clocking (services/academy/workforce)
   | "workforce_shift"
+  | "workforce_template"
+  | "workforce_rota"
   | "workforce_swap"
   | "workforce_availability"
   | "workforce_leave"
@@ -342,6 +344,8 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   webhook_endpoint: "Webhook endpoint",
   form_definition: "Form",
   workforce_shift: "Duty shift",
+  workforce_template: "Shift template",
+  workforce_rota: "Duty rota",
   workforce_swap: "Shift swap",
   workforce_availability: "Availability",
   workforce_leave: "Leave request",
@@ -2187,6 +2191,36 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "Duty shift cancelled",
     "scheduling",
     "workforce_shift",
+    "transition",
+  ),
+  "workforce_template.created": a(
+    "Shift template created",
+    "scheduling",
+    "workforce_template",
+    "create",
+  ),
+  "workforce_template.updated": a(
+    "Shift template changed",
+    "scheduling",
+    "workforce_template",
+    "update",
+  ),
+  "workforce_template.archived": a(
+    "Shift template archived",
+    "scheduling",
+    "workforce_template",
+    "transition",
+  ),
+  "workforce_template.applied": a(
+    "Shift template applied to a period",
+    "scheduling",
+    "workforce_template",
+    "update",
+  ),
+  "workforce_rota.published": a(
+    "Duty rota published",
+    "scheduling",
+    "workforce_rota",
     "transition",
   ),
   "workforce_swap.asked": a("Shift swap asked", "scheduling", "workforce_swap", "create"),

@@ -24762,5 +24762,9 @@
   "setting.option.workforceMissingLocation.flag": "Record it with a flag",
   "setting.option.workforceMissingLocation.refuse": "Refuse the clock-in",
   "setting.workforce.rota.branchManagersSeeAll": "Branch managers see the whole academy's rota",
-  "setting.workforce.rota.branchManagersSeeAll.description": "When on, a manager or viewer sees and manages the rota of every venue in the academy. When off, they reach only the venues inside the branch where they hold the permission; owners and admins with academy-wide access still see everything. Leave, availability and balances are not narrowed."
+  "setting.workforce.rota.branchManagersSeeAll.description": "When on, a manager or viewer sees and manages the rota of every venue in the academy. When off, they reach only the venues inside the branch where they hold the permission; owners and admins with academy-wide access still see everything. Leave, availability and balances are not narrowed.",
+  "setting.workforce.rota.minRestHours": "Rest between shifts",
+  "setting.workforce.rota.minRestHours.description": "The least rest a person gets between two shifts. A shorter gap stops the rota being published until a manager gives a reason. An academy can raise the platform value, never lower it.",
+  "setting.workforce.rota.maxWeeklyHours": "Most hours in a week",
+  "setting.workforce.rota.maxWeeklyHours.description": "The most hours one person may be planned in a week (Monday to Sunday). More stops the rota being published until a manager gives a reason. An academy can lower the platform value, never raise it."
 }

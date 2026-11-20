@@ -128,6 +128,7 @@ export interface JobsPort {
     fileId?: string | null;
     attempt?: number;
     resumable?: boolean;
+    releaseIdempotencyKey?: boolean;
   }): Promise<unknown>;
 }
 
@@ -328,6 +329,7 @@ async function finish(
     fileId?: string | null;
     attempt?: number;
     resumable?: boolean;
+    releaseIdempotencyKey?: boolean;
   },
 ): Promise<"closed" | "superseded" | "unknown"> {
   const answer = await jobs.updateBackgroundJob({ jobId, ...patch }).catch((e: unknown) => {
@@ -470,6 +472,8 @@ export async function queueJob(o: QueueJobInput): Promise<string> {
       status: "failed",
       error: "It couldn't be queued. Try again.",
       resumable: false,
+      // The client's retry with the same key must open a new job, not get this dead one back.
+      releaseIdempotencyKey: o.idempotencyKey ? true : undefined,
     });
     throw e;
   }

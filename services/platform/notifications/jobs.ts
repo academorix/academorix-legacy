@@ -221,6 +221,9 @@ interface StartJobRequest {
   /**
    * The caller's idempotency key (a hash, see `jobIdempotencyKey`): the same key in an academy
    * and kind answers the job it opened the first time, running or finished, and opens nothing.
+   * The key is matched WITHOUT the member: the sender must already have bound it to the caller
+   * (`jobIdempotencyKey` in lib/queued-jobs.ts hashes the user in); a raw key from two members of
+   * one academy would be one job.
    */
   idempotencyKey?: string | null;
 }
@@ -360,6 +363,11 @@ interface UpdateJobRequest {
   attempt?: number;
   /** V2: false once the producer no longer keeps the input (a retry could not run). */
   resumable?: boolean;
+  /**
+   * Let go of the job's idempotency key (a job that could not even be queued, so the client's retry
+   * with the same key opens a new job instead of being answered with the dead one).
+   */
+  releaseIdempotencyKey?: boolean;
 }
 
 export const updateBackgroundJob = api(
@@ -407,6 +415,7 @@ export const updateBackgroundJob = api(
         if (running && req.link !== undefined) job.link = req.link?.slice(0, 300) ?? null;
         if (running && req.fileId !== undefined) job.fileId = req.fileId;
         if (req.resumable === false) job.resumable = false;
+        if (req.releaseIdempotencyKey === true) job.idempotencyKey = null;
         // A heartbeat (no fields) only says the worker is alive.
         if (running) job.updatedAt = now;
         if (next.finished) job.finishedAt = now;

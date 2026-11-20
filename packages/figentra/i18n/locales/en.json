@@ -409,6 +409,8 @@
   "auth.invite.title": "You're invited to {name}",
   "auth.invite.verifyEmail": "Accepted. Open the confirmation link we emailed you to finish joining {name}.",
   "auth.offer.founding.badge": "First 10 academies",
+  "console.care.safety.consentReport.grantedOn": "Given by {name} on {date}",
+  "console.care.safety.consentReport.withdrawnOn": "Withdrawn on {date}",
   "auth.offer.founding.detail": "Pro, locked for 12 months, plus a done-with-you import session.",
   "auth.offer.founding.headline": "AED 249 / month",
   "auth.offer.founding.point1": "Every Pro feature",

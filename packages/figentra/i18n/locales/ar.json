@@ -409,6 +409,8 @@
   "auth.invite.title": "تمت دعوتك إلى {name}",
   "auth.invite.verifyEmail": "تم القبول. افتح رابط التأكيد الذي أرسلناه إليك لإكمال الانضمام إلى {name}.",
   "auth.offer.founding.badge": "أول 10 أكاديميات",
+  "console.care.safety.consentReport.grantedOn": "منحها {name} في {date}",
+  "console.care.safety.consentReport.withdrawnOn": "سُحبت في {date}",
   "auth.offer.founding.detail": "باقة Pro بسعر ثابت لمدة 12 شهراً، مع جلسة استيراد بيانات نُنجزها معك.",
   "auth.offer.founding.headline": "249 درهماً / شهرياً",
   "auth.offer.founding.point1": "كل ميزات Pro",

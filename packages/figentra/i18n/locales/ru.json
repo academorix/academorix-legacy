@@ -411,6 +411,8 @@
   "auth.invite.title": "Вас пригласили в {name}",
   "auth.invite.verifyEmail": "Принято. Откройте ссылку подтверждения из письма, чтобы присоединиться к {name}.",
   "auth.offer.founding.badge": "Первые 10 академий",
+  "console.care.safety.consentReport.grantedOn": "Дал(а) {name}, {date}",
+  "console.care.safety.consentReport.withdrawnOn": "Отозвано {date}",
   "auth.offer.founding.detail": "Pro, цена зафиксирована на 12 месяцев, плюс сессия импорта данных вместе с нами.",
   "auth.offer.founding.headline": "249 AED / месяц",
   "auth.offer.founding.point1": "Все возможности Pro",

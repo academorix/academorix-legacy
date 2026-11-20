@@ -72,3 +72,49 @@ export function alertState(b: {
   if (b.notifiedAt && b.handoffCompletedAt === null) return "sending";
   return "sent";
 }
+
+/**
+ * The roll-call of an alert in three groups, in the order staff act on them: asked for help first,
+ * then not yet heard from, then safe. Nobody is hidden: every recipient is in exactly one group.
+ */
+export function rollCallGroups<R extends { ack: { status: "safe" | "need_help" } | null }>(
+  recipients: readonly R[],
+) {
+  return {
+    help: recipients.filter((r) => r.ack?.status === "need_help"),
+    pending: recipients.filter((r) => !r.ack),
+    safe: recipients.filter((r) => r.ack?.status === "safe"),
+  };
+}
+
+export type HandoffState = "not_started" | "in_progress" | "done";
+
+/**
+ * The hand-off of the alert to its recipients (the server's job that queues a notice for each
+ * person): nothing yet, n of N told, or everyone told. Counts come from the server, never guessed.
+ */
+export function handoffState(b: {
+  notifiedAt?: string | null;
+  handoffCompletedAt?: string | null;
+}): HandoffState {
+  // Same reading as alertState: only an explicit null is "nobody told"; an answer without the
+  // fields is an older one, where every alert was sent.
+  if (b.notifiedAt === null) return "not_started";
+  return b.notifiedAt && b.handoffCompletedAt === null ? "in_progress" : "done";
+}
+
+/** Safety screens a suspended academy keeps reachable (the server still decides each call). */
+const SAFETY_PATHS = [
+  "/health/emergency",
+  "/health/pickup",
+  "/health/safeguarding",
+  "/health/incidents",
+  "/health/medical",
+  // The server keeps these two reads open while suspended (owner, 2026-11-14): consents, access logs.
+  "/health/consents",
+  "/health/access-log",
+];
+
+export function isSafetyPath(pathname: string): boolean {
+  return SAFETY_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+}

@@ -14,6 +14,7 @@ import {
   DEFAULT_AVATAR_PATTERN,
   ROLE_AVATAR_BOX,
   ROLE_AVATAR_RADIUS,
+  athleteFace,
   avatarToday,
   defaultAvatar,
   defaultAvatarSlash,
@@ -136,7 +137,12 @@ export function RoleAvatar({
 }: RoleAvatarProps) {
   const id = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const page = useContext(AvatarPageContext);
-  const a = defaultAvatar({ role, seed, sportKey, initials, avatar, choice });
+  const input = { role, seed, sportKey, initials, avatar, choice };
+  const base = defaultAvatar(input);
+  // An athlete shows initials until a character is picked (AC-8); a stored builder config is ignored.
+  const face = athleteFace(input);
+  const a =
+    face.kind === "initials" && !base.initials ? { ...base, initials: nameInitials(name) } : base;
   const theme = a.seasonOff ? null : season === undefined ? page.season : season;
   const earned =
     badge !== undefined
@@ -241,6 +247,17 @@ export function RoleAvatar({
       <Hairline box={BOX} radius={ROLE_AVATAR_RADIUS} shape={shape} />
     </svg>
   );
+}
+
+/** Up to two letters from a name, for a tile with no given initials. */
+function nameInitials(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  const letters = words.length > 1 ? [words[0], words[words.length - 1]] : words;
+  const out = letters
+    .map((w) => [...w][0])
+    .join("")
+    .toUpperCase();
+  return out || "?";
 }
 
 /** The hairline `border` token around the tile, so a pale ground still reads on a light page. */

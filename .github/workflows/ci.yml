@@ -175,3 +175,40 @@ jobs:
           scope=(); [ "$AFFECTED" = true ] && scope=(--affected)
           pnpm turbo run test --concurrency="$c" --filter='!@academorix/backend' "${scope[@]}"
 
+
+  # ACA-1990: jobs on the self-hosted label land on either runner host, and only box 2 has the GitHub
+  # CLI. Proof on whichever host this lands on, with NO gh reachable: the deploys' wait for "verify"
+  # reads a real commit's check run, and the gh installer fetches, checks and runs its pinned release.
+  runner-tools:
+    name: runner tools without gh
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      checks: read
+    steps:
+      - uses: actions/checkout@v7
+      - name: A PATH with no gh
+        run: |
+          nogh="$RUNNER_TEMP/nogh-bin"; mkdir -p "$nogh"
+          for t in bash curl jq sleep uname mktemp mkdir mv rm dirname tar gzip sha256sum head; do
+            p=$(command -v "$t") || { echo "::error::this runner has no $t"; exit 1; }
+            ln -sf "$p" "$nogh/$t"
+          done
+          if PATH="$nogh" command -v gh; then echo "::error::gh is still reachable"; exit 1; fi
+          echo "runner $RUNNER_NAME: gh at '$(command -v gh || echo none)'; proof PATH holds no gh"
+          echo "NOGH=$nogh" >> "$GITHUB_ENV"
+      - name: The verify wait reads GitHub without gh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          # A commit whose ci.yml verify has finished: the pull request's base, or main before this push.
+          SHA: ${{ github.event.pull_request.base.sha || github.event.before || github.sha }}
+        run: |
+          set +e
+          out=$(env PATH="$NOGH" WAIT_TRIES=1 bash ci/scripts/wait-for-check.sh "$SHA" verify 2>&1); rc=$?
+          echo "$out"; echo "exit $rc"
+          grep -qE "^check verify on $SHA: status=" <<<"$out" || { echo "::error::the wait did not read the check run"; exit 1; }
+      - name: The gh installer works without gh
+        run: |
+          env PATH="$NOGH" RUNNER_TOOL_CACHE="$RUNNER_TEMP/tool-cache-proof" GITHUB_PATH=/dev/null bash ci/scripts/ensure-gh.sh
+          "$RUNNER_TEMP"/tool-cache-proof/gh/*/*/bin/gh --version

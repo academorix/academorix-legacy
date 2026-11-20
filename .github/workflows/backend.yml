@@ -177,6 +177,10 @@ jobs:
       #   3. that run's latest attempt has every shard number 1-24 of "encore test (n/24)" and
       #      "encore tests" green.
       # Anything else runs the full suite again.
+      # The tested-tree proof below uses the GitHub CLI; the runner box has none (ACA-1990).
+      - name: GitHub CLI on PATH
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ENCORE_REUSE_PROOF == 'true'
+        run: bash ci/scripts/ensure-gh.sh || echo "::notice::No GitHub CLI; the tested-tree proof will not be found and the full suite runs."
       - name: Already tested? (push to main)
         id: reuse
         if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ENCORE_REUSE_PROOF == 'true'
@@ -569,25 +573,15 @@ jobs:
     steps:
       # ci.yml's "verify" is another workflow, so it can't be a `needs`: wait for its check run on
       # this commit (up to 40 minutes) and stop unless it passed.
-      - name: Wait for ci.yml verify on this commit
-        if: github.event_name == 'push' && (env.DEPLOY_TARGET != 'dev' || vars.DEV_ENCORE_ENV != '')
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          for _ in $(seq 1 240); do
-            r=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs?check_name=verify" \
-              --jq '[.check_runs[] | {status, conclusion}] | sort_by(.status) | last // {}')
-            status=$(jq -r '.status // "missing"' <<<"$r"); conclusion=$(jq -r '.conclusion // ""' <<<"$r")
-            if [ "$status" = completed ]; then
-              [ "$conclusion" = success ] && { echo "verify passed"; exit 0; }
-              echo "::error::ci.yml verify on $GITHUB_SHA: $conclusion"; exit 1
-            fi
-            sleep 10
-          done
-          echo "::error::ci.yml verify did not finish on $GITHUB_SHA within 40 minutes"; exit 1
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # the rollback guard checks the target is on main
+      - name: Wait for ci.yml verify on this commit
+        if: github.event_name == 'push' && (env.DEPLOY_TARGET != 'dev' || vars.DEV_ENCORE_ENV != '')
+        # curl + jq only (ACA-1990): this job runs on either runner host and only box 2 has gh.
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: bash ci/scripts/wait-for-check.sh "$GITHUB_SHA" verify
       - name: Check the rollback target
         if: inputs.sha != ''
         env:

@@ -96,7 +96,14 @@ test.describe("self-serve sign-up (15-day trial)", () => {
 
     await test.step("4 · done, then a full load of the console", async () => {
       await expect(page.getByText("Falcon Swim Club is ready")).toBeVisible();
-      await page.waitForURL(/\/\?welcome=1$/, { timeout: 15_000 });
+      // The founder's academy journey starts here (spec 045): a full load of its first-run wizard,
+      // then "Finish later" saves the run and opens the dashboard. (`/?welcome=1` is only the
+      // fallback when the journeys could not be started.)
+      await page.waitForURL(/\/(onboarding\/academy|\?welcome=1)$/, { timeout: 15_000 });
+      if (page.url().endsWith("/onboarding/academy")) {
+        await page.getByRole("button", { name: "Finish later" }).click();
+        await page.waitForURL(/\/(\?welcome=1)?$/, { timeout: 15_000 });
+      }
       await dismissConsent(page);
       const checklist = page.getByTestId("onboarding-checklist");
       await expect(checklist).toBeVisible({ timeout: 20_000 });

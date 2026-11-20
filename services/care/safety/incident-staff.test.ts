@@ -138,3 +138,12 @@ describe("incident reported → staff", () => {
     expect(await run(w.dsl.userID)).toEqual([w.staffUserIds.head]);
   });
 });
+
+describe("incident reporting offer (Y3)", () => {
+  it("is true for a coach with a team grant, false for a console role without attendance.take, and not_found-free across academies", async () => {
+    expect((await safety.adminIncidentReporting({ authData: w.coach })).canReport).toBe(true);
+    expect((await safety.adminIncidentReporting({ authData: w.medic })).canReport).toBe(false);
+    // The other academy's coach has no teams of this one: each answer is that academy's own.
+    expect((await safety.adminIncidentReporting({ authData: other.coach })).canReport).toBe(true);
+  });
+});

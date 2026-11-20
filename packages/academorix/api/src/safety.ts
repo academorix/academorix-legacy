@@ -576,6 +576,8 @@ export interface SafetyApi {
   consentReport(): Promise<ConsentReport>;
   adminAccessLog(query?: AccessLogQuery): Promise<readonly AdminAccessLogRow[]>;
   adminIncidents(): Promise<readonly IncidentView[]>;
+  /** The server's answer to "may this caller report an incident" (attendance.take on a team). */
+  adminIncidentReporting(): Promise<{ readonly canReport: boolean }>;
   recordRtpClearance(
     input: Idempotent & { incidentId: string; clinician: string; reference: string },
   ): Promise<IncidentView>;

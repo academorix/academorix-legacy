@@ -1,6 +1,14 @@
-import { ResourceKpis } from "@/components/platform";
+import { Notice, ResourceKpis } from "@/components/platform";
+import {
+  placeActions,
+  useActionRunner,
+  useDeclareActions,
+  type ActionDef,
+} from "@/components/platform/actions";
+import { useOnline } from "@/components/platform/page-states";
 import type { IncidentView } from "@academorix/api";
 import {
+  useAdminIncidentReporting,
   useAdminIncidents,
   useAdvanceRtp,
   useIncidentAttachmentUrl,
@@ -12,11 +20,11 @@ import {
   type IncidentKind,
   type IncidentStatus,
 } from "@academorix/domain";
-import { ArrowRight, CircleCheck, Clock, FileCheck, Picture } from "@gravity-ui/icons";
+import { ArrowRight, CircleCheck, Clock, CloudSlash, FileCheck, Picture } from "@gravity-ui/icons";
 import { Card } from "@heroui/react";
-import { errorSentence, notify } from "@/components/platform/notify";
+import { notify } from "@/components/platform/notify";
 import { clsx } from "clsx";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Outlet, useNavigate, useParams } from "react-router";
 
 import { moduleOn } from "@/lib/config";
@@ -27,6 +35,7 @@ import { ResourcePageHeader, ResourceTable, useResource, type ResourceColumn } f
 import { DrawerFacts, DrawerSection, ResourceDrawer, RouteDrawer } from "../drawer";
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { ErrorNote, RowsSkeleton } from "../ui";
+import { IncidentReportDrawer } from "./incident-report-drawer";
 import {
   INCIDENT_STATUS_LABEL,
   IncidentStatusChip,
@@ -145,11 +154,87 @@ const columns = (t: Translate, labels: Labels): readonly ResourceColumn<Incident
   },
 ];
 
+/**
+ * The action system (R1-11) for incidents, declared once for the row menu, the record drawer and
+ * the command centre. Moving a return-to-play stage can clear an athlete to play and tells the
+ * people around them, so it asks in place by cost "people"; the server still decides who may.
+ */
+function useIncidentActions(declare = true): {
+  defs: ActionDef<IncidentView>[];
+  runner: ReturnType<typeof useActionRunner>;
+} {
+  const t = useT();
+  const navigate = useNavigate();
+  const advance = useAdvanceRtp();
+  const canManage = useAllowed("rtp-clearances", "create");
+  const runner = useActionRunner();
+  const defs: ActionDef<IncidentView>[] = [
+    {
+      id: "advance-rtp",
+      label: t("console.care.safety.incidents.advanceStage"),
+      description: t("console.care.safety.incidents.advanceDescription"),
+      icon: <ArrowRight aria-hidden className="size-4 rtl:-scale-x-100" />,
+      needs: "one",
+      cost: "people",
+      allowed: canManage,
+      subject: ([i]) => i?.athleteName ?? "",
+      appliesTo: (i) => Boolean(i.rtp && !i.rtp.status.cleared),
+      notNow: ([i]) =>
+        i?.rtp && !i.rtp.status.canAdvance
+          ? (i.rtp.status.blockedReason ?? t("console.care.safety.incidents.cantAdvanceNow"))
+          : null,
+      confirm: ([i]) => ({
+        title: t("console.care.safety.incidents.advanceTitle", { name: i!.athleteName }),
+        // Names the stage the athlete moves to; on the last stage the plain text says they are cleared.
+        body: RTP_STAGES[(i!.rtp?.status.index ?? 0) + 1]
+          ? t("console.care.safety.incidents.advanceBodyTo", {
+              stage: stageLabel(t, RTP_STAGES[(i!.rtp?.status.index ?? 0) + 1]!),
+            })
+          : t("console.care.safety.incidents.advanceBody"),
+        confirmLabel: t("console.care.safety.incidents.advanceStage"),
+        tone: "default",
+      }),
+      run: async ([i]) => {
+        const r = await advance.mutateAsync({ incidentId: i!.id });
+        notify.success(
+          r.rtp?.status.cleared
+            ? t("console.care.safety.incidents.athleteCleared", { name: i!.athleteName })
+            : t("console.care.safety.incidents.movedTo", {
+                stage: stageLabel(t, RTP_STAGES[r.rtp?.status.index ?? 0]!),
+              }),
+        );
+      },
+    },
+    {
+      id: "record-clearance",
+      label: t("console.care.safety.incidents.recordClearance"),
+      icon: <FileCheck aria-hidden className="size-4" />,
+      needs: "one",
+      // The clearance form is the confirmation: it names the clinician and the reference.
+      cost: "people",
+      collects: true,
+      allowed: canManage && moduleOn("medicalRecords"),
+      appliesTo: (i) => Boolean(i.rtp && !i.rtp.medicalClearance && !i.rtp.status.cleared),
+      run: ([i], { spot }) => void navigate(spot === "record" ? "clearance" : `${i!.id}/clearance`),
+    },
+  ];
+  // The list declares them for the palette; the record drawer only places them.
+  useDeclareActions(t("console.actions.pageHeading"), declare ? defs : [], runner);
+  return { defs, runner };
+}
+
 export function IncidentsView() {
   const t = useT();
   const labels = useSafetyLabels();
   const cols = useMemo(() => columns(t, labels), [t, labels]);
   const navigate = useNavigate();
+  const online = useOnline();
+  const [reporting, setReporting] = useState(false);
+  // Offered only on the server's answer (attendance.take on one of the academy's teams, as
+  // reportIncident decides it); hidden while it loads or if it fails (Y3). The server still
+  // checks the child.
+  const canReport = useAdminIncidentReporting().data?.canReport === true;
+  const { defs, runner } = useIncidentActions();
   const list = useAdminIncidents();
   const incidents = useResource<IncidentView>({
     noun: "incident",
@@ -163,9 +248,22 @@ export function IncidentsView() {
         count={incidents.rows?.length}
         description={t("console.care.safety.incidents.description")}
         module="M11"
+        primary={
+          canReport
+            ? {
+                label: t("console.care.safety.incidentReport.open"),
+                onPress: () => setReporting(true),
+              }
+            : undefined
+        }
         status="live"
         title={t("console.care.safety.incidents.title")}
       />
+      {online || !canReport ? null : (
+        <Notice icon={CloudSlash} kind="warning">
+          {t("console.care.safety.incidentReport.offline")}
+        </Notice>
+      )}
       <ResourceKpis
         items={[
           { id: "total", label: t("console.safety.incidents.kpi.total"), value: (r) => r.length },
@@ -192,6 +290,7 @@ export function IncidentsView() {
         rows={incidents.rows}
       />
       <ResourceTable
+        actions={{ defs, runner }}
         ariaLabel={t("console.care.safety.incidents.reports")}
         columns={cols}
         csvFilename="incidents"
@@ -244,6 +343,8 @@ export function IncidentsView() {
         searchPlaceholder={t("console.care.safety.incidents.searchPlaceholder")}
         onView={(i) => void navigate(i.id)}
       />
+      {canReport ? <IncidentReportDrawer isOpen={reporting} onOpenChange={setReporting} /> : null}
+      {runner.host}
     </div>
   );
 }
@@ -259,7 +360,7 @@ export function IncidentDetailRoute() {
   const t = useT();
   const { incidentId } = useParams();
   return (
-    <RouteDrawer ariaLabel={t("console.care.safety.incidents.incident")} size="lg">
+    <RouteDrawer kind="incident" ariaLabel={t("console.care.safety.incidents.incident")} size="lg">
       <IncidentDetail id={incidentId} />
       {/* clearance renders here, nested over the detail. */}
       <Outlet />
@@ -270,10 +371,8 @@ export function IncidentDetailRoute() {
 function IncidentDetail({ id }: { id: string | undefined }) {
   const t = useT();
   const labels = useSafetyLabels();
-  const navigate = useNavigate();
   const { list, incident: i } = useIncidentFromList(id);
-  const advance = useAdvanceRtp();
-  const canManage = useAllowed("rtp-clearances", "create");
+  const { defs, runner } = useIncidentActions(false);
 
   if (list.isError)
     return (
@@ -304,24 +403,12 @@ function IncidentDetail({ id }: { id: string | undefined }) {
     );
 
   const rtp = i.rtp;
-  const needsClearance = Boolean(rtp && !rtp.medicalClearance && !rtp.status.cleared);
-
-  const doAdvance = async () => {
-    try {
-      const r = await advance.mutateAsync({ incidentId: i.id });
-      notify.success(
-        r.rtp?.status.cleared
-          ? t("console.care.safety.incidents.athleteCleared", { name: i.athleteName })
-          : t("console.care.safety.incidents.movedTo", {
-              stage: stageLabel(t, RTP_STAGES[r.rtp?.status.index ?? 0]!),
-            }),
-      );
-    } catch (e) {
-      notify.danger(t("console.care.safety.incidents.advanceFailed"), {
-        description: errorSentence(e),
-      });
-    }
-  };
+  // The drawer's buttons are the same declared actions as the row menu; a button here asks in a dialog.
+  const record = placeActions(defs, "record", [i]);
+  const advanceAction = record.find((p) => p.id === "advance-rtp");
+  const clearanceAction = record.find((p) => p.id === "record-clearance");
+  const press = (p: NonNullable<typeof advanceAction>) =>
+    void runner.run(p, [i], { spot: "record", anchor: "menu" });
 
   return (
     <ResourceDrawer
@@ -339,23 +426,23 @@ function IncidentDetail({ id }: { id: string | undefined }) {
         </>
       }
       primary={
-        canManage && rtp && !rtp.status.cleared
+        advanceAction
           ? {
-              label: t("console.care.safety.incidents.advanceStage"),
-              icon: <ArrowRight aria-hidden className="size-4 rtl:-scale-x-100" />,
-              onPress: () => void doAdvance(),
-              isPending: advance.isPending,
-              isDisabled: !rtp.status.canAdvance,
+              label: advanceAction.label,
+              icon: advanceAction.icon,
+              onPress: () => press(advanceAction),
+              isPending: runner.stateOf(advanceAction.id) === "working",
+              isDisabled: advanceAction.notNow !== null,
             }
           : undefined
       }
       secondary={
-        canManage && needsClearance && moduleOn("medicalRecords")
+        clearanceAction
           ? [
               {
-                label: t("console.care.safety.incidents.recordClearance"),
-                icon: <FileCheck aria-hidden className="size-4" />,
-                onPress: () => void navigate("clearance"),
+                label: clearanceAction.label,
+                icon: clearanceAction.icon,
+                onPress: () => press(clearanceAction),
               },
             ]
           : undefined
@@ -389,8 +476,8 @@ function IncidentDetail({ id }: { id: string | undefined }) {
         {i.attachmentFileIds.length ? (
           <DrawerSection title={t("console.care.safety.incidents.photos")}>
             <div className="flex flex-wrap gap-2">
-              {i.attachmentFileIds.map((id, n) => (
-                <IncidentPhotoLink key={id} incidentId={i.id} fileId={id} n={n + 1} />
+              {i.attachmentFileIds.map((fileId, n) => (
+                <IncidentPhotoLink key={fileId} incidentId={i.id} fileId={fileId} n={n + 1} />
               ))}
             </div>
           </DrawerSection>
@@ -423,7 +510,7 @@ function IncidentDetail({ id }: { id: string | undefined }) {
                     key={s.stage}
                     aria-current={current ? "step" : undefined}
                     className={clsx(
-                      "flex items-start gap-3 rounded-md px-3 py-2",
+                      "flex items-start gap-3 rounded-surface px-3 py-2",
                       current ? "bg-surface-secondary" : undefined,
                     )}
                   >
@@ -497,6 +584,7 @@ function IncidentDetail({ id }: { id: string | undefined }) {
           </DrawerSection>
         ) : null}
       </div>
+      {runner.host}
     </ResourceDrawer>
   );
 }
@@ -590,7 +678,7 @@ function IncidentPhotoLink({
   const t = useT();
   const url = useIncidentAttachmentUrl(incidentId, fileId);
   const cls =
-    "inline-flex items-center gap-1 rounded-md border border-separator px-2 py-1 type-caption";
+    "inline-flex items-center gap-1 rounded-control border border-separator px-2 py-1 type-caption";
   const label = (
     <>
       <Picture aria-hidden className="size-3.5 shrink-0" />

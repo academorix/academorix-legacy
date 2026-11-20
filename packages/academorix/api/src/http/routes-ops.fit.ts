@@ -155,6 +155,8 @@ export const OPS_ROUTE_SERVES = {
   consentReport: fits<Serves<Wire<"safety", "consentReport">, Out<"consentReport">>>(true),
   adminAccessLog:
     fits<Serves<Wire<"safety", "adminAccessLog">["rows"], Out<"adminAccessLog">>>(true),
+  adminIncidentReporting:
+    fits<Serves<Wire<"safety", "adminIncidentReporting">, Out<"adminIncidentReporting">>>(true),
   adminIncidents:
     fits<Serves<Wire<"safety", "adminIncidents">["incidents"], Out<"adminIncidents">>>(true),
   recordRtpClearance:

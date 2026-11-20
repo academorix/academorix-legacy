@@ -192,6 +192,7 @@ describe("SAFETY_READ", () => {
         "care/safety/coach.ts safetyAthleteName",
         "care/safety/coach.ts sessionSafety",
         "care/safety/console.ts adminAccessLog",
+        "care/safety/console.ts adminIncidentReporting",
         "care/safety/console.ts adminIncidents",
         "care/safety/console.ts adminPickupEvents",
         "care/safety/console.ts caseEvidenceUrl",

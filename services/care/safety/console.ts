@@ -33,6 +33,7 @@ import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import {
   athletesById,
+  coachesTeam,
   consoleCovers,
   dslRota,
   enrolInRota,
@@ -936,6 +937,29 @@ export const adminAccessLog = api(
               return { ...e, athleteName: k ? fullName(k) : "Athlete" };
             }),
         };
+      });
+    }),
+);
+
+/**
+ * Whether the caller could report an incident for at least one athlete: attendance.take on one
+ * of the athletes' teams, decided as `reportIncident` decides it (`coachesTeam`). One query.
+ */
+export const adminIncidentReporting = api(
+  {
+    expose: true,
+    tags: ["safety-read"],
+    auth: true,
+    method: "GET",
+    path: "/safety/admin/incidents/reporting",
+  },
+  async (): Promise<{ canReport: boolean }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      requireConsole(a);
+      return withTenant(await getOrm(), a, async (em) => {
+        const teams = await em.find(AthleteTeamRow, {});
+        return { canReport: teams.some((t) => coachesTeam(a, t.teamId, t.teamPath)) };
       });
     }),
 );

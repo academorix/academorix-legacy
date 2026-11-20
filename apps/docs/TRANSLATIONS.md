@@ -76,13 +76,13 @@ Page not found, Contact support, Light / Dark …) their wording is reused; the 
 | The mobile app: The app for coaches and staff | `mobile-app/coaches.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
 | The mobile app: The app for athletes | `mobile-app/athletes.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
 | The mobile app: Notifications and preferences | `mobile-app/notifications.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
-| Privacy and data: Where your data is stored | `privacy-and-data/where-data-is-stored.mdx` | needs native translation | needs native translation |
-| Privacy and data: AI features and your data | `privacy-and-data/ai.mdx` | needs native translation | needs native translation |
-| Privacy and data: Exporting or deleting your data | `privacy-and-data/your-data.mdx` | needs native translation | needs native translation |
-| Privacy and data: Cookies and analytics choices | `privacy-and-data/cookies-and-analytics.mdx` | needs native translation | needs native translation |
-| Troubleshooting: Problems signing in | `troubleshooting/signing-in.mdx` | needs native translation | needs native translation |
-| Troubleshooting: Messages not arriving | `troubleshooting/messages-not-arriving.mdx` | needs native translation | needs native translation |
-| Troubleshooting: A page or record is missing | `troubleshooting/missing-pages-or-data.mdx` | needs native translation | needs native translation |
-| Troubleshooting: App updates and working offline | `troubleshooting/app-problems.mdx` | needs native translation | needs native translation |
-| Troubleshooting: Letting support see your account | `troubleshooting/support-access.mdx` | needs native translation | needs native translation |
-| Troubleshooting: Contacting support | `troubleshooting/contact-support.mdx` | needs native translation | needs native translation |
+| Privacy and data: Where your data is stored | `privacy-and-data/where-data-is-stored.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
+| Privacy and data: AI features and your data | `privacy-and-data/ai.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
+| Privacy and data: Exporting or deleting your data | `privacy-and-data/your-data.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
+| Privacy and data: Cookies and analytics choices | `privacy-and-data/cookies-and-analytics.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
+| Troubleshooting: Problems signing in | `troubleshooting/signing-in.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
+| Troubleshooting: Messages not arriving | `troubleshooting/messages-not-arriving.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
+| Troubleshooting: A page or record is missing | `troubleshooting/missing-pages-or-data.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
+| Troubleshooting: App updates and working offline | `troubleshooting/app-problems.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
+| Troubleshooting: Letting support see your account | `troubleshooting/support-access.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
+| Troubleshooting: Contacting support | `troubleshooting/contact-support.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |

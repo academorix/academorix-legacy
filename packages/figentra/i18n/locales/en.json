@@ -501,6 +501,7 @@
   "console.map.controls.locate": "Show my location",
   "console.map.controls.locateFallback": "Your location is unavailable, so the map shows everything in your reach.",
   "console.map.controls.resetNorth": "Reset north and tilt",
+  "console.map.controls.satellite": "Satellite view",
   "console.map.controls.zoomIn": "Zoom in",
   "console.map.controls.zoomOut": "Zoom out",
   "console.map.gestures.mac": "Use ⌘ + scroll to zoom the map",

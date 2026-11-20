@@ -503,6 +503,7 @@
   "console.map.controls.locate": "Показать моё местоположение",
   "console.map.controls.locateFallback": "Ваше местоположение недоступно, поэтому на карте показано всё в вашей зоне.",
   "console.map.controls.resetNorth": "Сбросить север и наклон",
+  "console.map.controls.satellite": "Спутниковый вид",
   "console.map.controls.zoomIn": "Приблизить",
   "console.map.controls.zoomOut": "Отдалить",
   "console.map.gestures.mac": "Используйте ⌘ + прокрутку, чтобы изменить масштаб карты",

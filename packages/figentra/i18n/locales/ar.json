@@ -501,6 +501,7 @@
   "console.map.controls.locate": "إظهار موقعي",
   "console.map.controls.locateFallback": "موقعك غير متاح، لذا تعرض الخريطة كل ما في نطاقك.",
   "console.map.controls.resetNorth": "إعادة الاتجاه شمالًا والميل",
+  "console.map.controls.satellite": "عرض القمر الصناعي",
   "console.map.controls.zoomIn": "تكبير الخريطة",
   "console.map.controls.zoomOut": "تصغير الخريطة",
   "console.map.gestures.mac": "استخدم ⌘ مع التمرير لتكبير الخريطة",

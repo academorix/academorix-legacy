@@ -1174,6 +1174,7 @@ export function createFixtureClient(
     upsertGuardianLink: (...args) => run("upsertGuardianLink", args),
     upsertRegistrationWindow: (...args) => run("upsertRegistrationWindow", args),
     vatStatus: (...args) => run("vatStatus", args),
+    venueImagery: (...args) => run("venueImagery", args),
     venueLive: (...args) => run("venueLive", args),
     venueModel: (...args) => run("venueModel", args),
     venues: (...args) => run("venues", args),

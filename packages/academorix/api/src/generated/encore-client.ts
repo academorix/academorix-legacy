@@ -2799,6 +2799,24 @@ export namespace facilities {
         aiGenerated: boolean
     }
 
+    export interface VenueImageryWire {
+        available: boolean
+        /**
+         * "esri" while it is the only provider.
+         */
+        provider: "esri"
+
+        /**
+         * The MapLibre style address to load, key included; only when `available`.
+         */
+        styleUrl?: string
+
+        /**
+         * The wording the map must show on the imagery (the provider's attribution requirement).
+         */
+        attribution?: string
+    }
+
     export interface VenueLiveSpaceWire {
         status: src.VenueLiveStatus
         /**
@@ -2978,6 +2996,7 @@ export namespace facilities {
             this.skipFacilityHireOccurrence = this.skipFacilityHireOccurrence.bind(this)
             this.subdivideFacility = this.subdivideFacility.bind(this)
             this.updateFacility = this.updateFacility.bind(this)
+            this.venueImagery = this.venueImagery.bind(this)
             this.venueLive = this.venueLive.bind(this)
             this.venueModel = this.venueModel.bind(this)
             this.venueVersions = this.venueVersions.bind(this)
@@ -3711,6 +3730,21 @@ export namespace facilities {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PATCH", `/facilities/${encodeURIComponent(resourceId)}`, JSON.stringify(body), {headers})
             return await resp.json() as FacilityViewWire
+        }
+
+        public async venueImagery(params: {
+    origin?: string
+    referer?: string
+}): Promise<VenueImageryWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                origin:  params.origin,
+                referer: params.referer,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/facilities/map/imagery`, undefined, {headers})
+            return await resp.json() as VenueImageryWire
         }
 
         public async venueLive(venueId: string, params: {
@@ -44976,6 +45010,16 @@ export namespace tenancy {
             hasApproved: boolean
         }
 
+        /**
+         * Credential status words per kind (valid / expiring / expired / missing / unverified), from
+         * safety in one call for the page; never a reference, issuer, date or document. Absent when
+         * safety didn't answer (the list still loads).
+         */
+        credentials?: {
+            kind: string
+            status: string
+        }[]
+
         email: string
         phone: string | null
         teams: {
@@ -45006,6 +45050,16 @@ export namespace tenancy {
             status: src.StaffPhotoStatus
             hasApproved: boolean
         }
+
+        /**
+         * Credential status words per kind (valid / expiring / expired / missing / unverified), from
+         * safety in one call for the page; never a reference, issuer, date or document. Absent when
+         * safety didn't answer (the list still loads).
+         */
+        credentials?: {
+            kind: string
+            status: string
+        }[]
 
         email: string
         phone: string | null

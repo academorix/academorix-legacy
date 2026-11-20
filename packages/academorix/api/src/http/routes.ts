@@ -833,7 +833,7 @@ export const HTTP_ROUTES: HttpRoutes = {
   venueImagery: {
     service: "facilities",
     endpoint: "GET /facilities/map/imagery",
-    impl: (c) => () => wire(c.enc.facilities.venueImagery()),
+    impl: (c) => () => wire(c.enc.facilities.venueImagery({})),
   },
   venueLive: {
     service: "facilities",

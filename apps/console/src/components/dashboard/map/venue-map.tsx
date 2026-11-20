@@ -1,6 +1,7 @@
 import { useI18n, useT } from "@/lib/i18n";
 import type { GeoPoint } from "@academorix/domain";
-import { Compass, LocationArrow, Minus, Plus, Target } from "@gravity-ui/icons";
+import { Compass, Globe, LocationArrow, Minus, Plus, Target } from "@gravity-ui/icons";
+import { useVenueImagery } from "@academorix/api/react";
 import { Map, useMap } from "@heroui-pro/react/map";
 import { clsx } from "clsx";
 import { motion, useReducedMotion } from "motion/react";
@@ -120,7 +121,14 @@ function FlyToSelected({
 }
 
 /** W8: one vertical stack, 40 px buttons with names and tooltips. */
-function SurfaceControls({ pins }: { pins: readonly VenuePin[] }) {
+function SurfaceControls({
+  pins,
+  satellite,
+}: {
+  pins: readonly VenuePin[];
+  /** The satellite view switch (E2), only when the server offers the imagery. */
+  satellite?: { on: boolean; toggle: () => void };
+}) {
   const { map, isLoaded } = useMap();
   const t = useT();
   const reduce = useReducedMotion();
@@ -186,6 +194,17 @@ function SurfaceControls({ pins }: { pins: readonly VenuePin[] }) {
       >
         <Target aria-hidden className="size-4" />
       </Map.ControlButton>
+      {satellite ? (
+        <Map.ControlButton
+          aria-pressed={satellite.on}
+          className={btn}
+          isDisabled={!isLoaded}
+          label={t("console.map.controls.satellite")}
+          onPress={satellite.toggle}
+        >
+          <Globe aria-hidden className="size-4" />
+        </Map.ControlButton>
+      ) : null}
       {turned ? (
         <Map.ControlButton
           className={btn}
@@ -223,6 +242,16 @@ export function VenueMap({
     return new Set(wanting.length <= MAX_PULSING ? wanting.map((p) => p.id) : []);
   }, [pins]);
   const anySelected = pins.some((p) => p.id === selectedId);
+  // E2: the satellite base map, only where the server offers it (Academorix hosts, key set). The
+  // address carries the key: it lives in this query only (gcTime 0) and is never stored.
+  const imagery = useVenueImagery().data;
+  const imageryUrl = imagery?.available ? imagery.styleUrl : undefined;
+  const [satellite, setSatellite] = useState(false);
+  const onSatellite = satellite && Boolean(imageryUrl);
+  const styles = useMemo(
+    () => (onSatellite && imageryUrl ? { light: imageryUrl, dark: imageryUrl } : MAP_STYLES),
+    [onSatellite, imageryUrl],
+  );
   // Arrival is once per load: a pin set that changes later fades in without the stagger.
   const stagger = Math.min(0.04, 0.6 / Math.max(pins.length, 1));
 
@@ -237,7 +266,7 @@ export function VenueMap({
           "CooperativeGesturesHandler.MacHelpText": t("console.map.gestures.mac"),
           "CooperativeGesturesHandler.MobileHelpText": t("console.map.gestures.mobile"),
         }}
-        styles={MAP_STYLES}
+        styles={styles}
         workerUrl={mapWorkerUrl}
         zoom={10}
       >
@@ -304,9 +333,19 @@ export function VenueMap({
           );
         })}
         <Map.Controls position={dir === "rtl" ? "bottom-left" : "bottom-right"}>
-          <SurfaceControls pins={pins} />
+          <SurfaceControls
+            pins={pins}
+            satellite={
+              imageryUrl ? { on: onSatellite, toggle: () => setSatellite((v) => !v) } : undefined
+            }
+          />
         </Map.Controls>
       </Map>
+      {onSatellite && imagery?.attribution ? (
+        <p className="type-caption pointer-events-none absolute bottom-1 start-2 rounded-control bg-surface/80 px-1.5 text-muted">
+          {imagery.attribution}
+        </p>
+      ) : null}
       {pins.length === 0 ? (
         <p className="type-small absolute inset-x-0 top-4 mx-auto w-fit rounded-surface bg-overlay px-3 py-1.5 text-muted shadow">
           {t("console.map.venueMap.noLocationsToShowYet")}

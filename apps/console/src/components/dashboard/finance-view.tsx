@@ -631,7 +631,7 @@ export function FinanceView() {
         </KpiStrip>
       )}
       {/* The figures above and the table's totals add up the server's newest page only (N1). */}
-      <ListCutNote cut={listCut(invoices.rows?.length ?? 0, INVOICE_LIST_CAP)} />
+      <ListCutNote cut={listCut(everyInvoice.data?.length ?? 0, INVOICE_LIST_CAP)} />
 
       <ResourceTable
         ariaLabel={t("console.finance.invoices.title")}

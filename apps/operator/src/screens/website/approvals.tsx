@@ -20,7 +20,7 @@ import {
   Tag,
   TriangleExclamation,
 } from "@gravity-ui/icons";
-import { Button, Tabs } from "@heroui/react";
+import { Button, Chip, Tabs } from "@heroui/react";
 import { useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 
@@ -303,7 +303,9 @@ function Board({
 
 function Count({ n }: { n: number }) {
   return (
-    <span className="ms-1 rounded-full bg-surface-secondary px-1.5 text-xs tabular-nums">{n}</span>
+    <Chip className="ms-1 tabular-nums" size="sm" variant="soft">
+      {n}
+    </Chip>
   );
 }
 
@@ -890,7 +892,7 @@ function useKeyWords(content: unknown): KeyWords {
 
 function PriceBody({ item, inForceVersion }: { item: PriceItem; inForceVersion: number }) {
   const w = useWebsiteT(approvalsStrings);
-  const { formatLocale, locale } = useI18n();
+  const { locale } = useI18n();
   const version = item.version.version;
   const diff = useWebsiteCatalogueDiff({ version });
   const checks = useWebsiteCatalogueChecks({ version });

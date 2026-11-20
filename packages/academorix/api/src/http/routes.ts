@@ -646,6 +646,21 @@ export const HTTP_ROUTES: HttpRoutes = {
     endpoint: "GET /account/academies",
     impl: (c) => async () => wire((await c.enc.tenancy.accountAcademies()).academies),
   },
+  myOrganizations: {
+    service: "tenancy",
+    endpoint: "GET /me/organizations",
+    impl: (c) => async () => wire((await c.enc.tenancy.myOrganizations()).organizations),
+  },
+  organizationHome: {
+    service: "tenancy",
+    endpoint: "GET /organizations/:id/home",
+    impl: (c) => (id) => wire(c.enc.tenancy.organizationHome(id)),
+  },
+  organizationMembers: {
+    service: "tenancy",
+    endpoint: "GET /organizations/:id/members",
+    impl: (c) => async (id) => wire((await c.enc.tenancy.organizationMembersList(id)).members),
+  },
   businessEntities: {
     service: "tenancy",
     endpoint: "GET /account/entities",

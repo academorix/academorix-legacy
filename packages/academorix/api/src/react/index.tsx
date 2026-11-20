@@ -441,6 +441,7 @@ export * from "./optimistic";
 
 // --- tenancy (TenantProvider data, switchers, structure builder) ------------------------
 export * from "./tenancy";
+export * from "./organizations";
 export * from "./avatars";
 
 // --- guardian safety & compliance ----------------------------------------------------

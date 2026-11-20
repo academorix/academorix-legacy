@@ -1,9 +1,11 @@
 import { CODE_CATALOGUE_BOOK, type CatalogueBook } from "@academorix/domain";
+import { withTenant } from "@academorix/db";
 import { afterAll, describe, expect, it } from "vitest";
 import { tenancy } from "~encore/clients";
 
 import { authAs, grant, testSlug } from "../../lib/testing";
 import { overrideStoredCatalogue } from "./billing-catalogue";
+import { getOrm } from "./orm";
 import { overridePriceClock } from "./plans";
 
 /*
@@ -80,5 +82,18 @@ describe("billing reads the stored catalogue", () => {
     const v = await tenancy.academyPlan({ authData: a.owner });
     const days = (new Date(v.trialEndsAt!).getTime() - Date.now()) / DAY_MS;
     expect(Math.round(days)).toBe(30);
+    // The length is stored with the trial: the reminders are worked out from it, not from today's catalogue.
+    const storedRow = await withTenant(await getOrm(), { tenantID: a.tenantId }, (em) =>
+      em.execute<{ trial_days: number | null }[]>(`SELECT trial_days FROM tenant_plans`),
+    );
+    expect(storedRow[0]!.trial_days).toBe(30);
+    // An operator then moves the length back to the code's 15: the running trial keeps its 30.
+    overrideStoredCatalogue([
+      { version: 1, effectiveAt: "2026-11-15T00:00:00.000Z", book: CODE_CATALOGUE_BOOK },
+    ]);
+    const after = await withTenant(await getOrm(), { tenantID: a.tenantId }, (em) =>
+      em.execute<{ trial_days: number | null }[]>(`SELECT trial_days FROM tenant_plans`),
+    );
+    expect(after[0]!.trial_days).toBe(30);
   });
 });

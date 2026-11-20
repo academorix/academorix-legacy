@@ -65,6 +65,14 @@ schedules a version nothing changes: the code is charged. Rules for operators:
   blocked with "AED price differs from ACADEMY_PLANS". SAR and USD can.
 - **Never turn the flag off after a change has taken effect.** An academy pinned to the changed prices could not be
   charged (`tenancy_price_book_version_unavailable`). To undo a change, publish a new version with the old numbers.
+- **The trial length is an Ops setting, 15 days by default** (`trial.days` in the catalogue, 1 to 90). A new trial
+  takes the length in force when it starts and stores it (`tenant_plans.trial_days`); a running trial keeps its own
+  length and its own end date. The reminders are five days before the end and the day before it (days 10 and 14 of 15;
+  days 25 and 29 of 30), worked out from the trial's own stored length, so changing the setting never shifts a trial
+  that is already running.
+- **After a cold start with the website service down**, tenancy has never read the stored list and charges from the
+  code (the same prices as the import) until its next successful read (every 30 seconds while the service answers; it
+  keeps the last list it read through a later outage).
 - Staging first: import, approve and schedule a version there, subscribe a test academy before and after its
   effective date, and compare the invoice with the public price book.
 

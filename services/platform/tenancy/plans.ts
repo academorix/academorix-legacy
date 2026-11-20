@@ -4,7 +4,6 @@ import {
   CODE_BILLING_CATALOGUE,
   TRIAL_DAYS,
   TRIAL_PLAN,
-  TRIAL_REMINDER_DAYS,
   effectivePlanStatus,
   isAcademyPlanId,
   isAcademyPlanStatus,
@@ -17,7 +16,6 @@ import {
   SELF_SERVE_PLANS,
   BILLING_INTERVALS,
   type BillingInterval,
-  trialDay,
   trialDaysLeft,
   trialEndsAt,
   type AcademyPlanId,
@@ -53,6 +51,9 @@ import { trialReminder } from "./events";
 import { subscriptionRow, type SubscriptionRow } from "./subscription-row";
 import { billingProvider } from "./billing-provider";
 import { billingCatalogue } from "./billing-catalogue";
+import { dueReminder } from "./trial-reminder-rule";
+
+export { dueReminder, reminderDaysFor } from "./trial-reminder-rule";
 import { getOrm } from "./orm";
 
 /*
@@ -74,8 +75,6 @@ import { getOrm } from "./orm";
  *   POST /internal/tenancy/plan           set a plan (sales; tests)
  *   POST /internal/tenancy/trial-sweep    the cron body
  */
-
-const DAY_MS = 86_400_000;
 
 export interface PlanState {
   plan: AcademyPlanId;
@@ -141,6 +140,8 @@ export function newTrial(now: Date, cat: BillingCatalogue = CODE_BILLING_CATALOG
     plan: TRIAL_PLAN,
     status: "trialing" as const,
     trialEndsAt: trialEndsAt(now, cat.trial.days),
+    /** Stored with the trial: its start and its reminder days are worked out from it, never from today's catalogue. */
+    trialDays: cat.trial.days,
     trialReminderDay: null,
   };
 }
@@ -506,6 +507,7 @@ export const choosePlan = api(
                 source: "self_serve",
                 status: "active",
                 trialEndsAt: null,
+                trialDays: null,
                 trialReminderDay: null,
                 startedAt: now,
                 updatedAt: now,
@@ -617,6 +619,7 @@ export const setAcademyPlan = api(
           plan: trial?.plan ?? plan,
           status: trial?.status ?? "active",
           trialEndsAt: trial?.trialEndsAt ?? null,
+          trialDays: trial?.trialDays ?? null,
           trialReminderDay: null,
           updatedAt: now,
         };
@@ -675,19 +678,6 @@ export const devExpireTrial = api(
     }),
 );
 
-/** The reminder due for a trial at `now`, if any (the latest reminder day reached, not yet sent). */
-export function dueReminder(
-  trialEnd: Date,
-  lastSent: number | null,
-  now: Date,
-  trialDays: number = TRIAL_DAYS,
-): number | null {
-  if (now.getTime() >= trialEnd.getTime()) return null;
-  const day = trialDay(new Date(trialEnd.getTime() - trialDays * DAY_MS), now);
-  const due = TRIAL_REMINDER_DAYS.filter((d) => d <= day && d > (lastSent ?? 0));
-  return due.length ? Math.max(...due) : null;
-}
-
 /**
  * The hourly sweep: every trialing academy gets its day-10 / day-14 reminder once (a skipped
  * day-10 is superseded by day 14, never sent late), and a trial past its end is written back
@@ -700,7 +690,6 @@ export const trialSweep = api(
     guard(async () => {
       const orm = await getOrm();
       const now = new Date();
-      const trialDays = (await billingCatalogue(now)).trial.days;
       const tenantIds = await withGlobal(orm, async (em) =>
         (await em.find(TenantRow, { isDemo: false }, { fields: ["id"] })).map(
           (t) => t.id as string,
@@ -721,12 +710,14 @@ export const trialSweep = api(
             ended = true;
             return null;
           }
+          // The length THIS trial was made with (stored); the code's 15 for a row without one.
+          const trialDays = row.trialDays ?? TRIAL_DAYS;
           const day = dueReminder(row.trialEndsAt, row.trialReminderDay ?? null, now, trialDays);
           if (day === null) return null;
           row.trialReminderDay = day;
           row.updatedAt = now;
           await em.flush();
-          return { day, trialEndsAt: row.trialEndsAt };
+          return { day, trialEndsAt: row.trialEndsAt, trialDays };
         });
         // The trial just ended (status flipped once, so this runs once per academy): the billing
         // managers are told. Best effort: never holds the sweep back.
@@ -747,7 +738,7 @@ export const trialSweep = api(
           day: due.day,
           daysLeft: trialDaysLeft(due.trialEndsAt, now),
           trialEndsAt: due.trialEndsAt.toISOString(),
-          trialDays,
+          trialDays: due.trialDays,
           recipientUserIds: holders.map((h) => h.userId),
           occurredAt: now.toISOString(),
         });

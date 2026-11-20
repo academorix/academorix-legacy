@@ -189,8 +189,10 @@ Billing (tenancy) takes plan prices, founding offers and the trial length from t
 - **Founding offers.** Stored offers replace the code's of the same key; a key the stored version lacks stays.
   Cap, deadline, lock length and prices are read from the offer in force. Editing `lockMonths` changes when
   existing holders' lock ends (`offerActive` recomputes it); the price an academy already pays stays on its Stripe price.
-- **The trial.** A new academy's trial length is the version in force at sign-up; its end is stored, so a running
-  trial never moves. Reminder days (10, 14) stay fixed.
+- **The trial.** A new academy's trial length is the version in force at sign-up (15 days by default); the length and
+  the end are stored with the trial (`tenant_plans.trial_days`, filled at sign-up, backfilled to 15 for trials that
+  were running), so a running trial never moves and its reminders (five days before the end and the day before it:
+  10 and 14 of 15) are worked out from its own length, not today's.
 - **Proof.** `packages/academorix/domain/src/billing-catalogue.test.ts` (parity: the stored import equals the code
   for every plan, add-on, pack, meter, quote and market) and `tenancy/billing-reads-catalogue.test.ts` (no reader
   call forgets the catalogue).

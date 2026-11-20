@@ -4,7 +4,7 @@
 --   workforce_shift_templates       a named weekly pattern for one venue ("a normal Saturday")
 --   workforce_shift_template_slots  one slot of a template: weekday, local start and end minute, role, head count
 --   workforce_shifts                gains: published_at / published_by (the rota is published per shift),
---                                   template_slot_id (the slot a generated shift came from)
+--                                   template_slot_id + template_seat (the slot seat a generated shift came from)
 
 CREATE TABLE workforce_shift_templates (
   id              uuid PRIMARY KEY,                 -- wtp_…
@@ -48,9 +48,12 @@ ALTER TABLE workforce_shifts ADD COLUMN published_at timestamptz NULL;
 ALTER TABLE workforce_shifts ADD COLUMN published_by uuid NULL;               -- usr_…
 ALTER TABLE workforce_shifts ADD COLUMN template_slot_id uuid NULL;           -- wts_… (no FK: a slot may be edited or removed later)
 CREATE INDEX workforce_shifts_tenant_published_idx ON workforce_shifts (tenant_id, published_at);
--- A template slot makes at most one shift per local start (applying a template twice adds nothing).
+ALTER TABLE workforce_shifts ADD COLUMN template_seat smallint NULL;          -- 1..required_staff of the slot
+-- A slot seat makes at most one shift per start (applying a template twice adds nothing; a slot that
+-- needs three people makes seats 1, 2 and 3: one shift holds one live assignment).
 CREATE UNIQUE INDEX workforce_shifts_template_once_uq
-  ON workforce_shifts (tenant_id, template_slot_id, starts_at) WHERE template_slot_id IS NOT NULL;
+  ON workforce_shifts (tenant_id, template_slot_id, template_seat, starts_at)
+  WHERE template_slot_id IS NOT NULL;
 
 DO $$ DECLARE t text; BEGIN
   FOREACH t IN ARRAY ARRAY[

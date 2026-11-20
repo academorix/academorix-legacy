@@ -36,6 +36,8 @@ export const ShiftRow = defineEntity({
     publishedBy: publicIdRef("user").nullable(),
     /** The template slot a generated shift came from (migration 2), or null. */
     templateSlotId: publicIdRef("workforceTemplateSlot").nullable(),
+    /** Which of the slot's `requiredStaff` seats this shift is (1-based), or null. */
+    templateSeat: p.integer().nullable(),
   },
 });
 

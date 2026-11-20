@@ -552,6 +552,11 @@ export const ACADEMY_CARE_ERROR_CODES = [
   "scheduling_history_team_permission_missing",
   "scheduling_history_file_invalid",
   "scheduling_history_rows_invalid",
+  "scheduling_upcoming_owner_or_admin_only",
+  "scheduling_upcoming_file_too_large",
+  "scheduling_upcoming_team_permission_missing",
+  "scheduling_upcoming_file_invalid",
+  "scheduling_upcoming_rows_invalid",
   "medical_card_athlete_not_found",
   "medical_card_already_filled",
   // added with the integrate/launch merge (files new on the launch side)

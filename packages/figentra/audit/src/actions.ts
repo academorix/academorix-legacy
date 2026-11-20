@@ -1491,6 +1491,13 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "injury.updated": a("Injury timeline updated", "medical", "injury", "update"),
   // scheduling + attendance (agent-be-ops)
   "session.created": a("Session scheduled", "scheduling", "session", "create"),
+  // The upcoming-sessions import of a migrating academy (ACA-686): one record per run, counts and ids only.
+  "scheduling_session.upcoming_imported": a(
+    "Upcoming sessions imported",
+    "scheduling",
+    "session",
+    "create",
+  ),
   "session.moved": a("Session moved / resized", "scheduling", "session", "update"),
   "session.cancelled": a("Session cancelled", "scheduling", "session", "transition"),
   "session.no_show": a("Private session marked no-show", "scheduling", "session", "transition"),

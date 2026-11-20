@@ -7,6 +7,7 @@ import { getOrm } from "./orm";
 const GLOBAL = [
   "known_tenants",
   "qa_outbox",
+  "platform_copy_versions",
   "whatsapp_templates",
   ...WORKFLOW_GLOBAL_TABLES,
 ].sort();

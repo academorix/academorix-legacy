@@ -32,8 +32,9 @@ Page not found, Contact support, Light / Dark …) their wording is reused; the 
 | Section | File | Arabic | Russian |
 | --- | --- | --- | --- |
 | Home: Academorix Help Centre | `index.mdx` | needs native translation | needs native translation |
-| Getting started: Getting started as an owner | `getting-started/owners.mdx` | needs native translation | needs native translation |
+| Getting started: Getting started as an owner | `getting-started/owners.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
 | Getting started: Getting started as staff | `getting-started/staff.mdx` | needs native translation | needs native translation |
+| Getting started: Working as an admin | `getting-started/admin.mdx` | translated (2026-11-20, drafted by the assistant from the console's Arabic catalogue; Qossai reviews the wording) | needs native translation |
 | Getting started: Working the front desk | `getting-started/front-desk.mdx` | translated (2026-11-20, drafted by the assistant from the console's Arabic catalogue; Qossai reviews the wording) | needs native translation |
 | Getting started: Working in finance | `getting-started/finance.mdx` | translated (2026-11-20, drafted by the assistant from the console's Arabic catalogue; Qossai reviews the wording) | needs native translation |
 | Getting started: Working as medical staff | `getting-started/medical.mdx` | translated (2026-11-20, drafted by the assistant from the console's Arabic catalogue; Qossai reviews the wording) | needs native translation |

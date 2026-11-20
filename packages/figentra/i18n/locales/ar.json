@@ -34621,5 +34621,9 @@
   "ops.notificationCopy.category.rsvp": "الردود على الدعوات",
   "ops.notificationCopy.category.safeguarding": "حماية الأطفال",
   "ops.notificationCopy.category.schedule": "الجدول",
-  "ops.notificationCopy.category.staff": "الموظفون"
+  "ops.notificationCopy.category.staff": "الموظفون",
+  "setting.workforce.rota.minRestHours": "الراحة بين المناوبات",
+  "setting.workforce.rota.minRestHours.description": "أقل مدة راحة يحصل عليها الشخص بين مناوبتين. إذا كانت الفترة أقصر يتوقف نشر الجدول إلى أن يذكر المدير سببًا. يمكن للأكاديمية رفع قيمة المنصة ولا يمكنها خفضها.",
+  "setting.workforce.rota.maxWeeklyHours": "أقصى عدد ساعات في الأسبوع",
+  "setting.workforce.rota.maxWeeklyHours.description": "أقصى عدد ساعات يمكن تخطيطه لشخص واحد في الأسبوع (من الإثنين إلى الأحد). إذا زاد يتوقف نشر الجدول إلى أن يذكر المدير سببًا. يمكن للأكاديمية خفض قيمة المنصة ولا يمكنها رفعها."
 }

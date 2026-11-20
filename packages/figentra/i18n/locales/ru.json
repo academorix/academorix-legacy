@@ -34621,5 +34621,9 @@
   "ops.notificationCopy.category.rsvp": "Ответы на приглашения",
   "ops.notificationCopy.category.safeguarding": "Защита детей",
   "ops.notificationCopy.category.schedule": "Расписание",
-  "ops.notificationCopy.category.staff": "Сотрудники"
+  "ops.notificationCopy.category.staff": "Сотрудники",
+  "setting.workforce.rota.minRestHours": "Отдых между сменами",
+  "setting.workforce.rota.minRestHours.description": "Наименьший отдых человека между двумя сменами. Более короткий перерыв не даёт опубликовать график, пока руководитель не укажет причину. Академия может увеличить значение платформы, но не уменьшить.",
+  "setting.workforce.rota.maxWeeklyHours": "Наибольшее число часов в неделю",
+  "setting.workforce.rota.maxWeeklyHours.description": "Наибольшее число часов, которое можно запланировать одному человеку за неделю (с понедельника по воскресенье). Если больше, график нельзя опубликовать, пока руководитель не укажет причину. Академия может уменьшить значение платформы, но не увеличить."
 }

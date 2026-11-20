@@ -16,7 +16,7 @@ import { recordChanged } from "../../platform/live/events";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { CompetitionRow, EntryRow, FixtureRow, type Entry } from "./entities";
-import { canManage, context } from "./model";
+import { canManage, context, type Em } from "./model";
 import { getOrm } from "./orm";
 
 /*
@@ -124,6 +124,31 @@ function wireOf(report: PastMatchReport, existingKeys: ReadonlySet<string>) {
   };
 }
 
+/** The keys of every imported match already loaded (read again inside the writing transaction). */
+async function loadExistingKeys(em: Em): Promise<Set<string>> {
+  const comps = await em.find(
+    CompetitionRow,
+    { organiser: IMPORT_ORGANISER },
+    { filters: { scope: false } },
+  );
+  const compIds = comps.map((c) => c.id as string);
+  const entries = compIds.length
+    ? await em.find(EntryRow, { competitionId: { $in: compIds as never[] } })
+    : [];
+  const fixtures = compIds.length
+    ? await em.find(FixtureRow, { competitionId: { $in: compIds as never[] } })
+    : [];
+  const byId = new Map(entries.map((e) => [e.id as string, e]));
+  const keys = new Set<string>();
+  for (const f of fixtures) {
+    const home = byId.get(f.homeEntryId as string);
+    const away = f.awayEntryId ? byId.get(f.awayEntryId as string) : undefined;
+    const opp = home?.teamId ? away : home;
+    if (f.teamId && opp) keys.add(keyOf(f.teamId as string, opp.name, f.startsAt.toISOString()));
+  }
+  return keys;
+}
+
 export const importPastMatches = api(
   { expose: true, auth: true, method: "POST", path: "/competition/matches/past" },
   async (req: ImportPastMatchesRequest): Promise<PastMatchesResultWire> =>
@@ -147,27 +172,7 @@ export const importPastMatches = api(
           const teams = [...ctx.teamRows.values()].filter(
             (t) => t.status === "active" && (ctx.teams === "all" || ctx.teams.has(t.id as string)),
           );
-          const comps = await em.find(
-            CompetitionRow,
-            { organiser: IMPORT_ORGANISER },
-            { filters: { scope: false } },
-          );
-          const compIds = comps.map((c) => c.id as string);
-          const entries = compIds.length
-            ? await em.find(EntryRow, { competitionId: { $in: compIds as never[] } })
-            : [];
-          const fixtures = compIds.length
-            ? await em.find(FixtureRow, { competitionId: { $in: compIds as never[] } })
-            : [];
-          const byId = new Map(entries.map((e) => [e.id as string, e]));
-          const existingKeys = new Set<string>();
-          for (const f of fixtures) {
-            const home = byId.get(f.homeEntryId as string);
-            const away = f.awayEntryId ? byId.get(f.awayEntryId as string) : undefined;
-            const opp = home?.teamId ? away : home;
-            if (f.teamId && opp)
-              existingKeys.add(keyOf(f.teamId as string, opp.name, f.startsAt.toISOString()));
-          }
+          const existingKeys = await loadExistingKeys(em);
           return { teams, existingKeys };
         });
         if (!prepared.teams.length)
@@ -204,9 +209,13 @@ export const importPastMatches = api(
         const teamById = new Map(prepared.teams.map((t) => [t.id as string, t]));
         const created = await withTenant(orm, a, async (em) => {
           const out: { id: string; competitionId: string }[] = [];
+          // Read the loaded matches again here: a second manager (or a double submit with another
+          // key) may have loaded the same file since the first read.
+          const loadedNow = await loadExistingKeys(em);
           // One import competition per (team, season, competition name).
           const groups = new Map<string, PastMatchRow[]>();
           for (const r of todo) {
+            if (loadedNow.has(keyOf(r.teamId, r.opponent, r.startsAt))) continue;
             const t = teamById.get(r.teamId)!;
             const key = `${r.teamId}|${t.seasonId ?? "current"}|${r.competition}`;
             groups.set(key, [...(groups.get(key) ?? []), r]);
@@ -216,7 +225,8 @@ export const importPastMatches = api(
             const team = teamById.get(first.teamId)!;
             const seasonId = team.seasonId ?? "current";
             const starts = rows.map((r) => r.startsAt).sort();
-            let c = await em.findOne(
+            // This team's own import competition (never one shared with another team's results).
+            const candidates = await em.find(
               CompetitionRow,
               {
                 organiser: IMPORT_ORGANISER,
@@ -226,6 +236,13 @@ export const importPastMatches = api(
               },
               { filters: { scope: false } },
             );
+            const mine = candidates.length
+              ? await em.find(EntryRow, {
+                  teamId: team.id as never,
+                  competitionId: { $in: candidates.map((x) => x.id as string) as never[] },
+                })
+              : [];
+            let c = candidates.find((x) => mine.some((e) => e.competitionId === x.id)) ?? null;
             const entries = new Map<string, Entry>();
             if (!c) {
               c = em.create(CompetitionRow, {

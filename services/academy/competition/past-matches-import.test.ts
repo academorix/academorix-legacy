@@ -75,6 +75,16 @@ describe("importPastMatches", () => {
     expect(imported.every((c) => c.status === "completed")).toBe(true);
   });
 
+  it("keeps one import competition per team, so another team's results are never listed with it", async () => {
+    const r = await run(
+      csv(row("t-1", 20), `t-2,${w.u12.id},Hawks,${day(21)} 10:00,,1,0,Main pitch,,`),
+      false,
+    );
+    expect(r.created).toHaveLength(2);
+    const made = (await loaded()).filter((f) => r.created.includes(f.id as string));
+    expect(new Set(made.map((f) => f.competitionId)).size).toBe(2);
+  });
+
   it("refuses a file with errors on commit, a set or time scored team, and anyone who isn't a manager", async () => {
     await expect(run(csv(row("bad-1", -2)), false)).rejects.toMatchObject({
       code: "failed_precondition",

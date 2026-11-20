@@ -1,20 +1,13 @@
 import type { AiFeedbackGroup, AiFeedbackSample } from "@academorix/api";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { useAiOperatorFeedback } from "@academorix/api/react";
-import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
+import { type DataGridColumn } from "@heroui-pro/react/data-grid";
 import { useState } from "react";
 
+import { ListScreen } from "@/components/list-screen";
+import { OpsGrid } from "@/components/ops-grid";
 import { useI18n } from "@/lib/i18n";
-import {
-  Choice,
-  Empty,
-  LoadError,
-  Loading,
-  PageHeader,
-  RefreshAction,
-  Section,
-  Toolbar,
-} from "@/ui";
+import { Choice, Section } from "@/ui";
 
 /*
  * AI feedback review (plan ai-full-scope §11; runbook docs/runbooks/ai-operator.md "Feedback
@@ -105,13 +98,11 @@ export function AiFeedbackScreen() {
   ];
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        actions={<RefreshAction isPending={q.isFetching} onRefresh={() => void q.refetch()} />}
-        description={t("ops.ai.feedback.desc")}
-        title={t("ops.ai.feedback.title")}
-      />
-      <Toolbar>
+    <ListScreen
+      after={q.data && q.data.samples.length > 0 ? <Samples samples={q.data.samples} /> : null}
+      description={t("ops.ai.feedback.desc")}
+      emptyText={t("ops.ai.feedback.empty")}
+      filters={
         <Choice<Days>
           label={t("ops.ai.feedback.days")}
           options={(["7", "30", "90"] as const).map((id) => ({
@@ -121,27 +112,20 @@ export function AiFeedbackScreen() {
           value={days}
           onChange={setDays}
         />
-      </Toolbar>
-      <p className="text-xs text-muted">{t("ops.ai.feedback.note")}</p>
-      {q.isPending ? (
-        <Loading />
-      ) : q.isError ? (
-        <LoadError onRetry={() => void q.refetch()} />
-      ) : q.data.groups.length === 0 ? (
-        <Empty>{t("ops.ai.feedback.empty")}</Empty>
-      ) : (
-        <DataGrid<AiFeedbackGroup>
-          aria-label={t("ops.ai.feedback.title")}
-          columns={columns}
-          contentClassName="min-w-[960px]"
-          data={[...q.data.groups]}
-          getRowId={rowId}
-          scrollContainerClassName="overflow-auto"
-          variant="secondary"
-        />
-      )}
-      {q.data && q.data.samples.length > 0 ? <Samples samples={q.data.samples} /> : null}
-    </div>
+      }
+      isEmpty={(q.data?.groups.length ?? 0) === 0}
+      notice={<p className="text-xs text-muted">{t("ops.ai.feedback.note")}</p>}
+      query={q}
+      title={t("ops.ai.feedback.title")}
+    >
+      <OpsGrid<AiFeedbackGroup>
+        aria-label={t("ops.ai.feedback.title")}
+        columns={columns}
+        contentClassName="min-w-[960px]"
+        data={[...(q.data?.groups ?? [])]}
+        getRowId={rowId}
+      />
+    </ListScreen>
   );
 }
 

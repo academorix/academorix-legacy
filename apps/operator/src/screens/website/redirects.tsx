@@ -5,6 +5,7 @@ import type {
   WebsiteRedirectImportRow,
   WebsiteRedirectLiveCheck,
 } from "@academorix/api";
+import { OpsGrid } from "@/components/ops-grid";
 import {
   useCreateWebsiteRedirect,
   useDeleteWebsiteRedirect,
@@ -24,7 +25,7 @@ import {
   Plus,
   TriangleExclamation,
 } from "@gravity-ui/icons";
-import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
+import { type DataGridColumn } from "@heroui-pro/react/data-grid";
 import {
   Button,
   Description,
@@ -427,14 +428,12 @@ function RedirectsBody({
         )
       ) : (
         <div aria-busy={isFetching} className={isFetching ? "opacity-70" : undefined}>
-          <DataGrid<WebsiteRedirect>
+          <OpsGrid<WebsiteRedirect>
             aria-label={w("tableLabel")}
             columns={columns}
             contentClassName="min-w-[960px]"
             data={data.redirects}
             getRowId={(r) => r.id}
-            scrollContainerClassName="overflow-auto"
-            variant="secondary"
           />
         </div>
       )}

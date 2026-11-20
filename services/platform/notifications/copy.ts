@@ -187,8 +187,11 @@ export async function renderCopy(
 ): Promise<{ title: string; body: string; overridden: boolean }> {
   const key = `${n.category}.${n.kind}`;
   // The academy's own published copy, else the platform's default wording (Ops), else the code's.
+  // Per language: an academy's own row for a language wins; the platform's wording fills the
+  // languages the academy has not written (never another language's text).
   const own = await publishedCopy(em, key, channel);
-  const rows = own.length > 0 ? own : await publishedPlatformCopy(em, key, channel);
+  const platform = await publishedPlatformCopy(em, key, channel);
+  const rows = [...own, ...platform.filter((p) => !own.some((o) => o.locale === p.locale))];
   if (rows.length === 0) {
     // Spec 058 E.29: kinds with built-in copy speak the recipient's language (en / ar / ru). A
     // seat-only booking notice shares the key but has no built-in wording: the producer's text.

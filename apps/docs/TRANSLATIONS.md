@@ -33,7 +33,7 @@ Page not found, Contact support, Light / Dark …) their wording is reused; the 
 | --- | --- | --- | --- |
 | Home: Academorix Help Centre | `index.mdx` | needs native translation | needs native translation |
 | Getting started: Getting started as an owner | `getting-started/owners.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
-| Getting started: Getting started as staff | `getting-started/staff.mdx` | needs native translation | needs native translation |
+| Getting started: Getting started as staff | `getting-started/staff.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
 | Getting started: Working as an admin | `getting-started/admin.mdx` | translated (2026-11-20, drafted by the assistant from the console's Arabic catalogue; Qossai reviews the wording) | needs native translation |
 | Getting started: Working the front desk | `getting-started/front-desk.mdx` | translated (2026-11-20, drafted by the assistant from the console's Arabic catalogue; Qossai reviews the wording) | needs native translation |
 | Getting started: Working in finance | `getting-started/finance.mdx` | translated (2026-11-20, drafted by the assistant from the console's Arabic catalogue; Qossai reviews the wording) | needs native translation |
@@ -41,8 +41,8 @@ Page not found, Contact support, Light / Dark …) their wording is reused; the 
 | Getting started: Working as a coach | `getting-started/coach.mdx` | translated (2026-11-20, drafted by the assistant from the console's Arabic catalogue; Qossai reviews the wording) | needs native translation |
 | Getting started: Using the app as a parent | `getting-started/parent.mdx` | translated (2026-11-20, drafted by the assistant from the console's Arabic catalogue; Qossai reviews the wording) | needs native translation |
 | Getting started: Using the app as an athlete | `getting-started/athlete.mdx` | translated (2026-11-20, drafted by the assistant from the console's Arabic catalogue; Qossai reviews the wording) | needs native translation |
-| Getting started: Roles and what each can do | `getting-started/roles.mdx` | needs native translation | needs native translation |
-| Getting started: Signing in and security | `getting-started/sign-in-and-security.mdx` | needs native translation | needs native translation |
+| Getting started: Roles and what each can do | `getting-started/roles.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
+| Getting started: Signing in and security | `getting-started/sign-in-and-security.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
 | Academy setup: Branches and regions | `academy-setup/structure.mdx` | needs native translation | needs native translation |
 | Academy setup: Seasons, age groups and teams | `academy-setup/seasons-and-teams.mdx` | needs native translation | needs native translation |
 | Academy setup: Sports and terminology | `academy-setup/sports-and-terminology.mdx` | needs native translation | needs native translation |

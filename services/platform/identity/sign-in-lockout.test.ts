@@ -87,6 +87,8 @@ describe("per-account sign-in lockout", () => {
       );
     expect(match(on, "/sign-in/email")).toEqual([true, true]);
     expect(match(on, "/sign-in/magic-link")).toEqual([false, false]);
+    // The emailed code is like the link: the password lockout neither blocks nor counts it.
+    expect(match(on, "/sign-in/email-otp")).toEqual([false, false]);
     expect(match(off, "/sign-in/email")).toEqual([false, false]);
   });
 });

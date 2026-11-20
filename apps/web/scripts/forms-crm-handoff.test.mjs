@@ -31,12 +31,20 @@ const demo = {
   consent: true,
 };
 
-test("off unless CRM_HANDOFF is on", () => {
+test("off unless CRM_HANDOFF is on, except production where it is on by default", () => {
   assert.equal(crmHandoffOn({}), false);
   assert.equal(crmHandoffOn({ CRM_HANDOFF: "" }), false);
   assert.equal(crmHandoffOn({ CRM_HANDOFF: "off" }), false);
   assert.equal(crmHandoffOn({ CRM_HANDOFF: "on" }), true);
   assert.equal(crmHandoffOn({ CRM_HANDOFF: " TRUE " }), true);
+  // The owner's rule (20 Nov): on from day 1: unset or empty means ON in production, off elsewhere,
+  // and an explicit value wins in either direction.
+  assert.equal(crmHandoffOn({ ACADEMORIX_APP_ENV: "production" }), true);
+  assert.equal(crmHandoffOn({ ACADEMORIX_APP_ENV: "production", CRM_HANDOFF: "" }), true);
+  assert.equal(crmHandoffOn({ ACADEMORIX_APP_ENV: "production", CRM_HANDOFF: "off" }), false);
+  assert.equal(crmHandoffOn({ ACADEMORIX_APP_ENV: "staging" }), false);
+  assert.equal(crmHandoffOn({ ACADEMORIX_APP_ENV: "staging", CRM_HANDOFF: "on" }), true);
+  assert.equal(crmHandoffOn({ ACADEMORIX_APP_ENV: "development" }), false);
   assert.deepEqual([...CRM_FORMS].sort(), ["demo", "dpa", "enterprise"]);
 });
 

@@ -8764,6 +8764,21 @@ export namespace scheduling {
         dryRun: boolean
     }
 
+    export interface ImportUpcomingSessionsRequest {
+        idempotencyKey: string
+        /**
+         * CSV text (header row: external_id, team, kind, title, start, duration_minutes, location, status).
+         */
+        csv?: string
+
+        /**
+         * The same fields as JSON rows. Send CSV or rows, not both.
+         */
+        rows?: UpcomingJsonRowWire[]
+
+        dryRun: boolean
+    }
+
     export interface JoinRequest {
         athleteId: string
         /**
@@ -9298,6 +9313,54 @@ export namespace scheduling {
         level: string
     }
 
+    export type UpcomingJsonRowWire = { [key: string]: string | number | null }
+
+    export interface UpcomingSessionResultWire {
+        dryRun: boolean
+        total: number
+        /**
+         * Rows a commit creates (or created).
+         */
+        valid: number
+
+        /**
+         * Rows already loaded.
+         */
+        existing: number
+
+        invalid: number
+        /**
+         * Invalid rows that double-book (also counted in `invalid`).
+         */
+        clashes: number
+
+        fileErrors: string[]
+        ignoredColumns: string[]
+        rows: UpcomingSessionRowWire[]
+        /**
+         * Public session ids a commit created (empty on a dry run).
+         */
+        created: string[]
+    }
+
+    export interface UpcomingSessionRowWire {
+        line: number
+        raw: { [key: string]: string }
+        errors: {
+            field: string
+            message: string
+        }[]
+        /**
+         * Already loaded by an earlier run (skipped).
+         */
+        exists: boolean
+
+        /**
+         * `resource`, `coach` or `team` when the row is invalid because it double-books.
+         */
+        clash: "resource" | "coach" | "team" | null
+    }
+
     export class ServiceClient {
         private baseClient: BaseClient
 
@@ -9320,6 +9383,7 @@ export namespace scheduling {
             this.events = this.events.bind(this)
             this.freeBusy = this.freeBusy.bind(this)
             this.importSessionHistory = this.importSessionHistory.bind(this)
+            this.importUpcomingSessions = this.importUpcomingSessions.bind(this)
             this.joinSessionWaitlist = this.joinSessionWaitlist.bind(this)
             this.leaveSessionWaitlist = this.leaveSessionWaitlist.bind(this)
             this.markPrivateNoShow = this.markPrivateNoShow.bind(this)
@@ -9704,6 +9768,24 @@ export namespace scheduling {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/schedule/sessions/history`, JSON.stringify(body), {headers})
             return await resp.json() as SessionHistoryResultWire
+        }
+
+        public async importUpcomingSessions(params: ImportUpcomingSessionsRequest): Promise<UpcomingSessionResultWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                csv:    params.csv,
+                dryRun: params.dryRun,
+                rows:   params.rows,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/schedule/sessions/upcoming`, JSON.stringify(body), {headers})
+            return await resp.json() as UpcomingSessionResultWire
         }
 
         /**

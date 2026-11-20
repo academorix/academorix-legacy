@@ -3,11 +3,11 @@
  "version": 1,
  "totals": {
   "services": 45,
-  "sourceFiles": 1529,
-  "sourceLines": 317669,
+  "sourceFiles": 1530,
+  "sourceLines": 317982,
   "testFiles": 827,
-  "testLines": 164014,
-  "endpoints": 1975
+  "testLines": 164016,
+  "endpoints": 1976
  },
  "casts": {
   "services": {
@@ -85,6 +85,11 @@
     "asAny": 4,
     "asNever": 24,
     "asUnknownAs": 19
+   },
+   "packages/academorix/ui": {
+    "asAny": 0,
+    "asNever": 0,
+    "asUnknownAs": 0
    },
    "packages/academorix/venue": {
     "asAny": 0,
@@ -170,23 +175,23 @@
  },
  "ceremony": {
   "apiError": 345,
-  "can": 360,
-  "coded": 3295,
+  "can": 361,
+  "coded": 3300,
   "defineEndpoint": 0,
   "fromPublicId": 1383,
-  "guard": 1678,
-  "idempotent": 484,
-  "recordAudit": 456,
+  "guard": 1679,
+  "idempotent": 485,
+  "recordAudit": 457,
   "recordSystemAudit": 49,
   "requirePermission": 283,
-  "tenantCaller": 925,
-  "withTenant": 1391
+  "tenantCaller": 926,
+  "withTenant": 1393
  },
  "handlers": {
-  "endpoints": 1975,
+  "endpoints": 1976,
   "unmeasured": 0,
   "median": 32,
-  "p90": 87,
+  "p90": 88,
   "max": 343,
   "largest": [
    {
@@ -828,7 +833,7 @@
   },
   "identity": {
    "sourceLines": 14535,
-   "testLines": 8968,
+   "testLines": 8970,
    "casts": {
     "asAny": 0,
     "asNever": 12,
@@ -1204,7 +1209,7 @@
    }
   },
   "scheduling": {
-   "sourceLines": 10987,
+   "sourceLines": 11300,
    "testLines": 5060,
    "casts": {
     "asAny": 0,
@@ -1213,22 +1218,22 @@
    },
    "ceremony": {
     "apiError": 1,
-    "can": 19,
-    "coded": 161,
+    "can": 20,
+    "coded": 166,
     "defineEndpoint": 0,
     "fromPublicId": 41,
-    "guard": 66,
-    "idempotent": 23,
-    "recordAudit": 26,
+    "guard": 67,
+    "idempotent": 24,
+    "recordAudit": 27,
     "recordSystemAudit": 0,
     "requirePermission": 11,
-    "tenantCaller": 62,
-    "withTenant": 81
+    "tenantCaller": 63,
+    "withTenant": 83
    },
    "handlers": {
-    "endpoints": 77,
+    "endpoints": 78,
     "median": 43,
-    "p90": 104,
+    "p90": 105,
     "max": 189
    }
   },

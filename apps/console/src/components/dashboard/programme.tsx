@@ -1,6 +1,7 @@
 import type { SportKey } from "@academorix/domain";
 import { sport } from "@academorix/domain";
 import { clsx } from "clsx";
+import { Mark } from "@/components/platform/mark";
 
 /**
  * Brand programme families (Academorix Brand System v1, "Programme colours").
@@ -41,7 +42,11 @@ export const programmeOf = (key: SportKey): Programme => SPORT_PROGRAMME[key] ??
 /** Solid programme colour as a CSS value — for chart series and calendar tabs (both themes). */
 export const programmeColor = (p: Programme) => `var(--programme-${p})`;
 
-/* Literal class strings so Tailwind can see them. Soft on light, solid on dark. */
+/*
+ * Literal class strings so Tailwind can see them. Soft on light, solid on dark. A tag whose
+ * programme colour is under 3:1 on its ground takes a keyline: that comes from the theme
+ * (`data-programme-tag`, packages/figentra/theming css/roles.css), not from a class here.
+ */
 const TAG: Record<Programme, string> = {
   team: "bg-(--programme-team-soft) text-(--programme-team-soft-foreground) dark:bg-programme-team dark:text-(--programme-team-foreground)",
   aquatic:
@@ -55,7 +60,7 @@ const TAG: Record<Programme, string> = {
   youth:
     "bg-(--programme-youth-soft) text-(--programme-youth-soft-foreground) dark:bg-programme-youth dark:text-(--programme-youth-foreground)",
   elite:
-    "bg-(--programme-elite-soft) text-(--programme-elite-soft-foreground) dark:bg-programme-elite dark:text-(--programme-elite-foreground) dark:ring-1 dark:ring-foreground",
+    "bg-(--programme-elite-soft) text-(--programme-elite-soft-foreground) dark:bg-programme-elite dark:text-(--programme-elite-foreground)",
   community:
     "bg-(--programme-community-soft) text-(--programme-community-soft-foreground) dark:bg-programme-community dark:text-(--programme-community-foreground)",
 };
@@ -76,13 +81,14 @@ export function SportTag({ sportKey, className }: { sportKey: SportKey; classNam
   const p = programmeOf(sportKey);
   return (
     <span
+      data-programme-tag={p}
       className={clsx(
-        "inline-flex h-6 items-center gap-1.5 rounded-sm px-2 type-caption font-semibold whitespace-nowrap",
+        "inline-flex h-6 items-center gap-1.5 rounded-control px-2 type-caption font-semibold whitespace-nowrap",
         TAG[p],
         className,
       )}
     >
-      <span aria-hidden className="size-1.5 rounded-full bg-current" />
+      <Mark className="size-1.5 bg-current" />
       {sport(sportKey).name}
     </span>
   );
@@ -90,12 +96,7 @@ export function SportTag({ sportKey, className }: { sportKey: SportKey; classNam
 
 /** The 4px calendar tab — solid in both themes. Decorative; pair it with text. */
 export function ProgrammeTab({ sportKey, className }: { sportKey: SportKey; className?: string }) {
-  return (
-    <span
-      aria-hidden
-      className={clsx("w-1 shrink-0 rounded-full", TAB[programmeOf(sportKey)], className)}
-    />
-  );
+  return <Mark className={clsx("w-1 shrink-0", TAB[programmeOf(sportKey)], className)} />;
 }
 
 /**
@@ -121,8 +122,9 @@ export function TeamAvatar({
   return (
     <span
       aria-hidden
+      data-programme-tag={programmeOf(sportKey)}
       className={clsx(
-        "inline-flex size-6 shrink-0 items-center justify-center rounded-md text-[10px] font-semibold",
+        "inline-flex size-6 shrink-0 items-center justify-center rounded-surface text-[10px] font-semibold",
         TAG[programmeOf(sportKey)],
         className,
       )}

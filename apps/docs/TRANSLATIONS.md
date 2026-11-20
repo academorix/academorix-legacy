@@ -43,10 +43,10 @@ Page not found, Contact support, Light / Dark …) their wording is reused; the 
 | Getting started: Using the app as an athlete | `getting-started/athlete.mdx` | translated (2026-11-20, drafted by the assistant from the console's Arabic catalogue; Qossai reviews the wording) | needs native translation |
 | Getting started: Roles and what each can do | `getting-started/roles.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
 | Getting started: Signing in and security | `getting-started/sign-in-and-security.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
-| Academy setup: Branches and regions | `academy-setup/structure.mdx` | needs native translation | needs native translation |
-| Academy setup: Seasons, age groups and teams | `academy-setup/seasons-and-teams.mdx` | needs native translation | needs native translation |
-| Academy setup: Sports and terminology | `academy-setup/sports-and-terminology.mdx` | needs native translation | needs native translation |
-| Academy setup: Settings and branding | `academy-setup/settings.mdx` | needs native translation | needs native translation |
+| Academy setup: Branches and regions | `academy-setup/structure.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
+| Academy setup: Seasons, age groups and teams | `academy-setup/seasons-and-teams.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
+| Academy setup: Sports and terminology | `academy-setup/sports-and-terminology.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
+| Academy setup: Settings and branding | `academy-setup/settings.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
 | Academy setup: Facilities and hires | `academy-setup/facilities-and-hires.mdx` | translated (2026-11-20, from the product's own help catalogue, Arabic reviewed there; Qossai reviews the wording) | needs native translation |
 | People and families: Athletes | `people-and-families/athletes.mdx` | needs native translation | needs native translation |
 | People and families: Registrations and trials | `people-and-families/registrations.mdx` | needs native translation | needs native translation |

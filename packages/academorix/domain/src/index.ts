@@ -100,8 +100,6 @@ export * from "./walkthroughs";
 export * from "./table-layouts";
 export * from "./dashboard-layouts";
 export * from "./dismissals";
-export * from "./pinned-pages";
-export * from "./console-layout";
 export * from "./short-links";
 export * from "./app-icons";
 export * from "./search";

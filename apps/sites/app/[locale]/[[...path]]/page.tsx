@@ -4,6 +4,7 @@ import {
   siteText,
   upcomingSiteEvents,
   type SiteLiveData,
+  type SiteLiveItem,
   type SiteLocale,
   type SitePage,
 } from "@academorix/domain";
@@ -24,10 +25,12 @@ import {
   academyFacts,
   academyLd,
   breadcrumbLd,
+  coursesLd,
   eventsLd,
   eventsWithFacts,
   ldJson,
   pageTrail,
+  trialEventsLd,
 } from "@/lib/ld";
 import {
   googleVerificationFor,
@@ -219,7 +222,9 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
  * This page's JSON-LD (row 11.4): the academy on the home page, a breadcrumb trail on every
  * other page, and one SportsEvent per upcoming event the page lists. Public content only. `live`
  * (a revamped site's public live data, null on a classic site or an outage) adds the sports, the
- * ages and the pin where it carries them.
+ * ages and the pin where it carries them, and the page's programmes sections become Courses and
+ * its trials sections dated Events (only while the site is open to search engines: the robots
+ * switch).
  */
 function ldNodes(r: Resolved, now: Date, live: SiteLiveData | null): object[] {
   const { found, page, locale, fallback } = r;
@@ -240,6 +245,25 @@ function ldNodes(r: Resolved, now: Date, live: SiteLiveData | null): object[] {
     abs,
     home: wordsFor(found.words, locale).labels.home,
   });
+  // The live programmes and trials the page itself shows (the sections the document lists on it),
+  // with the branches they run at; only for a site that is open (the same switch as robots).
+  const open = !siteSeoFor(found.site, page, locale).noIndex && siteIndexable();
+  const shown = (kind: "programmes" | "trials"): SiteLiveItem[] => {
+    const ids = new Set(
+      (found.v2?.pages.find((p) => p.path === page.path)?.sections ?? [])
+        .filter((s) => s.kind === kind)
+        .map((s) => s.id),
+    );
+    return (live?.sections ?? [])
+      .filter((s) => s.kind === kind && ids.has(s.sectionId))
+      .flatMap((s) => s.items);
+  };
+  const branches = (live?.sections ?? [])
+    .filter((s) => s.kind === "branches")
+    .flatMap((s) => s.items);
+  const contact =
+    found.site.pages.flatMap((p) => p.sections).find((s) => s.kind === "contact") ?? null;
+  const provider = { name: found.academy.name, origin, url: abs("/") };
   return [
     ...(page.path === "/"
       ? academyLd({
@@ -255,7 +279,29 @@ function ldNodes(r: Resolved, now: Date, live: SiteLiveData | null): object[] {
     ...(trail.length > 1 ? [breadcrumbLd(trail)] : []),
     ...eventsLd({
       events: eventsWithFacts(events, live),
-      organizer: { name: found.academy.name, origin, url: abs("/") },
+      organizer: provider,
+      pageUrl: abs(page.path),
+      abs,
+      locale,
+      fallback,
+    }),
+    ...coursesLd({
+      open,
+      programmes: shown("programmes"),
+      branches,
+      contact,
+      provider,
+      locale,
+      fallback,
+    }),
+    ...trialEventsLd({
+      open,
+      now,
+      trials: shown("trials"),
+      branches,
+      contact,
+      listed: events,
+      organizer: provider,
       pageUrl: abs(page.path),
       abs,
       locale,

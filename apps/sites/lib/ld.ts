@@ -3,6 +3,7 @@ import type {
   SiteDocument,
   SiteEventItem,
   SiteLiveData,
+  SiteLiveItem,
   SiteLocale,
   SiteText,
 } from "@academorix/domain";
@@ -19,6 +20,11 @@ import type {
  *   other pages     BreadcrumbList from the home page to the page
  *   events section  one SportsEvent per upcoming session, camp or trial, with its pin and age
  *                   range when the live data carries them (`eventsWithFacts`)
+ *   programmes      one Course per live programme (`coursesLd`): its weekly schedule as a
+ *                   CourseInstance, its ages, its branch as the place; no price, no person
+ *   trials          one SportsEvent per upcoming trial session the live data dates
+ *                   (`trialEventsLd`); a trial with no date emits nothing, weekly slots are never
+ *                   turned into dates
  *
  * No WebSite / SearchAction: an academy site has no search endpoint (add it with one).
  */
@@ -387,6 +393,245 @@ export function eventsLd(o: {
           : {}),
       },
     ];
+  });
+}
+
+const WEEKDAYS = [
+  "Sunday",
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+] as const;
+
+const CLOCK_TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+const EVENT_TIME = /^\d{4}-\d{2}-\d{2}T([01]\d|2[0-3]):[0-5]\d$/;
+/** A wall-clock time that names a real date and time (2026-02-31T10:00 does not). */
+const realEventTime = (v: string): boolean => {
+  if (!EVENT_TIME.test(v)) return false;
+  const d = new Date(`${v}:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 16) === v;
+};
+
+/** Words as plain text for a description: markup and entities dropped, spaces collapsed, shortened. */
+function plain(value: string, max = 300): string {
+  const clean = value
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&(?:nbsp|#160);/gi, " ")
+    .replace(/&(?:quot|#34);/gi, '"')
+    .replace(/&(?:apos|#39);/gi, "'")
+    .replace(/&(?:[a-z]+|#\d+|#x[\da-f]+);/gi, " ")
+    .replace(/[<>]/g, " ")
+    .replace(/\s+/g, " ")
+    .replace(/\s+([.,;:!?])/g, "$1")
+    .trim();
+  if (clean.length <= max) return clean;
+  const cut = clean.slice(0, max - 1);
+  const at = cut.lastIndexOf(" ");
+  return `${(at > max / 2 ? cut.slice(0, at) : cut).replace(/[\s,;:.-]+$/, "")}…`;
+}
+
+/** The academy as the provider or organizer of a node: a reference to the one organization node. */
+const organizationRef = (o: { name: string; origin: string; url: string }) => ({
+  "@type": "SportsOrganization",
+  "@id": organizationId(o.origin),
+  name: o.name,
+  url: o.url,
+});
+
+type ContactAddress = Pick<
+  SiteContactSection,
+  "address" | "city" | "region" | "postalCode" | "country"
+>;
+
+/**
+ * A branch (or the branch a programme or trial runs at) as a Place: its name, its street address
+ * (the city, region and country of the contact section only when that section names the same
+ * street), and its own pin. No street address, no place.
+ */
+function branchPlace(
+  branch: SiteLiveItem | undefined,
+  contact: ContactAddress | null | undefined,
+  locale: SiteLocale,
+  fallback: SiteLocale,
+) {
+  if (!branch) return null;
+  const same = !!contact?.address && sameAddress(branch.address, contact.address);
+  const address = postalAddress(
+    {
+      address: branch.address ?? undefined,
+      ...(same
+        ? {
+            city: contact!.city,
+            region: contact!.region,
+            postalCode: contact!.postalCode,
+            country: contact!.country,
+          }
+        : {}),
+    },
+    locale,
+    fallback,
+  );
+  const name =
+    text(branch.label, locale, fallback) || text(branch.place ?? undefined, locale, fallback);
+  if (!address || !name) return null;
+  const geo = geoCoordinates(branch.location);
+  return { "@type": "Place", name, address, ...(geo ? { geo } : {}) };
+}
+
+/** The weekly slots as schema.org Schedules: one per distinct start and end, with its days. */
+function courseSchedules(slots: readonly { weekday: number; start: string; end: string }[]) {
+  const groups = new Map<string, { start: string; end: string; days: Set<number> }>();
+  for (const s of slots) {
+    if (!Number.isInteger(s.weekday) || s.weekday < 0 || s.weekday > 6) continue;
+    if (!CLOCK_TIME.test(s.start) || !CLOCK_TIME.test(s.end)) continue;
+    const key = `${s.start}-${s.end}`;
+    const g = groups.get(key) ?? { start: s.start, end: s.end, days: new Set<number>() };
+    g.days.add(s.weekday);
+    groups.set(key, g);
+  }
+  return [...groups.values()]
+    .sort((a, b) => a.start.localeCompare(b.start) || a.end.localeCompare(b.end))
+    .map((g) => ({
+      "@type": "Schedule",
+      repeatFrequency: "P1W",
+      byDay: [...g.days].sort((a, b) => a - b).map((d) => `${CONTEXT}/${WEEKDAYS[d]}`),
+      startTime: g.start,
+      endTime: g.end,
+    }));
+}
+
+/**
+ * One Course per live programme (an item of a programmes section; once per key). A programme with
+ * no title, or with neither a weekly slot nor an age range, adds nothing. Each Course names the
+ * academy as provider, the ages the programme publishes (open-ended stays open), and one
+ * CourseInstance: onsite, its weekly schedule (days and clock times as published, the venue's
+ * local time) and its branch as the location when the programme names one. Never a price (the
+ * fee is not a Course property search engines read here), never a person. `open` is the site's
+ * robots switch: a closed site, or one outside production, emits nothing.
+ */
+export function coursesLd(o: {
+  open: boolean;
+  programmes: readonly SiteLiveItem[];
+  /** The branches the site shows, to find where a programme runs (`SiteLiveItem.branch`). */
+  branches: readonly SiteLiveItem[];
+  contact?: ContactAddress | null;
+  provider: { name: string; origin: string; url: string };
+  locale: SiteLocale;
+  fallback: SiteLocale;
+}) {
+  if (!o.open) return [];
+  const seen = new Set<string>();
+  return o.programmes.flatMap((p) => {
+    if (seen.has(p.key)) return [];
+    seen.add(p.key);
+    const name = text(p.label, o.locale, o.fallback);
+    const schedules = courseSchedules(p.slots ?? []);
+    const ages = typicalAgeRange({ min: p.minAge, max: p.maxAge });
+    if (!name || (!schedules.length && !ages)) return [];
+    const description = plain(text(p.description ?? undefined, o.locale, o.fallback));
+    const people = audience({ min: p.minAge, max: p.maxAge });
+    const place = branchPlace(
+      p.branch ? o.branches.find((b) => b.key === p.branch) : undefined,
+      o.contact,
+      o.locale,
+      o.fallback,
+    );
+    return [
+      {
+        "@context": CONTEXT,
+        "@type": "Course",
+        name,
+        ...(description ? { description } : {}),
+        provider: organizationRef(o.provider),
+        ...(people ? { audience: people } : {}),
+        ...(ages ? { typicalAgeRange: ages } : {}),
+        ...(schedules.length || place
+          ? {
+              hasCourseInstance: {
+                "@type": "CourseInstance",
+                courseMode: "onsite",
+                ...(schedules.length ? { courseSchedule: schedules } : {}),
+                ...(place ? { location: place } : {}),
+              },
+            }
+          : {}),
+      },
+    ];
+  });
+}
+
+/**
+ * One SportsEvent per trial session the live data dates and that has not passed (as
+ * `upcomingSiteEvents`: ended before yesterday, UTC, is dropped). A trial without a start and end
+ * time emits nothing: the dates are never worked out from a programme's weekly slots. The venue is
+ * the trial's place, else its branch; no venue or street address, no node (as `eventsLd`). The ages
+ * and pin come with the trial. Not priced and not claimed free. A trial that `listed` already
+ * shows (same start and end) is left out, so the events section and the trials section never
+ * write one session twice. `open` is the site's robots switch.
+ */
+export function trialEventsLd(o: {
+  open: boolean;
+  now: Date;
+  trials: readonly SiteLiveItem[];
+  branches: readonly SiteLiveItem[];
+  contact?: ContactAddress | null;
+  /** Events the page lists already (`SiteEventItem`), to avoid a second node for the same session. */
+  listed?: readonly { startsAt: string; endsAt: string }[];
+  organizer: { name: string; origin: string; url: string };
+  pageUrl: string;
+  abs: (path: string) => string;
+  locale: SiteLocale;
+  fallback: SiteLocale;
+}) {
+  if (!o.open) return [];
+  const cutoff = new Date(o.now.getTime() - 86_400_000).toISOString().slice(0, 10);
+  const seen = new Set<string>();
+  const events: EventWithFacts[] = [];
+  for (const t of o.trials) {
+    if (seen.has(t.key)) continue;
+    seen.add(t.key);
+    if (!t.startsAt || !t.endsAt || !realEventTime(t.startsAt) || !realEventTime(t.endsAt))
+      continue;
+    if (t.endsAt < t.startsAt || t.endsAt.slice(0, 10) < cutoff) continue;
+    if (o.listed?.some((e) => e.startsAt === t.startsAt && e.endsAt === t.endsAt)) continue;
+    const branch = t.branch ? o.branches.find((b) => b.key === t.branch) : undefined;
+    const at = branchPlace(branch, o.contact, o.locale, o.fallback);
+    const venue = t.place ?? branch?.label;
+    const address = t.address ?? branch?.address;
+    if (!venue || !address) continue;
+    const same = !!o.contact?.address && sameAddress(address, o.contact.address);
+    // The trial's words as plain text in each language (markup and entities dropped).
+    const cleaned = Object.entries(t.description ?? {}).flatMap(([l, v]) =>
+      typeof v === "string" && plain(v) ? [[l, plain(v)] as const] : [],
+    );
+    const words = cleaned.length ? (Object.fromEntries(cleaned) as SiteText) : undefined;
+    events.push({
+      type: "trial",
+      title: t.label,
+      ...(words ? { description: words } : {}),
+      startsAt: t.startsAt,
+      endsAt: t.endsAt,
+      venue,
+      address,
+      ...(same ? { city: o.contact!.city, country: o.contact!.country } : {}),
+      // the branch's pin belongs to the branch's address: not to a trial held at another address
+      ...(at?.geo && (!t.address || (branch?.address && sameAddress(t.address, branch.address)))
+        ? { geo: branch!.location }
+        : {}),
+      ages: { min: t.minAge, max: t.maxAge },
+    });
+  }
+  return eventsLd({
+    events: events.sort((a, b) => a.startsAt.localeCompare(b.startsAt)),
+    organizer: o.organizer,
+    pageUrl: o.pageUrl,
+    abs: o.abs,
+    locale: o.locale,
+    fallback: o.fallback,
   });
 }
 

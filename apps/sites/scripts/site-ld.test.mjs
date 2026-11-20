@@ -6,11 +6,13 @@ import {
   academyFacts,
   academyLd,
   breadcrumbLd,
+  coursesLd,
   eventsLd,
   eventsWithFacts,
   ldJson,
   ldPrice,
   pageTrail,
+  trialEventsLd,
   typicalAgeRange,
 } from "../lib/ld.ts";
 
@@ -241,6 +243,11 @@ const REQUIRED = {
     "organizer",
   ],
   Place: ["name", "address"],
+  Course: ["name", "provider"],
+  CourseInstance: ["courseMode"],
+  Schedule: ["repeatFrequency", "byDay", "startTime", "endTime"],
+  PeopleAudience: [],
+  GeoCoordinates: ["latitude", "longitude"],
   Offer: ["url", "price", "priceCurrency"],
 };
 
@@ -573,4 +580,251 @@ test("age ranges are written as schema.org does", () => {
   assert.equal(typicalAgeRange({ max: 12 }), "-12");
   assert.equal(typicalAgeRange({ min: -1, max: 1.5 }), null);
   assert.equal(typicalAgeRange(null), null);
+});
+
+// ---- Courses and trial events from the live programme data (SEO-T16) ----
+
+const BRANCH = {
+  key: "brAAAA",
+  label: { en: "Al Wasl" },
+  place: { en: "Al Wasl Sports Club" },
+  address: { en: "12 Al Wasl Road" },
+  location: { lat: 25.2048, lng: 55.2708 },
+};
+const PROVIDER = { name: "Falcons FC", origin: ORIGIN, url: `${ORIGIN}/` };
+const PROGRAMME = {
+  key: "pgA",
+  label: { en: "Junior Football" },
+  description: { en: "<p>Skills &amp; games</p>\n  for  <b>beginners</b>." },
+  minAge: 6,
+  maxAge: 9,
+  branch: "brAAAA",
+  fee: { amountMinor: 45000, currency: "AED", cadence: "month" },
+  slots: [
+    { weekday: 2, start: "17:00", end: "18:00" },
+    { weekday: 0, start: "17:00", end: "18:00" },
+    { weekday: 4, start: "09:30", end: "10:30" },
+  ],
+};
+const courses = (items, extra = {}) =>
+  coursesLd({
+    open: true,
+    programmes: items,
+    branches: [BRANCH],
+    contact: CONTACT,
+    provider: PROVIDER,
+    locale: "en",
+    fallback: "en",
+    ...extra,
+  });
+
+test("a Course per live programme: provider, ages, onsite weekly schedule, branch place (T16)", () => {
+  const [c, ...rest] = courses([PROGRAMME]);
+  assert.equal(rest.length, 0);
+  assert.equal(c["@context"], "https://schema.org");
+  assert.equal(c["@type"], "Course");
+  assert.equal(c.name, "Junior Football");
+  assert.equal(c.description, "Skills & games for beginners.");
+  assert.deepEqual(c.provider, {
+    "@type": "SportsOrganization",
+    "@id": `${ORIGIN}/#organization`,
+    name: "Falcons FC",
+    url: `${ORIGIN}/`,
+  });
+  assert.equal(c.typicalAgeRange, "6-9");
+  assert.deepEqual(c.audience, {
+    "@type": "PeopleAudience",
+    suggestedMinAge: 6,
+    suggestedMaxAge: 9,
+  });
+  const i = c.hasCourseInstance;
+  assert.equal(i["@type"], "CourseInstance");
+  assert.equal(i.courseMode, "onsite");
+  assert.equal(i.location["@type"], "Place");
+  assert.equal(i.location.name, "Al Wasl");
+  assert.equal(i.location.address.streetAddress, "12 Al Wasl Road");
+  // The contact section names the same street, so the city and country come with it.
+  assert.equal(i.location.address.addressLocality, "Dubai");
+  assert.equal(i.location.address.addressCountry, "AE");
+  assert.equal(i.location.geo.latitude, 25.2048);
+  assert.deepEqual(schemaErrors(courses([PROGRAMME])), []);
+});
+
+test("the weekly slots become Schedules: days as schema.org DayOfWeek, times as HH:MM (T16)", () => {
+  const [c] = courses([PROGRAMME]);
+  assert.deepEqual(c.hasCourseInstance.courseSchedule, [
+    {
+      "@type": "Schedule",
+      repeatFrequency: "P1W",
+      byDay: ["https://schema.org/Thursday"],
+      startTime: "09:30",
+      endTime: "10:30",
+    },
+    {
+      "@type": "Schedule",
+      repeatFrequency: "P1W",
+      byDay: ["https://schema.org/Sunday", "https://schema.org/Tuesday"],
+      startTime: "17:00",
+      endTime: "18:00",
+    },
+  ]);
+  const [bad] = courses([
+    {
+      ...PROGRAMME,
+      slots: [
+        { weekday: 7, start: "17:00", end: "18:00" },
+        { weekday: 1, start: "5pm", end: "18:00" },
+        { weekday: 6, start: "08:00", end: "09:00" },
+      ],
+    },
+  ]);
+  assert.deepEqual(
+    bad.hasCourseInstance.courseSchedule.map((s) => s.byDay),
+    [["https://schema.org/Saturday"]],
+  );
+});
+
+test("an open-ended age range stays open; ages without slots still make a Course (T16)", () => {
+  const [from] = courses([{ key: "pgB", label: { en: "Adults" }, minAge: 18 }]);
+  assert.equal(from.typicalAgeRange, "18-");
+  assert.deepEqual(from.audience, { "@type": "PeopleAudience", suggestedMinAge: 18 });
+  assert.equal("hasCourseInstance" in from, false);
+  assert.equal("description" in from, false);
+  const [upTo] = courses([{ key: "pgC", label: { en: "Minis" }, maxAge: 5 }]);
+  assert.equal(upTo.typicalAgeRange, "-5");
+});
+
+test("a programme with no title, or with neither slots nor ages, is skipped; keys are not repeated (T16)", () => {
+  assert.deepEqual(courses([{ key: "x", label: {}, minAge: 5 }]), []);
+  assert.deepEqual(courses([{ key: "y", label: { en: "Open play" }, slots: [] }]), []);
+  assert.deepEqual(
+    courses([
+      { key: "y", label: { en: "Bad times" }, slots: [{ weekday: 1, start: "x", end: "y" }] },
+    ]),
+    [],
+  );
+  assert.equal(courses([PROGRAMME, PROGRAMME, { ...PROGRAMME, key: "pgZ" }]).length, 2);
+});
+
+test("a programme names its place only through a branch the site shows (T16)", () => {
+  const [none] = courses([{ ...PROGRAMME, branch: null }]);
+  assert.equal("location" in none.hasCourseInstance, false);
+  const [unknown] = courses([{ ...PROGRAMME, branch: "brOther" }]);
+  assert.equal("location" in unknown.hasCourseInstance, false);
+  // A branch with its own different street gets no city from the contact; with no pin, no geo.
+  const [other] = courses([PROGRAMME], {
+    branches: [{ ...BRANCH, address: { en: "9 Other Street" }, location: null }],
+  });
+  const place = other.hasCourseInstance.location;
+  assert.deepEqual(place.address, { "@type": "PostalAddress", streetAddress: "9 Other Street" });
+  assert.equal("geo" in place, false);
+  // A branch with no street address is no place.
+  const [noStreet] = courses([PROGRAMME], { branches: [{ ...BRANCH, address: null }] });
+  assert.equal("location" in noStreet.hasCourseInstance, false);
+});
+
+test("Courses carry no price and no person; long descriptions are shortened (T16)", () => {
+  const [c] = courses([
+    { ...PROGRAMME, description: { en: `${"word ".repeat(120)}<script>alert(1)</script>` } },
+  ]);
+  const json = JSON.stringify(c);
+  assert.equal(/offers|price|fee|coach|person|Person|amountMinor|AED/.test(json), false);
+  assert.ok(c.description.length <= 300);
+  assert.ok(c.description.endsWith("…"));
+  assert.equal(/[<>]/.test(c.description), false);
+});
+
+test("a closed site emits no Courses and no trial Events (T16)", () => {
+  assert.deepEqual(courses([PROGRAMME], { open: false }), []);
+  assert.deepEqual(trials([TRIAL], { open: false }), []);
+});
+
+const TRIAL = {
+  key: "trA",
+  label: { en: "Under-12 trial" },
+  description: { en: "Bring boots." },
+  place: { en: "Al Wasl Sports Club" },
+  address: { en: "12 Al Wasl Road" },
+  branch: "brAAAA",
+  minAge: 8,
+  maxAge: 12,
+  startsAt: "2026-11-20T17:00",
+  endsAt: "2026-11-20T18:30",
+  bookable: true,
+};
+const trials = (items, extra = {}) =>
+  trialEventsLd({
+    open: true,
+    now: new Date("2026-11-19T10:00:00Z"),
+    trials: items,
+    branches: [BRANCH],
+    contact: CONTACT,
+    organizer: PROVIDER,
+    pageUrl: `${ORIGIN}/trials`,
+    abs,
+    locale: "en",
+    fallback: "en",
+    ...extra,
+  });
+
+test("a dated trial session is a SportsEvent with place, pin, ages and the academy as organizer (T16)", () => {
+  const [e, ...rest] = trials([TRIAL]);
+  assert.equal(rest.length, 0);
+  assert.equal(e["@type"], "SportsEvent");
+  assert.equal(e.name, "Under-12 trial");
+  assert.equal(e.startDate, "2026-11-20T17:00");
+  assert.equal(e.endDate, "2026-11-20T18:30");
+  assert.equal(e.typicalAgeRange, "8-12");
+  assert.equal(e.eventAttendanceMode, "https://schema.org/OfflineEventAttendanceMode");
+  assert.equal(e.location.name, "Al Wasl Sports Club");
+  assert.equal(e.location.address.addressLocality, "Dubai");
+  assert.equal(e.location.geo.latitude, 25.2048);
+  assert.equal(e.organizer["@id"], `${ORIGIN}/#organization`);
+  assert.equal(e.url, `${ORIGIN}/trials`);
+  // Not priced and never claimed free.
+  assert.equal("offers" in e, false);
+  assert.equal("isAccessibleForFree" in e, false);
+  assert.deepEqual(schemaErrors(trials([TRIAL])), []);
+});
+
+test("a trial held at another address than its branch gets no pin; markup in its words is dropped; a date that does not exist is no event (T16)", () => {
+  const [other] = trials([{ ...TRIAL, address: { en: "5 Another Street" } }]);
+  assert.equal(other.location.geo, undefined);
+  const [same] = trials([TRIAL]);
+  assert.ok(same.location.geo, "a trial at its branch's own address keeps the pin");
+  const [marked] = trials([{ ...TRIAL, description: { en: "<b>Come</b> &amp; try" } }]);
+  assert.equal(marked.description, "Come & try");
+  assert.deepEqual(
+    trials([{ ...TRIAL, startsAt: "2026-02-31T10:00", endsAt: "2026-02-31T11:00" }]),
+    [],
+  );
+});
+
+test("trials are not fabricated: no dates, no node; weekly slots never become dates (T16)", () => {
+  assert.deepEqual(trials([{ ...TRIAL, startsAt: undefined, endsAt: undefined }]), []);
+  assert.deepEqual(
+    trials([{ ...TRIAL, startsAt: undefined, endsAt: undefined, slots: PROGRAMME.slots }]),
+    [],
+  );
+  assert.deepEqual(trials([{ ...TRIAL, startsAt: "20 Nov", endsAt: "2026-11-20T18:30" }]), []);
+  assert.deepEqual(trials([{ ...TRIAL, endsAt: "2026-11-20T16:00" }]), []);
+  // No place or street: nothing.
+  assert.deepEqual(trials([{ ...TRIAL, place: null, branch: null }]), []);
+  assert.deepEqual(trials([{ ...TRIAL, address: null, branch: null }]), []);
+});
+
+test("past trials and sessions the events section already lists are left out (T16)", () => {
+  assert.deepEqual(
+    trials([{ ...TRIAL, startsAt: "2026-10-01T17:00", endsAt: "2026-10-01T18:00" }]),
+    [],
+  );
+  assert.deepEqual(trials([TRIAL], { listed: [EVENT] }).length, 0);
+  assert.equal(
+    trials([
+      TRIAL,
+      TRIAL,
+      { ...TRIAL, key: "trB", startsAt: "2026-11-22T17:00", endsAt: "2026-11-22T18:00" },
+    ]).length,
+    2,
+  );
 });

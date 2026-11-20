@@ -1,4 +1,5 @@
-import { isApiError, stableErrorCode, type WebsiteLocale } from "@academorix/api";
+import { isApiError, type WebsiteLocale } from "@academorix/api";
+import { needsReload, writeFailureOf } from "@academorix/logic";
 import {
   ArrowRotateRight,
   ChevronRight,
@@ -383,9 +384,12 @@ export function useWriteErrorText(): (error: unknown) => string | null {
   const c = useWebsiteT(commonStrings);
   return (error) => {
     if (!error) return null;
-    if (stableErrorCode(error) === "operator_step_up_required") return c("stepUpDeclined");
+    // One reading of a refused write (@academorix/logic): a cancelled call says nothing.
+    const failure = writeFailureOf(error);
+    if (failure === null) return null;
+    if (failure.kind === "step_up_declined") return c("stepUpDeclined");
     // A change made by someone else at the same moment: the screen should reload.
-    if (isApiError(error, "aborted")) return c("errorAborted");
+    if (needsReload(failure)) return c("errorAborted");
     if (isApiError(error)) return error.message || c("errorGeneric");
     return error instanceof Error && error.message ? error.message : c("errorGeneric");
   };

@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import type { IncomingHttpHeaders, ServerResponse } from "node:http";
 
 import type { IntKeyspace } from "encore.dev/storage/cache";
@@ -338,6 +339,21 @@ describe("Better Auth per-address limits (L.6)", () => {
     const now = Date.now();
     expect(await codeTriesDaily.get(rateLimitKey(CODE_TRIES_PER_DAY, email, now))).toBe(1);
     expect(await signupAttempts.get(rateLimitKey(CODE_TRIES_PER_DAY, email, now))).toBeUndefined();
+  });
+
+  it("N9: the day store's expiry and the plugin's wiring are pinned in source (cache.ts, better-auth.ts)", () => {
+    // Encore keyspaces cannot be asked their expiry at run time, so the declarations are read.
+    const cache = readFileSync(new URL("./cache.ts", import.meta.url), "utf8");
+    const decl =
+      cache.match(/export const codeTriesDaily = new IntKeyspace[\s\S]*?\}\);/)?.[0] ?? "";
+    expect(decl).toMatch(/defaultExpiry:\s*expireInHours\(CODE_TRIES_DAILY_KEEP_HOURS\)/);
+    expect(decl).not.toMatch(/identity\/signup\//);
+    expect(cache).toMatch(/CODE_TRIES_DAILY_KEEP_HOURS\s*=\s*(4[89]|[5-9]\d|\d{3,})\b/);
+    // The plugin is built with the daily store as its third argument.
+    const wiring = readFileSync(new URL("./better-auth.ts", import.meta.url), "utf8");
+    expect(wiring).toMatch(
+      /emailRateLimitPlugin\(\s*signupAttempts,\s*[^,]+,\s*codeTriesDaily\s*\)/,
+    );
   });
 
   it("Z8: the day's code tries live in the two-day keyspace of the real cache, not the 2-hour one", async () => {

@@ -1,11 +1,14 @@
 import {
+  abRate,
   campaignEditable,
   canTransitionCampaign,
   isMarketingChannel,
   needsApproval,
   sendTimes,
   validateContent,
+  validateAbTest,
   validateSchedule,
+  type AbTest,
   type AudienceFilters,
   type CampaignSchedule,
   type CampaignState,
@@ -22,7 +25,7 @@ import {
   toPublicId,
 } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { api, type Header, type Query } from "encore.dev/api";
+import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
 import { error, warn } from "encore.dev/log";
 import { notifications, tenancy } from "~encore/clients";
@@ -37,7 +40,10 @@ import { audienceNames, cleanFilters, describeFilters, evaluate } from "./audien
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore, sendLimits } from "./cache";
 import {
+  abStatsFor,
+  abVariantMessageOf,
   academyName,
+  allChannels,
   CAMPAIGN_COLUMNS,
   dispatchTenant,
   knownTenants,
@@ -47,6 +53,7 @@ import {
   toCampaign,
   type CampaignRecord,
 } from "./campaigns";
+import { sendConfirmations } from "./imports";
 import { campaignReadiness, type ReadinessWire } from "./readiness";
 import { campaignStateChanged } from "./events";
 import { recordChanged } from "../../platform/live/events";
@@ -94,6 +101,27 @@ function checkContent(content: MarketingContent | null | undefined): MarketingCo
   if (problems.length)
     throw coded.invalidArgument("marketing_api_campaigns_invalid_input", problems[0]!);
   return content;
+}
+
+/**
+ * A/B setup from a client (row 2.74): bulk campaigns only; each variant's content and channels
+ * are checked like the campaign's own. The dispatcher's fields (winner, decideAt) are dropped.
+ */
+function checkAbTest(ab: AbTest | null | undefined, kind: string): AbTest | null {
+  if (!ab) return null;
+  if (kind !== "bulk") throw APIError.invalidArgument("A single send can't be an A/B test");
+  const problems = validateAbTest(ab);
+  if (problems.length) throw APIError.invalidArgument(problems[0]!);
+  return {
+    variants: ab.variants.map((v) => ({
+      key: v.key,
+      content: v.content ? checkContent(v.content) : null,
+      channels: v.channels?.length ? checkChannels(v.channels) : null,
+    })),
+    testPercent: ab.testPercent,
+    metric: ab.metric,
+    waitHours: ab.waitHours,
+  };
 }
 
 async function summaries(
@@ -149,6 +177,7 @@ async function detail(
     requestedByName: c.requestedBy ? (names.get(c.requestedBy) ?? "A member") : null,
     cancelledAt: c.cancelledAt?.toISOString() ?? null,
     version: c.version,
+    abTest: c.abTest,
     can: {
       edit: manager && campaignEditable(c.state),
       send: manager && c.state === "draft",
@@ -375,6 +404,17 @@ export const campaignResults = api(
             at: new Date(r.at).toISOString(),
           })),
           updatedAt: new Date().toISOString(),
+          ab: c.abTest
+            ? {
+                metric: c.abTest.metric,
+                winner: c.abTest.winner ?? null,
+                decideAt: c.abTest.decideAt ?? null,
+                variants: (await abStatsFor(em, c.id)).map((v) => ({
+                  ...v,
+                  rate: abRate(v, c.abTest!.metric),
+                })),
+              }
+            : null,
         };
       });
     }),
@@ -390,6 +430,8 @@ interface CampaignInputWire extends Idem {
   channels: string[];
   templateId?: string | null;
   content: MarketingContent;
+  /** Test variants first (bulk only); null / absent = no A/B test. */
+  abTest?: AbTest | null;
 }
 
 async function audienceFrom(
@@ -453,6 +495,7 @@ export const createCampaign = api(
         );
       const channels = checkChannels(req.channels);
       const content = checkContent(req.content);
+      const abTest = checkAbTest(req.abTest, req.kind);
       return idempotent(
         idempotencyStore,
         {
@@ -469,9 +512,9 @@ export const createCampaign = api(
             await em.execute(
               `INSERT INTO campaigns (id, tenant_id, name, kind, state, audience_id, audience, audience_label,
                                       channels, template_id, content, schedule, recipients, created_by,
-                                      created_at, updated_at, version)
+                                      created_at, updated_at, version, ab_test)
                VALUES (?, ?::uuid, ?, ?, 'draft', ?, ?::jsonb, ?,
-                       ?::text[], ?, ?::jsonb, NULL, 0, ?, now(), now(), 1)`,
+                       ?::text[], ?, ?::jsonb, NULL, 0, ?, now(), now(), 1, ?::jsonb)`,
               [
                 fromPublicId("campaign", id),
                 tid(em),
@@ -484,6 +527,7 @@ export const createCampaign = api(
                 templateId ? fromPublicId("marketingTemplate", templateId) : null,
                 JSON.stringify(content),
                 fromPublicId("user", a.userID),
+                abTest ? JSON.stringify(abTest) : null,
               ],
             );
             const c = await mustLoad(em, id);
@@ -495,6 +539,15 @@ export const createCampaign = api(
                 { field: "kind", after: req.kind, class: "public" },
                 { field: "channels", after: channels, class: "public" },
                 { field: "audience", after: aud.label, class: "public" },
+                ...(abTest
+                  ? [
+                      {
+                        field: "abVariants",
+                        after: abTest.variants.length,
+                        class: "public" as const,
+                      },
+                    ]
+                  : []),
               ],
               idempotencyKey: req.idempotencyKey,
             });
@@ -518,6 +571,8 @@ interface CampaignPatchWire extends Idem {
   channels?: string[];
   templateId?: string | null;
   content?: MarketingContent;
+  /** null removes the A/B test; absent leaves it as it is. */
+  abTest?: AbTest | null;
 }
 
 /** `PATCH /marketing/campaigns/:campaignId` — draft / awaiting approval only (back to draft). */
@@ -553,6 +608,7 @@ export const updateCampaign = api(
               throw coded.invalidArgument("marketing_name_campaign", "Name the campaign");
             const channels = req.channels ? checkChannels(req.channels) : c.channels;
             const content = req.content ? checkContent(req.content) : c.content;
+            const abTest = req.abTest !== undefined ? checkAbTest(req.abTest, c.kind) : c.abTest;
             const aud =
               req.audienceId !== undefined || req.audience !== undefined
                 ? await audienceFrom(em, a, req)
@@ -569,7 +625,7 @@ export const updateCampaign = api(
             // Editing invalidates an approval request: back to draft (2.6).
             await em.execute(
               `UPDATE campaigns SET name = ?, audience_id = ?, audience = ?::jsonb, audience_label = ?,
-                      channels = ?::text[], template_id = ?, content = ?::jsonb, state = 'draft',
+                      channels = ?::text[], template_id = ?, content = ?::jsonb, ab_test = ?::jsonb, state = 'draft',
                       requested_by = NULL, approved_by = NULL, approved_at = NULL,
                       updated_at = now(), version = version + 1
                 WHERE id = ? AND tenant_id = ?::uuid AND version = ?`,
@@ -581,6 +637,7 @@ export const updateCampaign = api(
                 `{${channels.join(",")}}`,
                 templateId ? fromPublicId("marketingTemplate", templateId) : null,
                 JSON.stringify(content),
+                abTest ? JSON.stringify(abTest) : null,
                 fromPublicId("campaign", c.id),
                 tid(em),
                 c.version,
@@ -618,6 +675,16 @@ export const updateCampaign = api(
                 ...(req.content
                   ? [{ field: "content", after: "edited", class: "public" as const }]
                   : []),
+                ...(req.abTest !== undefined
+                  ? [
+                      {
+                        field: "abVariants",
+                        before: c.abTest?.variants.length ?? 0,
+                        after: abTest?.variants.length ?? 0,
+                        class: "public" as const,
+                      },
+                    ]
+                  : []),
               ],
               idempotencyKey: req.idempotencyKey,
             });
@@ -642,7 +709,7 @@ export const validateCampaignReadiness = api(
       return inTenant(a, async (em) => {
         const c = await mustLoad(em, campaignId);
         const settings = await readSettings(em);
-        const ev = await evaluate(em, c.audience, c.channels, a);
+        const ev = await evaluate(em, c.audience, allChannels(c), a);
         return campaignReadiness({
           content: c.content,
           reachable: new Set(ev.pairs.map((p) => p.recipient.userId)).size,
@@ -706,8 +773,10 @@ export const scheduleCampaign = api(
                 "Only a draft can be scheduled",
               );
             checkContent(c.content);
+            if (c.abTest && req.schedule.kind === "weekly")
+              throw APIError.invalidArgument("An A/B test is sent once — pick now or a date");
             const settings = await readSettings(em);
-            const ev = await evaluate(em, c.audience, c.channels, a);
+            const ev = await evaluate(em, c.audience, allChannels(c), a);
             const reachable = new Set(ev.pairs.map((p) => p.recipient.userId)).size;
             if (reachable === 0)
               throw coded.failedPrecondition(
@@ -907,6 +976,8 @@ interface TestSendWire extends Idem {
   campaignId: string;
   channels: string[];
   locale: string;
+  /** A/B campaigns: the variant to preview (a | b | c); default the campaign's own copy. */
+  variant?: string | null;
 }
 
 /** `POST /marketing/campaigns/:campaignId/test-send` — to the requester's own address only (2.4). */
@@ -943,7 +1014,7 @@ export const testSendCampaign = api(
           let title = c.name;
           let subject = c.name;
           for (const ch of channels) {
-            const r = renderFor(c, ch, locale, {
+            const r = renderFor(abVariantMessageOf(c, req.variant), ch, locale, {
               first_name: first,
               academy_name: academy,
               team_name: null,
@@ -994,6 +1065,7 @@ export const runDispatch = api(
     ))
       try {
         handed += await dispatchTenant(t);
+        await sendConfirmations(t);
       } catch (e) {
         error("marketing dispatch failed for a tenant", {
           tenant: t,

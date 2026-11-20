@@ -4,6 +4,7 @@ import type {
   CampaignDetail,
   CampaignResultsView,
   CampaignSummary,
+  ContactImport,
   MarketingAudienceOptions,
   MarketingAudiencePreview,
   MarketingOverview,
@@ -37,6 +38,7 @@ import type {
   SettingsViewWire,
   TemplateViewWire,
 } from "../comms/marketing/wire";
+import type { ContactImportWire } from "../comms/marketing/imports";
 import type { SmsProviderViewWire } from "../platform/notifications/sms-api";
 
 /*
@@ -77,6 +79,7 @@ describe("marketing wire types cover the client contract", () => {
       fits<Fits<ReferralView, ReferralWire>>(true),
       fits<Fits<ReferralPage, ReferralListWire>>(true),
       fits<Fits<MyReferral, MyReferralWire>>(true),
-    ]).toHaveLength(17);
+      fits<Fits<ContactImport, ContactImportWire>>(true),
+    ]).toHaveLength(18);
   });
 });

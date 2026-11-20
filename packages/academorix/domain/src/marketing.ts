@@ -697,3 +697,204 @@ export function emptyResults(): CampaignResults {
     byChannel: {},
   };
 }
+
+// ───────────────────────────── A/B tests (row 2.74, Phase 2) ─────────────────────────────
+
+/*
+ * A campaign may test 2–3 variants first: each variant (its own copy and / or channels; variant
+ * `a` defaults to the campaign's own) goes to an even, random share of `testPercent` % of the
+ * audience. After `waitHours` the variant with the best `metric` rate wins and everyone else
+ * gets it. One-off campaigns only (now / at), never weekly or a single send.
+ */
+export const AB_VARIANT_KEYS = ["a", "b", "c"] as const satisfies readonly AbVariantKey[];
+/** Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types. */
+export type AbVariantKey = "a" | "b" | "c";
+
+export const AB_METRICS = [
+  "delivered",
+  "opened",
+  "clicked",
+  "conversions",
+] as const satisfies readonly AbMetric[];
+/** Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types. */
+export type AbMetric = "delivered" | "opened" | "clicked" | "conversions";
+
+export interface AbVariant {
+  key: AbVariantKey;
+  /** null = the campaign's own content. */
+  content?: MarketingContent | null;
+  /** null = the campaign's own channels. */
+  channels?: MarketingChannel[] | null;
+}
+
+export interface AbTest {
+  variants: AbVariant[];
+  /** Share of the audience that gets a variant first (the rest wait for the winner). */
+  testPercent: number;
+  metric: AbMetric;
+  /** Hours between the test sends and picking the winner. */
+  waitHours: number;
+  /** Set by the dispatcher. */
+  winner?: AbVariantKey | null;
+  decideAt?: Iso | null;
+  decidedAt?: Iso | null;
+}
+
+export const AB_LIMITS = { testPercent: [10, 50], waitHours: [1, 72] } as const;
+
+/** Problems with an A/B setup (empty = valid). Content / channel checks are the caller's. */
+export function validateAbTest(t: AbTest): string[] {
+  const out: string[] = [];
+  const keys = t.variants.map((v) => v.key);
+  if (t.variants.length < 2 || t.variants.length > 3) out.push("An A/B test has 2 or 3 variants");
+  if (keys.some((k, i) => k !== AB_VARIANT_KEYS[i])) out.push("Variants are A, B and C in order");
+  if (
+    !Number.isInteger(t.testPercent) ||
+    t.testPercent < AB_LIMITS.testPercent[0] ||
+    t.testPercent > AB_LIMITS.testPercent[1]
+  )
+    out.push("The test share is 10% to 50% of the audience");
+  if (!(AB_METRICS as readonly string[]).includes(t.metric))
+    out.push("Pick how the winner is chosen");
+  if (
+    !Number.isInteger(t.waitHours) ||
+    t.waitHours < AB_LIMITS.waitHours[0] ||
+    t.waitHours > AB_LIMITS.waitHours[1]
+  )
+    out.push("Wait 1 to 72 hours before picking the winner");
+  if (t.variants.slice(1).some((v) => !v.content && !v.channels?.length))
+    out.push("Each variant changes the message or the channels");
+  return out;
+}
+
+/** FNV-1a: a stable, evenly spread number for a string (no crypto needed). */
+function fnv1a(s: string): number {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return h >>> 0;
+}
+
+/**
+ * The variant a person gets in the test phase, or null when they wait for the winner. Stable
+ * for (campaign, person): a re-run of the dispatcher assigns the same variant.
+ */
+export function abVariantFor(campaignId: string, userId: string, t: AbTest): AbVariantKey | null {
+  const bucket = fnv1a(`${campaignId}:${userId}`) % 10_000;
+  if (bucket >= t.testPercent * 100) return null;
+  return t.variants[fnv1a(`${userId}:${campaignId}`) % t.variants.length]!.key;
+}
+
+/** Per-variant measures the winner is picked from (counts of sends, not people). */
+export interface AbVariantStats {
+  key: AbVariantKey;
+  recipients: number;
+  sent: number;
+  delivered: number;
+  opened: number;
+  clicked: number;
+  conversions: number;
+}
+
+/** The metric's rate per sent message (0 when nothing was sent). */
+export const abRate = (s: AbVariantStats, metric: AbMetric) =>
+  s.sent > 0 ? s[metric] / s.sent : 0;
+
+/** The best rate wins; a tie (or no data) keeps the earlier variant, so `a` by default. */
+export function pickAbWinner(stats: readonly AbVariantStats[], metric: AbMetric): AbVariantKey {
+  let best: AbVariantStats | null = null;
+  for (const s of [...stats].sort((x, y) => x.key.localeCompare(y.key)))
+    if (!best || abRate(s, metric) > abRate(best, metric)) best = s;
+  return best?.key ?? "a";
+}
+
+/** The copy and channels a variant sends (falling back to the campaign's own). */
+export function abVariantMessage(
+  campaign: { content: MarketingContent; channels: readonly MarketingChannel[] },
+  t: AbTest | null | undefined,
+  key: AbVariantKey | null | undefined,
+): { content: MarketingContent; channels: MarketingChannel[] } {
+  const v = key ? t?.variants.find((x) => x.key === key) : undefined;
+  return {
+    content: v?.content ?? campaign.content,
+    channels: v?.channels?.length ? [...v.channels] : [...campaign.channels],
+  };
+}
+
+// ───────────────────────────── CSV contact import (row 2.75, Phase 2) ─────────────────────────────
+
+/** At most this many rows per import (larger lists: split the file). */
+export const CONTACT_IMPORT_MAX_ROWS = 2000;
+
+/** Split one CSV line (comma or semicolon; double quotes may wrap a field). */
+function csvCells(line: string): string[] {
+  const out: string[] = [];
+  let cur = "";
+  let quoted = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i]!;
+    if (quoted) {
+      if (ch === '"' && line[i + 1] === '"') {
+        cur += '"';
+        i++;
+      } else if (ch === '"') quoted = false;
+      else cur += ch;
+    } else if (ch === '"') quoted = true;
+    else if (ch === "," || ch === ";" || ch === "\t") {
+      out.push(cur);
+      cur = "";
+    } else cur += ch;
+  }
+  out.push(cur);
+  return out.map((c) => c.trim());
+}
+
+const EMAIL = /^[^\s@,;"<>]+@[^\s@,;"<>]+\.[^\s@,;"<>]+$/;
+
+export interface ParsedContactCsv {
+  /** Distinct, lower-cased email addresses, in file order. */
+  emails: string[];
+  /** Data rows read (blank lines and the header excluded). */
+  rows: number;
+  /** Rows without a valid email address. */
+  invalid: number;
+}
+
+/**
+ * Read a contact list: the column headed "email" (any case; "e-mail" too) when there is one,
+ * else the first cell that looks like an address. Only addresses are read — every other
+ * column (names, phones, notes) is ignored and never stored.
+ */
+export function parseContactCsv(text: string): ParsedContactCsv {
+  const lines = text
+    .replace(/^﻿/, "")
+    .split(/\r?\n/)
+    .filter((l) => l.trim() !== "");
+  if (lines.length === 0) return { emails: [], rows: 0, invalid: 0 };
+  const header = csvCells(lines[0]!).map((c) => c.toLowerCase().replace(/[^a-z]/g, ""));
+  const col = header.findIndex((h) => h === "email" || h === "emailaddress");
+  const hasHeader = col >= 0 || !csvCells(lines[0]!).some((c) => EMAIL.test(c));
+  const data = hasHeader ? lines.slice(1) : lines;
+  const seen = new Set<string>();
+  const emails: string[] = [];
+  let invalid = 0;
+  for (const line of data) {
+    const cells = csvCells(line);
+    const raw = col >= 0 ? (cells[col] ?? "") : (cells.find((c) => EMAIL.test(c)) ?? "");
+    const email = raw.toLowerCase();
+    if (!EMAIL.test(email) || email.length > 254) {
+      invalid++;
+      continue;
+    }
+    if (!seen.has(email)) {
+      seen.add(email);
+      emails.push(email);
+    }
+  }
+  return { emails, rows: data.length, invalid };
+}
+
+/** Days a double opt-in confirmation link stays valid (default of `marketing.importConfirmDays`). */
+export const CONTACT_CONFIRM_DAYS_DEFAULT = 14;

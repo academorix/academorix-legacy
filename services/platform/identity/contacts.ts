@@ -85,3 +85,34 @@ export const multiAcademyMembers = api(
       return { userIds: out };
     }),
 );
+
+/**
+ * Internal (marketing's CSV contact import, row 2.75): which of these email addresses belong to
+ * an active member of the CALLER's academy, as user ids. An address of anyone else is simply
+ * absent (no cross-tenant lookup, no existence leak). Addresses are compared lower-cased.
+ */
+export const membersByEmail = api(
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/identity/members-by-email",
+    sensitive: true,
+  },
+  async (req: { emails: string[] }): Promise<{ members: { email: string; userId: string }[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const emails = [...new Set(req.emails.map((e) => e.trim().toLowerCase()))].slice(0, 500);
+      if (emails.length === 0) return { members: [] };
+      const tenantUuid = fromPublicId("tenant", a.tenantID);
+      const rows = await withTenant(await getOrm(), a, (em) =>
+        em.execute<{ id: string; email: string }[]>(
+          `SELECT u.id AS id, lower(u.email) AS email FROM "user" u
+            WHERE lower(u.email) = ANY(?::text[])
+              AND EXISTS (SELECT 1 FROM memberships m WHERE m.tenant_id = ?::uuid AND m.user_id::text = u.id AND m.status = 'active')`,
+          [`{${emails.map((e) => `"${e.replace(/["\\]/g, "")}"`).join(",")}}`, tenantUuid],
+        ),
+      );
+      return { members: rows.map((r) => ({ email: r.email, userId: toPublicId("user", r.id) })) };
+    }),
+);

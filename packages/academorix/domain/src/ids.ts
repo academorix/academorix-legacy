@@ -403,6 +403,8 @@ export const ID_PREFIX = {
   shortLink: "slk",
   /** Marketing: one family referring another (row 15.25). */
   referral: "rfr",
+  /** Marketing: a CSV contact import awaiting double opt-in (row 2.75). */
+  contactImport: "mci",
   // --- outbound webhooks (BL 20.29, ADR 0022) ---
   /** Webhooks: an academy's endpoint (URL + selected event types + sealed signing secret). */
   webhookEndpoint: "whe",

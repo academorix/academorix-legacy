@@ -815,7 +815,7 @@ function CaseDetail({ id }: { id: CaseId | undefined }) {
                     key={`${n.at}-${i}`}
                     className={
                       n.internal
-                        ? "rounded-surface border border-dashed border-separator bg-surface-secondary px-3 py-2"
+                        ? "rounded-surface border border-dashed border-separator bg-surface px-3 py-2"
                         : "rounded-surface border border-separator px-3 py-2"
                     }
                   >

@@ -478,7 +478,7 @@ function EmailFrame({
 }) {
   return (
     <div className="overflow-hidden rounded-md border border-separator bg-surface">
-      <div className="border-b border-separator bg-surface-secondary px-3 py-2">
+      <div className="border-b border-separator px-3 py-2">
         <p className="type-small text-muted">{academy}</p>
         <p className="font-semibold">{subject}</p>
       </div>

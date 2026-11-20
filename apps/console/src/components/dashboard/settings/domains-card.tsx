@@ -104,7 +104,7 @@ function ConnectOffer({ d }: { d: CustomDomainView }) {
   if (d.stage !== "added" || !data?.offered || !data.applyUrl) return null;
   const url = data.applyUrl;
   return (
-    <div className="space-y-2 rounded-surface border border-separator bg-surface-secondary p-3">
+    <div className="space-y-2 rounded-surface border border-separator bg-surface p-3">
       <p className="type-small">
         {data.providerName
           ? t("console.settings.domains.connect.titleNamed", { provider: data.providerName })

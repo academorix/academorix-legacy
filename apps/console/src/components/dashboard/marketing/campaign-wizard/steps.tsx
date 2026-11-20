@@ -418,7 +418,7 @@ export function ConfirmSummary({
     <div className="space-y-4">
       <dl className="grid gap-3 sm:grid-cols-2">
         {rows.map((r) => (
-          <div key={r.label} className="rounded-surface bg-surface-secondary p-3">
+          <div key={r.label} className="rounded-surface border border-separator bg-surface p-3">
             <dt className="type-label text-muted">{r.label}</dt>
             <dd className="mt-1 type-small font-medium [overflow-wrap:anywhere]">{r.value}</dd>
           </div>
@@ -502,7 +502,7 @@ export function ValidationPanel({ checks }: { checks: readonly CampaignCheck[] }
           return (
             <li
               key={`${c.id}-${i}`}
-              className="flex items-start gap-2 rounded-surface bg-surface-secondary px-3 py-2 type-small"
+              className="flex items-start gap-2 rounded-surface border border-separator bg-surface px-3 py-2 type-small"
               data-level={c.level}
             >
               <I aria-hidden className={`mt-0.5 size-4 shrink-0 ${CHECK_TONE[c.level]}`} />

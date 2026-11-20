@@ -45,7 +45,9 @@ export function AutomationFlow({
                 aria-label={`${n.title}. ${n.summary}${n.valid ? "" : `. ${t("console.marketing.automation.flow.needsAttention")}`}`}
                 className={cn(
                   "flex min-h-11 w-full flex-col gap-0.5 rounded-control border px-3 py-2 text-start outline-none focus-visible:ring-2 focus-visible:ring-focus sm:min-h-8",
-                  on ? "border-accent bg-accent/10" : "border-border bg-surface hover:bg-default",
+                  on
+                    ? "border-accent bg-accent/10"
+                    : "border-border bg-surface hover:bg-surface-secondary",
                 )}
                 role="radio"
                 tabIndex={on ? 0 : -1}

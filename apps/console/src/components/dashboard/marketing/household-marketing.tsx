@@ -158,7 +158,7 @@ function ConsentBody({ view }: { view: PersonConsentView }) {
       </ul>
 
       {capturing ? (
-        <div className="space-y-3 rounded-surface bg-surface-secondary p-3">
+        <div className="space-y-3 rounded-surface border border-separator bg-surface p-3">
           <blockquote
             className="type-small whitespace-pre-line"
             lang={locale === "ar" ? "ar" : "en"}

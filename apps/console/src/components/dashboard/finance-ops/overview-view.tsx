@@ -47,10 +47,12 @@ import { ListCutNote } from "@/components/platform/list-cut";
  */
 
 type Preset = "month" | "last" | "quarter" | "ytd";
-const iso = (d: Date) => academyToday(d);
+// Calendar arithmetic on UTC-midnight instants stays in UTC, where it is exact; only the
+// current month follows the academy's zone (a zone west of UTC would shift these by a day).
+const iso = (d: Date) => d.toISOString().slice(0, 10);
 function range(p: Preset, now = new Date()): { from: string; to: string } {
-  const y = now.getUTCFullYear();
-  const mo = now.getUTCMonth();
+  const [y = 1970, m1 = 1] = academyToday(now).split("-").map(Number);
+  const mo = m1 - 1;
   const start = (months: number) => iso(new Date(Date.UTC(y, mo - months, 1)));
   const end = (months: number) => iso(new Date(Date.UTC(y, mo - months + 1, 0)));
   if (p === "month") return { from: start(0), to: end(0) };
@@ -377,8 +379,11 @@ function ReceivablesPanel() {
   const a = q.data ? invoiceAttention(q.data, today) : null;
   // N2: an empty list has no currency; only lines with a count are drawn, and an amount is
   // formatted only when the currency is known (formatMoney throws on an empty one).
+  // Invoices of different currencies are never added together: with more than one currency in the
+  // list the lines show counts only.
+  const mixed = new Set((q.data ?? []).map((r) => r.amountDue.currency)).size > 1;
   const m = (n: number) =>
-    a?.currency ? formatMoney({ amountMinor: n, currency: a.currency }) : null;
+    a?.currency && !mixed ? formatMoney({ amountMinor: n, currency: a.currency }) : null;
   const lines = a
     ? [
         {

@@ -1,7 +1,6 @@
 {
   "accelerators": {
     "palette": "CmdOrCtrl+K",
-    "search": "CmdOrCtrl+Shift+F",
     "new-athlete": "CmdOrCtrl+N",
     "assistant": "CmdOrCtrl+J",
     "toggle-sidebar": "CmdOrCtrl+B",
@@ -14,7 +13,6 @@
   },
   "whileTyping": [
     "palette",
-    "search",
     "assistant",
     "schedule-window",
     "reload",

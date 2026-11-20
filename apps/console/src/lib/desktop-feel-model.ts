@@ -55,3 +55,11 @@ export function blocksDrag(el: FeelTarget): boolean {
 /** Pinch-zoom arrives as a wheel event with Ctrl held; the View menu's zoom stays. */
 export const isPinchZoom = (e: { ctrlKey: boolean; metaKey?: boolean }): boolean =>
   e.ctrlKey && !e.metaKey;
+
+/**
+ * The mouse's side buttons (3 = back, 4 = forward) step through history inside the app, as they
+ * do in a browser. The top bar's Back and Forward (and ⌘[ / ⌘]) are the only visible controls:
+ * the window's title bar adds none of its own.
+ */
+export const mouseHistoryDirection = (button: number): "back" | "forward" | null =>
+  button === 3 ? "back" : button === 4 ? "forward" : null;

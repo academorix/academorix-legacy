@@ -11,7 +11,7 @@ The shared logic without UI. Every app wrote small pieces of it for itself (the 
 | `@academorix/logic`       | Everything in `./model`                                                                                        |
 | `@academorix/logic/react` | `useDebounced`, `useMediaQuery`, `useReducedMotion`, `prefersReducedMotion`, `useInView`, `useCopy`, `copyText`, `webStorageBackend`, `createWebSafeStore` |
 | `@academorix/logic/native` | `asyncStorageBackend(AsyncStorage)`, `secureStoreBackend(SecureStore)` (the modules are passed in; no dependency on them) |
-| `@academorix/logic/model` | `statusTone(kind, value)`, `statusTones(kind)`, `toWebTone`, `fromWebTone`, `STATUS_TONE_DRIFT`, `initialsOf`, `humanId`, `capitalise`, `firstNameOnly`, `parseMinor`, `minorToInput`, `sumByCurrency`, `formatTotals`, `pad2`, `localIsoDate`, `todayIn`, `hhmmToMinutes`, `minutesToHhmm`, the domain's day maths re-exported (`daysBetween`, `addDays`, `localDateOf`, `utcToLocal` ...), `isEmail`, `isPhone`, `PHONE`, `createSafeStore`, `createAsyncSafeStore`, `memoryBackend`, `allowed`, `allAllowed` |
+| `@academorix/logic/model` | `statusTone(kind, value)`, `statusTones(kind)`, `toWebTone`, `fromWebTone`, `STATUS_TONE_DRIFT`, `initialsOf`, `humanId`, `capitalise`, `firstNameOnly`, `parseMinor`, `minorToInput`, `sumByCurrency`, `formatTotals`, `pad2`, `localIsoDate`, `todayIn`, `hhmmToMinutes`, `minutesToHhmm`, the domain's day maths re-exported (`daysBetween`, `addDays`, `localDateOf`, `utcToLocal` ...), `isEmail`, `isPhone`, `PHONE`, `createSafeStore`, `createAsyncSafeStore`, `memoryBackend`, `allowed`, `allAllowed`, `writeFailureOf`, `needsReload`, `isStepUpFailure`, `knownFields` |
 
 ## Status tones
 
@@ -56,6 +56,15 @@ fallback when nothing is stored, the JSON is broken, the validator refuses or st
 
 `allowed(can, reason)` is the one `{ can, reason }` shape a screen uses to disable an action and say why.
 `can` still comes from the server's answer or the app's role matrix (rule 5), never from here.
+
+## Refused writes
+
+`writeFailureOf(error)` reads an `ApiError` by its shape into one kind (`step_up`, `second_factor`,
+`not_available`, `stale`, `person`, `fields`, `refused`, `permission`, `limited`, `offline`, `other`; a
+cancelled call is `null`). It is Oversight's reading, lifted as the shared one. **`aborted` means
+reload**: the record changed since it was read and nothing was written, so a screen says so and offers to
+load it again (`needsReload`); it never retries by itself. Toasts, banners and form errors keep their own
+words and start from this kind. The 15 per-app copies adopt it after the move window.
 
 ## Known limits
 

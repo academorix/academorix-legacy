@@ -1,4 +1,5 @@
 import { isApiError } from "@academorix/api";
+import { needsReload, writeFailureOf } from "@academorix/logic";
 import * as Haptics from "@/lib/haptics";
 
 import { tr } from "@/lib/format";
@@ -26,14 +27,19 @@ export function familySafeMessage(e: unknown): string | null {
   return null;
 }
 
-/** Error haptic + a toast carrying the server's message (ApiError) — the one failure path. */
+/**
+ * Error haptic + a toast carrying the server's message (ApiError) — the one failure path. Read by
+ * `writeFailureOf` (@academorix/logic): a cancelled call says nothing, `aborted` means "pull to
+ * refresh" and never shows the server's text (AGENTS.md rule 4).
+ */
 export function toastFailure(toast: Toast, label: string, e: unknown): void {
+  const failure = writeFailureOf(e);
+  if (failure === null) return;
   void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-  const aborted = isApiError(e, "aborted");
   toast.show({
     variant: "danger",
     label,
-    description: aborted
+    description: needsReload(failure)
       ? tr("mobile.feedback.changedMeanwhile")
       : (familySafeMessage(e) ??
         (isApiError(e) || e instanceof Error ? e.message : tr("mobile.feedback.wentWrong"))),

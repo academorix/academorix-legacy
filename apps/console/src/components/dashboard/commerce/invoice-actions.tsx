@@ -24,6 +24,8 @@ import { RecordPresence } from "../presence/record-presence";
 import { ReasonDialog } from "../reason-dialog";
 import { Bound, fieldErrors, money, useCommerceToasts } from "./kit";
 import { fieldHelp } from "../help/registry";
+import { moneyTotals } from "../labels";
+import { academyToday } from "../datetime";
 
 /*
  * Finance › Invoices writes: issue a one-off invoice, record a bank-transfer / cash payment
@@ -67,7 +69,7 @@ interface InvoiceData {
   currency: string;
 }
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => academyToday();
 
 function useInvoiceFlow() {
   const t = useT();
@@ -368,7 +370,17 @@ export function VoidInvoicesDialog({
   const one = invoices.length === 1 ? invoices[0]! : null;
   return (
     <ReasonDialog
-      body={t("console.commerce.invoices.void.body")}
+      body={
+        <>
+          <p>{t("console.commerce.invoices.void.body")}</p>
+          {/* A void moves money on the books: the confirmation names how much it writes off. */}
+          <p className="mt-2 font-medium">
+            {t("console.finance.r162.void.amount", {
+              amount: moneyTotals(invoices.map((i) => i.amountDue)),
+            })}
+          </p>
+        </>
+      }
       confirmLabel={
         one
           ? t("console.commerce.invoices.void.confirmOne")

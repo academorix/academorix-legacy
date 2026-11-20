@@ -117,7 +117,7 @@ export function MentionMenu({ mention }: { mention: ReturnType<typeof useMention
             key={`${h.kind}:${h.id}`}
             aria-selected={i === mention.active}
             className={`flex min-h-11 w-full items-center gap-2 rounded-control px-2 text-start sm:min-h-9 ${
-              i === mention.active ? "bg-default" : ""
+              i === mention.active ? "bg-surface-selected" : ""
             }`}
             role="option"
             type="button"

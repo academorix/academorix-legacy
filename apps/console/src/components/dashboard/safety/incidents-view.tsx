@@ -511,7 +511,7 @@ function IncidentDetail({ id }: { id: string | undefined }) {
                     aria-current={current ? "step" : undefined}
                     className={clsx(
                       "flex items-start gap-3 rounded-surface px-3 py-2",
-                      current ? "bg-surface-secondary" : undefined,
+                      current ? "bg-surface-selected" : undefined,
                     )}
                   >
                     <span
@@ -688,7 +688,7 @@ function IncidentPhotoLink({
   return url.data ? (
     <a
       aria-label={t("console.care.safety.incidents.photoA11y", { n })}
-      className={`${cls} hover:bg-surface-secondary`}
+      className={`${cls} hover:bg-surface-row-hover`}
       href={url.data.url}
       rel="noopener noreferrer"
       target="_blank"

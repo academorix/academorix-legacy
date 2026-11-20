@@ -82,7 +82,7 @@ function TodayRows({ fixtures }: { fixtures: readonly FixtureView[] }) {
         <li key={f.id}>
           <Link
             to={`/competition/match-live?fixture=${f.id}`}
-            className="flex items-center justify-between rounded-control border border-border bg-surface px-4 py-3 hover:bg-surface-secondary"
+            className="flex items-center justify-between rounded-control border border-border bg-surface px-4 py-3 hover:bg-surface-row-hover"
           >
             <span className="font-semibold">
               {f.home.name} · {f.away?.name}

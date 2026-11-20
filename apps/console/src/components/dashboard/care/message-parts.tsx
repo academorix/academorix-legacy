@@ -283,7 +283,7 @@ export function LinkCard({ link }: { link: LinkPreview }) {
         title: link.title,
         host: link.host,
       })}
-      className="flex gap-2.5 rounded-md border border-border bg-background p-2 hover:bg-surface-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+      className="flex gap-2.5 rounded-md border border-border bg-background p-2 hover:bg-surface-row-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
       href={link.url}
       rel="noopener noreferrer nofollow"
       target="_blank"

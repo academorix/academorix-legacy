@@ -147,7 +147,7 @@ function DigestPreview({
     userId as ReportScheduleView["recipients"][number]["userId"] | undefined,
   );
   return (
-    <div className="space-y-3 rounded-surface border border-separator bg-default/40 p-3">
+    <div className="space-y-3 rounded-surface border border-separator bg-surface p-3">
       {recipients.length > 1 ? (
         <div
           className="flex flex-wrap gap-1.5"

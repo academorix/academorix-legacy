@@ -362,7 +362,10 @@ export function DrawerFacts({
       {items.map((f) => (
         <div
           key={f.label}
-          className={clsx("rounded-surface bg-surface-secondary p-3", f.wide && "col-span-2")}
+          className={clsx(
+            "rounded-surface border border-separator bg-surface p-3",
+            f.wide && "col-span-2",
+          )}
         >
           <dt className="type-label text-muted">{f.label}</dt>
           <dd className="mt-1 type-small font-medium [overflow-wrap:anywhere]">{f.value}</dd>

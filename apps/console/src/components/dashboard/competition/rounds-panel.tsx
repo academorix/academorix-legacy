@@ -39,7 +39,7 @@ export function RoundsPanel({ d }: { d: CompetitionDetail }) {
           <li
             key={r.round}
             aria-current={r.round === current ? "step" : undefined}
-            className="flex flex-wrap items-center gap-2 rounded-control px-2 py-1.5 type-small data-[current=true]:bg-surface-secondary"
+            className="flex flex-wrap items-center gap-2 rounded-control px-2 py-1.5 type-small data-[current=true]:bg-surface-selected"
             data-current={r.round === current}
           >
             <span className="w-6 text-muted tabular-nums">{r.round}</span>

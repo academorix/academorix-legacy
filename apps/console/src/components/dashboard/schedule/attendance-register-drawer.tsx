@@ -290,8 +290,8 @@ function Register({ session }: { session: EventSummary }) {
                             className={clsx(
                               "grid size-11 place-items-center rounded-control border type-small font-semibold focus-visible:outline-2 focus-visible:outline-focus sm:size-9",
                               on
-                                ? "border-(--mark) bg-surface-secondary"
-                                : "border-separator text-muted hover:bg-surface-secondary",
+                                ? "border-(--mark) bg-surface-selected"
+                                : "border-separator text-muted hover:bg-surface-row-hover",
                               (submitted || !canTake) && "opacity-60",
                             )}
                             disabled={submitted || !canTake}

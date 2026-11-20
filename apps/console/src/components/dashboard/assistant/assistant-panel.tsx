@@ -658,7 +658,7 @@ function AssistantSurface({ variant }: { variant: "sheet" | "slot" }) {
         {ai && !ai.enabled ? (
           <section
             aria-labelledby="ai-off-title"
-            className="space-y-2 rounded-surface bg-surface-secondary px-4 py-3"
+            className="space-y-2 rounded-surface border border-separator bg-surface px-4 py-3"
             data-testid="ai-off"
           >
             <h3 className="type-small font-semibold" id="ai-off-title">

@@ -275,7 +275,7 @@ function MessageSearchHits({ q, onSelect }: { q: string; onSelect: (id: Id<"thre
         {search.data.items.slice(0, 5).map((h) => (
           <li key={`${h.threadId}-${h.messageId}`}>
             <button
-              className="block w-full rounded-control px-2 py-1.5 text-start hover:bg-surface-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+              className="block w-full rounded-control px-2 py-1.5 text-start hover:bg-surface-row-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
               type="button"
               onClick={() => onSelect(h.threadId)}
             >
@@ -354,7 +354,7 @@ function ThreadItem({
         aria-current={active ? "true" : undefined}
         className={clsx(
           "flex w-full items-start gap-3 px-4 py-3 text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus",
-          active ? "bg-accent-soft" : "hover:bg-surface-secondary/60",
+          active ? "bg-accent-soft" : "hover:bg-surface-row-hover",
         )}
         type="button"
         onClick={onOpen}
@@ -500,7 +500,7 @@ function ThreadAudience({ t, myUserId }: { t: ThreadDetail; myUserId: string | u
   return (
     <section
       aria-label={tr("console.care.care.messages.whoSees")}
-      className="space-y-2 rounded-surface border border-border bg-surface-secondary/50 p-3"
+      className="space-y-2 rounded-surface border border-border bg-surface p-3"
     >
       <p className="type-small flex items-center gap-1.5 font-medium">
         <ShieldCheck aria-hidden className="size-4 shrink-0" />
@@ -1021,7 +1021,7 @@ function ComposeBody({
                   .map((c) => (
                     <li key={c.userId} className="border-b border-border last:border-b-0">
                       <button
-                        className="block w-full px-3 py-2 text-start hover:bg-surface-secondary"
+                        className="block w-full px-3 py-2 text-start hover:bg-surface-row-hover"
                         type="button"
                         onClick={() => setPicked((xs) => [...xs, c])}
                       >

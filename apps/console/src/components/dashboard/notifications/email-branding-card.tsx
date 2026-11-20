@@ -97,7 +97,7 @@ export function EmailBrandingCard({ readOnly }: { readOnly: boolean }) {
           <FormSkeleton label={t("console.ops.notifications.emailBranding.loading")} rows={4} />
         ) : (
           <div className="overflow-hidden rounded-surface border border-separator">
-            <p className="type-small border-b border-separator bg-surface-secondary px-4 py-2">
+            <p className="type-small border-b border-separator bg-surface px-4 py-2">
               <span className="text-muted">
                 {t("console.ops.notifications.emailBranding.subject")}{" "}
               </span>

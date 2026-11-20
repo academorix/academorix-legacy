@@ -10,8 +10,6 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
 
-import { activeDebt } from "../../../ci/scripts/temporary-debts.mjs";
-
 import {
   allHelpKeys,
   FIELD_HELP_KEYS,
@@ -76,10 +74,5 @@ test("every live top-level page with a plain route has a help page", async () =>
   const missing = NAV_ITEMS.filter(
     (i) => i.status !== "soon" && !i.href.includes("?") && helpIdForPath(i.href) !== i.id,
   ).map((i) => i.id);
-  // Temporary, dated allowance (ci/scripts/temporary-debts.json, console-revamp, restore by 15 Dec 2026).
-  const allowed = activeDebt("console.help-pages")?.allow.missing ?? [];
-  assert.deepEqual(
-    missing.filter((id) => !allowed.includes(id)),
-    [],
-  );
+  assert.deepEqual(missing, []);
 });

@@ -97,11 +97,11 @@ with items that work without the page; the page only adds to them:
 | View | Reload ⌘R, Actual size ⌘0, Zoom in ⌘=, Zoom out ⌘-, Enter Full Screen | + Collapse or expand the sidebar ⌘B |
 | Go | not shown | Open the command centre ⌘K, Search ⇧⌘F, Ask the assistant ⌘J, Today's schedule, Reception, Switch academy ▸ (two or more) |
 | Window | Minimise, Zoom, Bring All to Front (macOS) | same |
-| Help | Academorix Help (browser), Keyboard shortcuts (greyed), Contact support (the landing's page), Privacy policy, Terms (browser); Windows / Linux: Check for updates… | Keyboard shortcuts enabled; Contact support opens the console's form |
+| Help | Academorix Help (browser), What's New (the changelog, browser), Keyboard shortcuts (greyed), Contact support (the landing's page), Privacy policy, Terms (browser); Windows / Linux: Check for updates… | Keyboard shortcuts enabled; Contact support opens the console's form |
 | Tray | Open, Sign in…, Open at login ✓, Check for Updates…, Quit | the academy and its unread count as a header; Open; Search, Today's schedule, Reception, Register an athlete (as allowed); Switch academy ▸; Pause notifications for 1 hour / until tomorrow ✓; Open at login ✓; Check for Updates…; Quit |
 | Dock (macOS) | the Dock's own rows only | Search, Today's schedule, Reception, Register an athlete, the academies |
 
-"What's New" is not in Help: the console has no way to open a release note on demand yet. "Pause
+Help → "What's New" opens the release notes (the landing's /resources/changelog) in the browser, signed in or not. "Pause
 notifications" is a local mute of native notifications only (kept for the run; signing out clears it).
 "Keep in the menu bar" (the welcome, and Preferences → This computer) hides the tray icon entirely.
 Switching academy from a menu sends `academy:<id>` back to the page, which calls
@@ -410,7 +410,7 @@ spctl --assess --type open --context context:primary-signature -v "$DMG"   # "ac
 A development identity (`ACADEMORIX_LOCAL_SIGN_IDENTITY`, staging builds only) is for testing on one
 Mac and is never distributed.
 
-## Release (backlog 3D.12, [ADR-0022](../../../docs/adr/0022-desktop-release-pipeline.md))
+## Release (backlog 3D.12; its decision record has no number yet, ADR-0022 is outbound webhooks)
 
 `.github/workflows/desktop-release.yml` builds macOS (universal) and Windows (x64 + arm64) with `tauri-action`
 (owner decision 3D.1 in [ADR-0013](../../../docs/adr/0013-desktop-app-scope.md); Linux later, its signing above stays ready)

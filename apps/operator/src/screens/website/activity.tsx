@@ -14,7 +14,7 @@ import {
   TriangleExclamation,
 } from "@gravity-ui/icons";
 import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
-import { Button, Tabs } from "@heroui/react";
+import { Button, Chip, Tabs } from "@heroui/react";
 import { useMemo, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router";
 
@@ -266,10 +266,10 @@ function ActivityTabs({
           <Tabs.Tab id="fallback">
             {w("tabFallback")}
             {count > 0 ? (
-              <span className="ms-1 inline-flex items-center gap-1 rounded-full bg-warning-soft px-1.5 text-xs tabular-nums text-warning-soft-foreground">
+              <Chip className="ms-1 tabular-nums" color="warning" size="sm" variant="soft">
                 <TriangleExclamation aria-hidden className="size-3" />
                 {count}
-              </span>
+              </Chip>
             ) : null}
             <Tabs.Indicator />
           </Tabs.Tab>

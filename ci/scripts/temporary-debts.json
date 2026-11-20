@@ -1,16 +1,4 @@
 {
-  "console.corner-ceiling": {
-    "owner": "console-revamp",
-    "reason": "Corner classes other than rounded-control / -surface / -full: 478 found after the merge, the ceiling was 475.",
-    "restoreBy": "2026-12-15",
-    "note": "Temporary, owner approved 17 Nov 2026 (relayed by the lead). Owner: console-revamp. Corner classes other than rounded-control / -surface / -full: 478 found after the merge, the ceiling was 475. Restore by 15 Dec 2026 (2026-12-15); after that date the check enforces its old value again. Old value: ceiling 475 (apps/console/scripts/typography-ratchet.test.mjs OTHER_CORNERS).",
-    "old": {
-      "ceiling": 475
-    },
-    "allow": {
-      "ceiling": 478
-    }
-  },
   "console.rounded-full": {
     "owner": "console-revamp",
     "reason": "rounded-full: 104 found after the merge, the ceiling was 101.",
@@ -21,66 +9,6 @@
     },
     "allow": {
       "ceiling": 104
-    }
-  },
-  "operator.rounded-full": {
-    "owner": "console-revamp",
-    "reason": "The Ops console has 9 rounded-full where the ceiling is 0.",
-    "restoreBy": "2026-12-15",
-    "note": "Temporary, owner approved 17 Nov 2026 (relayed by the lead). Owner: console-revamp. The Ops console has 9 rounded-full where the ceiling is 0. Restore by 15 Dec 2026 (2026-12-15); after that date the check enforces its old value again. Old value: ceiling 0 (apps/operator/worker/radius-ratchet.test.ts PILLS).",
-    "old": {
-      "ceiling": 0
-    },
-    "allow": {
-      "ceiling": 9
-    }
-  },
-  "console.help-pages": {
-    "owner": "console-revamp",
-    "reason": "The two new Venue pages (venue-bench, venue) have no help page yet.",
-    "restoreBy": "2026-12-15",
-    "note": "Temporary, owner approved 17 Nov 2026 (relayed by the lead). Owner: console-revamp. The two new Venue pages (venue-bench, venue) have no help page yet. Restore by 15 Dec 2026 (2026-12-15); after that date the check enforces its old value again. Old value: no nav item without a help page (apps/console/scripts/help-content.test.mjs).",
-    "old": {
-      "missing": []
-    },
-    "allow": {
-      "missing": ["venue-bench", "venue"]
-    }
-  },
-  "console.nav-descriptions.en": {
-    "owner": "language pass",
-    "reason": "The two new Venue nav items (venue-bench, venue) have no en description (nav.desc.<id>). The language work was deferred by the owner until everything else is finished.",
-    "restoreBy": "2026-12-15",
-    "note": "Temporary, owner approved 17 Nov 2026 (relayed by the lead). Owner: language pass. The two new Venue nav items (venue-bench, venue) have no en description (nav.desc.<id>). The language work was deferred by the owner until everything else is finished. Restore by 15 Dec 2026 (2026-12-15); after that date the check enforces its old value again. Old value: every grouped nav item has a en description (apps/console/scripts/nav-descriptions.test.mjs).",
-    "old": {
-      "missing": []
-    },
-    "allow": {
-      "missing": ["venue-bench", "venue"]
-    }
-  },
-  "console.nav-descriptions.ar": {
-    "owner": "language pass",
-    "reason": "The two new Venue nav items (venue-bench, venue) have no ar description (nav.desc.<id>). The language work was deferred by the owner until everything else is finished.",
-    "restoreBy": "2026-12-15",
-    "note": "Temporary, owner approved 17 Nov 2026 (relayed by the lead). Owner: language pass. The two new Venue nav items (venue-bench, venue) have no ar description (nav.desc.<id>). The language work was deferred by the owner until everything else is finished. Restore by 15 Dec 2026 (2026-12-15); after that date the check enforces its old value again. Old value: every grouped nav item has a ar description (apps/console/scripts/nav-descriptions.test.mjs).",
-    "old": {
-      "missing": []
-    },
-    "allow": {
-      "missing": ["venue-bench", "venue"]
-    }
-  },
-  "console.nav-descriptions.ru": {
-    "owner": "language pass",
-    "reason": "The two new Venue nav items (venue-bench, venue) have no ru description (nav.desc.<id>). The language work was deferred by the owner until everything else is finished.",
-    "restoreBy": "2026-12-15",
-    "note": "Temporary, owner approved 17 Nov 2026 (relayed by the lead). Owner: language pass. The two new Venue nav items (venue-bench, venue) have no ru description (nav.desc.<id>). The language work was deferred by the owner until everything else is finished. Restore by 15 Dec 2026 (2026-12-15); after that date the check enforces its old value again. Old value: every grouped nav item has a ru description (apps/console/scripts/nav-descriptions.test.mjs).",
-    "old": {
-      "missing": []
-    },
-    "allow": {
-      "missing": ["venue-bench", "venue"]
     }
   },
   "web.translated.ar": {

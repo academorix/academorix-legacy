@@ -8,6 +8,7 @@ import { EMAIL_LOCALES, type EmailLocale } from "@academorix/emails";
 import type { EntityManager } from "@mikro-orm/postgresql";
 
 import { formatInstant, type FamilyContext } from "./family-copy";
+import { publishedPlatformCopy } from "./platform-copy";
 import { NOTIFICATION_TEMPLATES } from "./templates";
 
 /*
@@ -175,7 +176,7 @@ export interface CopyContext {
 
 /**
  * The text one channel sends for a notification: the academy's published copy in the
- * recipient's language, else the producer's. `context` is only resolved when an override
+ * recipient's language, else the platform's published default, else the producer's. `context` is only resolved when an override
  * exists, so academies without overrides pay one indexed query and no cross-service call.
  */
 export async function renderCopy(
@@ -185,7 +186,9 @@ export async function renderCopy(
   context: () => Promise<CopyContext>,
 ): Promise<{ title: string; body: string; overridden: boolean }> {
   const key = `${n.category}.${n.kind}`;
-  const rows = await publishedCopy(em, key, channel);
+  // The academy's own published copy, else the platform's default wording (Ops), else the code's.
+  const own = await publishedCopy(em, key, channel);
+  const rows = own.length > 0 ? own : await publishedPlatformCopy(em, key, channel);
   if (rows.length === 0) {
     // Spec 058 E.29: kinds with built-in copy speak the recipient's language (en / ar / ru). A
     // seat-only booking notice shares the key but has no built-in wording: the producer's text.

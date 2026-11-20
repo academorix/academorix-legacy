@@ -1,6 +1,6 @@
 import type { AudienceView } from "@academorix/api";
 import { useAudiences } from "@academorix/api/react";
-import { Plus } from "@gravity-ui/icons";
+import { FileArrowUp, Plus } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { useMemo } from "react";
 import { useNavigate } from "react-router";
@@ -97,10 +97,19 @@ export function AudiencesView() {
       <PageHeader
         actions={
           mayManage ? (
-            <Button onPress={() => void navigate("/marketing/audiences/new")}>
-              <Plus aria-hidden className="size-4" />
-              {t("marketing.audience.new")}
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="secondary"
+                onPress={() => void navigate("/marketing/audiences/import")}
+              >
+                <FileArrowUp aria-hidden className="size-4" />
+                {t("marketing.import.open")}
+              </Button>
+              <Button onPress={() => void navigate("/marketing/audiences/new")}>
+                <Plus aria-hidden className="size-4" />
+                {t("marketing.audience.new")}
+              </Button>
+            </div>
           ) : null
         }
         description={t("marketing.audience.pageDescription")}

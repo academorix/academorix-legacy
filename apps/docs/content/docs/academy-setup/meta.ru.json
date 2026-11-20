@@ -1,4 +1,10 @@
 {
   "title": "Настройка академии",
-  "pages": ["structure", "seasons-and-teams", "sports-and-terminology", "settings"]
+  "pages": [
+    "structure",
+    "seasons-and-teams",
+    "sports-and-terminology",
+    "settings",
+    "facilities-and-hires"
+  ]
 }

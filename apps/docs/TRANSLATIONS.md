@@ -47,6 +47,7 @@ Page not found, Contact support, Light / Dark …) their wording is reused; the 
 | Academy setup: Seasons, age groups and teams | `academy-setup/seasons-and-teams.mdx` | needs native translation | needs native translation |
 | Academy setup: Sports and terminology | `academy-setup/sports-and-terminology.mdx` | needs native translation | needs native translation |
 | Academy setup: Settings and branding | `academy-setup/settings.mdx` | needs native translation | needs native translation |
+| Academy setup: Facilities and hires | `academy-setup/facilities-and-hires.mdx` | translated (2026-11-20, from the product's own help catalogue, Arabic reviewed there; Qossai reviews the wording) | needs native translation |
 | People and families: Athletes | `people-and-families/athletes.mdx` | needs native translation | needs native translation |
 | People and families: Registrations and trials | `people-and-families/registrations.mdx` | needs native translation | needs native translation |
 | People and families: Families and guardians | `people-and-families/families.mdx` | needs native translation | needs native translation |
@@ -60,6 +61,7 @@ Page not found, Contact support, Light / Dark …) their wording is reused; the 
 | Schedule and attendance: Bookings and session credits | `schedule-and-attendance/bookings-and-credits.mdx` | needs native translation | needs native translation |
 | Schedule and attendance: Competitions and matches | `schedule-and-attendance/competitions-and-matches.mdx` | translated (2026-11-20, from the product's own help catalogue, Arabic reviewed there; Qossai reviews the wording) | needs native translation |
 | Schedule and attendance: Reports and exports | `schedule-and-attendance/reports-and-exports.mdx` | translated (2026-11-20, from the product's own help catalogue, Arabic reviewed there; Qossai reviews the wording) | needs native translation |
+| Schedule and attendance: Boards, drills and curricula | `schedule-and-attendance/boards-drills-and-curricula.mdx` | translated (2026-11-20, from the product's own help catalogue, Arabic reviewed there; Qossai reviews the wording) | needs native translation |
 | Payments and invoices: Invoices and payment plans | `payments-and-invoices/invoices.mdx` | needs native translation | needs native translation |
 | Payments and invoices: Taking payments | `payments-and-invoices/taking-payments.mdx` | needs native translation | needs native translation |
 | Payments and invoices: Refunds and wallet credit | `payments-and-invoices/refunds.mdx` | needs native translation | needs native translation |

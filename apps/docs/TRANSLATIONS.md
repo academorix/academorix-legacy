@@ -71,11 +71,11 @@ Page not found, Contact support, Light / Dark …) their wording is reused; the 
 | Safeguarding and medical: Raising a safeguarding concern | `safety/raising-a-concern.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
 | Safeguarding and medical: Incidents and emergencies | `safety/incidents-and-emergencies.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
 | Safeguarding and medical: Consents and the access log | `safety/consents-and-access-log.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
-| The mobile app: Getting the app | `mobile-app/getting-the-app.mdx` | needs native translation | needs native translation |
-| The mobile app: The app for families | `mobile-app/families.mdx` | needs native translation | needs native translation |
-| The mobile app: The app for coaches and staff | `mobile-app/coaches.mdx` | needs native translation | needs native translation |
-| The mobile app: The app for athletes | `mobile-app/athletes.mdx` | needs native translation | needs native translation |
-| The mobile app: Notifications and preferences | `mobile-app/notifications.mdx` | needs native translation | needs native translation |
+| The mobile app: Getting the app | `mobile-app/getting-the-app.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
+| The mobile app: The app for families | `mobile-app/families.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
+| The mobile app: The app for coaches and staff | `mobile-app/coaches.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
+| The mobile app: The app for athletes | `mobile-app/athletes.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
+| The mobile app: Notifications and preferences | `mobile-app/notifications.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
 | Privacy and data: Where your data is stored | `privacy-and-data/where-data-is-stored.mdx` | needs native translation | needs native translation |
 | Privacy and data: AI features and your data | `privacy-and-data/ai.mdx` | needs native translation | needs native translation |
 | Privacy and data: Exporting or deleting your data | `privacy-and-data/your-data.mdx` | needs native translation | needs native translation |

@@ -53,3 +53,21 @@ test("the nav tree never navigates from a group header", () => {
   // Pages navigate through their `href`; groups have no href.
   assert.ok(/onAction=\{\(\) => setExpanded\(\(s\) => toggleGroup\(s, e\.id\)\)\}/.test(src));
 });
+
+test("the nav tree follows the route and the rail during render, not in an effect", () => {
+  const tree = readFileSync(
+    new URL("../src/components/dashboard/nav-tree.tsx", import.meta.url),
+    "utf8",
+  );
+  // A route change opens the current page's group (openForRoute), once per new route.
+  assert.match(
+    tree,
+    /if \(seenRoute !== routeKey\) \{\s*setSeenRoute\(routeKey\);\s*setExpanded\(\(s\) => openForRoute\(s, currentGroup\)\);/,
+  );
+  // Leaving the rail closes the flyout.
+  assert.match(
+    tree,
+    /if \(seenRail !== rail\) \{\s*setSeenRail\(rail\);\s*if \(!rail\) setFlyout\(null\);/,
+  );
+  assert.doesNotMatch(tree, /useEffect\(/);
+});

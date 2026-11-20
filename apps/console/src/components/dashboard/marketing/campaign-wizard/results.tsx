@@ -11,7 +11,7 @@ import { ArrowsRotateRight } from "@gravity-ui/icons";
 import { SummaryTable } from "@/components/platform";
 import { useT } from "@/lib/i18n";
 
-import { ErrorNote, RowsSkeleton } from "../../ui";
+import { PageState } from "@/components/platform/page-states";
 import { KpiStrip } from "../../analytics/kpi-strip";
 import { MetricKpi } from "../../analytics/metric-kpi";
 import { useChannelLabel, useFormatDateTime, useFormatNumber } from "../shared";
@@ -46,14 +46,37 @@ export function CampaignResultsPanel({
   timeZone?: string;
 }) {
   const t = useT();
+  const q = useCampaignResults(campaignId, { live });
+  return (
+    <PageState
+      error={q.error}
+      isPending={!q.data}
+      label={t("marketing.results.loading")}
+      onRetry={() => void q.refetch()}
+      rows={4}
+    >
+      {q.data ? <CampaignResultsBody data={q.data} live={live} timeZone={timeZone} /> : null}
+    </PageState>
+  );
+}
+
+type CampaignResultsData = NonNullable<ReturnType<typeof useCampaignResults>["data"]>;
+
+function CampaignResultsBody({
+  data,
+  live,
+  timeZone,
+}: {
+  data: CampaignResultsData;
+  live: boolean;
+  timeZone?: string;
+}) {
+  const t = useT();
   const n = useFormatNumber();
   const channel = useChannelLabel();
   const when = useFormatDateTime(timeZone);
-  const q = useCampaignResults(campaignId, { live });
-  if (q.isError) return <ErrorNote error={q.error} onRetry={() => void q.refetch()} />;
-  if (!q.data) return <RowsSkeleton label={t("marketing.results.loading")} rows={4} />;
-  const r = q.data.results;
-  const polling = live && (q.data.state === "sending" || q.data.state === "scheduled");
+  const r = data.results;
+  const polling = live && (data.state === "sending" || data.state === "scheduled");
   const channels = MARKETING_CHANNELS.filter((c) => r.byChannel[c]) as MarketingChannel[];
 
   return (
@@ -61,7 +84,7 @@ export function CampaignResultsPanel({
       <p className="type-small flex flex-wrap items-center gap-1.5 text-muted" aria-live="polite">
         {polling ? <ArrowsRotateRight aria-hidden className="size-3.5" /> : null}
         {polling ? `${t("marketing.results.live")} · ` : ""}
-        {t("marketing.results.updated", { time: when(q.data.updatedAt) })}
+        {t("marketing.results.updated", { time: when(data.updatedAt) })}
       </p>
       <KpiStrip label={t("marketing.results.metricsLabel")}>
         <MetricKpi label={t("marketing.results.recipients")} value={r.recipients} />
@@ -78,6 +101,62 @@ export function CampaignResultsPanel({
           />
         ))}
       </KpiStrip>
+
+      {data.ab ? (
+        <div className="space-y-1" data-testid="campaign-ab-results">
+          <p className="type-label text-muted">{t("marketing.ab.results")}</p>
+          <p className="type-small" aria-live="polite">
+            {data.ab.winner
+              ? t("marketing.ab.winnerIs", {
+                  key: data.ab.winner.toUpperCase(),
+                  metric: t.dynamic(`marketing.ab.metricName.${data.ab.metric}`, data.ab.metric),
+                })
+              : data.ab.decideAt
+                ? t("marketing.ab.decidesAt", { time: when(data.ab.decideAt) })
+                : t("marketing.ab.notStarted")}
+          </p>
+          <SummaryTable
+            caption={t("marketing.ab.results")}
+            columns={[
+              {
+                id: "variant",
+                header: t("marketing.ab.variantColumn"),
+                cell: (v) =>
+                  v.key === data.ab!.winner
+                    ? `${t("marketing.ab.variant", { key: v.key.toUpperCase() })} · ${t("marketing.ab.winner")}`
+                    : t("marketing.ab.variant", { key: v.key.toUpperCase() }),
+              },
+              {
+                id: "recipients",
+                header: t("marketing.results.recipients"),
+                align: "end",
+                cell: (v) => n(v.recipients),
+              },
+              {
+                id: "sent",
+                header: t("marketing.results.sent"),
+                align: "end",
+                cell: (v) => n(v.sent),
+              },
+              {
+                id: "metric",
+                header: t.dynamic(`marketing.ab.metricName.${data.ab.metric}`, data.ab.metric),
+                align: "end",
+                cell: (v) => n(v[data.ab!.metric]),
+              },
+              {
+                id: "rate",
+                header: t("marketing.ab.rate"),
+                align: "end",
+                cell: (v) => t("marketing.ab.percent", { n: Math.round(v.rate * 1000) / 10 }),
+              },
+            ]}
+            getRowId={(v) => v.key}
+            minWidth={480}
+            rows={data.ab.variants}
+          />
+        </div>
+      ) : null}
 
       {channels.length ? (
         <div className="space-y-1">
@@ -100,7 +179,7 @@ export function CampaignResultsPanel({
         </div>
       ) : null}
 
-      {q.data.recent.length ? (
+      {data.recent.length ? (
         <div className="space-y-1">
           <p className="type-label text-muted">{t("marketing.results.recent")}</p>
           <SummaryTable
@@ -135,7 +214,7 @@ export function CampaignResultsPanel({
             ]}
             getRowId={(row) => row.id}
             minWidth={520}
-            rows={q.data.recent}
+            rows={data.recent}
           />
         </div>
       ) : (

@@ -5,8 +5,10 @@ import type { SiteImage } from "./site-image";
 import {
   SITE_V2_LIMITS,
   publicSiteView,
+  isShareImagePicture,
   safePublicSiteView,
   siteImagesOf,
+  siteShareImageKeys,
   sitePublishProblems,
   siteSafetyProblems,
   upgradeSite,
@@ -417,5 +419,78 @@ describe("siteImagesOf", () => {
     (d.pages[0]!.sections[2] as SiteGallerySection).items.push(picture(3));
     expect(siteImagesOf(d).map((i) => i.key)).toEqual([KEY(1), KEY(2), KEY(3), KEY(4)]);
     expect(siteImagesOf(d, { shown: true }).map((i) => i.key)).toEqual([KEY(3), KEY(4)]);
+  });
+});
+
+describe("the share image (seo.ogImageKey)", () => {
+  const withShare = (site?: string | null, page?: string | null): SiteDocumentV2 => {
+    const d = doc();
+    d.seo = { ogImageKey: site, ogImage: "https://cdn.example/og.png" };
+    if (page !== undefined) d.pages[0]!.seo = { ogImageKey: page };
+    return d;
+  };
+
+  it("is a picture key of this website; anything else is refused on save", () => {
+    expect(siteSafetyProblems(withShare(KEY(9), KEY(8)))).toEqual([]);
+    expect(siteSafetyProblems(withShare("img_x"))).toContain(
+      "seo.ogImageKey: not a picture of this website",
+    );
+    expect(siteSafetyProblems(withShare(KEY(9), "https://cdn.example/a.png"))).toContain(
+      "pages[0].seo.ogImageKey: not a picture of this website",
+    );
+    // A coach's photo key is not a website picture either.
+    expect(siteSafetyProblems(withShare("stf_0000000001"))).toContain(
+      "seo.ogImageKey: not a picture of this website",
+    );
+    // Empty is fine, and the https address stays valid beside it.
+    expect(siteSafetyProblems(withShare(null))).toEqual([]);
+    expect(sitePublishProblems(withShare(KEY(9)))).toEqual([]);
+  });
+
+  it("lists the keys a document names, once, hidden pages only when asked", () => {
+    const d = withShare(KEY(9), KEY(8));
+    d.pages.push({
+      id: "hid",
+      path: "/hid",
+      title: { en: "Hid" },
+      hidden: true,
+      sections: [],
+      seo: { ogImageKey: KEY(7) },
+    });
+    d.pages.push({
+      id: "dup",
+      path: "/dup",
+      title: { en: "Dup" },
+      sections: [],
+      seo: { ogImageKey: KEY(9) },
+    });
+    expect(siteShareImageKeys(d)).toEqual([KEY(9), KEY(8), KEY(7)]);
+    expect(siteShareImageKeys(d, { shown: true })).toEqual([KEY(9), KEY(8)]);
+    expect(siteShareImageKeys({ ...doc(), seo: {} })).toEqual([]);
+  });
+
+  it("reaches the public view only while the service vouches for the picture", () => {
+    const d = withShare(KEY(9), KEY(8));
+    const asked: object[] = [];
+    const only9: SiteImageLookup = (img) => {
+      asked.push(img);
+      return img.key === KEY(9) ? { width: 1600, height: 900 } : null;
+    };
+    const v = publicSiteView(d, only9);
+    expect(v.seo.ogImageKey).toBe(KEY(9));
+    expect(v.pages[0]!.seo?.ogImageKey).toBeUndefined();
+    // The https address stays as the fallback either way.
+    expect(v.seo.ogImage).toBe("https://cdn.example/og.png");
+    // The lookup knows which calls are share pictures (it can refuse athletes there).
+    expect(asked.some((a) => isShareImagePicture(a))).toBe(true);
+    // No lookup, no picture: fail closed.
+    expect(publicSiteView(d).seo.ogImageKey).toBeUndefined();
+    expect(publicSiteView(d).seo.ogImage).toBe("https://cdn.example/og.png");
+  });
+
+  it("keeps a removed picture from breaking the safe projection", () => {
+    const r = safePublicSiteView(withShare(KEY(9)), () => null);
+    expect(r?.view.seo.ogImageKey).toBeUndefined();
+    expect(r?.dropped).toEqual([]);
   });
 });

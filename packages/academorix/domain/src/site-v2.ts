@@ -1189,6 +1189,10 @@ export function siteV2Problems(doc: SiteDocumentV2, opts: { complete: boolean })
         s.ogImage.length > SITE_LIMITS.url)
     )
       out.push(`${where}.ogImage: must be an https:// image address`);
+    // The share picture is one of the academy's own website pictures; who is in it is checked
+    // against the registered picture when publishing (marketing `requireShareImagesAllowed`).
+    if (s.ogImageKey !== undefined && s.ogImageKey !== null && !isDocumentImageKey(s.ogImageKey))
+      out.push(`${where}.ogImageKey: not a picture of this website`);
     if (s.noIndex !== undefined && typeof s.noIndex !== "boolean")
       out.push(`${where}.noIndex: must be yes or no`);
     // The Search Console code belongs to the whole site (Google verifies the home page).
@@ -2124,6 +2128,55 @@ export function siteDownloadsOf(
   return [...seen.values()];
 }
 
+/**
+ * The share picture keys a document names (pure): the whole site's and each page's, once per key,
+ * in document order. `shown` skips hidden pages (what a visitor could see); without it every
+ * stored key counts (for the purge and the publish check).
+ */
+export function siteShareImageKeys(doc: SiteDocumentV2, opts: { shown?: boolean } = {}): string[] {
+  const seen = new Set<string>();
+  const add = (s: SiteSeo | undefined) => {
+    if (s && isDocumentImageKey(s.ogImageKey)) seen.add(s.ogImageKey);
+  };
+  add(doc?.seo);
+  for (const p of Array.isArray(doc?.pages) ? doc.pages : []) {
+    if (opts.shown && p.hidden) continue;
+    add(p.seo);
+  }
+  return [...seen];
+}
+
+/**
+ * The picture shape the lookup is asked about for a share picture: nobody in it, which is the only
+ * kind the publish check lets through (the service still applies the strictest declaration it knows).
+ */
+export const shareImageAsPicture = (key: string): SiteImage => {
+  const img: SiteImage = { key, alt: {}, people: "none" };
+  SHARE_PICTURES.add(img);
+  return img;
+};
+
+const SHARE_PICTURES = new WeakSet<object>();
+
+/**
+ * True for a picture made by `shareImageAsPicture`: the lookup asked about a share picture, which
+ * is public only when the strictest declaration the service knows says nobody is in it (a picture
+ * that a section declares as athletes can still show there, never as a share card).
+ */
+export const isShareImagePicture = (img: object): boolean => SHARE_PICTURES.has(img);
+
+/**
+ * A seo block as it may leave the API: its public fields by name, and the share picture key only
+ * once the service vouches the picture is public now (a removed or withdrawn one just drops, and
+ * the renderer falls back to the address, the logo or the generated card).
+ */
+function publicSeo(s: SiteSeo, lookup: SiteImageLookup): SiteSeo {
+  const out = only(s, ["title", "description", "ogImage", "noIndex"]);
+  if (isDocumentImageKey(s.ogImageKey) && lookup(shareImageAsPicture(s.ogImageKey)))
+    out.ogImageKey = s.ogImageKey;
+  return out;
+}
+
 function only<T extends object>(o: T, keys: readonly string[]): T {
   const out: Record<string, unknown> = {};
   for (const k of keys)
@@ -2184,7 +2237,7 @@ export function publicSiteView(
         ...only(p, ["id", "path", "title"]),
         // The page's search fields by name, as the site-level seo: an unknown stored key never
         // reaches the public view (review L4).
-        ...(p.seo ? { seo: only(p.seo, ["title", "description", "ogImage", "noIndex"]) } : {}),
+        ...(p.seo ? { seo: publicSeo(p.seo, images) } : {}),
         sections: p.sections.flatMap((s) => {
           if (s.hidden || !Object.hasOwn(PUBLIC_KEYS, s.kind)) return [];
           const c = cleanSection(s, images, extras);
@@ -2192,7 +2245,7 @@ export function publicSiteView(
         }),
       })),
     seo: {
-      ...only(doc.seo ?? {}, ["title", "description", "ogImage", "noIndex"]),
+      ...publicSeo(doc.seo ?? {}, images),
       // Public by nature (it is in the page source); only a well-formed code leaves.
       ...(doc.seo?.googleVerification &&
       googleVerificationProblem(doc.seo.googleVerification) === null

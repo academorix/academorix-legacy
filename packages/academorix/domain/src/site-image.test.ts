@@ -130,6 +130,23 @@ describe("siteImageDeclarations", () => {
   });
 });
 
+describe("a share image counts as a use", () => {
+  it("keeps the picture from the purge as a declaration of nobody, and never narrows another", () => {
+    const m = siteImageDeclarations({
+      seo: { ogImageKey: "img_0000000005" },
+      pages: [
+        { seo: { ogImageKey: "img_0000000006" } },
+        { sections: [{ image: { key: "img_0000000006", alt: {}, people: "staff" } }] },
+      ],
+    });
+    expect(m.get("img_0000000005")).toEqual({ people: "none", athletes: [] });
+    expect(m.get("img_0000000006")?.people).toBe("staff");
+    // Not a picture key: ignored.
+    expect(siteImageDeclarations({ seo: { ogImageKey: "stf_0000000001" } }).size).toBe(0);
+    expect(siteImageDeclarations({ seo: { ogImageKey: "nope" } }).size).toBe(0);
+  });
+});
+
 describe("strictestDeclaration", () => {
   it("only ever widens", () => {
     expect(

@@ -139,7 +139,7 @@ export function strictestDeclaration(
  * Every picture anywhere in a value (a site document, draft or published, any shape), by key,
  * with the strictest declaration of all its occurrences (pure). A picture is an object whose `key`
  * is a site image key and whose `people` is a declaration; anything else is ignored. Used for the
- * purge (what a document still uses) and for the consent check (every tag of a key counts, hidden
+ * purge (what a document still uses, a share image included) and for the consent check (every tag of a key counts, hidden
  * occurrences included).
  */
 export function siteImageDeclarations(value: unknown): Map<string, SiteImageDeclaration> {
@@ -153,6 +153,13 @@ export function siteImageDeclarations(value: unknown): Map<string, SiteImageDecl
       return;
     }
     const o = v as Record<string, unknown>;
+    // A share image (`seo.ogImageKey`) is a use of the picture too: it keeps it from the purge.
+    // It declares nobody (publish refuses a picture of people), so it never narrows or widens.
+    if (isSiteImageKey(o.ogImageKey) && o.ogImageKey.startsWith("img_"))
+      out.set(
+        o.ogImageKey,
+        strictestDeclaration(out.get(o.ogImageKey), { people: "none", athletes: [] })!,
+      );
     if (isSiteImageKey(o.key) && isPeople(o.people)) {
       const tags = Array.isArray(o.athletes)
         ? o.athletes.filter((t): t is string => typeof t === "string")

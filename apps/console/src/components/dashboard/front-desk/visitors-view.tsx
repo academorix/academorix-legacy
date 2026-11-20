@@ -582,8 +582,10 @@ const visitorFlowOf = (t: T) =>
           { name: "company", label: t("console.rest.visitors.flow.company"), kind: "text" },
           {
             name: "purpose",
-            help: fieldHelp("visitor", "purpose"),
+            // ACA-1918: the help shows as the field description, not an "About Purpose" button, so
+            // the dialog has one control named for Purpose (the help is one short sentence).
             label: t("console.rest.visitors.col.purpose"),
+            description: t("help.field.visitor.purpose"),
             kind: "select",
             required: true,
             options: VISITOR_PURPOSES.map((p) => ({ id: p.code, label: p.label })),

@@ -334,7 +334,6 @@ export const FIELD_HELP_KEYS: readonly Pick<FieldHelpRef, "flow" | "field">[] = 
   { flow: "safetySettings", field: "requireCode" },
   { flow: "safetySettings", field: "codeLifetime" },
   { flow: "safetySettings", field: "alertUser" },
-  { flow: "visitor", field: "purpose" },
   { flow: "visitor", field: "nearMinors" },
   { flow: "visitor", field: "escort" },
   { flow: "trialSession", field: "capacity" },

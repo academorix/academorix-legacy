@@ -86,6 +86,8 @@
   "ai.status.notAllowed": "Не разрешено для этого ребёнка",
   "ai.status.paused": "Приостановлено · использовано {credits, plural, one {# кредит} few {# кредита} many {# кредитов} other {# кредита}}",
   "ai.status.thinking": "Думаю…",
+  "console.home.finance.collectedToday": "Получено сегодня",
+  "console.home.finance.todayNotServed": "Пока недоступно: поступления считаются по месяцам, а не по дням.",
   "ai.status.working": "В работе · {seconds} с",
   "assistant.tool.academy_trends": "Посмотрел показатели академии",
   "assistant.tool.ask_user": "Задал вам вопрос",

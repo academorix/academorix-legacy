@@ -86,6 +86,8 @@
   "ai.status.notAllowed": "غير مسموح لهذا الطفل",
   "ai.status.paused": "متوقف مؤقتًا · استُخدم {credits, plural, zero {# رصيد} one {رصيد واحد} two {رصيدان} few {# أرصدة} many {# رصيدًا} other {# رصيد}}",
   "ai.status.thinking": "يفكّر…",
+  "console.home.finance.collectedToday": "المُحصّل اليوم",
+  "console.home.finance.todayNotServed": "غير متاح بعد: تُعرض التحصيلات بالشهر وليس باليوم.",
   "ai.status.working": "يعمل · {seconds} ث",
   "assistant.tool.academy_trends": "قرأ اتجاهات الأكاديمية",
   "assistant.tool.ask_user": "طرح عليك سؤالًا",

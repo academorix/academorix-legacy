@@ -86,6 +86,8 @@
   "ai.status.notAllowed": "Not allowed for this child",
   "ai.status.paused": "Paused · {credits, plural, one {# credit} other {# credits}} used",
   "ai.status.thinking": "Thinking…",
+  "console.home.finance.collectedToday": "Collected today",
+  "console.home.finance.todayNotServed": "Not available yet: collections are reported by month, not by day.",
   "ai.status.working": "Working · {seconds}s",
   "assistant.tool.academy_trends": "Read the academy's trends",
   "assistant.tool.ask_user": "Asked you a question",

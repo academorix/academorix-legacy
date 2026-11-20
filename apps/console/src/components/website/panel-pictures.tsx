@@ -406,6 +406,101 @@ function LogoCard({
   );
 }
 
+// --- the share image ---------------------------------------------------------------------------
+
+/**
+ * The share image of the site or a page (`seo.ogImageKey`, SEO audit A5): one of the academy's own
+ * website pictures, chosen from the library or uploaded here through the same drawer, with the
+ * answer fixed to "nobody is in it" (a share card is shown on other people's platforms). The
+ * value is the picture's key, not a picture object: nothing else is stored.
+ */
+export function ShareImageField({
+  label,
+  value,
+  onChange,
+  crumb,
+  help,
+  ...lp
+}: LangProps & {
+  label: string;
+  value: string | null | undefined;
+  onChange: (key: string | null) => void;
+  crumb: string;
+  help?: string;
+}) {
+  const t = useT();
+  const service = useSitePictures();
+  const [open, setOpen] = useState(false);
+  const stored = value ? service?.pictures.data?.find((p) => p.key === value) : undefined;
+  const gone = !!stored?.removed || stored?.state === "failed";
+  const labelId = useId();
+  return (
+    <div aria-labelledby={labelId} className="grid gap-2" role="group">
+      <span className="type-small font-medium!" id={labelId}>
+        {label}
+      </span>
+      {value ? (
+        <div className="grid gap-3 rounded-surface border border-separator bg-surface p-3">
+          <div className="flex items-start gap-3">
+            <StoredThumb className="w-20" imageKey={value} />
+            <div className="grid min-w-0 flex-1 gap-1">
+              <span className="type-small">{t("console.website.picture.shareChosen")}</span>
+              <span className="type-caption text-muted">
+                {stored?.width && stored.height ? `${stored.width} × ${stored.height}` : ""}
+              </span>
+              <span className="flex flex-wrap gap-1">
+                <PictureState picture={stored} />
+              </span>
+            </div>
+          </div>
+          {gone ? (
+            <p className="type-caption text-muted">{t("console.website.picture.shareGone")}</p>
+          ) : null}
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" variant="secondary" onPress={() => setOpen(true)}>
+              <Picture aria-hidden />
+              {t("console.website.picture.chooseAnother")}
+            </Button>
+            <Button size="sm" variant="tertiary" onPress={() => onChange(null)}>
+              {t("console.website.picture.shareRemove")}
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <Button
+          className="justify-self-start"
+          isDisabled={!service}
+          size="sm"
+          variant="secondary"
+          onPress={() => setOpen(true)}
+        >
+          <Plus aria-hidden />
+          {t("console.website.picture.shareChoose")}
+        </Button>
+      )}
+      {!service ? (
+        <p className="type-caption text-muted">{t("console.website.picture.unavailable")}</p>
+      ) : help ? (
+        <p className="type-caption text-muted">{help}</p>
+      ) : null}
+      <PictureDrawer
+        nobody
+        crumb={crumb}
+        defaultLocale={lp.defaultLocale}
+        image={value ? { key: value, alt: {}, people: "none" } : null}
+        isOpen={open}
+        lang={lp.lang}
+        locales={[]}
+        onClose={() => setOpen(false)}
+        onUse={(next) => {
+          onChange(next.key);
+          setOpen(false);
+        }}
+      />
+    </div>
+  );
+}
+
 // --- the gallery's pictures -------------------------------------------------------------------
 
 /** The gallery's pictures: reorder by dragging, change or remove each, add up to 24. */
@@ -566,6 +661,7 @@ function PictureDrawer({
   crumb,
   locales,
   logo,
+  nobody,
   ...lp
 }: LangProps & {
   isOpen: boolean;
@@ -575,6 +671,8 @@ function PictureDrawer({
   crumb: string;
   locales: readonly SiteLocale[];
   logo?: { name: SiteText };
+  /** A share picture: it must show nobody, so only that is offered (no description, no tags). */
+  nobody?: boolean;
 }) {
   const width = useDrawerWidth("picture", "narrow", "standard");
   return (
@@ -587,6 +685,7 @@ function PictureDrawer({
           image={image}
           locales={locales}
           logo={logo}
+          nobody={nobody}
           onUse={onUse}
           {...lp}
         />
@@ -602,6 +701,7 @@ function DrawerBody({
   locales: _locales,
   widthButton,
   logo,
+  nobody,
   ...lp
 }: LangProps & {
   image: SiteImage | null;
@@ -609,6 +709,7 @@ function DrawerBody({
   crumb: string;
   locales: readonly SiteLocale[];
   logo?: { name: SiteText };
+  nobody?: boolean;
   /** The board's "Width: narrow. Change width" button. */
   widthButton: ReactNode;
 }) {
@@ -622,7 +723,9 @@ function DrawerBody({
   // A logo shows no one (nothing to declare); a picture chosen from the library was declared when
   // it was added, and keeps that declaration.
   const [picked, setPicked] = useState<SitePicture | null>(null);
-  const [shows, setShows] = useState<Shows | null>(logo ? "none" : (image?.people ?? null));
+  const [shows, setShows] = useState<Shows | null>(
+    logo || nobody ? "none" : (image?.people ?? null),
+  );
   const [confirmed, setConfirmed] = useState(!!logo || (!!image && image.people !== "athletes"));
   const [athletes, setAthletes] = useState<string[]>(image?.athletes ?? []);
   const [busy, setBusy] = useState(false);
@@ -635,7 +738,7 @@ function DrawerBody({
   const tagsOk =
     shows !== "athletes" || (athletes.length > 0 && athletes.length <= SITE_IMAGE_MAX_ATHLETES);
   const declared = shows !== null && shows !== "other" && (shows === "athletes" || confirmed);
-  const altOk = !!logo || !!alt[lp.defaultLocale]?.trim();
+  const altOk = !!logo || !!nobody || !!alt[lp.defaultLocale]?.trim();
   const refused = result?.consent && result.consent.shown < result.consent.tagged;
   const canUse = hasPicture && declared && tagsOk && altOk && !busy && !!service;
   const name = me ? me.user.preferredName || `${me.user.firstName} ${me.user.lastName}`.trim() : "";
@@ -796,14 +899,17 @@ function DrawerBody({
         {logo ? (
           <p className="type-caption text-muted">{t("console.website.picture.logoHelp")}</p>
         ) : null}
+        {nobody ? (
+          <p className="type-caption text-muted">{t("console.website.picture.shareHelp")}</p>
+        ) : null}
 
         {/* The academy's earlier pictures: the media library (the site's own picture store) */}
         {!file && !picked && !image ? (
-          <MediaLibrary logo={!!logo} selected={null} onPick={fromLibrary} />
+          <MediaLibrary logo={!!logo || !!nobody} selected={null} onPick={fromLibrary} />
         ) : null}
 
         {/* What visitors who can't see it hear */}
-        {logo ? null : (
+        {logo || nobody ? null : (
           <LangText
             {...lp}
             isRequired
@@ -816,7 +922,7 @@ function DrawerBody({
         )}
 
         {/* Who is in it */}
-        {logo || picked ? null : (
+        {logo || nobody || picked ? null : (
           <RadioGroup
             className="grid gap-2"
             value={shows ?? ""}

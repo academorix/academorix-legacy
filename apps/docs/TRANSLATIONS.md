@@ -62,10 +62,10 @@ Page not found, Contact support, Light / Dark …) their wording is reused; the 
 | Schedule and attendance: Competitions and matches | `schedule-and-attendance/competitions-and-matches.mdx` | translated (2026-11-20, from the product's own help catalogue, Arabic reviewed there; Qossai reviews the wording) | needs native translation |
 | Schedule and attendance: Reports and exports | `schedule-and-attendance/reports-and-exports.mdx` | translated (2026-11-20, from the product's own help catalogue, Arabic reviewed there; Qossai reviews the wording) | needs native translation |
 | Schedule and attendance: Boards, drills and curricula | `schedule-and-attendance/boards-drills-and-curricula.mdx` | translated (2026-11-20, from the product's own help catalogue, Arabic reviewed there; Qossai reviews the wording) | needs native translation |
-| Payments and invoices: Invoices and payment plans | `payments-and-invoices/invoices.mdx` | needs native translation | needs native translation |
-| Payments and invoices: Taking payments | `payments-and-invoices/taking-payments.mdx` | needs native translation | needs native translation |
-| Payments and invoices: Refunds and wallet credit | `payments-and-invoices/refunds.mdx` | needs native translation | needs native translation |
-| Payments and invoices: Memberships and pricing | `payments-and-invoices/memberships-and-pricing.mdx` | needs native translation | needs native translation |
+| Payments and invoices: Invoices and payment plans | `payments-and-invoices/invoices.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
+| Payments and invoices: Taking payments | `payments-and-invoices/taking-payments.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
+| Payments and invoices: Refunds and wallet credit | `payments-and-invoices/refunds.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
+| Payments and invoices: Memberships and pricing | `payments-and-invoices/memberships-and-pricing.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
 | Payments and invoices: Orders, discounts and returns | `payments-and-invoices/orders-discounts-and-returns.mdx` | translated (2026-11-20, from the product's own help catalogue, Arabic reviewed there; Qossai reviews the wording) | needs native translation |
 | Safeguarding and medical: What staff can and can't see | `safety/who-can-see-what.mdx` | needs native translation | needs native translation |
 | Safeguarding and medical: Raising a safeguarding concern | `safety/raising-a-concern.mdx` | needs native translation | needs native translation |

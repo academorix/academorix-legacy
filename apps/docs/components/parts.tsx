@@ -132,6 +132,9 @@ export function Screenshot({ lang, id }: { lang: Lang; id: ShotId }) {
   // Russian readers see the English capture (its words stay English) until Russian ones exist.
   const shotLang: Lang = shotExists(lang, "light", id) ? lang : "en";
   const has = shotExists(shotLang, "light", id);
+  // A published page never shows an empty frame: without its capture the figure is left out. The
+  // "not available yet" block shows only in development, so the missing capture is seen and fixed.
+  if (!has && process.env.NODE_ENV === "production") return null;
   return (
     <figure className="my-6">
       <div className="overflow-hidden rounded-[6px] border border-fd-border bg-(--surface) shadow-(--surface-shadow,0_1px_2px_rgb(0_0_0/0.06))">

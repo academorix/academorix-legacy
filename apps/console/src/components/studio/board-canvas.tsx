@@ -234,13 +234,14 @@ export const BoardCanvas = forwardRef<CanvasHandle, BoardCanvasProps>(
     }, [vb, size]);
 
     // Report zoom percentage back to parent (for the status bar)
+    const onZoom = props.onZoom;
     useEffect(() => {
-      if (!props.onZoom) return;
+      if (!onZoom) return;
       if (!size.w || !size.h) return;
       const fitScale = fitViewport(vb, size.w, size.h).scale;
       const percent = Math.round((view.scale / fitScale) * 100);
-      props.onZoom(percent);
-    }, [view.scale, vb, size.w, size.h, props.onZoom]);
+      onZoom(percent);
+    }, [view.scale, vb, size.w, size.h, onZoom]);
 
     useImperativeHandle(
       ref,
@@ -684,7 +685,6 @@ export const BoardCanvas = forwardRef<CanvasHandle, BoardCanvasProps>(
               const zy = patch?.y ?? z.y;
               const zw = patch?.w ?? z.w;
               const zh = patch?.h ?? z.h;
-              const zlabel = patch?.label !== undefined ? patch.label : z.label;
               const common = {
                 id: z.id,
                 fill: ZONE_PAINT[z.tone],

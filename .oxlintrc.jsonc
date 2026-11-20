@@ -61,6 +61,10 @@
     "react/use-memo": "warn",
     "react/preserve-manual-memoization": "warn",
     "react/globals": "warn",
+    // Render props (a column's `cell: (row) => …`, `header={(x) => …}`) are called as functions,
+    // never rendered as components, so they are allowed; a component defined inside render and
+    // drawn with JSX is still caught (lint report 17 Nov: 587 render props, no real case).
+    "react/no-unstable-nested-components": ["warn", { "allowAsProps": true }],
 
     // Vitest style rules: advice, not a gate.
     "vitest/no-conditional-expect": "warn",

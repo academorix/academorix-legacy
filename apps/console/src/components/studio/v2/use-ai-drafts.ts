@@ -9,7 +9,7 @@ import {
   type BoardContent,
   type StudioDraft,
 } from "@academorix/domain";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 
 /*
  * Academorix AI's drafts in this member's editor (ADR 0039 §4–6). Drafts live here, outside
@@ -66,8 +66,6 @@ export function useAiDrafts(): AiDrafts {
   const [objectives, setObjectives] = useState("");
   const [credits, setCredits] = useState(0);
   const [working, setWorking] = useState(false);
-  const draftsRef = useRef(drafts);
-  draftsRef.current = drafts;
 
   const fromSessionDraft = useCallback((r: StudioSessionDraft, board: BoardContent) => {
     setCredits((c) => c + 1);

@@ -3,6 +3,7 @@ import { useBlocker } from "react-router";
 
 import { ConfirmDialog } from "../crud/confirm-dialog";
 import { useDiscardSpec } from "./layer";
+import { useLatest } from "@/lib/use-latest";
 
 /*
  * The unsaved-changes guard for a full page editor that is not inside an overlay layer
@@ -30,9 +31,8 @@ const successful = (state: unknown) =>
   Boolean((state as { isSubmitSuccessful?: boolean } | null)?.isSubmitSuccessful);
 
 export function useLeaveGuard(dirty: boolean): LeaveGuard {
-  const dirtyRef = useRef(dirty);
+  const dirtyRef = useLatest(dirty);
   const discardSpec = useDiscardSpec();
-  dirtyRef.current = dirty;
   const released = useRef(false);
   const proceeding = useRef(false);
   const pending = useRef<(() => void) | null>(null);
@@ -56,14 +56,17 @@ export function useLeaveGuard(dirty: boolean): LeaveGuard {
     return () => window.removeEventListener("beforeunload", onUnload);
   }, [dirty]);
 
-  const guard = useCallback((action: () => void) => {
-    if (!dirtyRef.current) {
-      action();
-      return;
-    }
-    pending.current = action;
-    setAsking(true);
-  }, []);
+  const guard = useCallback(
+    (action: () => void) => {
+      if (!dirtyRef.current) {
+        action();
+        return;
+      }
+      pending.current = action;
+      setAsking(true);
+    },
+    [dirtyRef],
+  );
 
   const release = useCallback(() => {
     released.current = true;

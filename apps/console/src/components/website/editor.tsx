@@ -487,7 +487,7 @@ function EditorBody({
 }
 
 function PassThrough({ children }: { children: ReactNode }) {
-  return <>{children}</>;
+  return children;
 }
 
 /** The autosave's problems that need words above the editor (the top bar has the short form). */

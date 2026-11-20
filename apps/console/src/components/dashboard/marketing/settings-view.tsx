@@ -7,7 +7,7 @@ import {
 import { parseClock } from "@academorix/domain";
 import { CircleInfo } from "@gravity-ui/icons";
 import { Button, Description, FieldError, Input, Label, TextArea, TextField } from "@heroui/react";
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import { Link } from "react-router";
 
 import { useT } from "@/lib/i18n";
@@ -107,7 +107,12 @@ function SettingsForm({ settings }: { settings: MarketingSettingsView }) {
   const initial = useMemo(() => toDraft(settings), [settings]);
   const [d, setD] = useState<Draft>(initial);
   const [serverError, setServerError] = useState<string | null>(null);
-  useEffect(() => setD(initial), [initial]);
+  // New saved settings replace the draft (adjusted while rendering, not in an effect).
+  const [seenInitial, setSeenInitial] = useState(initial);
+  if (seenInitial !== initial) {
+    setSeenInitial(initial);
+    setD(initial);
+  }
   const readOnly = !settings.canEdit;
   const set = (k: keyof Draft) => (v: string) => {
     setD((x) => ({ ...x, [k]: v }));

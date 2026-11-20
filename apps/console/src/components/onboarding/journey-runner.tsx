@@ -108,7 +108,8 @@ export function JourneyRunner({
   const j = useJourney(journey, { surface: "console", cache: browserJourneyCache, scope });
   const ids = useMemo(() => steps.map((s) => s.id), [steps]);
   const [view, setView] = useState<{ step: StepId | "celebrate"; dir: 1 | -1 } | null>(null);
-  const started = useRef(Date.now());
+  // When the journey opened, read once in the state initialiser (never while rendering).
+  const [started] = useState(() => Date.now());
   /** Bumped when the guide applies answers: steps read their draft once, on mount. */
   const [revision, setRevision] = useState(0);
   /** True only when the run completed in this session, so the finish page celebrates once. */
@@ -119,16 +120,16 @@ export function JourneyRunner({
   const securityEnrolled = (security?.passkeys ?? 0) > 0 || security?.totp === true;
 
   // Resume once the run is known: the step last on screen, else the run's current step; the
-  // celebration when the run is complete.
-  useEffect(() => {
-    if (view || !j.run) return;
+  // celebration when the run is complete. A guarded set while rendering (no step on screen yet
+  // and the run known), so it runs once, and on the first render when the run is cached.
+  if (!view && j.run) {
     const at = resumeStep(j.run, lastStepOf(j.run));
     const target = at === "finish" ? "celebrate" : at;
     setView({
       step: target === "celebrate" || (target && ids.includes(target)) ? target! : ids[0]!,
       dir: 1,
     });
-  }, [j.run, view, ids]);
+  }
 
   // The journey route is the gate's "opened": nothing bounces a person who leaves on purpose.
   const runId = j.run?.runId ?? null;
@@ -192,10 +193,11 @@ export function JourneyRunner({
       return;
     }
     setFresh(true);
-    const startedAt = run.status !== "not_started" ? started.current : null;
+    const startedAt = run.status !== "not_started" ? started : null;
     track("onboarding_completed", {
       journey,
       steps_skipped: run.skipped.filter((s) => s !== from).length,
+      // oxlint-disable-next-line react/purity -- advance() runs from a step's completion handler, never while rendering
       duration_bucket: bucket(startedAt === null ? null : Date.now() - startedAt),
     });
     setView({ step: "celebrate", dir: 1 });

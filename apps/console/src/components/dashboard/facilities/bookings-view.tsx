@@ -51,6 +51,7 @@ import {
   useIamCan,
   wallToIso,
 } from "./kit";
+import { useNow } from "@/lib/use-now";
 
 /*
  * /schedule/bookings — Facility bookings (M11): internal holds and hires, next 60 days by
@@ -367,6 +368,7 @@ export function BookingsView() {
 // --- new booking ----------------------------------------------------------------------------------
 
 function NewBookingDrawer() {
+  const openedAt = useNow();
   const t = useT();
   const layer = useOverlayLayer();
   const facilities = useFacilities();
@@ -390,7 +392,7 @@ function NewBookingDrawer() {
   const tzOf = (resourceId: string) =>
     facilities.data?.facilities.find((f) => f.resource.id === resourceId)?.timeZone ?? academyZone;
 
-  const tomorrow = isoToWall(new Date(Date.now() + DAY).toISOString(), academyZone).slice(0, 10);
+  const tomorrow = isoToWall(new Date(openedAt + DAY).toISOString(), academyZone).slice(0, 10);
   const [initial] = useState<FacilityBookingValues>(() => ({
     resourceId: "",
     kind: "hire",

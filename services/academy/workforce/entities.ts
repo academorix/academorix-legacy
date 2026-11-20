@@ -250,7 +250,66 @@ export const TaskRow = defineEntity({
     state: p.text(),
     doneBy: publicIdRef("user").nullable(),
     doneAt: ts().nullable(),
+    /** The task template it came from (migration 5), or null. */
+    templateId: publicIdRef("workforceTaskTemplate").nullable(),
+    /** opening | closing when it is a line of a checklist; null for a plain task. */
+    checklist: p.text().nullable(),
+    /** The template line it came from (0-based), or null. */
+    position: p.integer().nullable(),
     createdBy: publicIdRef("user"),
+    createdAt: ts(),
+    updatedAt: ts(),
+  },
+});
+
+/**
+ * A task template (migration 5, ACA-937): a named, ordered list of task lines the academy reuses. Kind
+ * `tasks` is any set of duty tasks; `opening` / `closing` is one venue's checklist. Applying it writes
+ * one duty task per line on a shift. The academy's own words only; never a person or a child.
+ */
+export const TaskTemplateRow = defineEntity({
+  name: "TaskTemplateRow",
+  tableName: "workforce_task_templates",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("workforceTaskTemplate"),
+    ...tenantColumns(),
+    name: p.text(),
+    /** tasks | opening | closing */
+    kind: p.text(),
+    venueId: publicIdRef("resource").nullable(),
+    items: textArray(),
+    archivedAt: ts().nullable(),
+    createdBy: publicIdRef("user"),
+    createdAt: ts(),
+    updatedAt: ts(),
+    version: p.integer(),
+  },
+});
+
+/**
+ * One staff phone bound, or asked to be bound, to a staff account (W5). Only the PUBLIC half of the phone's key is kept, with a
+ * short fingerprint; no biometric value. One active phone per person; a manager decides.
+ */
+export const DeviceRow = defineEntity({
+  name: "DeviceRow",
+  tableName: "workforce_devices",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("workforceDevice"),
+    ...tenantColumns(),
+    staffId: publicIdRef("user"),
+    label: p.text(),
+    /** ios | android */
+    platform: p.text(),
+    publicKey: p.text(),
+    fingerprint: p.text(),
+    /** requested | active | rejected | revoked | replaced */
+    status: p.text(),
+    requestedAt: ts(),
+    decidedBy: publicIdRef("user").nullable(),
+    decidedAt: ts().nullable(),
+    decisionNote: p.text().nullable(),
     createdAt: ts(),
     updatedAt: ts(),
   },
@@ -267,6 +326,8 @@ export const ENTITIES = [
   LeaveBalanceRow,
   ClockEventRow,
   TaskRow,
+  TaskTemplateRow,
+  DeviceRow,
 ];
 export type ShiftEntity = InferEntity<typeof ShiftRow>;
 export type TemplateEntity = InferEntity<typeof TemplateRow>;
@@ -278,3 +339,5 @@ export type LeaveRequestEntity = InferEntity<typeof LeaveRequestRow>;
 export type LeaveBalanceEntity = InferEntity<typeof LeaveBalanceRow>;
 export type ClockEventEntity = InferEntity<typeof ClockEventRow>;
 export type TaskEntity = InferEntity<typeof TaskRow>;
+export type TaskTemplateEntity = InferEntity<typeof TaskTemplateRow>;
+export type DeviceEntity = InferEntity<typeof DeviceRow>;

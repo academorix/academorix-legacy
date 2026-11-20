@@ -1,4 +1,10 @@
 {
   "title": "الأشخاص والعائلات",
-  "pages": ["athletes", "registrations", "families", "staff-and-credentials"]
+  "pages": [
+    "athletes",
+    "registrations",
+    "families",
+    "staff-and-credentials",
+    "announcements-and-messages"
+  ]
 }

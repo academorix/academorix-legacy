@@ -33,6 +33,7 @@ export const PAGE_ICONS: Record<string, HelpPictogram> = {
   "people-and-families/athletes": "athlete",
   "people-and-families/families": "guardian",
   "people-and-families/registrations": "ui-plus",
+  "people-and-families/announcements-and-messages": "message",
   "people-and-families/staff-and-credentials": "coach",
   "schedule-and-attendance/sessions": "session",
   "schedule-and-attendance/competitions-and-matches": "sport-football",

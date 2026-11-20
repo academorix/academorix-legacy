@@ -5,7 +5,7 @@ import { Eye } from "lucide-react-native";
 import { Text, View } from "react-native";
 
 import { splitName } from "@/components/safety/labels";
-import { Avatar } from "@/components/ui/avatar";
+import { StaffAvatar } from "@/components/ui/staff-avatar";
 import { Empty } from "@/components/ui/empty";
 import { Pill } from "@/components/ui/pill";
 import { QueryState, Screen } from "@/components/ui/screen";
@@ -47,6 +47,7 @@ const RESOURCE_KEYS: Record<AccessResource, AcademorixMessageKey> = {
   documents: "mobile.safety.access.resource.documents",
   incident: "mobile.safety.access.resource.incident",
   safeguarding_case: "mobile.safety.access.resource.safeguardingCase",
+  ai_draft: "mobile.safety.access.resource.aiDraft",
 };
 
 /** "Who viewed my child's data": a summary by person, then every entry with its reason. */
@@ -77,7 +78,8 @@ export default function AccessLogScreen() {
                     const { firstName, lastName } = splitName(s.actorName);
                     return (
                       <Card key={s.actorUserId} className="flex-row items-start gap-3">
-                        <Avatar
+                        <StaffAvatar
+                          userId={s.actorUserId}
                           role={avatarRoleFor(s.actorRole)}
                           firstName={firstName}
                           lastName={lastName}

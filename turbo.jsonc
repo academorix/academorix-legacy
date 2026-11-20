@@ -1,0 +1,61 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "ui": "tui",
+  // Turbo's strict env mode drops variables a task does not declare. CI's self-hosted runners put Chromium in the runner's own
+  // temp folder (PLAYWRIGHT_BROWSERS_PATH, set in the Chromium step); without passing it through, the pitch build looked in
+  // ~/.cache/ms-playwright and failed on runners with a fresh home (box 2, 18 Nov). The same filter dropped XDG_CACHE_HOME and
+  // ENCORE_INSTALL (set by .github/actions/encore-cli), so `encore gen wrappers` inside a turbo task went back to the shared
+  // daemon in ~/.cache/encore: "dialing daemon: context deadline exceeded" again. Pass-through does not change cache keys.
+  "globalPassThroughEnv": ["PLAYWRIGHT_BROWSERS_PATH", "XDG_CACHE_HOME", "ENCORE_INSTALL"],
+  "globalDependencies": [
+    "tsconfig.base.json",
+    ".oxlintrc.jsonc",
+    ".oxfmtrc.jsonc",
+    "ci/scripts/check-rtl.mjs",
+    "ci/scripts/check-illustrations.mjs",
+    "ci/scripts/illustration-allowlist.json",
+  ],
+  "boundaries": {
+    "tags": {
+      "lib": {
+        "dependencies": { "deny": ["app"] },
+        "dependents": { "allow": ["app", "lib"] },
+      },
+    },
+  },
+  "tasks": {
+    "dev": {
+      "cache": false,
+      "persistent": true,
+    },
+    "build": {
+      "dependsOn": ["^build"],
+      "outputs": ["dist/**", ".expo/**", ".next/**", "!.next/cache/**", ".open-next/**"],
+    },
+    "typecheck": {
+      "dependsOn": ["^build"],
+    },
+    "test": {
+      "dependsOn": ["^build"],
+    },
+    "e2e": {
+      "dependsOn": ["build"],
+      "outputs": ["test-results/**"],
+    },
+    "lint": {
+      "outputs": [],
+    },
+    "format:check": {
+      "outputs": [],
+    },
+    "format": {
+      "cache": false,
+    },
+    "gen:client": {
+      "cache": false,
+    },
+    "gen:client:check": {
+      "cache": false,
+    },
+  },
+}

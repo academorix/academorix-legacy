@@ -45,6 +45,8 @@ export const RECORD_KINDS = [
   "lineup",
   "invoice",
   "order",
+  // The match on screen ("Ask about this match", `ai.video.ask`).
+  "fixture",
 ] as const;
 export type AssistantRecordKind = (typeof RECORD_KINDS)[number];
 
@@ -188,6 +190,8 @@ const KIND_NOUN_KEY: Record<AssistantRecordKind, AcademorixMessageKey> = {
   lineup: "mobile.labels.assistant.kind.lineup",
   invoice: "mobile.labels.assistant.kind.invoice",
   order: "mobile.labels.assistant.kind.order",
+  // The match on screen ("Ask about this match", `ai.video.ask`).
+  fixture: "mobile.labels.assistant.kind.fixture",
 };
 
 /** `"yes"` when the English possessive is just an apostrophe ("James'"), else `"no"`. */

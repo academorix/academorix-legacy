@@ -1,0 +1,40 @@
+{
+  "$comment": "Machine faults that earn ONE automatic retry of the failed job (owner, 18 Nov 2026: 'factory OK'). A job whose log matches none of these is never retried. A second failure is real. Adding or widening an entry is a pull request the lead reads. Patterns are JavaScript regular expressions, matched case-sensitively against the failed job's log.",
+  "faults": [
+    {
+      "id": "encore-daemon-dial",
+      "pattern": "dialing daemon: context deadline exceeded",
+      "what": "the Encore daemon did not start in time on a shared runner"
+    },
+    {
+      "id": "encore-daemon-eof",
+      "pattern": "error: error reading from server: EOF",
+      "what": "the Encore daemon closed the connection while starting"
+    },
+    {
+      "id": "encore-sql-container-killed",
+      "pattern": "could not start sql database as docker container: .*signal: killed",
+      "what": "the test database container was killed while starting (memory pressure on the runner)"
+    },
+    {
+      "id": "runner-shutdown",
+      "pattern": "The runner has received a shutdown signal",
+      "what": "the runner service was stopped during the job"
+    },
+    {
+      "id": "pnpm-self-installer",
+      "pattern": "Something went wrong, self-installer exits with code 1",
+      "what": "pnpm's self-installer failed before any project code ran"
+    },
+    {
+      "id": "apt-lock",
+      "pattern": "flock: cannot open lock file /tmp/academorix-ci-apt\\.lock",
+      "what": "the shared apt lock file was not writable for this runner user"
+    },
+    {
+      "id": "playwright-browser-missing",
+      "pattern": "Executable doesn't exist at .*ms-playwright",
+      "what": "the Playwright browser was not installed for this runner user"
+    }
+  ]
+}

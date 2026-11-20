@@ -67,7 +67,7 @@ describe("ops console platform modules (ops-platform.ts)", () => {
       {
         userId: W.operator.userID,
         idempotencyKey: idem(),
-        capabilities: ["support", "roster", "releases"],
+        capabilities: ["support", "roster", "platform_config", "billing", "releases"],
         reason: "Release manager for launch week",
       },
       as,
@@ -117,7 +117,7 @@ describe("ops console platform modules (ops-platform.ts)", () => {
         {
           userId: W.operator.userID,
           idempotencyKey: idem(),
-          capabilities: ["support", "roster", "billing"],
+          capabilities: ["support", "roster", "superuser"],
           reason: "Unknown capability is refused",
         },
         as,

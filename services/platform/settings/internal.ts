@@ -11,9 +11,11 @@ import { api, APIError } from "encore.dev/api";
 
 import type { AuthData } from "../../lib/auth-data";
 import { caller, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { publishChanged } from "./audit-publish";
 import { parseSelector } from "./chain";
+import { platformHistory } from "./history";
+import { isOperator } from "./operator";
 import { getOrm } from "./orm";
 import { effectiveSet } from "./read";
 import { definitionOf, REGISTRY } from "./registry";
@@ -67,7 +69,10 @@ export const copyTenantValuesInternal = api(
     guard(async () => {
       const a = tenantCaller();
       if (req.sourceTenantId === a.tenantID)
-        throw APIError.invalidArgument("source and target are the same academy");
+        throw coded.invalidArgument(
+          "settings_source_and_target_are_same_academy",
+          "source and target are the same academy",
+        );
       const sourceUuid = fromPublicId("tenant", req.sourceTenantId); // malformed: invalid_argument
       const list = `{${copyableKeys().join(",")}}`;
       const sql = `SELECT key, value FROM scope_values
@@ -124,11 +129,18 @@ export const userValuesInternal = api(
   { expose: false, auth: true, method: "POST", path: "/internal/settings/user-values" },
   async (req: { keys: string[] }): Promise<{ entries: UserValueWire[] }> =>
     guard(async () => {
-      if (req.keys.length > 50) throw APIError.invalidArgument("50 keys per call at most");
+      if (req.keys.length > 50)
+        throw coded.invalidArgument(
+          "settings_50_keys_per_call_at_most",
+          "50 keys per call at most",
+        );
       const defs = req.keys.map(definitionOf);
       for (const d of defs)
         if (d.sensitivity !== "public" || d.perTenantUser || !d.scopes.includes("user"))
-          throw APIError.invalidArgument(`${d.key} is not a public user-scope setting`);
+          throw coded.invalidArgument(
+            "settings_is_not_public_user_scope_setting",
+            `${d.key} is not a public user-scope setting`,
+          );
       const a = caller();
       const rows = await withGlobal(await getOrm(), (em) =>
         em.execute<{ key: string; value: unknown; updated_at: Date }[]>(
@@ -145,6 +157,91 @@ export const userValuesInternal = api(
             value: r ? r.value : d.default,
             stored: !!r,
             updatedAt: r ? new Date(r.updated_at).toISOString() : null,
+          };
+        }),
+      };
+    }),
+);
+
+export interface MemberAnswersRequest {
+  /** ten_… — named by the calling service from its caller's session, never a client. */
+  tenantId: string;
+  /** A public per-academy user key (`perTenantUser`), e.g. `marketing.website.showMe`. */
+  key: string;
+  /** usr_… — at most 50. */
+  userIds: string[];
+}
+
+export interface MemberAnswerWire {
+  userId: string;
+  /** The member's own stored answer, or null when they never answered (the default applies). */
+  value: unknown;
+  /** When they last answered; null when never. */
+  at: string | null;
+}
+
+/**
+ * The only keys `memberAnswers` reads. It answers as the system for any member of an academy, so
+ * the list is closed: a key joins it only when a service has to read other members' own answers
+ * to it (the website reads each coach's "Show me on the academy website"). Never a consent,
+ * privacy, medical or AI key.
+ */
+export const MEMBER_ANSWER_KEYS = ["marketing.website.showMe"] as const;
+
+/** True when `memberAnswers` may read `key` (an exact match: no prefix, no case folding). */
+export const memberAnswerKeyAllowed = (key: unknown): boolean =>
+  typeof key === "string" && (MEMBER_ANSWER_KEYS as readonly string[]).includes(key);
+
+/**
+ * Several members' own answers to one public per-academy user key, with when they answered
+ * (the Website editor's coach chips: "Shown", "Asked, waiting", "Said no"). Read as the system
+ * for one academy: only stored values, never another academy's, never a pii or secret key, and
+ * only the keys in `MEMBER_ANSWER_KEYS`.
+ */
+export const memberAnswers = api(
+  { expose: false, method: "POST", path: "/internal/settings/member-answers" },
+  async (req: MemberAnswersRequest): Promise<{ answers: MemberAnswerWire[] }> =>
+    guard(async () => {
+      if (!memberAnswerKeyAllowed(req.key))
+        throw coded.invalidArgument(
+          "settings_is_not_public_user_scope_setting",
+          "That setting's answers are not readable this way",
+        );
+      if (req.userIds.length > 50)
+        throw coded.invalidArgument(
+          "settings_50_keys_per_call_at_most",
+          "50 members per call at most",
+        );
+      const d = definitionOf(req.key);
+      if (d.sensitivity !== "public" || !d.perTenantUser)
+        throw coded.invalidArgument(
+          "settings_is_not_public_user_scope_setting",
+          `${d.key} is not a public user-scope setting`,
+        );
+      const users = [...new Set(req.userIds)].flatMap((id) => {
+        try {
+          return [{ id, uuid: fromPublicId("user", id) }];
+        } catch {
+          return [];
+        }
+      });
+      if (!users.length) return { answers: [] };
+      const rows = await withTenant(await getOrm(), { tenantID: req.tenantId }, (em) =>
+        em.execute<{ scope_ref: string; value: unknown; updated_at: Date }[]>(
+          `SELECT scope_ref, value, updated_at FROM scope_values
+            WHERE tenant_id = ?::uuid AND scope_kind = 'user' AND key = ? AND NOT cleared
+              AND scope_ref = ANY(?::text[])`,
+          [fromPublicId("tenant", req.tenantId), d.key, `{${users.map((u) => u.uuid).join(",")}}`],
+        ),
+      );
+      const byUser = new Map(rows.map((r) => [r.scope_ref, r]));
+      return {
+        answers: users.map((u) => {
+          const r = byUser.get(u.uuid);
+          return {
+            userId: u.id,
+            value: r ? r.value : null,
+            at: r ? new Date(r.updated_at).toISOString() : null,
           };
         }),
       };
@@ -174,11 +271,17 @@ export const tenantValues = api(
   async (req: TenantValuesRequest): Promise<TenantValuesResponse> =>
     guard(async () => {
       if (req.tenantIds.length > 50)
-        throw APIError.invalidArgument("50 academies per call at most");
+        throw coded.invalidArgument(
+          "settings_50_academies_per_call_at_most",
+          "50 academies per call at most",
+        );
       const defs = req.keys.map(definitionOf);
       for (const d of defs)
         if (d.sensitivity !== "public")
-          throw APIError.invalidArgument(`${d.key} is not a public setting`);
+          throw coded.invalidArgument(
+            "settings_is_not_public_setting",
+            `${d.key} is not a public setting`,
+          );
       const tenants: TenantValuesResponse["tenants"] = [];
       for (const tenantId of new Set(req.tenantIds)) {
         // Server-built reader for one academy's tenant scope: no grants, no user values.
@@ -192,6 +295,87 @@ export const tenantValues = api(
       return { tenants };
     }),
 );
+
+/**
+ * The platform-scope values of public keys (the stored platform value, else the default), for
+ * work that has no academy behind it: identity's authHandler reading the operator session
+ * policy. System-only; pii and secret keys are refused, and a key that has no platform scope is
+ * `invalid_argument`.
+ */
+export const platformValues = api(
+  { expose: false, method: "POST", path: "/internal/settings/platform-values" },
+  async (req: { keys: string[] }): Promise<{ values: Record<string, unknown> }> =>
+    guard(async () => {
+      const defs = req.keys.map(definitionOf);
+      for (const d of defs)
+        if (d.sensitivity !== "public" || !(d.scopes as readonly string[]).includes("platform"))
+          throw coded.invalidArgument(
+            "settings_is_not_public_setting",
+            `${d.key} is not a public platform setting`,
+          );
+      const rows = await withGlobal(await getOrm(), (em) =>
+        em.execute<{ key: string; value: unknown }[]>(
+          `SELECT key, value FROM platform_values WHERE key = ANY(?::text[]) AND NOT cleared`,
+          [`{${defs.map((d) => d.key).join(",")}}`],
+        ),
+      );
+      const stored = new Map(rows.map((r) => [r.key, r.value]));
+      return {
+        values: Object.fromEntries(
+          defs.map((d) => [d.key, stored.has(d.key) ? stored.get(d.key) : d.default]),
+        ),
+      };
+    }),
+);
+
+/**
+ * The platform layer's change history across keys, for the operator's Change history (support
+ * composes it with config's and its own trail). The caller's AuthData must carry operator
+ * authority; values are the masked ones the history stores.
+ */
+export const platformHistoryInternal = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/settings/platform-history" },
+  async (req: {
+    key?: string;
+    actorId?: string;
+    limit?: number;
+  }): Promise<{ entries: PlatformHistoryWire[] }> =>
+    guard(async () => {
+      if (!isOperator(caller()))
+        throw coded.permissionDenied(
+          "settings_platform_settings_are_for_operators",
+          "platform settings are for operators",
+        );
+      const rows = await platformHistory({
+        key: req.key ?? null,
+        actor: req.actorId ?? null,
+        limit: req.limit ?? 200,
+      });
+      const text = (v: unknown) => (v === null || v === undefined ? null : JSON.stringify(v));
+      return {
+        entries: rows.map((r) => ({
+          key: r.key,
+          before: text(r.before),
+          after: text(r.after),
+          version: r.version,
+          actorId: r.actor,
+          at: r.at,
+          reason: r.reason,
+        })),
+      };
+    }),
+);
+
+export interface PlatformHistoryWire {
+  key: string;
+  /** JSON text of the masked value before / after (null = none / reset). */
+  before: string | null;
+  after: string | null;
+  version: number;
+  actorId: string;
+  at: string;
+  reason: string | null;
+}
 
 const SYSTEM_READER = "00000000-0000-7000-8000-000000000000";
 
@@ -244,9 +428,13 @@ export const readSecret = api(
 /** The secret key `req.key`, refused unless `req.caller` is the module that declared it. */
 function ownSecret(req: ReadSecretRequest) {
   const def = definitionOf(req.key);
-  if (def.sensitivity !== "secret") throw APIError.invalidArgument(`${req.key} is not a secret`);
+  if (def.sensitivity !== "secret")
+    throw coded.invalidArgument("settings_is_not_secret", `${req.key} is not a secret`);
   if (def.module !== req.caller)
-    throw APIError.permissionDenied(`${req.key} is readable by ${def.module} only`);
+    throw coded.permissionDenied(
+      "settings_is_readable_by_only",
+      `${req.key} is readable by ${def.module} only`,
+    );
   return def;
 }
 
@@ -332,7 +520,10 @@ export const importModuleSecret = api(
     guard(async () => {
       const def = ownSecret(req);
       if (!req.value.trim() || req.value.length > 8192)
-        throw APIError.invalidArgument(`${def.key} needs a non-empty value`);
+        throw coded.invalidArgument(
+          "settings_needs_non_empty_value",
+          `${def.key} needs a non-empty value`,
+        );
       return withTenant(await getOrm(), { tenantID: req.tenantId }, async (em) => {
         const ciphertext = await sealSecret(em, req.tenantId, def.key, req.value);
         const rows = await em.execute<{ seq: string }[]>(
@@ -366,7 +557,10 @@ export const tenantValuesInternal = api(
   async (req: { tenantId: string; prefix: string }): Promise<{ entries: TenantValueWire[] }> =>
     guard(async () => {
       if (!/^[a-z][a-zA-Z0-9]*\.$/.test(req.prefix))
-        throw APIError.invalidArgument("prefix must be a module prefix such as `marketing.`");
+        throw coded.invalidArgument(
+          "settings_prefix_must_be_module_prefix_such",
+          "prefix must be a module prefix such as `marketing.`",
+        );
       const defs = Object.values(REGISTRY).filter((d) => d.key.startsWith(req.prefix));
       const keys = `{${defs.map((d) => d.key).join(",")}}`;
       const orm = await getOrm();
@@ -435,12 +629,16 @@ export interface LegacyOverrideRow {
 function legacyKey(row: LegacyOverrideRow) {
   const def = definitionOf(row.key);
   const scope = row.layer === "global" ? "platform" : row.layer;
-  if (row.layer === "node" && !row.nodeId) throw APIError.invalidArgument("node rows need nodeId");
+  if (row.layer === "node" && !row.nodeId)
+    throw coded.invalidArgument("settings_node_rows_need_nodeid", "node rows need nodeId");
   if (!(def.scopes as readonly string[]).includes(scope))
-    throw APIError.invalidArgument(`${row.key} cannot be set at the ${scope} scope`);
+    throw coded.invalidArgument(
+      "settings_cannot_be_set_at_scope",
+      `${row.key} cannot be set at the ${scope} scope`,
+    );
   if (row.value !== null) {
     const why = checkValue(def, row.value);
-    if (why) throw APIError.invalidArgument(`${row.key} ${why}`);
+    if (why) throw coded.invalidArgument("settings_invalid_argument", `${row.key} ${why}`);
   }
   return { def, scope };
 }
@@ -454,7 +652,11 @@ export const importLegacyOverrides = api(
     actor?: string;
   }): Promise<{ written: number; unchanged: number }> =>
     guard(async () => {
-      if (req.rows.length > 1000) throw APIError.invalidArgument("1000 rows per batch at most");
+      if (req.rows.length > 1000)
+        throw coded.invalidArgument(
+          "settings_1000_rows_per_batch_at_most",
+          "1000 rows per batch at most",
+        );
       for (const r of req.rows) legacyKey(r);
       const orm = await getOrm();
       let written = 0;
@@ -512,7 +714,11 @@ export const importLegacyOverrides = api(
             return Number(out!.seq);
           });
         } else {
-          if (!row.tenantId) throw APIError.invalidArgument("tenant rows need tenantId");
+          if (!row.tenantId)
+            throw coded.invalidArgument(
+              "settings_tenant_rows_need_tenantid",
+              "tenant rows need tenantId",
+            );
           const tenantUuid = fromPublicId("tenant", row.tenantId);
           const kind = scope === "node" ? "node" : "tenant";
           const ref = scope === "node" ? fromPublicId("scope", row.nodeId ?? "") : "";
@@ -605,7 +811,11 @@ export const compareLegacyOverrides = api(
                 [fromPublicId("user", row.userId ?? ""), row.key],
               ),
             );
-          if (!row.tenantId) throw APIError.invalidArgument("tenant rows need tenantId");
+          if (!row.tenantId)
+            throw coded.invalidArgument(
+              "settings_tenant_rows_need_tenantid",
+              "tenant rows need tenantId",
+            );
           const tenantUuid = fromPublicId("tenant", row.tenantId);
           const kind = scope === "node" ? "node" : "tenant";
           const ref = scope === "node" ? fromPublicId("scope", row.nodeId ?? "") : "";

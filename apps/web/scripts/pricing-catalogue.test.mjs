@@ -11,8 +11,12 @@ import "../../../tools/scripts/ts-resolve.mjs";
 
 const D = "../../../packages/academorix/domain/src";
 const { ACADEMY_PLAN_IDS, ACADEMY_PLANS } = await import(`${D}/academy-plans.ts`);
-const { priceBookVersionAt, quotedPeriodMinor } = await import(`${D}/price-books.ts`);
-const { PRICING_PAGES } = await import("../lib/marketing/content/docs/pricing.ts");
+const { priceBookVersionAt, quotableVersionAt, quotedMonthlyMinor, quotedPeriodMinor } =
+  await import(`${D}/price-books.ts`);
+const { PLAN_CATALOGUE } = await import(`${D}/pricing-catalogue.ts`);
+// The pricing documents of the 2026-11 redesign (/pricing and /pricing/add-ons): they replaced the
+// earlier docs/pricing.ts, so the guardrail reads them.
+const { PRICING_PAGES } = await import("../lib/marketing/content/docs/land/pricing.ts");
 
 const section = PRICING_PAGES.flatMap((p) => p.sections).find((s) => s._type === "pricingPlans");
 const plans = section?.plans ?? [];
@@ -28,23 +32,33 @@ test("the pricing document lists exactly the catalogue's plans, in order", () =>
 for (const plan of plans) {
   const def = ACADEMY_PLANS[plan.id];
 
-  test(`${plan.id}: name, limits, storage and payment fee match the catalogue`, () => {
+  test(`${plan.id}: name, limits, storage, payment fee and extra-athlete price match the catalogue`, () => {
     assert.equal(plan.name, def.name);
     assert.equal(plan.includedAthletes, def.limits.athletes);
     assert.equal(plan.maxBranches, def.limits.branches);
     assert.equal(plan.staffLogins, def.limits.staffLogins);
     assert.equal(plan.storageGb, def.storageBytes === null ? null : def.storageBytes / 1024 ** 3);
     if (plan.paymentFeeBps !== null) assert.equal(plan.paymentFeeBps, def.payFeeBps);
+    // The extra-athlete price is the catalogue's own table (AED, SAR, USD), never typed.
+    assert.deepEqual(plan.overage, { ...PLAN_CATALOGUE[plan.id].athleteOverage });
   });
 
-  test(`${plan.id}: price-book amounts match price book version ${book.version}`, () => {
+  test(`${plan.id}: USD comes from the price book where the version in force authors it`, () => {
+    const usd = book.books.high.USD?.[plan.id];
+    if (usd === undefined) return;
+    const shown = def.priceFrom ? plan.fromPrice : plan.monthly;
+    assert.equal(shown?.USD, usd);
+  });
+
+  test(`${plan.id}: amounts match what checkouts quote in each currency (M1 gate included)`, () => {
     for (const currency of ["AED", "SAR", "QAR", "KWD", "BHD", "OMR"]) {
-      const listed = book.books.high[currency]?.[plan.id];
-      assert.ok(listed !== undefined, `${currency} ${plan.id} is in the price book`);
+      const version = quotableVersionAt(new Date(), "high", currency).version;
+      const listed = quotedMonthlyMinor({ book: "high", version, currency }, plan.id);
+      assert.ok(listed !== null, `${currency} ${plan.id} is in the price book`);
       const shown = def.priceFrom ? plan.fromPrice : plan.monthly;
       assert.equal(shown?.[currency], listed, `${currency} monthly`);
       if (!def.priceFrom) {
-        const q = { book: "high", version: book.version, currency };
+        const q = { book: "high", version, currency };
         assert.equal(
           plan.yearly?.[currency],
           quotedPeriodMinor(q, plan.id, "year") / 12,
@@ -76,24 +90,33 @@ const AED_PER = {
 };
 const EXP = { QAR: 2, KWD: 3, BHD: 3, OMR: 3 };
 
-/** Every price table in the plans section, labelled. */
+/**
+ * Every price table in the plans section that is authored in the Gulf currencies, labelled (the
+ * extra-athlete price comes from the catalogue in AED, SAR and USD only, checked above).
+ */
 const tables = plans.flatMap((plan) =>
   [
     ["monthly", plan.monthly],
     ["yearly", plan.yearly],
     ["from", plan.fromPrice],
-    ["overage", plan.overage],
   ]
     .filter(([, t]) => t)
-    .map(([kind, table]) => ({ name: `${plan.id} ${kind}`, kind, table })),
+    .map(([kind, table]) => ({ name: `${plan.id} ${kind}`, kind, table, plan: plan.id })),
 );
 
-for (const { name, kind, table } of tables) {
+for (const { name, kind, table, plan } of tables) {
   test(`${name}: Gulf price points are within 5 % of AED and clean`, () => {
     for (const [currency, rate] of Object.entries(AED_PER)) {
       const local = table[currency];
       assert.ok(Number.isInteger(local) && local > 0, `${currency} is authored`);
-      const aed = table.AED / 100;
+      // Against the AED price of the version this currency is quoted on (M1: an unconfirmed
+      // currency still quotes version 3, so it is compared with version 3's AED).
+      const version = quotableVersionAt(new Date(), "high", currency).version;
+      const aedMinor =
+        kind === "monthly" || kind === "from"
+          ? quotedMonthlyMinor({ book: "high", version, currency: "AED" }, plan)
+          : table.AED;
+      const aed = aedMinor / 100;
       const asAed = (local / 10 ** EXP[currency]) * rate;
       // Yearly follows from monthly (next test); rounding down small dinar amounts can pass 5 %.
       if (kind !== "yearly") {
@@ -118,37 +141,84 @@ test("Gulf yearly per month is ten months over twelve, rounded down to a whole u
   }
 });
 
-// Row 5.11: AI ships as a beta with credits per plan; the page and the pricing table agree with
-// the credits `platform/ai` meters (`aiCreditsPerMonth`).
-const { AI_PLAN_CREDITS_ANSWER } = await import("../lib/marketing/content/docs/ai.ts");
-const shownCredits = (id) => {
-  const n = ACADEMY_PLANS[id].aiCreditsPerMonth;
-  return n === null ? null : n.toLocaleString("en-US");
+// Row 5.11 / owner decision 2026-11-12: AI ships as a beta with two allowances per plan, AI
+// credits and Video Analytics footage; the pricing comparison and the /ai page agree with the
+// figures `platform/ai` meters (`AI_TOKEN_CREDITS_PER_MONTH`, `VIDEO_ANALYSES_PER_MONTH`).
+const { AI_TOKEN_CREDITS_PER_MONTH, VIDEO_ANALYSES_PER_MONTH } = await import(
+  `${D}/academy-plans.ts`
+);
+const AI_DOCS = (await import("../lib/marketing/content/docs/land/ai.ts")).DOCS;
+const { AI_PLANS_ANSWER } = await import("../lib/marketing/content/docs/land/ai.ts");
+const compareRow = (feature) => {
+  const compare = PRICING_PAGES.flatMap((p) => p.sections).find((s) => s.planIds);
+  const row = compare.groups.flatMap((g) => g.rows).find((r) => r.feature === feature);
+  assert.ok(row, `the comparison has a "${feature}" row`);
+  return { row, planIds: compare.planIds };
 };
 
 test("the AI credits row in the comparison matches the catalogue", () => {
-  const compare = PRICING_PAGES.flatMap((p) => p.sections).find((s) => s.planIds);
-  const row = compare.groups.flatMap((g) => g.rows).find((r) => r.feature.startsWith("AI credits"));
-  assert.ok(row, "the comparison has an AI credits row");
+  const { row, planIds } = compareRow("AI credits");
   assert.deepEqual(
     row.values,
-    compare.planIds.map((id) => ({ text: shownCredits(id) ?? "Unlimited" })),
+    planIds.map((id) => ({ text: AI_TOKEN_CREDITS_PER_MONTH[id].toLocaleString("en-US") })),
   );
 });
 
-test("the AI page's plan answer names every plan's credits", () => {
+test("the Video Analytics row in the comparison shows footage hours from the catalogue (D5)", () => {
+  const { row, planIds } = compareRow("Video analysis, footage hours");
+  assert.deepEqual(
+    row.values,
+    planIds.map((id) => ({ text: `${VIDEO_ANALYSES_PER_MONTH[id] * 2}` })),
+  );
+});
+
+test("the AI page's credits table and plan answer name every plan's credits", () => {
+  const allowance = AI_DOCS.flatMap((d) => d.sections ?? []).find((s) => s._type === "aiAllowance");
+  assert.ok(allowance, "the /ai page has its credits section");
+  const creditsRow = allowance.rows.find((r) => r.label === "AI credits a month");
+  assert.deepEqual(
+    creditsRow?.values,
+    ACADEMY_PLAN_IDS.map((id) => AI_TOKEN_CREDITS_PER_MONTH[id].toLocaleString("en-US")),
+  );
   for (const id of ACADEMY_PLAN_IDS) {
-    const credits = shownCredits(id) ?? "unlimited";
+    const name = ACADEMY_PLANS[id].name;
+    const credits = AI_TOKEN_CREDITS_PER_MONTH[id].toLocaleString("en-US");
     assert.ok(
-      AI_PLAN_CREDITS_ANSWER.includes(`${ACADEMY_PLANS[id].name} ${credits}`),
+      AI_PLANS_ANSWER.includes(`${name} ${credits}`) ||
+        AI_PLANS_ANSWER.includes(`${name} has ${credits}`),
       `${id}: ${credits}`,
     );
   }
 });
 
 test("a Studio table without a Gulf amount shows USD, never a converted or zero price", async () => {
-  const { priceIn } = await import("../components/marketing/pricing/pricing-math.ts");
+  const { priceIn } = await import("../components/land/util/pricing-math.ts");
   const table = { AED: 249_00, SAR: 249_00, USD: 68_00 };
   assert.deepEqual(priceIn(table, "BHD"), priceIn(table, "USD"));
   assert.equal(priceIn({ ...table, BHD: 25_000 }, "BHD").amountMinor, 25_000);
+});
+
+// Owner decisions of 15 Nov: add-on prices are read from the price book (never typed into a
+// document), the own domain is the same priced add-on on every plan, and no price says "before VAT".
+test("add-on cards carry no typed price: the components read the price book", () => {
+  const lists = PRICING_PAGES.flatMap((p) => p.sections).filter((s) => s._type === "pricingAddOns");
+  assert.ok(lists.length > 0 && lists.every((l) => l.items.length > 0), "the pages list add-ons");
+  for (const item of lists.flatMap((l) => l.items)) assert.equal(item.price, null, item.id);
+});
+
+test("the comparison prices the own domain the same on every plan and states no old claim", () => {
+  const { row, planIds } = compareRow("Your own domain");
+  assert.equal(row.values.length, planIds.length);
+  for (const v of row.values) assert.deepEqual(v, row.values[0], "one price on every plan");
+  assert.equal(typeof row.values[0], "object", "a price, never a tick");
+  const compare = PRICING_PAGES.flatMap((p) => p.sections).find((s) => s.planIds);
+  const texts = compare.groups
+    .flatMap((g) => g.rows)
+    .flatMap((r) => r.values)
+    .filter((v) => typeof v === "object")
+    .map((v) => v.text);
+  assert.ok(!texts.includes("Add-on"), "every add-on cell names its price or what it needs");
+  const all = JSON.stringify(PRICING_PAGES);
+  for (const claim of ["capped at the higher plan", "5 % over", "before VAT", "zero retention"])
+    assert.ok(!all.includes(claim), `no "${claim}" claim`);
 });

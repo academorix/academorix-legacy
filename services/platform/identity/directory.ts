@@ -1,7 +1,7 @@
 import { fromPublicId, toPublicId } from "@academorix/db";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { getAuth } from "./better-auth";
 import { db } from "./db";
 import { consolePage } from "./mailer";
@@ -55,7 +55,7 @@ export const opsResendVerification = api(
     guard(async () => {
       const u = await db.queryRow<{ email: string; emailVerified: boolean }>`
         SELECT email, "emailVerified" FROM "user" WHERE id = ${fromPublicId("user", req.userId)}`;
-      if (!u) throw APIError.notFound("user not found");
+      if (!u) throw coded.notFound("identity_user_not_found", "user not found");
       if (u.emailVerified) return { sent: false };
       await getAuth().api.sendVerificationEmail({
         body: { email: u.email, callbackURL: consolePage("/") },

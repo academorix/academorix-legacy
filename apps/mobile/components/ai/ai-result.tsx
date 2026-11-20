@@ -1,10 +1,12 @@
 import type { AiFailure } from "@academorix/api";
 import * as Haptics from "@/lib/haptics";
-import { Button, Spinner, TextArea, TextField } from "heroui-native";
-import { RotateCcw, Share2, Sparkles } from "lucide-react-native";
+import { Button, TextArea, TextField } from "heroui-native";
+import { RotateCcw, Share2 } from "lucide-react-native";
 import { useState } from "react";
 import { Share, Text, View } from "react-native";
 
+import { AiDraftLabel } from "@/components/ui/ai-draft-label";
+import { AiThinking } from "@/components/ui/ai-thinking";
 import { Icon } from "@/components/ui/icon";
 import type { AcademorixMessageKey } from "@/lib/message";
 import { useI18n } from "@/lib/i18n";
@@ -20,9 +22,9 @@ export type AiRunState =
   | { status: "idle" }
   | { status: "running" }
   | { status: "failed"; failure: AiFailure }
-  | { status: "done"; text: string };
+  | { status: "done"; text: string; credits?: number };
 
-const FAILURE_KEY: Record<AiFailure, AcademorixMessageKey> = {
+export const FAILURE_KEY: Record<AiFailure, AcademorixMessageKey> = {
   off: "mobile.ai.error.off",
   notConfigured: "mobile.ai.error.notConfigured",
   cap: "mobile.ai.error.cap",
@@ -40,9 +42,8 @@ export function AiResult({ state, onRetry }: { state: AiRunState; onRetry: () =>
   if (state.status === "idle") return null;
   if (state.status === "running")
     return (
-      <View accessibilityLiveRegion="polite" className="flex-row items-center gap-2 py-2">
-        <Spinner size="sm" />
-        <Text className="font-body text-sm text-muted">{t("mobile.ai.writing")}</Text>
+      <View className="py-2">
+        <AiThinking label={t("mobile.ai.writing")} />
       </View>
     );
   if (state.status === "failed")
@@ -64,18 +65,21 @@ export function AiResult({ state, onRetry }: { state: AiRunState; onRetry: () =>
       </View>
     );
   // Keyed by the answer: a new answer starts a fresh editable draft.
-  return <Draft key={state.text} text={state.text} />;
+  return (
+    <Draft
+      key={state.text}
+      text={state.text}
+      {...(state.credits !== undefined ? { credits: state.credits } : {})}
+    />
+  );
 }
 
-function Draft({ text }: { text: string }) {
+function Draft({ text, credits }: { text: string; credits?: number }) {
   const { t } = useI18n();
   const [draft, setDraft] = useState(text);
   return (
     <View className="gap-2">
-      <View className="flex-row items-center gap-1.5">
-        <Icon as={Sparkles} size={14} color="muted" />
-        <Text className="font-body-semibold text-xs text-muted">{t("mobile.ai.label")}</Text>
-      </View>
+      <AiDraftLabel {...(credits !== undefined ? { credits } : {})} />
       <TextField>
         <TextArea
           value={draft}

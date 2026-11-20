@@ -31,14 +31,17 @@ describe("settings migrations", () => {
 
   it("history is append-only", async () => {
     const orm = await getOrm();
-    await withGlobal(orm, async (em) => {
-      // Insert a row first - triggers fire per-row, so an empty table returns []
-      await em.execute(`
-        INSERT INTO global_history (id, layer, ref, key, before, after, version, actor, at)
-        VALUES (gen_random_uuid(), 'platform', '', 'test', null, '{}', 1, 'usr_test', now())
-      `);
-      await expect(em.execute(`DELETE FROM global_history`)).rejects.toThrow(/append-only/);
-    });
+    // Insert a row first - triggers fire per-row, so an empty table returns []. The refused DELETE
+    // aborts the transaction, so the insert and the delete share one that is rolled back.
+    await expect(
+      withGlobal(orm, async (em) => {
+        await em.execute(`
+          INSERT INTO global_history (id, layer, ref, key, before, after, version, actor, at)
+          VALUES (gen_random_uuid(), 'platform', '', 'test', null, '{}', 1, 'usr_test', now())
+        `);
+        await em.execute(`DELETE FROM global_history`);
+      }),
+    ).rejects.toThrow(/append-only/);
   });
 
   it("entities and migrations agree", async () => {

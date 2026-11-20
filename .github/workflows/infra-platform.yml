@@ -1,0 +1,421 @@
+# infra-platform — Academorix's non-Encore AWS infrastructure (infra/platform, ADR 0044).
+# Runbook: docs/runbooks/infra-platform.md. Nobody deploys by hand; the owner's only manual infra
+# step is the one-time `infra/platform/scripts/bootstrap.sh`, and the only human click per release is
+# the production approval (`approve-production`).
+#
+#   pull_request       → test (typecheck, template tests, cdk synth with placeholders; no AWS)
+#                        → diff (same-repo PRs): `cdk diff` of every stack against what is deployed,
+#                          posted as one sticky PR comment (read-only plan role)
+#   push to main       → test → deploy staging (Environment `staging`, automatic)
+#                        → approve-production (reusable approve-production.yml: an issue, `/approve` by a
+#                          listed admin) → deploy production (Environment `production`)
+#   schedule (nightly) → drift: CloudFormation drift detection on every stack (an issue on drift)
+#                        and `cdk diff` against main; if main differs from what is deployed (a new
+#                        Encore bucket, the owner filled a secret, a missed deploy) it queues a deploy
+#                        run, which still waits for the approval
+#   workflow_dispatch  → action=deploy (the same as a push; `restart` rolls the services) or drift
+#
+# AWS access is GitHub OIDC only, to fixed role names made by AcademorixInfraCi (no stored keys).
+# The repository uses GitHub's immutable OIDC subject; the deploy roles also pin job_workflow_ref to
+# THIS file on main (runbook §3 has the one-time sub customisation):
+#   academorix-infra-plan               PRs and main; read-only (diff, drift, discovery, secret metadata)
+#   academorix-infra-deploy-staging     Environment `staging`, this workflow on main
+#   academorix-infra-deploy-production  Environment `production`, this workflow on main
+#
+# Job permissions (GITHUB_TOKEN): every job `contents: read`; `id-token: write` only where AWS is
+# assumed (diff, deploy-*, drift); `pull-requests: write` only for diff (its comment); drift adds
+# `issues: write` (the infra-drift issue) and `actions: write` (`gh workflow run` to queue a deploy).
+# AWS / deploy jobs run on GitHub-hosted runners only and use actions pinned to commit SHAs.
+#
+# Context comes from the account itself (infra/platform/scripts/ci-context.sh): the alert email and
+# owner flags in SSM, the Encore upload buckets discovered by name/tag, and whether the owner has
+# filled each secret (metadata only). Repository variables: OPS_APPS_STAGING=true also runs the
+# staging ops apps; INFRA_PROFILE=enterprise switches off the lean cost profile; INFRA_OPS_PRODUCTION=true
+# (or the `ops` input) adds the production ops apps and INFRA_BEDROCK=true (or the `bedrock` input) adds
+# AcademorixBedrockAccess to the production deploy: both are left out by default. A one-off `ops=true` or
+# `bedrock=true` dispatch is not sticky (the next push deploy leaves the stack out again); set the variable to keep it.
+name: infra-platform
+
+on:
+  pull_request:
+    branches: [main, "integrate/**"]
+    paths:
+      - infra/platform/**
+      - services/**/bucket.ts
+      - services/platform/files/scan.ts
+      - .github/workflows/infra-platform.yml
+  push:
+    branches: [main]
+    paths:
+      - infra/platform/**
+      - services/platform/files/scan.ts
+      - .github/workflows/infra-platform.yml
+  schedule:
+    - cron: "23 1 * * *" # 05:23 UAE
+  workflow_dispatch:
+    inputs:
+      action:
+        description: deploy (staging, then production after approval) or drift (check only)
+        type: choice
+        options: [deploy, drift]
+        default: deploy
+      ops:
+        description: "Include the production ops apps (Chatwoot, Twenty, GlitchTip: AcademorixOpsData and AcademorixOpsApps, about $127 a month idle). Default off."
+        type: boolean
+        default: false
+      bedrock:
+        description: "Include AcademorixBedrockAccess (an IAM user for a second AI provider; the pilot has none). Default off."
+        type: boolean
+        default: false
+      restart:
+        description: After deploying, restart every service so it reads rotated secrets (runbook §11)
+        type: boolean
+        default: false
+
+# PRs: one run per PR, newer cancels older. Deploys: one run per commit (a second request for the same sha
+# waits, so it can't open a second approval issue alongside the first). Drift: its own group, so a nightly
+# run never displaces a deploy that is waiting for approval.
+concurrency:
+  group: >-
+    infra-platform-${{ github.event_name == 'pull_request' && format('pr-{0}', github.ref)
+    || ((github.event_name == 'schedule' || inputs.action == 'drift') && 'drift' || format('deploy-{0}', github.sha)) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  AWS_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID || '393764321955' }}
+  AWS_REGION: me-central-1
+  PKG: "@academorix/infra-platform"
+  OPS_APPS_STAGING: ${{ vars.OPS_APPS_STAGING || 'false' }}
+  INFRA_PROFILE: ${{ vars.INFRA_PROFILE || '' }}
+
+jobs:
+  test:
+    name: test (typecheck, template tests, synth)
+    if: github.event_name != 'schedule' && (github.event_name != 'workflow_dispatch' || inputs.action == 'deploy')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter "$PKG..."
+      - run: pnpm --filter "$PKG" typecheck
+      - run: pnpm --filter "$PKG" test
+      - name: cdk synth (placeholders, no AWS access)
+        run: >-
+          pnpm --filter "$PKG" exec cdk synth --quiet
+          -c alertEmail=alerts@example.invalid
+          -c uploadBuckets.staging=encore-staging-aws-care-files-example
+          -c uploadBuckets.production=encore-prod-aws-care-files-example
+
+  diff:
+    name: diff (posted on the PR)
+    needs: [test]
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write # GitHub OIDC → academorix-infra-plan (read-only)
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter "$PKG..."
+      - name: OIDC subject (diagnostic; the claims only, never the token)
+        run: infra/platform/scripts/oidc-subject.sh
+      - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          role-to-assume: arn:aws:iam::${{ env.AWS_ACCOUNT_ID }}:role/academorix-infra-plan
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: infra-plan-pr-${{ github.event.pull_request.number }}
+      - name: cdk diff (every stack)
+        run: |
+          set -euo pipefail
+          infra/platform/scripts/ci-context.sh > ctx.txt # fails the job on any AWS error
+          mapfile -t CTX < ctx.txt
+          pnpm --filter "$PKG" exec cdk diff --all --no-change-set "${CTX[@]}" > diff.txt 2>&1
+          tail -c 60000 diff.txt > diff-tail.txt
+      - name: Post the diff
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          marker="<!-- infra-platform-diff -->"
+          {
+            echo "$marker"
+            echo "### infra-platform: \`cdk diff\` against the deployed stacks"
+            if [ ! -s diff-tail.txt ]; then
+              echo "The diff did not run: the plan role could not be assumed or an AWS call failed. See the job log (bootstrap done? OIDC subject above)."
+            else
+              echo "Commit \`${GITHUB_SHA::8}\`. Read-only role; nothing was deployed."
+              echo
+              echo '<details><summary>diff</summary>'
+              echo
+              echo '```'
+              sed -e 's/\x1b\[[0-9;]*m//g' diff-tail.txt
+              echo '```'
+              echo '</details>'
+            fi
+          } > comment.md
+          id="$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate \
+            --jq "[.[] | select(.body | startswith(\"$marker\"))][0].id // empty")"
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -F body=@comment.md >/dev/null
+          else
+            gh pr comment "$PR" --body-file comment.md
+          fi
+
+  deploy-staging:
+    name: deploy staging
+    needs: [test]
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.action == 'deploy'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    environment: staging
+    concurrency:
+      group: infra-platform-deploy
+      cancel-in-progress: false # never cancel a half-done CloudFormation update
+    permissions:
+      contents: read
+      id-token: write # GitHub OIDC → academorix-infra-deploy-staging
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter "$PKG..."
+      - name: OIDC subject (diagnostic; the claims only, never the token)
+        run: infra/platform/scripts/oidc-subject.sh
+      - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          role-to-assume: arn:aws:iam::${{ env.AWS_ACCOUNT_ID }}:role/academorix-infra-deploy-staging
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: infra-deploy-staging-${{ github.run_id }}
+      - name: cdk deploy (staging stacks)
+        run: |
+          set -euo pipefail
+          infra/platform/scripts/ci-context.sh > ctx.txt
+          mapfile -t CTX < ctx.txt
+          stacks=(AcademorixUploadScan-staging)
+          if [ "$OPS_APPS_STAGING" = "true" ]; then stacks+=(AcademorixOpsData-staging AcademorixOpsApps-staging); fi
+          infra/platform/scripts/deploy-stacks.sh "${stacks[@]}" -- "${CTX[@]}"
+      - name: Restart services (rotated secrets)
+        if: inputs.restart && env.OPS_APPS_STAGING == 'true'
+        run: |
+          set -euo pipefail
+          for svc in chatwoot-web chatwoot-worker twenty-server twenty-worker glitchtip-web glitchtip-worker cloudflared; do
+            aws ecs update-service --region me-central-1 --cluster academorix-ops-staging --service "$svc" --force-new-deployment >/dev/null 2>&1 \
+              || echo "::notice::$svc not present (lean profile) or not running"
+          done
+
+  # The owner's explicit yes (docs/runbooks/ci.md "Production approval"): opens an issue and waits for
+  # `/approve` from a listed admin; /deny or no answer in 24 h fails, so deploy-production never starts.
+  # GitHub Environment required reviewers need GitHub Enterprise on this private repository.
+  approve-production:
+    needs: [deploy-staging]
+    uses: ./.github/workflows/approve-production.yml
+    permissions:
+      contents: read
+      issues: write
+    with:
+      what: infra-platform → AWS production and account-wide stacks
+
+  deploy-production:
+    name: deploy production
+    needs: [approve-production]
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    environment: production
+    concurrency:
+      group: infra-platform-deploy
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write # GitHub OIDC → academorix-infra-deploy-production
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter "$PKG..."
+      - name: OIDC subject (diagnostic; the claims only, never the token)
+        run: infra/platform/scripts/oidc-subject.sh
+      - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          role-to-assume: arn:aws:iam::${{ env.AWS_ACCOUNT_ID }}:role/academorix-infra-deploy-production
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: infra-deploy-production-${{ github.run_id }}
+      - name: cdk deploy (account-wide and production stacks, in order; one failure doesn't stop the rest)
+        env:
+          # Off unless asked: the manual input above, or the repository variables INFRA_OPS_PRODUCTION / INFRA_BEDROCK = true
+          # (so a push to main, or the nightly queued deploy, leaves them out until the owner decides).
+          WITH_OPS: ${{ (inputs.ops == true || vars.INFRA_OPS_PRODUCTION == 'true') && 'true' || 'false' }}
+          WITH_BEDROCK: ${{ (inputs.bedrock == true || vars.INFRA_BEDROCK == 'true') && 'true' || 'false' }}
+        run: |
+          set -euo pipefail
+          infra/platform/scripts/ci-context.sh > ctx.txt
+          mapfile -t CTX < ctx.txt
+          # Security first: it owns the alerts topic every other stack in the UAE region points at.
+          # Registry before the apps: they pull through it once the owner has verified it (runbook §4).
+          STACKS=(AcademorixInfraCi AcademorixSecurity AcademorixBudgets)
+          if [ "$WITH_BEDROCK" = true ]; then STACKS+=(AcademorixBedrockAccess); fi
+          STACKS+=(AcademorixRegistry AcademorixUploadScan-production)
+          if [ "$WITH_OPS" = true ]; then STACKS+=(AcademorixOpsData-production AcademorixOpsApps-production); fi
+          STACKS+=(AcademorixStatus AcademorixCiCache)
+          echo "deploying: ${STACKS[*]}"
+          infra/platform/scripts/deploy-stacks.sh "${STACKS[@]}" -- "${CTX[@]}"
+      - name: Restart services (rotated secrets)
+        if: inputs.restart
+        run: |
+          set -euo pipefail
+          for svc in chatwoot-web chatwoot-worker twenty-server twenty-worker glitchtip-web glitchtip-worker cloudflared; do
+            aws ecs update-service --region me-central-1 --cluster academorix-ops-production --service "$svc" --force-new-deployment >/dev/null 2>&1 \
+              || echo "::notice::$svc not present (lean profile) or not running"
+          done
+          aws ecs update-service --region eu-west-1 --cluster academorix-status --service gatus --force-new-deployment >/dev/null
+          aws ecs update-service --region me-central-1 --cluster academorix-ci-cache --service turbo-cache --force-new-deployment >/dev/null
+
+  drift:
+    name: drift (nightly)
+    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.action == 'drift')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      id-token: write # GitHub OIDC → academorix-infra-plan (read-only)
+      issues: write # open / comment on the infra-drift issue
+      actions: write # queue a deploy run when main differs from what is deployed
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter "$PKG..."
+      - name: OIDC subject (diagnostic; the claims only, never the token)
+        run: infra/platform/scripts/oidc-subject.sh
+      - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          role-to-assume: arn:aws:iam::${{ env.AWS_ACCOUNT_ID }}:role/academorix-infra-plan
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: infra-drift-${{ github.run_id }}
+      - name: CloudFormation drift detection
+        id: drift
+        run: |
+          set -euo pipefail
+          : > drift.md
+          drifted=0
+          check() { # region stack
+            local region="$1" stack="$2" id status state out
+            if ! out="$(aws cloudformation describe-stacks --region "$region" --stack-name "$stack" 2>&1)"; then
+              if grep -q "does not exist" <<<"$out"; then echo "- $stack: not deployed" >> drift.md; return; fi
+              echo "::error::$stack: $out"; exit 1
+            fi
+            id="$(aws cloudformation detect-stack-drift --region "$region" --stack-name "$stack" --query StackDriftDetectionId --output text)"
+            for _ in $(seq 1 60); do
+              status="$(aws cloudformation describe-stack-drift-detection-status --region "$region" --stack-drift-detection-id "$id" --query DetectionStatus --output text)"
+              [ "$status" != "DETECTION_IN_PROGRESS" ] && break; sleep 5
+            done
+            state="$(aws cloudformation describe-stack-drift-detection-status --region "$region" --stack-drift-detection-id "$id" --query StackDriftStatus --output text)"
+            if [ "$state" = "DRIFTED" ]; then
+              drifted=1
+              echo "- **$stack** ($region): DRIFTED" >> drift.md
+              aws cloudformation describe-stack-resource-drifts --region "$region" --stack-name "$stack" \
+                --stack-resource-drift-status-filters MODIFIED DELETED \
+                --query 'StackResourceDrifts[].[LogicalResourceId,ResourceType,StackResourceDriftStatus]' --output text \
+                | sed 's/^/  - /' >> drift.md
+            else
+              echo "- $stack ($region): $state" >> drift.md
+            fi
+          }
+          for s in AcademorixInfraCi AcademorixSecurity AcademorixBedrockAccess AcademorixRegistry AcademorixCiCache \
+                   AcademorixUploadScan-staging AcademorixUploadScan-production \
+                   AcademorixOpsData-staging AcademorixOpsApps-staging \
+                   AcademorixOpsData-production AcademorixOpsApps-production; do check me-central-1 "$s"; done
+          check eu-west-1 AcademorixStatus
+          check us-east-1 AcademorixBudgets
+          echo "drifted=$drifted" >> "$GITHUB_OUTPUT"
+          cat drift.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Open or update the drift issue
+        if: steps.drift.outputs.drifted == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          title="infra-platform: CloudFormation drift detected"
+          {
+            echo "Nightly drift detection found resources changed outside CloudFormation (run ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID})."
+            echo "Fix: revert the manual change, or encode it in infra/platform and let CI deploy it (runbook §11)."
+            echo
+            cat drift.md
+          } > issue.md
+          gh label create infra-drift --color B60205 --description "AWS resources changed outside CloudFormation" >/dev/null 2>&1 || true
+          num="$(gh issue list --label infra-drift --state open --json number --jq '.[0].number // empty')"
+          if [ -n "$num" ]; then gh issue comment "$num" --body-file issue.md
+          else gh issue create --title "$title" --label infra-drift --body-file issue.md; fi
+      - name: Does main differ from what is deployed?
+        id: pending
+        env:
+          # The default-off stacks count as pending only when the owner switched them on (the same variables the deploy uses).
+          WITH_OPS: ${{ vars.INFRA_OPS_PRODUCTION == 'true' && 'true' || 'false' }}
+          WITH_BEDROCK: ${{ vars.INFRA_BEDROCK == 'true' && 'true' || 'false' }}
+        run: |
+          set -euo pipefail
+          infra/platform/scripts/ci-context.sh > ctx.txt
+          mapfile -t CTX < ctx.txt
+          stacks=(AcademorixInfraCi AcademorixSecurity AcademorixBudgets AcademorixRegistry
+                  AcademorixUploadScan-staging AcademorixUploadScan-production AcademorixStatus AcademorixCiCache)
+          if [ "$WITH_BEDROCK" = "true" ]; then stacks+=(AcademorixBedrockAccess); fi
+          if [ "$WITH_OPS" = "true" ]; then stacks+=(AcademorixOpsData-production AcademorixOpsApps-production); fi
+          if [ "$OPS_APPS_STAGING" = "true" ]; then stacks+=(AcademorixOpsData-staging AcademorixOpsApps-staging); fi
+          # Without --fail, cdk diff exits non-zero only on an ERROR; differences are read from its summary.
+          if ! pnpm --filter "$PKG" exec cdk diff "${stacks[@]}" "${CTX[@]}" --no-change-set > pending.txt 2>&1; then
+            sed -e 's/\x1b\[[0-9;]*m//g' pending.txt | tail -50
+            echo "::error::cdk diff failed (an error, not a difference); no deploy queued"
+            exit 1
+          fi
+          n="$(sed -e 's/\x1b\[[0-9;]*m//g' pending.txt | sed -n 's/.*Number of stacks with differences: \([0-9][0-9]*\).*/\1/p' | tail -1)"
+          [ -n "$n" ] || { echo "::error::cdk diff printed no summary line; no deploy queued"; exit 1; }
+          if [ "$n" -gt 0 ]; then
+            echo "pending=true" >> "$GITHUB_OUTPUT"
+            { echo "### Undeployed changes ($n stacks)"; echo '```'; sed -e 's/\x1b\[[0-9;]*m//g' pending.txt | tail -c 30000; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "pending=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Queue a deploy (still waits for the production approval)
+        if: steps.pending.outputs.pending == 'true' && github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # One deploy (and so one approval issue) per commit: skip while a deploy run for this sha is
+          # still queued / waiting / running, or its approval issue is open.
+          active="$(gh run list --workflow infra-platform.yml --commit "$GITHUB_SHA" --limit 50 --json status,event \
+            --jq '[.[] | select(.event != "schedule" and .event != "pull_request" and .status != "completed")] | length')"
+          open="$(gh issue list --label production-approval --state open --search "${GITHUB_SHA::7} in:title" \
+            --json title --jq '[.[] | select(.title | contains("infra-platform"))] | length')"
+          if [ "$active" -gt 0 ] || [ "$open" -gt 0 ]; then
+            echo "::notice::a deploy of ${GITHUB_SHA::7} is already pending ($active run(s), $open open approval issue(s)); not queuing another"
+            exit 0
+          fi
+          gh workflow run infra-platform.yml --ref main -f action=deploy

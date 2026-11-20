@@ -1,12 +1,14 @@
 import {
   ArrowRightFromSquare,
+  ArrowUpFromLine,
   CircleQuestion,
+  CreditCard,
   Gear,
   Keyboard,
   LayoutSideContentLeft,
+  ListCheck,
   Moon,
   Plus,
-  Sparkles,
 } from "@gravity-ui/icons";
 import { useMemo } from "react";
 import { useNavigate } from "react-router";
@@ -24,9 +26,11 @@ import { useConsoleSession } from "@/lib/console-session";
 import { useLabel, useT } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme";
 
-import { OPEN_HELP_EVENT } from "../events";
+import { OPEN_HELP_EVENT, openJobs } from "../events";
+import { IMPORT_LINKS, JOBS_LINK, SETTINGS_SUBPAGE_LINKS } from "./quick-links";
 import type { Command } from "./registry";
 import { SHORTCUTS } from "./shortcuts";
+import { AiMark } from "../ai-mark";
 
 const icon = "size-4 shrink-0 text-muted";
 
@@ -114,13 +118,54 @@ export function useBuiltInCommands({
       });
     }
 
+    // Imports live behind a button on each list: typing "import" finds them all (S1, S2).
+    for (const l of IMPORT_LINKS) {
+      if (!canOpen(l.href)) continue;
+      out.push({
+        id: l.id,
+        title: t(l.titleKey),
+        description: t("console.palette.importHint"),
+        group: "action",
+        keywords: [t("console.palette.importKeywords"), ...l.keywords],
+        icon: <ArrowUpFromLine aria-hidden className={icon} />,
+        run: () => void navigate(l.href),
+      });
+    }
+
+    // Academorix Pay is a sub-page of Payments, not a registry row: offered with Payments.
+    const payments = SETTINGS_ITEMS.find((i) => i.id === "payments");
+    for (const l of SETTINGS_SUBPAGE_LINKS) {
+      if (!payments || !flagOn(payments) || !canOpen(l.href)) continue;
+      out.push({
+        id: l.id,
+        title: t(l.titleKey),
+        description: t("console.palette.payHint"),
+        group: "settings",
+        keywords: [t("console.palette.payKeywords"), ...l.keywords],
+        icon: <CreditCard aria-hidden className={icon} />,
+        hint: label("settings.item", payments.id, payments.label),
+        run: () => void navigate(l.href),
+      });
+    }
+
+    // The jobs centre (V2): the person's own running and recent imports / exports.
+    out.push({
+      id: JOBS_LINK.id,
+      title: t(JOBS_LINK.titleKey),
+      description: t(JOBS_LINK.hintKey),
+      group: "action",
+      keywords: [t("console.jobs.paletteKeywords"), ...JOBS_LINK.keywords],
+      icon: <ListCheck aria-hidden className={icon} />,
+      run: () => openJobs(),
+    });
+
     out.push({
       id: "action.assistant",
       title: t("console.palette.askAssistant"),
       description: t("console.palette.assistantKeywords"),
       group: "action",
       keywords: [t("console.palette.assistantKeywords")],
-      icon: <Sparkles aria-hidden className="size-4 shrink-0 text-(--mark)" />,
+      icon: <AiMark size={16} />,
       shortcut: SHORTCUTS.assistant,
       run: () => assistant.open(),
     });

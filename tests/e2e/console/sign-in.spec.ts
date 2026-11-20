@@ -1,10 +1,15 @@
+import { hasDemoPassword } from "../support/console-auth";
 import { expect, test } from "../support/console-test";
 import { personas } from "../support/personas";
+
+/** These sign in through the password form itself: no demo password, nothing to type. */
+const NEEDS_PASSWORD = "ACADEMORIX_DEMO_PASSWORD is not set: the password form cannot be exercised";
 
 test.describe("sign-in (identifier → method → session, real API)", () => {
   test.use({ persona: null });
 
   test("owner signs in with a password and lands on the overview", async ({ page, signInPage }) => {
+    test.skip(!hasDemoPassword(), NEEDS_PASSWORD);
     await signInPage.open();
     await signInPage.dismissConsent();
     await signInPage.identify(personas.owner.email);
@@ -44,6 +49,7 @@ test.describe("sign-in (identifier → method → session, real API)", () => {
   });
 
   test("the ?next= target is honoured after sign-in", async ({ page, signInPage }) => {
+    test.skip(!hasDemoPassword(), NEEDS_PASSWORD);
     await signInPage.open("/people/athletes");
     await signInPage.dismissConsent();
     await signInPage.identify(personas.owner.email);
@@ -63,17 +69,33 @@ test.describe("sign-in (identifier → method → session, real API)", () => {
     await expect(page).toHaveURL(/\/sign-in/);
   });
 
-  for (const who of ["coach", "parent"] as const) {
-    test(`a ${who} is sent to the mobile app`, async ({ page, signInPage }) => {
-      await signInPage.open();
-      await signInPage.dismissConsent();
-      await signInPage.identify(personas[who].email);
-      await signInPage.pickAcademy();
-      await signInPage.withPassword();
-      await expect(page.getByText(`${personas[who].firstName} uses the mobile app.`)).toBeVisible();
-      await expect(page).toHaveURL(/\/sign-in/);
-    });
-  }
+  test("a guardian is sent to the mobile app", async ({ page, signInPage }) => {
+    test.skip(!hasDemoPassword(), NEEDS_PASSWORD);
+    await signInPage.open();
+    await signInPage.dismissConsent();
+    await signInPage.identify(personas.parent.email);
+    await signInPage.pickAcademy();
+    await signInPage.withPassword();
+    await expect(page.getByText(`${personas.parent.firstName} uses the mobile app.`)).toBeVisible();
+    await expect(page).toHaveURL(/\/sign-in/);
+  });
+
+  // A head coach holds a console role (the coach console: his teams only), so the console opens.
+  test("a head coach signs in to the coach console, not the mobile-app notice", async ({
+    page,
+    signInPage,
+  }) => {
+    test.skip(!hasDemoPassword(), NEEDS_PASSWORD);
+    await signInPage.open();
+    await signInPage.dismissConsent();
+    await signInPage.identify(personas.coach.email);
+    await signInPage.pickAcademy();
+    await signInPage.withPassword();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByRole("heading", { name: "Hello, Omar", level: 1 })).toBeVisible();
+    await expect(page.getByText(`${personas.coach.firstName} uses the mobile app.`)).toHaveCount(0);
+    await expect(page.getByRole("complementary", { name: "Console navigation" })).toBeVisible();
+  });
 
   test("signed-out visits redirect to sign-in with next", async ({ page }) => {
     await page.goto("/finance/invoices");

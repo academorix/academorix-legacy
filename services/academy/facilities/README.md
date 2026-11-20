@@ -30,6 +30,62 @@ or block change is published so scheduling sees it in return.
 | `attachBookingOrder`      | POST   | `/internal/facilities/bookings/order`       | internal (commerce)      | the member hire's order id + number                                |
 | `confirmBookingPayment`   | POST   | `/internal/facilities/bookings/paid`        | internal (commerce)      | `pending_payment` → `confirmed`, idempotent                        |
 
+**Venue shape (Venue in 3D, ADR 0058).** A venue's shape is one `VenueModel` document (`@academorix/venue`):
+`venue_models` holds the draft per venue resource, `venue_versions` every published version (migration 3, RLS ENABLE
++ FORCE). Places only. `venues.ts`:
+
+| Endpoint              | Method | Path                                                  | Permission          | Notes                                                    |
+| --------------------- | ------ | ----------------------------------------------------- | ------------------- | -------------------------------------------------------- |
+| `venues`              | GET    | `/facilities/venues`                                  | `facilities.view`   | status (not set up, draft, published), placed / spaces   |
+| `venueModel`          | GET    | `/facilities/venues/:venueId/model`                   | `facilities.view`   | the published model; `?draft=true` for `facilities.manage` |
+| `venueVersions`       | GET    | `/facilities/venues/:venueId/versions`                | `facilities.manage` | newest first                                             |
+| `saveVenueDraft`      | PUT    | `/facilities/venues/:venueId/draft`                   | `facilities.manage` | `draftVersion` optimistic lock; links only to spaces under the venue |
+| `publishVenue`        | POST   | `/facilities/venues/:venueId/publish`                 | `facilities.manage` | refused while the model's own checks fail                |
+| `restoreVenueVersion` | POST   | `/facilities/venues/:venueId/versions/:version/restore` | `facilities.manage` | publishes the old version again as a new one             |
+
+Audit: `venue.draft_saved`, `venue.published`, `venue.restored` (versions and counts only). Autosave runs about every
+1.5 s, so a `venue.draft_saved` record is written at most once per person and venue per 10 minutes (and at once for a
+new row, another person's save, or any save inside a support session); publish and restore always record. Inside an
+Impersonation Session the actor is the operator and the record's reason names the support session and grant ids; the
+rows' `updated_by` / `published_by` name the operator too, so the history and the audit agree.
+
+Write rules (`venues.ts`):
+
+- **Draft version in the UPDATE.** Save, publish and restore update the row `WHERE draft_version = <the version the
+  person edited on>`; zero rows is the same `aborted` "this venue changed while you were editing". Two saves on one
+  version cannot both win.
+- **Restore never drops unpublished work silently.** With `draftVersion` in the request it must be the current one;
+  without it, restore is refused unless the draft equals the live published model.
+- **Publish re-checks links.** `checkVenue` runs with the venue's current schedule spaces; a shape linked to a space
+  that is archived or moved out blocks the publish ("not placed yet" never does).
+- **Audit after commit (known, accepted).** A write's audit record is published after the database commit. If that
+  publish fails, the person's retry (same key) runs the write again: a publish then makes a second version with the same
+  content. History is append-only and nothing is lost; the duplicate is harmless and visible in the version list.
+- **The version list** reads up to 100 full models to count each one's spaces (manage-only, history of one venue): a
+  column with the count would need a migration; left until a venue has a long history.
+- **Version note** (publish): trimmed, 160 characters, refused when it holds an email address or a phone number.
+
+Live state (`venue-live.ts`, `venue-live-state.ts`, pure): `venueLive` (`GET /facilities/venues/:venueId/live`,
+`facilities.view`) answers what is on each drawn space at a moment. **L2: a free-text title never reaches the wire.** A
+session's `line` is its team's name (or "Session"), a staff hold's is "Held", a hire's is "Hired"; the wire has no
+person, no title and no hirer. Check-in counts come from attendance (`attendance.checkedInCountsFor`, internal, counts
+only: athletes marked present or late) for the sessions running now; when attendance cannot answer, `checkInsCounted`
+is false and the page says "expected", never a wrong zero. `draftVenueFromText` (`venue-draft-ai.ts`, E5) drafts a model from a
+description through the AI engine; nothing is saved by it.
+
+Draft from a picture (E6), the half that does not call the AI service (`venue-draft-picture.ts`, pure): the manager's OWN
+picture (never a provider's map or satellite picture) plus one marked known length give a scale; a plan in picture
+pixels (what a vision model would answer, read by `readPicturePlan`) becomes the compact plan in metres
+(`proposalFromPicture`) with the plot's size and every space's position and size marked "check this"; a shape outside
+the plot is sent back, never moved. The prompts and limits (PNG / JPEG / WebP, 10 MB) are there too. The endpoint that
+sends the picture to the model is not built: `services/platform/ai` `generate` takes text only today.
+
+Crossings out of Venue (PRODUCT-BOUNDARIES: Venue should need nothing from the Academy; today it reads it):
+`scheduling.occupancy` (sessions, teams, resources under the venue: `venues.ts`, `venue-live.ts`), `scheduling.teamsInfo`
+(team names for lines, kept a minute per academy; returns whole rosters, to be replaced by a `teamName` on the occupancy slot),
+`attendance.checkedInCountsFor` (counts of athletes in per running session), `ai.generate`
+(`venue-draft-ai.ts`, the kernel). The `@academorix/venue` package imports no other workspace package.
+
 Every write takes an `Idempotency-Key` (24 h, per tenant) and publishes `audit-recorded`
 (`facility.*`, `facility_booking.*`).
 
@@ -45,7 +101,7 @@ written through `settings.ts`; an academy's former `facility_settings` row moves
 is then deleted (the table is dropped once every academy has moved).
 
 Tests: `facilities.test.ts` (console, public booking, isolation), `settings.test.ts` (the move),
-`migrations.test.ts`.
+`venues.test.ts` (the venue shape), `isolation.test.ts`, `migrations.test.ts`.
 
 ## Recurring hires and deposits (row 2.34)
 

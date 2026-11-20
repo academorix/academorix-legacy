@@ -114,12 +114,22 @@ export type RawLibraryDoc = NonNullable<LIBRARY_BY_SLUG_QUERY_RESULT["doc"]>;
 
 /**
  * A library document: the file asset reference becomes its URL (`fileUrl`, absent until a file
- * is uploaded) and GROQ's `null`s for unset optional fields are dropped.
+ * is uploaded), a template's `files` keep only the formats that exist (absent when none does), and
+ * GROQ's `null`s for unset optional fields are dropped.
  */
 export function toLibraryDoc(raw: RawLibraryDoc): LibraryDoc {
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(raw)) {
     if (k === "file" || v === null || v === undefined) continue;
+    if (k === "files") {
+      const files = Object.fromEntries(
+        Object.entries(v as Record<string, unknown>).filter(
+          ([, url]) => typeof url === "string" && url !== "",
+        ),
+      );
+      if (Object.keys(files).length) out.files = files;
+      continue;
+    }
     out[k] = v;
   }
   return out as unknown as LibraryDoc;

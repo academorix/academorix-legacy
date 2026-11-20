@@ -1,8 +1,10 @@
 import {
   addDaysIso,
   addMonthsIso,
+  type Cadence,
   carryoverGrant,
   entitlementKeys,
+  PLAN_CADENCE_MONTHS,
   unitMoves,
 } from "@academorix/domain";
 import { toPublicId } from "@academorix/db";
@@ -43,9 +45,6 @@ const AVAILABLE = `(SELECT COALESCE(SUM(e.units), 0)::int FROM entitlement_entri
 
 export const UNIT_EXPIRY_NOTICE_DAYS = [7, 1] as const;
 
-// The cycle lengths the renewal cron uses (internal.ts PERIOD_MONTHS).
-const CYCLE_MONTHS: Record<string, number> = { monthly: 1, termly: 4, annual: 12 };
-
 /** E.38: carry up to the plan's cap of an ending allowance lot into the next cycle; units carried. */
 async function carryOver(tx: Tx, grantId: string, units: number): Promise<number> {
   const [row] = await tx.em.execute<
@@ -73,7 +72,7 @@ async function carryOver(tx: Tx, grantId: string, units: number): Promise<number
         AND NOT m.cancel_at_period_end AND m.next_bill_on = g.cycle_end + 1`,
     [grantId],
   );
-  const months = row ? CYCLE_MONTHS[row.cadence] : undefined;
+  const months = row ? PLAN_CADENCE_MONTHS[row.cadence as Cadence] : undefined;
   if (!row || !months) return 0;
   const c = carryoverGrant({
     unusedUnits: units,

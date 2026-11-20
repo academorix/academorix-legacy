@@ -24,7 +24,9 @@ export type NavIcon =
   | "support"
   | "verification"
   | "operators"
-  | "trail";
+  | "history"
+  | "ai"
+  | "website";
 
 export interface NavItem {
   id: string;
@@ -33,13 +35,29 @@ export interface NavItem {
   icon: NavIcon;
   /** The roster capability this item needs; absent = every operator. */
   cap?: string;
+  /**
+   * The item is visible to every operator (reads are open) but, without this roster capability,
+   * the sidebar shows it read-only with a lock (Website > Approvals needs `website`).
+   */
+  readOnlyWithout?: string;
+  /** The sidebar counts something waiting on this item (`approvals`: changes for a second operator). */
+  badge?: "approvals";
 }
 
 export interface NavSection {
   id: string;
   labelKey: AcademorixMessageKey;
   items: readonly NavItem[];
+  /**
+   * The section is one collapsible group (Website): its label is a row with the glyph `icon`
+   * that opens its pages; it opens by itself when one of its pages is the current one and shows
+   * the count of what waits for the operator while it is closed.
+   */
+  group?: { icon: NavIcon };
 }
+
+/** The roster capability that lets an operator change anything under Website. */
+export const WEBSITE_CAPABILITY = "website";
 
 export const NAV_SECTIONS: readonly NavSection[] = [
   {
@@ -77,9 +95,88 @@ export const NAV_SECTIONS: readonly NavSection[] = [
     ],
   },
   {
+    id: "website",
+    labelKey: "ops.section.website",
+    group: { icon: "website" },
+    // Every operator reads Website (the server answers reads to every operator); changing needs
+    // the roster capability `website` (the screens hide the controls, the server answers
+    // `not_found`). No item is write-only, so the group is never hidden: Approvals alone shows a
+    // lock without the capability (board OpsNavWebsite).
+    items: [
+      {
+        id: "websiteOverview",
+        to: "/website",
+        labelKey: "ops.nav.websiteOverview",
+        icon: "website",
+      },
+      {
+        id: "websitePages",
+        to: "/website/pages",
+        labelKey: "ops.nav.websitePages",
+        icon: "website",
+      },
+      {
+        id: "websitePromotions",
+        to: "/website/promotions",
+        labelKey: "ops.nav.websitePromotions",
+        icon: "website",
+      },
+      {
+        id: "websiteApprovals",
+        to: "/website/approvals",
+        labelKey: "ops.nav.websiteApprovals",
+        icon: "website",
+        readOnlyWithout: WEBSITE_CAPABILITY,
+        badge: "approvals",
+      },
+      {
+        id: "websitePrices",
+        to: "/website/prices",
+        labelKey: "ops.nav.websitePrices",
+        icon: "website",
+      },
+      {
+        id: "websiteStatus",
+        to: "/website/status",
+        labelKey: "ops.nav.websiteStatus",
+        icon: "website",
+      },
+      {
+        id: "websiteProviders",
+        to: "/website/providers",
+        labelKey: "ops.nav.websiteProviders",
+        icon: "website",
+      },
+      {
+        id: "websiteStructure",
+        to: "/website/structure",
+        labelKey: "ops.nav.websiteStructure",
+        icon: "website",
+      },
+      {
+        id: "websiteRedirects",
+        to: "/website/redirects",
+        labelKey: "ops.nav.websiteRedirects",
+        icon: "website",
+      },
+      // Words and Templates (boards OpsWordCatalogue, OpsStarterTemplates) belong to the
+      // academy-sites lane and are not built: they are not in the nav or the routes until that lane
+      // delivers them (`screens/website/words.tsx`, `templates.tsx` stay as the stubs to replace;
+      // the labels `ops.nav.websiteWords` / `websiteTemplates` stay in the catalogue).
+      {
+        id: "websiteActivity",
+        to: "/website/activity",
+        labelKey: "ops.nav.websiteActivity",
+        icon: "website",
+      },
+    ],
+  },
+  {
     id: "platform",
     labelKey: "ops.section.platform",
     items: [
+      // Every operator reads the flags and the release policy; changing them needs
+      // `platform_config` / `releases` (the screens hide the controls, the server refuses).
       { id: "flags", to: "/flags", labelKey: "ops.nav.flags", icon: "flags" },
       { id: "releases", to: "/releases", labelKey: "ops.nav.releases", icon: "releases" },
       {
@@ -87,9 +184,22 @@ export const NAV_SECTIONS: readonly NavSection[] = [
         to: "/announcements",
         labelKey: "ops.nav.announcements",
         icon: "announcements",
+        // The screen is the form that sets the platform status: `platform_config` only.
+        cap: "platform_config",
       },
+      // Change history: flags, platform settings, releases and status for every operator; its
+      // operator-trail source needs `roster` (the screen offers only what the server allows).
+      { id: "history", to: "/history", labelKey: "ops.nav.history", icon: "history" },
       { id: "health", to: "/health", labelKey: "ops.nav.health", icon: "health" },
       { id: "jobs", to: "/jobs", labelKey: "ops.nav.jobs", icon: "jobs" },
+    ],
+  },
+  {
+    id: "ai",
+    labelKey: "ops.section.ai",
+    items: [
+      { id: "aiSpend", to: "/ai/spend", labelKey: "ops.nav.aiSpend", icon: "ai" },
+      { id: "aiFeedback", to: "/ai/feedback", labelKey: "ops.nav.aiFeedback", icon: "ai" },
     ],
   },
   {
@@ -123,7 +233,6 @@ export const NAV_SECTIONS: readonly NavSection[] = [
         icon: "operators",
         cap: "roster",
       },
-      { id: "trail", to: "/trail", labelKey: "ops.nav.trail", icon: "trail", cap: "roster" },
     ],
   },
 ];
@@ -147,18 +256,30 @@ export interface Located {
   detail: boolean;
 }
 
-/** The item a path belongs to: `/tenants/abc` is below Academies; `/` is the dashboard only. */
+/**
+ * The item a path belongs to: `/tenants/abc` is below Academies; `/` is the dashboard only. An exact
+ * match wins; otherwise the longest item path that is a prefix (`/website/pages/about` is below
+ * Pages, not below the Website overview at `/website`).
+ */
 export function locate(pathname: string): Located | null {
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
+  let best: Located | null = null;
   for (const section of NAV_SECTIONS)
     for (const item of section.items) {
-      if (item.to === "/") {
-        if (path === "/") return { section, item, detail: false };
-      } else if (path === item.to) return { section, item, detail: false };
-      else if (path.startsWith(`${item.to}/`)) return { section, item, detail: true };
+      if (path === item.to) return { section, item, detail: false };
+      if (
+        item.to !== "/" &&
+        path.startsWith(`${item.to}/`) &&
+        (!best || item.to.length > best.item.to.length)
+      )
+        best = { section, item, detail: true };
     }
-  return null;
+  return best;
 }
+
+/** Whether the sidebar shows this item read-only (visible, with a lock) to an operator with these capabilities. */
+export const isReadOnlyItem = (item: NavItem, caps: readonly string[]): boolean =>
+  Boolean(item.readOnlyWithout) && !caps.includes(item.readOnlyWithout as string);
 
 export interface Crumb {
   labelKey: AcademorixMessageKey;

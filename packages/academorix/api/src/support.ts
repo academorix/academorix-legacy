@@ -9,12 +9,12 @@
  *   - Impersonation Sessions: an operator enters an active grant from the Operator Console; every
  *     request is recorded, payments / payouts / bank details and credentials are refused, and the
  *     apps show a non-dismissible banner from `supportSession().actingFor`.
- *   - Help: articles per route, the Help Centre, contact-support tickets, and the Intercom identity
- *     for console staff (allow-listed attributes only).
+ *   - Help: articles per route, the Help Centre, contact-support tickets, and the support chat
+ *     identity (Chatwoot or Intercom, `support.chat.provider`; allow-listed attributes only).
  *
  * Tenant, operator and grant never come from the client: the server reads them from the session.
  */
-import type { Iso } from "@academorix/domain";
+import type { DataRegionId, Iso } from "@academorix/domain";
 
 export type SupportGrantScope = "account" | "academy";
 export type SupportGrantStatus = "active" | "revoked" | "expired";
@@ -109,7 +109,35 @@ export interface SupportSession {
   /** The operator's own name and sign-in email; null when not an operator or inside a session. */
   self: { name: string; email: string | null } | null;
   actingFor: SupportActingFor | null;
+  /**
+   * The operator session policy for this session (null when not an operator; absent from an
+   * older server): `idle` = locked until a second factor is proved again, `expired` = past the
+   * operator maximum age (sign in again). The server refuses every operator route in both
+   * states; the Ops app only shows the matching screen and runs its own lock timer.
+   */
+  operatorSession?: OperatorSessionState | null;
 }
+
+export interface OperatorSessionState {
+  state: "active" | "idle" | "expired";
+  /** When the session passes the operator maximum age. */
+  expiresAt: Iso;
+  /** The idle timeout in minutes. */
+  idleMinutes: number;
+  /** A second factor was proved in the last few minutes (a sensitive write would pass now). */
+  freshFactor: boolean;
+}
+
+/**
+ * The stable code of the refusal a sensitive operator write answers without a fresh second
+ * factor. The HTTP client's `stepUp` option turns it into the app's confirm dialog and sends the
+ * same request again, with the same Idempotency-Key.
+ */
+export const OPERATOR_STEP_UP_CODE = "operator_step_up_required";
+/** The operator session is idle-locked: prove a second factor to continue. */
+export const OPERATOR_SESSION_LOCKED_CODE = "operator_session_locked";
+/** The operator session passed its maximum age: sign in again. */
+export const OPERATOR_SESSION_EXPIRED_CODE = "operator_session_expired";
 
 export interface OperatorTenant {
   id: string;
@@ -121,6 +149,8 @@ export interface OperatorTenant {
   trialEndsAt: Iso | null;
   /** ISO 3166-1 alpha-2; null when Academorix provisioned the academy. */
   country: string | null;
+  /** The academy's home data region (ADR 0046); `dataRegion(id)` gives its name and flag. */
+  dataRegion: DataRegionId;
   createdAt: Iso;
   /** Whether the academy is live (out of setup mode); null when it could not be read. */
   live: boolean | null;
@@ -129,6 +159,11 @@ export interface OperatorTenant {
   usage: { branches: number | null; athletes: number | null; staffLogins: number | null };
   /** The plan's limits; null = unlimited (or no plan record). */
   limits: { branches: number | null; athletes: number | null; staffLogins: number | null };
+  /**
+   * Open safeguarding cases and nobody on the safeguarding lead rota (a yes or no, never a case);
+   * null when the care service could not say. Drives the "No safeguarding lead" attention item.
+   */
+  noSafeguardingLead: boolean | null;
 }
 
 /** An academy owner on the ops console: a name and a masked address only. */
@@ -219,6 +254,16 @@ export interface OperatorAnnouncement {
   state: "operational" | "maintenance";
   message: string | null;
   until: Iso | null;
+}
+
+/** One hourly health sample (I3): counts and the platform state word only; null = unknown. */
+export interface OperatorHealthSample {
+  sampledAt: Iso;
+  platform: "operational" | "maintenance" | null;
+  failedDeliveries: number | null;
+  overdueQueued: number | null;
+  failedJobs: number | null;
+  openTickets: number | null;
 }
 
 export interface OperatorHealth {
@@ -561,6 +606,12 @@ export const OPERATOR_CAPABILITIES = [
   "roster",
   "verification_review",
   "releases",
+  // Flags (global, per academy, per user), platform-scope settings, the platform banner.
+  "platform_config",
+  // An academy's plan, trial, credit, founding offer, unpaid hold, billing-country review.
+  "billing",
+  // The public website's controlled content: promotions, status chips, providers, price catalogue.
+  "website",
 ] as const;
 export type OperatorCapability = (typeof OPERATOR_CAPABILITIES)[number];
 
@@ -570,6 +621,11 @@ export interface OperatorRosterEntry {
   capabilities: readonly string[];
   addedAt: Iso;
   you: boolean;
+  /**
+   * "Invited, not yet enrolled" until this time: the operator may set up a first second factor
+   * after an emailed sign-in. Null = established (or the invite lapsed); absent on an older server.
+   */
+  invitedUntil?: Iso | null;
 }
 
 export const ACADEMY_INVITE_STATUSES = ["open", "redeemed", "revoked", "expired"] as const;
@@ -588,6 +644,41 @@ export interface OperatorAcademyInvite {
   createdAt: Iso;
   expiresAt: Iso;
   status: AcademyInviteStatus;
+}
+
+/** Which record a Change history line comes from. */
+export const OPERATOR_CHANGE_SOURCES = ["flags", "settings", "platform", "trail"] as const;
+export type OperatorChangeSource = (typeof OPERATOR_CHANGE_SOURCES)[number];
+
+/**
+ * One Change history line: a flag override change, a platform-scope setting change, a release
+ * policy or platform status change, or an operator-trail line. `before` / `after` are JSON text
+ * (masked by the server where the key is sensitive); null = none.
+ */
+export interface OperatorChange {
+  id: string;
+  source: OperatorChangeSource;
+  action: string | null;
+  key: string | null;
+  layer: string | null;
+  tenantId: string | null;
+  tenantName: string | null;
+  subjectUserId: string | null;
+  actorId: string | null;
+  actorName: string;
+  before: string | null;
+  after: string | null;
+  reason: string;
+  at: Iso;
+}
+
+export interface OperatorChangeQuery {
+  source: OperatorChangeSource;
+  /** A key, or a prefix ending in `*`. */
+  key?: string;
+  tenantId?: string;
+  actorId?: string;
+  limit?: number;
 }
 
 export interface OperatorTrailEntry {
@@ -619,6 +710,61 @@ export interface IntercomIdentity {
   intercomUserJwt: string | null;
   attributes: Record<IntercomAttributeKey, string | null> | null;
   region: "us" | "eu" | "au";
+}
+
+/** Which support chat the platform runs (`support.chat.provider`; "none" until an operator picks one). */
+export type SupportChatProvider = "none" | "intercom" | "chatwoot";
+
+/**
+ * The Chatwoot custom-attribute allow-list: Intercom's attributes, with the user id sent as the
+ * Chatwoot identifier instead. Adding a key is a privacy change (DPO sign-off first).
+ */
+export const CHATWOOT_ATTRIBUTE_KEYS = [
+  "role",
+  "academy_id",
+  "academy_name",
+  "plan",
+  "locale",
+] as const;
+export type ChatwootAttributeKey = (typeof CHATWOOT_ATTRIBUTE_KEYS)[number];
+
+/** The self-hosted Chatwoot in production (UAE). */
+export const CHATWOOT_PRODUCTION_ORIGIN = "https://support.academorix.com";
+
+/**
+ * The only Chatwoot origins the apps and the server accept: production, or a `support` host under
+ * Academorix's own staging domain `academorix.online`. Never an operator-chosen host: the console
+ * loads a script from it and the app hands it the member's identity. Keep in step with the
+ * `support.chatwoot.baseUrl` validator (services/platform/support/settings.ts).
+ */
+export const CHATWOOT_ORIGIN_PATTERN =
+  /^https:\/\/(?:support\.academorix\.com|support(?:\.[a-z0-9-]+)?\.academorix\.online)$/;
+
+/** The pinned Chatwoot origin (lower case, no trailing slash), or null for anything else. */
+export function pinnedChatwootOrigin(url: string | null | undefined): string | null {
+  if (typeof url !== "string") return null;
+  const origin = url.trim().replace(/\/+$/, "").toLowerCase();
+  return CHATWOOT_ORIGIN_PATTERN.test(origin) ? origin : null;
+}
+
+/** Chatwoot widget identity, computed on the server (HMAC identity validation). */
+export interface ChatwootIdentity {
+  /** The self-hosted Chatwoot origin; the widget script loads from `${baseUrl}/packs/js/sdk.js`. */
+  baseUrl: string;
+  websiteToken: string;
+  /** The member's user id. */
+  identifier: string;
+  /** HMAC-SHA256 of the identifier with the inbox's identity validation token. */
+  identifierHash: string;
+  attributes: Record<ChatwootAttributeKey, string | null>;
+}
+
+/** `GET /support/chat/identity`: the provider, and for Chatwoot whether / how the widget loads. */
+export interface SupportChatIdentity {
+  provider: SupportChatProvider;
+  enabled: boolean;
+  reason: string | null;
+  chatwoot: ChatwootIdentity | null;
 }
 
 export interface SupportApi {
@@ -717,11 +863,29 @@ export interface SupportApi {
     value: OperatorFlagValue;
     reason: string;
   }): Promise<{ key: string; value: OperatorFlagValue }>;
+  /**
+   * Roster `platform_config` (read too): the overrides one account has (`usr_…`). Only a key the
+   * catalogue marks user-overridable can be set; an unknown account is `not_found`.
+   */
+  operatorUserFlags(userId: string): Promise<{
+    userId: string;
+    overrides: readonly { key: string; value: OperatorFlagValue; updatedAt: Iso }[];
+  }>;
+  setUserFlag(input: {
+    idempotencyKey: string;
+    userId: string;
+    key: string;
+    value: OperatorFlagValue;
+    reason: string;
+  }): Promise<{ key: string; value: OperatorFlagValue }>;
   operatorAnnouncement(): Promise<OperatorAnnouncement>;
+  /** Roster `platform_config`; a reason (10–500) is kept with the status history. */
   setAnnouncement(
-    input: OperatorAnnouncement & { idempotencyKey: string },
+    input: OperatorAnnouncement & { idempotencyKey: string; reason: string },
   ): Promise<OperatorAnnouncement>;
   operatorHealth(): Promise<OperatorHealth>;
+  /** The hourly health samples of the last `days` (1–14, default 7), oldest first (I3). */
+  operatorHealthHistory(days?: number): Promise<{ samples: OperatorHealthSample[] }>;
   /** `GET /support/operator/tickets` — every academy's tickets (roster `support`). */
   operatorTickets(q?: {
     status?: SupportTicketStatus;
@@ -750,6 +914,17 @@ export interface SupportApi {
     capabilities: readonly string[];
     reason: string;
   }): Promise<{ userId: string; capabilities: readonly string[] }>;
+  /**
+   * Roster `roster`: invite an operator by email. The account is created if the address has none
+   * and joins the roster "invited, not yet enrolled" for 7 days. A reason (10–500) is required.
+   */
+  inviteOperator(input: {
+    idempotencyKey: string;
+    email: string;
+    name: string;
+    capabilities: readonly string[];
+    reason: string;
+  }): Promise<{ userId: string; capabilities: readonly string[]; enrolUntil: Iso | null }>;
   removeOperatorRoster(input: {
     idempotencyKey: string;
     userId: string;
@@ -767,6 +942,14 @@ export interface SupportApi {
   }): Promise<{ totpRemoved: boolean; passkeysRemoved: number; sessionsEnded: number }>;
   /** Roster `roster` only: operator actions (academy + platform) and roster changes, newest first. */
   operatorTrail(): Promise<readonly OperatorTrailEntry[]>;
+  /**
+   * "Change history": what was changed, by whom, why and when, newest first, filtered by key,
+   * academy and actor. `sources` are the ones this operator may read (`trail` needs `roster`).
+   */
+  operatorChangeHistory(q: OperatorChangeQuery): Promise<{
+    entries: readonly OperatorChange[];
+    sources: readonly OperatorChangeSource[];
+  }>;
   /**
    * Roster `support`; a reason (10–500) is required and lands in the operator trail. Ends setup
    * mode (families start receiving push and email). `changed` is false when it was live already;
@@ -824,4 +1007,6 @@ export interface SupportApi {
   /** `PUT /support/tickets/:id/close` — idempotent. */
   closeSupportTicket(input: { idempotencyKey: string; id: string }): Promise<SupportTicketSummary>;
   intercomIdentity(q?: { locale?: string }): Promise<IntercomIdentity>;
+  /** `GET /support/chat/identity` — the chat provider; Chatwoot's identity when it may load. */
+  supportChatIdentity(q?: { locale?: string }): Promise<SupportChatIdentity>;
 }

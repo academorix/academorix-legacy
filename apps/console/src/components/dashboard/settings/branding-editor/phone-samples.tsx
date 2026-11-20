@@ -27,7 +27,7 @@ function Phone({
   children: ReactNode;
 }) {
   return (
-    <Frame className="mx-auto w-[220px]" mode={mode} output={output}>
+    <Frame appCorners className="mx-auto w-[220px]" mode={mode} output={output}>
       <div className="flex h-[440px] flex-col">
         <div className="flex items-center gap-1.5 px-3 pt-6 pb-2">
           <Crest academyName={academyName} mode={mode} output={output} size={20} />

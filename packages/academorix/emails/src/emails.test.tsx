@@ -58,6 +58,7 @@ const PLATFORM: EmailTemplateName[] = [
   "verify-email",
   "magic-link",
   "one-time-code",
+  "operator-sign-in",
   "academy-invite",
   "account-exists",
   "reset-password",
@@ -70,6 +71,7 @@ const PLATFORM: EmailTemplateName[] = [
   "academy-welcome",
   "data-export-ready",
   "lead-received",
+  "lead-acknowledged",
 ];
 
 describe("templates", () => {
@@ -167,6 +169,46 @@ describe("templates", () => {
     for (const f of p.fields) expect(out.text).toContain(f.value);
     expect(out.text).toContain(p.reference);
     expect(out.html).not.toContain("Manage notifications");
+  });
+
+  it("lead-acknowledged: a subject per kind in every language, the reference, no link or pixel (NL2)", async () => {
+    const kinds = ["demo", "dpa", "beta", "waitlist"] as const;
+    for (const locale of EMAIL_LOCALES) {
+      const subjects = new Set<string>();
+      for (const kind of kinds) {
+        const out = await renderEmail("lead-acknowledged", { kind, reference: "a1b2c3d4", locale });
+        subjects.add(out.subject);
+        expect(out.text).toContain("a1b2c3d4");
+        expect(out.subject).not.toContain("a1b2c3d4");
+        // No button or tracked link in the body: the only links are the frame's privacy link.
+        expect(out.html).not.toMatch(
+          /<a [^>]*href="(?!https:\/\/academorix\.com\/(ar\/)?legal\/privacy)/,
+        );
+        // No image but the wordmark in the band (nothing that could act as a tracking pixel).
+        const imgs = [...out.html.matchAll(/<img [^>]*src="([^"]+)"/g)].map((m) => m[1]);
+        expect(imgs.every((src) => src!.includes("/brand/email/wordmark-"))).toBe(true);
+      }
+      expect(subjects.size).toBe(kinds.length);
+    }
+    const en = await renderEmail("lead-acknowledged", {
+      kind: "demo",
+      reference: "r",
+      locale: "en",
+    });
+    const ar = await renderEmail("lead-acknowledged", {
+      kind: "demo",
+      reference: "r",
+      locale: "ar",
+    });
+    const ru = await renderEmail("lead-acknowledged", {
+      kind: "demo",
+      reference: "r",
+      locale: "ru",
+    });
+    expect(en.subject).toBe("We've got your demo request");
+    expect(ar.subject).toMatch(/[\u0600-\u06FF]/);
+    expect(ru.subject).toMatch(/[\u0400-\u04FF]/);
+    expect(ar.html).toContain('dir="rtl"');
   });
 
   it("account links appear in the HTML and the plain-text part", async () => {

@@ -1,10 +1,11 @@
 import { fromPublicId, withTenant } from "@academorix/db";
-import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { api, type Header, type Query } from "encore.dev/api";
 
 import { caller, can, requirePermission } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { buildChain, nodesUnder, parseSelector } from "./chain";
 import { isOperator } from "./operator";
+import { platformHistory } from "./history";
 import { getOrm } from "./orm";
 import { effectiveSet } from "./read";
 import { definitionOf } from "./registry";
@@ -25,6 +26,12 @@ interface EffectiveRequest {
 
 interface EffectiveResponse extends EffectiveSetWire {
   etagHeader: Header<"ETag">;
+  /**
+   * `no-store`: a browser (or iOS's URL cache) that kept this response would re-validate it on
+   * its own with `If-None-Match`, get the 200 `notModified` answer with no entries and show an
+   * empty settings page after a reload. Only a client that holds the set sends the header.
+   */
+  cacheControl: Header<"Cache-Control">;
   /** True when `If-None-Match` matched: `entries` is empty and the cached set still applies. */
   notModified: boolean;
 }
@@ -41,11 +48,20 @@ export const effective = api(
       const a = caller();
       const sel = parseSelector(req.scope);
       if (sel.scope === "platform" && !isOperator(a))
-        throw APIError.permissionDenied("platform settings are for operators");
+        throw coded.permissionDenied(
+          "settings_platform_settings_are_for_operators",
+          "platform settings are for operators",
+        );
       const set = await effectiveSet(a, sel);
       if (req.ifNoneMatch && req.ifNoneMatch === set.etag)
-        return { ...set, entries: [], etagHeader: set.etag, notModified: true };
-      return { ...set, etagHeader: set.etag, notModified: false };
+        return {
+          ...set,
+          entries: [],
+          etagHeader: set.etag,
+          cacheControl: "no-store",
+          notModified: true,
+        };
+      return { ...set, etagHeader: set.etag, cacheControl: "no-store", notModified: false };
     }),
 );
 
@@ -58,7 +74,10 @@ export const effectiveValue = api(
       definitionOf(req.key);
       const sel = parseSelector(req.scope);
       if (sel.scope === "platform" && !isOperator(a))
-        throw APIError.permissionDenied("platform settings are for operators");
+        throw coded.permissionDenied(
+          "settings_platform_settings_are_for_operators",
+          "platform settings are for operators",
+        );
       const set = await effectiveSet(a, sel);
       return set.entries.find((e) => e.key === req.key)!;
     }),
@@ -75,9 +94,19 @@ interface PutValueRequest {
   enforced?: boolean;
   /** The `rowVersion` the client last saw; a mismatch answers `aborted`. */
   expectedVersion?: number;
+  /**
+   * Why — required (10–500 characters) for an operator write: the platform scope, or an
+   * operator-only key. Kept with the history and the operator trail; ignored otherwise.
+   */
+  reason?: string;
 }
 
-/** Write one key at one scope. Idempotent; audited (masked); publishes `settings-changed`. */
+/**
+ * Write one key at one scope. Idempotent; audited (masked); publishes `settings-changed`.
+ * An operator write (platform scope / operator-only key) also needs the roster's
+ * `platform_config`, a fresh second factor (`operator_step_up_required`: confirm, then send the
+ * same request with the same Idempotency-Key) and a `reason`; it lands in the operator trail.
+ */
 export const putValue = api(
   { expose: true, auth: true, method: "PUT", path: "/settings/values", sensitive: true },
   async (req: PutValueRequest): Promise<EffectiveEntryWire> =>
@@ -90,6 +119,7 @@ export const putValue = api(
         expectedVersion: req.expectedVersion,
         idempotencyKey: req.idempotencyKey,
         reset: false,
+        reason: req.reason,
       }),
     ),
 );
@@ -101,7 +131,12 @@ interface ResetValueRequest {
   expectedVersion?: Query<number, "expectedVersion">;
 }
 
-/** "Reset to inherited": remove the value stored at `scope` (a secret: clear it). Audited. */
+/**
+ * "Reset to inherited": remove the value stored at `scope` (a secret: clear it). Audited. Carries
+ * no free text: an operator write (platform scope / operator-only key) needs a reason, and a
+ * reason never travels in a query string (URLs reach access logs), so it goes through
+ * `resetValueWithReason` below.
+ */
 export const resetValue = api(
   { expose: true, auth: true, method: "DELETE", path: "/settings/values" },
   async (req: ResetValueRequest): Promise<EffectiveEntryWire> =>
@@ -112,6 +147,35 @@ export const resetValue = api(
         expectedVersion: req.expectedVersion,
         idempotencyKey: req.idempotencyKey,
         reset: true,
+      }),
+    ),
+);
+
+interface ResetValueWithReasonRequest {
+  idempotencyKey: Header<"Idempotency-Key">;
+  scope: string;
+  key: string;
+  expectedVersion?: number;
+  /** As for PUT: required for an operator write (10–500 characters), kept in the history. */
+  reason?: string;
+}
+
+/**
+ * The same reset, with the operator's free-text `reason` in the request body (Encore sends the
+ * query string only for a DELETE). An operator write also needs the roster's `platform_config`
+ * and a fresh second factor, exactly as `PUT /settings/values`.
+ */
+export const resetValueWithReason = api(
+  { expose: true, auth: true, method: "POST", path: "/settings/values/reset", sensitive: true },
+  async (req: ResetValueWithReasonRequest): Promise<EffectiveEntryWire> =>
+    guard(async () =>
+      writeValue(caller(), {
+        scope: req.scope,
+        key: req.key,
+        expectedVersion: req.expectedVersion,
+        idempotencyKey: req.idempotencyKey,
+        reset: true,
+        reason: req.reason,
       }),
     ),
 );
@@ -182,9 +246,15 @@ export interface HistoryEntryWire {
   /** usr_… */
   actor: string;
   at: string;
+  /** The operator's reason (platform scope only; null on rows older than the rule). */
+  reason?: string | null;
 }
 
-/** A key's change history at a tenant or node scope (newest first, 100). `settings.tenant.view`. */
+/**
+ * A key's change history (newest first, 100): at a tenant or node scope for
+ * `settings.tenant.view`; at the platform scope for operators (Operator Flag, second factor, a
+ * live operator session), with each change's reason. Values are stored masked by sensitivity.
+ */
 export const history = api(
   { expose: true, auth: true, method: "GET", path: "/settings/history/:key" },
   async (req: { key: string; scope?: Query<"scope"> }): Promise<{ items: HistoryEntryWire[] }> =>
@@ -192,8 +262,19 @@ export const history = api(
       const a = caller();
       const def = definitionOf(req.key);
       const sel = parseSelector(req.scope);
+      if (sel.scope === "platform") {
+        if (!isOperator(a))
+          throw coded.permissionDenied(
+            "settings_platform_settings_are_for_operators",
+            "platform settings are for operators",
+          );
+        return { items: await platformHistory({ key: def.key, limit: 100 }) };
+      }
       if (sel.scope !== "tenant" && sel.scope !== "node")
-        throw APIError.invalidArgument("history is kept per academy and scope node");
+        throw coded.invalidArgument(
+          "settings_history_is_kept_per_academy",
+          "history is kept per academy and scope node",
+        );
       const chain = await buildChain(a, sel);
       requirePermission(a, "settings.tenant.view", chain.scopePath);
       const ref = sel.scope === "node" ? chain.nodes.at(-1)!.uuid : "";

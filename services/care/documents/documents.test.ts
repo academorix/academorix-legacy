@@ -8,7 +8,7 @@ import { careFiles } from "../../platform/files/bucket";
 import { onFileUploaded } from "../../platform/files/scan";
 import { buildTestWorld, draft, type TestWorld } from "../../academy/people/testing";
 import { onDocumentChanged } from "./api";
-import { forgetLocalIdempotency } from "../../lib/idempotency";
+import { forgetIdempotency, idempotencyActor } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
 import { DocRow, SignatureRow } from "./entities";
 import { getOrm } from "./orm";
@@ -175,6 +175,46 @@ describe("review queue", () => {
     );
     expect(d).toMatchObject({ state: "pending", rejection: null });
     expect(d.file?.url).toBeNull();
+  });
+
+  it("only a document upload can be attached: a safety record is refused", async () => {
+    const up = await files.requestUpload(
+      {
+        idempotencyKey: idem(),
+        purpose: "pickup_photo",
+        name: "grandpa.jpg",
+        mime: "image/jpeg",
+        sizeBytes: 5,
+      },
+      { authData: w.guardian },
+    );
+    const key = `${fromPublicId("tenant", w.W.tenantId)}/${fromPublicId("file", up.file.id)}`;
+    await careFiles.upload(key, Buffer.from("12345"), { contentType: "image/jpeg" });
+    await files.completeUpload(
+      { idempotencyKey: idem(), fileId: up.file.id },
+      { authData: w.guardian },
+    );
+    await onFileUploaded({
+      version: 1,
+      dedupeKey: "x-safety",
+      tenantId: w.W.tenantId,
+      fileId: up.file.id,
+      purpose: "pickup_photo",
+      ownerId: null,
+      mime: "image/jpeg",
+      sizeBytes: 5,
+      occurredAt: new Date().toISOString(),
+    });
+    const e = await documents
+      .attachDocumentFile(
+        { idempotencyKey: idem(), documentId: w.documentId, fileId: up.file.id },
+        { authData: w.guardian },
+      )
+      .catch((x: unknown) => x);
+    expect(e).toMatchObject({ code: "invalid_argument" });
+    expect(
+      (e as { details?: { fields?: { field: string; message: string }[] } }).details?.fields,
+    ).toContainEqual({ field: "code", message: "files_file_was_uploaded_for_something_else" });
   });
 
   it("expiry reminders go once per threshold", async () => {
@@ -372,12 +412,12 @@ describe("templates + e-signature", () => {
     const signed = await documents.signDocument(signReq, g);
     expect(signed.status).toBe("signed");
     // A retry with the same key replays the signature even when the cache lost the entry.
-    await idempotencyStore.delete({
+    await forgetIdempotency(idempotencyStore, {
       tenant: g.authData.tenantID!,
+      actor: idempotencyActor(g.authData),
       op: "signDocument",
       key: signReq.idempotencyKey,
     });
-    forgetLocalIdempotency(idempotencyStore);
     const replay = await documents.signDocument(signReq, g);
     expect(replay.signature?.signedAt).toBe(signed.signature?.signedAt);
     expect(signed.signature?.documentHash).toBe(doc.documentHash);

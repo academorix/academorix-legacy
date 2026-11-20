@@ -14,6 +14,7 @@ import {
   useGiveAccessGrant,
   useRevokeAccessGrant,
   useStaffInvites,
+  useStaffPhotoQueue,
 } from "@academorix/api/react";
 import { avatarRoleForAny, roleAllowedFor, type ScopeNode } from "@academorix/domain";
 import {
@@ -39,8 +40,10 @@ import { notify } from "@/components/platform/notify";
 import { useMemo, useState } from "react";
 import { Outlet, useNavigate, useSearchParams } from "react-router";
 
+import { moduleOn } from "@/lib/config";
 import { useConsoleSession } from "@/lib/console-session";
 import { useI18n, useT } from "@/lib/i18n";
+import { useLiveModulesVersion } from "@/lib/remote-config";
 
 import { useAllowed } from "../athletes/use-allowed";
 import { Bound } from "../commerce/kit";
@@ -50,19 +53,23 @@ import type { BulkAction, FieldValue, FormField, FormValues, ResourceColumn } fr
 import { useResource } from "../crud/use-resource";
 import { OverlayForm, OverlaySheet, ResourceDrawer } from "../drawer";
 import { useConsoleList, type StaffRecord } from "../refine";
-import { RoleAvatar } from "../role-avatar";
+import { StaffAvatar } from "../staff-avatar";
 import { isPlanLimitFailure, UpgradePrompt } from "../plan/upgrade-prompt";
 import { ApiKeysPanel } from "./api-keys-card";
 import { CustomRolesCard, useRoleLabel } from "./custom-roles-card";
 import { InvitesCard } from "./invites-card";
+import { permissionOffered } from "./framework/module-gate";
 import { SettingsCard, SettingsPage, SettingsRow, SettingsRows } from "./kit";
+import { StaffPhotosPanel, useStaffPhotoFilter } from "./staff-photos-panel";
 
 /*
  * Settings → Users & access (row 20.33, Azure/Claude style): three tabs — Members (a table of
  * everyone with access: name, email, role, scope, status; role / status filters; an assignment
  * drawer per person), Roles (the role catalogue with what each role can do per permission
- * group) and API keys (the same table + drawer pattern, api-keys-card.tsx). Deep link a tab
- * with `?tab=roles` / `?tab=api-keys`.
+ * group), API keys (the same table + drawer pattern, api-keys-card.tsx) and, for holders of
+ * `staff.photos.review`, Photos (the staff official photo queue, staff-photos-panel.tsx; its
+ * label carries the number waiting). Deep link a tab with `?tab=roles` / `?tab=api-keys` /
+ * `?tab=photos`.
  *
  * Members: everyone with access, with their grants (role @ scope), drawers to
  * give / edit / revoke a grant, and "Explain access" — iam's own explanation of why a person
@@ -173,8 +180,8 @@ function GrantChip({
   );
 }
 
-type AccessTab = "members" | "roles" | "api-keys";
-const TABS: readonly AccessTab[] = ["members", "roles", "api-keys"];
+type AccessTab = "members" | "roles" | "api-keys" | "photos";
+const TABS: readonly AccessTab[] = ["members", "roles", "api-keys", "photos"];
 
 interface MemberRow {
   person: AccessPerson;
@@ -205,8 +212,21 @@ export function UsersAccessContent() {
   const t = useT();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
-  const tab: AccessTab = TABS.find((x) => x === params.get("tab")) ?? "members";
+  // Photos only for reviewers (hides the tab; the queue endpoint re-checks the permission).
+  const canReviewPhotos = useCan("staff.photos.review", null);
+  const tabs = TABS.filter((x) => x !== "photos" || canReviewPhotos);
+  const tab: AccessTab = tabs.find((x) => x === params.get("tab")) ?? "members";
   const invites = useStaffInvites();
+  // The same read as the Photos panel (same filter, same key), so the count costs nothing extra.
+  const [photoFilter] = useStaffPhotoFilter();
+  const photoQueue = useStaffPhotoQueue(photoFilter, canReviewPhotos);
+  const waiting = photoQueue.data?.counts.pending ?? 0;
+  const tabLabel = (x: AccessTab) =>
+    x === "photos"
+      ? waiting
+        ? t("console.staffPhoto.queue.tabCount", { count: waiting })
+        : t("console.staffPhoto.queue.tab")
+      : t(`console.settings.users.tab.${x}`);
 
   return (
     <SettingsPage
@@ -237,9 +257,9 @@ export function UsersAccessContent() {
       >
         <Tabs.ListContainer>
           <Tabs.List aria-label={t("console.settings.users.title")}>
-            {TABS.map((x) => (
+            {tabs.map((x) => (
               <Tabs.Tab key={x} id={x}>
-                {t(`console.settings.users.tab.${x}`)}
+                {tabLabel(x)}
                 <Tabs.Indicator />
               </Tabs.Tab>
             ))}
@@ -255,6 +275,11 @@ export function UsersAccessContent() {
         <Tabs.Panel className="pt-4" id="api-keys">
           <ApiKeysPanel />
         </Tabs.Panel>
+        {canReviewPhotos ? (
+          <Tabs.Panel className="pt-4" id="photos">
+            <StaffPhotosPanel />
+          </Tabs.Panel>
+        ) : null}
       </Tabs>
       <Outlet />
     </SettingsPage>
@@ -380,10 +405,11 @@ function MembersPanel() {
       value: (r) => r.person.name,
       cell: (r) => (
         <span className="flex items-center gap-3">
-          <RoleAvatar
+          <StaffAvatar
             name={r.person.name}
             role={avatarRoleForAny(r.grants.map((g) => g.role))}
             seed={r.person.userId}
+            userId={r.person.userId}
           />
           <span className="flex min-w-0 flex-col">
             <span className="truncate font-medium">{r.person.name}</span>
@@ -1076,6 +1102,11 @@ function ExplainDrawer({
   const subject = { id: person.userId };
   const object = node ? { type: "scope", id: node.id, scopePath: node.path } : null;
   const why = academorixIam.explain(grants, subject, permission, object);
+  // A module that is off lists none of its permissions (review F10); the live module set
+  // re-renders this when the Member Config changes.
+  useLiveModulesVersion();
+  const offered = (key: string) => permissionOffered(key, moduleOn);
+  const options = PERMISSION_OPTIONS.filter((o) => offered(o.id));
   // iam explains in scope paths; show the tenant's names instead.
   const byLength = [...scopes].sort((a, b) => b.path.length - a.path.length);
   const named = (text: string) => byLength.reduce((acc, n) => acc.split(n.path).join(n.name), text);
@@ -1099,7 +1130,7 @@ function ExplainDrawer({
             name: "permission",
             label: t("console.settings.users.canThey"),
             kind: "select",
-            options: PERMISSION_OPTIONS,
+            options,
           }}
           value={permission}
           onChange={(v) =>
@@ -1145,26 +1176,29 @@ function ExplainDrawer({
               {t("console.settings.users.everything", { name: node?.name ?? "" })}
             </h3>
             <ul className="type-small mt-2 grid gap-1">
-              {effective.list().length === 0 ? (
+              {effective.list().filter(offered).length === 0 ? (
                 <li className="text-muted">{t("console.settings.users.nothing")}</li>
               ) : null}
-              {effective.list().map((p) => (
-                <li key={p}>
-                  {ACADEMORIX_PERMISSIONS.info(p).label}
-                  {effective.conditional.has(p)
-                    ? t("console.settings.users.onlyWhen", {
-                        conditions: effective.conditional
-                          .get(p)!
-                          .map((alt) =>
-                            alt
-                              .map((c) => ACADEMORIX_CONDITIONS[c].label)
-                              .join(t("console.settings.users.and")),
-                          )
-                          .join(t("console.settings.users.or")),
-                      })
-                    : ""}
-                </li>
-              ))}
+              {effective
+                .list()
+                .filter(offered)
+                .map((p) => (
+                  <li key={p}>
+                    {ACADEMORIX_PERMISSIONS.info(p).label}
+                    {effective.conditional.has(p)
+                      ? t("console.settings.users.onlyWhen", {
+                          conditions: effective.conditional
+                            .get(p)!
+                            .map((alt) =>
+                              alt
+                                .map((c) => ACADEMORIX_CONDITIONS[c].label)
+                                .join(t("console.settings.users.and")),
+                            )
+                            .join(t("console.settings.users.or")),
+                        })
+                      : ""}
+                  </li>
+                ))}
             </ul>
           </section>
         ) : null}

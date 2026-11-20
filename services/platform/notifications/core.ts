@@ -9,8 +9,10 @@ import {
   notificationPersona,
   buildIcs,
   nextRetryAt,
+  quietHoursGoverned,
   recordDelivery,
   shouldDeliver,
+  textRule,
   toNotification,
   TRIAL_DAYS,
   validateBlocks,
@@ -37,23 +39,24 @@ import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/d
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { appMeta } from "encore.dev";
 import { error, warn } from "encore.dev/log";
-import { commerce, iam, identity, people, settings, tenancy } from "~encore/clients";
+import { assistant, commerce, iam, identity, people, settings, tenancy } from "~encore/clients";
 
 import { consoleRoleOf } from "../../lib/audit";
 import { envConfig } from "../../lib/env-config";
 import { authAs } from "../../lib/synthetic-auth";
 import { sha256Hex } from "@academorix/backend-kit/token-crypto";
 import { sendEmail, sendPush, type SendOutcome } from "./channels";
-import { emailSuppressed } from "./suppressions";
+import { emailHash, emailSuppressed } from "./suppressions";
 import { deliveryUpdated, type DeliveryUpdatedV1 } from "./events";
 import { ProviderError } from "./providers/sms";
 import { smsProvider } from "./providers/registry";
 import { credentialsFor, loadSmsConfig, setSmsStatus } from "./sms-config";
-import { managedLimit, managedUsed, overQuota } from "./quota";
+import { fixedTextWording, managedQuotaReached, unmetered } from "./quota";
 import { MESSAGE_LINK_DAYS, shorten } from "./short-links";
 import { renderCopy } from "./copy";
 import { DEFAULT_TIME_ZONE, familyCopy, hasFamilyCopy, type FamilyContext } from "./family-copy";
 import { staffCopy } from "./templates";
+import { smsText, textNotice } from "./text-copy";
 import { financeEmailPolicyFrom } from "./finance-email";
 import { callbackDataFor, sendWhatsApp, whatsappAvailable } from "./whatsapp-send";
 import {
@@ -75,13 +78,15 @@ import { driveFallbacks, startFallbackIn, registerFallbackHops } from "./workflo
  * on RETRY_POLICY (1m → 5m → 30m → 2h, 5 attempts) from the retry cron.
  */
 
-/** The console origin notification links point at: production, staging, or local dev. */
+/**
+ * The console origin notification links point at: production, local dev, or this environment's
+ * own console (env-config: `app.academorix.online` on staging, the workers.dev console on dev and
+ * in a preview).
+ */
 export const APP_URL = ((): string => {
   const env = appMeta().environment;
   if (env.cloud === "local") return "http://localhost:3200";
-  return env.type === "production"
-    ? "https://console.academorix.com"
-    : "https://staging.console.academorix.com";
+  return env.type === "production" ? "https://console.academorix.com" : envConfig().consoleUrl;
 })();
 
 /**
@@ -241,6 +246,73 @@ async function messageEmailRecent(
   return (rows[0]?.n ?? 0) > 0;
 }
 
+/**
+ * "Let AI draft this" (plan ai-full-scope §5): the hint the inbox item carries, only when the
+ * producer asked for one AND the assistant allows it for this recipient (`ai.hints`, the academy's
+ * AI switch, the recipient's grants, the child's guardian "yes" for AI). Stored on the inbox row
+ * only: push, email, SMS and WhatsApp never read it. Any failure answers no hint.
+ */
+export async function aiHintFor(
+  tenantId: string,
+  intent: Pick<NotificationIntent, "ai" | "recipientUserId" | "athleteId" | "category" | "kind">,
+): Promise<{ kind: string; capability: string; recordRef: string | null } | null> {
+  if (!intent.ai?.kind) return null;
+  try {
+    const r = await assistant.aiHintAllowed(
+      {
+        recipientUserId: intent.recipientUserId,
+        kind: intent.ai.kind,
+        recordRef: intent.ai.recordRef ?? null,
+        athleteId: intent.athleteId ?? null,
+        category: intent.category,
+        notificationKind: intent.kind,
+      },
+      { authData: system(tenantId) },
+    );
+    return r.ai;
+  } catch (e) {
+    warn("ai hint check failed; delivered without a hint", { err: String(e) });
+    return null;
+  }
+}
+
+/** The academy's notification switches `shouldDeliver` reads (FOLLOWUP-B, NS11). */
+export interface AcademySwitches {
+  /** "Urgent account notices ignore quiet hours" (default on). */
+  urgentAccountIgnoresQuietHours: boolean;
+  /** Family invites by text, per channel (default off). */
+  familyInvites: { sms: boolean; whatsapp: boolean };
+}
+
+/** Pure: the switches from the academy's effective settings (absent = the defaults). */
+export function academySwitchesFrom(entries: { key: string; value: unknown }[]): AcademySwitches {
+  const v = (k: string) => entries.find((e) => e.key === k)?.value;
+  return {
+    urgentAccountIgnoresQuietHours: v("notifications.urgentAccountIgnoresQuietHours") !== false,
+    familyInvites: {
+      sms: v("notifications.familyInvites.sms") === true,
+      whatsapp: v("notifications.familyInvites.whatsapp") === true,
+    },
+  };
+}
+
+/**
+ * The academy's switches, read only for an intent they govern. Unreadable settings keep today's
+ * behaviour: urgent notices go through, family invites stay off (fail closed).
+ */
+async function academySwitches(
+  tenantId: string,
+  intent: NotificationIntent,
+): Promise<AcademySwitches | null> {
+  const invite =
+    textRule(intent, "sms") === "academy" || textRule(intent, "whatsapp") === "academy";
+  if (!invite && !quietHoursGoverned(intent)) return null;
+  return settings
+    .effectiveInternal({ scope: "tenant" }, { authData: system(tenantId) })
+    .then((r) => academySwitchesFrom(r.entries))
+    .catch(() => academySwitchesFrom([]));
+}
+
 /** Record an intent for its recipient (inbox + delivery rows) and dispatch what is due now. */
 export async function deliverIntent(
   tenantId: string,
@@ -249,9 +321,11 @@ export async function deliverIntent(
 ): Promise<DeliverResult> {
   fromPublicId("user", intent.recipientUserId);
   const sandboxNonStaff = await sandboxNonStaffRecipient(tenantId, intent.recipientUserId);
+  const hint = await aiHintFor(tenantId, intent);
   // U3: a family notice is stored (the inbox row) in the recipient's language, with its times in
   // the academy's zone; the producer's text stays when no built-in copy fits.
   const words = await familyWords(tenantId, intent);
+  const switches = await academySwitches(tenantId, intent);
   const orm = await getOrm();
   const r = await withTenant(orm, { tenantID: tenantId }, async (em) => {
     await rememberTenant(em, tenantId);
@@ -272,13 +346,15 @@ export async function deliverIntent(
           ? await marketingConsentOf(em, intent.recipientUserId)
           : undefined,
       sandboxNonStaff,
+      urgentAccountIgnoresQuietHours: switches?.urgentAccountIgnoresQuietHours,
+      academyText: switches?.familyInvites,
     });
     const inApp = plan.decisions.find((d) => d.channel === "in_app");
     const n = toNotification(words ? { ...intent, ...words } : intent, newPublicId("notification"));
     const inserted = await em.execute<{ id: string }[]>(
       `INSERT INTO notifications (id, tenant_id, recipient_user_id, category, kind, title, body, athlete_id, data, deep_link,
-                                  actions, mandatory, in_inbox, dedupe_key, created_at)
-       VALUES (?, NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, ?, ?, ?, ?, ?, ?::jsonb, ?::jsonb, ?::jsonb, ?, ?, ?, ?)
+                                  actions, mandatory, in_inbox, dedupe_key, created_at, ai)
+       VALUES (?, NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, ?, ?, ?, ?, ?, ?::jsonb, ?::jsonb, ?::jsonb, ?, ?, ?, ?, ?::jsonb)
        ON CONFLICT (tenant_id, recipient_user_id, dedupe_key) DO NOTHING RETURNING id::text AS id`,
       [
         fromPublicId("notification", n.id),
@@ -295,6 +371,7 @@ export async function deliverIntent(
         inApp?.action === "send",
         intent.dedupeKey,
         now.toISOString(),
+        hint ? JSON.stringify(hint) : null,
       ],
     );
     const decisions = plan.decisions.map((d) => ({
@@ -735,6 +812,8 @@ export const NO_EMAIL_OVERRIDE: ReadonlySet<string> = new Set([
   "safeguarding.late_pickup",
   "safeguarding.welfare_check",
   "safeguarding.concern_update",
+  // "No safeguarding lead" (child safety): fixed wording, never an academy's.
+  "account.no_safeguarding_lead",
   // System notices: the email is fixed by the kind, never an academy's wording.
   "account.trial_ended",
   "account.subscription_payment_failed",
@@ -867,7 +946,9 @@ export async function emailFor(
         invoiceNumber: String(d.number ?? d.invoiceId ?? ""),
         athleteName: str(d.athleteName) ?? FAMILY[locale],
         amount: money(d, digits),
-        dueOn: day(d.dueOn, locale, digits),
+        // Billing day 1 (item 10, review L3): the due date before it is overdue ("due soon",
+        // "due today"); the "Pay by" day (due + grace) only once it is overdue — as the push says.
+        dueOn: day(d.phase === "overdue" && d.payBy ? d.payBy : d.dueOn, locale, digits),
         // The app's pay screen (`/pay/inv_…`, a universal link on the site), not the inbox link.
         payUrl:
           hostedPayUrl ??
@@ -1212,7 +1293,7 @@ export async function fallbackAfterAsyncFailure(
         status: "failed",
         error: reason,
       },
-      (await loadDefaults(em)).fallback,
+      fallbackHopsFor(n, (await loadDefaults(em)).fallback),
     );
   } catch (e) {
     out = { status: "failed", error: e instanceof Error ? e.message.slice(0, 120) : "error" };
@@ -1282,8 +1363,25 @@ const attempt = async (
     now,
     (channel) => attemptOn(channel, em, tenantId, dl, n, now),
     // Only a WhatsApp send can fall back, so only then read the academy's order.
-    dl.channel === "whatsapp" ? (await loadDefaults(em)).fallback : FALLBACK_CHANNELS,
+    dl.channel === "whatsapp"
+      ? fallbackHopsFor(n, (await loadDefaults(em)).fallback)
+      : FALLBACK_CHANNELS,
   );
+
+/**
+ * FOLLOWUP-G: the fallback hops a kind may take after a failed WhatsApp send. SMS only where the
+ * kind may go by SMS; a family invite (NS11) takes SMS only when the academy turned SMS invites
+ * on (recorded on the notice as `smsFallback`) and never an email hop (people sent its email).
+ */
+export function fallbackHopsFor(
+  n: Pick<NotificationE, "category" | "kind" | "data">,
+  order: readonly FallbackChannel[],
+): FallbackChannel[] {
+  const sms = textRule(n as NotificationIntent, "sms");
+  if (sms === "academy")
+    return (n.data as { smsFallback?: unknown }).smsFallback === true ? ["sms"] : [];
+  return order.filter((c) => c !== "sms" || sms !== "never");
+}
 
 async function attemptOn(
   channel: string,
@@ -1329,6 +1427,9 @@ async function attemptOn(
       return { status: "bounced", error: "no email address for the recipient in this academy" };
     const suppressed = await emailSuppressed(em, c.email, n.category);
     if (suppressed) return { status: "bounced", error: `suppressed: ${suppressed}` };
+    // The hash only (never the address): a delivery event names its recipients, and only the one
+    // whose hash matches this row may move it (a Bcc bouncing is not the guardian's bounce).
+    dl.toHash = emailHash(c.email);
     // These two emails are fixed by the privacy rules: an academy's own wording (which may place
     // `{{defaultBody}}`, the message preview) never replaces them.
     const copy = NO_EMAIL_OVERRIDE.has(`${n.category}.${n.kind}`)
@@ -1387,25 +1488,59 @@ async function attemptOn(
             "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
           }
         : undefined,
-      // Resend echoes these on its webhooks (email-webhooks.ts): delivered / opened / bounced.
+      // Resend and SES echo these on their webhooks (email-webhooks.ts, ses-webhook.ts).
       tags: { tenant: tenantId, delivery: dl.id },
     });
   }
   // Lazy: the academy's copy and the short link are made only once a send is really going out.
   if (channel === "sms")
-    return attemptSms(em, tenantId, dl, () => messageText(em, tenantId, n, "sms", context), dl.id);
+    return attemptSms(
+      em,
+      tenantId,
+      dl,
+      () => messageText(em, tenantId, n, "sms", context),
+      dl.id,
+      n,
+    );
   if (channel === "whatsapp")
-    return attemptWhatsApp(em, tenantId, dl, () =>
-      messageText(em, tenantId, n, "whatsapp", context),
+    return attemptWhatsApp(
+      em,
+      tenantId,
+      dl,
+      () => messageText(em, tenantId, n, "whatsapp", context),
+      n,
     );
   return { status: "sent", providerRef: n.id };
 }
 
 /**
- * SMS / WhatsApp text: the body plus a go.academorix.com short link to the notification's
- * screen (row 20.21) — for a payment reminder, to the hosted pay page instead (row 2.59), living
- * no longer than that link. Email keeps its full branded links. A failed shorten sends the body
- * alone.
+ * FOLLOWUP-G: the words of an SMS / WhatsApp notice. Kind-only in the recipient's language
+ * (`text-copy.ts`): the notice's own title and body may name a child, so they never reach a text.
+ * An academy's published SMS / WhatsApp copy (2.47) still wins, with `{{defaultTitle}}` /
+ * `{{defaultBody}}` filled by the same kind-only line. An SMS names the academy first; WhatsApp's
+ * template carries it as its own parameter. A never-metered kind (safety, check-in; quota.ts) always
+ * uses this fixed wording: an academy override stored for it is ignored.
+ */
+export async function textNoticeBody(
+  em: EntityManager,
+  n: Pick<NotificationE, "category" | "kind" | "title" | "body" | "data">,
+  channel: "sms" | "whatsapp",
+  context: Parameters<typeof renderCopy>[3],
+): Promise<string> {
+  const c = await context();
+  const line = textNotice(n, c.locale);
+  if (!fixedTextWording(`${n.category}.${n.kind}`, channel)) {
+    const copy = await renderCopy(em, { ...n, title: line, body: line }, channel, async () => c);
+    if (copy.overridden) return copy.body;
+  }
+  return channel === "sms" ? smsText(c.academyName, line) : line;
+}
+
+/**
+ * SMS / WhatsApp text: the kind-only body plus a go.academorix.com short link to the
+ * notification's screen (row 20.21) — for a payment reminder, to the hosted pay page instead (row
+ * 2.59), living no longer than that link; for a family invite (NS11), the invite's own short link.
+ * Email keeps its full branded links. A failed shorten sends the body alone.
  */
 async function messageText(
   em: EntityManager,
@@ -1414,7 +1549,15 @@ async function messageText(
   channel: "sms" | "whatsapp",
   context: Parameters<typeof renderCopy>[3],
 ): Promise<string> {
-  const { body } = await channelText(em, n, channel, context);
+  // Marketing keeps the academy's own campaign words (consent in both layers, personalised
+  // without a child's name by marketing); every other kind is kind-only.
+  const body =
+    n.category === "marketing"
+      ? (await channelText(em, n, channel, context)).body
+      : await textNoticeBody(em, n, channel, context);
+  const invite = (n.data as { link?: unknown }).link;
+  if (`${n.category}.${n.kind}` === "announcements.family_invite")
+    return withShortLink(body, typeof invite === "string" ? invite : null);
   const pay = await reminderPayLink(tenantId, n);
   if (!n.deepLink && !pay) return body;
   try {
@@ -1436,24 +1579,47 @@ async function messageText(
 type Text = string | (() => Promise<string>);
 const textOf = (t: Text) => (typeof t === "string" ? t : t());
 
-/** A recipient's mobile number in this academy (people), used to send and never stored. */
+/**
+ * A recipient's mobile number in this academy, used to send and never stored: the number the
+ * academy entered for that guardian (people), else the number the member verified on their own
+ * account (identity). Never a number from another record (FOLLOWUP-G, NS11).
+ */
 export async function phoneOf(tenantId: string, userId: string): Promise<string | null> {
-  try {
-    const r = await people.contactPhones({ userIds: [userId] }, { authData: system(tenantId) });
-    return r.phones[0]?.phone ?? null;
-  } catch {
-    return null;
-  }
+  const as = { authData: system(tenantId) };
+  const entered = await people
+    .contactPhones({ userIds: [userId] }, as)
+    .then((r) => r.phones.find((p) => p.userId === userId)?.phone ?? null)
+    .catch(() => null);
+  if (entered) return entered;
+  return identity
+    .contacts({ userIds: [userId] }, as)
+    .then((r) => r.contacts.find((c) => c.userId === userId)?.verifiedPhone ?? null)
+    .catch(() => null);
+}
+
+/** Inside withTenant: did this number reply STOP to this academy's SMS (and not START since)? */
+async function smsStopped(em: EntityManager, toHash: string): Promise<boolean> {
+  const rows = await em.execute<{ n: number }[]>(
+    `SELECT count(*)::int AS n FROM sms_contacts
+      WHERE to_hash = ? AND opted_out_at IS NOT NULL
+        AND tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid`,
+    [toHash],
+  );
+  return (rows[0]?.n ?? 0) > 0;
 }
 
 /** The public webhook URL a provider reports delivery status to (signed; see webhooks.ts). */
 export const smsCallbackUrl = (provider: string, tenantId: string) =>
   `${envConfig().apiBaseUrl}/notifications/webhooks/sms/${provider}/${tenantId}`;
 
+/** The notice a text is for (its kind decides the managed allowance); null = metered (a digest). */
+type TextNotice = Pick<NotificationE, "category" | "kind"> | null;
+
 /**
  * SMS through the academy's provider (the SMS port). Not configured / not verified / paused ⇒
  * skipped. A BYO authentication failure pauses the channel and tells the admin who set it up
- * (7.7); nothing more is sent on SMS until it is verified again.
+ * (7.7); nothing more is sent on SMS until it is verified again. Over the managed monthly
+ * allowance ⇒ skipped, except a never-metered notice (safety, check-in; quota.ts).
  */
 async function attemptSms(
   em: EntityManager,
@@ -1461,20 +1627,20 @@ async function attemptSms(
   dl: DeliveryE,
   body: Text,
   idempotencyKey: string,
+  n: TextNotice,
 ): Promise<SendOutcome> {
   const cfg = await loadSmsConfig(em);
   if (!cfg || cfg.status !== "verified")
     return { status: "skipped", error: "sms is not set up for this academy" };
   const creds = await credentialsFor(em, tenantId, cfg);
   if (!creds) return { status: "skipped", error: "sms provider credentials are missing" };
-  if (
-    cfg.accountModel === "managed" &&
-    overQuota(await managedUsed(em, "sms"), await managedLimit(tenantId))
-  )
+  if (cfg.accountModel === "managed" && (await managedQuotaReached(em, tenantId, "sms", n)))
     return { status: "skipped", error: "monthly managed sms limit reached" };
   const to = await phoneOf(tenantId, dl.recipientUserId);
   if (!to)
     return { status: "bounced", error: "no mobile number for the recipient in this academy" };
+  if (await smsStopped(em, sha256Hex(to)))
+    return { status: "skipped", error: "recipient replied STOP by SMS" };
   const provider = smsProvider(cfg.provider);
   dl.provider = cfg.provider;
   dl.accountModel = cfg.accountModel;
@@ -1503,14 +1669,20 @@ async function attemptSms(
   }
 }
 
-/** WhatsApp through Academorix's WhatsApp number (whatsapp.ts); facts recorded like SMS. */
+/**
+ * WhatsApp through Academorix's WhatsApp number (whatsapp.ts); facts recorded like SMS. Over the
+ * managed monthly allowance ⇒ skipped, except a never-metered notice (quota.ts). WhatsApp never
+ * carries the child-safety kinds today (`TEXT_POLICY`), so for them this is a backstop; the
+ * opted-in attendance / check-in notices do reach it.
+ */
 async function attemptWhatsApp(
   em: EntityManager,
   tenantId: string,
   dl: DeliveryE,
   text: Text,
+  n: TextNotice,
 ): Promise<SendOutcome> {
-  if (overQuota(await managedUsed(em, "whatsapp"), await managedLimit(tenantId)))
+  if (await managedQuotaReached(em, tenantId, "whatsapp", n))
     return { status: "skipped", error: "monthly managed whatsapp limit reached" };
   const to = await phoneOf(tenantId, dl.recipientUserId);
   if (!to)
@@ -1691,14 +1863,15 @@ export async function dispatchDue(
   return sent;
 }
 
-/** A digest as one short text (SMS / WhatsApp): counts per section, titles, the inbox link. */
+/**
+ * A digest as one short text (SMS / WhatsApp): counts per section and the inbox link. Never the
+ * notices' titles (FOLLOWUP-G: a title may name a child).
+ */
 export function digestText(
   academy: string,
-  batch: { count: number; sections: { label: string; items: { title: string }[] }[] },
+  batch: { count: number; sections: { label: string; items: unknown[] }[] },
 ): string {
-  const sections = batch.sections
-    .map((s) => `${s.label}: ${s.items.map((i) => i.title).join(", ")}`)
-    .join(" · ");
+  const sections = batch.sections.map((s) => `${s.label}: ${s.items.length}`).join(" · ");
   const line = `${academy}: ${batch.count} update${batch.count === 1 ? "" : "s"} — ${sections}`;
   // Keep a digest to about two SMS segments; the inbox has the rest.
   return `${line.length > 240 ? `${line.slice(0, 239)}…` : line}\n${APP_URL}/notifications`;
@@ -1792,17 +1965,24 @@ export async function sendDigests(tenantId: string, now = new Date()): Promise<n
         });
       } else {
         // SMS / WhatsApp: one text per recipient × send time through the real provider path.
+        // A digest is metered unless every notice in it is on the never-metered list (a member who
+        // digests attendance texts; an urgent kind is never digested). In the month's count each
+        // row counts by its own kind (quota.ts).
         const text = digestText(academy.name, batch);
         const first = rows[0]!;
+        const quotaNotice = rows.every((r) => unmetered(notes.get(r.notificationId) ?? null))
+          ? (notes.get(first.notificationId) ?? null)
+          : null;
         out =
           batch.channel === "whatsapp"
-            ? await attemptWhatsApp(em, tenantId, first, text)
+            ? await attemptWhatsApp(em, tenantId, first, text, quotaNotice)
             : await attemptSms(
                 em,
                 tenantId,
                 first,
                 text,
                 `digest:${batch.recipientUserId}:${batch.sendAt}`,
+                quotaNotice,
               );
         for (const r of rows.slice(1)) {
           r.provider = first.provider;

@@ -111,6 +111,85 @@ describe("keyed Yjs codec", () => {
     expect(readJson<Doc>(d, SHAPE).tokens.map((t) => t.id)).toEqual(["p3", "p2", "p9", "p1"]);
   });
 
+  it("does not resurrect an element a remote client deleted that this client left alone", () => {
+    const a = docFromJson(SHAPE, base);
+    const b = new Y.Doc();
+    Y.applyUpdate(b, Y.encodeStateAsUpdate(a));
+    // a's editor holds the board as it opened it (p1, p2, p3) and moves p1 while b deletes p2.
+    const stale = readJson<Doc>(a, SHAPE);
+    const jb = readJson<Doc>(b, SHAPE);
+    writeJson(b, SHAPE, jb, { ...jb, tokens: jb.tokens.filter((t) => t.id !== "p2") });
+    Y.applyUpdate(a, Y.encodeStateAsUpdate(b));
+    writeJson(a, SHAPE, stale, {
+      ...stale,
+      tokens: stale.tokens.map((t) => (t.id === "p1" ? { ...t, x: 9 } : t)),
+    });
+    Y.applyUpdate(b, Y.encodeStateAsUpdate(a));
+    for (const d of [a, b])
+      expect(readJson<Doc>(d, SHAPE).tokens).toEqual([
+        { id: "p1", x: 9, y: 1, label: "A" },
+        { id: "p3", x: 3, y: 3, label: "C" },
+      ]);
+  });
+
+  it("writes back a remotely deleted element this client edited (its edit is not lost)", () => {
+    const a = docFromJson(SHAPE, base);
+    const b = new Y.Doc();
+    Y.applyUpdate(b, Y.encodeStateAsUpdate(a));
+    const stale = readJson<Doc>(a, SHAPE);
+    const jb = readJson<Doc>(b, SHAPE);
+    writeJson(b, SHAPE, jb, { ...jb, tokens: jb.tokens.filter((t) => t.id !== "p2") });
+    Y.applyUpdate(a, Y.encodeStateAsUpdate(b));
+    writeJson(a, SHAPE, stale, {
+      ...stale,
+      tokens: stale.tokens.map((t) => (t.id === "p2" ? { ...t, label: "Z" } : t)),
+    });
+    expect(readJson<Doc>(a, SHAPE).tokens.map((t) => [t.id, t.label])).toEqual([
+      ["p1", "A"],
+      ["p2", "Z"],
+      ["p3", "C"],
+    ]);
+  });
+
+  it("keeps a remote reorder when this client edits another element from a stale copy", () => {
+    const a = docFromJson(SHAPE, base);
+    const b = new Y.Doc();
+    Y.applyUpdate(b, Y.encodeStateAsUpdate(a));
+    const stale = readJson<Doc>(a, SHAPE);
+    // b brings p3 to the front.
+    const jb = readJson<Doc>(b, SHAPE);
+    writeJson(b, SHAPE, jb, { ...jb, tokens: [jb.tokens[2]!, jb.tokens[0]!, jb.tokens[1]!] });
+    Y.applyUpdate(a, Y.encodeStateAsUpdate(b));
+    // a, still holding p1 p2 p3, relabels p1 and adds p4 at the end.
+    writeJson(a, SHAPE, stale, {
+      ...stale,
+      tokens: [
+        ...stale.tokens.map((t) => (t.id === "p1" ? { ...t, label: "Z" } : t)),
+        { id: "p4", x: 4, y: 4, label: "D" },
+      ],
+    });
+    Y.applyUpdate(b, Y.encodeStateAsUpdate(a));
+    for (const d of [a, b])
+      expect(readJson<Doc>(d, SHAPE).tokens.map((t) => t.id)).toEqual(["p3", "p1", "p2", "p4"]);
+    expect(readJson<Doc>(a, SHAPE).tokens[1]).toMatchObject({ id: "p1", label: "Z" });
+  });
+
+  it("moves only the element this client reordered", () => {
+    const d = docFromJson(SHAPE, base);
+    const order = () => readJson<Doc>(d, SHAPE).tokens.map((t) => t.id);
+    const orders = () =>
+      Object.fromEntries(
+        [...d.getMap<Y.Map<unknown>>("c:tokens").entries()].map(([id, m]) => [id, m.get("__o")]),
+      );
+    const j = readJson<Doc>(d, SHAPE);
+    const was = orders();
+    // Bring p1 to the front of p2 / p3: p1 moves to the end; p2 and p3 keep their __o.
+    writeJson(d, SHAPE, j, { ...j, tokens: [j.tokens[1]!, j.tokens[2]!, j.tokens[0]!] });
+    expect(order()).toEqual(["p2", "p3", "p1"]);
+    expect(orders()["p2"]).toBe(was["p2"]);
+    expect(orders()["p3"]).toBe(was["p3"]);
+  });
+
   it("Property 8: replicas converge under random concurrent edits, partitions and delivery order", () => {
     for (let seed = 1; seed <= 40; seed++) {
       const r = rng(seed);

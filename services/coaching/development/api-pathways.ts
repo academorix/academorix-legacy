@@ -9,12 +9,12 @@ import {
   type SportKey,
 } from "@academorix/domain";
 import { newPublicId, uuidv7, withTenant } from "@academorix/db";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 import { people } from "~encore/clients";
 
 import { tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { guard, coded } from "../../lib/errors";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
@@ -55,12 +55,16 @@ import type {
 const canManage = (a: Caller) => mayHave(a, "development.pathways.manage");
 
 function requireReader(a: Caller) {
-  if (!isStaffView(a)) throw APIError.permissionDenied("Pathways are for academy staff");
+  if (!isStaffView(a))
+    throw coded.permissionDenied(
+      "development_pathways_are_for_academy_staff",
+      "Pathways are for academy staff",
+    );
 }
 
 async function pathwayOr404(em: Em, id: string): Promise<PathwayRec> {
   const p = await em.findOne(PathwayRow, { id: id as never });
-  if (!p) throw APIError.notFound("pathway not found");
+  if (!p) throw coded.notFound("development_pathway_not_found", "pathway not found");
   return p;
 }
 
@@ -230,14 +234,20 @@ export const savePathway = api(
   async (req: SavePathwayRequest): Promise<PathwayViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      if (!canManage(a))
+        throw coded.permissionDenied(
+          "development_only_owners_admins_and_branch_managers_can_3",
+          "Only owners, admins and branch managers can edit pathways",
+        );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "savePathway", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "savePathway",
+          key: req.idempotencyKey,
+        },
         async () => {
-          if (!canManage(a))
-            throw APIError.permissionDenied(
-              "Only owners, admins and branch managers can edit pathways",
-            );
           const orm = await getOrm();
           const out = await withTenant(orm, a, async (em) => {
             const stages = req.stages.map((s) => ({
@@ -256,7 +266,8 @@ export const savePathway = api(
                 else if (team.sportKey !== req.sportKey)
                   errors.push(`${team.name} plays another sport`);
               }
-            if (errors.length) throw APIError.invalidArgument(errors[0]!);
+            if (errors.length)
+              throw coded.invalidArgument("development_api_pathways_invalid_input", errors[0]!);
             let p = req.id ? await pathwayOr404(em, req.id) : null;
             if (p) {
               p.name = req.name.trim();
@@ -316,7 +327,12 @@ export const recommendForPromotion = api(
       requireReader(a);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "recommendForPromotion", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "recommendForPromotion",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           return withTenant(orm, a, async (em) => {
@@ -326,7 +342,8 @@ export const recommendForPromotion = api(
               { athleteId: req.athleteId as never, endedOn: null },
               { filters: { scope: false } },
             );
-            if (!ens.length) throw APIError.notFound("athlete not found");
+            if (!ens.length)
+              throw coded.notFound("development_athlete_not_found", "athlete not found");
             const teams = await teamsById(
               em,
               ens.map((e) => e.teamId),
@@ -335,7 +352,8 @@ export const recommendForPromotion = api(
               canOnTeam(a, "development.tests.record", t),
             );
             if (!coaches && !canManage(a))
-              throw APIError.permissionDenied(
+              throw coded.permissionDenied(
+                "development_only_athlete_s_coaches_can_recommend",
                 "Only the athlete's coaches can recommend a promotion",
               );
             const existing = await em.findOne(RecommendationRow, {
@@ -377,24 +395,43 @@ export const promoteAthlete = api(
   async (req: PromoteRequest): Promise<PathwayBoardWire> =>
     guard(async () => {
       const a = tenantCaller();
+      if (!canManage(a))
+        throw coded.permissionDenied(
+          "development_only_owners_admins_and_branch_managers_can_4",
+          "Only owners, admins and branch managers can promote",
+        );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "promoteAthlete", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "promoteAthlete",
+          key: req.idempotencyKey,
+        },
         async () => {
-          if (!canManage(a))
-            throw APIError.permissionDenied("Only owners, admins and branch managers can promote");
           const orm = await getOrm();
           const plan = await withTenant(orm, a, async (em) => {
             const p = await pathwayOr404(em, req.pathwayId);
             const c = (await board(em, a, p)).candidates.find((x) => x.athleteId === req.athleteId);
-            if (!c) throw APIError.notFound("This athlete isn't in a stage that can be promoted");
+            if (!c)
+              throw coded.notFound(
+                "development_this_athlete_is_not_in_stage",
+                "This athlete isn't in a stage that can be promoted",
+              );
             if (c.pendingTransfer)
-              throw APIError.failedPrecondition("A transfer for this athlete is already open");
+              throw coded.failedPrecondition(
+                "development_transfer_for_this_athlete_is_already",
+                "A transfer for this athlete is already open",
+              );
             if (!c.toStage.teams.some((t) => t.id === req.toTeamId))
-              throw APIError.invalidArgument(`Pick a team in ${c.toStage.label}`);
+              throw coded.invalidArgument(
+                "development_pick_team",
+                `Pick a team in ${c.toStage.label}`,
+              );
             const unmet = c.evaluation.checks.filter((x) => x.met !== true);
             if (unmet.length && !req.overrideReason?.trim())
-              throw APIError.failedPrecondition(
+              throw coded.failedPrecondition(
+                "development_criteria_not_met",
                 `Criteria not met (${unmet.map((x) => x.label).join(", ")}) — give a reason to promote anyway`,
               );
             const reason = `Pathway promotion: ${c.fromStage.label} → ${c.toStage.label}${

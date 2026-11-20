@@ -15,6 +15,22 @@
     "invalidates": ["assistant"],
     "idempotent": true
   },
+  "ai.checkAiProvider": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/ai/settings/check",
+    "resource": "assistant",
+    "invalidates": ["assistant"],
+    "idempotent": true
+  },
+  "assistant.myAssistantJobs": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/assistant/jobs",
+    "resource": "assistant"
+  },
   "assistant.assistantRun": {
     "expose": true,
     "auth": true,
@@ -1525,5 +1541,555 @@
     "resource": "webhooks",
     "invalidates": ["webhooks"],
     "idempotent": true
+  },
+  "website.websitePromotions": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/website/operator/promotions",
+    "resource": "websitePromotions"
+  },
+  "website.websitePromotion": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/website/operator/promotions/:id",
+    "resource": "websitePromotions"
+  },
+  "website.websitePromotionHistory": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/website/operator/promotions/:id/history",
+    "resource": "websitePromotions"
+  },
+  "website.websitePlaceholders": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/website/operator/placeholders",
+    "resource": "websitePromotions"
+  },
+  "website.createWebsitePromotion": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/website/operator/promotions",
+    "resource": "websitePromotions",
+    "invalidates": ["websitePromotions", "opsTrail", "websitePublic"],
+    "idempotent": true
+  },
+  "website.updateWebsitePromotion": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/website/operator/promotions/:id",
+    "resource": "websitePromotions",
+    "invalidates": ["websitePromotions", "opsTrail", "websitePublic"],
+    "idempotent": true
+  },
+  "website.submitWebsitePromotion": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/website/operator/promotions/:id/submit",
+    "resource": "websitePromotions",
+    "invalidates": ["websitePromotions", "opsTrail", "websitePublic"],
+    "idempotent": true
+  },
+  "website.approveWebsitePromotion": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/website/operator/promotions/:id/approve",
+    "resource": "websitePromotions",
+    "invalidates": ["websitePromotions", "opsTrail", "websitePublic"],
+    "idempotent": true
+  },
+  "website.rejectWebsitePromotion": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/website/operator/promotions/:id/reject",
+    "resource": "websitePromotions",
+    "invalidates": ["websitePromotions", "opsTrail", "websitePublic"],
+    "idempotent": true
+  },
+  "website.pauseWebsitePromotion": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/website/operator/promotions/:id/pause",
+    "resource": "websitePromotions",
+    "invalidates": ["websitePromotions", "opsTrail", "websitePublic"],
+    "idempotent": true
+  },
+  "website.resumeWebsitePromotion": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/website/operator/promotions/:id/resume",
+    "resource": "websitePromotions",
+    "invalidates": ["websitePromotions", "opsTrail", "websitePublic"],
+    "idempotent": true
+  },
+  "website.endWebsitePromotion": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/website/operator/promotions/:id/end",
+    "resource": "websitePromotions",
+    "invalidates": ["websitePromotions", "opsTrail", "websitePublic"],
+    "idempotent": true
+  },
+  "website.websiteStatuses": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/website/operator/status",
+    "resource": "websiteStatus"
+  },
+  "website.websiteStatusHistory": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/website/operator/status/history",
+    "resource": "websiteStatus"
+  },
+  "website.setWebsiteStatus": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/website/operator/status",
+    "resource": "websiteStatus",
+    "invalidates": ["websiteStatus", "opsTrail", "websitePublic"],
+    "idempotent": true
+  },
+  "website.websiteProviders": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/website/operator/providers",
+    "resource": "websiteProviders"
+  },
+  "website.websiteProviderHistory": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/website/operator/providers-history",
+    "resource": "websiteProviders"
+  },
+  "website.setWebsiteProvider": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/website/operator/providers/:key",
+    "resource": "websiteProviders",
+    "invalidates": ["websiteProviders", "opsTrail", "websitePublic"],
+    "idempotent": true
+  },
+  "website.websiteCatalogue": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/website/operator/catalogue",
+    "resource": "websiteCatalogue"
+  },
+  "website.websiteCatalogueVersion": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/website/operator/catalogue/versions/:version",
+    "resource": "websiteCatalogue"
+  },
+  "website.websiteCatalogueDiff": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/website/operator/catalogue/versions/:version/diff",
+    "resource": "websiteCatalogue"
+  },
+  "website.websiteCatalogueChecks": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/website/operator/catalogue/versions/:version/checks",
+    "resource": "websiteCatalogue"
+  },
+  "website.websiteCatalogueValidate": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/website/operator/catalogue/versions/:version/validate",
+    "resource": "websiteCatalogue"
+  },
+  "website.websiteCatalogueStripeDryRun": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/website/operator/catalogue/versions/:version/stripe-dry-run",
+    "resource": "websiteCatalogue"
+  },
+  "website.websiteCatalogueHistory": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/website/operator/catalogue/history",
+    "resource": "websiteCatalogue"
+  },
+  "website.importWebsiteCatalogue": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/website/operator/catalogue/import",
+    "resource": "websiteCatalogue",
+    "invalidates": ["websiteCatalogue", "opsTrail"],
+    "idempotent": true
+  },
+  "website.createWebsiteCatalogueVersion": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/website/operator/catalogue/versions",
+    "resource": "websiteCatalogue",
+    "invalidates": ["websiteCatalogue", "opsTrail"],
+    "idempotent": true
+  },
+  "website.updateWebsiteCatalogueVersion": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/website/operator/catalogue/versions/:version",
+    "resource": "websiteCatalogue",
+    "invalidates": ["websiteCatalogue", "opsTrail"],
+    "idempotent": true
+  },
+  "website.submitWebsiteCatalogueVersion": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/website/operator/catalogue/versions/:version/submit",
+    "resource": "websiteCatalogue",
+    "invalidates": ["websiteCatalogue", "opsTrail", "websitePublic"],
+    "idempotent": true
+  },
+  "website.approveWebsiteCatalogueVersion": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/website/operator/catalogue/versions/:version/approve",
+    "resource": "websiteCatalogue",
+    "invalidates": ["websiteCatalogue", "opsTrail", "websitePublic"],
+    "idempotent": true
+  },
+  "website.rejectWebsiteCatalogueVersion": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/website/operator/catalogue/versions/:version/reject",
+    "resource": "websiteCatalogue",
+    "invalidates": ["websiteCatalogue", "opsTrail", "websitePublic"],
+    "idempotent": true
+  },
+  "website.scheduleWebsiteCatalogueVersion": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/website/operator/catalogue/versions/:version/schedule",
+    "resource": "websiteCatalogue",
+    "invalidates": ["websiteCatalogue", "opsTrail", "websitePublic"],
+    "idempotent": true
+  },
+  "website.cancelWebsiteCatalogueSchedule": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/website/operator/catalogue/versions/:version/cancel",
+    "resource": "websiteCatalogue",
+    "invalidates": ["websiteCatalogue", "opsTrail", "websitePublic"],
+    "idempotent": true
+  },
+  "website.publicWebsitePromotions": {
+    "expose": true,
+    "auth": false,
+    "method": "GET",
+    "path": "/website/public/promotions",
+    "resource": "websitePublic"
+  },
+  "website.publicWebsiteCatalogue": {
+    "expose": true,
+    "auth": false,
+    "method": "GET",
+    "path": "/website/public/catalogue",
+    "resource": "websitePublic"
+  },
+  "website.publicWebsiteStatuses": {
+    "expose": true,
+    "auth": false,
+    "method": "GET",
+    "path": "/website/public/status",
+    "resource": "websitePublic"
+  },
+  "website.publicWebsiteProviders": {
+    "expose": true,
+    "auth": false,
+    "method": "GET",
+    "path": "/website/public/providers",
+    "resource": "websitePublic"
+  },
+  "website.websitePages": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/website/operator/pages",
+    "resource": "websitePages"
+  },
+  "website.websitePage": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/website/operator/pages/:docType/:slug",
+    "resource": "websitePages"
+  },
+  "website.websitePagePublishPreview": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/website/operator/pages/:docType/:slug/publish-preview",
+    "resource": "websitePages"
+  },
+  "website.publishWebsitePage": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/website/operator/pages/:docType/:slug/publish",
+    "resource": "websitePages",
+    "invalidates": [
+      "websitePages",
+      "websiteActivity",
+      "websiteContentOverview",
+      "websiteFallbacks",
+      "opsTrail",
+      "websitePublic"
+    ],
+    "idempotent": true
+  },
+  "website.restoreWebsitePageVersion": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/website/operator/pages/:docType/:slug/restore",
+    "resource": "websitePages",
+    "invalidates": [
+      "websitePages",
+      "websiteActivity",
+      "websiteContentOverview",
+      "websiteFallbacks",
+      "opsTrail",
+      "websitePublic"
+    ],
+    "idempotent": true
+  },
+  "website.scheduleWebsitePage": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/website/operator/pages/:docType/:slug/schedule",
+    "resource": "websitePages",
+    "invalidates": [
+      "websitePages",
+      "websiteActivity",
+      "websiteContentOverview",
+      "websiteFallbacks",
+      "opsTrail",
+      "websitePublic"
+    ],
+    "idempotent": true
+  },
+  "website.unscheduleWebsitePage": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/website/operator/pages/:docType/:slug/unschedule",
+    "resource": "websitePages",
+    "invalidates": [
+      "websitePages",
+      "websiteActivity",
+      "websiteContentOverview",
+      "websiteFallbacks",
+      "opsTrail",
+      "websitePublic"
+    ],
+    "idempotent": true
+  },
+  "website.websiteRedirects": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/website/operator/redirects",
+    "resource": "websiteRedirects"
+  },
+  "website.websiteRedirectCheck": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/website/operator/redirects/check",
+    "resource": "websiteRedirects"
+  },
+  "website.createWebsiteRedirect": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/website/operator/redirects",
+    "resource": "websiteRedirects",
+    "invalidates": [
+      "websiteRedirects",
+      "websiteActivity",
+      "websiteContentOverview",
+      "opsTrail",
+      "websitePublic"
+    ],
+    "idempotent": true
+  },
+  "website.updateWebsiteRedirect": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/website/operator/redirects/:id",
+    "resource": "websiteRedirects",
+    "invalidates": [
+      "websiteRedirects",
+      "websiteActivity",
+      "websiteContentOverview",
+      "opsTrail",
+      "websitePublic"
+    ],
+    "idempotent": true
+  },
+  "website.deleteWebsiteRedirect": {
+    "expose": true,
+    "auth": true,
+    "method": "DELETE",
+    "path": "/website/operator/redirects/:id",
+    "resource": "websiteRedirects",
+    "invalidates": [
+      "websiteRedirects",
+      "websiteActivity",
+      "websiteContentOverview",
+      "opsTrail",
+      "websitePublic"
+    ],
+    "idempotent": true
+  },
+  "website.previewWebsiteRedirectImport": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/website/operator/redirects/import-preview",
+    "resource": "websiteRedirects",
+    "invalidates": ["websiteRedirects"],
+    "idempotent": true
+  },
+  "website.importWebsiteRedirects": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/website/operator/redirects/import",
+    "resource": "websiteRedirects",
+    "invalidates": [
+      "websiteRedirects",
+      "websiteActivity",
+      "websiteContentOverview",
+      "opsTrail",
+      "websitePublic"
+    ],
+    "idempotent": true
+  },
+  "website.websiteStructure": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/website/operator/structure",
+    "resource": "websiteStructure"
+  },
+  "website.websiteStructureCheck": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/website/operator/structure/check",
+    "resource": "websiteStructure"
+  },
+  "website.saveWebsiteStructure": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/website/operator/structure",
+    "resource": "websiteStructure",
+    "invalidates": [
+      "websiteStructure",
+      "websiteActivity",
+      "websiteContentOverview",
+      "opsTrail",
+      "websitePublic"
+    ],
+    "idempotent": true
+  },
+  "website.publishWebsiteStructure": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/website/operator/structure/publish",
+    "resource": "websiteStructure",
+    "invalidates": [
+      "websiteStructure",
+      "websiteActivity",
+      "websiteContentOverview",
+      "opsTrail",
+      "websitePublic"
+    ],
+    "idempotent": true
+  },
+  "website.discardWebsiteStructure": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/website/operator/structure/discard",
+    "resource": "websiteStructure",
+    "invalidates": [
+      "websiteStructure",
+      "websiteActivity",
+      "websiteContentOverview",
+      "opsTrail",
+      "websitePublic"
+    ],
+    "idempotent": true
+  },
+  "website.websiteActivity": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/website/operator/activity",
+    "resource": "websiteActivity"
+  },
+  "website.websiteFallbacks": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/website/operator/fallbacks",
+    "resource": "websiteFallbacks"
+  },
+  "website.websiteContentOverview": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/website/operator/content-overview",
+    "resource": "websiteContentOverview"
+  },
+  "website.publicWebsiteRedirects": {
+    "expose": true,
+    "auth": false,
+    "method": "GET",
+    "path": "/website/public/redirects",
+    "resource": "websitePublic"
   }
 }

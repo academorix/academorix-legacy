@@ -1,0 +1,18 @@
+/* Styles of the "demo" area that Tailwind utilities and styles/land.css do not cover (keyframes, a
+   bespoke drawing). Tokens only; logical properties; everything inside @layer components. */
+@layer components {
+  /* the acknowledgement email's three steps: the page's numbered steps, one size smaller (a
+     utility `before:` would reset the counter's content) */
+  .ld-next.dm-ack-next {
+    gap: 12px;
+  }
+  .ld-next.dm-ack-next > li {
+    font-size: 14px;
+    gap: 12px;
+  }
+  .ld-next.dm-ack-next > li::before {
+    width: 24px;
+    height: 24px;
+    font-size: 15px;
+  }
+}

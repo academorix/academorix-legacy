@@ -201,6 +201,7 @@ export {
 } from "./console-areas";
 export { CONSOLE_RESOURCE_POLICIES, consoleAccessMessages } from "./console-resources";
 export { ACADEMORIX_PERMISSIONS, type AcademorixPermission } from "./permissions";
+export { PERMISSION_RISK, permissionRisk, type PermissionWithRisk } from "./permission-risk";
 export {
   aboveCeiling,
   API_KEY_GROUPS,

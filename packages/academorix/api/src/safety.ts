@@ -263,6 +263,10 @@ export interface VerifyPickupResult {
 export interface ConcernReceipt {
   reference: string;
   routedTo: string;
+  /** The academy has nobody on the safeguarding lead rota: no one can read this case yet. */
+  noLead: boolean;
+  /** With `noLead`: the academy's owners and admins were told (no detail). */
+  ownerTold: boolean;
 }
 
 // --- console ----------------------------------------------------------------------------
@@ -270,7 +274,8 @@ export interface ConcernReceipt {
 export interface SafeguardingCaseRow {
   id: string;
   reference: string;
-  athleteId: Id<"athlete">;
+  /** Null: a community report on an item with no tagged athlete. */
+  athleteId: Id<"athlete"> | null;
   athleteName: string;
   category: ConcernCategory;
   severity: ConcernSeverity;
@@ -289,6 +294,11 @@ export interface SafeguardingCaseDetail extends SafeguardingCaseRow {
   allowedTransitions: readonly SafeguardingStatus[];
   /** Evidence files, sealed to the case's readers; read each with `caseEvidenceUrl`. */
   evidenceFileIds: readonly string[];
+  /**
+   * A case from the academy community: who reported it. Only the safeguarding lead rota receives
+   * it, and each read is audited (CD-26). Absent for anyone else; null when the account is gone.
+   */
+  reportedByName?: string | null;
 }
 
 export interface SafeguardingQueue {
@@ -363,6 +373,13 @@ export interface AdminAccessLogRow extends AccessLogEntry {
   athleteName: string;
 }
 
+export interface SafetyAthleteName {
+  athleteId: Id<"athlete">;
+  firstName: string;
+  lastInitial: string;
+  teamName: string | null;
+}
+
 export interface EmergencyCandidate {
   session: SessionRef;
   recipients: number;
@@ -371,7 +388,43 @@ export interface EmergencyCandidate {
 export interface EmergencyBroadcastView extends EmergencyBroadcast {
   rollCall: RollCall;
   sessions: readonly SessionRef[];
+  /**
+   * When the first recipients were handed off (live for coaches and families from then on);
+   * null = "Not sent" (nobody was told: Send again or Discard).
+   */
+  notifiedAt: Iso | null;
+  /** Recipients handed off so far, of `recipients.length` ("Sending: n of N"). */
+  handedOff: number;
+  /** Every recipient was handed off ("Sent"). */
+  handoffCompletedAt: Iso | null;
+  /** Staff discarded the alert before anyone was told (closed, never went out). */
+  discardedAt: Iso | null;
+  /** Sessions the "cancel sessions" step cancelled (0 when none were asked or none could be). */
+  sessionsCancelled: number;
+  /** Sessions it was asked to cancel but left as they were, with the reason. */
+  notCancelled: readonly SessionNotCancelled[];
+  /** On a send / Send again answer: false when the rest couldn't be queued ("Send to the rest"). */
+  restQueued?: boolean;
+  /** Cancel step has no result yet: offer "Cancel the sessions", disabled while cancelRunning. */
+  cancelPending: boolean;
+  /** The cancel step has no result yet and another run still holds its five-minute lease. */
+  cancelRunning: boolean;
 }
+
+/**
+ * A session the alert asked to cancel that stayed as it was (only on `sendEmergencyBroadcast`'s
+ * answer). The alert itself was sent first. `academy_read_only`: nothing is cancelled while the
+ * academy is read-only (cancelling is a bulk schedule act, not a safety act); `cancel_failed`:
+ * scheduling's answer, or a generic line, is `message`.
+ */
+export interface SessionNotCancelled {
+  eventId: Id<"event">;
+  reason: "academy_read_only" | "academy_suspended" | "cancel_failed";
+  message: string;
+}
+
+/** `sendEmergencyBroadcast` / "Send again": the broadcast as it stands now. */
+export type SentEmergencyBroadcastView = EmergencyBroadcastView;
 
 export interface SendEmergencyInput extends Idempotent {
   kind: EmergencyKind;
@@ -441,6 +494,11 @@ export interface SafetyApi {
 
   // coach
   sessionSafety(eventId: Id<"event">): Promise<SessionSafetyView>;
+  /**
+   * A child's display name for a safety screen opened for one child (concern, incident): first
+   * name, last initial, team. The child's on-duty coach, the DSL rota or a guardian only.
+   */
+  safetyAthleteName(athleteId: Id<"athlete">): Promise<SafetyAthleteName>;
   /** A pickup person's photo for the gate: a 5-minute signed URL, inside the duty window only. */
   pickupPersonPhoto(input: {
     eventId: Id<"event">;
@@ -523,6 +581,10 @@ export interface SafetyApi {
   ): Promise<IncidentView>;
   emergencyCandidates(): Promise<readonly EmergencyCandidate[]>;
   emergencyBroadcasts(): Promise<readonly EmergencyBroadcastView[]>;
-  sendEmergencyBroadcast(input: SendEmergencyInput): Promise<EmergencyBroadcastView>;
+  sendEmergencyBroadcast(input: SendEmergencyInput): Promise<SentEmergencyBroadcastView>;
   closeEmergencyBroadcast(input: Idempotent & { id: string }): Promise<EmergencyBroadcastView>;
+  /** "Send again" an alert that was stored but not sent (the stored recipients, once each). */
+  resendEmergencyBroadcast(input: Idempotent & { id: string }): Promise<SentEmergencyBroadcastView>;
+  /** "Discard" an alert that was never sent (closed, kept for the record). */
+  discardEmergencyBroadcast(input: Idempotent & { id: string }): Promise<EmergencyBroadcastView>;
 }

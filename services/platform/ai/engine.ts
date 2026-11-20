@@ -1,24 +1,42 @@
+import { createAmazonBedrock } from "@ai-sdk/amazon-bedrock";
 import { createAnthropic } from "@ai-sdk/anthropic";
 import { generateText, jsonSchema, streamText, tool, type LanguageModel, type ToolSet } from "ai";
-import { APIError } from "encore.dev/api";
 
 import {
-  BEDROCK_BASE_URL,
+  converseFetch,
+  echoConverse,
+  type ConverseScript,
+  type ConverseSeen,
+} from "../../lib/ai/bedrock-converse-fake";
+import { BEDROCK_REGION } from "./bedrock-policy";
+import {
   MODEL_ID,
   PROVIDER_SECRET,
+  isTestEnv,
   providerKey,
   usesFakeEngine,
   type AiProvider,
 } from "./config";
 import { DEFAULT_INFERENCE_GEO, type InferenceGeo } from "./inference-geo";
 import { redactPii } from "./redact";
+import { coded } from "../../lib/errors";
 import { assertFakesAllowed } from "../../lib/provider-mode";
+import {
+  supportsFallbacks,
+  type StepCallOptions,
+  type StepModel,
+  type StepStreamPart,
+} from "./step-call";
 
 /*
  * The text engine: one call shape over the Vercel AI SDK core, whichever provider the academy
- * uses. Under `encore test` a deterministic fake answers instead (it echoes what it was sent,
- * so tests can assert exactly what would have reached a provider) — it is selected only by the
- * test environment, never by input.
+ * uses — the Claude API through `@ai-sdk/anthropic` (no AI Gateway), or Z.ai GLM-5 on Amazon
+ * Bedrock through `@ai-sdk/amazon-bedrock` (the Converse API on `bedrock-runtime` in eu-north-1,
+ * the Bedrock API key as the bearer token). Under `encore test` a deterministic fake answers
+ * instead (it echoes what it was sent, so tests can assert exactly what would have reached a
+ * provider) — selected only by the test environment, never by input. Bedrock's fake is the real
+ * Bedrock SDK over a Converse-shaped `fetch` (lib/ai/bedrock-converse-fake.ts), so its request
+ * and tool-call mapping are tested too.
  */
 
 export interface EngineRequest {
@@ -44,6 +62,10 @@ export interface EngineToolCall {
 export interface EngineUsage {
   inputTokens: number;
   outputTokens: number;
+  /** Prompt-cache reads / writes and server tool uses (ai.step); 0 when absent. */
+  cacheReadTokens?: number;
+  cacheWriteTokens?: number;
+  serverToolUses?: number;
 }
 
 export interface TextEngine {
@@ -79,18 +101,40 @@ const usageOf = (u: { inputTokens?: number; outputTokens?: number } | undefined)
   outputTokens: u?.outputTokens ?? 0,
 });
 
+/**
+ * The provider model. Bedrock: the Converse API (model-agnostic) in `region` with the API key as
+ * the bearer token. The key is always non-empty here (checked by the callers): with an empty key
+ * the SDK would fall back to environment credentials, which this app never uses.
+ */
 function model(
   p: AiProvider,
   apiKey: string,
   modelId: string,
+  region: string,
   fetchImpl?: typeof fetch,
 ): LanguageModel {
-  // Both speak the Anthropic Messages API; Bedrock serves the same shape on `bedrock-runtime`
-  // (`/anthropic/v1`) with the EU geo profile model id (config.ts: not Mantle, not in-Region).
   const f = fetchImpl ? { fetch: fetchImpl } : {};
   return p === "bedrock"
-    ? createAnthropic({ apiKey, baseURL: BEDROCK_BASE_URL, ...f })(modelId)
+    ? createAmazonBedrock({ region, apiKey, ...f })(modelId)
     : createAnthropic({ apiKey, ...f })(modelId);
+}
+
+/** Tests only: what the fake Bedrock answers (null = the echo). */
+let converseOverride: ((seen: ConverseSeen) => ConverseScript) | null = null;
+
+/**
+ * The Bedrock test seam (fake-ai.ts `scriptBedrock`): while set, Bedrock calls run the real
+ * Bedrock SDK over the Converse-shaped fake, ahead of `overrideEngine` / `overrideStepModel`.
+ * Refuses outside `test`.
+ */
+export function overrideBedrockConverse(next: ((seen: ConverseSeen) => ConverseScript) | null) {
+  if (next && !isTestEnv()) throw new Error("overrideBedrockConverse is for tests only");
+  converseOverride = next;
+}
+
+/** The fake Bedrock model under `encore test` (never a real key: the fake checks the shape only). */
+function fakeBedrockModel(modelId: string, region: string): LanguageModel {
+  return model("bedrock", "test", modelId, region, converseFetch(converseOverride ?? echoConverse));
 }
 
 /**
@@ -183,12 +227,19 @@ export function overrideEngine(impl: TextEngine | null) {
  * Anthropic API request options. `inference_geo`: where inference runs ("us" by owner decision,
  * see inference-geo.ts). `fallbacks: "default"` (server-side fallback, beta added by the SDK):
  * when the model's safety classifiers decline a turn, the API retries it on Anthropic's
- * recommended fallback model; a refusal that survives that is still a refusal. Bedrock (the
- * operator-only path) has neither: its region is set by the endpoint.
+ * recommended fallback model; a refusal that survives that is still a refusal. Bedrock has
+ * neither (provider-features.ts): its Region is the endpoint (eu-north-1).
  */
-function providerOptionsFor(p: AiProvider, geo: InferenceGeo) {
+function providerOptionsFor(p: AiProvider, geo: InferenceGeo, modelId: string) {
+  // A Haiku-class model (the small tier, item 8) has no server-side fallback (C8).
   return p === "anthropic"
-    ? { providerOptions: { anthropic: { fallbacks: "default" as const, inferenceGeo: geo } } }
+    ? {
+        providerOptions: {
+          anthropic: supportsFallbacks(modelId)
+            ? { fallbacks: "default" as const, inferenceGeo: geo }
+            : { inferenceGeo: geo },
+        },
+      }
     : {};
 }
 
@@ -200,15 +251,22 @@ export function engineFor(
   p: AiProvider,
   modelId: string = MODEL_ID[p],
   geo: InferenceGeo = DEFAULT_INFERENCE_GEO,
+  region: string = BEDROCK_REGION,
 ): TextEngine {
+  if (p === "bedrock" && converseOverride && isTestEnv())
+    return sdkEngine(p, fakeBedrockModel(modelId, region), modelId, geo);
   if (engineOverride) return engineOverride;
-  if (usesFakeEngine()) return fakeEngine();
+  if (usesFakeEngine())
+    return p === "bedrock"
+      ? sdkEngine(p, fakeBedrockModel(modelId, region), modelId, geo)
+      : fakeEngine();
   const apiKey = providerKey(p);
   if (!apiKey)
-    throw APIError.failedPrecondition(
+    throw coded.failedPrecondition(
+      "ai_provider_is_not_configured_set_secret",
       `AI provider ${p} is not configured: set the ${PROVIDER_SECRET[p]} secret`,
     );
-  return providerEngine(p, apiKey, modelId, geo);
+  return providerEngine(p, apiKey, modelId, geo, undefined, region);
 }
 
 /**
@@ -221,8 +279,18 @@ export function providerEngine(
   modelId: string,
   geo: InferenceGeo,
   fetchImpl?: typeof fetch,
+  region: string = BEDROCK_REGION,
 ): TextEngine {
-  const m = model(p, apiKey, modelId, fetchImpl);
+  return sdkEngine(p, model(p, apiKey, modelId, region, fetchImpl), modelId, geo);
+}
+
+/** The engine over an AI SDK model (the real providers, and Bedrock's SDK under its fake). */
+function sdkEngine(
+  p: AiProvider,
+  m: LanguageModel,
+  modelId: string,
+  geo: InferenceGeo,
+): TextEngine {
   return {
     provider: p,
     model: modelId,
@@ -244,7 +312,7 @@ export function providerEngine(
         prompt: r.prompt,
         maxOutputTokens: r.maxOutputTokens,
         ...(tools ? { tools, toolChoice: "auto" as const } : {}),
-        ...providerOptionsFor(p, geo),
+        ...providerOptionsFor(p, geo, modelId),
       });
       if (refused(res.finishReason)) throw new ModelRefusedError();
       return {
@@ -262,7 +330,7 @@ export function providerEngine(
         system: r.system,
         prompt: r.prompt,
         maxOutputTokens: r.maxOutputTokens,
-        ...providerOptionsFor(p, geo),
+        ...providerOptionsFor(p, geo, modelId),
       });
       const done = Promise.resolve(res.finishReason).then((f) => {
         if (refused(f)) throw new ModelRefusedError();
@@ -273,4 +341,103 @@ export function providerEngine(
       return { deltas: res.textStream, usage, done };
     },
   };
+}
+
+// --- ai.step: one model step for a product tool loop (step.ts) ---------------------------------
+
+export { stepProviderOptions, supportsFallbacks } from "./step-call";
+
+const stepParts = (parts: StepStreamPart[]): ReadableStream<StepStreamPart> =>
+  new ReadableStream({
+    start(c) {
+      for (const p of parts) c.enqueue(p);
+      c.close();
+    },
+  });
+
+const words = (s: string) => s.split(/\s+/).filter(Boolean).length;
+
+/** One finish part with word-count usage (the fakes' token counts). */
+export function fakeFinish(
+  reason: "stop" | "tool-calls" | "content-filter",
+  input: number,
+  output: number,
+): StepStreamPart {
+  return {
+    type: "finish",
+    finishReason: { unified: reason, raw: undefined },
+    usage: {
+      inputTokens: { total: input, noCache: input, cacheRead: 0, cacheWrite: 0 },
+      outputTokens: { total: output, text: output, reasoning: 0 },
+    },
+  };
+}
+
+/** The words the provider would read in a step call (system, user and tool text). */
+export function promptWords(o: StepCallOptions): number {
+  return words(JSON.stringify(o.prompt));
+}
+
+/**
+ * The default fake step model: answers `[test model] <the last user text>` with no tool call,
+ * like the one-shot fake engine. `fakeAi().scriptSteps()` replaces it with a scripted one.
+ */
+export function fakeStepModel(): StepModel {
+  return {
+    specificationVersion: "v4",
+    provider: "test",
+    modelId: "test-echo",
+    supportedUrls: {},
+    doGenerate: () => Promise.reject(new Error("the fake step model only streams")),
+    doStream: async (o) => {
+      const lastUser = [...o.prompt].reverse().find((m) => m.role === "user");
+      const asked =
+        lastUser?.role === "user"
+          ? lastUser.content.map((c) => (c.type === "text" ? c.text : "")).join(" ")
+          : "";
+      const answer = `${FAKE_PREFIX}${asked}`;
+      return {
+        stream: stepParts([
+          { type: "stream-start", warnings: [] },
+          { type: "text-start", id: "t0" },
+          { type: "text-delta", id: "t0", delta: answer },
+          { type: "text-end", id: "t0" },
+          fakeFinish("stop", promptWords(o), words(answer)),
+        ]),
+      };
+    },
+  };
+}
+
+export { stepParts as fakeStepStream };
+
+let stepOverride: StepModel | null = null;
+
+/** The test seam for steps (fake-ai.ts `scriptSteps`). Refuses outside `encore test` and previews. */
+export function overrideStepModel(impl: StepModel | null) {
+  if (impl) assertFakesAllowed("overrideStepModel");
+  stepOverride = impl;
+}
+
+/**
+ * The provider model a step runs on. Under `encore test` and in previews the fake (or a test's
+ * scripted model) answers; it is selected only by the environment, never by input.
+ */
+export function stepModelFor(
+  p: AiProvider,
+  modelId: string = MODEL_ID[p],
+  region: string = BEDROCK_REGION,
+): StepModel {
+  if (p === "bedrock" && converseOverride && isTestEnv())
+    return fakeBedrockModel(modelId, region) as StepModel;
+  if (stepOverride) return stepOverride;
+  if (usesFakeEngine())
+    return p === "bedrock" ? (fakeBedrockModel(modelId, region) as StepModel) : fakeStepModel();
+  const apiKey = providerKey(p);
+  if (!apiKey)
+    throw coded.failedPrecondition(
+      "ai_provider_is_not_configured_set_secret",
+      `AI provider ${p} is not configured: set the ${PROVIDER_SECRET[p]} secret`,
+    );
+  return model(p, apiKey, modelId, region) as StepModel;
 }

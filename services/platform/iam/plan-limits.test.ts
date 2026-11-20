@@ -7,7 +7,7 @@ import { authAs, grant, idem, testSlug } from "../../lib/testing";
 
 /*
  * The plan's staff-login limit where console access is given (a staff role grant). Starter:
- * three logins; the 15-day trial runs on Pro's ten. Family and athlete roles are not logins; a
+ * five logins (owner decision D24, 2026-11-15); the 15-day trial runs on Pro's fifteen. Family and athlete roles are not logins; a
  * user who already signs in to the console never counts twice.
  */
 
@@ -46,12 +46,14 @@ beforeAll(async () => {
   await tenancy.setAcademyPlan({ plan: "starter", source: "self_serve" }, { authData: caller });
 });
 
-describe("Starter plan: 3 staff logins", () => {
-  it("three staff logins fit; a fourth person is refused with the upgrade prompt", async () => {
+describe("Starter plan: 5 staff logins", () => {
+  it("five staff logins fit; a sixth person is refused with the upgrade prompt", async () => {
     const owner = newPublicId("user");
     await give(owner, "owner");
     await give(newPublicId("user"), "coach");
     await give(newPublicId("user"), "front_desk");
+    await give(newPublicId("user"), "coach");
+    await give(newPublicId("user"), "coach");
     // The same person again (another role) is not a new login.
     await expect(give(owner, "finance")).resolves.toMatchObject({ role: "finance" });
     // Families and athletes are not staff logins.
@@ -61,9 +63,12 @@ describe("Starter plan: 3 staff logins", () => {
     const e = await give(newPublicId("user"), "coach").catch((x: unknown) => x);
     expect(e).toMatchObject({ code: "failed_precondition" });
     expect((e as Error).message).toMatch(
-      /Starter plan includes 3 staff logins\. Upgrade to add more/,
+      /Starter plan includes 5 staff logins\. Upgrade to add more/,
     );
-    expect(fields(e)).toEqual([{ field: PLAN_LIMIT_FIELD, message: "staffLogins" }]);
+    expect(fields(e)).toEqual([
+      { field: PLAN_LIMIT_FIELD, message: "staffLogins" },
+      { field: "code", message: "plan_limit_reached" },
+    ]);
   });
 
   it("the trial runs on Pro's ten", async () => {

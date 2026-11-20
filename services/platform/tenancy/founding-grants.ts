@@ -5,7 +5,7 @@ import {
   type FoundingOfferKey,
   type OfferGrantRefusal,
 } from "@academorix/domain";
-import { APIError } from "encore.dev/api";
+import { coded } from "../../lib/errors";
 
 import { db } from "./db";
 import { TenantPlanRow, TenantRow } from "./entities";
@@ -47,9 +47,12 @@ export async function withOfferLock<T>(key: string, fn: (tx: GrantTx) => Promise
   }
 }
 
-/** Academies holding the offer plus open offer invites, leaving out the caller's own row. */
+/**
+ * Academies holding the offer plus open offer invites, leaving out the caller's own row. A reader: the cap check
+ * passes its locked transaction, a plain count (`foundingPlaces`) passes `db`.
+ */
 export async function offersHeld(
-  tx: GrantTx,
+  tx: Pick<GrantTx, "queryRow">,
   key: string,
   exclude: { inviteId?: string | null; tenantId?: string | null } = {},
 ): Promise<number> {
@@ -81,7 +84,11 @@ export async function assertGrantable(
   exclude: { inviteId?: string | null; tenantId?: string | null } = {},
 ): Promise<FoundingOfferKey> {
   const refusal = offerGrantRefusal(key, await offersHeld(tx, key, exclude), now);
-  if (refusal) throw APIError.failedPrecondition(offerRefusalMessage(key, refusal));
+  if (refusal)
+    throw coded.failedPrecondition(
+      "tenancy_founding_grants_failed_precondition",
+      offerRefusalMessage(key, refusal),
+    );
   return key as FoundingOfferKey;
 }
 

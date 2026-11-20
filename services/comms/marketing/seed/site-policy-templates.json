@@ -1,0 +1,6 @@
+{
+  "about": "The twelve new languages of the platform's policy templates (owner, 16 Nov 2026). English, Arabic and Russian are written in site-policy-seed.ts; this file adds the other twelve (hi ur bn ml fil fa zh-Hans fr es pt-BR de tr) under the same section ids. Shape: kind (privacy, refunds, terms) to { title: text per language, sections: section id to { heading: text per language, paragraphs: language to a list of paragraphs } }. {academy} stays as written. A language with no entry has no text yet and an academy's policy shows its default language's. The catalogue publishes what this file adds as a new template version made by the platform ('New languages'), never over a language already there. Medical, safeguarding, consent, payment and refund wording is read first by the native reader.",
+  "privacy": { "title": {}, "sections": {} },
+  "refunds": { "title": {}, "sections": {} },
+  "terms": { "title": {}, "sections": {} }
+}

@@ -12,12 +12,12 @@ import {
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 import { error, warn } from "encore.dev/log";
 
 import { can, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { coded, guard } from "../../lib/errors";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { loadAcademy, needView, read, type Academy, type Caller, type Idem } from "./console";
@@ -156,14 +156,14 @@ async function history(em: EntityManager, staffId: string) {
 
 function branchOr404(x: Academy, scopeId: string) {
   const b = x.branches.find((z) => z.scopeId === scopeId);
-  if (!b) throw APIError.notFound("branch not found");
+  if (!b) throw coded.notFound("tenancy_branch_not_found", "branch not found");
   return b;
 }
 
 function staffOr404(x: Academy, staffId: string) {
   fromPublicId("staff", staffId);
   const s = x.staff.find((z) => z.staffId === staffId && z.status === "active");
-  if (!s) throw APIError.notFound("staff member not found");
+  if (!s) throw coded.notFound("tenancy_staff_member_not_found", "staff member not found");
   return s;
 }
 
@@ -218,7 +218,7 @@ async function completeIn(em: EntityManager, tenantId: string, transferUuid: str
     `SELECT ${T_COLS} FROM staff_transfers WHERE id = ?::uuid FOR UPDATE`,
     [transferUuid],
   );
-  if (!row) throw APIError.notFound("transfer not found");
+  if (!row) throw coded.notFound("tenancy_transfer_not_found", "transfer not found");
   const t = transferOf(row);
   if (!staffTransferDue(t, today())) return false;
   const [fromRow] = await em.execute<AssignmentRow[]>(
@@ -226,7 +226,10 @@ async function completeIn(em: EntityManager, tenantId: string, transferUuid: str
     [row.from_assignment_id],
   );
   if (!fromRow || fromRow.effective_to !== null)
-    throw APIError.failedPrecondition("the assignment this transfer moves from has changed");
+    throw coded.failedPrecondition(
+      "tenancy_assignment_this_transfer_moves",
+      "the assignment this transfer moves from has changed",
+    );
   const { closed, opened } = planStaffTransferCompletion(
     t,
     assignmentOf(fromRow),
@@ -292,21 +295,29 @@ export const assignStaff = api(
       fromPublicId("scope", req.branchScopeId);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "assignStaff", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "assignStaff",
+          key: req.idempotencyKey,
+        },
         async () => {
           const out = await withTenant(await getOrm(), a, async (em) => {
             const x = await loadAcademy(em, a.tenantID);
             const s = staffOr404(x, req.staffId);
             const branch = branchOr404(x, req.branchScopeId);
             if (!can(a, "structure.edit", branch.path))
-              throw APIError.permissionDenied("missing permission structure.edit");
+              throw coded.permissionDenied(
+                "tenancy_missing_permission_structure_edit",
+                "missing permission structure.edit",
+              );
             const h = await history(em, req.staffId);
             const why = checkFirstAssignment({
               assignments: h.assignments,
               role: req.role,
               effectiveFrom: req.effectiveFrom,
             });
-            if (why) throw APIError.failedPrecondition(why);
+            if (why) throw coded.failedPrecondition("tenancy_failed_precondition", why);
             await em.execute(
               `INSERT INTO staff_assignments
                  (id, tenant_id, staff_id, branch_scope_id, role, effective_from, created_by)
@@ -357,14 +368,22 @@ export const requestStaffTransfer = api(
       fromPublicId("scope", req.toBranchScopeId);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "requestStaffTransfer", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "requestStaffTransfer",
+          key: req.idempotencyKey,
+        },
         async () => {
           const out = await withTenant(await getOrm(), a, async (em) => {
             const x = await loadAcademy(em, a.tenantID);
             const s = staffOr404(x, req.staffId);
             const to = branchOr404(x, req.toBranchScopeId);
             if (!can(a, "structure.edit", to.path))
-              throw APIError.permissionDenied("missing permission structure.edit");
+              throw coded.permissionDenied(
+                "tenancy_missing_permission_structure_edit",
+                "missing permission structure.edit",
+              );
             const h = await history(em, req.staffId);
             const current = assignmentOn(h.assignments, today());
             const why = checkStaffTransferRequest({
@@ -376,7 +395,7 @@ export const requestStaffTransfer = api(
               today: today(),
               reason: req.reason,
             });
-            if (why) throw APIError.failedPrecondition(why);
+            if (why) throw coded.failedPrecondition("tenancy_failed_precondition", why);
             const id = newPublicId("staffTransfer");
             await em.execute(
               `INSERT INTO staff_transfers
@@ -442,14 +461,25 @@ export const decideStaffTransfer = api(
     guard(async () => {
       const a = tenantCaller();
       if (!(req.decision in DECISION_STATUS))
-        throw APIError.invalidArgument("decision is approve, reject or cancel");
+        throw coded.invalidArgument(
+          "tenancy_decision_is_approve_reject_or_cancel",
+          "decision is approve, reject or cancel",
+        );
       const transferUuid = fromPublicId("staffTransfer", req.transferId);
       const note = req.note?.trim() || null;
       if (note && note.length > 500)
-        throw APIError.invalidArgument("keep the note under 500 characters");
+        throw coded.invalidArgument(
+          "tenancy_keep_note_under_500_characters",
+          "keep the note under 500 characters",
+        );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "decideStaffTransfer", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "decideStaffTransfer",
+          key: req.idempotencyKey,
+        },
         async () => {
           const out = await withTenant(await getOrm(), a, async (em) => {
             const x = await loadAcademy(em, a.tenantID);
@@ -457,7 +487,7 @@ export const decideStaffTransfer = api(
               `SELECT ${T_COLS} FROM staff_transfers WHERE id = ?::uuid FOR UPDATE`,
               [transferUuid],
             );
-            if (!row) throw APIError.notFound("transfer not found");
+            if (!row) throw coded.notFound("tenancy_transfer_not_found", "transfer not found");
             const t = transferOf(row);
             const s = x.staff.find((z) => z.staffId === t.staffId);
             const to = x.branches.find((b) => b.scopeId === t.toBranchScopeId);
@@ -468,7 +498,11 @@ export const decideStaffTransfer = api(
                 ? t.requestedBy === a.userID ||
                   [to, from].some((b) => b && can(a, "structure.edit", b.path))
                 : !!to && can(a, "structure.edit", to.path);
-            if (!allowed) throw APIError.permissionDenied("missing permission structure.edit");
+            if (!allowed)
+              throw coded.permissionDenied(
+                "tenancy_missing_permission_structure_edit",
+                "missing permission structure.edit",
+              );
             const base = { t, s, scopePath: to?.path ?? x.root.path };
             if (t.status === target)
               return {
@@ -478,11 +512,17 @@ export const decideStaffTransfer = api(
                 v: await view(a, em, x, t.staffId),
               };
             const why = checkStaffTransferTransition(t, target);
-            if (why) throw APIError.failedPrecondition(why);
+            if (why) throw coded.failedPrecondition("tenancy_failed_precondition", why);
             if (req.decision === "reject" && !note)
-              throw APIError.invalidArgument("say why the transfer is rejected");
+              throw coded.invalidArgument(
+                "tenancy_say_why_transfer_is_rejected",
+                "say why the transfer is rejected",
+              );
             if (req.decision === "approve" && !to)
-              throw APIError.failedPrecondition("the target branch is archived");
+              throw coded.failedPrecondition(
+                "tenancy_target_branch_is_archived",
+                "the target branch is archived",
+              );
             await em.execute(
               `UPDATE staff_transfers
                   SET status = ?, decided_by = ?::uuid, decided_at = now(), decision_note = ?

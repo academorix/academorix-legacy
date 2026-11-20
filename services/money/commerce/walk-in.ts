@@ -24,6 +24,17 @@ export async function walkInPayerOf(em: EntityManager): Promise<string | null> {
   return rows[0] ? toPublicId("user", rows[0].user_id) : null;
 }
 
+/** The academy's walk-in payer, created on first use (inside a write's transaction). */
+export async function ensureWalkInPayer(em: EntityManager): Promise<string> {
+  await em.execute(
+    `INSERT INTO walk_in_payers (tenant_id, user_id, label, created_at)
+     VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, ?, now())
+     ON CONFLICT (tenant_id) DO NOTHING`,
+    [fromPublicId("user", newPublicId("user")), WALK_IN_LABEL],
+  );
+  return (await walkInPayerOf(em))!;
+}
+
 /** Whether a payer is the academy's walk-in payer (inside withTenant). */
 export async function isWalkInPayer(em: EntityManager, payerUserId: string): Promise<boolean> {
   return (await walkInPayerOf(em)) === payerUserId;
@@ -35,7 +46,13 @@ export async function isWalkInPayer(em: EntityManager, payerUserId: string): Pro
  * payer; it is ignored once the academy has one.
  */
 export const walkInPayer = api(
-  { expose: false, auth: true, method: "POST", path: "/internal/commerce/walk-in-payer" },
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/commerce/walk-in-payer",
+    tags: ["writes-as-caller"],
+  },
   async (req: { proposedUserId?: string | null }): Promise<{ userId: string; label: string }> =>
     guard(async () => {
       const a = tenantCaller();

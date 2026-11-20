@@ -1,13 +1,13 @@
 import { isSampleSize, isStaleJob, type SampleSize, type SampleStatus } from "@academorix/domain";
 import { newPublicId, withTenant } from "@academorix/db";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 import { error, warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 import { notifications, tenancy } from "~encore/clients";
 
 import { requirePermission, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { coded, guard } from "../../lib/errors";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { SampleLoadRow, type SampleLoad } from "./entities";
@@ -111,11 +111,19 @@ export const loadOnboardingSample = api(
       const a = tenantCaller();
       requirePermission(a, "settings.tenant.edit", null);
       if (!isSampleSize(req.size))
-        throw APIError.invalidArgument("size must be none, minimal or full");
+        throw coded.invalidArgument(
+          "onboarding_size_must_be_none_minimal",
+          "size must be none, minimal or full",
+        );
       const size = req.size;
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "loadOnboardingSample", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "loadOnboardingSample",
+          key: req.idempotencyKey,
+        },
         async () => {
           if (size === "none") return sampleState(a);
           const now = new Date();
@@ -124,7 +132,8 @@ export const loadOnboardingSample = api(
             await em.execute("SELECT pg_advisory_xact_lock(hashtext(?))", [`sample:${a.tenantID}`]);
             const prev = await em.findOne(SampleLoadRow, {}, { orderBy: { loadedAt: "desc" } });
             if (prev && !canStartLoad(prev, now))
-              throw APIError.failedPrecondition(
+              throw coded.failedPrecondition(
+                "onboarding_failed_precondition",
                 prev.status === "loading"
                   ? "Sample data is already loading."
                   : "Sample data is already loaded. Remove it before loading again.",
@@ -252,7 +261,12 @@ export const removeOnboardingSample = api(
       requirePermission(a, "settings.tenant.edit", null);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "removeOnboardingSample", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "removeOnboardingSample",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const current = await latest(a);
@@ -261,7 +275,11 @@ export const removeOnboardingSample = api(
             (current.status === "loaded" ||
               current.status === "failed" ||
               isStaleLoad(current, new Date()));
-          if (!current || !removable) throw APIError.notFound("There is no sample data to remove");
+          if (!current || !removable)
+            throw coded.notFound(
+              "onboarding_there_is_no_sample_data",
+              "There is no sample data to remove",
+            );
           const { counts } = await tenancy.removeSampleData();
           const done = await withTenant(orm, a, async (em) => {
             const row = await em.findOneOrFail(SampleLoadRow, { id: current.id });

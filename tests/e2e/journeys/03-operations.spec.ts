@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import { apiAs, asArray, dig, expectOk } from "../support/live/api";
+import { apiAs, asArray, asString, dig, expectOk } from "../support/live/api";
 import { ELITE, app, staff } from "../support/live/personas";
 import { expect, test } from "../support/live/test";
 import { openConsole, pick, toastWith } from "../support/live/ui";
@@ -35,16 +35,41 @@ test.describe("attendance registers (owner)", () => {
   test.use({ persona: "owner" });
 
   test("registers list real submitted registers and open one", async ({ page }) => {
+    // The same two reads the console's Registers page makes (`attendanceRegisters`, default range
+    // "Last 7 days"): the sessions the owner may see that have started, then the saved registers
+    // for those session ids. `GET /attendance/registers` answers for the ids it is given only.
     const owner = await apiAs(staff.owner.email, ELITE);
     try {
-      const listed = expectOk(
-        await owner.api.get("/attendance/registers"),
-        "GET /attendance/registers",
+      const now = new Date();
+      const from = new Date(now.getTime() - 6 * 86_400_000).toISOString().slice(0, 10);
+      const to = now.toISOString().slice(0, 10);
+      const events = expectOk(
+        await owner.api.get("/events", {
+          view: "coach",
+          from: `${from}T00:00:00.000Z`,
+          to: `${to}T23:59:59.999Z`,
+        }),
+        "GET /events (last 7 days)",
       );
-      expect(
-        asArray(dig(listed, "registers") ?? dig(listed, "items") ?? listed).length,
-        "the seed has registers",
-      ).toBeGreaterThan(0);
+      const ids = asArray(dig(events, "items"))
+        .filter(
+          (s) =>
+            asString(dig(s, "event", "status")) !== "cancelled" &&
+            (asString(dig(s, "event", "startsAt")) ?? "") <= now.toISOString(),
+        )
+        .map((s) => asString(dig(s, "event", "id")))
+        .filter((id): id is string => !!id);
+      expect(ids.length, "the seed has sessions in the last 7 days").toBeGreaterThan(0);
+      let registers = 0;
+      for (let i = 0; i < ids.length; i += 100) {
+        const query = new URLSearchParams(ids.slice(i, i + 100).map((id) => ["eventIds", id]));
+        const chunk = expectOk(
+          await owner.api.get(`/attendance/registers?${query.toString()}`),
+          "GET /attendance/registers",
+        );
+        registers += asArray(dig(chunk, "registers")).length;
+      }
+      expect(registers, "the seed has registers").toBeGreaterThan(0);
     } finally {
       await owner.dispose();
     }
@@ -98,12 +123,20 @@ test.describe("front desk (Hessa)", () => {
   test("check an expected athlete in at reception", async ({ page }) => {
     await openConsole(page, "/front-desk");
     await expect(page.getByRole("heading", { name: "Reception", level: 1 })).toBeVisible();
-    const arrival = page
-      .getByRole("list", { name: /^Arrivals for / })
+    const list = page.getByRole("list", { name: /^Arrivals for / });
+    const waiting = list
       .getByRole("listitem")
       .filter({ has: page.getByRole("button", { name: "Check in" }) })
       .first();
-    await expect(arrival, "an expected arrival on today's board").toBeVisible();
+    await expect(waiting, "an expected arrival on today's board").toBeVisible();
+    // Hold on to THIS child. A locator that filters on "has a Check in button" stops matching the
+    // row the moment it is checked in and silently moves to the next waiting child, whose row
+    // still reads "Arrived · Check in" (the staff "Check in" works: the row's own text changes).
+    const name = ((await waiting.locator("span.font-medium").first().innerText()) ?? "")
+      .split("\n")[0]!
+      .trim();
+    expect(name).not.toBe("");
+    const arrival = list.getByRole("listitem").filter({ hasText: name });
     await arrival.getByRole("button", { name: "Check in" }).click();
     await expect(arrival).toContainText("Checked in");
   });

@@ -7,7 +7,7 @@ import {
   twoFactorClient,
 } from "better-auth/client/plugins";
 
-import { errorCodeOf } from "@academorix/domain";
+import { stableCodeIn } from "@academorix/domain";
 
 import type { IdentityClient, TokenStore } from "../core/client";
 import { IdentityError, type IdentityErrorCode } from "../core/errors";
@@ -97,7 +97,7 @@ export interface BetterAuthClientLike {
     verifyTotp(input: { code: string; trustDevice?: boolean }): Result<Loose>;
     verifyOtp(input: { code: string; trustDevice?: boolean }): Result<Loose>;
     verifyBackupCode(input: { code: string; trustDevice?: boolean }): Result<Loose>;
-    enable(input: { password: string }): Result<{ totpURI: string; backupCodes: string[] }>;
+    enable(input: { password?: string }): Result<{ totpURI: string; backupCodes: string[] }>;
     disable(input: { password: string }): Result<Loose>;
     generateBackupCodes(input: { password: string }): Result<{ backupCodes: string[] }>;
   };
@@ -132,7 +132,7 @@ function mapError(e: {
   let c: IdentityErrorCode = "unknown";
   if (e.status === 429) c = "rate_limited";
   // Our own services' stable code (`details.fields`), whatever the coarse status.
-  else if (errorCodeOf(e.details) === "step_up_required") c = "second_factor_required";
+  else if (stableCodeIn(e.details) === "step_up_required") c = "second_factor_required";
   else if (
     code.includes("INVALID_EMAIL_OR_PASSWORD") ||
     code.includes("INVALID_PASSWORD") ||
@@ -359,6 +359,24 @@ export function fromBetterAuthClient(
       await api("/auth/console-handoff/redeem", { token });
     },
 
+    // Better Auth plugin routes (identity operator-sign-in.ts): the last two set the cookie.
+    async requestOperatorSignIn(input) {
+      const r = await api<{ expiresInSeconds?: unknown; resendInSeconds?: unknown }>(
+        "/auth/operator-sign-in/request",
+        input,
+      );
+      return {
+        expiresInSeconds: typeof r.expiresInSeconds === "number" ? r.expiresInSeconds : 600,
+        resendInSeconds: typeof r.resendInSeconds === "number" ? r.resendInSeconds : 45,
+      };
+    },
+    async operatorSignInWithLink(input) {
+      await api("/auth/operator-sign-in/link", input);
+    },
+    async operatorSignInWithCode(input) {
+      await api("/auth/operator-sign-in/code", input);
+    },
+
     // No Idempotency-Key: each call mints a fresh code (identity custom-host-sign-in.ts).
     authorizeCustomHost: (input) =>
       api<{ code: string; expiresAt: string }>("/identity/custom-host/authorize", input),
@@ -471,7 +489,7 @@ export function fromBetterAuthClient(
     },
 
     async enrollTwoFactor({ password }) {
-      const r = await unwrap(ba.twoFactor.enable({ password }));
+      const r = await unwrap(ba.twoFactor.enable(password ? { password } : {}));
       return { totpURI: r.totpURI, backupCodes: r.backupCodes };
     },
 

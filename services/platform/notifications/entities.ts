@@ -27,6 +27,8 @@ export const NotificationRow = defineEntity({
     readAt: tsNull(),
     archivedAt: tsNull(),
     actedWith: p.text().nullable(),
+    /** "Let AI draft this" (in-app only; null unless the assistant allowed it at delivery). */
+    ai: p.json<{ kind: string; capability: string; recordRef: string | null }>().nullable(),
   },
 });
 
@@ -123,6 +125,16 @@ export const BackgroundJobRow = defineEntity({
     startedAt: ts(),
     updatedAt: ts(),
     finishedAt: tsNull(),
+    /** V2: the Encore service whose worker resumes it; null when it ran inside a request. */
+    service: p.text().nullable(),
+    /** V2: the producer still keeps its input, so a resume / retry can carry on. */
+    resumable: p.boolean().default(false),
+    /** V2: 1 + resumes + retries; fences an older attempt's progress. */
+    attempts: p.integer().default(1),
+    /** V3: the same file / filters (a hash), refused twice while running. */
+    dedupeKey: p.text().nullable(),
+    /** V3: the scope a job of this kind holds exclusively while running. */
+    lockKey: p.text().nullable(),
   },
 });
 

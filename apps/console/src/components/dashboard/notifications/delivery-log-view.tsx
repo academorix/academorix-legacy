@@ -25,7 +25,7 @@ import {
   type ResourceColumn,
 } from "../crud";
 import { ALL } from "../filters";
-import { DeliveryStatusChip, useNotificationLabels } from "./labels";
+import { DeliveryStatusChip, useCategoryOffered, useNotificationLabels } from "./labels";
 
 /**
  * /notifications/log — every delivery per message and channel (queued / sent / delivered /
@@ -42,6 +42,7 @@ const STATUS_TONE: Partial<Record<DeliveryStatus, "danger" | "warning">> = {
 export function DeliveryLogView() {
   const t = useT();
   const labels = useNotificationLabels();
+  const offered = useCategoryOffered();
   const [status, setStatus] = useState<string>(ALL);
   const [channel, setChannel] = useState<string>(ALL);
   const [category, setCategory] = useState<string>(ALL);
@@ -197,7 +198,10 @@ export function DeliveryLogView() {
             id: "category",
             label: t("console.ops.notifications.log.category"),
             allLabel: t("console.ops.notifications.log.anyCategory"),
-            options: NOTIFICATION_CATEGORIES.map((c) => ({ id: c, label: labels.category(c) })),
+            options: NOTIFICATION_CATEGORIES.filter(offered).map((c) => ({
+              id: c,
+              label: labels.category(c),
+            })),
             value: category,
             onChange: setCategory,
           },

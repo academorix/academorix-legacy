@@ -2,8 +2,11 @@ import { Directory, File, Paths } from "expo-file-system";
 import * as ImagePicker from "expo-image-picker";
 import * as SecureStore from "expo-secure-store";
 
+import { pickerOptions, type PickPurpose } from "./picker-options";
+
 /*
- * Photos for pickup people, document scans and goal check-ins, over expo-image-picker. A picked image is
+ * Photos for pickup people, document scans, goal check-ins and staff official photos, over
+ * expo-image-picker. A picked image is
  * copied into the app's own document directory — `pending-uploads/` — until its screen saves
  * it: a document photo is then uploaded through the files service (`useFileUpload`) and the
  * local copy discarded; a pickup photo still stays on the phone (its record keeps the URI).
@@ -17,26 +20,28 @@ export type PickImageResult =
 
 const PENDING = "pending-uploads";
 
+/**
+ * The image picker's own OS prompt for the camera or the photo library; a screen gates the camera
+ * on the permission primer first (spec 057 V.34), so this is a no-op once that is granted.
+ */
+export async function pickerAllowed(source: ImageSource): Promise<boolean> {
+  const permission =
+    source === "camera"
+      ? await ImagePicker.requestCameraPermissionsAsync()
+      : await ImagePicker.requestMediaLibraryPermissionsAsync();
+  return permission.granted;
+}
+
 export async function pickImage(
   source: ImageSource,
   opts: {
     aspect?: [number, number];
-    purpose: "pickup-photo" | "document" | "card-photo" | "goal-photo";
+    purpose: PickPurpose;
   },
 ): Promise<PickImageResult> {
   try {
-    const permission =
-      source === "camera"
-        ? await ImagePicker.requestCameraPermissionsAsync()
-        : await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) return { ok: false, reason: "denied" };
-    const options: ImagePicker.ImagePickerOptions = {
-      mediaTypes: ["images"],
-      allowsEditing: opts.purpose !== "document" && opts.purpose !== "goal-photo",
-      aspect: opts.aspect,
-      quality: 0.7,
-      exif: false,
-    };
+    if (!(await pickerAllowed(source))) return { ok: false, reason: "denied" };
+    const options = pickerOptions(opts.purpose, opts.aspect);
     const res =
       source === "camera"
         ? await ImagePicker.launchCameraAsync(options)

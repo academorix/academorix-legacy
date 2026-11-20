@@ -81,7 +81,10 @@ describe("academy suspension", () => {
     });
     const read = await tenancy.context({ authData: s }).catch((x: unknown) => x);
     expect(read).toMatchObject({ code: "failed_precondition", message: SUSPENDED_REASON });
-    expect(fields(read)).toEqual([{ field: TENANT_STATUS_FIELD, message: "academy_suspended" }]);
+    expect(fields(read)).toEqual([
+      { field: TENANT_STATUS_FIELD, message: "academy_suspended" },
+      { field: "code", message: "academy_suspended" },
+    ]);
     const write = await tenancy
       .saveScopeNode(
         { idempotencyKey: idem(), type: "branch", parentId: A.rootScopeId, name: "North" },
@@ -109,17 +112,30 @@ describe("academy suspension", () => {
     });
     const read = await wallet.listPasses({ authData: s }).catch((x: unknown) => x);
     expect(read).toMatchObject({ code: "failed_precondition", message: SUSPENDED_REASON });
-    expect(fields(read)).toEqual([{ field: TENANT_STATUS_FIELD, message: "academy_suspended" }]);
+    expect(fields(read)).toEqual([
+      { field: TENANT_STATUS_FIELD, message: "academy_suspended" },
+      { field: "code", message: "academy_suspended" },
+    ]);
     await expect(wallet.listPasses({ authData: B.owner })).resolves.toMatchObject({ items: [] });
   });
 
-  it("the guard's rule: every method while suspended, the exempt tag excepted", () => {
+  it("the guard's rule: every method while suspended, the ways out and child safety excepted", () => {
     expect(refusedWhileSuspended({ tags: [], tenantStatus: "suspended" })).toBe(true);
     expect(refusedWhileSuspended({ tags: [], tenantStatus: undefined })).toBe(false);
     expect(refusedWhileSuspended({ tags: [], tenantStatus: "active" })).toBe(false);
     expect(refusedWhileSuspended({ tags: ["read-only-exempt"], tenantStatus: "suspended" })).toBe(
       false,
     );
+    // Owner decision 2026-11-14: a suspended academy keeps its child-safety acts and their reads.
+    expect(refusedWhileSuspended({ tags: ["safety-always"], tenantStatus: "suspended" })).toBe(
+      false,
+    );
+    expect(
+      refusedWhileSuspended({ tags: ["safety-read"], tenantStatus: "suspended", method: "GET" }),
+    ).toBe(false);
+    expect(
+      refusedWhileSuspended({ tags: ["safety-read"], tenantStatus: "suspended", method: "POST" }),
+    ).toBe(true);
   });
 
   it("reinstating restores the academy; only a suspended one can be reinstated", async () => {

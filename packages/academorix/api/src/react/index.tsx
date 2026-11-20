@@ -21,6 +21,12 @@ import { endpointKeys } from "../generated/query-keys";
 import { useApi } from "./api-context";
 
 export { ApiProvider, useApi } from "./api-context";
+export {
+  idempotentWriteOptions,
+  useIdempotentWrite,
+  type IdempotentWriteOptions,
+  type WriteInput,
+} from "./idempotent-write";
 
 export const queryKeys = {
   me: ["me"] as const,
@@ -449,6 +455,16 @@ export * from "./commerce";
 // --- wearables (Footbar connections, sessions, team load, suggestions, EPTS) ----------
 export * from "./wearables";
 
+// --- video analysis (phase 5a: coach review, signed upload, family summary) -----------------
+export * from "./video";
+// --- player highlight reels (video.highlights: coach approval queue, the family's reels) ------
+export * from "./highlights";
+// --- trial-day assessment from video (video.trialDay: registration reviewers only) ----------
+export * from "./trial-video";
+
+// --- skills challenges (AI scope wave 2: phone clips counted by the video worker) ------------
+export * from "./skills";
+
 // --- gate check-in credentials (bands / cards / QR at a gate, row 2.42) ---------------
 export * from "./gate-credentials";
 export * from "./verification";
@@ -474,6 +490,8 @@ export * from "./audit";
 // --- support access + help (spec 046) ------------------------------------------------
 export * from "./support";
 export * from "./ops-console";
+export * from "./website-control";
+export * from "./website-content-hooks";
 
 // --- front desk (reception, visitors, day passes, approvals inbox) -------------------
 export * from "./front-desk";
@@ -506,7 +524,10 @@ export * from "./history-import";
 export * from "./shares";
 export * from "./activity";
 export * from "./competition";
+export * from "./match";
+export * from "./stories";
 export * from "./messaging";
+export * from "./community";
 export * from "./documents";
 export * from "./files";
 export * from "./search";
@@ -531,6 +552,7 @@ export * from "./settings-fw";
 export * from "./academy-admin";
 export * from "./tours-device";
 export * from "./theming";
+export * from "./website";
 export * from "./security";
 export * from "./policies";
 export * from "./onboarding";
@@ -539,3 +561,4 @@ export * from "./onboarding";
 export * from "./identity";
 export * from "./tours";
 export * from "./dismissals";
+export * from "./held-invites";

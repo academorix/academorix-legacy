@@ -10,7 +10,7 @@ import {
   withScope,
   withTenant,
 } from "@academorix/db";
-import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { api, type Header, type Query } from "encore.dev/api";
 import { Subscription } from "encore.dev/pubsub";
 import { identity, notifications, tenancy } from "~encore/clients";
 
@@ -26,8 +26,8 @@ import {
   toIamGrants,
 } from "../../lib/authz";
 import { raw } from "@mikro-orm/core";
-import { guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { coded, guard } from "../../lib/errors";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
 import { GrantRow } from "./entities";
 import {
@@ -71,7 +71,11 @@ export const listGrants = api(
         if (!req.includeRevoked) where.revokedAt = null;
         if (req.scopePath) {
           const path = scopeWithinGrants(a, assertLtreePath(req.scopePath));
-          if (!path) throw APIError.invalidArgument("scopePath is outside your access");
+          if (!path)
+            throw coded.invalidArgument(
+              "iam_scopepath_is_outside_your_access",
+              "scopePath is outside your access",
+            );
           where.$and = [{ [raw((al) => `${al}.scope_path <@ ?::ltree`, [path])]: [] }];
         }
         if (cursor)
@@ -106,7 +110,7 @@ export const getGrant = api(
       const orm = await getOrm();
       return withScope(orm, a, async (em) => {
         const g = await em.findOne(GrantRow, { id: id as never });
-        if (!g) throw APIError.notFound("grant not found");
+        if (!g) throw coded.notFound("iam_grant_not_found", "grant not found");
         return grantWire(g);
       });
     }),
@@ -134,10 +138,18 @@ export const createGrant = api(
       if (req.startsAt) parseIsoDateTime(req.startsAt, "startsAt");
       if (req.expiresAt) parseIsoDateTime(req.expiresAt, "expiresAt");
       if (!req.role === !req.permission)
-        throw APIError.invalidArgument("give exactly one of role or permission");
+        throw coded.invalidArgument(
+          "iam_give_exactly_one_of_role",
+          "give exactly one of role or permission",
+        );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "createGrant", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "createGrant",
+          key: req.idempotencyKey,
+        },
         async () => {
           const scope = await tenancy.resolveScope({ scopeId: req.scopeId });
           requirePermission(a, "iam.grants.manage", scope.path);
@@ -150,7 +162,10 @@ export const createGrant = api(
           } else if (req.role) {
             const profile = (await tenancy.academyProfile({ tenantId: a.tenantID })).academy;
             if (!roleAllowedFor(profile?.businessType ?? "academy", req.role))
-              throw APIError.invalidArgument("This role isn't available for your type of business");
+              throw coded.invalidArgument(
+                "iam_this_role_is_not_available",
+                "This role isn't available for your type of business",
+              );
           }
           const now = new Date();
           const draft: GrantWire = {
@@ -169,17 +184,17 @@ export const createGrant = api(
             revokedAt: null,
           };
           const problems = validateGrant(draft);
-          if (problems.length) throw APIError.invalidArgument(problems[0]!);
+          if (problems.length) throw coded.invalidArgument("iam_invalid_argument", problems[0]!);
           // No escalation: a restricted permission can only be given by someone who holds it there.
           for (const p of restrictedIn(draft))
             if (!can(a, p as AcademorixPermission, scope.path))
-              throw APIError.permissionDenied(`you can't give ${p}`);
+              throw coded.permissionDenied("iam_you_cannot_give", `you can't give ${p}`);
           // Only an active member of this academy can hold a grant; notFound, so no existence leak.
           const { member } = await identity.memberCheck({
             userId: req.subjectUserId,
             tenantId: a.tenantID,
           });
-          if (!member) throw APIError.notFound("user not found");
+          if (!member) throw coded.notFound("iam_user_not_found", "user not found");
           const orm = await getOrm();
           const g = await withTenant(orm, a, async (em) => {
             // The academy's plan caps who can sign in to the console (Free: 1 staff login).
@@ -251,12 +266,17 @@ export const updateGrant = api(
       if (req.expiresAt) parseIsoDateTime(req.expiresAt, "expiresAt");
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "updateGrant", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "updateGrant",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const { g, before } = await withScope(orm, a, async (em) => {
             const g = await em.findOne(GrantRow, { id: req.id as never, revokedAt: null });
-            if (!g) throw APIError.notFound("grant not found");
+            if (!g) throw coded.notFound("iam_grant_not_found", "grant not found");
             requirePermission(a, "iam.grants.manage", g.scopePath);
             const before = grantWire(g);
             if (req.expiresAt !== undefined)
@@ -264,7 +284,7 @@ export const updateGrant = api(
             if (req.note !== undefined) g.note = req.note;
             if (req.conditions !== undefined) g.conditions = req.conditions;
             const problems = validateGrant(grantWire(g));
-            if (problems.length) throw APIError.invalidArgument(problems[0]!);
+            if (problems.length) throw coded.invalidArgument("iam_invalid_argument", problems[0]!);
             g.updatedAt = new Date();
             await em.flush();
             await bumpVersion(
@@ -334,7 +354,7 @@ export const revokeGrant = api(
       const orm = await getOrm();
       const { g, changed } = await withScope(orm, a, async (em) => {
         const g = await em.findOne(GrantRow, { id: id as never });
-        if (!g) throw APIError.notFound("grant not found");
+        if (!g) throw coded.notFound("iam_grant_not_found", "grant not found");
         requirePermission(a, "iam.grants.manage", g.scopePath);
         if (g.revokedAt) return { g, changed: false };
         g.revokedAt = new Date();

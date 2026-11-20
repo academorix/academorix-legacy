@@ -1,8 +1,14 @@
 import { Service } from "encore.dev/service";
 
 import { impersonationGuard } from "../../lib/impersonation";
-import { humanOnly, readOnlyGuard } from "../../lib/read-only";
+import {
+  humanOnly,
+  readOnlyAuthExposed,
+  readOnlyAuthInternal,
+  readOnlyGuard,
+} from "../../lib/read-only";
 import { supportRecorder } from "./support-recorder";
+import { principalGuard } from "../../lib/principal-guard";
 
 /**
  * safety — Guardian safety & compliance (M11 special category):
@@ -18,5 +24,12 @@ import { supportRecorder } from "./support-recorder";
  * access log (minus safeguarding reads). Owner / admin never read safeguarding cases (tested).
  */
 export default new Service("safety", {
-  middlewares: [humanOnly, readOnlyGuard, impersonationGuard(supportRecorder)],
+  middlewares: [
+    principalGuard,
+    readOnlyAuthExposed,
+    readOnlyAuthInternal,
+    humanOnly,
+    readOnlyGuard,
+    impersonationGuard(supportRecorder),
+  ],
 });

@@ -1,5 +1,19 @@
 import type { SiteLocale } from "@academorix/domain";
 
+/** The three languages of a classic site (the shared SiteLocale may have more). */
+export type ClassicSiteLocale = "en" | "ar" | "ru";
+
+/**
+ * A classic site has three languages (en, ar, ru); the shared locale type has fifteen. A table of
+ * words for the classic three, read for any locale: a language a classic site never has falls back
+ * to English (it cannot be asked for: classic documents refuse the other twelve).
+ */
+export function classicTable<T>(classic: Record<ClassicSiteLocale, T>): Record<SiteLocale, T> {
+  return new Proxy(classic, {
+    get: (table, key) => table[(key in table ? key : "en") as ClassicSiteLocale],
+  }) as Record<SiteLocale, T>;
+}
+
 /** The few words the site frame itself says (everything else is the academy's own content). */
 export interface FrameLabels {
   skip: string;
@@ -27,7 +41,7 @@ export interface FrameLabels {
   notFoundHome: string;
 }
 
-export const LABELS: Record<SiteLocale, FrameLabels> = {
+const CLASSIC_LABELS: Record<ClassicSiteLocale, FrameLabels> = {
   en: {
     skip: "Skip to content",
     headerNav: "Main menu",
@@ -108,9 +122,11 @@ export const LABELS: Record<SiteLocale, FrameLabels> = {
   },
 };
 
+export const LABELS = classicTable(CLASSIC_LABELS);
+
 /** Each language's own name, for the language switcher. */
-export const LANGUAGE_NAMES: Record<SiteLocale, string> = {
+export const LANGUAGE_NAMES = classicTable<string>({
   en: "English",
   ar: "العربية",
   ru: "Русский",
-};
+});

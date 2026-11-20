@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 
+import { API_URL } from "../api/support/env";
 import { expect, test } from "../support/console-test";
 import { choose } from "../support/ui";
 
@@ -41,12 +42,25 @@ test.describe("self-serve sign-up (15-day trial)", () => {
       await page.getByLabel("Work email").fill(email);
       await page.getByLabel("Password", { exact: true }).fill("short");
       await page.getByRole("button", { name: "Create account" }).click();
-      await expect(page.getByText("Use at least 12 characters")).toBeVisible();
+      // The Platform Minimum is 8 characters (owner decision 2026-10-04); an academy may only lengthen it.
+      await expect(page.getByText("Use at least 8 characters")).toBeVisible();
       await page.getByLabel("Password", { exact: true }).fill("a-long-demo-password");
       await page.getByRole("button", { name: "Create account" }).click();
     });
 
     await test.step("2 · verify with the demo link", async () => {
+      // The dev outbox's link names the API as 127.0.0.1:<port>, but the console talks to
+      // localhost:<port> and a cookie set on one host is not sent to the other: verified there, the
+      // browser would hold no session and the page would say "go back to the device where you
+      // started". Send the link to the host the console uses, as a deployed academy's one origin is.
+      // The port is the row's own API port (E2E_API_URL), 4000 by default.
+      const apiPort = new URL(API_URL).port || "4000";
+      await page.route(`http://127.0.0.1:${apiPort}/auth/verify-email*`, (route) =>
+        route.fulfill({
+          status: 302,
+          headers: { location: route.request().url().replace("127.0.0.1", "localhost") },
+        }),
+      );
       await expect(page.getByRole("heading", { name: "Check your inbox" })).toBeVisible();
       await expect(page.getByText(email)).toBeVisible();
       await page.getByRole("button", { name: "Open the verification link (demo)" }).click();
@@ -69,7 +83,7 @@ test.describe("self-serve sign-up (15-day trial)", () => {
       await expect(status).toContainText("Available");
       await slug.fill("falcon-swim-club");
       await expect(status).toContainText("Available");
-      await expect(page.getByText("falcon-swim-club.academorix.app")).toBeVisible();
+      await expect(page.getByText("falcon-swim-club.academorix.com")).toBeVisible();
 
       await page.getByRole("button", { name: "Swimming", exact: true }).click();
       await expect(page.getByRole("button", { name: "Swimming", exact: true })).toHaveAttribute(

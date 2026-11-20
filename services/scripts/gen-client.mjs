@@ -7,7 +7,7 @@
 // `encore gen client` embeds the app's local slug (unlinked apps get a per-machine one) in a
 // few strings; they are normalised to "academorix" so the file is identical on every machine
 // and the check compares code, not whose laptop generated it. Needs the Encore CLI; no secrets.
-import { execFileSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
@@ -21,10 +21,29 @@ const check = process.argv.includes("--check");
 const dir = mkdtempSync(join(tmpdir(), "academorix-client-"));
 const out = join(dir, "encore-client.ts");
 try {
-  execFileSync("encore", ["gen", "client", "--lang=typescript", `--output=${out}`, "--env=local"], {
+  // The CLI's own words are captured and printed when it fails: with inherited stdio a failed call reached the log as
+  // `output: [ null, null, null ]` and the reason was hidden (train 8, full-checks gen:client:check, 6 s after the shared
+  // daemon was replaced).
+  const args = ["gen", "client", "--lang=typescript", `--output=${out}`, "--env=local"];
+  const run = spawnSync("encore", args, {
     cwd: servicesDir,
-    stdio: ["ignore", "inherit", "inherit"],
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
   });
+  if (run.stdout) process.stdout.write(run.stdout);
+  if (run.status !== 0) {
+    if (run.stderr) process.stderr.write(run.stderr);
+    console.error(
+      `gen-client: \`encore ${args.join(" ")}\` failed: ${
+        run.error
+          ? `could not run it (${run.error.code ?? run.error.message})`
+          : run.signal
+            ? `killed by signal ${run.signal}`
+            : `exit status ${run.status}`
+      }${run.stderr ? "" : "; the CLI printed nothing on stderr"} (cwd ${servicesDir}).`,
+    );
+    process.exit(1);
+  }
   const generated = normalise(readFileSync(out, "utf8"));
   const rel = relative(process.cwd(), target);
   if (check) {

@@ -108,6 +108,7 @@ const PAGES: Readonly<Record<string, readonly [string, readonly string[]]>> = {
   approvals: ["/front-desk/approvals", ["reception", "visitors", "registrations"]],
   announcements: ["/communication/announcements", ["messages", "templates", "delivery-log"]],
   messages: ["/communication/messages", ["announcements", "incidents", "templates"]],
+  community: ["/communication/community", ["messages", "announcements", "incidents"]],
   templates: [
     "/settings/notifications",
     ["notification-templates", "delivery-log", "announcements"],
@@ -307,7 +308,7 @@ export const FIELD_HELP_KEYS: readonly Pick<FieldHelpRef, "flow" | "field">[] = 
   { flow: "membershipSettings", field: "freezeMax" },
   { flow: "membershipSettings", field: "freezeYear" },
   { flow: "membershipSettings", field: "retryDays" },
-  { flow: "membershipSettings", field: "suspendAfterDays" },
+  { flow: "membershipSettings", field: "graceDays" },
   { flow: "membershipSettings", field: "prorateFirstPeriod" },
   { flow: "membershipSettings", field: "makeUpCreditExpiryDays" },
   { flow: "lead", field: "source" },

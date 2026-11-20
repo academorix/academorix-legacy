@@ -53,6 +53,11 @@ export interface InvoiceChangedV1 {
   dayOffset: number;
   /** A reminder before the first autopay charge: the day the saved card is charged (spec 057 G8). */
   autopayOn?: string;
+  /**
+   * Additive (billing day 1, item 10): a reminder's "Pay by" date — the due date plus the academy's
+   * renewal grace (`commerce.dunning.graceDays`), the day an unpaid membership is suspended.
+   */
+  payBy?: string;
   /** `total` and `amountDue` in the reporting currency at the rates frozen per movement. */
   reporting?: (ReportingFxV1 & { totalMinor: number; amountDueMinor: number }) | null;
   occurredAt: string;
@@ -158,13 +163,21 @@ export interface MembershipSuspendedV1 {
  * opened (`dispute_opened`, finance staff, with its reply deadline), staff cancelled a payment plan
  * (`plan_cancelled`) or paused a membership (`membership_paused`) for the payer. Ids, dates and an
  * amount only; the payer is the record's own payer, resolved here, never from a request.
+ * Additive (NL6): staff moved a shop order (`order_updated`: fulfilled / completed / cancelled) or a
+ * return (`return_updated`: approved / rejected / received / exchanged); `status` says which, and a
+ * return carries its order id. A subscriber that doesn't know a kind ignores it.
  */
 export interface CommerceNoticeV1 {
   version: 1;
   /** One notice per occurrence (`dispute.opened:<provider ref>`, `plan.cancelled:<id>`, …). */
   dedupeKey: string;
   tenantId: string;
-  kind: "dispute_opened" | "plan_cancelled" | "membership_paused";
+  kind:
+    | "dispute_opened"
+    | "plan_cancelled"
+    | "membership_paused"
+    | "order_updated"
+    | "return_updated";
   /** The payer to tell; null for a dispute (finance staff are resolved by notifications). */
   payerUserId: string | null;
   athleteId: string | null;
@@ -179,6 +192,12 @@ export interface CommerceNoticeV1 {
   /** Membership pause window (ISO dates). */
   from?: string;
   until?: string;
+  /** Order / return: the status it moved to. */
+  status?: string;
+  /** Return: the order it belongs to. */
+  orderId?: string;
+  /** Order / return: the order's number (`ORD-…`), for the payer's notice. Never an item name. */
+  orderNumber?: string;
   occurredAt: string;
 }
 
@@ -241,6 +260,30 @@ export const invoiceIssuedForRegistration = new Topic<InvoiceIssuedForRegistrati
   "invoice-issued-for-registration",
   { deliveryGuarantee: "at-least-once" },
 );
+
+/**
+ * `commerce.plan-changed` v1 (plan sites-builder-2026-11-12 §13 follow-up) — a membership plan was
+ * created or changed: renamed, repriced, re-perioded, retired or put back on sale. Marketing drops
+ * the academy website's cached live data when its published site shows that plan (or programme
+ * fees), so a retired or repriced plan leaves the site at once instead of at the cache's end.
+ * Ids, a flag and a time only: subscribers read the plan's current state through commerce.
+ */
+export interface PlanChangedV1 {
+  version: 1;
+  /** `plan-changed:<planId>:<operation key>` — one message per write. */
+  dedupeKey: string;
+  tenantId: string;
+  /** `pln_…` */
+  planId: string;
+  kind: "created" | "updated";
+  /** On sale after the write. */
+  active: boolean;
+  occurredAt: string;
+}
+
+export const planChanged = new Topic<PlanChangedV1>("plan-changed", {
+  deliveryGuarantee: "at-least-once",
+});
 
 /**
  * `commerce-job-requested` v1 (row 20.14) — a member queued a large opening-balances import; the
@@ -324,11 +367,33 @@ export interface ExtraSessionChangedV1 {
     | "waived"
     | "blocked"
     | "voided";
-  flag: "policy_breach" | "no_payer" | "no_price" | "corrected" | null;
+  flag: "policy_breach" | "no_payer" | "no_price" | "corrected" | "academy_paused" | null;
   amount: MoneyV1 | null;
   occurredAt: string;
 }
 
 export const extraSessionChanged = new Topic<ExtraSessionChangedV1>("extra-session-changed", {
+  deliveryGuarantee: "at-least-once",
+});
+
+/*
+ * `commerce.session-booking-release` v1 (billing day 1, D4 / S4) — an online pay-as-you-go booking
+ * was not paid before its hold ended: scheduling cancels the booking so its seat goes back. Staged
+ * in commerce's outbox with the hold's expiry (so it is published at least once, and a failed
+ * delivery retries); scheduling's handler is idempotent per booking (it cancels only a live one).
+ * Ids and a fixed reason only.
+ */
+export interface SessionBookingReleaseV1 {
+  version: 1;
+  /** `session-booking-release:<booking uuid>`. */
+  dedupeKey: string;
+  tenantId: string;
+  /** sbk_… */
+  bookingId: string;
+  reason: string;
+  occurredAt: string;
+}
+
+export const sessionBookingRelease = new Topic<SessionBookingReleaseV1>("session-booking-release", {
   deliveryGuarantee: "at-least-once",
 });

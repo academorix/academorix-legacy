@@ -27,7 +27,6 @@ import {
   money,
   MOST_POPULAR_PLAN,
   parseInviteEmails,
-  quotedPeriodMinor,
   roleAllowedFor,
   SELF_SERVE_PLANS,
   SIGNUP_COUNTRIES,
@@ -46,10 +45,8 @@ import {
   brandPalette,
   EMPTY_TENANT_THEME,
   PALETTE_STEPS,
-  RADIUS_STEP_IDS,
   readTenantTheme,
   validateTenantTheme,
-  type RadiusStep,
   type TenantThemeInput,
 } from "@academorix/theming";
 import { Check, CircleCheckFill, ShieldCheck, TriangleExclamation } from "@gravity-ui/icons";
@@ -115,8 +112,7 @@ import {
 } from "./journey-runner";
 import { readPlanIntent } from "./plan-intent";
 import { planAnswers, planStepView, type OfferView } from "./plan-offer";
-import { planPrice } from "@/lib/plan-price";
-import { pricingQuote } from "../dashboard/settings/plan-shared";
+import { planPrice, serverListPrice } from "@/lib/plan-price";
 import { ErrorNote } from "../dashboard/ui";
 import { SecurityCards } from "./security-cards";
 import { StructureStep } from "./structure-step";
@@ -371,15 +367,15 @@ function PlanStep({ ctx }: { ctx: StepContext }) {
       >
         {SELF_SERVE_PLANS.map((id) => {
           const p = ACADEMY_PLANS[id];
-          // L13 review: the same rule as Settings → Plan and Checkout: the academy's own price
-          // book and currency (`quotedPeriodMinor`), never the AED list for everyone.
-          const quote = pricingQuote(planQuery.data!);
+          // L13 review / H1: the same rule as Settings → Plan and Checkout: the server's charge
+          // for the plan (`prices`, in the academy's own book and currency), never worked out here.
+          const listed = serverListPrice(planQuery.data?.prices, id, "month");
           const figure = planPrice(
             planQuery.data?.offer,
             id,
             "month",
-            quotedPeriodMinor(quote, id, "month"),
-            quote.currency,
+            listed?.amountMinor,
+            listed?.currency ?? "",
           );
           return (
             <RadioCard
@@ -988,7 +984,7 @@ function BrandingStep({ ctx }: { ctx: StepContext }) {
         </section>
       ) : null}
 
-      <div className="grid gap-5 sm:grid-cols-2">
+      <div className="grid gap-5">
         <EnumCombobox
           description={t("console.onb.branding.fontHint")}
           label={t("theming.branding.font")}
@@ -999,19 +995,6 @@ function BrandingStep({ ctx }: { ctx: StepContext }) {
           value={base.fontId ?? ""}
           onChange={(id) => edit({ fontId: id || null })}
         />
-        <div className="space-y-2">
-          <p className="type-small font-medium">{t("theming.branding.radius")}</p>
-          <ViewSegment<RadiusStep>
-            ariaLabel={t("theming.branding.radius")}
-            options={RADIUS_STEP_IDS.map((r) => ({
-              id: r,
-              label: t(`theming.branding.radius.${r}`),
-            }))}
-            size="sm"
-            value={base.radius}
-            onChange={(radius) => edit({ radius })}
-          />
-        </div>
       </div>
 
       <BrandLogoSlots

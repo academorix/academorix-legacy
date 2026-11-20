@@ -55,7 +55,9 @@ export interface User {
 }
 
 export interface TenantMembership {
-  tenant: Pick<Tenant, "id" | "name" | "slug" | "logoUrl" | "brandColor">;
+  /** `dataRegion` (ADR 0046): the academy's home region; absent from older payloads. */
+  tenant: Pick<Tenant, "id" | "name" | "slug" | "logoUrl" | "brandColor"> &
+    Partial<Pick<Tenant, "dataRegion">>;
   personas: readonly Persona[];
 }
 
@@ -198,7 +200,10 @@ export interface Staff {
   displayName: string;
   title: StaffTitle;
   avatarUrl: string | null;
-  /** A `profile_photo` file (read via `useFileDownloadUrl`); set with `setStaffPhoto`. */
+  /**
+   * Deprecated (2026-11-14): always null from the server. Draw a staff member's approved official
+   * photo with `useStaffPhoto(userId)` instead.
+   */
   photoFileId?: Id<"file"> | null;
   sports: readonly SportKey[];
 }

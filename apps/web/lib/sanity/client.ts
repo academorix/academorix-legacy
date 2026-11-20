@@ -4,7 +4,7 @@ import { apiVersion, dataset, projectId, studioUrl } from "./env";
 
 /**
  * Published-content client (CDN). Fails fast — one attempt, short timeout — because every
- * caller falls back to the local TS content when Sanity is unreachable (offline builds).
+ * build-time caller falls back to the bundled snapshot when Sanity is unreachable (`snapshot.ts`).
  */
 export const client = createClient({
   projectId,

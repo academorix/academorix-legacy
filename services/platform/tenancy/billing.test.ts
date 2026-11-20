@@ -85,6 +85,8 @@ describe("subscription billing", () => {
           { id: "ai_2000", credits: 2_000, price: { amountMinor: 89_900, currency: "AED" } },
         ],
       },
+      // Video Analytics packs: none on sale while billing.packs.video is off (the default).
+      videoTopUps: { remaining: 0, nextExpiresAt: null, packs: [] },
     });
     expect((await tenancy.academyBilling({ authData: A.coach })).canManage).toBe(false);
     await expect(
@@ -227,6 +229,18 @@ describe("subscription billing", () => {
     expect(
       await handleBillingWebhook(`${body} `, signStripePayload(body, SECRET), SECRET),
     ).toMatchObject({ status: 400 });
+  });
+
+  it("refuses a live-mode event outside production (nothing is applied)", async () => {
+    const body = JSON.stringify({
+      id: "evt_livemode_x",
+      type: "customer.subscription.updated",
+      livemode: true,
+      data: { object: { id: "sub_x" } },
+    });
+    expect(await handleBillingWebhook(body, signStripePayload(body, SECRET), SECRET)).toMatchObject(
+      { status: 200, outcome: "ignored" },
+    );
   });
 
   it("is tenant-isolated: B sees nothing, and A's customer can't be moved under B's id", async () => {

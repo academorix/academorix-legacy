@@ -1,12 +1,13 @@
 import {
   DEFAULT_DUNNING_POLICY,
+  DEFAULT_GRACE_DAYS,
   DEFAULT_FREEZE_POLICY,
   DEFAULT_REFUND_APPROVAL_THRESHOLD_MINOR,
   DEFAULT_SIBLING_RULE,
 } from "@academorix/domain";
 import { toPublicId } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { APIError } from "encore.dev/api";
+import { coded } from "../../lib/errors";
 
 import { ensureTenantSettingsMoved } from "./settings-move";
 import { dropTenantValues, tenantValues } from "./settings-read";
@@ -25,9 +26,10 @@ export const DEFAULT_SETTINGS: Settings = {
   dunning: {
     reminderDays: [...DEFAULT_DUNNING_POLICY.reminderDays],
     retryDays: [...DEFAULT_DUNNING_POLICY.retryDays],
-    suspendAfterDays: DEFAULT_DUNNING_POLICY.suspendAfterDays,
+    suspendAfterDays: DEFAULT_GRACE_DAYS,
     autopayNoticeDays: 3,
   },
+  graceDays: DEFAULT_GRACE_DAYS,
   prorateFirstPeriod: true,
   maxInstalments: 6,
   makeUpCreditExpiryDays: 90,
@@ -52,6 +54,8 @@ export function settingsFromValues(values: ReadonlyMap<string, unknown>): Settin
   const currency = get(SETTING_KEYS.currency, str, d.currency);
   const makeUp = get(SETTING_KEYS.makeUp, int, 90);
   const reporting = get(SETTING_KEYS.reporting, str, "");
+  // Billing day 1 (item 10, review M4): the ONE grace setting gives the suspension day and "Pay by".
+  const graceDays = get(SETTING_KEYS.graceDays, int, DEFAULT_GRACE_DAYS);
   return {
     currency,
     refundApprovalThreshold: {
@@ -60,7 +64,12 @@ export function settingsFromValues(values: ReadonlyMap<string, unknown>): Settin
     },
     sibling: { ...d.sibling, ...get(SETTING_KEYS.sibling, obj<Settings["sibling"]>, d.sibling) },
     freeze: { ...d.freeze, ...get(SETTING_KEYS.freeze, obj<Settings["freeze"]>, d.freeze) },
-    dunning: { ...d.dunning, ...get(SETTING_KEYS.dunning, obj<Settings["dunning"]>, d.dunning) },
+    dunning: {
+      ...d.dunning,
+      ...get(SETTING_KEYS.dunning, obj<Settings["dunning"]>, d.dunning),
+      suspendAfterDays: graceDays,
+    },
+    graceDays,
     prorateFirstPeriod: get(SETTING_KEYS.prorate, bool, d.prorateFirstPeriod),
     maxInstalments: get(SETTING_KEYS.instalments, int, d.maxInstalments),
     makeUpCreditExpiryDays: makeUp === 0 ? null : makeUp,
@@ -91,7 +100,11 @@ export async function loadSettings(em: EntityManager): Promise<Settings> {
   const [row] = await em.execute<{ t: string | null }[]>(
     `SELECT NULLIF(current_setting('app.tenant_id', true), '') AS t`,
   );
-  if (!row?.t) throw APIError.failedPrecondition("No academy is selected for this request");
+  if (!row?.t)
+    throw coded.failedPrecondition(
+      "commerce_no_academy_is_selected_for_this_request",
+      "No academy is selected for this request",
+    );
   return settingsFor(toPublicId("tenant", row.t));
 }
 

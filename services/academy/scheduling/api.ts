@@ -17,8 +17,8 @@ import { safety, settings, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { coded, guard } from "../../lib/errors";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { recordChanged } from "../../platform/live/events";
 import { staffReadScope, type StaffReadScope } from "../../lib/coach-scope";
@@ -94,7 +94,10 @@ const EDIT_SCOPES: readonly EditScope[] = ["this", "following", "all"];
 function parseScope(s: string | undefined): EditScope {
   if (s === undefined) return "this";
   if (!(EDIT_SCOPES as readonly string[]).includes(s))
-    throw APIError.invalidArgument("scope is this | following | all");
+    throw coded.invalidArgument(
+      "scheduling_scope_is_this_following_all",
+      "scope is this | following | all",
+    );
   return s as EditScope;
 }
 
@@ -226,8 +229,15 @@ export const scheduleBoard = api(
       const from = Date.parse(q.from);
       const to = Date.parse(q.to);
       if (Number.isNaN(from) || Number.isNaN(to) || to <= from)
-        throw APIError.invalidArgument("a valid date range is required");
-      if (to - from > 62 * DAY) throw APIError.invalidArgument("ask for at most 62 days at a time");
+        throw coded.invalidArgument(
+          "scheduling_valid_date_range_is_required",
+          "a valid date range is required",
+        );
+      if (to - from > 62 * DAY)
+        throw coded.invalidArgument(
+          "scheduling_ask_for_at_most_62_days",
+          "ask for at most 62 days at a time",
+        );
       const orm = await getOrm();
       const eng = await withTenant(orm, a, (em) =>
         loadEngine(em, a.tenantID, new Date(from), new Date(to)),
@@ -351,9 +361,10 @@ async function loadForEdit(
   eventId: string,
 ) {
   const e = await em.findOne(EventRow, { id: eventId as never });
-  if (!e || !staffOn(a, e.scopePath)) throw APIError.notFound("session not found");
+  if (!e || !staffOn(a, e.scopePath))
+    throw coded.notFound("scheduling_session_not_found", "session not found");
   const team = await em.findOne(TeamRow, { id: e.teamId as never });
-  if (!team) throw APIError.notFound("team not found");
+  if (!team) throw coded.notFound("scheduling_team_not_found", "team not found");
   const s = e.seriesId ? await em.findOne(SeriesRow, { id: e.seriesId as never }) : null;
   return { e, team, series: s ? seriesOf(s) : null };
 }
@@ -412,7 +423,12 @@ export const moveSession = api(
       const scope = parseScope(req.scope);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "moveSession", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "moveSession",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const previous = new Map<string, { start: string; end: string }>();
@@ -423,16 +439,25 @@ export const moveSession = api(
             if (req.coachStaffIds)
               await requireSessionCoachesCleared(a, team, req.coachStaffIds, e.coachStaffIds);
             if (req.expectedVersion !== undefined && req.expectedVersion !== e.version)
-              throw APIError.aborted("someone else changed this session — reload and try again");
+              throw coded.aborted(
+                "scheduling_someone_else_changed_this_session_reload",
+                "someone else changed this session — reload and try again",
+              );
             const now = new Date();
             const eng = await loadEngine(em, a.tenantID, new Date(req.start), new Date(req.end), {
               now,
             });
             const p = movePreview(e, series, req, eng, now);
             if (p.blocked)
-              throw APIError.failedPrecondition(p.reason ?? "that time isn't available");
+              throw coded.failedPrecondition(
+                "scheduling_failed_precondition",
+                p.reason ?? "that time isn't available",
+              );
             if (p.needsAcknowledgement && !req.acknowledgeWarnings)
-              throw APIError.failedPrecondition(`confirm to continue: ${p.reason}`);
+              throw coded.failedPrecondition(
+                "scheduling_confirm_to_continue",
+                `confirm to continue: ${p.reason}`,
+              );
             const future = series
               ? await em.find(EventRow, { seriesId: series.id as never, startsAt: { $gt: now } })
               : [e];
@@ -523,10 +548,16 @@ export const cancelSession = api(
       const a = tenantCaller();
       const scope = parseScope(req.scope);
       const reason = req.reason.trim();
-      if (!reason) throw APIError.invalidArgument("give families a reason");
+      if (!reason)
+        throw coded.invalidArgument("scheduling_give_families_reason", "give families a reason");
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "cancelSession", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "cancelSession",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const res = await withTenant(orm, a, async (em) => {
@@ -534,12 +565,21 @@ export const cancelSession = api(
             const { e, team, series } = await loadForEdit(em, a, req.eventId);
             const obj = { type: "event", id: e.id, scopePath: e.scopePath, ownerIds: [e.teamId] };
             if (!canManageAt(a, e.scopePath) && !allowedOn(a, "events.cancel", obj))
-              throw APIError.permissionDenied("only managers and head coaches cancel sessions");
+              throw coded.permissionDenied(
+                "scheduling_only_managers_and_head_coaches_cancel",
+                "only managers and head coaches cancel sessions",
+              );
             if (e.status !== "scheduled")
-              throw APIError.failedPrecondition(`this session is already ${e.status}`);
+              throw coded.failedPrecondition(
+                "scheduling_this_session_is_already",
+                `this session is already ${e.status}`,
+              );
             const now = new Date();
             if (e.startsAt.getTime() <= now.getTime())
-              throw APIError.failedPrecondition("past sessions aren't changed");
+              throw coded.failedPrecondition(
+                "scheduling_past_sessions_are_not_changed",
+                "past sessions aren't changed",
+              );
             const eng = await loadEngine(em, a.tenantID, now, new Date(now.getTime() + DAY), {
               now,
             });
@@ -608,7 +648,12 @@ export const createSessions = api(
       const a = tenantCaller();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "createSessions", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "createSessions",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const { created, seriesId, skipped } = await withTenant(orm, a, async (em) => {
@@ -616,23 +661,29 @@ export const createSessions = api(
             const now = new Date();
             const eng = await draftEngine(em, a.tenantID, now);
             const team = eng.teams.get(req.teamId);
-            if (!team || !staffOn(a, team.scopePath)) throw APIError.notFound("team not found");
+            if (!team || !staffOn(a, team.scopePath))
+              throw coded.notFound("scheduling_team_not_found", "team not found");
             requirePermission(a, "events.manage", team.scopePath);
             await requireSessionCoachesCleared(a, team, req.coachStaffIds ?? [], []);
             const p = draftPreview(req, team, eng, now);
-            if (p.invalid) throw APIError.invalidArgument(p.invalid);
+            if (p.invalid) throw coded.invalidArgument("scheduling_invalid_argument", p.invalid);
             const scheduled = p.occurrences.filter((o) => o.status === "scheduled");
             if (scheduled.length === 0)
-              throw APIError.failedPrecondition("no sessions fall inside the season");
+              throw coded.failedPrecondition(
+                "scheduling_no_sessions_fall_inside_season",
+                "no sessions fall inside the season",
+              );
             const blocked = scheduled.filter((o) =>
               o.conflicts.some((c) => c.severity === "block"),
             );
             if (blocked.length)
-              throw APIError.failedPrecondition(
+              throw coded.failedPrecondition(
+                "scheduling_session_cannot_be_booked",
                 `${blocked.length} session${blocked.length === 1 ? "" : "s"} can't be booked — ${blocked[0]!.conflicts[0]!.message}`,
               );
             if (!req.acknowledgeWarnings && scheduled.some((o) => o.conflicts.length))
-              throw APIError.failedPrecondition(
+              throw coded.failedPrecondition(
+                "scheduling_some_sessions_have_warnings_review",
                 "some sessions have warnings — review and confirm them",
               );
             let seriesId: string | null = null;
@@ -730,10 +781,17 @@ export const events = api(
       const from = Date.parse(q.from);
       const to = Date.parse(q.to);
       if (Number.isNaN(from) || Number.isNaN(to) || to <= from)
-        throw APIError.invalidArgument("a valid date range is required");
-      if (to - from > 93 * DAY) throw APIError.invalidArgument("ask for at most 93 days at a time");
+        throw coded.invalidArgument(
+          "scheduling_valid_date_range_is_required",
+          "a valid date range is required",
+        );
+      if (to - from > 93 * DAY)
+        throw coded.invalidArgument(
+          "scheduling_ask_for_at_most_93_days",
+          "ask for at most 93 days at a time",
+        );
       if (q.kind !== undefined && !EVENT_KINDS.includes(q.kind))
-        throw APIError.invalidArgument("unknown session kind");
+        throw coded.invalidArgument("scheduling_unknown_session_kind", "unknown session kind");
       const orm = await getOrm();
       const reach = sessionReach(a);
       const familyView = q.view === "family" || q.view === "athlete";
@@ -848,7 +906,7 @@ export const event = api(
         const mineIds = [...links.childIds, ...(links.athleteId ? [links.athleteId] : [])];
         const byTeam = await teamsOfAthletes(em, mineIds);
         if (!e || !(await eventVisible(a, links, e, new Set(byTeam.keys()))))
-          throw APIError.notFound("session not found");
+          throw coded.notFound("scheduling_session_not_found", "session not found");
         const staff = staffOn(a, e.scopePath);
         const [summary] = await summarize(em, a, [e], links, staff);
         const rsvps = await em.find(RsvpRow, {
@@ -920,11 +978,16 @@ export const respondRsvp = api(
     guard(async () => {
       const a = tenantCaller();
       if (!(RSVP_STATUSES as readonly string[]).includes(req.status))
-        throw APIError.invalidArgument("unknown RSVP status");
+        throw coded.invalidArgument("scheduling_unknown_rsvp_status", "unknown RSVP status");
       const status = req.status as RsvpStatus;
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "respondRsvp", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "respondRsvp",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const { r, e, changed } = await withTenant(orm, a, async (em) => {
@@ -950,24 +1013,44 @@ export const respondRsvp = api(
                 { childIds: links.childIds, athleteId: links.athleteId },
               );
             if (!e || !r) {
-              if (e && mayAnswer) throw APIError.notFound("no invitation for this athlete");
-              throw APIError.notFound("session not found");
+              if (e && mayAnswer)
+                throw coded.notFound(
+                  "scheduling_no_invitation_for_this_athlete",
+                  "no invitation for this athlete",
+                );
+              throw coded.notFound("scheduling_session_not_found", "session not found");
             }
             if (!mayAnswer)
-              throw APIError.permissionDenied("you can only respond for your own children");
+              throw coded.permissionDenied(
+                "scheduling_you_can_only_respond_for_your",
+                "you can only respond for your own children",
+              );
             if (e.status !== "scheduled")
-              throw APIError.failedPrecondition("this session is no longer open for RSVPs");
+              throw coded.failedPrecondition(
+                "scheduling_this_session_is_no_longer_open",
+                "this session is no longer open for RSVPs",
+              );
             if (e.startsAt.getTime() <= Date.now())
-              throw APIError.failedPrecondition("this session has already started");
+              throw coded.failedPrecondition(
+                "scheduling_this_session_has_already_started",
+                "this session has already started",
+              );
             if (req.expectedVersion !== undefined && req.expectedVersion !== r.version)
-              throw APIError.aborted("this RSVP changed on another device — reload and try again");
+              throw coded.aborted(
+                "scheduling_this_rsvp_changed_on_another_device",
+                "this RSVP changed on another device — reload and try again",
+              );
             if (r.status === status) return { r, e, changed: false };
             if (!canTransitionRsvp(r.status as RsvpStatus, status))
-              throw APIError.failedPrecondition(
+              throw coded.failedPrecondition(
+                "scheduling_cannot_change_rsvp",
                 `can't change an RSVP from ${r.status} to ${status}`,
               );
             if (status === "cancelled" && !req.note?.trim())
-              throw APIError.invalidArgument("a reason is required to cancel");
+              throw coded.invalidArgument(
+                "scheduling_reason_is_required_to_cancel",
+                "a reason is required to cancel",
+              );
             r.status = status;
             r.note = req.note?.trim() || null;
             r.respondedBy = a.userID as never;
@@ -1011,17 +1094,29 @@ export const chaseRsvps = api(
       const a = tenantCaller();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "chaseRsvps", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "chaseRsvps",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const { e, pending } = await withTenant(orm, a, async (em) => {
             const e = await em.findOne(EventRow, { id: req.id as never });
-            if (!e || !staffOn(a, e.scopePath)) throw APIError.notFound("session not found");
+            if (!e || !staffOn(a, e.scopePath))
+              throw coded.notFound("scheduling_session_not_found", "session not found");
             const obj = { type: "event", id: e.id, scopePath: e.scopePath, ownerIds: [e.teamId] };
             if (!allowedOn(a, "rsvp.chase", obj))
-              throw APIError.permissionDenied("only this team's coaches can send reminders");
+              throw coded.permissionDenied(
+                "scheduling_only_this_team_s_coaches_can",
+                "only this team's coaches can send reminders",
+              );
             if (e.lastChasedAt && Date.now() - e.lastChasedAt.getTime() < DAY)
-              throw APIError.resourceExhausted("reminders were already sent in the last 24 hours");
+              throw coded.resourceExhausted(
+                "scheduling_reminders_were_already_sent",
+                "reminders were already sent in the last 24 hours",
+              );
             const pending = await em.find(RsvpRow, { eventId: e.id as never, status: "pending" });
             e.lastChasedAt = new Date();
             await em.flush();
@@ -1078,17 +1173,29 @@ export const saveResource = api(
     guard(async () => {
       const a = tenantCaller();
       if (!RESOURCE_KINDS.includes(req.kind))
-        throw APIError.invalidArgument("unknown resource kind");
-      if (!req.name.trim()) throw APIError.invalidArgument("a resource needs a name");
+        throw coded.invalidArgument("scheduling_unknown_resource_kind", "unknown resource kind");
+      if (!req.name.trim())
+        throw coded.invalidArgument("scheduling_resource_needs_name", "a resource needs a name");
       if (req.name.trim().length > 80)
-        throw APIError.invalidArgument("keep the resource name under 80 characters");
+        throw coded.invalidArgument(
+          "scheduling_keep_resource_name_under_80",
+          "keep the resource name under 80 characters",
+        );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "saveResource", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "saveResource",
+          key: req.idempotencyKey,
+        },
         async () => {
           const branch = await tenancy.resolveScope({ scopeId: req.branchScopeId });
           if (!can(a, "facilities.manage", branch.path) && !can(a, "events.manage", branch.path))
-            throw APIError.permissionDenied("only managers change resources");
+            throw coded.permissionDenied(
+              "scheduling_only_managers_change_resources",
+              "only managers change resources",
+            );
           const orm = await getOrm();
           const row = await withTenant(orm, a, (em) => upsertResource(em, a.tenantID, branch, req));
           await recordAudit(a, a.tenantID, {
@@ -1113,18 +1220,48 @@ export async function upsertResource(
   const now = new Date();
   if (req.parentId) {
     const parent = await em.findOne(ResourceRow, { id: req.parentId as never, archivedAt: null });
-    if (!parent) throw APIError.notFound("parent resource not found");
+    if (!parent)
+      throw coded.notFound("scheduling_parent_resource_not_found", "parent resource not found");
   }
   if (req.id) {
     const r = await em.findOne(ResourceRow, { id: req.id as never });
-    if (!r) throw APIError.notFound("resource not found");
+    if (!r) throw coded.notFound("scheduling_resource_not_found", "resource not found");
     if (req.version !== undefined && req.version !== r.version)
-      throw APIError.aborted("someone else changed this resource — reload and try again");
+      throw coded.aborted(
+        "scheduling_someone_else_changed_this_resource_reload",
+        "someone else changed this resource — reload and try again",
+      );
     r.name = req.name.trim();
     r.kind = req.kind;
     if (req.capacity !== undefined) r.capacity = req.capacity;
     if (req.shared !== undefined) r.shared = req.shared;
     if (req.sportKeys) r.sportKeys = req.sportKeys;
+    // Moving a space under another (a pitch under its venue, Venue in 3D D8). Never under itself or its
+    // own descendants, and only within the same branch.
+    if (req.parentId !== undefined && (req.parentId ?? null) !== (r.parentId ?? null)) {
+      if (req.parentId) {
+        if (req.parentId === r.id)
+          throw coded.invalidArgument(
+            "scheduling_resource_parent_cycle",
+            "a space cannot sit under itself",
+          );
+        let at = await em.findOne(ResourceRow, { id: req.parentId as never });
+        if (at && at.scopeId !== r.scopeId)
+          throw coded.invalidArgument(
+            "scheduling_resource_parent_cycle",
+            "a space sits under a space of its own branch",
+          );
+        for (let hops = 0; at && hops < 32; hops++) {
+          if (at.parentId === r.id)
+            throw coded.invalidArgument(
+              "scheduling_resource_parent_cycle",
+              "a space cannot sit under one of its own parts",
+            );
+          at = at.parentId ? await em.findOne(ResourceRow, { id: at.parentId as never }) : null;
+        }
+      }
+      r.parentId = (req.parentId ?? null) as never;
+    }
     r.version += 1;
     r.updatedAt = now;
     await em.flush();
@@ -1182,17 +1319,25 @@ export const setScheduleCalendar = api(
       try {
         new Intl.DateTimeFormat("en", { timeZone: req.timeZone });
       } catch {
-        throw APIError.invalidArgument("unknown time zone");
+        throw coded.invalidArgument("scheduling_unknown_time_zone", "unknown time zone");
       }
       if (req.season && !(req.season.startsOn <= req.season.endsOn))
-        throw APIError.invalidArgument("the season must end after it starts");
+        throw coded.invalidArgument(
+          "scheduling_season_must_end_after_it",
+          "the season must end after it starts",
+        );
       for (const b of req.breaks) {
         const problem = validateBreak(b as never, req.season as never);
-        if (problem) throw APIError.invalidArgument(problem);
+        if (problem) throw coded.invalidArgument("scheduling_invalid_argument", problem);
       }
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "setScheduleCalendar", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "setScheduleCalendar",
+          key: req.idempotencyKey,
+        },
         async () => {
           // The academy's former row moves first, so it can never be imported over this save.
           await moveLegacyCalendar(a.tenantID);
@@ -1244,9 +1389,15 @@ export const freeBusy = api(
       const from = new Date(q.from);
       const to = new Date(q.to);
       if (Number.isNaN(from.getTime()) || Number.isNaN(to.getTime()) || to <= from)
-        throw APIError.invalidArgument("a valid date range is required");
+        throw coded.invalidArgument(
+          "scheduling_valid_date_range_is_required",
+          "a valid date range is required",
+        );
       if (to.getTime() - from.getTime() > 31 * DAY)
-        throw APIError.invalidArgument("ask for at most 31 days at a time");
+        throw coded.invalidArgument(
+          "scheduling_ask_for_at_most_31_days",
+          "ask for at most 31 days at a time",
+        );
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
         const synced = await em.find(BusyRow, {

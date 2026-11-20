@@ -1,7 +1,7 @@
 import { appMeta } from "encore.dev";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { fakesAllowed } from "../../lib/provider-mode";
 import {
   clearOutbox,
@@ -23,13 +23,17 @@ import {
  */
 
 function admit() {
-  if (!fakesAllowed(appMeta().environment)) throw APIError.notFound("not found");
+  if (!fakesAllowed(appMeta().environment))
+    throw coded.notFound("notifications_not_found", "not found");
 }
 
 function channelOf(c: string | undefined): OutboxChannel | undefined {
   if (c === undefined || c === "") return undefined;
   if (!(OUTBOX_CHANNELS as readonly string[]).includes(c))
-    throw APIError.invalidArgument(`channel is one of ${OUTBOX_CHANNELS.join(", ")}`);
+    throw coded.invalidArgument(
+      "notifications_channel_is_one_of",
+      `channel is one of ${OUTBOX_CHANNELS.join(", ")}`,
+    );
   return c as OutboxChannel;
 }
 
@@ -37,7 +41,11 @@ function channelOf(c: string | undefined): OutboxChannel | undefined {
 function tenantOf(t: string | null | undefined): string | null {
   if (t === null || t === undefined || t === "") return null;
   const v = outboxTenant(t);
-  if (!v) throw APIError.invalidArgument("tenantId is an academy id (ten_…) or null");
+  if (!v)
+    throw coded.invalidArgument(
+      "notifications_tenantid_is_academy_id_ten_or_null",
+      "tenantId is an academy id (ten_…) or null",
+    );
   return v;
 }
 
@@ -56,7 +64,8 @@ export const recordTestOutbox = api(
     guard(async () => {
       admit();
       const channel = channelOf(req.channel);
-      if (!channel) throw APIError.invalidArgument("channel is required");
+      if (!channel)
+        throw coded.invalidArgument("notifications_channel_is_required", "channel is required");
       const id = await recordOutbox(tenantOf(req.tenantId), {
         provider: req.provider,
         channel,

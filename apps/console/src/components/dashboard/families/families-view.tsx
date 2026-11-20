@@ -48,10 +48,12 @@ import {
   DrawerSection,
   OverlayForm,
   OverlaySheet,
+  RecordPagerControl,
   ResourceDrawer,
   RouteDrawer,
   StackedDrawer,
   useOverlayLayer,
+  useRouteRecordMove,
   useStackedOverlay,
 } from "../drawer";
 import { ALL } from "../filters";
@@ -431,6 +433,7 @@ export function HouseholdRoute() {
   const households = useAllHouseholds();
   const [messaging, setMessaging] = useState<readonly Household[] | null>(null);
   const h = households.data?.find((x) => x.id === householdId);
+  const move = useRouteRecordMove(householdId);
   const t = useT();
   // Marketing (spec 048): single send + consent capture, only for roles that open /marketing.
   const sendMarketing = useSendMarketingMessage();
@@ -478,6 +481,10 @@ export function HouseholdRoute() {
       ) : (
         <ResourceDrawer
           cancelLabel={t("console.athletes.common.close")}
+          // Previous / next through the households list as filtered and sorted (T18).
+          headerActions={
+            <RecordPagerControl spec={{ list: "households", id: h.id, onMove: move }} />
+          }
           meta={
             <>
               <Chip size="sm" variant="soft">

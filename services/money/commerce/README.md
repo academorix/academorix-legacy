@@ -126,6 +126,7 @@ sibling rule, instalment plans, membership billing and dunning, ZATCA invoice da
 | `postLedger` / `ledgerTransactions`                                                 | POST               | `/internal/commerce/ledger/…`                            | internal (finance)                                                                                        |
 | `startMembership`                                                                   | POST               | `/internal/commerce/memberships/start`                   | internal                                                                                                  |
 | `athleteBalances`                                                                   | POST               | `/internal/commerce/athlete-balances`                    | internal (people households): total − ledger payments over payable invoices, per athlete                  |
+| `invoicePayStates`                                                                  | POST               | `/internal/commerce/invoice-pay-states`                  | internal (people offers): number, status, amount still due and pay path of up to 100 invoices by id        |
 | `runDunning` / `runCreditExpiry` / `relayOutbox`                                    | POST               | `/internal/commerce/…`                                   | internal (crons; tests pass a day)                                                                        |
 
 ### Pilot billing (BE-1, 2026-09-30)
@@ -175,7 +176,8 @@ Publishes (outbox, at-least-once): `invoice-changed` v1, `refund-changed` v1, `p
 suspension release: the payer's mandatory notice), `entitlement-notice` v1 (spec 058 E.29: booking confirmed / cancelled /
 changed, low units at `credits.lowBalanceAt`, allowance renewed, extra approval and charge receipt —
 staged in the fact's own write, keyed on the fact), `extra-session-changed` v1 (E.28: front desk's
-approvals inbox), `audit-recorded` v1. Subscribes: `athlete-registered` (people → membership + first invoice),
+approvals inbox), `plan-changed` v1 (every plan create / update: ids, `active` and a time only;
+marketing drops the academy website's cached prices), `audit-recorded` v1. Subscribes: `athlete-registered` (people → membership + first invoice),
 `booking-created` / `booking-cancelled` (facilities → hire order + `attachBookingOrder`, void when
 cancelled unpaid), its own `invoice-changed` (paid → `facilities.confirmBookingPayment`).
 Session units (`entitlements/consumption.ts`, spec 058 E.14 / E.15): `attendance-recorded` /
@@ -226,7 +228,7 @@ Academorix Pay (ADR 0006, D6, direct charges since 2026-10-15): one connected ac
 requirement_collection `stripe`, stripe_dashboard `full`), hosted onboarding links, status
 refreshed from Stripe or the Connect webhook (`StripeConnectWebhookSecret`, a separate endpoint).
 Once the account has `charges_enabled`, every card payment is a DIRECT charge on it (`Stripe-Account`
-header) with Academorix's `application_fee_amount` (the academy's plan rate `payFeeBps` — Starter 150, Pro 100, Business 75, Enterprise 75, trial = Pro, read-only / unknown = Starter; read from `tenancy.planLimits` — stored on
+header) with Academorix's `application_fee_amount` (the academy's plan rate `payFeeBps` — Starter 150, Pro 100, Business 75, Enterprise 50 (D23, 2026-11-15; a contract may agree down to 40), trial = Pro, read-only / unknown = Starter; read from `tenancy.planLimits` — stored on
 `payment_intents.account_ref` / `application_fee_minor`); before that the platform account is used
 outside production only. Customers and saved cards are per payer × account (`stripe_customers`,
 `payment_methods.account_ref`): `createCardSetup` makes the Customer and a SetupIntent on the

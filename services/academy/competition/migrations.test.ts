@@ -11,6 +11,7 @@ const TENANT_TABLES = [
   "competitions",
   "competition_entries",
   "fixtures",
+  "match_events",
   "ladders",
   "ladder_players",
   "ladder_challenges",

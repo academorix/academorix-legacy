@@ -18,10 +18,10 @@ import {
   renderDemoDocumentPdf,
   type DemoDocumentKind,
 } from "../../lib/seed/demo-pdf";
-import { buildDemoWorld, DEMO_ELIGIBILITY_GAPS } from "../../lib/seed/demo-world";
+import { DEMO_ELIGIBILITY_GAPS } from "../../lib/seed/demo-world";
 import { castOf, portraitSlug, readPortrait } from "../../lib/seed/portraits";
 import type { AdminAthleteRowWire } from "../../academy/people/wire";
-import type { DemoAreaSeed, DemoSeedContext } from "./demo-world-context";
+import { blockRunner, type DemoAreaSeed, type DemoSeedContext } from "./demo-world-context";
 
 /*
  * Demo world — records area (tenancy/demo-run.ts runs it for Elite last, after care): what a
@@ -54,7 +54,6 @@ import type { DemoAreaSeed, DemoSeedContext } from "./demo-world-context";
 type Caller = { authData: DemoSeedContext["owner"]["authData"] };
 
 const DAY = 86_400_000;
-const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 /** A stable 0..1 per (string, salt). */
 function hash01(s: string, salt = 0): number {
@@ -91,7 +90,7 @@ async function upload(
     },
     as,
   );
-  if (r.file.status === "pending") {
+  if (r.file.status === "pending" && r.uploadUrl) {
     await files.seedDemoUpload({
       uploadUrl: r.uploadUrl,
       mime: f.mime,
@@ -106,16 +105,7 @@ async function upload(
 }
 
 export const seedRecords: DemoAreaSeed = async (ctx) => {
-  const failures: string[] = [];
-  const done: string[] = [];
-  const block = async (name: string, fn: () => Promise<string | null>) => {
-    try {
-      const r = await fn();
-      if (r) done.push(`${name}: ${r}`);
-    } catch (e) {
-      failures.push(`${name}: ${errText(e)}`);
-    }
-  };
+  const { block, done, failures } = blockRunner(ctx, "records", { format: (n, r) => `${n}: ${r}` });
   const root = ctx.rootPath;
   const owner = ctx.as("reem@elite.academy", [["owner", root]]);
   const hessa = ctx.as("hessa@elite.academy", [["front_desk", root]]);
@@ -123,7 +113,7 @@ export const seedRecords: DemoAreaSeed = async (ctx) => {
   const karim = ctx.as("karim@elite.academy", [["finance", root]]);
   const guardian = (email: string) => ctx.as(email, [["guardian", root]]);
   const day = (d: number) => new Date(ctx.now.getTime() + d * DAY).toISOString().slice(0, 10);
-  const world = buildDemoWorld(ctx.now);
+  const world = ctx.world;
 
   // --- the academy's athletes (the console list: guardians, teams, eligibility) -------------------
   const rows: AdminAthleteRowWire[] = [];

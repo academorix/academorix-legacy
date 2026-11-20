@@ -1,13 +1,13 @@
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import type { AcademorixPermission } from "@academorix/iam";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 import { tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { coded, guard } from "../../lib/errors";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import {
@@ -57,7 +57,8 @@ async function holderCounts(em: EntityManager, tenantId: string): Promise<Map<st
 export function refuseAbove(a: AuthData, permissions: readonly string[], path: string): void {
   const over = permissions.filter((p) => !can(a, p as AcademorixPermission, path));
   if (over.length)
-    throw APIError.permissionDenied(
+    throw coded.permissionDenied(
+      "iam_you_can_only_give_access_you",
       `You can only give access you hold yourself here; you don't hold ${over[0]}`,
     );
 }
@@ -90,12 +91,17 @@ export const createCustomRole = api(
       const a = tenantCaller();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "createCustomRole", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "createCustomRole",
+          key: req.idempotencyKey,
+        },
         async () => {
           const root = await tenancy.rootScope();
           requirePermission(a, "iam.grants.manage", root.path);
           const problems = validateCustomRole(req);
-          if (problems.length) throw APIError.invalidArgument(problems[0]!);
+          if (problems.length) throw coded.invalidArgument("iam_invalid_argument", problems[0]!);
           const permissions = expandGroups(req.groups);
           refuseAbove(a, permissions, root.path);
           const orm = await getOrm();
@@ -107,7 +113,10 @@ export const createCustomRole = api(
               [fromPublicId("tenant", a.tenantID), name],
             );
             if ((dup[0]?.n ?? 0) > 0)
-              throw APIError.alreadyExists("A role with that name already exists");
+              throw coded.alreadyExists(
+                "iam_role_with_that_name_already_exists",
+                "A role with that name already exists",
+              );
             const r = em.create(CustomRoleRow, {
               id: newPublicId("customRole"),
               tenantId: a.tenantID as never,
@@ -156,14 +165,19 @@ export const updateCustomRole = api(
       fromPublicId("customRole", req.id);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "updateCustomRole", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "updateCustomRole",
+          key: req.idempotencyKey,
+        },
         async () => {
           const root = await tenancy.rootScope();
           requirePermission(a, "iam.grants.manage", root.path);
           const orm = await getOrm();
           const { r, before, count } = await withTenant(orm, a, async (em) => {
             const r = await em.findOne(CustomRoleRow, { id: req.id as never });
-            if (!r) throw APIError.notFound("role not found");
+            if (!r) throw coded.notFound("iam_role_not_found", "role not found");
             const before = { name: r.name, groups: { ...r.groups }, n: r.permissions.length };
             const next: CustomRoleInput = {
               name: req.name ?? r.name,
@@ -171,7 +185,7 @@ export const updateCustomRole = api(
               groups: req.groups ?? r.groups,
             };
             const problems = validateCustomRole(next);
-            if (problems.length) throw APIError.invalidArgument(problems[0]!);
+            if (problems.length) throw coded.invalidArgument("iam_invalid_argument", problems[0]!);
             const permissions = expandGroups(next.groups);
             // Only what is newly added must be held by the editor.
             refuseAbove(
@@ -186,7 +200,10 @@ export const updateCustomRole = api(
                 [fromPublicId("tenant", a.tenantID), name, fromPublicId("customRole", r.id)],
               );
               if ((dup[0]?.n ?? 0) > 0)
-                throw APIError.alreadyExists("A role with that name already exists");
+                throw coded.alreadyExists(
+                  "iam_role_with_that_name_already_exists",
+                  "A role with that name already exists",
+                );
             }
             r.name = name;
             r.description = next.description?.trim() || null;
@@ -238,7 +255,7 @@ export const deleteCustomRole = api(
       const orm = await getOrm();
       const gone = await withTenant(orm, a, async (em) => {
         const r = await em.findOne(CustomRoleRow, { id: id as never });
-        if (!r) throw APIError.notFound("role not found");
+        if (!r) throw coded.notFound("iam_role_not_found", "role not found");
         const tenantUuid = fromPublicId("tenant", a.tenantID);
         const key = customRoleKey(r.id);
         const held = await em.execute<{ n: number }[]>(
@@ -253,11 +270,13 @@ export const deleteCustomRole = api(
         );
         const n = (held[0]?.n ?? 0) + (invited[0]?.n ?? 0);
         if (n > 0)
-          throw APIError.failedPrecondition(
+          throw coded.failedPrecondition(
+            "iam_this_role_or_open_invite",
             `${n} ${n === 1 ? "person has" : "people have"} this role or an open invite for it. Move them to another role first.`,
           );
         const snapshot = { id: r.id, name: r.name, n: r.permissions.length };
-        await em.removeAndFlush(r);
+        em.remove(r);
+        await em.flush();
         return snapshot;
       });
       await recordAudit(a, a.tenantID, {
@@ -279,6 +298,6 @@ export async function loadCustomRole(
   fromPublicId("customRole", publicId);
   const orm = await getOrm();
   const r = await withTenant(orm, a, (em) => em.findOne(CustomRoleRow, { id: publicId as never }));
-  if (!r) throw APIError.notFound("That role doesn't exist");
+  if (!r) throw coded.notFound("iam_that_role_does_not_exist", "That role doesn't exist");
   return { id: r.id, name: r.name, permissions: [...r.permissions] };
 }

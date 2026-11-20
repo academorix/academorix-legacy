@@ -1,26 +1,38 @@
-# Git hooks (lefthook). Installed by `pnpm install` via the root `prepare` script.
-# Bypass once with LEFTHOOK=0 git commit … (e.g. before the repo-wide format pass lands).
-#
-# pre-commit CHECKS staged files; it never rewrites them. Several agent sessions share this
-# working tree, and a hook that formats + re-stages could sweep another session's edits
-# into your commit. Fix with `pnpm format` (or `pnpm exec oxfmt <file>`) and re-stage.
+# Stackra file contract (neutral preset):
+# Purpose: git hooks. pre-commit CHECKS staged files (format, lint, secrets), commit-msg checks conventional commits. No pre-push: typecheck,
+#          tests and the full gate run on the testbed and in CI, never from a hook. Installed by `pnpm install` (prepare -> lefthook install).
+# Boundary: pre-commit never rewrites files (several agent sessions share a working tree). Bypass once with LEFTHOOK=0 only on the owner's word.
+# Runtime: node
+# Governing contract: Stackra lefthook.yml (core), ADR 0528
+
 pre-commit:
   parallel: true
-  commands:
-    oxfmt:
-      glob: "*.{js,jsx,mjs,cjs,ts,tsx,mts,cts,json,jsonc,md,mdx,css,yml,yaml}"
-      run: pnpm exec oxfmt --check --no-error-on-unmatched-pattern {staged_files}
-    oxlint:
-      glob: "*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}"
-      run: pnpm exec oxlint -c .oxlintrc.json {staged_files}
+  jobs:
+    - name: oxfmt
+      glob: "*.{ts,tsx,js,mjs,cjs,json,jsonc,md,mdx,yaml,yml,css}"
+      # The mise-pinned oxfmt runs without a workspace install; without mise the job is skipped and CI checks.
+      run: >-
+        sh -c 'command -v mise >/dev/null 2>&1 || { echo "oxfmt skipped: mise not installed; CI checks"; exit 0; };
+        mise exec npm:oxfmt -- oxfmt --check --no-error-on-unmatched-pattern "$@"' -- {staged_files}
+    - name: oxlint
+      glob: "*.{ts,tsx,js,mjs,cjs}"
+      run: >-
+        sh -c 'command -v mise >/dev/null 2>&1 || { echo "oxlint skipped: mise not installed; CI lints this commit"; exit 0; };
+        mise exec npm:oxlint -- oxlint -c .oxlintrc.jsonc --no-error-on-unmatched-pattern "$@"' -- {staged_files}
+    - name: gitleaks
+      run: |
+        if command -v gitleaks >/dev/null 2>&1; then
+          gitleaks protect --staged --config .gitleaks.toml --no-banner --redact
+        else
+          echo "gitleaks not installed (mise install): CI still scans"
+        fi
 
-# pre-push is light: CI (backend.yml, ci.yml) is the full gate. It typechecks and unit-tests the
-# affected workspaces and runs only the Encore tests nearest the change (up to 20 files; CI runs the
-# rest). FULL_TESTS=1 git push runs everything. It takes the heavy-job lock (tools/scripts/heavy.sh)
-# itself. Details: ci/scripts/pre-push.mjs (`--dry-run` prints the plan).
-pre-push:
-  commands:
-    checks:
-      # git's "<local ref> <local sha> <remote ref> <remote sha>" lines: the range this push adds.
-      use_stdin: true
-      run: node ci/scripts/pre-push.mjs --stdin
+commit-msg:
+  jobs:
+    - name: commitlint
+      run: |
+        if [ -x node_modules/.bin/commitlint ]; then
+          node_modules/.bin/commitlint --edit {1}
+        else
+          echo "commitlint not installed (pnpm install): the gate checks the pull request's commits"
+        fi

@@ -7,12 +7,12 @@ import {
   type AttendanceHistoryReport,
 } from "@academorix/domain";
 import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 import { activity, scheduling } from "~encore/clients";
 
 import { can, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { coded, guard } from "../../lib/errors";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { isOwnerOrAdmin, isOwnerOrAdminOn } from "../../lib/relations";
 import { recordChanged } from "../../platform/live/events";
@@ -112,11 +112,15 @@ export const importAttendanceHistory = api(
     guard(async () => {
       const a = tenantCaller();
       if (!isOwnerOrAdmin(a))
-        throw APIError.permissionDenied(
+        throw coded.permissionDenied(
+          "attendance_history_owner_or_admin_only",
           "only an academy owner or admin can load attendance history",
         );
       if ((req.csv?.length ?? 0) > MAX_BYTES)
-        throw APIError.invalidArgument("the file is too large (1.5 MB max)");
+        throw coded.invalidArgument(
+          "attendance_history_file_too_large",
+          "the file is too large (1.5 MB max)",
+        );
       const run = async (): Promise<AttendanceHistoryResultWire> => {
         const orm = await getOrm();
         const source = { csv: req.csv, rows: req.rows };
@@ -188,9 +192,11 @@ export const importAttendanceHistory = api(
         });
         const wire = wireOf(report);
         if (req.dryRun) return { ...wire, dryRun: true, sessions: [], written: 0 };
-        if (report.fileErrors.length) throw APIError.failedPrecondition(report.fileErrors[0]!);
+        if (report.fileErrors.length)
+          throw coded.failedPrecondition("attendance_history_file_invalid", report.fileErrors[0]!);
         if (report.invalid)
-          throw APIError.failedPrecondition(
+          throw coded.failedPrecondition(
+            "attendance_history_rows_invalid",
             `${report.invalid} row${report.invalid > 1 ? "s have" : " has"} errors — fix them (a dry run lists them) and send the file again`,
           );
         const todo = report.rows.flatMap((r) => (r.row && !r.exists ? [r.row] : []));
@@ -312,7 +318,12 @@ export const importAttendanceHistory = api(
         ? run()
         : idempotent(
             idempotencyStore,
-            { tenant: a.tenantID, op: "importAttendanceHistory", key: req.idempotencyKey },
+            {
+              tenant: a.tenantID,
+              actor: idempotencyActor(a),
+              op: "importAttendanceHistory",
+              key: req.idempotencyKey,
+            },
             run,
           );
     }),

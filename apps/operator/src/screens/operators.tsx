@@ -2,36 +2,24 @@ import {
   OPERATOR_CAPABILITIES,
   type OperatorCapability,
   type OperatorRosterEntry,
-  type OperatorTrailEntry,
 } from "@academorix/api";
 import {
   useOperatorRoster,
   useRemoveOperatorRoster,
   useSetOperatorRoster,
-  useOperatorTrail,
 } from "@academorix/api/react";
 import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
 import { Button, Input, Label, TextField } from "@heroui/react";
 import { useState } from "react";
-import { Link } from "react-router";
 
 import { useI18n } from "@/lib/i18n";
-import {
-  Empty,
-  LoadError,
-  Loading,
-  MultiChoice,
-  PageHeader,
-  ReasonDialog,
-  RefreshAction,
-  Section,
-} from "@/ui";
+import { LoadError, Loading, MultiChoice, PageHeader, ReasonDialog } from "@/ui";
 
 /*
- * Operators and the operator trail (ACA-505, roster `roster` only; the server answers `not_found`
- * to anyone else). Operator roles are least-privilege capabilities on the roster; every change
- * takes a reason. The trail is every operator action — on an academy or platform-wide (flags,
- * banner, releases) — plus roster changes, newest first.
+ * Operators (ACA-505, roster `roster` only; the server answers `not_found` to anyone else).
+ * Operator roles are least-privilege capabilities on the roster — none implies another — and
+ * every change takes a reason and a fresh second factor. What each capability carries is listed
+ * in the dialog; the roster's changes are in Change history (the operator trail).
  */
 
 type Edit =
@@ -186,74 +174,15 @@ function RosterDialog({ edit, onClose }: { edit: Edit; onClose: () => void }) {
         value={caps}
         onChange={setCaps}
       />
+      {/* What each capability carries: none implies another. */}
+      <dl className="space-y-1 text-xs text-muted">
+        {OPERATOR_CAPABILITIES.map((c) => (
+          <div key={c} className={caps.includes(c) ? "text-foreground" : undefined}>
+            <dt className="inline font-medium">{t(`ops.operators.cap.${c}`)}: </dt>
+            <dd className="inline">{t(`ops.operators.capHint.${c}`)}</dd>
+          </div>
+        ))}
+      </dl>
     </ReasonDialog>
-  );
-}
-
-export function TrailScreen() {
-  const { t, format } = useI18n();
-  const q = useOperatorTrail();
-  const columns: DataGridColumn<OperatorTrailEntry>[] = [
-    {
-      id: "at",
-      header: t("ops.trail.col.at"),
-      isRowHeader: true,
-      cell: (e) => format.dateTime(e.at),
-    },
-    { id: "operator", header: t("ops.trail.col.operator"), cell: (e) => e.operatorName || "—" },
-    {
-      id: "action",
-      header: t("ops.trail.col.action"),
-      cell: (e) => (
-        <code className="text-xs" dir="ltr">
-          {e.action}
-        </code>
-      ),
-    },
-    {
-      id: "academy",
-      header: t("ops.tenants.col.name"),
-      cell: (e) =>
-        e.tenantId ? (
-          <Link className="text-link hover:underline" to={`/tenants/${e.tenantId}`}>
-            {e.tenantName ?? e.tenantId}
-          </Link>
-        ) : (
-          t("ops.trail.platform")
-        ),
-    },
-    {
-      id: "body",
-      header: t("ops.support.col.reason"),
-      cell: (e) => <span dir="auto">{e.body}</span>,
-    },
-  ];
-  return (
-    <div className="space-y-6">
-      <PageHeader
-        actions={<RefreshAction isPending={q.isFetching} onRefresh={() => void q.refetch()} />}
-        description={t("ops.trail.note")}
-        title={t("ops.trail.title")}
-      />
-      {q.isPending ? (
-        <Loading />
-      ) : q.isError ? (
-        <LoadError onRetry={() => void q.refetch()} />
-      ) : q.data.length === 0 ? (
-        <Empty>{t("ops.trail.empty")}</Empty>
-      ) : (
-        <Section title={t("ops.trail.recent")}>
-          <DataGrid<OperatorTrailEntry>
-            aria-label={t("ops.trail.title")}
-            columns={columns}
-            contentClassName="min-w-[900px]"
-            data={[...q.data]}
-            getRowId={(e) => e.id}
-            scrollContainerClassName="overflow-auto"
-            variant="secondary"
-          />
-        </Section>
-      )}
-    </div>
   );
 }

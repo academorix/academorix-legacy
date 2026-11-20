@@ -1,0 +1,168 @@
+# video-analysis — agent notes
+
+Phase 5a of the video plan (ADR 0041, plan ai-full-scope §9 and §18). Read the ADR, ADR 0042 and
+`docs/policies/dpia-video-analysis.md` (DRAFT) before changing anything here.
+
+- **Behind flags, on in staging, off in production until a real runner exists.** `video.analysis` (tenant): off → every endpoint is `not_found`
+  and no workflow starts. `video.analysis.runner` (global text): `"fake"` everywhere; `"rfdetr"`
+  only on a developer machine; `"batch"` runs only where its GPU stack and secret exist (below);
+  anything else is refused before a job is created. Switching to `"batch"` is an operator step
+  (`docs/runbooks/video-worker.md`), after the owner signs the video DPIA and the detector licence
+  (ADR 0042).
+- **No outside provider.** `runner.ts`: `LocalFakeRunner` (the shared fixture result, the default
+  everywhere); `LocalWorkerRunner` ("rfdetr") runs `workers/video-analysis` as a subprocess of
+  `~/.cache/academorix/video-venv` with the weights under `~/.cache/academorix/video-models/` — local
+  and test environments only, refused on any cloud or without the venv / weights, nothing leaves the
+  machine; `BatchRunner` (`batch-runner.ts`, ADR 0045): AWS Batch in the GPU stack's region
+  (`infra/video-analysis`). "batch" is refused unless the environment has its GPU stack
+  (`batch-config.ts`), `VideoWorkerCallbackSecret` (read through `readAppSecret`), an AWS runtime
+  identity AND a registered Video Analytics allowance; no static AWS keys exist. The worker gets
+  presigned URLs only (`platform/files` `video-job-files.ts`), calls back to
+  `POST /video/worker/callback` with HMAC signatures (`worker-auth.ts`: timestamp ±5 min, single-use
+  nonce). **No key that can read video goes into the Batch job's environment** (DescribeJobs and
+  CloudTrail show it): the job gets an enrol token that signs `start` only, `start` is accepted once
+  per Batch attempt while Batch reports it running, and answers that attempt's key. Clip outputs are
+  refused until the clips lane brings retention. Whatever a job writes is removed when it settles,
+  by the poll's sweep, before its match is deleted, and with the academy. An academy has at most
+  two GPU jobs open. The `video-batch-poll` cron handles timeouts, lost callbacks and the outputs
+  sweep. Tests use `FakeBatchClient` via `setBatchRuntimeForTests`.
+- **Video Analytics allowance.** Reserved before a job exists, settled on a loaded result, released
+  on failure / timeout / deletion, through `allowance.ts`. **Fail closed:** "batch" is refused until
+  an allowance is registered (`registerVideoAllowance`, wired to the allowances lane's
+  `ai.reserveVideo` / `settleVideo` / `releaseVideo`). The fake runner stays unmetered.
+- **Calibration and player stats have their own flags** (`video.analysis.calibration`,
+  `video.analysis.playerStats`, tenant, on in staging, off in production until a real runner exists). Calibration off: its endpoints are
+  not_found and the job spec has none (numbers stay below the family threshold). Stats off:
+  `ingestResult` drops minutes, involvements and heat maps; reads and approval hide stored ones.
+- **Coach Studio moments have their own flag** (`video.studioMoment`, tenant, on in staging, off in production until a real runner exists; AI
+  scope wave 2). Off: the job spec asks for no `paths`, a result's paths are dropped at ingest, and
+  `GET /video/matches/:id/moment` / `POST /video/matches/:id/moment/board` are not_found. On: the
+  board is created through `studio.saveStudioBoard` AS THE CALLER (never write Studio's tables);
+  the preview names an athlete only for a coach-confirmed track of our roster with a current video
+  consent, re-read on every call; the board (a copy a later withdrawal can't reach) names nobody:
+  shirt numbers only, no athlete id. Paths are kept for our side's tracks and the ball only, and
+  after review only for linked, consented tracks (`excludeUnlinked`, finding #27). No model is involved (`moment.ts`,
+  the mapping is the domain's `videoMomentBoard`).
+- **"Ask about this match" reads here** (`ask.ts`, `POST /internal/video/match-events`, behind
+  `ai.video.ask` + `video.analysis`): the event list and stats of the fixture's match for the
+  team's coach only; a track carries an athlete only when confirmed and video-consented. Never
+  add frames, positions history or anything special-category to that read; the assistant applies
+  AI consent, the region rule and the platform/ai gate.
+- **The worker gets numbers only**: pitch, thresholds (`sportVideo`), the calibration resolved to
+  metres, the squad's shirt numbers and our side. Never an athlete id, a name or a URL. Storage is the
+  files service's local fake (`platform/files/video-storage.ts`). A real runner or bucket reads its
+  credentials through `readAppSecret` only.
+- **No faces, no frames.** Identity is a shirt number read by OCR plus a coach's confirmation. No
+  face recognition, crops, embeddings or images anywhere; the result schema (`VideoResultV1`) is
+  strict, so a result with any extra field is refused (`invalid_result`). No video or frame in the
+  database (migrations.test.ts checks the columns).
+- **Consent decides who exists.** Only an athlete with `safety.videoConsents` (guardian's
+  `video_analysis` + `video` yes; an adult's own `video_analysis` yes) can be suggested, assigned or
+  shown — re-checked at assignment, approval and every family read. Everyone else stays an
+  unidentified track with no numbers. `safety.consent-changed` (a withdrawal) unlinks the tracks
+  (linked or suggested), deletes their metrics, heat maps and position paths, detaches their
+  events, clears their shirt numbers and has development forget the video readings.
+- **People review before families see anything.** Numbers reach development
+  (`development.recordVideoMeasurements`) only on `approveMatch`, only for coach-confirmed,
+  consented athletes, only at or above `VIDEO_FAMILY_CONFIDENCE` (0.7). Families read through
+  `videoSummary` (their own child; an adult athlete themself; under-18 athletes see nothing directly).
+- **Opponents stay anonymous; review ends exclusion.** Ingest keeps a shirt number, metrics and
+  event links only for our side's tracks (`isOurs`); opponents, referees and unsided tracks keep
+  none (DPIA section 6). On `approveMatch`, every track of ours not linked to a consented athlete
+  becomes "excluded" (`excludeUnlinked`): no number, no suggestion, no metrics.
+- **Retention.** Raw video: 30 days after upload (`video-raw-retention` cron → `files.purgeMatchVideo`);
+  an upload started but never completed goes once its parts are 30 days old (`pendingBefore`), and
+  a replaced pending upload loses its parts at once. Derived numbers: the academy's retention.
+  Deleting a match removes its video and rows; approved readings stay in development. Closing the
+  academy (tenant erasure `due`) deletes every row here and its `known_tenants` row (`erasure.ts`).
+- **Budget before GPU.** `startWorkflow` and `scoreAttempt` ask `ai.admitExternal` first (the
+  `ai.engine` kill switch, the academy's AI switch, the month's credits incl. GPU credits against
+  the cap, plan allowance and top-ups); refused, no job starts. A player starts at most
+  `MAX_ATTEMPTS_PER_DAY` skills attempts in 24 hours.
+- **Paid in videos.** A match analysis job is paid from the Video Analytics allowance (allowance.ts,
+  `AiVideoAllowance` → `ai.reserveVideo` / `settleVideo` / `releaseVideo`, ref = the job id):
+  reserved after `ai.admitExternal` (switches only for `video.analysis`), settled when the result
+  loads, released on failure, timeout or deletion. The fake runner is never metered. Its GPU seconds
+  stay on the job for cost tracking; they are never metered into Sidekick credits.
+- Tenant and scope come from the session; the coach check is competition's answer
+  (`competition.fixture` as the caller → `canEnterResult`). Never recompute it here.
+- **Player highlight reels** (`highlights*.ts`, `highlight-*.ts`, migration `4_highlights`; flag
+  `video.highlights`, on in staging, off in production until a real runner exists, on top of `video.analysis`; DPIA §14). Rules: cut only after
+  `approveMatch`, only while the raw video is kept, only for a coach-confirmed, video-consented
+  player of our side; the clip step gets windows + `keepTrackIds` (never an athlete id) and blurs
+  everyone else; `checkHighlightResult` refuses a result that left anyone visible who was not kept
+  (nothing stored). A coach approves each reel with a single-use token (`highlight-cache.ts`,
+  `getAndDelete`, bound to coach + reel + version) and the status moves only from
+  `pending_approval`. Families read their own child's approved reel; consent of the featured child
+  and everyone visible is re-checked on approval and every read; playback is a 5-minute signed link
+  through `files.ownedFileUrl` (the generic download refuses highlight slots). A `video` /
+  `video_analysis` withdrawal deletes every reel the athlete is in (`video-highlights-consent`); the
+  `video-highlights-retention` cron deletes approved reels at the season's end. Only
+  `LocalFakeClipRunner` runs; `BatchClipRunner` refuses until the DPIA is signed. Notifications
+  name no child.
+- **Trial-day assessment** (`trial-day*.ts`, `trial-entities.ts`, `trial-wire.ts`, migration
+  `5_trial_day`; flag `video.trialDay`, on in staging, off in production until a real runner exists, on top of `video.analysis`; DPIA §15). Who:
+  `registrations.review` at the trial's team, answered by people (`people.trialVideoContext` as the
+  caller); everyone else `not_found`. A trialist is linked, measured or clipped only with a valid video
+  consent on the trial registration (people's `consentValid`), re-checked at link, cut, read and play.
+  Each trialist's clip keeps only their track (`trialKeepTracks`); `checkHighlightResult` refuses
+  anything else. Clips are `trial_clip` file slots owned by the assessment. Retention: raw video 30
+  days; `video-trial-retention` deletes a trialist's clips, stats and link at the trial's purge date
+  (`trialVideoPurgeAt` with the academy's `video_trial_settings` days, default 30); the
+  `video-trial-consent` subscription does it at once on `people.trial-video-consent-changed`. No names
+  are stored here; no Claude step.
+
+## Skills challenges (AI scope wave 2, `skills-*.ts`)
+
+- **Behind its own flag**, `video.skillsChallenges` (tenant, on in staging, off in production until a real runner exists): off → every skills
+  endpoint is `not_found` and nothing is scored. The runner is the same global
+  `video.analysis.runner`: only `"fake"` runs (`skills-runner.ts`; `BatchSkillRunner` refuses
+  until the video DPIA section 16 is signed).
+- **Who.** The team, the coach check (`development.tests.record` on the team) and the caller's own
+  athletes (children; themself when 18 or over) come from `development.skillsTeam` as the caller.
+  A coach sets / closes challenges (kinds from `skillChallengesFor(sport)`) and checks uncertain
+  attempts; a guardian or adult athlete records. Never recompute any of it here.
+- **Consent.** Skills have their own consent kind, `skills_challenges` (`safety.skillsConsents`;
+  a child also needs `video`): the field-camera `video_analysis` text does not cover a phone clip
+  filmed at home, its sound or a rank. Checked at start, before scoring, before a coach accepts,
+  and on every leaderboard / attempts / counts read (`boardAllowed`), so a withdrawal shows at
+  once even before the subscriber runs. A first name on a family's leaderboard needs the
+  academy's `skills.leaderboard.showNames` AND `safety.leaderboardConsents`; the rule is
+  `skillBoardFor` in @academorix/domain, applied only in `leaderboardFor` (`skills-pipeline.ts`).
+  A withdrawal deletes the athlete's attempts, clips and skills readings (`onSkillsConsentChanged`).
+- **Numbers only.** `SkillResultV1` is strict (no frames, keypoints, faces or ids); a result for
+  another counter or unit fails the attempt (`invalid_result`). Results at or above 0.7 confidence
+  with no doubt flag count at once and go to development (`skills.<kind>` readings); others wait
+  for the coach.
+- **Retention.** Raw clip: `skills.clips.retentionDays` (1–30, default 30) after scoring, by the
+  `skills-clip-retention` cron (`files.purgeSkillClip`); results stay. Settings in
+  `settings-definitions.ts`, read through `skills-settings.ts`.
+- **Allowance.** `skills-allowance.ts` is the Video Analytics allowance hook (one short video per
+  attempt): a no-op, because the pool has no short-video unit yet (owner item). GPU seconds are
+  metered into credits through `ai.meterExternal` (capability `video.skills`, ref = the attempt)
+  meanwhile, admitted by `ai.admitExternal` against the month's credits.
+
+## PII
+
+| Data | Table | Class | Who | Notes |
+| --- | --- | --- | --- | --- |
+| Match video reference (file id + private object key, never a URL) | `video_matches` | internal | the team's coaches | the raw video itself is a `match_video` file slot (platform/files), never downloadable, purged after 30 days |
+| Tracked identities (track id, team side, shirt number, average position, the linked athlete id) | `video_track_identities` | pii | the team's coaches; the athlete's guardians / the adult athlete see only their own child's numbers | only video-consented athletes are linked or suggested; a withdrawal unlinks and clears the shirt number; no face data |
+| Events (kind, time, track, pitch position, confidence) | `video_events` | internal | the team's coaches | track ids only, no athlete id |
+| Per-player metrics (metric, value, confidence, athlete id while linked) | `video_player_metrics` | pii | coaches; families after approval, own child, confident numbers only | deleted for an athlete whose consent is withdrawn; never sent to a model unless `ai.video.summaries` and the child's AI consent allow it |
+| Job record (stage, runner, attempts, GPU seconds, credits, error code, AWS job id, deadline, worker spec) | `video_jobs` | internal | the team's coaches | no frames, no logs with content; the worker spec holds sizes, rates and shirt numbers only |
+| Squad snapshot of a batch job (athlete ids + shirt numbers) | `video_jobs.roster_snapshot` | pii | the service only (identity suggestions at ingest) | cleared when the job settles; consent re-checked at ingest |
+| Known tenants | `known_tenants` | internal | the retention cron | global by design: tenant uuid only; deleted on tenant erasure |
+| Heat maps (track id, grid of per-mille shares of time; migration 2) | `video_track_heatmaps` | pii (while the track is linked) | the team's coaches (`video.analysis.playerStats` on) | positions only, never an image; deleted with the match and on the linked (or suggested) athlete's consent withdrawal; dropped at ingest while the flag is off |
+| Sampled positions (track id or "ball", step, flat x / y metres with nulls; migration 3) | `video_track_paths` | internal | the team's coach through the moment endpoints (`video.studioMoment` on) | no athlete id, never an image; deleted with the match and, for a track, on its linked (or suggested) athlete's consent withdrawal; replaced on re-analysis; dropped at ingest while the flag is off |
+| Venue calibrations (venue name, sport, landmark keys with u / v shares of the frame, pitch size, who set it; migration 2) | `video_venue_calibrations` | internal | the academy's coaches of that venue's fixtures | never a frame; set by a coach in their own browser; replaced on re-marking |
+| Highlight reels (featured athlete id, confirmed track, status, reel file id, clip count, length, blur count, retention date) | `video_highlight_reels` | pii | the team's coaches; after approval the featured child's guardians / the adult athlete | deleted at the season's end, on rejection (files), on any featured / visible athlete's consent withdrawal, and with the match |
+| Highlight clips (window, kind, clip file id, blur counts) | `video_highlight_clips` | internal | as the reel | the files are private `highlight_clip` slots; no frame, face or URL stored |
+| Who is in a reel (athlete id, featured / visible) | `video_highlight_people` | pii | the team's coaches; families see a count of others visible, never who | drives the consent re-check and the withdrawal |
+| Trial session video (slot id, team, raw video file id + private object key, status, moments) | `video_trial_sessions` | internal | `registrations.review` staff at the trial's team | raw video purged 30 days after upload; a session with no video and nobody linked is deleted |
+| Trial tracks (track id, bib number, the linked trial candidate id) | `video_trial_tracks` | pii | as above | only a consented trialist is linked; a withdrawal or the retention unlinks |
+| Trial metrics (track, metric, value, confidence) | `video_trial_metrics` | pii (once linked) | as above; shown for consented, linked trialists only, confident numbers only | the linked track's metrics are deleted with the trialist |
+| Trialist assessments + clips (candidate id, track, purge date, clip windows, blur counts, `trial_clip` file ids) | `video_trial_assessments`, `video_trial_clips` | pii | as above | deleted with their files at the trial's retention date or at once on refusal / withdrawal |
+| Trial video retention (days) | `video_trial_settings` | internal | owners / admins edit; reviewers read | default 30, 1–90 |
+| Skills challenges (team, kind, coach's note ≤ 200 chars) | `skill_challenges` | internal | the team's coaches; families of the team's athletes | no child data |
+| Skills attempts (athlete id, recorder, clip file id + object key, count / time, confidence, doubt flags, coach check) | `skill_attempts` | pii | coaches: all; families: their own child; other families: rank + score, a first name only with show names + `leaderboard_name` | clip purged after the academy's retention (≤ 30 days after scoring); a consent withdrawal deletes the rows; never a frame, keypoint or face |

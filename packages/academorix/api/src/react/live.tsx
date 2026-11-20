@@ -35,6 +35,7 @@ export const LIVE_RESOURCE_KEYS: LiveResourceKeys = {
     ["events"],
     ["event"],
     ["admin", "events"],
+    ["facilities", "venues"], // the live Venue page: what is on now
     ["admin", "overview"],
     ["coachToday"],
     ["team"],
@@ -71,7 +72,16 @@ export const LIVE_RESOURCE_KEYS: LiveResourceKeys = {
   ],
   // Tenancy: the sport overlay (enable, terminology, attributes) and staff records.
   sport: [["admin", "sports"], ["admin", "structure"], ["tenant"], ["events"], ["event"]],
-  staff: [["admin", "staff"], ["admin", "branch-staff"], ["team"], ["myTeams"]],
+  // Staff official photos (2026-11-14): a review, a new photo or a leaver refreshes the links and
+  // the review queue.
+  staff: [
+    ["admin", "staff"],
+    ["admin", "branch-staff"],
+    ["admin", "staffPhotos"],
+    ["staffPhoto"],
+    ["team"],
+    ["myTeams"],
+  ],
   // People: transfer requests and decisions.
   transfer: [["admin", "transfers"], ["admin", "athlete"], ["admin", "athletePage"], ["rosters"]],
   // People: family invites (sent, accepted, declined, resent, revoked, on paper).
@@ -87,7 +97,14 @@ export const LIVE_RESOURCE_KEYS: LiveResourceKeys = {
     ["admin", "overview"],
     ["commerce", "admin"],
   ],
-  attendance: [["registers"], ["coachToday"], ["event"], ["admin", "overview"]],
+  // The live Venue page and wall screen show "13 of 14 in": a register or check-in change refreshes them.
+  attendance: [
+    ["registers"],
+    ["coachToday"],
+    ["event"],
+    ["admin", "overview"],
+    ["facilities", "venues"],
+  ],
   enrollment: [
     ["rosters"],
     ["admin", "athletes"],
@@ -97,10 +114,12 @@ export const LIVE_RESOURCE_KEYS: LiveResourceKeys = {
     ["team"],
     ["data"],
   ],
-  checkin: [["frontDesk"], ["registers"]],
+  checkin: [["frontDesk"], ["registers"], ["facilities", "venues"]],
   visitor: [["frontDesk"]],
   day_pass: [["frontDesk"]],
   approval: [["frontDesk"]],
+  // A venue's shape published or restored (`venue`): the model and the live state redraw.
+  venue: [["facilities", "venues"]],
   facility: [["facilities"]],
   facility_block: [["facilities"]],
   facility_booking: [["facilities"]],
@@ -115,7 +134,16 @@ export const LIVE_RESOURCE_KEYS: LiveResourceKeys = {
   competition: [["competition"]],
   fixture: [["competition"], ["family"]],
   // Family feed (row 2.63): matches and standings for their athletes' teams.
-  match: [["competition"], ["events"], ["event"], ["family"]],
+  // Match Day (plan §16): the match log, the role-shaped live view and the match reports too.
+  match: [
+    ["competition"],
+    ["events"],
+    ["event"],
+    ["family"],
+    ["matchLog"],
+    ["matchLive"],
+    ["matchReports"],
+  ],
   standing: [["competition"]],
   registration_window: [
     ["admin", "structure"],
@@ -146,6 +174,8 @@ export const LIVE_RESOURCE_KEYS: LiveResourceKeys = {
   // Member-targeted (`memberChange`): only the recipient's own connection hears these.
   // The notification inbox, its unread badge and the member's alerts.
   notification: [["notifications"]],
+  // One of the member's own background jobs moved (V2): the jobs centre and the bell's group.
+  background_job: [["notifications", "jobs"]],
   // A payer's own invoice or payment changed (family pay screens, wallet, receipts).
   payer_invoice: [["commerce"], ["family"]],
 };

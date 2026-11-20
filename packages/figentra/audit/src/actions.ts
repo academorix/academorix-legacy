@@ -61,6 +61,13 @@ export type AuditTargetType =
   // AI engine (services/platform/ai): one generation, the academy's AI settings
   | "ai_call"
   | "ai_settings"
+  // a member's own opt-in to a scheduled AI workflow (id = the workflow kind)
+  | "ai_workflow"
+  // an outside AI app's consent to read the member's data; a guide the assistant saved
+  | "ai_connector_grant"
+  | "ai_saved_guide"
+  // a member account (services/platform/identity): the id only, never the name or email
+  | "user"
   | "setting"
   | "medical_card"
   | "pickup_person"
@@ -130,9 +137,20 @@ export type AuditTargetType =
   | "ladder"
   | "ladder_challenge"
   | "facility_hire_series"
+  // Venue in 3D: a venue's shape (ADR 0058)
+  | "venue"
   // integrations + Academorix ID registry (agent-be-integrations)
   | "wearable_connection"
   | "epts_request"
+  // video analysis (phase 5a, ADR 0041)
+  | "video_match"
+  // player highlight reels (video.highlights)
+  | "video_highlight"
+  // trial-day assessment from video (video.trialDay)
+  | "video_trial"
+  // skills challenges (AI scope wave 2, video.skillsChallenges)
+  | "skill_challenge"
+  | "skill_attempt"
   | "calendar_connection"
   | "connect_account"
   | "global_person"
@@ -160,7 +178,13 @@ export type AuditTargetType =
   | "short_link"
   | "site"
   | "webhook_endpoint"
-  | "form_definition";
+  | "form_definition"
+  // academy community (spec 055, services/comms/community)
+  | "community_post"
+  | "community_comment"
+  | "community_live"
+  | "community_rules"
+  | "community_member";
 
 export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   support_grant: "Support access",
@@ -214,6 +238,10 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   wallet_pass: "Wallet pass",
   ai_call: "AI draft",
   ai_settings: "AI settings",
+  ai_workflow: "AI workflow",
+  ai_connector_grant: "AI app connection",
+  ai_saved_guide: "Saved guide",
+  user: "Member",
   medical_card: "Medical card",
   pickup_person: "Pickup person",
   incident: "Incident report",
@@ -273,11 +301,17 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   ladder: "Ladder",
   ladder_challenge: "Ladder challenge",
   facility_hire_series: "Recurring hire",
+  venue: "Venue",
   lineup: "Lineup",
   studio_formation: "Formation",
   studio_prop: "Studio prop",
   wearable_connection: "Wearable connection",
   epts_request: "EPTS timeline request",
+  video_match: "Match video analysis",
+  video_highlight: "Player highlight reel",
+  video_trial: "Trial-day video",
+  skill_challenge: "Skills challenge",
+  skill_attempt: "Skills challenge attempt",
   calendar_connection: "Calendar connection",
   connect_account: "Payout account",
   global_person: "Academorix ID",
@@ -300,6 +334,11 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   site: "Website",
   webhook_endpoint: "Webhook endpoint",
   form_definition: "Form",
+  community_post: "Community post",
+  community_comment: "Community comment",
+  community_live: "Community live stream",
+  community_rules: "Community rules",
+  community_member: "Community member",
 };
 
 /** Which area of the product an action belongs to (the viewer's module filter). */
@@ -359,6 +398,31 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "athlete.created": a("Athlete registered", "athletes", "athlete", "create"),
   "athlete.updated": a("Athlete updated", "athletes", "athlete", "update"),
   "athlete.status_changed": a("Athlete status changed", "athletes", "athlete", "transition"),
+  "athlete_login.unlinked": a("Athlete's own login unlinked", "athletes", "athlete", "delete"),
+  // A member's account erased: their contact details cleared from the academy's people records
+  // (services/academy/people/member-erasure.ts); ids and counts only.
+  "people_member.erased": a("Member's contact details erased", "athletes", "user", "delete"),
+  // Same account erasure in the other services: ids and counts only, never a value.
+  "messaging_member.erased": a(
+    "Member's name on message threads erased",
+    "communication",
+    "user",
+    "delete",
+    "safeguarding",
+  ),
+  "safety_member.erased": a(
+    "Member's safety directory details erased",
+    "safety",
+    "user",
+    "delete",
+    "safeguarding",
+  ),
+  "notifications_member.erased": a(
+    "Member's devices and delivery hashes erased",
+    "communication",
+    "user",
+    "delete",
+  ),
   "special_card.awarded": a("Special card awarded", "development", "athlete", "create"),
   "card_photo.set": a("Player card photo set", "development", "athlete", "update"),
   "card_photo.removed": a("Player card photo removed", "development", "athlete", "update"),
@@ -649,6 +713,29 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "create",
     "financial",
   ),
+  // family billing day 1: a free trial's units, a pay-as-you-go session left for staff, a refunded
+  // pack's unused units taken back
+  "entitlement.trial_granted": a(
+    "Trial session units granted",
+    "billing",
+    "session_units",
+    "create",
+    "financial",
+  ),
+  "extra_session.sent_to_review": a(
+    "Extra session sent for review",
+    "billing",
+    "extra_session",
+    "transition",
+    "financial",
+  ),
+  "session_pack.credits_reversed": a(
+    "Session pack units reversed",
+    "billing",
+    "session_units",
+    "update",
+    "financial",
+  ),
   "return.requested": a("Return requested", "billing", "return", "create", "financial"),
   "return.advanced": a("Return status changed", "billing", "return", "transition", "financial"),
   "dispute.opened": a("Dispute opened", "billing", "dispute", "create", "financial"),
@@ -664,6 +751,15 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "payment_method.added": a("Card saved", "billing", "payment_method", "create", "financial"),
   "payment_method.updated": a("Card updated", "billing", "payment_method", "update", "financial"),
   "payment_method.removed": a("Card removed", "billing", "payment_method", "delete", "financial"),
+  // A member's account erased: saved-card details and the provider customer reference cleared
+  // (services/money/commerce/member-erasure.ts); ids and counts only. Financial records stay.
+  "commerce_member.erased": a(
+    "Member's saved payment details erased",
+    "billing",
+    "user",
+    "delete",
+    "financial",
+  ),
   "membership.created": a("Membership created", "billing", "membership", "create", "financial"),
   "membership.paused": a("Membership paused", "billing", "membership", "transition", "financial"),
   "membership.resumed": a("Membership resumed", "billing", "membership", "transition", "financial"),
@@ -778,6 +874,17 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "staff.updated": a("Staff member updated", "structure", "staff", "update"),
   "staff.photo_set": a("Staff photo set", "structure", "staff", "update"),
   "staff.photo_removed": a("Staff photo removed", "structure", "staff", "update"),
+  // Staff official photos (2026-11-14): status words and booleans only, never a file id.
+  "staff_photo.submitted": a(
+    "Staff official photo sent for approval",
+    "structure",
+    "staff",
+    "update",
+  ),
+  "staff_photo.withdrawn": a("Staff official photo withdrawn", "structure", "staff", "update"),
+  "staff_photo.approved": a("Staff official photo approved", "structure", "staff", "transition"),
+  "staff_photo.rejected": a("Staff official photo rejected", "structure", "staff", "transition"),
+  "staff_photo.removed": a("Staff official photo removed", "structure", "staff", "transition"),
   "staff.assigned": a("Staff assigned to a branch", "structure", "staff", "create"),
   "staff_transfer.requested": a("Staff transfer requested", "structure", "staff", "create"),
   "staff_transfer.approved": a("Staff transfer approved", "structure", "staff", "transition"),
@@ -905,6 +1012,17 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "custom_domain.added": a("Custom domain added", "settings", "custom_domain", "create"),
   "custom_domain.verified": a("Custom domain verified", "settings", "custom_domain", "transition"),
   "custom_domain.removed": a("Custom domain removed", "settings", "custom_domain", "delete"),
+  // Settings → Branding: a brand proposal read from the academy's public website (nothing saved;
+  // the audit names the domain only). Plan 2026-11-11 item 12, `branding.import.contextDev`.
+  "branding.import_previewed": a(
+    "Brand imported from website (preview)",
+    "settings",
+    "settings",
+    "view",
+  ),
+  // The website's logo copied into the academy's files by the server (safety finding #26):
+  // the domain only, never the provider's logo address.
+  "branding.import_logo_copied": a("Logo copied from website", "settings", "settings", "create"),
   // Settings → Domains: the workspace address (<slug>.) changed; the old one redirects 90 days
   "workspace.slug_changed": a("Workspace address changed", "settings", "settings", "update"),
   // Settings → Branding: the Reply-To address is proved by a mailed code (spec 057 V.7)
@@ -923,9 +1041,69 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "ocr_job.retried": a("Document scan retried", "settings", "ocr_job", "transition"),
   "ai.generated": a("AI draft generated", "settings", "ai_call", "create"),
   "ai_settings.changed": a("AI settings changed", "settings", "ai_settings", "update"),
+  // AI credits (ADR 0038): an owner set one member's monthly cap (ids and numbers only)
+  "ai_member_cap.changed": a("Member AI credit cap changed", "settings", "ai_settings", "update"),
+  // An operator read AI feedback with draft text inside a support session (ids and counts only)
+  "ai_feedback.reviewed": a(
+    "AI feedback reviewed in a support session",
+    "settings",
+    "ai_call",
+    "view",
+  ),
+  // The assistant ran a write the person approved (book / cancel through MCP or the chat agent):
+  // tool, channel and the record's id only, never text or arguments
+  "assistant.tool_executed": a(
+    "AI assistant action approved and run",
+    "settings",
+    "session_booking",
+    "create",
+  ),
+  // A member opted in to (or out of) a scheduled AI workflow for themself: the workflow kind and
+  // the optedIn flag only (services/insights/assistant/workflows/api.ts)
+  "assistant.workflow_opted_in": a(
+    "AI workflow turned on",
+    "settings",
+    "ai_workflow",
+    "transition",
+  ),
+  "assistant.workflow_opted_out": a(
+    "AI workflow turned off",
+    "settings",
+    "ai_workflow",
+    "transition",
+  ),
+  // A member chose what the assistant may do (preset + switches) and an owner set the academy's AI
+  // ceiling: field names and values of the choice only (services/insights/assistant/permissions.ts)
+  "assistant.permissions_changed": a(
+    "AI assistant permissions changed",
+    "settings",
+    "ai_settings",
+    "update",
+  ),
+  "assistant.academy_features_changed": a(
+    "Academy AI features changed",
+    "settings",
+    "ai_settings",
+    "update",
+  ),
+  // An outside AI app was connected, disconnected or used a tool with the member's consent: client
+  // name, scopes, expiry and tool name only (services/insights/assistant/connectors.ts)
+  "assistant.connector_granted": a("AI app connected", "settings", "ai_connector_grant", "create"),
+  "assistant.connector_revoked": a(
+    "AI app disconnected",
+    "settings",
+    "ai_connector_grant",
+    "transition",
+  ),
+  "assistant.connector_used": a("AI app used a tool", "settings", "ai_connector_grant", "view"),
+  // The assistant saved an app guide for the member: app and step count only (guides.ts)
+  "assistant.guide_saved": a("AI guide saved", "settings", "ai_saved_guide", "create"),
   // settings framework (spec 049): one key at one scope; values masked by sensitivity
   "setting.changed": a("Setting changed", "settings", "setting", "update"),
   "setting.reset": a("Setting reset to inherited", "settings", "setting", "update"),
+  // an operator's platform-scope or operator-only write (reason required; values masked)
+  "setting.platform_changed": a("Platform setting changed", "settings", "setting", "update"),
+  "setting.platform_reset": a("Platform setting reset", "settings", "setting", "update"),
   // self-serve sign-up: the founder creates the academy; its Academorix plan
   "academy.created": a("Academy created", "settings", "settings", "create"),
   "plan.changed": a("Plan changed", "settings", "settings", "update"),
@@ -936,6 +1114,26 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "academy.went_live": a("Academy went live", "settings", "settings", "transition"),
   // AI top-up pack paid (row 20.32): pack, credits and amount only
   "ai_credits.purchased": a("AI credits purchased", "settings", "settings", "create"),
+  // Video Analytics allowance (owner decision 2026-11-12): a pack paid; a job's videos reserved,
+  // given back (failed / cancelled). Ids, videos and minutes only — never footage or a name.
+  "video_allowance.purchased": a(
+    "Video Analytics videos purchased",
+    "settings",
+    "settings",
+    "create",
+  ),
+  "video_allowance.reserved": a(
+    "Video Analytics videos reserved",
+    "settings",
+    "settings",
+    "create",
+  ),
+  "video_allowance.released": a(
+    "Video Analytics videos given back",
+    "settings",
+    "settings",
+    "update",
+  ),
   // sandbox academy (row 20.28): created on demand; its settings copied to the live academy
   "sandbox.created": a("Sandbox academy created", "settings", "settings", "create"),
   "sandbox.copied_to_live": a("Sandbox settings copied to live", "settings", "settings", "update"),
@@ -1094,6 +1292,17 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "transition",
     "financial",
   ),
+  // Venue in 3D: the venue's shape (ADR 0058); records carry versions and counts, never a person
+  "venue.draft_saved": a("Venue plan draft saved", "facilities", "venue", "update"),
+  "venue.published": a("Venue plan published", "facilities", "venue", "transition"),
+  "venue.restored": a("Venue plan version restored", "facilities", "venue", "transition"),
+  // Assistant draft from a description (E5): counts only, never the text; nothing is saved by it
+  "venue.draft_suggested": a(
+    "Venue plan draft suggested by the Assistant",
+    "facilities",
+    "venue",
+    "view",
+  ),
   // Academorix ID links (cross-academy)
   "person.looked_up": a("Academorix ID looked up", "access", "person_link", "view", "access"),
   "person_link.requested": a("Academorix ID link requested", "athletes", "person_link", "create"),
@@ -1200,6 +1409,31 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "transition",
   ),
   "fixture.cancelled": a("Fixture cancelled", "development", "fixture", "transition"),
+  // Match Day (plan ai-full-scope §16): ids, kinds and counts only; never a note or a name
+  "match.event_voided": a("Match event voided", "development", "fixture", "update"),
+  "match.full_time_confirmed": a("Match full time confirmed", "development", "fixture", "update"),
+  "match_report.approved": a(
+    "Match report approved for families",
+    "development",
+    "fixture",
+    "transition",
+  ),
+  "match_report.discarded": a("Match report discarded", "development", "fixture", "transition"),
+  // Auto stories (plan ai-full-scope §17): ids, the trigger word and counts only; never a caption
+  "story_draft.approved": a(
+    "Story draft approved and posted",
+    "communication",
+    "team",
+    "transition",
+  ),
+  "story_draft.auto_posted": a(
+    "Score card story posted automatically",
+    "communication",
+    "team",
+    "transition",
+  ),
+  "story_draft.edited": a("Story draft edited", "communication", "team", "update"),
+  "story_draft.discarded": a("Story draft discarded", "communication", "team", "transition"),
   // reports & analytics
   "report.exported": a("Report exported (CSV)", "reports", "report", "export", "access"),
   "report.saved": a("Saved report changed", "reports", "report", "update"),
@@ -1377,6 +1611,22 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "transition",
     "safeguarding",
   ),
+  // An alert stored but not handed to notifications (ids and counts only), and one staff discarded
+  // instead of sending again. `emergency.sent` is recorded only once the hand-off succeeded.
+  "emergency.send_failed": a(
+    "Emergency broadcast not sent",
+    "safety",
+    "emergency",
+    "transition",
+    "safeguarding",
+  ),
+  "emergency.discarded": a(
+    "Unsent emergency broadcast discarded",
+    "safety",
+    "emergency",
+    "transition",
+    "safeguarding",
+  ),
   "credential.expired": a("Staff credential expired", "safety", "credential", "transition"),
   "file.uploaded": a("File uploaded", "athletes", "file", "create"),
   "file.scanned": a("File scanned", "athletes", "file", "transition", "security"),
@@ -1386,6 +1636,163 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "message",
     "delete",
     "safeguarding",
+  ),
+  // academy community (spec 055): ids and counts only, never a caption, comment or name.
+  // Content, reports and moderation are safeguarding evidence (kept like messages).
+  "community_post.created": a(
+    "Community post created",
+    "communication",
+    "community_post",
+    "create",
+    "safeguarding",
+  ),
+  "community_post.edited": a(
+    "Community post edited (previous version kept)",
+    "communication",
+    "community_post",
+    "update",
+    "safeguarding",
+  ),
+  "community_post.deleted": a(
+    "Community post deleted",
+    "communication",
+    "community_post",
+    "delete",
+    "safeguarding",
+  ),
+  "community_post.held": a(
+    "Community posts held (consent changed)",
+    "communication",
+    "community_post",
+    "transition",
+    "safeguarding",
+  ),
+  "community_post.shared_external": a(
+    "Community post shared to a social channel",
+    "communication",
+    "community_post",
+    "transition",
+  ),
+  "community_post.external_consent_withdrawn": a(
+    "Shared community posts marked for taking down (consent withdrawn)",
+    "communication",
+    "community_post",
+    "transition",
+  ),
+  "community_post.external_unconfirmed": a(
+    "Social channel take-down not yet confirmed",
+    "communication",
+    "community_post",
+    "transition",
+  ),
+  "community_comment.created": a(
+    "Community comment added",
+    "communication",
+    "community_comment",
+    "create",
+    "safeguarding",
+  ),
+  "community_comment.deleted": a(
+    "Community comment deleted",
+    "communication",
+    "community_comment",
+    "delete",
+    "safeguarding",
+  ),
+  "community_content.reported": a(
+    "Community content reported",
+    "communication",
+    "community_post",
+    "transition",
+    "safeguarding",
+  ),
+  "community_content.purged": a(
+    "Community content purged (retention)",
+    "communication",
+    "community_post",
+    "delete",
+    "safeguarding",
+  ),
+  "community_moderation.approved": a(
+    "Community item approved",
+    "communication",
+    "community_post",
+    "transition",
+    "safeguarding",
+  ),
+  "community_moderation.removed": a(
+    "Community item removed",
+    "communication",
+    "community_post",
+    "transition",
+    "safeguarding",
+  ),
+  "community_moderation.restored": a(
+    "Community item restored",
+    "communication",
+    "community_post",
+    "transition",
+    "safeguarding",
+  ),
+  "community_moderation.escalated": a(
+    "Community item escalated to the safeguarding lead",
+    "communication",
+    "community_post",
+    "transition",
+    "safeguarding",
+  ),
+  "community_moderation.closed": a(
+    "Community review closed",
+    "communication",
+    "community_post",
+    "transition",
+    "safeguarding",
+  ),
+  "community_live.started": a(
+    "Community live stream started",
+    "communication",
+    "community_live",
+    "create",
+    "safeguarding",
+  ),
+  "community_live.ended": a(
+    "Community live stream ended",
+    "communication",
+    "community_live",
+    "transition",
+    "safeguarding",
+  ),
+  "community_member.blocked": a(
+    "Community member blocked",
+    "communication",
+    "community_member",
+    "update",
+    "safeguarding",
+  ),
+  "community_member.unblocked": a(
+    "Community member unblocked",
+    "communication",
+    "community_member",
+    "update",
+    "safeguarding",
+  ),
+  "community_member.erased": a(
+    "Community member's content erased",
+    "communication",
+    "community_member",
+    "delete",
+  ),
+  "community_rules.accepted": a(
+    "Community rules accepted",
+    "communication",
+    "community_rules",
+    "create",
+  ),
+  "community_facts.purged": a(
+    "Community switched off: athlete facts purged",
+    "communication",
+    "settings",
+    "delete",
   ),
   // integrations (agent-be-integrations)
   "wearable_connection.consented": a(
@@ -1417,6 +1824,148 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "athletes",
     "wearable_connection",
     "transition",
+  ),
+  // video analysis (phase 5a, ADR 0041): ids, statuses and counts only — never a frame or a face.
+  "video_match.created": a("Match video analysis started", "development", "video_match", "create"),
+  "video_match.uploaded": a("Match video uploaded", "development", "video_match", "transition"),
+  "video_match.identity_set": a(
+    "Match video player identity confirmed",
+    "development",
+    "video_match",
+    "update",
+  ),
+  "video_match.approved": a(
+    "Match video results approved",
+    "development",
+    "video_match",
+    "transition",
+  ),
+  "video_match.deleted": a("Match video analysis deleted", "development", "video_match", "delete"),
+  "video_match.video_purged": a(
+    "Raw match video purged (retention)",
+    "development",
+    "video_match",
+    "delete",
+  ),
+  "video_match.consent_unlinked": a(
+    "Match video identities unlinked (consent withdrawn)",
+    "development",
+    "video_match",
+    "update",
+  ),
+  // video core (AI scope wave 2): a venue's pitch calibration — landmark count only, never a frame.
+  "video_match.calibration_set": a(
+    "Match video venue calibration set",
+    "development",
+    "video_match",
+    "update",
+  ),
+  // A coach opened a moment of the match in Coach Studio: ids and time only (moment.ts).
+  "video_match.moment_opened": a(
+    "Match video moment opened in Coach Studio",
+    "development",
+    "video_match",
+    "view",
+  ),
+  // player highlight reels (video.highlights): ids and counts only — never a clip, a frame or a name.
+  "video_highlight.cut": a("Highlight reels cut", "development", "video_highlight", "create"),
+  "video_highlight.refused": a(
+    "Highlight clip result refused (someone left visible)",
+    "development",
+    "video_highlight",
+    "transition",
+  ),
+  "video_highlight.approved": a(
+    "Highlight reel shared with the family",
+    "development",
+    "video_highlight",
+    "transition",
+  ),
+  "video_highlight.rejected": a(
+    "Highlight reel rejected",
+    "development",
+    "video_highlight",
+    "transition",
+  ),
+  "video_highlight.consent_withdrawn": a(
+    "Highlight reels deleted (consent withdrawn)",
+    "development",
+    "video_highlight",
+    "delete",
+  ),
+  "video_highlight.retention_deleted": a(
+    "Highlight reels deleted (season ended)",
+    "development",
+    "video_highlight",
+    "delete",
+  ),
+  // trial-day assessment from video (video.trialDay): ids and counts only — never a clip or a name.
+  "video_trial.created": a("Trial video started", "enrollment", "video_trial", "create"),
+  "video_trial.uploaded": a("Trial video uploaded", "enrollment", "video_trial", "update"),
+  "video_trial.track_linked": a(
+    "Trialist linked to a track",
+    "enrollment",
+    "video_trial",
+    "update",
+  ),
+  "video_trial.assessed": a("Trialist clips cut", "enrollment", "video_trial", "create"),
+  "video_trial.refused": a(
+    "Trial clip result refused (someone left visible)",
+    "enrollment",
+    "video_trial",
+    "transition",
+  ),
+  "video_trial.deleted": a("Trial video deleted", "enrollment", "video_trial", "delete"),
+  "video_trial.consent_withdrawn": a(
+    "Trialist clips and stats deleted (consent withdrawn)",
+    "enrollment",
+    "video_trial",
+    "delete",
+  ),
+  "video_trial.retention_deleted": a(
+    "Trialist clips and stats deleted (retention)",
+    "enrollment",
+    "video_trial",
+    "delete",
+  ),
+  "video_trial.settings_saved": a(
+    "Trial video retention changed",
+    "enrollment",
+    "video_trial",
+    "update",
+  ),
+  // skills challenges (AI scope wave 2): ids, kinds, statuses and counts only — never a clip,
+  // a keypoint or a child's name.
+  "skill_challenge.created": a("Skills challenge set", "development", "skill_challenge", "create"),
+  "skill_challenge.closed": a(
+    "Skills challenge closed",
+    "development",
+    "skill_challenge",
+    "transition",
+  ),
+  "skill_attempt.reviewed": a(
+    "Skills challenge attempt checked by a coach",
+    "development",
+    "skill_attempt",
+    "transition",
+  ),
+  "skill_attempt.deleted": a(
+    "Skills challenge attempt deleted",
+    "development",
+    "skill_attempt",
+    "delete",
+  ),
+  "skill_attempt.clip_purged": a(
+    "Raw skills clip purged (retention)",
+    "development",
+    "skill_attempt",
+    "delete",
+  ),
+  "skill_attempt.consent_removed": a(
+    "Skills attempts removed (consent withdrawn)",
+    "development",
+    "skill_attempt",
+    "delete",
   ),
   "epts_request.confirmed": a(
     "Paid EPTS timeline confirmed",
@@ -1508,6 +2057,15 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "delete",
     "security",
   ),
+  // A scheduled AI workflow was handed a member's read-only AuthData (a system action,
+  // services/platform/identity/member-auth.ts): the member id and the purpose only.
+  "identity.member_auth_issued": a(
+    "Member access issued to an AI workflow",
+    "access",
+    "user",
+    "create",
+    "security",
+  ),
   "support_session.requested": a(
     "Support session request",
     "access",
@@ -1559,6 +2117,8 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "short_link.revoked": a("Short link revoked", "marketing", "short_link", "transition"),
   "site.draft_saved": a("Website draft saved", "settings", "site", "update"),
   "site.published": a("Website published", "settings", "site", "transition"),
+  "site.reverted": a("Website returned to the classic design", "settings", "site", "transition"),
+  "site.unpublished": a("Website taken offline", "settings", "site", "transition"),
   "verification_case.appealed": a(
     "Identity check appealed",
     "safety",

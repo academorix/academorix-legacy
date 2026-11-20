@@ -1,0 +1,55 @@
+/* ═══ Landing · right to left and Arabic · rtl.css ═════════════════════════════════════════════════
+   PAGE-TYPES 22 and 25 (owner, 15 Nov night: "fix RTL issues"). Only rules that apply under
+   `[dir="rtl"]` or `[lang="ar"]`: left-to-right pages are untouched.
+
+   - The lime marker behind a word keeps its lean and grows with the word; it is never cut by a
+     column or a section edge. The marked words are an inline-block that takes the line's width at
+     most, so a phrase that does not fit moves to the next line and, if it is still wider than the
+     column, wraps inside its own slab (the line breaks before the marker overflows). The slab's
+     slanted corners reach about 0.16em past the box: the margin keeps them inside the column.
+   - Arabic display type is upright, never slanted, never capitals; the numbers stay Latin digits.
+
+   Outside any @layer on purpose: motion.css is, and these rules must win over the components layer
+   of land.css and over a utility class.
+   ════════════════════════════════════════════════════════════════════════════════════════════════ */
+
+/* ── the marker ─────────────────────────────────────────────────────────────────────────────────── */
+[dir="rtl"] .ld-hl {
+  display: inline-block;
+  box-sizing: border-box;
+  /* the box is the word's own height, as the inline slab was (not the heading's roomy line) */
+  line-height: normal;
+  vertical-align: baseline;
+  white-space: normal;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  margin-inline: 0.16em;
+  max-inline-size: calc(100% - 0.32em);
+  padding-inline: 0.06em;
+}
+/* the sweep's ink copy of the word wraps exactly as the word does */
+:root[data-motion-ready][dir="rtl"]
+  :is([data-motion~="mark"] .ld-hl, .ld-hl[data-motion~="mark"])[data-t]::after {
+  white-space: normal;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  line-height: normal;
+  padding-inline: 0.06em;
+}
+
+/* ── Arabic display type: upright, no capitals; Latin digits ────────────────────────────────────── */
+[lang="ar"] :is(.pr-big, .pr-total, .ld-price-fig, .ld-stat-n, .ld-plan-n) {
+  font-style: normal;
+  text-transform: none;
+  letter-spacing: 0;
+}
+[lang="ar"] :is(.pr-big, .pr-total) {
+  font-family: var(--font-arabic-display);
+  font-weight: 800;
+}
+
+/* ── a plan's price on a card: "ابتداءً من" over the figure, "شهرياً" under it, so the four cards
+      line up whatever the figure's width (the Arabic figure is wider than the Latin display one) ── */
+[lang="ar"] .ld-plan .ld-price .ld-price-w {
+  flex-basis: 100%;
+}

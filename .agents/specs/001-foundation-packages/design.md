@@ -55,7 +55,7 @@ testable.
   `turbo run format:check lint typecheck test build && pnpm validate && pnpm ci:lint && pnpm ci:check && pnpm scaffold:check && pnpm agents:check && pnpm spec:lint && pnpm spec:status --check`.
   `pnpm validate` is `node tools/scripts/validate-repository.mjs` — the natural home for the
   new structure checks.
-- **No existing one-export check.** `.oxlintrc.json` carries `no-restricted-imports` for layer
+- **No existing one-export check.** `.oxlintrc.jsonc` carries `no-restricted-imports` for layer
   direction (ADR-0004) but nothing counting exports per file. Requirement 3 needs new tooling,
   not configuration.
 - **Sources for adoption — paths.** Both live OUTSIDE this repository, at

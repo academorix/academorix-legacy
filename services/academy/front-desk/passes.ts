@@ -6,13 +6,13 @@ import {
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { api, type Header, type Query } from "encore.dev/api";
 import { commerce, tenancy } from "~encore/clients";
 
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { announce, recordChange } from "../../lib/realtime/changes";
-import { guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { coded, guard } from "../../lib/errors";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { recordChanged } from "../../platform/live/events";
 import { idempotencyStore } from "./cache";
@@ -82,16 +82,31 @@ export const saveDayPassVenue = api(
   }): Promise<DayPassVenueViewWire> =>
     guard(async () => {
       const a = tenantCaller();
-      if (!req.name.trim()) throw APIError.invalidArgument("give the venue a name");
+      if (!req.name.trim())
+        throw coded.invalidArgument("front_desk_give_venue_name", "give the venue a name");
       if (!Number.isInteger(req.dailyCapacity) || req.dailyCapacity < 1)
-        throw APIError.invalidArgument("daily capacity must be a whole number of at least 1");
+        throw coded.invalidArgument(
+          "front_desk_daily_capacity_must_be_whole",
+          "daily capacity must be a whole number of at least 1",
+        );
       if (!Number.isInteger(req.priceMinor) || req.priceMinor < 0)
-        throw APIError.invalidArgument("price is a whole number of minor units");
+        throw coded.invalidArgument(
+          "front_desk_price_is_whole_number",
+          "price is a whole number of minor units",
+        );
       if (!/^[A-Z]{3}$/.test(req.currency))
-        throw APIError.invalidArgument("currency must be a 3-letter code");
+        throw coded.invalidArgument(
+          "front_desk_currency_must_be_3_letter",
+          "currency must be a 3-letter code",
+        );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "saveDayPassVenue", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "saveDayPassVenue",
+          key: req.idempotencyKey,
+        },
         async () => {
           const branch = await tenancy.resolveScope({ scopeId: req.branchScopeId });
           requirePermission(a, "visitors.manage", branch.path);
@@ -99,7 +114,7 @@ export const saveDayPassVenue = api(
           const day = await deskDay();
           return withTenant(orm, a, async (em) => {
             let v = req.id ? await em.findOne(VenueRow, { id: req.id as never }) : null;
-            if (req.id && !v) throw APIError.notFound("venue not found");
+            if (req.id && !v) throw coded.notFound("front_desk_venue_not_found", "venue not found");
             if (!v)
               v = em.create(VenueRow, {
                 id: newPublicId("dayPassVenue"),
@@ -230,19 +245,31 @@ export const sellDayPass = api(
       const a = tenantCaller();
       requirePermission(a, "visitors.manage", null);
       const names = req.holderNames.map((n) => n.trim());
-      if (names.some((n) => !n)) throw APIError.invalidArgument("give every pass a holder name");
+      if (names.some((n) => !n))
+        throw coded.invalidArgument(
+          "front_desk_give_every_pass_holder_name",
+          "give every pass a holder name",
+        );
       if (names.some((n) => /\d{5,}/.test(n.replace(/\s/g, ""))))
-        throw APIError.invalidArgument("just the holder's name — no phone or ID numbers");
+        throw coded.invalidArgument(
+          "front_desk_just_holder_s_name_no",
+          "just the holder's name — no phone or ID numbers",
+        );
       if (req.payerUserId) fromPublicId("user", req.payerUserId);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "sellDayPass", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "sellDayPass",
+          key: req.idempotencyKey,
+        },
         async () => {
           const day = await deskDay(req.validOn);
           const orm = await getOrm();
           const out = await withTenant(orm, a, async (em) => {
             const venue = await em.findOne(VenueRow, { id: req.venueId as never, active: true });
-            if (!venue) throw APIError.notFound("venue not found");
+            if (!venue) throw coded.notFound("front_desk_venue_not_found", "venue not found");
             requirePermission(a, "visitors.manage", venue.branchPath);
             await em.execute("select pg_advisory_xact_lock(hashtext(?))", [
               `daypass:${venue.id}:${req.validOn}`,
@@ -254,7 +281,7 @@ export const sellDayPass = api(
               quantity: names.length,
               today: day.today,
             });
-            if (why) throw APIError.failedPrecondition(why);
+            if (why) throw coded.failedPrecondition("front_desk_failed_precondition", why);
             const payer = req.payerUserId ?? (await walkInPayer(em, a.tenantID));
             // Commerce owns the money: one order, submitted at once (its tax, ledger and audit).
             const order = await commerce.createOrderEndpoint({
@@ -335,13 +362,18 @@ export const redeemDayPass = api(
       requireDeskOrVisitors(a, "scan day passes");
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "redeemDayPass", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "redeemDayPass",
+          key: req.idempotencyKey,
+        },
         async () => {
           const day = await deskDay();
           const orm = await getOrm();
           const { p, venue } = await withTenant(orm, a, async (em) => {
             const p = await em.findOne(PassRow, { id: req.passId as never });
-            if (!p) throw APIError.notFound("pass not found");
+            if (!p) throw coded.notFound("front_desk_pass_not_found", "pass not found");
             const venue = await em.findOne(VenueRow, { id: p.venueId as never });
             if (
               !venue ||
@@ -350,12 +382,12 @@ export const redeemDayPass = api(
                 can(a, "visitors.manage", venue.branchPath)
               )
             )
-              throw APIError.notFound("pass not found");
+              throw coded.notFound("front_desk_pass_not_found", "pass not found");
             const why = checkDayPassUse(
               { status: p.status as "valid", validOn: p.validOn },
               day.today,
             );
-            if (why) throw APIError.failedPrecondition(why);
+            if (why) throw coded.failedPrecondition("front_desk_failed_precondition", why);
             p.status = "used";
             p.usedAt = new Date();
             await em.flush();

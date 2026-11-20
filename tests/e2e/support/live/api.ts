@@ -116,6 +116,16 @@ export class LiveApi {
   post(path: string, data: JsonObject = {}): Promise<ApiResult> {
     return this.send("POST", path, data);
   }
+
+  /** A write with the key in the query (settings: `DELETE /settings/values?scope=…&key=…`). */
+  async remove(path: string, query?: Record<string, string | number>): Promise<ApiResult> {
+    const res = await this.ctx.fetch(`${API_URL}${path}`, {
+      method: "DELETE",
+      headers: this.headers(true),
+      params: query,
+    });
+    return this.finish(res);
+  }
 }
 
 /** Throws a readable error unless the call succeeded; returns the body. */

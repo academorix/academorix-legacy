@@ -1,10 +1,10 @@
 import { fromPublicId } from "@academorix/db";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 import { settings } from "~encore/clients";
 
 import { caller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { coded, guard } from "../../lib/errors";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
 import { db } from "./db";
 import { appearanceRules } from "./settings";
@@ -105,11 +105,16 @@ export const saveMyAppearance = api(
       // All checked before any write, so a refusal changes nothing.
       for (const f of changed) {
         const why = appearanceRules[f](req[f]);
-        if (why) throw APIError.invalidArgument(why);
+        if (why) throw coded.invalidArgument("identity_invalid_argument", why);
       }
       return idempotent(
         idempotencyStore,
-        { tenant: null, op: `saveMyAppearance:${a.userID}`, key: req.idempotencyKey },
+        {
+          tenant: null,
+          actor: idempotencyActor(a),
+          op: `saveMyAppearance:${a.userID}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           await moveLegacyRow(a.userID);
           // settings dedupes per (author, key, scope, Idempotency-Key): a retry after a partial

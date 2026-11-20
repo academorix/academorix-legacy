@@ -67,6 +67,11 @@ import LeadMessageEmail, {
   subject as leadMessageSubject,
   type LeadMessageEmailProps,
 } from "./emails/lead-message";
+import LeadAcknowledgedEmail, {
+  subject as leadAcknowledgedSubject,
+  type LeadAcknowledgedEmailProps,
+  type LeadAcknowledgedKind,
+} from "./emails/lead-acknowledged";
 import LeadReceivedEmail, {
   subject as leadReceivedSubject,
   type LeadReceivedEmailProps,
@@ -79,6 +84,10 @@ import MagicLinkEmail, {
   subject as magicLinkSubject,
   type MagicLinkEmailProps,
 } from "./emails/magic-link";
+import OperatorSignInEmail, {
+  subject as operatorSignInSubject,
+  type OperatorSignInEmailProps,
+} from "./emails/operator-sign-in";
 import OneTimeCodeEmail, {
   subject as oneTimeCodeSubject,
   type OneTimeCodeEmailProps,
@@ -178,6 +187,8 @@ export type {
   FactorChangedEmailProps,
   FamilyInviteEmailProps,
   IncidentReportEmailProps,
+  LeadAcknowledgedEmailProps,
+  LeadAcknowledgedKind,
   LeadMessageEmailProps,
   LeadReceivedEmailProps,
   MagicLinkEmailProps,
@@ -215,6 +226,7 @@ export {
   FactorChangedEmail,
   FamilyInviteEmail,
   IncidentReportEmail,
+  LeadAcknowledgedEmail,
   LeadMessageEmail,
   LeadReceivedEmail,
   MagicLinkEmail,
@@ -267,6 +279,7 @@ export interface EmailTemplates {
   "verify-email": VerifyEmailProps;
   "magic-link": MagicLinkEmailProps;
   "one-time-code": OneTimeCodeEmailProps;
+  "operator-sign-in": OperatorSignInEmailProps;
   "academy-invite": AcademyInviteEmailProps;
   "account-exists": AccountExistsEmailProps;
   "reset-password": ResetPasswordEmailProps;
@@ -280,6 +293,8 @@ export interface EmailTemplates {
   "data-export-ready": DataExportReadyEmailProps;
   // Website → the Academorix team inbox
   "lead-received": LeadReceivedEmailProps;
+  // Website → the visitor who sent a landing form (NL2)
+  "lead-acknowledged": LeadAcknowledgedEmailProps;
 }
 export type EmailTemplateName = keyof EmailTemplates;
 
@@ -310,6 +325,7 @@ export const EMAIL_TEMPLATES: { [K in EmailTemplateName]: Template<EmailTemplate
   "verify-email": VerifyEmail,
   "magic-link": MagicLinkEmail,
   "one-time-code": OneTimeCodeEmail,
+  "operator-sign-in": OperatorSignInEmail,
   "academy-invite": AcademyInviteEmail,
   "account-exists": AccountExistsEmail,
   "reset-password": ResetPasswordEmail,
@@ -322,6 +338,7 @@ export const EMAIL_TEMPLATES: { [K in EmailTemplateName]: Template<EmailTemplate
   "trial-reminder": TrialReminderEmail,
   "data-export-ready": DataExportReadyEmail,
   "lead-received": LeadReceivedEmail,
+  "lead-acknowledged": LeadAcknowledgedEmail,
 };
 
 /** Subject line per template, in the template's locale. */
@@ -349,6 +366,7 @@ export const SUBJECTS: { [K in EmailTemplateName]: (p: EmailTemplates[K]) => str
   "verify-email": verifyEmailSubject,
   "magic-link": magicLinkSubject,
   "one-time-code": oneTimeCodeSubject,
+  "operator-sign-in": operatorSignInSubject,
   "academy-invite": academyInviteSubject,
   "account-exists": accountExistsSubject,
   "reset-password": resetPasswordSubject,
@@ -361,6 +379,7 @@ export const SUBJECTS: { [K in EmailTemplateName]: (p: EmailTemplates[K]) => str
   "trial-reminder": trialReminderSubject,
   "data-export-ready": dataExportReadySubject,
   "lead-received": leadReceivedSubject,
+  "lead-acknowledged": leadAcknowledgedSubject,
 };
 
 export interface RenderedEmail {

@@ -6,13 +6,13 @@ import {
   startAuthorization,
   toStoredTokens,
 } from "@academorix/footbar";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 
 import type { AuthData } from "../../lib/auth-data";
 import { tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { guard, coded } from "../../lib/errors";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { sha256Hex } from "@academorix/backend-kit/token-crypto";
 import { allowedForAthlete, athleteAccess, requireForAthlete } from "./access";
 import { recordAudit, recordSystemAudit } from "./audit-publish";
@@ -179,21 +179,32 @@ export const connectFootbar = api(
       const a = tenantCaller();
       fromPublicId("athlete", req.athleteId);
       if (req.consent !== true)
-        throw APIError.invalidArgument("the data-sharing consent is required");
+        throw coded.invalidArgument(
+          "wearables_data_sharing_consent_is_required",
+          "the data-sharing consent is required",
+        );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "connectFootbar", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "connectFootbar",
+          key: req.idempotencyKey,
+        },
         async () => {
           const cfg = footbarConfig();
           if (!cfg.clientId || !cfg.redirectUri)
-            throw APIError.failedPrecondition("Footbar is not configured for this environment");
+            throw coded.failedPrecondition(
+              "wearables_footbar_is_not_configured_for_this_environment",
+              "Footbar is not configured for this environment",
+            );
           const orm = await getOrm();
           const now = new Date();
           const { connectionId, scopePath } = await withTenant(orm, a, async (em) => {
             const acc = await athleteAccess(em, req.athleteId);
             await requireForAthlete(a, "wearables.connect", acc);
             const why = checkCanConnect("footbar", acc.sports as SportKey[]);
-            if (why) throw APIError.failedPrecondition(why);
+            if (why) throw coded.failedPrecondition("wearables_connect_not_allowed_now", why);
             const consent = em.create(ConsentRow, {
               id: newPublicId("dataConsent") as never,
               tenantId: a.tenantID as never,
@@ -489,7 +500,7 @@ export const confirmFootbarConnect = api(
         toPublicId("athlete", s.athlete_id) !== req.athleteId ||
         toPublicId("user", s.user_id) !== a.userID
       )
-        throw APIError.notFound("connect attempt not found");
+        throw coded.notFound("wearables_connect_attempt_not_found", "connect attempt not found");
       return { ...(await view(a, req.athleteId)), outcome: s.outcome };
     }),
 );
@@ -510,7 +521,12 @@ export const disconnectFootbar = api(
       fromPublicId("athlete", req.athleteId);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "disconnectFootbar", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "disconnectFootbar",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const now = new Date();
@@ -521,7 +537,11 @@ export const disconnectFootbar = api(
               athleteId: req.athleteId as never,
               provider: "footbar",
             });
-            if (!c) throw APIError.notFound("no Footbar connection for this athlete");
+            if (!c)
+              throw coded.notFound(
+                "wearables_no_footbar_connection_for_this_athlete",
+                "no Footbar connection for this athlete",
+              );
             await purgeConnection(em, c, "Disconnected", now);
             if (!req.keepImported) {
               const ids = (await em.find(SessionRow, { connectionId: c.id as never })).map(

@@ -4,6 +4,7 @@ import { test } from "node:test";
 import {
   academyAttention,
   daysUntil,
+  healthDays,
   healthSignals,
   inviteCounts,
   leadCounts,
@@ -67,6 +68,42 @@ test("trials ending within a week come soonest first, ended ones included", () =
       ["late", 6],
     ],
   );
+});
+
+test("an academy with open safeguarding cases and no lead is listed first, as a danger", () => {
+  const items = academyAttention(
+    [
+      tenant("quiet"),
+      tenant("sus", { status: "suspended" }),
+      tenant("nolead", { noSafeguardingLead: true }),
+      tenant("unknown", { noSafeguardingLead: null }),
+      tenant("fine", { noSafeguardingLead: false }),
+    ],
+    [],
+    NOW,
+  );
+  assert.deepEqual(
+    items.map((i) => [i.tenantId, i.kind, i.severity]),
+    [
+      ["nolead", "no_safeguarding_lead", "danger"],
+      ["sus", "suspended", "danger"],
+    ],
+  );
+});
+
+test("no safeguarding lead never hides a suspended or past-due academy: both are listed, the lead first", () => {
+  const items = academyAttention(
+    [
+      tenant("both", { status: "suspended", noSafeguardingLead: true }),
+      tenant("late", { planStatus: "past_due", noSafeguardingLead: true }),
+    ],
+    [],
+    NOW,
+  );
+  const of = (id: string) => items.filter((i) => i.tenantId === id).map((i) => i.kind);
+  assert.deepEqual(of("both"), ["no_safeguarding_lead", "suspended"]);
+  assert.ok(of("late").includes("no_safeguarding_lead"));
+  assert.equal(new Set(items.map((i) => i.id)).size, items.length);
 });
 
 test("attention lists one reason per academy, serious first", () => {
@@ -238,5 +275,30 @@ test("usageRanking lists academies by athletes, skips unreported ones, and gives
       ["a", 0.5],
       ["e", 1],
     ],
+  );
+});
+
+test("health history: one entry per UTC day, oldest first; trouble, ok or no sample (I3)", () => {
+  const now = Date.parse("2026-11-11T15:00:00Z");
+  const ok = { platform: "operational", failedDeliveries: 0, overdueQueued: 0, failedJobs: 0 };
+  const days = healthDays(
+    [
+      { ...ok, sampledAt: "2026-11-11T13:00:00.000Z" },
+      { ...ok, sampledAt: "2026-11-11T14:00:00.000Z", failedDeliveries: 2 },
+      { ...ok, sampledAt: "2026-11-10T09:00:00.000Z" },
+      { ...ok, sampledAt: "2026-11-09T09:00:00.000Z", platform: "maintenance" },
+      { ...ok, sampledAt: "2026-11-01T09:00:00.000Z", failedJobs: 1 },
+    ],
+    now,
+    3,
+  );
+  assert.deepEqual(days, [
+    { day: "2026-11-09", state: "trouble", hours: 1, troubleHours: 1 },
+    { day: "2026-11-10", state: "ok", hours: 1, troubleHours: 0 },
+    { day: "2026-11-11", state: "trouble", hours: 2, troubleHours: 1 },
+  ]);
+  assert.equal(
+    healthDays([], now, 2).every((d) => d.state === "none"),
+    true,
   );
 });

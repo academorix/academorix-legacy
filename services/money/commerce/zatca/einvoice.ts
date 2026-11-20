@@ -1,3 +1,4 @@
+import { coded } from "../../../lib/errors";
 import {
   buildZatcaInvoice,
   ZATCA_FIRST_PIH,
@@ -6,7 +7,6 @@ import {
 } from "@academorix/domain";
 import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { APIError } from "encore.dev/api";
 import log from "encore.dev/log";
 import { randomUUID } from "node:crypto";
 
@@ -123,9 +123,15 @@ export async function onboard(
   environment: string;
 }> {
   if (!/^\d{6}$/.test(input.otp))
-    throw APIError.invalidArgument("Enter the 6-digit OTP from the Fatoora portal");
+    throw coded.invalidArgument(
+      "commerce_enter_6_digit_otp",
+      "Enter the 6-digit OTP from the Fatoora portal",
+    );
   if (!input.seller.vatNumber)
-    throw APIError.failedPrecondition("The entity needs its VAT number first");
+    throw coded.failedPrecondition(
+      "commerce_entity_needs_its_vat_number_first",
+      "The entity needs its VAT number first",
+    );
   const api = fatoora();
   const e = env();
   const { key, privateKeyPem } = newEgsKey();
@@ -149,7 +155,8 @@ export async function onboard(
   const compliance = await api.complianceCsid(csrForFatoora(csr), input.otp);
   const cCsid = csidOf(compliance.body);
   if (compliance.status !== 200 || !cCsid || !compliance.body.requestID)
-    throw APIError.failedPrecondition(
+    throw coded.failedPrecondition(
+      "commerce_zatca_onboarding_refused",
       `ZATCA refused the onboarding request: ${messagesOf(compliance.body).join("; ") || `HTTP ${compliance.status}`}`,
     );
   const signer = { key, cert: certFacts(certFromToken(cCsid.token)) };
@@ -159,14 +166,16 @@ export async function onboard(
     const status = r.body.validationResults?.status ?? (r.status === 200 ? "PASS" : "ERROR");
     checks.push({ document: s.document, status });
     if (status === "ERROR" || r.status >= 400)
-      throw APIError.failedPrecondition(
+      throw coded.failedPrecondition(
+        "commerce_zatca_compliance_check_failed",
         `ZATCA compliance check failed (${s.document}): ${messagesOf(r.body).join("; ") || `HTTP ${r.status}`}`,
       );
   }
   const prod = await api.productionCsid(cCsid, String(compliance.body.requestID));
   const pCsid = csidOf(prod.body);
   if (prod.status !== 200 || !pCsid)
-    throw APIError.failedPrecondition(
+    throw coded.failedPrecondition(
+      "commerce_zatca_production_csid_refused",
       `ZATCA didn't issue the production CSID: ${messagesOf(prod.body).join("; ") || `HTTP ${prod.status}`}`,
     );
   let expiresAt = "";

@@ -1,3 +1,4 @@
+import { isDataRegionId } from "./data-regions";
 import { REGISTRY_SPORTS, type SportKey } from "./sports";
 
 /*
@@ -48,6 +49,12 @@ export const RESERVED_WORKSPACE_SLUGS: ReadonlySet<string> = new Set([
   "go",
   "oauth",
   "ops",
+  // Internal sites behind Access on the staging apex (360.academorix.online, pitch.academorix.online).
+  "360",
+  "pitch",
+  // Self-hosted support, CRM and error tracking hosts (ADR 0044).
+  "crm",
+  "errors",
   "sandbox",
   // Academy website apexes (ADR-0021 §4): `<slug>.sites.academorix.com`, `<slug>.sites-staging.…`.
   "sites",
@@ -123,6 +130,9 @@ export function workspaceSlugProblem(slug: string): WorkspaceSlugProblem | null 
   if (!/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(slug)) return "invalid";
   // `<slug>-sandbox` is the sandbox host of `<slug>` (ADR 0014 §2), never a workspace of its own.
   if (slug.endsWith("-sandbox")) return "reserved";
+  // ADR 0046: a region id is never a workspace (`api.<region>.academorix.com` is that region's
+  // API host). The ids are shorter than a slug today; the check keeps it so.
+  if (isDataRegionId(slug)) return "reserved";
   return null;
 }
 

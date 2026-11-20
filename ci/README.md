@@ -26,6 +26,7 @@ so the "Version Packages" PR carries the lower budget; `--lock` after a build ti
 size (never raises it).
 `scripts/console-no-fixtures.mjs` — scans `apps/console/dist` for fixture/demo markers; chained onto the console `build` script, so every build (and the CI `build` check) fails on a hit.
 `scripts/check-query-keys.mjs` — ratchet against hand-written query keys (`queryKey: [...]`, `get/setQueryData([...])`) and `newIdempotencyKey()` outside `generated/` (row 14.7); today's sites are frozen in `scripts/query-keys-baseline.json`, which may only shrink (`--write` after moving a file onto generated hooks). Part of the api, console, mobile and operator `lint`.
+`scripts/check-migration-numbers.mjs` — every `migrations` folder under services/ has unique numbers (Encore refuses a duplicate for the whole app); in verify's repository checks. `scripts/check-migration-safety.mjs` — advisory, `pnpm repo:migration-safety [--base <ref>]`: one line per risky statement (drop, rename, type change, NOT NULL without default, UPDATE/DELETE, constraint or plain index on an existing table) in the migrations added or changed since the base; exit 1 only for an un-allowed DROP / RENAME (`-- migration-safety: allow <reason>` on the line above); not in CI yet.
 
 **App-owned vs manifest-owned config.** A file the tool also reads outside CI stays in the app and the
 platform only validates it: `wrangler.jsonc`, `open-next.config.ts`, `tests/e2e/playwright.config.ts`
@@ -57,7 +58,7 @@ Connect API key, Play service account) are uploaded to EAS by a human, not kept 
 2. Cloudflare API token from the `Academorix` account (Workers + DNS edit) and `CLOUDFLARE_ACCOUNT_ID`
    into Infisical `/ci` (`staging` and `prod`). The Workers (`academorix-web`, `academorix-web-staging`,
    `academorix-console`, `academorix-console-staging`) are created by the first deploy.
-3. Infisical: machine identity with **OIDC auth** trusting this repo (`repo:figentra/academorix:*`),
+3. Infisical: machine identity with **OIDC auth** trusting this repo (`repo:academorix@298895523/academorix-legacy@1394036842:*`),
    read access to `/ci`; set the repo variables `INFISICAL_IDENTITY_ID`, `INFISICAL_PROJECT_SLUG` (and `TURBO_TEAM`).
 4. GitHub environments: `production` (**required reviewer** — gates every production deploy) and
    `mobile-production` (**required reviewers** — the EAS Build approval gate). `staging` needs none.

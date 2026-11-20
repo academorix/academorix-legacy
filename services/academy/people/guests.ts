@@ -3,8 +3,8 @@ import { addDaysIso, isEmail } from "@academorix/domain";
 import { api, APIError, type Header } from "encore.dev/api";
 
 import { requirePermission, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { coded, guard } from "../../lib/errors";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { createAthleteFlow, type CreateAthleteRequest } from "./athletes";
 import { idempotencyStore } from "./cache";
 import { quickAddGuardian } from "./quick-add";
@@ -73,10 +73,20 @@ const todayIso = () => new Date().toISOString().slice(0, 10);
 export function guestWindow(validUntil: string | null | undefined, today: string): string {
   if (!validUntil) return addDaysIso(today, DEFAULT_GUEST_DAYS);
   if (!DAY.test(validUntil) || Number.isNaN(Date.parse(validUntil)))
-    throw APIError.invalidArgument("validUntil must be a date (YYYY-MM-DD)");
-  if (validUntil < today) throw APIError.invalidArgument("The visit can't end in the past");
+    throw coded.invalidArgument(
+      "people_validuntil_must_be_date_yyyy_mm_dd",
+      "validUntil must be a date (YYYY-MM-DD)",
+    );
+  if (validUntil < today)
+    throw coded.invalidArgument(
+      "people_visit_cannot_end_in_past",
+      "The visit can't end in the past",
+    );
   if (validUntil > addDaysIso(today, MAX_GUEST_DAYS))
-    throw APIError.invalidArgument(`A guest visit lasts at most ${MAX_GUEST_DAYS} days`);
+    throw coded.invalidArgument(
+      "people_guest_visit_lasts_at_most_days",
+      `A guest visit lasts at most ${MAX_GUEST_DAYS} days`,
+    );
   return validUntil;
 }
 
@@ -86,11 +96,18 @@ export const registerGuestAthlete = api(
     guard(async () => {
       const a = tenantCaller();
       const guardian = quickAddGuardian(req);
-      if (!isEmail(guardian.email)) throw APIError.invalidArgument("Enter a valid email");
+      if (!isEmail(guardian.email))
+        throw coded.invalidArgument("people_enter_valid_email", "Enter a valid email");
       if (!req.consent?.terms)
-        throw APIError.invalidArgument("The guardian must accept the visitor terms");
+        throw coded.invalidArgument(
+          "people_guardian_must_accept_visitor_terms",
+          "The guardian must accept the visitor terms",
+        );
       if (!VERSION.test(req.consent.version ?? ""))
-        throw APIError.invalidArgument("Record the consent text version the guardian accepted");
+        throw coded.invalidArgument(
+          "people_record_consent_text_version_guardian_accepted",
+          "Record the consent text version the guardian accepted",
+        );
       const validUntil = guestWindow(req.validUntil, todayIso());
       const full: CreateAthleteRequest = {
         idempotencyKey: req.idempotencyKey,
@@ -102,7 +119,12 @@ export const registerGuestAthlete = api(
       };
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "registerGuestAthlete", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "registerGuestAthlete",
+          key: req.idempotencyKey,
+        },
         async () => {
           const created = await createAthleteFlow(a, full);
           const athleteUuid = fromPublicId("athlete", created.athlete.id);

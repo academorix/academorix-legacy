@@ -1,4 +1,5 @@
 import { withTenant } from "@academorix/db";
+import { localDateIn, timezoneForCountry } from "@academorix/domain";
 import { beforeAll, describe, expect, it } from "vitest";
 import { commerce } from "~encore/clients";
 
@@ -54,7 +55,8 @@ describe("the export endpoint", () => {
   });
 
   it("finance.manage only; validates the period", async () => {
-    const day = new Date().toISOString().slice(0, 10);
+    // The issuer's local day (Asia/Dubai), not UTC's: from 20:00 UTC they differ.
+    const day = localDateIn(new Date(), timezoneForCountry("AE"));
     await expect(
       commerce.exportTaxDocuments(
         { idempotencyKey: idem(), from: day, to: day },
@@ -105,7 +107,8 @@ describe("the export endpoint", () => {
       { idempotencyKey: idem(), orderIds: [o.id], to: "cancelled" },
       { authData: W.owner },
     );
-    const day = new Date().toISOString().slice(0, 10);
+    // The issuer's local day (Asia/Dubai), not UTC's: from 20:00 UTC they differ.
+    const day = localDateIn(new Date(), timezoneForCountry("AE"));
     const key = idem();
     const r = await commerce.exportTaxDocuments(
       { idempotencyKey: key, from: day, to: day },

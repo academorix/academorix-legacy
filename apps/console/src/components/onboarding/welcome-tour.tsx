@@ -1,15 +1,16 @@
 import { useDismissals, useJourney, useOnboardingSummary } from "@academorix/api/react";
 import { TOUR_SKIPPED, tourDone } from "@academorix/domain";
 import { useActiveScope } from "@academorix/tenancy";
-import { ChevronLeft, ChevronRight, CircleQuestion, Magnifier, MapPin } from "@gravity-ui/icons";
-import { Button, Modal } from "@heroui/react";
-import { useEffect, useState, type ReactNode } from "react";
+import { Button } from "@heroui/react";
+import { useEffect, useState } from "react";
 import { useLocation } from "react-router";
 
 import { useMediaQuery } from "@/components/dashboard/crud/use-media-query";
 import { OPEN_HELP_EVENT, OPEN_PALETTE_EVENT, SHORTCUTS, ShortcutKbd } from "@/components/platform";
 import { useConsoleSession } from "@/lib/console-session";
 import { useT } from "@/lib/i18n";
+import { GuidePlayer } from "@/walkthroughs/guide-player";
+import type { PlayerStep } from "@/walkthroughs/guide-player-model";
 
 import { browserJourneyCache, journeyScope } from "./local-cache";
 import {
@@ -33,10 +34,11 @@ import {
 const modalOpen = () =>
   document.querySelector('[role="dialog"][aria-modal="true"], [role="alertdialog"]') !== null;
 
-const ICON: Record<TourStep, ReactNode> = {
-  scope: <MapPin aria-hidden className="size-8" />,
-  search: <Magnifier aria-hidden className="size-8" />,
-  help: <CircleQuestion aria-hidden className="size-8" />,
+/** Each step's header control (guide anchors, platform/guide-anchor.tsx). */
+const TOUR_ANCHOR: Record<TourStep, string> = {
+  scope: "header.scopeSwitcher",
+  search: "header.search",
+  help: "header.help",
 };
 
 export function WelcomeTour() {
@@ -81,8 +83,6 @@ export function WelcomeTour() {
   }, [allowed, index, progress.index]);
 
   if (index === null || steps.length === 0) return null;
-  const step = steps[Math.min(index, steps.length - 1)]!;
-  const last = index >= steps.length - 1;
 
   // Closing part-way is a skip; reaching the end (or trying a control) records the tour as seen.
   const record = (seen: boolean) => {
@@ -93,90 +93,60 @@ export function WelcomeTour() {
         ? journey.complete("tour", TOUR_SKIPPED)
         : journey.skip("tour"));
   };
-  const finish = () => record(false);
-  const next = () => {
-    void dismissals.dismiss(tourStepKey(step));
-    if (last) record(true);
-    else setIndex(index + 1);
-  };
   const tryIt = (event: string) => {
     record(true);
     window.setTimeout(() => window.dispatchEvent(new Event(event)), 150);
   };
 
+  // The one guide player: each step spotlights its header control (a centred bubble when the
+  // control isn't on screen), Back / Next / Skip, announced to screen readers.
+  const guide: PlayerStep[] = steps.map((s) => ({
+    kind: "spotlight",
+    path: null,
+    anchor: TOUR_ANCHOR[s],
+    title: t.dynamic(`console.welcome.${s}.title`, ""),
+    body: t.dynamic(`console.welcome.${s}.body`, ""),
+  }));
   return (
-    <Modal.Backdrop
-      isOpen
-      onOpenChange={(open) => {
-        if (!open) finish();
-      }}
-    >
-      <Modal.Container size="md">
-        <Modal.Dialog aria-label={t("console.welcome.label")} data-testid="welcome-tour">
-          <Modal.Header className="flex w-full items-center gap-3">
-            <div aria-hidden className="flex flex-1 gap-1">
-              {steps.map((s, i) => (
-                <span
-                  key={s}
-                  className={`h-1 flex-1 rounded-full ${i <= index ? "bg-mark" : "bg-separator"}`}
-                />
-              ))}
-            </div>
-            <span className="type-small shrink-0 text-muted tabular-nums">
-              {t("console.welcome.progress", { n: index + 1, total: steps.length })}
-            </span>
-            <Button size="sm" variant="ghost" onPress={finish}>
-              {t("console.welcome.skip")}
-            </Button>
-          </Modal.Header>
-          <Modal.Body className="flex flex-col gap-5">
-            <div
-              aria-hidden
-              className="grid aspect-[16/7] place-items-center rounded-2xl bg-surface-secondary text-mark"
-            >
-              {ICON[step]}
-            </div>
-            <div className="space-y-2" role="group">
-              <h2 className="type-title text-xl">
-                {t.dynamic(`console.welcome.${step}.title`, "")}
-              </h2>
-              <p className="text-muted">{t.dynamic(`console.welcome.${step}.body`, "")}</p>
-              {step === "search" ? (
-                <p className="type-small flex items-center gap-2 text-muted">
-                  <ShortcutKbd shortcut={SHORTCUTS.palette} />
-                </p>
-              ) : null}
-            </div>
-          </Modal.Body>
-          <Modal.Footer className="flex-wrap justify-between gap-2">
-            <Button
-              isDisabled={index === 0}
-              size="sm"
-              variant="secondary"
-              onPress={() => setIndex(Math.max(0, index - 1))}
-            >
-              <ChevronLeft aria-hidden className="size-4 rtl:-scale-x-100" />
-              {t("console.welcome.back")}
-            </Button>
-            <div className="flex flex-wrap items-center gap-2">
-              {step === "search" ? (
-                <Button size="sm" variant="ghost" onPress={() => tryIt(OPEN_PALETTE_EVENT)}>
-                  {t("console.welcome.search.try")}
-                </Button>
-              ) : null}
-              {step === "help" ? (
-                <Button size="sm" variant="ghost" onPress={() => tryIt(OPEN_HELP_EVENT)}>
-                  {t("console.welcome.help.try")}
-                </Button>
-              ) : null}
-              <Button size="sm" variant="primary" onPress={next}>
-                {last ? t("console.welcome.done") : t("console.welcome.next")}
-                {last ? null : <ChevronRight aria-hidden className="size-4 rtl:-scale-x-100" />}
+    <GuidePlayer
+      extra={(i) => {
+        const s = steps[i];
+        if (s === "search")
+          return (
+            <>
+              <ShortcutKbd decorative={false} shortcut={SHORTCUTS.palette} />
+              <Button size="sm" variant="ghost" onPress={() => tryIt(OPEN_PALETTE_EVENT)}>
+                {t("console.welcome.search.try")}
               </Button>
-            </div>
-          </Modal.Footer>
-        </Modal.Dialog>
-      </Modal.Container>
-    </Modal.Backdrop>
+            </>
+          );
+        if (s === "help")
+          return (
+            <Button size="sm" variant="ghost" onPress={() => tryIt(OPEN_HELP_EVENT)}>
+              {t("console.welcome.help.try")}
+            </Button>
+          );
+        return null;
+      }}
+      labels={{
+        back: t("console.welcome.back"),
+        next: t("console.welcome.next"),
+        done: t("console.welcome.done"),
+        later: t("console.welcome.skip"),
+        progress: (n, total) => t("console.welcome.progress", { n, total }),
+      }}
+      startIndex={Math.min(index, steps.length - 1)}
+      steps={guide}
+      testId="welcome-tour"
+      onEnd={(how, at) => {
+        if (how === "done") {
+          void dismissals.dismiss(tourStepKey(steps[at] ?? steps[steps.length - 1]!));
+          record(true);
+        } else record(false);
+      }}
+      onStep={(to, from) => {
+        if (to > from) void dismissals.dismiss(tourStepKey(steps[from]!));
+      }}
+    />
   );
 }

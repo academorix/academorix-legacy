@@ -26,6 +26,8 @@ export interface OperatorDirectoryEntry {
   trialEndsAt: string | null;
   /** ISO 3166-1 alpha-2 where a self-served academy is based; null when we provisioned it. */
   country: string | null;
+  /** The academy's home data region (ADR 0046): a registry id, e.g. `uae`. */
+  dataRegion: string;
   createdAt: string;
   branches: number | null;
   athletes: number | null;
@@ -64,6 +66,7 @@ export const operatorDirectory = api(
           planStatus: extra.plan?.status ?? null,
           trialEndsAt: extra.plan?.trialEndsAt?.toISOString() ?? null,
           country: t.country ?? null,
+          dataRegion: t.dataRegion,
           createdAt: t.createdAt.toISOString(),
           branches: extra.branches,
           athletes: extra.athletes,

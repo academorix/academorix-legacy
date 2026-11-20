@@ -1,9 +1,18 @@
 import { publicIdPk, publicIdRef, tenantColumns, tenantFilters } from "@academorix/db";
 import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
 
+import type { StoryCard, StoryConsentCheck, StoryMediaRef } from "@academorix/domain";
+
+import type { AssistantBlockWire, GuideWire } from "./blocks";
 import type { DraftChecks } from "./checks";
 
-/* assistant's tables: interest capture (migrations/1_assistant.up.sql), AI drafts + feedback (2_ai_drafts.up.sql). */
+/*
+ * assistant's tables: interest capture (migrations/1_assistant.up.sql), AI drafts + feedback
+ * (2_ai_drafts.up.sql), saved conversations (4_assistant_threads.up.sql), scheduled workflow
+ * opt-ins and runs (5_workflow_runs.up.sql), outside assistant consents (7_connector_grants.up.sql),
+ * saved AI guides (9_saved_guides.up.sql), Match Day reports (10_match_reports.up.sql) and auto
+ * story drafts (11_story_drafts.up.sql).
+ */
 
 const ts = () => p.datetime().columnType("timestamptz");
 
@@ -75,6 +84,220 @@ export const AiFeedbackRow = defineEntity({
   },
 });
 
-export const ENTITIES = [AssistantRequestRow, AssistantWaitlistRow, AiDraftRow, AiFeedbackRow];
+/** One saved chat thread, the owner's own (written only while `ai.threads` is on). */
+export const AssistantThreadRow = defineEntity({
+  name: "AssistantThreadRow",
+  tableName: "assistant_threads",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("aiThread"),
+    ...tenantColumns(),
+    userId: publicIdRef("user"),
+    title: p.text(),
+    /** question | model | user */
+    titleSource: p.text().default("question"),
+    createdAt: ts(),
+    updatedAt: ts(),
+    lastMessageAt: ts(),
+  },
+});
+
+/**
+ * One message of a thread: a question, a checked answer (with its resolved blocks and the tool
+ * names used), or a question-picker ask / answer. Anything but `done` keeps no text.
+ */
+export const AssistantMessageRow = defineEntity({
+  name: "AssistantMessageRow",
+  tableName: "assistant_messages",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("aiMessage"),
+    ...tenantColumns(),
+    threadId: publicIdRef("aiThread"),
+    userId: publicIdRef("user"),
+    /** user | assistant */
+    role: p.text(),
+    /** message | ask | answer */
+    kind: p.text().default("message"),
+    text: p.text().default(""),
+    blocks: p.json<AssistantBlockWire[]>().nullable(),
+    /** done | held | refused | failed | cancelled */
+    status: p.text(),
+    toolNames: p.array().columnType("text[]").defaultRaw("'{}'"),
+    draftId: publicIdRef("aiDraft").nullable(),
+    callId: publicIdRef("aiCall").nullable(),
+    createdAt: ts(),
+    /** The athletes (ath_…) whose records this message's turn read (C9: 6_message_athletes). */
+    athleteIds: p.array().columnType("text[]").defaultRaw("'{}'"),
+  },
+});
+
+/** A member asked for one scheduled AI workflow here (5_workflow_runs.up.sql). */
+export const AssistantWorkflowOptInRow = defineEntity({
+  name: "AssistantWorkflowOptInRow",
+  tableName: "assistant_workflow_optins",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("aiWorkflowOptIn"),
+    ...tenantColumns(),
+    userId: publicIdRef("user"),
+    /** coach_brief | family_weekly | term_report (12_term_report_optin) */
+    kind: p.text(),
+    /** en | ar | ru */
+    locale: p.text().default("en"),
+    createdAt: ts(),
+  },
+});
+
+/** One workflow run for one recipient and period: the idempotency record (ids and a reason only). */
+export const AssistantWorkflowRunRow = defineEntity({
+  name: "AssistantWorkflowRunRow",
+  tableName: "assistant_workflow_runs",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("aiWorkflowRun"),
+    ...tenantColumns(),
+    kind: p.text(),
+    subjectId: publicIdRef("user"),
+    periodKey: p.text(),
+    /** pending | sent | skipped | failed */
+    status: p.text(),
+    reason: p.text().nullable(),
+    draftId: publicIdRef("aiDraft").nullable(),
+    callId: publicIdRef("aiCall").nullable(),
+    createdAt: ts(),
+    updatedAt: ts(),
+  },
+});
+
+/** A member's consent for one outside assistant (7_connector_grants.up.sql; token stored hashed). */
+export const AssistantConnectorGrantRow = defineEntity({
+  name: "AssistantConnectorGrantRow",
+  tableName: "assistant_connector_grants",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("aiConnectorGrant"),
+    ...tenantColumns(),
+    userId: publicIdRef("user"),
+    clientId: p.text(),
+    clientName: p.text(),
+    /** ⊂ billing.read | bookings.with_confirmation */
+    scopes: p.array().columnType("text[]"),
+    /** SHA-256 hex of the connector token (the token itself is shown once, never stored). */
+    tokenHash: p.text(),
+    createdAt: ts(),
+    expiresAt: ts(),
+    lastUsedAt: ts().nullable(),
+    revokedAt: ts().nullable(),
+  },
+});
+
+export const AssistantSavedGuideRow = defineEntity({
+  name: "AssistantSavedGuideRow",
+  tableName: "assistant_saved_guides",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("aiSavedGuide"),
+    ...tenantColumns(),
+    /** console | mobile */
+    app: p.text(),
+    title: p.text(),
+    plan: p.json<GuideWire>(),
+    createdBy: publicIdRef("user").nullable(),
+    createdAt: ts(),
+    archivedAt: ts().nullable(),
+  },
+});
+
+/** Match Day M2 (10_match_reports.up.sql): one per-role match report; families read it only once a coach approved it. */
+export const MatchReportRow = defineEntity({
+  name: "MatchReportRow",
+  tableName: "match_report_drafts",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("matchReportDraft"),
+    ...tenantColumns(),
+    fixtureId: publicIdRef("fixture"),
+    teamId: publicIdRef("team"),
+    teamName: p.text(),
+    role: p.text(),
+    subjectAthleteId: publicIdRef("athlete").nullable(),
+    locale: p.text(),
+    draftId: publicIdRef("aiDraft").nullable(),
+    body: p.text(),
+    status: p.text(),
+    createdBy: publicIdRef("user"),
+    createdAt: ts(),
+    approvedBy: publicIdRef("user").nullable(),
+    approvedAt: ts().nullable(),
+    /** Fixed at approval (7 years if it concerns an under-18, else 2); the purge deletes at this time. */
+    retainUntil: ts().nullable(),
+    updatedAt: ts(),
+  },
+});
+
+/** Auto stories (plan ai-full-scope §17): one branded story draft (11_story_drafts.up.sql). */
+export const StoryDraftRow = defineEntity({
+  name: "StoryDraftRow",
+  tableName: "assistant_story_drafts",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("storyDraft"),
+    ...tenantColumns(),
+    triggerKind: p.text(),
+    dedupeKey: p.text().nullable(),
+    sourceRefs: p.json<StorySourceRefs>(),
+    fixtureId: publicIdRef("fixture").nullable(),
+    teamId: publicIdRef("team"),
+    teamName: p.text(),
+    scopePath: p.text(),
+    sportKey: p.text(),
+    template: p.text(),
+    frame: p.text(),
+    card: p.json<StoryCard>(),
+    mediaRefs: p.json<StoryMediaRef[]>(),
+    audience: p.text(),
+    captions: p.json<Record<string, string>>(),
+    captionSource: p.text(),
+    draftId: publicIdRef("aiDraft").nullable(),
+    taggedAthleteIds: p.array().columnType("text[]").defaultRaw("'{}'"),
+    consentCheck: p.json<StoryConsentCheck>(),
+    saveToHighlights: p.boolean(),
+    status: p.text(),
+    communityStoryId: p.text().nullable(),
+    createdBy: publicIdRef("user").nullable(),
+    decidedBy: publicIdRef("user").nullable(),
+    decidedAt: ts().nullable(),
+    createdAt: ts(),
+    updatedAt: ts(),
+  },
+});
+
+/** Ids only: where a story draft came from. */
+export interface StorySourceRefs {
+  fixtureId?: string | null;
+  eventId?: string | null;
+  awardId?: string | null;
+  drillId?: string | null;
+  milestone?: string | null;
+  /** The athlete an athlete story is about (milestone, result, player of the match). */
+  athleteId?: string | null;
+}
+
+export const ENTITIES = [
+  AssistantRequestRow,
+  AssistantWaitlistRow,
+  AiDraftRow,
+  AiFeedbackRow,
+  AssistantThreadRow,
+  AssistantMessageRow,
+  AssistantWorkflowOptInRow,
+  AssistantWorkflowRunRow,
+  AssistantConnectorGrantRow,
+  AssistantSavedGuideRow,
+  MatchReportRow,
+  StoryDraftRow,
+];
 
 export type AssistantRequest = InferEntity<typeof AssistantRequestRow>;
+export type StoryDraft = InferEntity<typeof StoryDraftRow>;

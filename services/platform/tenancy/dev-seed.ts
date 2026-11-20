@@ -1,5 +1,5 @@
 import { ACADEMORIX_ROLES, fromDomainRole, isTeamScopedConsoleRole } from "@academorix/iam";
-import { newPublicId, withGlobal, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
 import { ACADEMORIX_SCOPE_PRESETS } from "@academorix/domain";
 import { appMeta } from "encore.dev";
 import { api, APIError } from "encore.dev/api";
@@ -26,6 +26,7 @@ import {
   type DemoWorldResult,
 } from "./dev-seed-world";
 import { publishScope } from "./tree";
+import { coded } from "../../lib/errors";
 
 /*
  * Seed data, gated by the seed policy (services/lib/seed/policy.ts) against Encore's environment:
@@ -75,7 +76,8 @@ export function isDemoTenantRow(row: { flags: Record<string, boolean> | null }):
 
 /** Refuses (as not_found) a seed this environment must never load. */
 function assertSeedAllowed(kind: SeedKind): void {
-  if (!seedAllowed(appMeta().environment, kind)) throw APIError.notFound("not found");
+  if (!seedAllowed(appMeta().environment, kind))
+    throw coded.notFound("tenancy_not_found", "not found");
 }
 
 interface SeedRequest {
@@ -97,9 +99,13 @@ export const seed = api(
   // (staging seeds only through the key-protected POST /ops/seed-demo).
   { expose: true, auth: false, method: "POST", path: "/dev/seed", sensitive: true },
   async (req: SeedRequest): Promise<SeedResult> => {
-    if (!openDevSeedAllowed(appMeta().environment)) throw APIError.notFound("not found");
+    if (!openDevSeedAllowed(appMeta().environment))
+      throw coded.notFound("tenancy_not_found", "not found");
     if (req.demoPassword !== undefined && req.demoPassword.length < 12)
-      throw APIError.invalidArgument("demoPassword must be at least 12 characters");
+      throw coded.invalidArgument(
+        "tenancy_demopassword_must_be_at_least_12",
+        "demoPassword must be at least 12 characters",
+      );
     return seedDemoTenancy(
       { password: req.demoPassword ?? null, useDemoPasswordSecret: false },
       { coachCredentials: true },
@@ -150,7 +156,8 @@ export async function seedDemoTenancy(
   opts: SeedDemoTenancyOptions = {},
 ): Promise<SeedResult> {
   if (opts.review) {
-    if (!reviewSeedAllowed(appMeta().environment)) throw APIError.notFound("not found");
+    if (!reviewSeedAllowed(appMeta().environment))
+      throw coded.notFound("tenancy_not_found", "not found");
   } else assertSeedAllowed("demo");
   const world = opts.world ?? buildDemoWorld();
   const signInEmails = new Set(
@@ -287,8 +294,11 @@ export async function seedDemoTenancy(
     // guard (you can only give a restricted permission you hold) lets it recreate the demo
     // grants, restricted roles included (medical, dsl). The production guard is unchanged;
     // no real caller is ever built this way.
+    // One stable caller per academy: commerce hashes the caller into its idempotency check, so a
+    // resume that replays a key (the demo world's plans) from a new random caller is refused.
     const seeder = authAs({
       tenantID: tenantId,
+      userID: toPublicId("user", fromPublicId("tenant", tenantId)),
       grants: Object.keys(ACADEMORIX_ROLES).map((r) => grant(r, root.path)),
       name: "Dev seed",
     });
@@ -334,6 +344,10 @@ export async function seedDemoTenancy(
           await give(userId, consoleRole, path);
         }
         if (personas.includes("family")) await give(userId, "parent_guardian", root.path);
+        // An athlete with their own login (Zain, Maya): the `athlete` role, every permission of
+        // it `self`-conditioned, so the root grant reaches their own record only. Without it
+        // people's athlete reads answered them not_found (the mobile athlete screens).
+        if (personas.includes("athlete")) await give(userId, "athlete", root.path);
         // The demo DSL rota: a separate, restricted `dsl` grant (owner never implies it).
         if (DEMO_DSL_USER_IDS.includes(u.id)) await give(userId, "dsl", root.path);
         if (staff)
@@ -435,7 +449,10 @@ export const seedTestAcademy = api(
     if (!ownerRole) throw APIError.internal("no owner role");
     const ownerName = req.ownerName.trim();
     if (!ownerName || !req.ownerEmail.includes("@"))
-      throw APIError.invalidArgument("ownerEmail and ownerName are required");
+      throw coded.invalidArgument(
+        "tenancy_owneremail_and_ownername_are_required",
+        "ownerEmail and ownerName are required",
+      );
     const orm = await getOrm();
     const [given = ownerName, ...rest] = ownerName.split(/\s+/);
     const owner = await identity.createUser({

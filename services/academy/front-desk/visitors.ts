@@ -12,7 +12,7 @@ import {
   type VisitorPurpose,
 } from "@academorix/domain";
 import { newPublicId, withTenant } from "@academorix/db";
-import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { api, type Header, type Query } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
 import { error } from "encore.dev/log";
 import { identity } from "~encore/clients";
@@ -20,8 +20,8 @@ import { identity } from "~encore/clients";
 import type { AuthData } from "../../lib/auth-data";
 import { requirePermission, tenantCaller } from "../../lib/authz";
 import { announce, recordChange } from "../../lib/realtime/changes";
-import { guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { coded, guard } from "../../lib/errors";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { recordAudit, recordSystemAudit } from "./audit-publish";
 import { recordChanged } from "../../platform/live/events";
 import { idempotencyStore } from "./cache";
@@ -75,13 +75,17 @@ async function escortName(a: AuthData, userId: string): Promise<string> {
   if (userId === a.userID) return a.displayName;
   const { contacts } = await identity.contacts({ userIds: [userId] });
   const c = contacts[0];
-  if (!c) throw APIError.invalidArgument("choose a staff member to escort");
+  if (!c)
+    throw coded.invalidArgument(
+      "front_desk_choose_staff_member_to_escort",
+      "choose a staff member to escort",
+    );
   return c.name;
 }
 
 /** On site, today's and recent entries (within retention), escorts and the next badge. */
 export const visitorLog = api(
-  { expose: true, auth: true, method: "GET", path: "/front-desk/visitors" },
+  { expose: true, tags: ["safety-read"], auth: true, method: "GET", path: "/front-desk/visitors" },
   async (q: { date?: Query<"date"> }): Promise<VisitorLogWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -132,17 +136,28 @@ interface CheckInVisitorRequest {
 
 /** Sign a visitor in with the next free badge. `visitors.manage`. */
 export const checkInVisitor = api(
-  { expose: true, auth: true, method: "POST", path: "/front-desk/visitors" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/front-desk/visitors",
+    tags: ["safety-always"],
+  },
   async (req: CheckInVisitorRequest): Promise<VisitorViewWire> =>
     guard(async () => {
       const a = tenantCaller();
       requirePermission(a, "visitors.manage", null);
       const errors = validateVisitorDraft({ ...req, purpose: req.purpose as VisitorPurpose });
       const first = Object.values(errors)[0];
-      if (first) throw APIError.invalidArgument(first);
+      if (first) throw coded.invalidArgument("front_desk_invalid_argument", first);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "checkInVisitor", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "checkInVisitor",
+          key: req.idempotencyKey,
+        },
         async () => {
           const escort = req.escortUserId ?? null;
           const escortN = escort ? await escortName(a, escort) : null;
@@ -210,7 +225,7 @@ async function visitorWrite(
   const orm = await getOrm();
   return withTenant(orm, a, async (em) => {
     const v = await em.findOne(VisitorRow, { id: visitorId as never });
-    if (!v) throw APIError.notFound("visitor not found");
+    if (!v) throw coded.notFound("front_desk_visitor_not_found", "visitor not found");
     fn(v);
     await em.flush();
     return v;
@@ -219,7 +234,13 @@ async function visitorWrite(
 
 /** Sign a visitor out (once). `visitors.manage`. */
 export const checkOutVisitor = api(
-  { expose: true, auth: true, method: "PUT", path: "/front-desk/visitors/:visitorId/check-out" },
+  {
+    expose: true,
+    auth: true,
+    method: "PUT",
+    path: "/front-desk/visitors/:visitorId/check-out",
+    tags: ["safety-always"],
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     visitorId: string;
@@ -229,12 +250,17 @@ export const checkOutVisitor = api(
       requirePermission(a, "visitors.manage", null);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "checkOutVisitor", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "checkOutVisitor",
+          key: req.idempotencyKey,
+        },
         async () => {
           const now = new Date();
           const v = await visitorWrite(a, req.visitorId, (v) => {
             const why = checkVisitorCheckOut(entryOf(v), now.toISOString());
-            if (why) throw APIError.failedPrecondition(why);
+            if (why) throw coded.failedPrecondition("front_desk_failed_precondition", why);
             v.outAt = now;
           });
           await recordAudit(a, a.tenantID, {
@@ -257,7 +283,13 @@ export const checkOutVisitor = api(
 
 /** Assign (or clear) the staff escort of a visitor on site. `visitors.manage`. */
 export const assignVisitorEscort = api(
-  { expose: true, auth: true, method: "PUT", path: "/front-desk/visitors/:visitorId/escort" },
+  {
+    expose: true,
+    auth: true,
+    method: "PUT",
+    path: "/front-desk/visitors/:visitorId/escort",
+    tags: ["safety-always"],
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     visitorId: string;
@@ -268,12 +300,21 @@ export const assignVisitorEscort = api(
       requirePermission(a, "visitors.manage", null);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "assignVisitorEscort", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "assignVisitorEscort",
+          key: req.idempotencyKey,
+        },
         async () => {
           const name = req.escortUserId ? await escortName(a, req.escortUserId) : null;
           let before: string | null = null;
           const v = await visitorWrite(a, req.visitorId, (v) => {
-            if (v.outAt) throw APIError.failedPrecondition("this visitor has already signed out");
+            if (v.outAt)
+              throw coded.failedPrecondition(
+                "front_desk_this_visitor_has_already_signed_out",
+                "this visitor has already signed out",
+              );
             before = v.escortUserId ?? null;
             v.escortUserId = req.escortUserId;
             v.escortName = name;

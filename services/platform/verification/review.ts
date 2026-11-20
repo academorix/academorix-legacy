@@ -1,13 +1,15 @@
 import { fromPublicId, newPublicId, withGlobal, withTenant } from "@academorix/db";
 import { LockMode } from "@mikro-orm/core";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
+import { error as logError } from "encore.dev/log";
 import { support } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { caller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { coded, guard } from "../../lib/errors";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
+import { requireOperatorStepUp } from "../../lib/operator-authority";
 import { OPERATOR_FACTOR_REQUIRED, operatorFactorSatisfied } from "../../lib/support-access";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
@@ -50,10 +52,13 @@ import { publishChanges, reaggregateParents } from "./webhook";
 
 async function reviewer(): Promise<AuthData> {
   const a = caller();
-  if (a.operator !== true || a.actingFor) throw APIError.notFound("not found");
-  if (!operatorFactorSatisfied(a)) throw APIError.permissionDenied(OPERATOR_FACTOR_REQUIRED);
+  if (a.operator !== true || a.actingFor)
+    throw coded.notFound("verification_not_found", "not found");
+  if (!operatorFactorSatisfied(a))
+    throw coded.permissionDenied("verification_operator_factor_required", OPERATOR_FACTOR_REQUIRED);
   const { capabilities } = await support.operatorCapabilities({ userId: a.userID });
-  if (!capabilities.includes("verification_review")) throw APIError.notFound("not found");
+  if (!capabilities.includes("verification_review"))
+    throw coded.notFound("verification_not_found", "not found");
   return a;
 }
 
@@ -71,7 +76,10 @@ function caseId(id: string): string {
   try {
     fromPublicId("verificationCase", id);
   } catch {
-    throw APIError.invalidArgument("not a verification case id");
+    throw coded.invalidArgument(
+      "verification_not_verification_case_id",
+      "not a verification case id",
+    );
   }
   return id;
 }
@@ -122,7 +130,10 @@ export const reviewQueue = api(
       const limit = Math.min(Math.max(req.limit ?? 50, 1), 100);
       if (req.cursor) caseId(req.cursor);
       if (req.country !== undefined && !/^[A-Z]{2}$/.test(req.country))
-        throw APIError.invalidArgument("country must be an ISO 3166-1 alpha-2 code");
+        throw coded.invalidArgument(
+          "verification_country_must_be_iso_3166_1",
+          "country must be an ISO 3166-1 alpha-2 code",
+        );
       return withPrivileged(async (em) => {
         // UUIDv7 ids sort by creation: id order is "oldest first" (the SLA order).
         const rows = await em.find(
@@ -231,7 +242,7 @@ async function loadReviewCase(
   id: string,
 ): Promise<{ wire: ReviewCaseWire; rootPath: string }> {
   const c = await em.findOne(VerificationCaseRow, { id: id as never }, NO_TENANT_FILTER);
-  if (!c) throw APIError.notFound("verification case not found");
+  if (!c) throw coded.notFound("verification_case_not_found", "verification case not found");
   const [attempts, reviews] = await Promise.all([
     em.find(
       VerificationAttemptRow,
@@ -302,20 +313,34 @@ export const decideCase = api(
   async (req: DecisionRequest): Promise<ReviewCaseWire> =>
     guard(async () => {
       const a = await reviewer();
+      // A decision changes someone's verified status: a second factor proved in the last few
+      // minutes (`operator_step_up_required`; the Ops app confirms and sends the same request
+      // again with the same Idempotency-Key). Asked after the capability, before anything is read.
+      requireOperatorStepUp(a);
       const id = caseId(req.id);
-      if (!isReviewAction(req.action)) throw APIError.invalidArgument("unknown review action");
+      if (!isReviewAction(req.action))
+        throw coded.invalidArgument("verification_unknown_review_action", "unknown review action");
       const action = req.action;
       const notes = req.notes?.trim() || null;
       if (notes && notes.length > 500)
-        throw APIError.invalidArgument("notes must be at most 500 characters");
+        throw coded.invalidArgument(
+          "verification_notes_must_be_at_most_500",
+          "notes must be at most 500 characters",
+        );
       return idempotent(
         idempotencyStore,
-        { tenant: null, op: `review:${id}:${a.userID}`, key: req.idempotencyKey },
+        {
+          tenant: null,
+          actor: idempotencyActor(a),
+          op: `review:${id}:${a.userID}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const target = await withPrivileged((em) =>
             em.findOne(VerificationCaseRow, { id: id as never }, NO_TENANT_FILTER),
           );
-          if (!target) throw APIError.notFound("verification case not found");
+          if (!target)
+            throw coded.notFound("verification_case_not_found", "verification case not found");
           const tenantId = target.tenantId as string;
           const done = await withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
             // Locked: two reviewers deciding at once cannot both apply.
@@ -325,11 +350,15 @@ export const decideCase = api(
               { lockMode: LockMode.PESSIMISTIC_WRITE },
             );
             if ((c.subjectUserId as string | null) === a.userID)
-              throw APIError.permissionDenied("a reviewer cannot decide their own case");
+              throw coded.permissionDenied(
+                "verification_reviewer_cannot_decide_their_own_case",
+                "a reviewer cannot decide their own case",
+              );
             const from = c.status as CaseStatus;
             const outcome = reviewOutcome(from, action, req.reasonCode);
             if (!outcome)
-              throw APIError.failedPrecondition(
+              throw coded.failedPrecondition(
+                "verification_this_case_is_not_awaiting_review",
                 "this case is not awaiting review, or the reason code does not fit the action",
               );
             const now = new Date();
@@ -372,6 +401,27 @@ export const decideCase = api(
             ],
             idempotencyKey: req.idempotencyKey,
           });
+          // The operator trail too (ids, statuses and the reason code; never the notes). The
+          // decision and its audit record are committed, so a trail failure is logged, not thrown.
+          await support
+            .recordOperatorAction(
+              {
+                tenantId,
+                action: `verification_case.review_${action}`,
+                body: `Case ${id}: ${done.from} → ${done.to} (${req.reasonCode})`,
+                key: "verification_case.status",
+                before: done.from,
+                after: done.to,
+              },
+              { authData: a },
+            )
+            .catch((e: unknown) =>
+              logError("verification: review decision not in the operator trail", {
+                case: id,
+                operator: a.userID,
+                error: e instanceof Error ? e.name : "unknown",
+              }),
+            );
           await publishChanges(
             tenantId,
             done.parents,

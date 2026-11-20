@@ -92,6 +92,23 @@ export const OverrideHistoryRow = defineEntity({
   },
 });
 
+/** Global, append-only (trigger): every release-policy and platform-status change. */
+export const PlatformChangeHistoryRow = defineEntity({
+  name: "PlatformChangeHistoryRow",
+  tableName: "platform_change_history",
+  properties: {
+    id: p.uuid().primary(),
+    kind: p.text(),
+    subject: p.text(),
+    before: p.json<unknown>().nullable(),
+    after: p.json<unknown>(),
+    reason: p.text(),
+    actor: p.uuid(),
+    idempotencyKey: p.text().nullable(),
+    at: ts(),
+  },
+});
+
 export const ENTITIES = [
   ReleasePolicyRow,
   PlatformStatusRow,
@@ -99,6 +116,7 @@ export const ENTITIES = [
   FlagOverrideTenantRow,
   FlagOverrideUserRow,
   OverrideHistoryRow,
+  PlatformChangeHistoryRow,
 ];
 
 export type FlagOverrideTenantEntity = InferEntity<typeof FlagOverrideTenantRow>;

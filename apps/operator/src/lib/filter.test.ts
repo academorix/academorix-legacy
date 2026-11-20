@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { distinctSorted, matchesAcademy, matchesPlan, matchesText } from "./filter.ts";
+import {
+  distinctSorted,
+  matchesAcademy,
+  matchesPlan,
+  matchesRegion,
+  matchesText,
+} from "./filter.ts";
 
 test("plan filter: all, none (no plan record) or one plan id", () => {
   assert.equal(matchesPlan(null, "all"), true);
@@ -31,4 +37,10 @@ test("matches name or address, ignoring case and accents", () => {
   assert.equal(matchesAcademy("etoile", academy), true);
   assert.equal(matchesAcademy("FC", academy), true);
   assert.equal(matchesAcademy("kouta", academy), false);
+});
+
+test("the region filter keeps one data region, or every region", () => {
+  assert.equal(matchesRegion("uae", "all"), true);
+  assert.equal(matchesRegion("uae", "uae"), true);
+  assert.equal(matchesRegion("uae", "ksa"), false);
 });

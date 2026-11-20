@@ -1,16 +1,8 @@
-import type { AcademyPlanView } from "@academorix/api";
 import { useEffect } from "react";
 import { useSearchParams } from "react-router";
 
 import { notify } from "@/components/platform/notify";
 import { useI18n } from "@/lib/i18n";
-
-/** The view's price-book quote, in the shape `quotedPeriodMinor` takes. */
-export const pricingQuote = (v: AcademyPlanView) => ({
-  book: v.pricing.priceBook,
-  version: v.pricing.version,
-  currency: v.pricing.currency,
-});
 
 /**
  * Back from Stripe Checkout (`?checkout=done|cancelled`, set as the session's return URLs):

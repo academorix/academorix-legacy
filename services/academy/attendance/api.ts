@@ -1,12 +1,13 @@
 import { fromPublicId, toPublicId, withScope, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { api, APIError, type Header, type Query } from "encore.dev/api";
-import { people, scheduling } from "~encore/clients";
+import { api, type Header, type Query } from "encore.dev/api";
+import { people, scheduling, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { announce, recordChange } from "../../lib/realtime/changes";
+import { billingPausedNow } from "../../lib/billing-pause";
 import { allowedOn, hasRoleOn } from "../../lib/relations";
 import { recordAudit } from "./audit-publish";
 import { IdempotencyRow, MarkRow, RegisterRow, type Mark, type Register } from "./entities";
@@ -74,7 +75,58 @@ export interface AttendanceSheetWire {
   canConfirm: boolean;
   /** The caller may correct one mark on a submitted / confirmed register (`attendance.correct`). */
   canCorrect: boolean;
+  /**
+   * The session the register belongs to (on `GET /attendance/:eventId`): what the register screen
+   * otherwise reads from scheduling, so it works where that is closed (a suspended academy).
+   */
+  session?: RegisterSessionWire;
+  /** The attendance settings the register screen needs (on `GET /attendance/:eventId`). */
+  settings?: { defaultStatus: "rsvp" | "present" | "absent"; closeAfterHours: number };
 }
+
+export interface RegisterSessionWire {
+  eventId: string;
+  title: string;
+  kind: string;
+  status: string;
+  startsAt: string;
+  endsAt: string;
+  venue: string;
+  timeZone: string;
+  teamId: string;
+  teamName: string;
+}
+
+/** One of the caller's registers today (`GET /attendance/today`). */
+export interface TodayRegisterWire extends RegisterSessionWire {
+  /** The register's id (a register is keyed by its session). */
+  registerId: string;
+  state: string;
+  marked: number;
+  canTake: boolean;
+}
+
+const sessionWire = (s: Session): RegisterSessionWire => ({
+  eventId: s.event.id,
+  title: s.event.title,
+  kind: s.event.kind,
+  status: s.event.status,
+  startsAt: s.event.startsAt,
+  endsAt: s.event.endsAt,
+  venue: s.event.venue,
+  timeZone: s.timeZone,
+  teamId: s.team.id,
+  teamName: s.team.name,
+});
+
+/** The calendar day of `iso` in `timeZone` (YYYY-MM-DD). */
+const dayIn = (iso: string | Date, timeZone: string) =>
+  new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date(iso));
 
 type Session = Awaited<ReturnType<typeof scheduling.sessionInfo>>;
 
@@ -184,9 +236,13 @@ export async function durable<T>(
   key: string | undefined,
   write: (em: EntityManager) => Promise<T>,
 ): Promise<{ result: T; fresh: boolean }> {
-  if (!key) throw APIError.invalidArgument("Idempotency-Key header is required");
+  if (!key)
+    throw coded.invalidArgument("idempotency_key_required", "Idempotency-Key header is required");
   if (!KEY.test(key))
-    throw APIError.invalidArgument("Idempotency-Key must be 8–128 characters [A-Za-z0-9_.:-]");
+    throw coded.invalidArgument(
+      "idempotency_key_invalid",
+      "Idempotency-Key must be 8–128 characters [A-Za-z0-9_.:-]",
+    );
   const orm = await getOrm();
   return withTenant(orm, a, async (em) => {
     await em.execute("select pg_advisory_xact_lock(hashtext(?))", [
@@ -250,9 +306,15 @@ export async function ensureRegister(
 
 function checkOpen(s: Session) {
   if (s.event.status === "cancelled")
-    throw APIError.failedPrecondition("this session was cancelled");
+    throw coded.failedPrecondition(
+      "attendance_this_session_was_cancelled",
+      "this session was cancelled",
+    );
   if (Date.parse(s.event.startsAt) - OPENS_BEFORE_MS > Date.now())
-    throw APIError.failedPrecondition("attendance opens 30 minutes before the start");
+    throw coded.failedPrecondition(
+      "attendance_opens_30_minutes_before",
+      "attendance opens 30 minutes before the start",
+    );
 }
 
 /** `attendance.closeAfterHours` after the start the register closes for coaches; managers may still correct it. */
@@ -260,7 +322,8 @@ async function checkNotClosed(a: AuthData & { tenantID: string }, s: Session) {
   if (can(a, "events.manage", s.scopePath)) return;
   const hours = await closeAfterHours(a.tenantID);
   if (Date.now() > Date.parse(s.event.startsAt) + hours * 3_600_000)
-    throw APIError.failedPrecondition(
+    throw coded.failedPrecondition(
+      "attendance_closed_hours_after_start",
       `attendance closed ${hours} hours after the start; ask a manager to correct it`,
     );
 }
@@ -275,19 +338,31 @@ export interface MarkInput {
 
 function checkMark(m: MarkInput, roster: Set<string>) {
   if (!roster.has(m.athleteId))
-    throw APIError.invalidArgument("mark for an athlete not on this roster");
+    throw coded.invalidArgument(
+      "attendance_mark_for_athlete_not",
+      "mark for an athlete not on this roster",
+    );
   if (!(STATUSES as readonly string[]).includes(m.status))
-    throw APIError.invalidArgument("unknown attendance status");
+    throw coded.invalidArgument(
+      "attendance_unknown_attendance_status",
+      "unknown attendance status",
+    );
   if (m.method && !(METHODS as readonly string[]).includes(m.method))
-    throw APIError.invalidArgument("unknown method");
+    throw coded.invalidArgument("attendance_unknown_method", "unknown method");
   if (m.minutesLate !== undefined && m.minutesLate !== null) {
     if (m.status !== "late")
-      throw APIError.invalidArgument("minutes late only goes with a late mark");
+      throw coded.invalidArgument(
+        "attendance_minutes_late_only_goes",
+        "minutes late only goes with a late mark",
+      );
     if (!Number.isInteger(m.minutesLate) || m.minutesLate < 1 || m.minutesLate > 600)
-      throw APIError.invalidArgument("minutes late is 1–600");
+      throw coded.invalidArgument("attendance_minutes_late_is_1_600", "minutes late is 1–600");
   }
   if (m.note && m.note.length > 280)
-    throw APIError.invalidArgument("keep notes under 280 characters");
+    throw coded.invalidArgument(
+      "attendance_keep_notes_under_280_characters",
+      "keep notes under 280 characters",
+    );
 }
 
 /**
@@ -303,13 +378,21 @@ export function observedAtOrNow(
 ): Date {
   if (iso == null) return new Date(now);
   const t = Date.parse(iso);
-  if (Number.isNaN(t)) throw APIError.invalidArgument("observedAt must be an ISO date-time");
+  if (Number.isNaN(t))
+    throw coded.invalidArgument(
+      "attendance_observedat_must_be_iso_date_time",
+      "observedAt must be an ISO date-time",
+    );
   // A device clock that runs fast or slow (review F1): the device's own send time says by how
   // much, so shift its observation onto the server's clock before the cap.
   let skew = 0;
   if (sentAt != null) {
     const sent = Date.parse(sentAt);
-    if (Number.isNaN(sent)) throw APIError.invalidArgument("sentAt must be an ISO date-time");
+    if (Number.isNaN(sent))
+      throw coded.invalidArgument(
+        "attendance_sentat_must_be_iso_date_time",
+        "sentAt must be an ISO date-time",
+      );
     skew = now - sent;
   }
   return new Date(Math.min(t + skew, now));
@@ -390,6 +473,10 @@ async function publishOutcomes(
   source: "correction" | "register_edit",
 ) {
   const occurredAt = new Date().toISOString();
+  // D6: commerce bills a mark by the academy's pause state at the mark, read once per publish.
+  const billingPaused = outcomes.length
+    ? await billingPausedNow((r) => tenancy.planState(r), a.tenantID)
+    : undefined;
   for (const o of outcomes) {
     const base = {
       version: 1 as const,
@@ -404,6 +491,8 @@ async function publishOutcomes(
       chargeable: chargeable(o.status),
       revision: o.revision,
       occurredAt,
+      ...(billingPaused !== undefined ? { billingPaused } : {}),
+      sessionStartsAt: s.event.startsAt,
     };
     if (o.kind === "recorded") await attendanceRecorded.publish(base);
     else
@@ -526,19 +615,77 @@ async function detectAbsenceStreaks(
 
 /** The register for a session (pre-filled from RSVPs until the first save). */
 export const attendance = api(
-  { expose: true, auth: true, method: "GET", path: "/attendance/:eventId" },
+  { expose: true, tags: ["safety-read"], auth: true, method: "GET", path: "/attendance/:eventId" },
   async ({ eventId }: { eventId: string }): Promise<AttendanceSheetWire> =>
     guard(async () => {
       const a = tenantCaller();
       const s = await session(eventId).catch(() => {
-        throw APIError.notFound("session not found");
+        throw coded.notFound("attendance_session_not_found", "session not found");
       });
       // Read before the transaction: no settings call while a connection is held.
       const dflt = await attendanceDefaultStatus(a.tenantID, s.team.id);
       const acc = access(a, s);
-      if (!acc.view) throw APIError.notFound("session not found");
+      if (!acc.view) throw coded.notFound("attendance_session_not_found", "session not found");
+      const closeAfter = await closeAfterHours(a.tenantID);
       const orm = await getOrm();
-      return withTenant(orm, a, (em) => sheet(em, s, acc, dflt));
+      const out = await withTenant(orm, a, (em) => sheet(em, s, acc, dflt));
+      return {
+        ...out,
+        session: sessionWire(s),
+        settings: { defaultStatus: dflt, closeAfterHours: closeAfter },
+      };
+    }),
+);
+
+/**
+ * `GET /attendance/today` — the caller's registers today: the sessions starting today (in each
+ * session's own time zone) whose register they may take, with the register's state. What the
+ * coach's Today screen needs to open a register, without scheduling's event list (closed while an
+ * academy is suspended). Safety read.
+ */
+export const myRegistersToday = api(
+  { expose: true, tags: ["safety-read"], auth: true, method: "GET", path: "/attendance/today" },
+  async (): Promise<{ registers: TodayRegisterWire[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const now = Date.now();
+      // Today's sessions only (the academy's local day) and only under the caller's own grants:
+      // avoid loading a busy academy's unrelated sessions. The internal read pages every match.
+      const { sessions } = await scheduling.sessionsBetween({
+        from: new Date(now - 26 * 3_600_000).toISOString(),
+        to: new Date(now + 26 * 3_600_000).toISOString(),
+        startingToday: true,
+        mine: true,
+      });
+      const mine = sessions.filter(
+        (s) =>
+          s.event.status !== "cancelled" &&
+          dayIn(s.event.startsAt, s.timeZone) === dayIn(new Date(now), s.timeZone) &&
+          access(a, s).take,
+      );
+      if (!mine.length) return { registers: [] };
+      return withTenant(await getOrm(), a, async (em) => {
+        const ids = mine.map((s) => s.event.id);
+        const regs = new Map(
+          (await em.find(RegisterRow, { eventId: { $in: ids as never[] } })).map((r) => [
+            r.eventId as string,
+            r,
+          ]),
+        );
+        const marks = await em.find(MarkRow, { eventId: { $in: ids as never[] } });
+        return {
+          registers: mine.map((s) => {
+            const reg = regs.get(s.event.id);
+            return {
+              ...sessionWire(s),
+              registerId: s.event.id,
+              state: reg?.state ?? "draft",
+              marked: marks.filter((m) => m.eventId === s.event.id).length,
+              canTake: reg?.state !== "confirmed",
+            };
+          }),
+        };
+      });
     }),
 );
 
@@ -553,18 +700,28 @@ interface SaveRequest {
 
 /** Save marks (and optionally submit). A stale `version` is `aborted`; replays return the first result. */
 export const saveAttendance = api(
-  { expose: true, auth: true, method: "POST", path: "/attendance/:eventId" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/attendance/:eventId",
+    tags: ["safety-always"],
+  },
   async (req: SaveRequest): Promise<AttendanceSheetWire> =>
     guard(async () => {
       const a = tenantCaller();
       const s = await session(req.eventId).catch(() => {
-        throw APIError.notFound("session not found");
+        throw coded.notFound("attendance_session_not_found", "session not found");
       });
       // Read before the transaction: no settings call while a connection is held.
       const dflt = await attendanceDefaultStatus(a.tenantID, s.team.id);
       const acc = access(a, s);
-      if (!acc.view) throw APIError.notFound("session not found");
-      if (!acc.take) throw APIError.permissionDenied("only this team's coaches take attendance");
+      if (!acc.view) throw coded.notFound("attendance_session_not_found", "session not found");
+      if (!acc.take)
+        throw coded.permissionDenied(
+          "attendance_only_this_team_s_coaches_take",
+          "only this team's coaches take attendance",
+        );
       checkOpen(s);
       await checkNotClosed(a, s);
       const roster = new Set(s.roster.map((r) => r.athleteId));
@@ -578,9 +735,15 @@ export const saveAttendance = api(
           const reg = await ensureRegister(em, a, s);
           await em.flush();
           if (reg.state === "confirmed")
-            throw APIError.failedPrecondition("attendance is already confirmed");
+            throw coded.failedPrecondition(
+              "attendance_is_already_confirmed",
+              "attendance is already confirmed",
+            );
           if (reg.version !== req.version)
-            throw APIError.aborted("someone else updated this register — reload and try again");
+            throw coded.aborted(
+              "attendance_someone_else_updated_this_register_reload",
+              "someone else updated this register — reload and try again",
+            );
           const existing = new Map(
             (await em.find(MarkRow, { eventId: reg.eventId as never })).map((m) => [
               m.athleteId as string,
@@ -680,18 +843,28 @@ export function offlineConflict(
  * confirmed register is refused.
  */
 export const markAthlete = api(
-  { expose: true, auth: true, method: "POST", path: "/attendance/:eventId/marks" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/attendance/:eventId/marks",
+    tags: ["safety-always"],
+  },
   async (req: MarkRequest): Promise<AttendanceSheetWire> =>
     guard(async () => {
       const a = tenantCaller();
       const s = await session(req.eventId).catch(() => {
-        throw APIError.notFound("session not found");
+        throw coded.notFound("attendance_session_not_found", "session not found");
       });
       // Read before the transaction: no settings call while a connection is held.
       const dflt = await attendanceDefaultStatus(a.tenantID, s.team.id);
       const acc = access(a, s);
-      if (!acc.view) throw APIError.notFound("session not found");
-      if (!acc.take) throw APIError.permissionDenied("only this team's coaches take attendance");
+      if (!acc.view) throw coded.notFound("attendance_session_not_found", "session not found");
+      if (!acc.take)
+        throw coded.permissionDenied(
+          "attendance_only_this_team_s_coaches_take",
+          "only this team's coaches take attendance",
+        );
       checkOpen(s);
       await checkNotClosed(a, s);
       checkMark(req, new Set(s.roster.map((r) => r.athleteId)));
@@ -719,7 +892,10 @@ export const markAthlete = api(
         conflict = offlineConflict(current, req.status, offline, reg.state === "confirmed");
         if (conflict) return sheet(em, s, acc, dflt);
         if (reg.state === "confirmed")
-          throw APIError.failedPrecondition("attendance is already confirmed");
+          throw coded.failedPrecondition(
+            "attendance_is_already_confirmed",
+            "attendance is already confirmed",
+          );
         // Older and in agreement with the register: nothing to write.
         if (isStaleObservation(current, observed)) return sheet(em, s, acc, dflt);
         applyMark(em, a, reg, existing, req, observed);
@@ -770,17 +946,28 @@ export const rejectAttendance = api(
     guard(async () => {
       const a = tenantCaller();
       const s = await session(req.eventId).catch(() => {
-        throw APIError.notFound("session not found");
+        throw coded.notFound("attendance_session_not_found", "session not found");
       });
       // Read before the transaction: no settings call while a connection is held.
       const dflt = await attendanceDefaultStatus(a.tenantID, s.team.id);
       const acc = access(a, s);
-      if (!acc.view) throw APIError.notFound("session not found");
+      if (!acc.view) throw coded.notFound("attendance_session_not_found", "session not found");
       if (!acc.confirm)
-        throw APIError.permissionDenied("only the head coach or a manager sends a register back");
+        throw coded.permissionDenied(
+          "attendance_only_head_coach",
+          "only the head coach or a manager sends a register back",
+        );
       const reason = (req.reason ?? "").trim();
-      if (!reason) throw APIError.invalidArgument("say what needs correcting");
-      if (reason.length > 280) throw APIError.invalidArgument("keep the note under 280 characters");
+      if (!reason)
+        throw coded.invalidArgument(
+          "attendance_say_what_needs_correcting",
+          "say what needs correcting",
+        );
+      if (reason.length > 280)
+        throw coded.invalidArgument(
+          "attendance_keep_note_under_280_characters",
+          "keep the note under 280 characters",
+        );
       const { result, fresh } = await durable(
         a,
         "rejectAttendance",
@@ -788,9 +975,15 @@ export const rejectAttendance = api(
         async (em) => {
           const reg = await em.findOne(RegisterRow, { eventId: req.eventId as never });
           if (reg?.state === "confirmed")
-            throw APIError.failedPrecondition("a confirmed register cannot be sent back");
+            throw coded.failedPrecondition(
+              "attendance_confirmed_register_cannot_be_sent",
+              "a confirmed register cannot be sent back",
+            );
           if (!reg || reg.state !== "submitted")
-            throw APIError.failedPrecondition("only a submitted register can be sent back");
+            throw coded.failedPrecondition(
+              "attendance_only_submitted_register_can_be",
+              "only a submitted register can be sent back",
+            );
           const submittedBy = (reg.submittedBy as string | null) ?? null;
           const now = new Date();
           reg.state = "draft";
@@ -853,14 +1046,17 @@ export const lockAttendance = api(
     guard(async () => {
       const a = tenantCaller();
       const s = await session(req.eventId).catch(() => {
-        throw APIError.notFound("session not found");
+        throw coded.notFound("attendance_session_not_found", "session not found");
       });
       // Read before the transaction: no settings call while a connection is held.
       const dflt = await attendanceDefaultStatus(a.tenantID, s.team.id);
       const acc = access(a, s);
-      if (!acc.view) throw APIError.notFound("session not found");
+      if (!acc.view) throw coded.notFound("attendance_session_not_found", "session not found");
       if (!acc.confirm)
-        throw APIError.permissionDenied("only the head coach or a manager confirms attendance");
+        throw coded.permissionDenied(
+          "attendance_only_head_coach_or_2",
+          "only the head coach or a manager confirms attendance",
+        );
       const { result, fresh } = await durable(
         a,
         "lockAttendance",
@@ -868,7 +1064,10 @@ export const lockAttendance = api(
         async (em) => {
           const reg = await em.findOne(RegisterRow, { eventId: req.eventId as never });
           if (!reg || reg.state === "draft")
-            throw APIError.failedPrecondition("submit the register first");
+            throw coded.failedPrecondition(
+              "attendance_submit_register_first",
+              "submit the register first",
+            );
           if (reg.state !== "confirmed") {
             const now = new Date();
             reg.state = "confirmed";
@@ -914,37 +1113,54 @@ export const correctMark = api(
     auth: true,
     method: "POST",
     path: "/attendance/:eventId/marks/:athleteId/correct",
+    tags: ["safety-always"],
   },
   async (req: CorrectRequest): Promise<AttendanceSheetWire> =>
     guard(async () => {
       const a = tenantCaller();
       const s = await session(req.eventId).catch(() => {
-        throw APIError.notFound("session not found");
+        throw coded.notFound("attendance_session_not_found", "session not found");
       });
       // Read before the transaction: no settings call while a connection is held.
       const dflt = await attendanceDefaultStatus(a.tenantID, s.team.id);
       const acc = access(a, s);
-      if (!acc.view) throw APIError.notFound("session not found");
+      if (!acc.view) throw coded.notFound("attendance_session_not_found", "session not found");
       const obj = { type: "event", id: s.event.id, scopePath: s.scopePath, ownerIds: [s.team.id] };
       if (!allowedOn(a, "attendance.correct", obj))
-        throw APIError.permissionDenied("only the head coach or a manager corrects attendance");
+        throw coded.permissionDenied(
+          "attendance_only_head_coach_or_3",
+          "only the head coach or a manager corrects attendance",
+        );
       const reason = req.reason?.trim() ?? "";
       if (reason.length < 3 || reason.length > 280)
-        throw APIError.invalidArgument("give a reason for the correction (3–280 characters)");
+        throw coded.invalidArgument(
+          "attendance_give_reason_for_correction",
+          "give a reason for the correction (3–280 characters)",
+        );
       checkMark(req, new Set([req.athleteId]));
       let outcomes: Outcome[] = [];
       let previous = "";
       const { result, fresh } = await durable(a, "correctMark", req.idempotencyKey, async (em) => {
         const reg = await em.findOne(RegisterRow, { eventId: req.eventId as never });
         if (!reg || reg.state === "draft")
-          throw APIError.failedPrecondition("only a submitted register is corrected");
+          throw coded.failedPrecondition(
+            "attendance_only_submitted_register_is_corrected",
+            "only a submitted register is corrected",
+          );
         const mark = await em.findOne(MarkRow, {
           eventId: req.eventId as never,
           athleteId: req.athleteId as never,
         });
-        if (!mark) throw APIError.notFound("no mark for this athlete on this register");
+        if (!mark)
+          throw coded.notFound(
+            "attendance_no_mark_for_this_athlete",
+            "no mark for this athlete on this register",
+          );
         if (mark.status === req.status)
-          throw APIError.failedPrecondition("the mark already has this status");
+          throw coded.failedPrecondition(
+            "attendance_mark_already_has_this_status",
+            "the mark already has this status",
+          );
         previous = mark.status;
         const now = new Date();
         mark.status = req.status;
@@ -992,7 +1208,12 @@ export const correctMark = api(
  * isn't excused), whole percent; null when none recorded. Staff under their grants.
  */
 export const athleteAttendance = api(
-  { expose: true, auth: true, method: "GET", path: "/attendance/athletes/:athleteId" },
+  {
+    expose: true,
+    auth: true,
+    method: "GET",
+    path: "/attendance/athletes/:athleteId",
+  },
   async (req: {
     athleteId: string;
     from?: Query<"from">;
@@ -1009,7 +1230,7 @@ export const athleteAttendance = api(
         .athleteSummaries({ ids: [req.athleteId] })
         .then((r) => r.athletes.length > 0)
         .catch(() => false);
-      if (!found) throw APIError.notFound("athlete not found");
+      if (!found) throw coded.notFound("attendance_athlete_not_found", "athlete not found");
       const orm = await getOrm();
       return withScope(orm, a, async (em) => {
         const regs = await em.find(RegisterRow, {
@@ -1064,7 +1285,7 @@ export interface RegisterSummaryWire {
  * team) are answered — an unknown or out-of-reach id is simply absent (no register yet).
  */
 export const registerSummaries = api(
-  { expose: true, auth: true, method: "GET", path: "/attendance/registers" },
+  { expose: true, tags: ["safety-read"], auth: true, method: "GET", path: "/attendance/registers" },
   async (req: { eventIds: Query<string[]> }): Promise<{ registers: RegisterSummaryWire[] }> =>
     guard(async () => {
       const a = tenantCaller();

@@ -1,9 +1,9 @@
 import { newPublicId, withTenant } from "@academorix/db";
-import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { api, type Header, type Query } from "encore.dev/api";
 
 import { tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { guard, coded } from "../../lib/errors";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { recordChanged } from "../../platform/live/events";
 import { rootOf } from "./api-pathways";
@@ -106,7 +106,8 @@ async function page(
 ): Promise<{ items: CoachNoteWire[]; nextCursor: string | null }> {
   const limit = clampLimit(q.limit);
   const before = q.cursor ? new Date(q.cursor) : null;
-  if (before && Number.isNaN(before.getTime())) throw APIError.invalidArgument("Bad cursor");
+  if (before && Number.isNaN(before.getTime()))
+    throw coded.invalidArgument("development_bad_cursor", "Bad cursor");
   const rows = await em.find(
     CoachNoteRow,
     before ? { $and: [where, { createdAt: { $lt: before } }] } : where,
@@ -138,7 +139,8 @@ export const athleteNotes = api(
       return withTenant(orm, a, async (em) => {
         const v = await loadViewer(em, a);
         const ens = await activeEnrollments(em, [req.athleteId]);
-        if (!canSeeAthlete(v, req.athleteId, ens)) throw APIError.notFound("athlete not found");
+        if (!canSeeAthlete(v, req.athleteId, ens))
+          throw coded.notFound("development_athlete_not_found", "athlete not found");
         await athleteOr404(em, req.athleteId);
         const family = v.childIds.has(req.athleteId) || v.selfAthleteId === req.athleteId;
         // The teams this athlete has notes on (ended placements too), narrowed to the readable.
@@ -179,7 +181,8 @@ export const coachNotes = api(
         let teams: DevTeam[];
         if (req.teamId) {
           const t = await teamOr404(em, req.teamId);
-          if (!canReadTeam(a, t)) throw APIError.notFound("team not found");
+          if (!canReadTeam(a, t))
+            throw coded.notFound("development_team_not_found", "team not found");
           teams = [t];
         } else {
           const all = await em.find(DevTeamRow, {}, { filters: { scope: false } });
@@ -212,19 +215,29 @@ export const addCoachNote = api(
       const a = tenantCaller();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "addCoachNote", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "addCoachNote",
+          key: req.idempotencyKey,
+        },
         async () => {
           const why = validateNote(req.body ?? "", req.visibility);
-          if (why) throw APIError.invalidArgument(why);
+          if (why) throw coded.invalidArgument("development_api_notes_invalid_input", why);
           const orm = await getOrm();
           const out = await withTenant(orm, a, async (em) => {
             const team = await teamOr404(em, req.teamId);
-            if (!canReadTeam(a, team)) throw APIError.notFound("team not found");
+            if (!canReadTeam(a, team))
+              throw coded.notFound("development_team_not_found", "team not found");
             const ens = await activeEnrollments(em, [req.athleteId]);
             if (!ens.some((e) => e.teamId === team.id))
-              throw APIError.notFound("athlete not found on this team");
+              throw coded.notFound(
+                "development_athlete_not_found_on_this_team",
+                "athlete not found on this team",
+              );
             if (!canOnTeam(a, "playercard.assess", team))
-              throw APIError.permissionDenied(
+              throw coded.permissionDenied(
+                "development_only_owners_admins_and_this_team_s_2",
                 "Only owners, admins and this team's coaches can write notes",
               );
             const now = new Date();
@@ -266,18 +279,30 @@ export const setCoachNoteVisibility = api(
       const a = tenantCaller();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "setCoachNoteVisibility", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "setCoachNoteVisibility",
+          key: req.idempotencyKey,
+        },
         async () => {
           if (!(NOTE_VISIBILITIES as readonly string[]).includes(req.visibility))
-            throw APIError.invalidArgument("Visibility is coach_only or family");
+            throw coded.invalidArgument(
+              "development_visibility_is_coach_only_or_family",
+              "Visibility is coach_only or family",
+            );
           const orm = await getOrm();
           const out = await withTenant(orm, a, async (em) => {
             const n = await em.findOne(CoachNoteRow, { id: req.noteId as never });
-            if (!n) throw APIError.notFound("note not found");
+            if (!n) throw coded.notFound("development_note_not_found", "note not found");
             const team = await teamOr404(em, n.teamId);
-            if (!canReadTeam(a, team)) throw APIError.notFound("note not found");
+            if (!canReadTeam(a, team))
+              throw coded.notFound("development_note_not_found", "note not found");
             if (!mayShare(a, n, team))
-              throw APIError.permissionDenied("Only the author or this team's coaches can share");
+              throw coded.permissionDenied(
+                "development_only_author_or_this_team_s",
+                "Only the author or this team's coaches can share",
+              );
             const changed = n.visibility !== req.visibility;
             if (changed) {
               const now = new Date();

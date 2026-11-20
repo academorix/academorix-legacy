@@ -14,7 +14,7 @@ import { fromPublicId, withGlobal, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { warn } from "encore.dev/log";
 
-import { envConfig } from "../../lib/env-config";
+import { envConfig, type EnvName } from "../../lib/env-config";
 import { assertFakesAllowed } from "../../lib/provider-mode";
 import { getOrm } from "./orm";
 
@@ -25,10 +25,30 @@ import { getOrm } from "./orm";
  * read through `withGlobal`. An absent row is the built-in default; nothing is ever seeded.
  */
 
+/**
+ * The catalogue's environment for an environment configuration name (pure). `envConfig()` picks
+ * the name by Encore environment type as well as name (`selectEnvName`): `production` and
+ * `prod-aws` (type production) → production; `staging`, `staging-aws` and previews → staging;
+ * local and `encore test` → development.
+ */
+export function flagEnvFor(name: EnvName): AppEnv {
+  return name === "production" ? "production" : name === "staging" ? "staging" : "development";
+}
+
+let flagEnvOverride: AppEnv | null = null;
+
+/**
+ * Test seam (`encore test` and previews only): read the catalogue as this environment would, so
+ * a test can prove a production default (e.g. `ai.engine` off) end to end. `null` restores it.
+ */
+export function flagEnvForTest(env: AppEnv | null): void {
+  if (env) assertFakesAllowed("flagEnvForTest");
+  flagEnvOverride = env;
+}
+
 /** The catalogue's environment for this Encore environment (local / test → development). */
 export function flagEnv(): AppEnv {
-  const name = envConfig().name;
-  return name === "production" ? "production" : name === "staging" ? "staging" : "development";
+  return flagEnvOverride ?? flagEnvFor(envConfig().name);
 }
 
 type Overrides = Record<string, unknown>;
@@ -259,9 +279,61 @@ export async function listOverrides(
   }));
 }
 
-export async function writeReleasePolicy(p: ReleasePolicy & { actorUuid: string }): Promise<void> {
-  await withGlobal(await getOrm(), (em) =>
-    em.execute(
+/** What a release-policy / platform-status write needs for its history row. */
+interface ChangeMeta {
+  actorUuid: string;
+  reason: string;
+  idempotencyKey: string | null;
+  historyId: string;
+}
+
+async function appendPlatformChange(
+  em: EntityManager,
+  kind: "release_policy" | "platform_status",
+  subject: string,
+  before: unknown,
+  after: unknown,
+  m: ChangeMeta,
+): Promise<void> {
+  await em.execute(
+    `INSERT INTO platform_change_history (id, kind, subject, before, after, reason, actor,
+       idempotency_key, at)
+     VALUES (?, ?, ?, ?::jsonb, ?::jsonb, ?, ?, ?, now())`,
+    [
+      m.historyId,
+      kind,
+      subject,
+      before === null ? null : JSON.stringify(before),
+      JSON.stringify(after),
+      m.reason,
+      m.actorUuid,
+      m.idempotencyKey,
+    ],
+  );
+}
+
+/**
+ * Set one platform's release policy and append its history row in the same transaction.
+ * Returns the policy stored before (null = none: the permissive default applied).
+ */
+export async function writeReleasePolicy(
+  p: ReleasePolicy & ChangeMeta,
+): Promise<{ before: ReleasePolicy | null }> {
+  return withGlobal(await getOrm(), async (em) => {
+    const prev = await em.execute<PolicyRow[]>(
+      `SELECT platform, minimum_version, force_update_below, update_url FROM release_policies
+       WHERE platform = ? FOR UPDATE`,
+      [p.platform],
+    );
+    const before: ReleasePolicy | null = prev[0]
+      ? {
+          platform: p.platform,
+          minimumVersion: prev[0].minimum_version,
+          forceUpdateBelow: prev[0].force_update_below,
+          updateUrl: prev[0].update_url,
+        }
+      : null;
+    await em.execute(
       `INSERT INTO release_policies (platform, minimum_version, force_update_below, update_url,
          updated_by, updated_at)
        VALUES (?, ?, ?, ?, ?, now())
@@ -269,22 +341,118 @@ export async function writeReleasePolicy(p: ReleasePolicy & { actorUuid: string 
          force_update_below = EXCLUDED.force_update_below, update_url = EXCLUDED.update_url,
          updated_by = EXCLUDED.updated_by, updated_at = now()`,
       [p.platform, p.minimumVersion, p.forceUpdateBelow, p.updateUrl, p.actorUuid],
-    ),
-  );
+    );
+    const after: ReleasePolicy = {
+      platform: p.platform,
+      minimumVersion: p.minimumVersion,
+      forceUpdateBelow: p.forceUpdateBelow,
+      updateUrl: p.updateUrl,
+    };
+    await appendPlatformChange(em, "release_policy", p.platform, before, after, p);
+    return { before };
+  });
 }
 
+/** Set the platform status and append its history row in the same transaction. */
 export async function writePlatformStatus(
-  s: PlatformStatus & { actorUuid: string },
-): Promise<void> {
-  await withGlobal(await getOrm(), (em) =>
-    em.execute(
+  s: PlatformStatus & ChangeMeta,
+): Promise<{ before: PlatformStatus | null }> {
+  return withGlobal(await getOrm(), async (em) => {
+    const prev = await em.execute<
+      { state: string; message: string | null; until: Date | string | null }[]
+    >(`SELECT state, message, until FROM platform_status WHERE id = 1 FOR UPDATE`);
+    const before: PlatformStatus | null = prev[0]
+      ? {
+          state: prev[0].state === "maintenance" ? "maintenance" : "operational",
+          message: prev[0].message,
+          until: prev[0].until ? new Date(prev[0].until).toISOString() : null,
+        }
+      : null;
+    await em.execute(
       `INSERT INTO platform_status (id, state, message, until, updated_by, updated_at)
        VALUES (1, ?, ?, ?, ?, now())
        ON CONFLICT (id) DO UPDATE SET state = EXCLUDED.state, message = EXCLUDED.message,
          until = EXCLUDED.until, updated_by = EXCLUDED.updated_by, updated_at = now()`,
       [s.state, s.message, s.until, s.actorUuid],
-    ),
+    );
+    const after: PlatformStatus = { state: s.state, message: s.message, until: s.until };
+    await appendPlatformChange(em, "platform_status", "", before, after, s);
+    return { before };
+  });
+}
+
+// --- change history (operators only; internal.ts checks the Operator Flag) --------------------
+
+export interface ChangeHistoryRow {
+  id: string;
+  /** flag | release_policy | platform_status */
+  kind: string;
+  /** The flag key, `release.<platform>` or `platform.status`. */
+  key: string;
+  /** global | tenant | user for a flag; null otherwise. */
+  layer: string | null;
+  /** The academy (tenant layer) or account (user layer) uuid; null otherwise. */
+  subject: string | null;
+  before: unknown;
+  after: unknown;
+  reason: string;
+  actor: string;
+  at: string;
+}
+
+export interface ChangeHistoryFilter {
+  /** `flags` = override_history; `platform` = release policy + platform status. */
+  source: "flags" | "platform";
+  /** Exact key, or a prefix when it ends with `*`. */
+  key?: string | null;
+  tenantUuid?: string | null;
+  actorUuid?: string | null;
+  limit: number;
+}
+
+const likeEscape = (v: string) => v.replace(/[\\%_]/g, (c) => `\\${c}`);
+
+/** Newest first. Both tables are global and append-only; every filter is a bound parameter. */
+export async function changeHistory(f: ChangeHistoryFilter): Promise<ChangeHistoryRow[]> {
+  const where: string[] = [];
+  const args: unknown[] = [];
+  const keyExpr =
+    f.source === "flags"
+      ? "key"
+      : "(CASE kind WHEN 'release_policy' THEN 'release.' || subject ELSE 'platform.status' END)";
+  const key = f.key?.trim();
+  if (key) {
+    if (key.endsWith("*")) {
+      where.push(`${keyExpr} LIKE ? ESCAPE '\\'`);
+      args.push(`${likeEscape(key.slice(0, -1))}%`);
+    } else {
+      where.push(`${keyExpr} = ?`);
+      args.push(key);
+    }
+  }
+  if (f.actorUuid) {
+    where.push("actor = ?::uuid");
+    args.push(f.actorUuid);
+  }
+  if (f.tenantUuid) {
+    // Only a flag change can belong to an academy; the platform source has none.
+    if (f.source !== "flags") return [];
+    where.push("layer = 'tenant' AND subject = ?::uuid");
+    args.push(f.tenantUuid);
+  }
+  const cond = where.length ? `WHERE ${where.join(" AND ")}` : "";
+  const sql =
+    f.source === "flags"
+      ? `SELECT id::text AS id, 'flag' AS kind, key, layer, subject::text AS subject, before, after,
+           reason, actor::text AS actor, at
+         FROM override_history ${cond} ORDER BY at DESC, id DESC LIMIT ?`
+      : `SELECT id::text AS id, kind, ${keyExpr} AS key, NULL AS layer, NULL AS subject, before,
+           after, reason, actor::text AS actor, at
+         FROM platform_change_history ${cond} ORDER BY at DESC, id DESC LIMIT ?`;
+  const rows = await withGlobal(await getOrm(), (em) =>
+    em.execute<(Omit<ChangeHistoryRow, "at"> & { at: Date | string })[]>(sql, [...args, f.limit]),
   );
+  return rows.map((r) => ({ ...r, at: new Date(r.at).toISOString() }));
 }
 
 export const isPlatform = (p: string): p is ConfigPlatform =>

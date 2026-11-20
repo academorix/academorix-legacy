@@ -26,6 +26,7 @@ describe("GET /config/bootstrap", () => {
     await config.setReleasePolicy(
       {
         idempotencyKey: idem(),
+        reason: "config test: release policy",
         platform: "ios",
         minimumVersion: "0.0.0",
         forceUpdateBelow: "0.0.0",
@@ -34,7 +35,13 @@ describe("GET /config/bootstrap", () => {
       { authData: op },
     );
     await config.setPlatformStatus(
-      { idempotencyKey: idem(), state: "operational", message: null, until: null },
+      {
+        idempotencyKey: idem(),
+        reason: "config test: status change",
+        state: "operational",
+        message: null,
+        until: null,
+      },
       { authData: op },
     );
   });
@@ -80,6 +87,7 @@ describe("GET /config/bootstrap", () => {
     await config.setReleasePolicy(
       {
         idempotencyKey: idem(),
+        reason: "config test: release policy",
         platform: "ios",
         minimumVersion: "1.5.0",
         forceUpdateBelow: "1.2.0",
@@ -104,6 +112,7 @@ describe("GET /config/bootstrap", () => {
     await config.setPlatformStatus(
       {
         idempotencyKey: idem(),
+        reason: "config test: status change",
         state: "maintenance",
         message: "Back at 06:00",
         until: "2026-10-05T06:00:00Z",
@@ -124,6 +133,7 @@ describe("GET /config/bootstrap", () => {
       config.setReleasePolicy(
         {
           idempotencyKey: idem(),
+          reason: "config test: release policy",
           platform: "ios",
           minimumVersion: "x",
           forceUpdateBelow: "1",
@@ -134,7 +144,13 @@ describe("GET /config/bootstrap", () => {
     ).rejects.toMatchObject({ code: "invalid_argument" });
     await expect(
       config.setPlatformStatus(
-        { idempotencyKey: idem(), state: "operational", message: null, until: "soon" },
+        {
+          idempotencyKey: idem(),
+          reason: "config test: status change",
+          state: "operational",
+          message: null,
+          until: "soon",
+        },
         { authData: op },
       ),
     ).rejects.toMatchObject({ code: "invalid_argument" });

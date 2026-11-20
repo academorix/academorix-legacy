@@ -7,12 +7,28 @@
  *                    tokens, so its unlayered blocks win over both.
  *   css/native.css — Uniwind + HeroUI Native (mobile): `--color-<role>` per `@variant` (what the
  *                    runtime updates) and each HeroUI `--<role>` pointed at it.
+ *   css/roles.css  — the console and Ops only, straight after theme.css: the four corner roles, the
+ *                    one field look (1 px edge) and the component layer that gives every HeroUI and
+ *                    HeroUI Pro part its corner by role.
  */
 
 import { BASELINE_DECLARED } from "../core/baseline";
 import { completeDerived } from "../core/derive";
-import { BASE_RADIUS, FIELD_CHROME } from "../core/semantic";
+import {
+  AVATAR_RADIUS,
+  BASE_RADIUS,
+  DARK_SHADOWS,
+  FIELD_CHROME,
+  FIELD_LOOK,
+  RADIUS_ROLES,
+} from "../core/semantic";
 import { TOKEN_NAMES, type ColorMode } from "../core/tokens";
+import {
+  HEROUI_PRO_RADIUS_RULES,
+  HEROUI_RADIUS_RULES,
+  type RadiusRole,
+  type RoleRule,
+} from "./radius-role-map";
 
 /** Same as compute's `baselineTokens` (kept import-light so the build script runs on plain node). */
 const baselineTokens = (mode: ColorMode) => completeDerived(BASELINE_DECLARED[mode], mode);
@@ -39,6 +55,7 @@ export function renderWebThemeCss(): string {
       `  --radius: ${BASE_RADIUS.radius};`,
       `  --field-radius: ${BASE_RADIUS.fieldRadius};`,
       ...Object.entries(FIELD_CHROME).map(([k, v]) => `  --${k}: ${v};`),
+      ...(mode === "dark" ? Object.entries(DARK_SHADOWS).map(([k, v]) => `  --${k}: ${v};`) : []),
     ];
     return `${WEB_SELECTORS[mode]} {\n${lines.join("\n")}\n}\n`;
   });
@@ -66,5 +83,119 @@ export function renderNativeThemeCss(): string {
 ${MODES.map(variant).join("\n\n")}
   }
 }
+`;
+}
+
+/** The corner each role draws, as the declaration value of the component layer. */
+const ROLE_VALUE: Record<Exclude<RadiusRole, "field" | "shipped">, string> = {
+  mark: "var(--radius-mark)",
+  control: "var(--radius)",
+  surface: "var(--radius-surface-size)",
+  pill: "var(--radius-pill)",
+  avatar: AVATAR_RADIUS,
+};
+
+/** `radius` = all four corners; anything else is a logical or physical corner name. */
+const cornerProperty = (corner: string) =>
+  corner === "radius" ? "border-radius" : `border-${corner}-radius`;
+
+/**
+ * The rules of the component layer, in the order HeroUI wrote them (a later rule of the same
+ * specificity wins, and HeroUI's own zero-corner rules for a joined edge are more specific, so the
+ * order must stay). Neighbours with the same role and corners share one rule.
+ */
+function componentRules(rules: readonly RoleRule[]): string[] {
+  const out: { role: RadiusRole; corners: string; selectors: string[] }[] = [];
+  for (const [role, corners, selector] of rules) {
+    if (role === "field" || role === "shipped") continue;
+    const last = out[out.length - 1];
+    if (last && last.role === role && last.corners === corners) last.selectors.push(selector);
+    else out.push({ role, corners, selectors: [selector] });
+  }
+  return out.map(({ role, corners, selectors }) => {
+    const value = ROLE_VALUE[role as keyof typeof ROLE_VALUE];
+    const body = corners
+      .split(" ")
+      .map((c) => `${cornerProperty(c)}: ${value};`)
+      .join(" ");
+    return `  ${selectors.join(",\n  ")} {\n    ${body.replaceAll("; ", ";\n    ")}\n  }`;
+  });
+}
+
+/** Parts that draw the field edge: the structure rules (box and block padding) apply to them. */
+const FIELD_PARTS = [
+  ".input",
+  ".textarea",
+  ".select__trigger",
+  ".autocomplete__trigger",
+  ".input-group",
+  ".number-field__group",
+  ".search-field__group",
+  ".date-input-group",
+  ".color-input-group",
+  ".input-otp__slot",
+];
+
+/** Parts whose height is their padding plus one line: the edge must come out of the padding. */
+const PADDED_FIELD_PARTS = [".input", ".textarea", ".select__trigger", ".autocomplete__trigger"];
+
+/**
+ * css/roles.css: for the console and Ops, three blocks in this order.
+ *   1. Tokens: the corner roles, the field edge width and the field fill, which is the card's own
+ *      colour (`var(--surface)`, so an academy's field follows its own surface). The edge colours
+ *      come from css/theme.css and the run time.
+ *   2. The scale: HeroUI's eight Tailwind steps folded onto the roles by nearest value (2, 4 and 6
+ *      stay, 8 to 32 become 6), and `rounded-control` / `rounded-surface` for screens.
+ *   3. The component layer: each HeroUI and HeroUI Pro part's corner by role, and the two
+ *      structure rules of the field edge. HeroUI's and Pro's rules sit in the same layer and come
+ *      earlier, so these win by order.
+ */
+export function renderWebRolesCss(): string {
+  const everyMode = ':root,\n.light,\n.dark,\n[data-theme="light"],\n[data-theme="dark"]';
+  const tokens = [
+    `${everyMode} {`,
+    `  --radius-mark: ${RADIUS_ROLES.mark};`,
+    `  --radius: ${RADIUS_ROLES.control};`,
+    `  --field-radius: var(--radius);`,
+    `  --radius-surface-size: ${RADIUS_ROLES.surface};`,
+    `  --radius-pill: ${RADIUS_ROLES.pill};`,
+    ...Object.entries(FIELD_LOOK).map(([k, v]) => `  --${k}: ${v};`),
+    `}`,
+  ].join("\n");
+
+  const scale = `@theme inline {
+  --radius-control: var(--radius);
+  --radius-surface: var(--radius-surface-size);
+  --radius-xs: var(--radius-mark);
+  --radius-sm: var(--radius);
+  --radius-md: var(--radius-surface-size);
+  --radius-lg: var(--radius-surface-size);
+  --radius-xl: var(--radius-surface-size);
+  --radius-2xl: var(--radius-surface-size);
+  --radius-3xl: var(--radius-surface-size);
+  --radius-4xl: var(--radius-surface-size);
+}`;
+
+  const structure = [
+    `  ${FIELD_PARTS.join(",\n  ")} {\n    box-sizing: border-box;\n  }`,
+    `  ${PADDED_FIELD_PARTS.join(",\n  ")} {\n    padding-block: calc(var(--spacing, 0.25rem) * 2 - var(--field-border-width));\n  }`,
+  ];
+  const layer = `@layer components {
+  /* HeroUI (@heroui/styles 3.2.6) */
+${componentRules(HEROUI_RADIUS_RULES).join("\n")}
+
+  /* HeroUI Pro (@heroui-pro/react 1.0.0-beta.10) */
+${componentRules(HEROUI_PRO_RADIUS_RULES).join("\n")}
+
+  /* The field edge: border box, and the edge comes out of the block padding so a field keeps the height of a button beside it. */
+${structure.join("\n")}
+}`;
+
+  return `${HEADER("Corner roles, the one field look and the component layer for the console and Ops.")}
+${tokens}
+
+${scale}
+
+${layer}
 `;
 }

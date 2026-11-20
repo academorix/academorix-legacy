@@ -13,6 +13,7 @@ export { apiCoverage, type Backing, type CoverageReport, type CoverageRow } from
 export { HttpApiError, isReportableError, toApiError } from "./errors";
 export { clampLimit, collectAll, pages, MAX_PAGE_SIZE, type CursorPage } from "./pagination";
 export { backoffMs, retryAfterMs, retryingFetch, type RetryOptions, type UrlFetch } from "./retry";
+export { stepUpFetch, type StepUpOptions } from "./step-up";
 export {
   DEFAULT_HTTP_SERVICES,
   HTTP_ROUTES,
@@ -31,6 +32,13 @@ export {
   type LiveChangeOp,
 } from "./live-changes";
 export {
+  createCommunityFeed,
+  parseCommunityFrame,
+  type CommunityEvent,
+  type CommunityFeed,
+  type CommunityListener,
+} from "./community-stream";
+export {
   createMessagingFeed,
   parseMessagingFrame,
   type MessagingEvent,
@@ -42,6 +50,9 @@ export {
   type AssistantChat,
   type AssistantChatAsk,
   type AssistantChatHandlers,
+  type AssistantTurn,
+  type AssistantTurnHandlers,
+  type AssistantTurnStart,
 } from "./assistant-chat";
 export {
   createRealtime,

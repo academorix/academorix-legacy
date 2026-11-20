@@ -53,6 +53,17 @@ describe("resetPerUserState (sign-out / account switch)", () => {
     expect(wipeOfflineQueue).toHaveBeenCalledTimes(1);
   });
 
+  it("wipes Match Day's queues when asked (sign-out), even after the offline queue fails", async () => {
+    const wipeMatchQueues = vi.fn(async () => 2);
+    await resetPerUserState({
+      forgetApiState: () => undefined,
+      queryClient: new QueryClient(),
+      wipeOfflineQueue: () => Promise.reject(new Error("no sqlite")),
+      wipeMatchQueues,
+    });
+    expect(wipeMatchQueues).toHaveBeenCalledTimes(1);
+  });
+
   it("still clears the cache when a cleanup step fails", async () => {
     const qc = new QueryClient();
     qc.setQueryData(["me"], { user: { id: "usr_a" } });

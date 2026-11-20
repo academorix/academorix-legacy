@@ -46,7 +46,7 @@ export function SessionMarks({ session }: { session: BoardSession }) {
   return (
     <span className="inline-flex shrink-0 items-center gap-0.5">
       {session.series ? (
-        <ArrowsRotateRight aria-label={session.series.label} className="size-3 opacity-70" />
+        <ArrowsRotateRight aria-label={session.series.label} className="size-3 text-muted" />
       ) : null}
       {block ? (
         <CircleExclamation
@@ -65,16 +65,22 @@ export function SessionMarks({ session }: { session: BoardSession }) {
   );
 }
 
+/*
+ * Text colours are theme tokens, never opacity or the sport colour: Pro paints an unconfirmed
+ * event's text in its accent on a bare column (2.3–3.0:1 in light), and dimming by opacity drops
+ * it further. `foreground` / `muted` reach AA on the 15% sport tint and on the page in both modes;
+ * the dashed edge still says "unconfirmed".
+ */
 function EventBody({ session, timeZone }: { session: BoardSession; timeZone: string }) {
   return (
     <span className="flex h-full min-w-0 flex-col" data-session-id={session.eventId}>
       <span className="flex min-w-0 items-center gap-1">
-        <span className="bidi-name truncate type-caption font-semibold" dir="auto">
+        <span className="bidi-name truncate type-caption font-semibold text-foreground" dir="auto">
           {session.teamName}
         </span>
         <SessionMarks session={session} />
       </span>
-      <span className="bidi-name truncate text-[11px] opacity-80" dir="auto">
+      <span className="bidi-name truncate text-[11px] text-muted" dir="auto">
         {formatClock(session.start, timeZone)} · {session.venue}
       </span>
     </span>
@@ -214,12 +220,14 @@ export function AgendaBoard({
                       const s = byId.get(e.id);
                       return (
                         <Agenda.MonthEvent key={e.id} event={e}>
+                          {/* Pro paints month text in the sport colour (2.4–3.5:1 in light):
+                              tokens here, like the week board's EventBody. */}
                           {s ? (
                             <span
-                              className="flex min-w-0 items-center gap-1"
+                              className="flex min-w-0 items-center gap-1 text-foreground"
                               data-session-id={s.eventId}
                             >
-                              <span className="type-data shrink-0 opacity-70">
+                              <span className="type-data shrink-0 text-muted">
                                 {formatClock(s.start, board.timeZone)}
                               </span>
                               <span className="bidi-name truncate" dir="auto">
@@ -228,7 +236,7 @@ export function AgendaBoard({
                               <SessionMarks session={s} />
                             </span>
                           ) : (
-                            e.title
+                            <span className="text-foreground">{e.title}</span>
                           )}
                         </Agenda.MonthEvent>
                       );

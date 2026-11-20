@@ -15,10 +15,10 @@ Task 5.3 (Ledger Writer/Reader) is the first task producing something runnable: 
 ## Tasks
 
 - [ ] 1. Establish the Vellum Platform package structure and dependency surface
-  - [ ] 1.1 Create `packages/platform/sdlc/` with `package.json` (name `@stackra/sdlc`, version `0.1.0`, `tier:service` tag), `tsconfig.json` (extends root, `composite: true`), `turbo.json` (declares `tier:service`, empty pipeline), `src/index.ts` (empty barrel), and `.gitignore` for `node_modules/` and `dist/` — the skeleton the engine will fill _Requirements: 1.1, 1.3_
+  - [ ] 1.1 Create `packages/platform/sdlc/` with `package.json` (name `@stackra/sdlc`, version `0.1.0`, `tier:service` tag), `tsconfig.json` (extends root, `composite: true`), `turbo.jsonc` (declares `tier:service`, empty pipeline), `src/index.ts` (empty barrel), and `.gitignore` for `node_modules/` and `dist/` — the skeleton the engine will fill _Requirements: 1.1, 1.3_
   - [ ] 1.2 Add dependencies to `packages/platform/sdlc/package.json`: `@stackra/io` (workspace), `@stackra/console` (workspace), `isomorphic-git` (catalog:runtime), `fast-check` (catalog:quality, dev), `vitest` (catalog:quality, dev), and Node.js built-ins (`child_process`, `crypto`, `fs`, `path`, `util`) — no database, no ORM, no external model provider _Requirements: 1.7, 1.8, 15.5_
   - [ ] 1.3 Add `pnpm-workspace.yaml` entry for `packages/platform/sdlc/` and verify `pnpm install` resolves _Requirements: 1.1_
-  - [ ] 1.4* Write `packages/platform/sdlc/src/__tests__/package-structure.test.ts`: verify `package.json` declares `@stackra/sdlc`, `turbo.json` declares `tier:service`, no dependency is a database or ORM, and no dependency is an external model provider (Properties 27, 28) _Requirements: 1.7, 1.8, 15.5_
+  - [ ] 1.4* Write `packages/platform/sdlc/src/__tests__/package-structure.test.ts`: verify `package.json` declares `@stackra/sdlc`, `turbo.jsonc` declares `tier:service`, no dependency is a database or ORM, and no dependency is an external model provider (Properties 27, 28) _Requirements: 1.7, 1.8, 15.5_
 
 - [ ] 2. Build the Git Reader for repository state access
   - [ ] 2.1 Write `src/engine/git-reader.ts`: `readCommit(sha)`, `readTree(sha)`, `readBlob(sha)`, `listCommits(ref, options)`, `getHead()`, `verifyCommitSignature(sha)`, using `isomorphic-git` with filesystem backend, no CLI dependency _Requirements: 4.3_

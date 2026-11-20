@@ -89,6 +89,23 @@ for (const file of shellFiles) {
     if (!(key in source)) error(`${file}: t("${key}") is not in ${config.source}`);
 }
 
+// Key directories: apps and packages whose screens are not a shell tree (no hard-coded-string rule) but whose literal t("key")
+// calls must exist in their catalogue: en.json by default, or the catalogue the entry names (Oversight's own).
+const catalogues = new Map([[config.source, source]]);
+const catalogueOf = (path) => {
+  if (!catalogues.has(path)) catalogues.set(path, readJson(path));
+  return catalogues.get(path);
+};
+for (const entry of config.keyDirs ?? []) {
+  const catalogue = catalogueOf(entry.source ?? config.source);
+  const files = sourceFilesUnder(entry.dir);
+  console.log(`Key files (${entry.dir}, ${entry.source ?? config.source}): ${files.length}`);
+  for (const file of files)
+    for (const key of usedKeys(readFileSync(join(root, file), "utf8")))
+      if (!(key in catalogue))
+        error(`${file}: t("${key}") is not in ${entry.source ?? config.source}`);
+}
+
 console.log(
   errors ? `\n${errors} error(s), ${warnings} warning(s)` : `\nOK — ${warnings} warning(s)`,
 );

@@ -1,5 +1,7 @@
 import type { StudioBoardView } from "@academorix/api";
 import {
+  useAgentPresence,
+  useFlag,
   usePresenceRoom,
   useSaveStudioBoard,
   useStudioBoard,
@@ -20,7 +22,7 @@ import {
 import * as Haptics from "@/lib/haptics";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Text, useWindowDimensions, View } from "react-native";
 
 import { useToast } from "@/lib/toast";
@@ -29,6 +31,13 @@ import { boardSaveMode } from "@/components/studio/live-board-state";
 import { useLiveBoard } from "@/components/studio/use-live-board";
 import { SequenceView, SwimSetView } from "@/components/studio/set-view";
 import { StudioAiPanel } from "@/components/studio/studio-ai";
+import { StudioAiDrafts, type RemoteChange } from "@/components/studio/studio-ai-drafts";
+import { AiMark } from "@/components/ui/ai-mark";
+import {
+  clearStudioHandOff,
+  peekStudioHandOff,
+  studioPrefill,
+} from "@/components/studio/studio-handoff";
 import { PresenceAvatars } from "@/components/presence/presence-avatars";
 import { useIsWide } from "@/components/ui/adaptive";
 import { QueryState, Screen } from "@/components/ui/screen";
@@ -50,11 +59,36 @@ export default function StudioBoardScreen() {
 
 function BoardScreen({ board }: { board: StudioBoardView }) {
   // `?renderer=svg` shows the SVG fallback (QA / comparison); Skia is the native default.
-  const renderer =
-    useLocalSearchParams<{ renderer?: string }>().renderer === "svg" ? "svg" : undefined;
+  const params = useLocalSearchParams<{ renderer?: string; ai?: string }>();
+  const renderer = params.renderer === "svg" ? "svg" : undefined;
+  // Item 13: the assistant's "Try in Coach Studio" hands its instruction over in memory (labelled
+  // "from the assistant"); a link's `ai` param fills the panel only while ai.studio.agent is on and
+  // is never labelled (studio-handoff.ts). The coach sends it, previews and applies.
+  const studioAgentOn = useFlag("ai.studio.agent");
+  const [prefill] = useState(() =>
+    studioPrefill({
+      handedOff: peekStudioHandOff(board.id),
+      linked: typeof params.ai === "string" ? params.ai : null,
+      agentOn: studioAgentOn,
+    }),
+  );
+  useEffect(() => clearStudioHandOff(), []);
+  const aiSuggestion = prefill.instruction;
   const { width, height } = useWindowDimensions();
   // Spec 047: presence for Studio documents (board, lineup, plan).
   const presence = usePresenceRoom(`board:${board.id}` as const);
+  // Coach Studio v2 (`studio.layout.v2`): the realistic pitch and the AI drafts card; Academorix
+  // AI as a Live Board participant (`ai.studio.liveParticipant`, ADR 0039). Each off = as before.
+  const v2 = useFlag("studio.layout.v2");
+  const liveAiOn = useFlag("ai.studio.liveParticipant");
+  const sessionDraftOn = useFlag("ai.studio.sessionDraft");
+  const [agent, setAgent] = useState<{ state: "working" | "idle" | "off"; drafting: string[] }>({
+    state: "off",
+    drafting: [],
+  });
+  const [remote, setRemote] = useState<RemoteChange | null>(null);
+  const aiOnBoard = v2 && liveAiOn && board.canEdit;
+  useAgentPresence(aiOnBoard ? (`board:${board.id}` as const) : null, agent.state);
   // Tablets (width ≥ 600): the field goes full-bleed with the tool rail beside it.
   const wide = useIsWide();
   const { toast } = useToast();
@@ -72,7 +106,7 @@ function BoardScreen({ board }: { board: StudioBoardView }) {
   const content = history.present;
   // Studio AI: while a proposal is previewed the field draws it (read-only); history, save and
   // live sync keep the real board until the coach applies it.
-  const [aiOpen, setAiOpen] = useState(false);
+  const [aiOpen, setAiOpen] = useState(() => !!aiSuggestion && board.canEdit);
   const [aiPreview, setAiPreview] = useState<BoardContent | null>(null);
   const view = aiPreview ?? content;
   // Spec 047 Phase 2: with Live Boards on, the server persists the shared document — no Save.
@@ -80,9 +114,27 @@ function BoardScreen({ board }: { board: StudioBoardView }) {
     (next: BoardContent) => setHistory((h) => (h.present === next ? h : { ...h, present: next })),
     [],
   );
-  const liveMode = boardSaveMode(
-    useLiveBoard({ boardId: board.id, canEdit: board.canEdit, present: content, replacePresent }),
-  );
+  const liveState = useLiveBoard({
+    boardId: board.id,
+    canEdit: board.canEdit,
+    present: content,
+    replacePresent,
+    onRemoteChange: v2
+      ? (next, byName) => setRemote((r) => ({ board: next, byName, seq: (r?.seq ?? 0) + 1 }))
+      : undefined,
+    ai: aiOnBoard && agent.state !== "off" ? { cursor: null, drafting: agent.drafting } : null,
+  });
+  const liveMode = boardSaveMode(liveState);
+  // Other members' AI cursors on the board (ADR 0039; the server drops them while the flag is off).
+  const aiCursors = aiOnBoard
+    ? (liveState?.peers ?? [])
+        .filter((p) => p.ai?.cursor)
+        .map((p) => ({
+          key: p.key,
+          label: t("mobile.studio.ai.participant", { name: p.name }),
+          cursor: p.ai!.cursor,
+        }))
+    : undefined;
   const dirty = liveMode === "off" && history.revision !== savedRev;
   const s = surfaceOf(content.surfaceId);
 
@@ -222,6 +274,8 @@ function BoardScreen({ board }: { board: StudioBoardView }) {
         count: view.tokens.length,
       })}
       content={view}
+      realistic={v2}
+      aiCursors={aiCursors}
       editable={board.canEdit && !aiPreview}
       playing={playing}
       squad={squad}
@@ -232,9 +286,31 @@ function BoardScreen({ board }: { board: StudioBoardView }) {
   );
 
   const aiPanel =
-    aiOpen && board.canEdit && content.mode === "field" ? (
+    aiOpen && board.canEdit && content.mode === "field" && v2 ? (
+      <StudioAiDrafts
+        content={content}
+        teamId={board.teamId}
+        sessionDraftOn={sessionDraftOn}
+        remote={remote}
+        {...(aiSuggestion ? { initialInstruction: aiSuggestion } : {})}
+        onPreview={setAiPreview}
+        onKeep={(ops) => {
+          const r = applyAiOps(content, ops);
+          if (!r.applied.length) return false;
+          setHistory((h) =>
+            execute(h, { type: "replace", content: applyAiOps(h.present, ops).content }),
+          );
+          return true;
+        }}
+        onAgent={(state, drafting) => setAgent({ state, drafting: [...drafting] })}
+        onClose={() => setAiOpen(false)}
+      />
+    ) : aiOpen && board.canEdit && content.mode === "field" ? (
       <StudioAiPanel
         content={content}
+        {...(aiSuggestion
+          ? { initialInstruction: aiSuggestion, fromAssistant: prefill.fromAssistant }
+          : {})}
         onPreview={setAiPreview}
         onApply={(ops) =>
           setHistory((h) =>
@@ -249,6 +325,31 @@ function BoardScreen({ board }: { board: StudioBoardView }) {
     <Screen>
       <Stack.Screen options={{ title: board.title }} />
       <PresenceAvatars view={presence} />
+      {liveAiOn && presence.agents.length ? (
+        <View className="flex-row flex-wrap gap-2">
+          {presence.agents.map((p) => {
+            const label = t("mobile.studio.ai.participant", { name: p.name });
+            const state = t(
+              p.state === "editing"
+                ? "mobile.studio.ai.participantWorking"
+                : "mobile.studio.ai.participantIdle",
+            );
+            return (
+              <View
+                key={`${p.userId}:ai`}
+                accessible
+                accessibilityLabel={`${label}, ${state}`}
+                className="flex-row items-center gap-1.5 rounded-full border border-separator px-2.5 py-1"
+              >
+                <AiMark size={16} working={p.state === "editing"} />
+                <Text className="font-body text-xs text-foreground">
+                  {label} · {state}
+                </Text>
+              </View>
+            );
+          })}
+        </View>
+      ) : null}
       {content.mode === "field" ? (
         wide ? (
           <View className="flex-row items-start gap-4">

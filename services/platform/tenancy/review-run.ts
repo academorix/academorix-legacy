@@ -19,6 +19,7 @@ import {
   iam,
   identity,
   medical,
+  community,
   messaging,
   notifications,
   people,
@@ -54,6 +55,7 @@ import { seedDemoTenancy, type DemoPasswordSource } from "./dev-seed";
 import { TenantRow } from "./entities";
 import { getOrm } from "./orm";
 import { seedReviewExtras } from "./review-world-extras";
+import { coded } from "../../lib/errors";
 
 /*
  * The App Store review academy run — `POST /ops/seed-demo` with `{ "mode": "review" }`
@@ -95,6 +97,7 @@ const PURGERS: readonly ReviewPurger[] = [
   { name: "audit", purge: (r) => audit.purgeReviewTenant(r) },
   { name: "calendar-sync", purge: (r) => calendar_sync.purgeReviewTenant(r) },
   { name: "commerce", purge: (r) => commerce.purgeReviewTenant(r) },
+  { name: "community", purge: (r) => community.purgeReviewTenant(r) },
   { name: "competition", purge: (r) => competition.purgeReviewTenant(r) },
   { name: "development", purge: (r) => development.purgeReviewTenant(r) },
   { name: "documents", purge: (r) => documents.purgeReviewTenant(r) },
@@ -130,7 +133,8 @@ const message = (e: unknown) => (e instanceof Error ? e.message : String(e)).sli
 
 /** Refuses (as not_found) where the review academy may not live — an unknown environment. */
 function assertReviewAllowed(): void {
-  if (!reviewSeedAllowed(appMeta().environment)) throw APIError.notFound("not found");
+  if (!reviewSeedAllowed(appMeta().environment))
+    throw coded.notFound("tenancy_not_found", "not found");
 }
 
 /** The review academy's registry row, if any. Refuses a slug held by a real academy. */
@@ -139,7 +143,8 @@ export async function findReviewTenant(): Promise<{ id: string; accountId: strin
   const row = await withGlobal(orm, (em) => em.findOne(TenantRow, { slug: REVIEW_TENANT.slug }));
   if (!row) return null;
   if (row.slug !== REVIEW_TENANT.slug || !row.isDemo)
-    throw APIError.failedPrecondition(
+    throw coded.failedPrecondition(
+      "tenancy_slug_belongs_to_academy",
       `the slug "${REVIEW_TENANT.slug}" belongs to an academy that is not the review academy`,
     );
   return { id: row.id as string, accountId: row.accountId as string };
@@ -152,7 +157,8 @@ export async function findReviewTenant(): Promise<{ id: string; accountId: strin
 export async function deleteReviewAcademy(tenantId: string): Promise<DemoPurgeSummary> {
   assertReviewAllowed();
   const found = await findReviewTenant();
-  if (!found || found.id !== tenantId) throw APIError.failedPrecondition("not the review academy");
+  if (!found || found.id !== tenantId)
+    throw coded.failedPrecondition("tenancy_not_review_academy", "not the review academy");
   const req: PurgeReviewTenantRequest = { tenantId, slug: REVIEW_TENANT.slug };
   const out: DemoPurgeSummary = { services: 0, tenants: 1, deleted: 0, retained: [] };
   const add = (r: PurgeAllResponse) => {
@@ -251,7 +257,10 @@ async function builtAcademy(state: DemoRunState) {
   const t = state.tenants[0];
   const found = await findReviewTenant();
   if (!t || !found || found.id !== t.tenantId)
-    throw APIError.failedPrecondition("the review academy changed since the tenancy step");
+    throw coded.failedPrecondition(
+      "tenancy_review_academy_changed_since_tenancy_step",
+      "the review academy changed since the tenancy step",
+    );
   return t;
 }
 
@@ -300,7 +309,10 @@ export async function runReviewStep(
     if (first)
       state.tenants = [{ slug: tenant.slug, tenantId: tenant.tenantId, created: tenant.created }];
     else if (state.tenants[0]?.tenantId !== tenant.tenantId)
-      throw APIError.failedPrecondition("the review academy changed since the tenancy step");
+      throw coded.failedPrecondition(
+        "tenancy_review_academy_changed_since_tenancy_step",
+        "the review academy changed since the tenancy step",
+      );
     state.users = seeded.users;
     const w = seeded.world;
     steps.push({
@@ -435,7 +447,8 @@ export const reviewTenant = api(
 export const runReviewSeed = api(
   { expose: false, method: "POST", path: "/internal/tenancy/review/run" },
   async (): Promise<DemoRunResult> => {
-    if (!seedAllowed(appMeta().environment, "demo")) throw APIError.notFound("not found");
+    if (!seedAllowed(appMeta().environment, "demo"))
+      throw coded.notFound("tenancy_not_found", "not found");
     return runReviewWorld({ password: null, useDemoPasswordSecret: true });
   },
 );

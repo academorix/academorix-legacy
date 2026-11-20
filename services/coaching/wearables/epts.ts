@@ -8,13 +8,13 @@ import {
   summarizeEptsEvents,
   type FootbarClient,
 } from "@academorix/footbar";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 
 import { tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { guard, coded } from "../../lib/errors";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { randomToken, safeEqual, sha256Hex } from "@academorix/backend-kit/token-crypto";
 import { allowedForAthlete, athleteAccess, requireForAthlete } from "./access";
 import { recordAudit, recordSystemAudit } from "./audit-publish";
@@ -62,10 +62,10 @@ export const quoteEpts = api(
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
         const s = await em.findOne(SessionRow, { id: req.wearableSessionId as never });
-        if (!s) throw APIError.notFound("session not found");
+        if (!s) throw coded.notFound("wearables_session_not_found", "session not found");
         await requireForAthlete(a, "wearables.epts.fetch", await athleteAccess(em, s.athleteId));
         const why = checkEptsEligible({ activity: s.activity as WearableActivity });
-        if (why) throw APIError.failedPrecondition(why);
+        if (why) throw coded.failedPrecondition("wearables_epts_not_allowed_now", why);
         const token = randomToken();
         const now = new Date();
         const row = em.create(EptsRow, {
@@ -117,12 +117,17 @@ export const fetchEpts = api(
       fromPublicId("wearableSession", req.wearableSessionId);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "fetchEpts", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "fetchEpts",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const { view, scopePath, athleteId, id } = await withTenant(orm, a, async (em) => {
             const s = await em.findOne(SessionRow, { id: req.wearableSessionId as never });
-            if (!s) throw APIError.notFound("session not found");
+            if (!s) throw coded.notFound("wearables_session_not_found", "session not found");
             const acc = await athleteAccess(em, s.athleteId);
             await requireForAthlete(a, "wearables.epts.fetch", acc);
             const quotes = await em.find(EptsRow, {
@@ -133,7 +138,8 @@ export const fetchEpts = api(
             const hash = sha256Hex(req.confirmationToken ?? "");
             const q = quotes.find((x) => safeEqual(x.tokenHash, hash));
             if (!q || q.quoteExpiresAt.getTime() <= Date.now())
-              throw APIError.failedPrecondition(
+              throw coded.failedPrecondition(
+                "wearables_price_confirmation_expired_ask",
                 "the price confirmation expired — ask for a new quote",
               );
             Object.assign(q, { status: "queued", updatedAt: new Date() });
@@ -173,10 +179,10 @@ export const eptsTimeline = api(
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
         const s = await em.findOne(SessionRow, { id: wearableSessionId as never });
-        if (!s) throw APIError.notFound("session not found");
+        if (!s) throw coded.notFound("wearables_session_not_found", "session not found");
         const acc = await athleteAccess(em, s.athleteId);
         if (!(await allowedForAthlete(a, "wearables.view", acc)))
-          throw APIError.notFound("session not found");
+          throw coded.notFound("wearables_session_not_found", "session not found");
         return { timeline: await eptsView(em, s.id) };
       });
     }),

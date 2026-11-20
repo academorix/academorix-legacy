@@ -137,6 +137,15 @@ export const NAV: readonly NavEntry[] = [
         ],
       },
       {
+        id: "venue-bench",
+        label: "Venue bench", // i18n-ignore: English fallback, catalog key by id
+        href: `${D}/academy/facilities/venue-bench`,
+        pictogram: "venue",
+        module: "M11",
+        status: "live",
+        keywords: ["venue", "3d", "plan", "digital twin", "shape", "developer", "bench", "checks"],
+      },
+      {
         id: "onboarding-funnel",
         label: "Onboarding funnel", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/reports/onboarding`,
@@ -318,6 +327,16 @@ export const NAV: readonly NavEntry[] = [
         status: "live",
         keywords: ["week", "agenda", "events"],
         create: { href: `${D}/schedule/calendar/new`, label: "New session" }, // i18n-ignore: English fallback, catalog key nav.create.<id>
+      },
+      {
+        id: "venue",
+        label: "Venue", // i18n-ignore: English fallback, catalog key by id
+        // The live page: the venue as a plan or in 3D with what is on each space, now or later today.
+        href: `${D}/venue`,
+        pictogram: "venue",
+        module: "M11",
+        status: "live",
+        keywords: ["venue", "live", "3d", "digital twin", "plan", "spaces", "now"],
       },
       {
         id: "training",
@@ -950,6 +969,15 @@ export const NAV: readonly NavEntry[] = [
         module: "M10",
         status: "live",
         keywords: ["chat", "threads", "inbox"],
+      },
+      {
+        id: "community",
+        label: "Community", // i18n-ignore: English fallback, catalog key by id
+        href: `${D}/communication/community`,
+        pictogram: "message",
+        module: "M10",
+        status: "live",
+        keywords: ["feed", "posts", "stories", "live", "moderation", "photos", "comments"],
       },
       {
         id: "templates",

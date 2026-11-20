@@ -9,11 +9,11 @@ import {
   type Relationship,
 } from "@academorix/domain";
 import { fromPublicId, withTenant } from "@academorix/db";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 
 import { can, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { coded, guard } from "../../lib/errors";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { guardianOrStaff, loadViewer, visibleAthlete } from "./access";
 import { identityOf, type GuardianDraftWire } from "./athletes";
 import { recordAudit } from "./audit-publish";
@@ -50,7 +50,11 @@ async function viewOf(
   return withTenant(orm, { tenantID }, async (em) => {
     const b = await loadBundle(em, [athleteId]);
     const g = guardianViews(b, athleteId).find((x) => x.userId === userId);
-    if (!g) throw APIError.notFound("guardian not linked to this athlete");
+    if (!g)
+      throw coded.notFound(
+        "people_guardian_not_linked_to_this_athlete",
+        "guardian not linked to this athlete",
+      );
     return g;
   });
 }
@@ -65,17 +69,26 @@ export function checkLinkInput(input: {
   if (!g?.userId) {
     // A new guardian becomes an account: it needs a name and an address to invite.
     if (!g?.firstName?.trim() || !g.lastName?.trim())
-      throw APIError.invalidArgument("A new guardian needs a first and last name");
+      throw coded.invalidArgument(
+        "people_new_guardian_needs_first",
+        "A new guardian needs a first and last name",
+      );
     if (!g.email?.trim() || !isEmail(g.email))
-      throw APIError.invalidArgument("A new guardian needs a valid email");
+      throw coded.invalidArgument(
+        "people_new_guardian_needs_valid",
+        "A new guardian needs a valid email",
+      );
   }
   if (!RELATIONSHIPS.includes(input.relationship as Relationship))
-    throw APIError.invalidArgument("choose a relationship");
+    throw coded.invalidArgument("people_choose_relationship", "choose a relationship");
   if ((input.custodyNote?.length ?? 0) > 300)
-    throw APIError.invalidArgument("keep the custody note under 300 characters");
+    throw coded.invalidArgument(
+      "people_keep_custody_note_under_300",
+      "keep the custody note under 300 characters",
+    );
   if (input.communication) {
     const why = validateCommunicationPrefs(input.communication as CommunicationPrefs);
-    if (why) throw APIError.invalidArgument(why);
+    if (why) throw coded.invalidArgument("people_invalid_argument", why);
   }
 }
 
@@ -102,7 +115,12 @@ export const upsertGuardianLink = api(
       checkLinkInput(req);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "upsertGuardianLink", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "upsertGuardianLink",
+          key: req.idempotencyKey,
+        },
         () => saveGuardianLinkAs(a, req),
       );
     }),
@@ -123,7 +141,10 @@ export async function saveGuardianLinkAs(
     const v = await loadViewer(em, a);
     const { athlete } = await visibleAthlete(em, v, req.athleteId);
     if (!can(a, "guardians.manage", athlete.scopePath))
-      throw APIError.permissionDenied("your role can't manage guardians");
+      throw coded.permissionDenied(
+        "people_your_role_cannot_manage_guardians",
+        "your role can't manage guardians",
+      );
     return athlete;
   });
   const g = await resolveGuardian(
@@ -166,6 +187,8 @@ export async function saveGuardianLinkAs(
     await em.flush();
     return { before, isNew: !prev };
   });
+  // The link (its photo consent, above all) is part of the athlete snapshot: publish after commit.
+  await publishAthleteUpdated(a.tenantID, athlete.id);
   if (isNew) {
     await afterGuardianLinked(a.tenantID, athlete.id, g.userId, "linked");
     await inviteGuardians(a.tenantID, athlete.id, { userId: a.userID, name: a.displayName }, a, {
@@ -226,14 +249,22 @@ export const removeGuardianLink = api(
       fromPublicId("user", req.userId);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "removeGuardianLink", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "removeGuardianLink",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const athlete = await withTenant(orm, a, async (em) => {
             const v = await loadViewer(em, a);
             const { athlete } = await visibleAthlete(em, v, req.athleteId);
             if (!can(a, "guardians.manage", athlete.scopePath))
-              throw APIError.permissionDenied("your role can't manage guardians");
+              throw coded.permissionDenied(
+                "people_your_role_cannot_manage_guardians",
+                "your role can't manage guardians",
+              );
             const links = await em.find(GuardianLinkRow, { athleteId: athlete.id as never });
             const why = checkGuardianRemoval({
               athlete,
@@ -242,7 +273,7 @@ export const removeGuardianLink = api(
               payerUserIds: athlete.payerUserId ? [athlete.payerUserId] : [],
               now: new Date(),
             });
-            if (why) throw APIError.failedPrecondition(why);
+            if (why) throw coded.failedPrecondition("people_failed_precondition", why);
             const gone = links.find((l) => l.userId === req.userId)!;
             em.remove(gone);
             await dropFromInvites(em, athlete.id, req.userId);
@@ -251,6 +282,8 @@ export const removeGuardianLink = api(
             await em.flush();
             return athlete;
           });
+          // Publish first: a throw in a later step must not skip it (the owed marker is the net).
+          await publishAthleteUpdated(a.tenantID, athlete.id);
           await afterGuardianLinked(a.tenantID, athlete.id, req.userId, "unlinked");
           await recordAudit(a, a.tenantID, {
             action: "guardian_link.removed",
@@ -287,12 +320,19 @@ export const setConsents = api(
     guard(async () => {
       const a = tenantCaller();
       const keys = Object.keys(req.consents);
-      if (!keys.length) throw APIError.invalidArgument("nothing to change");
+      if (!keys.length)
+        throw coded.invalidArgument("people_nothing_to_change", "nothing to change");
       const unknown = keys.find((k) => !CONSENT_KINDS.includes(k as ConsentKind));
-      if (unknown) throw APIError.invalidArgument(`unknown consent "${unknown}"`);
+      if (unknown)
+        throw coded.invalidArgument("people_unknown_consent", `unknown consent "${unknown}"`);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "setConsents", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "setConsents",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const { athlete, target, before, after } = await withTenant(orm, a, async (em) => {
@@ -302,13 +342,24 @@ export const setConsents = api(
             const target =
               as === "guardian" ? (req.guardianUserId ?? a.userID) : req.guardianUserId;
             if (as === "guardian" && target !== a.userID)
-              throw APIError.permissionDenied("guardians record their own consent only");
-            if (!target) throw APIError.invalidArgument("choose which guardian gave this consent");
+              throw coded.permissionDenied(
+                "people_guardians_record_their_own_consent_only",
+                "guardians record their own consent only",
+              );
+            if (!target)
+              throw coded.invalidArgument(
+                "people_choose_which_guardian_gave_this_consent",
+                "choose which guardian gave this consent",
+              );
             const link = await em.findOne(GuardianLinkRow, {
               athleteId: athlete.id as never,
               userId: target as never,
             });
-            if (!link) throw APIError.notFound("guardian not linked to this athlete");
+            if (!link)
+              throw coded.notFound(
+                "people_guardian_not_linked_to_this_athlete",
+                "guardian not linked to this athlete",
+              );
             const before = { ...link.consents };
             const next = consentsFrom(
               req.consents as Partial<Record<ConsentKind, boolean>>,
@@ -321,6 +372,8 @@ export const setConsents = api(
             await em.flush();
             return { athlete, target, before, after: { ...next.consents } };
           });
+          // Publish first (consent is the most sensitive field): an audit failure must not skip it.
+          await publishAthleteUpdated(a.tenantID, athlete.id);
           await recordAudit(a, a.tenantID, {
             action: "consent.changed",
             scopePath: athlete.scopePath,
@@ -339,7 +392,6 @@ export const setConsents = api(
             })),
             idempotencyKey: req.idempotencyKey,
           });
-          await publishAthleteUpdated(a.tenantID, athlete.id);
           await liveAthlete(a.tenantID, athlete);
           return viewOf(a.tenantID, athlete.id, target);
         },
@@ -361,10 +413,15 @@ export const setGuardianPreferences = api(
     guard(async () => {
       const a = tenantCaller();
       const why = validateCommunicationPrefs(req.communication as CommunicationPrefs);
-      if (why) throw APIError.invalidArgument(why);
+      if (why) throw coded.invalidArgument("people_invalid_argument", why);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "setGuardianPreferences", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "setGuardianPreferences",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const { athlete, target, before } = await withTenant(orm, a, async (em) => {
@@ -379,13 +436,20 @@ export const setGuardianPreferences = api(
             const target =
               as === "guardian" ? (req.guardianUserId ?? a.userID) : req.guardianUserId;
             if (as === "guardian" && target !== a.userID)
-              throw APIError.permissionDenied("guardians change their own preferences only");
-            if (!target) throw APIError.invalidArgument("choose a guardian");
+              throw coded.permissionDenied(
+                "people_guardians_change_their_own_preferences_only",
+                "guardians change their own preferences only",
+              );
+            if (!target) throw coded.invalidArgument("people_choose_guardian", "choose a guardian");
             const link = await em.findOne(GuardianLinkRow, {
               athleteId: athlete.id as never,
               userId: target as never,
             });
-            if (!link) throw APIError.notFound("guardian not linked to this athlete");
+            if (!link)
+              throw coded.notFound(
+                "people_guardian_not_linked_to_this_athlete",
+                "guardian not linked to this athlete",
+              );
             const before = { ...link.communication };
             link.communication = toComm(req.communication as CommunicationPrefs);
             link.updatedAt = new Date();

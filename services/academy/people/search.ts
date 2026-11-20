@@ -6,10 +6,10 @@ import {
   type DocumentType,
 } from "@academorix/domain";
 import { raw } from "@mikro-orm/core";
-import { api, APIError, type Query } from "encore.dev/api";
+import { api, type Query } from "encore.dev/api";
 
 import { tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { athleteReach, visibleAthletes } from "./access";
 import { DocumentRow, GuardianLinkRow, GuardianRow, TeamRefRow } from "./entities";
 import { getOrm } from "./orm";
@@ -59,7 +59,7 @@ export const search = api(
       const a = tenantCaller();
       const reach = athleteReach(a);
       const parsed = parseSearchRequest(req.q, req.limit);
-      if ("error" in parsed) throw APIError.invalidArgument(parsed.error);
+      if ("error" in parsed) throw coded.invalidArgument("people_invalid_argument", parsed.error);
       const { term, limit } = parsed;
       const pattern = likePattern(term);
       const needle = term.toLowerCase();

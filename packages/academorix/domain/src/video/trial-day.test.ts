@@ -1,0 +1,153 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  TRIAL_VIDEO_CONSENT_TEXT_VERSION,
+  TRIAL_VIDEO_JOINED_KEEP_DAYS,
+  TRIAL_VIDEO_RETENTION_DEFAULT_DAYS,
+  TRIAL_VIDEO_UNDECIDED_CLOSE_DAYS,
+  trialKeepTracks,
+  trialVideoOutcome,
+  trialVideoConsentGiverError,
+  trialVideoConsentValid,
+  trialVideoPurgeAt,
+  trialVideoRetentionDays,
+  trialVideoStats,
+  type TrialVideoConsent,
+} from "./trial-day";
+
+/*
+ * Trial-day assessment (video.trialDay): whose footage may be used (fail closed), who stays
+ * visible in a trialist's clip, where a trial stands and when its clips and stats are deleted.
+ */
+
+const DAY = 86_400_000;
+const consent = (over: Partial<TrialVideoConsent> = {}): TrialVideoConsent => ({
+  granted: true,
+  givenBy: "guardian",
+  recordedByUserId: "usr_x",
+  recordedAt: "2026-11-01T10:00:00.000Z",
+  textVersion: TRIAL_VIDEO_CONSENT_TEXT_VERSION,
+  ...over,
+});
+
+describe("trialVideoConsentValid", () => {
+  it("a child's guardian, granted, current text: yes", () => {
+    expect(trialVideoConsentValid(consent(), 9)).toBe(true);
+  });
+  it("no consent, a refusal, an old text or the wrong giver: no", () => {
+    expect(trialVideoConsentValid(null, 9)).toBe(false);
+    expect(trialVideoConsentValid(undefined, 9)).toBe(false);
+    expect(trialVideoConsentValid(consent({ granted: false }), 9)).toBe(false);
+    expect(trialVideoConsentValid(consent({ textVersion: "trial-video-v0" }), 9)).toBe(false);
+    expect(trialVideoConsentValid(consent({ givenBy: "trialist" }), 9)).toBe(false);
+  });
+  it("an adult trialist consents for themself; a guardian's consent does not stand at 18", () => {
+    expect(trialVideoConsentValid(consent({ givenBy: "trialist" }), 18)).toBe(true);
+    expect(trialVideoConsentValid(consent({ givenBy: "guardian" }), 19)).toBe(false);
+  });
+  it("names the giver error", () => {
+    expect(trialVideoConsentGiverError("guardian", 9)).toBeNull();
+    expect(trialVideoConsentGiverError("trialist", 9)).toMatch(/guardian/);
+    expect(trialVideoConsentGiverError("guardian", 20)).toMatch(/own/);
+    expect(trialVideoConsentGiverError("coach", 9)).toMatch(/Say who/);
+  });
+});
+
+describe("trialVideoOutcome", () => {
+  const o = (status: string, decision: string | null, registrationStatus: string | null = null) =>
+    trialVideoOutcome({ status, decision, registrationStatus });
+  it("open while invited, attended, offered or waitlisted", () => {
+    expect(o("invited", null)).toBe("open");
+    expect(o("attended", null)).toBe("open");
+    expect(o("attended", "offer")).toBe("open");
+    expect(o("attended", "waitlist")).toBe("open");
+    expect(o("attended", "offer", "submitted")).toBe("open");
+  });
+  it("closed without joining: no-show, cancelled, declined, request declined or withdrawn", () => {
+    expect(o("no_show", null)).toBe("closed");
+    expect(o("cancelled", null)).toBe("closed");
+    expect(o("attended", "decline")).toBe("closed");
+    expect(o("attended", "offer", "declined")).toBe("closed");
+    expect(o("attended", "offer", "withdrawn")).toBe("closed");
+  });
+  it("joined once the request is accepted", () => {
+    expect(o("attended", "offer", "accepted")).toBe("joined");
+  });
+});
+
+describe("trialVideoPurgeAt", () => {
+  const session = new Date("2026-11-01T09:00:00.000Z");
+  it("closed: the retention after it closed (default 30 days)", () => {
+    const closed = new Date("2026-11-03T09:00:00.000Z");
+    expect(
+      trialVideoPurgeAt({
+        outcome: "closed",
+        closedAt: closed,
+        sessionAt: session,
+        retentionDays: 30,
+      }),
+    ).toEqual(new Date(closed.getTime() + 30 * DAY));
+    expect(
+      trialVideoPurgeAt({
+        outcome: "closed",
+        closedAt: closed,
+        sessionAt: session,
+        retentionDays: 7,
+      }),
+    ).toEqual(new Date(closed.getTime() + 7 * DAY));
+  });
+  it("never before the session, and the retention is clamped", () => {
+    const before = new Date("2026-10-01T09:00:00.000Z");
+    expect(
+      trialVideoPurgeAt({
+        outcome: "closed",
+        closedAt: before,
+        sessionAt: session,
+        retentionDays: 0,
+      }),
+    ).toEqual(new Date(session.getTime() + 1 * DAY));
+    expect(
+      trialVideoPurgeAt({
+        outcome: "closed",
+        closedAt: null,
+        sessionAt: session,
+        retentionDays: 999,
+      }),
+    ).toEqual(new Date(session.getTime() + 90 * DAY));
+  });
+  it("undecided counts as closed 90 days after the session; joined keeps a year", () => {
+    expect(
+      trialVideoPurgeAt({ outcome: "open", closedAt: null, sessionAt: session, retentionDays: 30 }),
+    ).toEqual(new Date(session.getTime() + (TRIAL_VIDEO_UNDECIDED_CLOSE_DAYS + 30) * DAY));
+    expect(
+      trialVideoPurgeAt({
+        outcome: "joined",
+        closedAt: null,
+        sessionAt: session,
+        retentionDays: 30,
+      }),
+    ).toEqual(new Date(session.getTime() + TRIAL_VIDEO_JOINED_KEEP_DAYS * DAY));
+  });
+  it("reads the setting with a default", () => {
+    expect(trialVideoRetentionDays(undefined)).toBe(TRIAL_VIDEO_RETENTION_DEFAULT_DAYS);
+    expect(trialVideoRetentionDays("12")).toBe(TRIAL_VIDEO_RETENTION_DEFAULT_DAYS);
+    expect(trialVideoRetentionDays(1.5)).toBe(TRIAL_VIDEO_RETENTION_DEFAULT_DAYS);
+    expect(trialVideoRetentionDays(14)).toBe(14);
+  });
+});
+
+describe("clips and stats", () => {
+  it("keeps only the featured trialist visible", () => {
+    expect(trialKeepTracks("t4")).toEqual(["t4"]);
+  });
+  it("shows known, confident metrics in catalogue order", () => {
+    expect(
+      trialVideoStats([
+        { metric: "sprints", value: 4, confidence: 0.9 },
+        { metric: "distance_m", value: 812, confidence: 0.92 },
+        { metric: "top_speed_mps", value: 6.1, confidence: 0.5 },
+        { metric: "heart_rate", value: 150, confidence: 0.99 },
+      ]).map((m) => m.metric),
+    ).toEqual(["distance_m", "sprints"]);
+  });
+});

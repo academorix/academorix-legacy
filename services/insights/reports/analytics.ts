@@ -12,7 +12,7 @@ import { api, APIError, type Query } from "encore.dev/api";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { guard, coded } from "../../lib/errors";
 import { coversPath } from "../../lib/relations";
 import {
   facts,
@@ -126,15 +126,22 @@ async function scopeOf(
 ): Promise<Scope> {
   const view = can(a, "reports.view", null);
   if (!view && !(opts.allowCoach && isCoach(a)))
-    throw APIError.permissionDenied("Your role can't see these figures");
+    throw coded.permissionDenied(
+      "reports_your_role_cannot_see_these_figures",
+      "Your role can't see these figures",
+    );
   if (opts.need && !can(a, opts.need, null))
-    throw APIError.permissionDenied("Finance figures are for owners, admins and finance");
+    throw coded.permissionDenied(
+      "reports_finance_figures_are_for_owners_admins",
+      "Finance figures are for owners, admins and finance",
+    );
   const s = await loadStore(em, (path) => coversPath(a, path));
   const teams = [...s.teams.values()];
   // A filter outside the caller's reach answers like one that doesn't exist.
-  if (q.teamId && !s.teams.has(q.teamId)) throw APIError.notFound("Team not found");
+  if (q.teamId && !s.teams.has(q.teamId))
+    throw coded.notFound("reports_team_not_found", "Team not found");
   if (q.branchScopeId && !teams.some((t) => t.branchScopeId === q.branchScopeId))
-    throw APIError.notFound("Branch not found");
+    throw coded.notFound("reports_branch_not_found", "Branch not found");
   return {
     a,
     s,
@@ -574,7 +581,10 @@ export const enrollmentStats = api(
       inTenant(async (em, a) => {
         const x = await scopeOf(em, a, q, { allowCoach: false });
         if (!can(a, "leads.manage", null))
-          throw APIError.permissionDenied("Your role can't see enquiries");
+          throw coded.permissionDenied(
+            "reports_your_role_cannot_see_enquiries",
+            "Your role can't see enquiries",
+          );
         const now = new Date();
         const t = clock(now);
         const [r90, p90] = t.window(90);

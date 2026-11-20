@@ -13,8 +13,8 @@ import { api, APIError, type Header } from "encore.dev/api";
 import { resolvePermissions } from "@academorix/iam";
 
 import { can, tenantCaller, toIamGrants } from "../../lib/authz";
-import { guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { coded, guard } from "../../lib/errors";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import type { TenantWire } from "../../lib/contracts/tenancy";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
@@ -98,17 +98,32 @@ export const archiveStructure = api(
     guard(async () => {
       const a = tenantCaller();
       if (req.resource !== "teams" && req.resource !== "branches")
-        throw APIError.invalidArgument(`${req.resource} can't be archived here`);
+        throw coded.invalidArgument(
+          "tenancy_cannot_be_archived_here",
+          `${req.resource} can't be archived here`,
+        );
       const ids = [...new Set(req.ids)];
-      if (!ids.length) throw APIError.invalidArgument("select at least one record");
+      if (!ids.length)
+        throw coded.invalidArgument(
+          "tenancy_select_at_least_one_record",
+          "select at least one record",
+        );
       if (ids.length > MAX_ARCHIVE)
-        throw APIError.invalidArgument(`at most ${MAX_ARCHIVE} at a time`);
+        throw coded.invalidArgument("tenancy_at_most_at_time", `at most ${MAX_ARCHIVE} at a time`);
       // Permission before existence: without structure.edit anywhere, no id is even looked up.
       if (!resolvePermissions(toIamGrants(a), null).mayHave("structure.edit"))
-        throw APIError.permissionDenied("missing permission structure.edit");
+        throw coded.permissionDenied(
+          "tenancy_missing_permission_structure_edit",
+          "missing permission structure.edit",
+        );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: `archiveStructure:${req.resource}`, key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: `archiveStructure:${req.resource}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const archived: string[] = [];
           const failed: { id: string; reason: string }[] = [];
@@ -138,9 +153,13 @@ async function archiveTeam(a: Caller, teamId: string): Promise<void> {
   const out = await withTenant(orm, a, async (em) => {
     const node = await scopeOr404(em, scopeId, "team");
     if (!can(a, "structure.edit", node.path))
-      throw APIError.permissionDenied("missing permission structure.edit");
+      throw coded.permissionDenied(
+        "tenancy_missing_permission_structure_edit",
+        "missing permission structure.edit",
+      );
     if (enrolled > 0)
-      throw APIError.failedPrecondition(
+      throw coded.failedPrecondition(
+        "tenancy_has_athlete_enrolled_transfer_them_first",
         `${node.name} has ${enrolled} athlete${enrolled === 1 ? "" : "s"} enrolled — transfer them first`,
       );
     const profile = await archiveTeamProfile(em, teamId, fromPublicId("tenant", a.tenantID));
@@ -169,7 +188,10 @@ async function archiveBranch(a: Caller, scopeId: string): Promise<void> {
   const out = await withTenant(orm, a, async (em) => {
     const node = await scopeOr404(em, scopeId, "branch");
     if (!can(a, "structure.edit", node.path))
-      throw APIError.permissionDenied("missing permission structure.edit");
+      throw coded.permissionDenied(
+        "tenancy_missing_permission_structure_edit",
+        "missing permission structure.edit",
+      );
     if (node.status === "archived") return null;
     const [live] = await em.execute<{ n: number }[]>(
       `SELECT count(*)::int AS n FROM scopes
@@ -178,7 +200,8 @@ async function archiveBranch(a: Caller, scopeId: string): Promise<void> {
     );
     const teams = live?.n ?? 0;
     if (teams > 0)
-      throw APIError.failedPrecondition(
+      throw coded.failedPrecondition(
+        "tenancy_still_has_active_team_archive",
         `${node.name} still has ${teams} active team${teams === 1 ? "" : "s"} — archive or move them first`,
       );
     node.status = "archived";
@@ -202,7 +225,7 @@ async function scopeOr404(
   type: "team" | "branch",
 ): Promise<Scope> {
   const node = await em.findOne(ScopeRow, { id: scopeId, type });
-  if (!node) throw APIError.notFound(`${type} not found`);
+  if (!node) throw coded.notFound("tenancy_not_found", `${type} not found`);
   return node;
 }
 

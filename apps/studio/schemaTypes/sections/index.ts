@@ -2,6 +2,8 @@ import { ABOUT_SECTIONS } from "./about";
 import { AI_SECTIONS } from "./ai";
 import { CORE_SECTIONS } from "./core";
 import { HOME_SECTIONS } from "./home";
+import { LAND_CORE_SECTIONS } from "./land";
+import { LAND_AREA_SECTIONS } from "./land/index";
 import { LIBRARY_SECTIONS } from "./library";
 import { PRICING_SECTIONS } from "./pricing";
 import { SAFETY_SECTIONS } from "./safety";
@@ -19,4 +21,6 @@ export const SECTION_TYPES = [
   ...PRICING_SECTIONS,
   ...ABOUT_SECTIONS,
   ...LIBRARY_SECTIONS,
+  ...LAND_CORE_SECTIONS,
+  ...LAND_AREA_SECTIONS,
 ];

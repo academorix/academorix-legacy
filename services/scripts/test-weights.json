@@ -550,6 +550,18 @@
     "platform/webhooks/domain.test.ts": 100,
     "platform/webhooks/erasure.test.ts": 500,
     "platform/webhooks/isolation.test.ts": 2400,
-    "platform/webhooks/migrations.test.ts": 500
+    "platform/webhooks/migrations.test.ts": 500,
+    "platform/website/catalogue-rule.test.ts": 100,
+    "platform/website/catalogue.test.ts": 12000,
+    "platform/website/content-rule.test.ts": 100,
+    "platform/website/content-sanity.test.ts": 100,
+    "platform/website/content.test.ts": 30000,
+    "platform/website/isolation.test.ts": 3000,
+    "platform/website/limit-rule.test.ts": 100,
+    "platform/website/migrations.test.ts": 600,
+    "platform/website/promotion-rule.test.ts": 100,
+    "platform/website/provider-catalogue.test.ts": 100,
+    "platform/website/status-rule.test.ts": 100,
+    "platform/website/website.test.ts": 25000
   }
 }

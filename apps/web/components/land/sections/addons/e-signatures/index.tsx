@@ -1,0 +1,145 @@
+/**
+ * E-signatures (`/pricing/add-ons/e-signatures`), boards LandAddOnESignaturesP1 / P2 and the three
+ * phone parts. Its own parts:
+ *
+ *   SignHero    a centred warm-paper stage: one participation waiver. It rises, the signature draws
+ *               itself along the line, a round seal ("Signed 14 Nov, 16:32. Locked.") presses in, the
+ *               padlock closes on the edge and the edge turns to a solid keyline. Plays once, rests.
+ *   SignRecord  a Night stage: the audit trail as a thread (sent, signed, fingerprint, device,
+ *               locked) beside the consent form as the guardian sees it in the family app. Static.
+ *
+ * Shared parts (needs, price by plan, questions, related, the closing band): `../shared`.
+ * CSS: `styles/land/addons-sms-sender.css`, prefixed `.ao-es-`.
+ */
+import { Check, File, Lock, LockOpen } from "@gravity-ui/icons";
+
+import type { AoSignHeroSection, AoSignRecordSection } from "@/lib/marketing/content";
+
+import { Chip, Head } from "../../../kit/base";
+import type { SectionProps } from "../../types";
+import { AddOnHeroShell } from "../shared/hero";
+import { SignMark } from "./sign-mark";
+
+export function SignHero({ section: s, site }: SectionProps<AoSignHeroSection>) {
+  const d = s.doc;
+  return (
+    <AddOnHeroShell className="ao-es-hero ao-panel" section={s} site={site}>
+      <div aria-label={s.alt} className="ao-es-doc" role="img">
+        <div aria-hidden="true" className="contents">
+          <div className="ao-es-sheet">
+            <div className="ao-es-dh">
+              <span className="ao-es-tile">
+                <span className="ao-crest" />
+              </span>
+              <span className="t">
+                <b>{d.academy}</b>
+                <small>{d.kind}</small>
+              </span>
+            </div>
+            <p className="ao-es-ttl">{d.title}</p>
+            <p className="ao-es-p">{d.body}</p>
+            <span className="ao-es-ck">
+              <span className="ao-es-box on">
+                <Check />
+              </span>
+              <span>{d.agree}</span>
+            </span>
+            <div className="ao-es-sg">
+              <small>{d.signedBy}</small>
+              <SignMark draw start />
+              <span className="ao-es-line" />
+            </div>
+            <div className="ao-es-fp">
+              <span>{d.fingerprintLabel}</span>
+              <span className="ao-es-mono">{d.fingerprint}</span>
+            </div>
+          </div>
+          <div className="ao-es-seal">
+            <b>{d.seal.title}</b>
+            <span>{d.seal.when}</span>
+            <i>{d.seal.locked}</i>
+          </div>
+          <div className="ao-es-lock">
+            <LockOpen className="open" />
+            <Lock className="shut" />
+          </div>
+        </div>
+      </div>
+    </AddOnHeroShell>
+  );
+}
+
+export function SignRecord({ section: s }: SectionProps<AoSignRecordSection>) {
+  const id = `${s._key}-h`;
+  const f = s.form;
+  return (
+    <section aria-labelledby={id} className="ld-sec ao-es-night" id={s.anchor ?? "record"}>
+      <div className="ld-wrap ao-es-split">
+        <div>
+          <Head eyebrow={s.label} id={id} lede={s.body} mark={s.titleMark} title={s.title ?? ""} />
+          <ol aria-label={s.threadAlt} className="ao-es-thread">
+            {s.thread.map((t) => (
+              <li key={t.step}>
+                <span aria-hidden="true" className="dot" />
+                <span>
+                  <span className="hd">
+                    <b>{t.step}</b>
+                    <span>{t.when}</span>
+                  </span>
+                  <p>{t.text}</p>
+                  {t.value ? <span className="ao-es-mono">{t.value}</span> : null}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </div>
+        <div>
+          <p className="ao-es-form-cap">
+            <File aria-hidden="true" />
+            {f.caption}
+          </p>
+          <div aria-label={f.alt} className="ao-es-form light" role="img">
+            <div aria-hidden="true" className="contents">
+              <div className="tp">
+                <span className="ao-es-tile">
+                  <span className="ao-crest" />
+                </span>
+                <span className="t">
+                  <b>{f.academy}</b>
+                  <small>{f.deadline}</small>
+                </span>
+                <Chip>{f.status}</Chip>
+              </div>
+              <p className="ttl">{f.title}</p>
+              <span className="ao-es-p">{f.body}</span>
+              <span className="ao-es-ck">
+                <span className="ao-es-box on">
+                  <Check />
+                </span>
+                <span>{f.agree}</span>
+              </span>
+              <span className="fl">
+                <small>{f.nameLabel}</small>
+                <span className="ao-es-fld">{f.name}</span>
+              </span>
+              <span className="fl">
+                <small>{f.drawLabel}</small>
+                <span className="ao-es-sigbox">
+                  <SignMark />
+                </span>
+              </span>
+              <span className="btns">
+                <span className="ao-es-btn">{f.sign}</span>
+                <span className="ao-es-btn q">{f.decline}</span>
+              </span>
+              <span className="nt">
+                <Lock />
+                <span>{f.note}</span>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}

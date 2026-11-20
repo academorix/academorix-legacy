@@ -1,79 +1,113 @@
+import type { Locator, Page } from "@playwright/test";
+
 import { pinClock } from "../support/clock";
 import { expect, openConsole, test } from "../support/console-test";
-import { choose, commitFlow, toast } from "../support/ui";
+import { choose, commitFlow, picker, pickMany, toast } from "../support/ui";
 
 /*
- * Announcements (owner/staff). The send-announcement flow sends immediately
- * to the chosen audience; the fixture adapter's demo outbox records each send.
+ * Announcements (owner/staff). /communication/announcements/new is the "Send announcement"
+ * focus flow (`notifications/send-announcement.tsx`): Audience (who / where / teams, with a live
+ * recipient count) → Channels → Content (title, message) → Schedule → Review. The audience
+ * starts at Guardians; the review lists each step's answers.
  */
+
+const openFlow = async (page: Page) => {
+  await openConsole(page, "/communication/announcements/new");
+  const flow = page.getByRole("dialog", { name: "Send announcement" });
+  await expect(flow.getByRole("heading", { name: "Audience" })).toBeVisible();
+  return flow;
+};
+
+const next = (flow: Locator) => flow.getByRole("button", { name: "Continue" }).click();
+
+/**
+ * The send answers once it has fanned out to every recipient (notifications.sendAnnouncement:
+ * 1–22 s on a busy machine), so its toast gets more than the default 10 s.
+ */
+const SEND = { timeout: 45_000 };
+
+/** Content step: the required title and message. */
+async function compose(flow: Locator, title: string, body: string) {
+  await flow.getByRole("textbox", { name: /Title/ }).fill(title);
+  await flow.getByRole("textbox", { name: /Message/ }).fill(body);
+}
+
 test.describe("announcements (owner)", () => {
   test.beforeEach(async ({ page }) => {
     await pinClock(page);
   });
 
   test("send an announcement to all active athletes and guardians", async ({ page }) => {
-    await openConsole(page, "/communication/announcements/new");
-    const flow = page.getByRole("dialog", { name: "New announcement" });
+    const flow = await openFlow(page);
 
-    await test.step("compose: title, body and the default audience", async () => {
-      await flow.getByLabel("Title").fill("E2E: End-of-term schedule");
-      await flow
-        .getByRole("textbox", { name: /Message/ })
-        .fill("Last session is on 15 December. Have a great break!");
-      await expect(flow.getByRole("group", { name: "Recipients" })).toContainText(
-        "All active athletes and guardians",
-      );
-      await flow.getByRole("button", { name: "Continue" }).click();
+    await test.step("audience: guardians (the default) and athletes, with the live counts", async () => {
+      await expect(flow.getByRole("grid", { name: /^Who/ })).toContainText("Guardians");
+      await pickMany(page, picker(flow, /Who\*?$/), [/^Athletes/]);
+      await expect(flow.getByRole("grid", { name: /^Who/ })).toContainText("Athletes");
+      await expect(flow.getByText(/\d+ guardians? · \d+ athletes?/)).toBeVisible();
+      await next(flow);
     });
 
-    await test.step("review: shows the counts", async () => {
-      await expect(flow.getByRole("region", { name: "Recipients" })).toContainText(/\d+ athletes/);
-      await expect(flow.getByRole("region", { name: "Recipients" })).toContainText(/\d+ guardians/);
+    await test.step("channels (defaults), then compose: title and body", async () => {
+      await next(flow);
+      await compose(
+        flow,
+        "E2E: End-of-term schedule",
+        "Last session is on 15 December. Have a great break!",
+      );
+      await next(flow);
+    });
+
+    await test.step("schedule now (default), review shows the audience, send", async () => {
+      await next(flow);
+      const audience = flow.getByRole("region", { name: "Audience" });
+      await expect(audience).toContainText("Guardians");
+      await expect(audience).toContainText("Athletes");
+      await expect(flow.getByRole("region", { name: "Content" })).toContainText(
+        "E2E: End-of-term schedule",
+      );
       await commitFlow(flow);
     });
 
-    await expect(toast(page, "Announcement sent")).toBeVisible();
+    await expect(toast(page, "Announcement sent")).toBeVisible(SEND);
     await expect(flow).toBeHidden();
-    // The demo outbox shows it.
-    await page.getByRole("link", { name: "Outbox" }).click();
-    const outbox = page.getByRole("grid", { name: "Outbox" });
+    // The announcements list shows it.
     await expect(
-      outbox.getByRole("row").filter({ hasText: "E2E: End-of-term schedule" }),
+      page.getByRole("main").getByText("E2E: End-of-term schedule").first(),
     ).toBeVisible();
   });
 
   test("send to a specific team", async ({ page }) => {
-    await openConsole(page, "/communication/announcements/new");
-    const flow = page.getByRole("dialog", { name: "New announcement" });
+    const flow = await openFlow(page);
 
-    await flow.getByLabel("Title").fill("E2E: Squad update");
-    await flow
-      .getByRole("textbox", { name: /Message/ })
-      .fill("Training moved to 17:00 this Thursday.");
-    await choose(page, flow.getByRole("button", { name: /Recipients/ }), "Choose teams");
-    await choose(page, flow.getByRole("button", { name: /Team/ }), /^U10 Boys/);
-    await flow.getByRole("button", { name: "Continue" }).click();
+    await pickMany(page, picker(flow, /Teams\*?$/), [/^U10 Boys/]);
+    await expect(flow.getByRole("grid", { name: /^Teams/ })).toContainText("U10 Boys");
+    await next(flow);
+    await next(flow);
+    await compose(flow, "E2E: Squad update", "Training moved to 17:00 this Thursday.");
+    await next(flow);
+    await next(flow);
+    await expect(flow.getByRole("region", { name: "Audience" })).toContainText("U10 Boys");
     await commitFlow(flow);
 
-    await expect(toast(page, "Announcement sent")).toBeVisible();
+    await expect(toast(page, "Announcement sent")).toBeVisible(SEND);
   });
 
   test("schedule for later (demo mode sends immediately)", async ({ page }) => {
-    await openConsole(page, "/communication/announcements/new");
-    const flow = page.getByRole("dialog", { name: "New announcement" });
+    const flow = await openFlow(page);
 
-    await flow.getByLabel("Title").fill("E2E: Scheduled test");
-    await flow.getByRole("textbox", { name: /Message/ }).fill("This was scheduled.");
-    await flow.getByRole("button", { name: "Continue" }).click();
+    await next(flow);
+    await next(flow);
+    await compose(flow, "E2E: Scheduled test", "This was scheduled.");
+    await next(flow);
 
-    // Schedule toggle (if present in the UI).
-    const schedule = flow.getByRole("switch", { name: /Schedule for later/ });
-    if (await schedule.isVisible()) {
-      await schedule.click();
-      // The fixture adapter would accept a future time, but for E2E we commit as-is.
-    }
+    // Schedule: "At a set time" opens Send at (an hour from now by default). The pinned page
+    // clock is behind the server's, so the server may treat the time as due and send at once.
+    await choose(page, picker(flow, /Send\*?$/), "At a set time");
+    await expect(flow.getByText("Send at", { exact: true }).first()).toBeVisible();
+    await next(flow);
 
     await commitFlow(flow);
-    await expect(toast(page, /sent|scheduled/)).toBeVisible();
+    await expect(toast(page, /sent|scheduled/)).toBeVisible(SEND);
   });
 });

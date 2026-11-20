@@ -1,5 +1,6 @@
 import {
   FLAG_CATALOGUE,
+  flagValueProblem,
   isVersion,
   overrideRefusal,
   type ConfigPlatform,
@@ -7,19 +8,21 @@ import {
   type PlatformStatus,
   type ReleasePolicy,
 } from "@academorix/api";
-import { fromPublicId, tryFromPublicId, uuidv7 } from "@academorix/db";
+import { fromPublicId, toPublicId, tryFromPublicId, uuidv7 } from "@academorix/db";
 import { api, APIError, type Header } from "encore.dev/api";
 import { error, info } from "encore.dev/log";
 import { getAuthData } from "~encore/auth";
-import { tenancy } from "~encore/clients";
+import { community, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
-import { guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { coded, guard, withCode } from "../../lib/errors";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
+import { validOperatorReason } from "../../lib/operator-authority";
 import { OPERATOR_FACTOR_REQUIRED, operatorFactorSatisfied } from "../../lib/support-access";
 import { publishOverrideChanged, recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import {
+  changeHistory,
   effectiveFlags,
   flagEnv,
   inLayer,
@@ -41,6 +44,13 @@ import {
  *   POST /internal/config/overrides/list    the overrides stored at one layer / subject
  *   POST /internal/config/release-policy    one platform's minimum / force-update versions
  *   POST /internal/config/status            operational | maintenance (+ message, until)
+ *   POST /internal/config/history           flag override history, or release / status history
+ *
+ * Who may make which change (roster capability), the fresh second factor and the 10–500
+ * character reason of a flag are decided where the operator's request arrives: support's exposed
+ * endpoints (support/authority.ts). Nothing here is reachable from outside the backend. The
+ * release policy and the platform status check their reason here too, because the history row
+ * they append is the only record of it.
  *
  * An override write is closed over the catalogue (unknown key → invalid_argument naming it; a
  * layer the key doesn't allow → failed_precondition), appends a history row in the same
@@ -52,9 +62,11 @@ type Idem = { idempotencyKey: Header<"Idempotency-Key"> };
 
 function operator(): AuthData {
   const a = getAuthData() as AuthData | null;
-  if (!a?.operator || a.actingFor) throw APIError.permissionDenied("platform operators only");
+  if (!a?.operator || a.actingFor)
+    throw coded.permissionDenied("config_platform_operators_only", "platform operators only");
   // Criterion 5.3 (spec 046): an operator action needs a second factor on this sign-in.
-  if (!operatorFactorSatisfied(a)) throw APIError.permissionDenied(OPERATOR_FACTOR_REQUIRED);
+  if (!operatorFactorSatisfied(a))
+    throw coded.permissionDenied("config_operator_factor_required", OPERATOR_FACTOR_REQUIRED);
   return a;
 }
 
@@ -88,15 +100,42 @@ function subjectOf(req: { layer: FlagLayer; tenantId?: string; userId?: string }
 } {
   if (req.layer === "tenant") {
     if (!req.tenantId || !tryFromPublicId("tenant", req.tenantId))
-      throw APIError.invalidArgument("tenantId (ten_…) is required for the tenant layer");
+      throw coded.invalidArgument(
+        "config_tenantid_ten_is_required_for_tenant",
+        "tenantId (ten_…) is required for the tenant layer",
+      );
     return { tenantID: req.tenantId, userUuid: null, subject: req.tenantId };
   }
   if (req.layer === "user") {
     const uuid = req.userId ? tryFromPublicId("user", req.userId) : null;
-    if (!uuid) throw APIError.invalidArgument("userId (usr_…) is required for the user layer");
+    if (!uuid)
+      throw coded.invalidArgument(
+        "config_userid_usr_is_required_for_user",
+        "userId (usr_…) is required for the user layer",
+      );
     return { tenantID: null, userUuid: uuid, subject: req.userId! };
   }
   return { tenantID: null, userUuid: null, subject: null };
+}
+
+/**
+ * The academy community's release gate (spec 055, PR 874): it is switched on per academy, and
+ * only once that academy names a moderation contact and has someone on the safeguarding lead
+ * rota. Turning it on for every academy at once (the global layer) is refused.
+ */
+async function communityGate(
+  a: AuthData,
+  req: WriteOverrideRequest,
+  tenantID: string | null,
+): Promise<void> {
+  if (req.key !== "community" || req.value !== true) return;
+  if (req.layer !== "tenant" || !tenantID)
+    throw coded.failedPrecondition(
+      "config_community_one_academy_at_a_time",
+      "Switch the community on for one academy at a time",
+    );
+  const r = await community.readinessForSwitch({ authData: { ...a, tenantID } });
+  if (!r.ready) throw coded.failedPrecondition("config_community_needs_readiness", r.reason);
 }
 
 /** DPIA condition 2: AI inference outside the assessed location needs the assessment revised. */
@@ -104,23 +143,45 @@ export const GLOBAL_GEO_NEEDS_ASSESSMENT =
   "Inference in any geography needs the AI assessment revised first: turn on ai.anthropic.globalAssessed";
 
 export const setFlagOverride = api(
-  { expose: false, auth: true, method: "POST", path: "/internal/config/overrides" },
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/config/overrides",
+    tags: ["writes-as-caller"],
+  },
   async (req: WriteOverrideRequest): Promise<WriteOverrideResult> =>
     guard(async () => {
       const a = operator();
       const refusal = overrideRefusal(FLAG_CATALOGUE, req.key, req.layer, req.value);
       if (refusal === "unknown_key")
-        throw APIError.invalidArgument(`unknown flag key "${req.key}"`);
+        throw coded.invalidArgument("config_unknown_flag_key", `unknown flag key "${req.key}"`);
       if (refusal === "not_overridable")
-        throw APIError.failedPrecondition(
+        throw coded.failedPrecondition(
+          "config_flag_cannot_be_overridden_at_layer",
           `flag "${req.key}" cannot be overridden at the ${req.layer} layer`,
         );
       if (refusal === "wrong_type")
-        throw APIError.invalidArgument(
+        throw coded.invalidArgument(
+          "config_flag_takes",
           `flag "${req.key}" takes a ${FLAG_CATALOGUE[req.key as keyof typeof FLAG_CATALOGUE].type}`,
         );
       const reason = req.reason.trim();
-      if (!reason) throw APIError.invalidArgument("a reason is required");
+      if (!reason) throw coded.invalidArgument("config_reason_is_required", "a reason is required");
+      // A text flag that is really a value (a model id, a token cap, a domain list) is checked
+      // against its shape: a typo is refused here, with the field named, instead of being read
+      // as "unset" later by the code that uses the flag.
+      const problem = flagValueProblem(
+        FLAG_CATALOGUE[req.key as keyof typeof FLAG_CATALOGUE],
+        req.value,
+      );
+      if (problem)
+        throw withCode(
+          APIError.invalidArgument(`flag "${req.key}": ${problem}`).withDetails({
+            fields: [{ field: "value", message: problem }],
+          }),
+          "config_flag_value_invalid",
+        );
       // DPIA condition 2: AI inference in any geography needs the assessment revised first.
       if (
         req.key === "ai.anthropic.inferenceGeo" &&
@@ -129,12 +190,21 @@ export const setFlagOverride = api(
       ) {
         const { source, values } = await effectiveFlags(null);
         if (!(source === "store" && values["ai.anthropic.globalAssessed"] === true))
-          throw APIError.failedPrecondition(GLOBAL_GEO_NEEDS_ASSESSMENT);
+          throw coded.failedPrecondition(
+            "config_global_geo_needs_assessment",
+            GLOBAL_GEO_NEEDS_ASSESSMENT,
+          );
       }
       const who = subjectOf(req);
+      await communityGate(a, req, who.tenantID);
       return idempotent(
         idempotencyStore,
-        { tenant: a.userID, op: "setFlagOverride", key: req.idempotencyKey },
+        {
+          tenant: a.userID,
+          actor: idempotencyActor(a),
+          op: "setFlagOverride",
+          key: req.idempotencyKey,
+        },
         async (): Promise<WriteOverrideResult> => {
           const { before } = await inLayer(req.layer, who.tenantID, (em) =>
             writeOverride(em, {
@@ -236,21 +306,35 @@ export interface ReleasePolicyRequest extends Idem {
   minimumVersion: string;
   forceUpdateBelow: string;
   updateUrl: string | null;
+  /** Why (10–500 characters): kept in `platform_change_history`. */
+  reason: string;
 }
 
 export const setReleasePolicy = api(
   { expose: false, auth: true, method: "POST", path: "/internal/config/release-policy" },
-  async (req: ReleasePolicyRequest): Promise<ReleasePolicy> =>
+  async (
+    req: ReleasePolicyRequest,
+  ): Promise<{ policy: ReleasePolicy; before: ReleasePolicy | null }> =>
     guard(async () => {
       const a = operator();
-      if (!isPlatform(req.platform)) throw APIError.invalidArgument("unknown platform");
+      const reason = validOperatorReason(req.reason);
+      if (!isPlatform(req.platform))
+        throw coded.invalidArgument("config_unknown_platform", "unknown platform");
       if (!isVersion(req.minimumVersion) || !isVersion(req.forceUpdateBelow))
-        throw APIError.invalidArgument("versions must be version numbers");
+        throw coded.invalidArgument(
+          "config_versions_must_be_version_numbers",
+          "versions must be version numbers",
+        );
       if (req.updateUrl !== null && !req.updateUrl.startsWith("https://"))
-        throw APIError.invalidArgument("updateUrl must be https");
+        throw coded.invalidArgument("config_updateurl_must_be_https", "updateUrl must be https");
       return idempotent(
         idempotencyStore,
-        { tenant: a.userID, op: "setReleasePolicy", key: req.idempotencyKey },
+        {
+          tenant: a.userID,
+          actor: idempotencyActor(a),
+          op: "setReleasePolicy",
+          key: req.idempotencyKey,
+        },
         async () => {
           const policy: ReleasePolicy = {
             platform: req.platform,
@@ -258,9 +342,15 @@ export const setReleasePolicy = api(
             forceUpdateBelow: req.forceUpdateBelow.trim(),
             updateUrl: req.updateUrl,
           };
-          await writeReleasePolicy({ ...policy, actorUuid: fromPublicId("user", a.userID) });
+          const { before } = await writeReleasePolicy({
+            ...policy,
+            actorUuid: fromPublicId("user", a.userID),
+            reason,
+            idempotencyKey: req.idempotencyKey,
+            historyId: uuidv7(),
+          });
           info("config: release policy changed", { ...policy, by: a.userID });
-          return policy;
+          return { policy, before };
         },
       );
     }),
@@ -270,29 +360,48 @@ export interface PlatformStatusRequest extends Idem {
   state: "operational" | "maintenance";
   message: string | null;
   until: string | null;
+  /** Why (10–500 characters): kept in `platform_change_history`. */
+  reason: string;
 }
 
 export const setPlatformStatus = api(
   { expose: false, auth: true, method: "POST", path: "/internal/config/status" },
-  async (req: PlatformStatusRequest): Promise<PlatformStatus> =>
+  async (
+    req: PlatformStatusRequest,
+  ): Promise<{ status: PlatformStatus; before: PlatformStatus | null }> =>
     guard(async () => {
       const a = operator();
+      const reason = validOperatorReason(req.reason);
       if (req.state !== "operational" && req.state !== "maintenance")
-        throw APIError.invalidArgument("state must be operational or maintenance");
+        throw coded.invalidArgument(
+          "config_state_must_be_operational_or_maintenance",
+          "state must be operational or maintenance",
+        );
       if (req.until !== null && Number.isNaN(Date.parse(req.until)))
-        throw APIError.invalidArgument("until must be an ISO time");
+        throw coded.invalidArgument("config_until_must_be_iso_time", "until must be an ISO time");
       return idempotent(
         idempotencyStore,
-        { tenant: a.userID, op: "setPlatformStatus", key: req.idempotencyKey },
+        {
+          tenant: a.userID,
+          actor: idempotencyActor(a),
+          op: "setPlatformStatus",
+          key: req.idempotencyKey,
+        },
         async () => {
           const status: PlatformStatus = {
             state: req.state,
             message: req.message?.trim() || null,
             until: req.until ? new Date(req.until).toISOString() : null,
           };
-          await writePlatformStatus({ ...status, actorUuid: fromPublicId("user", a.userID) });
+          const { before } = await writePlatformStatus({
+            ...status,
+            actorUuid: fromPublicId("user", a.userID),
+            reason,
+            idempotencyKey: req.idempotencyKey,
+            historyId: uuidv7(),
+          });
           info("config: platform status changed", { state: status.state, by: a.userID });
-          return status;
+          return { status, before };
         },
       );
     }),
@@ -317,11 +426,45 @@ export const capabilityFlag = api(
   }> =>
     guard(async () => {
       if (FLAG_CATALOGUE[req.key as keyof typeof FLAG_CATALOGUE]?.kind !== "capability")
-        throw APIError.invalidArgument(`${req.key} is not a capability flag`);
+        throw coded.invalidArgument(
+          "config_is_not_capability_flag",
+          `${req.key} is not a capability flag`,
+        );
       const a = getAuthData() as AuthData | null;
-      if (!a) throw APIError.unauthenticated("sign in");
+      if (!a) throw coded.unauthenticated("config_sign_in", "sign in");
       const { source, values } = await effectiveFlags({ tenantID: a.tenantID, userID: a.userID });
       return { on: values[req.key as keyof typeof values] === true, source };
+    }),
+);
+
+/**
+ * Several boolean capability flags at once for the caller's own academy and user (one layering,
+ * one read): the assistant's availability answer reads its `features` this way. Same rules as
+ * `capabilityFlag`: every key must be a boolean capability (else invalid_argument), at most 40.
+ */
+export const capabilityFlags = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/config/capabilities" },
+  async (req: { keys: string[] }): Promise<{ on: Record<string, boolean> }> =>
+    guard(async () => {
+      if (!Array.isArray(req.keys) || req.keys.length > 40)
+        throw coded.invalidArgument(
+          "config_keys_at_most_40_capability_flags",
+          "keys: at most 40 capability flags",
+        );
+      for (const k of req.keys) {
+        const def = FLAG_CATALOGUE[k as keyof typeof FLAG_CATALOGUE];
+        if (def?.kind !== "capability" || def.type !== "boolean")
+          throw coded.invalidArgument(
+            "config_is_not_boolean_capability_flag",
+            `${k} is not a boolean capability flag`,
+          );
+      }
+      const a = getAuthData() as AuthData | null;
+      if (!a) throw coded.unauthenticated("config_sign_in", "sign in");
+      const { values } = await effectiveFlags({ tenantID: a.tenantID, userID: a.userID });
+      const on: Record<string, boolean> = {};
+      for (const k of req.keys) on[k] = values[k as keyof typeof values] === true;
+      return { on };
     }),
 );
 
@@ -335,12 +478,87 @@ export const capabilityText = api(
     guard(async () => {
       const def = FLAG_CATALOGUE[req.key as keyof typeof FLAG_CATALOGUE];
       if (def?.kind !== "capability" || def.type !== "string")
-        throw APIError.invalidArgument(`${req.key} is not a text capability flag`);
+        throw coded.invalidArgument(
+          "config_is_not_text_capability_flag",
+          `${req.key} is not a text capability flag`,
+        );
       const a = getAuthData() as AuthData | null;
-      if (!a) throw APIError.unauthenticated("sign in");
+      if (!a) throw coded.unauthenticated("config_sign_in", "sign in");
       const { values } = await effectiveFlags({ tenantID: a.tenantID, userID: a.userID });
       const v = values[req.key as keyof typeof values];
       return { value: typeof v === "string" ? v : "" };
+    }),
+);
+
+/**
+ * The effective value of a number capability flag for the caller (e.g. an academy's contracted
+ * AI allowance). Same layering as `capabilityFlag`; a key that is not a number capability is
+ * invalid_argument. A non-finite stored value reads as 0.
+ */
+export const capabilityNumber = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/config/capability-number" },
+  async (req: { key: string }): Promise<{ value: number }> =>
+    guard(async () => {
+      const def = FLAG_CATALOGUE[req.key as keyof typeof FLAG_CATALOGUE];
+      if (def?.kind !== "capability" || def.type !== "number")
+        throw coded.invalidArgument(
+          "config_is_not_number_capability_flag",
+          `${req.key} is not a number capability flag`,
+        );
+      const a = getAuthData() as AuthData | null;
+      if (!a) throw coded.unauthenticated("config_sign_in", "sign in");
+      const { values } = await effectiveFlags({ tenantID: a.tenantID, userID: a.userID });
+      const v = values[req.key as keyof typeof values];
+      return { value: typeof v === "number" && Number.isFinite(v) ? v : 0 };
+    }),
+);
+
+/**
+ * A platform-wide capability flag (one no academy or user can override) as effective for the
+ * platform: the global layer over the catalogue default. For work with no member behind it, such
+ * as a public form or a cron (marketing's `marketing.crm.twenty`). A key that is not a boolean
+ * capability, or that an academy or user can override, is invalid_argument: a per-academy flag is
+ * never answered without its academy. `source` as for `capabilityFlag` (a gate trusts "store").
+ */
+export const platformCapabilityFlag = api(
+  { expose: false, method: "POST", path: "/internal/config/platform-capability" },
+  async (req: { key: string }): Promise<{ on: boolean; source: "store" | "defaults" }> =>
+    guard(async () => {
+      const def = FLAG_CATALOGUE[req.key as keyof typeof FLAG_CATALOGUE];
+      if (
+        def?.kind !== "capability" ||
+        def.type !== "boolean" ||
+        def.tenantOverridable ||
+        def.userOverridable
+      )
+        throw coded.invalidArgument(
+          "config_is_not_capability_flag",
+          `${req.key} is not a platform-wide capability flag`,
+        );
+      const { source, values } = await effectiveFlags(null);
+      return { on: values[req.key as keyof typeof values] === true, source };
+    }),
+);
+
+/**
+ * One module flag (e.g. `community`) as effective for the caller's own academy: catalogue default
+ * for the environment, then the operator's overrides. For an owning service that must refuse a
+ * module's calls while it is switched off, whatever the client shows (spec 055 CD-9). `on` is
+ * false whenever the flag store could not be read (`source: "defaults"`).
+ */
+export const moduleFlag = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/config/module" },
+  async (req: { key: string }): Promise<{ on: boolean; source: "store" | "defaults" }> =>
+    guard(async () => {
+      if (FLAG_CATALOGUE[req.key as keyof typeof FLAG_CATALOGUE]?.kind !== "module")
+        throw coded.invalidArgument("config_is_not_module_flag", `${req.key} is not a module flag`);
+      const a = getAuthData() as AuthData | null;
+      if (!a) throw coded.unauthenticated("sign_in_required", "sign in");
+      const { source, values } = await effectiveFlags({ tenantID: a.tenantID, userID: a.userID });
+      // Fails closed: with the store unreadable only the catalogue default is known, and a default
+      // of "on" must never bring back a module an operator switched off for this academy. A server
+      // gate (community, the module-gated settings, notification categories) answers "off" then.
+      return { on: source === "store" && values[req.key as keyof typeof values] === true, source };
     }),
 );
 
@@ -352,5 +570,74 @@ export const opsConfigState = api(
       operator();
       const [status, releases] = await Promise.all([platformStatus(), releasePolicies()]);
       return { status, env: flagEnv(), releases };
+    }),
+);
+
+export interface ConfigHistoryRequest {
+  /** `flags` = every flag override change; `platform` = release policy and platform status. */
+  source: "flags" | "platform";
+  /** A key (`ai.engine`, `release.ios`, `platform.status`), or a prefix ending in `*`. */
+  key?: string;
+  /** `ten_…`: flag changes made for this academy. */
+  tenantId?: string;
+  /** `usr_…`: changes made by this operator. */
+  actorId?: string;
+  limit?: number;
+}
+
+export interface ConfigHistoryEntry {
+  id: string;
+  kind: "flag" | "release_policy" | "platform_status";
+  key: string;
+  layer: FlagLayer | null;
+  /** `ten_…` for an academy override, `usr_…` for a user override, else null. */
+  subject: string | null;
+  /** JSON text of the value before / after (null = none / removed). */
+  before: string | null;
+  after: string | null;
+  reason: string;
+  /** `usr_…` of the operator. */
+  actorId: string;
+  at: string;
+}
+
+/**
+ * The change history config keeps (append-only): every flag override change (`override_history`)
+ * and every release-policy / platform-status change (`platform_change_history`), newest first,
+ * filtered by key, academy and actor. Operators only; never served to an academy.
+ */
+export const configHistory = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/config/history" },
+  async (req: ConfigHistoryRequest): Promise<{ entries: ConfigHistoryEntry[] }> =>
+    guard(async () => {
+      operator();
+      if (req.source !== "flags" && req.source !== "platform")
+        throw coded.invalidArgument("config_unknown_history_source", "unknown history source");
+      const tenantUuid = req.tenantId ? tryFromPublicId("tenant", req.tenantId) : null;
+      const actorUuid = req.actorId ? tryFromPublicId("user", req.actorId) : null;
+      // A filter that is not an id matches nothing (never "no filter").
+      if ((req.tenantId && !tenantUuid) || (req.actorId && !actorUuid)) return { entries: [] };
+      const rows = await changeHistory({
+        source: req.source,
+        key: req.key ?? null,
+        tenantUuid,
+        actorUuid,
+        limit: Math.max(1, Math.min(500, Math.trunc(req.limit ?? 200))),
+      });
+      const text = (v: unknown) => (v === null || v === undefined ? null : JSON.stringify(v));
+      return {
+        entries: rows.map((r) => ({
+          id: r.id,
+          kind: r.kind as ConfigHistoryEntry["kind"],
+          key: r.key,
+          layer: (r.layer as FlagLayer | null) ?? null,
+          subject: r.subject ? toPublicId(r.layer === "user" ? "user" : "tenant", r.subject) : null,
+          before: text(r.before),
+          after: text(r.after),
+          reason: r.reason,
+          actorId: toPublicId("user", r.actor),
+          at: r.at,
+        })),
+      };
     }),
 );

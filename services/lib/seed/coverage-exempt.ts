@@ -6,6 +6,13 @@
  * table) — never one that is merely unseeded. coverage.test.ts fails on an entry that is no
  * longer a tenant-owned table, so the list can't go stale.
  */
+/**
+ * The academy community stays off in the demo world. Only the App Review academy on production
+ * gets it (C-12), with sample content posted by hand by staff: nothing seeds community content.
+ */
+const COMMUNITY_OFF =
+  "module off by default (spec 055, flag `community`): every endpoint refuses while off; the App Review academy's content is posted by hand (C-12), never seeded";
+
 export const COVERAGE_EXEMPT: Readonly<Record<string, string>> = {
   "calendar-sync.calendar_prefs":
     "legacy: a member's overlay switch moved to the Settings service (user-scope key calendar.overlay.enabled, row 2.8); nothing writes this table, a leftover row is copied and deleted on first read",
@@ -23,6 +30,20 @@ export const COVERAGE_EXEMPT: Readonly<Record<string, string>> = {
     "a production CSID from ZATCA onboarding needs a Fatoora portal OTP and a network call outside local / test",
   "commerce.zatca_submissions":
     "clearance / reporting needs the onboarded ZATCA credentials (see commerce.zatca_credentials)",
+  "community.athlete_facts": COMMUNITY_OFF,
+  "community.blocks": COMMUNITY_OFF,
+  "community.clip_uploads": COMMUNITY_OFF,
+  "community.comments": COMMUNITY_OFF,
+  "community.external_publications": COMMUNITY_OFF,
+  "community.follows": COMMUNITY_OFF,
+  "community.live_sessions": COMMUNITY_OFF,
+  "community.moderation_actions": COMMUNITY_OFF,
+  "community.post_versions": COMMUNITY_OFF,
+  "community.posts": COMMUNITY_OFF,
+  "community.reactions": COMMUNITY_OFF,
+  "community.reports": COMMUNITY_OFF,
+  "community.rules_acceptances": COMMUNITY_OFF,
+  "community.story_views": COMMUNITY_OFF,
   "development.card_settings":
     "legacy: the card-number age limit moved to the Settings service (the player-card hide-age key, row 2.8); nothing writes this table any more, the move reads it once",
   "development.card_avatars":
@@ -39,10 +60,16 @@ export const COVERAGE_EXEMPT: Readonly<Record<string, string>> = {
     "the recorded inbox of a preview's fake providers (row 14.25); written only where the fakes run, never by the seed",
   "notifications.whatsapp_contacts":
     "written only after a real WhatsApp Cloud API send (WhatsAppAccessToken); demo sends never leave",
+  "notifications.sms_contacts":
+    "written only by the signed SMS provider STOP / START webhook (webhooks.ts recordSmsStop); demo SMS never leave",
   "tenancy.sample_records":
     "the sample-data registry of a new academy; a demo row would make purgeSample delete demo records",
   "tenancy.ai_credit_top_ups":
     "an AI top-up pack paid through platform Stripe Checkout; Elite's plan is sales-arranged with no checkout",
+  "tenancy.video_top_ups":
+    "a Video Analytics pack paid through platform Stripe Checkout (off until billing.packs.video); Elite's plan has no checkout",
+  "tenancy.video_top_up_spends":
+    "which video pack paid which video job; written only when a paid pack is spent (see tenancy.video_top_ups)",
   "tenancy.tenant_subscriptions":
     "a Stripe Billing subscription from self-serve checkout; Elite's plan is arranged by sales (choosePlan)",
   "finance.finance_settings":

@@ -1,8 +1,10 @@
-import { APIError } from "encore.dev/api";
+import { getAuthData } from "~encore/auth";
+import { coded } from "../../lib/errors";
 import { people } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
-import { isMinorAthlete } from "./minors-rule";
+import { isMinorAthlete, MINOR_AI_OFF } from "./minors-rule";
+import { aiRoleExcluded, ROLE_AI_OFF } from "./role-rule";
 
 /*
  * Athletes under 18 get no Academorix AI (DPIA C10, owner decision pending confirmation: the launch
@@ -10,9 +12,7 @@ import { isMinorAthlete } from "./minors-rule";
  * of birth in `people`), never from the client. Adults, guardians and staff are unaffected. Every
  * AI entry point in this service checks it: capabilities, the chat, the MCP billing tools.
  */
-export const MINOR_AI_OFF = "Academorix AI is not available for athletes under 18";
-
-export { isMinorAthlete };
+export { isMinorAthlete, MINOR_AI_OFF };
 
 /** Whether the caller is an athlete under 18 (pass `authData` outside a request context). */
 export async function callerIsMinorAthlete(authData?: AuthData): Promise<boolean> {
@@ -22,7 +22,15 @@ export async function callerIsMinorAthlete(authData?: AuthData): Promise<boolean
   return isMinorAthlete(age);
 }
 
-/** Refuse an AI call from an athlete under 18. */
+/**
+ * Refuse an AI call from an athlete under 18, and from a member whose only roles get no AI
+ * (medical / safeguarding staff, role-rule.ts): the chat, the capabilities and the agent all
+ * call this first.
+ */
 export async function assertNotMinorAthlete(authData?: AuthData): Promise<void> {
-  if (await callerIsMinorAthlete(authData)) throw APIError.permissionDenied(MINOR_AI_OFF);
+  const a = authData ?? (getAuthData() as AuthData | null);
+  if (a && aiRoleExcluded(a.grants))
+    throw coded.permissionDenied("assistant_role_ai_off", ROLE_AI_OFF);
+  if (await callerIsMinorAthlete(authData))
+    throw coded.permissionDenied("assistant_minor_ai_off", MINOR_AI_OFF);
 }

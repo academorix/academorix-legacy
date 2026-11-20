@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import { grant } from "../../lib/testing";
+import { pinnedChatwootOrigin } from "@academorix/api";
+
+import { CHATWOOT_ATTRIBUTE_KEYS, chatwootAttributes, chatwootIdentifierHash } from "./chatwoot";
+import supportSettingDefs from "./settings";
 import { articlesFor } from "./help-articles";
 import { chatAudience, INTERCOM_ATTRIBUTE_KEYS, intercomAttributes, intercomJwt } from "./intercom";
 import jwt from "jsonwebtoken";
@@ -147,6 +151,64 @@ describe("Intercom identity (Property 10, server half)", () => {
   });
 });
 
+describe("Chatwoot identity (HMAC identity validation, server half)", () => {
+  it("identifier_hash is HMAC-SHA256 hex of the identifier with the inbox token", () => {
+    // RFC 4231 test case 2 (key "Jefe"), the same function Chatwoot's OpenSSL::HMAC.hexdigest runs.
+    expect(chatwootIdentifierHash("Jefe", "what do ya want for nothing?")).toBe(
+      "5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843",
+    );
+    const h = chatwootIdentifierHash("inbox-token", "usr_123");
+    expect(h).toMatch(/^[0-9a-f]{64}$/);
+    expect(chatwootIdentifierHash("other-token", "usr_123")).not.toBe(h);
+    expect(chatwootIdentifierHash("inbox-token", "usr_124")).not.toBe(h);
+  });
+
+  it("only the pinned Chatwoot origins pass, in the setting and in the server check alike", () => {
+    const check = supportSettingDefs["support.chatwoot.baseUrl"].validate!;
+    const validate = (v: string) => check(v, { parent: null });
+    const ok = [
+      "https://support.academorix.com",
+      "https://support.academorix.com/",
+      "https://support.academorix.online",
+      "https://support.staging.academorix.online",
+    ];
+    const bad = [
+      "https://evil.example",
+      "http://support.academorix.com",
+      "https://support.academorix.com.evil.example",
+      "https://support.academorix.com/packs",
+      "https://crm.academorix.com",
+      "https://support.academorix.com:8443",
+      "https://x.support.academorix.com",
+    ];
+    for (const u of ok) {
+      expect(validate(u), u).toBeNull();
+      expect(pinnedChatwootOrigin(u), u).not.toBeNull();
+    }
+    for (const u of bad) {
+      expect(validate(u), u).not.toBeNull();
+      expect(pinnedChatwootOrigin(u), u).toBeNull();
+    }
+    expect(validate("")).toBeNull();
+  });
+
+  it("custom attributes are exactly the allow-list (Intercom's data, the user id is the identifier)", () => {
+    const attrs = chatwootAttributes({
+      role: "owner",
+      academyId: "ten_1",
+      academyName: "Elite",
+      plan: "growth",
+      locale: "xx",
+    });
+    expect(Object.keys(attrs).sort()).toEqual([...CHATWOOT_ATTRIBUTE_KEYS].sort());
+    expect(attrs.locale).toBe("en");
+    // Nothing Intercom does not get: the same keys minus user_id (sent as the identifier).
+    expect([...CHATWOOT_ATTRIBUTE_KEYS, "user_id"].sort()).toEqual(
+      [...INTERCOM_ATTRIBUTE_KEYS].sort(),
+    );
+  });
+});
+
 describe("chatAudience (criteria 6.7, 6.10)", () => {
   const base = {
     consoleRole: null,
@@ -165,13 +227,17 @@ describe("chatAudience (criteria 6.7, 6.10)", () => {
     });
   });
 
-  it("a guardian chats only with the operator flag and their own consent", () => {
-    expect(chatAudience(base)).toEqual({ role: "guardian" });
-    expect(chatAudience({ ...base, grantRoles: ["parent_guardian"] })).toEqual({
+  it("a guardian chats only with the academy switch, the platform setting and their consent", () => {
+    const on = { ...base, chatEnabled: true };
+    // All three on: an identity.
+    expect(chatAudience(on)).toEqual({ role: "guardian" });
+    expect(chatAudience({ ...on, grantRoles: ["parent_guardian"] })).toEqual({
       role: "guardian",
     });
-    expect(chatAudience({ ...base, chatMobile: false })).toEqual({ off: "disabled" });
-    expect(chatAudience({ ...base, guardianConsent: false })).toEqual({ off: "no_consent" });
+    // Owner decision 2026-11-13: academy off + platform on + consent → disabled.
+    expect(chatAudience({ ...on, chatEnabled: false })).toEqual({ off: "disabled" });
+    expect(chatAudience({ ...on, chatMobile: false })).toEqual({ off: "disabled" });
+    expect(chatAudience({ ...on, guardianConsent: false })).toEqual({ off: "no_consent" });
   });
 
   it("the academy setting alone never opens chat for a guardian", () => {
@@ -181,8 +247,9 @@ describe("chatAudience (criteria 6.7, 6.10)", () => {
   });
 
   it("an athlete or a member without roles is not an audience", () => {
-    expect(chatAudience({ ...base, grantRoles: ["athlete"] })).toEqual({ off: "not_staff" });
-    expect(chatAudience({ ...base, grantRoles: [null] })).toEqual({ off: "not_staff" });
+    const on = { ...base, chatEnabled: true };
+    expect(chatAudience({ ...on, grantRoles: ["athlete"] })).toEqual({ off: "not_staff" });
+    expect(chatAudience({ ...on, grantRoles: [null] })).toEqual({ off: "not_staff" });
   });
 });
 

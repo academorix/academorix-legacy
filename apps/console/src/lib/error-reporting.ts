@@ -20,6 +20,18 @@ const DSN = (import.meta.env.VITE_SENTRY_DSN as string | undefined) ?? "";
 /** Whether this build reports to Sentry. */
 export const errorReportingConfigured = DSN.length > 0;
 
+/**
+ * Every browser data option of Sentry 11 off (it replaced `sendDefaultPii` with `dataCollection`, whose defaults
+ * collect user info, cookies, headers, bodies and query strings). ADR 0008; pinned by the unit test.
+ */
+export const NO_DATA_COLLECTION = {
+  userInfo: false,
+  cookies: false,
+  httpHeaders: false,
+  httpBodies: [],
+  urlQueryParams: false,
+};
+
 /** Drop everything that can identify a person from an event. Exported for the unit test. */
 export function scrubEvent<T extends ErrorEvent>(event: T): T {
   return scrubErrorEvent(event);
@@ -72,7 +84,7 @@ export function startErrorReporting(
             dsn,
             environment: APP_ENV,
             release: APP_VERSION,
-            sendDefaultPii: false,
+            dataCollection: NO_DATA_COLLECTION,
             // No tracing: HTTP spans carry full request URLs (ath_ / per_ ids, queries).
             tracesSampleRate: 0,
             beforeSend: scrubEvent,

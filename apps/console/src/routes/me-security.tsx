@@ -71,6 +71,21 @@ const KEYS = {
   uaePassOffered: ["identity", "uaePassOffered"] as const,
 };
 
+/** The cards alone: the account drawer shows them; the page wraps them in its shell. */
+export function MySecurityPanel() {
+  return (
+    <div className="space-y-6">
+      <BackToSetup />
+      <RequirementBanner />
+      <PasskeysCard />
+      <TwoFactorCard />
+      <UaePassCard />
+      <MyVerificationChecks />
+      <SessionsCard />
+    </div>
+  );
+}
+
 export function MySecurityPage() {
   const { t } = useI18n();
   return (
@@ -80,15 +95,7 @@ export function MySecurityPage() {
       variant="document"
     >
       <title>{t("auth.security.docTitle")}</title>
-      <div className="space-y-6">
-        <BackToSetup />
-        <RequirementBanner />
-        <PasskeysCard />
-        <TwoFactorCard />
-        <UaePassCard />
-        <MyVerificationChecks />
-        <SessionsCard />
-      </div>
+      <MySecurityPanel />
     </PageShell>
   );
 }

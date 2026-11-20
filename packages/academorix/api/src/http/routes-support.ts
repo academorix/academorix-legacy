@@ -228,6 +228,24 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
         }),
       ),
   },
+  operatorUserFlags: {
+    service: "support",
+    endpoint: "GET /support/operator/users/:userId/flags",
+    impl: (c) => (userId) => wire(c.enc.support.operatorUserFlags(userId)),
+  },
+  setUserFlag: {
+    service: "support",
+    endpoint: "PUT /support/operator/users/:userId/flags",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.support.setUserFlag(i.userId, {
+          idempotencyKey: i.idempotencyKey,
+          key: i.key,
+          value: i.value,
+          reason: i.reason,
+        }),
+      ),
+  },
   operatorAnnouncement: {
     service: "support",
     endpoint: "GET /support/operator/announcement",
@@ -243,6 +261,7 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
           state: i.state,
           message: i.message,
           until: i.until,
+          reason: i.reason,
         }),
       ),
   },
@@ -250,6 +269,11 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
     service: "support",
     endpoint: "GET /support/operator/health",
     impl: (c) => () => wire(c.enc.support.operatorHealth()),
+  },
+  operatorHealthHistory: {
+    service: "support",
+    endpoint: "GET /support/operator/health/history",
+    impl: (c) => (days) => wire(c.enc.support.operatorHealthHistory({ days })),
   },
   operatorTickets: {
     service: "support",
@@ -311,6 +335,20 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
       wire(
         c.enc.support.setOperatorRoster(i.userId, {
           idempotencyKey: i.idempotencyKey,
+          capabilities: [...i.capabilities],
+          reason: i.reason,
+        }),
+      ),
+  },
+  inviteOperator: {
+    service: "support",
+    endpoint: "POST /support/operator/roster/invite",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.support.inviteOperator({
+          idempotencyKey: i.idempotencyKey,
+          email: i.email,
+          name: i.name,
           capabilities: [...i.capabilities],
           reason: i.reason,
         }),
@@ -382,6 +420,20 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
     service: "support",
     endpoint: "GET /support/operator/trail",
     impl: (c) => async () => wire((await c.enc.support.operatorTrail({})).entries),
+  },
+  operatorChangeHistory: {
+    service: "support",
+    endpoint: "GET /support/operator/change-history",
+    impl: (c) => (q) =>
+      wire(
+        c.enc.support.operatorChangeHistory({
+          source: q.source,
+          key: q.key,
+          tenantId: q.tenantId,
+          actorId: q.actorId,
+          limit: q.limit,
+        }),
+      ),
   },
   operatorJobs: {
     service: "support",
@@ -467,5 +519,11 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
     endpoint: "GET /support/intercom/identity",
     impl: (c) => (q) =>
       wire(c.enc.support.intercomIdentity(q?.locale !== undefined ? { locale: q.locale } : {})),
+  },
+  supportChatIdentity: {
+    service: "support",
+    endpoint: "GET /support/chat/identity",
+    impl: (c) => (q) =>
+      wire(c.enc.support.supportChatIdentity(q?.locale !== undefined ? { locale: q.locale } : {})),
   },
 };

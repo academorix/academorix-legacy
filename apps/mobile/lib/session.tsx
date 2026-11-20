@@ -7,6 +7,7 @@ import {
   type SignInMethod,
   type SignInOutcome,
 } from "@academorix/identity";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useQueryClient } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import * as SecureStore from "expo-secure-store";
@@ -27,11 +28,13 @@ import { identity } from "./identity";
 import { forgetMemberConfig } from "./remote-config";
 import { clearDeviceJourneys } from "./onboarding";
 import { storyGate } from "./story-gate";
+import { clearCommunitySounds } from "./community-sound";
 import { clearFirstRun } from "./first-run-store";
 import { clearToursStore } from "./tours-store";
 import { resetPerUserState } from "./session-reset";
 import { wipeDeskBoard } from "./desk-board-device";
 import { wipeOfflineQueue } from "./queue-device";
+import { wipeMatchQueues } from "./match-queue-store";
 import { clearBiometricUnlock } from "./biometric-keys";
 import { push } from "./push";
 import { personaStoreKey, resolvePersona } from "./persona";
@@ -131,6 +134,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         forgetMemberConfig,
         closeRealtime: () => backend?.realtime.close(),
         wipeOfflineQueue: opts?.signingOut ? wipeOfflineQueue : undefined,
+        wipeMatchQueues: opts?.signingOut ? () => wipeMatchQueues(AsyncStorage) : undefined,
         wipeDeskBoard,
       }),
     [qc],
@@ -255,6 +259,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     // Seen tours on this device go too (spec 053, 6.6); the server copy stays with the person.
     await clearToursStore(me?.user.id);
     await clearFirstRun(me?.user.id);
+    await clearCommunitySounds(me?.user.id);
     // Face ID unlock was this person's choice; whoever signs in next opts in themselves.
     await clearBiometricUnlock();
     storyGate.reset();

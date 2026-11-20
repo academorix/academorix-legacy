@@ -1,5 +1,5 @@
 import { useMySecurity } from "@academorix/api/react";
-import { CircleInfo, ShieldKeyhole } from "@gravity-ui/icons";
+import { CircleInfo, Lock, ShieldKeyhole } from "@gravity-ui/icons";
 import { Button, Card, Spinner } from "@heroui/react";
 
 import { AuthFrame } from "@/components/auth-frame";
@@ -15,16 +15,20 @@ import { useT } from "@/lib/i18n";
  * sign-out); only an account with none sets one up here (an operator usually belongs to no
  * academy, so the console's security page is out of reach). The server refuses every operator
  * route regardless. No navigation is shown here.
+ *
+ * `locked`: the operator session sat idle past its timeout (or the operator locked it). The same
+ * confirm step unlocks it in place; nothing of the console is shown behind this screen.
  */
 export function AccessScreen({
   access,
   onSignOut,
 }: {
-  access: "not_operator" | "factor_required";
+  access: "not_operator" | "factor_required" | "locked";
   onSignOut: () => void;
 }) {
   const t = useT();
-  const factor = access === "factor_required";
+  const locked = access === "locked";
+  const factor = access === "factor_required" || locked;
   const security = useMySecurity(factor);
   const plan = security.data ? gatePlan(security.data) : null;
   const confirming = plan?.kind === "confirm";
@@ -32,16 +36,26 @@ export function AccessScreen({
     <AuthFrame wide>
       <Card className="space-y-4 p-6">
         <div className="flex items-start gap-3" role="status">
-          {factor ? (
+          {locked ? (
+            <Lock aria-hidden className="mt-1 size-6 shrink-0 text-muted" />
+          ) : factor ? (
             <ShieldKeyhole aria-hidden className="mt-1 size-6 shrink-0 text-warning" />
           ) : (
             <CircleInfo aria-hidden className="mt-1 size-6 shrink-0 text-muted" />
           )}
           <div className="space-y-2">
             <h1 className="font-display text-2xl font-extrabold uppercase">
-              {t(factor ? "ops.gate.factorRequired" : "ops.gate.notOperator")}
+              {t(
+                locked
+                  ? "ops.lock.title"
+                  : factor
+                    ? "ops.gate.factorRequired"
+                    : "ops.gate.notOperator",
+              )}
             </h1>
-            {confirming ? null : (
+            {locked ? (
+              <p className="text-sm text-muted">{t("ops.lock.body")}</p>
+            ) : confirming ? null : (
               <p className="text-sm text-muted">
                 {t(factor ? "ops.gate.factorBody" : "ops.access.notOperatorBody")}
               </p>
@@ -63,7 +77,13 @@ export function AccessScreen({
             </p>
           ) : plan.kind === "confirm" ? (
             <>
-              <ConfirmFactor passkey={plan.passkey} totp={plan.totp} />
+              <ConfirmFactor
+                {...(locked
+                  ? { title: t("ops.lock.confirmTitle"), body: t("ops.lock.confirmBody") }
+                  : {})}
+                passkey={plan.passkey}
+                totp={plan.totp}
+              />
               <div className="border-t border-separator pt-4">
                 <Button size="sm" variant="ghost" onPress={onSignOut}>
                   {t("ops.signOut")}

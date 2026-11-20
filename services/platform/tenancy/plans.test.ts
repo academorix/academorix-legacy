@@ -64,7 +64,7 @@ describe("trial plan", () => {
       name: "Pro",
       status: "trialing",
       daysLeft: 15,
-      limits: { branches: 2, staffLogins: 10, athletes: 200, athletesHardCap: true },
+      limits: { branches: 2, staffLogins: 15, athletes: 200, athletesHardCap: true },
       entitlements: {
         features: [...ACADEMY_PLANS.pro.features],
         storageBytes: ACADEMY_PLANS.pro.storageBytes,
@@ -75,6 +75,19 @@ describe("trial plan", () => {
     expect(await tenancy.planLimits({ authData: A.owner })).toEqual({
       plan: "pro",
       status: "trialing",
+      pinnedVersion: null,
+    });
+  });
+
+  it("the plan view says who may manage billing: the owner yes, a coach no (S18)", async () => {
+    expect(await tenancy.academyPlan({ authData: A.owner })).toMatchObject({
+      status: "trialing",
+      canManageBilling: true,
+    });
+    const coach = authAs({ tenantID: A.tenantId, grants: [grant("coach", A.rootPath)] });
+    expect(await tenancy.academyPlan({ authData: coach })).toMatchObject({
+      status: "trialing",
+      canManageBilling: false,
     });
   });
 
@@ -106,7 +119,10 @@ describe("trial plan", () => {
       )
       .catch((x: unknown) => x);
     expect(e).toMatchObject({ code: "failed_precondition", message: READ_ONLY_REASON });
-    expect(fields(e)).toEqual([{ field: PLAN_STATUS_FIELD, message: "read_only" }]);
+    expect(fields(e)).toEqual([
+      { field: PLAN_STATUS_FIELD, message: "read_only" },
+      { field: "code", message: "academy_read_only" },
+    ]);
     // Reads are untouched.
     await expect(tenancy.academyPlan({ authData: ro })).resolves.toMatchObject({
       status: "read_only",

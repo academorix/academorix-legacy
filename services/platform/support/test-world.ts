@@ -67,9 +67,10 @@ export async function supportWorld(prefix = "sup"): Promise<SupportWorld> {
     em.create(OperatorRosterRow, {
       userId: op.userId as never,
       name: "Sam Support",
-      capabilities: ["support", "roster"],
+      capabilities: ["support", "roster", "platform_config", "billing"],
       addedBy: null,
       addedAt: new Date(),
+      enrolUntil: null,
     });
     await em.flush();
   });
@@ -91,8 +92,45 @@ export async function supportWorld(prefix = "sup"): Promise<SupportWorld> {
     operator: {
       ...authAs({ tenantID: null, userID: op.userId, name: "Sam Support" }),
       operator: true,
-      // Criterion 5.3: the operator signed in with a second factor.
+      // Criterion 5.3: the operator signed in with a second factor …
       secondFactor: "totp",
+      // … just now, so the sensitive writes' step-up passes (lib/operator-authority.ts).
+      secondFactorAt: new Date().toISOString(),
     },
+  };
+}
+
+/**
+ * Another operator on the roster with exactly these capabilities, signed in with a second factor
+ * proved just now (pass `{ fresh: false }` for a factor proved too long ago to count).
+ */
+export async function operatorWithCapabilities(
+  capabilities: string[],
+  opts: { fresh?: boolean; name?: string } = {},
+): Promise<AuthData> {
+  const name = opts.name ?? "Omar Operator";
+  const u = await identity.createUser({
+    email: `${testSlug("opc")}@example.test`,
+    name,
+    password: null,
+    givenName: name.split(" ")[0]!,
+    familyName: name.split(" ")[1] ?? "Operator",
+  });
+  await withGlobal(await getOrm(), async (em) => {
+    em.create(OperatorRosterRow, {
+      userId: u.userId as never,
+      name,
+      capabilities,
+      addedBy: null,
+      addedAt: new Date(),
+      enrolUntil: null,
+    });
+    await em.flush();
+  });
+  return {
+    ...authAs({ tenantID: null, userID: u.userId, name }),
+    operator: true,
+    secondFactor: "totp",
+    secondFactorAt: new Date(Date.now() - (opts.fresh === false ? 11 * 60_000 : 0)).toISOString(),
   };
 }

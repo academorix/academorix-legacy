@@ -1,9 +1,11 @@
 import type { DefinitionsFile } from "@academorix/settings";
 
 import ai from "../ai/settings-definitions";
+import assistant from "../../insights/assistant/settings";
 import attendance from "../../academy/attendance/settings-definitions";
 import calendar from "../../academy/calendar-sync/settings-definitions";
 import commerce from "../../money/commerce/settings-definitions";
+import community from "../../comms/community/settings-definitions";
 import config from "../config/settings";
 import facilities from "../../academy/facilities/settings-definitions";
 import development from "../../coaching/development/settings-definitions";
@@ -19,6 +21,7 @@ import scheduling from "../../academy/scheduling/settings-definitions";
 import studio from "../../coaching/studio/settings-definitions";
 import support from "../support/settings";
 import tenancy from "../tenancy/settings";
+import videoAnalysis from "../../coaching/video-analysis/settings-definitions";
 
 /*
  * Every module's Definitions File (spec 049). Data and pure validators only — no Encore
@@ -37,6 +40,7 @@ export const DEFINITION_FILES: readonly DefinitionsFile[] = [
   commerce,
   people,
   messaging,
+  community,
   frontdesk,
   scheduling,
   attendance,
@@ -45,7 +49,10 @@ export const DEFINITION_FILES: readonly DefinitionsFile[] = [
   studio,
   development,
   ai,
+  // Sidekick preferences, AI permissions and auto stories' stories.autoPublishScoreCards.
+  assistant,
   finance,
   safety,
   calendar,
+  videoAnalysis,
 ];

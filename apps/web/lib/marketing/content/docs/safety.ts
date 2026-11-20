@@ -1,543 +1,10 @@
 /**
- * Safety + trust page documents, and the home-page safety teaser. Owned by the safety work
+ * The earlier trust page document and the home-page safety teaser (`/safety` is
+ * `docs/land/safety.ts`; the earlier page document was replaced by it and removed). Owned by the safety work
  * stream. Every claim is what the product enforces; nothing here claims a certification,
  * audit or regulator approval. Example children: first names only, no school or location.
  */
 import type { PageDoc, SafetyHighlightSection } from "../schema";
-
-const SAFETY: PageDoc = {
-  _type: "page",
-  _id: "page.safety",
-  slug: "safety",
-  path: "/safety",
-  title: "Guardian safety",
-  seo: {
-    title: "Guardian safety: the safest place your child trains",
-    description:
-      "Safe pickup codes, a live session tracker, enforced photo consent, verified coaches, ratio guard and an access log families see. Safety enforced, not a PDF.",
-  },
-  sections: [
-    {
-      _type: "safetyTracker",
-      _key: "hero",
-      tone: "night",
-      eyebrow: "Guardian safety",
-      badge: "Built in, not bolted on",
-      title: "The safest place your child trains",
-      titleMark: "safest",
-      body: "From the gate to the car door, you see every step. Pickup needs a code, photos need consent, and every look at your child's data is logged where you can read it.",
-      ctas: [
-        { label: "Book a demo", href: "/demo", variant: "primary" },
-        { label: "See the trust center", href: "/trust", variant: "tertiary" },
-      ],
-      childName: "Omar",
-      sessionLabel: "U10 football · Tuesday",
-      steps: [
-        { key: "arrived", label: "Arrived", time: "15:24", detail: "Signed in at reception" },
-        {
-          key: "checked-in",
-          label: "Checked in",
-          time: "15:27",
-          detail: "Coach Sami marked present",
-        },
-        {
-          key: "running",
-          label: "Session running",
-          time: "15:30",
-          detail: "90 min · 1 coach per 8",
-        },
-        { key: "ended", label: "Ended", time: "17:00", detail: "Waiting for an authorised pickup" },
-        {
-          key: "picked-up",
-          label: "Picked up",
-          time: "17:04",
-          detail: "Grandpa · one-time code verified",
-        },
-      ],
-      toast: {
-        app: "Academorix",
-        title: "Omar is on his way home",
-        body: "Omar was picked up by Grandpa at 17:04",
-      },
-      caption: "Illustrative example: names and times are made up.",
-      bullets: ["Pushed to every guardian", "No child photos, ever", "Configurable per academy"],
-    },
-    {
-      _type: "safePickup",
-      _key: "safe-pickup",
-      anchor: "pickup",
-      eyebrow: "Safe pickup",
-      title: "Only the people you named take them home",
-      titleMark: "you named",
-      lede: "Guardians keep a pickup list. At the end of the session the coach scans a one-time code, and anyone who isn't on the list is stopped before the gate.",
-      childName: "Omar",
-      authorised: [
-        { name: "Layla", relation: "Mum · guardian" },
-        { name: "Grandpa Yusuf", relation: "Grandparent" },
-        { name: "Hana", relation: "Aunt · Tuesdays only" },
-      ],
-      code: "482 917",
-      codeExpiry: "Valid today until 18:00 · single use",
-      blocked: {
-        title: "Pickup blocked",
-        detail: "This person isn't on Omar's pickup list.",
-        alerted: "Designated lead alerted · guardians notified",
-      },
-      points: [
-        {
-          icon: "persons",
-          title: "A pickup list per child",
-          body: "Guardians add, time-limit or remove people from the app. Each person carries a picture the coach checks at the gate.",
-        },
-        {
-          icon: "qr",
-          title: "One-time code or QR",
-          body: "The code works once, for that session only. A screenshot from last week gets nobody through.",
-        },
-        {
-          icon: "shieldAlert",
-          title: "Unknown pickup is blocked",
-          body: "The coach can't release the child, and the academy's designated lead is alerted at once.",
-        },
-      ],
-    },
-    {
-      _type: "accessLog",
-      _key: "access-log",
-      anchor: "who-viewed",
-      tone: "muted",
-      eyebrow: "Who viewed my child's data",
-      title: "Every look is logged, and you can read the log",
-      titleMark: "you can read",
-      lede: "Guardians see each time staff open their child's profile, medical card or photos: who, in which role, what they opened, when, and the reason the system recorded.",
-      childName: "Omar",
-      entries: [
-        {
-          who: "Coach Sami",
-          role: "Head coach",
-          what: "Medical card",
-          when: "Today · 15:31",
-          why: "On duty · U10 football session",
-        },
-        {
-          who: "Mariam",
-          role: "Reception",
-          what: "Pickup list",
-          when: "Today · 17:03",
-          why: "Pickup verification",
-        },
-        {
-          who: "Khalid",
-          role: "Finance",
-          what: "Profile (billing fields)",
-          when: "Mon · 10:12",
-          why: "Invoice for March",
-        },
-        {
-          who: "Noura",
-          role: "Designated safeguarding lead",
-          what: "Photos",
-          when: "Sun · 09:40",
-          why: "Consent review before a team post",
-        },
-      ],
-      points: [
-        {
-          icon: "eye",
-          title: "Straight from the audit log",
-          body: "The same record the academy's admins see. Nothing is summarised away.",
-        },
-        {
-          icon: "personsLock",
-          title: "Role-shaped access",
-          body: "Finance sees billing fields, not medical notes. Coaches see their own athletes, not the whole academy.",
-        },
-      ],
-      note: "Illustrative example. Names and times are made up.",
-    },
-    {
-      _type: "photoConsent",
-      _key: "photo-consent",
-      anchor: "consent",
-      eyebrow: "Consent center",
-      title: "No consent, no face in the team photo",
-      titleMark: "No consent",
-      lede: "Photo, video, medical sharing and marketing are separate switches, each with its history. Photo consent is enforced: a child without it is blurred or left out of team media automatically.",
-      athletes: [
-        { name: "Omar", consent: true },
-        { name: "Zaid", consent: true },
-        { name: "Adam", consent: false },
-        { name: "Rami", consent: true },
-        { name: "Ali", consent: true },
-      ],
-      toggles: [
-        { label: "Team photos", on: true, changed: "Turned on by Layla · 2 Sep" },
-        { label: "Video analysis", on: true, changed: "Turned on by Layla · 2 Sep" },
-        {
-          label: "Share medical card with coaches",
-          on: true,
-          changed: "Turned on by Layla · 2 Sep",
-        },
-        { label: "Marketing use", on: false, changed: "Turned off by Layla · 14 Sep" },
-      ],
-      points: [
-        {
-          icon: "eyeOff",
-          title: "Blurred before anyone sees it",
-          body: "Media is checked against consent when it's shared. Staff can't un-blur a child whose guardian said no.",
-        },
-        {
-          icon: "clock",
-          title: "Every change has a date and a name",
-          body: "Withdraw consent and the history shows when, and by whom. New media respects it from that moment.",
-        },
-      ],
-    },
-    {
-      _type: "verifiedCoaches",
-      _key: "verified-coaches",
-      anchor: "coaches",
-      eyebrow: "Verified coaches",
-      title: "Lapsed checks mean no sessions",
-      titleMark: "no sessions",
-      lede: "Background checks, coaching licences and first-aid certificates are tracked with their expiry dates. A coach earns the verified badge while all three are current, and can't be assigned once one lapses.",
-      coaches: [
-        {
-          name: "Coach Sami",
-          role: "Head coach · football",
-          credentials: [
-            { label: "Background check", expires: "Mar 2027", status: "valid" },
-            { label: "Coaching licence", expires: "Jan 2027", status: "valid" },
-            { label: "First aid", expires: "in 21 days", status: "expiring" },
-          ],
-        },
-        {
-          name: "Coach Tariq",
-          role: "Assistant · swimming",
-          credentials: [
-            { label: "Background check", expires: "Nov 2026", status: "valid" },
-            { label: "Lifeguard certificate", expires: "Expired 3 days ago", status: "expired" },
-          ],
-        },
-      ],
-      blockedMessage: "Can't assign Coach Tariq to U8 swim: lifeguard certificate expired.",
-      points: [
-        {
-          icon: "bell",
-          title: "Reminders before expiry",
-          body: "The coach and the admin are nudged at 60, 30 and 7 days, so nobody finds out at the pool edge.",
-        },
-        {
-          icon: "shield",
-          title: "Families see the badge",
-          body: "Guardians see which coaches are verified on each session, and nothing more about the coach than that.",
-        },
-      ],
-    },
-    {
-      _type: "ratioGuard",
-      _key: "ratio-guard",
-      anchor: "ratio",
-      tone: "muted",
-      eyebrow: "Ratio guard",
-      title: "Short-staffed sessions don't start",
-      titleMark: "don't start",
-      lede: "Set a staff-to-athlete ratio for each age group. If a session falls below it, the coach is warned, the admin is told, and the session can't start until someone else steps in.",
-      rules: [
-        { group: "Under 8", ratio: "1:8" },
-        { group: "8–11", ratio: "1:12" },
-        { group: "12–15", ratio: "1:16" },
-        { group: "Swimming, all ages", ratio: "1:6" },
-      ],
-      session: {
-        name: "U8 football",
-        time: "Today · 16:00",
-        athletes: 18,
-        coaches: 2,
-        required: 3,
-      },
-      blockedMessage: "18 athletes need 3 coaches at 1:8. Add a coach to start.",
-      points: [
-        {
-          icon: "persons",
-          title: "Counted from real check-ins",
-          body: "The ratio uses who actually checked in, not who signed up, so late arrivals are counted too.",
-        },
-        {
-          icon: "gear",
-          title: "Your rules, your region",
-          body: "The ratios above are examples. Each academy sets its own to match local guidance and its insurer.",
-        },
-      ],
-    },
-    {
-      _type: "medicalCard",
-      _key: "medical-card",
-      anchor: "medical",
-      eyebrow: "Medical card",
-      title: "Visible to the on-duty coach, only during the session",
-      titleMark: "only during the session",
-      lede: "Allergies, conditions and emergency contacts are one tap away for the coach running the session, and locked for everyone else. Every opening is logged.",
-      childName: "Omar",
-      sessionLabel: "U10 football · 15:30–17:00",
-      allergies: ["Peanuts (severe)", "Bee stings"],
-      conditions: ["Asthma: inhaler in kit bag"],
-      contacts: [
-        { name: "Layla", relation: "Mum" },
-        { name: "Grandpa Yusuf", relation: "Grandparent" },
-      ],
-      lockedMessage: "Locked outside Omar's sessions. Unlocks for the on-duty coach at 15:30.",
-      points: [
-        {
-          icon: "file",
-          title: "Incident reports with sign-off",
-          body: "An injury is written up on the spot and sent to the guardian, who signs to say they've read it.",
-        },
-        {
-          icon: "checklist",
-          title: "Return-to-play checklist",
-          body: "After a suspected concussion, the athlete stays off the roster until every step of the checklist is complete.",
-        },
-      ],
-    },
-    {
-      _type: "concernButton",
-      _key: "concern",
-      anchor: "concern",
-      tone: "muted",
-      eyebrow: "Safeguarding by design",
-      title: "One button when something feels wrong",
-      titleMark: "feels wrong",
-      lede: "Staff, guardians and older athletes can raise a concern in two taps. It goes straight to the Designated Safeguarding Lead, never through the person it might be about.",
-      buttonLabel: "I'm concerned",
-      steps: [
-        { title: "Raised", body: "What happened, when, who was there. Voice notes allowed." },
-        {
-          title: "Routed",
-          body: "Sent to the Designated Safeguarding Lead and a deputy, nobody else.",
-        },
-        {
-          title: "Case opened",
-          body: "A restricted case with its own access list and full history.",
-        },
-      ],
-      caseLog: {
-        reference: "Case SG-0142",
-        status: "Open · with the DSL",
-        access: ["Designated safeguarding lead", "Deputy lead"],
-      },
-      points: [
-        {
-          icon: "lock",
-          title: "A case log with restricted access",
-          body: "Only named safeguarding staff can open a case, and each opening is logged like everything else.",
-        },
-        {
-          icon: "flag",
-          title: "Nothing gets lost in a chat",
-          body: "Concerns never sit in a group thread or a coach's inbox. They land where they must be acted on.",
-        },
-      ],
-    },
-    {
-      _type: "messagingRules",
-      threadTitle: "Thursday kit",
-      _key: "messaging",
-      anchor: "messaging",
-      eyebrow: "Messaging",
-      title: "No private messages between coaches and children",
-      titleMark: "No private messages",
-      lede: "A coach can't open a one-to-one chat with a minor. A guardian is always copied, messages are kept, and staff can't delete them.",
-      participants: [
-        { name: "Coach Sami", role: "Coach" },
-        { name: "Omar", role: "Athlete · 12" },
-        { name: "Layla", role: "Guardian · always copied" },
-      ],
-      thread: [
-        {
-          from: "Coach Sami",
-          role: "Coach",
-          text: "Great first touch today, Omar. Bring shin pads on Thursday please.",
-          time: "17:12",
-        },
-        { from: "Omar", role: "Athlete", text: "Will do, coach!", time: "17:20" },
-        { from: "Layla", role: "Guardian", text: "Thanks, they're in the bag.", time: "17:31" },
-      ],
-      rules: [
-        {
-          icon: "persons",
-          title: "Guardian always in the thread",
-          body: "Messages to an athlete under 18 add their guardian automatically. It can't be switched off per chat.",
-        },
-        {
-          icon: "database",
-          title: "Kept, not deletable by staff",
-          body: "Messages are retained for the academy's retention period. Staff can't edit or remove what they sent.",
-        },
-      ],
-    },
-    {
-      _type: "emergencyBroadcast",
-      _key: "emergency",
-      anchor: "emergency",
-      tone: "night",
-      eyebrow: "Emergency broadcast",
-      title: "Everyone told, everyone accounted for",
-      titleMark: "accounted for",
-      lede: "Lightning, heat or a closed venue: one broadcast reaches every family on the session. Each one has to acknowledge it, and the coach watches the roll-call fill in.",
-      alert: {
-        kind: "Weather alert",
-        title: "Lightning nearby: outdoor session stopped",
-        body: "All athletes are inside the sports hall. Pickup from the hall door from 16:20.",
-        time: "16:05",
-        action: "I've read this",
-      },
-      rollCall: [
-        { name: "Omar's family", confirmed: true },
-        { name: "Zaid's family", confirmed: true },
-        { name: "Adam's family", confirmed: true },
-        { name: "Rami's family", confirmed: false },
-        { name: "Ali's family", confirmed: true },
-        { name: "Yusuf's family", confirmed: false },
-      ],
-      points: [
-        {
-          icon: "megaphone",
-          title: "Required acknowledgement",
-          body: "Not a 'seen' tick. A guardian taps to confirm, and anyone who hasn't is chased by SMS.",
-        },
-        {
-          icon: "checklist",
-          title: "Live roll-call",
-          body: "The coach sees who has confirmed and who hasn't, in real time, before anyone leaves the hall.",
-        },
-      ],
-    },
-    {
-      _type: "autonomyLadder",
-      _key: "autonomy",
-      anchor: "autonomy",
-      eyebrow: "Graduated autonomy",
-      title: "More independence as they grow",
-      titleMark: "as they grow",
-      lede: "What an athlete can do in the app follows their age. Guardians stay in charge where it matters, and teenagers get room to own their training.",
-      stages: [
-        {
-          age: "Under 13",
-          title: "Guardian-managed",
-          body: "The guardian runs the account. The child has no login of their own.",
-          abilities: ["Guardian RSVPs and pays", "Guardian reads every message"],
-        },
-        {
-          age: "13–15",
-          title: "Sees their own progress",
-          body: "The athlete logs in to see assessments, goals and the schedule.",
-          abilities: ["Own progress and schedule", "Guardian still RSVPs and consents"],
-        },
-        {
-          age: "16+",
-          title: "Manages their own RSVP",
-          body: "The athlete says whether they're coming. Guardians are still kept informed.",
-          abilities: ["Own RSVP and reminders", "Guardian copied on messages"],
-        },
-      ],
-      note: "Age bands are defaults. Each academy can adjust them per region to match local law.",
-    },
-    {
-      _type: "dataProtection",
-      _key: "data-protection",
-      anchor: "data",
-      tone: "muted",
-      eyebrow: "Data protection",
-      title: "Less data, kept closer, never sold",
-      titleMark: "never sold",
-      lede: "A child's record holds what the academy needs to run a session safely, and nothing it doesn't. It's hosted in the EU, it never feeds analytics, and families can take it or erase it. If an academy turns AI on, AI requests are processed by Anthropic in the United States.",
-      record: [
-        { field: "First name", kept: true },
-        { field: "Age group", kept: true },
-        { field: "Guardians and pickup list", kept: true },
-        { field: "Consents, with history", kept: true },
-        { field: "Medical card", kept: true },
-        { field: "School", kept: false },
-        { field: "Profile photo", kept: false },
-        { field: "Location tracking", kept: false },
-      ],
-      pillars: [
-        {
-          icon: "layers",
-          title: "Minimised by default",
-          body: "First name, age group, guardians, consents and medical notes. No school, no home address unless billing needs it.",
-        },
-        {
-          icon: "pin",
-          title: "Hosted in the EU",
-          body: "Academy data is hosted in the European Union, and we tell academies before it moves. If an academy turns AI on, AI requests are processed by Anthropic in the United States.",
-        },
-        {
-          icon: "eyeOff",
-          title: "No child PII in analytics",
-          body: "Product analytics never receive a child's name, face or medical data. Events use opaque ids.",
-        },
-      ],
-      rights: [
-        {
-          title: "Export",
-          body: "Guardians can download their family's data in a readable file.",
-        },
-        {
-          title: "Correct",
-          body: "Guardians fix details themselves; changes are logged.",
-        },
-        {
-          title: "Delete",
-          body: "Erasure requests are handled within the academy's legal retention rules.",
-        },
-      ],
-      link: { label: "Visit the trust center", href: "/trust" },
-    },
-    {
-      _type: "faq",
-      _key: "faq",
-      eyebrow: "Questions",
-      title: "Safety questions families ask",
-      structuredData: true,
-      items: [
-        {
-          q: "Can my child's coach message them privately?",
-          a: "No. Academorix doesn't allow one-to-one chats between staff and athletes under 18. A guardian is always copied, and staff can't delete messages.",
-        },
-        {
-          q: "What happens if someone who isn't on the pickup list turns up?",
-          a: "The coach can't release your child. The pickup is blocked in the app, you're notified, and the academy's designated safeguarding lead is alerted.",
-        },
-        {
-          q: "Who can see my child's medical information?",
-          a: "Only the coach on duty for your child's session, and only while that session is running. Every time the card is opened, it appears in your 'who viewed' log.",
-        },
-        {
-          q: "Will my child appear in photos if I haven't given consent?",
-          a: "No. Team media is checked against consent when it's shared, and children without photo consent are blurred or left out automatically.",
-        },
-        {
-          q: "Where is my child's data stored?",
-          a: "In the European Union, in Encore Cloud's Ireland region. If your academy turns AI on, AI requests are processed by Anthropic in the United States. Child data is never sent to analytics tools.",
-        },
-        {
-          q: "Can I get a copy of my data, or have it deleted?",
-          a: "Yes. You can export your family's data from the app, and ask for it to be erased, subject to the retention rules the academy must follow by law.",
-        },
-      ],
-    },
-    {
-      _type: "cta",
-      _key: "cta",
-      title: "See the safety features live",
-      body: "We'll walk you through pickup codes, consent and the access log with your own sessions in mind.",
-      primary: { label: "Book a demo", href: "/demo" },
-      secondary: { label: "Visit the trust center", href: "/trust" },
-    },
-  ],
-};
 
 const TRUST: PageDoc = {
   _type: "page",
@@ -548,7 +15,7 @@ const TRUST: PageDoc = {
   seo: {
     title: "Trust center: security, residency and privacy",
     description:
-      "How Academorix protects academy and family data: security, EU hosting, sub-processors, DPAs, SOC 2 status and responsible disclosure.",
+      "How Academorix protects academy and family data: security, UAE hosting, sub-processors, DPAs, SOC 2 status and responsible disclosure.",
   },
   sections: [
     {
@@ -593,7 +60,7 @@ const TRUST: PageDoc = {
         {
           icon: "database",
           title: "Backups and recovery",
-          body: "Data is backed up automatically in the EU, with point-in-time recovery, and restores are rehearsed rather than assumed.",
+          body: "Data is backed up automatically in the UAE.",
         },
         {
           icon: "persons",
@@ -613,9 +80,9 @@ const TRUST: PageDoc = {
       anchor: "residency",
       tone: "muted",
       eyebrow: "Data residency",
-      title: "Your data is hosted in the EU",
-      titleMark: "in the EU",
-      lede: "Academy records, files and backups are hosted in the European Union, in Encore Cloud's Ireland region. If an academy turns AI on, AI requests are processed by Anthropic in the United States. We tell every academy before its data moves to another region. Enterprise customers can discuss other data locations with us.",
+      title: "Your data is stored in the UAE",
+      titleMark: "in the UAE",
+      lede: "Academy records, files and backups are stored in the United Arab Emirates, in the UAE region of Amazon Web Services (AWS). If an academy turns AI on, AI requests are processed outside the UAE: by Anthropic's Claude API in the United States, or by Amazon Bedrock in the EU (Sweden) if Academorix switches to it. We tell every academy before its data moves to another region. Enterprise customers can discuss other data locations with us.",
       stores: ["Athlete and family records", "Files and media", "Backups", "Audit log"],
       points: [
         {
@@ -626,7 +93,7 @@ const TRUST: PageDoc = {
         {
           icon: "eyeOff",
           title: "Analytics without children",
-          body: "Product analytics receive opaque ids only. Children's names, photos and medical notes never leave the product.",
+          body: "Product analytics receive opaque ids only, never children's names, photos or medical notes.",
         },
       ],
       note: "Some sub-processors, such as email delivery and analytics, process limited data outside the hosting region. They're listed below.",
@@ -642,16 +109,16 @@ const TRUST: PageDoc = {
       columns: ["Purpose", "Data involved", "Region", "Vendor"],
       rows: [
         {
-          purpose: "Application hosting, file storage and deployment",
+          purpose: "Application hosting, databases, file storage and backups",
           data: "All academy data",
-          region: "EU (Ireland)",
-          vendor: "Encore Cloud",
+          region: "UAE (me-central-1)",
+          vendor: "Amazon Web Services (AWS)",
         },
         {
-          purpose: "Databases and backups",
-          data: "All academy data",
+          purpose: "Deployment and tracing of the application",
+          data: "Deployment settings and trace metadata; no academy data stored",
           region: "To be confirmed",
-          vendor: "Neon",
+          vendor: "Encore Cloud",
         },
         {
           purpose: "Payments",
@@ -690,16 +157,16 @@ const TRUST: PageDoc = {
           vendor: "Twilio, Unifonic",
         },
         {
-          purpose: "In-app support chat (academy staff)",
-          data: "Staff user id, role, academy name and plan, conversation",
-          region: "EU",
-          vendor: "Intercom",
-        },
-        {
           purpose: "Academorix AI (when an academy turns it on)",
           data: "The facts a request needs, with contact details removed",
           region: "United States (Anthropic)",
           vendor: "Anthropic (Claude API)",
+        },
+        {
+          purpose: "Academorix AI (if Academorix switches to Amazon Bedrock)",
+          data: "The facts a request needs, with contact details removed",
+          region: "EU (Sweden)",
+          vendor: "Amazon Web Services (Amazon Bedrock)",
         },
         {
           purpose: "Document reading (when an academy imports scanned documents)",
@@ -802,7 +269,7 @@ const TRUST: PageDoc = {
   ],
 };
 
-export const SAFETY_PAGES: PageDoc[] = [SAFETY, TRUST];
+export const SAFETY_PAGES: PageDoc[] = [TRUST];
 
 /** Home-page safety teaser. The lead places it in the home document; not used on /safety. */
 export const SAFETY_HOME_SECTION: SafetyHighlightSection = {

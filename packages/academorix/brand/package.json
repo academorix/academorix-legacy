@@ -10,6 +10,7 @@
     "./assets/*": "./assets/*",
     "./illustrations.css": "./illustrations.css",
     "./avatars.css": "./avatars.css",
+    "./ai.css": "./ai.css",
     "./pictograms": {
       "academorix-source": "./pictograms.ts",
       "types": "./dist/pictograms.d.mts",
@@ -39,6 +40,21 @@
       "academorix-source": "./avatars.ts",
       "types": "./dist/avatars.d.mts",
       "default": "./dist/avatars.mjs"
+    },
+    "./splash": {
+      "academorix-source": "./splash.ts",
+      "types": "./dist/splash.d.mts",
+      "default": "./dist/splash.mjs"
+    },
+    "./ai-mark": {
+      "academorix-source": "./ai-mark.ts",
+      "types": "./dist/ai-mark.d.mts",
+      "default": "./dist/ai-mark.mjs"
+    },
+    "./ai-states": {
+      "academorix-source": "./ai-states.ts",
+      "types": "./dist/ai-states.d.mts",
+      "default": "./dist/ai-states.mjs"
     }
   },
   "main": "./dist/pictograms.mjs",
@@ -46,13 +62,13 @@
   "scripts": {
     "build": "tsdown",
     "typecheck": "tsc --noEmit",
-    "lint": "oxlint -c ../../../.oxlintrc.json . && node ../../../ci/scripts/check-rtl.mjs .",
+    "lint": "oxlint -c ../../../.oxlintrc.jsonc . && node ../../../ci/scripts/check-rtl.mjs .",
     "check:rtl": "node ../../../ci/scripts/check-rtl.mjs .",
-    "format": "oxfmt -c ../../../.oxfmtrc.json .",
-    "format:check": "oxfmt -c ../../../.oxfmtrc.json --check ."
+    "format": "oxfmt -c ../../../.oxfmtrc.jsonc .",
+    "format:check": "oxfmt -c ../../../.oxfmtrc.jsonc --check ."
   },
   "devDependencies": {
-    "tsdown": "0.15.12",
-    "typescript": "~6.0.3"
+    "tsdown": "catalog:",
+    "typescript": "catalog:"
   }
 }

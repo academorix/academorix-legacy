@@ -49,12 +49,15 @@ import {
   Tag,
   Text,
   Transformer,
+  Arc,
 } from "react-konva";
 
 import { useT } from "@/lib/i18n";
 import type { BoardPin } from "./board-operations";
 import type { MenuTarget } from "./context-menu-model";
 import { BoardPictures, type BoardPicture } from "./studio-avatars";
+import { RealisticSurface } from "./pitch/realistic-surface";
+import { AI_CURSOR_PAINT, CONE_PAINT, DEPTH, SELECTION_PAINT } from "./pitch/realistic-paint";
 
 import {
   ARROW_PAINT,
@@ -138,6 +141,22 @@ export interface BoardCanvasProps {
   /** Board comments (X.76): numbered pins over the board; pressing one opens its comment. */
   pins?: readonly BoardPin[];
   onPin?(commentId: string): void;
+  /**
+   * Studio v2 (`studio.layout.v2`): the realistic pitch (goals with nets, stripes, grain,
+   * floodlights) and the live metres readout on a single selection. Default: the flat diagram.
+   */
+  surfaceStyle?: "flat" | "realistic";
+  /** Academorix AI cursors on the board (ADR 0039): lime, labelled, with the ids it drafts on. */
+  aiCursors?: readonly AiCursor[];
+}
+
+/** One member's AI on a Live Board (or this member's own), as the canvas draws it. */
+export interface AiCursor {
+  key: string;
+  /** "Academorix AI for Sara" — already translated. */
+  label: string;
+  cursor: Point | null;
+  drafting: readonly string[];
 }
 
 /** Another Coach on a Live Board (spec 047, 4.1). */
@@ -323,18 +342,37 @@ export const BoardCanvas = forwardRef<CanvasHandle, BoardCanvasProps>(
       const token = tokenAt(p);
       if (token) return { kind: "token", id: token.id };
 
+      // Locked layers do not listen, so resolve their elements geometrically: the menu then
+      // offers what is allowed while locked (Unlock layer).
+      for (const z of content.zones) {
+        if (!locked.has(z.layerId) || hidden.has(z.layerId)) continue;
+        const patch = patches?.get(z.id);
+        if (patch?.visible === false) continue;
+        const zx = patch?.x ?? z.x;
+        const zy = patch?.y ?? z.y;
+        const zw = patch?.w ?? z.w;
+        const zh = patch?.h ?? z.h;
+        const inside =
+          z.shape === "rect"
+            ? p.x >= zx && p.x <= zx + zw && p.y >= zy && p.y <= zy + zh
+            : ((p.x - (zx + zw / 2)) / (zw / 2)) ** 2 + ((p.y - (zy + zh / 2)) / (zh / 2)) ** 2 <=
+              1;
+        if (inside) return { kind: "zone", id: z.id };
+      }
+
       // Check for other nodes under the pointer
       const target = stage.getIntersection(pointerPos);
       if (target) {
         const name = target.name();
-        const id = target.id();
-        // Check by id in content
+        // The hit shape may be a child of the element's group (arrows): walk up to the first id.
+        let id = target.id();
+        for (let n = target.getParent(); !id && n && n !== stage; n = n.getParent()) id = n.id();
         if (content.arrows.some((a) => a.id === id)) return { kind: "arrow", id };
         if (content.zones.some((z) => z.id === id)) return { kind: "zone", id };
         if (content.notes.some((n) => n.id === id)) return { kind: "note", id };
         if (content.equipment.some((e) => e.id === id)) return { kind: "equipment", id };
         // Ground or stage = empty canvas
-        if (name === "ground") {
+        if (name === "ground" && !content.arrows.some((a) => selected.has(a.id))) {
           return { kind: "canvas", at: p };
         }
 
@@ -343,6 +381,22 @@ export const BoardCanvas = forwardRef<CanvasHandle, BoardCanvasProps>(
           // Already handled above for specific element types
           // If we got here, it's on the stage but not a known element
         }
+      }
+
+      // A selected arrow whose bend moved off the pointer (just curved) still owns its
+      // bounding box.
+      for (const a of content.arrows) {
+        if (!selected.has(a.id) || hidden.has(a.layerId)) continue;
+        const xs = a.points.filter((_, i) => i % 2 === 0);
+        const ys = a.points.filter((_, i) => i % 2 === 1);
+        const pad = 0.6;
+        if (
+          p.x >= Math.min(...xs) - pad &&
+          p.x <= Math.max(...xs) + pad &&
+          p.y >= Math.min(...ys) - pad &&
+          p.y <= Math.max(...ys) + pad
+        )
+          return { kind: "arrow", id: a.id };
       }
 
       // Default to canvas at point
@@ -762,6 +816,62 @@ export const BoardCanvas = forwardRef<CanvasHandle, BoardCanvasProps>(
                       stroke={sel ? selColor : "#1a1a1a"}
                       strokeWidth={0.05}
                     />
+                  ) : x.kind === "cone" && props.surfaceStyle === "realistic" ? (
+                    // A real cone: shadow, wide base rim, tapered body, a light band near the top.
+                    <Group>
+                      <Circle
+                        fill={CONE_PAINT.shadow}
+                        radius={r * 0.55}
+                        x={r * 0.12}
+                        y={r * 0.42}
+                      />
+                      <Line
+                        closed
+                        fill={CONE_PAINT.rim}
+                        points={[
+                          -r * 0.55,
+                          r * 0.35,
+                          r * 0.55,
+                          r * 0.35,
+                          r * 0.48,
+                          r * 0.48,
+                          -r * 0.48,
+                          r * 0.48,
+                        ]}
+                        stroke={sel ? selColor : "#1a1a1a"}
+                        strokeWidth={0.04}
+                      />
+                      <Line
+                        closed
+                        fill={c}
+                        points={[
+                          -r * 0.12,
+                          -r * 0.6,
+                          r * 0.12,
+                          -r * 0.6,
+                          r * 0.42,
+                          r * 0.36,
+                          -r * 0.42,
+                          r * 0.36,
+                        ]}
+                        stroke={sel ? selColor : "#1a1a1a"}
+                        strokeWidth={0.05}
+                      />
+                      <Line
+                        closed
+                        fill={CONE_PAINT.rim}
+                        points={[
+                          -r * 0.2,
+                          -r * 0.3,
+                          r * 0.2,
+                          -r * 0.3,
+                          r * 0.25,
+                          -r * 0.15,
+                          -r * 0.25,
+                          -r * 0.15,
+                        ]}
+                      />
+                    </Group>
                   ) : (
                     <RegularPolygon
                       fill={c}
@@ -780,7 +890,17 @@ export const BoardCanvas = forwardRef<CanvasHandle, BoardCanvasProps>(
               const future = a.appearsAt > props.keyframe;
               if (future && props.playing) return null;
               const paint = ARROW_PAINT[a.type];
-              const pts = a.type === "dribble" ? wavyPoints(a.points, 0.35, 1.2) : [...a.points];
+              const curved =
+                props.surfaceStyle === "realistic" &&
+                (a.type === "pass" || a.type === "run") &&
+                a.points.length === 4 &&
+                (a.style ?? "arrow") === "arrow";
+              const pts =
+                a.type === "dribble"
+                  ? wavyPoints(a.points, 0.35, 1.2)
+                  : curved
+                    ? bendPoints(a.points)
+                    : [...a.points];
               const sel = selected.has(a.id);
               const style = a.style ?? "arrow";
               const isFreehand = style === "freehand";
@@ -789,6 +909,7 @@ export const BoardCanvas = forwardRef<CanvasHandle, BoardCanvasProps>(
               return (
                 <Group
                   key={a.id}
+                  id={a.id}
                   draggable={canDrag(a.layerId)}
                   opacity={future ? 0.35 : 1}
                   onDragEnd={(e) => {
@@ -834,6 +955,7 @@ export const BoardCanvas = forwardRef<CanvasHandle, BoardCanvasProps>(
                       points={pts}
                       stroke={sel ? selColor : paint.color}
                       strokeWidth={paint.width}
+                      tension={curved ? 0.5 : 0}
                     />
                   )}
                   {a.label ? (
@@ -903,10 +1025,26 @@ export const BoardCanvas = forwardRef<CanvasHandle, BoardCanvasProps>(
                     radius={rr}
                     shadowBlur={0.4}
                     shadowColor="#000"
+                    shadowOffset={
+                      props.surfaceStyle === "realistic"
+                        ? { x: DEPTH.shadowOffset, y: DEPTH.shadowOffset }
+                        : undefined
+                    }
                     shadowOpacity={0.35}
                     stroke={paint.stroke}
                     strokeWidth={0.07}
                   />
+                  {props.surfaceStyle === "realistic" ? (
+                    // Depth: a soft highlight on the top of the token.
+                    <Arc
+                      angle={140}
+                      fill={DEPTH.highlight}
+                      innerRadius={rr * 0.55}
+                      listening={false}
+                      outerRadius={rr * 0.92}
+                      rotation={200}
+                    />
+                  ) : null}
                   {t.kind !== "ball" && text ? (
                     <Text
                       align="center"
@@ -1116,9 +1254,12 @@ export const BoardCanvas = forwardRef<CanvasHandle, BoardCanvasProps>(
       <div
         ref={wrapRef}
         aria-label={translate("console.studio.canvas.label")}
-        className="absolute inset-0 overflow-hidden rounded-xl bg-[#1d3b2a] select-none"
+        className="absolute inset-0 overflow-hidden rounded-xl bg-[#1d3b2a] select-none outline-none focus-visible:ring-2 focus-visible:ring-focus"
         role="application"
         style={{ cursor }}
+        // The board takes keyboard focus (its tool keys, Shift+F10 menu): the context menu
+        // hands focus back here when it closes.
+        tabIndex={0}
       >
         <Stage
           ref={stageRef}
@@ -1169,23 +1310,30 @@ export const BoardCanvas = forwardRef<CanvasHandle, BoardCanvasProps>(
         >
           <Layer>
             <Group scaleX={view.scale} scaleY={view.scale} x={view.x} y={view.y}>
-              <Rect
-                fill={RUNOFF[s.ground]}
-                height={vb.h}
-                name="ground"
-                width={vb.w}
-                x={vb.x}
-                y={vb.y}
-              />
-              <Rect
-                fill={ground.fill}
-                height={s.field.h}
-                name="ground"
-                width={s.field.w}
-                x={s.field.x}
-                y={s.field.y}
-              />
-              {s.ground === "grass"
+              {props.surfaceStyle === "realistic" ? (
+                <RealisticSurface surfaceId={content.surfaceId} />
+              ) : null}
+              {props.surfaceStyle === "realistic" ? null : (
+                <Rect
+                  fill={RUNOFF[s.ground]}
+                  height={vb.h}
+                  name="ground"
+                  width={vb.w}
+                  x={vb.x}
+                  y={vb.y}
+                />
+              )}
+              {props.surfaceStyle === "realistic" ? null : (
+                <Rect
+                  fill={ground.fill}
+                  height={s.field.h}
+                  name="ground"
+                  width={s.field.w}
+                  x={s.field.x}
+                  y={s.field.y}
+                />
+              )}
+              {s.ground === "grass" && props.surfaceStyle !== "realistic"
                 ? Array.from({ length: 10 }, (_, i) =>
                     i % 2 ? (
                       <Rect
@@ -1200,7 +1348,7 @@ export const BoardCanvas = forwardRef<CanvasHandle, BoardCanvasProps>(
                     ) : null,
                   )
                 : null}
-              {s.markings.map((m, i) => (
+              {(props.surfaceStyle === "realistic" ? [] : s.markings).map((m, i) => (
                 <Path
                   key={i}
                   dash={m.dashed ? [0.6, 0.5] : undefined}
@@ -1402,6 +1550,91 @@ export const BoardCanvas = forwardRef<CanvasHandle, BoardCanvasProps>(
                   ) : null}
                 </Group>
               ))}
+              {(props.aiCursors ?? []).map((ai) => (
+                <Group key={`ai-${ai.key}`} listening={false}>
+                  {ai.drafting.map((id) => {
+                    const at = positions.get(id);
+                    return at ? (
+                      <Circle
+                        key={id}
+                        dash={[0.25, 0.2]}
+                        fill={AI_CURSOR_PAINT.drafting}
+                        radius={r * 1.5}
+                        stroke={AI_CURSOR_PAINT.fill}
+                        strokeWidth={2 / view.scale}
+                        x={at.x}
+                        y={at.y}
+                      />
+                    ) : null;
+                  })}
+                  {ai.cursor ? (
+                    <Group x={ai.cursor.x} y={ai.cursor.y}>
+                      {/* The AI mark's slanted speed bars beside a lime pointer. */}
+                      <Line
+                        closed
+                        fill={AI_CURSOR_PAINT.fill}
+                        points={[0, 0, 0, 16, 4.5, 12, 11, 12].map((v) => v / view.scale)}
+                        stroke={AI_CURSOR_PAINT.outline}
+                        strokeWidth={1 / view.scale}
+                      />
+                      {[
+                        [3, 6.4, 9],
+                        [0.5, 10.8, 12],
+                        [5, 15.2, 7],
+                      ].map(([x, y, w], i) => (
+                        <Line
+                          key={i}
+                          lineCap="round"
+                          points={[x! + 14, y! + 2, x! + 14 + w! * 0.6, y! + 2 - 1.2].map(
+                            (v) => v / view.scale,
+                          )}
+                          stroke={AI_CURSOR_PAINT.fill}
+                          strokeWidth={2 / view.scale}
+                        />
+                      ))}
+                      <Label x={14 / view.scale} y={18 / view.scale}>
+                        <Tag
+                          cornerRadius={3 / view.scale}
+                          fill={AI_CURSOR_PAINT.fill}
+                          stroke={AI_CURSOR_PAINT.outline}
+                          strokeWidth={0.5 / view.scale}
+                        />
+                        <Text
+                          fill={AI_CURSOR_PAINT.labelText}
+                          fontSize={11 / view.scale}
+                          fontStyle="bold"
+                          padding={3 / view.scale}
+                          text={ai.label}
+                        />
+                      </Label>
+                    </Group>
+                  ) : null}
+                </Group>
+              ))}
+              {props.surfaceStyle === "realistic" &&
+              selection.length === 1 &&
+              positions.get(selection[0]!)
+                ? (() => {
+                    const at = positions.get(selection[0]!)!;
+                    return (
+                      <Label listening={false} x={at.x} y={at.y - r * 1.9}>
+                        <Tag
+                          cornerRadius={4 / view.scale}
+                          fill={SELECTION_PAINT.readoutBg}
+                          pointerDirection="down"
+                          pointerHeight={4 / view.scale}
+                          pointerWidth={8 / view.scale}
+                        />
+                        <Text
+                          fill={SELECTION_PAINT.readoutText}
+                          fontSize={11 / view.scale}
+                          padding={3 / view.scale}
+                          text={`x ${at.x.toFixed(1)} m · y ${at.y.toFixed(1)} m`}
+                        />
+                      </Label>
+                    );
+                  })()
+                : null}
             </Group>
             <Transformer
               ref={trRef}
@@ -1450,3 +1683,16 @@ export const BoardCanvas = forwardRef<CanvasHandle, BoardCanvasProps>(
     );
   },
 );
+
+/**
+ * A pass or run arrow on the realistic pitch bends gently (8 % of its length, to the left of
+ * travel): three points for Konva's tension curve. Same start and end as the straight arrow.
+ */
+function bendPoints(p: readonly number[]): number[] {
+  const [x1, y1, x2, y2] = p as [number, number, number, number];
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const len = Math.hypot(dx, dy) || 1;
+  const k = len * 0.08;
+  return [x1, y1, (x1 + x2) / 2 - (dy / len) * k, (y1 + y2) / 2 + (dx / len) * k, x2, y2];
+}

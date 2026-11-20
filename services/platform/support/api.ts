@@ -1,11 +1,13 @@
 import { newPublicId, withGlobal, withTenant } from "@academorix/db";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { identity } from "~encore/clients";
 
 import { caller, can } from "../../lib/authz";
-import { guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { coded, guard } from "../../lib/errors";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
+import { hasFreshSecondFactor } from "../../lib/step-up";
+import { operatorFactorPresent, operatorSessionBlock } from "../../lib/support-access";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import {
@@ -15,6 +17,7 @@ import {
   OperatorRosterRow,
   SupportGrantRow,
 } from "./entities";
+import { closeEnrolment } from "./internal";
 import { auditTarget, endGrant, grantTarget } from "./lifecycle";
 import { notifyGrantor } from "./notify";
 import { getOrm } from "./orm";
@@ -24,7 +27,6 @@ import {
   isAcademyOwner,
   isGrantHours,
   isSpecialRoute,
-  operatorFactorSatisfied,
   refuseInsideSession,
   rootPathOf,
   seesAcademyGrants,
@@ -77,15 +79,27 @@ export const createGrant = api(
       const a = caller();
       refuseInsideSession(a);
       if (req.scope !== "account" && req.scope !== "academy")
-        throw APIError.invalidArgument("scope must be account or academy");
-      if (!isGrantHours(req.hours)) throw APIError.invalidArgument(GRANT_HOURS_RULE);
+        throw coded.invalidArgument(
+          "support_scope_must_be_account_or_academy",
+          "scope must be account or academy",
+        );
+      if (!isGrantHours(req.hours))
+        throw coded.invalidArgument("support_grant_hours_rule", GRANT_HOURS_RULE);
       const reason = validReason(req.reason);
       const special = req.special === true;
       if (req.scope === "academy" && !isAcademyOwner(a))
-        throw APIError.permissionDenied("only an academy owner can grant access to the academy");
+        throw coded.permissionDenied(
+          "support_only_academy_owner_can_grant_access",
+          "only an academy owner can grant access to the academy",
+        );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: `createGrant:${a.userID}`, key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: `createGrant:${a.userID}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const now = new Date();
           const expiresAt = new Date(now.getTime() + req.hours * 3_600_000);
@@ -94,13 +108,20 @@ export const createGrant = api(
           let g: AnyGrant;
           if (req.scope === "academy") {
             const tenantId = a.tenantID!;
-            if (!rootPath) throw APIError.failedPrecondition("the academy has no root scope");
+            if (!rootPath)
+              throw coded.failedPrecondition(
+                "support_academy_has_no_root_scope",
+                "the academy has no root scope",
+              );
             let impersonatedUserId = a.userID;
             let impersonatedName = a.displayName;
             if (req.impersonatedUserId && req.impersonatedUserId !== a.userID) {
               const m = await identity.memberCheck({ userId: req.impersonatedUserId, tenantId });
               if (!m.member)
-                throw APIError.invalidArgument("that person is not a member of this academy");
+                throw coded.invalidArgument(
+                  "support_that_person_is_not_member",
+                  "that person is not a member of this academy",
+                );
               impersonatedUserId = req.impersonatedUserId;
               impersonatedName = m.name ?? "";
             }
@@ -216,14 +237,15 @@ async function visibleGrant(
 ): Promise<AnyGrant> {
   const acc = await accountGrant(id);
   if (acc) {
-    if (acc.grantorUserId !== a.userID) throw APIError.notFound("support grant not found");
+    if (acc.grantorUserId !== a.userID)
+      throw coded.notFound("support_grant_not_found", "support grant not found");
     return acc;
   }
-  if (!a.tenantID) throw APIError.notFound("support grant not found");
+  if (!a.tenantID) throw coded.notFound("support_grant_not_found", "support grant not found");
   const g = await academyGrant(a.tenantID, id);
-  if (!g) throw APIError.notFound("support grant not found");
+  if (!g) throw coded.notFound("support_grant_not_found", "support grant not found");
   if (g.grantorUserId !== a.userID && !opts.academyWide)
-    throw APIError.notFound("support grant not found");
+    throw coded.notFound("support_grant_not_found", "support grant not found");
   return g;
 }
 
@@ -241,7 +263,10 @@ export const revokeGrant = api(
       const g = await visibleGrant(a, req.id, { academyWide: seesAcademyGrants(a) });
       const owner = isAcademyOwner(a);
       if (g.grantorUserId !== a.userID && !(g.scope === "academy" && owner))
-        throw APIError.permissionDenied("only the grantor or an academy owner can revoke");
+        throw coded.permissionDenied(
+          "support_only_grantor_or_academy_owner_can",
+          "only the grantor or an academy owner can revoke",
+        );
       // PUT: a second call is a no-op 200 (already revoked / expired).
       if (effectiveStatus(g.status, g.expiresAt) === "expired" && g.status === "active")
         await endGrant(g, "expired", null);
@@ -312,6 +337,7 @@ export const supportSession = api(
           operatorFactor: false,
           capabilities: [],
           self: null,
+          operatorSession: null,
           actingFor: {
             operatorUserId: a.actingFor.operatorUserID,
             operatorName: a.actingFor.operatorName,
@@ -330,11 +356,14 @@ export const supportSession = api(
           capabilities: [],
           self: null,
           actingFor: null,
+          operatorSession: null,
         };
       const row = await withGlobal(await getOrm(), (em) =>
         em.findOne(OperatorRosterRow, { userId: a.userID as never }),
       );
       if (!row) warn("support: operator flag without a roster row");
+      // First use of Ops with a second factor ends the "invited, not yet enrolled" state.
+      if (row?.enrolUntil && operatorFactorPresent(a)) await closeEnrolment(a.userID);
       // The operator's own name and address, for the console's header (I3). Never anyone else's.
       const email = row
         ? await identity
@@ -346,10 +375,23 @@ export const supportSession = api(
         operator: !!row,
         // Criterion 5.3: whether this sign-in completed a second factor; the console shows the
         // enrol / sign-in-again state when it did not (the operator endpoints refuse anyway).
-        operatorFactor: !!row && operatorFactorSatisfied(a),
+        // (`operatorFactorPresent`: the factor alone. Whether the session is idle-locked or past
+        // its maximum age is `operatorSession.state`, so the app can tell the three apart.)
+        operatorFactor: !!row && operatorFactorPresent(a),
         capabilities: row?.capabilities ?? [],
         self: row ? { name: row.name || a.displayName, email } : null,
         actingFor: null,
+        operatorSession: row
+          ? {
+              state: operatorSessionBlock(a) ?? "active",
+              // AuthData the authHandler built always carries the policy; the fallbacks only
+              // keep the shape for AuthData built by the server itself (tests).
+              expiresAt:
+                a.operatorSession?.expiresAt ?? new Date(Date.now() + 3_600_000).toISOString(),
+              idleMinutes: a.operatorSession?.idleMinutes ?? 30,
+              freshFactor: hasFreshSecondFactor(a),
+            }
+          : null,
       };
     }),
 );

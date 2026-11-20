@@ -25,6 +25,7 @@ import {
   disputeSubmitBlocker,
   dunningSchedule,
   dunningState,
+  payByDate,
   freezeBlocker,
   fromBase64,
   grantsRemaining,
@@ -570,7 +571,12 @@ describe("pricing", () => {
   it("builds a dunning schedule and stage", () => {
     const s = dunningSchedule("2026-09-10");
     expect(s[0]).toMatchObject({ on: "2026-09-07", action: "reminder" });
-    expect(s.at(-1)).toMatchObject({ on: "2026-09-24", action: "suspend" });
+    // Billing day 1 (item 10): suspended after the 7-day grace (was day 14).
+    expect(s.at(-1)).toMatchObject({ on: "2026-09-17", action: "suspend" });
+    expect(s.find((x) => x.action === "final_notice")).toMatchObject({ on: "2026-09-15" });
+    // Nothing is chased on or after the suspension day.
+    expect(s.filter((x) => x.action !== "suspend" && x.dayOffset >= 7)).toEqual([]);
+    expect(payByDate("2026-09-10", 7)).toBe("2026-09-17");
     expect(dunningState("2026-09-10", "2026-09-05").stage).toBe("current");
     expect(dunningState("2026-09-10", "2026-09-11").stage).toBe("retrying");
     expect(dunningState("2026-09-10", "2026-09-30").stage).toBe("suspended");
@@ -578,7 +584,8 @@ describe("pricing", () => {
 
   it("gives an autopay payer a heads-up 3 days before the first card charge", () => {
     // default: the -3 reminder is 4 days before the +1 retry, so nothing is added
-    expect(dunningSchedule("2026-09-10").filter((x) => x.action === "reminder")).toHaveLength(4);
+    // (the +7 reminder falls on the suspension day of the 7-day grace and is dropped)
+    expect(dunningSchedule("2026-09-10").filter((x) => x.action === "reminder")).toHaveLength(3);
     // no early reminder: one is added 3 days before the first retry (+1 → -2)
     const p = { reminderDays: [0], retryDays: [1, 3], suspendAfterDays: 14 };
     expect(dunningSchedule("2026-09-10", p)).toContainEqual({
@@ -785,7 +792,7 @@ describe("Academorix Pay ledger (D6)", () => {
     expect(payFeeBpsFor("starter", "active")).toBe(150);
     expect(payFeeBpsFor("pro", "active")).toBe(100);
     expect(payFeeBpsFor("business", "active")).toBe(75);
-    expect(payFeeBpsFor("enterprise", "active")).toBe(75); // "custom" on the pages → Business's
+    expect(payFeeBpsFor("enterprise", "active")).toBe(50); // D23: 0.5 % list, contract floor 0.4 %
     expect(payFeeBpsFor("pro", "trialing")).toBe(100);
     expect(payFeeBpsFor("starter", "trialing")).toBe(100);
     expect(payFeeBpsFor("business", "read_only")).toBe(150);

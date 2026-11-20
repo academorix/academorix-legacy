@@ -1,8 +1,9 @@
 import { Service } from "encore.dev/service";
 
 import { impersonationGuard } from "../../lib/impersonation";
-import { readOnlyGuard } from "../../lib/read-only";
+import { readOnlyAuthExposed, readOnlyAuthInternal, readOnlyGuard } from "../../lib/read-only";
 import { supportRecorder } from "./support-recorder";
+import { principalGuard } from "../../lib/principal-guard";
 
 /**
  * reports — attendance analytics and the report catalog (revenue, arrears, retention, coach
@@ -11,5 +12,11 @@ import { supportRecorder } from "./support-recorder";
  * `report-digest-requested` for the notifications service).
  */
 export default new Service("reports", {
-  middlewares: [readOnlyGuard, impersonationGuard(supportRecorder)],
+  middlewares: [
+    principalGuard,
+    readOnlyAuthExposed,
+    readOnlyAuthInternal,
+    readOnlyGuard,
+    impersonationGuard(supportRecorder),
+  ],
 });

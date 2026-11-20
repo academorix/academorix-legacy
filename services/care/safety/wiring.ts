@@ -1,4 +1,5 @@
 import { withTenant } from "@academorix/db";
+import { warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 import { iam } from "~encore/clients";
 
@@ -14,6 +15,7 @@ import {
 import { rememberTenant, type Em } from "./core";
 import { AthleteRow, AthleteTeamRow, DirectoryRow, DslRow } from "./entities";
 import { applyStaff, upsertAthlete, upsertTeam } from "./internal";
+import { tellOwnersNoLead } from "./no-lead";
 import { getOrm } from "./orm";
 import { retryOnConflict } from "@academorix/backend-kit/retry";
 
@@ -87,6 +89,14 @@ export async function onGrantChanged(msg: GrantChangedV1): Promise<void> {
     if (!holds && cur) em.remove(cur);
     await em.flush();
   });
+  // The lead was removed and the rota may now be empty with cases still open: tell the academy's
+  // owners and admins now, not at tomorrow's reminder (a count of cases only, never a case).
+  if (!holds)
+    await tellOwnersNoLead(msg.tenantId).catch((e: unknown) =>
+      warn("safety: could not check the rota after a lead was removed", {
+        error: e instanceof Error ? e.message : String(e),
+      }),
+    );
 }
 
 export async function onRosterChanged(msg: RosterChangedV1): Promise<void> {
@@ -120,6 +130,8 @@ export async function onAthleteUpdated(msg: AthleteUpdatedV1): Promise<void> {
   if (msg.version !== 1) return;
   await inTenant(msg.tenantId, async (em) => {
     await rememberTenant(em, msg.tenantId);
+    // Pub/Sub has no order: upsertAthlete ignores a snapshot older than or equal to the last
+    // applied seq (and an unversioned one once a versioned one was applied).
     await upsertAthlete(em, msg.tenantId, {
       athleteId: msg.athleteId,
       scopePath: msg.scopePath,
@@ -127,7 +139,12 @@ export async function onAthleteUpdated(msg: AthleteUpdatedV1): Promise<void> {
       lastName: msg.lastName,
       dateOfBirth: msg.dateOfBirth,
       status: msg.status,
-      athleteUserId: msg.selfUserId,
+      // A null keeps the stored login: people never unlinks one (the link is set once, see
+      // people internal.ts linkAthleteLogin), and the creation event (null) can arrive after the
+      // link-login event since Pub/Sub has no order. Clearing it left a 13+ athlete without a
+      // login here, so coaches lost them as a messaging contact.
+      athleteUserId: msg.selfUserId ?? undefined,
+      sourceSeq: msg.sourceSeq,
     });
     await em.flush();
   });

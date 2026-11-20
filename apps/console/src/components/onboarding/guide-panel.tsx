@@ -1,19 +1,20 @@
 import { assistantLocale, type Answers } from "@academorix/api";
 import { useAiSettings, useAssistantRun } from "@academorix/api/react";
 import { decodeGuideValue, isGuideStep, type GuideValue } from "@academorix/domain";
-import { Check, Sparkles, Xmark } from "@gravity-ui/icons";
+import { Check, Xmark } from "@gravity-ui/icons";
 import { ChatConversation } from "@heroui-pro/react/chat-conversation";
-import { ChatLoader } from "@heroui-pro/react/chat-loader";
+
 import { ChatMessage } from "@heroui-pro/react/chat-message";
 import { PromptInput } from "@heroui-pro/react/prompt-input";
 import { Sheet } from "@heroui-pro/react/sheet";
-import { TextShimmer } from "@heroui-pro/react/text-shimmer";
 import { Button, Chip } from "@heroui/react";
 import { useState } from "react";
 
 import { AI_FAILURE_KEY, aiFailureOf } from "@/components/dashboard/assistant/ai-errors";
 import { OverlaySheet } from "@/components/dashboard/drawer";
 import { useI18n } from "@/lib/i18n";
+import { AiMark } from "@/components/platform/ai-mark";
+import { AiThinking } from "@/components/platform/ai-thinking";
 
 /*
  * AI-guided onboarding (row 20.20, owner asks 2026-10-17 §5): an optional chat beside the
@@ -105,7 +106,7 @@ export function GuidePanel({
           variant="secondary"
           onPress={() => setOpen(true)}
         >
-          <Sparkles aria-hidden className="size-3.5 text-(--mark)" />
+          <AiMark size={14} />
           {t("console.onb.guide.open")}
         </Button>
       </div>
@@ -120,7 +121,7 @@ export function GuidePanel({
             aria-hidden
             className="grid size-9 shrink-0 place-items-center rounded-md bg-surface-secondary text-(--mark)"
           >
-            <Sparkles className="size-4" />
+            <AiMark size={16} />
           </span>
           <div className="min-w-0 flex-1">
             <Sheet.Heading className="type-h3 truncate">
@@ -166,12 +167,7 @@ export function GuidePanel({
                         <ChatMessage.Avatar show alt={t("console.assistant.avatar")} fallback="✦" />
                         <ChatMessage.Body className="space-y-3">
                           {turn.status === "pending" ? (
-                            <div className="flex items-center gap-2 type-small" role="status">
-                              <TextShimmer className="text-muted">
-                                {t("console.assistant.thinking")}
-                              </TextShimmer>
-                              <ChatLoader.Dots aria-hidden />
-                            </div>
+                            <AiThinking label={t("console.assistant.thinking")} />
                           ) : turn.status === "failed" ? (
                             <ChatMessage.Content className="text-danger" role="alert">
                               {turn.error}

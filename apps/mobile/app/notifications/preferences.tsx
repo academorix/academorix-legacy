@@ -29,6 +29,7 @@ import { MarketingConsentSection } from "@/components/notifications/marketing-co
 import { Icon } from "@/components/ui/icon";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Eyebrow } from "@/components/ui/typography";
+import { useNotificationCategoryOffered } from "@/lib/modules";
 import { useI18n } from "@/lib/i18n";
 
 const deviceZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -49,6 +50,7 @@ export default function NotificationPreferences() {
 
 function Editor({ view }: { view: PreferencesView }) {
   const { t } = useI18n();
+  const offered = useNotificationCategoryOffered();
   const save = useUpdateNotificationPreferences();
   const { toast } = useToast();
   const [pref, setPref] = useState<Preference>(view.preference);
@@ -179,7 +181,10 @@ function Editor({ view }: { view: PreferencesView }) {
         {/* Marketing is governed by consent (below), not the matrix (spec 048). */}
         {/* shortcut: staff tasks hidden for everyone until the staff persona's Me screen (spec 054 6.6) shows them. */}
         {view.categories
-          .filter((cat) => cat.category !== "marketing" && cat.category !== "staff")
+          .filter(
+            (cat) =>
+              cat.category !== "marketing" && cat.category !== "staff" && offered(cat.category),
+          )
           .map((cat) => {
             const paused = !!childPref?.paused && !cat.mandatory;
             return (

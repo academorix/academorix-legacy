@@ -18,7 +18,8 @@ afterEach(() => {
   globalThis.fetch = realFetch;
 });
 
-const route = (u, init) => customHostRoute(new Request(u, init), new URL(u), API);
+const route = (u, init, proof) =>
+  customHostRoute(new Request(u, init), new URL(u), API, undefined, proof);
 const setCookies = (res) => res.headers.getSetCookie();
 
 test("only a host that isn't ours or local is a custom host", () => {
@@ -152,8 +153,47 @@ test("the API proxy sends the session as a bearer and no cookie either way", asy
   assert.equal(seen.url, `${API}/identity/me?x=1`);
   assert.equal(seen.headers.get("authorization"), "Bearer tok_1");
   assert.equal(seen.headers.get("cookie"), null);
-  assert.equal(seen.headers.get("x-forwarded-for"), "203.0.113.9");
+  // No proof binding: the visitor's address is not forwarded, so the API limits by the Worker's own.
+  assert.equal(seen.headers.get("x-forwarded-for"), null);
   assert.equal(res.headers.get("set-cookie"), null);
+});
+
+test("the API proxy forwards the visitor address only with the Worker's proof, never the visitor's own", async () => {
+  let seen;
+  globalThis.fetch = async (url, init) => {
+    seen = new Headers(init.headers);
+    return new Response("{}");
+  };
+  const proof = "sentinel-edge-proof-0a1b2c3d-never-printed";
+  await route(
+    "https://portal.example.com/api/identity/me",
+    { headers: { "cf-connecting-ip": "203.0.113.9" } },
+    proof,
+  );
+  assert.equal(seen.get("x-forwarded-for"), "203.0.113.9");
+  assert.equal(seen.get("x-academorix-edge-proof"), proof);
+  // A visitor-sent pair is dropped when we have no proof of our own to add.
+  await route("https://portal.example.com/api/identity/me", {
+    headers: { "x-forwarded-for": "1.2.3.4", "x-academorix-edge-proof": "guess" },
+  });
+  assert.equal(seen.get("x-forwarded-for"), null);
+  assert.equal(seen.get("x-academorix-edge-proof"), null);
+});
+
+test("the API proxy sets x-real-ip from cf-connecting-ip and drops a visitor-sent one", async () => {
+  let seen;
+  globalThis.fetch = async (url, init) => {
+    seen = new Headers(init.headers);
+    return new Response("{}");
+  };
+  await route("https://portal.example.com/api/identity/me", {
+    headers: { "cf-connecting-ip": "203.0.113.9", "x-real-ip": "1.2.3.4" },
+  });
+  assert.equal(seen.get("x-real-ip"), "203.0.113.9");
+  await route("https://portal.example.com/api/identity/me", {
+    headers: { "x-real-ip": "1.2.3.4" },
+  });
+  assert.equal(seen.get("x-real-ip"), null);
 });
 
 test("the API proxy refuses a write from another origin", async () => {

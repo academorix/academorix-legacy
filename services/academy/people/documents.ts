@@ -6,11 +6,11 @@ import {
   type IsoDate,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 
 import { can, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { coded, guard } from "../../lib/errors";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { guardianOrStaff, loadViewer, visibleAthlete, type Viewer } from "./access";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
@@ -82,7 +82,7 @@ async function documentFor(
 ): Promise<{ d: DocumentEntity; athlete: Athlete }> {
   fromPublicId("document", id);
   const d = await em.findOne(DocumentRow, { id: id as never });
-  if (!d) throw APIError.notFound("document not found");
+  if (!d) throw coded.notFound("people_document_not_found", "document not found");
   const { athlete } = await visibleAthlete(em, v, d.athleteId);
   return { d, athlete };
 }
@@ -118,10 +118,15 @@ export const addDocument = api(
         expiresOn: req.expiresOn,
       };
       const why = validateDocumentDraft(draft, today());
-      if (why) throw APIError.invalidArgument(why);
+      if (why) throw coded.invalidArgument("people_invalid_argument", why);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "addDocument", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "addDocument",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const { view, d, athlete } = await withTenant(orm, a, async (em) => {
@@ -191,7 +196,12 @@ export const updateDocument = api(
       const a = tenantCaller();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "updateDocument", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "updateDocument",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const { view, d, athlete, before } = await withTenant(orm, a, async (em) => {
@@ -199,7 +209,10 @@ export const updateDocument = api(
             const { d, athlete } = await documentFor(em, v, req.documentId);
             const own = v.childIds.has(d.athleteId) && d.uploadedBy === a.userID && !d.verifiedAt;
             if (!can(a, "documents.manage", athlete.scopePath) && !own)
-              throw APIError.permissionDenied("only staff can change this document");
+              throw coded.permissionDenied(
+                "people_only_staff_can_change_this_document",
+                "only staff can change this document",
+              );
             const next: DocumentDraft = {
               type: (req.type ?? d.type) as DocumentDraft["type"],
               label: req.label !== undefined ? req.label : (d.label ?? null),
@@ -208,7 +221,7 @@ export const updateDocument = api(
               expiresOn: req.expiresOn !== undefined ? req.expiresOn : (d.expiresOn ?? null),
             };
             const why = validateDocumentDraft(next, today());
-            if (why) throw APIError.invalidArgument(why);
+            if (why) throw coded.invalidArgument("people_invalid_argument", why);
             const before = {
               type: d.type,
               expiresOn: d.expiresOn ?? null,
@@ -265,14 +278,22 @@ export const verifyDocument = api(
       const a = tenantCaller();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "verifyDocument", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "verifyDocument",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const { view, d, athlete, changed } = await withTenant(orm, a, async (em) => {
             const v = await loadViewer(em, a);
             const { d, athlete } = await documentFor(em, v, req.documentId);
             if (!can(a, "documents.manage", athlete.scopePath))
-              throw APIError.permissionDenied("your role can't verify documents");
+              throw coded.permissionDenied(
+                "people_your_role_cannot_verify_documents",
+                "your role can't verify documents",
+              );
             const changed = !d.verifiedAt;
             if (changed) {
               d.verifiedBy = a.userID as never;
@@ -312,19 +333,34 @@ export const rejectDocument = api(
     guard(async () => {
       const a = tenantCaller();
       const reason = req.reason?.trim() ?? "";
-      if (!reason) throw APIError.invalidArgument("say why the document is returned");
+      if (!reason)
+        throw coded.invalidArgument(
+          "people_say_why_document_is_returned",
+          "say why the document is returned",
+        );
       if (reason.length > MAX_REASON)
-        throw APIError.invalidArgument(`keep the reason under ${MAX_REASON} characters`);
+        throw coded.invalidArgument(
+          "people_keep_reason_under_characters",
+          `keep the reason under ${MAX_REASON} characters`,
+        );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "rejectDocument", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "rejectDocument",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const { view, d, athlete } = await withTenant(orm, a, async (em) => {
             const v = await loadViewer(em, a);
             const { d, athlete } = await documentFor(em, v, req.documentId);
             if (!can(a, "documents.manage", athlete.scopePath))
-              throw APIError.permissionDenied("your role can't review documents");
+              throw coded.permissionDenied(
+                "people_your_role_cannot_review_documents",
+                "your role can't review documents",
+              );
             const now = new Date();
             d.verifiedBy = null;
             d.verifiedByName = null;
@@ -364,14 +400,22 @@ export const archiveDocument = api(
       const a = tenantCaller();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "archiveDocument", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "archiveDocument",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const { view, d, athlete, changed } = await withTenant(orm, a, async (em) => {
             const v = await loadViewer(em, a);
             const { d, athlete } = await documentFor(em, v, req.documentId);
             if (!can(a, "documents.manage", athlete.scopePath))
-              throw APIError.permissionDenied("your role can't archive documents");
+              throw coded.permissionDenied(
+                "people_your_role_cannot_archive_documents",
+                "your role can't archive documents",
+              );
             const changed = !!d.archivedAt !== req.archived;
             if (changed) {
               d.archivedAt = req.archived ? new Date() : null;
@@ -423,7 +467,12 @@ export const replaceDocument = api(
       const a = tenantCaller();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "replaceDocument", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "replaceDocument",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const { view, old, next, athlete } = await withTenant(orm, a, async (em) => {
@@ -431,7 +480,10 @@ export const replaceDocument = api(
             const { d: old, athlete } = await documentFor(em, v, req.documentId);
             guardianOrStaff(v, athlete, "documents.manage", "replace documents");
             if (old.archivedAt)
-              throw APIError.failedPrecondition("this document was already replaced or archived");
+              throw coded.failedPrecondition(
+                "people_this_document_was_already_replaced",
+                "this document was already replaced or archived",
+              );
             const draft: DocumentDraft = {
               type: (req.type ?? old.type) as DocumentDraft["type"],
               label: req.label !== undefined ? req.label : (old.label ?? null),
@@ -440,7 +492,7 @@ export const replaceDocument = api(
               expiresOn: req.expiresOn ?? null,
             };
             const why = replacementProblem(draft, today());
-            if (why) throw APIError.invalidArgument(why);
+            if (why) throw coded.invalidArgument("people_invalid_argument", why);
             const now = new Date();
             const next = em.create(DocumentRow, {
               id: newPublicId("document"),
@@ -509,7 +561,12 @@ export const deleteDocument = api(
       const a = tenantCaller();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "deleteDocument", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "deleteDocument",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const { d, athlete } = await withTenant(orm, a, async (em) => {
@@ -517,7 +574,10 @@ export const deleteDocument = api(
             const { d, athlete } = await documentFor(em, v, req.documentId);
             const own = v.childIds.has(d.athleteId) && d.uploadedBy === a.userID && !d.verifiedAt;
             if (!can(a, "documents.manage", athlete.scopePath) && !own)
-              throw APIError.permissionDenied("only staff can delete this document");
+              throw coded.permissionDenied(
+                "people_only_staff_can_delete_this_document",
+                "only staff can delete this document",
+              );
             em.remove(d);
             await em.flush();
             return { d, athlete };

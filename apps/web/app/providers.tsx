@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { RouterProvider } from "react-aria-components";
 import { useState, type ReactNode } from "react";
 
+import { PreviewTheme } from "@/app/preview-theme";
 import { LandingAnalytics } from "@/lib/analytics";
 import { initErrorReporting } from "@/lib/error-reporting";
 
@@ -39,11 +40,12 @@ export function Providers({ children }: { children: ReactNode }) {
   return (
     <ThemeProvider
       attribute="class"
-      defaultTheme="dark"
+      defaultTheme="light"
       enableSystem
       scriptProps={themeScriptProps}
       themes={["light", "dark"]}
     >
+      <PreviewTheme />
       <RouterProvider navigate={router.push}>
         <QueryClientProvider client={queryClient}>
           <LandingAnalytics>

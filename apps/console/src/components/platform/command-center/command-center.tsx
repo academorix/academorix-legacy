@@ -4,6 +4,7 @@ import { useTrack } from "@academorix/analytics/react";
 import { parseDisplayId } from "@academorix/domain";
 import { useActiveScope, useScopeLabel } from "@academorix/tenancy";
 import {
+  ArrowUpFromLine,
   Calendar,
   Compass,
   Cube,
@@ -17,7 +18,6 @@ import {
   Magnifier,
   Plus,
   Receipt,
-  Sparkles,
   ClockArrowRotateLeft,
   CircleQuestion,
   Star,
@@ -47,10 +47,12 @@ import {
   type PaletteCategory,
 } from "./grouping";
 import { parseQuery, type EntityKind, KIND_PREFIX } from "./query";
+import { ALWAYS_MATCH, matchesInput } from "./quick-links";
 import { readFrequent, readRecents, rememberFrequent, topFrequent } from "./recents";
 import { usePageCommandGroups, type Command, type CommandShortcut } from "./registry";
 import { ShortcutKbd } from "./shortcut-kbd";
 import { useBuiltInCommands, type BuiltInHandlers } from "./use-commands";
+import { AiMark } from "../ai-mark";
 
 /*
  * The command center (spec 051 D7, spec 056 §3, X.5): ⌘K / Ctrl+K from anywhere. Raycast-like:
@@ -66,9 +68,7 @@ export interface CommandCenterProps extends BuiltInHandlers {
 }
 
 /** Entity rows come from the server already matched: the list's own filter must not drop them. */
-const ALWAYS = "\u0001";
-const contains = (text: string, input: string) =>
-  text.startsWith(ALWAYS) || text.toLowerCase().includes(input.trim().toLowerCase());
+const ALWAYS = ALWAYS_MATCH;
 
 function Shortcut({ shortcut }: { shortcut: CommandShortcut }) {
   return <ShortcutKbd className="ms-auto" shortcut={shortcut} />;
@@ -353,6 +353,10 @@ export function CommandCenter({ isOpen, onOpenChange, ...handlers }: CommandCent
       icon: <MapPin aria-hidden className={catIcon} />,
     },
     create: { title: t("console.palette.create"), icon: <Plus aria-hidden className={catIcon} /> },
+    import: {
+      title: t("console.palette.cat.import"),
+      icon: <ArrowUpFromLine aria-hidden className={catIcon} />,
+    },
     pages: {
       title: t("console.palette.cat.pages"),
       icon: <Compass aria-hidden className={catIcon} />,
@@ -371,7 +375,7 @@ export function CommandCenter({ isOpen, onOpenChange, ...handlers }: CommandCent
     },
     assistant: {
       title: t("console.palette.cat.assistant"),
-      icon: <Sparkles aria-hidden className={`${catIcon} text-(--mark)`} />,
+      icon: <AiMark size={16} />,
     },
   };
   const catHeading = (c: PaletteCategory, title = category[c].title) => (
@@ -395,7 +399,7 @@ export function CommandCenter({ isOpen, onOpenChange, ...handlers }: CommandCent
         title: t("console.palette.askAbout", { text: typed }),
         description: t("console.palette.askAboutHint"),
         group: "action",
-        icon: <Sparkles aria-hidden className="size-4 shrink-0 text-(--mark)" />,
+        icon: <AiMark size={16} />,
         shortcut: undefined,
         run: () => assistant.open({ prompt: typed, send: true }),
       }
@@ -407,7 +411,7 @@ export function CommandCenter({ isOpen, onOpenChange, ...handlers }: CommandCent
         <CommandUi.Container className="max-sm:p-0" size="lg">
           <CommandUi.Dialog
             aria-label={t("console.palette.dialog")}
-            filter={contains}
+            filter={matchesInput}
             inputValue={input}
             onInputChange={setInput}
             className="max-sm:h-dvh max-sm:!max-h-none max-sm:w-screen max-sm:!max-w-none max-sm:rounded-none max-sm:pt-[env(safe-area-inset-top)] max-sm:flex max-sm:flex-col"

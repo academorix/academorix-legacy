@@ -497,6 +497,29 @@ export const ENGAGE_ROUTES: HttpRoutes = {
     impl: (c) => async (q) =>
       wire((await c.enc.frontdesk.walkInLookupEndpoint({ q: q.q })).matches),
   },
+  stationBoard: {
+    service: "frontdesk",
+    endpoint: "GET /front-desk/station/board",
+    impl: (c) => () => wire(c.enc.frontdesk.stationBoard()),
+  },
+  stationLookup: {
+    service: "frontdesk",
+    endpoint: "POST /front-desk/station/lookup",
+    impl: (c) => async (q) => wire((await c.enc.frontdesk.stationLookup({ q: q.q })).matches),
+  },
+  stationCheckIn: {
+    service: "frontdesk",
+    endpoint: "POST /front-desk/station/check-in",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.frontdesk.stationCheckIn({
+          idempotencyKey: i.idempotencyKey,
+          eventId: i.eventId,
+          athleteId: i.athleteId,
+          method: i.method,
+        }),
+      ),
+  },
   visitorLog: {
     service: "frontdesk",
     endpoint: "GET /front-desk/visitors",

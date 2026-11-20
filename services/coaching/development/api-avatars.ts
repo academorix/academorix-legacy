@@ -8,13 +8,13 @@ import {
   type StoredAvatar,
 } from "@academorix/domain";
 import { fromPublicId, withTenant } from "@academorix/db";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { files } from "~encore/clients";
 
 import { tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { guard, coded } from "../../lib/errors";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { authAs } from "../../lib/synthetic-auth";
 import { recordChanged } from "../../platform/live/events";
@@ -71,17 +71,26 @@ async function purge(a: StoredAvatar, opts: CallOpts): Promise<void> {
  * Photo consent withdrawn: remove the athlete's avatar. Purge first, then the row, so a failure
  * part-way is retried on redelivery instead of orphaning files.
  */
-export async function withdrawCardAvatar(tenantId: string, athleteId: string): Promise<boolean> {
+export async function withdrawCardAvatar(
+  tenantId: string,
+  athleteId: string,
+  only?: { madeBefore: Date },
+): Promise<boolean> {
   const orm = await getOrm();
   const t = { tenantID: tenantId };
   const row = await withTenant(orm, t, (em) =>
     em.findOne(CardAvatarRow, { athleteId: athleteId as never }),
   );
   if (!row) return false;
+  // A purge still owed from an earlier withdrawal never takes an avatar made after it.
+  if (only && row.createdAt > only.madeBefore) return false;
   const system = authAs({ tenantID: tenantId, name: "Player avatars" });
   await purge(stored(row), { authData: system });
   await withTenant(orm, t, (em) =>
-    em.nativeDelete(CardAvatarRow, { athleteId: athleteId as never }),
+    em.nativeDelete(CardAvatarRow, {
+      athleteId: athleteId as never,
+      ...(only ? { createdAt: { $lte: only.madeBefore } } : {}),
+    }),
   );
   await recordAudit(system, tenantId, {
     action: "card_avatar.removed",
@@ -123,17 +132,26 @@ export const createCardAvatar = api(
       try {
         fromPublicId("file", req.photoFileId);
       } catch {
-        throw APIError.invalidArgument("photoFileId must be a file id");
+        throw coded.invalidArgument(
+          "development_photofileid_must_be_file_id",
+          "photoFileId must be a file id",
+        );
       }
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "createCardAvatar", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "createCardAvatar",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const pre = await withTenant(orm, a, async (em) => {
             const x = await access(em, a, req.athleteId);
             if (!x.photo)
-              throw APIError.permissionDenied(
+              throw coded.permissionDenied(
+                "development_only_this_athlete_s_coaches_or_guardians",
                 "Only this athlete's coaches or guardians can make the avatar",
               );
             const check = checkAvatarRequest({
@@ -141,7 +159,10 @@ export const createCardAvatar = api(
               hasPhoto: true,
             });
             if (!check.ok)
-              throw APIError.failedPrecondition("Photo consent hasn't been given for this athlete");
+              throw coded.failedPrecondition(
+                "development_photo_consent_has_not_been_given",
+                "Photo consent hasn't been given for this athlete",
+              );
             const old = await em.findOne(CardAvatarRow, { athleteId: x.athlete.id });
             return {
               athleteId: x.athlete.id as Id<"athlete">,
@@ -154,7 +175,10 @@ export const createCardAvatar = api(
           const photo = await files
             .fileContent({ fileId: req.photoFileId, uploadedBy: a.userID })
             .catch(() => {
-              throw APIError.failedPrecondition("The photo isn't ready yet");
+              throw coded.failedPrecondition(
+                "development_photo_is_not_ready_yet",
+                "The photo isn't ready yet",
+              );
             });
 
           const p = avatarProvider();
@@ -165,7 +189,10 @@ export const createCardAvatar = api(
           const ok = checkAvatarResult(result);
           if (!ok.ok) {
             await p.remove(result.providerRef);
-            throw APIError.failedPrecondition("The avatar provider returned an unusable result");
+            throw coded.failedPrecondition(
+              "development_avatar_provider_returned_unusable_result",
+              "The avatar provider returned an unusable result",
+            );
           }
 
           // Remake: the old avatar goes first — at worst a failure below leaves no avatar.
@@ -217,7 +244,10 @@ export const createCardAvatar = api(
           });
           if (!kept) {
             await purge(avatar, undefined);
-            throw APIError.failedPrecondition("Photo consent hasn't been given for this athlete");
+            throw coded.failedPrecondition(
+              "development_photo_consent_has_not_been_given",
+              "Photo consent hasn't been given for this athlete",
+            );
           }
 
           // A child's likeness (PII): the audit records that it changed, never a file id.

@@ -5,22 +5,26 @@ import {
   validateStaffImport,
 } from "@academorix/domain";
 import { fromPublicId, withTenant } from "@academorix/db";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 import { Subscription } from "encore.dev/pubsub";
 import { iam, tenancy } from "~encore/clients";
 
 import { requirePermission, tenantCaller } from "../../lib/authz";
-import { guard, rowFailureReason } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { coded, guard, rowFailureReason } from "../../lib/errors";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import {
-  failOnRowProblems,
+  contentKey,
+  failOnRunProblems,
   JobFailure,
   queueJob,
+  resumeQueuedJob,
+  rowRun,
   runInline,
   runQueuedJob,
   type JobOutcome,
   type JobProgress,
 } from "../../lib/queued-jobs";
+import { backgroundJobResume } from "../notifications/events";
 import { jobs } from "./job-ports";
 import { idempotencyStore, jobInputs } from "./cache";
 import { iamJobRequested } from "./events";
@@ -36,7 +40,9 @@ import { getOrm } from "./orm";
  * retry after a partial failure is safe too: rows already invited now read as open invites.
  * A commit is a background job (row 20.14; `lib/queued-jobs.ts`): a small file finishes inside
  * the request; a larger one is queued, runs on the worker below as the same member and reports
- * progress in the notification centre.
+ * progress in the notification centre. V2 / V3: a queued import that loses its worker carries on
+ * from its last row; the same file is refused while it is already importing, and one staff import
+ * runs at a time in an academy (`job_already_running` / `job_scope_locked`).
  */
 
 const MAX_CSV_BYTES = 200_000;
@@ -124,11 +130,16 @@ async function commitStaffImport(
   report: StaffReport,
   idempotencyKey: string,
   progress: JobProgress,
+  rows = rowRun(progress, report.valid),
 ): Promise<{ created: string[]; failed: { line: number; reason: string }[] }> {
   const created: string[] = [];
   const failed: { line: number; reason: string }[] = [];
   for (const r of report.rows) {
+    // V2: rows an earlier attempt of this job finished are skipped on a resume.
+    if (rows.run.finishedEarlier(r.line, r.row !== null)) continue;
     if (!r.row) continue;
+    await rows.step(rows.run.begin(r.line), false);
+    let problem: string | null = null;
     try {
       const invite = await inviteStaffAs(
         a,
@@ -137,12 +148,21 @@ async function commitStaffImport(
       );
       created.push(invite.id);
     } catch (e) {
-      failed.push({ line: r.line, reason: rowFailureReason(e, "importStaffInvites row") });
+      problem = rowFailureReason(e, "importStaffInvites row");
+      failed.push({ line: r.line, reason: problem });
     }
-    await progress.report(created.length + failed.length);
+    await rows.step(
+      problem === null ? rows.run.imported(r.line) : rows.run.problem(r.line, problem),
+    );
   }
   return { created, failed };
 }
+
+/** V3: the same file is one job at a time; one staff import runs at a time per academy. */
+const importKeys = (csv: string) => ({
+  dedupeKey: `importStaffInvites:${contentKey(csv)}`,
+  lockKey: "importStaffInvites",
+});
 
 /** The background run of a queued staff import, as the member who started it. */
 export async function runStaffImportJob(
@@ -153,9 +173,11 @@ export async function runStaffImportJob(
   // Validated (and the permission checked) again: invites and the plan may have changed.
   const { report, fileErrors } = await staffImportReport(a, input.csv);
   if (fileErrors.length) throw new JobFailure(fileErrors[0]!);
-  if (!report.valid) throw new JobFailure("No valid rows to import");
-  const { created, failed } = await commitStaffImport(a, report, input.idempotencyKey, progress);
-  failOnRowProblems(created.length, report.valid, failed);
+  const rows = rowRun(progress, report.valid);
+  // A resume may find every row it had left already invited (they now read as open invites).
+  if (!report.valid && !rows.run.resumed) throw new JobFailure("No valid rows to import");
+  await commitStaffImport(a, report, input.idempotencyKey, progress, rows);
+  failOnRunProblems(rows.run);
   return { link: IMPORT_LINK };
 }
 
@@ -165,7 +187,10 @@ export const importStaffInvites = api(
     guard(async () => {
       const a = tenantCaller();
       if (req.csv.length > MAX_CSV_BYTES)
-        throw APIError.invalidArgument("the file is too large (200 KB max)");
+        throw coded.invalidArgument(
+          "iam_file_is_too_large_200_kb",
+          "the file is too large (200 KB max)",
+        );
       const run = async (): Promise<StaffImportResultWire> => {
         const { report, fileErrors } = await staffImportReport(a, req.csv);
         const wire = {
@@ -182,8 +207,10 @@ export const importStaffInvites = api(
         };
         if (req.dryRun)
           return { ...wire, dryRun: true, created: [], failed: [], jobId: null, queued: false };
-        if (wire.fileErrors.length) throw APIError.failedPrecondition(wire.fileErrors[0]!);
-        if (!report.valid) throw APIError.failedPrecondition("No valid rows to import");
+        if (wire.fileErrors.length)
+          throw coded.failedPrecondition("iam_failed_precondition", wire.fileErrors[0]!);
+        if (!report.valid)
+          throw coded.failedPrecondition("iam_no_valid_rows_to_import", "No valid rows to import");
         if (runsInBackground(report.valid)) {
           const jobId = await queueJob({
             jobs,
@@ -193,6 +220,8 @@ export const importStaffInvites = api(
             label: IMPORT_LABEL,
             total: report.valid,
             link: IMPORT_LINK,
+            service: "iam",
+            ...importKeys(req.csv),
             op: "importStaffInvites",
             input: { csv: req.csv, idempotencyKey: req.idempotencyKey },
             publish: (m) => iamJobRequested.publish(m),
@@ -201,7 +230,13 @@ export const importStaffInvites = api(
         }
         const { jobId, value } = await runInline(
           jobs,
-          { kind: "import", label: IMPORT_LABEL, total: report.valid, link: IMPORT_LINK },
+          {
+            kind: "import",
+            label: IMPORT_LABEL,
+            total: report.valid,
+            link: IMPORT_LINK,
+            ...importKeys(req.csv),
+          },
           (progress) => commitStaffImport(a, report, req.idempotencyKey, progress),
         );
         return { ...wire, dryRun: false, ...value, jobId, queued: false };
@@ -210,7 +245,12 @@ export const importStaffInvites = api(
         ? run()
         : idempotent(
             idempotencyStore,
-            { tenant: a.tenantID, op: "importStaffInvites", key: req.idempotencyKey },
+            {
+              tenant: a.tenantID,
+              actor: idempotencyActor(a),
+              op: "importStaffInvites",
+              key: req.idempotencyKey,
+            },
             run,
           );
     }),
@@ -219,7 +259,7 @@ export const importStaffInvites = api(
 /** Run one queued iam job as its starter. Internal: only iam's own worker calls it. */
 export const runIamJob = api(
   { expose: false, auth: true, method: "POST", path: "/internal/iam/jobs/run" },
-  async (req: { jobId: string }): Promise<void> =>
+  async (req: { jobId: string; attempt?: number }): Promise<void> =>
     guard(async () => {
       const a = tenantCaller();
       await runQueuedJob({
@@ -227,6 +267,7 @@ export const runIamJob = api(
         store: jobInputs,
         actor: a,
         jobId: req.jobId,
+        attempt: req.attempt,
         handlers: {
           importStaffInvites: (body, progress) => runStaffImportJob(a, JSON.parse(body), progress),
         },
@@ -238,8 +279,21 @@ export const _jobWorker = new Subscription(iamJobRequested, "iam-jobs", {
   handler: async (msg) => {
     await iam.runIamJob({ jobId: msg.jobId }, { authData: msg.actor });
   },
-  // Never retried blindly: a redelivery finds the input claimed and returns; a lost worker
-  // shows as a failed (stale) job the member retries (rows already invited read as open invites).
+  // Never retried blindly: a redelivery finds the attempt already leased and returns; a lost
+  // worker is resumed below from its last row (V2; rows already invited read as open invites).
+  ackDeadline: "10m",
+  retryPolicy: { maxRetries: 0 },
+});
+
+/** V2: the next attempt of one of iam's jobs (a resume or a member's retry). */
+export const _jobResume = new Subscription(backgroundJobResume, "iam-job-resume", {
+  handler: (msg) =>
+    resumeQueuedJob({
+      service: "iam",
+      store: jobInputs,
+      msg,
+      run: (actor, req) => iam.runIamJob(req, { authData: actor }),
+    }),
   ackDeadline: "10m",
   retryPolicy: { maxRetries: 0 },
 });

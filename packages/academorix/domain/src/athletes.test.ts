@@ -4,6 +4,7 @@ import {
   acceptedBirthRange,
   ATHLETE_STATUS_ACTIONS,
   isEligible,
+  isMinor,
   buildCareerTimeline,
   checkAthleteStatusChange,
   checkEligibility,
@@ -782,5 +783,45 @@ describe("acceptedBirthRange", () => {
     expect(isEligible(to, rule)).toBe(true);
     expect(isEligible(day(from, -1), rule)).toBe(false);
     expect(isEligible(day(to, 1), rule)).toBe(false);
+  });
+});
+
+describe("isMinor", () => {
+  it("turns 18 on the birthday: the day before is a minor, the day of is not", () => {
+    const dob = "2008-06-15" as never;
+    expect(isMinor(dob, new Date("2026-06-14T12:00:00Z"))).toBe(true);
+    expect(isMinor(dob, new Date("2026-06-15T00:00:00Z"))).toBe(false);
+    expect(isMinor(dob, new Date("2026-06-15T23:59:00Z"))).toBe(false);
+  });
+
+  it("fails closed: a missing or unreadable date of birth is a minor", () => {
+    const now = new Date("2026-06-15T12:00:00Z");
+    for (const bad of [undefined, null, "", "not-a-date", "2008-13-45", "0000-00-00"])
+      expect(isMinor(bad as never, now), String(bad)).toBe(true);
+  });
+});
+
+describe("career timeline reasons", () => {
+  it("a transfer with no reason reads without a dangling separator", () => {
+    const t = buildCareerTimeline({
+      enrollments: [],
+      statusChanges: [],
+      transfers: [
+        {
+          id: "trf_1" as never,
+          kind: "team",
+          status: "completed",
+          effectiveOn: "2026-01-06" as never,
+          reason: "",
+          requestedAt: "2026-01-05T10:00:00Z",
+          toEnrollmentId: null,
+          fromTeamName: "U10",
+          toTeamName: "U12",
+          fromBranchName: "A",
+          toBranchName: "B",
+        },
+      ],
+    } as never);
+    expect(t[0]!.detail).toBe("From U10");
   });
 });

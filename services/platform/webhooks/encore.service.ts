@@ -1,8 +1,9 @@
 import { Service } from "encore.dev/service";
 
 import { impersonationGuard } from "../../lib/impersonation";
-import { readOnlyGuard } from "../../lib/read-only";
+import { readOnlyAuthExposed, readOnlyAuthInternal, readOnlyGuard } from "../../lib/read-only";
 import { supportRecorder } from "./support-recorder";
+import { principalGuard } from "../../lib/principal-guard";
 
 /**
  * webhooks — outbound webhooks (BL 20.29, ADR 0022): an academy's endpoints, the public event
@@ -10,5 +11,11 @@ import { supportRecorder } from "./support-recorder";
  * Fans out from the owners' pub/sub events; payloads carry ids and non-personal facts only.
  */
 export default new Service("webhooks", {
-  middlewares: [readOnlyGuard, impersonationGuard(supportRecorder)],
+  middlewares: [
+    principalGuard,
+    readOnlyAuthExposed,
+    readOnlyAuthInternal,
+    readOnlyGuard,
+    impersonationGuard(supportRecorder),
+  ],
 });

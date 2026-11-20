@@ -11,7 +11,15 @@ import {
 
 import { canonicalPath, LEGACY_ROUTE_PATHS } from "@/lib/legacy-routes";
 
-import { AppRoot, ConsoleGate, OnboardingGate, PageSkeleton, RouteError, RoutePage } from "./root";
+import {
+  AppRoot,
+  ConsoleGate,
+  KioskGate,
+  OnboardingGate,
+  PageSkeleton,
+  RouteError,
+  RoutePage,
+} from "./root";
 
 /*
  * The console's routes (React Router 7, data mode). Every page is lazy — one chunk per
@@ -101,6 +109,10 @@ const Trials = named(trialsPage, "TrialsView");
 const TrialInviteFlow = named(trialsPage, "TrialInviteRoute");
 const TrialSlotCreate = named(trialsPage, "TrialSlotCreateRoute");
 const TrialCandidate = named(trialsPage, "TrialCandidateRoute");
+const TrialVideo = named(
+  () => import("@/components/dashboard/trials/trial-video"),
+  "TrialVideoRoute",
+);
 const privateSessionsPage = () =>
   import("@/components/dashboard/private-sessions/private-sessions-view");
 const PrivateSessions = named(privateSessionsPage, "PrivateSessionsView");
@@ -193,6 +205,22 @@ const NotFound = named(() => import("@/routes/planned"), "NotFoundRoute");
 const Facilities = named(
   () => import("@/components/dashboard/facilities/facilities-view"),
   "FacilitiesView",
+);
+const VenueBench = named(
+  () => import("@/components/dashboard/venue/venue-bench-view"),
+  "VenueBenchView",
+);
+const VenueEditor = named(
+  () => import("@/components/dashboard/venue/editor/venue-editor-view"),
+  "VenueEditorView",
+);
+const VenueLive = named(
+  () => import("@/components/dashboard/venue/live/venue-live-view"),
+  "VenueLiveView",
+);
+const VenueWall = named(
+  () => import("@/components/dashboard/venue/wall/venue-wall-view"),
+  "VenueWallView",
 );
 const FacilityBookings = named(
   () => import("@/components/dashboard/facilities/bookings-view"),
@@ -299,6 +327,8 @@ const Handoff = named(authStatus, "HandoffPage");
 const CustomHost = named(authStatus, "CustomHostPage");
 const DesktopAuthorize = named(() => import("@/routes/desktop-authorize"), "default");
 const MySecurity = named(() => import("@/routes/me-security"), "MySecurityPage");
+// "Get the apps" (X19): a sub-page reached from the account menu and the help panel.
+const AppsPage = named(() => import("@/components/dashboard/apps/apps-page"), "AppsPage");
 // Commerce (orders, refunds, returns, disputes, cases, wallets, discounts, payment plans).
 const Orders = named(() => import("@/components/dashboard/commerce/orders-view"), "OrdersView");
 const OrderCreate = named(
@@ -411,19 +441,42 @@ const Fixtures = named(competition, "FixturesView");
 const FixtureDetail = named(competition, "FixtureDetailRoute");
 const Standings = named(competition, "StandingsView");
 const CompetitionHistory = named(competition, "CompetitionHistoryView");
+const MatchLive = named(competition, "MatchLiveView");
+const MatchReports = named(competition, "MatchReportsView");
+// Auto stories (plan ai-full-scope §17): the story draft approval queue.
+const StoryDrafts = named(() => import("@/components/dashboard/community"), "StoryDraftsView");
+// Video analysis (phase 5a, behind `video.analysis`): the coach's match review.
+const MatchVideoReview = named(() => import("@/components/dashboard/video"), "MatchReviewRoute");
 const Ladders = named(competition, "LaddersView");
 const LadderCreate = named(competition, "LadderCreateRoute");
 const LadderDetail = named(competition, "LadderDetailRoute");
+// Player highlight reels (behind `video.highlights`): the coach's approval queue.
+const HighlightQueue = named(() => import("@/components/dashboard/video"), "HighlightQueueRoute");
+// Skills challenges (AI scope wave 2, behind `video.skillsChallenges`): the coach's view.
+const SkillsChallenges = named(
+  () => import("@/components/dashboard/video"),
+  "SkillsChallengesView",
+);
+const SkillChallenge = named(() => import("@/components/dashboard/video"), "SkillChallengeRoute");
 const StudioLineup = named(
   () => import("@/components/studio/lineup-builder"),
   "LineupBuilderRoute",
 );
 const StudioEventMap = named(() => import("@/components/studio/event-map"), "EventMapRoute");
+// The academy Website editor (sites-builder §3): full screen, behind `sites.builder` inside.
+const WebsiteEditor = named(
+  () => import("@/components/website/website-route"),
+  "WebsiteEditorRoute",
+);
 
 // Front desk (M9): reception board, visitor log + day passes, approvals inbox.
 const Reception = named(
   () => import("@/components/dashboard/front-desk/reception-view"),
   "ReceptionView",
+);
+const Kiosk = named(
+  () => import("@/components/dashboard/front-desk/kiosk/kiosk-view"),
+  "KioskView",
 );
 const visitorsPage = () => import("@/components/dashboard/front-desk/visitors-view");
 const Visitors = named(visitorsPage, "VisitorsView");
@@ -436,6 +489,11 @@ const Approvals = named(
 
 // Messages (M10), documents & e-signature, medical (M11) — agent-care.
 const Messages = named(() => import("@/components/dashboard/care/messages-view"), "MessagesView");
+// Academy community (spec 055), behind the `community` module flag.
+const Community = named(
+  () => import("@/components/dashboard/community/community-view"),
+  "CommunityView",
+);
 const Documents = named(
   () => import("@/components/dashboard/care/documents-view"),
   "DocumentsView",
@@ -589,6 +647,19 @@ export const routes: RouteObject[] = [
           { path: "onboarding/personal", element: fullPage(undefined, <PersonalJourney />) },
           { path: "onboarding/academy", element: fullPage(undefined, <AcademyJourney />) },
         ],
+      },
+      // The front-desk check-in station (backlog 3D.7): signed in, gated like the console, no shell.
+      {
+        element: <KioskGate />,
+        children: [
+          { path: "front-desk/kiosk", element: fullPage("console.kiosk.title", <Kiosk />) },
+        ],
+      },
+      // The Venue wall (Venue in 3D, G9): the venue alone on a big screen. Signed in and gated like the live
+      // page (`/venue`, same role and module check), but no shell and no activity beacon.
+      {
+        element: <KioskGate />,
+        children: [{ path: "venue/wall", element: fullPage("nav.item.venue", <VenueWall />) }],
       },
       {
         element: <ConsoleGate />,
@@ -775,6 +846,14 @@ export const routes: RouteObject[] = [
             ],
           },
           {
+            path: "development/skills",
+            element: page("console.skills.title", <SkillsChallenges />),
+          },
+          {
+            path: "development/skills/:challengeId",
+            element: page("console.skills.title", <SkillChallenge />),
+          },
+          {
             path: "development/pathways",
             element: page("nav.item.pathways", <Pathways />),
             children: [
@@ -844,8 +923,29 @@ export const routes: RouteObject[] = [
           },
           { path: "competition/standings", element: page("nav.item.standings", <Standings />) },
           {
+            path: "competition/video/highlights",
+            element: page("console.video.highlights.title", <HighlightQueue />),
+          },
+          {
+            path: "competition/video/:fixtureId",
+            element: page("console.video.title", <MatchVideoReview />),
+          },
+          {
             path: "competition/history",
             element: page("nav.item.competition-history", <CompetitionHistory />),
+          },
+          // Match Day (plan ai-full-scope §16): the match centre and the report approval queue.
+          {
+            path: "competition/match-live",
+            element: page("console.match.live.title", <MatchLive />),
+          },
+          {
+            path: "competition/match-reports",
+            element: page("console.match.reports.title", <MatchReports />),
+          },
+          {
+            path: "community/story-drafts",
+            element: page("console.stories.title", <StoryDrafts />),
           },
           {
             path: "competition/ladders",
@@ -873,6 +973,15 @@ export const routes: RouteObject[] = [
             ],
           },
           { path: "academy/facilities", element: page("nav.item.facilities", <Facilities />) },
+          { path: "venue", element: page("nav.item.venue", <VenueLive />) },
+          {
+            path: "academy/facilities/venue-bench",
+            element: page("nav.item.venue-bench", <VenueBench />),
+          },
+          {
+            path: "academy/facilities/venues/:venueId/edit",
+            element: page("nav.item.venue-editor", <VenueEditor />),
+          },
           {
             path: "schedule/facility-bookings",
             element: page("nav.item.bookings", <FacilityBookings />),
@@ -906,6 +1015,8 @@ export const routes: RouteObject[] = [
             children: [
               { path: "invite", element: <TrialInviteFlow /> },
               { path: "sessions/new", element: <TrialSlotCreate /> },
+              // Trial-day video (video.trialDay): the session's footage, reviewers only.
+              { path: "sessions/:slotId/video", element: <TrialVideo /> },
               { path: ":candidateId", element: <TrialCandidate /> },
             ],
           },
@@ -1155,6 +1266,7 @@ export const routes: RouteObject[] = [
             element: page("marketing.settings.pageTitle", <MarketingSettings />),
           },
           { path: "communication/messages", element: page("nav.item.messages", <Messages />) },
+          { path: "communication/community", element: page("nav.item.community", <Community />) },
           { path: "people/documents", element: page("nav.item.documents", <Documents />) },
           { path: "health/medical", element: page("nav.item.medical", <Medical />) },
           {
@@ -1194,6 +1306,7 @@ export const routes: RouteObject[] = [
           { path: "r/:ref", element: page("console.route.openRecord", <RecordRedirect />) },
           { path: "me", element: page("console.shell.myProfile", <MyProfile />) },
           { path: "me/security", element: page("auth.security.title", <MySecurity />) },
+          { path: "apps", element: page("console.appsPage.title", <AppsPage />) },
           {
             path: "me/notifications",
             element: page("console.me.notifications.title", <MyNotifications />),
@@ -1242,6 +1355,14 @@ export const routes: RouteObject[] = [
             element: (
               <RoutePage>
                 <StudioEventMap />
+              </RoutePage>
+            ),
+          },
+          {
+            path: "website",
+            element: (
+              <RoutePage>
+                <WebsiteEditor />
               </RoutePage>
             ),
           },

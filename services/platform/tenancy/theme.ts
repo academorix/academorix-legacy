@@ -17,9 +17,10 @@ import { api, APIError, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { config, files } from "~encore/clients";
 
+import type { AuthData } from "../../lib/auth-data";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { coded, guard, withCode } from "../../lib/errors";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import type { TenantThemeInputWire, TenantThemeWire } from "../../lib/contracts/tenancy";
 import { brandColorOf } from "./brand-color";
@@ -74,15 +75,18 @@ type RefusalFinding = { code: string; subject: string; expected: string | null }
  * (field = the control, message = the finding code) for the shared http error mapping.
  */
 const refused = (message: string, findings: RefusalFinding[]) =>
-  APIError.invalidArgument(message).withDetails({
-    findings,
-    fields: findings.map((f) => ({ field: f.subject, message: f.code })),
-  });
+  withCode(
+    APIError.invalidArgument(message).withDetails({
+      findings,
+      fields: findings.map((f) => ({ field: f.subject, message: f.code })),
+    }),
+    "tenancy_invalid_argument",
+  );
 
 /** The stored theme on the wire (summaries for email, the theme endpoint). */
 export const themeWire = (raw: unknown): TenantThemeInputWire | null => toWire(storedTheme(raw));
 
-const toWire = (t: TenantThemeInput | null): TenantThemeInputWire | null =>
+export const toWire = (t: TenantThemeInput | null): TenantThemeInputWire | null =>
   t && {
     logo: { ...t.logo },
     favicon: t.favicon,
@@ -166,6 +170,99 @@ export interface SaveTenantThemeRequest {
   theme: TenantThemeInputWire | null;
 }
 
+/**
+ * The checked, stored form of a theme save (null = the Academorix baseline): unknown values
+ * refused with findings, validated with @academorix/theming, colours as oklch. Shared by
+ * `PATCH /tenancy/theme` and the staged theme (theme-draft.ts), so both refuse the same input.
+ */
+export function checkedTheme(theme: TenantThemeInputWire | null): TenantThemeInput | null {
+  const read = theme ? readTenantTheme(theme) : null;
+  if (theme && !read)
+    throw coded.invalidArgument("tenancy_theme_is_not_object", "theme is not an object");
+  const input = read && isDefault(read) ? null : read;
+  if (read) {
+    // Unknown enum values are defaulted by readTenantTheme; refuse them explicitly instead.
+    if (theme!.radius !== read.radius)
+      throw refused("radius is none | sm | md | lg | full", [
+        { code: "BRAND_TENANT_RADIUS_INVALID", subject: "radius", expected: null },
+      ]);
+    if (theme!.defaultMode !== read.defaultMode)
+      throw refused("defaultMode is light | dark | system", [
+        { code: "BRAND_TENANT_MODE_INVALID", subject: "defaultMode", expected: null },
+      ]);
+    const errors = validateTenantTheme(read, { fonts: FONTS }).filter(
+      (f) => f.severity === "error",
+    );
+    if (errors.length)
+      throw refused(
+        `theme refused: ${errors.map((f) => f.code).join(", ")}`,
+        errors.map((f) => ({ code: f.code, subject: f.subject, expected: f.expected ?? null })),
+      );
+  }
+  if (input) {
+    // 1.1: colours are stored as oklch.
+    input.primary = normaliseColor(input.primary);
+    input.accent = normaliseColor(input.accent);
+  }
+  return input;
+}
+
+/**
+ * Store a checked theme as the caller: logos attached, the legacy mirrors kept in step, audited,
+ * `tenant-updated` published, every console tab repainted. The one write path of
+ * `PATCH /tenancy/theme` and of a staged theme's apply at Publish (theme-draft.ts). The caller's
+ * permission and the plan gate are checked before this.
+ */
+export async function writeTheme(
+  a: AuthData & { tenantID: string },
+  input: TenantThemeInput | null,
+  idempotencyKey: string,
+): Promise<TenantThemeWire> {
+  const orm = await getOrm();
+  const prev = storedTheme(
+    await readStoredTheme(
+      a.tenantID,
+      await withTenant(orm, a, async (em) => (await tenantById(em, a.tenantID)).theme),
+    ),
+  );
+  const logoUrl = await attachLogos(input, prev, a.tenantID);
+  await writeStoredTheme(a.tenantID, input ? { version: 1, ...input } : null, a.userID);
+  await withTenant(orm, a, async (em) => {
+    const t = await tenantById(em, a.tenantID);
+    // #18: the theme is the brand colour's source; keep the legacy column in step.
+    if (input?.primary) t.brandColor = brandColorOf({ brandColor: t.brandColor, theme: input });
+    // The legacy column now carries the logo's public address: emails and the
+    // signed-out screens read it (a theme `fil_…` ref needs a member's signed URL).
+    t.logoUrl = logoUrl;
+    await em.flush();
+  });
+  const before = prev;
+  await recordAudit(a, a.tenantID, {
+    action: "settings.updated",
+    scopePath: a.grantedPaths[0]?.split(".")[0] ?? "root",
+    target: { type: "settings", id: a.tenantID, label: "Branding" },
+    changes: [{ field: "theme", before: toWire(before), after: toWire(input), class: "public" }],
+    idempotencyKey,
+  });
+  await tenantUpdated.publish({
+    version: 1,
+    tenantId: a.tenantID,
+    fields: ["theme"],
+    occurredAt: new Date().toISOString(),
+  });
+  // Live: every console tab repaints with the new brand (ids only).
+  await announce(
+    recordChanged.publish(
+      recordChange(a.tenantID, await rootPathOf(a.tenantID), "theme", a.tenantID, "update"),
+    ),
+  );
+  return {
+    tenantId: a.tenantID,
+    theme: toWire(input),
+    canEdit: true,
+  };
+}
+
 /** `PATCH /tenancy/theme` — save (or reset) the academy's theme. */
 export const saveTenantTheme = api(
   { expose: true, auth: true, method: "PATCH", path: "/tenancy/theme" },
@@ -174,85 +271,17 @@ export const saveTenantTheme = api(
       const a = tenantCaller();
       requirePermission(a, "settings.tenant.edit", null);
       if (req.theme && !(await withTenant(await getOrm(), a, (em) => brandingEntitled(em))))
-        throw APIError.failedPrecondition(BRANDING_NOT_IN_PLAN);
-      const read = req.theme ? readTenantTheme(req.theme) : null;
-      if (req.theme && !read) throw APIError.invalidArgument("theme is not an object");
-      const input = read && isDefault(read) ? null : read;
-      if (read) {
-        // Unknown enum values are defaulted by readTenantTheme; refuse them explicitly instead.
-        if (req.theme!.radius !== read.radius)
-          throw refused("radius is none | sm | md | lg | full", [
-            { code: "BRAND_TENANT_RADIUS_INVALID", subject: "radius", expected: null },
-          ]);
-        if (req.theme!.defaultMode !== read.defaultMode)
-          throw refused("defaultMode is light | dark | system", [
-            { code: "BRAND_TENANT_MODE_INVALID", subject: "defaultMode", expected: null },
-          ]);
-        const errors = validateTenantTheme(read, { fonts: FONTS }).filter(
-          (f) => f.severity === "error",
-        );
-        if (errors.length)
-          throw refused(
-            `theme refused: ${errors.map((f) => f.code).join(", ")}`,
-            errors.map((f) => ({ code: f.code, subject: f.subject, expected: f.expected ?? null })),
-          );
-      }
-      if (input) {
-        // 1.1: colours are stored as oklch.
-        input.primary = normaliseColor(input.primary);
-        input.accent = normaliseColor(input.accent);
-      }
+        throw coded.failedPrecondition("tenancy_branding_not_in_plan", BRANDING_NOT_IN_PLAN);
+      const input = checkedTheme(req.theme);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "saveTenantTheme", key: req.idempotencyKey },
-        async () => {
-          const orm = await getOrm();
-          const prev = storedTheme(
-            await readStoredTheme(
-              a.tenantID,
-              await withTenant(orm, a, async (em) => (await tenantById(em, a.tenantID)).theme),
-            ),
-          );
-          const logoUrl = await attachLogos(input, prev, a.tenantID);
-          await writeStoredTheme(a.tenantID, input ? { version: 1, ...input } : null, a.userID);
-          await withTenant(orm, a, async (em) => {
-            const t = await tenantById(em, a.tenantID);
-            // #18: the theme is the brand colour's source; keep the legacy column in step.
-            if (input?.primary)
-              t.brandColor = brandColorOf({ brandColor: t.brandColor, theme: input });
-            // The legacy column now carries the logo's public address: emails and the
-            // signed-out screens read it (a theme `fil_…` ref needs a member's signed URL).
-            t.logoUrl = logoUrl;
-            await em.flush();
-          });
-          const before = prev;
-          await recordAudit(a, a.tenantID, {
-            action: "settings.updated",
-            scopePath: a.grantedPaths[0]?.split(".")[0] ?? "root",
-            target: { type: "settings", id: a.tenantID, label: "Branding" },
-            changes: [
-              { field: "theme", before: toWire(before), after: toWire(input), class: "public" },
-            ],
-            idempotencyKey: req.idempotencyKey,
-          });
-          await tenantUpdated.publish({
-            version: 1,
-            tenantId: a.tenantID,
-            fields: ["theme"],
-            occurredAt: new Date().toISOString(),
-          });
-          // Live: every console tab repaints with the new brand (ids only).
-          await announce(
-            recordChanged.publish(
-              recordChange(a.tenantID, await rootPathOf(a.tenantID), "theme", a.tenantID, "update"),
-            ),
-          );
-          return {
-            tenantId: a.tenantID,
-            theme: toWire(input),
-            canEdit: true,
-          };
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "saveTenantTheme",
+          key: req.idempotencyKey,
         },
+        () => writeTheme(a, input, req.idempotencyKey),
       );
     }),
 );

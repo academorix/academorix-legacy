@@ -19,20 +19,28 @@ import type { IntercomAttributes, IntercomIdentityWire } from "./wire";
  * attributes Intercom ever receives: user id, role, academy id and name, plan, locale. No
  * athlete, guardian, medical, safeguarding or message data; no free text.
  *
+ * Intercom is one of two chat providers (`support.chat.provider`; Chatwoot is in chatwoot.ts). This
+ * path stays working but is off unless an operator picks "intercom": with any other provider it
+ * answers `not_configured`, and the apps load no Messenger.
+ *
  * Off (enabled: false, with a reason) when `support.chat.enabled` is off for the academy, the
  * caller is not academy staff, the caller is inside an Impersonation Session (an operator never
  * chats as the member), the app id is not configured, or the secret is not set.
  *
- * Guardians (the mobile app, spec 046 criterion 6.10) get the Messenger only while the operator
- * flag `support.chat.mobile` is on AND they recorded their own consent (`support.chat.consent`,
+ * Guardians (the mobile app, spec 046 criterion 6.10) get the Messenger only while their academy's
+ * `support.chat.enabled` is on (owner decision 2026-11-13: the academy's switch covers its families),
+ * the operator setting `support.chat.mobile` is on AND they recorded their own consent (`support.chat.consent`,
  * user scope, read here from the Settings Service: the app's copy is never trusted). Their role
  * attribute is `guardian`; the attributes stay the same allow-list.
  */
 
 const GUARDIAN_ROLES = new Set(["guardian", "parent_guardian"]);
-const isGuardianRole = (r: string | null) => !!r && GUARDIAN_ROLES.has(r);
+export const isGuardianRole = (r: string | null) => !!r && GUARDIAN_ROLES.has(r);
 
-/** Who may chat and why not (pure; exported for the policy test). Staff wins over guardian. */
+/**
+ * Who may chat and why not (pure; exported for the policy test). Staff wins over guardian. The
+ * academy's `support.chat.enabled` gates everyone in the academy, staff and families alike.
+ */
 export function chatAudience(input: {
   consoleRole: string | null;
   grantRoles: readonly (string | null)[];
@@ -43,12 +51,14 @@ export function chatAudience(input: {
   if (input.consoleRole)
     return input.chatEnabled ? { role: input.consoleRole } : { off: "disabled" };
   if (!input.grantRoles.some(isGuardianRole)) return { off: "not_staff" };
-  if (!input.chatMobile) return { off: "disabled" };
+  // Owner decision 2026-11-13: the academy's own switch covers its families too. A guardian
+  // needs the academy's `support.chat.enabled`, the platform's mobile setting and their consent.
+  if (!input.chatMobile || !input.chatEnabled) return { off: "disabled" };
   return input.guardianConsent ? { role: "guardian" } : { off: "no_consent" };
 }
 
 /** The caller's own `support.chat.consent` (false when unreadable: no consent, no chat). */
-async function guardianConsent(): Promise<boolean> {
+export async function guardianConsent(): Promise<boolean> {
   try {
     const r = await settingsSvc.userValuesInternal({ keys: ["support.chat.consent"] });
     return r.entries[0]?.value === true;
@@ -121,12 +131,16 @@ export const intercomIdentity = api(
         chatMobile: settings.chatMobile,
         // Only a non-staff guardian with the flag on costs the extra read.
         guardianConsent:
-          !consoleRole && settings.chatMobile && grantRoles.some(isGuardianRole)
+          !consoleRole &&
+          settings.chatMobile &&
+          settings.chatEnabled &&
+          grantRoles.some(isGuardianRole)
             ? await guardianConsent()
             : false,
       });
       if ("off" in audience) return off(audience.off);
       const role = audience.role;
+      if (settings.chatProvider !== "intercom") return off("not_configured");
       if (!settings.intercomAppId) return off("not_configured");
       const secret = intercomSecret();
       if (!secret) return off("not_configured");

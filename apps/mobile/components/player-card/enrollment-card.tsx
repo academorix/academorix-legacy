@@ -21,12 +21,13 @@ import {
 } from "@academorix/domain";
 import * as Haptics from "@/lib/haptics";
 import { Button } from "heroui-native";
-import { Award, Camera, ImageIcon, Sparkles, Trophy } from "lucide-react-native";
+import { Award, Camera, ImageIcon, Trophy } from "lucide-react-native";
 import { useEffect, useMemo, useState } from "react";
 import { Alert, Pressable, ScrollView, Text, View } from "react-native";
 import { router } from "expo-router";
 
 import { useToast } from "@/lib/toast";
+import { AiMark } from "@/components/ui/ai-mark";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
 import { useIsWide } from "@/components/ui/adaptive";
@@ -475,7 +476,7 @@ function AvatarButton({ x, name }: { x: PlayerCardExtras; name: string }) {
           : t("mobile.playerCard.avatar.makeA11y", { name })
       }
     >
-      {busy ? <ButtonSpinner /> : <Icon as={Sparkles} size={16} />}
+      {busy ? <ButtonSpinner /> : <AiMark size={16} />}
       <Button.Label className="font-body-semibold">
         {busy
           ? t("mobile.playerCard.avatar.making")

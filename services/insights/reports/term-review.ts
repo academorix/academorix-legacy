@@ -8,12 +8,12 @@ import {
   type TermReview,
 } from "@academorix/domain";
 import { withTenant } from "@academorix/db";
-import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { api, type Header, type Query } from "encore.dev/api";
 import { development } from "~encore/clients";
 
 import { can, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { coded, guard } from "../../lib/errors";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { needView, rootOf, storeFor, type Caller } from "./api";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
@@ -62,7 +62,10 @@ interface TermReviewExportRequest {
 const audienceOf = (v: string | undefined) => {
   const audience = v ?? "staff";
   if (!isTermReviewAudience(audience))
-    throw APIError.invalidArgument("audience must be staff or family");
+    throw coded.invalidArgument(
+      "reports_audience_must_be_staff_or_family",
+      "audience must be staff or family",
+    );
   return audience;
 };
 
@@ -179,12 +182,24 @@ export const exportTermReview = api(
       const a = tenantCaller();
       needView(a);
       if (!can(a, "reports.export", null))
-        throw APIError.permissionDenied("Your role can't export reports");
+        throw coded.permissionDenied(
+          "reports_your_role_cannot_export_reports",
+          "Your role can't export reports",
+        );
       const format = req.format;
-      if (!isTermReviewFormat(format)) throw APIError.invalidArgument("format must be csv or pdf");
+      if (!isTermReviewFormat(format))
+        throw coded.invalidArgument(
+          "reports_format_must_be_csv_or_pdf",
+          "format must be csv or pdf",
+        );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "exportTermReview", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "exportTermReview",
+          key: req.idempotencyKey,
+        },
         async () => {
           const review = await build(a, req, new Date());
           const rows = termReviewTable(review as TermReview).rows.length;

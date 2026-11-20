@@ -1,10 +1,12 @@
-import { fromPublicId, newPublicId } from "@academorix/db";
+import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { SQLDatabase } from "encore.dev/storage/sqldb";
 import { people, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
+import { GuardianLinkRow } from "./entities";
 import type { TeamSyncWire } from "./internal";
+import { getOrm as peopleOrm } from "./orm";
 
 /*
  * Test world for people's `encore test` suites (never called by service code): an academy
@@ -48,7 +50,10 @@ export interface TestWorld {
   claim: (userId: string) => Promise<void>;
 }
 
-export async function buildTestWorld(label = "p"): Promise<TestWorld> {
+export async function buildTestWorld(
+  label = "p",
+  opts: { setupMode?: boolean } = {},
+): Promise<TestWorld> {
   const slug = testSlug(label);
   const t = await tenancy.provisionTenant({
     accountId: null,
@@ -61,6 +66,8 @@ export async function buildTestWorld(label = "p"): Promise<TestWorld> {
     sports: [],
     flags: {},
     scopeConfig: { enabled: ["academy", "branch", "team"] },
+    // V6: an academy still in setup mode (not live), for the held-invite tests.
+    ...(opts.setupMode ? { setupMode: true } : {}),
   });
   const owner = authAs({
     tenantID: t.tenantId,
@@ -141,14 +148,30 @@ export async function buildTestWorld(label = "p"): Promise<TestWorld> {
     teams: { u10, u12, u10b, swim },
     addTeam,
     guardianAuth: (userId, name = "Guardian") => as("guardian", t.rootPath, name, userId),
-    claim: async (userId) => {
-      await identityDb.exec`UPDATE "user" SET "emailVerified" = true WHERE id = ${fromPublicId("user", userId)}`;
-      const authData = as("guardian", t.rootPath, "Guardian", userId);
-      const { invites } = await people.myFamilyInvites({ authData });
-      for (const i of invites.filter((x) => x.tenantId === t.tenantId))
-        await people.acceptFamilyInvite({ id: i.inviteId, idempotencyKey: idem() }, { authData });
-    },
+    claim: (userId) => claimFamilyInvites(t.tenantId, t.rootPath, userId),
   };
+}
+
+/**
+ * `TestWorld.claim` for any academy (other services' worlds too): verifies the guardian's address
+ * (test-only write to identity's table) and accepts their open family invites there, so the
+ * guardian link turns active (spec 052).
+ */
+export async function claimFamilyInvites(
+  tenantId: string,
+  rootPath: string,
+  userId: string,
+): Promise<void> {
+  await identityDb.exec`UPDATE "user" SET "emailVerified" = true WHERE id = ${fromPublicId("user", userId)}`;
+  const authData = authAs({
+    tenantID: tenantId,
+    grants: [grant("guardian", rootPath)],
+    name: "Guardian",
+    userID: userId,
+  });
+  const { invites } = await people.myFamilyInvites({ authData });
+  for (const i of invites.filter((x) => x.tenantId === tenantId))
+    await people.acceptFamilyInvite({ id: i.inviteId, idempotencyKey: idem() }, { authData });
 }
 
 /** A minimal valid create-flow body (a child of 9 on U10). */
@@ -189,3 +212,63 @@ export const letters = (n = 6) =>
   );
 
 export { idem };
+
+/*
+ * Guardian links for other services' synthetic athletes (commerce, scheduling suites): a family
+ * pays for a booking only as a guardian of the child or as the athlete (billing day 1,
+ * re-review M), so suites that book as a family link their athletes first.
+ */
+
+/** Link `userId` as a guardian of each athlete (skips links that exist). */
+export async function linkFamily(
+  tenantId: string,
+  userId: string,
+  athleteIds: readonly string[],
+  status: "active" | "pending_claim" | "suspended" = "active",
+): Promise<void> {
+  if (!athleteIds.length) return;
+  await withTenant(await peopleOrm(), { tenantID: tenantId }, async (em) => {
+    const have = new Set(
+      (
+        await em.find(GuardianLinkRow, {
+          userId: userId as never,
+          athleteId: { $in: [...athleteIds] as never[] },
+        })
+      ).map((r) => r.athleteId as string),
+    );
+    const now = new Date();
+    for (const athleteId of new Set(athleteIds))
+      if (!have.has(athleteId))
+        em.create(GuardianLinkRow, {
+          tenantId: tenantId as never,
+          athleteId: athleteId as never,
+          userId: userId as never,
+          relationship: "guardian",
+          isPrimary: false,
+          order: 0,
+          consents: {} as never,
+          consentLog: [] as never,
+          custodyNote: null,
+          canPickUp: true,
+          communication: {} as never,
+          status,
+          createdAt: now,
+          updatedAt: now,
+        });
+    await em.flush();
+  });
+}
+
+/**
+ * `n` fresh athletes already linked to `userId`, handed out one by one (`next()`); a fresh unlinked
+ * id once the pool runs out.
+ */
+export async function linkedAthletes(
+  tenantId: string,
+  userId: string,
+  n = 16,
+): Promise<{ next: () => string }> {
+  const pool = Array.from({ length: n }, () => newPublicId("athlete"));
+  await linkFamily(tenantId, userId, pool);
+  return { next: () => pool.shift() ?? newPublicId("athlete") };
+}

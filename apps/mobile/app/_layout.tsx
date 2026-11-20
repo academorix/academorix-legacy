@@ -48,6 +48,7 @@ import { api } from "@/lib/api";
 import { withErrorReporting } from "@/lib/error-reporting";
 import { applyStoredAppearance } from "@/lib/appearance";
 import { MotionConfig } from "@/lib/motion";
+import { CommunitySoundSync } from "@/components/community/sound-sync";
 import { PreferencesSync } from "@/lib/preferences-sync";
 import { APP_ENV, CONFIG_ERROR } from "@/lib/config";
 import { backend } from "@/lib/live";
@@ -65,6 +66,7 @@ import { ThemeRuntime } from "@/lib/theme-runtime";
 import { BODY_MAX_FONT_SCALE } from "@/components/ui/typography";
 import { APP_FONTS } from "@/lib/typography";
 import { MutationQueueProvider } from "@/lib/queue-runtime";
+import { GuideHost } from "@/components/guides/guide-host";
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -265,6 +267,17 @@ function RootStack() {
               headerShown: false,
             }}
           />
+          {/* Me › "Official photo": a staff member's photo for approval (ui.md "Staff official photos"). */}
+          <Stack.Screen
+            name="official-photo"
+            options={{
+              title: t("mobile.staffPhoto.title"),
+              presentation: "formSheet",
+              sheetAllowedDetents: [0.75, 0.95],
+              sheetGrabberVisible: true,
+              headerShown: false,
+            }}
+          />
           {/* Goal sheets open over pushed screens, so they are routes, not HeroUI portals. */}
           <Stack.Screen
             name="goals/new"
@@ -371,6 +384,139 @@ function RootStack() {
               title: t("mobile.header.newMessage"),
               presentation: "formSheet",
               sheetAllowedDetents: [0.9, 1],
+              sheetGrabberVisible: true,
+              headerShown: false,
+            }}
+          />
+          {/* Academy community (spec 055): module flag `community`; hidden routes land on Coming soon. */}
+          <Stack.Screen
+            name="community/index"
+            options={{
+              title: t("mobile.community.title"),
+              headerLargeTitle: false,
+              headerTransparent: false,
+            }}
+          />
+          <Stack.Screen
+            name="community/[id]"
+            options={{ title: t("mobile.community.post.title") }}
+          />
+          <Stack.Screen
+            name="community/comments"
+            options={{
+              title: t("mobile.community.comments.title"),
+              presentation: "formSheet",
+              sheetAllowedDetents: [0.55, 0.92],
+              sheetGrabberVisible: true,
+              headerShown: false,
+              sheetLargestUndimmedDetentIndex: 0,
+            }}
+          />
+          <Stack.Screen
+            name="community/reactions"
+            options={{
+              title: t("mobile.community.reactions.title"),
+              presentation: "formSheet",
+              sheetAllowedDetents: [0.4, 0.7],
+              sheetGrabberVisible: true,
+              headerShown: false,
+            }}
+          />
+          <Stack.Screen
+            name="community/compose"
+            options={{
+              title: t("mobile.community.compose.title"),
+              presentation: "formSheet",
+              sheetAllowedDetents: [0.92],
+              sheetGrabberVisible: true,
+              headerShown: false,
+            }}
+          />
+          <Stack.Screen
+            name="community/share"
+            options={{
+              title: t("mobile.community.share.title"),
+              presentation: "formSheet",
+              sheetAllowedDetents: [0.6, 0.92],
+              sheetGrabberVisible: true,
+              headerShown: false,
+            }}
+          />
+          <Stack.Screen
+            name="community/emoji"
+            options={{
+              title: t("mobile.community.emoji.title"),
+              presentation: "formSheet",
+              sheetAllowedDetents: [0.55, 0.9],
+              sheetGrabberVisible: true,
+              headerShown: false,
+            }}
+          />
+          <Stack.Screen
+            name="community/report"
+            options={{
+              title: t("mobile.community.report.title"),
+              presentation: "formSheet",
+              sheetAllowedDetents: [0.7, 0.95],
+              sheetGrabberVisible: true,
+              headerShown: false,
+            }}
+          />
+          <Stack.Screen
+            name="community/rules"
+            options={{
+              title: t("mobile.community.rules.title"),
+              presentation: "formSheet",
+              sheetAllowedDetents: [0.8, 0.95],
+              sheetGrabberVisible: true,
+              headerShown: false,
+            }}
+          />
+          <Stack.Screen
+            name="community/decide"
+            options={{
+              title: t("mobile.community.moderation.decide"),
+              presentation: "formSheet",
+              sheetAllowedDetents: [0.6, 0.9],
+              sheetGrabberVisible: true,
+              headerShown: false,
+            }}
+          />
+          <Stack.Screen
+            name="community/story"
+            options={{ headerShown: false, presentation: "fullScreenModal", animation: "fade" }}
+          />
+          <Stack.Screen
+            name="community/player"
+            options={{
+              headerShown: false,
+              presentation: "fullScreenModal",
+              animation: "fade",
+              statusBarHidden: true,
+            }}
+          />
+          <Stack.Screen
+            name="community/blocked"
+            options={{ title: t("mobile.community.blocked.title") }}
+          />
+          <Stack.Screen
+            name="community/moderation"
+            options={{ title: t("mobile.community.moderation.title") }}
+          />
+          <Stack.Screen
+            name="community/live/index"
+            options={{ title: t("mobile.community.live.title") }}
+          />
+          <Stack.Screen
+            name="community/live/[id]"
+            options={{ title: "", headerTransparent: true }}
+          />
+          <Stack.Screen
+            name="community/live/go"
+            options={{
+              title: t("mobile.community.live.goLive"),
+              presentation: "formSheet",
+              sheetAllowedDetents: [0.7, 0.95],
               sheetGrabberVisible: true,
               headerShown: false,
             }}
@@ -747,6 +893,16 @@ function RootStack() {
             }}
           />
           <Stack.Screen
+            name="help/chat"
+            options={{
+              title: t("support.mobile.chat.title"),
+              presentation: "formSheet",
+              sheetAllowedDetents: [0.9, 1],
+              sheetGrabberVisible: true,
+              headerShown: false,
+            }}
+          />
+          <Stack.Screen
             name="help/grant"
             options={{
               title: t("support.grant.title"),
@@ -772,6 +928,25 @@ function RootStack() {
             options={{ title: t("mobile.header.footbarSessions") }}
           />
           <Stack.Screen name="footbar/session/[id]" options={{ title: "" }} />
+          {/* Video analysis (phase 5a, behind `video.analysis`): a match's approved numbers. */}
+          <Stack.Screen
+            name="match/[fixtureId]/video-summary"
+            options={{ title: t("mobile.video.title") }}
+          />
+          {/* Player stats from the match video (behind `video.analysis.playerStats`): the coach's view. */}
+          <Stack.Screen
+            name="match/[fixtureId]/video-results"
+            options={{ title: t("mobile.video.stats.title") }}
+          />
+          {/* Player highlight reels (behind `video.highlights`): the family's reels, the coach's queue. */}
+          <Stack.Screen
+            name="match/[fixtureId]/highlights"
+            options={{ title: t("mobile.video.highlights.title") }}
+          />
+          <Stack.Screen
+            name="match/highlights-queue"
+            options={{ title: t("mobile.video.highlights.queueTitle") }}
+          />
           {/* Guardian safety & compliance (family + coach). */}
           <Stack.Screen name="safety/index" options={{ title: t("mobile.header.safety") }} />
           <Stack.Screen
@@ -865,6 +1040,58 @@ function RootStack() {
               headerShown: false,
             }}
           />
+          {/* The Sidekick settings and AI usage (plan ai-full-scope §4, §8; `ai.sidekick.settings`). */}
+          <Stack.Screen
+            name="ai/settings"
+            options={{
+              title: t("mobile.ai.settings.title"),
+              presentation: "formSheet",
+              sheetAllowedDetents: [0.75, 1],
+              sheetGrabberVisible: true,
+              headerShown: false,
+            }}
+          />
+          <Stack.Screen
+            name="ai/usage"
+            options={{
+              title: t("mobile.ai.usage.title"),
+              presentation: "formSheet",
+              sheetAllowedDetents: [0.75, 1],
+              sheetGrabberVisible: true,
+              headerShown: false,
+            }}
+          />
+          {/* AI permissions and outside assistants (plan ai-full-scope §14). */}
+          <Stack.Screen
+            name="ai/permissions"
+            options={{
+              title: t("mobile.ai.permissions.title"),
+              presentation: "formSheet",
+              sheetAllowedDetents: [0.9, 1],
+              sheetGrabberVisible: true,
+              headerShown: false,
+            }}
+          />
+          <Stack.Screen
+            name="ai/connect"
+            options={{
+              title: t("mobile.ai.connectors.title"),
+              presentation: "formSheet",
+              sheetAllowedDetents: [0.9, 1],
+              sheetGrabberVisible: true,
+              headerShown: false,
+            }}
+          />
+          <Stack.Screen
+            name="ai/connected-apps"
+            options={{
+              title: t("mobile.ai.connectors.appsTitle"),
+              presentation: "formSheet",
+              sheetAllowedDetents: [0.75, 1],
+              sheetGrabberVisible: true,
+              headerShown: false,
+            }}
+          />
           {/* Native consent sheet for analytics (PostHog) — nothing leaves the phone before a choice. */}
           <Stack.Screen
             name="consent"
@@ -878,6 +1105,8 @@ function RootStack() {
           />
         </Stack.Protected>
       </Stack>
+      {/* Plan §15: the one guide player (tours, AI and saved guides), over every screen. */}
+      {signedIn ? <GuideHost /> : null}
     </>
   );
   // Face ID unlock (opt-in in Settings; always on in staff mode) covers the app after time away.
@@ -917,6 +1146,7 @@ function SessionThemeRuntime({ children }: { children: ReactNode }) {
     <ThemeRuntime signedIn={signedIn}>
       {/* Language, digits and analytics consent follow the member across devices. */}
       {signedIn ? <PreferencesSync /> : null}
+      {signedIn ? <CommunitySoundSync /> : null}
       {signedIn ? <SupportChatRuntime /> : null}
       {signedIn ? <AppActivityPing /> : null}
       <MotionConfig />

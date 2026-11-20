@@ -7,6 +7,7 @@ import type { Caller, Viewer } from "./access";
 import { recordAudit } from "./audit-publish";
 import { athleteExportOf, type AthleteDataExportWire } from "./data-export";
 import { AthleteRow, GuardianLinkRow, GuardianRow } from "./entities";
+import { NO_SELF_ACCESS } from "./self-access";
 import { getOrm } from "./orm";
 import { loadBundle } from "./views";
 
@@ -46,7 +47,11 @@ export const accountExportInternal = api(
           userId: req.userId as never,
           status: "active",
         });
-        const self = await em.findOne(AthleteRow, { userId: req.userId as never });
+        // An athlete who has left no longer reaches their record, in the export either.
+        const self = await em.findOne(AthleteRow, {
+          userId: req.userId as never,
+          status: { $nin: [...NO_SELF_ACCESS] },
+        });
         const ids = [
           ...new Set([...links.map((l) => l.athleteId as string), ...(self ? [self.id] : [])]),
         ];
@@ -67,7 +72,10 @@ export const accountExportInternal = api(
               }
             : null,
           athletes: b
-            ? ids.filter((id) => b.athletes.has(id)).map((id) => athleteExportOf(b, id, v))
+            ? ids
+                .filter((id) => b.athletes.has(id))
+                // The same relation `relationTo` gives: a guardian first, else the athlete.
+                .map((id) => athleteExportOf(b, id, v, v.childIds.has(id) ? "guardian" : "self"))
             : [],
           scopes: b ? ids.map((id) => b.athletes.get(id)).filter((x) => !!x) : [],
         };

@@ -10,6 +10,7 @@
  * Legal documents carry the "Pending legal review — English prevails" notice, as on `/ar`.
  */
 import * as ai from "./ai";
+import { LAND_PARTS } from "./land";
 import * as landing from "./landing";
 import * as legal from "./legal";
 import * as navigation from "./navigation";
@@ -36,6 +37,7 @@ const PARTS = [
   resources,
   legal,
   landing,
+  ...LAND_PARTS,
 ];
 
 /** The merged Russian dictionary. */

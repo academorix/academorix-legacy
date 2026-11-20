@@ -131,8 +131,8 @@ export const ABOUT: PageDoc = {
       _key: "cta",
       title: "Help shape Academorix",
       body: `Our first academies shape what we build next. Start a ${TRIAL_DAYS}-day free trial, or see it with your own squads in a demo.`,
-      primary: { label: `Start ${TRIAL_DAYS}-day free trial`, href: START_TRIAL_HREF },
-      secondary: { label: "Book a demo", href: DEMO_HREF },
+      primary: { label: "Book a demo", href: DEMO_HREF },
+      secondary: { label: `Start ${TRIAL_DAYS}-day free trial`, href: START_TRIAL_HREF },
     },
   ],
 };

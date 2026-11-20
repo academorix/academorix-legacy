@@ -138,7 +138,8 @@ describe("formatting", () => {
   it("formats money from integer minor units with the domain rules", () => {
     const en = createFormatters({ locale: "en", region: "en-AE" });
     expect(en.money(money(3184650, "AED"))).toContain("31,846.50");
-    expect(en.money(money(45000, "AED"))).not.toContain(".");
+    // Always the currency's own digits (billing day 1, item 11): "AED 450.00", never "AED 450".
+    expect(en.money(money(45000, "AED"))).toContain("450.00");
     // BHD has three minor digits.
     expect(en.money(money(12500, "BHD"))).toContain("12.5");
     const ar = createFormatters({ locale: "ar", region: "SA" });
@@ -236,7 +237,7 @@ describe("translator", () => {
     const out = t("a.hello", { name: "Omar" });
     expect(out.startsWith("[Ĥéļļö Omar")).toBe(true);
     expect(out.endsWith("]")).toBe(true);
-    expect(t("a.count", { count: 2 })).toMatch(/^\[2 áţĥļéţéš ~+\]$/);
+    expect(t("a.count", { count: 2 })).toMatch(/^\[2 áţĥļéţéš [~ ]+\]$/);
     const bidi = createTranslator({ locale: "en", messages: en, pseudo: "bidi" })("a.hello", {
       name: "Omar",
     });

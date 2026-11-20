@@ -23,8 +23,12 @@ describe("tenancy migrations", () => {
       "custom_domains",
       "tenant_subscriptions",
       "ai_credit_top_ups",
+      "video_top_ups",
+      "video_top_up_spends",
       "staff_assignments",
       "staff_transfers",
+      // staff official photos (2026-11-14, migration 44)
+      "staff_official_photos",
       "academy_rollups",
       "rollup_concerns",
       "policy_drafts",
@@ -50,6 +54,7 @@ describe("tenancy migrations", () => {
       .sort();
     // custom_domain_index: hostname → tenant routing data only (rows 20.15 / 20.27).
     // staff_transfer_schedule: tenant ids + due dates for the sweep (row 2.13).
+    // staff_photo_purge_schedule: tenant ids + due dates for the staff photo purge (2026-11-14).
     // academy_invites: operator-issued sign-up codes (SHA-256 only; academy-invites.ts).
     // tenant_erasure_receipts: one row per (academy, service) with counts — must outlive the
     // tenant-owned rows tenancy's own erasure deletes (tenancy/erasure.ts).
@@ -58,14 +63,22 @@ describe("tenancy migrations", () => {
     // founding_offer_grants: who holds a founding offer place (L13): offer key, academy public id,
     // invite id, granter's user id; global so the cap of 10 is counted across academies under one
     // advisory lock (founding-grants.ts). Read and written by tenancy only, code-enforced.
+    // authorities / realm_hosts / realm_sign_in_profiles: sign-in by realm (realms.ts). An
+    // authority is not a tenant; hosts are routing data read before anyone signs in; profiles
+    // belong to an organization or an authority. Every read is filtered on a realm the caller
+    // administers, or is the presentation-safe sign-in context (realms.test.ts).
     expect(global).toEqual(
       [
         "academy_invites",
         "account_members",
         "accounts",
+        "authorities",
+        "realm_hosts",
+        "realm_sign_in_profiles",
         "custom_domain_index",
         "demo_seed_runs",
         "founding_offer_grants",
+        "staff_photo_purge_schedule",
         "staff_transfer_schedule",
         "tenant_erasure_receipts",
         "tenants",

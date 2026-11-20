@@ -16,12 +16,12 @@ import {
   type Scorer,
 } from "@academorix/domain";
 import { newPublicId, withTenant } from "@academorix/db";
-import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { api, type Header, type Query } from "encore.dev/api";
 import { development } from "~encore/clients";
 
 import { tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { coded, guard } from "../../lib/errors";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { recordChanged } from "../../platform/live/events";
 import { recordAudit } from "./audit-publish";
@@ -115,7 +115,7 @@ function makeFixture(
 }
 
 /** Draws the next knockout round once every tie of `round` is decided; completes the cup. */
-function advanceKnockout(em: Em, a: Caller, b: Bundle, round: number, out: Pending[]) {
+export function advanceKnockout(em: Em, a: Caller, b: Bundle, round: number, out: Pending[]) {
   if (b.c.format !== "cup") return;
   const total = knockoutRounds(b.entries.length);
   if (round >= total) {
@@ -159,9 +159,9 @@ function advanceKnockout(em: Em, a: Caller, b: Bundle, round: number, out: Pendi
 
 async function visibleFixture(ctx: Ctx, id: string): Promise<{ b: Bundle; f: FixtureRec }> {
   const f = await ctx.em.findOne(FixtureRow, { id: id as never });
-  if (!f) throw APIError.notFound("fixture not found");
+  if (!f) throw coded.notFound("competition_fixture_not_found", "fixture not found");
   const b = await bundleOf(ctx.em, f.competitionId);
-  if (!canSee(ctx, b)) throw APIError.notFound("fixture not found");
+  if (!canSee(ctx, b)) throw coded.notFound("competition_fixture_not_found", "fixture not found");
   return { b, f: b.fixtures.find((x) => x.id === f.id)! };
 }
 
@@ -200,7 +200,7 @@ export const competition = api(
       return withTenant(orm, a, async (em) => {
         const ctx = await context(em, a);
         const b = await bundleOf(em, id);
-        if (!canSee(ctx, b)) throw APIError.notFound("competition not found");
+        if (!canSee(ctx, b)) throw coded.notFound("competition_not_found", "competition not found");
         return detail(ctx, b);
       });
     }),
@@ -237,14 +237,20 @@ export const createCompetition = api(
   async (req: CreateCompetitionRequest): Promise<CompetitionDetailWire> =>
     guard(async () => {
       const a = tenantCaller();
+      if (!canManage(a))
+        throw coded.permissionDenied(
+          "competition_only_owners_admins_and_branch_managers",
+          "Only owners, admins and branch managers can create competitions",
+        );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "createCompetition", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "createCompetition",
+          key: req.idempotencyKey,
+        },
         async () => {
-          if (!canManage(a))
-            throw APIError.permissionDenied(
-              "Only owners, admins and branch managers can create competitions",
-            );
           const cfg = sport(req.sportKey).competition;
           const format = req.format as CompetitionFormat;
           const orm = await getOrm();
@@ -275,7 +281,7 @@ export const createCompetition = api(
             if (Number.isNaN(Date.parse(req.firstFixtureAt)))
               errors.firstFixtureAt = "Pick the first fixture's date and time";
             const first = Object.values(errors)[0];
-            if (first) throw APIError.invalidArgument(first);
+            if (first) throw coded.invalidArgument("competition_invalid_argument", first);
             const firstTeam = ctx.teamRows.get(req.entries.find((e) => e.teamId)?.teamId ?? "");
             const c = em.create(CompetitionRow, {
               id: newPublicId("competition"),
@@ -481,7 +487,12 @@ export const enterFixtureResult = api(
       const a = tenantCaller();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "enterFixtureResult", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "enterFixtureResult",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           // 1. validate, and hand gala times to development first (it answers the PBs).
@@ -489,17 +500,25 @@ export const enterFixtureResult = api(
             const ctx = await context(em, a);
             const { b, f } = await visibleFixture(ctx, req.fixtureId);
             if (!canEnterResult(ctx, b, f))
-              throw APIError.permissionDenied(
+              throw coded.permissionDenied(
+                "competition_permission_denied",
                 f.teamId
                   ? "Only this team's coaches or academy staff can enter results"
                   : "Only competition managers can enter other clubs' results",
               );
             if (f.version !== req.version)
-              throw APIError.aborted("Someone else entered this result — reload and check it");
+              throw coded.aborted(
+                "competition_someone_else_entered_this_result_reload",
+                "Someone else entered this result — reload and check it",
+              );
             if (f.status === "cancelled")
-              throw APIError.failedPrecondition("This fixture was cancelled");
+              throw coded.failedPrecondition(
+                "competition_this_fixture_was_cancelled",
+                "This fixture was cancelled",
+              );
             if (f.startsAt.getTime() > Date.now())
-              throw APIError.failedPrecondition(
+              throw coded.failedPrecondition(
+                "competition_results_can_be_entered_once",
                 "Results can be entered once the fixture has started",
               );
             const cfg = sport(b.c.sportKey).competition;
@@ -512,25 +531,44 @@ export const enterFixtureResult = api(
               : new Set<string>();
             if (b.c.format === "gala") {
               const swims = req.swims ?? [];
-              if (!swims.length) throw APIError.invalidArgument("Enter at least one swim");
+              if (!swims.length)
+                throw coded.invalidArgument(
+                  "competition_enter_at_least_one_swim",
+                  "Enter at least one swim",
+                );
               const dup = new Set<string>();
               for (const s of swims) {
                 if (!b.c.galaEvents.includes(s.eventKey))
-                  throw APIError.invalidArgument(`Event ${s.eventKey} isn't on the programme`);
+                  throw coded.invalidArgument(
+                    "competition_event_is_not_on_programme",
+                    `Event ${s.eventKey} isn't on the programme`,
+                  );
                 const entry = b.entries.find((e) => e.id === s.entryId);
                 if (!entry)
-                  throw APIError.invalidArgument("A swim names a club that isn't entered");
+                  throw coded.invalidArgument(
+                    "competition_swim_names_club_that",
+                    "A swim names a club that isn't entered",
+                  );
                 if (entry.teamId && (!s.athleteId || !squad.has(s.athleteId)))
-                  throw APIError.invalidArgument("Our swims need a swimmer from the squad");
+                  throw coded.invalidArgument(
+                    "competition_our_swims_need_swimmer",
+                    "Our swims need a swimmer from the squad",
+                  );
                 if (
                   s.timeS !== null &&
                   (!Number.isFinite(s.timeS) || s.timeS < 15 || s.timeS > 900)
                 )
-                  throw APIError.invalidArgument("Check the times — 15 s to 15 min");
+                  throw coded.invalidArgument(
+                    "competition_check_times_15_s",
+                    "Check the times — 15 s to 15 min",
+                  );
                 if (s.athleteId) {
                   const k = `${s.eventKey}:${s.athleteId}`;
                   if (dup.has(k))
-                    throw APIError.invalidArgument("A swimmer appears twice in one event");
+                    throw coded.invalidArgument(
+                      "competition_swimmer_appears_twice_in_one",
+                      "A swimmer appears twice in one event",
+                    );
                   dup.add(k);
                 }
               }
@@ -552,26 +590,36 @@ export const enterFixtureResult = api(
               };
             }
             if (req.swims?.length)
-              throw APIError.invalidArgument("Swims are entered on a gala, not this competition");
-            if (!req.result) throw APIError.invalidArgument("Enter the result");
+              throw coded.invalidArgument(
+                "competition_swims_are_entered_on_gala",
+                "Swims are entered on a gala, not this competition",
+              );
+            if (!req.result)
+              throw coded.invalidArgument("competition_enter_result", "Enter the result");
             const result = resultFromWire(req.result);
             const why = scoringStrategy(sport(b.c.sportKey).scoring).validateResult(
               cfg,
               b.c.format as CompetitionFormat,
               result,
             );
-            if (why) throw APIError.invalidArgument(why);
+            if (why) throw coded.invalidArgument("competition_invalid_argument", why);
             const scorers = req.scorers ?? [];
             if (scorers.length) {
               if (!cfg.scorerLabel)
-                throw APIError.invalidArgument("This sport doesn't record scorers");
+                throw coded.invalidArgument(
+                  "competition_this_sport_does_not_record_scorers",
+                  "This sport doesn't record scorers",
+                );
               if (scorers.some((s) => !squad.has(s.athleteId)))
-                throw APIError.invalidArgument("Scorers must be in the squad");
+                throw coded.invalidArgument(
+                  "competition_scorers_must_be_in_squad",
+                  "Scorers must be in the squad",
+                );
               const home = b.entries.find((e) => e.id === f.homeEntryId)!;
               const side = home.teamId ? "home" : "away";
               const ourScore = result.kind === "score" ? result[side] : 0;
               const why2 = validateScorers(scorers as Scorer[], ourScore);
-              if (why2) throw APIError.invalidArgument(why2);
+              if (why2) throw coded.invalidArgument("competition_invalid_argument", why2);
             }
             return { gala: false as const };
           });
@@ -590,7 +638,10 @@ export const enterFixtureResult = api(
             const ctx = await context(em, a);
             const { b, f } = await visibleFixture(ctx, req.fixtureId);
             if (f.version !== req.version)
-              throw APIError.aborted("Someone else entered this result — reload and check it");
+              throw coded.aborted(
+                "competition_someone_else_entered_this_result_reload",
+                "Someone else entered this result — reload and check it",
+              );
             if (b.c.format === "gala") {
               f.swims = (req.swims ?? []).map((s) => ({ ...s })) as GalaSwim[];
               f.galaFed = [
@@ -672,18 +723,30 @@ export const rescheduleFixture = api(
       const a = tenantCaller();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "rescheduleFixture", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "rescheduleFixture",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const out = await withTenant(orm, a, async (em) => {
             const ctx = await context(em, a);
             const { b, f } = await visibleFixture(ctx, req.fixtureId);
             if (!canManage(a))
-              throw APIError.permissionDenied("Only competition managers can move fixtures");
+              throw coded.permissionDenied(
+                "competition_only_competition_managers_can_move_fixtures",
+                "Only competition managers can move fixtures",
+              );
             if (f.status === "completed")
-              throw APIError.failedPrecondition("A played fixture can't be moved");
+              throw coded.failedPrecondition(
+                "competition_played_fixture_cannot_be",
+                "A played fixture can't be moved",
+              );
             const start = Date.parse(req.startsAt);
-            if (Number.isNaN(start)) throw APIError.invalidArgument("Pick a date and time");
+            if (Number.isNaN(start))
+              throw coded.invalidArgument("competition_pick_date_and_time", "Pick a date and time");
             const dur = f.endsAt.getTime() - f.startsAt.getTime();
             f.startsAt = new Date(start);
             f.endsAt = new Date(start + dur);
@@ -738,17 +801,20 @@ async function manageCompetition(
   apply: (ctx: Ctx, b: Bundle, out: Pending[]) => Change[] | null,
 ): Promise<CompetitionDetailWire> {
   const a = tenantCaller();
+  if (!canManage(a))
+    throw coded.permissionDenied(
+      "competition_only_competition_managers_can_change_competitions",
+      "Only competition managers can change competitions",
+    );
   return idempotent(
     idempotencyStore,
-    { tenant: a.tenantID, op, key: req.idempotencyKey },
+    { tenant: a.tenantID, actor: idempotencyActor(a), op, key: req.idempotencyKey },
     async () => {
-      if (!canManage(a))
-        throw APIError.permissionDenied("Only competition managers can change competitions");
       const orm = await getOrm();
       const res = await withTenant(orm, a, async (em) => {
         const ctx = await context(em, a);
         const b = await bundleOf(em, req.id);
-        if (!canSee(ctx, b)) throw APIError.notFound("competition not found");
+        if (!canSee(ctx, b)) throw coded.notFound("competition_not_found", "competition not found");
         const pending: Pending[] = [];
         const changes = apply(ctx, b, pending);
         if (changes) {
@@ -818,20 +884,39 @@ export const addCompetitionEntry = api(
       manageCompetition(req, "addCompetitionEntry", "competition.entry_added", (ctx, b, out) => {
         const { c } = b;
         if (c.status !== "active")
-          throw APIError.failedPrecondition("Entries can only be added to a running competition");
+          throw coded.failedPrecondition(
+            "competition_entries_can_only_be_added",
+            "Entries can only be added to a running competition",
+          );
         if (c.format === "cup")
-          throw APIError.failedPrecondition("A cup's bracket is drawn — entries can't be added");
+          throw coded.failedPrecondition(
+            "competition_cup_s_bracket_is_drawn",
+            "A cup's bracket is drawn — entries can't be added",
+          );
         const name = req.name.trim();
-        if (!name) throw APIError.invalidArgument("Name the entry");
+        if (!name) throw coded.invalidArgument("competition_name_entry", "Name the entry");
         if (b.entries.some((e) => e.name.toLowerCase() === name.toLowerCase()))
-          throw APIError.invalidArgument(`${name} is already entered`);
+          throw coded.invalidArgument(
+            "competition_is_already_entered",
+            `${name} is already entered`,
+          );
         if (req.teamId) {
           const t = ctx.teamRows.get(req.teamId);
-          if (!t || t.status !== "active") throw APIError.invalidArgument("That team isn't active");
+          if (!t || t.status !== "active")
+            throw coded.invalidArgument(
+              "competition_that_team_is_not_active",
+              "That team isn't active",
+            );
           if (t.sportKey !== c.sportKey)
-            throw APIError.invalidArgument(`${t.name} plays another sport`);
+            throw coded.invalidArgument(
+              "competition_plays_another_sport",
+              `${t.name} plays another sport`,
+            );
           if (b.entries.some((e) => e.teamId === req.teamId))
-            throw APIError.invalidArgument(`${t.name} is already entered`);
+            throw coded.invalidArgument(
+              "competition_is_already_entered_2",
+              `${t.name} is already entered`,
+            );
         }
         const active = b.entries.filter((e) => !e.withdrawnAt);
         // In a group stage the late entry joins the smallest group and plays only that group.
@@ -906,19 +991,24 @@ export const withdrawCompetitionEntry = api(
         "competition.entry_withdrawn",
         (_ctx, b, out) => {
           const e = b.entries.find((x) => x.id === req.entryId);
-          if (!e) throw APIError.notFound("entry not found");
+          if (!e) throw coded.notFound("competition_entry_not_found", "entry not found");
           if (e.withdrawnAt) return null;
           if (b.c.status !== "active")
-            throw APIError.failedPrecondition("This competition isn't running");
+            throw coded.failedPrecondition(
+              "competition_this_competition_is_not_running",
+              "This competition isn't running",
+            );
           if (b.c.format === "cup")
-            throw APIError.failedPrecondition(
+            throw coded.failedPrecondition(
+              "competition_cup_tie_is_decided",
               "A cup tie is decided by its result — enter a walkover instead",
             );
           const theirs = b.fixtures.filter(
             (f) => !isBye(b, f) && (f.homeEntryId === e.id || f.awayEntryId === e.id),
           );
           if (theirs.some((f) => f.status === "completed"))
-            throw APIError.failedPrecondition(
+            throw coded.failedPrecondition(
+              "competition_has_played_their_results_stay",
               `${e.name} has played — their results stay in the table`,
             );
           for (const f of theirs) cancelFixtureRec(f, out);
@@ -945,23 +1035,36 @@ export const cancelFixture = api(
   }): Promise<FixtureDetailWire> =>
     guard(async () => {
       const a = tenantCaller();
+      if (!canManage(a))
+        throw coded.permissionDenied(
+          "competition_only_competition_managers_can_cancel_fixtures",
+          "Only competition managers can cancel fixtures",
+        );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "cancelFixture", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "cancelFixture",
+          key: req.idempotencyKey,
+        },
         async () => {
-          if (!canManage(a))
-            throw APIError.permissionDenied("Only competition managers can cancel fixtures");
           const orm = await getOrm();
           const out = await withTenant(orm, a, async (em) => {
             const ctx = await context(em, a);
             const { b, f } = await visibleFixture(ctx, req.fixtureId);
-            if (isBye(b, f)) throw APIError.notFound("fixture not found");
+            if (isBye(b, f))
+              throw coded.notFound("competition_fixture_not_found", "fixture not found");
             if (f.status === "cancelled")
               return { fixture: await fixtureDetail(ctx, b, f), label: "", changed: false };
             if (f.status === "completed")
-              throw APIError.failedPrecondition("A played fixture can't be cancelled");
+              throw coded.failedPrecondition(
+                "competition_played_fixture_cannot_be_2",
+                "A played fixture can't be cancelled",
+              );
             if (b.c.format === "cup")
-              throw APIError.failedPrecondition(
+              throw coded.failedPrecondition(
+                "competition_cup_tie_is_decided",
                 "A cup tie is decided by its result — enter a walkover instead",
               );
             const pending: Pending[] = [];

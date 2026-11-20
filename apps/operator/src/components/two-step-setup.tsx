@@ -61,9 +61,9 @@ export function TwoStepSetup({ onSignOut }: { onSignOut: () => void }) {
   }, [step, saved]);
 
   const problemText = (e: unknown): string => {
-    const code = field(e, "code");
+    const errorCode = field(e, "code");
     const p = enrolProblem(
-      typeof code === "string" ? code : undefined,
+      typeof errorCode === "string" ? errorCode : undefined,
       typeof field(e, "status") === "number" ? (field(e, "status") as number) : undefined,
     );
     return p === "password"
@@ -133,9 +133,9 @@ export function TwoStepSetup({ onSignOut }: { onSignOut: () => void }) {
     } catch (err) {
       const name = passkeyErrorName(err);
       const key = `auth.passkey.error.${name}`;
-      const code = field(err, "code");
+      const errorCode = field(err, "code");
       setError(
-        code === "network"
+        errorCode === "network"
           ? t("auth.error.network")
           : // This device already holds one: point to "Use your passkey", not "try again".
             name === "InvalidStateError"

@@ -1,13 +1,13 @@
 import { fromPublicId, newPublicId, tryFromPublicId, withGlobal } from "@academorix/db";
 import { appMeta } from "encore.dev";
-import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { api, type Header, type Query } from "encore.dev/api";
 import { info } from "encore.dev/log";
 import { notifications } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { caller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { coded, guard } from "../../lib/errors";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { fakesAllowed } from "../../lib/provider-mode";
 import { idempotencyStore } from "./cache";
 import { OperatorRosterChangeRow, OperatorRosterRow } from "./entities";
@@ -35,19 +35,23 @@ import { getOrm } from "./orm";
  * only — so the Playwright run has an operator to sign in as (tenancy/preview-seed.ts).
  */
 
+/** What the preview operator could do before the capabilities were split, and no more. */
+const PREVIEW_OPERATOR_CAPABILITIES = ["support", "platform_config", "billing"];
+
 function admitEnvironment() {
-  if (!fakesAllowed(appMeta().environment)) throw APIError.notFound("not found");
+  if (!fakesAllowed(appMeta().environment)) throw coded.notFound("support_not_found", "not found");
 }
 
 /** The Operator Flag outside an Impersonation Session; anyone else gets `not_found`. */
 export function requireTestOperator(a: Pick<AuthData, "operator" | "actingFor">): void {
-  if (a.operator !== true || a.actingFor) throw APIError.notFound("not found");
+  if (a.operator !== true || a.actingFor) throw coded.notFound("support_not_found", "not found");
 }
 
 /** `academy` as given: a `ten_…` id, or absent for the messages of no academy. */
 function academyOf(academy: string | undefined): string | null {
   if (academy === undefined || academy === "") return null;
-  if (!tryFromPublicId("tenant", academy)) throw APIError.invalidArgument("academy is a ten_… id");
+  if (!tryFromPublicId("tenant", academy))
+    throw coded.invalidArgument("support_academy_is_ten_id", "academy is a ten_… id");
   return academy;
 }
 
@@ -106,7 +110,12 @@ export const clearTestOutbox = api(
       const tenantId = academyOf(req.academy);
       return idempotent(
         idempotencyStore,
-        { tenant: tenantId, op: "test-outbox-clear", key: req.idempotencyKey },
+        {
+          tenant: tenantId,
+          actor: idempotencyActor(a),
+          op: "test-outbox-clear",
+          key: req.idempotencyKey,
+        },
         async () => {
           const r = await notifications.clearTestOutbox({ tenantId });
           info("test outbox cleared", { cleared: r.cleared, academy: tenantId ?? "none" });
@@ -118,7 +127,7 @@ export const clearTestOutbox = api(
 
 /**
  * Previews only: put `userId` (the preview operator, services/lib/seed/preview-operator.ts) on the
- * roster with `support`. Idempotent; refused (`not_found`) anywhere fakes are refused.
+ * roster with `support`, `platform_config` and `billing`. Idempotent; refused (`not_found`) anywhere fakes are refused.
  */
 export const ensurePreviewOperator = api(
   { expose: false, method: "POST", path: "/internal/support/preview-operator" },
@@ -132,15 +141,16 @@ export const ensurePreviewOperator = api(
         em.create(OperatorRosterRow, {
           userId: req.userId as never,
           name: "Preview Operator",
-          capabilities: ["support"],
+          capabilities: PREVIEW_OPERATOR_CAPABILITIES,
           addedBy: null,
           addedAt: now,
+          enrolUntil: null,
         });
         em.create(OperatorRosterChangeRow, {
           id: newPublicId("event") as never,
           userId: req.userId as never,
           change: "added",
-          capabilities: ["support"],
+          capabilities: PREVIEW_OPERATOR_CAPABILITIES,
           changedBy: null,
           reason: "preview operator for the recorded inbox (row 14.25)",
           changedAt: now,

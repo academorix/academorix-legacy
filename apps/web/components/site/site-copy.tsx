@@ -25,3 +25,8 @@ export function useSiteCopy(): SiteCopy {
   if (!value) throw new Error("useSiteCopy() needs <SiteCopyProvider> (RootShell renders it).");
   return value;
 }
+
+/** Like `useSiteCopy`, but `null` outside the provider (kit pieces that also render in isolation). */
+export function useSiteCopyOptional(): SiteCopy | null {
+  return useContext(SiteCopyContext);
+}

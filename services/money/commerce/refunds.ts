@@ -1,3 +1,4 @@
+import { coded, withCode } from "../../lib/errors";
 import {
   buildZatcaQr,
   checkRefundAmount,
@@ -60,6 +61,7 @@ import { loadSettings, nextNumber, type Settings } from "./settings";
 import { refundWindowBlocker } from "./refund-cancel-rules";
 import { paymentProviderFor } from "./stripe";
 import { refundCancelPolicyAt } from "./tax-policy";
+import { reversePackCredits } from "./entitlements/pack-reversal";
 import { grantCredit } from "./wallet";
 import type { CreditNoteWire, RefundViewWire, RefundWire } from "./wire";
 
@@ -77,10 +79,14 @@ export async function targetOf(
   invoiceId: string | null,
 ) {
   const o = orderId ? await em.findOne(OrderRow, { id: orderId as never }) : null;
-  if (orderId && !o) throw APIError.notFound("order not found");
+  if (orderId && !o) throw coded.notFound("commerce_order_not_found", "order not found");
   const invId = o?.invoiceId ?? invoiceId;
   const inv = invId ? await em.findOne(InvoiceRow, { id: invId as never }) : null;
-  if (!o && !inv) throw APIError.invalidArgument("Choose an order or an invoice to refund");
+  if (!o && !inv)
+    throw coded.invalidArgument(
+      "commerce_choose_order_or_invoice",
+      "Choose an order or an invoice to refund",
+    );
   return { o, inv };
 }
 
@@ -234,10 +240,14 @@ export async function createRefund(
   const { o, inv } = await targetOf(em, input.orderId, input.invoiceId);
   // Refunds on one invoice run one after another (two staff, two tabs), and after any payment.
   if (inv) await syncInvoiceUnderLock(tx, inv);
-  if (input.note.length > 500) throw APIError.invalidArgument("Keep the note under 500 characters");
+  if (input.note.length > 500)
+    throw coded.invalidArgument(
+      "commerce_keep_note_under_500_characters",
+      "Keep the note under 500 characters",
+    );
   const { left } = await refundable(em, o, inv);
   const problem = checkRefundAmount(input.amountMinor, left);
-  if (problem) throw APIError.failedPrecondition(problem);
+  if (problem) throw coded.failedPrecondition("commerce_refunds_not_allowed_now", problem);
   // Never "refund to card" what was not captured by card: a booked refund with no money sent.
   const route = inv
     ? resolveRefundDestination(
@@ -250,25 +260,33 @@ export async function createRefund(
         problem: null,
       };
   if (route.problem)
-    throw APIError.failedPrecondition(route.problem).withDetails({
-      code: "refund_destination_exceeds_paid",
-    });
+    throw withCode(
+      APIError.failedPrecondition(route.problem).withDetails({
+        code: "refund_destination_exceeds_paid",
+      }),
+      "commerce_refund_destination_exceeds_paid",
+    );
   const cardAmountProblem =
     route.destination === "card"
       ? providerAmountProblem(input.amountMinor, o?.currency ?? inv!.currency)
       : null;
-  if (cardAmountProblem) throw APIError.invalidArgument(cardAmountProblem);
+  if (cardAmountProblem)
+    throw coded.invalidArgument("commerce_card_amount_not_accepted", cardAmountProblem);
   if (input.requestedBy === "family") {
     const window = refundWindowBlocker(
       (await refundCancelPolicyAt(tx.actor, (inv ?? o!).scopeId)).refundWindowDays,
       inv?.paidOn ?? inv?.issuedOn ?? tx.today,
       tx.today,
     );
-    if (window) throw APIError.failedPrecondition(window);
+    if (window) throw coded.failedPrecondition("commerce_refunds_not_allowed_now", window);
   }
   const requester =
     actorUserId(tx.actor) ?? (input.bySystemRule ? (o?.payerUserId ?? inv!.payerUserId) : null);
-  if (!requester) throw APIError.failedPrecondition("a refund needs a requesting user");
+  if (!requester)
+    throw coded.failedPrecondition(
+      "commerce_refund_needs_requesting_user",
+      "a refund needs a requesting user",
+    );
   const r = em.create(RefundRow, {
     id: newPublicId("refund"),
     tenantId: tx.tenantID as never,
@@ -379,16 +397,24 @@ export async function creditInvoiceBalance(
 ): Promise<{ creditNoteId: string | null; balanceMinor: number }> {
   await syncInvoiceUnderLock(tx, inv);
   if (!["issued", "partially_paid", "overdue"].includes(inv.status))
-    throw APIError.failedPrecondition("Only an open invoice's unpaid balance can be credited");
+    throw coded.failedPrecondition(
+      "commerce_only_open_invoice_unpaid_balance_can_be",
+      "Only an open invoice's unpaid balance can be credited",
+    );
   const pays = await invoicePayments(tx.em, inv.id);
   const balance = inv.totalMinor - pays.settled;
-  if (balance <= 0) throw APIError.failedPrecondition("Nothing is left to pay on this invoice");
+  if (balance <= 0)
+    throw coded.failedPrecondition(
+      "commerce_nothing_is_left_to_pay_on_this",
+      "Nothing is left to pay on this invoice",
+    );
   if (pays.total === 0) {
     await voidInvoice(tx, inv, reason);
     return { creditNoteId: null, balanceMinor: balance };
   }
   if (inv.zatca)
-    throw APIError.failedPrecondition(
+    throw coded.failedPrecondition(
+      "commerce_this_invoice_is_zatca_e_invoice_credit",
       "This invoice is a ZATCA e-invoice: credit its balance with a refund so the credit note is cleared with ZATCA.",
     );
   const { em } = tx;
@@ -623,10 +649,13 @@ export async function processRefund(
     // Checked again where the money moves: payments and refunds may have changed since the request.
     const left = await refundChannelsLeft(em, inv.id, r.id);
     if (left.card < r.amountMinor)
-      throw APIError.failedPrecondition(
-        resolveRefundDestination("card", r.amountMinor, left).problem ??
-          "This invoice was not paid by card for that amount",
-      ).withDetails({ code: "refund_destination_exceeds_paid" });
+      throw withCode(
+        APIError.failedPrecondition(
+          resolveRefundDestination("card", r.amountMinor, left).problem ??
+            "This invoice was not paid by card for that amount",
+        ).withDetails({ code: "refund_destination_exceeds_paid" }),
+        "commerce_refund_destination_exceeds_paid",
+      );
     const pi = (
       await em.find(
         PaymentIntentRow,
@@ -635,9 +664,12 @@ export async function processRefund(
       )
     ).find((x) => x.amountMinor >= r.amountMinor);
     if (!pi)
-      throw APIError.failedPrecondition(
-        "No single card payment on this invoice is large enough for that refund. Refund it in parts, or to wallet credit.",
-      ).withDetails({ code: "refund_destination_exceeds_paid" });
+      throw withCode(
+        APIError.failedPrecondition(
+          "No single card payment on this invoice is large enough for that refund. Refund it in parts, or to wallet credit.",
+        ).withDetails({ code: "refund_destination_exceeds_paid" }),
+        "commerce_refund_destination_exceeds_paid",
+      );
     {
       const re = await (
         await paymentProviderFor(tx.tenantID)
@@ -673,9 +705,12 @@ export async function processRefund(
     const left = await refundChannelsLeft(em, inv.id, r.id);
     const route = resolveRefundDestination(r.destination as RefundDestination, r.amountMinor, left);
     if (route.problem)
-      throw APIError.failedPrecondition(route.problem).withDetails({
-        code: "refund_destination_exceeds_paid",
-      });
+      throw withCode(
+        APIError.failedPrecondition(route.problem).withDetails({
+          code: "refund_destination_exceeds_paid",
+        }),
+        "commerce_refund_destination_exceeds_paid",
+      );
   }
   await post(em, {
     kind: manual
@@ -735,6 +770,8 @@ export async function processRefund(
     });
   }
   await em.flush();
+  // Billing day 1 (R3): a refunded session pack takes back its unused credits (the rest is flagged).
+  await reversePackCredits(tx, inv);
   if (o) {
     const done = (await em.find(RefundRow, { orderId: o.id as never, status: "processed" })).reduce(
       (x, y) => x + y.amountMinor,
@@ -780,12 +817,18 @@ export async function processRefund(
 export async function markRefundPaidOut(tx: Tx, r: Refund, reference: string): Promise<void> {
   if (r.payoutStatus === "paid") return;
   if (r.payoutStatus !== "pending")
-    throw APIError.failedPrecondition("This refund is not waiting to be paid out by the academy");
+    throw coded.failedPrecondition(
+      "commerce_this_refund_is_not_waiting_to_be",
+      "This refund is not waiting to be paid out by the academy",
+    );
   const who = actorUserId(tx.actor);
-  if (!who) throw APIError.failedPrecondition("a payout needs a user");
+  if (!who) throw coded.failedPrecondition("commerce_payout_needs_user", "a payout needs a user");
   const ref = reference.trim();
   if (ref.length < 2 || ref.length > 120)
-    throw APIError.invalidArgument("Add a reference for the payout (receipt number, transfer id)");
+    throw coded.invalidArgument(
+      "commerce_add_reference_for_payout_receipt_number_transfer",
+      "Add a reference for the payout (receipt number, transfer id)",
+    );
   const from = PAYOUT_SOURCE_ACCOUNT[r.destination as keyof typeof PAYOUT_SOURCE_ACCOUNT];
   await post(tx.em, {
     kind: "refund_paid_out",
@@ -830,7 +873,8 @@ export async function decideRefund(
   if (refundAwaitsResolution(r as { status: "failed" }))
     return resolveFailedRefund(tx, r, approve, note);
   const decider = actorUserId(tx.actor);
-  if (!decider) throw APIError.failedPrecondition("a decision needs a user");
+  if (!decider)
+    throw coded.failedPrecondition("commerce_decision_needs_user", "a decision needs a user");
   const blocker = refundDecisionBlocker(
     {
       status: r.status as "pending_approval",
@@ -840,7 +884,7 @@ export async function decideRefund(
     },
     decider,
   );
-  if (blocker) throw APIError.failedPrecondition(blocker);
+  if (blocker) throw coded.failedPrecondition("commerce_refunds_not_allowed_now", blocker);
   r.decidedByUserId = decider as never;
   r.decidedAt = tx.now;
   r.decisionNote = note;
@@ -849,7 +893,8 @@ export async function decideRefund(
   if (approve) {
     const { left } = await refundable(tx.em, o, inv, r.id);
     if (r.amountMinor > left)
-      throw APIError.failedPrecondition(
+      throw coded.failedPrecondition(
+        "commerce_refund_cannot_exceed_what_was",
         "A refund can't exceed what was paid (less earlier refunds)",
       );
     await processRefund(tx, r, o, inv!);
@@ -1325,9 +1370,13 @@ async function resolveFailedRefund(
   note: string | null,
 ): Promise<void> {
   const decider = actorUserId(tx.actor);
-  if (!decider) throw APIError.failedPrecondition("a decision needs a user");
+  if (!decider)
+    throw coded.failedPrecondition("commerce_decision_needs_user", "a decision needs a user");
   if (!approve && !note?.trim())
-    throw APIError.invalidArgument("Say how the failed refund was settled");
+    throw coded.invalidArgument(
+      "commerce_say_how_failed_refund_was_settled",
+      "Say how the failed refund was settled",
+    );
   const { o, inv } = await targetOf(tx.em, r.orderId ?? null, r.invoiceId ?? null);
   r.resolution = approve ? "reissued_to_wallet" : "closed";
   r.decisionNote = note;

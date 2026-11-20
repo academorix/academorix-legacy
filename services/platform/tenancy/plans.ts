@@ -10,6 +10,11 @@ import {
   isSelfServePlan,
   parseId,
   priceQuote,
+  quoteForPlanChange,
+  quotedPeriodMinor,
+  SELF_SERVE_PLANS,
+  BILLING_INTERVALS,
+  type BillingInterval,
   trialDay,
   trialDaysLeft,
   trialEndsAt,
@@ -27,14 +32,14 @@ import {
 } from "@academorix/domain";
 import { TENANT_FILTER, withGlobal, withTenant, type TenantFilterArgs } from "@academorix/db";
 import { appMeta } from "encore.dev";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { iam, people } from "~encore/clients";
 
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { localDevOnly } from "@academorix/backend-kit/dev-only";
-import { guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { coded, guard } from "../../lib/errors";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { assertPlanRoom } from "../../lib/plan-limits";
 import { authAs } from "../../lib/synthetic-auth";
 import { recordAudit } from "./audit-publish";
@@ -136,6 +141,53 @@ export function newTrial(now: Date) {
 /** The quote an academy is priced on, and the billing country it is bound to. */
 export type PricingQuote = PriceQuote & { billingCountry: string | null };
 
+let priceClock: () => Date = () => new Date();
+
+/** The time prices are quoted at (tests move it across a price-book version's start). */
+export const priceNow = (): Date => priceClock();
+
+/** Tests only: quote prices as of `now` (null restores the real clock). */
+export function overridePriceClock(now: (() => Date) | null): void {
+  priceClock = now ?? (() => new Date());
+}
+
+/** Stripe statuses of a subscription that is still running (billing.ts uses the same set). */
+export const LIVE_SUBSCRIPTION = new Set(["active", "trialing", "past_due"]);
+
+/** The plan of the academy's running subscription, or null when none runs. */
+export function livePlanOf(row: SubscriptionRow | null | undefined): AcademyPlanId | null {
+  return row?.subscription_ref &&
+    row.status &&
+    LIVE_SUBSCRIPTION.has(row.status) &&
+    isAcademyPlanId(row.plan)
+    ? row.plan
+    : null;
+}
+
+/**
+ * The quote a checkout or plan change for `plan` is charged on (D1, M6): a running subscription
+ * keeps its pinned price for the plan it is on; any other plan, or a new subscription, is the
+ * version in force. The plan view prices every plan with this too, so the console shows exactly
+ * what `subscribeAcademyPlan` charges (H1).
+ */
+export function chargeQuote(
+  pinned: PricingQuote,
+  row: SubscriptionRow | null | undefined,
+  plan: AcademyPlanId,
+  now: Date,
+): PricingQuote {
+  return { ...pinned, ...quoteForPlanChange(pinned, livePlanOf(row), plan, now) };
+}
+
+/**
+ * The price-book version whose allowances apply (M5): the pin of a running subscription; null
+ * (the current figures) without one.
+ */
+export function allowanceVersionOf(row: SubscriptionRow | null | undefined): number | null {
+  if (!livePlanOf(row)) return null;
+  return row!.price_book_version ?? (row!.price_book ? null : 1);
+}
+
 /**
  * The price-book quote of the tenant `em` is bound to (row 20.17): the one pinned on its
  * subscription (grandfathered), else the quote for its billing country — the country it signed
@@ -144,7 +196,7 @@ export type PricingQuote = PriceQuote & { billingCountry: string | null };
 export async function pricingQuoteOf(
   em: EntityManager,
   row?: SubscriptionRow | null,
-  now = new Date(),
+  now = priceNow(),
 ): Promise<PricingQuote> {
   const r = row === undefined ? await subscriptionRow(em) : row;
   const billingCountry =
@@ -228,6 +280,38 @@ export interface AcademyPlanWire {
     version: number;
     currency: string;
   };
+  /**
+   * H1: what choosing each self-serve plan charges now, per interval, in integer minor units —
+   * the same quote `subscribeAcademyPlan` uses (`chargeQuote`). `held` is true on the plan a
+   * running subscription is on when its pinned price is below today's list (a grandfathered
+   * price kept while the academy stays on that plan). A founding offer, when it applies, is in
+   * `offer` and wins over these figures.
+   */
+  prices: {
+    plan: string;
+    interval: BillingInterval;
+    amountMinor: number | null;
+    currency: string;
+    held: boolean;
+  }[];
+}
+
+/** H1: the charge for every self-serve plan and interval (see `AcademyPlanWire.prices`). */
+export function planPrices(
+  quote: PricingQuote,
+  row: SubscriptionRow | null | undefined,
+  now: Date,
+): AcademyPlanWire["prices"] {
+  return SELF_SERVE_PLANS.flatMap((plan) =>
+    BILLING_INTERVALS.map((interval) => {
+      const q = chargeQuote(quote, row, plan, now);
+      const amountMinor = quotedPeriodMinor(q, plan, interval);
+      const today = quotedPeriodMinor(chargeQuote(quote, null, plan, now), plan, interval);
+      const held =
+        livePlanOf(row) === plan && amountMinor !== null && today !== null && amountMinor < today;
+      return { plan, interval, amountMinor, currency: q.currency, held };
+    }),
+  );
 }
 
 export async function planView(em: EntityManager, now = new Date()): Promise<AcademyPlanWire> {
@@ -235,7 +319,8 @@ export async function planView(em: EntityManager, now = new Date()): Promise<Aca
   const def = s ? ACADEMY_PLANS[s.plan] : null;
   const trialing = s?.status === "trialing";
   const sub = await subscriptionRow(em);
-  const quote = await pricingQuoteOf(em, sub, now);
+  const priceAt = priceNow();
+  const quote = await pricingQuoteOf(em, sub, priceAt);
   return {
     plan: s?.plan ?? null,
     name: def?.name ?? "Custom",
@@ -259,7 +344,18 @@ export async function planView(em: EntityManager, now = new Date()): Promise<Aca
       version: quote.version,
       currency: quote.currency,
     },
+    prices: planPrices(quote, sub, priceAt),
   };
+}
+
+/** `GET /tenancy/plan`: the plan view plus what this caller may do about it. */
+export interface AcademyPlanForCaller extends AcademyPlanWire {
+  /**
+   * Whether the caller holds `settings.billing.manage` (backlog S18). The console shows the trial
+   * countdown and the "Choose plan" / "Update card" actions only to these people; the write
+   * endpoints check the permission again.
+   */
+  canManageBilling: boolean;
 }
 
 /**
@@ -308,13 +404,16 @@ export function offerWire(
 /** `GET /tenancy/plan` — the active academy's plan, trial state, limits and branches used. */
 export const academyPlan = api(
   { expose: true, auth: true, method: "GET", path: "/tenancy/plan" },
-  async (): Promise<AcademyPlanWire> =>
+  async (): Promise<AcademyPlanForCaller> =>
     guard(async () => {
       const a = tenantCaller();
       const view = await withTenant(await getOrm(), a, (em) => planView(em));
       // L13 review: what the academy pays Academorix (the founding offer and until when) is for
       // the people who manage billing; every other member sees the plan without it.
-      return can(a, "settings.billing.manage", null) ? view : { ...view, offer: null };
+      const canManageBilling = can(a, "settings.billing.manage", null);
+      return canManageBilling
+        ? { ...view, canManageBilling }
+        : { ...view, offer: null, canManageBilling };
     }),
 );
 
@@ -341,16 +440,28 @@ export const choosePlan = api(
     guard(async () => {
       const a = tenantCaller();
       requirePermission(a, "settings.billing.manage", null);
-      if (!isAcademyPlanId(req.plan)) throw APIError.invalidArgument("unknown plan");
+      if (!isAcademyPlanId(req.plan))
+        throw coded.invalidArgument("tenancy_unknown_plan", "unknown plan");
       if (!isSelfServePlan(req.plan))
-        throw APIError.failedPrecondition("Enterprise is arranged with our sales team");
+        throw coded.failedPrecondition(
+          "tenancy_enterprise_is_arranged_with_our_sales",
+          "Enterprise is arranged with our sales team",
+        );
       // Where Stripe billing is live, a plan is paid for: POST /tenancy/billing/subscribe.
       if (billingProvider()?.name === "stripe")
-        throw APIError.failedPrecondition("Choose and pay for a plan in Settings → Billing");
+        throw coded.failedPrecondition(
+          "tenancy_choose_and_pay_for_plan",
+          "Choose and pay for a plan in Settings → Billing",
+        );
       const plan = req.plan;
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "choosePlan", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "choosePlan",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const { before, view } = await withTenant(orm, a, async (em) => {
@@ -395,11 +506,24 @@ export const choosePlan = api(
 /** Internal: the caller's academy plan and its status (people / iam enforce its limits). */
 export const planLimits = api(
   { expose: false, auth: true, method: "POST", path: "/internal/tenancy/plan-limits" },
-  async (): Promise<{ plan: string | null; status: string | null }> =>
+  async (): Promise<{
+    plan: string | null;
+    status: string | null;
+    /** M5: the running subscription's pinned price-book version (its allowances); null = current. */
+    pinnedVersion: number | null;
+  }> =>
     guard(async () => {
       const a = tenantCaller();
-      const s = await withTenant(await getOrm(), a, (em) => planOf(em));
-      return { plan: s?.plan ?? null, status: s?.status ?? null };
+      const [s, row] = await withTenant(
+        await getOrm(),
+        a,
+        async (em) => [await planOf(em), await subscriptionRow(em)] as const,
+      );
+      return {
+        plan: s?.plan ?? null,
+        status: s?.status ?? null,
+        pinnedVersion: allowanceVersionOf(row),
+      };
     }),
 );
 
@@ -455,7 +579,8 @@ export const setAcademyPlan = api(
   }): Promise<{ plan: string }> =>
     guard(async () => {
       const a = tenantCaller();
-      if (!isAcademyPlanId(req.plan)) throw APIError.invalidArgument("unknown plan");
+      if (!isAcademyPlanId(req.plan))
+        throw coded.invalidArgument("tenancy_unknown_plan", "unknown plan");
       const plan = req.plan;
       await withTenant(await getOrm(), a, async (em) => {
         const now = new Date();
@@ -500,11 +625,16 @@ export const devExpireTrial = api(
   },
   async (): Promise<AcademyPlanWire> =>
     guard(async () => {
-      if (!localDevOnly(appMeta().environment)) throw APIError.notFound("not found");
+      if (!localDevOnly(appMeta().environment))
+        throw coded.notFound("tenancy_not_found", "not found");
       const a = tenantCaller();
       return withTenant(await getOrm(), a, async (em) => {
         const row = await em.findOne(TenantPlanRow, {});
-        if (!row) throw APIError.failedPrecondition("this academy has no plan record");
+        if (!row)
+          throw coded.failedPrecondition(
+            "tenancy_this_academy_has_no_plan_record",
+            "this academy has no plan record",
+          );
         const now = new Date();
         row.status = "read_only";
         row.trialEndsAt = new Date(

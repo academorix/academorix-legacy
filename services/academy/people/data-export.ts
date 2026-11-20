@@ -3,21 +3,19 @@ import { api, type Header } from "encore.dev/api";
 import { identity } from "~encore/clients";
 
 import { requirePermission, tenantCaller } from "../../lib/authz";
+import { currentRegion } from "../../lib/env-config";
 import { guard } from "../../lib/errors";
 import { requireEnrolledSecondFactor } from "../../lib/step-up";
-import { loadViewer, visibleAthlete, type Viewer } from "./access";
+import { loadViewer, visibleAthlete, type Viewer, type ViewerKind } from "./access";
 import { recordAudit } from "./audit-publish";
 import { getOrm } from "./orm";
 import {
-  athleteWire,
-  consentSummary,
-  documentViews,
   enrollmentWire,
-  guardianViews,
   loadBundle,
   teamRefWire,
   type Bundle,
   timelineOf,
+  viewerParts,
 } from "./views";
 import type {
   AthleteWire,
@@ -40,6 +38,8 @@ import type {
 
 export interface AthleteDataExportWire {
   generatedAt: string;
+  /** Where the academy holds this data (ADR 0046): this cell's region id, e.g. `uae`. */
+  dataRegion: string;
   athlete: AthleteWire;
   enrollments: (EnrollmentWire & { team: TeamRefWire })[];
   guardians: GuardianViewWire[];
@@ -49,18 +49,26 @@ export interface AthleteDataExportWire {
 }
 
 /** One athlete's export from a loaded bundle (also the account export's per-child part). */
-export function athleteExportOf(b: Bundle, athleteId: string, v: Viewer): AthleteDataExportWire {
-  const athlete = b.athletes.get(athleteId)!;
+export function athleteExportOf(
+  b: Bundle,
+  athleteId: string,
+  v: Viewer,
+  /** Whose export it is: the academy's (`staff`, complete) or a member's own request. */
+  kind: ViewerKind = "staff",
+): AthleteDataExportWire {
+  const parts = viewerParts(b, athleteId, kind, v);
   return {
     generatedAt: new Date().toISOString(),
-    athlete: athleteWire(athlete),
+    // A cell holds only its own region's academies (ADR 0046), so this is the academy's region.
+    dataRegion: currentRegion().id,
+    athlete: parts.athlete,
     enrollments: b.enrollments
       .filter((e) => e.athleteId === athleteId)
       .map((e) => ({ ...enrollmentWire(e), team: teamRefWire(b.teams.get(e.teamId), e.teamId) })),
-    guardians: guardianViews(b, athleteId),
-    consents: consentSummary(b, athleteId),
-    documents: documentViews(b, athleteId, v),
-    timeline: timelineOf(b, athleteId),
+    guardians: parts.guardians,
+    consents: parts.consents,
+    documents: parts.documents,
+    timeline: timelineOf(b, athleteId, { withoutReasons: kind === "self" }),
   };
 }
 

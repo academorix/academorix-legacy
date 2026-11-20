@@ -21,6 +21,20 @@ export type ShareMetaInput = {
   canonicalLocale?: Locale;
 };
 
+/**
+ * `hreflang` alternates for a base (English) path: every locale the page is indexable in
+ * (default: all fifteen, by their canonical tags: `zh-Hans`, `pt-BR`) plus `x-default` (English).
+ */
+export function languageAlternates(
+  path: string,
+  locales: readonly Locale[] = LOCALES,
+): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const l of locales) out[LOCALE_META[l].htmlLang] = absoluteUrl(localePath(path, l));
+  out["x-default"] = absoluteUrl(path);
+  return out;
+}
+
 /** The one place Open Graph, Twitter, canonical and robots metadata is assembled (backlog 11.3). */
 export function defineShareMeta(i: ShareMetaInput): Metadata {
   const url = absoluteUrl(localePath(i.path, i.locale));

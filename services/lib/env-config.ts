@@ -1,4 +1,9 @@
-import type { ProviderTier } from "@academorix/domain";
+import {
+  DATA_REGION_REGISTRY,
+  regionForEncoreEnv,
+  type DataRegion,
+  type ProviderTier,
+} from "@academorix/domain";
 import { appMeta } from "encore.dev";
 
 import { isPreview } from "./seed/policy";
@@ -14,10 +19,28 @@ import { isPreview } from "./seed/policy";
  *   cloud "local"            -> "local"       (`encore run`)
  *   type  "test"             -> "test"        (`encore test`; same values as local)
  *   type  "production"       -> "production"
- *   anything else on a cloud -> "staging"     (the environment named "staging", and previews)
+ *   anything else on a cloud -> "staging"     (staging, staging-aws, dev, previews)
  *
  * The AWS environments (docs/runbooks/aws-migration.md) follow their type: `staging-aws`
  * (development) gets the staging values, `prod-aws` (production) the production values.
+ *
+ * HOSTS are chosen apart from the values (`hostSetFor`, owner direction 2026-11-13,
+ * docs/runbooks/review-loop.md), by the Encore environment's NAME:
+ *
+ *   production   prod-aws / production     academorix.com host map (ADR 0014)
+ *   staging      `staging` (Encore Cloud)  today's staging hosts, unchanged: staging.console.,
+ *                and any other name        staging.ops., staging.api., staging.academorix.com
+ *   stagingAws   `staging-aws` (UAE)       the production host map on academorix.online: app.,
+ *                                          auth., ops., api. (Encore custom domain), <slug>.
+ *   dev          `dev` (Encore Cloud)      no custom domain: its own encr.app API and the
+ *                                          `academorix-<app>-dev` Workers on workers.dev; tracks
+ *                                          `integrate/launch`
+ *   preview      `pr<N>` (one per pull     its own encr.app API and the `pr-<N>` aliases of the
+ *                request)                  `academorix-<app>-preview` Workers on workers.dev
+ *   local        `encore run`, `encore test`
+ *
+ * On workers.dev the console and the ops console reach the API through their own Worker
+ * (same-origin `/api` proxy), so the session cookie stays first-party and host-only.
  *
  * A value the owner has not supplied yet is "" — an empty client id means "provider off" and the
  * feature reports "not configured", exactly like an empty secret. Fill the named constants below.
@@ -38,6 +61,20 @@ export interface EnvConfig {
   readonly consoleUrl: string;
   /** Where every sign-in screen lives (ADR 0014 §1): reset-password links open here. */
   readonly authUrl: string;
+  /** The ops console's origin (ADR-0015): the other place a reset link may open. "" = none. */
+  readonly opsUrl: string;
+  /**
+   * Web origins Better Auth trusts in THIS environment only, on top of the static list in
+   * `@academorix/identity` (`ACADEMORIX_AUTH_SERVER.trustedOrigins`). Never a wildcard on a
+   * shared suffix (workers.dev, encr.app): exact origins there.
+   */
+  readonly trustedOrigins: readonly string[];
+  /**
+   * Hosts (and every host under them) refused as an origin or a sign-in return address even when a
+   * wildcard in `trustedOrigins` would match them: the internal sites behind Access that share the
+   * staging-aws apex (`STAGING_AWS_DENIED_HOSTS`). Checked before the wildcard. [] = none.
+   */
+  readonly untrustedHosts: readonly string[];
   /**
    * The session cookie's `Domain` (ADR 0014 §4): `academorix.com` in production so `auth.`, `app.`
    * and every `<slug>.` host share one sign-in. "" = host-only — staging shares the registrable
@@ -163,7 +200,75 @@ export interface EnvConfig {
    * parties are only the ones an owner / admin declares. On locally and in tests.
    */
   readonly kybPartySources: boolean;
+  /**
+   * Which service sends email (`channels.ts`), per environment: `resend` | `ses`. Not a secret and
+   * not a code path: this one value is the switch. Default `resend` everywhere until the owner has
+   * verified the sending domain in SES and moved the account out of the sandbox
+   * (docs/runbooks/integrations-and-secrets.md, "Amazon SES"). Choosing `ses` never falls back to
+   * Resend: a send SES cannot take fails with a provider error.
+   */
+  readonly email: {
+    readonly provider: EmailProviderId;
+    readonly ses: {
+      /** The AWS region of the SES identity (`email.ses.region`). Nothing assumes SES exists there. */
+      readonly region: string;
+      /** The SES configuration set whose event destination is the SNS topic ("" = none: no bounce events). */
+      readonly configurationSet: string;
+      /** The AWS account id that owns the SNS topic; with `region` it is the only topic the webhook trusts. "" = webhook answers 503. */
+      readonly accountId: string;
+      /** The SNS topic name the webhook trusts ("" = any topic of the account; "" in sandbox). */
+      readonly topic: string;
+    };
+  };
 }
+
+export type EmailProviderId = "resend" | "ses";
+
+// --- Email provider (owner switch, one line per environment) -------------------------------
+/**
+ * The email switch is keyed on the ENCORE ENVIRONMENT NAME, so the AWS environments move alone:
+ * `staging-aws` and `prod-aws` each have a line of their own, apart from Encore Cloud's `staging`
+ * and `production` (and dev / preview, which follow `staging`). Local and test are never keyed
+ * here: they stay on "resend" with nothing set (test never reaches a provider; local uses Mailpit).
+ */
+export type EmailEnvKey = "staging" | "production" | "stagingAws" | "prodAws";
+const PROD_AWS_ENCORE_ENV = "prod-aws";
+export function emailEnvKey(name: EnvName, encoreEnvName: string): EmailEnvKey {
+  const env = encoreEnvName.trim().toLowerCase();
+  if (env === STAGING_AWS_ENCORE_ENV) return "stagingAws";
+  if (env === PROD_AWS_ENCORE_ENV) return "prodAws";
+  return name === "production" ? "production" : "staging";
+}
+/** `email.provider`: "resend" | "ses". Change one line and deploy to move that environment's email. */
+const EMAIL_PROVIDER: Record<EmailEnvKey, EmailProviderId> = {
+  staging: "resend",
+  production: "resend",
+  stagingAws: "resend",
+  prodAws: "resend",
+};
+/** `email.ses.region`. Whether SES is offered in this region is for the owner to confirm in the SES console. */
+const EMAIL_SES_REGION = "me-central-1";
+/** `email.ses.configurationSet`: the SES configuration set that publishes Bounce / Complaint / Delivery to SNS. */
+const EMAIL_SES_CONFIGURATION_SET: Record<EmailEnvKey, string> = {
+  staging: "",
+  production: "",
+  stagingAws: "",
+  prodAws: "",
+};
+/** The AWS account id (12 digits, not a secret) that owns the SES SNS topic, per environment. "" = off. */
+const EMAIL_SES_ACCOUNT_ID: Record<EmailEnvKey, string> = {
+  staging: "",
+  production: "",
+  stagingAws: "",
+  prodAws: "",
+};
+/** The SNS topic NAME the webhook trusts, per environment. "" = any topic of the account. */
+const EMAIL_SES_TOPIC: Record<EmailEnvKey, string> = {
+  staging: "",
+  production: "",
+  stagingAws: "",
+  prodAws: "",
+};
 
 // --- Values the owner fills in (empty = off) -----------------------------------------------
 
@@ -194,15 +299,25 @@ const MICROSOFT_SIGN_IN_CLIENT_ID = "";
 const APPLE_SIGN_IN_CLIENT_ID = "app.academorix.signin";
 /**
  * Google Calendar OAuth client ids (public), per environment: staging from academorix-staging
- * ("Academorix Calendar (staging)"), production from academorix (not created yet; needs Google's
- * sensitive-scope verification). Pair: secret `GoogleCalendarClientSecret`.
+ * ("Academorix Calendar (staging)"), production from academorix ("Academorix Calendar
+ * (production)", created 2026-11-12; redirect https://api.academorix.com/integrations/calendar/
+ * google/callback). Google's sensitive-scope verification for `calendar.events` is pending: until
+ * it passes, the production app is limited to 100 users and shows the unverified-app screen.
+ * Pair: secret `GoogleCalendarClientSecret` (Infisical prod, set by the owner).
  */
 const GOOGLE_CALENDAR_CLIENT_ID = {
   staging: "689451457252-tasgisch92t67e1ltmrvh9vgkngpepi4.apps.googleusercontent.com",
-  production: "",
+  production: "526761810384-dpf2m3i0q2gh63b4idtj9lso3nrgjsqu.apps.googleusercontent.com",
 } as const;
-/** Microsoft Calendar client id (public). Pair: secret `MicrosoftCalendarClientSecret`. */
-const MICROSOFT_CALENDAR_CLIENT_ID = "";
+/**
+ * Microsoft Calendar client id (public), one value for every environment: Entra app "Academorix
+ * Calendar" (created 2026-11-12; any Entra tenant + personal Microsoft accounts; Web redirects
+ * https://api.academorix.com/integrations/calendar/microsoft/callback and
+ * https://staging.api.academorix.com/integrations/calendar/microsoft/callback; Graph delegated
+ * Calendars.ReadWrite + offline_access). Publisher verification is pending. Pair: secret
+ * `MicrosoftCalendarClientSecret` (Infisical staging + prod, set by the owner).
+ */
+const MICROSOFT_CALENDAR_CLIENT_ID = "bf43b1f7-80cf-4605-afd5-132335a1289d";
 
 /** Footbar app "Academorix Staging" (public client id; its secret is `FootbarClientSecret`). */
 const FOOTBAR_STAGING_CLIENT_ID = "EO37vO3tAGpFOSdL3pkh6ojxj24EZGMI0dlHBfnh";
@@ -211,25 +326,75 @@ const FOOTBAR_PRODUCTION_CLIENT_ID = "";
 /** The local / test sandbox client id (no real Footbar app). */
 const FOOTBAR_LOCAL_CLIENT_ID = "academorix-local";
 
+/** staging-aws's base domain (zone on Cloudflare; DNS records are made by the owner). */
+export const STAGING_AWS_APEX = "academorix.online";
+
+/**
+ * Internal sites behind Cloudflare Access (360 = the internal hub, pitch = the pitch site) that
+ * share staging-aws's apex. They are not academy hosts, so `https://*.academorix.online` must not
+ * make them a trusted origin; their slugs are in `RESERVED_WORKSPACE_SLUGS` too. staging-aws only.
+ */
+export const STAGING_AWS_DENIED_HOSTS: readonly string[] = [
+  `360.${STAGING_AWS_APEX}`,
+  `pitch.${STAGING_AWS_APEX}`,
+];
+
 /**
  * Custom API domains (Encore → Settings → Custom Domains, CNAME → custom-domain.encr.app). The
- * browser console needs the API on the same site (academorix.com): a cookie set by *.encr.app is a
- * third-party cookie and is blocked. "" = use Encore's default URL.
+ * browser console needs the API on the same site as itself: a cookie set by *.encr.app is a
+ * third-party cookie and is blocked. "" = Encore's own URL (dev and previews, which the console
+ * reaches through its Worker's same-origin proxy instead).
  */
 const PUBLIC_API_ORIGIN = {
+  local: "",
   staging: "https://staging.api.academorix.com",
+  stagingAws: `https://api.${STAGING_AWS_APEX}`,
   production: "https://api.academorix.com",
+  dev: "",
+  preview: "",
 } as const;
 
 /**
- * Encore environments that serve their API on their OWN origin (Encore's `apiBaseUrl`: the
- * environment's custom domain once one is attached, else its encr.app URL) instead of their type's
- * PUBLIC_API_ORIGIN. `staging-aws` runs beside `staging` during the AWS trial, so it must never mint
- * links or OAuth callbacks on staging's host. Remove it here when staging's custom domain moves to
- * it (docs/runbooks/aws-migration.md, Phase A step 10). `prod-aws` is not listed: it takes over
- * `api.academorix.com` at the cutover.
+ * The Encore Cloud environment that tracks `integrate/launch` (backend.yml rolls it out after CI
+ * passes, then seeds the demo world; repository variable DEV_ENCORE_ENV). Only an environment of
+ * exactly this name gets the dev hosts: `staging` keeps its own.
  */
-const OWN_API_ORIGIN_ENVS: ReadonlySet<string> = new Set(["staging-aws"]);
+export const DEV_ENCORE_ENV = "dev";
+/** staging on AWS (UAE): the release candidate once the owner cuts over (STAGING_ENCORE_ENV). */
+export const STAGING_AWS_ENCORE_ENV = "staging-aws";
+
+/**
+ * The Cloudflare account's workers.dev subdomain (Workers → Settings; an address, not a secret).
+ * Dev and preview frontends live under it: `<worker>.academorix.workers.dev` and
+ * `pr-<N>-<worker>.academorix.workers.dev` (tools/scripts/deploy-frontends.sh uses the same).
+ */
+export const WORKERS_DEV = "academorix.workers.dev";
+const workerOrigin = (worker: string, alias = "") =>
+  `https://${alias ? `${alias}-` : ""}${worker}.${WORKERS_DEV}`;
+
+/**
+ * A preview's pull request number: from its Encore environment name (`pr123`; `pr:123` and
+ * `pr-123` are read too), else from its own API host (`https://pr123-<app>.encr.app`), or null.
+ */
+export function previewNumber(encoreEnvName: string, apiBaseUrl = ""): number | null {
+  const m =
+    /^pr[-:_]?(\d{1,7})$/.exec(encoreEnvName.trim().toLowerCase()) ??
+    /^https:\/\/pr(\d{1,7})-[a-z0-9-]+\.encr\.app\/?$/.exec(apiBaseUrl.trim().toLowerCase());
+  return m ? Number(m[1]) : null;
+}
+
+/** Which host set an environment serves (see the table at the top). */
+export type HostSet = "local" | "staging" | "stagingAws" | "production" | "dev" | "preview";
+export function hostSetFor(name: EnvName, encoreEnvName = "", preview = false): HostSet {
+  if (name === "test" || name === "local") return "local";
+  if (name === "production") return "production";
+  if (preview) return "preview";
+  const env = encoreEnvName.trim().toLowerCase();
+  if (env === DEV_ENCORE_ENV) return "dev";
+  if (env === STAGING_AWS_ENCORE_ENV) return "stagingAws";
+  // `staging`, and any other name: today's staging hosts.
+  return "staging";
+}
 
 /**
  * Stripe publishable keys (public, not secrets), per environment. The owner fills them from the
@@ -258,9 +423,13 @@ const PERSON_REGISTRY_ENABLED = false;
 /** CNAME target of academy custom domains, per environment (Settings → Domains). */
 const CUSTOM_DOMAIN_TARGET = {
   local: "tenants.academorix.test",
-  // ADR 0014 §3: staging moves to its own domain (academorix.dev) once the owner buys it.
+  // ADR 0014 §3: staging moves to its own domain once staging-aws takes over.
   staging: "tenants.staging.academorix.com",
+  // Shown in Settings → Domains; custom domains stay off there (no zone id below).
+  stagingAws: `tenants.${STAGING_AWS_APEX}`,
   production: "tenants.academorix.com",
+  dev: "tenants.academorix.test",
+  preview: "tenants.academorix.test",
 } as const;
 
 /**
@@ -271,7 +440,10 @@ const CUSTOM_DOMAIN_TARGET = {
 const CLOUDFLARE_ZONE_ID = {
   local: "",
   staging: "",
+  stagingAws: "",
   production: "92ee59481d0f70511e94ad46d7a09332",
+  dev: "",
+  preview: "",
 } as const;
 
 /**
@@ -301,12 +473,23 @@ const SITES = {
     domainTarget: "",
     purgeOrigin: "",
   },
+  // staging-aws mirrors production on its own domain: `<slug>.sites.academorix.online` (apps/sites
+  // env.staging-aws route; a second-level wildcard needs its own certificate, review-loop.md §4.1).
+  stagingAws: {
+    apex: `sites.${STAGING_AWS_APEX}`,
+    formerApexes: [],
+    domainTarget: "",
+    purgeOrigin: "",
+  },
   production: {
     apex: "sites.academorix.com",
     formerApexes: [],
     domainTarget: "",
     purgeOrigin: "",
   },
+  // workers.dev can't carry `<slug>.` hosts: no slug hosts on dev or previews.
+  dev: { apex: "", formerApexes: [], domainTarget: "", purgeOrigin: "" },
+  preview: { apex: "", formerApexes: [], domainTarget: "", purgeOrigin: "" },
 } as const;
 
 /**
@@ -354,28 +537,108 @@ const STRIPE_SANDBOX_ROUTING = { staging: false, production: false } as const;
  */
 const KYB_PARTY_SOURCES = { staging: false, production: false } as const;
 
-const ORIGINS = {
-  local: {
-    consoleUrl: "http://localhost:3200",
-    authUrl: "http://localhost:3200",
-    siteUrl: "http://localhost:3000",
-    sessionCookieDomain: "",
-  },
-  // ADR 0014 §3: staging keeps today's hosts until it has its own domain (academorix.dev).
-  staging: {
-    consoleUrl: "https://staging.console.academorix.com",
-    authUrl: "https://staging.console.academorix.com",
-    siteUrl: "https://staging.academorix.com",
-    sessionCookieDomain: "",
-  },
-  // ADR 0014 §1: `console.` 301s to `app.`; every sign-in screen lives on `auth.`.
-  production: {
-    consoleUrl: "https://app.academorix.com",
-    authUrl: "https://auth.academorix.com",
-    siteUrl: "https://academorix.com",
-    sessionCookieDomain: "academorix.com",
-  },
-} as const;
+interface Origins {
+  consoleUrl: string;
+  authUrl: string;
+  opsUrl: string;
+  siteUrl: string;
+  sessionCookieDomain: string;
+  /** The WebAuthn relying-party id: the registrable domain the console runs on. */
+  rpId: string;
+  trustedOrigins: readonly string[];
+  untrustedHosts: readonly string[];
+}
+
+const DEV_CONSOLE = workerOrigin("academorix-console-dev");
+const DEV_OPS = workerOrigin("academorix-operator-dev");
+
+/** Each host set's web origins (a preview's are made from its pull request number). */
+function originsFor(hosts: HostSet, encoreEnvName: string, apiBaseUrl: string): Origins {
+  switch (hosts) {
+    case "local":
+      return {
+        consoleUrl: "http://localhost:3200",
+        authUrl: "http://localhost:3200",
+        opsUrl: "http://localhost:3300",
+        siteUrl: "http://localhost:3000",
+        sessionCookieDomain: "",
+        rpId: "localhost",
+        trustedOrigins: [],
+        untrustedHosts: [],
+      };
+    // ADR 0014 §3: staging keeps today's hosts (host-only cookie: it shares the registrable
+    // domain with production, so its cookie must never widen).
+    case "staging":
+      return {
+        consoleUrl: "https://staging.console.academorix.com",
+        authUrl: "https://staging.console.academorix.com",
+        opsUrl: "https://staging.ops.academorix.com",
+        siteUrl: "https://staging.academorix.com",
+        sessionCookieDomain: "",
+        rpId: "academorix.com",
+        trustedOrigins: [],
+        untrustedHosts: [],
+      };
+    // The production host map on its own registrable domain (owner direction 2026-11-13): the
+    // session cookie is `Domain=academorix.online`, shared by `auth.`, `app.` and `<slug>.`, and
+    // never reaches academorix.com (another site). Academy websites under `sites.` stay refused
+    // (isTrustedCallbackURL / site-origin-guard).
+    case "stagingAws":
+      return {
+        consoleUrl: `https://app.${STAGING_AWS_APEX}`,
+        authUrl: `https://auth.${STAGING_AWS_APEX}`,
+        opsUrl: `https://ops.${STAGING_AWS_APEX}`,
+        siteUrl: `https://${STAGING_AWS_APEX}`,
+        sessionCookieDomain: STAGING_AWS_APEX,
+        rpId: STAGING_AWS_APEX,
+        trustedOrigins: [`https://*.${STAGING_AWS_APEX}`],
+        untrustedHosts: STAGING_AWS_DENIED_HOSTS,
+      };
+    // ADR 0014 §1: `console.` 301s to `app.`; every sign-in screen lives on `auth.`.
+    case "production":
+      return {
+        consoleUrl: "https://app.academorix.com",
+        authUrl: "https://auth.academorix.com",
+        opsUrl: "https://ops.academorix.com",
+        siteUrl: "https://academorix.com",
+        sessionCookieDomain: "academorix.com",
+        rpId: "academorix.com",
+        trustedOrigins: [],
+        untrustedHosts: [],
+      };
+    // workers.dev is a public suffix: host-only cookies, the console's own host as the passkey
+    // RP id, and exact origins only.
+    case "dev":
+      return {
+        consoleUrl: DEV_CONSOLE,
+        authUrl: DEV_CONSOLE,
+        opsUrl: DEV_OPS,
+        siteUrl: workerOrigin("academorix-web-dev"),
+        sessionCookieDomain: "",
+        rpId: new URL(DEV_CONSOLE).hostname,
+        trustedOrigins: [DEV_CONSOLE, DEV_OPS],
+        untrustedHosts: [],
+      };
+    case "preview": {
+      const n = previewNumber(encoreEnvName, apiBaseUrl);
+      const alias = n === null ? "" : `pr-${n}`;
+      const app = n === null ? DEV_CONSOLE : workerOrigin("academorix-console-preview", alias);
+      return {
+        consoleUrl: app,
+        authUrl: app,
+        opsUrl: "",
+        siteUrl:
+          n === null
+            ? workerOrigin("academorix-web-dev")
+            : workerOrigin("academorix-web-preview", alias),
+        sessionCookieDomain: "",
+        rpId: new URL(app).hostname,
+        trustedOrigins: n === null ? [] : [app],
+        untrustedHosts: [],
+      };
+    }
+  }
+}
 
 export interface EnvironmentLike {
   readonly name: string;
@@ -383,9 +646,17 @@ export interface EnvironmentLike {
   readonly cloud: string;
 }
 
-/** Which configuration an Encore environment gets. */
+/** Environment names that are production whatever their Encore type says (fail safe). */
+const PRODUCTION_NAMES = new Set(["prod", "prod-aws", "production"]);
+
+/**
+ * Which configuration an Encore environment gets. Production is recognised by type and by name,
+ * so an environment named `prod-aws` never reads the staging column even if its type were not
+ * `production`.
+ */
 export function selectEnvName(env: EnvironmentLike): EnvName {
   if (env.type === "test") return "test";
+  if (PRODUCTION_NAMES.has(env.name)) return "production";
   if (env.cloud === "local") return "local";
   if (env.type === "production") return "production";
   return "staging";
@@ -399,9 +670,11 @@ export function androidApkKeyHashOrigin(fingerprint: string): string {
 /**
  * The configuration for an environment name and API origin (pure; `envConfig()` calls it).
  * `encoreEnvName` is the Encore environment's own name (`staging-aws`, …); it only matters for
- * OWN_API_ORIGIN_ENVS. `ownOrigin`: the environment serves its API on its own origin whatever
+ * the host set (`hostSetFor`). `ownOrigin`: the environment serves its API on its own origin whatever
  * its configuration — a preview (one per pull request, row 14.25) mints links, OAuth callbacks and
- * the URL a provider signs (Twilio) on its own `pr<N>-….encr.app` host, never staging's.
+ * the URL a provider signs (Twilio) on its own `pr<N>-….encr.app` host, never staging's, and
+ * its links open its own `pr-<N>` console alias. The dev environment (DEV_ENCORE_ENV) serves on
+ * its own origin too; `staging` keeps staging.api.academorix.com. `prod-aws` takes over `api.academorix.com` at the cutover.
  */
 export function configFor(
   name: EnvName,
@@ -409,15 +682,11 @@ export function configFor(
   encoreEnvName = "",
   ownOrigin = false,
 ): EnvConfig {
-  const custom =
-    (name === "staging" || name === "production") &&
-    !OWN_API_ORIGIN_ENVS.has(encoreEnvName) &&
-    !ownOrigin
-      ? PUBLIC_API_ORIGIN[name]
-      : "";
-  const api = (custom || apiBaseUrl).replace(/\/+$/, "");
-  const origins = name === "test" ? ORIGINS.local : ORIGINS[name];
+  const hosts = hostSetFor(name, encoreEnvName, ownOrigin);
+  const api = (PUBLIC_API_ORIGIN[hosts] || apiBaseUrl).replace(/\/+$/, "");
+  const origins = originsFor(hosts, encoreEnvName, apiBaseUrl);
   const sandbox = name === "local" || name === "test";
+  const emailKey = emailEnvKey(name, encoreEnvName);
   const footbarClientId = sandbox
     ? FOOTBAR_LOCAL_CLIENT_ID
     : name === "staging"
@@ -428,11 +697,14 @@ export function configFor(
     apiBaseUrl: api,
     consoleUrl: origins.consoleUrl,
     authUrl: origins.authUrl,
+    opsUrl: origins.opsUrl,
+    trustedOrigins: origins.trustedOrigins,
+    untrustedHosts: origins.untrustedHosts,
     sessionCookieDomain: origins.sessionCookieDomain,
     siteUrl: origins.siteUrl,
-    passkeyRpId: sandbox ? "localhost" : "academorix.com",
+    passkeyRpId: origins.rpId,
     passkeyNativeOrigins: [
-      `https://${sandbox ? "localhost" : "academorix.com"}`,
+      `https://${origins.rpId}`,
       ...(ANDROID_SIGNING_CERT_SHA256
         ? [androidApkKeyHashOrigin(ANDROID_SIGNING_CERT_SHA256)]
         : []),
@@ -473,15 +745,24 @@ export function configFor(
       templateName: WHATSAPP_TEMPLATE.name,
       templateLanguages: WHATSAPP_TEMPLATE.languages,
     },
-    customDomainTarget: CUSTOM_DOMAIN_TARGET[name === "test" ? "local" : name],
-    cloudflareZoneId: CLOUDFLARE_ZONE_ID[name === "test" ? "local" : name],
-    sites: SITES[name === "test" ? "local" : name],
+    customDomainTarget: CUSTOM_DOMAIN_TARGET[hosts],
+    cloudflareZoneId: CLOUDFLARE_ZONE_ID[hosts],
+    sites: SITES[hosts],
     shortLinkOrigin: sandbox
       ? ""
       : SHORT_LINK_ORIGIN[name === "production" ? "production" : "staging"],
     stripeSandboxRouting:
       sandbox || STRIPE_SANDBOX_ROUTING[name === "production" ? "production" : "staging"],
     kybPartySources: sandbox || KYB_PARTY_SOURCES[name === "production" ? "production" : "staging"],
+    email: {
+      provider: sandbox ? "resend" : EMAIL_PROVIDER[emailKey],
+      ses: {
+        region: EMAIL_SES_REGION,
+        configurationSet: sandbox ? "" : EMAIL_SES_CONFIGURATION_SET[emailKey],
+        accountId: sandbox ? "" : EMAIL_SES_ACCOUNT_ID[emailKey],
+        topic: sandbox ? "" : EMAIL_SES_TOPIC[emailKey],
+      },
+    },
     // Never from a developer machine or a test run.
     adConversions: sandbox
       ? AD_CONVERSIONS_OFF
@@ -492,6 +773,28 @@ export function configFor(
 /** `<short-link origin>/<path>`: the one public address for a short code (#15). */
 export function shortLinkUrl(c: Pick<EnvConfig, "shortLinkOrigin" | "apiBaseUrl">, path: string) {
   return `${c.shortLinkOrigin || `${c.apiBaseUrl}/go`}/${path}`;
+}
+
+/**
+ * ADR 0046 (regional cells, Phase 0): the data region an Encore environment serves, from the
+ * region registry in `@academorix/domain` (`DATA_REGION_REGISTRY`). Every UAE environment
+ * (`staging-aws`, `prod-aws`, and Encore Cloud's `staging` demo and `prod` legacy ones) is the
+ * UAE; local runs, `encore test` and previews resolve to the default region, so with one region
+ * every value is today's. `registry` is for tests (a two-region registry).
+ */
+export function regionFor(
+  encoreEnvName: string,
+  registry: readonly DataRegion[] = DATA_REGION_REGISTRY,
+): DataRegion {
+  return regionForEncoreEnv(encoreEnvName, registry);
+}
+
+/**
+ * The region this cell serves. A cell only ever holds its own region's academies and accounts:
+ * `provisionTenant` refuses any other region, and sign-up accepts only this one.
+ */
+export function currentRegion(): DataRegion {
+  return regionFor(appMeta().environment.name);
 }
 
 /** The running environment's configuration. */

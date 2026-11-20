@@ -1,12 +1,12 @@
 import { fromPublicId, newPublicId, withGlobal } from "@academorix/db";
 import { appMeta } from "encore.dev";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 import { getAuthData } from "~encore/auth";
 
 import type { ActingFor } from "../../lib/auth-data";
 import { caller } from "../../lib/authz";
 import { localDevOnly } from "@academorix/backend-kit/dev-only";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { recordAudit } from "./audit-publish";
 import {
   AccountGrantRow,
@@ -23,11 +23,13 @@ import {
   OPERATOR_FACTOR_REQUIRED,
   effectiveStatus,
   operatorFactorSatisfied,
+  requireOperatorFlag,
   rootPathOf,
   selfLockout,
   validReason,
 } from "./policy";
 import { academyGrant, accountGrant, fromAcademy, fromAccount, withPrivileged } from "./store";
+import { logOperatorAction } from "./trail";
 
 /*
  * Internal endpoints (expose: false). Callers: identity's authHandler (isOperator,
@@ -40,13 +42,28 @@ import { academyGrant, accountGrant, fromAcademy, fromAccount, withPrivileged } 
 
 export const isOperator = api(
   { expose: false, method: "POST", path: "/internal/support/is-operator" },
-  async (req: { userId: string }): Promise<{ operator: boolean; capabilities: string[] }> =>
+  async (req: {
+    userId: string;
+  }): Promise<{
+    operator: boolean;
+    capabilities: string[];
+    /**
+     * Set while the entry is "invited, not yet enrolled" (ISO time it lapses): identity lets an
+     * account with no second factor enrol one only inside it (operator-sign-in.ts).
+     */
+    enrolUntil: string | null;
+  }> =>
     guard(async () => {
-      if (!req.userId.startsWith("usr_")) return { operator: false, capabilities: [] };
+      if (!req.userId.startsWith("usr_"))
+        return { operator: false, capabilities: [], enrolUntil: null };
       const row = await withGlobal(await getOrm(), (em) =>
         em.findOne(OperatorRosterRow, { userId: req.userId as never }),
       );
-      return { operator: !!row, capabilities: row?.capabilities ?? [] };
+      return {
+        operator: !!row,
+        capabilities: row?.capabilities ?? [],
+        enrolUntil: row?.enrolUntil ? row.enrolUntil.toISOString() : null,
+      };
     }),
 );
 
@@ -123,12 +140,22 @@ interface BeginRequest {
 
 /** Record that a request is about to be served in the caller's Impersonation Session. */
 export const beginImpersonatedRequest = api(
-  { expose: false, auth: true, method: "POST", path: "/internal/support/requests/begin" },
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/support/requests/begin",
+    tags: ["writes-as-caller"],
+  },
   async (req: BeginRequest): Promise<{ requestId: string }> =>
     guard(async () => {
       const a = caller();
       const f = a.actingFor;
-      if (!f) throw APIError.permissionDenied("not an impersonation session");
+      if (!f)
+        throw coded.permissionDenied(
+          "support_not_impersonation_session",
+          "not an impersonation session",
+        );
       const requestId = newPublicId("event");
       await withGlobal(await getOrm(), async (em) => {
         em.create(ImpersonationRequestRow, {
@@ -158,12 +185,22 @@ export const beginImpersonatedRequest = api(
  * and so the request (4.5).
  */
 export const endImpersonatedRequest = api(
-  { expose: false, auth: true, method: "POST", path: "/internal/support/requests/end" },
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/support/requests/end",
+    tags: ["writes-as-caller"],
+  },
   async (req: { requestId: string; outcome: string }): Promise<{ recorded: boolean }> =>
     guard(async () => {
       const a = caller();
       const f = a.actingFor;
-      if (!f) throw APIError.permissionDenied("not an impersonation session");
+      if (!f)
+        throw coded.permissionDenied(
+          "support_not_impersonation_session",
+          "not an impersonation session",
+        );
       const outcome = req.outcome.slice(0, 64);
       const row = await withGlobal(await getOrm(), async (em) => {
         const r = await em.findOne(ImpersonationRequestRow, {
@@ -176,7 +213,7 @@ export const endImpersonatedRequest = api(
         await em.flush();
         return r;
       });
-      if (!row) throw APIError.notFound("request not found");
+      if (!row) throw coded.notFound("support_request_not_found", "request not found");
       const scopePath = rootPathOf(a.grantedPaths);
       if (a.tenantID && scopePath)
         await recordAudit(a, a.tenantID, {
@@ -218,19 +255,58 @@ export async function assertRosterAuthority(): Promise<string | null> {
   const orm = await getOrm();
   if (!a) {
     const n = await withGlobal(orm, (em) => em.count(OperatorRosterRow, {}));
-    if (n > 0) throw APIError.permissionDenied("the roster is changed by an operator with roster");
+    if (n > 0)
+      throw coded.permissionDenied(
+        "support_roster_is_changed_by_operator",
+        "the roster is changed by an operator with roster",
+      );
     return null;
   }
   if (a.actingFor || a.operator !== true)
-    throw APIError.permissionDenied("the roster is changed by an operator with roster");
+    throw coded.permissionDenied(
+      "support_roster_is_changed_by_operator",
+      "the roster is changed by an operator with roster",
+    );
   // Changing the roster is an operator action: it needs the second factor too (criterion 5.3).
-  if (!operatorFactorSatisfied(a)) throw APIError.permissionDenied(OPERATOR_FACTOR_REQUIRED);
+  if (!operatorFactorSatisfied(a))
+    throw coded.permissionDenied("support_operator_factor_required", OPERATOR_FACTOR_REQUIRED);
   const me = await withGlobal(orm, (em) =>
     em.findOne(OperatorRosterRow, { userId: a.userID as never }),
   );
   if (!me?.capabilities.includes("roster"))
-    throw APIError.permissionDenied("the roster is changed by an operator with roster");
+    throw coded.permissionDenied(
+      "support_roster_is_changed_by_operator",
+      "the roster is changed by an operator with roster",
+    );
   return a.userID;
+}
+
+/** How long an invited (or reset) operator may enrol a first second factor. */
+export const OPERATOR_ENROL_WINDOW_MS = 7 * 86_400_000;
+
+/**
+ * Put an operator back in "invited, not yet enrolled" (after a roster holder reset their
+ * factors): they may enrol a new factor for 7 days. False when they are not on the roster.
+ */
+export async function reopenEnrolment(userId: string, now = new Date()): Promise<boolean> {
+  return withGlobal(await getOrm(), async (em) => {
+    const row = await em.findOne(OperatorRosterRow, { userId: userId as never });
+    if (!row) return false;
+    row.enrolUntil = new Date(now.getTime() + OPERATOR_ENROL_WINDOW_MS);
+    await em.flush();
+    return true;
+  });
+}
+
+/** The operator used Ops with a second factor: enrolment is over (idempotent). */
+export async function closeEnrolment(userId: string): Promise<void> {
+  await withGlobal(await getOrm(), (em) =>
+    em.nativeUpdate(
+      OperatorRosterRow,
+      { userId: userId as never, enrolUntil: { $ne: null } },
+      { enrolUntil: null },
+    ),
+  );
 }
 
 function validCapabilities(caps: string[] | undefined): string[] {
@@ -239,8 +315,9 @@ function validCapabilities(caps: string[] | undefined): string[] {
     list.length === 0 ||
     list.some((c) => !(OPERATOR_CAPABILITIES as readonly string[]).includes(c))
   )
-    throw APIError.invalidArgument(
-      "capabilities must be support, roster, verification_review and / or releases",
+    throw coded.invalidArgument(
+      "support_capabilities_must_be_support_roster_verification",
+      `capabilities must be one or more of ${OPERATOR_CAPABILITIES.join(", ")}`,
     );
   return list;
 }
@@ -254,7 +331,10 @@ export async function rosterAdd(
   const capabilities = validCapabilities(req.capabilities);
   const reason = validReason(req.reason);
   if (by && selfLockout(by, req.userId, capabilities))
-    throw APIError.failedPrecondition("you cannot remove roster from yourself");
+    throw coded.failedPrecondition(
+      "support_you_cannot_remove_roster_from_yourself",
+      "you cannot remove roster from yourself",
+    );
   const now = new Date();
   await withGlobal(await getOrm(), async (em) => {
     const existing = await em.findOne(OperatorRosterRow, { userId: req.userId as never });
@@ -268,6 +348,8 @@ export async function rosterAdd(
         capabilities,
         addedBy: by as never,
         addedAt: now,
+        // Invited, not yet enrolled: the new operator may set up a first factor for 7 days.
+        enrolUntil: new Date(now.getTime() + OPERATOR_ENROL_WINDOW_MS),
       });
     em.create(OperatorRosterChangeRow, {
       id: newPublicId("event") as never,
@@ -290,7 +372,10 @@ export async function rosterRemove(
 ): Promise<{ removed: boolean }> {
   const reason = validReason(req.reason);
   if (by && selfLockout(by, req.userId, null))
-    throw APIError.failedPrecondition("you cannot remove yourself from the roster");
+    throw coded.failedPrecondition(
+      "support_you_cannot_remove_yourself_from_roster",
+      "you cannot remove yourself from the roster",
+    );
   const removed = await withGlobal(await getOrm(), async (em) => {
     const row = await em.findOne(OperatorRosterRow, { userId: req.userId as never });
     if (!row) return false;
@@ -348,6 +433,80 @@ export const operatorCapabilities = api(
     }),
 );
 
+/*
+ * The operator trail, for the other services that hold operator writes: settings (platform-scope
+ * values) and verification (review decisions) record theirs here, so every operator write is in
+ * one trail. The caller's own AuthData is the actor and must carry operator authority (Operator
+ * Flag, second factor, live operator session): nothing else can write a trail row. `tenantId`
+ * is the academy the owning service already resolved, never client input.
+ */
+export interface RecordOperatorActionRequest {
+  tenantId: string | null;
+  action: string;
+  body: string;
+  key?: string;
+  /** Already masked by the owning service where the key is sensitive. */
+  before?: unknown;
+  after?: unknown;
+}
+
+export const recordOperatorAction = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/support/trail/record" },
+  async (req: RecordOperatorActionRequest): Promise<{ recorded: boolean }> =>
+    guard(async () => {
+      const a = caller();
+      requireOperatorFlag(a);
+      if (!/^[a-z][a-z0-9_.]{2,80}$/.test(req.action) || !req.body.trim() || req.body.length > 2000)
+        throw coded.invalidArgument("support_trail_entry_invalid", "not a trail entry");
+      await logOperatorAction(
+        a,
+        req.tenantId,
+        req.action,
+        req.body.trim(),
+        req.key ? { key: req.key, before: req.before, after: req.after } : undefined,
+      );
+      return { recorded: true };
+    }),
+);
+
+/**
+ * The operator trail for work that runs unattended ON BEHALF of an operator who set it up: the website
+ * service's scheduled page publish (a cron has no session, so `recordOperatorAction` cannot be used).
+ * Only for a user who is on the roster (anyone else records nothing), only a platform-wide entry
+ * (`tenantId` is always null here), and the action must be a `website.` one: this is not a general
+ * way to write a trail row as someone else. The row says in its body that a schedule ran it.
+ */
+export const recordScheduledOperatorAction = api(
+  { expose: false, method: "POST", path: "/internal/support/trail/record-scheduled" },
+  async (req: {
+    operatorUserId: string;
+    action: string;
+    body: string;
+    key?: string;
+  }): Promise<{ recorded: boolean }> =>
+    guard(async () => {
+      if (
+        !/^website\.[a-z][a-z0-9_.]{2,70}$/.test(req.action) ||
+        !req.body.trim() ||
+        req.body.length > 1900
+      )
+        throw coded.invalidArgument("support_trail_entry_invalid", "not a trail entry");
+      if (!req.operatorUserId.startsWith("usr_")) return { recorded: false };
+      const row = await withGlobal(await getOrm(), (em) =>
+        em.findOne(OperatorRosterRow, { userId: req.operatorUserId as never }),
+      );
+      if (!row) return { recorded: false };
+      await logOperatorAction(
+        { userID: req.operatorUserId, displayName: row.name || "Operator" },
+        null,
+        req.action,
+        `${req.body.trim()} (run by the schedule this operator set)`,
+        req.key ? { key: req.key } : undefined,
+      );
+      return { recorded: true };
+    }),
+);
+
 export const listOperators = api(
   { expose: false, method: "POST", path: "/internal/support/roster/list" },
   async (): Promise<{ operators: { userId: string; name: string; capabilities: string[] }[] }> =>
@@ -382,7 +541,8 @@ export const devAddOperator = api(
     capabilities?: string[];
   }): Promise<{ userId: string; capabilities: string[] }> =>
     guard(async () => {
-      if (!localDevOnly(appMeta().environment)) throw APIError.notFound("not found");
+      if (!localDevOnly(appMeta().environment))
+        throw coded.notFound("support_not_found", "not found");
       fromPublicId("user", req.userId);
       const capabilities = validCapabilities(req.capabilities);
       await withGlobal(await getOrm(), async (em) => {
@@ -394,6 +554,8 @@ export const devAddOperator = api(
           capabilities,
           addedBy: null,
           addedAt: now,
+          // Local only: the dev operator may enrol a factor (or use POST /dev/sign-in's).
+          enrolUntil: new Date(now.getTime() + OPERATOR_ENROL_WINDOW_MS),
         });
         em.create(OperatorRosterChangeRow, {
           id: newPublicId("event") as never,

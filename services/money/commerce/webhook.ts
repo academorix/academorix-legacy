@@ -1,6 +1,7 @@
 import { fromPublicId, newPublicId, toPublicId, withGlobal } from "@academorix/db";
 import type { IncomingMessage } from "node:http";
 import { api } from "encore.dev/api";
+import { checkEventLivemode, logLivemodeRefusal } from "../../lib/stripe-mode";
 import { error } from "encore.dev/log";
 
 import {
@@ -28,6 +29,8 @@ import { systemActor, tenantRoot, writeOp, type Tx } from "./op";
 import { getOrm } from "./orm";
 import { connectRow, saveAccountState } from "./api-connect";
 import { applyProviderRefund, type ProviderRefund } from "./refunds";
+import { reversePackCredits } from "./entitlements/pack-reversal";
+import { endHoldOnCanceledPayment } from "./entitlements/payg";
 import {
   accountState,
   connectWebhookSecret,
@@ -93,6 +96,8 @@ async function tenantFor(obj: StripeObject, account?: string): Promise<string | 
   if (!account && meta?.startsWith("ten_")) return meta;
   // Objects on a connected account belong to the academy that owns the account.
   const ref = account ?? obj.payment_intent ?? obj.id;
+  // An event whose object carries no id (a ping) names no academy; an undefined binding is a SQL error.
+  if (!ref) return null;
   const orm = await getOrm();
   const rows = await withGlobal(orm, (em) =>
     em.execute<{ tenant_id: string }[]>(
@@ -130,6 +135,15 @@ export async function handleStripeWebhook(
   }
   if (!event?.id || !event.type || !event.data?.object)
     return { status: 400, error: "not an event" };
+  // A live-mode event outside production, or a test-mode one in production (other than the
+  // sandbox endpoint's), is refused before anything is recorded or applied.
+  const mode = checkEventLivemode(event.livemode, { signedByTest });
+  if (!mode.ok) {
+    logLivemodeRefusal("webhook event", { eventId: event.id, type: event.type }, mode.reason);
+    // Valid signature, wrong mode (a live Connect endpoint also receives test-mode events): answer
+    // 200 so Stripe does not retry or disable the endpoint; nothing is recorded or applied.
+    return { status: 200, outcome: "ignored" };
+  }
 
   const tenant = await tenantFor(event.data.object, event.account);
   const orm = await getOrm();
@@ -432,6 +446,15 @@ async function apply(tenant: string, event: StripeEvent): Promise<"applied" | "i
           });
           return "applied";
         }
+        case "payment_intent.canceled": {
+          // Billing day 1 (D4 / S1): the intent is dead, so an online pay-as-you-go booking waiting
+          // for it gives its seat back now (a declined card does NOT: the family may retry until
+          // the hold's end).
+          const pi = await intentForEvent(tx, obj, event.account);
+          if (!pi || (pi.accountRef ?? undefined) !== event.account || !pi.invoiceId)
+            return "ignored";
+          return (await endHoldOnCanceledPayment(tx, pi.invoiceId)) ? "applied" : "ignored";
+        }
         case "charge.dispute.created": {
           const pi = obj.payment_intent
             ? await em.findOne(PaymentIntentRow, { providerRef: obj.payment_intent })
@@ -651,6 +674,12 @@ async function apply(tenant: string, event: StripeEvent): Promise<"applied" | "i
           if (!d) return "ignored";
           d.status = obj.status === "won" ? "won" : obj.status === "lost" ? "lost" : d.status;
           d.closedAt = tx.now;
+          // Billing day 1 (R3): a pack paid by a charge lost in a dispute takes back its credits.
+          if (d.status === "lost" && d.invoiceId) {
+            await em.flush();
+            const inv = await em.findOne(InvoiceRow, { id: d.invoiceId as never });
+            if (inv) await reversePackCredits(tx, inv);
+          }
           return "applied";
         }
         default:

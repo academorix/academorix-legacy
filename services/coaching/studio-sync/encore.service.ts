@@ -1,6 +1,12 @@
 import { Service } from "encore.dev/service";
 
-import { humanOnly, suspendedGuard } from "../../lib/read-only";
+import {
+  humanOnly,
+  readOnlyAuthExposed,
+  readOnlyAuthInternal,
+  suspendedGuard,
+} from "../../lib/read-only";
+import { principalGuard } from "../../lib/principal-guard";
 
 /**
  * studio-sync — Live Boards (spec 047 Phase 2): Coach Studio boards edited together as a Yjs
@@ -9,4 +15,12 @@ import { humanOnly, suspendedGuard } from "../../lib/read-only";
  * live copy per instance, fans updates out through `studio-sync-fanout`, and persists through
  * studio's internal endpoints. Online-only document collaboration — not an offline sync engine.
  */
-export default new Service("studio-sync", { middlewares: [humanOnly, suspendedGuard] });
+export default new Service("studio-sync", {
+  middlewares: [
+    principalGuard,
+    readOnlyAuthExposed,
+    readOnlyAuthInternal,
+    humanOnly,
+    suspendedGuard,
+  ],
+});

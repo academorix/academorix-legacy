@@ -2,14 +2,14 @@ import { expiredOffers, nextWaitlistOffers, type SessionWaitlistEntry } from "@a
 import { fromPublicId, newPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
 import { LockMode } from "@mikro-orm/core";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
 import { error, warn } from "encore.dev/log";
-import { commerce, notifications, settings } from "~encore/clients";
+import { commerce, notifications, people, settings } from "~encore/clients";
 
 import { tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { coded, guard } from "../../lib/errors";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { authAs } from "../../lib/synthetic-auth";
 import { recordAudit } from "./audit-publish";
 import {
@@ -45,6 +45,19 @@ import { getOrm } from "./orm";
 type Idem = { idempotencyKey: Header<"Idempotency-Key"> };
 
 const OFFER_MINUTES_DEFAULT = 120;
+
+/** Re-review M: may the person who joined the waitlist pay for the child (guardian or self)? */
+async function joinerPays(tenantId: string, userId: string, athleteId: string): Promise<boolean> {
+  try {
+    const f = await people.payerAllowed({ tenantId, userId, athleteId });
+    return f.guardian || f.self;
+  } catch (e) {
+    warn("waitlist payer check unreadable; offer held without a payer", {
+      error: e instanceof Error ? e.message : "unknown",
+    });
+    return false;
+  }
+}
 
 export interface SessionWaitlistEntryWire {
   id: string;
@@ -194,12 +207,17 @@ export async function offerFreeSeats(tenantId: string, eventId: string): Promise
       await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
         fundingSession(em, tenantId, e),
       )
-        .then((session) =>
+        .then(async (session) =>
           commerce.reserveFunding(
             {
               bookingId: w.heldBookingId!,
               athleteId: w.athleteId,
-              payerUserId: w.joinedBy,
+              // Re-review M: whoever joined pays only when they are the child's guardian or the
+              // athlete; a staff member who joined a child holds without a payer (units only),
+              // and the family pays when it accepts the offer.
+              payerUserId: (await joinerPays(tenantId, w.joinedBy, w.athleteId))
+                ? w.joinedBy
+                : null,
               session,
               paygAuthorized: w.paygAuthorized,
               holdUntil: w.offerExpiresAt!.toISOString(),
@@ -264,7 +282,12 @@ export const joinSessionWaitlist = api(
       fromPublicId("athlete", req.athleteId);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "joinSessionWaitlist", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "joinSessionWaitlist",
+          key: req.idempotencyKey,
+        },
         async () => {
           const out = await withTenant(await getOrm(), a, async (em) => {
             const e = await em.findOne(
@@ -272,18 +295,30 @@ export const joinSessionWaitlist = api(
               { id: req.id as never },
               { lockMode: LockMode.PESSIMISTIC_WRITE, filters: { scope: false } },
             );
-            if (!e) throw APIError.notFound("session not found");
+            if (!e) throw coded.notFound("scheduling_session_not_found", "session not found");
             if (!(await mayActFor(em, a, e, req.athleteId)))
-              throw APIError.permissionDenied("you can only add your own children");
+              throw coded.permissionDenied(
+                "scheduling_you_can_only_add_your_own",
+                "you can only add your own children",
+              );
             if (!e.bookable || e.status !== "scheduled" || e.startsAt.getTime() <= Date.now())
-              throw APIError.failedPrecondition("This session doesn't take bookings");
+              throw coded.failedPrecondition(
+                "scheduling_this_session_does_not_take_bookings",
+                "This session doesn't take bookings",
+              );
             const live = await liveCount(em, e.id);
             const offers = await liveOffers(em, e.id);
             if (e.capacity == null || live + offers.length < e.capacity)
-              throw APIError.failedPrecondition("There are places left — book instead");
+              throw coded.failedPrecondition(
+                "scheduling_there_are_places_left_book_instead",
+                "There are places left — book instead",
+              );
             const line = await lineOf(em, e.id);
             if (line.some((w) => w.athleteId === req.athleteId))
-              throw APIError.failedPrecondition("Already on the waitlist for this session");
+              throw coded.failedPrecondition(
+                "scheduling_already_on_waitlist_for_this",
+                "Already on the waitlist for this session",
+              );
             const now = new Date();
             const w = em.create(SessionWaitlistRow, {
               id: newPublicId("sessionWaitlist"),
@@ -334,7 +369,12 @@ export const leaveSessionWaitlist = api(
       fromPublicId("sessionWaitlist", req.id);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "leaveSessionWaitlist", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "leaveSessionWaitlist",
+          key: req.idempotencyKey,
+        },
         async () => {
           const out = await withTenant(await getOrm(), a, async (em) => {
             const w = await em.findOne(
@@ -350,7 +390,10 @@ export const leaveSessionWaitlist = api(
                 )
               : null;
             if (!w || !e || !(await mayActFor(em, a, e, w.athleteId)))
-              throw APIError.notFound("waitlist place not found");
+              throw coded.notFound(
+                "scheduling_waitlist_place_not_found",
+                "waitlist place not found",
+              );
             const was = w.status;
             if (was === "waiting" || was === "offered") {
               w.status = was === "offered" ? "declined" : "left";
@@ -399,14 +442,15 @@ export const sessionWaitlist = api(
           { id: req.id as never },
           { filters: { scope: false } },
         );
-        if (!e) throw APIError.notFound("session not found");
+        if (!e) throw coded.notFound("scheduling_session_not_found", "session not found");
         const manage = manages(a, e);
         const links = manage ? null : await callerLinks(em, a);
         const own = new Set([
           ...(links?.childIds ?? []),
           ...(links?.athleteId ? [links.athleteId] : []),
         ]);
-        if (!manage && !own.size) throw APIError.notFound("session not found");
+        if (!manage && !own.size)
+          throw coded.notFound("scheduling_session_not_found", "session not found");
         const line = await lineOf(em, e.id);
         const visible = manage ? line : line.filter((w) => own.has(w.athleteId));
         const names = await rosterNames(

@@ -11,13 +11,13 @@ import {
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { api, type Header, type Query } from "encore.dev/api";
 import { commerce, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { coded, guard } from "../../lib/errors";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import {
@@ -56,7 +56,10 @@ function requireDesk(a: AuthData) {
 /** Desk staff run tills; finance reads every till and reviews variances. */
 function requireTillReader(a: AuthData) {
   if (!can(a, DESK, null) && !can(a, "finance.manage", null))
-    throw APIError.permissionDenied("your role can't see the tills");
+    throw coded.permissionDenied(
+      "front_desk_your_role_cannot_see",
+      "your role can't see the tills",
+    );
 }
 
 const moneyOf = (amountMinor: number, currency: string) => ({ amountMinor, currency });
@@ -196,10 +199,13 @@ export const openTill = api(
       const a = tenantCaller();
       requireDesk(a);
       if (!Number.isSafeInteger(req.floatMinor) || req.floatMinor < 0)
-        throw APIError.invalidArgument("The float is a whole, non-negative amount");
+        throw coded.invalidArgument(
+          "front_desk_float_is_whole_non",
+          "The float is a whole, non-negative amount",
+        );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "openTill", key: req.idempotencyKey },
+        { tenant: a.tenantID, actor: idempotencyActor(a), op: "openTill", key: req.idempotencyKey },
         async () => {
           const { tenant } = await tenancy.context();
           const orm = await getOrm();
@@ -209,9 +215,13 @@ export const openTill = api(
               status: { $in: ["open", "pending_review"] },
             });
             if (live?.status === "open")
-              throw APIError.failedPrecondition("Your till is already open");
+              throw coded.failedPrecondition(
+                "front_desk_your_till_is_already_open",
+                "Your till is already open",
+              );
             if (live)
-              throw APIError.failedPrecondition(
+              throw coded.failedPrecondition(
+                "front_desk_your_last_till_is_waiting",
                 "Your last till is waiting for a variance review before you open another",
               );
             const row = em.create(CashierSessionRow, {
@@ -259,23 +269,41 @@ export const recordTillMovement = api(
       const a = tenantCaller();
       requireDesk(a);
       if (req.kind !== "cash_in" && req.kind !== "cash_out")
-        throw APIError.invalidArgument("kind is cash_in or cash_out");
+        throw coded.invalidArgument(
+          "front_desk_kind_is_cash_in_or_cash",
+          "kind is cash_in or cash_out",
+        );
       if (!Number.isSafeInteger(req.amountMinor) || req.amountMinor <= 0)
-        throw APIError.invalidArgument("The amount is a positive whole number of minor units");
+        throw coded.invalidArgument(
+          "front_desk_amount_is_positive_whole",
+          "The amount is a positive whole number of minor units",
+        );
       const note = req.note.trim();
       if (note.length < 3 || note.length > 200)
-        throw APIError.invalidArgument("Say what the cash is for (3–200 characters)");
+        throw coded.invalidArgument(
+          "front_desk_say_what_cash_is",
+          "Say what the cash is for (3–200 characters)",
+        );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "recordTillMovement", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "recordTillMovement",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const out = await withTenant(orm, a, async (em) => {
             const s = await openTillOf(em, a);
-            if (!s) throw APIError.failedPrecondition("Open your till first");
+            if (!s)
+              throw coded.failedPrecondition(
+                "front_desk_open_your_till_first",
+                "Open your till first",
+              );
             if (req.kind === "cash_out") {
               const why = cashOutBlocker(totalsOf(s, await movesOfOne(em, s)), req.amountMinor);
-              if (why) throw APIError.failedPrecondition(why);
+              if (why) throw coded.failedPrecondition("front_desk_failed_precondition", why);
             }
             const m = em.create(TillMovementRow, {
               id: newPublicId("tillMovement"),
@@ -331,15 +359,27 @@ export const takeTillPayment = api(
       const a = tenantCaller();
       requireDesk(a);
       if (req.method !== "cash" && req.method !== "card_terminal")
-        throw APIError.invalidArgument("method is cash or card_terminal");
+        throw coded.invalidArgument(
+          "front_desk_method_is_cash_or_card_terminal",
+          "method is cash or card_terminal",
+        );
       fromPublicId("order", req.orderId);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "takeTillPayment", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "takeTillPayment",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const till = await withTenant(orm, a, (em) => openTillOf(em, a));
-          if (!till) throw APIError.failedPrecondition("Open your till before taking a payment");
+          if (!till)
+            throw coded.failedPrecondition(
+              "front_desk_open_your_till_before_taking",
+              "Open your till before taking a payment",
+            );
           // Read before taking money: unreadable settings refuse the payment, not just the receipt.
           const prefix = await receiptPrefix();
           const before = await commerce.adminOrder({ id: req.orderId });
@@ -426,20 +466,30 @@ export const closeTill = api(
       requireDesk(a);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "closeTill", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "closeTill",
+          key: req.idempotencyKey,
+        },
         async () => {
           const threshold = await tillReviewThreshold(a.tenantID);
           const orm = await getOrm();
           const out = await withTenant(orm, a, async (em) => {
             const s = await openTillOf(em, a);
-            if (!s) throw APIError.failedPrecondition("You have no open till to close");
+            if (!s)
+              throw coded.failedPrecondition(
+                "front_desk_you_have_no_open_till",
+                "You have no open till to close",
+              );
             const check = checkTillClose({
               totals: totalsOf(s, await movesOfOne(em, s)),
               countedMinor: req.countedMinor,
               reason: req.reason ?? null,
               threshold,
             });
-            if (check.blocker) throw APIError.invalidArgument(check.blocker);
+            if (check.blocker)
+              throw coded.invalidArgument("front_desk_invalid_argument", check.blocker);
             s.status = check.needsReview ? "pending_review" : "closed";
             s.closedAt = new Date();
             s.countedMinor = req.countedMinor;
@@ -487,21 +537,27 @@ export const reviewTill = api(
       requirePermission(a, "finance.manage", null);
       fromPublicId("cashierSession", req.sessionId);
       const note = req.note.trim();
-      if (note.length < 3) throw APIError.invalidArgument("Add a short note for the record");
+      if (note.length < 3)
+        throw coded.invalidArgument("front_desk_add_short_note", "Add a short note for the record");
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "reviewTill", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "reviewTill",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const s = await withTenant(orm, a, async (em) => {
             const row = await em.findOne(CashierSessionRow, { id: req.sessionId as never });
-            if (!row) throw APIError.notFound("till not found");
+            if (!row) throw coded.notFound("front_desk_till_not_found", "till not found");
             const why = tillReviewBlocker({
               status: row.status as TillStatus,
               cashierUserId: row.cashierUserId,
               reviewerUserId: a.userID,
             });
-            if (why) throw APIError.failedPrecondition(why);
+            if (why) throw coded.failedPrecondition("front_desk_failed_precondition", why);
             row.status = "closed";
             row.reviewedBy = a.userID as never;
             row.reviewedByName = a.displayName;
@@ -605,7 +661,8 @@ export const tillReceipt = api(
           id: req.movementId as never,
           kind: "payment",
         });
-        if (!m || !m.receiptNumber) throw APIError.notFound("receipt not found");
+        if (!m || !m.receiptNumber)
+          throw coded.notFound("front_desk_receipt_not_found", "receipt not found");
         return {
           ...movementWire(m),
           receiptNumber: m.receiptNumber,

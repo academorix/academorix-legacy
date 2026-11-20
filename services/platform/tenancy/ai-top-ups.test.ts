@@ -46,7 +46,7 @@ const buy = (who: ReturnType<typeof authAs>, pack = "ai_100", key = idem()) =>
   tenancy.buyAiTopUp({ idempotencyKey: key, pack, ...urls }, { authData: who });
 
 const balance = async (who: ReturnType<typeof authAs>) =>
-  (await tenancy.aiTopUpBalance({ authData: who })).remaining;
+  (await tenancy.aiTopUpBalance({}, { authData: who })).remaining;
 
 async function customerOf(tenantId: string) {
   const rows = await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
@@ -108,7 +108,10 @@ describe("AI top-up packs", () => {
       ),
     );
     expect(await balance(A.owner)).toBe(101); // the expired pack never counts
-    expect(await tenancy.consumeAiTopUp({ authData: A.coach })).toEqual({ consumed: true });
+    expect(await tenancy.consumeAiTopUp({}, { authData: A.coach })).toEqual({
+      consumed: true,
+      spent: 1,
+    });
     const soon = await withTenant(await getOrm(), { tenantID: A.tenantId }, (em) =>
       em.execute<{ used: number }[]>(
         `SELECT used FROM ai_credit_top_ups WHERE source_ref LIKE 'cs_test_soon_%'`,
@@ -116,7 +119,24 @@ describe("AI top-up packs", () => {
     );
     expect(soon[0]!.used).toBe(1);
     expect(await balance(A.owner)).toBe(100);
-    expect(await tenancy.consumeAiTopUp({ authData: B.coach })).toEqual({ consumed: false });
+    expect(await tenancy.consumeAiTopUp({}, { authData: B.coach })).toEqual({
+      consumed: false,
+      spent: 0,
+    });
+  });
+
+  it("spends a count across packs, oldest-expiring first; a short balance spends what is left", async () => {
+    // ADR 0038 §8: one step's credits past the plan allowance (100 left from the test above).
+    expect(await tenancy.consumeAiTopUp({ count: 30 }, { authData: A.coach })).toEqual({
+      consumed: true,
+      spent: 30,
+    });
+    expect(await balance(A.owner)).toBe(70);
+    expect(await tenancy.consumeAiTopUp({ count: 500 }, { authData: A.coach })).toEqual({
+      consumed: false,
+      spent: 70,
+    });
+    expect(await balance(A.owner)).toBe(0);
   });
 
   it("the signed webhook grants a paid session once, for its own customer", async () => {
@@ -134,7 +154,7 @@ describe("AI top-up packs", () => {
     });
     expect(await sessionEvent(session)).toMatchObject({ status: 200, outcome: "applied" });
     expect(await sessionEvent(session)).toMatchObject({ status: 200, outcome: "ignored" });
-    expect(await balance(A.owner)).toBe(600);
+    expect(await balance(A.owner)).toBe(500); // the 100 left were spent by the count test above
     // Metadata naming B never grants on A's customer.
     expect(
       await sessionEvent({
@@ -146,7 +166,7 @@ describe("AI top-up packs", () => {
     expect(await balance(B.owner)).toBe(0);
   });
 
-  it("builds a one-time, tax-calculated Checkout priced inline in minor units", () => {
+  it("builds a one-time Checkout priced inline in minor units, with no tax added", () => {
     const form = topUpSessionForm({
       customerRef: "cus_1",
       tenantId: "ten_1",
@@ -163,10 +183,11 @@ describe("AI top-up packs", () => {
       "line_items[0][price_data][currency]": "aed",
       "line_items[0][price_data][unit_amount]": 24_900,
       "line_items[0][price_data][tax_behavior]": "exclusive",
-      "automatic_tax[enabled]": "true",
       "metadata[kind]": "ai_top_up",
       "metadata[pack]": "ai_500",
       "metadata[tenant_id]": "ten_1",
     });
+    // Figentra is not VAT-registered (owner, 2026-11-14): no automatic tax, no tax rate.
+    expect(Object.keys(form).filter((k) => /automatic_tax|tax_rates/.test(k))).toEqual([]);
   });
 });

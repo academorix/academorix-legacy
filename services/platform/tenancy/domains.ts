@@ -9,8 +9,8 @@ import { warn } from "encore.dev/log";
 import type { AuthData } from "../../lib/auth-data";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { envConfig } from "../../lib/env-config";
-import { guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { coded, guard, withCode } from "../../lib/errors";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { assertPlanFeature } from "../../lib/plan-limits";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
@@ -47,7 +47,8 @@ const OWN_SUFFIXES = ["academorix.com", "academorix.app", "academorix.dev"];
 /** How long a domain that isn't live yet is re-checked in the background. */
 const RECHECK_HOURS = 72;
 
-export type DomainProblem = "txt_missing" | "txt_mismatch" | "not_routed";
+/** `taken`: an organization or authority holds the host (sign-in by realm, realms.ts). */
+export type DomainProblem = "txt_missing" | "txt_mismatch" | "not_routed" | "taken";
 /** What a domain serves: the academy's console (ADR-0014) or its public website (ADR-0021). */
 export type DomainPurpose = "console" | "website";
 
@@ -242,7 +243,7 @@ function domainUuid(id: string): string {
   try {
     return fromPublicId("customDomain", id);
   } catch {
-    throw APIError.notFound("domain not found");
+    throw coded.notFound("tenancy_domain_not_found", "domain not found");
   }
 }
 
@@ -304,19 +305,45 @@ export async function refreshDomain(
     em.execute<Row[]>(`${SELECT} WHERE id = ? AND tenant_id = ?::uuid`, [uuid, tenantUuid]);
   const [before] = await withTenant(orm, tenant, one);
   if (!before) return null;
-  const problem = await checkDomain(
+  let problem: DomainProblem | null = await checkDomain(
     before.hostname,
     before.verification_token,
     before.purpose === "website" ? targetOf("website") : deps.target,
     deps.resolver,
   );
-  const status = problem ? "pending" : "verified";
+  // A console domain an organization or authority already holds stays pending (`taken`): read
+  // first, before any certificate is ordered, and again under the host's lock below.
+  if (!problem && before.purpose === "console") {
+    const [held] = await withTenant(orm, tenant, (em) =>
+      em.execute<{ x: number }[]>(
+        `SELECT 1 AS x FROM realm_hosts WHERE host = ? AND status = 'verified' LIMIT 1`,
+        [before.hostname],
+      ),
+    );
+    if (held) problem = "taken";
+  }
+  let status: "pending" | "verified" = problem ? "pending" : "verified";
   const cert = problem
     ? { cfHostnameId: before.cf_hostname_id, issued: null, live: false, error: before.cf_error }
     : await certificateOf(before, deps.cloudflare);
   const stamp = (flag: boolean | null, at: Date | null) =>
     flag === null ? at : flag ? (at ?? new Date()) : null;
   const [after] = await withTenant(orm, tenant, async (em) => {
+    // A console domain an organization or authority already verified stays pending (`taken`),
+    // checked under the host's lock shared with realms.ts verifyRealmHost.
+    if (status === "verified" && before.purpose === "console") {
+      await em.execute(`SELECT pg_advisory_xact_lock(hashtext(?))`, [
+        `tenancy:host:${before.hostname}`,
+      ]);
+      const [held] = await em.execute<{ x: number }[]>(
+        `SELECT 1 AS x FROM realm_hosts WHERE host = ? AND status = 'verified' LIMIT 1`,
+        [before.hostname],
+      );
+      if (held) {
+        status = "pending";
+        problem = "taken";
+      }
+    }
     await em.execute(
       `UPDATE custom_domains SET status = ?, last_problem = ?, last_checked_at = now(),
          verified_at = CASE WHEN ? = 'verified' THEN coalesce(verified_at, now()) ELSE NULL END,
@@ -378,32 +405,58 @@ export const addCustomDomain = api(
       const a = manager();
       const purpose: DomainPurpose = req.purpose ?? "console";
       if (purpose !== "console" && purpose !== "website")
-        throw APIError.invalidArgument("purpose must be console or website");
+        throw coded.invalidArgument(
+          "tenancy_purpose_must_be_console_or_website",
+          "purpose must be console or website",
+        );
       if (purpose === "website" && !targetOf("website"))
-        throw APIError.failedPrecondition("Website domains aren't available yet");
+        throw coded.failedPrecondition(
+          "tenancy_website_domains_are_not_available_yet",
+          "Website domains aren't available yet",
+        );
       const hostname = normaliseHostname(req.hostname ?? "");
       if (!hostname)
-        throw APIError.invalidArgument(
-          "Enter a domain you own, like portal.youracademy.com",
-        ).withDetails({ fields: [{ field: "hostname", message: "invalid" }] });
+        throw withCode(
+          APIError.invalidArgument(
+            "Enter a domain you own, like portal.youracademy.com",
+          ).withDetails({ fields: [{ field: "hostname", message: "invalid" }] }),
+          "tenancy_enter_domain_you_own_like_portal",
+        );
       if (isApexHostname(hostname))
-        throw APIError.invalidArgument(
-          "Use a subdomain, like portal.youracademy.com — a bare domain can't point to Academorix",
-        ).withDetails({ fields: [{ field: "hostname", message: "apex" }] });
+        throw withCode(
+          APIError.invalidArgument(
+            "Use a subdomain, like portal.youracademy.com — a bare domain can't point to Academorix",
+          ).withDetails({ fields: [{ field: "hostname", message: "apex" }] }),
+          "tenancy_use_subdomain_like_portal_youracademy_com",
+        );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "addCustomDomain", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "addCustomDomain",
+          key: req.idempotencyKey,
+        },
         async () => {
           const id = uuidv7();
           const tenantUuid = fromPublicId("tenant", a.tenantID);
           const row = await withTenant(await getOrm(), a, async (em) => {
-            assertPlanFeature((await planOf(em))?.plan ?? null, "customDomains");
+            const state = await planOf(em);
+            // A trial has no card on file yet: the academy works on its academorix.com address
+            // until it chooses a plan (pricing review 2026-11-14), then own domains open up.
+            if (state?.status === "trialing")
+              throw coded.failedPrecondition(
+                "tenancy_custom_domain_after_trial",
+                "Your own domain can be connected once you choose a plan. During the free trial your academy uses its academorix.com address.",
+              );
+            assertPlanFeature(state?.plan ?? null, "customDomains");
             const [count] = await em.execute<{ n: number }[]>(
               `SELECT count(*)::int AS n FROM custom_domains WHERE tenant_id = ?::uuid`,
               [tenantUuid],
             );
             if ((count?.n ?? 0) >= MAX_DOMAINS)
-              throw APIError.failedPrecondition(
+              throw coded.failedPrecondition(
+                "tenancy_academy_can_connect_domains_remove",
                 `An academy can connect ${MAX_DOMAINS} domains. Remove one first.`,
               );
             try {
@@ -422,9 +475,12 @@ export const addCustomDomain = api(
               );
             } catch (e) {
               if (String((e as { code?: string }).code) === "23505")
-                throw APIError.alreadyExists("You've already added this domain").withDetails({
-                  fields: [{ field: "hostname", message: "duplicate" }],
-                });
+                throw withCode(
+                  APIError.alreadyExists("You've already added this domain").withDetails({
+                    fields: [{ field: "hostname", message: "duplicate" }],
+                  }),
+                  "tenancy_you_already_added_this_domain",
+                );
               throw e;
             }
             await em.execute(
@@ -465,10 +521,13 @@ export const verifyCustomDomain = api(
       } catch (e) {
         // Another workspace verified this hostname first (custom_domains_verified_host).
         if (String((e as { code?: string }).code) === "23505")
-          throw APIError.failedPrecondition("This domain can't be verified for this workspace");
+          throw coded.failedPrecondition(
+            "tenancy_this_domain_cannot_be_verified",
+            "This domain can't be verified for this workspace",
+          );
         throw e;
       }
-      if (!result) throw APIError.notFound("domain not found");
+      if (!result) throw coded.notFound("tenancy_domain_not_found", "domain not found");
       const { before, after } = result;
       if (after.status === "verified" && before.status !== "verified")
         await recordAudit(a, a.tenantID, {

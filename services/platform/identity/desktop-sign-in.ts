@@ -3,7 +3,7 @@ import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { fromPublicId, toPublicId } from "@academorix/db";
 import { workspaceSlugProblem } from "@academorix/domain";
 import { appMeta, currentRequest } from "encore.dev";
-import { api, APIError } from "encore.dev/api";
+import { api, type APIError } from "encore.dev/api";
 import { info } from "encore.dev/log";
 import { support, tenancy } from "~encore/clients";
 
@@ -367,14 +367,29 @@ export async function authorizeDesktopFrom(
   req: DesktopAuthorizeRequest,
   origin: string | undefined,
 ): Promise<DesktopAuthorizeResponse> {
-  if (a.actingFor) throw APIError.permissionDenied("not available in a support session");
+  if (a.actingFor)
+    throw coded.permissionDenied(
+      "identity_not_available_in_support_session",
+      "not available in a support session",
+    );
   if (a.method !== "session_cookie" || !a.sessionID)
     throw coded.unauthenticated("sign_in_required", "sign in on the web to continue");
   if (!(await desktopOriginAllowed(origin, a)))
-    throw APIError.permissionDenied("not available from this page");
-  await refuseOperator(a.userID, () => APIError.permissionDenied("not available for this account"));
+    throw coded.permissionDenied(
+      "identity_not_available_from_this_page",
+      "not available from this page",
+    );
+  await refuseOperator(a.userID, () =>
+    coded.permissionDenied(
+      "identity_not_available_for_this_account",
+      "not available for this account",
+    ),
+  );
   if (!STATE.test(req.state ?? "") || !CHALLENGE.test(req.codeChallenge ?? ""))
-    throw APIError.invalidArgument("the sign-in request is not valid; start again from the app");
+    throw coded.invalidArgument(
+      "identity_sign_in_request_is_not_valid_start",
+      "the sign-in request is not valid; start again from the app",
+    );
   const uid = fromPublicId("user", a.userID);
   await hit(signupAttempts, DESKTOP_AUTHORIZE_LIMIT, a.userID);
   const again = () => coded.unauthenticated("sign_in_required", "sign in again to continue");
@@ -420,7 +435,11 @@ interface DesktopExchangeResponse {
   expiresAt: string;
 }
 
-const refused = () => APIError.permissionDenied("that sign-in expired; start again from the app");
+const refused = () =>
+  coded.permissionDenied(
+    "identity_that_sign_in_expired_start_again_from",
+    "that sign-in expired; start again from the app",
+  );
 
 /**
  * The exchange itself, apart from the endpoint so tests can pass a user agent. The code is burnt
@@ -544,14 +563,26 @@ export const signOutDesktop = api(
   async (): Promise<{ ok: true }> =>
     guard(async () => {
       const a = caller();
-      if (a.actingFor) throw APIError.permissionDenied("not available in a support session");
-      if (!a.sessionID) throw APIError.failedPrecondition("only the desktop app signs out here");
+      if (a.actingFor)
+        throw coded.permissionDenied(
+          "identity_not_available_in_support_session",
+          "not available in a support session",
+        );
+      if (!a.sessionID)
+        throw coded.failedPrecondition(
+          "identity_only_desktop_app_signs_out_here",
+          "only the desktop app signs out here",
+        );
       const gone = await db.queryRow<{ id: string }>`
         DELETE FROM "session"
         WHERE id = ${a.sessionID} AND "userId" = ${fromPublicId("user", a.userID)}
           AND "client" = 'desktop'
         RETURNING id`;
-      if (!gone) throw APIError.failedPrecondition("only the desktop app signs out here");
+      if (!gone)
+        throw coded.failedPrecondition(
+          "identity_only_desktop_app_signs_out_here",
+          "only the desktop app signs out here",
+        );
       await audit(a, "revoked", gone.id);
       return { ok: true };
     }),

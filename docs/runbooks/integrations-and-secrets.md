@@ -34,6 +34,7 @@ openssl rand -base64 32 | encore secret set --type production <Name>
 | --- | --- | --- |
 | `BetterAuthSecret` | session/cookie signing | rotating signs everyone out |
 | `CloudflareApiToken` | tenancy registers verified academy custom domains with Cloudflare for SaaS (Custom Hostnames on the academorix.com zone only; ADR 0014 §7) | unset: domains stop at "DNS verified", no certificate |
+| `ContextDevApiKey` | tenancy reads an academy's public website brand (logo, colours, fonts) from context.dev for brand import (plan 2026-11-11 item 12; flag `branding.import.contextDev`, off everywhere). **Do not set until the owner signs `docs/policies/dpia-brand-import-context-dev.md`** and the endpoint paths are re-checked against docs.context.dev | unset: brand import answers "isn't set up yet" |
 | `CalendarTokenEncryptionKey` | encrypts Google/Microsoft calendar tokens at rest | rotating breaks stored connections (users reconnect) |
 | `FootbarTokenEncryptionKey` | encrypts Footbar OAuth tokens at rest | same |
 | `ProviderCredentialKey` | encrypts BYO SMS provider credentials (AES-256-GCM) | academies re-enter credentials |
@@ -44,7 +45,9 @@ openssl rand -base64 32 | encore secret set --type production <Name>
 | `LeadUnsubscribeSigningKey` | signs the one-click unsubscribe link in CRM marketing mail to leads (people service); unset outside local: the mail says "ask the academy" instead | links in mail already sent stop working |
 | `ShortLinkSigningKey` | signs marketing short-link codes (marketing service) | every issued short link and printed QR stops resolving |
 | `SitesRevalidateToken` | bearer token marketing sends to the academy-websites Worker (`apps/sites` `/api/revalidate`) when a site is published; the same value is the Worker secret `SITES_REVALIDATE_TOKEN` | unset: no purge, a publish shows within 60 s; rotate both places together |
+| `EdgeWorkerSharedSecret` | proof our own Workers (landing `apps/web`, academy sites `apps/sites`, console custom-host) send in `X-Academorix-Edge-Proof` so the API trusts the visitor IP they forward in `X-Forwarded-For`; the same value is the Worker secret `EDGE_WORKER_SHARED_SECRET` on each of those Workers (`bash tools/scripts/secrets/sync-edge-secret.sh <staging\|prod>` after `sync-to-encore.sh`) | empty or 32+ random characters only (shorter counts as unset); unset (interim, safe): no forwarded IP is trusted; requests from any Worker share one per-IP counter at 50 times the normal allowance (`WORKER_EGRESS_FACTOR`), so real traffic is not refused while per-tenant, per-email and global limits stay; rotate API and all three Workers together |
 | `FootbarWebhookPathToken` | secret path segment of the Footbar webhook URL | update the URL in Footbar too |
+| `SanityOpsToken` | the website service's content bridge (Ops > Website > Pages, Structure, Redirects) reads and publishes the site's pages in Sanity with it. An **Editor**-role API token for project `8h1qe8ww`, dataset `production`, named `Academorix Ops`: sanity.io/manage -> the project -> API -> Tokens -> Add API token. Put the value in Infisical first (`/services/backend`), then `bash tools/scripts/secrets/sync-to-encore.sh <infisical-env> <encore-types> SanityOpsToken`. Never set it directly with `encore secret set`; the value is set only by the owner, never in a file | unset: the Pages, Structure and Redirects screens answer "the content engine is not set up" (503 `website_content_unavailable`); the public site and the other Website screens are unaffected. Rotate: create a new token, update Infisical, sync, revoke the old one in Sanity |
 | `SeedKey` | guards the demo/seed endpoints | — |
 | `DemoAccountPassword` | password of the seeded demo accounts (also App Review demo login) | update the store review notes |
 | `BetterAuthApiKey` | internal API key for Better Auth admin calls | — |
@@ -101,6 +104,86 @@ Set in staging and prod; **not** in local/development (by design).
 3. Webhooks → Add endpoint `{API}/notifications/webhooks/resend`, events: delivered, bounced, complained,
    delivery_delayed → copy the **signing secret** → `ResendWebhookSecret` (set in staging and prod only).
 4. Verify: sign-up / password-reset email to yourself; the delivery log in the console updates from the webhook.
+
+### Email — Amazon SES (UAE sending): `SesAccessKeyId`, `SesSecretAccessKey`
+
+Why: with SES in the UAE region, all email is sent from inside the UAE (owner decision 2026-11-14; the only
+data leaving the UAE is card payments and AI processing). Resend stays the default in every environment until
+you do the steps below and flip the switch. Code: `services/platform/notifications/providers/ses.ts`,
+`ses-webhook.ts`. **Before anything: open the SES console and check that your chosen region is in the region
+list. This change assumes nothing about it.** `email.ses.region` defaults to `me-central-1`; if SES is not
+offered there, stop and ask which region to use. Never pick one without deciding the data question.
+
+1. **Verify the sending domain, with DKIM.** AWS console → region selector (top right: the chosen region) →
+   **Amazon SES** → **Configuration** → **Identities** → **Create identity** → *Domain* → `academorix.com`
+   (the From address is `notifications@academorix.com`) → tick **Easy DKIM** (RSA_2048_BIT) → **Create**.
+   Add the three CNAME records it shows in Cloudflare (DNS only, not proxied). Optionally set a custom MAIL FROM
+   domain (`bounce.academorix.com`, MX + SPF TXT). Wait until the identity says **Verified** and DKIM
+   **Successful**. Keep the existing DMARC record (`email-deliverability.md`).
+2. **Leave the sandbox.** SES → **Account dashboard** → **Request production access** → mail type
+   *Transactional*, website `https://academorix.com`, describe: sign-in links, session reminders, invoices,
+   opt-in marketing with one-click unsubscribe; bounces and complaints handled automatically. Until approved
+   SES only sends to verified addresses.
+3. **Configuration set + event destination (this is how bounces reach us).** SES → **Configuration** →
+   **Configuration sets** → **Create set** → name `academorix-<staging|prod>` → open it → **Event destinations**
+   → **Add destination** → events **Delivery, Bounce, Complaint** (and, for the marketing results, **Open** and **Click**: the webhook maps them to *opened* / *clicked* like Resend's) → destination **Amazon SNS** → create a topic
+   `academorix-ses-events-<env>` (Standard) in the same region. Note the **account id** (12 digits).
+4. **SNS topic.** SNS console (same region) → **Topics** → the topic → **Edit** → set **Signature version** to **2**
+   (SHA256) → Save. **Create subscription** → protocol **HTTPS** → endpoint `{API}/notifications/webhooks/ses`
+   (staging `https://staging.api.academorix.com/...`, prod `https://api.academorix.com/...`; the deployed
+   build must contain this endpoint first). The webhook confirms the subscription itself — but only after
+   `email.ses.accountId` is set (step 7); until then it answers 503 and SNS retries. Status turns **Confirmed**.
+5. **Least-privilege IAM user.** IAM → **Policies** → **Create policy** → JSON:
+   `{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Action":"ses:SendEmail","Resource":["arn:aws:ses:<region>:<account-id>:identity/academorix.com","arn:aws:ses:<region>:<account-id>:configuration-set/academorix-<env>"]}]}`
+   → name `academorix-ses-send-<env>`. IAM → **Users** → **Create user** `academorix-ses-<env>` (no console
+   access) → attach that policy → **Security credentials** → **Create access key** → *Application running
+   outside AWS* → copy both values once. (If you send from an address like `x@academorix.com`, SES also
+   checks the address identity; the domain identity covers it.)
+6. **Secrets.** Encore refuses to provision an environment while a declared secret has no value, so **create
+   both in every environment (`dev`, `staging`, `prod`, and the AWS ones) before the deploy of this change**.
+   Infisical → project `academorix-legacy` → environment → `/services/backend` → `SesAccessKeyId`,
+   `SesSecretAccessKey`. Until you do step 5, set each to the word `off` (the code treats `off` and an empty
+   value as "SES off"; the sync skips empty values, so use `off`). Then sync:
+   `bash tools/scripts/secrets/sync-to-encore.sh staging env=staging-aws SesAccessKeyId SesSecretAccessKey`
+   (production: `prod env=prod-aws`; the argument shapes are in `cloudflare-stream-setup.md` section 5).
+7. **The switch (the only one).** In `services/lib/env-config.ts` each of these has ONE line per Encore
+   environment name, so the AWS environments move on their own, apart from Encore Cloud's `staging` /
+   `production` (dev and previews follow `staging`). Per environment, set:
+   - `EMAIL_PROVIDER` → `"ses"` (default `"resend"`);
+   - `EMAIL_SES_CONFIGURATION_SET` → `academorix-<env>` (default `""`);
+   - `EMAIL_SES_ACCOUNT_ID` → the 12-digit account id (default `""` = the webhook answers 503);
+   - `EMAIL_SES_TOPIC` → the topic name `academorix-ses-events-<env>` (default `""` = any topic of the account;
+     set it, so no other topic of the account can talk to the webhook).
+   The lines, one per environment: `staging-aws`, `prod-aws`, `staging` (Encore Cloud), `production`
+   (Encore Cloud). Local and test always stay on Resend with nothing set. `EMAIL_SES_REGION` is the region.
+   Deploy.
+   Do staging first. The SNS subscription confirms on its own once the deploy is live (SNS → resend the
+   confirmation if it was refused earlier).
+8. **Test send.** Console → Settings → Branding → email → **Send test** (to a verified address while in the
+   sandbox), and a sign-in email to yourself. Check: it arrives with the academy name as sender; the reply
+   goes to the academy's reply-to; a marketing mail shows the unsubscribe button in Gmail; the delivery log
+   moves to *delivered* (the SNS event). Bounce test: send to `bounce@simulator.amazonses.com`, it must show
+   *bounced*, and `complaint@simulator.amazonses.com` must suppress the address for marketing.
+9. **Roll back to Resend.** Set that environment's `EMAIL_PROVIDER` line back to `"resend"` and deploy. The
+   Resend secrets and webhook stay in place the whole time, so nothing else changes. Mail that failed on SES
+   in the meantime is retried by the delivery log on the normal policy through whichever provider is configured.
+
+Behaviour to know: no automatic fallback — with `ses`, a send SES refuses (identity not verified, region
+without SES, key refused, sandbox) is a failed delivery with a code `ses:<CODE>:<aws error>` and an error in
+the logs, never a send through Resend (which is outside the UAE). SES has no idempotency key, so a retry after a
+lost answer can send a message twice. Static keys are what this change uses. The Encore runtime role (AWS
+environments, `me-central-1`) could sign instead of keys: add `ses:SendEmail` on the identity to the role the
+backend task runs as and read its credentials from the task role; that needs a code change in `ses.ts` (no key
+is read then), so for now the two secrets are the supported way. Rotate keys every 90 days: create the second
+key, sync, test, delete the old one.
+
+**Sentences for the owner and a lawyer once SES is live** (not changed in this work): the public website's
+privacy policy, terms and sub-processor table where they name **Resend** as the email processor and say where
+it processes email (replace or add: Amazon Web Services EMEA SARL, Amazon SES in the UAE region, subject to
+the region check at the top of the section); any sentence claiming email is "sent through" a US provider; the statement of
+what leaves the UAE (after SES: card payments and AI processing only; Resend remains named while it is a
+fallback by configuration); the retention wording for delivery and bounce data (AWS keeps SES account-level
+suppression-list entries until removed); the AWS DPA / data-processing terms reference.
 
 ## Sandbox academies — Stripe test mode: `StripeTestSecretKey`, `StripeTestWebhookSecret`, `StripeTestConnectWebhookSecret`
 A sandbox academy (row 20.28) takes payments against Stripe **test mode in every environment, production included**.
@@ -174,16 +257,80 @@ Google verification before going beyond 100 test users).
 | Name | Where to get it | Callback / webhook | Notes |
 | --- | --- | --- | --- |
 | `FootbarClientSecret` | Footbar partner portal (OAuth app) | redirect `{API}/integrations/footbar/callback`; webhook `{API}/integrations/footbar/webhook/<FootbarWebhookPathToken>` | guardian consent required before connecting |
+| `CloudflareStream` | Cloudflare dashboard → Stream (API token with Stream: Edit, a signing key, the customer code); built by `tools/scripts/secrets/cloudflare-stream-setup.sh` | none; clips upload straight to Cloudflare and playback is signed by the backend | community video (spec 055, ADR 0034). Empty or `off` = video off. Must exist in every environment before the community code deploys. Owner checklist, sync commands and the real-account smoke test: `docs/runbooks/cloudflare-stream-setup.md` |
+| Buffer API key (per academy, **not** an Encore secret) | the academy's own Buffer account → publish.buffer.com/settings/api → API key | none; `POST https://api.buffer.com` (GraphQL) | community sharing to social channels (spec 055 CD-22). Each academy's owner or admin pastes its own key in Console → Settings → Privacy → Community (`community.externalPublishing.buffer.token`, write-only settings secret sealed under the academy data key; never returned, logged or audited). Off unless `community.externalPublishing` is on. Text only. Local development and tests use the fake publisher and never reach Buffer |
 | `UaePassClientId` / `UaePassClientSecret` | UAE PASS onboarding team — staging pair after the SPA (16.1), production pair after the Go-Live form (16.8) | redirect `{API}/auth/oauth2/callback/uaepass` | staging pair in `--env staging` only, production pair in `--type production` only; either unset = provider off. Checklist: `docs/integrations/uae-pass-onboarding.md` §5 |
 | `IntercomIdentitySecret` | Intercom → Settings → Security → Messenger → Identity verification secret | — | signs `intercom_user_jwt`. **`IntercomToken` is a duplicate set on 2026-10-13 — delete it** after confirming nothing reads it (`git grep IntercomToken` → none) |
-| `AnthropicApiKey` | console.anthropic.com → API keys (the org was out of credits on 2026-10-13 — top up) | — | AI assistant |
-| `BedrockApiKey` | AWS → Bedrock → API keys (scoped to the region and models used) | — | alternative AI provider |
+| `AnthropicApiKey` | the Anthropic console, one key per environment — see [Academorix AI providers](#academorix-ai-providers--anthropicapikey-bedrockapikey) | — | Academorix AI on the Claude API (launch provider); empty = provider off. Setting the key turns nothing on: the platform switch `ai.engine` is on by default in staging and off in production (until the AI addendum is signed); an operator turns it on in production in the operator app → Flags → `ai.engine` (global override, reason required, audited) |
+| `BedrockApiKey` | a Bedrock long-term API key, eu-north-1 — see [Academorix AI providers](#academorix-ai-providers--anthropicapikey-bedrockapikey) | — | Academorix AI on Amazon Bedrock (Z.ai GLM-5 only); empty = provider off; also gated by `ai.engine` and `ai.provider.bedrock` |
 | `ExpoAccessToken` | expo.dev → Account → Access tokens (robot user preferred) | — | server-side push via Expo |
-| `WebPushVapidPrivateKey` | generate locally: `npx web-push generate-vapid-keys` — the **private** key goes here; the **public** key goes in the console build as `VITE_WEB_PUSH_PUBLIC_KEY` (not secret) | — | browser push to the console PWA (row 11.17); unset = web devices skipped, Expo unaffected. Rotating it invalidates every browser subscription |
+| `WebPushVapidPrivateKey` | generate locally: `npx web-push generate-vapid-keys` — the **private** key goes here; the **public** key goes in the console build as `VITE_WEB_PUSH_PUBLIC_KEY` (not secret; set it as a GitHub Environment secret of that name per environment, read by `frontends.yml`) | — | browser push to the console PWA (row 11.17); unset = web devices skipped, Expo unaffected. Rotating it invalidates every browser subscription |
 | `ScanAwsAccessKeyId` / `ScanAwsSecretAccessKey` | AWS IAM user with only the file-scanning permissions | — | staging + prod only; prefer short-lived credentials later |
 | `OcrAwsAccessKeyId` / `OcrAwsSecretAccessKey` | AWS IAM user (eu-west-1) allowed only `textract:AnalyzeID`, `textract:AnalyzeExpense`, `textract:AnalyzeDocument` | — | document scanning (row 12.13, ADR 0024); unset = scans fail "not configured"; staging + prod only |
-| `SentryDsn` | sentry.io → project → Client keys (DSN) | — | not really secret, set in staging + prod |
+| `ChatwootIdentityValidationToken` | Chatwoot (`support.academorix.com`) → Settings → Inboxes → website inbox → Configuration → Identity validation (HMAC token) | — | signs the Chatwoot `identifier_hash`; empty = no Chatwoot widget. Used only while `support.chat.provider` is `chatwoot` (`docs/runbooks/ops-integrations-uae.md`) |
+| `TwentyApiKey` / `TwentyBaseUrl` | Twenty (`crm.academorix.com`) → Settings → APIs & Webhooks → API key; the base URL is `https://crm.academorix.com` | — | website leads → Twenty (marketing `crm-twenty.ts`); either empty = nothing stored or sent. Also needs the flag `marketing.crm.twenty`. `--live` check reads one person |
+| `SentryDsn` | not read by any service (the backend has no error-reporting SDK) | — | the apps' DSNs are build values (`EXPO_PUBLIC_SENTRY_DSN`, `VITE_SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN`), pointed at GlitchTip by `docs/runbooks/glitchtip-errors.md` |
 | `CloudflareCustomHostnameToken` | Cloudflare → My Profile → API Tokens → custom token: Zone → **SSL and Certificates: Edit** + **Custom Hostnames: Edit** on the `academorix.com` zone only | — | **not set anywhere yet**; arrives with the settings lane (academy custom domains) |
+
+## Academorix AI providers — `AnthropicApiKey`, `BedrockApiKey`
+
+Owner decision 2026-11-12: exactly two providers. The Claude API through the plain Vercel AI SDK
+(`@ai-sdk/anthropic`, no AI Gateway), and Z.ai GLM-5 (`zai.glm-5`) on Amazon Bedrock in eu-north-1
+through the Converse API (`@ai-sdk/amazon-bedrock`, the key sent as the bearer token). The backend
+reads both only through `readAppSecret()` (`services/platform/ai/config.ts`). **An empty value
+means that provider is off**: calls answer "not configured" and Settings → AI names the secret.
+
+**Where the values come from**
+
+- `AnthropicApiKey`: console.anthropic.com → **API keys** → *Create key*, **one key per
+  environment**, named `academorix-dev`, `academorix-staging` and `academorix-prod`. Then
+  console.anthropic.com → **Billing** → top up credits (the org ran out on 2026-10-13; with no
+  credit every call fails and Settings → AI says "no credit left").
+- `BedrockApiKey`: a Bedrock **long-term API key** on a dedicated IAM user `academorix-bedrock` in
+  AWS account `393764321955`, allowed only to call `zai.glm-5` in `eu-north-1`: `bedrock:InvokeModel`
+  (what Converse uses) and `bedrock:InvokeModelWithResponseStream` (what ConverseStream, the
+  streamed path, uses) on `arn:aws:bedrock:eu-north-1::foundation-model/zai.glm-5`, plus
+  `bedrock:CallWithBearerToken` with `bedrock:bearerTokenType` = `LONG_TERM` (what lets an API key
+  be used at all; AWS: docs.aws.amazon.com/bedrock/latest/userguide/api-keys-permissions.html).
+  Nothing else. AWS console → Region **Europe (Stockholm) eu-north-1** → Amazon Bedrock →
+  **Model catalog** → *Z.ai GLM-5* → request or confirm access and accept the end-user licence if
+  asked (Apache-2.0, <https://github.com/zai-org/GLM-5/blob/main/LICENSE>) → Amazon Bedrock →
+  **API keys** → *Generate long-term API key* for `academorix-bedrock`, expiry **90 days**. Write
+  the expiry date in the Infisical comment for the key; rotate before it.
+
+**Where they are stored:** Infisical, project `academorix-legacy`, folder `/services/backend`,
+environments `dev`, `staging` and `prod` — the exact names above, one value per environment.
+
+**How they reach Encore:** the owner runs `tools/scripts/secrets/sync-to-encore.sh <env> ...` (per
+the project secrets standard; see the top of this runbook). No `encore secret set` by hand.
+
+**Switching providers (operator flags, global, read per call — no deploy):**
+
+| Flag | Default | What it does |
+| --- | --- | --- |
+| `ai.provider.bedrock` | off | Bedrock allowed at all. Off: Bedrock is hidden and refused everywhere |
+| `ai.provider.default` | `anthropic` | The provider for academies on "Platform default" (`anthropic` \| `bedrock`; `bedrock` only while the flag above is on) |
+| `ai.provider.byCapability` | empty | JSON of capability → provider, e.g. `{"assistant.web":"anthropic"}`; beats the academy's choice |
+| `ai.bedrock.model` | `zai.glm-5` | Locked: anything else is refused |
+| `ai.bedrock.smallModel` | empty (= GLM-5) | Locked to GLM-5: anything else is refused |
+| `ai.bedrock.region` | `eu-north-1` | Locked: anything else is refused |
+| `ai.engine` | on | The kill switch for both providers |
+
+To move the platform to Bedrock: set `BedrockApiKey`, sync it, turn `ai.provider.bedrock` on, then
+set `ai.provider.default` to `bedrock`. Back: set it to `anthropic` (or turn `ai.provider.bedrock`
+off). Web search, image understanding and prompt caching are the Claude API's only.
+
+**Check a key works (the owner, by hand, never CI):** after `pnpm install`,
+
+```bash
+infisical run --env=dev --path=/services/backend -- pnpm --filter @academorix/backend ai:live -- --provider anthropic
+infisical run --env=dev --path=/services/backend -- pnpm --filter @academorix/backend ai:live -- --provider bedrock
+```
+
+It runs one plain question, one tool-using question and the safeguarding eval cases against the
+real provider, and prints only pass / fail and token counts. It refuses to run without the key, in
+CI or under a test runner. In a deployed environment, a Platform Operator can also use
+`POST /ai/operator/check-models` (Settings → AI then shows "Ready" or what is wrong).
 
 ## Gaps to close
 

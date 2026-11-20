@@ -39,6 +39,29 @@ export function ratchet(budget, version, date) {
   };
 }
 
+/**
+ * The budget in force on `date`: a `temporary` block (owner-approved, with an end date) holds its limits
+ * until that date, then its `restore` values apply again. Extending it means changing `until`.
+ */
+export function effective(budget, date) {
+  const t = budget.temporary;
+  if (!t) return budget;
+  // Fail closed: a temporary block that cannot say when it ends or what comes back must not keep the raised budget.
+  const real = (d) => {
+    if (typeof d !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return false;
+    const t = new Date(`${d}T00:00:00Z`);
+    // Round trip: Date.parse accepts a day that does not exist (2026-02-30 becomes 2 March).
+    return !Number.isNaN(t.getTime()) && t.toISOString().slice(0, 10) === d;
+  };
+  const num = (v) => typeof v === "number" && Number.isFinite(v) && v > 0;
+  if (!real(t.until) || !num(t.restore?.initialGzip) || !num(t.restore?.totalGzip))
+    throw new Error(
+      "temporary budget: `until` must be a YYYY-MM-DD date and `restore` must hold numeric initialGzip and totalGzip",
+    );
+  if (date <= t.until) return budget;
+  return { ...budget, ...t.restore };
+}
+
 /** The budget locked to a measured initial size (only ever lowers it). */
 export function lock(budget, measuredInitialGzip, date) {
   const initialGzip = Math.ceil(measuredInitialGzip / 1024) * 1024; // round up to whole KiB
@@ -84,16 +107,17 @@ function measure() {
 
 function main() {
   const kib = (n) => `${(n / 1024).toFixed(1)} KiB`;
-  const BUDGET = JSON.parse(readFileSync(budgetFile, "utf8"));
+  const STORED = JSON.parse(readFileSync(budgetFile, "utf8"));
+  const BUDGET = effective(STORED, today());
 
   if (process.argv.includes("--ratchet")) {
     const pkg = JSON.parse(readFileSync(join(root, "apps", "console", "package.json"), "utf8"));
-    const next = ratchet(BUDGET, pkg.version, today());
-    if (next === BUDGET) console.log(`console ${pkg.version}: budget unchanged.`);
+    const next = ratchet(STORED, pkg.version, today());
+    if (next === STORED) console.log(`console ${pkg.version}: budget unchanged.`);
     else {
       save(next);
       console.log(
-        `console ${pkg.version}: initial budget ${kib(BUDGET.initialGzip)} -> ${kib(next.initialGzip)}`,
+        `console ${pkg.version}: initial budget ${kib(STORED.initialGzip)} -> ${kib(next.initialGzip)}`,
       );
     }
     return 0;
@@ -115,8 +139,8 @@ function main() {
       console.error("found no entry assets in dist/index.html");
       return 1;
     }
-    const next = lock(BUDGET, m.initialGzip, today());
-    if (next !== BUDGET) save(next);
+    const next = lock(STORED, m.initialGzip, today());
+    if (next !== STORED) save(next);
     console.log(`initial budget: ${kib(next.initialGzip)}`);
     return 0;
   }

@@ -1,11 +1,4 @@
-import {
-  BOARD_SHAPE,
-  REMOTE,
-  isEmptyDoc,
-  readJson,
-  writeJson,
-  type DocSessionState,
-} from "@academorix/collaboration";
+import { REMOTE, type AiAwareWire, type DocSessionState } from "@academorix/collaboration";
 import { useLiveDoc } from "@academorix/api/react";
 import type { BoardContent } from "@academorix/domain";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -13,6 +6,16 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { participantColour } from "@/components/dashboard/presence/presence-avatars";
 
 import type { RemotePeer } from "../board-canvas";
+import { LiveBoardSync } from "./live-board-sync";
+
+/** Another member's AI on the board (ADR 0039): whose it is, its cursor, what it drafts on. */
+export interface RemoteAi {
+  key: string;
+  /** The member's display name ("Academorix AI for <name>"). */
+  name: string;
+  cursor: { x: number; y: number } | null;
+  drafting: readonly string[];
+}
 
 /*
  * Live Boards (spec 047 Phase 2) for the board editor: keeps the editor's plain `BoardContent`
@@ -29,8 +32,6 @@ import type { RemotePeer } from "../board-canvas";
  * Remote cursors and selections come from the session's awareness, in the peer's colour.
  */
 
-const BATCH_MS = 50;
-
 export interface LiveBoard {
   /** Live mode is on and the session exists (even while reconnecting). */
   active: boolean;
@@ -40,6 +41,10 @@ export interface LiveBoard {
   setAwareness(cursor: { x: number; y: number } | null, selection: readonly string[]): void;
   /** Ids unique to this client in live mode, so two concurrent adds never share a key. */
   idPrefix(prefix: string): string;
+  /** Other members' AI cursors (ADR 0039; the server drops them while the flag is off). */
+  peersAi: RemoteAi[];
+  /** Share this member's AI cursor + drafting ids; null removes it (Stop). */
+  setAiAwareness(ai: AiAwareWire | null): void;
 }
 
 export function useLiveBoard({
@@ -47,62 +52,63 @@ export function useLiveBoard({
   enabled,
   present,
   replacePresent,
+  onRemoteChange,
 }: {
   boardId: string;
   enabled: boolean;
   present: BoardContent;
   replacePresent(next: BoardContent): void;
+  /**
+   * After a remote update: the merged board and who sent it (looked up from the update's `from`
+   * peer key; null = someone the editor can't name). The AI draft layer marks drafts with it.
+   */
+  onRemoteChange?(next: BoardContent, byName: string | null): void;
 }): LiveBoard {
+  const onRemoteRef = useRef(onRemoteChange);
+  onRemoteRef.current = onRemoteChange;
   const { session, state } = useLiveDoc(boardId, enabled);
-  const lastSynced = useRef<BoardContent | null>(null);
+  // The binding (live-board-sync.ts) remembers the board as loaded: edits made before the first
+  // sync are written into the document then, instead of being replaced by it.
+  const [sync] = useState(() => new LiveBoardSync(present));
   const presentRef = useRef(present);
   presentRef.current = present;
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [tag] = useState(() => Math.random().toString(36).slice(2, 6));
   const synced = !!state?.synced;
+  const cursorRef = useRef<{ x: number; y: number } | null>(null);
+  const selectionRef = useRef<readonly string[]>([]);
   const canEdit = !!state?.canEdit;
 
+  // flush (and pull) drop the queued batch themselves (live-board-sync.ts).
   const flush = useCallback(() => {
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = null;
-    if (!session || !lastSynced.current) return;
-    const next = presentRef.current;
-    if (next === lastSynced.current) return;
-    writeJson(session.doc, BOARD_SHAPE, lastSynced.current, next, "local");
-    lastSynced.current = next;
-  }, [session]);
+    if (session) sync.flush(session.doc, presentRef.current);
+  }, [session, sync]);
 
   // doc → editor: first sync, then every remote update.
   useEffect(() => {
     if (!session || !synced) return;
-    const pull = () => {
-      if (isEmptyDoc(session.doc)) return;
-      if (canEdit) flush();
-      const next = readJson<BoardContent>(session.doc, BOARD_SHAPE);
-      lastSynced.current = next;
+    const pull = (byName?: string | null) => {
+      const next = sync.pull(session.doc, presentRef.current, canEdit);
+      if (!next) return;
       replacePresent(next);
+      if (byName !== undefined) onRemoteRef.current?.(next, byName);
     };
     pull();
     const onUpdate = (_u: Uint8Array, origin: unknown) => {
-      if (origin === REMOTE) pull();
+      // `remoteFrom` is set while the relayed update is being applied (ADR 0039).
+      if (origin === REMOTE) pull(session.peerName(session.remoteFrom));
     };
     session.doc.on("update", onUpdate);
     return () => session.doc.off("update", onUpdate);
     // replacePresent is a stable setter wrapper from the editor
-  }, [session, synced, canEdit, flush, replacePresent]);
+  }, [session, synced, canEdit, sync, replacePresent]);
 
   // editor → doc, batched.
   useEffect(() => {
-    if (!session || !synced || !canEdit || present === lastSynced.current) return;
-    if (!timer.current) timer.current = setTimeout(flush, BATCH_MS);
-  }, [present, session, synced, canEdit, flush]);
+    if (!session || !synced || !canEdit || sync.inSync(present)) return;
+    sync.schedule(flush);
+  }, [present, session, synced, canEdit, sync, flush]);
 
-  useEffect(
-    () => () => {
-      if (timer.current) clearTimeout(timer.current);
-    },
-    [],
-  );
+  useEffect(() => () => sync.cancel(), [sync]);
 
   const peers = useMemo<RemotePeer[]>(
     () =>
@@ -116,11 +122,32 @@ export function useLiveBoard({
     [state?.peers],
   );
 
+  const peersAi = useMemo<RemoteAi[]>(
+    () =>
+      (state?.peers ?? [])
+        .filter((p) => p.ai)
+        .map((p) => ({
+          key: p.key,
+          name: p.name,
+          cursor: p.ai!.cursor,
+          drafting: p.ai!.drafting,
+        })),
+    [state?.peers],
+  );
+
   return {
     active: !!session,
     state,
     peers,
-    setAwareness: (cursor, selection) => session?.setAwareness(cursor, [...selection]),
+    setAwareness: (cursor, selection) => {
+      cursorRef.current = cursor;
+      selectionRef.current = selection;
+      session?.setAwareness(cursor, [...selection]);
+    },
     idPrefix: (prefix) => (session ? `${prefix}${tag}-` : prefix),
+    peersAi,
+    setAiAwareness: (ai) => {
+      session?.setAwareness(cursorRef.current, [...selectionRef.current], ai);
+    },
   };
 }

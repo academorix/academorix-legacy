@@ -1,8 +1,14 @@
 import { Service } from "encore.dev/service";
 
 import { impersonationGuard } from "../../lib/impersonation";
-import { humanOnly, readOnlyGuard } from "../../lib/read-only";
+import {
+  humanOnly,
+  readOnlyAuthExposed,
+  readOnlyAuthInternal,
+  readOnlyGuard,
+} from "../../lib/read-only";
 import { supportRecorder } from "./support-recorder";
+import { principalGuard } from "../../lib/principal-guard";
 
 /**
  * medical — special-category data in its own database: the medical card, the profile extension
@@ -13,5 +19,12 @@ import { supportRecorder } from "./support-recorder";
  * `medical-accessed`); status changes publish `medical-status-changed`.
  */
 export default new Service("medical", {
-  middlewares: [humanOnly, readOnlyGuard, impersonationGuard(supportRecorder)],
+  middlewares: [
+    principalGuard,
+    readOnlyAuthExposed,
+    readOnlyAuthInternal,
+    humanOnly,
+    readOnlyGuard,
+    impersonationGuard(supportRecorder),
+  ],
 });

@@ -154,11 +154,13 @@ touch Cloudflare, Encore Cloud, Sanity and EAS for real, so locally they are dry
    Routes edit, DNS edit on the `academorix.com` zone) into Infisical `/ci` as `CLOUDFLARE_API_TOKEN`,
    with `CLOUDFLARE_ACCOUNT_ID=8c6048c0174bc3ae148c88792e7db5a9`, in both `staging` and `prod`. The
    `academorix.com` zone must be on that account (custom domains create their DNS records on first deploy).
-3. **Infisical machine identity** for GitHub OIDC (trusting `repo:figentra/academorix:*`, read on `/ci`);
+3. **Infisical machine identity** for GitHub OIDC (trusting `repo:academorix@298895523/academorix-legacy@1394036842:*`, read on `/ci`);
    set the repository variables `INFISICAL_IDENTITY_ID` and `INFISICAL_PROJECT_SLUG` (and `TURBO_TEAM`).
    Optional: `SANITY_DEPLOY_TOKEN` in `/ci` to enable Studio deploys.
-4. **GitHub Environment `production`** with a required reviewer (and `mobile-production` for EAS). The
-   `staging` environment is created automatically; leave it without reviewers.
+4. **GitHub Environment `production`** (and `mobile-production` for EAS), deployment branches `main` only.
+   Required reviewers need GitHub Enterprise on a private repository, so the human gate is the approval
+   issue instead: set the repository variable `PRODUCTION_APPROVERS` (`docs/runbooks/ci.md` "Production
+   approval"). The `staging` environment is created automatically; leave it without reviewers.
 5. First staging deploy creates the staging Workers; run `deploy-staging` once (`workflow_dispatch`) before
    relying on PR preview versions, which upload to those Workers.
 6. Landing Worker secrets (`SANITY_API_READ_TOKEN`, `SANITY_REVALIDATE_SECRET`) per Worker, including

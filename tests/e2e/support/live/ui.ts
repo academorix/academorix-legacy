@@ -1,5 +1,7 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
+import { openList } from "../ui";
+
 /*
  * UI helpers for the live journeys. Role-based locators only; every wait is an expectation on
  * something the user can see, so nothing here sleeps.
@@ -33,7 +35,8 @@ export async function openConsole(page: Page, path: string): Promise<void> {
 export async function pick(page: Page, trigger: Locator, option: string | RegExp): Promise<void> {
   let attempt = 0;
   await expect(async () => {
-    const listbox = page.getByRole("listbox").last();
+    // The popover's list only, never the form's hidden <select multiple> (see `openList`).
+    const listbox = openList(page).last();
     if (!(await listbox.isVisible())) {
       if (attempt++ % 2 === 0) {
         await trigger.focus();
@@ -41,7 +44,7 @@ export async function pick(page: Page, trigger: Locator, option: string | RegExp
       } else await trigger.click();
     }
     await listbox.getByRole("option", { name: option }).first().click({ timeout: 2_000 });
-    await expect(page.getByRole("listbox")).toHaveCount(0, { timeout: 2_000 });
+    await expect(openList(page)).toHaveCount(0, { timeout: 2_000 });
   }).toPass({ timeout: 15_000 });
 }
 
@@ -95,4 +98,40 @@ export async function commitFlow(flow: Locator): Promise<void> {
   const button = flow.getByRole("button", { name: label ?? "", exact: true });
   await expect(button).toBeEnabled();
   await button.click();
+}
+
+/**
+ * Press "Choose <plan>" on Settings → Plan and say what happened. Where the local backend runs
+ * the fake billing provider (no Stripe key) the plan is taken at once ("You're on <plan> now");
+ * with a Stripe test key the console sends the founder to Stripe Checkout, which is answered
+ * here with a stub page (the journey never drives Stripe's own page). The caller waits for the
+ * page's `GET /tenancy/billing` first (`billingLoaded`): pressed before it answers, the page
+ * takes the no-billing path and a Stripe backend refuses it.
+ */
+export function billingLoaded(page: Page): Promise<unknown> {
+  return page
+    .waitForResponse(
+      (r) => r.request().method() === "GET" && new URL(r.url()).pathname === "/tenancy/billing",
+      { timeout: 15_000 },
+    )
+    .catch(() => undefined); // already in the page's cache from an earlier screen
+}
+
+/** Press "Choose <plan>" (see `billingLoaded`); "chosen" at once, or "checkout" on Stripe. */
+export async function choosePlan(page: Page, plan: string): Promise<"chosen" | "checkout"> {
+  await page.route(/^https:\/\/checkout\.stripe\.com\//, (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "text/html",
+      body: "<title>Stripe Checkout (stub)</title>",
+    }),
+  );
+  await page.getByRole("button", { name: `Choose ${plan}` }).click();
+  const chosen = page.getByText(new RegExp(`You're on ${plan} now`));
+  return Promise.any([
+    chosen.waitFor({ timeout: 20_000 }).then(() => "chosen" as const),
+    page
+      .waitForURL(/^https:\/\/checkout\.stripe\.com\//, { timeout: 20_000 })
+      .then(() => "checkout" as const),
+  ]);
 }

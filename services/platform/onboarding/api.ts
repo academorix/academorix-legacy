@@ -7,12 +7,12 @@ import {
   type JourneyId,
 } from "@academorix/domain";
 import { withTenant } from "@academorix/db";
-import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { api, type Header, type Query } from "encore.dev/api";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { coded, guard } from "../../lib/errors";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
 import { JourneyRunRow } from "./entities";
 import { getOrm } from "./orm";
@@ -63,10 +63,16 @@ export const startOnboardingRun = api(
   async (req: StartRequest): Promise<JourneyRunWire> =>
     guard(async () => {
       const a = tenantCaller();
-      if (!isJourneyId(req.journey)) throw APIError.invalidArgument("unknown journey");
+      if (!isJourneyId(req.journey))
+        throw coded.invalidArgument("onboarding_unknown_journey", "unknown journey");
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: `startOnboardingRun:${a.userID}`, key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: `startOnboardingRun:${a.userID}`,
+          key: req.idempotencyKey,
+        },
         () => startRun(a, req.journey),
       );
     }),
@@ -94,12 +100,21 @@ export const saveOnboardingDraft = api(
       const a = tenantCaller();
       assertSafeAnswers(req.answers);
       const at = Date.parse(req.updatedAt);
-      if (Number.isNaN(at)) throw APIError.invalidArgument("updatedAt must be an ISO time");
+      if (Number.isNaN(at))
+        throw coded.invalidArgument(
+          "onboarding_updatedat_must_be_iso_time",
+          "updatedAt must be an ISO time",
+        );
       // A clock far ahead would pin a draft forever: clamp to now.
       const updatedAt = new Date(Math.min(at, Date.now() + 60_000)).toISOString();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: `saveOnboardingDraft:${req.runId}`, key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: `saveOnboardingDraft:${req.runId}`,
+          key: req.idempotencyKey,
+        },
         async () =>
           (
             await mutateRun(a, req.runId, (row) =>
@@ -134,7 +149,12 @@ export const completeOnboardingStep = api(
       assertSafeAnswers(req.answers);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: `completeOnboardingStep:${req.runId}`, key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: `completeOnboardingStep:${req.runId}`,
+          key: req.idempotencyKey,
+        },
         async () =>
           (
             await mutateRun(a, req.runId, (row) =>
@@ -161,7 +181,12 @@ export const skipOnboardingStep = api(
       const a = tenantCaller();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: `skipOnboardingStep:${req.runId}`, key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: `skipOnboardingStep:${req.runId}`,
+          key: req.idempotencyKey,
+        },
         async () =>
           (
             await mutateRun(a, req.runId, (row) =>
@@ -186,7 +211,12 @@ export const finishOnboardingLater = api(
       const a = tenantCaller();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: `finishOnboardingLater:${req.runId}`, key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: `finishOnboardingLater:${req.runId}`,
+          key: req.idempotencyKey,
+        },
         async () =>
           (await mutateRun(a, req.runId, (row) => applyAction(row, { kind: "finish_later" }))).wire,
       );
@@ -210,7 +240,12 @@ export const saveOnboardingPosition = api(
       const a = tenantCaller();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: `saveOnboardingPosition:${req.runId}`, key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: `saveOnboardingPosition:${req.runId}`,
+          key: req.idempotencyKey,
+        },
         () => savePosition(a, req.runId, req.step),
       );
     }),
@@ -362,9 +397,11 @@ export const onboardingAnalytics = api(
   async (req: AnalyticsRequest): Promise<JourneyFunnelWire> =>
     guard(async () => {
       const a = tenantCaller();
-      if (!isJourneyId(req.journey)) throw APIError.invalidArgument("unknown journey");
+      if (!isJourneyId(req.journey))
+        throw coded.invalidArgument("onboarding_unknown_journey", "unknown journey");
       if (!can(a, "settings.tenant.edit", null))
-        throw APIError.permissionDenied(
+        throw coded.permissionDenied(
+          "onboarding_only_academy_owner_or_admin_sees",
           "Only the academy's owner or an admin sees onboarding analytics",
         );
       const journey = req.journey;

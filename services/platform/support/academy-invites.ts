@@ -4,11 +4,9 @@ import { notifications, tenancy } from "~encore/clients";
 import { emailLocale, renderEmail, type EmailLocale } from "@academorix/emails";
 
 import type { AuthData } from "../../lib/auth-data";
-import { caller } from "../../lib/authz";
 import { envConfig } from "../../lib/env-config";
-import { guard } from "../../lib/errors";
-import { requireOperatorFlag } from "./policy";
-import { rosterOf } from "./operator";
+import { coded, guard } from "../../lib/errors";
+import { operatorWith } from "./authority";
 import { logOperatorAction } from "./trail";
 
 /*
@@ -35,13 +33,11 @@ export interface AcademyInviteWire {
   status: "open" | "redeemed" | "revoked" | "expired";
 }
 
-async function gate(): Promise<AuthData> {
-  const a = caller();
-  requireOperatorFlag(a);
-  const roster = await rosterOf(a.userID);
-  if (!roster?.capabilities.includes("support")) throw APIError.notFound("not found");
-  return a;
-}
+/**
+ * `support` on the roster; issuing an invite (an academy can be founded from it, possibly at a
+ * founding price) and freeing an offer place also need a fresh second factor.
+ */
+const gate = (stepUp = false): Promise<AuthData> => operatorWith("support", { stepUp });
 
 /**
  * L13 review (finding 3): an invite that carries a founding offer is a price grant, so it lands in
@@ -138,11 +134,12 @@ export const issueAcademyInvite = api(
     req: IssueInviteRequest,
   ): Promise<{ invite: AcademyInviteWire; code: string; emailSent: boolean }> =>
     guard(async () => {
-      const a = await gate();
+      const a = await gate(true);
       const operatorId = a.userID;
       // The founder gets their account from this address (invite-only sign-up), so it is required.
       if (!req.email || !req.email.trim())
-        throw APIError.invalidArgument(
+        throw coded.invalidArgument(
+          "support_enter_founder_email_address_their_account",
           "Enter the founder's email address: their account is created from it and they sign in with a link to it",
         );
       const r = await tenancy.opsIssueAcademyInvite({
@@ -166,6 +163,19 @@ export const issueAcademyInvite = api(
           "The invitation could not be recorded, so it was not issued. Try again in a moment.",
         );
       }
+      // Every invite is in the operator trail (an offer invite is recorded above, before this).
+      if (!r.invite.offer)
+        await logOperatorAction(
+          a,
+          null,
+          "academy_invite.issued",
+          `Academy invite ${r.invite.id} issued`,
+        ).catch((e: unknown) =>
+          warn("support: academy invite not written to the operator trail", {
+            invite: r.invite.id,
+            error: e instanceof Error ? e.constructor.name : "error",
+          }),
+        );
       const emailSent = await emailAcademyInvite(r.invite, r.code, req.language);
       info("support: operator issued an academy invite", {
         operator: operatorId,
@@ -192,6 +202,13 @@ export const revokeAcademyInvite = api(
           "academy_invite.offer_revoked",
           `Academy invite ${req.id} with the ${r.offer} founding offer revoked`,
         );
+      else if (r.revoked)
+        await logOperatorAction(
+          a,
+          null,
+          "academy_invite.revoked",
+          `Academy invite ${req.id} revoked`,
+        );
       info("support: operator revoked an academy invite", { operator: operatorId, invite: req.id });
       return { revoked: r.revoked };
     }),
@@ -212,10 +229,13 @@ export const releaseFoundingOfferPlace = api(
   },
   async (req: { id: string; reason: string }): Promise<{ released: boolean }> =>
     guard(async () => {
-      const a = await gate();
+      const a = await gate(true);
       const reason = (req.reason ?? "").trim();
       if (reason.length < 10 || reason.length > 500)
-        throw APIError.invalidArgument("Give a reason of 10 to 500 characters");
+        throw coded.invalidArgument(
+          "support_give_reason_of_10_to_500_characters",
+          "Give a reason of 10 to 500 characters",
+        );
       const r = await tenancy.opsReleaseOrphanGrant({ inviteId: req.id });
       if (r.released)
         await logOperatorAction(

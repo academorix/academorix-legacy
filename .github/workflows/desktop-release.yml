@@ -4,7 +4,8 @@
 # updater's feed to our own download host: the Cloudflare R2 bucket `academorix-downloads`, served
 # at https://downloads.academorix.com (owner decision 2026-11-11; not GitHub Releases).
 #
-#   production: push a tag `desktop-v<version>` (or dispatch with channel=production) →
+#   production: push a tag `desktop-v<version>` (or dispatch with channel=production) → the owner's
+#               /approve on the approval issue (approve-production.yml) → build → publish to
 #               /releases/<version>/…, the stable addresses (/mac/Academorix.dmg,
 #               /windows/Academorix-setup.exe), /updates/latest.json and /release.json.
 #   staging:    dispatch with channel=staging → the same shape under /staging/;
@@ -57,7 +58,24 @@ permissions:
   contents: read
 
 jobs:
+  # Production only: the owner's /approve before production signing keys are used or anything is
+  # published (docs/runbooks/ci.md "Production approval"). Staging never waits.
+  approve-production:
+    name: approve production
+    if: (inputs.channel || 'production') == 'production'
+    uses: ./.github/workflows/approve-production.yml
+    permissions:
+      contents: read
+      issues: write
+    with:
+      what: desktop ${{ github.ref_name }} → downloads.academorix.com
+
   build:
+    needs: [approve-production]
+    # Staging: approve-production is skipped, hence !cancelled(). Production: it must have succeeded.
+    if: >-
+      !cancelled() &&
+      ((inputs.channel || 'production') != 'production' || needs.approve-production.result == 'success')
     strategy:
       fail-fast: false
       matrix:
@@ -103,7 +121,7 @@ jobs:
       VITE_POSTHOG_KEY: ${{ vars.VITE_POSTHOG_KEY }}
       VITE_POSTHOG_HOST: ${{ vars.VITE_POSTHOG_HOST }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/vault-secrets
         with:
           identity-id: ${{ vars.INFISICAL_IDENTITY_ID }}
@@ -228,7 +246,7 @@ jobs:
           '
           ls -la desktop-out
       - if: steps.guard.outputs.ok == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: desktop-${{ matrix.sums }}
           path: desktop-out
@@ -237,8 +255,10 @@ jobs:
 
   # Runs only when every OS built (and, for production, the Mac build passed its signature check).
   publish:
-    needs: build
-    if: needs.build.outputs.built == 'true'
+    needs: [approve-production, build]
+    if: >-
+      !cancelled() && needs.build.result == 'success' && needs.build.outputs.built == 'true' &&
+      ((inputs.channel || 'production') != 'production' || needs.approve-production.result == 'success')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: ${{ (inputs.channel || 'production') == 'production' && 'desktop-production' || 'desktop-staging' }}
@@ -258,8 +278,8 @@ jobs:
       AWS_REQUEST_CHECKSUM_CALCULATION: when_required
       AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
       - name: The download host's credentials are set
@@ -270,7 +290,7 @@ jobs:
           [ -n "$AWS_ACCESS_KEY_ID" ] || missing="$missing R2_DOWNLOADS_ACCESS_KEY_ID"
           [ -n "$AWS_SECRET_ACCESS_KEY" ] || missing="$missing R2_DOWNLOADS_SECRET_ACCESS_KEY"
           [ -z "$missing" ] || { echo "::error::desktop release cannot be published; missing:$missing (a human sets them)."; exit 1; }
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: desktop-*
           path: artifacts

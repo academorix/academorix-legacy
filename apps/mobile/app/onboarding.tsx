@@ -30,7 +30,14 @@ import { Button, ListGroup, Switch } from "heroui-native";
 import { Segment } from "heroui-native-pro";
 import { Fingerprint, KeyRound, Lock } from "lucide-react-native";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AccessibilityInfo, findNodeHandle, ScrollView, Text, View } from "react-native";
+import {
+  AccessibilityInfo,
+  findNodeHandle,
+  ScrollView,
+  Text,
+  View,
+  type ViewInstance,
+} from "react-native";
 import { SafeAreaView } from "@/components/ui/styled";
 import { storedAppearance, type Appearance } from "@/lib/appearance";
 import { useAppTheme } from "@/lib/theme-runtime";
@@ -604,7 +611,7 @@ function SecurityStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
 function Celebration({ j, journey }: { j: UseJourney; journey: "personal" | "arrival" }) {
   const { t } = useI18n();
   const { me } = useSession();
-  const titleRef = useRef<View>(null);
+  const titleRef = useRef<ViewInstance>(null);
   useEffect(() => {
     const node = titleRef.current ? findNodeHandle(titleRef.current) : null;
     if (node) AccessibilityInfo.setAccessibilityFocus(node);

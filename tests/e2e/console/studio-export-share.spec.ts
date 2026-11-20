@@ -1,5 +1,12 @@
 import { expect, test } from "../support/console-test";
-import { createBoard, placedAnnouncement } from "../support/studio";
+import {
+  createBoard,
+  dragRosterRow,
+  freeRosterRow,
+  placedAnnouncement,
+  rosterRows,
+} from "../support/studio";
+import { toast } from "../support/ui";
 import { pinClock } from "../support/clock";
 import type { Page } from "@playwright/test";
 
@@ -17,49 +24,16 @@ test.beforeEach(async ({ page }) => {
 
 /**
  * Add a player token and a zone to the board so exports are not empty.
- * Uses the roster (first athlete) and zone-rect tool.
+ * Uses the squad (first free athlete, dragged on) and the zone-rect tool.
  */
 async function addPlayerAndZone(page: Page) {
-  // Get canvas dimensions
   const canvas = page.getByTestId("studio-board-canvas");
   const box = await canvas.boundingBox();
   if (!box) throw new Error("Canvas not found");
 
-  // Drag first athlete from roster to canvas
-  const firstAthlete = page
-    .getByRole("listitem")
-    .filter({
-      hasNot: page.getByText(/on the board/i),
-    })
-    .first();
-
-  const athleteText = await firstAthlete.textContent();
-  if (!athleteText) throw new Error("Could not find athlete in roster");
-
-  // Extract name for debugging (pattern: "#N FirstName LastName" or "FirstName LastName")
-  const match = athleteText.match(/(?:#\d+\s+)?(\S+\s+\S+)/);
-  const _athleteName =
-    match?.[1]?.trim()?.split(/\s+/).slice(0, 2).join(" ") ??
-    athleteText.split(/\s+/).slice(0, 2).join(" ");
-
-  const athleteBox = await firstAthlete.boundingBox();
-  if (!athleteBox) throw new Error("Athlete row not found");
-
-  // Drag athlete to 25% from top-left
-  const athleteCenterX = athleteBox.x + athleteBox.width / 2;
-  const athleteCenterY = athleteBox.y + athleteBox.height / 2;
-  const dropPoint = { x: box.x + box.width * 0.25, y: box.y + box.height * 0.25 };
-
-  await page.mouse.move(athleteCenterX, athleteCenterY);
-  await page.mouse.down();
-  await page.mouse.move(athleteCenterX + 8, athleteCenterY);
-  const steps = 10;
-  const dx = (dropPoint.x - (athleteCenterX + 8)) / steps;
-  const dy = (dropPoint.y - athleteCenterY) / steps;
-  for (let i = 1; i <= steps; i++) {
-    await page.mouse.move(athleteCenterX + 8 + dx * i, athleteCenterY + dy * i);
-  }
-  await page.mouse.up();
+  // Drag the first free squad member to 25% from top-left
+  const { row } = await freeRosterRow(page);
+  await dragRosterRow(page, row, { x: box.x + box.width * 0.25, y: box.y + box.height * 0.25 });
 
   // Wait for athlete to appear on board
   await expect(placedAnnouncement(page)).toBeAttached();
@@ -78,6 +52,16 @@ async function addPlayerAndZone(page: Page) {
 
   // Switch back to select tool
   await page.keyboard.press("v");
+}
+
+/** Turn on "Share with athletes" from the Share menu and save the board (Ctrl+S). */
+async function shareWithAthletesAndSave(page: Page) {
+  await page.getByRole("button", { name: "Share", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Share with athletes", exact: true }).click();
+  await expect(page.getByRole("menu")).toHaveCount(0);
+
+  await page.keyboard.press("Control+s");
+  await expect(toast(page, "Board saved")).toBeVisible();
 }
 
 test.describe("Export", () => {
@@ -163,26 +147,20 @@ test.describe("Share", () => {
     await createBoard(page);
     await addPlayerAndZone(page);
 
-    // Open Share menu
-    await page.getByRole("button", { name: "Share" }).click();
+    // Share with athletes, then save (Control+S)
+    await shareWithAthletesAndSave(page);
 
-    // Toggle "Share with athletes"
-    await page.getByRole("menuitem", { name: "Share with athletes" }).click();
-    await page.waitForTimeout(300); // Wait for menu to close
-
-    // Verify checkbox in Board settings is checked
-    await page.getByRole("tab", { name: "Board" }).click();
-    const checkbox = page.getByRole("checkbox", { name: /Share with athletes/i });
-    await expect(checkbox).toBeChecked();
-
-    // Save (Control+S)
-    await page.keyboard.press("Control+s");
-    await expect(page.getByText(/saved|All changes saved/i)).toBeVisible();
+    // The Board settings tab shows it
+    const boardTab = page
+      .getByRole("tablist", { name: "Panels", exact: true })
+      .getByRole("tab", { name: "Board", exact: true });
+    await boardTab.click();
+    await expect(page.getByRole("checkbox", { name: /Share with athletes/i })).toBeChecked();
 
     // Reload and verify persistence
     await page.reload();
-    await expect(page.getByTestId("studio-board-canvas")).toBeVisible();
-    await page.getByRole("tab", { name: "Board" }).click();
+    await expect(page.getByTestId("studio-board-canvas")).toBeVisible({ timeout: 20_000 });
+    await boardTab.click();
     await expect(page.getByRole("checkbox", { name: /Share with athletes/i })).toBeChecked();
   });
 
@@ -199,11 +177,11 @@ test.describe("Share", () => {
     if (!boardId) throw new Error("Board ID not found in URL");
 
     // Open Share menu and copy link
-    await page.getByRole("button", { name: "Share" }).click();
+    await page.getByRole("button", { name: "Share", exact: true }).click();
     await page.getByRole("menuitem", { name: "Copy link" }).click();
 
     // Verify success toast
-    await expect(page.getByText("Link copied")).toBeVisible();
+    await expect(toast(page, "Link copied")).toBeVisible();
 
     // Read clipboard and verify URL
     const clipboardText = await page.evaluate(() => navigator.clipboard.readText());
@@ -222,8 +200,11 @@ test.describe("Share", () => {
     const urlMatch = page.url().match(/\/studio\/boards\/([a-zA-Z0-9_-]+)/);
     const boardId = urlMatch?.[1];
 
+    // "Send to team" needs a shared, saved board
+    await shareWithAthletesAndSave(page);
+
     // Open Share menu and click "Send to team"
-    await page.getByRole("button", { name: "Share" }).click();
+    await page.getByRole("button", { name: "Share", exact: true }).click();
     await page.getByRole("menuitem", { name: "Send to team" }).click();
 
     // Wait for confirmation dialog
@@ -237,28 +218,21 @@ test.describe("Share", () => {
 
     // Check that no athlete/player names appear (PII safeguard)
     // The message body is the link + translation message, nothing else
-    const rosterRows = await page
-      .getByRole("listitem")
-      .filter({ hasText: /#\d+/ })
-      .allTextContents();
-    for (const row of rosterRows) {
-      const nameMatch = row.match(/(?:#\d+\s+)?(\S+\s+\S+)/);
-      if (nameMatch?.[1]) {
-        expect(previewText).not.toContain(nameMatch[1]);
-      }
-    }
+    const names = await (await rosterRows(page)).locator(".truncate").allTextContents();
+    expect(names.length).toBeGreaterThan(0);
+    for (const name of names) expect(previewText).not.toContain(name.trim());
 
     // Press Send
     await dialog.getByRole("button", { name: "Send" }).click();
 
     // Expect success toast
-    await expect(page.getByText("Board link sent to the team")).toBeVisible();
+    await expect(toast(page, "Board link sent to the team")).toBeVisible();
 
     // Navigate to messages
     await page.goto("/communication/messages");
 
-    // Find thread with board title as subject
-    const threadLink = page.getByRole("link", { name: new RegExp(boardTitle) });
-    await expect(threadLink).toBeVisible();
+    // Find the thread with the board title as subject (a row of the thread list is a button)
+    const threadRow = page.getByRole("button", { name: new RegExp(boardTitle) }).first();
+    await expect(threadRow).toBeVisible();
   });
 });

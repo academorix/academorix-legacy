@@ -1,12 +1,6 @@
 import { useTenantContext } from "@academorix/api/react";
 import { avatarRoleFor, fullName } from "@academorix/domain";
-import {
-  Bars,
-  ChevronsExpandVertical,
-  LayoutSideContentLeft,
-  Magnifier,
-  Sparkles,
-} from "@gravity-ui/icons";
+import { Bars, ChevronsExpandVertical, LayoutSideContentLeft, Magnifier } from "@gravity-ui/icons";
 import { Breadcrumbs, Button, Skeleton } from "@heroui/react";
 import { AppLayout } from "@heroui-pro/react/app-layout";
 import { Sheet } from "@heroui-pro/react/sheet";
@@ -32,6 +26,7 @@ import {
   resolveSidebarShown,
   SHORTCUTS,
   ShortcutKbd,
+  singleKeyShortcutsOn,
   LogoHandover,
   StoryProvider,
   type ShortcutBinding,
@@ -49,7 +44,7 @@ import {
   ShortcutsSheet,
   rememberRecent,
 } from "@/components/platform";
-import { useIntercomMessenger } from "@/lib/intercom";
+import { useSupportChat } from "@/lib/support-chat";
 import { AcademyNotice } from "@/components/help/academy-notice";
 import { HelpButton } from "@/components/help/help-panel";
 import { ImpersonationBanner } from "@/components/impersonation-banner";
@@ -87,9 +82,13 @@ import { NavTree } from "./nav-tree";
 import { NotificationBell } from "./notifications/bell";
 import { HeaderScopeCombobox } from "./pickers";
 import { rememberRoute } from "./settings/last-route";
-import { AvatarDefs, RoleAvatar } from "./role-avatar";
+import { AvatarDefs } from "./role-avatar";
+import { StaffAvatar } from "./staff-avatar";
 import { ShellLayoutProvider, useShellLayout, useShellLayoutState } from "./layout/shell-layout";
 import { Wordmark } from "./wordmark";
+import { AiMark } from "@/components/platform/ai-mark";
+import { GuideAnchor } from "@/components/platform/guide-anchor";
+import { OPEN_ACADEMY_SWITCHER_EVENT } from "@/components/platform/ui-tools/runner-model";
 
 /** Below this width the sidebar folds into the top bar + a nav sheet (brand rule). */
 const WIDE = "(min-width: 900px)";
@@ -101,11 +100,22 @@ function AcademyHeader({ compact = false }: { compact?: boolean }) {
   const { tenant } = useTenant();
   const t = useT();
   const [open, setOpen] = useState(false);
+  const self = useRef<HTMLButtonElement>(null);
+  // ADR 0037 switch_academy (after the person's yes): open the switcher; the person picks.
+  useEffect(() => {
+    const on = () => {
+      // The visible one of the header / sidebar copies opens.
+      if (self.current?.offsetParent) setOpen(true);
+    };
+    window.addEventListener(OPEN_ACADEMY_SWITCHER_EVENT, on);
+    return () => window.removeEventListener(OPEN_ACADEMY_SWITCHER_EVENT, on);
+  }, []);
   const season = ctx.data?.seasons.find((s) => s.id === ctx.data?.activeSeasonId);
   const academy = tenant ?? ctx.data?.tenant ?? null;
   return (
     <>
       <button
+        ref={self}
         aria-haspopup="dialog"
         aria-label={t("console.shell.switchAcademy", {
           academy: academy?.name ?? t("common.academy"),
@@ -190,7 +200,7 @@ const roleLabel = (role: string) => {
   return key ? ACADEMORIX_ROLES[key].label : role;
 };
 
-/** ✨ Assistant: icon plus the word (UX backlog A11); opens the assistant (every width; ⌘J / Ctrl+J). */
+/** Academorix AI: the AI mark plus the word (UX backlog A11); opens the assistant (every width; ⌘J / Ctrl+J). */
 function AssistantButton({ wide, showWord }: { wide: boolean; showWord: boolean }) {
   const { open, isOpen } = useAssistant();
   const t = useT();
@@ -212,7 +222,7 @@ function AssistantButton({ wide, showWord }: { wide: boolean; showWord: boolean 
       variant="ghost"
       onPress={() => open()}
     >
-      <Sparkles aria-hidden className="size-4 text-(--mark)" />
+      <AiMark size={16} />
       {showWord ? (
         <span className="type-small font-medium">{t("console.shell.assistantShort")}</span>
       ) : null}
@@ -240,12 +250,13 @@ function UserMenu({ onOpen }: { onOpen: () => void }) {
       variant="ghost"
       onPress={onOpen}
     >
-      <RoleAvatar
+      <StaffAvatar
         className="size-7"
         name={name}
         role={avatarRoleFor(me.consoleRole ?? "viewer")}
         seed={me.user.id}
         avatar={me.user.avatar}
+        userId={me.user.id}
       />
       <span className="hidden text-start lg:block">
         <span className="block type-small leading-tight font-semibold">{name}</span>
@@ -375,8 +386,9 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
     if (navId) rememberRecent(userId, navId);
   }, [userId, navId]);
   const { t, dir } = useI18n();
-  // Intercom chat for staff (spec 046): loads / shuts down by route, session and impersonation.
-  const chat = useIntercomMessenger();
+  // Support chat for staff (spec 046; Chatwoot or Intercom by `support.chat.provider`, default
+  // none): loads / shuts down by route, session and impersonation.
+  const chat = useSupportChat();
 
   // Close the nav sheet once a destination is chosen.
   useEffect(() => setSheetOpen(false), [pathname]);
@@ -450,6 +462,8 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
     let armedAt = 0;
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey || isTypingTarget(e.target)) return;
+      // "G then a letter" is a single-key shortcut: off with the others (WCAG 2.1.4).
+      if (!singleKeyShortcutsOn()) return;
       if (e.code === "KeyG") {
         armedAt = Date.now();
         return;
@@ -536,31 +550,39 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
                     {/* Filters every list to a scope inside the caller's grants; hidden with one
                     scope. Phones: at the top of the nav sheet instead. */}
                     {sm ? (
-                      <HeaderScopeCombobox
-                        className={lg ? "me-1 w-60" : "me-1 w-40"}
-                        label={t("console.shell.scope")}
-                      />
+                      <GuideAnchor guideId="header.scopeSwitcher">
+                        <HeaderScopeCombobox
+                          className={lg ? "me-1 w-60" : "me-1 w-40"}
+                          label={t("console.shell.scope")}
+                        />
+                      </GuideAnchor>
                     ) : null}
-                    <Button
-                      aria-label={t("console.shell.jumpLabel")}
-                      className={
-                        lg ? "min-w-56 justify-start text-muted" : "size-11 shrink-0 sm:size-9"
-                      }
-                      isIconOnly={!lg}
-                      size="sm"
-                      variant={lg ? "secondary" : "ghost"}
-                      onPress={() => setPaletteOpen(true)}
-                    >
-                      <Magnifier aria-hidden className="size-4" />
-                      {lg ? (
-                        <>
-                          <span className="flex-1 text-start">{t("console.shell.jumpTo")}</span>
-                          <ShortcutKbd className="ms-auto" shortcut={SHORTCUTS.palette} />
-                        </>
-                      ) : null}
-                    </Button>
-                    <AssistantButton showWord={lg} wide={sm} />
-                    <HelpButton chat={chat} wide={sm} />
+                    <GuideAnchor guideId="header.search">
+                      <Button
+                        aria-label={t("console.shell.jumpLabel")}
+                        className={
+                          lg ? "min-w-56 justify-start text-muted" : "size-11 shrink-0 sm:size-9"
+                        }
+                        isIconOnly={!lg}
+                        size="sm"
+                        variant={lg ? "secondary" : "ghost"}
+                        onPress={() => setPaletteOpen(true)}
+                      >
+                        <Magnifier aria-hidden className="size-4" />
+                        {lg ? (
+                          <>
+                            <span className="flex-1 text-start">{t("console.shell.jumpTo")}</span>
+                            <ShortcutKbd className="ms-auto" shortcut={SHORTCUTS.palette} />
+                          </>
+                        ) : null}
+                      </Button>
+                    </GuideAnchor>
+                    <GuideAnchor guideId="header.assistant">
+                      <AssistantButton showWord={lg} wide={sm} />
+                    </GuideAnchor>
+                    <GuideAnchor guideId="header.help">
+                      <HelpButton chat={chat} wide={sm} />
+                    </GuideAnchor>
                     <NotificationBell />
                     {layout.asideTitle ? (
                       <AppLayout.AsideTrigger

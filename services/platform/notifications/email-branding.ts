@@ -5,11 +5,11 @@ import {
   renderBrandingPreview,
   type BrandingPreviewTemplate,
 } from "@academorix/emails";
-import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { api, type Header, type Query } from "encore.dev/api";
 
 import { requirePermission, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { coded, guard } from "../../lib/errors";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
 import { sendEmail } from "./channels";
 import { academyOf, emailAcademy, emailRecipient } from "./core";
@@ -31,7 +31,7 @@ export interface EmailBrandingPreviewWire {
 
 function templateOf(raw: string): BrandingPreviewTemplate {
   if (!(BRANDING_PREVIEW_TEMPLATES as readonly string[]).includes(raw))
-    throw APIError.invalidArgument(`unknown email ${raw}`);
+    throw coded.invalidArgument("notifications_unknown_email", `unknown email ${raw}`);
   return raw as BrandingPreviewTemplate;
 }
 
@@ -77,7 +77,12 @@ export const sendEmailBrandingTest = api(
       const template = templateOf(req.template);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "emailBrandingTest", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "emailBrandingTest",
+          key: req.idempotencyKey,
+        },
         async (): Promise<TestSendResultWire> => {
           const academy = await academyOf(a.tenantID);
           const to = await emailRecipient(a.tenantID, a.userID, academy);

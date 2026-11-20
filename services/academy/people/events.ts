@@ -196,6 +196,8 @@ export interface TransferChangedV1 {
   toBranchName: string;
   effectiveOn: string;
   requestedByName: string;
+  /** The requester's user id (NL3: told of the decision); optional, so older messages still parse. */
+  requestedByUserId?: string | null;
   requestedAt: string;
   occurredAt: string;
 }
@@ -263,6 +265,22 @@ export interface AthleteUpdatedV1 {
   photoConsent: boolean;
   selfUserId: string | null;
   status: string;
+  /**
+   * Ordering version of this snapshot (additive, optional): `athletes.facts_seq`, a counter that
+   * every write to the athlete row or one of its guardian links raises under the athlete's row
+   * lock, so it follows commit order (no clock involved); the data and the seq are read in one
+   * locked read. Pub/Sub has no order: a subscriber stores the last applied value per athlete
+   * and ignores a snapshot whose value is older. Equal (a redelivery) and unversioned messages
+   * are never a grant; what each subscriber does with them:
+   *  - development: equal seq or no seq → only a `photoConsent: false` lands (and owes the avatar
+   *    purge); once versioned, an unversioned message never grants;
+   *  - safety: equal seq or no seq (once versioned) → ignored entirely;
+   *  - community: equal seq → only a `false` lands; an unversioned message keeps the old clock
+   *    rule but can never turn consent on over a versioned state.
+   * Side effects (avatar purge, post holds) follow the stored consent, not the message.
+   * Absent only on events published before this field existed.
+   */
+  sourceSeq?: number;
   occurredAt: string;
 }
 
@@ -306,3 +324,22 @@ export const leadChanged = new Topic<LeadChangedV1>("lead-changed", {
 export const peopleJobRequested = new Topic<JobRequestedV1>("people-job-requested", {
   deliveryGuarantee: "at-least-once",
 });
+
+/**
+ * `people.trial-video-consent-changed` v1 (AI scope wave 2, `video.trialDay`) — a trialist's video
+ * consent on the trial registration was refused or withdrawn. video-analysis subscribes and
+ * deletes that trialist's trial clips and stats (and unlinks their track). Ids only: no name.
+ */
+export interface TrialVideoConsentChangedV1 {
+  version: 1;
+  tenantId: string;
+  candidateId: string;
+  slotId: string;
+  granted: boolean;
+  occurredAt: string;
+}
+
+export const trialVideoConsentChanged = new Topic<TrialVideoConsentChangedV1>(
+  "trial-video-consent-changed",
+  { deliveryGuarantee: "at-least-once" },
+);

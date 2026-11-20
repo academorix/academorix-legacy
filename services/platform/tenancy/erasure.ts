@@ -1,13 +1,13 @@
 import { fromPublicId, withGlobal, withTenant } from "@academorix/db";
 import { LockMode } from "@mikro-orm/core";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 import { info } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 import { settings } from "~encore/clients";
 
 import { requirePermission, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { coded, guard } from "../../lib/errors";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { requireFreshSecondFactor } from "../../lib/step-up";
 import { systemAuditMessage } from "../../lib/system-audit";
 import { parseVatPeriod } from "../../lib/vat-period";
@@ -81,10 +81,13 @@ export async function beginClosing(
   const orm = await getOrm();
   const out = await withGlobal(orm, async (em) => {
     const t = await em.findOne(TenantRow, { id: tenantId as never });
-    if (!t) throw APIError.notFound("academy not found");
+    if (!t) throw coded.notFound("tenancy_academy_not_found", "academy not found");
     if (t.status === "closing") return { t, changed: false };
     if (t.status !== "active" && t.status !== "setup")
-      throw APIError.failedPrecondition("This academy can't be closed in its current state");
+      throw coded.failedPrecondition(
+        "tenancy_this_academy_cannot_be_closed",
+        "This academy can't be closed in its current state",
+      );
     const now = new Date();
     t.status = "closing";
     t.closingAt = now;
@@ -117,7 +120,7 @@ export const closureStatus = api(
       const t = await withTenant(await getOrm(), a, (em) =>
         em.findOne(TenantRow, { id: a.tenantID as never }),
       );
-      if (!t) throw APIError.notFound("academy not found");
+      if (!t) throw coded.notFound("tenancy_academy_not_found", "academy not found");
       return wire(t);
     }),
 );
@@ -132,7 +135,12 @@ export const closeAcademy = api(
       requireFreshSecondFactor(a);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "closeAcademy", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "closeAcademy",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const name = await withTenant(
@@ -141,7 +149,10 @@ export const closeAcademy = api(
             async (em) => (await em.findOne(TenantRow, { id: a.tenantID as never }))?.name,
           );
           if (!name || req.academyName.trim() !== name)
-            throw APIError.invalidArgument("Type the academy's name exactly to confirm");
+            throw coded.invalidArgument(
+              "tenancy_type_academy_name_exactly_to_confirm",
+              "Type the academy's name exactly to confirm",
+            );
           const { closure, changed } = await beginClosing(a.tenantID, "owner", null);
           if (changed)
             await recordAudit(a, a.tenantID, {
@@ -173,7 +184,12 @@ export const cancelClosing = api(
       requirePermission(a, "settings.ownership.transfer", null);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "cancelClosing", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "cancelClosing",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const { t, closingAt } = await withGlobal(orm, async (em) => {
@@ -183,7 +199,7 @@ export const cancelClosing = api(
               { id: a.tenantID as never },
               { lockMode: LockMode.PESSIMISTIC_WRITE },
             );
-            if (!row) throw APIError.notFound("academy not found");
+            if (!row) throw coded.notFound("tenancy_academy_not_found", "academy not found");
             if (row.status !== "closing") return { t: row, closingAt: null };
             const was = row.closingAt;
             row.status = "active";
@@ -225,7 +241,8 @@ export const operatorRequestErasure = api(
   async (req: { tenantId: string; reason: string }): Promise<ClosureWire> =>
     guard(async () => {
       const reason = req.reason?.trim();
-      if (!reason) throw APIError.invalidArgument("a reason is required");
+      if (!reason)
+        throw coded.invalidArgument("tenancy_reason_is_required", "a reason is required");
       return (await beginClosing(req.tenantId, "operator", reason)).closure;
     }),
 );

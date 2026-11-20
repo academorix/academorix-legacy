@@ -26,6 +26,12 @@ export const facilityKeys = {
   mine: ["facilities", "mine"] as const,
   series: (status?: string) => ["facilities", "series", status ?? "all"] as const,
   seriesPreview: (d: HireSeriesDraft | null) => ["facilities", "seriesPreview", d] as const,
+  venues: ["facilities", "venues"] as const,
+  venueModel: (venueId: string, draft: boolean) =>
+    ["facilities", "venues", venueId, draft ? "draft" : "live"] as const,
+  venueVersions: (venueId: string) => ["facilities", "venues", venueId, "versions"] as const,
+  venueLive: (venueId: string, at: string) =>
+    ["facilities", "venues", venueId, "live", at] as const,
 };
 
 type Arg<K extends keyof AcademorixClient> = AcademorixClient[K] extends (
@@ -162,3 +168,72 @@ export const useCreateFacilityHireSeries = () => useFacilityWrite("createFacilit
 export const useSkipFacilityHireOccurrence = () => useFacilityWrite("skipFacilityHireOccurrence");
 export const useCancelFacilityHireSeries = () => useFacilityWrite("cancelFacilityHireSeries");
 export const useSettleFacilityDeposit = () => useFacilityWrite("settleFacilityDeposit");
+
+// --- Venue in 3D: a venue's shape (ADR 0058) ----------------------------------------------------
+
+/** The academy's venues the person can see, with whether each is set up, drafted or live. */
+export const useVenues = () => {
+  const api = useApi();
+  return useQuery({ queryKey: facilityKeys.venues, queryFn: () => api.venues() });
+};
+/** One venue's shape: the live (published) model, or the draft for a manager who asks for it. */
+export const useVenueModel = (venueId: Id<"resource"> | null, opts: { draft?: boolean } = {}) => {
+  const api = useApi();
+  const draft = Boolean(opts.draft);
+  return useQuery({
+    queryKey: facilityKeys.venueModel(venueId ?? "", draft),
+    queryFn: () => api.venueModel({ venueId: venueId!, draft }),
+    enabled: Boolean(venueId),
+  });
+};
+/**
+ * What is on across a venue's spaces at a moment (the live Venue page): "now" polls every 5 s (L1) while the
+ * page is visible (React Query's `refetchIntervalInBackground` is off, so a hidden tab does not poll); a change
+ * of a session, booking, block, check-in or shape also refreshes it through the app's record-changed stream; a
+ * moment of the day is fetched once. Keeps the last state while the next arrives or a refetch fails (L3).
+ *
+ * `networkMode: "always"`: with the default ("online") a poll made while the browser is offline is paused, not
+ * failed, so `isError` never turned true and the stale banner never showed. "always" lets the request run and
+ * fail, so `isError` becomes true with the last data kept (after the app's two quick retries). `isPaused` /
+ * `fetchStatus` are returned unchanged by `useQuery` for any screen that wants them.
+ */
+export const VENUE_LIVE_POLL_MS = 5_000;
+export const useVenueLive = (
+  venueId: Id<"resource"> | null,
+  at: string | "now" = "now",
+  opts: { enabled?: boolean } = {},
+) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: facilityKeys.venueLive(venueId ?? "", at),
+    queryFn: () => api.venueLive({ venueId: venueId!, ...(at === "now" ? {} : { at }) }),
+    enabled: Boolean(venueId) && opts.enabled !== false,
+    refetchInterval: at === "now" ? VENUE_LIVE_POLL_MS : false,
+    refetchIntervalInBackground: false,
+    networkMode: "always",
+    placeholderData: (prev) => (prev && prev.venueId === venueId ? prev : undefined),
+  });
+};
+export const useVenueVersions = (venueId: Id<"resource"> | null) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: facilityKeys.venueVersions(venueId ?? ""),
+    queryFn: () => api.venueVersions({ venueId: venueId! }),
+    enabled: Boolean(venueId),
+  });
+};
+export const useSaveVenueDraft = () => useFacilityWrite("saveVenueDraft");
+export const usePublishVenue = () => useFacilityWrite("publishVenue");
+export const useRestoreVenueVersion = () => useFacilityWrite("restoreVenueVersion");
+/** The Assistant drafts a venue from a description (E5). Saves nothing: the editor applies the draft itself. */
+export const useDraftVenueFromText = () => {
+  const api = useApi();
+  return useMutation({
+    // A draft changes nothing on the server (it is metered once per key), so no query is refetched.
+    mutationFn: (input: WithoutKey<Arg<"draftVenueFromText">>) =>
+      api.draftVenueFromText({
+        ...input,
+        idempotencyKey: input.idempotencyKey ?? newIdempotencyKey(),
+      }),
+  });
+};

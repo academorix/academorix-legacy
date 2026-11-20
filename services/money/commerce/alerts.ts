@@ -1,8 +1,8 @@
 import { fromPublicId, toPublicId } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { tenantRoot, userActor, writeOp } from "./op";
 import { me, read, staff } from "./shared";
 
@@ -19,7 +19,11 @@ export type FinanceAlertKind =
   | "reconciliation_drift"
   | "dispute_funds"
   | "refund_payout_due"
-  | "issuing_blocked";
+  | "issuing_blocked"
+  /** Billing day 1: a cancelled part-paid PAYG invoice on a ZATCA issuer whose balance stays open. */
+  | "payg_balance_open"
+  /** Review M2: a walk-in visitor's cancelled PAYG session is refunded the way they paid (held). */
+  | "walk_in_refund_due";
 
 export interface FinanceAlertInput {
   kind: FinanceAlertKind;
@@ -144,7 +148,10 @@ export const resolveFinanceAlert = api(
       const uuid = fromPublicId("financeAlert", req.id);
       const note = req.resolution.trim();
       if (note.length < 3 || note.length > 500)
-        throw APIError.invalidArgument("Say in a few words how this was resolved");
+        throw coded.invalidArgument(
+          "commerce_say_in_few_words_how_this_was",
+          "Say in a few words how this was resolved",
+        );
       return writeOp(
         userActor(a),
         { op: "resolveFinanceAlert", key: req.idempotencyKey, request: req },
@@ -156,7 +163,7 @@ export const resolveFinanceAlert = api(
           RETURNING ${SELECT}`,
             [fromPublicId("user", a.userID), note, uuid],
           );
-          if (!rows[0]) throw APIError.notFound("alert not found");
+          if (!rows[0]) throw coded.notFound("commerce_alert_not_found", "alert not found");
           await tx.audit({
             action: "finance_alert.resolved",
             scopePath: await tenantRoot(tx),

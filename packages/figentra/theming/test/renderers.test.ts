@@ -17,6 +17,7 @@ import {
   applyTheme,
   createThemeStorage,
   cssVariables,
+  MANAGED_VARS,
   prePaintRecord,
   prePaintScript,
   type RootLike,
@@ -61,10 +62,18 @@ function memoryKv() {
 }
 
 /** Run the inline pre-paint script against a fake document / storage / matchMedia. */
-function runPrePaint(src: string, kv: ReturnType<typeof memoryKv>, prefersDark: boolean) {
+function runPrePaint(
+  src: string,
+  kv: ReturnType<typeof memoryKv>,
+  prefersDark: boolean,
+  cookie = "",
+) {
   const root = fakeRoot();
   const fn = new Function("document", "window", src);
-  fn({ documentElement: root }, { localStorage: kv, matchMedia: () => ({ matches: prefersDark }) });
+  fn(
+    { documentElement: root, cookie },
+    { localStorage: kv, matchMedia: () => ({ matches: prefersDark }) },
+  );
   return root;
 }
 
@@ -108,6 +117,73 @@ describe("Property 7: pre-paint equals computed (5.1–5.3, 5.7)", () => {
     expect(runPrePaint(script, kv, false).classes.has("light")).toBe(true);
   });
 
+  it("with a hint cookie configured, a stored academy paints only while the hint is present", () => {
+    const gated = prePaintScript({
+      prefix: "test",
+      defaultMode: "dark",
+      signedInCookie: "amx_signed_in",
+    });
+    const out = computeTheme(
+      randomInput(rng(5)),
+      { mode: "light", preset: PRESET_IDS[0]!, textSize: "md" },
+      defs,
+    );
+    const kv = memoryKv();
+    const store = createThemeStorage("test", kv);
+    store.write("ten_a", prePaintRecord(out));
+    store.setActive("ten_a");
+    expect(runPrePaint(gated, kv, false, "").props.size).toBe(0);
+    expect(runPrePaint(gated, kv, false, "other=1; amx_signed_in=").props.size).toBe(0);
+    expect(runPrePaint(gated, kv, false, "a=b; amx_signed_in=1").props.size).toBeGreaterThan(0);
+    // Without the option the stored theme always paints (as before).
+    expect(runPrePaint(script, kv, false, "").props.size).toBeGreaterThan(0);
+  });
+
+  it("clearAll forgets every academy and the pointer, so the pre-paint paints the baseline", () => {
+    const out = computeTheme(
+      randomInput(rng(3)),
+      { mode: "light", preset: PRESET_IDS[0]!, textSize: "md" },
+      defs,
+    );
+    const base = memoryKv();
+    const keys = new Set<string>();
+    // An enumerable store (localStorage): every academy's record goes.
+    const kv = {
+      ...base,
+      setItem: (k: string, v: string) => (keys.add(k), base.setItem(k, v)),
+      removeItem: (k: string) => (keys.delete(k), base.removeItem(k)),
+      key: (i: number) => [...keys][i] ?? null,
+      get length() {
+        return keys.size;
+      },
+    };
+    const store = createThemeStorage("test", kv);
+    for (const id of ["ten_a", "ten_b"]) store.write(id, prePaintRecord(out));
+    store.setActive("ten_a");
+    kv.setItem("test.legacy", "light");
+    store.clearAll();
+    expect(store.active()).toBeNull();
+    expect(store.read("ten_a")).toBeNull();
+    expect(store.read("ten_b")).toBeNull();
+    expect(kv.getItem("test.legacy")).toBe("light");
+    expect(runPrePaint(script, kv, false).props.size).toBe(0);
+  });
+
+  it("clearAll on a store that cannot enumerate still drops the active academy", () => {
+    const out = computeTheme(
+      randomInput(rng(4)),
+      { mode: "light", preset: PRESET_IDS[0]!, textSize: "md" },
+      defs,
+    );
+    const kv = memoryKv();
+    const store = createThemeStorage("test", kv);
+    store.write("ten_a", prePaintRecord(out));
+    store.setActive("ten_a");
+    store.clearAll();
+    expect(store.active()).toBeNull();
+    expect(store.read("ten_a")).toBeNull();
+  });
+
   it("the console's index.html inlines exactly this script", () => {
     const html = readFileSync(
       fileURLToPath(new URL("../../../../apps/console/index.html", import.meta.url)),
@@ -117,6 +193,7 @@ describe("Property 7: pre-paint equals computed (5.1–5.3, 5.7)", () => {
       prefix: "academorix",
       defaultMode: "dark",
       legacyModeKey: "academorix.console.theme",
+      signedInCookie: "amx_signed_in",
     });
     expect(html).toContain(expected);
   });
@@ -220,14 +297,41 @@ describe("email palette (4.3, 4.4)", () => {
 });
 
 describe("cssVariables", () => {
-  it("sets every token plus radius and fonts for a branded theme", () => {
+  it("sets every token and the fonts for a branded theme, never the radius (R1-01)", () => {
     const out = computeTheme(
       { ...EMPTY_TENANT_THEME, primary: "#1d4ed8", radius: "lg" },
       null,
       defs,
     );
     const v = cssVariables(out, "light");
-    expect(v["--radius"]).toBe("0.75rem");
+    expect(v["--radius"]).toBeUndefined();
+    expect(v["--field-radius"]).toBeUndefined();
     expect(v["--accent"]).toBe(out.light.accent);
+    // The fill is the card's own colour from roles.css; an inline value would beat it.
+    expect(v["--field-background"]).toBeUndefined();
+    // The edge is a real colour, not a transparent one (the console draws it at 1 px).
+    for (const n of ["field-border", "field-border-hover", "field-border-focus"] as const)
+      expect(toOklch(v[`--${n}`]!).alpha, n).toBe(1);
+  });
+
+  it("still cleans a radius an older session left inline (both names stay managed)", () => {
+    expect(MANAGED_VARS).toContain("--radius");
+    expect(MANAGED_VARS).toContain("--field-radius");
+    expect(MANAGED_VARS).toContain("--field-background");
+  });
+
+  it("the stored record is version 2; a version 1 record is ignored (storage and pre-paint)", () => {
+    const out = computeTheme({ ...EMPTY_TENANT_THEME, primary: "#1d4ed8" }, null, defs);
+    expect(prePaintRecord(out).v).toBe(2);
+    const kv = memoryKv();
+    const store = createThemeStorage("test", kv);
+    store.write("ten_a", { ...prePaintRecord(out), v: 1 } as never);
+    store.setActive("ten_a");
+    expect(store.read("ten_a")).toBeNull();
+    const script = prePaintScript({ prefix: "test", defaultMode: "dark" });
+    expect(runPrePaint(script, kv, false).props.size).toBe(0);
+    store.write("ten_a", prePaintRecord(out));
+    expect(store.read("ten_a")).not.toBeNull();
+    expect(runPrePaint(script, kv, false).props.size).toBeGreaterThan(0);
   });
 });

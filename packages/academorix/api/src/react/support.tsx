@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { newIdempotencyKey } from "../idempotency";
 import type {
   CountryReviewAction,
+  OperatorChangeQuery,
   SupportApi,
   SupportTicketInput,
   SupportTicketStatus,
@@ -24,6 +25,7 @@ export const supportKeys = {
   tickets: (status?: SupportTicketStatus) => ["support", "tickets", status ?? ""] as const,
   ticket: (id: string) => ["support", "ticket", id] as const,
   intercom: (locale?: string) => ["support", "intercom", locale ?? ""] as const,
+  chat: (locale?: string) => ["support", "chat", locale ?? ""] as const,
   operatorTenants: ["support", "operator", "tenants"] as const,
   operatorSubscriptions: ["support", "operator", "subscriptions"] as const,
   operatorGrowth: ["support", "operator", "growth"] as const,
@@ -35,6 +37,10 @@ export const supportKeys = {
   operatorFlags: ["support", "operator", "flags"] as const,
   operatorAnnouncement: ["support", "operator", "announcement"] as const,
   operatorHealth: ["support", "operator", "health"] as const,
+  operatorChangeHistory: ["support", "operator", "change-history"] as const,
+  operatorUserFlags: (userId: string) => ["support", "operator", "user-flags", userId] as const,
+  operatorHealthHistory: (days: number) =>
+    ["support", "operator", "health", "history", days] as const,
 };
 
 /** The Operator Flag and the Acting-For Marker (the Impersonation Banner reads this). */
@@ -179,6 +185,22 @@ export const useIntercomIdentity = (locale?: string, opts: { enabled?: boolean }
   });
 };
 
+/**
+ * Which support chat runs (`support.chat.provider`) and, for Chatwoot, whether the widget may load
+ * for this member and with what server-signed identity. Intercom's identity stays
+ * `useIntercomIdentity` (asked only while the provider is "intercom").
+ */
+export const useSupportChatIdentity = (locale?: string, opts: { enabled?: boolean } = {}) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: supportKeys.chat(locale),
+    queryFn: () => api.supportChatIdentity(locale ? { locale } : {}),
+    staleTime: 10 * 60_000,
+    retry: false,
+    enabled: opts.enabled ?? true,
+  });
+};
+
 // --- Operator Console -------------------------------------------------------------------------
 
 /** The operator trail's list (`useOperatorTrail`, ops-console.tsx): its key starts with this. */
@@ -193,6 +215,8 @@ export type OpsWrite = "tenantAction" | "suspend" | "globalFlag" | "announcement
  * subscription. Before, the trail and the leads kept the old answer until a reload.
  */
 export function opsWriteRefreshes(write: OpsWrite, tenantId = ""): readonly (readonly string[])[] {
+  // Every one of these writes is a line of the trail and of the Change history.
+  const history = [OPS_TRAIL, supportKeys.operatorChangeHistory] as const;
   switch (write) {
     case "tenantAction":
       return [
@@ -200,14 +224,14 @@ export function opsWriteRefreshes(write: OpsWrite, tenantId = ""): readonly (rea
         supportKeys.operatorTenants,
         supportKeys.operatorSubscriptions,
         supportKeys.operatorLeads,
-        OPS_TRAIL,
+        ...history,
       ];
     case "suspend":
-      return [supportKeys.operatorTenants, supportKeys.operatorTenant(tenantId), OPS_TRAIL];
+      return [supportKeys.operatorTenants, supportKeys.operatorTenant(tenantId), ...history];
     case "globalFlag":
-      return [supportKeys.operatorFlags, OPS_TRAIL];
+      return [supportKeys.operatorFlags, ...history];
     case "announcement":
-      return [supportKeys.operatorAnnouncement, supportKeys.operatorHealth, OPS_TRAIL];
+      return [supportKeys.operatorAnnouncement, supportKeys.operatorHealth, ...history];
   }
 }
 
@@ -349,6 +373,17 @@ export const useOperatorAnnouncement = () => {
   });
 };
 
+/** The ops dashboard's health history (I3): hourly samples, refreshed every 10 minutes. */
+export const useOperatorHealthHistory = (days = 7) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: supportKeys.operatorHealthHistory(days),
+    queryFn: () => api.operatorHealthHistory(days),
+    staleTime: 5 * 60_000,
+    refetchInterval: 10 * 60_000,
+  });
+};
+
 export const useOperatorHealth = () => {
   const api = useApi();
   return useQuery({
@@ -482,8 +517,78 @@ export const useSetAnnouncement = () => {
       state: "operational" | "maintenance";
       message: string | null;
       until: string | null;
+      /** Why (10–500 characters): kept with the status history and the operator trail. */
+      reason: string;
     }) => api.setAnnouncement({ ...i, idempotencyKey: newIdempotencyKey() }),
     onSuccess: () => refresh(qc, opsWriteRefreshes("announcement")),
+  });
+};
+
+/**
+ * "Change history" (ops auth hardening): one source at a time, filtered by key, academy and
+ * actor. Never kept across mounts: it is read to answer "what changed just now".
+ */
+export const useOperatorChangeHistory = (
+  q: OperatorChangeQuery,
+  opts: { enabled?: boolean } = {},
+) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: [
+      ...supportKeys.operatorChangeHistory,
+      q.source,
+      q.key ?? "",
+      q.tenantId ?? "",
+      q.actorId ?? "",
+      q.limit ?? 0,
+    ],
+    queryFn: () => api.operatorChangeHistory(q),
+    staleTime: 0,
+    enabled: opts.enabled ?? true,
+  });
+};
+
+/** One account's user-layer flag overrides (roster `platform_config`); runs once an id is given. */
+export const useOperatorUserFlags = (userId: string | null) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: supportKeys.operatorUserFlags(userId ?? ""),
+    queryFn: () => api.operatorUserFlags(userId!),
+    enabled: !!userId,
+    staleTime: 0,
+    retry: false,
+  });
+};
+
+export const useSetUserFlag = () => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (i: {
+      userId: string;
+      key: string;
+      value: boolean | number | string | null;
+      reason: string;
+    }) => api.setUserFlag({ ...i, idempotencyKey: newIdempotencyKey() }),
+    onSuccess: (_r, i) =>
+      refresh(qc, [
+        supportKeys.operatorUserFlags(i.userId),
+        OPS_TRAIL,
+        supportKeys.operatorChangeHistory,
+      ]),
+  });
+};
+
+/**
+ * Lock this session's operator authority (the Ops app's idle timer, or "Lock"). The session
+ * marker is refetched so the shell shows its lock screen at once.
+ */
+export const useLockOperatorSession = () => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.lockOperatorSession({ idempotencyKey: newIdempotencyKey() }),
+    onSettled: () => qc.invalidateQueries({ queryKey: supportKeys.session }),
   });
 };
 

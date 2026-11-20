@@ -22,7 +22,11 @@ test.describe("Academorix Assistant (owner)", () => {
     const panel = page.getByRole("dialog", { name: "Academorix Assistant" });
     await expect(panel).toBeVisible();
     await expect(panel.getByText("AI drafts · review before use")).toBeVisible();
-    await expect(panel.getByTestId("ai-settings")).toBeVisible();
+    // The academy's AI switch lives in Settings → AI since 4530caf7c: while AI is off (the seed's
+    // default) the panel says so and an owner gets the way there.
+    const off = panel.getByRole("region", { name: "Academorix AI is off for this academy" });
+    await expect(off).toBeVisible();
+    await expect(off.getByRole("button", { name: "Open AI settings" })).toBeVisible();
     await expect(panel.getByRole("heading", { name: "Quick drafts" })).toBeVisible();
     await expect(panel.getByRole("button", { name: /Coach brief/ })).toBeVisible();
     await expect(panel.getByText(/coming soon/i)).toHaveCount(0);
@@ -32,6 +36,10 @@ test.describe("Academorix Assistant (owner)", () => {
     await expect(input).toBeFocused();
     mkdirSync(SHOTS, { recursive: true });
     await page.screenshot({ path: `${SHOTS}/assistant-1440.png` });
+    // …which opens the academy's AI switch.
+    await off.getByRole("button", { name: "Open AI settings" }).click();
+    await expect(page).toHaveURL(/\/settings\/ai$/);
+    await expect(page.getByTestId("ai-settings")).toBeVisible();
   });
 
   test("a question gets a real answer or the reason there isn't one", async ({ page }) => {
@@ -40,11 +48,17 @@ test.describe("Academorix Assistant (owner)", () => {
     const panel = page.getByRole("dialog", { name: "Academorix Assistant" });
     await panel.getByTestId("assistant-input").fill("Who's missing this week?");
     await panel.getByRole("button", { name: "Send", exact: true }).click();
-    await expect(panel.getByText("Who's missing this week?", { exact: true })).toBeVisible();
+    // In the conversation (the "Recent requests" list may hold the same question from an earlier run).
+    await expect(
+      panel
+        .getByRole("list", { name: "Conversation" })
+        .getByText("Who's missing this week?", { exact: true }),
+    ).toBeVisible();
     const reply = panel.getByTestId("assistant-reply").last();
-    // Off (default), or on without a provider secret in this environment, or a real draft.
+    // Off (default), the platform switch off (the default in staging / production), or on
+    // without a provider secret in this environment, or a real draft.
     await expect(reply).toContainText(
-      /turned off for this academy|provider isn't set up yet|AI-generated draft/,
+      /turned off for this academy|not available right now|provider isn't set up yet|AI-generated draft/,
     );
     await expect(panel.getByRole("grid", { name: "Recent requests" })).toContainText(
       "Who's missing this week?",
@@ -56,7 +70,8 @@ test.describe("Academorix Assistant (owner)", () => {
     await page.keyboard.press("ControlOrMeta+j");
     const panel = page.getByRole("dialog", { name: "Academorix Assistant" });
     await expect(panel).toBeVisible();
-    await expect(panel.getByRole("button", { name: /Who's missing this week\?/ })).toBeVisible();
+    // Only suggestions it can answer (a7bafc59e): on a page with no record, writing tasks.
+    await expect(panel.getByRole("button", { name: "Draft a family update" })).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(panel).toBeHidden();
     const nav = page.getByRole("complementary", { name: "Console navigation" });
@@ -79,8 +94,13 @@ test.describe("Academorix Assistant (owner)", () => {
     await page.keyboard.press("ControlOrMeta+j");
     const panel = page.getByRole("dialog", { name: "Academorix Assistant" });
     await panel.getByTestId("assistant-input").fill("Draft a family update");
+    // The composer ignores Enter while the panel is still busy; Send turns on once it would send.
+    await expect(panel.getByRole("button", { name: "Send", exact: true })).toBeEnabled();
     await panel.getByTestId("assistant-input").press("Enter");
-    await expect(panel.getByTestId("assistant-reply").last()).not.toContainText("Writing…");
+    // The reply has to exist before "not writing" means it finished (a missing element passes it).
+    const reply = panel.getByTestId("assistant-reply").last();
+    await expect(reply).toBeVisible();
+    await expect(reply).not.toContainText("Writing…");
     await page.keyboard.press("Escape");
     await expect(panel).toBeHidden();
     await page.keyboard.press("ControlOrMeta+j");

@@ -52,6 +52,25 @@ describe("the Academorix catalog and roles", () => {
     expect(academorixIam.rolesWith("safeguarding.cases.read")).toEqual(["dsl"]);
   });
 
+  it("only owner and admin approve staff official photos; custom roles may add it", () => {
+    expect(ACADEMORIX_PERMISSIONS.info("staff.photos.review").restricted).toBeFalsy();
+    for (const role of ["owner", "admin"] as const)
+      expect(roleCan(role, "staff.photos.review")).toBe(true);
+    for (const role of ["coach", "head_coach", "front_desk", "guardian", "athlete"] as const)
+      expect(roleCan(role, "staff.photos.review")).toBe(false);
+    expect(academorixIam.rolesWith("staff.photos.review", { includeConditional: true })).toEqual([
+      "owner",
+      "admin",
+    ]);
+  });
+
+  it("only owner and admin may share a community post outside the academy (CD-22)", () => {
+    expect(ACADEMORIX_PERMISSIONS.info("community.publish_external").restricted).toBe(true);
+    expect(
+      academorixIam.rolesWith("community.publish_external", { includeConditional: true }),
+    ).toEqual(["owner", "admin"]);
+  });
+
   it("admin is everything except billing and ownership", () => {
     const owner = [...ACADEMORIX_ROLES.owner.grants.keys()];
     const admin = [...ACADEMORIX_ROLES.admin.grants.keys()];

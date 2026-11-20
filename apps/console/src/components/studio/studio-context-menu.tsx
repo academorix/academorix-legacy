@@ -73,6 +73,19 @@ export function StudioContextMenu({
     setPosition({ left, top });
   }, [x, y]);
 
+  // Restore focus on close. Captured during render of the first mount, before any effect
+  // moves focus into the menu.
+  const lastFocusedRef = useRef<HTMLElement | null>(null);
+  if (lastFocusedRef.current === null && typeof document !== "undefined") {
+    lastFocusedRef.current = document.activeElement as HTMLElement | null;
+  }
+  useEffect(() => {
+    return () => {
+      const el = lastFocusedRef.current;
+      if (el && el.isConnected) el.focus();
+    };
+  }, []);
+
   // Focus management: on open, focus the first enabled item.
   useEffect(() => {
     const el = ref.current;
@@ -120,15 +133,6 @@ export function StudioContextMenu({
       document.removeEventListener("keydown", handleKeyDown, { capture: true });
     };
   }, [onClose]);
-
-  // Restore focus on close.
-  const lastFocusedRef = useRef<HTMLElement | null>(null);
-  useEffect(() => {
-    lastFocusedRef.current = document.activeElement as HTMLElement;
-    return () => {
-      lastFocusedRef.current?.focus();
-    };
-  }, []);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     const enabledIndices = items.map((item, i) => (item.disabled ? -1 : i)).filter((i) => i >= 0);

@@ -34,6 +34,7 @@ import { Link as RouterLink, useLocation, useNavigate, useSearchParams } from "r
 import { AuthFrame } from "@/components/auth/auth-frame";
 import { authErrors } from "@/components/auth/field-errors";
 import { GOOGLE_CLIENT_ID, useGoogleOneTap } from "@/components/auth/google-one-tap";
+import { clearDeviceStationSignOutNote, deviceStationSignOutNote } from "@/lib/kiosk-guard";
 import { OtpField } from "@/components/auth/otp-field";
 import { AppleMark, GoogleMark } from "@/components/auth/social-icons";
 import { isDesktop } from "@/lib/desktop-env";
@@ -163,6 +164,12 @@ function WebSignInPage() {
   /** The email handed over by /session-expired (router state — never the URL). */
   const carried = (location.state as { email?: unknown } | null)?.email;
 
+  // A station sign-out leaves a device note (lib/kiosk-lock.ts): no automatic sign-in on this page
+  // (Google One Tap, passkey autofill) until someone signs in by hand (review P1).
+  const [afterStation] = useState(() => deviceStationSignOutNote());
+  useEffect(() => {
+    if (status === "ready") clearDeviceStationSignOutNote();
+  }, [status]);
   const [step, setStep] = useState<Step>({ kind: "identify" });
   const [email, setEmail] = useState(typeof carried === "string" ? carried : "");
   const [password, setPassword] = useState("");
@@ -182,9 +189,12 @@ function WebSignInPage() {
   const [noAccount, setNoAccount] = useState(returned === "signup_disabled");
   const [appOnly, setAppOnly] = useState<string | null>(null);
   /** Social providers the server has configured (from the lookup). */
-  const [providers, setProviders] = useState<readonly SocialProvider[]>(
+  const [offeredProviders, setProviders] = useState<readonly SocialProvider[]>(
     quick ? ["google", "apple"] : [],
   );
+  // After a station sign-out no quick sign-in is offered at all (Google, Apple, UAE PASS): the
+  // station's browser must not turn "Forgot the PIN" into one click back into the console (R1).
+  const providers: readonly SocialProvider[] = afterStation ? [] : offeredProviders;
   /** Methods the server offers for the looked-up address (the same answer for any address). */
   const [methods, setMethods] = useState<readonly SignInMethod[]>([]);
   const emailRef = useRef<HTMLInputElement>(null);
@@ -268,6 +278,8 @@ function WebSignInPage() {
 
   /** The session exists: check membership of the chosen academy, then go to `next`. */
   async function enter(target: Chosen, viaPassword = false) {
+    // A sign-in that got this far was made by hand (the automatic ones are off while the note is set).
+    clearDeviceStationSignOutNote();
     let me: Awaited<ReturnType<typeof api.me>>;
     try {
       me = await api.me();
@@ -423,7 +435,7 @@ function WebSignInPage() {
   /** Google One Tap and the passkey autofill complete a sign-in without the email step. */
   const anonymous: Chosen = { email: "", workspace: null, workspaces: [] };
   const identifying = step.kind === "identify" && status !== "ready";
-  useGoogleOneTap(identifying && Boolean(GOOGLE_CLIENT_ID), (idToken) => {
+  useGoogleOneTap(identifying && !afterStation && Boolean(GOOGLE_CLIENT_ID), (idToken) => {
     void (async () => {
       setBusy("google");
       const r = await signIn({ email: "", method: "google_token", idToken });
@@ -438,7 +450,7 @@ function WebSignInPage() {
 
   // WebAuthn conditional UI: the email field offers the browser's passkeys; picking one signs in.
   useEffect(() => {
-    if (!identifying) return;
+    if (!identifying || afterStation) return;
     let live = true;
     void (async () => {
       try {

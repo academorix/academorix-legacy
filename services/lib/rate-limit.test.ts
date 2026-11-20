@@ -7,12 +7,15 @@ import { describe, expect, it } from "vitest";
 import {
   clientIpFrom,
   consume,
+  edgeClientFrom,
+  WORKER_EGRESS_FACTOR,
   countMiss,
   hit,
   rateLimited,
   rateLimitedResponse,
   rateLimitKey,
   refusedRaw,
+  registerEdgeProof,
   retryAfterOf,
   secondsLeft,
   spent,
@@ -49,28 +52,103 @@ const RULE: RateLimitRule = { bucket: "test-ip", max: 3, windowMs: 60_000 };
 const T0 = 1_700_000_040_000; // 40 s into a minute window
 
 describe("clientIpFrom", () => {
-  it("takes the first X-Forwarded-For hop, else X-Real-IP, else unknown", () => {
-    expect(clientIpFrom({ "x-forwarded-for": "203.0.113.9, 10.0.0.1, 10.0.0.2" })).toBe(
-      "203.0.113.9",
-    );
-    expect(clientIpFrom({ "x-forwarded-for": ["198.51.100.4"] })).toBe("198.51.100.4");
-    expect(clientIpFrom({ "x-real-ip": " 192.0.2.7 " })).toBe("192.0.2.7");
-    expect(clientIpFrom({})).toBe("unknown");
-  });
+  const PROOF = "sentinel-edge-proof-0a1b2c3d-never-printed";
+  const WORKER_IP = "2a06:98c0:3600::103";
+  const withProof = (h: Record<string, string>) => ({ "x-academorix-edge-proof": PROOF, ...h });
 
-  it("prefers CF-Connecting-IP over a client-prepended X-Forwarded-For hop", () => {
+  it("uses the connecting address and never a client-sent forwarded header", () => {
     expect(
       clientIpFrom({
         "cf-connecting-ip": "196.51.100.8",
         "x-forwarded-for": "1.2.3.4,196.51.100.8,162.159.122.118, 169.254.169.126",
       }),
     ).toBe("196.51.100.8");
+    expect(clientIpFrom({ "x-forwarded-for": "203.0.113.9" })).toBe("unknown");
+    expect(clientIpFrom({ "x-real-ip": "192.0.2.7" })).toBe("unknown");
+    expect(clientIpFrom({})).toBe("unknown");
   });
 
-  it("ignores the Workers subrequest address and falls back to the forwarded hop", () => {
+  it("trusted only with our Workers' proof; a wrong, short or unset secret is never trusted", () => {
+    const h = withProof({ "cf-connecting-ip": WORKER_IP, "x-forwarded-for": "203.0.113.9" });
+    expect(edgeClientFrom(h, PROOF)).toEqual({ ip: "203.0.113.9", trusted: true });
+    expect(edgeClientFrom(h, `${PROOF}-other`)).toEqual({ ip: WORKER_IP, trusted: false });
+    expect(edgeClientFrom(h, "short")).toEqual({ ip: WORKER_IP, trusted: false });
+    expect(edgeClientFrom(h, undefined)).toEqual({ ip: WORKER_IP, trusted: false });
+    expect(edgeClientFrom({ "cf-connecting-ip": WORKER_IP }, PROOF).trusted).toBe(false);
+  });
+
+  it("a stranger's Worker with a spoofed X-Forwarded-For is limited by the connecting address", () => {
+    const spoofed = { "cf-connecting-ip": WORKER_IP, "x-forwarded-for": "203.0.113.9" };
+    expect(clientIpFrom(spoofed, PROOF)).toBe(WORKER_IP);
+    expect(clientIpFrom(spoofed, undefined)).toBe(WORKER_IP);
+  });
+
+  it("our Worker, with the right proof, is limited by the forwarded visitor address", () => {
     expect(
-      clientIpFrom({ "cf-connecting-ip": "2a06:98c0:3600::103", "x-forwarded-for": "203.0.113.9" }),
+      clientIpFrom(
+        withProof({ "cf-connecting-ip": WORKER_IP, "x-forwarded-for": "203.0.113.9, 10.0.0.1" }),
+        PROOF,
+      ),
     ).toBe("203.0.113.9");
+    expect(clientIpFrom(withProof({ "x-real-ip": " 192.0.2.7 " }), PROOF)).toBe("192.0.2.7");
+    expect(
+      clientIpFrom(
+        { "x-academorix-edge-proof": [PROOF], "x-forwarded-for": ["198.51.100.4"] },
+        PROOF,
+      ),
+    ).toBe("198.51.100.4");
+  });
+
+  it("a wrong or empty proof is untrusted", () => {
+    const h = { "cf-connecting-ip": WORKER_IP, "x-forwarded-for": "203.0.113.9" };
+    expect(
+      clientIpFrom({ ...h, "x-academorix-edge-proof": "sentinel-wrong-never-printed" }, PROOF),
+    ).toBe(WORKER_IP);
+    expect(clientIpFrom({ ...h, "x-academorix-edge-proof": PROOF + "x" }, PROOF)).toBe(WORKER_IP);
+    expect(clientIpFrom({ ...h, "x-academorix-edge-proof": "" }, PROOF)).toBe(WORKER_IP);
+  });
+
+  it("an unset secret means untrusted, even for a request that sends a proof", () => {
+    const h = withProof({ "cf-connecting-ip": WORKER_IP, "x-forwarded-for": "203.0.113.9" });
+    expect(clientIpFrom(h, undefined)).toBe(WORKER_IP);
+    expect(clientIpFrom(h, "")).toBe(WORKER_IP);
+    // under `encore test` the real secret is never readable, so the default is untrusted too
+    expect(clientIpFrom(h)).toBe(WORKER_IP);
+  });
+
+  it("an expected proof shorter than 32 characters is read as unset (a placeholder is public)", () => {
+    const h = (proof: string) => ({
+      "cf-connecting-ip": WORKER_IP,
+      "x-forwarded-for": "203.0.113.9",
+      "x-academorix-edge-proof": proof,
+    });
+    for (const placeholder of ["changeme", "__unset__", "x".repeat(31)])
+      expect(clientIpFrom(h(placeholder), placeholder)).toBe(WORKER_IP);
+    // exactly 32 characters is accepted
+    expect(clientIpFrom(h("a".repeat(32)), "a".repeat(32))).toBe("203.0.113.9");
+  });
+
+  it("the expected proof is trimmed like the received one (a trailing newline still matches)", () => {
+    const h = {
+      "cf-connecting-ip": WORKER_IP,
+      "x-forwarded-for": "203.0.113.9",
+      "x-academorix-edge-proof": PROOF,
+    };
+    expect(clientIpFrom(h, `${PROOF}\n`)).toBe("203.0.113.9");
+    expect(clientIpFrom(h, `  ${PROOF} `)).toBe("203.0.113.9");
+    // whitespace padding alone never reaches the minimum length
+    expect(
+      clientIpFrom({ ...h, "x-academorix-edge-proof": "short" }, `short${" ".repeat(40)}`),
+    ).toBe(WORKER_IP);
+  });
+
+  it("a real connecting address wins over a forwarded one even with the proof", () => {
+    expect(
+      clientIpFrom(
+        withProof({ "cf-connecting-ip": "196.51.100.8", "x-forwarded-for": "1.2.3.4" }),
+        PROOF,
+      ),
+    ).toBe("196.51.100.8");
   });
 });
 
@@ -173,13 +251,13 @@ describe("429 + Retry-After (L.6)", () => {
     expect(JSON.parse(resp.body)).toEqual({
       code: "resource_exhausted",
       message: RATE_LIMITED,
-      details: null,
+      details: { fields: [{ field: "code", message: "rate_limited" }] },
     });
   });
 
   it("refusedRaw counts per client address and stops the handler over the limit", async () => {
     const { counter } = memoryCounter();
-    const headers = { "x-forwarded-for": "203.0.113.50, 10.0.0.1" };
+    const headers = { "cf-connecting-ip": "203.0.113.50" };
     for (let i = 0; i < RULE.max; i++)
       expect(await refusedRaw(counter, RULE, headers, fakeResponse() as never, T0)).toBe(false);
     const resp = fakeResponse();
@@ -187,7 +265,96 @@ describe("429 + Retry-After (L.6)", () => {
     expect(resp.statusCode).toBe(429);
     expect(resp.headers["retry-after"]).toBe("60");
     // another network is its own bucket
-    const other = { "x-forwarded-for": "203.0.113.51" };
+    const other = { "cf-connecting-ip": "203.0.113.51" };
     expect(await refusedRaw(counter, RULE, other, fakeResponse() as never, T0)).toBe(false);
+  });
+});
+
+describe("Worker egress bucket (interim while EdgeWorkerSharedSecret is unset)", () => {
+  const WORKER_IP = "2a06:98c0:3600::103";
+  const run = async (counter: IntKeyspace<RateLimitKey>, value: string, n: number) => {
+    let last = true;
+    for (let i = 0; i < n; i++) last = (await consume(counter, RULE, value, T0)).allowed;
+    return last;
+  };
+
+  it("the shared Worker address gets the higher allowance, then is still capped", async () => {
+    const { counter } = memoryCounter();
+    expect(await run(counter, WORKER_IP, RULE.max * WORKER_EGRESS_FACTOR)).toBe(true);
+    expect((await consume(counter, RULE, WORKER_IP, T0)).allowed).toBe(false);
+  });
+
+  it("a visitor address keeps the normal allowance, and so does a tenant-prefixed one", async () => {
+    const { counter } = memoryCounter();
+    expect(await run(counter, "203.0.113.7", RULE.max)).toBe(true);
+    expect((await consume(counter, RULE, "203.0.113.7", T0)).allowed).toBe(false);
+    expect(await run(counter, `ten_x:${WORKER_IP}`, RULE.max * WORKER_EGRESS_FACTOR)).toBe(true);
+    expect((await consume(counter, RULE, `ten_x:${WORKER_IP}`, T0)).allowed).toBe(false);
+    expect(await run(counter, "email:someone@example.com", RULE.max)).toBe(true);
+    expect((await consume(counter, RULE, "email:someone@example.com", T0)).allowed).toBe(false);
+  });
+
+  it("an unproven Worker request lands in that bucket; a valid proof uses the visitor's own", async () => {
+    const { counter } = memoryCounter();
+    const forged = { "cf-connecting-ip": WORKER_IP, "x-forwarded-for": "203.0.113.9" };
+    expect(clientIpFrom(forged, undefined)).toBe(WORKER_IP);
+    const right = "sentinel-edge-proof-right-0a1b2c3d4e5f-never-printed";
+    expect(clientIpFrom({ ...forged, "x-academorix-edge-proof": "wrong" }, right)).toBe(WORKER_IP);
+    expect(clientIpFrom({ ...forged, "x-academorix-edge-proof": right }, right)).toBe(
+      "203.0.113.9",
+    );
+    // the visitor behind a proven Worker is limited at the normal allowance
+    expect(await run(counter, "203.0.113.9", RULE.max)).toBe(true);
+    expect((await consume(counter, RULE, "203.0.113.9", T0)).allowed).toBe(false);
+  });
+
+  it("Better Auth's `<address>|<path>` counter key gets the interim allowance too (E2)", async () => {
+    const { counter } = memoryCounter();
+    const key = `${WORKER_IP}|/sign-in/email`;
+    expect(await run(counter, key, RULE.max * WORKER_EGRESS_FACTOR)).toBe(true);
+    expect((await consume(counter, RULE, key, T0)).allowed).toBe(false);
+  });
+
+  it("the address is matched whole, in any IPv6 spelling, never by suffix (E4)", async () => {
+    const { counter } = memoryCounter();
+    const spelled = "2A06:98C0:3600:0:0:0:0:0103";
+    expect(await run(counter, spelled, RULE.max * WORKER_EGRESS_FACTOR)).toBe(true);
+    expect((await consume(counter, RULE, spelled, T0)).allowed).toBe(false);
+    for (const borrowed of [
+      `x${WORKER_IP}`,
+      `1${WORKER_IP}`,
+      `evil:${WORKER_IP}0`,
+      `a|${WORKER_IP}`,
+    ]) {
+      expect(await run(counter, borrowed, RULE.max)).toBe(true);
+      expect((await consume(counter, RULE, borrowed, T0)).allowed).toBe(false);
+    }
+  });
+
+  it("a valid proof secret ends the interim: the egress address gets the normal allowance (E3)", async () => {
+    const { counter } = memoryCounter();
+    registerEdgeProof(() => "sentinel-edge-proof-e3-0a1b2c3d4e5f6a7b-never-printed");
+    try {
+      expect(await run(counter, WORKER_IP, RULE.max)).toBe(true);
+      expect((await consume(counter, RULE, WORKER_IP, T0)).allowed).toBe(false);
+    } finally {
+      registerEdgeProof(() => undefined);
+    }
+    // a placeholder secret is "unset", so the interim allowance stays
+    registerEdgeProof(() => "changeme");
+    try {
+      const fresh = memoryCounter().counter;
+      expect(await run(fresh, WORKER_IP, RULE.max * WORKER_EGRESS_FACTOR)).toBe(true);
+    } finally {
+      registerEdgeProof(() => undefined);
+    }
+  });
+
+  it("spent() reads the same scaled allowance", async () => {
+    const { counter } = memoryCounter();
+    await run(counter, WORKER_IP, RULE.max);
+    expect(await spent(counter, RULE, WORKER_IP, T0)).toBe(false);
+    await run(counter, WORKER_IP, RULE.max * WORKER_EGRESS_FACTOR - RULE.max);
+    expect(await spent(counter, RULE, WORKER_IP, T0)).toBe(true);
   });
 });

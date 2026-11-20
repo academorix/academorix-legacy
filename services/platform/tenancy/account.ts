@@ -17,8 +17,8 @@ import { files, settings } from "~encore/clients";
 
 import { recordAudit } from "./audit-publish";
 import { requirePermission, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { coded, guard, withCode } from "../../lib/errors";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
 import {
   AccountMemberRow,
@@ -86,13 +86,19 @@ async function entityDocuments(
 ): Promise<EntityDocumentWire[]> {
   const wanted = [...new Set(ids)];
   if (wanted.length > MAX_ENTITY_DOCUMENTS)
-    throw APIError.invalidArgument(`an entity holds at most ${MAX_ENTITY_DOCUMENTS} documents`);
+    throw coded.invalidArgument(
+      "tenancy_entity_holds_at_most_documents",
+      `an entity holds at most ${MAX_ENTITY_DOCUMENTS} documents`,
+    );
   const known = new Map(prev.map((d) => [d.id, d]));
   const fresh = wanted.filter((id) => !known.has(id));
   if (fresh.length) {
     const { files: info } = await files.fileInfo({ fileIds: fresh });
     if (info.length !== fresh.length || info.some((f) => f.purpose !== "entity_document"))
-      throw APIError.invalidArgument("documents must be uploaded entity documents");
+      throw coded.invalidArgument(
+        "tenancy_documents_must_be_uploaded_entity_documents",
+        "documents must be uploaded entity documents",
+      );
     const { files: attached } = await files.attachFiles({
       fileIds: fresh,
       ownerId: entityId,
@@ -121,7 +127,7 @@ async function dropEntityDocuments(
 async function accountOf(em: EntityManager, tenantId: string) {
   const t = await tenantById(em, tenantId);
   const acc = await em.findOne(AccountRow, { id: t.accountId as never });
-  if (!acc) throw APIError.notFound("account not found");
+  if (!acc) throw coded.notFound("tenancy_account_not_found", "account not found");
   return acc;
 }
 
@@ -200,11 +206,15 @@ export function checkedVatNumber(country: string, raw: string | null | undefined
   if (!v) return null;
   if (!vatRegistrable(country)) return v;
   if (!vatNumberValid(country, v))
-    throw APIError.invalidArgument(
-      VAT_FORMAT_HINT[country] ?? "The VAT number is not valid",
-    ).withDetails({
-      fields: [{ field: "vatNumber", message: VAT_FORMAT_HINT[country] ?? "not valid" }],
-    });
+    // The field detail first, then the stable code (withCode keeps the fields already there).
+    throw withCode(
+      APIError.invalidArgument(
+        VAT_FORMAT_HINT[country] ?? "The VAT number is not valid",
+      ).withDetails({
+        fields: [{ field: "vatNumber", message: VAT_FORMAT_HINT[country] ?? "not valid" }],
+      }),
+      "tenancy_vat_number_not_valid",
+    );
   return normaliseVatNumber(v);
 }
 
@@ -225,12 +235,21 @@ export const createBusinessEntity = api(
     guard(async () => {
       const a = tenantCaller();
       requirePermission(a, "settings.tenant.edit", null);
-      if (!req.legalName.trim()) throw APIError.invalidArgument("legal name is required");
+      if (!req.legalName.trim())
+        throw coded.invalidArgument("tenancy_legal_name_is_required", "legal name is required");
       if (!/^[A-Z]{2}$/.test(req.country))
-        throw APIError.invalidArgument("country must be ISO 3166-1 alpha-2");
+        throw coded.invalidArgument(
+          "tenancy_country_must_be_iso_3166_1",
+          "country must be ISO 3166-1 alpha-2",
+        );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "createBusinessEntity", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "createBusinessEntity",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const e = await withTenant(orm, a, async (em) => {
@@ -305,17 +324,32 @@ export const setEntityVatStatus = api(
       const a = tenantCaller();
       requirePermission(a, "settings.tenant.edit", null);
       if (req.status !== "not_registered" && req.status !== "registered")
-        throw APIError.invalidArgument("status is not_registered or registered");
+        throw coded.invalidArgument(
+          "tenancy_status_is_not_registered_or_registered",
+          "status is not_registered or registered",
+        );
       if (req.effectiveFrom && !ISO.test(req.effectiveFrom))
-        throw APIError.invalidArgument("The effective date must be YYYY-MM-DD");
+        throw coded.invalidArgument(
+          "tenancy_effective_date_must_be_yyyy_mm_dd",
+          "The effective date must be YYYY-MM-DD",
+        );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "setEntityVatStatus", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "setEntityVatStatus",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const out = await withTenant(orm, a, async (em) => {
             const e = await em.findOne(BusinessEntityRow, { id: req.id as never });
-            if (!e) throw APIError.notFound("business entity not found");
+            if (!e)
+              throw coded.notFound(
+                "tenancy_business_entity_not_found",
+                "business entity not found",
+              );
             const before = {
               status: e.vatStatus ?? "unconfirmed",
               from: e.vatEffectiveFrom ? String(e.vatEffectiveFrom).slice(0, 10) : null,
@@ -327,11 +361,12 @@ export const setEntityVatStatus = api(
                 req.vatNumber !== undefined ? req.vatNumber : e.vatNumber,
               );
               if (!number)
-                throw APIError.invalidArgument(
-                  "Add the tax number to register for VAT",
-                ).withDetails({
-                  fields: [{ field: "vatNumber", message: "required" }],
-                });
+                throw withCode(
+                  APIError.invalidArgument("Add the tax number to register for VAT").withDetails({
+                    fields: [{ field: "vatNumber", message: "required" }],
+                  }),
+                  "tenancy_add_tax_number_to_register_for_vat",
+                );
               e.vatNumber = number;
               e.vatStatus = "registered";
               e.vatEffectiveFrom = (req.effectiveFrom ??
@@ -415,12 +450,20 @@ export const updateBusinessEntity = api(
       // The create rules hold for an edit too (api-e2e, ACA-482: a patch stored country "xx").
       const { legalName, country } = req.patch;
       if (legalName !== undefined && !legalName.trim())
-        throw APIError.invalidArgument("legal name is required");
+        throw coded.invalidArgument("tenancy_legal_name_is_required", "legal name is required");
       if (country !== undefined && !/^[A-Z]{2}$/.test(country))
-        throw APIError.invalidArgument("country must be ISO 3166-1 alpha-2");
+        throw coded.invalidArgument(
+          "tenancy_country_must_be_iso_3166_1",
+          "country must be ISO 3166-1 alpha-2",
+        );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "updateBusinessEntity", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "updateBusinessEntity",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const { iban, documentIds, vatEffectiveFrom, ...rest } = req.patch;
@@ -431,7 +474,11 @@ export const updateBusinessEntity = api(
               ? []
               : await withTenant(orm, a, async (em) => {
                   const e = await em.findOne(BusinessEntityRow, { id: req.id as never });
-                  if (!e) throw APIError.notFound("business entity not found");
+                  if (!e)
+                    throw coded.notFound(
+                      "tenancy_business_entity_not_found",
+                      "business entity not found",
+                    );
                   return e.documents ?? [];
                 });
           const documents =
@@ -440,12 +487,17 @@ export const updateBusinessEntity = api(
               : await entityDocuments(prevDocs, documentIds, req.id);
           const saved = await withTenant(orm, a, async (em) => {
             const e = await em.findOne(BusinessEntityRow, { id: req.id as never });
-            if (!e) throw APIError.notFound("business entity not found");
+            if (!e)
+              throw coded.notFound(
+                "tenancy_business_entity_not_found",
+                "business entity not found",
+              );
             const docsChanged =
               documents !== undefined &&
               documents.map((d) => d.id).join() !== (e.documents ?? []).map((d) => d.id).join();
             const next = iban === undefined ? undefined : iban ? normalizeIban(iban) : null;
-            if (next && !isValidIban(next)) throw APIError.invalidArgument("invalid IBAN");
+            if (next && !isValidIban(next))
+              throw coded.invalidArgument("tenancy_invalid_iban", "invalid IBAN");
             // A pending / verified / rejected entity whose legal or bank details actually change
             // must be re-checked. Compared before the assign: the console's edit drawer sends the
             // whole form, so a save that changes nothing keeps the status.
@@ -480,7 +532,10 @@ export const updateBusinessEntity = api(
             if ((e.vatNumber ?? null) !== numberBefore) {
               if (e.vatNumber && e.vatStatus !== "registered") {
                 if (vatEffectiveFrom && !ISO.test(vatEffectiveFrom))
-                  throw APIError.invalidArgument("The effective date must be YYYY-MM-DD");
+                  throw coded.invalidArgument(
+                    "tenancy_effective_date_must_be_yyyy_mm_dd",
+                    "The effective date must be YYYY-MM-DD",
+                  );
                 e.vatStatus = "registered";
                 e.vatEffectiveFrom = (vatEffectiveFrom ??
                   localDateIn(new Date(), timezoneForCountry(e.country))) as never;
@@ -496,7 +551,8 @@ export const updateBusinessEntity = api(
               missingTaxDetails(e as Parameters<typeof missingTaxDetails>[0]).length &&
               req.patch.status === "active"
             )
-              throw APIError.failedPrecondition(
+              throw coded.failedPrecondition(
+                "tenancy_missing",
                 `missing ${missingTaxDetails(e as Parameters<typeof missingTaxDetails>[0]).join(", ")}`,
               );
             await em.flush();
@@ -525,7 +581,8 @@ export const setBusinessEntityStatus = api(
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
         const e = await em.findOne(BusinessEntityRow, { id: req.id as never });
-        if (!e) throw APIError.notFound("business entity not found");
+        if (!e)
+          throw coded.notFound("tenancy_business_entity_not_found", "business entity not found");
         if (e.status !== req.status) {
           e.status = req.status;
           e.updatedAt = new Date();
@@ -550,16 +607,26 @@ export const requestEntityVerification = api(
       requirePermission(a, "settings.tenant.edit", null);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "requestEntityVerification", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "requestEntityVerification",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           return withTenant(orm, a, async (em) => {
             const e = await em.findOne(BusinessEntityRow, { id: req.id as never });
-            if (!e) throw APIError.notFound("business entity not found");
+            if (!e)
+              throw coded.notFound(
+                "tenancy_business_entity_not_found",
+                "business entity not found",
+              );
             const missing = missingTaxDetails(e as Parameters<typeof missingTaxDetails>[0]);
             if (!e.iban) missing.push("IBAN");
             if (!e.documents?.length) missing.push("Legal document");
-            if (missing.length) throw APIError.failedPrecondition(`missing ${missing.join(", ")}`);
+            if (missing.length)
+              throw coded.failedPrecondition("tenancy_missing", `missing ${missing.join(", ")}`);
             if (e.verificationStatus === "unverified" || e.verificationStatus === "rejected") {
               e.verificationStatus = "pending";
               e.updatedAt = new Date();
@@ -583,10 +650,18 @@ export const renameAccount = api(
       requirePermission(a, "settings.tenant.edit", null);
       const name = req.name.trim();
       if (!name || name.length > 120)
-        throw APIError.invalidArgument("give the account a name (up to 120 characters)");
+        throw coded.invalidArgument(
+          "tenancy_give_account_name_up_to_120",
+          "give the account a name (up to 120 characters)",
+        );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "renameAccount", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "renameAccount",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const out = await withTenant(orm, a, async (em) => {
@@ -632,16 +707,23 @@ interface PageTarget {
 
 /** `<scopeId|tenant>:<page>` → the Setting Key and the scope it is stored at. */
 function pageTarget(key: string): PageTarget {
-  if (!SETTINGS_KEY.test(key)) throw APIError.invalidArgument("key is <scopeId|tenant>:<page>");
+  if (!SETTINGS_KEY.test(key))
+    throw coded.invalidArgument(
+      "tenancy_key_is_scopeid_tenant_page",
+      "key is <scopeId|tenant>:<page>",
+    );
   const [scopeId = "", page = ""] = key.split(":");
   if (!(SETTINGS_PAGES as readonly string[]).includes(page))
-    throw APIError.invalidArgument(`"${page}" is not a settings page`);
+    throw coded.invalidArgument("tenancy_is_not_settings_page", `"${page}" is not a settings page`);
   const settingKey = pageSettingKey(page as SettingsPage);
   if (scopeId === "tenant") return { settingKey, selector: "tenant" };
   try {
     fromPublicId("scope", scopeId);
   } catch {
-    throw APIError.invalidArgument("key is <scopeId|tenant>:<page>");
+    throw coded.invalidArgument(
+      "tenancy_key_is_scopeid_tenant_page",
+      "key is <scopeId|tenant>:<page>",
+    );
   }
   return { settingKey, selector: `node:${scopeId}` };
 }
@@ -780,10 +862,18 @@ export const saveScopeSettings = api(
       requirePermission(a, "settings.tenant.edit", null);
       const target = pageTarget(req.key);
       if (Object.keys(req.values).length > 200)
-        throw APIError.invalidArgument("too many settings in one save");
+        throw coded.invalidArgument(
+          "tenancy_too_many_settings_in_one_save",
+          "too many settings in one save",
+        );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "saveScopeSettings", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "saveScopeSettings",
+          key: req.idempotencyKey,
+        },
         async () => {
           await moveLegacyPages(a);
           const before = await readPage(target);

@@ -13,6 +13,7 @@ import { notify } from "@/components/platform/notify";
 import { useT } from "@/lib/i18n";
 
 import { coachesOf, teamDraft, withCoach } from "../bulk/coach-assignment";
+import { useRouteRecordMove } from "../drawer";
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { LEVEL_KEY } from "../labels";
 import { isBranch } from "../tenancy/scope-picker";
@@ -94,6 +95,18 @@ const makeTeamFlow = (t: T, edit: boolean) =>
             kind: "text",
             required: true,
             placeholder: t("console.teams.form.namePlaceholder"),
+            // T17: name and branch take the full row; the six fields below pair up, so the
+            // grid has no lone field (edit hides the branch: a team doesn't move branches).
+            wide: true,
+          },
+          {
+            name: "branchScopeId",
+            label: t("console.analytics.branches.branch"),
+            kind: "scope",
+            required: !edit,
+            allow: isBranch,
+            hidden: () => edit,
+            wide: true,
           },
           {
             name: "sportKey",
@@ -124,14 +137,6 @@ const makeTeamFlow = (t: T, edit: boolean) =>
             min: 1,
             max: 200,
             required: true,
-          },
-          {
-            name: "branchScopeId",
-            label: t("console.analytics.branches.branch"),
-            kind: "scope",
-            required: !edit,
-            allow: isBranch,
-            hidden: () => edit,
           },
           {
             name: "seasonId",
@@ -228,11 +233,15 @@ export function TeamEditRoute() {
   const save = useSaveTeam();
   const row = teams.data?.find((r) => r.team.id === teamId);
   const data = useTeamFlowData(row);
+  const move = useRouteRecordMove(teamId);
   return (
     <CreateFlow
       data={row ? data : undefined}
       flow={makeTeamFlow(t, true)}
+      // Previous / next and "Save and next" through the Teams list as filtered and sorted (T18).
+      pager={{ list: "teams", id: teamId, onMove: move }}
       prev="/teams"
+      recordKey={teamId}
       subtitle={row?.team.name}
       onSubmit={async (v) => {
         if (!row || !data) return;

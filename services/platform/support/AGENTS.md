@@ -3,8 +3,34 @@
 - Support power lives only in `operator_roster`. Never derive the Operator Flag from a tenant
   role, never grant it through iam, never add an endpoint that changes the roster from outside
   `internal.ts` (`addOperator` / `removeOperator`, roster capability, logged in
-  `operator_roster_changes`). Capabilities: `support`, `roster`, `verification_review` (the
-  verification review console reads it through `operatorCapabilities`; none implies another).
+  `operator_roster_changes`). Capabilities (none implies another; `authority.ts` names what each
+  carries): `support` (academy notes, suspend / reinstate, go-live, owner email, access request,
+  tickets, entering a Support Grant, academy invites, dead-letter retry), `platform_config` (global,
+  per-academy and per-user flag writes, the platform banner, platform-scope settings), `billing`
+  (plan, trial, credit, founding offer, unpaid hold, billing-country review), `releases`
+  (minimum / force-update versions), `roster`, `verification_review` (the verification review
+  console reads it through `operatorCapabilities`).
+- Migration 7 gave every operator who held `support` both `platform_config` and `billing`, one
+  `operator_roster_changes` row each (`changed_by` NULL), so nobody lost access silently. They
+  keep both until a roster holder prunes them on the Operators screen: until then `support` alone
+  still writes flags and billing for those people. Never edit migration 7; prune through the
+  roster. Changes to the roster apply to the very next request (capabilities are read per call).
+- Sensitive operator writes (flags, banner, releases, plan / trial / credit, roster, entering a
+  grant, suspend / reinstate) need a second factor proved in the last 10 minutes, asked AFTER the
+  capability check (`operatorWith(cap, { stepUp: true })`, `operator_step_up_required`), and a
+  10–500 character reason. A new operator write names its capability and decides on step-up in its
+  PR; one with only `operatorFor(true)` (support, no step-up) is for low-stakes notes, not for
+  anything that changes platform behaviour, money or what a member sees.
+- The operator trail (`operator_tenant_log`, `operator_roster_changes`) and the platform change
+  tables are append-only in the database (UPDATE / DELETE / TRUNCATE are refused by trigger,
+  migration 8). Nothing may purge or edit them; tenant erasure never touches the trail. Where an
+  action also writes the academy's audit record, write the audit record FIRST and the trail row
+  after it, catching a trail failure (`enterGrant`, `exitSession`, settings, verification): a
+  trail error must never leave an action done without its audit row.
+- The Change history (`GET /support/operator/change-history`) reads flags, settings, platform
+  changes and the trail. Its `trail` source needs `roster`; its `flags` source hides user-layer
+  rows (which account has which preview) from an operator without `platform_config`, like
+  `GET /support/operator/users/:userId/flags`.
 - Every operator action (operator lists, enter, roster changes) goes through
   `requireOperatorFlag` / `operatorFactorSatisfied` (policy.ts): the Operator Flag AND a second
   factor on this sign-in (`AuthData.secondFactor` — TOTP, backup code or passkey, stamped on the
@@ -35,11 +61,29 @@
   `support-recorder.ts`. A new tenant-data service mounts
   `impersonationGuard(supportRecorder)` next to `readOnlyGuard`; a new endpoint that moves money
   or changes bank / card details carries `tags: ["financial"]`.
-- Intercom receives exactly `INTERCOM_ATTRIBUTE_KEYS` (intercom.ts). Adding a key is a privacy
-  change: DPO sign-off first. `IntercomIdentitySecret` is set by a human; never read or log it.
+- The support chat provider is the platform setting `support.chat.provider` (none | intercom |
+  chatwoot, default none: no chat). `GET /support/chat/identity` (chatwoot.ts) answers the
+  provider for both apps; Intercom keeps `GET /support/intercom/identity`, which answers
+  `not_configured` unless the provider is "intercom". Both use the same audience rule
+  (`chatAudience`) and are off inside an Impersonation Session. The academy's
+  `support.chat.enabled` gates its staff AND its families (owner decision 2026-11-13): a
+  guardian also needs `support.chat.mobile` and their own consent.
+- Intercom receives exactly `INTERCOM_ATTRIBUTE_KEYS` (intercom.ts); Chatwoot receives the user id
+  as its identifier plus exactly `CHATWOOT_ATTRIBUTE_KEYS` (chatwoot.ts) — the same data. Adding a
+  key is a privacy change: DPO sign-off first. `IntercomIdentitySecret` and
+  `ChatwootIdentityValidationToken` are set by a human; never read them except through
+  `secrets.ts` (`readAppSecret`), never log them.
+- `support.chat.mobile` is a setting read here only (`settings-read.ts`). Do not add a flag of the
+  same name to the client catalogue again: the mobile app asks `GET /support/chat/identity` and
+  follows the server's answer, so the two can never disagree.
+- Chatwoot's origin is pinned (`pinnedChatwootOrigin` in @academorix/api, and the
+  `support.chatwoot.baseUrl` validator): support.academorix.com or a staging `support` host under
+  academorix.online, never an operator-chosen host. The identity hash never expires: the only
+  revocation is rotating the inbox token (docs/runbooks/ops-integrations-uae.md, "Rotation").
 - `support.*` settings are declared in `settings.ts` (spec 049) and read through
   `settings-read.ts` (Effective Values for the caller's academy, cached, dropped on
-  `settings-changed`). The console reads the Intercom app id from `GET /support/intercom/identity`.
+  `settings-changed`). The console reads the Intercom app id from `GET /support/intercom/identity`
+  and the Chatwoot base URL / website token from `GET /support/chat/identity`.
 
 ## PII
 
@@ -51,8 +95,9 @@
 | Ticket thread messages (free text, file refs, author name)  | `support_ticket_messages`                  | pii      | the filer, the academy's owners / admins and support operators; never audited or in a notification (the reply notice names the request id only) |
 | Screenshot reference                                        | `support_tickets.screenshot_ref`           | pii      | a platform/files id the member chose to attach; may show special-category data (warned)        |
 | Requests served in a session (method, path, outcome)        | `impersonation_requests`                   | internal | paths can carry record ids; special-category routes are redacted in the activity view          |
-| Operator roster (user ids, capabilities) and its change log | `operator_roster`, `operator_roster_changes` | internal | Academorix staff only                                                                          |
+| Operator roster (user ids, capabilities) and its change log | `operator_roster`, `operator_roster_changes` | internal | Academorix staff only; the change log and the operator trail are append-only (migration 8)     |
 | Intercom identity                                           | none (computed per request)                | pii      | user id, role, academy id + name, plan, locale only; `intercom_user_jwt` from `IntercomIdentitySecret` |
+| Chatwoot identity                                           | none (computed per request)                | pii      | user id (identifier), role, academy id + name, plan, locale only; `identifier_hash` = HMAC-SHA256 with `ChatwootIdentityValidationToken`; transcripts live in the self-hosted Chatwoot (UAE) |
 | Operator notes + action reasons (free text), operator name   | `operator_tenant_log`                      | pii      | operators only (never shown to the academy); the action itself is also in the academy's audit log |
 | Academy owners on the ops academy page                      | none (iam root owners → identity, per request) | pii  | name + masked address (`o•••@domain`) only; the full address never leaves the server           |
 | Ops Slack posts (`ops-slack.ts`, row 20.41)                 | none (sent to `SlackOpsWebhook`)           | none     | ids, action, plan / status / country / amount only — never a name, label, actor or free text   |

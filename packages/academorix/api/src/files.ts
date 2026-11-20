@@ -6,6 +6,10 @@
  *   completeUpload (PUT /files/:fileId/complete)           → `scanning` (+ `file-uploaded`)
  *   the virus scan (local EICAR check / GuardDuty result)  → `clean` | `infected` | `unscannable`
  *   downloadUrl (GET /files/:fileId/download)              → a signed GET URL (5 min), clean files only
+ *   fileStatus (GET /files/:fileId/status)                 → where it stands, nothing signed (M10)
+ *
+ * An identical re-upload of the caller's own recent clean file is reused (M11): requestUpload
+ * answers `reused: true` with the file already `clean` and no URL, so nothing is sent or confirmed.
  *
  * Screens never hold a URL of their own: they keep a `FileRef` (id + metadata) and the owning
  * service attaches it to its record (`attachFiles`, internal). A download URL is minted per read.
@@ -52,6 +56,11 @@ export const UPLOAD_PURPOSES = [
   "medical_media",
   "studio_prop_image",
   "goal_photo",
+  "story_media",
+  // community (spec 055): a post's or story's photo.
+  "community_media",
+  // tenancy (2026-11-14): a staff member's official photo (signed only through tenancy).
+  "staff_official_photo",
 ] as const;
 export type UploadPurpose = (typeof UPLOAD_PURPOSES)[number];
 
@@ -137,7 +146,14 @@ export interface FilesApi {
       /** Hex SHA-256 of the bytes, when the client could compute it. */
       sha256?: string | null;
     },
-  ): Promise<{ file: StoredFileView; uploadUrl: string; expiresAt: Iso }>;
+  ): Promise<{
+    file: StoredFileView;
+    /** Null when `reused`. */
+    uploadUrl: string | null;
+    expiresAt: Iso;
+    /** The caller's identical recent upload was reused: the file is already `clean`. */
+    reused?: boolean;
+  }>;
   /** Confirm the bytes landed (uploader only): the file moves to `scanning`. */
   completeUpload(input: Idempotent & { fileId: Id<"file"> }): Promise<StoredFileView>;
   /**
@@ -150,6 +166,8 @@ export interface FilesApi {
     fileId: Id<"file">,
     variant?: FileVariant,
   ): Promise<{ url: string; expiresAt: Iso; file: StoredFileView }>;
+  /** Where a file stands, for whoever may read it; signs nothing (polled while scanning). */
+  fileStatus(fileId: Id<"file">): Promise<StoredFileView>;
 }
 
 // --- validation -------------------------------------------------------------------------------
@@ -356,6 +374,11 @@ export async function uploadFileVia(
     sha256,
   });
   aborted();
+  // M11: the same file was uploaded and checked moments ago: nothing to send or scan again.
+  if (slot.reused || slot.uploadUrl === null) {
+    opts.onProgress?.(1);
+    return toFileRef(slot.file);
+  }
   await (opts.put ?? putWithProgress)(slot.uploadUrl, file, mime, {
     onProgress: opts.onProgress,
     signal,
@@ -369,27 +392,14 @@ export async function uploadFileVia(
 }
 
 /**
- * Where a completed file stands. There is no public metadata read (`fileInfo` is internal), so
- * this asks for a download URL: an answer means `clean`; `failed_precondition` means still
- * `scanning`, `unscannable` ("couldn't be checked for viruses") or `infected` ("failed the virus
- * scan") — the files service's stable messages. The URL itself is discarded.
+ * Where a completed file stands (`GET /files/:fileId/status`, M10): a plain read, so a file still
+ * being checked is an answer, not an error, and nothing is signed or logged while polling.
  */
 export async function fileStatusVia(
-  api: Pick<FilesApi, "downloadUrl">,
+  api: Pick<FilesApi, "fileStatus">,
   fileId: Id<"file">,
 ): Promise<FileStatus> {
-  try {
-    const r = await api.downloadUrl(fileId);
-    return r.file.status;
-  } catch (e) {
-    if (isApiError(e, "failed_precondition"))
-      return /couldn.t be checked/i.test(e.message)
-        ? "unscannable"
-        : /virus/i.test(e.message)
-          ? "infected"
-          : "scanning";
-    throw e;
-  }
+  return (await api.fileStatus(fileId)).status;
 }
 
 /**
@@ -416,7 +426,7 @@ const sleep = (ms: number, signal?: AbortSignal) =>
 
 /** Follow the scan with back-off; answers the first settled status, else `scanning`. */
 export async function pollFileStatusVia(
-  api: Pick<FilesApi, "downloadUrl">,
+  api: Pick<FilesApi, "fileStatus">,
   fileId: Id<"file">,
   opts: { signal?: AbortSignal; delaysMs?: readonly number[] } = {},
 ): Promise<FileStatus> {

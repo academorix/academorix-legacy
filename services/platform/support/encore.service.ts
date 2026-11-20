@@ -1,6 +1,7 @@
 import { Service } from "encore.dev/service";
 
-import { humanOnly } from "../../lib/read-only";
+import { humanOnly, readOnlyAuthExposed, readOnlyAuthInternal } from "../../lib/read-only";
+import { principalGuard } from "../../lib/principal-guard";
 
 /**
  * support — consented, audited support access (spec 046): Support Grants (account / academy,
@@ -13,4 +14,6 @@ import { humanOnly } from "../../lib/read-only";
  * It does mount `humanOnly`: granting support access is a person's consent act, so an academy
  * API key (even a write key) can never grant, revoke or open tickets.
  */
-export default new Service("support", { middlewares: [humanOnly] });
+export default new Service("support", {
+  middlewares: [principalGuard, readOnlyAuthExposed, readOnlyAuthInternal, humanOnly],
+});

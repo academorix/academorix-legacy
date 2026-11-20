@@ -7,14 +7,14 @@ import {
 } from "@academorix/domain";
 import { fromPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { identity } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { coded, guard } from "../../lib/errors";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { academyOf, rememberTenant } from "./core";
@@ -106,7 +106,10 @@ export const smsProviderConfig = api(
     guard(async () => {
       const a = tenantCaller();
       if (!can(a, "marketing.view", null) && !can(a, "settings.tenant.edit", null))
-        throw APIError.permissionDenied("missing permission marketing.view");
+        throw coded.permissionDenied(
+          "notifications_missing_permission_marketing_view",
+          "missing permission marketing.view",
+        );
       return inTenant(a, (em) => view(em, a));
     }),
 );
@@ -118,7 +121,10 @@ export const messagingUsage = api(
     guard(async () => {
       const a = tenantCaller();
       if (!can(a, "marketing.view", null) && !can(a, "settings.tenant.edit", null))
-        throw APIError.permissionDenied("missing permission marketing.view");
+        throw coded.permissionDenied(
+          "notifications_missing_permission_marketing_view",
+          "missing permission marketing.view",
+        );
       const limit = await managedLimit(a.tenantID);
       return { items: await inTenant(a, (em) => managedUsage(em, limit)) };
     }),
@@ -138,25 +144,41 @@ export const updateSmsProviderConfig = api(
     guard(async () => {
       const a = tenantCaller();
       requirePermission(a, "settings.tenant.edit", null);
-      if (!isSmsProvider(req.provider)) throw APIError.invalidArgument("Pick Unifonic or Twilio");
+      if (!isSmsProvider(req.provider))
+        throw coded.invalidArgument(
+          "notifications_pick_unifonic_or_twilio",
+          "Pick Unifonic or Twilio",
+        );
       if (!(ACCOUNT_MODELS as readonly string[]).includes(req.accountModel))
-        throw APIError.invalidArgument("Pick managed or your own account");
+        throw coded.invalidArgument(
+          "notifications_pick_managed_or_your_own_account",
+          "Pick managed or your own account",
+        );
       const sender = req.sender.trim();
       if (!smsProvider(req.provider).validateSender(sender))
-        throw APIError.invalidArgument(
+        throw coded.invalidArgument(
+          "notifications_invalid_argument",
           req.provider === "twilio"
             ? "Use a Messaging Service SID (MG…), an E.164 number or a sender ID of up to 11 letters and digits"
             : "Use a registered sender ID of up to 11 characters or an E.164 number",
         );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "updateSmsProvider", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "updateSmsProvider",
+          key: req.idempotencyKey,
+        },
         () =>
           inTenant(a, async (em) => {
             await rememberTenant(em, a.tenantID);
             const before = await loadSmsConfig(em);
             if ((before?.version ?? 0) !== req.version)
-              throw APIError.aborted("The SMS settings changed — reload and try again");
+              throw coded.aborted(
+                "notifications_sms_settings_changed_reload_and_try",
+                "The SMS settings changed — reload and try again",
+              );
             const changed =
               !before ||
               before.provider !== req.provider ||
@@ -235,17 +257,27 @@ export const setSmsProviderCredentials = api(
     guard(async () => {
       const a = tenantCaller();
       requirePermission(a, "settings.tenant.edit", null);
-      if (!isSmsProvider(req.provider)) throw APIError.invalidArgument("Pick Unifonic or Twilio");
+      if (!isSmsProvider(req.provider))
+        throw coded.invalidArgument(
+          "notifications_pick_unifonic_or_twilio",
+          "Pick Unifonic or Twilio",
+        );
       const fields = SMS_REGISTRY[req.provider].credentialFields;
       const values: Record<string, string> = {};
       for (const f of fields) {
         const v = (req.values[f.name] ?? "").trim();
-        if (!v || v.length > 512) throw APIError.invalidArgument(`Enter the ${f.label}`);
+        if (!v || v.length > 512)
+          throw coded.invalidArgument("notifications_enter", `Enter the ${f.label}`);
         values[f.name] = v;
       }
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "setSmsCredentials", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "setSmsCredentials",
+          key: req.idempotencyKey,
+        },
         () =>
           inTenant(a, async (em) => {
             await writeSecret(em, req.provider as SmsProviderId, values, req.idempotencyKey);
@@ -288,14 +320,27 @@ export const verifySmsProviderConfig = api(
       const a = tenantCaller();
       requirePermission(a, "settings.tenant.edit", null);
       const to = req.testNumber.replace(/[\s()-]/g, "");
-      if (!isE164(to)) throw APIError.invalidArgument("Enter your number as +971501234567");
+      if (!isE164(to))
+        throw coded.invalidArgument(
+          "notifications_enter_your_number_as_971501234567",
+          "Enter your number as +971501234567",
+        );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "verifySms", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "verifySms",
+          key: req.idempotencyKey,
+        },
         () =>
           inTenant(a, async (em) => {
             const cfg = await loadSmsConfig(em);
-            if (!cfg) throw APIError.failedPrecondition("Choose a provider and a sender first");
+            if (!cfg)
+              throw coded.failedPrecondition(
+                "notifications_choose_provider_and_sender_first",
+                "Choose a provider and a sender first",
+              );
             const creds = await credentialsFor(em, a.tenantID, cfg);
             if (!creds)
               return {

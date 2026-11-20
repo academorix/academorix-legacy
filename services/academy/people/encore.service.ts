@@ -1,9 +1,19 @@
+import { secret } from "encore.dev/config";
 import { Service } from "encore.dev/service";
 
 import { impersonationGuard } from "../../lib/impersonation";
-import { retryAfterHeader } from "../../lib/rate-limit";
-import { readOnlyGuard } from "../../lib/read-only";
+import { registerEdgeProof, retryAfterHeader } from "../../lib/rate-limit";
+import { readOnlyAuthExposed, readOnlyAuthInternal, readOnlyGuard } from "../../lib/read-only";
 import { supportRecorder } from "./support-recorder";
+import { readAppSecret } from "../../lib/secrets";
+import { principalGuard } from "../../lib/principal-guard";
+
+/*
+ * Proof for the client IP our own Workers forward (`lib/rate-limit.ts`): value set by a human,
+ * read only through `readAppSecret`; unset = no forwarded IP is trusted.
+ */
+const edgeWorkerSharedSecret = secret("EdgeWorkerSharedSecret");
+registerEdgeProof(() => readAppSecret(edgeWorkerSharedSecret));
 
 /**
  * people — athletes, guardians and guardian links, consents, document records (verify /
@@ -12,5 +22,12 @@ import { supportRecorder } from "./support-recorder";
  * trials, registrations, waitlists, offers with expiry, swept on a schedule).
  */
 export default new Service("people", {
-  middlewares: [retryAfterHeader, readOnlyGuard, impersonationGuard(supportRecorder)],
+  middlewares: [
+    principalGuard,
+    readOnlyAuthExposed,
+    readOnlyAuthInternal,
+    retryAfterHeader,
+    readOnlyGuard,
+    impersonationGuard(supportRecorder),
+  ],
 });

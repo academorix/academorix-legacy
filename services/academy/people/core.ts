@@ -10,11 +10,12 @@ import {
   type Relationship,
   type SquadRole,
 } from "@academorix/domain";
-import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
+import { DeadlockException } from "@mikro-orm/core";
+import { fromPublicId, newPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
 import type { AcademorixPermission } from "@academorix/iam";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { APIError } from "encore.dev/api";
 import { identity, tenancy } from "~encore/clients";
+import { coded } from "../../lib/errors";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can } from "../../lib/authz";
@@ -40,6 +41,7 @@ import {
   type AthleteRegisteredV1,
 } from "./events";
 import { getOrm } from "./orm";
+import { selfLoginOf } from "./self-access";
 import { eligibilityFor, today } from "./views";
 
 /*
@@ -98,7 +100,10 @@ export async function homeScope(
   const pick =
     candidates.find((c) => !permission || can(a, permission, c.path)) ?? candidates[0] ?? cachedRef;
   if (pick) return pick;
-  throw APIError.failedPrecondition("no scope to place this record in");
+  throw coded.failedPrecondition(
+    "people_no_scope_to_place_this_record",
+    "no scope to place this record in",
+  );
 }
 
 /** The root for system writes (the public registration link). */
@@ -172,7 +177,7 @@ export async function resolveGuardian(
     const row = await withTenant(orm, { tenantID }, (em) =>
       em.findOne(GuardianRow, { userId: g.userId as never }),
     );
-    if (!row) throw APIError.notFound("guardian not found");
+    if (!row) throw coded.notFound("people_guardian_not_found", "guardian not found");
     return {
       userId: row.userId,
       firstName: row.firstName,
@@ -372,7 +377,7 @@ export async function lockTeam(em: EntityManager, teamId: string): Promise<TeamR
     [fromPublicId("team", teamId)],
   );
   const t = await em.findOne(TeamRefRow, { id: teamId as never }, { filters: { scope: false } });
-  if (!t) throw APIError.notFound("team not found");
+  if (!t) throw coded.notFound("people_team_not_found", "team not found");
   return t;
 }
 
@@ -428,7 +433,10 @@ export async function enrollmentBlocker(
   if (!input.ageOverride)
     return { why: `${athlete.firstName}: ${age.detail}`, ageFail: age.detail };
   if (!can(a, "athletes.override_age", team.scopePath))
-    throw APIError.permissionDenied("only the owner or an admin can enroll outside the age group");
+    throw coded.permissionDenied(
+      "people_only_owner_or_admin",
+      "only the owner or an admin can enroll outside the age group",
+    );
   return { why: null, ageFail: age.detail };
 }
 
@@ -444,7 +452,11 @@ export async function createEnrollment(
 ): Promise<EnrollmentEntity> {
   const now = new Date();
   const startedOn = input.startedOn ?? today(now);
-  if (!isIsoDate(startedOn)) throw APIError.invalidArgument("startedOn must be YYYY-MM-DD");
+  if (!isIsoDate(startedOn))
+    throw coded.invalidArgument(
+      "people_startedon_must_be_yyyy_mm_dd",
+      "startedOn must be YYYY-MM-DD",
+    );
   const e = em.create(EnrollmentRow, {
     id: newPublicId("enrollment"),
     tenantId: tenantId as never,
@@ -520,6 +532,8 @@ export async function publishEnrollment(
       ),
     ),
   );
+  // A first placement or a branch transfer moves the athlete's scope path (snapshot field).
+  await publishAthleteUpdated(tenantId, e.athleteId as string);
 }
 
 /** `athlete-updated` with the athlete's current facts (after-commit; redelivery-safe). */
@@ -537,6 +551,15 @@ export function liveAthlete(
 
 export async function publishAthleteUpdated(tenantId: string, athleteId: string): Promise<void> {
   const facts = await withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
+    // Every writer of the snapshot's data (the athlete row, a guardian link) bumps
+    // `athletes.facts_seq` under the athlete's row lock (DB triggers, migration 17). FOR SHARE
+    // waits for an uncommitted writer and then blocks new ones until we commit, so the seq and
+    // the data below belong to one committed state: ordering is commit order, not a clock.
+    const seqRows = (await em.execute(
+      `SELECT facts_seq::text AS seq FROM athletes WHERE id = ? FOR SHARE`,
+      [fromPublicId("athlete", athleteId)],
+    )) as { seq: string }[];
+    if (seqRows.length === 0) return null;
     const x = await em.findOne(
       AthleteRow,
       { id: athleteId as never },
@@ -544,13 +567,17 @@ export async function publishAthleteUpdated(tenantId: string, athleteId: string)
     );
     if (!x) return null;
     const links = await em.find(GuardianLinkRow, { athleteId: athleteId as never });
-    return { x, photoConsent: links.length > 0 && links.every((l) => l.consents.photo === true) };
+    return {
+      x,
+      sourceSeq: Number(seqRows[0]!.seq),
+      photoConsent: links.length > 0 && links.every((l) => l.consents.photo === true),
+    };
   });
   if (!facts) return;
-  const { x, photoConsent } = facts;
+  const { x, photoConsent, sourceSeq } = facts;
   await athleteUpdated.publish({
     version: 1,
-    dedupeKey: `athlete.updated:${x.id}:${x.updatedAt.getTime()}:${photoConsent}`,
+    dedupeKey: `athlete.updated:${x.id}:${sourceSeq}`,
     tenantId,
     athleteId: x.id,
     scopePath: x.scopePath,
@@ -559,9 +586,78 @@ export async function publishAthleteUpdated(tenantId: string, athleteId: string)
     dateOfBirth: x.dateOfBirth,
     gender: x.gender,
     photoConsent,
-    selfUserId: (x.userId as string | null) ?? null,
+    selfUserId: selfLoginOf(x),
     status: x.status,
+    sourceSeq,
     occurredAt: new Date().toISOString(),
+  });
+  // Only after Pub/Sub accepted it: until then `facts_seq > facts_published_seq` stays true and
+  // the sweep republishes. Moving the published seq alone doesn't raise the facts seq (trigger).
+  await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
+    em.execute(
+      `UPDATE athletes SET facts_published_seq = ? WHERE id = ? AND facts_published_seq < ?`,
+      [sourceSeq, fromPublicId("athlete", x.id), sourceSeq],
+    ),
+  );
+}
+
+/**
+ * Take the athlete rows' locks in one global order (uuid ascending) before writing their guardian
+ * links: a link write locks its athlete row (the facts_seq trigger), so a writer touching several
+ * athletes (decline of a multi-child invite) and the bulk scope rebase would otherwise deadlock.
+ */
+export async function lockAthletesInOrder(
+  em: EntityManager,
+  athleteIds: readonly string[],
+): Promise<void> {
+  if (athleteIds.length === 0) return;
+  await em.execute(
+    `SELECT id FROM athletes WHERE id IN (${athleteIds.map(() => "?::uuid").join(", ")}) ORDER BY id FOR UPDATE`,
+    athleteIds.map((id) => fromPublicId("athlete", id)),
+  );
+}
+
+/** Run a write once more when Postgres picked it as a deadlock victim (SQLSTATE 40P01). */
+export async function retryOnDeadlock<T>(fn: () => Promise<T>): Promise<T> {
+  try {
+    return await fn();
+  } catch (e) {
+    if (e instanceof DeadlockException) return fn();
+    throw e;
+  }
+}
+
+/**
+ * Tenants with athletes whose snapshot is owed (ids only, oldest first), found through the partial
+ * index by `athletes_owing_facts_tenants()` (migration 18): no marker table to keep in step.
+ */
+export async function tenantsOwingFacts(limit: number): Promise<string[]> {
+  const rows = await withGlobal(await getOrm(), (em) =>
+    em.execute<{ athletes_owing_facts_tenants: string }[]>(
+      `SELECT athletes_owing_facts_tenants(?::int)`,
+      [limit],
+    ),
+  );
+  return rows.map((r) => toPublicId("tenant", r.athletes_owing_facts_tenants) as string);
+}
+
+/**
+ * Athletes of one tenant whose snapshot is owed (a committed change nobody published yet: a
+ * crash or a failing step between commit and publish, a half-done scope rebase), oldest first,
+ * leaving out `skip` (ids that failed earlier in this run, so one bad row can't starve the rest).
+ */
+export async function athletesOwingFacts(
+  tenantId: string,
+  limit: number,
+  skip: readonly string[] = [],
+): Promise<string[]> {
+  return withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
+    const rows = await em.execute<{ id: string }[]>(
+      `SELECT id FROM athletes WHERE facts_seq > facts_published_seq
+          AND NOT (id = ANY(?::uuid[])) ORDER BY updated_at LIMIT ?`,
+      [`{${skip.map((id) => fromPublicId("athlete", id)).join(",")}}`, limit],
+    );
+    return rows.map((r) => toPublicId("athlete", r.id) as string);
   });
 }
 

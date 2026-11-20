@@ -13,10 +13,10 @@ import {
   offeredPeriodMinor,
 } from "@academorix/domain";
 import { withGlobal, withTenant } from "@academorix/db";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 
 import { requirePermission, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { AccountMemberRow, ScopeRow, TenantRow } from "./entities";
 import { getOrm } from "./orm";
 import { planOf, planUsageCounts, pricingQuoteOf } from "./plans";
@@ -104,13 +104,14 @@ export const organizationBilling = api(
 
       const { accountId, tenants } = await withGlobal(orm, async (em) => {
         const self = await em.findOne(TenantRow, { id: a.tenantID as never });
-        if (!self) throw APIError.notFound("academy not found");
+        if (!self) throw coded.notFound("tenancy_academy_not_found", "academy not found");
         const member = await em.findOne(AccountMemberRow, {
           accountId: self.accountId as never,
           userId: a.userID,
         });
         if (!member || !ORG_BILLING_ROLES.has(member.role))
-          throw APIError.permissionDenied(
+          throw coded.permissionDenied(
+            "tenancy_only_organization_owner_or_admin_can",
             "Only an organization owner or admin can see its billing",
           );
         const rows = await em.find(
@@ -191,10 +192,17 @@ export const organizationBilling = api(
         usage,
         addOnSeats: addOnSeats(plan, usage),
         nextAddOn: {
-          academy: addOnQuote(plan, usage, "academy", 1, interval),
-          branch: addOnQuote(plan, usage, "branch", 1, interval),
+          // L4: seats in the academy's own price-book currency, never AED digits.
+          academy: addOnQuote(plan, usage, "academy", 1, interval, active.quote.currency),
+          branch: addOnQuote(plan, usage, "branch", 1, interval, active.quote.currency),
         },
-        invoices: organizationInvoices(plan, interval, planPeriod, academies),
+        invoices: organizationInvoices(
+          plan,
+          interval,
+          planPeriod,
+          academies,
+          active.quote.currency,
+        ),
       };
     }),
 );

@@ -28,6 +28,8 @@ export const AthleteRow = defineEntity({
     status: p.text(),
     athleteUserId: publicIdRef("user").nullable(),
     medicalAlert: p.boolean().default(false),
+    /** The people snapshot seq last applied (athlete-updated `sourceSeq`); null = none yet. */
+    sourceSeq: p.bigint("number").nullable(),
     updatedAt: ts(),
   },
 });
@@ -212,6 +214,8 @@ export const ConsentRow = defineEntity({
     byName: p.text(),
     at: ts(),
     note: p.text().nullable(),
+    /** The wording version the decision was given against (A9); null if unversioned or older. */
+    textVersion: p.text().nullable(),
   },
 });
 
@@ -244,7 +248,8 @@ export const CaseRow = defineEntity({
     id: publicIdPk("safeguardingCase"),
     ...tenantColumns(),
     reference: p.text(),
-    athleteId: publicIdRef("athlete"),
+    /** Null: a concern from the community about an item with no tagged athlete (M1). */
+    athleteId: publicIdRef("athlete").nullable(),
     category: p.text(),
     severity: p.text(),
     summary: p.text(),
@@ -367,6 +372,32 @@ export const BroadcastRow = defineEntity({
     sentByName: p.text(),
     sentAt: ts(),
     closedAt: ts().nullable(),
+    /** The first recipients were handed off: live for coaches and families. Null = "Not sent". */
+    notifiedAt: ts().nullable(),
+    /** Recipients confirmed handed off so far (recipient order, chunks of 500). */
+    handedOff: p.integer().default(0),
+    /** Every recipient was handed off ("Sent"). */
+    handoffCompletedAt: ts().nullable(),
+    /** When the latest hand-off attempt started (stale after 2 minutes: a crashed attempt). */
+    handoffStartedAt: ts().nullable(),
+    /** Hand-off attempts running now (Discard is refused while above 0). */
+    handoffRunning: p.integer().default(0),
+    /** A confirmed delivery recorded `emergency.sent` and ran the cancel step (once). */
+    sentRecordedAt: ts().nullable(),
+    /** The idempotency key of the send that stored it (unique per academy). */
+    requestKey: p.text().nullable(),
+    cancelSessions: p.boolean().default(false),
+    /** The "cancel sessions" step was claimed (once, by the first path to see a confirmed delivery). */
+    cancelClaimedAt: ts().nullable(),
+    /** What the "cancel sessions" step did, once. */
+    cancelResult: p
+      .json<{
+        cancelled: number;
+        notCancelled: { eventId: string; reason: string; message: string }[];
+      }>()
+      .nullable(),
+    /** Staff discarded an alert nobody was told about. */
+    discardedAt: ts().nullable(),
   },
 });
 

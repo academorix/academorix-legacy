@@ -10,10 +10,13 @@ import {
 } from "@academorix/settings";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { APIError } from "encore.dev/api";
+import { error as logError } from "encore.dev/log";
+import { config, support } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { requirePermission } from "../../lib/authz";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
+import { requireOperatorStepUp, validOperatorReason } from "../../lib/operator-authority";
 import { publishChanged, recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { buildChain, parseSelector, type Chain } from "./chain";
@@ -23,14 +26,24 @@ import { effectiveSet, selectorString } from "./read";
 import { definitionOf } from "./registry";
 import { sealSecret } from "./secrets";
 import type { EffectiveEntryWire } from "./wire";
+import { coded, withCode } from "../../lib/errors";
 
 /*
  * Writes and resets (spec 049, Requirements 2.3, 3.1, 4, 6). Order of checks — each refusal
  * leaves every row untouched (Property 4):
  *
- *   key in the Registry → scope allowed → permission at the scope (Operator Flag for platform
- *   and operator-only keys, own user for user scope) → plan gate → not locked above →
- *   type check → stricter-only bound → the definition's own rule.
+ *   key in the Registry → scope allowed → permission at the scope (own user for user scope;
+ *   for the platform scope and operator-only keys the operator rules below) → plan gate → not
+ *   locked above → type check → stricter-only bound → the definition's own rule.
+ *
+ * An operator write (the platform scope, or an operator-only key) changes how the platform
+ * behaves for every academy, so it needs, in this order: operator authority (the Operator Flag,
+ * a second factor on this sign-in, a live operator session), the roster capability
+ * `platform_config` (read from support on every write), a second factor proved in the last few
+ * minutes (`operator_step_up_required`, lib/operator-authority.ts) and a typed reason of 10–500
+ * characters. The reason is stored with the history row, and the change — masked by the key's
+ * sensitivity — is written to the operator trail, which is the audit record of a platform value
+ * (the audit log itself is per academy and has no row for "no academy").
  *
  * Then, idempotently per (author, key, scope, Idempotency-Key): one transaction upserts the row
  * (version + 1, a fresh settings_seq, `expectedVersion` checked under a row lock) and appends
@@ -47,7 +60,16 @@ export interface WriteInput {
   expectedVersion?: number;
   idempotencyKey: string | undefined;
   reset: boolean;
+  /** Why (10–500 characters): required for an operator write, ignored otherwise. */
+  reason?: string;
 }
+
+/** The roster capability an operator write of a setting needs. */
+export const SETTINGS_OPERATOR_CAPABILITY = "platform_config";
+
+/** Whether writing `def` at `scope` is an operator write (the rules in the header apply). */
+export const isOperatorWrite = (def: SettingDefinition, scope: string): boolean =>
+  !!def.operatorOnly || scope === "platform";
 
 interface Persisted {
   changed: boolean;
@@ -61,30 +83,52 @@ const json = (v: unknown) => (v === undefined || v === null ? null : JSON.string
 
 function checkVersion(current: number, expected: number | undefined) {
   if (expected !== undefined && expected !== current)
-    throw APIError.aborted(`the setting changed since it was loaded (version ${current}); reload`);
+    throw coded.aborted(
+      "settings_setting_changed_since_it_was_loaded",
+      `the setting changed since it was loaded (version ${current}); reload`,
+    );
 }
 
-function authorise(a: AuthData, def: SettingDefinition, chain: Chain) {
+async function authorise(a: AuthData, def: SettingDefinition, chain: Chain) {
   const scope = chain.target.scope;
-  if (def.operatorOnly || scope === "platform") {
-    if (!isOperator(a)) throw APIError.permissionDenied(`${def.key} is changed by operators only`);
+  if (isOperatorWrite(def, scope)) {
+    if (!isOperator(a))
+      throw coded.permissionDenied(
+        "settings_is_changed_by_operators_only",
+        `${def.key} is changed by operators only`,
+      );
+    const { capabilities } = await support.operatorCapabilities({ userId: a.userID });
+    if (!capabilities.includes(SETTINGS_OPERATOR_CAPABILITY))
+      throw coded.permissionDenied(
+        "operator_capability_required",
+        `${def.key} is changed by operators with the platform configuration capability`,
+      );
+    requireOperatorStepUp(a);
     return;
   }
   if (scope === "user") {
-    if (chain.target.ref !== a.userID) throw APIError.permissionDenied("not your own setting");
+    if (chain.target.ref !== a.userID)
+      throw coded.permissionDenied("settings_not_your_own_setting", "not your own setting");
     return;
   }
   const perm = def.permission[scope as "tenant" | "node"];
-  if (!perm) throw APIError.permissionDenied(`${def.key} has no editor at ${scope}`);
+  if (!perm)
+    throw coded.permissionDenied("settings_has_no_editor", `${def.key} has no editor at ${scope}`);
   requirePermission(a, perm as never, chain.scopePath);
 }
 
 function validateValue(def: SettingDefinition, input: WriteInput, parent: unknown): unknown {
   if (input.enforced && !def.lockable)
-    throw APIError.invalidArgument(`${def.key} cannot be locked for lower scopes`);
+    throw coded.invalidArgument(
+      "settings_cannot_be_locked_for_lower_scopes",
+      `${def.key} cannot be locked for lower scopes`,
+    );
   if (def.sensitivity === "secret") {
     if (typeof input.value !== "string" || !input.value.trim() || input.value.length > 8192)
-      throw APIError.invalidArgument(`${def.key} needs a non-empty value`);
+      throw coded.invalidArgument(
+        "settings_needs_non_empty_value",
+        `${def.key} needs a non-empty value`,
+      );
     return input.value;
   }
   // The parent bound first: "at least 10 (the academy's)" says more than the static range.
@@ -97,15 +141,18 @@ function validateValue(def: SettingDefinition, input: WriteInput, parent: unknow
       def.ui?.options?.map((o) => o.id),
     )
   )
-    throw APIError.failedPrecondition(
-      `${def.key} can only be made stricter here: it must be ${describeBound(def.stricterOnly.kind, parent)}`,
-    ).withDetails({
-      fields: [{ field: def.key, message: describeBound(def.stricterOnly.kind, parent) }],
-    });
+    throw withCode(
+      APIError.failedPrecondition(
+        `${def.key} can only be made stricter here: it must be ${describeBound(def.stricterOnly.kind, parent)}`,
+      ).withDetails({
+        fields: [{ field: def.key, message: describeBound(def.stricterOnly.kind, parent) }],
+      }),
+      "settings_can_only_be_made_stricter_here",
+    );
   const why = checkValue(def, input.value);
-  if (why) throw APIError.invalidArgument(`${def.key} ${why}`);
+  if (why) throw coded.invalidArgument("settings_invalid_argument", `${def.key} ${why}`);
   const rule = def.validate?.(input.value, { parent });
-  if (rule) throw APIError.invalidArgument(`${def.key}: ${rule}`);
+  if (rule) throw coded.invalidArgument("settings_invalid_argument", `${def.key}: ${rule}`);
   return input.value;
 }
 
@@ -136,8 +183,8 @@ async function persistPlatform(
   );
   const before = row && !row.cleared ? row.value : null;
   await em.execute(
-    `INSERT INTO global_history (id, layer, ref, key, before, after, version, actor, at)
-     VALUES (?::uuid, 'platform', '', ?, ?::jsonb, ?::jsonb, ?, ?, now())`,
+    `INSERT INTO global_history (id, layer, ref, key, before, after, version, actor, reason, at)
+     VALUES (?::uuid, 'platform', '', ?, ?::jsonb, ?::jsonb, ?, ?, ?, now())`,
     [
       uuidv7(),
       def.key,
@@ -145,6 +192,7 @@ async function persistPlatform(
       json(maskForAudit(def, value)),
       version,
       a.userID,
+      input.reason ?? null,
     ],
   );
   return { changed: true, before, after: value, version, seq: Number(out!.seq) };
@@ -194,7 +242,11 @@ async function persistUser(
 
 /** The caller's tenant as a uuid, from AuthData only (the explicit predicate beside RLS). */
 function tenantUuidOf(a: AuthData): string {
-  if (!a.tenantID) throw APIError.failedPrecondition("no active tenant; switch tenant first");
+  if (!a.tenantID)
+    throw coded.failedPrecondition(
+      "settings_no_active_tenant_switch_tenant_first",
+      "no active tenant; switch tenant first",
+    );
   return fromPublicId("tenant", a.tenantID);
 }
 
@@ -227,7 +279,10 @@ async function persistScoped(
       [tenantUuid, def.key, json(value), kind, ref],
     );
     if (clash)
-      throw APIError.failedPrecondition(`${def.key}: another branch already uses this value`);
+      throw coded.failedPrecondition(
+        "settings_another_branch_already_uses_this_value",
+        `${def.key}: another branch already uses this value`,
+      );
   }
   const version = (row?.version ?? 0) + 1;
   const [out] = await em.execute<{ seq: string }[]>(
@@ -310,28 +365,144 @@ async function persistSecret(
   };
 }
 
+/*
+ * Settings of a module switched off for the caller's academy are not written (review
+ * 2026-11-12, F2, matching the console's `settingOffered`): the console never offers them, and
+ * a direct call is refused the same way. The one exception is what an owner prepares before a
+ * Platform Operator switches the module on: the community's moderation contact.
+ */
+const MODULE_SETTING_PREFIXES: readonly (readonly [prefix: string, module: string])[] = [
+  ["community.", "community"],
+];
+const PREPARE_FIRST_KEYS: ReadonlySet<string> = new Set(["community.moderationContact"]);
+export const MODULE_OFF_SETTING = (module: string) =>
+  module === "community"
+    ? "The community isn't switched on for this academy, so its settings can't be changed yet"
+    : `The ${module} module isn't switched on for this academy, so its settings can't be changed yet`;
+
+/** The module whose switch gates writing `key` (null: none, or a prepare-first key). */
+export function settingModule(key: string): string | null {
+  if (PREPARE_FIRST_KEYS.has(key)) return null;
+  for (const [prefix, module] of MODULE_SETTING_PREFIXES) if (key.startsWith(prefix)) return module;
+  return null;
+}
+
+/** The academy's Buffer token (`services/comms/community/settings-definitions.ts`). */
+export const EXTERNAL_TOKEN_SETTING = "community.externalPublishing.buffer.token";
+export const EXTERNAL_PUBLISHING_OFF =
+  "Sharing to outside social channels isn't available yet, so a Buffer token can't be saved. It opens once the consent wording has been reviewed.";
+
+/**
+ * Decision CD-22: publishing to outside social channels stays off until a lawyer has read the
+ * consent wording. The platform flag `community.externalPublishing.available` (off everywhere)
+ * must be on before an academy's Buffer token is stored; unreadable counts as off.
+ */
+async function requireExternalPublishingAvailable(key: string, scope: string): Promise<void> {
+  if (key !== EXTERNAL_TOKEN_SETTING || scope === "platform") return;
+  let on = false;
+  try {
+    const f = await config.capabilityFlag({ key: "community.externalPublishing.available" });
+    on = f.on && f.source === "store";
+  } catch {
+    on = false;
+  }
+  if (!on)
+    throw coded.failedPrecondition("settings_external_publishing_off", EXTERNAL_PUBLISHING_OFF);
+}
+
+/** Refuses a write of a module's setting while that module is off for the caller's academy. */
+async function requireModuleOn(a: AuthData, key: string, scope: string): Promise<void> {
+  await requireExternalPublishingAvailable(key, scope);
+  const module = settingModule(key);
+  if (!module || scope === "platform") return;
+  // The caller's own answer, as the console shows it (a config failure is not read as "on").
+  const { on } = await config.moduleFlag({ key: module }, { authData: a });
+  if (!on) throw coded.failedPrecondition("settings_module_is_off", MODULE_OFF_SETTING(module));
+}
+
+/**
+ * The operator trail's row for an operator write (support owns the trail). The value and its
+ * history row (with the reason) are already committed, so a trail that can't be written is
+ * tried once more and then logged as an error, never thrown: failing the request would make the
+ * operator write the value a second time.
+ */
+async function trailOperatorWrite(
+  a: AuthData,
+  w: {
+    tenantId: string | null;
+    reset: boolean;
+    key: string;
+    selector: string;
+    before: unknown;
+    after: unknown;
+    reason: string;
+  },
+): Promise<void> {
+  const entry = {
+    tenantId: w.tenantId,
+    action: w.reset ? "setting.platform_reset" : "setting.platform_changed",
+    body: `${w.key} @ ${w.selector} — ${w.reason}`,
+    key: w.key,
+    before: w.before ?? null,
+    after: w.after ?? null,
+  };
+  for (let attempt = 1; attempt <= 2; attempt++)
+    try {
+      await support.recordOperatorAction(entry, { authData: a });
+      return;
+    } catch (e) {
+      if (attempt === 2)
+        logError("settings: operator write not in the operator trail", {
+          key: w.key,
+          scope: w.selector,
+          operator: a.userID,
+          error: e instanceof Error ? e.name : "unknown",
+        });
+    }
+}
+
 export async function writeValue(a: AuthData, input: WriteInput): Promise<EffectiveEntryWire> {
   const def = definitionOf(input.key);
   // A key its module writes through its own endpoint (with checks of its own) is never
   // written here: not by PUT / DELETE /settings/values, not by the sandbox copy.
   if (def.writtenBy)
-    throw APIError.failedPrecondition(`${def.key} is changed through ${def.writtenBy}`);
+    throw coded.failedPrecondition(
+      "settings_key_written_by_its_owner",
+      `${def.key} is changed through ${def.writtenBy}`,
+    );
   const sel = parseSelector(input.scope);
   if (!(def.scopes as readonly string[]).includes(sel.scope))
-    throw APIError.invalidArgument(`${def.key} cannot be set at the ${sel.scope} scope`);
+    throw coded.invalidArgument(
+      "settings_cannot_be_set_at_scope",
+      `${def.key} cannot be set at the ${sel.scope} scope`,
+    );
   if (sel.scope === "user" && input.enforced)
-    throw APIError.invalidArgument("a user-scope value cannot be locked");
+    throw coded.invalidArgument(
+      "settings_user_scope_value_cannot_be_locked",
+      "a user-scope value cannot be locked",
+    );
   const chain = await buildChain(a, sel);
-  authorise(a, def, chain);
+  await authorise(a, def, chain);
+  const operatorWrite = isOperatorWrite(def, sel.scope);
+  // After the authority checks, so only an operator who may make the change is asked for one.
+  const reason = operatorWrite ? validOperatorReason(input.reason) : undefined;
+  input = { ...input, reason };
+  await requireModuleOn(a, def.key, sel.scope);
   if (!input.reset && def.planGate && !chain.planHas(def.planGate))
-    throw APIError.failedPrecondition(`${def.key} needs the ${def.planGate} plan`).withDetails({
-      fields: [{ field: "plan_gate", message: def.planGate }],
-    });
+    throw withCode(
+      APIError.failedPrecondition(`${def.key} needs the ${def.planGate} plan`).withDetails({
+        fields: [{ field: "plan_gate", message: def.planGate }],
+      }),
+      "settings_needs_plan",
+    );
   const parent = resolveKey(def, parentLayers(chain.layers, chain.target), {
     planHas: chain.planHas,
   });
   if (parent.locked)
-    throw APIError.failedPrecondition(`${def.key} is locked at the ${parent.locked.scope} scope`);
+    throw coded.failedPrecondition(
+      "settings_is_locked_at_scope",
+      `${def.key} is locked at the ${parent.locked.scope} scope`,
+    );
   const value = input.reset ? null : validateValue(def, input, parent.value);
   if (def.distinctAcrossNodes && sel.scope === "node" && !input.reset) {
     // the academy's value may be an unstored default the persist-time check cannot see
@@ -341,7 +512,8 @@ export async function writeValue(a: AuthData, input: WriteInput): Promise<Effect
       { planHas: chain.planHas },
     );
     if (value === parent.value || value === academy.value)
-      throw APIError.failedPrecondition(
+      throw coded.failedPrecondition(
+        "settings_branch_needs_its_own_value",
         `${def.key}: a branch needs its own value, not the inherited one`,
       );
   }
@@ -351,6 +523,7 @@ export async function writeValue(a: AuthData, input: WriteInput): Promise<Effect
     idempotencyStore,
     {
       tenant: chain.tenantId,
+      actor: idempotencyActor(a),
       op: `put:${a.userID}:${selector}:${def.key}:${input.reset ? "reset" : "set"}`,
       key: input.idempotencyKey,
     },
@@ -358,7 +531,10 @@ export async function writeValue(a: AuthData, input: WriteInput): Promise<Effect
       const orm = await getOrm();
       const userGlobal = sel.scope === "user" && !(def.perTenantUser && chain.tenantId);
       if (sel.scope === "user" && def.perTenantUser && !chain.tenantId)
-        throw APIError.failedPrecondition("no active tenant; switch tenant first");
+        throw coded.failedPrecondition(
+          "settings_no_active_tenant_switch_tenant_first",
+          "no active tenant; switch tenant first",
+        );
       let p: Persisted;
       if (sel.scope === "platform")
         p = await withGlobal(orm, (em) => persistPlatform(em, a, def, input, value));
@@ -393,6 +569,16 @@ export async function writeValue(a: AuthData, input: WriteInput): Promise<Effect
               },
             ],
             idempotencyKey: input.idempotencyKey ?? null,
+          });
+        if (operatorWrite)
+          await trailOperatorWrite(a, {
+            tenantId: sel.scope === "platform" ? null : chain.tenantId,
+            reset: input.reset,
+            key: def.key,
+            selector,
+            before: maskForAudit(def, p.before),
+            after: maskForAudit(def, p.after),
+            reason: reason!,
           });
         await publishChanged({
           version: 1,

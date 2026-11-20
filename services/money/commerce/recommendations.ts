@@ -1,17 +1,18 @@
 import {
-  mulDivRound,
-  recommendPlan,
   type Cadence,
+  mulDivRound,
+  PLAN_CADENCE_MONTHS,
   type PlanRecommendation,
   type RecommendationOffer,
+  recommendPlan,
 } from "@academorix/domain";
 import { fromPublicId, tryFromPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 import { Subscription } from "encore.dev/pubsub";
 
 import { attendanceSubmitted, type AttendanceSubmittedV1 } from "../../academy/attendance/events";
-import { guard } from "../../lib/errors";
+import { guard, coded } from "../../lib/errors";
 import { MembershipRow, PlanRow, ProductRow } from "./entities";
 import { getOrm } from "./orm";
 import { loadSettings } from "./settings";
@@ -25,7 +26,6 @@ import { holds, me, read } from "./shared";
  */
 
 const CADENCES: readonly Cadence[] = ["monthly", "termly", "annual"];
-const PERIOD_MONTHS: Record<Cadence, number> = { monthly: 1, termly: 4, annual: 12 };
 /** Full months of history looked at. */
 const LOOKBACK_MONTHS = 6;
 
@@ -142,7 +142,7 @@ export const membershipRecommendation = api(
           { filters: { scope: false } },
         );
         if (!m || (m.payerUserId !== a.userID && !holds(a, "finance.manage", m.scopePath)))
-          throw APIError.notFound("membership not found");
+          throw coded.notFound("commerce_membership_not_found", "membership not found");
         const off = { membershipId: m.id, enabled: false, recommendation: null };
         const s = await loadSettings(em);
         if (!s.planRecommendations) return off;
@@ -151,7 +151,7 @@ export const membershipRecommendation = api(
         if (m.status !== "active" || !CADENCES.includes(cadence)) return on;
 
         const periodNet = mulDivRound(m.priceMinor, 10_000 - m.siblingDiscountBps, 10_000);
-        const currentMonthlyMinor = mulDivRound(periodNet, 1, PERIOD_MONTHS[cadence]);
+        const currentMonthlyMinor = mulDivRound(periodNet, 1, PLAN_CADENCE_MONTHS[cadence]);
         const current = m.planId ? await em.findOne(PlanRow, { id: m.planId }) : null;
         const plans = await em.find(PlanRow, { active: true, currency: m.currency });
         const packs = await em.find(ProductRow, {

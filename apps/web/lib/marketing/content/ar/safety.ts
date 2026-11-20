@@ -244,9 +244,9 @@ export const STRINGS: Record<string, string> = {
     "الفئات العمرية إعدادات افتراضية. ويمكن لكل أكاديمية تعديلها حسب المنطقة بما يتوافق مع القانون المحلي.",
   "Data protection": "حماية البيانات",
   "Less data, kept closer, never sold": "بيانات أقل، أقرب إليك، ولا تُباع أبداً",
-  // Review R5 (2026-11-12): AI is processed in the US. DRAFT for the owner's native read.
-  "A child's record holds what the academy needs to run a session safely, and nothing it doesn't. It's hosted in the EU, it never feeds analytics, and families can take it or erase it. If an academy turns AI on, AI requests are processed by Anthropic in the United States.":
-    "يحتوي سجل الطفل على ما تحتاجه الأكاديمية لإدارة حصة آمنة، ولا شيء غير ذلك. يُستضاف في الاتحاد الأوروبي، ولا يغذّي التحليلات أبداً، ويمكن للعائلات أخذه أو محوه. وإذا فعّلت الأكاديمية الذكاء الاصطناعي، تُعالَج طلباته لدى Anthropic في الولايات المتحدة.",
+  // 2026-11-14: stored in the UAE (AWS me-central-1); AI processed outside the UAE as on /ai. DRAFT for a native read.
+  "A child's record holds what the academy needs to run a session safely, and nothing it doesn't. It's stored in the UAE, it never feeds analytics, and families can take it or erase it. If an academy turns AI on, AI requests are processed outside the UAE: by Anthropic's Claude API in the United States, or by Amazon Bedrock in the EU (Sweden) if Academorix switches to it.":
+    "يحتوي سجل الطفل على ما تحتاجه الأكاديمية لإدارة حصة آمنة، ولا شيء غير ذلك. يُخزَّن في الإمارات، ولا يغذّي التحليلات أبداً، ويمكن للعائلات أخذه أو محوه. وإذا فعّلت الأكاديمية الذكاء الاصطناعي، تُعالَج طلباته خارج الإمارات: لدى واجهة Claude البرمجية من Anthropic في الولايات المتحدة، أو لدى Amazon Bedrock في الاتحاد الأوروبي (السويد) إذا انتقل Academorix إليه.",
   "First name": "الاسم الأول",
   "Age group": "الفئة العمرية",
   "Guardians and pickup list": "أولياء الأمور وقائمة المستلمين",
@@ -257,10 +257,10 @@ export const STRINGS: Record<string, string> = {
   "Minimised by default": "بالحد الأدنى افتراضياً",
   "First name, age group, guardians, consents and medical notes. No school, no home address unless billing needs it.":
     "الاسم الأول، والفئة العمرية، وأولياء الأمور، والموافقات، والملاحظات الطبية. لا مدرسة، ولا عنوان منزل ما لم تحتجه الفوترة.",
-  "Hosted in the EU": "مستضافة في الاتحاد الأوروبي",
-  // Review R5 (2026-11-12): AI is processed in the US. DRAFT for the owner's native read.
-  "Academy data is hosted in the European Union, and we tell academies before it moves. If an academy turns AI on, AI requests are processed by Anthropic in the United States.":
-    "تُستضاف بيانات الأكاديمية في الاتحاد الأوروبي، ونُبلغ الأكاديميات قبل نقلها. وإذا فعّلت الأكاديمية الذكاء الاصطناعي، تُعالَج طلباته لدى Anthropic في الولايات المتحدة.",
+  "Stored in the UAE": "مخزّنة في الإمارات",
+  // 2026-11-14: stored in the UAE (AWS me-central-1); AI processed outside the UAE as on /ai. DRAFT for a native read.
+  "Academy data is stored in the United Arab Emirates, and we tell academies before it moves. If an academy turns AI on, AI requests are processed outside the UAE: by Anthropic's Claude API in the United States, or by Amazon Bedrock in the EU (Sweden) if Academorix switches to it.":
+    "تُخزَّن بيانات الأكاديمية في الإمارات العربية المتحدة، ونُبلغ الأكاديميات قبل نقلها. وإذا فعّلت الأكاديمية الذكاء الاصطناعي، تُعالَج طلباته خارج الإمارات: لدى واجهة Claude البرمجية من Anthropic في الولايات المتحدة، أو لدى Amazon Bedrock في الاتحاد الأوروبي (السويد) إذا انتقل Academorix إليه.",
   "No child PII in analytics": "لا بيانات شخصية للأطفال في التحليلات",
   "Product analytics never receive a child's name, face or medical data. Events use opaque ids.":
     "لا تتلقى تحليلات المنتج أبداً اسم طفل أو وجهه أو بياناته الطبية. والأحداث تستخدم معرّفات مجهولة.",
@@ -290,9 +290,9 @@ export const STRINGS: Record<string, string> = {
   "No. Team media is checked against consent when it's shared, and children without photo consent are blurred or left out automatically.":
     "لا. تُطابَق وسائط الفريق مع الموافقات عند مشاركتها، والأطفال الذين لا يملكون موافقة على الصور يُموَّهون أو يُستبعدون تلقائياً.",
   "Where is my child's data stored?": "أين تُخزَّن بيانات طفلي؟",
-  // Review R5 (2026-11-12): AI is processed in the US. DRAFT for the owner's native read.
-  "In the European Union, in Encore Cloud's Ireland region. If your academy turns AI on, AI requests are processed by Anthropic in the United States. Child data is never sent to analytics tools.":
-    "في الاتحاد الأوروبي، في منطقة أيرلندا لدى Encore Cloud. وإذا فعّلت أكاديميتك الذكاء الاصطناعي، تُعالَج طلباته لدى Anthropic في الولايات المتحدة. ولا تُرسل بيانات الأطفال أبداً إلى أدوات التحليل.",
+  // 2026-11-14: stored in the UAE (AWS me-central-1); AI processed outside the UAE as on /ai. DRAFT for a native read.
+  "In the United Arab Emirates, in the UAE region of Amazon Web Services (AWS). If your academy turns AI on, AI requests are processed outside the UAE: by Anthropic's Claude API in the United States, or by Amazon Bedrock in the EU (Sweden) if Academorix switches to it. Child data is never sent to analytics tools.":
+    "في الإمارات العربية المتحدة، في منطقة الإمارات لدى Amazon Web Services (AWS). وإذا فعّلت أكاديميتك الذكاء الاصطناعي، تُعالَج طلباته خارج الإمارات: لدى واجهة Claude البرمجية من Anthropic في الولايات المتحدة، أو لدى Amazon Bedrock في الاتحاد الأوروبي (السويد) إذا انتقل Academorix إليه. ولا تُرسل بيانات الأطفال أبداً إلى أدوات التحليل.",
   "Can I get a copy of my data, or have it deleted?":
     "هل يمكنني الحصول على نسخة من بياناتي أو حذفها؟",
   "Yes. You can export your family's data from the app, and ask for it to be erased, subject to the retention rules the academy must follow by law.":
@@ -301,8 +301,8 @@ export const STRINGS: Record<string, string> = {
   "We'll walk you through pickup codes, consent and the access log with your own sessions in mind.":
     "سنعرض لك رموز الاستلام والموافقات وسجل الوصول مع مراعاة حصصك أنت.",
   "Trust center: security, residency and privacy": "مركز الثقة: الأمن وإقامة البيانات والخصوصية",
-  "How Academorix protects academy and family data: security, EU hosting, sub-processors, DPAs, SOC 2 status and responsible disclosure.":
-    "كيف يحمي Academorix بيانات الأكاديميات والعائلات: الأمن، والاستضافة في الاتحاد الأوروبي، والمعالِجون الفرعيون، واتفاقيات معالجة البيانات، وحالة SOC 2، والإفصاح المسؤول.",
+  "How Academorix protects academy and family data: security, UAE hosting, sub-processors, DPAs, SOC 2 status and responsible disclosure.":
+    "كيف يحمي Academorix بيانات الأكاديميات والعائلات: الأمن، والاستضافة في الإمارات، والمعالِجون الفرعيون، واتفاقيات معالجة البيانات، وحالة SOC 2، والإفصاح المسؤول.",
   "How we look after your data": "كيف نعتني ببياناتك",
   "Academies trust us with children's records. This page sets out how we protect them, where they live, who helps us run the service, and what we're working towards. We'll keep it current as we grow. Academorix is a brand of Figentra Technologies FZ-LLC.":
     "تأتمننا الأكاديميات على سجلات الأطفال. توضّح هذه الصفحة كيف نحميها، وأين تُحفظ، ومن يساعدنا في تشغيل الخدمة، وما الذي نعمل على تحقيقه. وسنبقيها محدّثة مع نموّنا. Academorix علامة تجارية لشركة Figentra Technologies FZ-LLC.",
@@ -322,8 +322,7 @@ export const STRINGS: Record<string, string> = {
   "Access to athlete records is written to an audit log. Families can read the part about their own child.":
     "يُكتب الوصول إلى سجلات الرياضيين في سجل تدقيق. ويمكن للعائلات قراءة الجزء الخاص بطفلها.",
   "Backups and recovery": "النسخ الاحتياطي والاستعادة",
-  "Data is backed up automatically in the EU, with point-in-time recovery, and restores are rehearsed rather than assumed.":
-    "تُنسخ البيانات احتياطياً تلقائياً في الاتحاد الأوروبي مع الاستعادة إلى نقطة زمنية محددة، وتُختبر الاستعادة فعلياً بدل افتراض نجاحها.",
+  "Data is backed up automatically in the UAE.": "تُنسخ البيانات احتياطياً تلقائياً في الإمارات.",
   "Tenant isolation": "عزل المستأجرين",
   "Each academy's data is isolated in the application and again in the database by row-level security, so a missed filter returns nothing.":
     "بيانات كل أكاديمية معزولة في التطبيق ثم مرة أخرى في قاعدة البيانات عبر أمان مستوى الصفوف، فأي فلتر منسيّ لا يُرجع شيئاً.",
@@ -331,10 +330,10 @@ export const STRINGS: Record<string, string> = {
   "Accounts support two-factor sign-in and passkeys, and academies can require two-factor for every admin.":
     "تدعم الحسابات التحقق بخطوتين ومفاتيح المرور، ويمكن للأكاديميات فرض التحقق بخطوتين على كل مسؤول.",
   "Data residency": "إقامة البيانات",
-  "Your data is hosted in the EU": "بياناتك مستضافة في الاتحاد الأوروبي",
-  // Review R5 (2026-11-12): AI is processed in the US. DRAFT for the owner's native read.
-  "Academy records, files and backups are hosted in the European Union, in Encore Cloud's Ireland region. If an academy turns AI on, AI requests are processed by Anthropic in the United States. We tell every academy before its data moves to another region. Enterprise customers can discuss other data locations with us.":
-    "تُستضاف سجلات الأكاديمية وملفاتها ونسخها الاحتياطية في الاتحاد الأوروبي، في منطقة أيرلندا لدى Encore Cloud. وإذا فعّلت الأكاديمية الذكاء الاصطناعي، تُعالَج طلباته لدى Anthropic في الولايات المتحدة. ونُبلغ كل أكاديمية قبل نقل بياناتها إلى منطقة أخرى. ويمكن لعملاء Enterprise مناقشة مواقع أخرى للبيانات معنا.",
+  "Your data is stored in the UAE": "بياناتك مخزّنة في الإمارات",
+  // 2026-11-14: stored in the UAE (AWS me-central-1); AI processed outside the UAE as on /ai. DRAFT for a native read.
+  "Academy records, files and backups are stored in the United Arab Emirates, in the UAE region of Amazon Web Services (AWS). If an academy turns AI on, AI requests are processed outside the UAE: by Anthropic's Claude API in the United States, or by Amazon Bedrock in the EU (Sweden) if Academorix switches to it. We tell every academy before its data moves to another region. Enterprise customers can discuss other data locations with us.":
+    "تُخزَّن سجلات الأكاديمية وملفاتها ونسخها الاحتياطية في الإمارات العربية المتحدة، في منطقة الإمارات لدى Amazon Web Services (AWS). وإذا فعّلت الأكاديمية الذكاء الاصطناعي، تُعالَج طلباته خارج الإمارات: لدى واجهة Claude البرمجية من Anthropic في الولايات المتحدة، أو لدى Amazon Bedrock في الاتحاد الأوروبي (السويد) إذا انتقل Academorix إليه. ونُبلغ كل أكاديمية قبل نقل بياناتها إلى منطقة أخرى. ويمكن لعملاء Enterprise مناقشة مواقع أخرى للبيانات معنا.",
   "Athlete and family records": "سجلات الرياضيين والعائلات",
   "Files and media": "الملفات والوسائط",
   Backups: "النسخ الاحتياطية",
@@ -343,8 +342,8 @@ export const STRINGS: Record<string, string> = {
   "We don't move a customer's data to another region without telling them first.":
     "لا ننقل بيانات أي عميل إلى منطقة أخرى دون إبلاغه أولاً.",
   "Analytics without children": "تحليلات بلا أطفال",
-  "Product analytics receive opaque ids only. Children's names, photos and medical notes never leave the product.":
-    "تتلقى تحليلات المنتج معرّفات مجهولة فقط. أسماء الأطفال وصورهم وملاحظاتهم الطبية لا تغادر المنتج أبداً.",
+  "Product analytics receive opaque ids only, never children's names, photos or medical notes.":
+    "تتلقى تحليلات المنتج معرّفات مجهولة فقط، ولا تتلقى أبداً أسماء الأطفال أو صورهم أو ملاحظاتهم الطبية.",
   "Some sub-processors, such as email delivery and analytics, process limited data outside the hosting region. They're listed below.":
     "يعالج بعض المعالِجين الفرعيين، مثل خدمات إرسال البريد الإلكتروني والتحليلات، بيانات محدودة خارج منطقة الاستضافة. وهم مدرجون أدناه.",
   "Sub-processors": "المعالِجون الفرعيون",
@@ -399,14 +398,19 @@ export const STRINGS: Record<string, string> = {
   "Have a security questionnaire?": "لديك استبيان أمني؟",
   "We answer security questionnaires on request. Bring yours to a demo and we'll go through it with you, line by line.":
     "نجيب عن استبيانات الأمن عند الطلب. أحضِر استبيانك إلى عرض توضيحي وسنراجعه معك، سطراً بسطر.",
-  "Application hosting, file storage and deployment": "استضافة التطبيق وتخزين الملفات والنشر",
+  "Application hosting, databases, file storage and backups":
+    "استضافة التطبيق وقواعد البيانات وتخزين الملفات والنسخ الاحتياطية",
   "EU (Ireland)": "الاتحاد الأوروبي (أيرلندا)",
-  "Databases and backups": "قواعد البيانات والنسخ الاحتياطية",
-  Neon: "Neon",
+  "UAE (me-central-1)": "الإمارات (me-central-1)",
+  "Amazon Web Services (AWS)": "Amazon Web Services (AWS)",
+  "Deployment and tracing of the application": "نشر التطبيق وتتبّع أدائه",
+  "Deployment settings and trace metadata; no academy data stored":
+    "إعدادات النشر وبيانات التتبّع الوصفية؛ دون تخزين أي بيانات للأكاديميات",
   "SMS messages (when an academy turns them on)": "الرسائل النصية (عندما تفعّلها الأكاديمية)",
   "Recipient phone number, message text": "رقم هاتف المستلم ونص الرسالة",
   "Twilio, Unifonic": "Twilio وUnifonic",
-  "In-app support chat (academy staff)": "محادثة الدعم داخل التطبيق (موظفو الأكاديمية)",
+  "In-app support chat (academy staff), only if we use Intercom instead of our own chat in the UAE":
+    "محادثة الدعم داخل التطبيق (موظفو الأكاديمية)، فقط إذا استخدمنا Intercom بدلاً من محادثتنا في الإمارات",
   "Staff user id, role, academy name and plan, conversation":
     "معرّف المستخدم للموظف ودوره واسم الأكاديمية وخطتها والمحادثة",
   Intercom: "Intercom",
@@ -450,6 +454,10 @@ export const STRINGS: Record<string, string> = {
   // DPIA (2026-11-11): the Claude API replaces Bedrock (owner's native read approved).
   "United States (Anthropic)": "الولايات المتحدة (Anthropic)",
   "Anthropic (Claude API)": "Anthropic (Claude API)",
+  "Academorix AI (if Academorix switches to Amazon Bedrock)":
+    "Academorix AI (إذا انتقل Academorix إلى Amazon Bedrock)",
+  "EU (Sweden)": "الاتحاد الأوروبي (السويد)",
+  "Amazon Web Services (Amazon Bedrock)": "Amazon Web Services (Amazon Bedrock)",
   "Amazon Web Services (Amazon Bedrock), Anthropic":
     "Amazon Web Services (Amazon Bedrock)، Anthropic",
 };
@@ -470,7 +478,7 @@ export const MARKS: Record<string, string> = {
   "Less data, kept closer, never sold": "ولا تُباع أبداً",
   "How we look after your data": "ببياناتك",
   "What we do, every day": "كل يوم",
-  "Your data is hosted in the EU": "في الاتحاد الأوروبي",
+  "Your data is stored in the UAE": "في الإمارات",
   "Who helps us run the service": "يساعدنا",
   "Where we're heading": "نتجه",
   "Request our DPA": "اتفاقية معالجة البيانات",

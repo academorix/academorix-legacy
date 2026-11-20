@@ -4,8 +4,8 @@ import { api, APIError, type Header, type Query } from "encore.dev/api";
 
 import type { AuthData } from "../../lib/auth-data";
 import { requirePermission, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { coded, guard, withCode } from "../../lib/errors";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import {
@@ -111,13 +111,13 @@ const rootPathOf = (paths: readonly string[]): string | null =>
 function authorize(manage: boolean): AuthData & { tenantID: string } {
   const a = tenantCaller();
   const root = rootPathOf(a.grantedPaths);
-  if (!root) throw APIError.permissionDenied("missing permission");
+  if (!root) throw coded.permissionDenied("forms_missing_permission", "missing permission");
   requirePermission(a, manage ? "settings.tenant.edit" : "settings.tenant.view", root);
   return a;
 }
 
 function checkKey(key: string): void {
-  if (!FORM_KEY.test(key)) throw APIError.invalidArgument("not a form key");
+  if (!FORM_KEY.test(key)) throw coded.invalidArgument("forms_not_form_key", "not a form key");
 }
 
 const versionWire = (r: FormDefinitionEntity): FormVersionWire => ({
@@ -136,14 +136,17 @@ async function rowsOf(em: Em, key: string): Promise<FormDefinitionEntity[]> {
 
 async function draftOf(em: Em, key: string): Promise<FormDefinitionEntity> {
   const d = await em.findOne(FormDefinitionRow, { formKey: key, status: "draft" });
-  if (!d) throw APIError.notFound("form draft not found");
+  if (!d) throw coded.notFound("forms_form_draft_not_found", "form draft not found");
   return d;
 }
 
 function invalid(issues: { path: string; message: string }[]): never {
-  throw APIError.invalidArgument(issues[0]?.message ?? "invalid form").withDetails({
-    issues: issues.map((i) => `${i.path}: ${i.message}`),
-  });
+  throw withCode(
+    APIError.invalidArgument(issues[0]?.message ?? "invalid form").withDetails({
+      issues: issues.map((i) => `${i.path}: ${i.message}`),
+    }),
+    "forms_invalid_argument",
+  );
 }
 
 // --- list -----------------------------------------------------------------------------------------
@@ -212,7 +215,12 @@ export const saveDraft = api(
       checkKey(req.key);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: `saveDraft:${req.key}`, key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: `saveDraft:${req.key}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const now = new Date();
           const out = await withTenant(await getOrm(), a, async (em) => {
@@ -280,7 +288,12 @@ export const publishForm = api(
       checkKey(req.key);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: `publish:${req.key}`, key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: `publish:${req.key}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const now = new Date();
           const out = await withTenant(await getOrm(), a, async (em) => {
@@ -337,7 +350,7 @@ export const getPublishedForm = api(
           },
           { orderBy: { version: "desc" } },
         );
-        if (!r) throw APIError.notFound("form not found");
+        if (!r) throw coded.notFound("forms_form_not_found", "form not found");
         return versionWire(r);
       });
     }),
@@ -354,7 +367,12 @@ export const discardDraft = api(
       checkKey(req.key);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: `discardDraft:${req.key}`, key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: `discardDraft:${req.key}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const out = await withTenant(await getOrm(), a, async (em) => {
             const draft = await draftOf(em, req.key);
@@ -383,7 +401,7 @@ export const discardDraft = api(
 
 function checkTarget(target: string): asserts target is FormSubmitTarget {
   if (!(FORM_SUBMIT_TARGETS as readonly string[]).includes(target))
-    throw APIError.invalidArgument("not a form target");
+    throw coded.invalidArgument("forms_not_form_target", "not a form target");
 }
 
 interface AssignRequest {
@@ -403,7 +421,12 @@ export const assignForm = api(
       if (req.formKey !== null) checkKey(req.formKey);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: `assign:${req.target}`, key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: `assign:${req.target}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const before = await withTenant(await getOrm(), a, async (em) => {
             const cur = await em.findOne(FormAssignmentRow, { target: req.target });
@@ -420,9 +443,12 @@ export const assignForm = api(
               { formKey: req.formKey, status: "published" },
               { orderBy: { version: "desc" } },
             );
-            if (!published) throw APIError.notFound("form not found");
+            if (!published) throw coded.notFound("forms_form_not_found", "form not found");
             if (published.submitTarget !== req.target)
-              throw APIError.invalidArgument("This form's answers go somewhere else.");
+              throw coded.invalidArgument(
+                "forms_this_form_answers_go_somewhere_else",
+                "This form's answers go somewhere else.",
+              );
             const now = new Date();
             if (cur) {
               cur.formKey = req.formKey;
@@ -500,7 +526,8 @@ export const checkSubmission = api(
       return withTenant(await getOrm(), { tenantID: req.tenantId }, async (em) => {
         const as = await em.findOne(FormAssignmentRow, { target: req.target });
         if (!as || as.formKey !== req.key)
-          throw APIError.failedPrecondition(
+          throw coded.failedPrecondition(
+            "forms_academy_changed_its_questions_reload",
             "The academy changed its questions. Reload and try again.",
           );
         const r = await em.findOne(FormDefinitionRow, {
@@ -509,14 +536,18 @@ export const checkSubmission = api(
           status: "published",
         });
         if (!r)
-          throw APIError.failedPrecondition(
+          throw coded.failedPrecondition(
+            "forms_academy_changed_its_questions_reload",
             "The academy changed its questions. Reload and try again.",
           );
         const out = checkAnswers(r.document, req.answers);
         if (!out.ok)
-          throw APIError.invalidArgument(out.errors[0]!.message).withDetails({
-            fields: out.errors,
-          });
+          throw withCode(
+            APIError.invalidArgument(out.errors[0]!.message).withDetails({
+              fields: out.errors,
+            }),
+            "forms_invalid_argument",
+          );
         return { answers: out.answers };
       });
     }),

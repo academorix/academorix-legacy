@@ -1,13 +1,13 @@
 import { normalizeEmail } from "@academorix/identity";
 import { fromPublicId, newPublicId, toPublicId, uuidv7 } from "@academorix/db";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 import { tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import type { TenancySnapshotWire } from "../../lib/contracts/tenancy";
 import { caller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { coded, guard } from "../../lib/errors";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { hit, hitIp, type RateLimitRule } from "../../lib/rate-limit";
 import { envConfig } from "../../lib/env-config";
 import {
@@ -109,7 +109,10 @@ export const lookup = api(
     guard(async () => {
       const email = normalizeEmail(req.email ?? "");
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254)
-        throw APIError.invalidArgument("enter a valid email address");
+        throw coded.invalidArgument(
+          "identity_enter_valid_email_address",
+          "enter a valid email address",
+        );
       await hitIp(signupAttempts, LOOKUP_LIMITS.ip);
       await hit(signupAttempts, LOOKUP_LIMITS.email, email);
       const social = enabledSocialProviders();
@@ -144,20 +147,26 @@ export const switchTenant = api(
       // A cookie / bearer session, or the mobile app's JWT (its `sid` claim names the session
       // it was minted from). An API key or a JWT without `sid` has no session to switch.
       if (!a.sessionID)
-        throw APIError.failedPrecondition(
+        throw coded.failedPrecondition(
+          "identity_switching_needs_session_sign_in_again",
           "switching needs a session; sign in again to get a new token",
         );
       return idempotent(
         idempotencyStore,
-        { tenant: null, op: `switchTenant:${a.userID}`, key: req.idempotencyKey },
+        {
+          tenant: null,
+          actor: idempotencyActor(a),
+          op: `switchTenant:${a.userID}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           // An academy-scope Impersonation Session stays inside its academy (spec 046).
           if (a.actingFor?.grantScope === "academy" && req.tenantId !== a.tenantID)
-            throw APIError.notFound("academy not found");
+            throw coded.notFound("identity_academy_not_found", "academy not found");
           const m = req.tenantId.startsWith("ten_")
             ? await membershipOf(a.userID, req.tenantId)
             : null;
-          if (!m) throw APIError.notFound("academy not found");
+          if (!m) throw coded.notFound("identity_academy_not_found", "academy not found");
           // Only a live session of this user: a JWT can outlive its session (sign-out,
           // revocation) by up to its own lifetime, and then there is nothing to switch.
           const moved = await db.queryRow<{ id: string }>`
@@ -165,7 +174,11 @@ export const switchTenant = api(
             WHERE id = ${a.sessionID} AND "userId" = ${fromPublicId("user", a.userID)}
               AND "expiresAt" > now()
             RETURNING id`;
-          if (!moved) throw APIError.unauthenticated("the session has ended; sign in again");
+          if (!moved)
+            throw coded.unauthenticated(
+              "identity_session_has_ended_sign_in_again",
+              "the session has ended; sign in again",
+            );
           await withUser(a.userID, (em) =>
             em.nativeUpdate(MembershipRow, { id: m.id }, { lastActiveAt: new Date() }),
           );

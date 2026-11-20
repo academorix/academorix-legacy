@@ -1,7 +1,9 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { competition } from "~encore/clients";
+import { competition, config } from "~encore/clients";
 
-import { idem } from "../../lib/testing";
+import type { AuthData } from "../../lib/auth-data";
+
+import { authAs, idem } from "../../lib/testing";
 import { FixtureRow, LadderRow } from "./entities";
 import { getOrm } from "./orm";
 import { code, draftFor, past, world, type World } from "./test-world";
@@ -63,6 +65,80 @@ describe("competition isolation", () => {
     ).toBe("not_found");
   });
 
+  it("match log: B on A's fixture is not_found (sync, log, void, full time, live)", async () => {
+    const operator: AuthData = {
+      ...authAs({ tenantID: null, name: "Platform Operator", operator: true }),
+      secondFactor: "totp",
+    };
+    for (const t of [w.tenantId, B.tenantId])
+      for (const key of ["match.eventLog", "match.live"])
+        await config.setFlagOverride(
+          {
+            idempotencyKey: idem(),
+            layer: "tenant",
+            tenantId: t,
+            key,
+            value: true,
+            reason: "test",
+          },
+          { authData: operator },
+        );
+    const ours = (
+      await competition.fixtures({ competitionId: compA, oursOnly: true }, { authData: w.owner })
+    ).fixtures[0]!.id;
+    await competition.syncMatchEvents(
+      {
+        idempotencyKey: idem(),
+        fixtureId: ours,
+        events: [{ clientEventId: "iso-1", kind: "kickoff", minute: 0, period: 1, onPitch: [] }],
+      },
+      { authData: w.owner },
+    );
+    const evA = (await competition.matchEventLog({ fixtureId: ours }, { authData: w.owner }))
+      .events[0]!;
+    const asB = { authData: B.owner };
+    expect(
+      await code(
+        competition.syncMatchEvents(
+          {
+            idempotencyKey: idem(),
+            fixtureId: ours,
+            events: [{ clientEventId: "x", kind: "note", minute: 0, period: 1, noteText: "x" }],
+          },
+          asB,
+        ),
+      ),
+    ).toBe("not_found");
+    expect(await code(competition.matchEventLog({ fixtureId: ours }, asB))).toBe("not_found");
+    expect(await code(competition.matchLive({ fixtureId: ours }, asB))).toBe("not_found");
+    expect(
+      await code(
+        competition.voidMatchEvent(
+          { idempotencyKey: idem(), fixtureId: ours, eventId: evA.id },
+          asB,
+        ),
+      ),
+    ).toBe("not_found");
+    expect(
+      await code(
+        competition.confirmFullTime({ idempotencyKey: idem(), fixtureId: ours, version: 1 }, asB),
+      ),
+    ).toBe("not_found");
+    for (const t of [w.tenantId, B.tenantId])
+      for (const key of ["match.eventLog", "match.live"])
+        await config.setFlagOverride(
+          {
+            idempotencyKey: idem(),
+            layer: "tenant",
+            tenantId: t,
+            key,
+            value: null,
+            reason: "test",
+          },
+          { authData: operator },
+        );
+  });
+
   it("RLS fail-closed and the ORM guard", async () => {
     const orm = await getOrm();
     const conn = orm.em.fork().getConnection();
@@ -72,6 +148,7 @@ describe("competition isolation", () => {
       "fixtures",
       "comp_teams",
       "comp_athletes",
+      "match_events",
       "ladders",
       "ladder_players",
       "ladder_challenges",

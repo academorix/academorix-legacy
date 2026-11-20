@@ -21,7 +21,7 @@ Identifiers (none secret):
 | Bundle id / Android package | `app.academorix.mobile` |
 | Apple Team | `X9L33G82W3` (a **temporary third-party team**, REMAINING-TASKS 4.9: transfer to Figentra pending) |
 | App Store Connect app | Apple ID (`ascAppId`) `6818081943`, in `eas.json` `submit.production.ios` |
-| Marketing version | `1.0.0` (`apps/mobile/app.json` `version`, `store.config.json` `apple.version`) |
+| Marketing version | `1.1.0` on `feat/community` (`apps/mobile/app.json` `version`, `store.config.json` `apple.version`); see §4a |
 | Build numbers | remote counter (`cli.appVersionSource: "remote"`, `autoIncrement` on `staging` and `production`) |
 | OTA | `expo-updates`, `runtimeVersion.policy: "appVersion"`, channels `development` / `preview` / `staging` / `production` |
 | Firebase project | `academorix` (526761810384), iOS and Android apps registered for `app.academorix.mobile` |
@@ -164,7 +164,7 @@ Known doc drift to fix while automating (do not trust these without checking):
 3. **Sentry (ADR 0008).** DSN is config, not a secret. For source-map upload add `SENTRY_AUTH_TOKEN`
    (EAS secret, sensitive), `SENTRY_ORG`, `SENTRY_PROJECT` to the EAS environments; `app.config.ts`
    adds the plugin only when the token exists. `TODO(verify)` whether these three are set.
-4. **GitHub link.** expo.dev, project, GitHub, Expo GitHub app, repo `figentra/academorix` (canonical
+4. **GitHub link.** expo.dev, project, GitHub, Expo GitHub app, repo `academorix/academorix-legacy` (canonical
    since 2026-10-10), base directory
    `apps/mobile`. `TODO(verify)` linked. Workflows run by hand regardless.
 5. **EAS Update.** `updates.url` and channels are configured. Build pins its channel at build time.
@@ -255,6 +255,44 @@ Two routes exist. **EAS cloud** (workflows) is the designed path but EAS build c
    A JS-only production fix: `eas update --channel production --environment production --message "..."`
    (add `--rollout-percentage 10`; roll back with `eas update:republish`). Testers see it after up to two cold launches.
 
+### 4a. Version 1.1.0: the first build with the community's native modules (2026-11-11)
+
+The academy community (spec 055, PR 874) added two native modules, `expo-video` and `expo-audio`.
+A binary built without them crashes if it loads the community's video code. Two guards keep that
+from happening:
+
+1. **Runtime version.** `app.json` `version` and `store.config.json` `apple.version` are **1.1.0**.
+   Under the `appVersion` policy every update published from this code carries runtime `1.1.0`, so
+   no 1.0.0 binary (TestFlight, internal testing or store) ever receives it.
+2. **Native check.** `apps/mobile/lib/community-native.ts` checks for the `ExpoVideo` native
+   module before `expo-video` is loaded. Without it the Home community strip is hidden and any
+   community video screen shows "Update the app to watch video" instead of loading.
+
+What the QA / release session does for the next store build:
+
+1. Build from the launch branch after `feat/community` is merged into it: version **1.1.0**, on the
+   usual production profile. The build picks up `expo-video` and `expo-audio` from
+   `apps/mobile/package.json`. Both are also config plugins in `apps/mobile/app.json` `plugins`:
+   `expo-video` with no options (playback only, no permission prompt), and `expo-audio` with a
+   microphone permission text and `recordAudioAndroid: true`. That microphone entry is for voice
+   messages in a conversation (row 2.70), not the community: the community only plays sounds and
+   never records.
+2. Before it ships, check on the TestFlight / internal build that a community sound plays with the
+   ringer on (the community module must be switched on for the test academy). **A community clip
+   can't be checked on this build**: a production build talks to the production backend, where
+   video is `off` (`CloudflareStream` = `off`, owner decision 2026-11-12), so the app hides clip
+   upload and Go live. Check that a clip plays on a development build instead, after the
+   real-account smoke test in `docs/runbooks/cloudflare-stream-setup.md` (section 6) has passed.
+3. **`react-native-webrtc` is not part of 1.1.0.** There is no in-app phone broadcasting for
+   launch (decisions.md CD-21): a broadcaster uses a separate streaming app over RTMPS. 1.1.0 asks
+   for no camera or microphone permission for the community.
+4. **Never publish an over-the-air update to runtime `1.0.0`** from code that contains the
+   community. If a 1.0.0 fix is needed, publish it from a branch without the community (the
+   commit before the merge), or ship it in 1.1.0.
+5. After 1.1.0 is live in both stores, publish updates to runtime `1.1.0` as usual.
+6. `apps/mobile/scripts/check-store-version.mjs` (mobile `lint`) fails if `app.json` and
+   `store.config.json` disagree, so bump both together for any later native change.
+
 ## 5. Problems we hit and fixes
 
 | Problem | Cause | Fix |
@@ -302,7 +340,7 @@ Two routes exist. **EAS cloud** (workflows) is the designed path but EAS build c
 ### 6.2 What `release.yml` automates today
 
 Only the web/versioning half runs on push (Changesets "Version Packages" PR). The `mobile` input on
-manual dispatch runs, behind the `mobile-production` environment (required reviewers): vault secrets
+manual dispatch runs, after the owner's `/approve` on the approval issue (`docs/runbooks/ci.md`), in the `mobile-production` environment: vault secrets
 from Infisical `/ci` (prod) via GitHub OIDC, `expo-github-action` with `EXPO_TOKEN`, `expo-doctor`,
 `eas build --profile production --platform all --non-interactive --wait`, then
 `eas submit --profile production --platform all --latest --non-interactive`. Skipped while

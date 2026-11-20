@@ -8,6 +8,11 @@
 - Money is commerce's: a member hire is `pending_payment` until commerce confirms; a paid hire
   can't be cancelled here until it's refunded from its order.
 - Blocks are never deleted (`removed_at`).
+- A venue's shape (`venue_models`, `venue_versions`) is validated by `parseVenueModel` from `@academorix/venue` on
+  every write; a published version is never changed (restoring publishes a new one). The model holds places only.
+- The live wire (`venueLive`) carries counts and fixed words or a team's name only, never a session's or a hold's free-text
+  title, a hirer or any person (L2). A new field there needs the same proof in `venues-live.test.ts`.
+- Venue writes update `WHERE draft_version = <expected>`; never go back to read-compare-write. Autosave audit is coalesced (see README).
 
 ## PII
 

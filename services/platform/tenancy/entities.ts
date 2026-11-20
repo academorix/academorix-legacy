@@ -8,7 +8,10 @@ export const AccountRow = defineEntity({
   properties: {
     id: publicIdPk("account"),
     name: p.text(),
+    /** The organization's own address `<slug>.<apex>` (sign-in by realm, realms.ts); one namespace with tenants.slug. */
+    slug: p.text().nullable(),
     createdAt: p.datetime().columnType("timestamptz"),
+    updatedAt: p.datetime().columnType("timestamptz").nullable(),
   },
 });
 
@@ -24,6 +27,8 @@ export const AccountMemberRow = defineEntity({
     academyIds: p.array().columnType("text[]").nullable(),
     /** Who added the member (`usr_…`); null for the founder and the backfill. */
     addedBy: p.text().nullable(),
+    /** `sso` when single sign-on or SCIM made the member (sso-members.ts); null otherwise. */
+    source: p.text().nullable(),
     createdAt: p.datetime().columnType("timestamptz"),
     updatedAt: p.datetime().columnType("timestamptz"),
   },
@@ -94,8 +99,9 @@ export const TenantRow = defineEntity({
     /** The App Store review academy (the one fictional academy production holds): left out of
      *  the trial sweep, billing / dunning and marketing dispatch; labelled for operators. */
     isDemo: p.boolean().default(false),
-    /** Data residency (row 20.35): the region the academy's data lives in (DATA_REGIONS). */
-    dataRegion: p.text().default("primary"),
+    /** Data residency (row 20.35, ADR 0046): the academy's home region, a registry id; fixed at
+     *  creation (`DATA_REGION_IDS`, migration 43). */
+    dataRegion: p.text().default("uae"),
     /** A sandbox academy: the live academy it belongs to (tenancy/sandbox.ts); null = live. */
     sandboxOf: publicIdRef("tenant").nullable(),
     /** active | setup | suspended | closing | erasing | erased (docs/policies/tenant-erasure.md). */

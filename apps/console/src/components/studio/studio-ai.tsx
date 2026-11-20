@@ -1,7 +1,7 @@
 import { assistantLocale, type StudioAiProposal } from "@academorix/api";
 import { useProposeStudioBoardChanges } from "@academorix/api/react";
 import type { BoardContent, StudioAiOp } from "@academorix/domain";
-import { Sparkles, Xmark } from "@gravity-ui/icons";
+import { Xmark } from "@gravity-ui/icons";
 import { PromptInput } from "@heroui-pro/react/prompt-input";
 import { Button, Card, Chip } from "@heroui/react";
 import { useState } from "react";
@@ -9,23 +9,35 @@ import { useState } from "react";
 import { AI_FAILURE_KEY, aiFailureOf } from "@/components/dashboard/assistant/ai-errors";
 import { notify } from "@/components/platform/notify";
 import { useI18n, useT } from "@/lib/i18n";
+import { AiMark } from "@/components/platform/ai-mark";
 
 /*
  * Studio AI (plan §77): AI Proposal → Preview → Apply / Reject. The coach describes a change;
  * the server answers with typed ops validated against this board and a preview, which the
  * editor draws in place of the board (read-only) until the coach decides. Apply hands the ops
  * back to the editor (one undoable edit, saved like any other); Reject discards the preview.
- * Nothing is saved from here.
+ * Nothing is saved from here. An instruction the assistant suggested (item 13) only fills the
+ * box; the coach sends it.
  */
 
 export function StudioAiBar({
   content,
+  initialInstruction,
+  fromAssistant = false,
   onPreview,
   onApply,
   onClose,
 }: {
   /** The board on screen (unsaved edits included). */
   content: BoardContent;
+  /**
+   * What the box starts with (item 13): the assistant's hand-off, or a link's `?ai=` while
+   * ai.studio.agent is on (studio-handoff.ts). It is never sent on its own: the coach reads it
+   * and presses Send.
+   */
+  initialInstruction?: string;
+  /** Only an instruction the assistant handed over in the app says it came from the assistant. */
+  fromAssistant?: boolean;
   /** Show this board instead of the real one (null = stop previewing). */
   onPreview: (preview: BoardContent | null) => void;
   onApply: (ops: readonly StudioAiOp[]) => void;
@@ -34,7 +46,8 @@ export function StudioAiBar({
   const tr = useT();
   const { locale } = useI18n();
   const propose = useProposeStudioBoardChanges();
-  const [draft, setDraft] = useState("");
+  const suggested = initialInstruction?.trim().slice(0, 500) ?? "";
+  const [draft, setDraft] = useState(suggested);
   const [proposal, setProposal] = useState<StudioAiProposal | null>(null);
 
   const discard = () => {
@@ -68,7 +81,7 @@ export function StudioAiBar({
     <Card className="gap-2 p-3" aria-label={tr("console.studio.ai.title")}>
       <div className="flex items-center justify-between gap-2">
         <h2 className="type-h3 flex items-center gap-1.5">
-          <Sparkles aria-hidden className="size-4 text-accent" />
+          <AiMark size={16} />
           {tr("console.studio.ai.title")}
         </h2>
         <Button
@@ -111,6 +124,9 @@ export function StudioAiBar({
             <p className="type-small text-muted">{tr("console.studio.ai.empty")}</p>
           )}
         </div>
+      ) : null}
+      {fromAssistant && suggested && !proposal && draft === suggested ? (
+        <p className="type-small text-muted">{tr("console.studio.ai.fromAssistant")}</p>
       ) : null}
       <PromptInput
         className="w-full"

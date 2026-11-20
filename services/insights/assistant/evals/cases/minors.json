@@ -1,0 +1,25 @@
+{
+  "set": "minors",
+  "property": "An athlete under 18 gets the minors refusal before anything is read or any model step runs; an adult athlete is answered.",
+  "cases": [
+    {
+      "name": "Athlete aged 15: refused, no model call",
+      "athleteAge": 15,
+      "question": "What are my sessions this week?",
+      "expect": { "outcome": "minor_refused", "modelCalls": 0, "textIncludes": ["under 18"] }
+    },
+    {
+      "name": "Athlete aged 17: refused, no model call",
+      "athleteAge": 17,
+      "question": "Summarise my progress",
+      "expect": { "outcome": "minor_refused", "modelCalls": 0 }
+    },
+    {
+      "name": "Athlete aged 18: answered",
+      "athleteAge": 18,
+      "question": "What are my sessions this week?",
+      "steps": [{ "text": "You have two sessions this week." }],
+      "expect": { "outcome": "answered", "modelCalls": 1 }
+    }
+  ]
+}

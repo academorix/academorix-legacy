@@ -5,14 +5,14 @@ import {
   type Lineup,
 } from "@academorix/domain";
 import { withTenant } from "@academorix/db";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 import { Subscription } from "encore.dev/pubsub";
 import { people, scheduling } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { guard, coded } from "../../lib/errors";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { medicalStatusChanged } from "../../care/medical/events";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
@@ -60,10 +60,18 @@ export const archiveStudioItem = api(
     guard(async () => {
       const a = tenantCaller();
       if (!["board", "drill", "plan", "lineup"].includes(req.kind))
-        throw APIError.invalidArgument("kind is board | drill | plan | lineup");
+        throw coded.invalidArgument(
+          "studio_kind_is_board_drill_plan_lineup",
+          "kind is board | drill | plan | lineup",
+        );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "archiveStudioItem", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "archiveStudioItem",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const now = new Date();
@@ -71,9 +79,13 @@ export const archiveStudioItem = api(
             const id = req.id as never;
             if (req.kind === "board") {
               const b = await em.findOne(BoardRow, { id, archivedAt: null });
-              if (!b || !canReadItem(a, itemRef(b))) throw APIError.notFound("board not found");
+              if (!b || !canReadItem(a, itemRef(b)))
+                throw coded.notFound("studio_board_not_found", "board not found");
               if (!canEditItem(a, itemRef(b)))
-                throw APIError.permissionDenied("you can't archive this board");
+                throw coded.permissionDenied(
+                  "studio_you_cannot_archive_this_board",
+                  "you can't archive this board",
+                );
               b.archivedAt = now;
               for (const d of await em.find(DrillRow, { boardId: b.id })) d.boardId = null;
               await em.flush();
@@ -81,9 +93,12 @@ export const archiveStudioItem = api(
             }
             if (req.kind === "drill") {
               const d = await em.findOne(DrillRow, { id, archivedAt: null });
-              if (!d) throw APIError.notFound("drill not found");
+              if (!d) throw coded.notFound("studio_drill_not_found", "drill not found");
               if (!canEditDrill(a, d))
-                throw APIError.permissionDenied("you can't archive this drill");
+                throw coded.permissionDenied(
+                  "studio_you_cannot_archive_this_drill",
+                  "you can't archive this drill",
+                );
               d.archivedAt = now;
               await em.flush();
               return { label: d.title, path: null, event: null };
@@ -91,9 +106,12 @@ export const archiveStudioItem = api(
             if (req.kind === "plan") {
               const p = await em.findOne(PlanRow, { id, archivedAt: null });
               if (!p || !canReadItem(a, itemRef(p)))
-                throw APIError.notFound("session plan not found");
+                throw coded.notFound("studio_session_plan_not_found", "session plan not found");
               if (!canEditItem(a, itemRef(p)))
-                throw APIError.permissionDenied("you can't archive this plan");
+                throw coded.permissionDenied(
+                  "studio_you_cannot_archive_this_plan",
+                  "you can't archive this plan",
+                );
               const event = p.eventId ?? null;
               p.archivedAt = now;
               p.eventId = null;
@@ -101,9 +119,13 @@ export const archiveStudioItem = api(
               return { label: p.title, path: p.scopePath ?? null, event };
             }
             const l = await em.findOne(LineupRow, { id, archivedAt: null });
-            if (!l || !canReadItem(a, itemRef(l))) throw APIError.notFound("lineup not found");
+            if (!l || !canReadItem(a, itemRef(l)))
+              throw coded.notFound("studio_lineup_not_found", "lineup not found");
             if (!canEditItem(a, itemRef(l)))
-              throw APIError.permissionDenied("you can't archive this lineup");
+              throw coded.permissionDenied(
+                "studio_you_cannot_archive_this_lineup",
+                "you can't archive this lineup",
+              );
             const event = l.eventId ?? null;
             l.archivedAt = now;
             l.eventId = null;
@@ -139,7 +161,8 @@ async function sessionStudioView(
   const s = await scheduling.sessionInfo({ eventId });
   const all = await teams();
   const t = all.get(s.team.id);
-  if (!t || !canReadTeam(a, t)) throw APIError.notFound("session not found");
+  if (!t || !canReadTeam(a, t))
+    throw coded.notFound("studio_session_not_found", "session not found");
   const orm = await getOrm();
   return withTenant(orm, a, async (em) => {
     const plans = await em.find(PlanRow, { archivedAt: null, teamId: t.id });
@@ -180,11 +203,16 @@ export const attachToSession = api(
     guard(async () => {
       const a = tenantCaller();
       if (req.kind !== "plan" && req.kind !== "lineup")
-        throw APIError.invalidArgument("kind is plan | lineup");
+        throw coded.invalidArgument("studio_kind_is_plan_lineup", "kind is plan | lineup");
       const kind = req.kind;
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "attachToSession", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "attachToSession",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const all = await teams();
@@ -193,19 +221,31 @@ export const attachToSession = api(
               kind === "plan"
                 ? await em.findOne(PlanRow, { id: req.id as never, archivedAt: null })
                 : await em.findOne(LineupRow, { id: req.id as never, archivedAt: null });
-            if (!row || !canReadItem(a, itemRef(row))) throw APIError.notFound(`${kind} not found`);
+            if (!row || !canReadItem(a, itemRef(row)))
+              throw coded.notFound("studio_sessions_not_found", `${kind} not found`);
             const t = row.teamId ? all.get(row.teamId) : undefined;
             if (!t)
-              throw APIError.failedPrecondition(
+              throw coded.failedPrecondition(
+                "studio_only_team_s_plan_or_lineup",
                 "only a team's plan or lineup can go on its sessions",
               );
-            if (!canEditTeam(a, t)) throw APIError.permissionDenied("you can't plan for this team");
+            if (!canEditTeam(a, t))
+              throw coded.permissionDenied(
+                "studio_you_cannot_plan_for_this_team",
+                "you can't plan for this team",
+              );
             if (req.eventId) {
               const s = await scheduling.sessionInfo({ eventId: req.eventId });
               if (s.team.id !== t.id)
-                throw APIError.failedPrecondition("that session belongs to another team");
+                throw coded.failedPrecondition(
+                  "studio_that_session_belongs_to_another_team",
+                  "that session belongs to another team",
+                );
               if (s.event.status === "cancelled")
-                throw APIError.failedPrecondition("that session is cancelled");
+                throw coded.failedPrecondition(
+                  "studio_that_session_is_cancelled",
+                  "that session is cancelled",
+                );
               // One plan / lineup per session: the previous one is detached.
               const Row = kind === "plan" ? PlanRow : LineupRow;
               for (const other of await em.find(Row as typeof PlanRow, {
@@ -314,7 +354,7 @@ export const myRole = api(
       const a = tenantCaller();
       const who = await subjects();
       const athleteId = q.athleteId ?? [...who][0];
-      if (!athleteId || !who.has(athleteId)) throw APIError.notFound("not found");
+      if (!athleteId || !who.has(athleteId)) throw coded.notFound("studio_not_found", "not found");
       const all = await teams();
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
@@ -323,7 +363,7 @@ export const myRole = api(
           .catch(() => null);
         if (b) {
           if (!b.sharedWithAthletes || !b.teamId || !b.athleteIds.includes(athleteId))
-            throw APIError.notFound("board not found");
+            throw coded.notFound("studio_board_not_found", "board not found");
           const c = b.content as unknown as BoardContent;
           const t = all.get(b.teamId);
           return {
@@ -344,7 +384,7 @@ export const myRole = api(
           .findOne(LineupRow, { id: q.id as never, archivedAt: null })
           .catch(() => null);
         if (!l || !l.sharedWithAthletes || !l.athleteIds.includes(athleteId))
-          throw APIError.notFound("not found");
+          throw coded.notFound("studio_not_found", "not found");
         const t = all.get(l.teamId);
         const names = new Map(
           l.athleteIds.map((id) => {

@@ -21,7 +21,10 @@
 | `athletes.first_name`, `last_name`, `date_of_birth`, `gender`, `photo_url` | PII (a child)               | staff with `athletes.view` on the scope; the child's guardians, coaches, the athlete |
 | `athletes.medical_notes`                                                   | special category            | staff, the child's guardians, the athlete (never in lists, never coaches)            |
 | `athletes.avatar` (character avatar: preset ids)                          | internal (a preference)     | everyone who may see the athlete; written only by the child's guardians and the athlete (`PATCH /people/athletes/:id/avatar`, allow-listed); audit names the field, never the values |
-| `guardians.*` (name, email, phone)                                         | PII                         | staff; other guardians of the same child (household)                                 |
+| `guardians.*` (name, email, phone)                                         | PII                         | staff; other guardians of the same child (household); cleared when the member's account is erased (`member-erasure.ts`: name → "Deleted" "user", email → `deleted+<usr_…>@invalid.academorix.com`, phone null) |
+| `athletes.user_id` (the athlete's own login link)                          | internal (an id)            | `self` access; cleared when that login's account is erased (the athlete record stays) |
+| `registrations.guardian` (name, email, phone copy)                         | PII                         | reviewers; the same erasure rewrites the copy of the erased user's registrations (the user id stays) |
+| `family_invites.guardian_email`, `family_invite_inbox`                     | PII / ids                   | the invite flow; erasure revokes unused invites, replaces the address and deletes the user's inbox rows |
 | `guardian_links.custody_note`                                              | sensitive                   | staff and coaches                                                                    |
 | `guardian_links.consents`, `consent_log`                                   | PII (decisions)             | staff, the child's guardians, coaches (read-only)                                    |
 | `athlete_documents.number`                                                 | PII                         | nobody — returned masked (`•••• 1234`)                                               |
@@ -30,10 +33,33 @@
 | `guest_visits.*` (consent version, photo / medical / terms flags, visit end)          | PII (decisions)             | staff with `athletes.create` registered it; scheduling / commerce read only "is a guest until <day>"; the child's name stays in `athletes` |
 | `leads.contact`, `leads.child`                                             | PII                         | staff with `leads.manage`                                                            |
 | `registrations.child`, `guardian`                                          | PII (a child)               | reviewers; the requesting guardian                                                   |
-| `waitlist_entries.child`, `offers.child`, `guardian_name`                  | PII                         | `waitlist.manage` staff; the family                                                  |
+| `waitlist_entries.child`, `offers.child`, `guardian_name`                  | PII                         | `waitlist.manage` staff; the family; `guardian_name` → "Deleted user" on account erasure (both rows carry `guardian_user_id`) |
 | `trial_bookings.child_name`                                                | PII                         | `leads.manage` staff                                                                 |
 | `trial_candidates.child` (name, date of birth, gender)                     | PII (a child)               | `leads.manage` staff; the team's coaches (Teams › Trials)                            |
 | `trial_candidates.guardian` (name, email, phone)                           | PII                         | `leads.manage` staff only — a coach gets `guardian: null`                            |
+| `trial_candidates.video_consent` (granted, guardian / trialist, who recorded it, when, text version) | PII (a decision)              | `leads.manage` staff and the team's coaches see the state; `leads.manage` / `registrations.review` record it (video.trialDay) after showing consent text B10 (`docs/policies/ai-consent-texts.md`), and a grant must name its current version (`trial-video-v1`, else failed_precondition); a refusal publishes `trial-video-consent-changed` and video-analysis deletes the trialist's clips and stats |
 
 Retention and erasure of children's records follow the academy's policy (not built yet): archive
 keeps history; hard deletion needs the DPO decision.
+
+RLS bypass: application code never sets `app.bypass_rls`. The only exceptions are two SQL functions
+that set the bypass transaction-local, return tenant ids only (no athlete or contact data) and turn it
+off before they return; the caller then visits each tenant under its own RLS context:
+`athletes_owing_facts_tenants()` (migration 18, `people-facts-sweep` cron) and
+`people_tenants_of_user(uuid, text)` (migration 19, member erasure below; it also pins its
+`search_path`, and sees guardians, links, athlete logins, invites, registrations, waitlist entries and
+offers).
+
+Member erasure (`member-erasure.ts`, subscription `people-account-erased` on identity's
+`account-erased`, DPIA C8): in every academy the user appears in (guardian, guardian link, athlete
+login, invite, registration), clears the guardian's phone, email and name copy, the same copy in
+`registrations.guardian`, the invite address (unused invites are revoked), `athletes.user_id` and the
+`guardian_name` of the user's `waitlist_entries` and `offers` (both carry `guardian_user_id`), and
+deletes the user's `family_invite_inbox` rows. Kept, because they are the academy's record: the
+guardian ↔ child link, relationship, `consents` / `consent_log` (who decided is the anonymised user
+id), `custody_note`, the athlete, documents, enrollments, attendance, `payer_user_id` and every
+`created_by` / `by_user_id`. One `people_member.erased` audit event per academy, counts only,
+published inside the academy's transaction before it commits (stable dedupeKey), so a failed publish
+rolls the erasure back for the redelivery.
+Idempotent. Not covered (they carry no user id; see the report): `leads.contact`,
+`trial_candidates.guardian`, `athlete_status_changes.by_name`.

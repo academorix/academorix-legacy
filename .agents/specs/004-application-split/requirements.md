@@ -56,7 +56,7 @@ prose.
   so one `tier:lib` member may depend on another in either direction.
   `tools/scripts/validate-repository.mjs` contains no reference to either package name or
   to a dependency-direction rule.
-- A naming hazard is already live in the lint configuration. `.oxlintrc.json` restricts
+- A naming hazard is already live in the lint configuration. `.oxlintrc.jsonc` restricts
   imports from `packages/*/*/src/core/**` with the pattern group `"**/application/**"`,
   whose message speaks about the four-layer rule. A subpath import of the future
   `@stackra/application` member from a package's `src/core/` would match that group and be
@@ -79,7 +79,7 @@ prose.
 - Its existing dependency: `packages/os/contracts` (`@stackra/contracts`), tagged
   `tier:lib` in its own `turbo.jsonc`.
 - Files whose content this spec bears on: `turbo.jsonc` (root `boundaries`),
-  `.oxlintrc.json` (the `**/application/**` restricted-import group),
+  `.oxlintrc.jsonc` (the `**/application/**` restricted-import group),
   `tools/scripts/validate-repository.mjs` (`LAYER_DIRS`, `UNKNOWN_SRC_LAYER`).
 - Shared presets available to the new member: `packages/tooling/{typescript,oxlint,tsdown,vitest}`.
 
@@ -165,7 +165,7 @@ prose.
 | `turbo.jsonc` lines 86–111                                                                             | `tier:lib` denies only `tier:service` and `tier:app`; lib-to-lib dependencies are unrestricted in both directions.                                      |
 | `grep -n "stackra/application\|stackra/container" tools/scripts/validate-repository.mjs`               | No result — no dependency-direction check exists today.                                                                                                 |
 | `tools/scripts/validate-repository.mjs` lines 447–473                                                  | `LAYER_DIRS` is the four names; `isLayered` requires all four; `UNKNOWN_SRC_LAYER` fires only for a member that has all four.                           |
-| `.oxlintrc.json` lines 62–81                                                                           | `packages/*/*/src/core/**` restricts the pattern group `**/application/**` with a message about layers — a subpath of `@stackra/application` matches.   |
+| `.oxlintrc.jsonc` lines 62–81                                                                           | `packages/*/*/src/core/**` restricts the pattern group `**/application/**` with a message about layers — a subpath of `@stackra/application` matches.   |
 | `apps/docs/src/adr/0009-container-definition-api.md`                                                   | Status Accepted; decisions 1, 3 and 7; the `application → container → contracts` direction; Awilix supplies neither visibility nor circular chains.     |
 | `apps/docs/src/adr/0007-os-package-family.md`                                                          | Status Accepted; `application` is a Wave 1 member; the `packages/os/application` versus `src/application/` collision is recorded in Consequences.       |
 | `apps/docs/src/adr/0025-architecture-principles.md`, row P4                                            | The application layer owns commands, queries, handlers, workflows, intents, capabilities, tools and application services.                               |

@@ -17,8 +17,8 @@ import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { api, APIError } from "encore.dev/api";
 
 import { requirePermission, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { coded, guard } from "../../lib/errors";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { recordChanged } from "../live/events";
 import { recordAudit } from "./audit-publish";
@@ -99,11 +99,14 @@ function windowScopeOf(scope: WindowScopeWire): WindowScope {
     case "programme": {
       const key = REGISTRY_SPORTS.find((k) => k === scope.sportKey);
       if (key === undefined)
-        throw APIError.invalidArgument(`"${scope.sportKey}" is not a registry sport`);
+        throw coded.invalidArgument(
+          "tenancy_is_not_registry_sport",
+          `"${scope.sportKey}" is not a registry sport`,
+        );
       return { kind: "programme", sportKey: key };
     }
     default:
-      throw APIError.invalidArgument("unknown window scope");
+      throw coded.invalidArgument("tenancy_unknown_window_scope", "unknown window scope");
   }
 }
 
@@ -113,9 +116,9 @@ const rolloverPlan = async (a: ReturnType<typeof tenantCaller>, fromId: string, 
   const x = await read(a, (_em, x) => x);
   const from = x.seasons.find((s) => s.id === fromId);
   const to = x.seasons.find((s) => s.id === toId);
-  if (!from || !to) throw APIError.notFound("season not found");
+  if (!from || !to) throw coded.notFound("tenancy_season_not_found", "season not found");
   const why = checkRollover(seasonOf(from), seasonOf(to));
-  if (why) throw APIError.failedPrecondition(why);
+  if (why) throw coded.failedPrecondition("tenancy_failed_precondition", why);
   const plan = planRollover(
     x.teams.map(teamOf),
     seasonOf(from),
@@ -173,14 +176,22 @@ export const rolloverSeason = api(
       for (const id of req.teamIds ?? []) fromPublicId("team", id);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "rolloverSeason", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "rolloverSeason",
+          key: req.idempotencyKey,
+        },
         async () => {
           const { x, from, to, plan } = await rolloverPlan(a, req.fromSeasonId, req.toSeasonId);
           const wanted = req.teamIds ? new Set(req.teamIds) : null;
           if (wanted)
             for (const id of wanted)
               if (!plan.some((p) => p.sourceTeamId === id))
-                throw APIError.invalidArgument(`Team ${id} isn't in the plan`);
+                throw coded.invalidArgument(
+                  "tenancy_team_is_not_in_plan",
+                  `Team ${id} isn't in the plan`,
+                );
           const created: TeamWire[] = [];
           for (const item of plan) {
             if (item.action !== "create" || (wanted && !wanted.has(item.sourceTeamId))) continue;
@@ -271,25 +282,40 @@ export const upsertRegistrationWindow = api(
         : fromPublicId("window", newPublicId("window"));
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "upsertRegistrationWindow", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "upsertRegistrationWindow",
+          key: req.idempotencyKey,
+        },
         async () => {
           const x = await read(a, (_em, x) => x);
           const s = x.seasons.find((z) => z.id === req.seasonId);
-          if (!s) throw APIError.notFound("season not found");
+          if (!s) throw coded.notFound("tenancy_season_not_found", "season not found");
           const scope = windowScopeOf(req.scope);
           if (scope.kind === "team") {
             if (!x.teams.some((t) => t.id === scope.teamId && t.seasonId === s.id))
-              throw APIError.invalidArgument(`That team isn't part of ${s.name}`);
+              throw coded.invalidArgument(
+                "tenancy_that_team_is_not_part",
+                `That team isn't part of ${s.name}`,
+              );
           } else if (scope.kind === "programme") {
             if (!isSportEnabled(scope.sportKey, x.tenantSports))
-              throw APIError.invalidArgument(`${scope.sportKey} isn't enabled`);
+              throw coded.invalidArgument(
+                "tenancy_is_not_enabled",
+                `${scope.sportKey} isn't enabled`,
+              );
           }
           const saved = await withTenant(await getOrm(), a, async (em) => {
             const tenantUuid = fromPublicId("tenant", a.tenantID);
             const existing = req.windowId
               ? await loadWindow(em, tenantUuid, windowUuid, seasonUuid)
               : null;
-            if (req.windowId && !existing) throw APIError.notFound("Registration window not found");
+            if (req.windowId && !existing)
+              throw coded.notFound(
+                "tenancy_registration_window_not_found",
+                "Registration window not found",
+              );
             const draft = {
               name: req.name.trim(),
               opensAt: req.opensAt,
@@ -301,8 +327,8 @@ export const upsertRegistrationWindow = api(
             const why = validateRegistrationWindow(draft, seasonOf(s));
             if (why) {
               if (s.status === "closed" || s.status === "archived")
-                throw APIError.failedPrecondition(why);
-              throw APIError.invalidArgument(why);
+                throw coded.failedPrecondition("tenancy_failed_precondition", why);
+              throw coded.invalidArgument("tenancy_invalid_argument", why);
             }
             await em.execute(
               `INSERT INTO structure_registration_windows
@@ -379,19 +405,28 @@ export const upsertAgeRule = api(
         : fromPublicId("ageRule", newPublicId("ageRule"));
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "upsertAgeRule", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "upsertAgeRule",
+          key: req.idempotencyKey,
+        },
         async () => {
           const x = await read(a, (_em, x) => x);
           const s = x.seasons.find((z) => z.id === req.seasonId);
-          if (!s) throw APIError.notFound("season not found");
+          if (!s) throw coded.notFound("tenancy_season_not_found", "season not found");
           if (s.status === "closed" || s.status === "archived")
-            throw APIError.failedPrecondition(`${s.name} is ${s.status} — its age rules are fixed`);
+            throw coded.failedPrecondition(
+              "tenancy_is_its_age_rules_are_fixed",
+              `${s.name} is ${s.status} — its age rules are fixed`,
+            );
           const saved = await withTenant(await getOrm(), a, async (em) => {
             const tenantUuid = fromPublicId("tenant", a.tenantID);
             const existing = req.ruleId
               ? await loadRule(em, tenantUuid, ruleUuid, seasonUuid)
               : null;
-            if (req.ruleId && !existing) throw APIError.notFound("Age rule not found");
+            if (req.ruleId && !existing)
+              throw coded.notFound("tenancy_age_rule_not_found", "Age rule not found");
             const draft = {
               ageGroup: req.ageGroup.trim().toUpperCase(),
               cutoff: req.cutoff ?? s.ageCutoff,
@@ -402,7 +437,7 @@ export const upsertAgeRule = api(
               { ...draft, ...(existing ? { id: existing.id } : {}) },
               x.ageRules.filter((r) => r.seasonId === s.id),
             );
-            if (why) throw APIError.invalidArgument(why);
+            if (why) throw coded.invalidArgument("tenancy_invalid_argument", why);
             await em.execute(
               `INSERT INTO structure_age_rules
                  (tenant_id, rule_id, season_id, age_group, cutoff, min_age, max_age, created_at, updated_at)

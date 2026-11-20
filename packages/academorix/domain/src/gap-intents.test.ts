@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { NO_LEAD_BODY, NO_LEAD_TITLE, noSafeguardingLeadIntents } from "./safety/intents";
+
 import {
   approvalDecidedIntent,
   assessmentPublishedIntents,
@@ -9,8 +11,12 @@ import {
   disputeOpenedIntents,
   documentUpdateIntents,
   expenseIntent,
+  INJURY_STATUS_WORDS,
+  ORDER_NOTICE_STATUSES,
+  RETURN_NOTICE_STATUSES,
   injuryStatusIntents,
   inviteAcceptedIntent,
+  inviteExpiringIntent,
   invoiceVoidedIntent,
   membershipPausedIntent,
   operatorActionIntent,
@@ -39,6 +45,7 @@ import {
   KIND_ONLY_EMAIL_KINDS,
   kindChannels,
   kindKeyOf,
+  textRule,
 } from "./notification-policy";
 
 const AT = "2026-11-11T10:00:00.000Z";
@@ -85,6 +92,14 @@ const all = (): NotificationIntent[] => [
     inviteId: "sinv_1",
     inviteeName: "Dana Haddad",
     role: "coach",
+    at: AT,
+  }),
+  inviteExpiringIntent({
+    recipientUserId: U1,
+    inviteId: "sinv_1",
+    inviteeName: "Dana Haddad",
+    role: "coach",
+    expiresAt: "2026-11-13T10:00:00.000Z",
     at: AT,
   }),
   approvalDecidedIntent({ recipientUserId: U1, approvalId: "apr_1", outcome: "approved", at: AT }),
@@ -292,6 +307,7 @@ describe("gap intents: copy and privacy", () => {
 
 /** The kinds the gaps audit added: the only ones the cap may list. */
 const ADDED_KINDS = [
+  "account.no_safeguarding_lead",
   "schedule.private_session_update",
   "schedule.booking_confirmed",
   "schedule.booking_cancelled",
@@ -313,6 +329,7 @@ const ADDED_KINDS = [
   "account.closure_update",
   "account.role_changed",
   "account.invite_accepted",
+  "account.invite_expiring",
   "account.organization_member_changed",
 ];
 
@@ -422,13 +439,8 @@ describe("channel policy per kind", () => {
     expect(sent(bare("payments.payment_due"), p, on)).toContain("sms");
     expect(sent(bare("payments.payment_due"), p, on)).not.toContain("whatsapp");
     expect(sent(bare("schedule.session_changed"), p, on)).toContain("whatsapp");
-    expect(sent(bare("safeguarding.emergency_alert"), p, on)).toEqual([
-      "email",
-      "in_app",
-      "push",
-      "sms",
-      "whatsapp",
-    ]);
+    // FOLLOWUP-G: an urgent kind texts only when push can't reach the person, never on WhatsApp.
+    expect(sent(bare("safeguarding.emergency_alert"), p, on)).toEqual(["email", "in_app", "push"]);
     // Not set up by the academy, or not turned on by the member: nothing goes.
     expect(sent(bare("payments.payment_due"), p, { sms: false })).not.toContain("sms");
     expect(sent(bare("payments.payment_due"), defaultPreference(U1), on)).not.toContain("sms");
@@ -553,5 +565,100 @@ describe("channel policy per kind", () => {
     const i = trialEndedIntent({ recipientUserId: U1, tenantKey: "t", endedAt: AT });
     const narrowed = { ...i, channels: ["in_app"] as NotificationChannel[] };
     expect(channelsFor(narrowed)).toEqual(["in_app"]);
+  });
+});
+
+describe("staff invite expiry reminder", () => {
+  it("tells the inviter once per invite, in-app, with the date and no address", () => {
+    const i = inviteExpiringIntent({
+      recipientUserId: U1,
+      inviteId: "sinv_9",
+      inviteeName: "Dana Haddad",
+      role: "coach",
+      expiresAt: "2026-11-13T10:00:00.000Z",
+      at: AT,
+    });
+    expect(i.dedupeKey).toBe("invite-expiring:sinv_9");
+    expect(i.recipientUserId).toBe(U1);
+    expect(i.body).toContain("2026-11-13");
+    expect(i.body.length).toBeLessThanOrEqual(90);
+    expect(JSON.stringify(i)).not.toMatch(/@/);
+    expect(kindChannels(i)).toEqual(["in_app"]);
+  });
+});
+
+describe("availability status words (NL8, special category)", () => {
+  it("every word reads the same: no diagnosis, label, restriction or name, in-app + push only", () => {
+    const out = INJURY_STATUS_WORDS.flatMap((status) =>
+      injuryStatusIntents({
+        recordId: "inj_1",
+        athleteId: ATH,
+        status,
+        recipientUserIds: [U1, U1, U2],
+        at: AT,
+      }),
+    );
+    expect(out).toHaveLength(INJURY_STATUS_WORDS.length * 2);
+    for (const i of out) {
+      expect(i.title).toBe("Availability update");
+      expect(i.body).toBe("An athlete's availability status changed. Open the app for the status.");
+      expect(Object.keys(i.data).sort()).toEqual(["athleteId", "status"]);
+      expect(kindChannels(i)).toEqual(["in_app", "push"]);
+      expect(DETAIL_FREE_KINDS).toContain(kindKeyOf(i));
+    }
+    expect(new Set(out.map((i) => i.dedupeKey)).size).toBe(out.length);
+  });
+});
+
+describe("shop order and return notices (NL6)", () => {
+  it("only staff-moved statuses a family acts on; payment and refund statuses have their own", () => {
+    expect([...ORDER_NOTICE_STATUSES]).toEqual(["fulfilled", "completed", "cancelled"]);
+    expect([...RETURN_NOTICE_STATUSES]).toEqual(["approved", "rejected", "received", "exchanged"]);
+    for (const s of ["pending_payment", "paid", "refunded"] as const) {
+      expect(ORDER_NOTICE_STATUSES as readonly string[]).not.toContain(s);
+      expect(RETURN_NOTICE_STATUSES as readonly string[]).not.toContain(s);
+    }
+  });
+});
+
+describe("the no-safeguarding-lead notice (owner review 2026-11-15, B1)", () => {
+  const intents = noSafeguardingLeadIntents({
+    recipientUserIds: [U1, "usr_other", U1],
+    cases: 2,
+    day: "2026-11-11",
+    at: AT,
+  });
+
+  it("is one notice per owner or admin, with the fixed wording and no child, case or text", () => {
+    expect(intents.map((i) => i.recipientUserId).sort()).toEqual([U1, "usr_other"].sort());
+    for (const i of intents) {
+      expect(i.title).toBe(NO_LEAD_TITLE);
+      expect(i.body).toBe(
+        "A safeguarding concern was raised and no safeguarding lead is set. Name a lead now.",
+      );
+      expect(i.athleteId).toBeNull();
+      expect(i.data).toEqual({ cases: 2, day: "2026-11-11" });
+      expect(JSON.stringify([i.title, i.body, i.data])).not.toMatch(/caseId|athlete|summary/i);
+    }
+    expect(NO_LEAD_BODY).toBe(intents[0]!.body);
+  });
+
+  it("repeats daily: the dedupe key carries the day", () => {
+    const next = noSafeguardingLeadIntents({
+      recipientUserIds: [U1],
+      cases: 2,
+      day: "2026-11-12",
+      at: AT,
+    });
+    expect(next[0]!.dedupeKey).not.toBe(intents.find((i) => i.recipientUserId === U1)!.dedupeKey);
+  });
+
+  it("goes in-app and email only, never a push, whatever the person muted", () => {
+    const i = intents[0]!;
+    expect(isMandatory(i)).toBe(true);
+    expect(kindChannels(i)).toEqual(["in_app", "email"]);
+    expect(sent(i, allMuted())).toEqual(["email", "in_app"]);
+    expect(textRule(i, "sms")).toBe("never");
+    expect(textRule(i, "whatsapp")).toBe("never");
   });
 });

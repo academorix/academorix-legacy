@@ -92,6 +92,16 @@ export const ROUTE_FITS = {
     fits<
       Fits<Out<"setEnrollmentCustomAttributes">, Wire<"people", "setEnrollmentCustomAttributes">>
     >(true),
+  venues: fits<Fits<Out<"venues">, Wire<"facilities", "venues">>>(true),
+  venueModel: fits<Fits<Out<"venueModel">, Wire<"facilities", "venueModel">>>(true),
+  venueVersions: fits<Fits<Out<"venueVersions">, Wire<"facilities", "venueVersions">>>(true),
+  venueLive: fits<Fits<Out<"venueLive">, Wire<"facilities", "venueLive">>>(true),
+  saveVenueDraft: fits<Fits<Out<"saveVenueDraft">, Wire<"facilities", "saveVenueDraft">>>(true),
+  publishVenue: fits<Fits<Out<"publishVenue">, Wire<"facilities", "publishVenue">>>(true),
+  restoreVenueVersion:
+    fits<Fits<Out<"restoreVenueVersion">, Wire<"facilities", "restoreVenueVersion">>>(true),
+  draftVenueFromText:
+    fits<Fits<Out<"draftVenueFromText">, Wire<"facilities", "draftVenueFromText">>>(true),
   facilityDay: fits<Fits<Out<"facilityDay">, Wire<"facilities", "facilityDay">>>(true),
   facilityUtilisation:
     fits<Fits<Out<"facilityUtilisation">, Wire<"facilities", "facilityUtilisation">>>(true),
@@ -358,6 +368,10 @@ export const ROUTE_SERVES = {
   cancelEvent: fits<Serves<Wire<"scheduling", "event">["event"], Out<"cancelEvent">>>(true),
   scheduleBoard: fits<Serves<Wire<"scheduling", "scheduleBoard">, Out<"scheduleBoard">>>(true),
   attendance: fits<Serves<SheetWire, Out<"attendance">>>(true),
+  myRegistersToday:
+    fits<Serves<Wire<"attendance", "myRegistersToday">["registers"], Out<"myRegistersToday">>>(
+      true,
+    ),
   saveAttendance: fits<Serves<Wire<"attendance", "saveAttendance">, Out<"saveAttendance">>>(true),
   markAttendance: fits<Serves<Wire<"attendance", "markAthlete">, Out<"markAttendance">>>(true),
   lockAttendance: fits<Serves<Wire<"attendance", "lockAttendance">, Out<"lockAttendance">>>(true),
@@ -373,6 +387,9 @@ export const ROUTE_SERVES = {
   // theming (spec 043)
   tenantTheme: fits<Serves<Wire<"tenancy", "tenantTheme">, Out<"tenantTheme">>>(true),
   saveTenantTheme: fits<Serves<Wire<"tenancy", "saveTenantTheme">, Out<"saveTenantTheme">>>(true),
+  brandImportPreview:
+    fits<Serves<Wire<"tenancy", "brandImportPreview">, Out<"brandImportPreview">>>(true),
+  brandImportLogo: fits<Serves<Wire<"tenancy", "brandImportLogo">, Out<"brandImportLogo">>>(true),
   myAppearance: fits<Serves<Wire<"identity", "myAppearance">, Out<"myAppearance">>>(true),
   mySecurity: fits<Serves<Wire<"identity", "mySecurity">, Out<"mySecurity">>>(true),
   mySignInHistory: fits<Serves<Wire<"identity", "mySignInHistory">, Out<"mySignInHistory">>>(true),

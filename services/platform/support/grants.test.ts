@@ -278,6 +278,69 @@ describe("support grants", () => {
     expect(h.searchUrl).toMatch(/search$/);
   });
 
+  it("support chat: no provider until an operator picks one; Chatwoot needs its settings and token", async () => {
+    // `support.chat.provider` defaults to "none": no chat anywhere.
+    const none = await support.supportChatIdentity({}, { authData: W.owner });
+    expect(none).toEqual({ provider: "none", enabled: false, reason: "disabled", chatwoot: null });
+
+    const put = (key: string, value: unknown) =>
+      settings.putValue(
+        { idempotencyKey: idem(), scope: "platform", key, value, reason: "Support chat test" },
+        { authData: W.operator },
+      );
+    const reset = (key: string) =>
+      settings.resetValueWithReason(
+        { idempotencyKey: idem(), scope: "platform", key, reason: "Support chat test" },
+        { authData: W.operator },
+      );
+    // `settings-changed` drops support's cached set asynchronously: poll until it moves.
+    const until = async (
+      done: (r: Awaited<ReturnType<typeof support.supportChatIdentity>>) => boolean,
+    ) => {
+      let r = await support.supportChatIdentity({}, { authData: W.owner });
+      for (let i = 0; i < 50 && !done(r); i++) {
+        await new Promise((ok) => setTimeout(ok, 100));
+        r = await support.supportChatIdentity({}, { authData: W.owner });
+      }
+      return r;
+    };
+    try {
+      await put("support.chat.provider", "chatwoot");
+      // Pinned: only support.academorix.com or a staging support host is ever stored.
+      await expect(
+        put("support.chatwoot.baseUrl", "https://support.example.test"),
+      ).rejects.toThrow();
+      await put("support.chatwoot.baseUrl", "https://support.staging.academorix.online");
+      await put("support.chatwoot.websiteToken", "abcDEF123456");
+      // The academy has not turned chat on for its staff yet.
+      const off = await until((r) => r.provider === "chatwoot");
+      expect(off).toMatchObject({ provider: "chatwoot", enabled: false, reason: "disabled" });
+      await settings.putValue(
+        { idempotencyKey: idem(), scope: "tenant", key: "support.chat.enabled", value: true },
+        { authData: W.owner },
+      );
+      // Settings in place, but `ChatwootIdentityValidationToken` is never read under `encore test`.
+      const noToken = await until((r) => r.reason !== "disabled");
+      expect(noToken).toMatchObject({ enabled: false, reason: "not_configured", chatwoot: null });
+      // Intercom chosen: this endpoint defers to /support/intercom/identity.
+      await put("support.chat.provider", "intercom");
+      const intercom = await until((r) => r.provider === "intercom");
+      expect(intercom).toMatchObject({ enabled: false, reason: "intercom", chatwoot: null });
+    } finally {
+      await settings.putValue(
+        { idempotencyKey: idem(), scope: "tenant", key: "support.chat.enabled", value: false },
+        { authData: W.owner },
+      );
+      for (const k of [
+        "support.chat.provider",
+        "support.chatwoot.baseUrl",
+        "support.chatwoot.websiteToken",
+      ])
+        await reset(k);
+      await until((r) => r.provider === "none");
+    }
+  });
+
   it("6.7 / 6.8: Intercom stays off until the flag, the app id and the secret are set", async () => {
     const r = await support.intercomIdentity({}, { authData: W.owner });
     expect(r.enabled).toBe(false);

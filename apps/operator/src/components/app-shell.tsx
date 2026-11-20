@@ -11,8 +11,10 @@ import {
   Flag,
   House,
   Key,
+  LayoutHeader,
   LayoutSideContentLeft,
   ListCheck,
+  Lock,
   Megaphone,
   Pulse,
   Rocket,
@@ -22,22 +24,26 @@ import {
 } from "@gravity-ui/icons";
 import { AppLayout } from "@heroui-pro/react/app-layout";
 import { Sidebar, useSidebar } from "@heroui-pro/react/sidebar";
+import { useLockOperatorSession } from "@academorix/api/react";
 import { Breadcrumbs, Button } from "@heroui/react";
 import { useEffect, useState, type ComponentType, type ReactNode, type SVGProps } from "react";
 import { useLocation, useNavigate } from "react-router";
 
+import { AiMark } from "@/components/ai-mark";
 import { LanguageMenu, ThemeToggle } from "@/components/preferences";
 import { PageActionsSlot } from "@/components/page-actions";
 import { Wordmark } from "@/components/wordmark";
 import { useI18n } from "@/lib/i18n";
 import { crumbs, locate, titleKey, visibleSections, type NavIcon } from "@/lib/nav";
+import { NavGroup } from "@/screens/website/nav-group";
 
 /*
  * The Ops shell: a collapsible HeroUI Pro sidebar on desktop (an icon rail when collapsed), the
  * same navigation in a drawer on a phone, and a top bar with the breadcrumb, a slot for the
  * page's actions, and the two browser preferences. The items come from `lib/nav.ts`, filtered by
  * the roster capabilities the server returned (presentation only — the server refuses anyway).
- * The signed-in operator and sign-out sit at the foot of the sidebar.
+ * A section with a `group` (Website) is one collapsible row that opens its pages
+ * (`screens/website/nav-group.tsx`). The signed-in operator and sign-out sit at the foot of the sidebar.
  */
 
 type Icon = ComponentType<SVGProps<SVGSVGElement>>;
@@ -59,7 +65,9 @@ const ICONS: Record<NavIcon, Icon> = {
   support: Key,
   verification: ShieldCheck,
   operators: ShieldKeyhole,
-  trail: Clock,
+  history: Clock,
+  ai: AiMark,
+  website: LayoutHeader,
 };
 
 function useRail(): boolean {
@@ -69,6 +77,8 @@ function useRail(): boolean {
 
 function NavPanel({ caps, onSignOut }: { caps: readonly string[]; onSignOut: () => void }) {
   const { t } = useI18n();
+  // "Lock": the server withholds operator authority until the second factor is proved again.
+  const lock = useLockOperatorSession();
   const { pathname } = useLocation();
   const rail = useRail();
   const current = locate(pathname)?.item.id;
@@ -80,33 +90,46 @@ function NavPanel({ caps, onSignOut }: { caps: readonly string[]; onSignOut: () 
         </div>
       </Sidebar.Header>
       <Sidebar.Content>
-        {visibleSections(caps).map((section) => (
-          <Sidebar.Group key={section.id} className="py-1">
-            {rail ? null : <Sidebar.GroupLabel>{t(section.labelKey)}</Sidebar.GroupLabel>}
-            <Sidebar.Menu aria-label={t(section.labelKey)}>
-              {section.items.map((item) => {
-                const Glyph = ICONS[item.icon];
-                const label = t(item.labelKey);
-                return (
-                  <Sidebar.MenuItem
-                    key={item.id}
-                    href={item.to}
-                    id={item.id}
-                    isCurrent={current === item.id}
-                    textValue={label}
-                  >
-                    <Sidebar.MenuIcon>
-                      <Glyph aria-hidden className="size-4" />
-                      {/* The rail hides the label: keep the item named for assistive tech. */}
-                      {rail ? <span className="sr-only">{label}</span> : null}
-                    </Sidebar.MenuIcon>
-                    <Sidebar.MenuLabel>{label}</Sidebar.MenuLabel>
-                  </Sidebar.MenuItem>
-                );
-              })}
-            </Sidebar.Menu>
-          </Sidebar.Group>
-        ))}
+        {visibleSections(caps).map((section) =>
+          section.group ? (
+            // One collapsible row that opens the section's pages (Website).
+            <Sidebar.Group key={section.id} className="py-1">
+              <NavGroup
+                caps={caps}
+                current={current}
+                Glyph={ICONS[section.group.icon]}
+                rail={rail}
+                section={section}
+              />
+            </Sidebar.Group>
+          ) : (
+            <Sidebar.Group key={section.id} className="py-1">
+              {rail ? null : <Sidebar.GroupLabel>{t(section.labelKey)}</Sidebar.GroupLabel>}
+              <Sidebar.Menu aria-label={t(section.labelKey)}>
+                {section.items.map((item) => {
+                  const Glyph = ICONS[item.icon];
+                  const label = t(item.labelKey);
+                  return (
+                    <Sidebar.MenuItem
+                      key={item.id}
+                      href={item.to}
+                      id={item.id}
+                      isCurrent={current === item.id}
+                      textValue={label}
+                    >
+                      <Sidebar.MenuIcon>
+                        <Glyph aria-hidden className="size-4" />
+                        {/* The rail hides the label: keep the item named for assistive tech. */}
+                        {rail ? <span className="sr-only">{label}</span> : null}
+                      </Sidebar.MenuIcon>
+                      <Sidebar.MenuLabel>{label}</Sidebar.MenuLabel>
+                    </Sidebar.MenuItem>
+                  );
+                })}
+              </Sidebar.Menu>
+            </Sidebar.Group>
+          ),
+        )}
       </Sidebar.Content>
       <Sidebar.Footer className="border-t border-separator pt-3">
         {rail ? null : (
@@ -119,6 +142,18 @@ function NavPanel({ caps, onSignOut }: { caps: readonly string[]; onSignOut: () 
             </p>
           </div>
         )}
+        <Button
+          fullWidth={!rail}
+          isIconOnly={rail}
+          aria-label={t("ops.lock.now")}
+          isPending={lock.isPending}
+          size="sm"
+          variant="tertiary"
+          onPress={() => lock.mutate()}
+        >
+          <Lock aria-hidden className="size-4" />
+          {rail ? null : t("ops.lock.now")}
+        </Button>
         <Button
           fullWidth={!rail}
           isIconOnly={rail}
@@ -147,7 +182,7 @@ function TopBar({ setSlot }: { setSlot: (el: HTMLElement | null) => void }) {
       : t("ops.shell.expandSidebar");
   return (
     <div className="bg-background/90 pt-[env(safe-area-inset-top)] backdrop-blur">
-      <div className="flex min-h-14 items-center gap-2 border-b border-separator px-2 sm:px-4">
+      <div className="flex min-h-14 flex-wrap items-center gap-2 border-b border-separator px-2 py-1 sm:px-4">
         <Button
           isIconOnly
           aria-expanded={isMobile ? false : isOpen}
@@ -176,7 +211,11 @@ function TopBar({ setSlot }: { setSlot: (el: HTMLElement | null) => void }) {
           </Breadcrumbs>
         )}
         {/* The page's own actions land here (`<PageActions>`). */}
-        <div ref={setSlot} className="flex shrink-0 items-center gap-2" />
+        {/* On a phone the page's actions take their own line under the title and the two preferences. */}
+        <div
+          ref={setSlot}
+          className="flex shrink-0 flex-wrap items-center gap-2 max-sm:order-last max-sm:w-full max-sm:justify-end empty:max-sm:hidden"
+        />
         <ThemeToggle />
         <LanguageMenu />
       </div>

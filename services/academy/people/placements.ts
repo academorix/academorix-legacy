@@ -16,13 +16,13 @@ import {
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, withScope, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { api, type Header, type Query } from "encore.dev/api";
 
 import { consoleRolesWith } from "@academorix/iam";
 
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { coded, guard } from "../../lib/errors";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { recordChanged } from "../../platform/live/events";
 import { loadViewer, visibleAthlete, type Caller, type Viewer } from "./access";
@@ -80,14 +80,14 @@ const END_REASONS: EnrollmentEndReason[] = ["left", "season_end", "removed", "ar
 async function enrollmentOr404(em: EntityManager, id: string): Promise<EnrollmentEntity> {
   fromPublicId("enrollment", id);
   const e = await em.findOne(EnrollmentRow, { id: id as never }, { filters: { scope: false } });
-  if (!e) throw APIError.notFound("enrollment not found");
+  if (!e) throw coded.notFound("people_enrollment_not_found", "enrollment not found");
   return e;
 }
 
 async function transferOr404(em: EntityManager, id: string): Promise<TransferEntity> {
   fromPublicId("transfer", id);
   const t = await em.findOne(TransferRow, { id: id as never }, { filters: { scope: false } });
-  if (!t) throw APIError.notFound("transfer not found");
+  if (!t) throw coded.notFound("people_transfer_not_found", "transfer not found");
   return t;
 }
 
@@ -121,10 +121,15 @@ export const enrollAthlete = api(
     guard(async () => {
       const a = tenantCaller();
       if (req.squadRole && !["player", "captain", "trialist"].includes(req.squadRole))
-        throw APIError.invalidArgument("unknown squad role");
+        throw coded.invalidArgument("people_unknown_squad_role", "unknown squad role");
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "enrollAthlete", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "enrollAthlete",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           // Read before the transaction: a sync call shouldn't hold the team lock.
@@ -134,7 +139,10 @@ export const enrollAthlete = api(
             const { athlete, activeTeamIds } = await visibleAthlete(em, v, req.athleteId);
             const team = await teamOr404(em, req.teamId);
             if (!can(a, "athletes.enroll", team.scopePath))
-              throw APIError.permissionDenied("your role can't enroll athletes on this team");
+              throw coded.permissionDenied(
+                "people_your_role_cannot_enroll_athletes",
+                "your role can't enroll athletes on this team",
+              );
             const attributes =
               defs && req.customAttributes
                 ? mergeOrThrow(fieldsForSport(defs, team.sportKey), {}, req.customAttributes)
@@ -144,7 +152,7 @@ export const enrollAthlete = api(
               jerseyNumber: req.jerseyNumber ?? null,
               ageOverride: req.ageOverride,
             });
-            if (why) throw APIError.failedPrecondition(why);
+            if (why) throw coded.failedPrecondition("people_failed_precondition", why);
             const e = await createEnrollment(
               em,
               a.tenantID,
@@ -203,14 +211,20 @@ export const endEnrollment = api(
     guard(async () => {
       const a = tenantCaller();
       if (!END_REASONS.includes(req.reason as EnrollmentEndReason))
-        throw APIError.invalidArgument(
+        throw coded.invalidArgument(
+          "people_invalid_argument",
           req.reason === "transfer"
             ? "use a transfer to move an athlete between teams"
             : "unknown reason",
         );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "endEnrollment", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "endEnrollment",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const e = await withTenant(orm, a, async (em) => {
@@ -218,21 +232,27 @@ export const endEnrollment = api(
             const v = await loadViewer(em, a);
             await visibleAthlete(em, v, e.athleteId);
             if (!can(a, "athletes.enroll", e.scopePath))
-              throw APIError.permissionDenied("your role can't end enrollments");
+              throw coded.permissionDenied(
+                "people_your_role_cannot_end_enrollments",
+                "your role can't end enrollments",
+              );
             const open = await em.count(
               TransferRow,
               { fromEnrollmentId: e.id as never, status: { $in: [...OPEN_TRANSFER_STATUSES] } },
               { filters: { scope: false } },
             );
             if (open)
-              throw APIError.failedPrecondition("resolve the open transfer out of this team first");
+              throw coded.failedPrecondition(
+                "people_resolve_open_transfer_out",
+                "resolve the open transfer out of this team first",
+              );
             const endedOn = req.endedOn ?? today();
             const why = checkEndEnrollment(
               { startedOn: e.startedOn, endedOn: e.endedOn ?? null },
               endedOn,
               req.reason as EnrollmentEndReason,
             );
-            if (why) throw APIError.failedPrecondition(why);
+            if (why) throw coded.failedPrecondition("people_failed_precondition", why);
             e.endedOn = endedOn;
             e.endReason = req.reason;
             e.updatedAt = new Date();
@@ -284,7 +304,10 @@ export const eligibilityPreview = api(
         }
         const dob = req.dateOfBirth ?? athlete?.dateOfBirth;
         if (!dob || !isIsoDate(dob))
-          throw APIError.invalidArgument("a date of birth (or athleteId) is required");
+          throw coded.invalidArgument(
+            "people_date_of_birth_or_athleteid",
+            "a date of birth (or athleteId) is required",
+          );
         const stored = athlete
           ? await em.find(DocumentRow, { athleteId: athlete.id as never, archivedAt: null })
           : [];
@@ -501,6 +524,7 @@ async function publishTransferChanged(
     status: string;
     effectiveOn: string;
     requestedByName?: string | null;
+    requestedBy?: string | null;
     requestedAt: Date;
   },
   view: {
@@ -526,6 +550,7 @@ async function publishTransferChanged(
     toBranchName: view.toBranchName,
     effectiveOn: t.effectiveOn,
     requestedByName: t.requestedByName ?? "",
+    requestedByUserId: t.requestedBy ?? null,
     requestedAt: t.requestedAt.toISOString(),
     occurredAt: new Date().toISOString(),
   });
@@ -551,7 +576,12 @@ export const requestTransfer = api(
       const a = tenantCaller();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "requestTransfer", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "requestTransfer",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const { t, view } = await withTenant(orm, a, async (em) => {
@@ -561,7 +591,10 @@ export const requestTransfer = api(
             const fromTeam = await teamOr404(em, from.teamId);
             const toTeam = await teamOr404(em, req.toTeamId);
             if (!can(a, "transfers.request", fromTeam.scopePath))
-              throw APIError.permissionDenied("your role can't request transfers");
+              throw coded.permissionDenied(
+                "people_your_role_cannot_request_transfers",
+                "your role can't request transfers",
+              );
             const why = await transferBlocker(
               em,
               athlete,
@@ -571,7 +604,7 @@ export const requestTransfer = api(
               req.effectiveOn,
               req.reason,
             );
-            if (why) throw APIError.failedPrecondition(why);
+            if (why) throw coded.failedPrecondition("people_failed_precondition", why);
             const kind = kindOf(fromTeam, toTeam);
             const t = em.create(TransferRow, {
               id: newPublicId("transfer"),
@@ -644,10 +677,19 @@ export const decideTransfer = api(
             : req.decision === "cancel"
               ? "cancelled"
               : null;
-      if (!to) throw APIError.invalidArgument("decision is approve, reject or cancel");
+      if (!to)
+        throw coded.invalidArgument(
+          "people_decision_is_approve_reject_or_cancel",
+          "decision is approve, reject or cancel",
+        );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "decideTransfer", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "decideTransfer",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const { t, view, from } = await withTenant(orm, a, async (em) => {
@@ -657,15 +699,22 @@ export const decideTransfer = api(
             const approver = can(a, "transfers.approve", t.scopePath);
             if (to === "cancelled") {
               if (t.requestedBy !== a.userID && !approver)
-                throw APIError.permissionDenied(
+                throw coded.permissionDenied(
+                  "people_only_requester_or_approver",
                   "only the requester or an approver can cancel a transfer",
                 );
             } else if (!approver)
-              throw APIError.permissionDenied("your role can't approve transfers");
+              throw coded.permissionDenied(
+                "people_your_role_cannot_approve_transfers",
+                "your role can't approve transfers",
+              );
             const why = checkTransferTransition({ status: t.status as TransferStatus }, to);
-            if (why) throw APIError.failedPrecondition(why);
+            if (why) throw coded.failedPrecondition("people_failed_precondition", why);
             if (to === "rejected" && !req.note?.trim())
-              throw APIError.invalidArgument("say why the transfer is rejected");
+              throw coded.invalidArgument(
+                "people_say_why_transfer_is_rejected",
+                "say why the transfer is rejected",
+              );
             const from = t.status;
             t.status = to;
             t.decidedBy = a.userID as never;
@@ -705,13 +754,17 @@ export async function completeTransferIn(
     { status: t.status as TransferStatus, effectiveOn: t.effectiveOn },
     today(),
   );
-  if (why) throw APIError.failedPrecondition(why);
+  if (why) throw coded.failedPrecondition("people_failed_precondition", why);
   const from = await enrollmentOr404(em, t.fromEnrollmentId);
   if (from.endedOn)
-    throw APIError.failedPrecondition("the enrollment this transfer moves has already ended");
+    throw coded.failedPrecondition(
+      "people_enrollment_this_transfer_moves_has",
+      "the enrollment this transfer moves has already ended",
+    );
   const toTeam = await lockTeam(em, t.toTeamId);
   const onTeam = await activeOnTeam(em, toTeam.id);
-  if (onTeam.length >= toTeam.capacity) throw APIError.failedPrecondition(`${toTeam.name} is full`);
+  if (onTeam.length >= toTeam.capacity)
+    throw coded.failedPrecondition("people_is_full", `${toTeam.name} is full`);
   const plan = planTransferCompletion(
     { id: t.id as never, effectiveOn: t.effectiveOn, carryOver: t.carryOver },
     enrollmentWire(from) as unknown as Enrollment,
@@ -732,7 +785,7 @@ export async function completeTransferIn(
     { id: t.athleteId as never },
     { filters: { scope: false } },
   );
-  if (!athlete) throw APIError.notFound("athlete not found");
+  if (!athlete) throw coded.notFound("people_athlete_not_found", "athlete not found");
   const opened = await createEnrollment(
     em,
     athlete.tenantId,
@@ -800,7 +853,12 @@ export const completeTransfer = api(
       const a = tenantCaller();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "completeTransfer", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "completeTransfer",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const { t, r, view } = await withTenant(orm, a, async (em) => {
@@ -808,7 +866,10 @@ export const completeTransfer = api(
             const v = await loadViewer(em, a);
             await visibleAthlete(em, v, t.athleteId);
             if (!can(a, "transfers.approve", t.scopePath))
-              throw APIError.permissionDenied("your role can't complete transfers");
+              throw coded.permissionDenied(
+                "people_your_role_cannot_complete_transfers",
+                "your role can't complete transfers",
+              );
             const r = await completeTransferIn(em, t, actorOf(a));
             await markSweepDue(em, a.tenantID);
             return { t, r, view: await transferViewOf(em, v, t) };

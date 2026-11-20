@@ -537,6 +537,15 @@ function CaseDetail({ id }: { id: string | null }) {
         <DrawerFacts
           items={[
             { label: t("console.care.safety.safeguarding.raisedBy"), value: c.raisedByName },
+            // CD-26: only the safeguarding lead rota receives this, on opening the case (audited).
+            ...(c.reportedByName === undefined
+              ? []
+              : [
+                  {
+                    label: t("console.care.safety.safeguarding.reportedBy"),
+                    value: c.reportedByName ?? t("console.care.safety.safeguarding.reportedByGone"),
+                  },
+                ]),
             { label: t("console.care.safety.safeguarding.raised"), value: formatWhen(c.raisedAt) },
             {
               label: t("console.care.safety.safeguarding.assignedTo"),

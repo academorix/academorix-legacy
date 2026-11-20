@@ -18,8 +18,8 @@ import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { forms, identity, tenancy } from "~encore/clients";
 
 import { can, requirePermission, tenantCaller } from "../../../lib/authz";
-import { guard } from "../../../lib/errors";
-import { idempotent } from "../../../lib/idempotency";
+import { coded, guard, withCode } from "../../../lib/errors";
+import { idempotent, idempotencyActor } from "../../../lib/idempotency";
 import { loadViewer, type Caller } from "../access";
 import { recordAudit, recordSystemAudit } from "../audit-publish";
 import { idempotencyStore } from "../cache";
@@ -81,7 +81,7 @@ const OPEN: RegistrationStatus[] = ["submitted", "in_review", "waitlisted"];
 async function registrationOr404(em: EntityManager, id: string) {
   fromPublicId("registration", id);
   const r = await em.findOne(RegistrationRow, { id: id as never });
-  if (!r) throw APIError.notFound("registration not found");
+  if (!r) throw coded.notFound("people_registration_not_found", "registration not found");
   return r;
 }
 
@@ -107,7 +107,10 @@ async function checkedAnswers(
   const assigned = await registrationForm(tenantId);
   if (!assigned) return null;
   if (!form)
-    throw APIError.failedPrecondition("The academy added questions. Reload and try again.");
+    throw coded.failedPrecondition(
+      "people_academy_added_questions_reload",
+      "The academy added questions. Reload and try again.",
+    );
   const { answers } = await forms.checkSubmission({
     tenantId,
     target: REGISTRATION_TARGET,
@@ -118,16 +121,43 @@ async function checkedAnswers(
   return { key: form.key, version: form.version, answers };
 }
 
+/**
+ * The smallest team the PUBLIC link lists. A team is typed by staff and has no "open to the
+ * public" flag, so a 1:1 or a private group (named after a child) is a team of a handful of
+ * places: those never reach a caller who isn't signed in.
+ */
+export const MIN_PUBLIC_TEAM_CAPACITY = 6;
+
+/**
+ * `ageGroup` is free text typed by staff (it could name a child). Only the `U<number>` form a
+ * family can read as an age band is published to a caller who is not staff; anything else is "".
+ */
+export const publicAgeGroup = (ageGroup: string) => (/^U\d+$/.test(ageGroup) ? ageGroup : "");
+
+/** What an unauthenticated caller may learn about a team: age group and level, never the staff-typed name. */
+export const publicTeamLabel = (t: Pick<TeamRef, "ageGroup" | "level">, fallback: string) =>
+  [publicAgeGroup(t.ageGroup), t.level]
+    .map((x) => x.trim())
+    .filter(Boolean)
+    .join(" · ") || fallback;
+
 async function options(
   em: EntityManager,
   academyName: string,
   form: RegistrationFormWire | null,
+  /**
+   * Whether the caller may see this team as staff do (real name, however small). The public link
+   * sees none; a signed-in caller sees the teams their roster permission reaches. Everyone else
+   * gets only teams meant for families, under public labels. Decided here, on the server.
+   */
+  staffSees: (t: TeamRef) => boolean = () => false,
 ): Promise<RegistrationOptionsWire> {
-  const teams = await em.find(
+  const all = await em.find(
     TeamRefRow,
     { status: "active", seasonStatus: "active" },
     { filters: { scope: false }, orderBy: { name: "asc" } },
   );
+  const teams = all.filter((t) => staffSees(t) || t.capacity >= MIN_PUBLIC_TEAM_CAPACITY);
   const by = new Map<string, TeamRef[]>();
   for (const t of teams) by.set(t.sportKey, [...(by.get(t.sportKey) ?? []), t]);
   const programmes = [];
@@ -137,8 +167,8 @@ async function options(
     for (const t of list)
       rows.push({
         id: t.id as string,
-        name: t.name,
-        ageGroup: t.ageGroup,
+        name: staffSees(t) ? t.name : publicTeamLabel(t, sport(key as SportKey).name),
+        ageGroup: staffSees(t) ? t.ageGroup : publicAgeGroup(t.ageGroup),
         branchName: t.branchName,
         full: (await placesOf(em, t)).free === 0,
       });
@@ -155,7 +185,8 @@ async function options(
 async function academyName(tenantId: string): Promise<string> {
   const { tenants } = await tenancy.tenantSummaries({ ids: [tenantId] });
   const t = tenants[0];
-  if (!t || t.status === "suspended") throw APIError.notFound("academy not found");
+  if (!t || t.status === "suspended")
+    throw coded.notFound("people_academy_not_found", "academy not found");
   return t.name;
 }
 
@@ -168,7 +199,14 @@ export const registrationOptions = api(
       const name = await academyName(a.tenantID);
       const form = await registrationForm(a.tenantID);
       const orm = await getOrm();
-      return withTenant(orm, a, (em) => options(em, name, form));
+      return withTenant(orm, a, (em) =>
+        options(
+          em,
+          name,
+          form,
+          (t) => can(a, "teams.view", t.scopePath) || t.coachUserIds.includes(a.userID),
+        ),
+      );
     }),
 );
 
@@ -232,7 +270,10 @@ export async function submit(
     channel,
   );
   if (errors.length)
-    throw APIError.invalidArgument(errors[0]!.message).withDetails({ fields: errors });
+    throw withCode(
+      APIError.invalidArgument(errors[0]!.message).withDetails({ fields: errors }),
+      "people_invalid_argument",
+    );
   let child = {
     firstName: req.child.firstName.trim(),
     lastName: req.child.lastName.trim(),
@@ -242,13 +283,14 @@ export async function submit(
   };
   if (req.athleteId) {
     const v = a ? await loadViewer(em, a) : null;
-    if (!v || !v.childIds.has(req.athleteId)) throw APIError.notFound("athlete not found");
+    if (!v || !v.childIds.has(req.athleteId))
+      throw coded.notFound("people_athlete_not_found", "athlete not found");
     const x = await em.findOne(
       AthleteRow,
       { id: req.athleteId as never },
       { filters: { scope: false } },
     );
-    if (!x) throw APIError.notFound("athlete not found");
+    if (!x) throw coded.notFound("people_athlete_not_found", "athlete not found");
     child = {
       firstName: x.firstName,
       lastName: x.lastName,
@@ -264,11 +306,16 @@ export async function submit(
       { id: req.preferredTeamId as never },
       { filters: { scope: false } },
     );
-    if (!t) throw APIError.notFound("team not found");
+    // The public link only places into teams it lists (a private group answers like an unknown id).
+    if (!t || (channel === "public_link" && t.capacity < MIN_PUBLIC_TEAM_CAPACITY))
+      throw coded.notFound("people_team_not_found", "team not found");
     if (t.sportKey !== req.sportKey)
-      throw APIError.invalidArgument("that team isn't in the chosen programme").withDetails({
-        fields: [{ field: "preferredTeamId", message: "Pick a team in this programme" }],
-      });
+      throw withCode(
+        APIError.invalidArgument("that team isn't in the chosen programme").withDetails({
+          fields: [{ field: "preferredTeamId", message: "Pick a team in this programme" }],
+        }),
+        "people_that_team_is_not",
+      );
   }
   const k = (s: string) => s.trim().toLowerCase();
   const open = await em.find(
@@ -276,7 +323,11 @@ export async function submit(
     { status: { $in: OPEN }, sportKey: req.sportKey },
     { filters: { scope: false } },
   );
+  // The public link must not confirm that a named child already has a request (anyone holding a
+  // name and a date of birth could probe an academy): it answers as accepted, and staff see the
+  // duplicate in the request's detail. Only a signed-in guardian is told.
   if (
+    channel !== "public_link" &&
     open.some(
       (r) =>
         k(r.child.firstName) === k(child.firstName) &&
@@ -284,7 +335,8 @@ export async function submit(
         r.child.dateOfBirth === child.dateOfBirth,
     )
   )
-    throw APIError.failedPrecondition(
+    throw coded.failedPrecondition(
+      "people_request_for_is_already",
       `a request for ${child.firstName} is already with the academy`,
     );
   const email = req.guardian.email.trim().toLowerCase();
@@ -367,7 +419,10 @@ export async function scopeForRequest(
   const root = await tenantRoot(tenantId);
   if (root) return root;
   if (a) return homeScope(a);
-  throw APIError.failedPrecondition("this academy isn't taking online registrations yet");
+  throw coded.failedPrecondition(
+    "people_this_academy_is_not_taking_online",
+    "this academy isn't taking online registrations yet",
+  );
 }
 
 export const submittedAudit = (r: RegistrationEntity) => ({
@@ -382,7 +437,17 @@ export const submittedAudit = (r: RegistrationEntity) => ({
   changes: [
     { field: "channel", after: r.channel, class: "public" },
     { field: "sportKey", after: r.sportKey, class: "public" },
-    { field: "child", after: r.child, class: "pii" },
+    // The medical note is special category and is never copied into the audit trail.
+    {
+      field: "child",
+      after: {
+        firstName: r.child.firstName,
+        lastName: r.child.lastName,
+        dateOfBirth: r.child.dateOfBirth,
+        gender: r.child.gender,
+      },
+      class: "pii",
+    },
     // The form answered (key + version only, never an answer).
     ...(r.formKey
       ? [{ field: "form", after: `${r.formKey} v${r.formVersion}`, class: "public" }]
@@ -399,7 +464,12 @@ export const submitRegistration = api(
       requirePermission(a, "registrations.submit", null);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "submitRegistration", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "submitRegistration",
+          key: req.idempotencyKey,
+        },
         async () => {
           const scope = await scopeForRequest(a.tenantID, req.preferredTeamId, a);
           const answered = await checkedAnswers(a.tenantID, req.form);
@@ -432,7 +502,12 @@ export const submitPublicRegistration = api(
       await academyName(req.tenantId);
       return idempotent(
         idempotencyStore,
-        { tenant: req.tenantId, op: "submitPublicRegistration", key: req.idempotencyKey },
+        {
+          tenant: req.tenantId,
+          actor: "-", // public form: nobody is signed in
+          op: "submitPublicRegistration",
+          key: req.idempotencyKey,
+        },
         async () => {
           const scope = await scopeForRequest(req.tenantId, req.preferredTeamId, null);
           const answered = await checkedAnswers(req.tenantId, req.form);
@@ -575,25 +650,35 @@ export const decideRegistration = api(
     guard(async () => {
       const a = tenantCaller();
       const decisions = ["start_review", "accept", "waitlist", "decline", "withdraw"];
-      if (!decisions.includes(req.decision)) throw APIError.invalidArgument("unknown decision");
+      if (!decisions.includes(req.decision))
+        throw coded.invalidArgument("people_unknown_decision", "unknown decision");
       const decision = req.decision as RegistrationDecision;
       if (req.teamId) fromPublicId("team", req.teamId);
       if (req.planId) fromPublicId("plan", req.planId);
       if (req.promoCode && req.promoCode.length > 40)
-        throw APIError.invalidArgument("promo code is too long");
+        throw coded.invalidArgument("people_promo_code_is_too_long", "promo code is too long");
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "decideRegistration", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "decideRegistration",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const pre = await withTenant(orm, a, (em) => registrationOr404(em, req.id));
           if (decision === "withdraw") {
             if (pre.guardian.userId !== a.userID && !can(a, "registrations.review", pre.scopePath))
-              throw APIError.permissionDenied(
+              throw coded.permissionDenied(
+                "people_only_family_or_reviewer",
                 "only the family or a reviewer can withdraw this request",
               );
           } else if (!can(a, "registrations.review", pre.scopePath))
-            throw APIError.permissionDenied("your role can't review registrations");
+            throw coded.permissionDenied(
+              "people_your_role_cannot_review_registrations",
+              "your role can't review registrations",
+            );
           const guardian =
             decision === "accept" || decision === "waitlist"
               ? await guardianOf(a.tenantID, pre)
@@ -612,7 +697,8 @@ export const decideRegistration = api(
                   { filters: { scope: false } },
                 )
               : null;
-            if (req.teamId && !team) throw APIError.notFound("team not found");
+            if (req.teamId && !team)
+              throw coded.notFound("people_team_not_found", "team not found");
             const free = team ? (await placesOf(em, team)).free : 0;
             const why = checkRegistrationDecision(
               { status: r.status as RegistrationStatus },
@@ -623,9 +709,12 @@ export const decideRegistration = api(
                 teamFull: team ? free === 0 : undefined,
               },
             );
-            if (why) throw APIError.failedPrecondition(why);
+            if (why) throw coded.failedPrecondition("people_failed_precondition", why);
             if (team && team.sportKey !== r.sportKey)
-              throw APIError.failedPrecondition(`${team.name} isn't in the requested programme`);
+              throw coded.failedPrecondition(
+                "people_is_not_in_requested_programme",
+                `${team.name} isn't in the requested programme`,
+              );
             const now = new Date();
             if (decision === "accept" && team && guardian) {
               const placed = await placeFor(
@@ -722,7 +811,7 @@ export const decideRegistration = api(
                 },
                 onTeam,
               );
-              if (clash) throw APIError.failedPrecondition(clash);
+              if (clash) throw coded.failedPrecondition("people_failed_precondition", clash);
               const e = em.create(WaitlistEntryRow, {
                 id: newPublicId("waitlistEntry"),
                 tenantId: a.tenantID as never,

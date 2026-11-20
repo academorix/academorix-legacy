@@ -64,8 +64,8 @@ export const STRINGS: Record<string, string> = {
   "3. The Service and plans": "3. الخدمة والخطط",
   "We provide the Service under the plan you choose: Starter, Pro, Business or Enterprise. Each plan's features and limits are those described on our pricing page when you order, or in your Order Form.":
     "نُقدّم الخدمة وفق الخطة التي تختارها: Starter أو Pro أو Business أو Enterprise. وتكون مزايا كل خطة وحدودها هي تلك الموضّحة في صفحة الأسعار لدينا وقت الطلب، أو في نموذج الطلب الخاص بك.",
-  "A new Academy starts with a free trial of 15 days, with the features and limits of the Pro plan (currently 200 athletes, 2 branches and 10 staff logins). The trial is free of charge, needs no payment card and comes without a service level commitment. We remind you by email and in the console on day 10 and day 14 of the trial.":
-    "تبدأ كل أكاديمية جديدة بتجربة مجانية مدتها 15 يوماً، بمزايا خطة Pro وحدودها (حالياً 200 رياضي، وفرعان، و10 حسابات دخول للموظفين). والتجربة مجانية، ولا تتطلّب بطاقة دفع، ولا تتضمّن أي التزام بمستوى الخدمة. ونذكّرك عبر البريد الإلكتروني وفي لوحة التحكم في اليومين العاشر والرابع عشر من التجربة.",
+  "A new Academy starts with a free trial of 15 days, with the features and limits of the Pro plan (currently 200 athletes, 2 branches and 15 staff logins). The trial is free of charge, needs no payment card and comes without a service level commitment. We remind you by email and in the console on day 10 and day 14 of the trial.":
+    "تبدأ كل أكاديمية جديدة بتجربة مجانية مدتها 15 يوماً، بمزايا خطة Pro وحدودها (حالياً 200 رياضي، وفرعان، و15 حساب دخول للموظفين). والتجربة مجانية، ولا تتطلّب بطاقة دفع، ولا تتضمّن أي التزام بمستوى الخدمة. ونذكّرك عبر البريد الإلكتروني وفي لوحة التحكم في اليومين العاشر والرابع عشر من التجربة.",
   "If no plan is chosen by the end of the trial, the Academy's account becomes read-only: Customer Data is kept and can still be viewed and exported, but changes are refused until a plan is chosen. We do not delete Customer Data because a trial has ended.":
     "إذا لم تُختر خطة بحلول نهاية التجربة، يصبح حساب الأكاديمية للقراءة فقط: تُحفظ بيانات العميل ويظل بالإمكان عرضها وتصديرها، لكن تُرفض أي تعديلات إلى أن تُختار خطة. ولا نحذف بيانات العميل بسبب انتهاء التجربة.",
   "We improve the Service over time and may change it. We will not materially reduce the core functionality of a paid plan during the paid period you have already bought, and we will give reasonable notice of material changes.":
@@ -149,8 +149,8 @@ export const STRINGS: Record<string, string> = {
   "marketing messages.": "الرسائل التسويقية.",
   "The Academy must respect these choices. It must not ask us to process a child's data for a purpose the guardian has declined or withdrawn.":
     "يجب على الأكاديمية احترام هذه الخيارات، ولا يجوز لها أن تطلب منّا معالجة بيانات طفل لغرض رفضه ولي الأمر أو سحب موافقته عليه.",
-  "The Service includes safety tools such as safe pickup, ratio checks, access logs, concern reporting and, on Business and Enterprise, safeguarding case management. These tools support the Academy's own safeguarding policies, trained staff and legal duties, including duties to report to the authorities. They do not replace them. We do not monitor Customer Data for safeguarding purposes.":
-    "تتضمّن الخدمة أدوات للسلامة مثل الاستلام الآمن، والتحقق من النسب، وسجلات الوصول، والإبلاغ عن المخاوف، وكذلك إدارة حالات حماية الأطفال في خطتي Business وEnterprise. وتدعم هذه الأدوات سياسات حماية الأطفال الخاصة بالأكاديمية وموظفيها المدرّبين والتزاماتها القانونية، بما فيها الالتزام بالإبلاغ إلى السلطات، ولا تحلّ محلّها. ولا نراقب بيانات العميل لأغراض حماية الأطفال.",
+  "The Service includes safety tools such as safe pickup, ratio checks, access logs, concern reporting and safeguarding case management. These tools support the Academy's own safeguarding policies, trained staff and legal duties, including duties to report to the authorities. They do not replace them. We do not monitor Customer Data for safeguarding purposes.":
+    "تتضمّن الخدمة أدوات للسلامة مثل الاستلام الآمن، والتحقق من النسب، وسجلات الوصول، والإبلاغ عن المخاوف، وإدارة حالات حماية الأطفال. وتدعم هذه الأدوات سياسات حماية الأطفال الخاصة بالأكاديمية وموظفيها المدرّبين والتزاماتها القانونية، بما فيها الالتزام بالإبلاغ إلى السلطات، ولا تحلّ محلّها. ولا نراقب بيانات العميل لأغراض حماية الأطفال.",
   "Medical information is kept in a separate, isolated store. The Academy is responsible for its accuracy. The Service is not a medical device and does not give medical advice. In an emergency, call the local emergency services.":
     "تُحفظ المعلومات الطبية في مخزن منفصل ومعزول. وتتحمّل الأكاديمية المسؤولية عن دقتها. والخدمة ليست جهازاً طبياً ولا تُقدّم مشورة طبية. وفي حالات الطوارئ، اتصل بخدمات الطوارئ المحلية.",
   "8. Your data": "8. بياناتك",
@@ -203,8 +203,8 @@ export const STRINGS: Record<string, string> = {
   "12. Security and data location": "12. الأمن وموقع البيانات",
   "We maintain appropriate technical and organisational security measures, described in the DPA and our Trust Center. We do not currently hold security certifications such as ISO/IEC 27001 or SOC 2. Our Trust Center shows the ones we plan to pursue.":
     "نُطبّق تدابير أمنية فنية وتنظيمية مناسبة، موضّحة في اتفاقية معالجة البيانات وفي مركز الثقة لدينا. ولا نحمل حالياً شهادات أمنية مثل ISO/IEC 27001 أو SOC 2. ويُبيّن مركز الثقة لدينا الشهادات التي نعتزم السعي للحصول عليها.",
-  "Customer Data is hosted in the European Union (Encore Cloud, Ireland region), as disclosed in our Trust Center. Enterprise customers can discuss other data locations with us.":
-    "تُستضاف بيانات العميل في الاتحاد الأوروبي (Encore Cloud، منطقة أيرلندا)، على النحو المُفصح عنه في مركز الثقة لدينا. ويمكن لعملاء Enterprise مناقشة مواقع أخرى للبيانات معنا.",
+  "Customer Data is hosted in the United Arab Emirates (Amazon Web Services, UAE region), as disclosed in our Trust Center. Enterprise customers can discuss other data locations with us.":
+    "تُستضاف بيانات العميل في الإمارات العربية المتحدة (Amazon Web Services، منطقة الإمارات)، على النحو المُفصح عنه في مركز الثقة لدينا. ويمكن لعملاء Enterprise مناقشة مواقع أخرى للبيانات معنا.",
   "We will notify you of a personal data breach affecting Customer Data as the DPA sets out.":
     "سنُخطرك بأي خرق للبيانات الشخصية يمسّ بيانات العميل على النحو المبيّن في اتفاقية معالجة البيانات.",
   "13. Suspension": "13. التعليق",
@@ -232,7 +232,7 @@ export const STRINGS: Record<string, string> = {
     "تظل سارية بعد انتهاء هذه الشروط البنود التي يُفترض بطبيعتها أن تظل سارية، بما فيها البنود المتعلقة بالرسوم المستحقة والسرية والمسؤولية والتعويضات والقانون الواجب التطبيق.",
   "15. Warranties and disclaimers": "15. الضمانات وإخلاء المسؤولية",
   "We will provide the Service with reasonable skill and care, and it will perform materially as described in its documentation. If it does not, tell us and we will fix it. If we cannot fix it within a reasonable time, you may end the affected subscription and we will refund prepaid fees for the unused period.":
-    "سنُقدّم الخدمة بمهارة وعناية معقولتين، وستعمل بصورة مطابقة جوهرياً لما هو موضّح في وثائقها. وإن لم تكن كذلك، فأبلغنا وسنُصلحها. وإذا تعذّر علينا إصلاحها خلال مدة معقولة، جاز لك إنهاء الاشتراك المتأثر، وسنردّ الرسوم المدفوعة مقدّماً عن الفترة غير المستخدمة.",
+    "سنُقدّم الخدمة بمهارة وعناية معقولتين، وستعمل بصورة مطابقة جوهرياً لما هو موضّح في وثائقها. وإن لم تكن كذلك، فأبلغنا وسنُصلحها. وإذا تعذر علينا إصلاحها خلال مدة معقولة، جاز لك إنهاء الاشتراك المتأثر، وسنردّ الرسوم المدفوعة مقدّماً عن الفترة غير المستخدمة.",
   "Each party confirms that it has the authority to enter into these Terms and will comply with the laws that apply to it.":
     "يؤكّد كل طرف أنه يتمتّع بالصلاحية اللازمة لإبرام هذه الشروط، وأنه سيلتزم بالقوانين السارية عليه.",
   "Apart from what these Terms say expressly, and to the extent the law allows, the Service is provided “as is”. We do not promise that it will be uninterrupted or error-free. The Service does not replace professional medical, legal or safeguarding advice.":
@@ -404,12 +404,12 @@ export const STRINGS: Record<string, string> = {
     "Resend — إرسال رسائل البريد الإلكتروني الخاصة بالمعاملات.",
   "Sanity — content management for our website. No academy data.":
     "Sanity — إدارة محتوى موقعنا الإلكتروني. لا تشمل أي بيانات للأكاديميات.",
-  "Cloudflare — website hosting, content delivery and protection against attacks.":
-    "Cloudflare — استضافة الموقع الإلكتروني، وتوصيل المحتوى، والحماية من الهجمات.",
-  "Encore Cloud — application hosting, deployment and file storage, in its Ireland region (EU).":
-    "Encore Cloud — استضافة التطبيق ونشره وتخزين الملفات، في منطقته في أيرلندا (الاتحاد الأوروبي).",
-  "Neon — the application's databases and their backups, provisioned through Encore Cloud.":
-    "Neon — قواعد بيانات التطبيق ونسخها الاحتياطية، تُجهَّز عبر Encore Cloud.",
+  "Cloudflare — website hosting, content delivery and protection against attacks; and, only when an academy turns on video in its community, storage and delivery of video clips and live streams (Cloudflare Stream).":
+    "Cloudflare — استضافة الموقع الإلكتروني، وتوصيل المحتوى، والحماية من الهجمات؛ وكذلك، فقط عندما تفعّل الأكاديمية الفيديو في مجتمعها، تخزين مقاطع الفيديو والبث المباشر وتوصيلها (Cloudflare Stream).",
+  "Amazon Web Services — application hosting, databases, file storage and backups, in its UAE region.":
+    "Amazon Web Services — استضافة التطبيق وقواعد البيانات وتخزين الملفات والنسخ الاحتياطية، في منطقة الإمارات.",
+  "Encore Cloud — provisions and deploys the application in our Amazon Web Services account and receives tracing metadata. It stores no academy data.":
+    "Encore Cloud — يُجهّز التطبيق وينشره في حسابنا لدى Amazon Web Services، ويتلقى بيانات التتبّع الوصفية. ولا يخزّن أي بيانات للأكاديميات.",
   "PostHog — product analytics and masked session replay, only with consent. Hosted in the EU.":
     "PostHog — تحليلات المنتج وإعادة عرض الجلسات مع إخفاء البيانات، بموافقة فقط. مستضاف في الاتحاد الأوروبي.",
   "Google Analytics 4 — website analytics on academorix.com only, only with consent. No academy data.":
@@ -420,15 +420,13 @@ export const STRINGS: Record<string, string> = {
     "Footbar — تكامل اختياري مع الأجهزة القابلة للارتداء، فقط عند موافقة ولي الأمر.",
   "Better Stack — our status page (status.academorix.com).":
     "Better Stack — صفحة الحالة الخاصة بنا (status.academorix.com).",
-  "Amazon Web Services (Amazon Bedrock) — Academorix AI, only when an academy turns it on. Processed in the EU.":
-    "Amazon Web Services (Amazon Bedrock) — Academorix AI، فقط عندما تفعّله الأكاديمية. يُعالَج في الاتحاد الأوروبي.",
+  "Amazon Web Services (Amazon Bedrock) — Academorix AI, only when an academy turns it on and only if Academorix switches to it from the Claude API. Processed in the EU (Sweden).":
+    "Amazon Web Services (Amazon Bedrock) — Academorix AI، فقط عندما تفعّله الأكاديمية، وفقط إذا انتقلت Academorix إليه بدلاً من واجهة Claude البرمجية. يُعالَج في الاتحاد الأوروبي (السويد).",
   // 2026-11-11: the Claude API in the US is the AI sub-processor (owner's native read approved).
   "Anthropic — Academorix AI (the Claude API), only when an academy turns it on. Processed in the United States; not used to train AI models.":
     "Anthropic — Academorix AI (واجهة Claude البرمجية)، فقط عندما تفعّله الأكاديمية. يُعالَج في الولايات المتحدة، ولا يُستخدم لتدريب نماذج الذكاء الاصطناعي.",
   "Amazon Web Services (Amazon Textract) — reading scanned documents an academy imports. Processed in the EU (Ireland).":
     "Amazon Web Services (Amazon Textract) — قراءة المستندات الممسوحة ضوئياً التي تستوردها الأكاديمية. تُعالَج في الاتحاد الأوروبي (أيرلندا).",
-  "Intercom — in-app support chat for academy staff. Hosted in the EU.":
-    "Intercom — محادثة الدعم داخل التطبيق لموظفي الأكاديمية. مستضافة في الاتحاد الأوروبي.",
   "This list will be confirmed before general availability. The current list, including where each provider processes data, is published in our Trust Center.":
     "سيتم تأكيد هذه القائمة قبل الإتاحة العامة. وتُنشر القائمة الحالية، بما في ذلك أماكن معالجة كل مزوّد للبيانات، في مركز الثقة الخاص بنا.",
   "If Academorix later lets a family link a child's record between two academies, it will share only the fields the guardian approves, and never medical or safeguarding records.":
@@ -437,8 +435,8 @@ export const STRINGS: Record<string, string> = {
   "We use strictly necessary cookies and similar storage to run our website and apps. Analytics (Google Analytics 4 on the website, PostHog on the website and console) and session replay run only after you say yes, and you can change your choice at any time with “Privacy choices” in the footer. Our cookie policy lists every cookie and storage key.":
     "نستخدم ملفات تعريف الارتباط الضرورية تماماً ووسائل التخزين المماثلة لتشغيل موقعنا الإلكتروني وتطبيقاتنا. ولا تعمل التحليلات (Google Analytics 4 على الموقع الإلكتروني، وPostHog على الموقع الإلكتروني ولوحة التحكم) وإعادة عرض الجلسات إلا بعد موافقتك، ويمكنك تغيير اختيارك في أي وقت عبر “خيارات الخصوصية” في تذييل الصفحة. وتدرج سياسة ملفات تعريف الارتباط الخاصة بنا كل ملف تعريف ارتباط وكل مفتاح تخزين.",
   "10. International transfers": "10. عمليات النقل الدولية",
-  "Academy data is hosted in the European Union (Encore Cloud, Ireland region), as disclosed in our Trust Center.":
-    "تُستضاف بيانات الأكاديميات في الاتحاد الأوروبي (Encore Cloud، منطقة أيرلندا)، على النحو المفصح عنه في مركز الثقة الخاص بنا.",
+  "Academy data is hosted in the United Arab Emirates (Amazon Web Services, UAE region), as disclosed in our Trust Center.":
+    "تُستضاف بيانات الأكاديميات في الإمارات العربية المتحدة (Amazon Web Services، منطقة الإمارات)، على النحو المفصح عنه في مركز الثقة الخاص بنا.",
   "Some sub-processors process limited data in other countries. For example, PostHog processes analytics events in the EU, and Stripe, Cloudflare, Resend and Expo operate international networks.":
     "يعالج بعض المعالِجين الفرعيين بيانات محدودة في دول أخرى. فعلى سبيل المثال، تعالج PostHog أحداث التحليلات في الاتحاد الأوروبي، وتشغّل Stripe وCloudflare وResend وExpo شبكات دولية.",
   "We transfer personal data out of the UAE or Saudi Arabia only as the UAE PDPL and the Saudi PDPL allow: to a country with an adequate level of protection, with appropriate safeguards such as contractual clauses, or under another exception the law provides. We will tell academies before moving their data to another hosting region.":
@@ -567,10 +565,10 @@ export const STRINGS: Record<string, string> = {
   "The Academy authorises us to engage the sub-processors listed in Annex C. We bind each one by a written contract to data protection obligations no less protective than this DPA, and we remain responsible for their performance.":
     "تأذن الأكاديمية لنا بالاستعانة بالمعالِجين الفرعيين المدرجين في الملحق (ج). ونُلزم كلاً منهم بموجب عقد مكتوب بالتزامات لحماية البيانات لا تقل حمايةً عما تنص عليه هذه الاتفاقية، ونظل مسؤولين عن أدائهم.",
   "We will give at least 30 days' notice of a new or replacement sub-processor, by email and in our Trust Center. The Academy may object on reasonable data protection grounds within that period. If we cannot resolve the objection, the Academy may end the affected part of the Service, and we will refund prepaid fees for the period after it ends.":
-    "سنرسل إشعاراً قبل 30 يوماً على الأقل من الاستعانة بمعالِج فرعي جديد أو بديل، عبر البريد الإلكتروني وفي مركز الثقة لدينا. ويجوز للأكاديمية الاعتراض خلال تلك المدة لأسباب معقولة تتعلق بحماية البيانات. وإذا تعذّر علينا معالجة الاعتراض، جاز للأكاديمية إنهاء الجزء المتأثر من الخدمة، وسنردّ الرسوم المدفوعة مقدماً عن الفترة التالية لإنهائه.",
+    "سنرسل إشعاراً قبل 30 يوماً على الأقل من الاستعانة بمعالِج فرعي جديد أو بديل، عبر البريد الإلكتروني وفي مركز الثقة لدينا. ويجوز للأكاديمية الاعتراض خلال تلك المدة لأسباب معقولة تتعلق بحماية البيانات. وإذا تعذر علينا معالجة الاعتراض، جاز للأكاديمية إنهاء الجزء المتأثر من الخدمة، وسنردّ الرسوم المدفوعة مقدماً عن الفترة التالية لإنهائه.",
   "8. Data location and international transfers": "8. موقع البيانات ونقلها عبر الحدود",
-  "Customer Personal Data is hosted in the European Union (Encore Cloud, Ireland region), as disclosed in our Trust Center. We will tell the Academy before moving its data to another hosting region.":
-    "تُستضاف البيانات الشخصية للعميل في الاتحاد الأوروبي (Encore Cloud، منطقة أيرلندا)، كما هو مُفصَح عنه في مركز الثقة لدينا. وسنُبلغ الأكاديمية قبل نقل بياناتها إلى منطقة استضافة أخرى.",
+  "Customer Personal Data is hosted in the United Arab Emirates (Amazon Web Services, UAE region), as disclosed in our Trust Center. We will tell the Academy before moving its data to another hosting region.":
+    "تُستضاف البيانات الشخصية للعميل في الإمارات العربية المتحدة (Amazon Web Services، منطقة الإمارات)، كما هو مُفصَح عنه في مركز الثقة لدينا. وسنُبلغ الأكاديمية قبل نقل بياناتها إلى منطقة استضافة أخرى.",
   "Where a sub-processor processes Customer Personal Data outside the country where it is hosted, we make sure the transfer is permitted by Data Protection Law: to a country with an adequate level of protection, with appropriate safeguards such as contractual clauses, or under another lawful basis. This includes, where they apply, the Saudi regulations on transferring personal data outside the Kingdom.":
     "حيثما يعالج معالِج فرعي البيانات الشخصية للعميل خارج الدولة التي تُستضاف فيها، نتأكد من أن النقل مسموح به بموجب قانون حماية البيانات: إلى دولة توفّر مستوى كافياً من الحماية، أو مع ضمانات مناسبة مثل البنود التعاقدية، أو استناداً إلى أساس نظامي آخر. ويشمل ذلك، حيثما انطبقت، اللوائح السعودية الخاصة بنقل البيانات الشخصية إلى خارج المملكة.",
   "9. Assisting the Academy": "9. مساعدة الأكاديمية",
@@ -755,7 +753,7 @@ export const STRINGS: Record<string, string> = {
     "يُسجَّل خروجك من جميع الأجهزة فوراً، ولا يعود بإمكانك تسجيل الدخول. ولا يغيّر تكرار الطلب شيئاً.",
   "2. Ask us without the app": "2. اطلب منا الحذف دون التطبيق",
   "If you can't use the app, write to legal@academorix.com from the email address on your account and ask us to delete it. We may ask you to confirm your identity. We then delete the account in the same way as the app does.":
-    "إذا تعذّر عليك استخدام التطبيق، راسلنا على legal@academorix.com من عنوان البريد الإلكتروني المسجّل في حسابك واطلب حذفه. وقد نطلب منك تأكيد هويتك. ثم نحذف الحساب بالطريقة نفسها التي يحذفه بها التطبيق.",
+    "إذا تعذر عليك استخدام التطبيق، راسلنا على legal@academorix.com من عنوان البريد الإلكتروني المسجّل في حسابك واطلب حذفه. وقد نطلب منك تأكيد هويتك. ثم نحذف الحساب بالطريقة نفسها التي يحذفه بها التطبيق.",
   "3. What we delete": "3. ما الذي نحذفه",
   "When you ask, we end all your sessions and refuse new sign-ins. 30 days later we erase your account data:":
     "عند طلبك، ننهي جميع جلساتك ونرفض أي تسجيل دخول جديد. وبعد 30 يوماً نمحو بيانات حسابك:",

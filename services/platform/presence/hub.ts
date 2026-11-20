@@ -6,6 +6,7 @@ import {
   isContentFree,
   parseRoom,
   truncateParticipants,
+  type AgentState,
   type ParticipantWire,
   type PresenceClientMessage,
   type PresenceState,
@@ -25,10 +26,15 @@ import type { ParticipantKey, ParticipantValue } from "./cache";
  *
  *   join       admit (owner's read check, tenant from AuthData) → participant + member in the
  *              cache → publish `joined` → snapshot at the join's seq (first 5 + total over 50)
- *   heartbeat  refresh the TTLs of every Room of the connection
+ *   heartbeat  re-admit `READMIT_TYPES` Rooms last admitted over a minute ago (refused → leave +
+ *              `not_found`), then refresh the TTLs of every Room of the connection
  *   state      coalesced to ≤ 10/s, then the latest once per second; > 100/s → rate_limited
  *   leave      remove + publish `left` (only the instance whose SREM removed it publishes)
  *   sweep      every 10 s: members without a live participant key are removed → `left` (1.5)
+ *   agent      ADR 0039: the member's own AI in a Room the connection already joined (refused
+ *              before the join and while `ai.studio.liveParticipant` is off, as `not_found`).
+ *              Kept under its own cache key (`<userId>:ai`, same 30 s TTL, refreshed by the
+ *              member's heartbeats); it leaves with the member, the socket, or `off` (Stop).
  */
 
 export interface Conn {
@@ -66,8 +72,25 @@ export interface HubDeps {
   members: StringSetKeyspace<{ tenant: string; room: string }>;
   /** Read permission on the record, evaluated as the connection's Member. */
   admit(type: RoomType, id: string): Promise<boolean>;
+  /**
+   * Whether this connection's Member may show an AI participant (`ai.studio.liveParticipant`,
+   * evaluated as the Member). Absent = never.
+   */
+  agentAllowed?(): Promise<boolean>;
   now?(): number;
+  /** How long an admission holds before the next heartbeat asks again (default `READMIT_MS`). */
+  readmitMs?: number;
 }
+
+/** A joined Room is re-admitted at most this often (plan sites-builder §3: a removed permission drops the member). */
+export const READMIT_MS = 60_000;
+
+/**
+ * The Room types re-admitted on the heartbeat. Only the Website editor's room today (it ships
+ * behind `sites.builder`): the other Rooms keep their join-time admission exactly as before, so
+ * their owners' checks see no new load. Another type opts in by being added here.
+ */
+export const READMIT_TYPES: ReadonlySet<RoomType> = new Set<RoomType>(["site"]);
 
 interface JoinedRoom {
   /** Events at or below this seq are already reflected in the snapshot. */
@@ -77,6 +100,12 @@ interface JoinedRoom {
   state: PresenceState;
   coalescer: StateCoalescer<PresenceState>;
   flushTimer: ReturnType<typeof setTimeout> | null;
+  /** The Member's AI in this Room (ADR 0039); `off` = none. */
+  agent: AgentState;
+  /** When the owner last said yes (the hub's clock). */
+  admittedAt: number;
+  /** Dropped for a lapsed admission; nothing more is sent while its leave completes (M4). */
+  evicted?: boolean;
 }
 
 interface ConnState {
@@ -84,9 +113,19 @@ interface ConnState {
   rooms: Map<RoomId, JoinedRoom>;
   frames: WindowLimiter;
   degradedSent: boolean;
+  /** `ai.studio.liveParticipant` for this Member, read once on the first agent frame. */
+  agentAllowed: Promise<boolean> | null;
 }
 
 export const roomKey = (tenant: string, room: RoomId) => `${tenant}/${room}`;
+
+/** The member-set / cache id of a Member's AI (never a real user id: public ids have no dot). */
+const AGENT_SUFFIX = ".ai";
+export const agentMemberId = (userId: string) => `${userId}${AGENT_SUFFIX}`;
+const memberOf = (id: string) => ({
+  userId: id.endsWith(AGENT_SUFFIX) ? id.slice(0, -AGENT_SUFFIX.length) : id,
+  agent: id.endsWith(AGENT_SUFFIX),
+});
 
 const splitKey = (key: string): { tenant: string; room: RoomId } => {
   const i = key.indexOf("/");
@@ -111,6 +150,7 @@ export class PresenceHub {
       rooms: new Map(),
       frames: new WindowLimiter(50),
       degradedSent: false,
+      agentAllowed: null,
     });
     conn.send({ t: "hello", userId: conn.userId });
     if (!this.sweeper) {
@@ -122,6 +162,10 @@ export class PresenceHub {
   async handle(connId: string, m: PresenceClientMessage): Promise<void> {
     const c = this.conns.get(connId);
     if (!c || !c.frames.take(this.now())) return;
+    // Every frame asks the owners of `READMIT_TYPES` rooms again when a minute has passed (M4),
+    // not only the heartbeat: a client that never heartbeats is checked all the same. Other
+    // rooms are not asked (readmit skips them), so their owners see no new load.
+    if (m.t !== "heartbeat") await this.readmit(c);
     switch (m.t) {
       case "join":
         return this.join(c, m.room);
@@ -129,6 +173,8 @@ export class PresenceHub {
         return this.leave(c, m.room);
       case "state":
         return this.state(c, m.room, m.state);
+      case "agent":
+        return this.agent(c, m.room, m.state);
       case "heartbeat":
         return this.heartbeat(c);
     }
@@ -163,11 +209,27 @@ export class PresenceHub {
       error("presence event with record content dropped", { t: ev.t });
       return;
     }
+    // A connection in a re-admitted room that has not been admitted for a minute and two
+    // heartbeats is dropped here, whatever it sends (M4): a client that went silent after losing
+    // access must not keep receiving the room's names and states. Other rooms are untouched.
+    const parsed = parseRoom(ev.room);
+    const readmits = !!parsed && READMIT_TYPES.has(parsed.type);
+    const limit = (this.d.readmitMs ?? READMIT_MS) + 2 * HEARTBEAT_MS;
+    const now = this.now();
     for (const id of this.byRoom.get(key) ?? []) {
-      const r = this.conns.get(id)?.rooms.get(ev.room);
-      if (!r || seq <= r.joinedSeq) continue;
+      const c = this.conns.get(id);
+      const r = c?.rooms.get(ev.room);
+      if (!c || !r || r.evicted) continue;
+      if (readmits && now - r.admittedAt > limit) {
+        // Marked at once: the leave below awaits the cache before the member is removed.
+        r.evicted = true;
+        c.conn.send({ t: "error", room: ev.room, code: "not_found" });
+        void this.leave(c, ev.room);
+        continue;
+      }
+      if (seq <= r.joinedSeq) continue;
       if (r.pending) r.pending.push(frame);
-      else this.conns.get(id)!.conn.send(frame);
+      else c.conn.send(frame);
     }
   };
 
@@ -189,11 +251,12 @@ export class PresenceHub {
             t: "left",
             room,
             participant: this.known.get(key)?.get(user) ?? {
-              userId: user,
+              userId: memberOf(user).userId,
               name: "",
               avatarRef: null,
-              colour: colourFor(user),
+              colour: colourFor(memberOf(user).userId),
               state: "viewing",
+              agent: memberOf(user).agent,
             },
           });
         }
@@ -212,14 +275,24 @@ export class PresenceHub {
       avatarRef: null,
       colour: colourFor(c.conn.userId),
       state,
+      agent: false,
+    };
+  }
+
+  /** "Academorix AI for <name>": the Member's identity, `agent: true`, working = editing. */
+  private agentParticipant(c: ConnState, state: AgentState): ParticipantWire {
+    return {
+      ...this.participant(c, state === "working" ? "editing" : "viewing"),
+      agent: true,
     };
   }
 
   private remember(key: string, p: ParticipantWire, gone: boolean): void {
     let m = this.known.get(key);
     if (!m) this.known.set(key, (m = new Map()));
-    if (gone) m.delete(p.userId);
-    else m.set(p.userId, p);
+    const id = p.agent ? agentMemberId(p.userId) : p.userId;
+    if (gone) m.delete(id);
+    else m.set(id, p);
   }
 
   private async publish(key: string, ev: RoomEvent): Promise<number> {
@@ -260,6 +333,8 @@ export class PresenceHub {
       state: "viewing",
       coalescer: new StateCoalescer(),
       flushTimer: null,
+      agent: "off",
+      admittedAt: this.now(),
     };
     let seq: number;
     try {
@@ -294,7 +369,12 @@ export class PresenceHub {
       : [];
     return vals
       .filter((v): v is ParticipantValue => !!v)
-      .sort((a, b) => a.name.localeCompare(b.name) || a.userId.localeCompare(b.userId));
+      .sort(
+        (a, b) =>
+          a.name.localeCompare(b.name) ||
+          a.userId.localeCompare(b.userId) ||
+          Number(a.agent) - Number(b.agent),
+      );
   }
 
   private drop(c: ConnState, room: RoomId): void {
@@ -313,6 +393,8 @@ export class PresenceHub {
 
   private async leave(c: ConnState, room: RoomId): Promise<void> {
     if (!c.rooms.has(room)) return;
+    // The Member's AI leaves with them (ADR 0039).
+    await this.agentOff(c, room);
     const tenant = c.conn.tenantId;
     const key = roomKey(tenant, room);
     const me = this.participant(c, c.rooms.get(room)!.state);
@@ -332,7 +414,37 @@ export class PresenceHub {
     this.drop(c, room);
   }
 
+  /**
+   * Ask each `READMIT_TYPES` Room's owner again once a minute. It runs on the member's own
+   * heartbeat frame, inside their stream handler, so the owner's check is made as them (a shared
+   * timer would run under whichever connection started it). Refused, or the owner unreachable:
+   * the member leaves the Room and gets the same `not_found` as a refused join.
+   */
+  private async readmit(c: ConnState): Promise<void> {
+    const every = this.d.readmitMs ?? READMIT_MS;
+    const now = this.now();
+    // A copy: `leave` deletes from `c.rooms` while this loop runs.
+    for (const [room, r] of Array.from(c.rooms)) {
+      if (now - r.admittedAt < every) continue;
+      const parsed = parseRoom(room);
+      if (parsed && !READMIT_TYPES.has(parsed.type)) continue;
+      let admitted = false;
+      try {
+        admitted = !!parsed && (await this.d.admit(parsed.type, parsed.id));
+      } catch {
+        admitted = false;
+      }
+      if (admitted) {
+        r.admittedAt = now;
+        continue;
+      }
+      await this.leave(c, room);
+      c.conn.send({ t: "error", room, code: "not_found" });
+    }
+  }
+
   private async heartbeat(c: ConnState): Promise<void> {
+    await this.readmit(c);
     const tenant = c.conn.tenantId;
     for (const [room, r] of c.rooms) {
       try {
@@ -341,6 +453,14 @@ export class PresenceHub {
           this.participant(c, r.state),
         );
         await this.d.members.add({ tenant, room }, c.conn.userId);
+        if (r.agent !== "off") {
+          const id = agentMemberId(c.conn.userId);
+          await this.d.participants.set(
+            { tenant, room, user: id },
+            this.agentParticipant(c, r.agent),
+          );
+          await this.d.members.add({ tenant, room }, id);
+        }
       } catch {
         // cache down: the participant will lapse; the client sees it on reconnect
       }
@@ -375,6 +495,52 @@ export class PresenceHub {
       await this.publish(roomKey(tenant, room), { t: "state", room, participant: me });
     } catch (e) {
       warn("presence state failed (cache)", { error: String(e) });
+    }
+  }
+
+  // --- the Member's AI (ADR 0039) ------------------------------------------------------------
+
+  private async agent(c: ConnState, room: RoomId, state: AgentState): Promise<void> {
+    const r = c.rooms.get(room);
+    // Only for a Room this connection joined, only on a board, only with the flag on.
+    if (!r || parseRoom(room)?.type !== "board")
+      return c.conn.send({ t: "error", room, code: "not_found" });
+    if (state === "off") return this.agentOff(c, room);
+    if (!c.agentAllowed)
+      c.agentAllowed = (this.d.agentAllowed?.() ?? Promise.resolve(false)).catch(() => false);
+    if (!(await c.agentAllowed)) return c.conn.send({ t: "error", room, code: "not_found" });
+    if (c.rooms.get(room) !== r || r.agent === state) return;
+    const first = r.agent === "off";
+    r.agent = state;
+    const tenant = c.conn.tenantId;
+    const id = agentMemberId(c.conn.userId);
+    const me = this.agentParticipant(c, state);
+    try {
+      await this.d.participants.set({ tenant, room, user: id }, me);
+      if (first) await this.d.members.add({ tenant, room }, id);
+      await this.publish(roomKey(tenant, room), {
+        t: first ? "joined" : "state",
+        room,
+        participant: me,
+      });
+    } catch (e) {
+      warn("presence agent failed (cache)", { error: String(e) });
+    }
+  }
+
+  private async agentOff(c: ConnState, room: RoomId): Promise<void> {
+    const r = c.rooms.get(room);
+    if (!r || r.agent === "off") return;
+    const me = this.agentParticipant(c, r.agent);
+    r.agent = "off";
+    const tenant = c.conn.tenantId;
+    const id = agentMemberId(c.conn.userId);
+    try {
+      await this.d.participants.delete({ tenant, room, user: id });
+      if ((await this.d.members.remove({ tenant, room }, id)) === 1)
+        await this.publish(roomKey(tenant, room), { t: "left", room, participant: me });
+    } catch (e) {
+      warn("presence agent leave failed (cache); the TTL will expire it", { error: String(e) });
     }
   }
 }

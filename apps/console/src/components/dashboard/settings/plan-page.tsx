@@ -13,7 +13,6 @@ import {
   academyPlanMonthlyPrice,
   formatMoney,
   money,
-  quotedPeriodMinor,
   type AcademyPlanId,
   type BillingInterval,
 } from "@academorix/domain";
@@ -26,10 +25,10 @@ import { notify } from "@/components/platform/notify";
 import { useConsoleSession } from "@/lib/console-session";
 import { useI18n } from "@/lib/i18n";
 import { landingUrl } from "@/lib/landing";
-import { heldUntilLabel, planPrice } from "@/lib/plan-price";
+import { firstChargeKind, heldUntilLabel, planPrice, serverListPrice } from "@/lib/plan-price";
 
 import { ErrorNote, FormSkeleton } from "../ui";
-import { pricingQuote, useCheckoutReturn } from "./plan-shared";
+import { useCheckoutReturn } from "./plan-shared";
 import { AiCreditRows, InvoiceRows, SubscriptionRows, UsageRows } from "./billing-cards";
 import { ReadOnlyNote, SettingsCard, SettingsPage } from "./kit";
 import { flowReturnUrl } from "@/lib/return-origin";
@@ -41,7 +40,7 @@ import { flowReturnUrl } from "@/lib/return-origin";
  * monthly or yearly through Stripe Billing (`POST /tenancy/billing/subscribe`: Stripe Checkout
  * the first time, then an in-place change with proration; both work while read-only). Where the
  * environment has no Stripe key, `POST /tenancy/plan/choose` records the choice and the billing
- * team invoices it. Prices come from the academy's price book (`quotedPeriodMinor`, integer minor
+ * team invoices it. Prices are the server's charge per plan (`view.prices`, H1; integer minor
  * units, formatted with formatMoney); while the server says a founding offer applies (L13), its plan
  * shows the server's offer figure for the interval and the date it is held until (`planPrice`, the
  * same rule as the billing card and onboarding). Owner-only (`settings.billing.manage`). A number
@@ -159,9 +158,21 @@ function ChoosePlan({ view }: { view: AcademyPlanView }) {
   };
   // The academy's regional price book (row 20.17): its billing country's book and currency. The
   // founding offer's plan shows the server's offer figure while it applies (L13, `planPrice`).
-  const quote = pricingQuote(view);
-  const figureOf = (id: AcademyPlanId) =>
-    planPrice(view.offer, id, interval, quotedPeriodMinor(quote, id, interval), quote.currency);
+  // H1: the server's charge per plan (`prices`), never a price worked out here from the book.
+  const listedOf = (id: AcademyPlanId) => serverListPrice(view.prices, id, interval);
+  const figureOf = (id: AcademyPlanId) => {
+    const listed = listedOf(id);
+    return planPrice(view.offer, id, interval, listed?.amountMinor, listed?.currency ?? "");
+  };
+  /** "Your price stays AED 799 while you stay on Business" for a grandfathered price (D1). */
+  const keptOf = (id: AcademyPlanId) => {
+    const figure = figureOf(id);
+    if (figure?.source !== "list" || !listedOf(id)?.held) return null;
+    return t("console.plan.page.priceHeld", {
+      price: formatMoney(money(figure.amountMinor, figure.currency), locale),
+      plan: ACADEMY_PLANS[id].name,
+    });
+  };
   const priceOf = (id: AcademyPlanId) => {
     const figure = figureOf(id);
     if (figure === null) return "—";
@@ -216,11 +227,23 @@ function ChoosePlan({ view }: { view: AcademyPlanView }) {
           ))}
         </RadioGroup>
       ) : null}
+      {paid && !live ? (
+        // D19: what the first charge will be, from the trial, its days left and the interval.
+        <p className="type-small mb-3 text-muted">
+          {
+            {
+              trial: t("console.plan.page.firstChargeTrial"),
+              monthly: t("console.plan.page.firstChargeMonthly"),
+              yearly: t("console.plan.page.firstChargeYearly"),
+            }[firstChargeKind(view.status, view.daysLeft, interval)]
+          }
+        </p>
+      ) : null}
       <ul className="grid gap-3" data-testid="plan-choices">
         {SELF_SERVE_PLANS.map((id) => {
           const def = ACADEMY_PLANS[id];
           const isCurrent = current === id;
-          const held = heldOf(id);
+          const held = heldOf(id) ?? keptOf(id);
           return (
             <li
               key={id}

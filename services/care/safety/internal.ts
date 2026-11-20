@@ -3,16 +3,20 @@ import {
   assignmentBlockedMessage,
   checkRatio,
   checkStaffAssignment,
+  leaderboardNameGranted,
+  photoBlockedMessage,
+  skillsChallengesGranted,
+  videoAnalysisGranted,
   type CredentialKind,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, toPublicId, tryFromPublicId, withTenant } from "@academorix/db";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
 import { error, warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 
 import { tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import {
   medicalAccessed,
   medicalStatusChanged,
@@ -28,10 +32,13 @@ import {
   type GuardianLinkedV1,
 } from "../../academy/people/events";
 import { recordSystemAudit } from "./audit-publish";
+import { AI_ACCESS_MAX, aiAccessLine, aiAccessTargets, isAiAccessSource } from "./ai-access";
 import {
   ageOf,
   athletesById,
   childIdsOf,
+  MIN,
+  primaryRole,
   coachesTeam,
   guardiansOf,
   loadSettings,
@@ -46,6 +53,7 @@ import {
   type Em,
 } from "./core";
 import {
+  AccessRow,
   AthleteRow,
   AthleteTeamRow,
   AuthorisationRow,
@@ -57,8 +65,8 @@ import {
   type Athlete,
 } from "./entities";
 import { getOrm } from "./orm";
-import { consentEntries, consentSet, credentialsOf } from "./views";
-import { notifications } from "~encore/clients";
+import { consentEntries, consentSet, credentialsOf, latestMediaConsents } from "./views";
+import { notifications, tenancy } from "~encore/clients";
 import { authAs } from "../../lib/synthetic-auth";
 
 /*
@@ -84,6 +92,12 @@ export interface SyncAthleteRequest {
   status?: string;
   /** The athlete's own login, when they have one. */
   athleteUserId?: string | null;
+  /**
+   * people's `athletes.facts_seq` (athlete-updated `sourceSeq`). Once one was applied to an
+   * athlete, the facts below change only for a strictly newer seq: an older / equal snapshot and
+   * any write without a seq (athlete-registered, the sync endpoint) leave them alone.
+   */
+  sourceSeq?: number;
   guardians?: { userId: string; name?: string | null; isPrimary: boolean }[];
   teams?: { teamId: string; teamName: string; teamPath: string }[];
 }
@@ -93,7 +107,7 @@ export interface SyncAthleteRequest {
  * same athlete concurrently; their find-then-insert paths race on athlete_guardians' primary key.
  * A transaction-scoped advisory lock per athlete orders them (released at commit / rollback).
  */
-async function lockAthlete(em: Em, athleteId: string) {
+export async function lockAthlete(em: Em, athleteId: string) {
   await em.execute(`SELECT pg_advisory_xact_lock(hashtextextended(?, 0))`, [
     `safety:athlete:${athleteId}`,
   ]);
@@ -121,10 +135,15 @@ export async function upsertAthlete(
       status: req.status ?? "active",
       athleteUserId: (req.athleteUserId ?? null) as never,
       medicalAlert: false,
+      sourceSeq: req.sourceSeq ?? null,
       updatedAt: now,
     });
-  else
+  else if (x.sourceSeq != null && (req.sourceSeq === undefined || req.sourceSeq <= x.sourceSeq)) {
+    // A newer (or any versioned) snapshot already stands: keep its facts. Guardians and teams
+    // below are not part of the snapshot and still follow.
+  } else
     Object.assign(x, {
+      ...(req.sourceSeq !== undefined ? { sourceSeq: req.sourceSeq } : {}),
       scopePath: req.scopePath,
       firstName: req.firstName,
       lastName: req.lastName,
@@ -346,11 +365,26 @@ export const syncPerson = api(
       const a = tenantCaller();
       fromPublicId("user", req.userId);
       if (!["staff", "guardian", "athlete"].includes(req.kind))
-        throw APIError.invalidArgument("unknown kind");
+        throw coded.invalidArgument("safety_unknown_kind", "unknown kind");
       return withTenant(await getOrm(), a, async (em) => {
         await upsertDirectory(em, a.tenantID, req.userId, req.name, req.kind, req.office ?? false);
         return { ok: true };
       });
+    }),
+);
+
+/**
+ * Who is on the academy's safeguarding lead rota (user ids only) — community's release gate and
+ * the people its child-safety notices go to. The same rota Settings → Safeguarding shows.
+ */
+export const dslRotaMembers = api(
+  { expose: false, auth: true, method: "GET", path: "/internal/safety/dsl-rota" },
+  async (): Promise<{ userIds: string[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      return withTenant(await getOrm(), a, async (em) => ({
+        userIds: (await em.find(DslRow, {})).map((r) => r.userId as string),
+      }));
     }),
 );
 
@@ -536,7 +570,11 @@ export const aiConsents = api(
     guard(async () => {
       const a = tenantCaller();
       const ids = [...new Set(req.athleteIds)].filter((id) => tryFromPublicId("athlete", id));
-      if (ids.length > 500) throw APIError.invalidArgument("500 athletes per call at most");
+      if (ids.length > 500)
+        throw coded.invalidArgument(
+          "safety_500_athletes_per_call_at_most",
+          "500 athletes per call at most",
+        );
       if (!ids.length) return { allowed: [] };
       return withTenant(await getOrm(), a, async (em) => {
         const [entries, kids] = await Promise.all([consentEntries(em, ids), athletesById(em, ids)]);
@@ -551,7 +589,201 @@ export const aiConsents = api(
     }),
 );
 
+/**
+ * The family access-log line for Academorix AI (plan ai-full-scope §11, ai-access.ts): the
+ * assistant drafted from these children's data (`source`) for the caller. One line per child the
+ * caller is not a guardian of (and not themself), deduplicated per member, child and source for
+ * ten minutes; shown to the child's guardians and console staff in the access log. Only the
+ * closed list of sources: there is no safeguarding or medical source (the AI never reads them).
+ * Ids in, a count out. The member is the caller (their session), never a request field.
+ */
+export const recordAiAccess = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/safety/ai-access" },
+  async (req: { athleteIds: string[]; source: string }): Promise<{ written: number }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      if (!isAiAccessSource(req.source))
+        throw coded.invalidArgument("safety_unknown_source", "unknown source");
+      const ids = [...new Set(req.athleteIds ?? [])].filter((id) => tryFromPublicId("athlete", id));
+      if (ids.length > AI_ACCESS_MAX)
+        throw coded.invalidArgument(
+          "safety_athletes_per_call_at_most",
+          `${AI_ACCESS_MAX} athletes per call at most`,
+        );
+      if (!ids.length) return { written: 0 };
+      const source = req.source;
+      const reason = aiAccessLine(source, a.displayName);
+      return withTenant(await getOrm(), a, async (em) => {
+        const own = {
+          childIds: await childIdsOf(em, a.userID),
+          selfAthleteId: await selfAthleteOf(em, a.userID),
+        };
+        const known = await athletesById(em, aiAccessTargets(ids, own));
+        const since = new Date(Date.now() - 10 * MIN);
+        let written = 0;
+        for (const x of known.values()) {
+          const recent = await em.findOne(AccessRow, {
+            actorUserId: a.userID as never,
+            athleteId: x.id as never,
+            resource: "ai_draft",
+            reason,
+            at: { $gt: since },
+          });
+          if (recent) continue;
+          em.create(AccessRow, {
+            id: newPublicId("accessLogEntry") as never,
+            tenantId: a.tenantID as never,
+            athleteId: x.id as never,
+            actorUserId: a.userID as never,
+            actorName: a.displayName,
+            actorRole: primaryRole(a),
+            resource: "ai_draft",
+            action: "view",
+            at: new Date(),
+            reason,
+            eventId: null as never,
+          });
+          written++;
+        }
+        await em.flush();
+        return { written };
+      });
+    }),
+);
+
+/**
+ * Auto stories (plan ai-full-scope §17, spec 055 "Media Consent"): of these athletes in the caller's
+ * academy, the ones whose current photo consent is a yes. The assistant asks before a child is
+ * tagged, named or shown in a story draft; ids in, ids out, nothing else.
+ */
+export const photoConsents = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/safety/photo-consents" },
+  async (req: { athleteIds: string[] }): Promise<{ allowed: string[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const ids = [...new Set(req.athleteIds)].filter((id) => tryFromPublicId("athlete", id));
+      if (ids.length > 500)
+        throw coded.invalidArgument(
+          "safety_500_athletes_per_call_at_most",
+          "500 athletes per call at most",
+        );
+      if (!ids.length) return { allowed: [] };
+      return withTenant(await getOrm(), a, async (em) => {
+        const entries = await consentEntries(em, ids);
+        return { allowed: ids.filter((id) => consentSet(entries, id).photo.granted) };
+      });
+    }),
+);
+
+/**
+ * Phase 5a (ADR 0041): of these athletes in the caller's academy, the ones video analysis may
+ * identify and measure (`videoAnalysisGranted`: a current `video_analysis` yes plus a `video` yes,
+ * or an adult athlete's own `video_analysis` yes; opt-in: no decision = not allowed). The
+ * video-analysis service asks before an athlete can be identified in match video or receive a
+ * measured number; ids in, ids out, nothing else.
+ */
+export const videoConsents = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/safety/video-consents" },
+  async (req: { athleteIds: string[] }): Promise<{ allowed: string[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const ids = [...new Set(req.athleteIds)].filter((id) => tryFromPublicId("athlete", id));
+      if (ids.length > 500)
+        throw coded.invalidArgument(
+          "safety_500_athletes_per_call_at_most",
+          "500 athletes per call at most",
+        );
+      if (!ids.length) return { allowed: [] };
+      return withTenant(await getOrm(), a, async (em) => {
+        const entries = await consentEntries(em, ids);
+        const athletes = await athletesById(em, ids);
+        return {
+          allowed: ids.filter((id) => {
+            const x = athletes.get(id);
+            return !!x && videoAnalysisGranted(entries, id, ageOf(x) >= 18);
+          }),
+        };
+      });
+    }),
+);
+
+/**
+ * Skills challenges (video.skillsChallenges): of these athletes in the caller's academy, the ones
+ * whose first name may appear on a team leaderboard other families see (a current
+ * `leaderboard_name` yes; opt-in). The video-analysis service asks only while the academy shows
+ * names; ids in, ids out, nothing else.
+ */
+export const leaderboardConsents = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/safety/leaderboard-consents" },
+  async (req: { athleteIds: string[] }): Promise<{ allowed: string[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const ids = [...new Set(req.athleteIds)].filter((id) => tryFromPublicId("athlete", id));
+      if (ids.length > 500)
+        throw coded.invalidArgument(
+          "safety_500_athletes_per_call_at_most",
+          "500 athletes per call at most",
+        );
+      if (!ids.length) return { allowed: [] };
+      return withTenant(await getOrm(), a, async (em) => {
+        const entries = await consentEntries(em, ids);
+        return { allowed: ids.filter((id) => leaderboardNameGranted(entries, id)) };
+      });
+    }),
+);
+
+/**
+ * Skills challenges (video.skillsChallenges): of these athletes in the caller's academy, the ones
+ * who may record attempts, be scored and appear on a team leaderboard (`skillsChallengesGranted`:
+ * a current `skills_challenges` yes plus a `video` yes, or an adult athlete's own
+ * `skills_challenges` yes; opt-in). The video-analysis service asks when an attempt starts, before
+ * it is scored and on every leaderboard read; ids in, ids out, nothing else.
+ */
+export const skillsConsents = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/safety/skills-consents" },
+  async (req: { athleteIds: string[] }): Promise<{ allowed: string[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const ids = [...new Set(req.athleteIds)].filter((id) => tryFromPublicId("athlete", id));
+      if (ids.length > 500)
+        throw coded.invalidArgument(
+          "safety_500_athletes_per_call_at_most",
+          "500 athletes per call at most",
+        );
+      if (!ids.length) return { allowed: [] };
+      return withTenant(await getOrm(), a, async (em) => {
+        const entries = await consentEntries(em, ids);
+        const athletes = await athletesById(em, ids);
+        return {
+          allowed: ids.filter((id) => {
+            const x = athletes.get(id);
+            return !!x && skillsChallengesGranted(entries, id, ageOf(x) >= 18);
+          }),
+        };
+      });
+    }),
+);
+
 /** The caller's relationships (guardian of, self athlete, staff record, coached teams). */
+/**
+ * The Consent Centre's latest explicit photo, video and marketing decisions for every athlete in
+ * the caller's academy (community's backfill; `consent-changed` keeps it current). Marketing is
+ * what lets a child appear on the academy's public social channels (spec 055 CD-22). Ids, kinds,
+ * answers and times only.
+ */
+export const mediaConsents = api(
+  { expose: false, auth: true, method: "GET", path: "/internal/safety/media-consents" },
+  async (): Promise<{
+    decisions: { athleteId: string; kind: string; granted: boolean; at: string }[];
+  }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      return withTenant(await getOrm(), a, async (em) => ({
+        decisions: await latestMediaConsents(em),
+      }));
+    }),
+);
+
 export const relations = api(
   { expose: false, auth: true, method: "GET", path: "/internal/safety/relations" },
   async (): Promise<{
@@ -624,7 +856,10 @@ export const ratioCheck = api(
     }),
 );
 
-/** Which staff may be assigned today (required credentials valid + verified). */
+/**
+ * Which staff may be assigned today: required credentials valid + verified, and, when the academy
+ * set `staff.officialPhoto.missing` to `block`, an approved official photo (tenancy).
+ */
 export const staffClearance = api(
   { expose: false, auth: true, method: "POST", path: "/internal/safety/staff-clearance" },
   async (req: {
@@ -632,7 +867,7 @@ export const staffClearance = api(
   }): Promise<{ staff: { staffId: string; ok: boolean; blockedReason: string | null }[] }> =>
     guard(async () => {
       const a = tenantCaller();
-      return withTenant(await getOrm(), a, async (em) => {
+      const out = await withTenant(await getOrm(), a, async (em) => {
         const creds = await credentialsOf(em, req.staffIds);
         const names = new Map(
           (await em.find(StaffRow, { id: { $in: req.staffIds as never[] } })).map((s) => [
@@ -640,17 +875,29 @@ export const staffClearance = api(
             s.name,
           ]),
         );
-        return {
-          staff: req.staffIds.map((id) => {
-            const check = checkStaffAssignment(creds, id, today());
-            return {
-              staffId: id,
-              ok: check.ok,
-              blockedReason: assignmentBlockedMessage(names.get(id) ?? "This coach", check),
-            };
-          }),
-        };
+        return req.staffIds.map((id) => {
+          const check = checkStaffAssignment(creds, id, today());
+          const name = names.get(id) ?? "This coach";
+          return { id, name, ok: check.ok, reason: assignmentBlockedMessage(name, check) };
+        });
       });
+      // Staff official photos (2026-11-14): in `block` mode a staff member without an approved
+      // photo isn't cleared either. Fails closed: no answer from tenancy, no assignment.
+      const photos = req.staffIds.length
+        ? await tenancy.staffPhotoClearance({ staffIds: req.staffIds })
+        : { mode: "warn" as const, missingStaffIds: [] };
+      const missing = new Set(photos.mode === "block" ? photos.missingStaffIds : []);
+      return {
+        staff: out.map((s) => {
+          const reasons = [s.reason, missing.has(s.id) ? photoBlockedMessage(s.name) : null];
+          const blocked = reasons.filter((r): r is string => !!r);
+          return {
+            staffId: s.id,
+            ok: s.ok && !missing.has(s.id),
+            blockedReason: blocked.length ? blocked.join("; ") : null,
+          };
+        }),
+      };
     }),
 );
 

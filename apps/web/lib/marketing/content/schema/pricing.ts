@@ -11,6 +11,13 @@
 import type { PictogramName } from "@academorix/brand/pictograms";
 
 import type { LinkRef, SectionBase } from "./core";
+import type {
+  PricingAddOnsLand,
+  PricingComparePriceGroup,
+  PricingEnterpriseCard,
+  PricingEstimatorLand,
+  PricingPlansLand,
+} from "./land/pricing";
 
 /** Currencies the pricing page is always authored in. */
 type CoreCurrency = "AED" | "SAR" | "USD";
@@ -51,7 +58,7 @@ export interface PricingPlan {
   yearly: PriceTable | null;
   /** "From" price per month for a plan priced with the academy (Enterprise). */
   fromPrice?: PriceTable | null;
-  /** One-line limits summary, e.g. "50 athletes · 1 branch · 3 staff logins". */
+  /** One-line limits summary, e.g. "50 athletes · 1 branch · 5 staff logins". */
   limits: string;
   /** Athletes included in the price; more are billed at `overage`. `null` = unlimited. */
   includedAthletes: number | null;
@@ -96,6 +103,8 @@ export interface PricingPlansSection extends SectionBase {
    * feature, no card needed") with the trial sign-up.
    */
   trialBand?: TrialBand;
+  /** The 2026-11 design's card rows, labels and founding callout (`./land/pricing.ts`). */
+  land?: PricingPlansLand;
 }
 
 /** The slim free-trial band under the plan cards (pricing page and home teaser). */
@@ -114,6 +123,8 @@ export interface PricingEstimatorSection extends SectionBase {
   /** Shown when the size is beyond every self-serve plan (more branches than any allows). */
   overLimit: { title: string; body: string; cta: LinkRef };
   cta?: LinkRef;
+  /** The 2026-11 design: staff logins, the result's words, the trial link (`./land/pricing.ts`). */
+  land?: PricingEstimatorLand;
 }
 
 /** A comparison cell: a verdict (icon + word) or a limit as text. */
@@ -136,6 +147,8 @@ export interface PricingComparisonSection extends SectionBase {
     rows: { feature: string; values: PricingCell[] }[];
   }[];
   note?: string;
+  /** A first group with each plan's price in the visitor's currency (`./land/pricing.ts`). */
+  priceGroup?: PricingComparePriceGroup;
 }
 
 export interface PricingAddOn {
@@ -154,6 +167,8 @@ export interface PricingAddOnsSection extends SectionBase {
   _type: "pricingAddOns";
   items: PricingAddOn[];
   note?: string;
+  /** The 2026-11 design's icons, status, facts and order (`./land/pricing.ts`). */
+  land?: PricingAddOnsLand;
 }
 
 export interface PricingEnterpriseSection extends SectionBase {
@@ -163,6 +178,8 @@ export interface PricingEnterpriseSection extends SectionBase {
   points: string[];
   cta: LinkRef;
   pictogram?: PictogramName;
+  /** The Enterprise card beside the words (`./land/pricing.ts`). */
+  card?: PricingEnterpriseCard;
 }
 
 export type PricingSection =

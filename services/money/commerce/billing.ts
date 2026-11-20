@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { coded } from "../../lib/errors";
 
 import {
   buildZatcaInvoice,
@@ -18,10 +19,10 @@ import {
   type Order as DomainOrder,
   type ZatcaAddress,
   type ZatcaParty,
+  vatIncludedFor,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, toPublicId } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { APIError } from "encore.dev/api";
 
 import {
   InvoiceRow,
@@ -41,6 +42,9 @@ import { numberingAt, takeNumber } from "./numbering";
 import { salesPolicyAt } from "./tax-policy";
 import { loadSettings, type Settings } from "./settings";
 import { stamp } from "./zatca/einvoice";
+import { confirmPaidPaygBooking } from "./entitlements/payg-confirm";
+import { invoiceCountry, VAT_INCLUDED_KEY } from "./family-price";
+import { tenantValues } from "./settings-read";
 import { grantPacksForInvoice } from "./entitlements/units";
 import type { InvoiceChangedV1, ReportingFxV1 } from "./events";
 import type { InvoiceWire, Money } from "./wire";
@@ -209,6 +213,7 @@ export async function invoiceEvent(
   dayOffset = 0,
   dedupe?: string,
   autopayOn?: string,
+  payBy?: string,
 ) {
   return {
     version: 1 as const,
@@ -225,6 +230,7 @@ export async function invoiceEvent(
     dueOn: inv.dueOn,
     dayOffset,
     ...(autopayOn ? { autopayOn } : {}),
+    ...(payBy ? { payBy } : {}),
     reporting: await invoiceEventReporting(tx.em, inv),
     occurredAt: tx.now.toISOString(),
   };
@@ -258,9 +264,33 @@ export async function invoiceEventReporting(
   };
 }
 
-export async function invoiceWire(em: EntityManager, inv: Invoice): Promise<InvoiceWire> {
+/**
+ * Review L2: the academy's `commerce.prices.vatIncluded` value, read ONCE per request and outside
+ * any transaction (a settings read is a service call), then handed to every `invoiceWire`.
+ */
+export interface VatIncludedSetting {
+  value: unknown;
+}
+
+export async function vatIncludedSetting(tenantId: string): Promise<VatIncludedSetting> {
+  const values = await tenantValues(tenantId).catch(() => null);
+  return { value: values?.get(VAT_INCLUDED_KEY) };
+}
+
+/** What is still owed on an invoice (minor units, ≥ 0) — no settings read. */
+export async function invoiceDueMinor(em: EntityManager, inv: Invoice): Promise<number> {
+  return Math.max(0, inv.totalMinor - (await invoicePayments(em, inv.id)).settled);
+}
+
+export async function invoiceWire(
+  em: EntityManager,
+  inv: Invoice,
+  /** Review L2: pass the request's pre-read value; without it the value is read here. */
+  vat?: VatIncludedSetting,
+): Promise<InvoiceWire> {
   const paid = await invoicePayments(em, inv.id);
   const c = inv.currency;
+  const pricesVatIncluded = await invoiceShowsVatIncluded(em, inv, vat);
   return {
     id: inv.id,
     number: inv.number,
@@ -275,6 +305,7 @@ export async function invoiceWire(em: EntityManager, inv: Invoice): Promise<Invo
       quantity: l.quantity,
       unit: money(l.unitMinor, c),
       total: money(l.netMinor + l.taxMinor, c),
+      tax: money(l.taxMinor, c),
     })),
     subtotal: money(inv.subtotalMinor, c),
     discount: money(inv.discountMinor, c),
@@ -286,7 +317,28 @@ export async function invoiceWire(em: EntityManager, inv: Invoice): Promise<Invo
     orderId: inv.orderId ?? null,
     issuerEntityId: inv.entityId ?? null,
     rateBps: inv.rateBps,
+    pricesVatIncluded,
   };
+}
+
+/** Item 9: whether the invoice's entity shows family prices with VAT included. */
+async function invoiceShowsVatIncluded(
+  em: EntityManager,
+  inv: Invoice,
+  vat?: VatIncludedSetting,
+): Promise<boolean> {
+  let setting = vat;
+  if (!setting) {
+    const [row] = await em.execute<{ t: string | null }[]>(
+      `SELECT NULLIF(current_setting('app.tenant_id', true), '') AS t`,
+    );
+    setting = row?.t ? await vatIncludedSetting(toPublicId("tenant", row.t)) : { value: undefined };
+  }
+  return vatIncludedFor(
+    setting.value,
+    inv.entityId ?? null,
+    invoiceCountry(inv.snapshot?.supplier?.country, inv.currency),
+  );
 }
 
 export const PAYABLE = new Set(["issued", "partially_paid", "overdue"]);
@@ -329,12 +381,23 @@ export async function applyPayment(
   // Serialise payments on one invoice (two staff, a payer and a webhook): the amount due is read
   // under the lock, after any earlier payment committed (audit 1, L5).
   await syncInvoiceUnderLock(tx, inv);
-  if (!PAYABLE.has(inv.status)) throw APIError.failedPrecondition("This invoice is not payable");
+  if (!PAYABLE.has(inv.status))
+    throw coded.failedPrecondition(
+      "commerce_this_invoice_is_not_payable",
+      "This invoice is not payable",
+    );
   const before = await invoicePayments(em, inv.id);
   const due = inv.totalMinor - before.settled;
   if (!Number.isSafeInteger(amountMinor) || amountMinor <= 0)
-    throw APIError.invalidArgument("Payment must be a positive whole number of minor units");
-  if (amountMinor > due) throw APIError.failedPrecondition("That's more than the amount due");
+    throw coded.invalidArgument(
+      "commerce_payment_must_be_positive_whole_number",
+      "Payment must be a positive whole number of minor units",
+    );
+  if (amountMinor > due)
+    throw coded.failedPrecondition(
+      "commerce_that_s_more_than_amount_due",
+      "That's more than the amount due",
+    );
   const c = inv.currency;
   const entries: LedgerEntry[] =
     how.kind === "wallet"
@@ -537,6 +600,8 @@ async function settleDependents(tx: Tx, inv: Invoice) {
   }
   // Spec 058 E.9: a paid session pack becomes a credit lot, once per order line.
   await grantPacksForInvoice(tx, inv);
+  // D4 (billing day 1): a paid online pay-as-you-go session confirms its held booking.
+  await confirmPaidPaygBooking(tx, inv);
 }
 
 /** Move an order row through the domain state machine (throws a precondition error if illegal). */
@@ -571,7 +636,7 @@ export function applyTransition(
     o.updatedAt = new Date(change.at);
   } catch (e) {
     if (e instanceof Error && e.name === "OrderTransitionError")
-      throw APIError.failedPrecondition(e.message);
+      throw coded.failedPrecondition("commerce_billing_not_allowed_now", e.message);
     throw e;
   }
 }

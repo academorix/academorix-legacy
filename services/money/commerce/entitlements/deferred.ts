@@ -116,6 +116,8 @@ export async function settleLot(
     units: number;
     kind: "revenue_recognised" | "deferred_breakage";
     key: string;
+    /** The ledger memo, when the default ("used" / "expired unused") would say the wrong thing. */
+    memo?: string;
   },
 ): Promise<number> {
   if ((await tx.em.execute(POSTING_KEY_TAKEN, [s.key])).length) return 0;
@@ -131,9 +133,10 @@ export async function settleLot(
   await post(tx.em, {
     kind: s.kind,
     memo:
-      s.kind === "revenue_recognised"
+      s.memo ??
+      (s.kind === "revenue_recognised"
         ? "Pack sessions used: deferred revenue earned"
-        : "Pack sessions expired unused: deferred revenue released",
+        : "Pack sessions expired unused: deferred revenue released"),
     entries:
       s.kind === "revenue_recognised"
         ? recogniseRevenueEntries(amount, lot.currency)

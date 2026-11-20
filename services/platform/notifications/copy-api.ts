@@ -1,11 +1,11 @@
 import { fromPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { coded, guard } from "../../lib/errors";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import {
@@ -21,6 +21,7 @@ import {
 } from "./copy";
 import { NO_EMAIL_OVERRIDE, rememberTenant } from "./core";
 import { getOrm } from "./orm";
+import { fixedTextWording } from "./quota";
 
 /*
  * Backlog 2.47: the academy's own copy for one catalogue notification in one language (console
@@ -69,9 +70,10 @@ const hasSubject = (c: string) => c === "push" || c === "email";
 const rootOf = (a: Caller) => a.grantedPaths[0]?.split(".")[0] ?? "unknown";
 
 function checkTarget(key: string, locale: string) {
-  if (!isCatalogueKey(key)) throw APIError.notFound("template not found");
+  if (!isCatalogueKey(key))
+    throw coded.notFound("notifications_template_not_found", "template not found");
   if (!(COPY_LOCALES as readonly string[]).includes(locale))
-    throw APIError.invalidArgument("unsupported language");
+    throw coded.invalidArgument("notifications_unsupported_language", "unsupported language");
 }
 
 /** Validate a save; returns the subject to store (null where the channel has none). */
@@ -80,22 +82,39 @@ export function checkSave(req: Omit<SaveTemplateCopyRequest, "idempotencyKey">):
   body: string;
 } {
   if (!(COPY_CHANNELS as readonly string[]).includes(req.channel))
-    throw APIError.invalidArgument("unsupported channel");
+    throw coded.invalidArgument("notifications_unsupported_channel", "unsupported channel");
   if (req.status === "removed") return { subject: null, body: "" };
   if (req.channel === "email" && NO_EMAIL_OVERRIDE.has(req.key))
-    throw APIError.invalidArgument(
+    throw coded.invalidArgument(
+      "notifications_email_for_this_notice_is_fixed",
       "The email for this notice is fixed: it never carries message text or incident detail. You can still change its push wording.",
     );
+  // Safety, check-in and account security texts are never metered (quota.ts), so their SMS /
+  // WhatsApp words are Academorix's own: academy copy riding on them would go out free of the
+  // allowance.
+  if (fixedTextWording(req.key, req.channel))
+    throw coded.invalidArgument(
+      "notifications_safety_text_wording_is_fixed",
+      "Safety and account security messages by text use fixed wording, so this notice's SMS and WhatsApp text can't be changed. You can still change its email and push wording.",
+    );
   if (req.status !== "draft" && req.status !== "published")
-    throw APIError.invalidArgument("status must be draft, published or removed");
+    throw coded.invalidArgument(
+      "notifications_status_must_be_draft_published",
+      "status must be draft, published or removed",
+    );
   const body = (req.body ?? "").trim();
   const subject = hasSubject(req.channel) ? (req.subject ?? "").trim() || null : null;
-  if (!body) throw APIError.invalidArgument("the message is empty");
-  if (body.length > BODY_MAX) throw APIError.invalidArgument("the message is too long");
+  if (!body) throw coded.invalidArgument("notifications_message_is_empty", "the message is empty");
+  if (body.length > BODY_MAX)
+    throw coded.invalidArgument("notifications_message_is_too_long", "the message is too long");
   if (subject && subject.length > SUBJECT_MAX)
-    throw APIError.invalidArgument("the title is too long");
+    throw coded.invalidArgument("notifications_title_is_too_long", "the title is too long");
   const bad = unknownVariables(req.key, subject, body);
-  if (bad.length) throw APIError.invalidArgument(`unknown variable: ${bad.join(", ")}`);
+  if (bad.length)
+    throw coded.invalidArgument(
+      "notifications_unknown_variable",
+      `unknown variable: ${bad.join(", ")}`,
+    );
   return { subject, body };
 }
 
@@ -182,7 +201,12 @@ export const saveTemplateCopy = api(
       const { subject, body } = checkSave(req);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "saveTemplateCopy", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "saveTemplateCopy",
+          key: req.idempotencyKey,
+        },
         async () => {
           const { out, version } = await withTenant(await getOrm(), a, async (em) => {
             await rememberTenant(em, a.tenantID);

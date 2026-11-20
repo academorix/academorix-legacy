@@ -1,6 +1,7 @@
 import {
   ACADEMY_PLANS,
-  isAiTopUpPack,
+  isAiCreditPack,
+  videoPackGrant,
   isBillingInterval,
   isPlanUpgrade,
   isSelfServePlan,
@@ -17,18 +18,26 @@ import {
 import { fromPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import type { IncomingMessage } from "node:http";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 import { error, warn } from "encore.dev/log";
 
 import { auditRecorded } from "../audit/events";
 import type { AuditInput } from "../../lib/audit";
 import type { AuthData } from "../../lib/auth-data";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { coded, guard } from "../../lib/errors";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { verifyStripeSignature } from "@academorix/backend-kit/stripe-signature";
+import { checkEventLivemode, logLivemodeRefusal } from "../../lib/stripe-mode";
 import { systemAuditMessage } from "../../lib/system-audit";
 import { aiTopUpsView, grantTopUp, topUpAudit, type AiTopUpsWire } from "./ai-top-ups";
+import { packOffer } from "./pack-offer";
+import {
+  grantVideoTopUp,
+  videoTopUpAudit,
+  videoTopUpsView,
+  type VideoTopUpsWire,
+} from "./video-top-ups";
 import { recordAudit } from "./audit-publish";
 import { publishAccountNotice } from "./account-notices";
 import { applyCountryGuard } from "./country-guard";
@@ -42,7 +51,14 @@ import {
 import { idempotencyStore } from "./cache";
 import { TenantPlanRow } from "./entities";
 import { getOrm } from "./orm";
-import { planView, pricingQuoteOf, type AcademyPlanWire } from "./plans";
+import {
+  chargeQuote,
+  LIVE_SUBSCRIPTION,
+  planView,
+  priceNow,
+  pricingQuoteOf,
+  type AcademyPlanWire,
+} from "./plans";
 import { checkUrl } from "./return-url";
 import { subscriptionRow, type SubscriptionRow as Row } from "./subscription-row";
 
@@ -67,7 +83,7 @@ import { subscriptionRow, type SubscriptionRow as Row } from "./subscription-row
  * stages in dunning.ts: read-only for staff after 14 days, suspended after 30.
  */
 
-const LIVE = new Set(["active", "trialing", "past_due"]);
+const LIVE = LIVE_SUBSCRIPTION;
 const DAY_MS = 86_400_000;
 const iso = (d: Date | null) => (d ? new Date(d).toISOString() : null);
 
@@ -104,6 +120,11 @@ export interface AcademyBillingWire {
   invoices: BillingInvoiceWire[];
   /** AI top-up packs (row 20.32): purchased credits left and the packs on sale here. */
   aiTopUps: AiTopUpsWire;
+  /**
+   * Video Analytics packs (owner decision 2026-11-12): purchased videos left and the packs on
+   * sale (none with `billing.packs.video` off).
+   */
+  videoTopUps: VideoTopUpsWire;
 }
 
 function subscriptionWire(r: Row | null): SubscriptionWire | null {
@@ -122,7 +143,8 @@ function subscriptionWire(r: Row | null): SubscriptionWire | null {
 function provider(): BillingProvider {
   const p = billingProvider();
   if (!p)
-    throw APIError.failedPrecondition(
+    throw coded.failedPrecondition(
+      "tenancy_subscription_billing_is_not_configured",
       "Subscription billing is not configured for this environment",
     );
   return p;
@@ -139,9 +161,11 @@ export const academyBilling = api(
       const a = tenantCaller();
       const canManage = can(a, "settings.billing.manage", null);
       const p = billingProvider();
-      const { row, aiTopUps } = await withTenant(await getOrm(), a, async (em) => ({
+      const offer = await packOffer();
+      const { row, aiTopUps, videoTopUps } = await withTenant(await getOrm(), a, async (em) => ({
         row: await subscriptionRow(em),
-        aiTopUps: await aiTopUpsView(em),
+        aiTopUps: await aiTopUpsView(em, offer),
+        videoTopUps: await videoTopUpsView(em, offer),
       }));
       let invoices: BillingInvoiceWire[] = [];
       if (canManage && p && row) {
@@ -169,6 +193,7 @@ export const academyBilling = api(
         subscription: subscriptionWire(row),
         invoices,
         aiTopUps,
+        videoTopUps,
       };
     }),
 );
@@ -244,11 +269,15 @@ export const subscribeAcademyPlan = api(
       const a = tenantCaller();
       requirePermission(a, "settings.billing.manage", null);
       if (!isSelfServePlan(req.plan))
-        throw APIError.invalidArgument(
+        throw coded.invalidArgument(
+          "tenancy_choose_starter_pro_or_business_enterprise",
           "Choose Starter, Pro or Business (Enterprise is arranged with sales)",
         );
       if (!isBillingInterval(req.interval))
-        throw APIError.invalidArgument("interval is month or year");
+        throw coded.invalidArgument(
+          "tenancy_interval_is_month_or_year",
+          "interval is month or year",
+        );
       const plan = req.plan;
       const interval = req.interval;
       const successUrl = checkUrl(req.successUrl, "successUrl");
@@ -256,47 +285,81 @@ export const subscribeAcademyPlan = api(
       const p = provider();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "subscribeAcademyPlan", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "subscribeAcademyPlan",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
-          const { row, trialEnd, academyName, quote, offer, heldOffer } = await withTenant(
-            orm,
-            a,
-            async (em) => {
-              const r = await subscriptionRow(em);
-              const planRow = await em.findOne(TenantPlanRow, {});
-              const names = await em.execute<{ name: string }[]>(
-                `SELECT name FROM tenants WHERE id = ?`,
-                [fromPublicId("tenant", a.tenantID)],
-              );
-              // Stripe Checkout needs a trial end at least 48 hours out; a shorter rest is dropped.
-              const end = planRow?.status === "trialing" ? (planRow.trialEndsAt ?? null) : null;
-              return {
-                row: r,
-                trialEnd: end && end.getTime() - Date.now() > 2 * DAY_MS ? end : null,
-                academyName: names[0]?.name ?? "Academy",
-                // Row 20.17: the academy's billing-country price book (pinned once subscribed).
-                quote: await pricingQuoteOf(em, r),
-                // L13: the founding offer the academy holds, only while inside its lock (review
-                // finding 1). After the lock a new checkout, re-subscribe or plan switch is list
-                // price; a subscription started inside the lock keeps its Stripe price.
-                offer: ((): { key: string; offer: FoundingOffer } | null => {
-                  const o = foundingOffer(planRow?.offer);
-                  return o && offerActive(o, planRow?.offerGrantedAt ?? null, new Date())
-                    ? { key: planRow!.offer!, offer: o }
-                    : null;
-                })(),
-                // The key the academy holds, active or not (for the audit when it falls to list).
-                heldOffer: planRow?.offer ?? null,
-              };
-            },
-          );
+          const {
+            row,
+            trialEnd,
+            academyName,
+            quote: pinnedQuote,
+            offer,
+            heldOffer,
+          } = await withTenant(orm, a, async (em) => {
+            const r = await subscriptionRow(em);
+            const planRow = await em.findOne(TenantPlanRow, {});
+            const names = await em.execute<{ name: string }[]>(
+              `SELECT name FROM tenants WHERE id = ?`,
+              [fromPublicId("tenant", a.tenantID)],
+            );
+            // Stripe Checkout needs a trial end at least 48 hours out; a shorter rest is dropped.
+            const end = planRow?.status === "trialing" ? (planRow.trialEndsAt ?? null) : null;
+            return {
+              row: r,
+              trialEnd: end && end.getTime() - Date.now() > 2 * DAY_MS ? end : null,
+              academyName: names[0]?.name ?? "Academy",
+              // Row 20.17: the academy's billing-country price book (pinned once subscribed).
+              quote: await pricingQuoteOf(em, r),
+              // L13: the founding offer the academy holds, only while inside its lock (review
+              // finding 1). After the lock a new checkout, re-subscribe or plan switch is list
+              // price; a subscription started inside the lock keeps its Stripe price.
+              offer: ((): { key: string; offer: FoundingOffer } | null => {
+                const o = foundingOffer(planRow?.offer);
+                return o && offerActive(o, planRow?.offerGrantedAt ?? null, new Date())
+                  ? { key: planRow!.offer!, offer: o }
+                  : null;
+              })(),
+              // The key the academy holds, active or not (for the audit when it falls to list).
+              heldOffer: planRow?.offer ?? null,
+            };
+          });
+          // D1 / M6 (2026-11-15): a live subscription keeps its pinned price for the plan it is on;
+          // another plan, or a new subscription, is priced on the version in force now. The plan
+          // view prices every plan with the same `chargeQuote` (H1), so the console shows this.
+          const quote = chargeQuote(pinnedQuote, row, plan, priceNow());
+          // Re-pin once the change is made (a failed switch keeps the old pin and price). A row
+          // with a subscription but no pin (from before price books) gets its book and currency
+          // too (M7). On the Checkout path this runs when the session is opened, not paid: there
+          // is no live subscription then, and without one neither the plan view nor allowances
+          // read the pin (both use the version in force), so a session left unpaid changes nothing.
+          const repin = async () => {
+            if (quote.version === pinnedQuote.version || !row) return;
+            await withTenant(orm, a, (em) =>
+              em.execute(
+                `UPDATE tenant_subscriptions
+                    SET price_book_version = ?,
+                        price_book = COALESCE(price_book, ?),
+                        currency = COALESCE(currency, ?),
+                        billing_country = COALESCE(billing_country, ?)
+                  WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid`,
+                [quote.version, quote.book, quote.currency, quote.billingCountry],
+              ),
+            );
+          };
           // The offer's price for its plan in the academy's market (book and currency); else the
           // price book. The amount is part of the Stripe price's lookup key, so it gets its own price.
           const offered = offer ? offeredPeriodMinor(offer.offer, plan, interval, quote) : null;
           const amountMinor = offered ?? quotedPeriodMinor(quote, plan, interval);
           if (amountMinor === null)
-            throw APIError.failedPrecondition("This plan has no price in your market yet");
+            throw coded.failedPrecondition(
+              "tenancy_this_plan_has_no_price",
+              "This plan has no price in your market yet",
+            );
           const priceRef = await p.price({
             plan,
             planName: ACADEMY_PLANS[plan].name,
@@ -340,7 +403,10 @@ export const subscribeAcademyPlan = api(
           if (row?.subscription_ref && row.item_ref && row.status && LIVE.has(row.status)) {
             switched = true;
             if (row.plan === plan && row.billing_interval === interval)
-              throw APIError.failedPrecondition("The academy is already on this plan");
+              throw coded.failedPrecondition(
+                "tenancy_academy_is_already_on_this_plan",
+                "The academy is already on this plan",
+              );
             const sub = await p.changePrice({
               subscriptionRef: row.subscription_ref,
               itemRef: row.item_ref,
@@ -359,6 +425,7 @@ export const subscribeAcademyPlan = api(
             change = await withTenant(orm, a, (em) =>
               applySubscription(em, sub, { plan, interval, eventAt: null }),
             );
+            await repin();
           } else {
             const customerRef =
               row?.customer_ref ??
@@ -387,6 +454,7 @@ export const subscribeAcademyPlan = api(
                 [quote.billingCountry, quote.book, quote.version, quote.currency],
               ),
             );
+            await repin();
             // L13 re-review: an operator may clear (or set) the offer between the read above and
             // this point. Re-read it under a share lock now that the customer and price book are
             // pinned: operator set / clear takes the plan row FOR UPDATE before checking for a
@@ -402,7 +470,8 @@ export const subscribeAcademyPlan = api(
               return o && offerActive(o, granted, new Date()) ? rows[0]!.offer : null;
             });
             if ((now ?? null) !== (offer?.key ?? null))
-              throw APIError.aborted(
+              throw coded.aborted(
+                "tenancy_academy_founding_offer_changed_while_this_checkout",
                 "The academy's founding offer changed while this checkout was being prepared. Reload and try again.",
               );
             // L13 confirming read: stamp when this checkout opens, only once the re-check above has
@@ -424,6 +493,9 @@ export const subscribeAcademyPlan = api(
               priceBook: quote.book,
               billingCountry: quote.billingCountry,
               trialEnd,
+              // D19: a monthly plan without a trial renews on the 1st (UTC), first period
+              // prorated; yearly plans start today (the form decides from interval and trial).
+              anchorOnFirst: true,
               successUrl,
               cancelUrl,
               idempotencyKey: `${a.tenantID}:checkout:${req.idempotencyKey}`,
@@ -485,10 +557,12 @@ export const subscribeAcademyPlan = api(
 
 async function billingAndPlan(a: AuthData, checkoutUrl: string | null): Promise<SubscribeResponse> {
   const orm = await getOrm();
-  const { row, plan, aiTopUps } = await withTenant(orm, a, async (em) => ({
+  const offer = await packOffer();
+  const { row, plan, aiTopUps, videoTopUps } = await withTenant(orm, a, async (em) => ({
     row: await subscriptionRow(em),
     plan: await planView(em),
-    aiTopUps: await aiTopUpsView(em),
+    aiTopUps: await aiTopUpsView(em, offer),
+    videoTopUps: await videoTopUpsView(em, offer),
   }));
   return {
     checkoutUrl,
@@ -498,6 +572,7 @@ async function billingAndPlan(a: AuthData, checkoutUrl: string | null): Promise<
       subscription: subscriptionWire(row),
       invoices: [],
       aiTopUps,
+      videoTopUps,
     },
     plan,
   };
@@ -520,7 +595,7 @@ export const billingPortal = api(
       const returnUrl = checkUrl(req.returnUrl, "returnUrl");
       const p = provider();
       const row = await withTenant(await getOrm(), a, subscriptionRow);
-      if (!row) throw APIError.failedPrecondition("Choose a plan first");
+      if (!row) throw coded.failedPrecondition("tenancy_choose_plan_first", "Choose a plan first");
       return { url: await p.portal({ customerRef: row.customer_ref, returnUrl }) };
     }),
 );
@@ -583,7 +658,13 @@ export async function handleBillingWebhook(
   if (!secretValue) return { status: 503, error: "webhook not configured" };
   const bad = verifyStripeSignature(rawBody, signature, secretValue, now);
   if (bad) return { status: 400, error: bad };
-  let event: { id?: string; type?: string; created?: number; data?: { object?: BillingObject } };
+  let event: {
+    id?: string;
+    type?: string;
+    created?: number;
+    livemode?: boolean;
+    data?: { object?: BillingObject };
+  };
   try {
     event = JSON.parse(rawBody);
   } catch {
@@ -591,14 +672,32 @@ export async function handleBillingWebhook(
   }
   const obj = event.data?.object;
   if (!event.id || !event.type || !obj?.id) return { status: 400, error: "not an event" };
+  const mode = checkEventLivemode(event.livemode);
+  if (!mode.ok) {
+    logLivemodeRefusal(
+      "billing webhook event",
+      { eventId: event.id, type: event.type },
+      mode.reason,
+    );
+    // Valid signature, wrong mode (a live Connect endpoint also receives test-mode events): answer
+    // 200 so Stripe does not retry or disable the endpoint; nothing is recorded or applied.
+    return { status: 200, outcome: "ignored" };
+  }
   if (
     (event.type === "checkout.session.completed" ||
       event.type === "checkout.session.async_payment_succeeded") &&
     obj.object === "checkout.session" &&
-    obj.metadata?.kind === "ai_top_up"
+    (obj.metadata?.kind === "ai_top_up" || obj.metadata?.kind === "video_top_up")
   )
     // A one-off payment: no subscription to re-check (the guard runs on the subscription's events).
-    return { status: 200, outcome: await applyTopUpSession(obj) };
+    // A paid session is granted whatever the pack flags say now: the academy paid for it.
+    return {
+      status: 200,
+      outcome:
+        obj.metadata?.kind === "video_top_up"
+          ? await applyVideoTopUpSession(obj)
+          : await applyTopUpSession(obj),
+    };
   const guardOnly = COUNTRY_GUARD_EVENTS.has(event.type);
   if (guardOnly) {
     // checkout.session.completed / payment_method.attached / customer.updated (default card):
@@ -720,7 +819,7 @@ async function applyTopUpSession(
   const tenantId = tenantOf(obj);
   if (!tenantId) return "unknown_tenant";
   const pack = obj.metadata?.pack;
-  if (obj.payment_status !== "paid" || !isAiTopUpPack(pack) || !obj.currency) return "ignored";
+  if (obj.payment_status !== "paid" || !isAiCreditPack(pack) || !obj.currency) return "ignored";
   const purchasedBy = obj.metadata?.purchased_by ?? null;
   const g = { pack, sourceRef: obj.id, amountMinor: obj.amount_total ?? 0, currency: obj.currency };
   const root = await withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
@@ -736,6 +835,39 @@ async function applyTopUpSession(
   if (root === null) return "ignored";
   await auditRecorded.publish(
     systemAuditMessage(tenantId, "Stripe billing", topUpAudit(tenantId, root, g)),
+  );
+  return "applied";
+}
+
+/**
+ * Grant the Video Analytics pack a paid Checkout Session bought (owner decision 2026-11-12). Same
+ * rules as the AI packs: the tenant from our metadata must own the session's customer, the videos
+ * come from the catalogue, granting twice is a no-op.
+ */
+async function applyVideoTopUpSession(
+  obj: BillingObject,
+): Promise<"applied" | "ignored" | "unknown_tenant"> {
+  const tenantId = tenantOf(obj);
+  if (!tenantId) return "unknown_tenant";
+  const pack = obj.metadata?.pack;
+  // A retired pack id (video_1 / _5 / _20, never on sale) is still granted its footage (L3).
+  if (obj.payment_status !== "paid" || !pack || videoPackGrant(pack) === null || !obj.currency)
+    return "ignored";
+  const purchasedBy = obj.metadata?.purchased_by ?? null;
+  const g = { pack, sourceRef: obj.id, amountMinor: obj.amount_total ?? 0, currency: obj.currency };
+  const root = await withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
+    const row = await subscriptionRow(em);
+    if (!row || !obj.customer || row.customer_ref !== obj.customer) return null;
+    if (!(await grantVideoTopUp(em, { ...g, purchasedBy }))) return null;
+    const r = await em.execute<{ path: string }[]>(
+      `SELECT path::text AS path FROM scopes WHERE tenant_id = ?::uuid AND nlevel(path) = 1 LIMIT 1`,
+      [fromPublicId("tenant", tenantId)],
+    );
+    return r[0]?.path ?? "root";
+  });
+  if (root === null) return "ignored";
+  await auditRecorded.publish(
+    systemAuditMessage(tenantId, "Stripe billing", videoTopUpAudit(tenantId, root, g)),
   );
   return "applied";
 }

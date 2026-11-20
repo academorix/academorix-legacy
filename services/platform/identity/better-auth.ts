@@ -33,10 +33,16 @@ import { checkPhoneCode, isE164, startPhoneCode } from "./phone-verify";
 import { isOperatorCached } from "./impersonation";
 import { passwordPolicyPlugin } from "./password-policy";
 import { asSecondFactor, secondFactorForPath } from "./second-factor";
+import { assertNoTrustedOriginsEnv } from "./trusted-origins-env";
+import { signInMethodForPath } from "./sign-in-method";
 import { markAppSession, noteSignIn, sessionClientOf } from "./sign-in-alert";
 import { signInLockoutPlugin } from "./sign-in-lockout";
 import { siteOriginGuardPlugin } from "./site-origin-guard";
 import { consoleHandoffPlugin } from "./console-handoff-redeem";
+import { operatorSignInPlugin } from "./operator-sign-in";
+import { ssoRedeemPlugin } from "./sso-redeem";
+import { securityHooksPlugin } from "./security-hooks";
+import { recordSecurityEvent } from "./security-events-store";
 import { refuseDeletedAccount } from "./account-deleted-check";
 
 /*
@@ -47,6 +53,10 @@ import { refuseDeletedAccount } from "./account-deleted-check";
  *   session.activeTenantId  written ONLY by POST /identity/switch-tenant after a membership check
  *   user.personId           the cross-academy person (per_…)
  */
+
+// Better Auth reads BETTER_AUTH_TRUSTED_ORIGINS by itself in every environment: outside a local run
+// the service refuses to start while it is set (the origins come from code only; F72).
+assertNoTrustedOriginsEnv(process.env, isLocal());
 
 const LOCAL_ORIGINS = [
   "http://localhost:5173",
@@ -61,10 +71,21 @@ const LOCAL_ORIGINS = [
 
 /** Origins allowed to use the cookie session and to be a callbackURL (console, workspace hosts). */
 export function authTrustedOrigins(): string[] {
+  return trustedOriginsFor(envConfig().trustedOrigins, isLocal());
+}
+
+/**
+ * The trusted origins of an environment (pure): the static list, that environment's own hosts
+ * (env-config `trustedOrigins`: `*.academorix.online` on staging-aws, the exact workers.dev
+ * consoles on dev and in a preview; never another environment's), the app scheme, and the local
+ * dev servers on a local run only.
+ */
+export function trustedOriginsFor(own: readonly string[], local: boolean): string[] {
   return [
     ...ACADEMORIX_AUTH_SERVER.trustedOrigins,
+    ...own,
     APP_SCHEME_ORIGIN,
-    ...(isLocal() ? LOCAL_ORIGINS : []),
+    ...(local ? LOCAL_ORIGINS : []),
   ];
 }
 
@@ -98,6 +119,19 @@ export function magicLinkURL(input: { url: string; token: string }, siteUrl: str
 
 /** Whether `url` is an absolute http(s) URL on a trusted origin (`https://*.x` wildcards too). */
 export function isTrustedCallbackURL(url: string): boolean {
+  return isTrustedUrlFor(url, authTrustedOrigins(), envConfig().untrustedHosts);
+}
+
+/**
+ * `isTrustedCallbackURL` for given origins (pure). `denied`: hosts (and everything under them,
+ * env-config `untrustedHosts`) refused BEFORE any wildcard is tried: on staging-aws the internal
+ * `360.` and `pitch.` sites sit inside `https://*.academorix.online` but are not academy hosts.
+ */
+export function isTrustedUrlFor(
+  url: string,
+  origins: readonly string[],
+  denied: readonly string[],
+): boolean {
   let u: URL;
   try {
     u = new URL(url);
@@ -108,7 +142,8 @@ export function isTrustedCallbackURL(url: string): boolean {
   // An academy website is public, academy-written content under our domain: never a place a
   // sign-in may land, even though `https://*.academorix.com` is trusted (ADR-0021 §4).
   if (isSiteHost(u.hostname, ALL_SITE_APEXES)) return false;
-  return authTrustedOrigins().some((o) => {
+  if (isSiteHost(u.hostname, denied)) return false;
+  return origins.some((o) => {
     const star = o.indexOf("://*.");
     if (star < 0) return u.origin === o;
     const scheme = o.slice(0, star);
@@ -125,15 +160,12 @@ export function resetPageURL(): string {
 }
 
 /**
- * The ops console's origin (ADR 0014: `ops.` host, own operator session), per environment. The
- * only origin besides the sign-in host a reset link may open on; everything else gets the
- * sign-in host's page.
+ * The ops console's origin (ADR 0014: `ops.` host, own operator session), per environment
+ * (env-config `opsUrl`; "" in a preview, which has no ops console). The only origin besides the
+ * sign-in host a reset link may open on; everything else gets the sign-in host's page.
  */
 export function opsOrigin(): string {
-  const name = envConfig().name;
-  if (name === "production") return "https://ops.academorix.com";
-  if (name === "staging") return "https://staging.ops.academorix.com";
-  return "http://localhost:3300";
+  return envConfig().opsUrl;
 }
 
 /**
@@ -298,13 +330,27 @@ function create() {
             const secondFactor = secondFactorForPath(ctx?.path);
             return {
               // secondFactorAt: a sign-in with a factor counts as a fresh one (lib/step-up.ts).
-              data: { ...session, secondFactor, secondFactorAt: secondFactor ? new Date() : null },
+              // signInMethod: how it was made, for a realm's required methods (sign-in-method.ts).
+              data: {
+                ...session,
+                secondFactor,
+                secondFactorAt: secondFactor ? new Date() : null,
+                signInMethod: signInMethodForPath(ctx?.path),
+              },
             };
           },
           after: async (session) => {
             // The phone app's sessions are marked as such on the row (desktop-sign-in.ts reads it).
             await markAppSession({ id: session.id }, sessionClientOf(session.userAgent));
             await noteSignIn(session);
+            // Sign-in by realm, step f: how the session was made (sign-in-method.ts).
+            await recordSecurityEvent({
+              action: "sign_in.succeeded",
+              actorId: toPublicId("user", session.userId),
+              details: {
+                method: (session as { signInMethod?: string | null }).signInMethod ?? "other",
+              },
+            });
           },
         },
       },
@@ -320,6 +366,14 @@ function create() {
         secondFactor: { type: "string", required: false, input: false },
         // Row 7.10: also set by POST /identity/me/step-up (step-up.ts), never input.
         secondFactorAt: { type: "date", required: false, input: false },
+        // Sign-in by realm (custom-host-sign-in.ts): the realm a host-bound child session is for,
+        // and when it was last used (a realm's idle limit). Never input.
+        realmKind: { type: "string", required: false, input: false },
+        realmId: { type: "string", required: false, input: false },
+        lastActiveAt: { type: "date", required: false, input: false },
+        // Sign-in by realm, step e: how the session was made, and the provider's MFA (SSO).
+        signInMethod: { type: "string", required: false, input: false },
+        providerMfa: { type: "boolean", required: false, input: false },
       },
     },
     user: {
@@ -365,6 +419,15 @@ function create() {
       bearer(),
       // Row 4.39: the mobile app's one-time "Open in console" token → a console cookie session.
       consoleHandoffPlugin(),
+      // Passwordless Ops: email link + code, the enrolment guard and the enrolment upgrade.
+      operatorSignInPlugin({
+        opsOrigin,
+        counter: signupAttempts,
+        limits: !isLocal(),
+        clientIp: (headers) => headers?.get(CLIENT_IP_HEADER)?.trim() || "unknown",
+      }),
+      ssoRedeemPlugin(),
+      securityHooksPlugin(),
       jwt({
         jwt: {
           definePayload: ({ user, session }) => ({
@@ -384,7 +447,10 @@ function create() {
       }),
       // rpID is the console's registrable domain, not the API host (baseURL) — see envConfig.
       passkey({ rpName: "Academorix", rpID: envConfig().passkeyRpId }),
-      twoFactor({ issuer: "Academorix" }),
+      // allowPasswordless: an account with no password (an operator signs in to Ops with a
+      // passkey or an email link) can still turn two-step verification on; an account that has
+      // a password is still asked for it. For an operator, operator-sign-in.ts decides first.
+      twoFactor({ issuer: "Academorix", allowPasswordless: true }),
       magicLink({
         expiresIn: 15 * 60,
         sendMagicLink: async ({ email, url, token }) => {

@@ -3,9 +3,12 @@ import { api, APIError } from "encore.dev/api";
 import { ai } from "~encore/clients";
 
 import { tenantCaller } from "../../lib/authz";
+import { agentFlag, agentSession } from "./chat-agent";
+import { CHAT_HELD, dispatchChat, type ChatInFrame, type ChatOutFrame } from "./chat-dispatch";
 import { checkDraft } from "./checks";
 import { assertNotMinorAthlete } from "./minors";
-import { guard } from "../../lib/errors";
+import { assertCapabilityPermitted } from "./permissions";
+import { guard, coded } from "../../lib/errors";
 import {
   ASK_TASK,
   ASSISTANT_LOCALES,
@@ -25,33 +28,17 @@ import type { BuiltContext } from "./context";
  *
  * The page's record (athlete / session) is added through the same allow-listed
  * builders as the cards; safeguarding and medical kinds are refused.
+ *
+ * Protocol v2 (`ask` with `v: 2` and the agent frames, chat-dispatch.ts / chat-agent.ts) runs
+ * the tool-calling agent while `ai.agent` is on; with it off — and for every client that sends
+ * no `v` — this v1 path answers exactly as before.
  */
 
-export interface ChatInFrame {
-  t: string;
-  question?: string;
-  history?: { role: string; text: string }[];
-  context?: { route?: string; kind?: string | null; recordId?: string | null };
-  locale?: string;
-}
-
-export interface ChatOutFrame {
-  /** delta | done | error */
-  t: string;
-  text?: string;
-  id?: string;
-  model?: string;
-  code?: string;
-  message?: string;
-}
+export { CHAT_HELD, type ChatInFrame, type ChatOutFrame };
 
 const MAX_TURNS = 12;
 /** The engine's prompt limit (platform/ai MAX_PROMPT): the chat prompt never passes it. */
 export const ENGINE_MAX_PROMPT = 24_000;
-
-/** The answer failed the output checks twice: nothing of it is shown. */
-export const CHAT_HELD =
-  "Academorix AI couldn't answer that safely. Try asking another way, or look it up in the app";
 
 /** One generation from the engine: the full text, then its `done` frame, or an `error` frame. */
 export type ChatAttempt = { text: string; done: ChatOutFrame } | { error: ChatOutFrame };
@@ -93,7 +80,10 @@ export function chatPrompt(ask: string, ctx: { facts: unknown } | null): string 
 export function transcript(f: ChatInFrame, budget = Number.POSITIVE_INFINITY): string {
   const question = (f.question ?? "").trim();
   if (!question || question.length > ASSISTANT_MAX_PROMPT)
-    throw APIError.invalidArgument(`Ask a question under ${ASSISTANT_MAX_PROMPT} characters`);
+    throw coded.invalidArgument(
+      "assistant_ask_question_under",
+      `Ask a question under ${ASSISTANT_MAX_PROMPT} characters`,
+    );
   const all = (f.history ?? [])
     .slice(-MAX_TURNS)
     .filter((h) => (h.role === "user" || h.role === "assistant") && typeof h.text === "string")
@@ -126,6 +116,8 @@ export type ChatGenerate = (req: {
 export interface ChatDeps {
   /** DPIA C10: throws for an athlete under 18. */
   notMinor: () => Promise<void>;
+  /** AI permissions: throws when the academy's `chat` ceiling or the person's `answers.ask` is off. */
+  permitted: () => Promise<void>;
   /** The page's record through the allow-listed builders (C9 inside). */
   context: (kind: string | null, recordId: string | null) => Promise<BuiltContext | null>;
   generate: ChatGenerate;
@@ -174,6 +166,7 @@ const streamGenerate: ChatGenerate = async ({ system, prompt, contextRecords }) 
 
 const LIVE: ChatDeps = {
   notMinor: () => assertNotMinorAthlete(),
+  permitted: () => assertCapabilityPermitted(tenantCaller(), "assistant.chat"),
   context: (kind, recordId) => guard(() => chatContext(kind, recordId)),
   generate: streamGenerate,
 };
@@ -188,9 +181,13 @@ export async function answerAsk(f: ChatInFrame, deps: ChatDeps = LIVE): Promise<
   try {
     const locale = (f.locale ?? "en").slice(0, 2) as AssistantLocale;
     if (!ASSISTANT_LOCALES.includes(locale))
-      throw APIError.invalidArgument("locale must be en, ar or ru");
+      throw coded.invalidArgument(
+        "assistant_locale_must_be_en_ar_or_ru",
+        "locale must be en, ar or ru",
+      );
     transcript(f); // validate the question before anything is read
     await deps.notMinor(); // DPIA C10: no AI for athletes under 18
+    await deps.permitted(); // AI permissions: before the record is read or anything is sent
     const ctx = await deps.context(
       f.context?.kind?.trim() || null,
       f.context?.recordId?.trim() || null,
@@ -220,11 +217,14 @@ export const assistantChat = api.streamInOut<ChatInFrame, ChatOutFrame>(
       }
     };
     try {
-      tenantCaller();
-      for await (const f of stream) {
-        if (f.t !== "ask") continue;
-        for (const frame of await answerAsk(f)) await send(frame);
-      }
+      const a = tenantCaller() as ReturnType<typeof tenantCaller> & { userID: string };
+      const agent = agentSession(a, send);
+      await dispatchChat(stream, send, {
+        // Read per frame: an operator can turn the agent off mid-session.
+        agentOn: () => agentFlag(a).catch(() => false),
+        v1: (f) => answerAsk(f),
+        ...agent,
+      });
     } catch {
       // dropped connection / no tenant
     }

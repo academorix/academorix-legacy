@@ -16,13 +16,15 @@ import {
   attendanceConflictDetected,
   type AttendanceConflictDetectedV1,
 } from "../../../academy/attendance/events";
-import { guard } from "../../../lib/errors";
+import { coded, guard, withCode } from "../../../lib/errors";
+import { billingState } from "../billing-pause";
 import { loadNames } from "../names";
 import { actorUserId, systemActor, tenantRoot, userActor, writeOp, type Tx } from "../op";
 import { getOrm } from "../orm";
 import { knownTenants } from "../outbox";
 import { me, read, staff } from "../shared";
 import { settleUnresolvedReservation } from "./consumption";
+import { invoiceHeldPayg } from "./held";
 
 /*
  * Spec 058 E.28 / E.31 — the exceptions queue beside the extras (`entitlement_exceptions`).
@@ -34,6 +36,12 @@ import { settleUnresolvedReservation } from "./consumption";
  *   sweep (hourly)                → one `unresolved_reservation` per booking still reserved 24 h
  *                                    after its session ended with no attendance outcome. Never
  *                                    forfeited silently: staff release or forfeit it.
+ *   paused billing (D6)           → one `payg_held` per pay-as-you-go booking used or forfeited
+ *                                    while the academy's billing was paused (`held.ts`). Staff
+ *                                    invoice it or waive it, only while billing is not paused.
+ *   pack money back               → one `pack_reversed` per lot whose refund / lost dispute left
+ *                                    used or booked credits it couldn't take back (`pack-reversal.ts`).
+ *                                    Staff keep the result (any charge is a separate invoice).
  *
  *   GET  /commerce/admin/exceptions                 the queue (entitlements.view)
  *   POST /commerce/admin/exceptions/:id/resolve     one (entitlements.adjust; reason required)
@@ -52,8 +60,13 @@ interface ExceptionRow {
   id: string;
   kind: EntitlementExceptionKind;
   athlete_id: string;
-  session_id: string;
+  session_id: string | null;
   booking_id: string | null;
+  grant_id: string | null;
+  invoice_id: string | null;
+  units: number | null;
+  amount_minor: string | null;
+  currency: string | null;
   kept_status: Mark | null;
   incoming_status: Mark | null;
   occurrences: number;
@@ -67,7 +80,9 @@ interface ExceptionRow {
 }
 
 const SELECT = `SELECT id::text AS id, kind, athlete_id::text AS athlete_id,
-       session_id::text AS session_id, booking_id::text AS booking_id, kept_status,
+       session_id::text AS session_id, booking_id::text AS booking_id,
+       grant_id::text AS grant_id, invoice_id::text AS invoice_id, units,
+       amount_minor::text AS amount_minor, currency, kept_status,
        incoming_status, occurrences, status, resolution, resolved_by::text AS resolved_by,
        resolved_at, resolution_reason, first_seen_at, last_seen_at
   FROM entitlement_exceptions WHERE tenant_id = ${T}`;
@@ -227,8 +242,16 @@ export interface EntitlementExceptionWire {
   kind: EntitlementExceptionKind;
   athleteId: string;
   athleteName: string;
-  sessionId: string;
+  /** null for `pack_reversed` (it is about a lot, not a session). */
+  sessionId: string | null;
   bookingId: string | null;
+  /** pack_reversed: the lot (egr_…) and the pack's invoice (inv_…). */
+  grantId: string | null;
+  invoiceId: string | null;
+  /** pack_reversed: credits that could not be taken back; payg_held: 1. */
+  units: number | null;
+  /** payg_held: the session's locked price (before VAT). */
+  amount: { amountMinor: number; currency: string } | null;
   keptStatus: Mark | null;
   incomingStatus: Mark | null;
   occurrences: number;
@@ -258,9 +281,15 @@ export const listEntitlementExceptions = api(
       staff(a, "entitlements.view");
       const status = req.status ?? "open";
       if (!["open", "resolved", "all"].includes(status))
-        throw APIError.invalidArgument("status: open, resolved or all");
+        throw coded.invalidArgument(
+          "commerce_status_open_resolved_or_all",
+          "status: open, resolved or all",
+        );
       if (req.kind && !ENTITLEMENT_EXCEPTION_KINDS.includes(req.kind as EntitlementExceptionKind))
-        throw APIError.invalidArgument(`kind: one of ${ENTITLEMENT_EXCEPTION_KINDS.join(", ")}`);
+        throw coded.invalidArgument(
+          "commerce_kind_one_of",
+          `kind: one of ${ENTITLEMENT_EXCEPTION_KINDS.join(", ")}`,
+        );
       const athlete = req.athleteId ? fromPublicId("athlete", req.athleteId) : null;
       const got = await read(a, async (em) => ({
         rows: await em.execute<ExceptionRow[]>(
@@ -293,8 +322,15 @@ export const listEntitlementExceptions = api(
             kind: r.kind,
             athleteId,
             athleteName: names.athleteName(athleteId),
-            sessionId: toPublicId("event", r.session_id),
+            sessionId: r.session_id ? toPublicId("event", r.session_id) : null,
             bookingId: r.booking_id ? toPublicId("sessionBooking", r.booking_id) : null,
+            grantId: r.grant_id ? toPublicId("entitlementGrant", r.grant_id) : null,
+            invoiceId: r.invoice_id ? toPublicId("invoice", r.invoice_id) : null,
+            units: r.units,
+            amount:
+              r.amount_minor !== null && r.currency
+                ? { amountMinor: Number(r.amount_minor), currency: r.currency }
+                : null,
             keptStatus: r.kept_status,
             incomingStatus: r.incoming_status,
             occurrences: r.occurrences,
@@ -312,27 +348,64 @@ export const listEntitlementExceptions = api(
 
 // --- resolving -------------------------------------------------------------------------------------
 
-/** Resolve one exception inside a write; returns its resolution. */
+/**
+ * Why staff can't Invoice a held session now (D6): billing paused, or its state unknown — this one
+ * action fails CLOSED (a wrong guess would bill a paused academy's family). Null = go ahead.
+ */
+export function heldInvoiceRefusal(billing: boolean | null): Error | null {
+  if (billing === null)
+    return withCode(
+      APIError.unavailable(
+        "Couldn't check whether billing is paused for this academy; try again in a moment",
+      ),
+      "commerce_billing_state_unknown",
+    );
+  if (!billing)
+    return coded.failedPrecondition(
+      "commerce_billing_paused_invoice_later",
+      "Billing is paused for this academy: invoice held sessions once it resumes",
+    );
+  return null;
+}
+
+/** Resolve one exception inside a write; returns its resolution. `billing`: the academy's billing
+ * state read before the write (null = unknown). */
 async function resolveOne(
   tx: Tx,
   id: string,
   resolution: string,
   reason: string | undefined,
+  billing: boolean | null,
 ): Promise<EntitlementExceptionResolution> {
   const uuid = fromPublicId("entitlementException", id);
   const [row] = await tx.em.execute<ExceptionRow[]>(`${SELECT} AND id = ? FOR UPDATE`, [uuid]);
-  if (!row) throw APIError.notFound("exception not found");
+  if (!row) throw coded.notFound("commerce_exception_not_found", "exception not found");
   const blocker = exceptionResolutionBlocker(row.kind, row.status, resolution, reason);
-  if (blocker) throw APIError.failedPrecondition(blocker);
+  if (blocker) throw coded.failedPrecondition("commerce_exception_resolution_refused", blocker);
   const by = actorUserId(tx.actor);
-  if (!by) throw APIError.failedPrecondition("resolving needs a signed-in user");
+  if (!by)
+    throw coded.failedPrecondition(
+      "commerce_resolving_needs_signed_in_user",
+      "resolving needs a signed-in user",
+    );
   const r = resolution as EntitlementExceptionResolution;
   if (
     row.kind === "unresolved_reservation" &&
     row.booking_id &&
     (r === "release" || r === "forfeit")
   )
-    await settleUnresolvedReservation(tx, row.booking_id, r);
+    await settleUnresolvedReservation(tx, row.booking_id, r, { billing: billing ?? true });
+  // D6: a held pay-as-you-go session is invoiced (once) only while billing is not paused.
+  if (row.kind === "payg_held" && r === "invoice") {
+    const refusal = heldInvoiceRefusal(billing);
+    if (refusal) throw refusal;
+    if (!row.booking_id)
+      throw coded.failedPrecondition(
+        "commerce_held_session_no_longer_chargeable",
+        "This held item has no booking to invoice: waive it instead",
+      );
+    await invoiceHeldPayg(tx, row.booking_id);
+  }
   const now = tx.now.toISOString();
   await tx.em.execute(
     `UPDATE entitlement_exceptions SET status = 'resolved', resolution = ?, resolved_by = ?,
@@ -347,11 +420,12 @@ async function resolveOne(
       type: "entitlement_exception",
       id,
       athleteId: toPublicId("athlete", row.athlete_id),
-      eventId: toPublicId("event", row.session_id),
+      eventId: row.session_id ? toPublicId("event", row.session_id) : null,
     },
     changes: [
       { field: "status", before: "open", after: "resolved", class: "public" },
       { field: "resolution", after: r, class: "public" },
+      { field: "kind", after: row.kind, class: "public" },
     ],
     reason: reason!.trim(),
   });
@@ -360,7 +434,10 @@ async function resolveOne(
 
 export interface ResolveExceptionRequest extends Idem {
   id: string;
-  /** attendance_conflict: keep | corrected; unresolved_reservation: release | forfeit. */
+  /**
+   * attendance_conflict: keep | corrected; unresolved_reservation: release | forfeit;
+   * payg_held: invoice | waive (invoice only while billing is not paused); pack_reversed: keep.
+   */
   resolution: string;
   /** At least 5 characters; it goes to the audit log. */
   reason: string;
@@ -381,10 +458,11 @@ export const resolveEntitlementException = api(
     guard(async () => {
       const a = me();
       staff(a, "entitlements.adjust");
+      const billing = await billingState(a.tenantID);
       const resolution = await writeOp(
         userActor(a),
         { op: "resolveEntitlementException", key: req.idempotencyKey, request: req },
-        (tx) => resolveOne(tx, req.id, req.resolution, req.reason),
+        (tx) => resolveOne(tx, req.id, req.resolution, req.reason, billing),
       );
       return { id: req.id, resolution };
     }),
@@ -413,14 +491,21 @@ export const resolveEntitlementExceptions = api(
       staff(a, "entitlements.adjust");
       const ids = [...new Set(req.ids)];
       if (!ids.length || ids.length > MAX_BATCH)
-        throw APIError.invalidArgument(`Choose between 1 and ${MAX_BATCH} exceptions`);
+        throw coded.invalidArgument(
+          "commerce_choose_between_1_and_exceptions",
+          `Choose between 1 and ${MAX_BATCH} exceptions`,
+        );
+      const billing = await billingState(a.tenantID);
       const results = await writeOp(
         userActor(a),
         { op: "resolveEntitlementExceptions", key: req.idempotencyKey, request: req },
         async (tx) => {
           const out: { id: string; resolution: EntitlementExceptionResolution }[] = [];
           for (const id of ids)
-            out.push({ id, resolution: await resolveOne(tx, id, req.resolution, req.reason) });
+            out.push({
+              id,
+              resolution: await resolveOne(tx, id, req.resolution, req.reason, billing),
+            });
           return out;
         },
       );

@@ -1,4 +1,4 @@
-import { factsRoute } from "@/components/marketing/facts-route";
+import { factsRoute } from "@/components/land/routes/facts-route";
 
 const route = factsRoute();
 

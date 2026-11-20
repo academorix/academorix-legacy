@@ -1,0 +1,1125 @@
+// ─────────────────────── academy website, document v2 (plan sites-builder-2026-11-12) ───────────────────────
+//
+// The v2 site document adds stable ids, hide / spacing per section, an announcement bar, a header
+// and footer of their own, the site-only design, and the "from your academy" sections whose
+// content is read live (programmes, schedule, trials, fees, branches). Still typed fields in
+// allow-listed sections: never HTML, script, CSS or an embed.
+//
+// A v1 document is upgraded at read time (`upgradeSite`, pure); stored rows are never rewritten.
+// Two checks: `siteSafetyProblems` on every save (nothing unsafe is ever stored, half-typed work
+// is fine) and `siteV2Problems` before publish (complete). `publicSiteView` is the only shape that
+// leaves the API: the academy's choices of internal records (team, plan, branch ids) are removed.
+
+import {
+  SITE_EVENT_KINDS,
+  SITE_LIMITS,
+  SITE_LOCALES,
+  isSiteEventTime,
+  type SiteDocument,
+  type SiteEventItem,
+  type SiteFeatureItem,
+  type SiteLink,
+  type SiteLocale,
+  type SiteSeo,
+  type SiteText,
+} from "./site";
+
+// --- types ----------------------------------------------------------------------------------
+
+/** Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types. */
+export type SiteSpacing = "compact" | "regular" | "roomy";
+export type SitePreset = "bold" | "clean" | "night";
+export type SiteHeroBackground = "brand" | "pattern" | "plain";
+export type SiteHeroLayout = "start" | "center" | "split";
+export type SiteTone = "plain" | "dark" | "brand";
+export type SiteWeekStart = "sat" | "sun" | "mon";
+
+/** The site-only look (brand colours, logo and name are the academy's branding, never here). */
+export interface SiteDesign {
+  preset: SitePreset;
+  /** Light or dark: follow the visitor (`system`), or always one. */
+  mode: "system" | "light" | "dark";
+}
+
+export interface SiteAnnouncement {
+  text: SiteText;
+  link: SiteLink | null;
+  hidden?: boolean;
+}
+
+/**
+ * One record the academy chose to show in a live section, with the words the public sees. Nothing
+ * is public until chosen, one by one: there is no "all". The internal name of the record (a team,
+ * plan, branch or session title, written for staff) is never sent; `label` is. `ref` is internal
+ * and never leaves the API (`publicSiteView`); the public sees an opaque per-site key instead.
+ */
+export interface SiteChoice {
+  /** `tea_…` (programmes, schedule), `evt_…` (trials), `pln_…` (fees), `scp_…` (branches). */
+  ref: string;
+  /** The public name, per language. */
+  label: SiteText;
+  /** Programmes and fees: the academy's own line. */
+  description?: SiteText;
+  /** Trials: where, in the academy's words. */
+  place?: SiteText;
+  /** Branches: the public address, in the academy's words. */
+  address?: SiteText;
+}
+
+interface SectionBase {
+  /** Stable within the document: `[a-z0-9_-]`, 2–24 characters. */
+  id: string;
+  hidden?: boolean;
+  spacing?: SiteSpacing;
+  /** An in-page anchor (`/#programmes`): lowercase words and hyphens. */
+  anchor?: string | null;
+}
+
+export interface SiteHeroSectionV2 extends SectionBase {
+  kind: "hero";
+  eyebrow?: SiteText;
+  title: SiteText;
+  subtitle?: SiteText;
+  background?: SiteHeroBackground;
+  layout?: SiteHeroLayout;
+  cta?: SiteLink | null;
+  secondary?: SiteLink | null;
+}
+
+export interface SiteTextSectionV2 extends SectionBase {
+  kind: "text";
+  title?: SiteText;
+  body: SiteText;
+}
+
+export interface SiteFeaturesSectionV2 extends SectionBase {
+  kind: "features";
+  title?: SiteText;
+  intro?: SiteText;
+  items: SiteFeatureItem[];
+  tone?: SiteTone;
+}
+
+export interface SiteNumberItem {
+  /** What the academy states ("1:10", "2", "300+"): its own words, never a live count. */
+  value: SiteText;
+  label: SiteText;
+}
+
+export interface SiteNumbersSection extends SectionBase {
+  kind: "numbers";
+  items: SiteNumberItem[];
+}
+
+export interface SiteFaqItem {
+  question: SiteText;
+  answer: SiteText;
+}
+
+export interface SiteFaqSection extends SectionBase {
+  kind: "faq";
+  title?: SiteText;
+  items: SiteFaqItem[];
+}
+
+export interface SiteCtaSectionV2 extends SectionBase {
+  kind: "cta";
+  title: SiteText;
+  body?: SiteText;
+  link: SiteLink;
+  secondary?: SiteLink | null;
+  tone?: SiteTone;
+}
+
+/** v1's contact section (`SiteContactSection`) with the common section fields. */
+export interface SiteContactSectionV2 extends SectionBase {
+  kind: "contact";
+  title?: SiteText;
+  email?: string | null;
+  phone?: string | null;
+  address?: SiteText;
+  city?: SiteText;
+  region?: SiteText;
+  postalCode?: string | null;
+  country?: string | null;
+  social?: string[];
+}
+
+/** v1's typed events section (`SiteEventsSection`) with the common section fields. */
+export interface SiteEventsSectionV2 extends SectionBase {
+  kind: "events";
+  title?: SiteText;
+  items: SiteEventItem[];
+}
+
+/** A programmes section as the public sees it (the academy's choice of teams removed). */
+export interface PublicProgrammesSection extends SectionBase {
+  kind: "programmes";
+  title?: SiteText;
+  intro?: SiteText;
+  /** Show each programme's fee (the saver must be allowed to read plans). */
+  showFee?: boolean;
+  /** Where "Register" goes (a page, https://); none = no button. */
+  register?: SiteLink | null;
+}
+
+export interface SiteProgrammesSection extends PublicProgrammesSection {
+  items: SiteChoice[];
+}
+
+export interface PublicScheduleSection extends SectionBase {
+  kind: "schedule";
+  title?: SiteText;
+  weekStart?: SiteWeekStart;
+}
+
+export interface SiteScheduleSection extends PublicScheduleSection {
+  items: SiteChoice[];
+}
+
+export interface PublicTrialsSection extends SectionBase {
+  kind: "trials";
+  title?: SiteText;
+  /** Where "Book a place" goes (a page, https://); none = no button. */
+  booking?: SiteLink | null;
+}
+
+export interface SiteTrialsSection extends PublicTrialsSection {
+  items: SiteChoice[];
+}
+
+export interface PublicFeesSection extends SectionBase {
+  kind: "fees";
+  title?: SiteText;
+  /** The academy's own note ("Prices exclude VAT"). */
+  note?: SiteText;
+}
+
+export interface SiteFeesSection extends PublicFeesSection {
+  items: SiteChoice[];
+}
+
+export interface PublicBranchesSection extends SectionBase {
+  kind: "branches";
+  title?: SiteText;
+}
+
+export interface SiteBranchesSection extends PublicBranchesSection {
+  items: SiteChoice[];
+}
+
+export type SiteSectionV2 =
+  | SiteHeroSectionV2
+  | SiteTextSectionV2
+  | SiteFeaturesSectionV2
+  | SiteNumbersSection
+  | SiteFaqSection
+  | SiteCtaSectionV2
+  | SiteContactSectionV2
+  | SiteEventsSectionV2
+  | SiteProgrammesSection
+  | SiteScheduleSection
+  | SiteTrialsSection
+  | SiteFeesSection
+  | SiteBranchesSection;
+
+export type SiteSectionKindV2 = SiteSectionV2["kind"];
+export const SITE_V2_SECTION_KINDS = [
+  "hero",
+  "text",
+  "features",
+  "numbers",
+  "faq",
+  "cta",
+  "contact",
+  "events",
+  "programmes",
+  "schedule",
+  "trials",
+  "fees",
+  "branches",
+] as const satisfies readonly SiteSectionKindV2[];
+
+/** The sections whose content is read from the academy's records at render time. */
+export type SiteLiveKind = "programmes" | "schedule" | "trials" | "fees" | "branches";
+export const SITE_LIVE_KINDS = [
+  "programmes",
+  "schedule",
+  "trials",
+  "fees",
+  "branches",
+] as const satisfies readonly SiteLiveKind[];
+
+export interface SitePageV2 {
+  id: string;
+  path: string;
+  title: SiteText;
+  hidden?: boolean;
+  sections: SiteSectionV2[];
+  seo?: SiteSeo;
+}
+
+export interface SiteDocumentV2 {
+  schema: 2;
+  defaultLocale: SiteLocale;
+  /** The languages the site is published in; includes `defaultLocale`. */
+  locales: SiteLocale[];
+  design: SiteDesign;
+  announcement: SiteAnnouncement | null;
+  header: { links: SiteLink[]; button: SiteLink | null };
+  footer: { links: SiteLink[]; tagline?: SiteText };
+  pages: SitePageV2[];
+  seo: SiteSeo;
+}
+
+export const SITE_V2_LIMITS = {
+  ...SITE_LIMITS,
+  numberItems: 4,
+  numberValue: 12,
+  faqItems: 20,
+  eyebrow: 80,
+  announcement: 120,
+  choices: 24,
+  /** The whole document as JSON, in bytes (UTF-8). */
+  documentBytes: 256 * 1024,
+  id: 24,
+} as const;
+
+// --- the public live payload (GET /sites/data) -----------------------------------------------
+
+/** Spelled out: Encore's schema parser reads wire types. */
+export type SiteAvailability = "open" | "few" | "full";
+export type SiteCadence = "monthly" | "termly" | "annual";
+
+/**
+ * Groups smaller than this are never shown (no schedule, no availability): with a handful of
+ * places, "Full" → "Places available" says which child left.
+ */
+export const SITE_GROUP_FLOOR = 6;
+
+/** A wall-clock weekly slot: 0 = Sunday … 6 = Saturday; times `HH:mm` in the academy's zone. */
+export interface SiteWeeklySlot {
+  weekday: number;
+  start: string;
+  end: string;
+}
+
+export interface SitePrice {
+  /** Integer minor units, never a float. */
+  amountMinor: number;
+  /** ISO 4217, uppercase. */
+  currency: string;
+}
+
+/** The fee of a programme or a plan: a price per period. */
+export interface SiteLiveFee {
+  amountMinor: number;
+  currency: string;
+  /** Null when the period isn't known. */
+  cadence: SiteCadence | null;
+}
+
+/**
+ * One chosen record in the public live payload. `key` is an opaque per-site key (works nowhere
+ * else); the words are the academy's own from the published document; the rest are numbers,
+ * times, prices and enums read from the owning service. Never a name, title or venue written in
+ * tenancy, scheduling or commerce.
+ */
+export interface SiteLiveItem {
+  key: string;
+  label: SiteText;
+  description: SiteText | null;
+  place: SiteText | null;
+  address: SiteText | null;
+  /** Programmes. */
+  minAge?: number | null;
+  maxAge?: number | null;
+  /** Programmes, schedule. */
+  slots?: SiteWeeklySlot[];
+  /** Programmes (when shown), fees. */
+  fee?: SiteLiveFee | null;
+  /** Programmes: only for groups of at least `SITE_GROUP_FLOOR`. */
+  availability?: SiteAvailability | null;
+  /** Trials: venue wall-clock times `YYYY-MM-DDTHH:mm` in `timeZone`. */
+  startsAt?: string;
+  endsAt?: string;
+  /** Trials: true = can be booked now (never a count). */
+  bookable?: boolean;
+  /** Branches: sport keys. */
+  sports?: string[];
+  /** Branches: rounded to 4 decimal places, or null. */
+  location?: { lat: number; lng: number } | null;
+}
+
+export interface SiteLiveSection {
+  /** The section's id in the published document. */
+  sectionId: string;
+  kind: SiteLiveKind;
+  items: SiteLiveItem[];
+}
+
+export interface SiteLiveData {
+  /** IANA zone the times are in. */
+  timeZone: string;
+  sections: SiteLiveSection[];
+}
+
+// --- upgrade ----------------------------------------------------------------------------------
+
+export const isSiteV2 = (
+  d: SiteDocument | SiteDocumentV2 | null | undefined,
+): d is SiteDocumentV2 => !!d && (d as { schema?: unknown }).schema === 2;
+
+/** The languages a v1 page has a title in (= apps/sites `pageLocales`), default first. */
+function v1Locales(doc: SiteDocument): SiteLocale[] {
+  const seen = new Set<SiteLocale>([doc.defaultLocale]);
+  for (const p of doc.pages ?? [])
+    for (const l of SITE_LOCALES) if (p.title?.[l]?.trim()) seen.add(l);
+  return [...seen];
+}
+
+/**
+ * Any document as v2 (pure, total, deterministic). A v2 document is returned as is; a v1 one maps
+ * one to one: menus become the header / footer links, pages and sections get positional ids, the
+ * look is the "clean" preset following the visitor's light or dark setting, and nothing is
+ * invented (no announcement, no header button, no tagline).
+ */
+export function upgradeSite(doc: SiteDocument | SiteDocumentV2): SiteDocumentV2 {
+  if (isSiteV2(doc)) return doc;
+  return {
+    schema: 2,
+    defaultLocale: doc.defaultLocale,
+    locales: v1Locales(doc),
+    design: { preset: "clean", mode: "system" },
+    announcement: null,
+    header: { links: doc.menus?.header ?? [], button: null },
+    footer: { links: doc.menus?.footer ?? [] },
+    pages: (doc.pages ?? []).map((p, i) => ({
+      id: `p${i}`,
+      path: p.path,
+      title: p.title,
+      ...(p.seo ? { seo: p.seo } : {}),
+      sections: (p.sections ?? []).map((s, j) => ({ ...s, id: `p${i}s${j}` }) as SiteSectionV2),
+    })),
+    seo: doc.seo ?? {},
+  };
+}
+
+// --- checks -----------------------------------------------------------------------------------
+
+// = site.ts (kept in step by the tests there and here)
+const PATH = /^\/(?:[a-z0-9]+(?:-[a-z0-9]+)*(?:\/[a-z0-9]+(?:-[a-z0-9]+)*)*)?$/;
+const HTTPS = /^https:\/\/[^\s<>"']+$/;
+const EXTERNAL = /^(https:\/\/[^\s<>"']+|mailto:[^\s<>"']+|tel:\+?[0-9 ()-]{3,20})$/i;
+const ID = /^[a-z0-9_-]{2,24}$/;
+const ANCHOR = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+/** The record each live section chooses from, as the services spell their public ids. */
+const REF: Record<SiteLiveKind, RegExp> = {
+  programmes: /^tea_[A-Za-z0-9]{6,40}$/,
+  schedule: /^tea_[A-Za-z0-9]{6,40}$/,
+  trials: /^evt_[A-Za-z0-9]{6,40}$/,
+  fees: /^pln_[A-Za-z0-9]{6,40}$/,
+  branches: /^scp_[A-Za-z0-9]{6,40}$/,
+};
+/**
+ * Never in a public link: an id that opens something elsewhere (`/people/public/:tenantId/…`
+ * would hand out the tenant id, review F12), whatever the scheme.
+ */
+const INTERNAL_IN_LINK =
+  /(?:^|[^a-z0-9])(?:ten|ath|per|usr|fil|gdn|stf|tea|scp|pln|evt)_[A-Za-z0-9]/i;
+const PEOPLE_PUBLIC = /\/people\/public\//i;
+
+const has = (t: SiteText | undefined, l: SiteLocale) => !!t?.[l]?.trim();
+
+/**
+ * Problems with a v2 document. `complete: false` is the save check: only what could make a page
+ * unsafe or malformed (types, limits, link schemes, ids). `complete: true` adds what publishing
+ * needs (required text in the default language, a home page, links to pages that exist, live
+ * sections with something chosen). Empty = fine. Messages name where, for the editor.
+ */
+export function siteV2Problems(doc: SiteDocumentV2, opts: { complete: boolean }): string[] {
+  const out: string[] = [];
+  const full = opts.complete;
+  if (!doc || typeof doc !== "object" || doc.schema !== 2) return ["schema: must be 2"];
+  const d = doc.defaultLocale;
+  if (!(SITE_LOCALES as readonly string[]).includes(d))
+    return [`language ${String(d)} is not available`];
+  const pages = Array.isArray(doc.pages) ? doc.pages : [];
+  const paths = new Set(pages.map((p) => p?.path));
+
+  const text = (where: string, t: SiteText | undefined, max: number, required: boolean) => {
+    if (t === undefined || t === null) {
+      if (required && full) out.push(`${where}: write it`);
+      return;
+    }
+    if (typeof t !== "object" || Array.isArray(t)) {
+      out.push(`${where}: must be text per language`);
+      return;
+    }
+    for (const [lang, v] of Object.entries(t)) {
+      if (!(SITE_LOCALES as readonly string[]).includes(lang))
+        out.push(`${where}: language ${lang} is not available`);
+      else if (typeof v !== "string") out.push(`${where}: ${lang} must be text`);
+      else if (v.length > max) out.push(`${where}: longer than ${max} characters`);
+    }
+    if (required && full && !has(t, d)) out.push(`${where}: write it in ${d}`);
+  };
+
+  const href = (where: string, h: unknown, rule: { external: RegExp; page: boolean }) => {
+    if (typeof h !== "string" || h.length === 0) {
+      out.push(`${where}: add a link`);
+      return;
+    }
+    if (h.length > SITE_LIMITS.url) out.push(`${where}: link is too long`);
+    else if (INTERNAL_IN_LINK.test(h) || PEOPLE_PUBLIC.test(h))
+      out.push(`${where}: this link can't be on a public page`);
+    else if (h.startsWith("/")) {
+      const [path, anchor] = h.split("#", 2) as [string, string | undefined];
+      if (!rule.page || !PATH.test(path) || (anchor !== undefined && !ANCHOR.test(anchor)))
+        out.push(`${where}: link must look like /programs`);
+      else if (full && !paths.has(path)) out.push(`${where}: no page at ${path}`);
+    } else if (!rule.external.test(h))
+      out.push(`${where}: link must be a page, https://, mailto: or tel:`);
+  };
+
+  const link = (where: string, l: SiteLink | null | undefined, required: boolean) => {
+    if (l === null || l === undefined) {
+      if (required) out.push(`${where}: add a link`);
+      return;
+    }
+    if (typeof l !== "object") {
+      out.push(`${where}: add a link`);
+      return;
+    }
+    text(`${where}.label`, l.label, SITE_LIMITS.label, true);
+    href(where, l.href, { external: EXTERNAL, page: true });
+  };
+
+  const list = <T>(where: string, v: T[] | undefined, max: number, required: boolean): T[] => {
+    if (v === undefined) {
+      if (required && full) out.push(`${where}: add an item`);
+      return [];
+    }
+    if (!Array.isArray(v)) {
+      out.push(`${where}: must be a list`);
+      return [];
+    }
+    if (v.length > max) out.push(`${where}: at most ${max}`);
+    if (required && full && v.length === 0) out.push(`${where}: add an item`);
+    return v.slice(0, max);
+  };
+
+  const oneOf = (where: string, v: unknown, allowed: readonly unknown[]) => {
+    if (v !== undefined && v !== null && !allowed.includes(v))
+      out.push(`${where}: choose one of ${allowed.join(", ")}`);
+  };
+
+  const choices = (where: string, kind: SiteLiveKind, items: SiteChoice[] | undefined) => {
+    const refs = new Set<string>();
+    for (const [k, c] of list(`${where}.items`, items, SITE_V2_LIMITS.choices, true).entries()) {
+      const at = `${where}.items[${k}]`;
+      if (!c || typeof c !== "object") {
+        out.push(`${at}: not a choice`);
+        continue;
+      }
+      if (typeof c.ref !== "string" || !REF[kind].test(c.ref)) out.push(`${at}: not a record`);
+      else if (refs.has(c.ref)) out.push(`${at}: chosen twice`);
+      else refs.add(c.ref);
+      text(`${at}.label`, c.label, SITE_LIMITS.title, true);
+      text(`${at}.description`, c.description, SITE_LIMITS.title * 3, false);
+      text(`${at}.place`, c.place, SITE_LIMITS.title, false);
+      text(`${at}.address`, c.address, SITE_LIMITS.title * 2, false);
+    }
+  };
+
+  const seo = (where: string, s: SiteSeo | undefined) => {
+    if (!s) return;
+    text(`${where}.title`, s.title, SITE_LIMITS.title, false);
+    text(`${where}.description`, s.description, SITE_LIMITS.seoDescription, false);
+    if (
+      s.ogImage &&
+      (typeof s.ogImage !== "string" ||
+        !HTTPS.test(s.ogImage) ||
+        s.ogImage.length > SITE_LIMITS.url)
+    )
+      out.push(`${where}.ogImage: must be an https:// image address`);
+    if (s.noIndex !== undefined && typeof s.noIndex !== "boolean")
+      out.push(`${where}.noIndex: must be yes or no`);
+  };
+
+  // size: everything after this walks the document, so refuse a huge one first
+  let bytes = 0;
+  try {
+    bytes = new TextEncoder().encode(JSON.stringify(doc)).length;
+  } catch {
+    return ["document: not JSON"];
+  }
+  if (bytes > SITE_V2_LIMITS.documentBytes)
+    return [`document: larger than ${SITE_V2_LIMITS.documentBytes / 1024} KB`];
+
+  // site
+  const locales = list("locales", doc.locales, SITE_LOCALES.length, false);
+  for (const l of locales)
+    if (!(SITE_LOCALES as readonly string[]).includes(l))
+      out.push(`locales: ${String(l)} is not available`);
+  if (!locales.includes(d)) out.push(`locales: must include ${d}`);
+  if (!doc.design || typeof doc.design !== "object") out.push("design: missing");
+  else {
+    oneOf("design.preset", doc.design.preset, ["bold", "clean", "night"]);
+    oneOf("design.mode", doc.design.mode, ["system", "light", "dark"]);
+  }
+  if (doc.announcement) {
+    text("announcement.text", doc.announcement.text, SITE_V2_LIMITS.announcement, true);
+    link("announcement.link", doc.announcement.link, false);
+  }
+  for (const [i, l] of list(
+    "header.links",
+    doc.header?.links,
+    SITE_LIMITS.menuLinks,
+    false,
+  ).entries())
+    link(`header.links[${i}]`, l, true);
+  link("header.button", doc.header?.button, false);
+  for (const [i, l] of list(
+    "footer.links",
+    doc.footer?.links,
+    SITE_LIMITS.menuLinks,
+    false,
+  ).entries())
+    link(`footer.links[${i}]`, l, true);
+  text("footer.tagline", doc.footer?.tagline, SITE_LIMITS.title, false);
+  seo("seo", doc.seo);
+
+  // pages
+  if (pages.length === 0) out.push("pages: add a home page");
+  if (pages.length > SITE_LIMITS.pages) out.push(`pages: at most ${SITE_LIMITS.pages} pages`);
+  if (full && pages.length && !paths.has("/")) out.push("pages: add a home page (/)");
+  const ids = new Set<string>();
+  const id = (where: string, v: unknown) => {
+    if (typeof v !== "string" || !ID.test(v)) out.push(`${where}.id: not a valid id`);
+    else if (ids.has(v)) out.push(`${where}.id: ${v} is used twice`);
+    else ids.add(v);
+  };
+  const seenPaths = new Set<string>();
+  for (const [i, page] of pages.slice(0, SITE_LIMITS.pages).entries()) {
+    const where = `pages[${i}]`;
+    if (!page || typeof page !== "object") {
+      out.push(`${where}: not a page`);
+      continue;
+    }
+    id(where, page.id);
+    if (typeof page.path !== "string" || !PATH.test(page.path))
+      out.push(`${where}: path must look like /programs`);
+    else if (seenPaths.has(page.path)) out.push(`${where}: ${page.path} is used twice`);
+    else seenPaths.add(page.path);
+    text(`${where}.title`, page.title, SITE_LIMITS.title, true);
+    seo(`${where}.seo`, page.seo);
+    for (const [j, s] of list(
+      `${where}.sections`,
+      page.sections,
+      SITE_LIMITS.sectionsPerPage,
+      false,
+    ).entries())
+      section(`${where}.sections[${j}]`, s);
+  }
+  return out;
+
+  function section(where: string, s: SiteSectionV2) {
+    if (!s || typeof s !== "object") {
+      out.push(`${where}: not a section`);
+      return;
+    }
+    id(where, s.id);
+    oneOf(`${where}.spacing`, s.spacing, ["compact", "regular", "roomy"]);
+    if (
+      s.anchor !== undefined &&
+      s.anchor !== null &&
+      (typeof s.anchor !== "string" || !ANCHOR.test(s.anchor) || s.anchor.length > 40)
+    )
+      out.push(`${where}.anchor: lowercase words and hyphens only`);
+    if (s.hidden !== undefined && typeof s.hidden !== "boolean")
+      out.push(`${where}.hidden: must be yes or no`);
+    switch (s.kind) {
+      case "hero":
+        text(`${where}.eyebrow`, s.eyebrow, SITE_V2_LIMITS.eyebrow, false);
+        text(`${where}.title`, s.title, SITE_LIMITS.title, true);
+        text(`${where}.subtitle`, s.subtitle, SITE_LIMITS.title * 2, false);
+        oneOf(`${where}.background`, s.background, ["brand", "pattern", "plain"]);
+        oneOf(`${where}.layout`, s.layout, ["start", "center", "split"]);
+        link(`${where}.cta`, s.cta, false);
+        link(`${where}.secondary`, s.secondary, false);
+        return;
+      case "text":
+        text(`${where}.title`, s.title, SITE_LIMITS.title, false);
+        text(`${where}.body`, s.body, SITE_LIMITS.body, true);
+        return;
+      case "features":
+        text(`${where}.title`, s.title, SITE_LIMITS.title, false);
+        text(`${where}.intro`, s.intro, SITE_LIMITS.title * 2, false);
+        oneOf(`${where}.tone`, s.tone, ["plain", "dark", "brand"]);
+        for (const [k, it] of list(
+          `${where}.items`,
+          s.items,
+          SITE_LIMITS.featureItems,
+          true,
+        ).entries()) {
+          text(`${where}.items[${k}].title`, it?.title, SITE_LIMITS.title, true);
+          text(`${where}.items[${k}].body`, it?.body, SITE_LIMITS.body / 4, false);
+        }
+        return;
+      case "numbers":
+        for (const [k, it] of list(
+          `${where}.items`,
+          s.items,
+          SITE_V2_LIMITS.numberItems,
+          true,
+        ).entries()) {
+          text(`${where}.items[${k}].value`, it?.value, SITE_V2_LIMITS.numberValue, true);
+          text(`${where}.items[${k}].label`, it?.label, SITE_LIMITS.label * 2, true);
+        }
+        return;
+      case "faq":
+        text(`${where}.title`, s.title, SITE_LIMITS.title, false);
+        for (const [k, it] of list(
+          `${where}.items`,
+          s.items,
+          SITE_V2_LIMITS.faqItems,
+          true,
+        ).entries()) {
+          text(`${where}.items[${k}].question`, it?.question, SITE_LIMITS.title * 2, true);
+          text(`${where}.items[${k}].answer`, it?.answer, SITE_LIMITS.body / 2, true);
+        }
+        return;
+      case "cta":
+        text(`${where}.title`, s.title, SITE_LIMITS.title, true);
+        text(`${where}.body`, s.body, SITE_LIMITS.title * 2, false);
+        oneOf(`${where}.tone`, s.tone, ["plain", "dark", "brand"]);
+        link(`${where}.link`, s.link, true);
+        link(`${where}.secondary`, s.secondary, false);
+        return;
+      case "contact":
+        text(`${where}.title`, s.title, SITE_LIMITS.title, false);
+        text(`${where}.address`, s.address, SITE_LIMITS.title * 2, false);
+        text(`${where}.city`, s.city, SITE_LIMITS.title, false);
+        text(`${where}.region`, s.region, SITE_LIMITS.title, false);
+        if (
+          s.email &&
+          (typeof s.email !== "string" || !/^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']+$/.test(s.email))
+        )
+          out.push(`${where}.email: not an email address`);
+        if (s.phone && (typeof s.phone !== "string" || !/^\+?[0-9 ()-]{3,20}$/.test(s.phone)))
+          out.push(`${where}.phone: not a phone number`);
+        if (
+          s.postalCode &&
+          (typeof s.postalCode !== "string" || !/^[A-Za-z0-9 -]{2,12}$/.test(s.postalCode))
+        )
+          out.push(`${where}.postalCode: not a postal code`);
+        if (s.country && (typeof s.country !== "string" || !/^[A-Z]{2}$/.test(s.country)))
+          out.push(`${where}.country: use the two-letter country code, like AE`);
+        for (const [k, u] of list(
+          `${where}.social`,
+          s.social,
+          SITE_LIMITS.socialLinks,
+          false,
+        ).entries())
+          if (typeof u !== "string" || !HTTPS.test(u) || u.length > SITE_LIMITS.url)
+            out.push(`${where}.social[${k}]: must be an https:// address`);
+        if (full && !s.email && !s.phone && !s.address)
+          out.push(`${where}: add an email, phone or address`);
+        return;
+      case "events":
+        text(`${where}.title`, s.title, SITE_LIMITS.title, false);
+        for (const [k, e] of list(
+          `${where}.items`,
+          s.items,
+          SITE_LIMITS.eventItems,
+          true,
+        ).entries())
+          event(`${where}.items[${k}]`, e);
+        return;
+      case "programmes":
+        text(`${where}.title`, s.title, SITE_LIMITS.title, false);
+        text(`${where}.intro`, s.intro, SITE_LIMITS.title * 2, false);
+        choices(where, "programmes", s.items);
+        if (s.showFee !== undefined && typeof s.showFee !== "boolean")
+          out.push(`${where}.showFee: must be yes or no`);
+        link(`${where}.register`, s.register, false);
+        return;
+      case "schedule":
+        text(`${where}.title`, s.title, SITE_LIMITS.title, false);
+        choices(where, "schedule", s.items);
+        oneOf(`${where}.weekStart`, s.weekStart, ["sat", "sun", "mon"]);
+        return;
+      case "trials":
+        text(`${where}.title`, s.title, SITE_LIMITS.title, false);
+        choices(where, "trials", s.items);
+        link(`${where}.booking`, s.booking, false);
+        return;
+      case "fees":
+        text(`${where}.title`, s.title, SITE_LIMITS.title, false);
+        text(`${where}.note`, s.note, SITE_LIMITS.title * 2, false);
+        choices(where, "fees", s.items);
+        return;
+      case "branches":
+        text(`${where}.title`, s.title, SITE_LIMITS.title, false);
+        choices(where, "branches", s.items);
+        return;
+      default:
+        out.push(`${where}: unknown section ${String((s as { kind?: unknown }).kind)}`);
+    }
+  }
+
+  function event(where: string, e: SiteEventItem | undefined) {
+    if (!e || typeof e !== "object") {
+      out.push(`${where}: add an event`);
+      return;
+    }
+    if (!(SITE_EVENT_KINDS as readonly string[]).includes(e.type))
+      out.push(`${where}.type: choose session, camp or trial`);
+    text(`${where}.title`, e.title, SITE_LIMITS.title, true);
+    text(`${where}.description`, e.description, SITE_LIMITS.body / 4, false);
+    text(`${where}.venue`, e.venue, SITE_LIMITS.title, true);
+    text(`${where}.address`, e.address, SITE_LIMITS.title * 2, true);
+    text(`${where}.city`, e.city, SITE_LIMITS.title, false);
+    if (e.country && (typeof e.country !== "string" || !/^[A-Z]{2}$/.test(e.country)))
+      out.push(`${where}.country: use the two-letter country code, like AE`);
+    const start = isSiteEventTime(e.startsAt);
+    const end = isSiteEventTime(e.endsAt);
+    if (!start || !end) out.push(`${where}: choose when it starts and ends`);
+    else if (e.endsAt < e.startsAt) out.push(`${where}.endsAt: must not be before the start`);
+    if (e.price) {
+      if (!Number.isInteger(e.price.amountMinor) || e.price.amountMinor < 0)
+        out.push(`${where}.price: must be a whole number of minor units, 0 or more`);
+      if (typeof e.price.currency !== "string" || !/^[A-Z]{3}$/.test(e.price.currency))
+        out.push(`${where}.price: use the three-letter currency code, like AED`);
+    }
+    if (e.bookingUrl) href(`${where}.bookingUrl`, e.bookingUrl, { external: HTTPS, page: true });
+  }
+}
+
+/** The save check: nothing unsafe or malformed (half-typed work is fine). */
+export const siteSafetyProblems = (doc: SiteDocumentV2): string[] =>
+  siteV2Problems(doc, { complete: false });
+
+/** The publish check: safe and complete. */
+export const sitePublishProblems = (doc: SiteDocumentV2): string[] =>
+  siteV2Problems(doc, { complete: true });
+
+// --- public projection -------------------------------------------------------------------------
+
+/** A live section as the public sees it: the academy's choice of records removed. */
+export type PublicSiteSection =
+  | SiteHeroSectionV2
+  | SiteTextSectionV2
+  | SiteFeaturesSectionV2
+  | SiteNumbersSection
+  | SiteFaqSection
+  | SiteCtaSectionV2
+  | SiteContactSectionV2
+  | SiteEventsSectionV2
+  | PublicProgrammesSection
+  | PublicScheduleSection
+  | PublicTrialsSection
+  | PublicFeesSection
+  | PublicBranchesSection;
+
+export interface PublicSitePage {
+  id: string;
+  path: string;
+  title: SiteText;
+  sections: PublicSiteSection[];
+  seo?: SiteSeo;
+}
+
+/** What leaves the API for a v2 site: `publicSiteView`. */
+export interface PublicSiteDocument {
+  schema: 2;
+  defaultLocale: SiteLocale;
+  locales: SiteLocale[];
+  design: SiteDesign;
+  announcement: SiteAnnouncement | null;
+  header: { links: SiteLink[]; button: SiteLink | null };
+  footer: { links: SiteLink[]; tagline?: SiteText };
+  pages: PublicSitePage[];
+  seo: SiteSeo;
+}
+
+const COMMON = ["id", "kind", "spacing", "anchor"] as const;
+
+/** Per kind, the only keys that may leave the API (a whitelist: unknown stored keys never do). */
+const PUBLIC_KEYS: Record<SiteSectionKindV2, readonly string[]> = {
+  hero: [...COMMON, "eyebrow", "title", "subtitle", "background", "layout", "cta", "secondary"],
+  text: [...COMMON, "title", "body"],
+  features: [...COMMON, "title", "intro", "items", "tone"],
+  numbers: [...COMMON, "items"],
+  faq: [...COMMON, "title", "items"],
+  cta: [...COMMON, "title", "body", "link", "secondary", "tone"],
+  contact: [
+    ...COMMON,
+    "title",
+    "email",
+    "phone",
+    "address",
+    "city",
+    "region",
+    "postalCode",
+    "country",
+    "social",
+  ],
+  events: [...COMMON, "title", "items"],
+  programmes: [...COMMON, "title", "intro", "showFee", "register"],
+  schedule: [...COMMON, "title", "weekStart"],
+  trials: [...COMMON, "title", "booking"],
+  fees: [...COMMON, "title", "note"],
+  branches: [...COMMON, "title"],
+};
+
+/** Nested objects get the same treatment: a link, a list item, an event. */
+const LINK_KEYS = ["label", "href"] as const;
+const LINK_FIELDS = new Set(["cta", "secondary", "link", "register", "booking"]);
+const ITEM_KEYS: Partial<Record<SiteSectionKindV2, readonly string[]>> = {
+  features: ["title", "body"],
+  numbers: ["value", "label"],
+  faq: ["question", "answer"],
+  events: [
+    "type",
+    "title",
+    "description",
+    "startsAt",
+    "endsAt",
+    "cancelled",
+    "venue",
+    "address",
+    "city",
+    "country",
+    "price",
+    "bookingUrl",
+  ],
+};
+
+const cleanLink = (l: SiteLink | null | undefined): SiteLink | null =>
+  l && typeof l === "object" ? only(l, LINK_KEYS) : null;
+
+function cleanSection(s: SiteSectionV2): PublicSiteSection {
+  const out = only(s, PUBLIC_KEYS[s.kind]) as unknown as Record<string, unknown>;
+  for (const k of Object.keys(out)) if (LINK_FIELDS.has(k)) out[k] = cleanLink(out[k] as SiteLink);
+  const itemKeys = ITEM_KEYS[s.kind];
+  if (itemKeys && Array.isArray(out.items))
+    out.items = (out.items as object[]).map((it) => {
+      const item = only(it, itemKeys) as Record<string, unknown>;
+      if (item.price && typeof item.price === "object")
+        item.price = only(item.price as object, ["amountMinor", "currency"]);
+      return item;
+    });
+  return out as unknown as PublicSiteSection;
+}
+
+function only<T extends object>(o: T, keys: readonly string[]): T {
+  const out: Record<string, unknown> = {};
+  for (const k of keys)
+    if ((o as Record<string, unknown>)[k] !== undefined) out[k] = (o as Record<string, unknown>)[k];
+  return out as T;
+}
+
+/**
+ * The document as it may leave the API: hidden pages and sections dropped, a hidden announcement
+ * dropped, and only whitelisted keys kept, so every choice of an internal record (`items` of the
+ * live sections, refs and labels) and anything unknown in the stored JSON stays behind.
+ * The live content of those sections comes from `GET /sites/data`. Unknown section kinds are
+ * dropped (never guessed).
+ */
+export function publicSiteView(doc: SiteDocumentV2): PublicSiteDocument {
+  const a = doc.announcement;
+  return {
+    schema: 2,
+    defaultLocale: doc.defaultLocale,
+    locales: doc.locales,
+    design: { preset: doc.design.preset, mode: doc.design.mode },
+    announcement: a && !a.hidden ? { text: a.text, link: cleanLink(a.link) } : null,
+    header: {
+      links: doc.header.links.map((l) => cleanLink(l)!),
+      button: cleanLink(doc.header.button),
+    },
+    footer: {
+      links: doc.footer.links.map((l) => cleanLink(l)!),
+      ...(doc.footer.tagline ? { tagline: doc.footer.tagline } : {}),
+    },
+    pages: doc.pages
+      .filter((p) => !p.hidden)
+      .map((p) => ({
+        ...only(p, ["id", "path", "title"]),
+        // The page's search fields by name, as the site-level seo: an unknown stored key never
+        // reaches the public view (review L4).
+        ...(p.seo ? { seo: only(p.seo, ["title", "description", "ogImage", "noIndex"]) } : {}),
+        sections: p.sections.flatMap((s) =>
+          !s.hidden && PUBLIC_KEYS[s.kind] ? [cleanSection(s)] : [],
+        ),
+      })),
+    seo: only(doc.seo ?? {}, ["title", "description", "ogImage", "noIndex"]),
+  };
+}
+
+// --- what a publish changes (the Publish dialog's summary) --------------------------------------
+
+/** The site-wide parts of a document, in the order the Publish dialog lists them. */
+export type SiteSettingKey =
+  | "defaultLocale"
+  | "locales"
+  | "design"
+  | "announcement"
+  | "header"
+  | "footer"
+  | "seo";
+export const SITE_SETTING_KEYS = [
+  "defaultLocale",
+  "locales",
+  "design",
+  "announcement",
+  "header",
+  "footer",
+  "seo",
+] as const satisfies readonly SiteSettingKey[];
+
+export interface SiteChangeList {
+  added: string[];
+  removed: string[];
+  changed: string[];
+}
+
+/** Pages and sections by id; settings by name. Empty lists = nothing changed there. */
+export interface SiteChanges {
+  pages: SiteChangeList;
+  sections: SiteChangeList;
+  settings: SiteSettingKey[];
+}
+
+/**
+ * The same JSON whatever order the keys were written in, with `undefined` members dropped (the
+ * editor rebuilds objects as it edits, so key order says nothing about content).
+ */
+function canonical(v: unknown): string {
+  if (v === null || typeof v !== "object") return JSON.stringify(v) ?? "null";
+  if (Array.isArray(v)) return `[${v.map(canonical).join(",")}]`;
+  const o = v as Record<string, unknown>;
+  return `{${Object.keys(o)
+    .filter((k) => o[k] !== undefined)
+    .sort()
+    .map((k) => `${JSON.stringify(k)}:${canonical(o[k])}`)
+    .join(",")}}`;
+}
+
+const sameValue = (a: unknown, b: unknown) => canonical(a) === canonical(b);
+
+/** A page without its sections' content: its own fields plus the order of its section ids. */
+const pageShell = (p: SitePageV2) => ({
+  path: p.path,
+  title: p.title,
+  hidden: p.hidden ?? false,
+  seo: p.seo ?? {},
+  order: p.sections.map((s) => s.id),
+});
+
+function listChanges<T>(
+  before: ReadonlyMap<string, T>,
+  after: ReadonlyMap<string, T>,
+  same: (a: T, b: T) => boolean,
+): SiteChangeList {
+  const out: SiteChangeList = { added: [], removed: [], changed: [] };
+  for (const [id, b] of after) {
+    const a = before.get(id);
+    if (a === undefined) out.added.push(id);
+    else if (!same(a, b)) out.changed.push(id);
+  }
+  for (const id of before.keys()) if (!after.has(id)) out.removed.push(id);
+  return out;
+}
+
+/**
+ * What publishing `after` changes against what is live (`before`; null = never published, so
+ * every page and section is new and no setting is listed as changed). Pure; ids only, so the
+ * caller names things in its own language.
+ *
+ * - A page is changed when its path, title, hidden flag, SEO or section order differs; a page
+ *   whose sections only changed inside is not (those sections are listed instead).
+ * - A section is keyed by its id across the whole document: moved to another page = changed,
+ *   never removed and added. Hiding one is a change.
+ * - Settings are the site-wide parts (`SITE_SETTING_KEYS`).
+ */
+export function siteChanges(before: SiteDocumentV2 | null, after: SiteDocumentV2): SiteChanges {
+  const sectionsOf = (d: SiteDocumentV2 | null) =>
+    new Map(
+      (d?.pages ?? []).flatMap((p) =>
+        p.sections.map((s) => [s.id, { page: p.id, section: s }] as const),
+      ),
+    );
+  const pagesOf = (d: SiteDocumentV2 | null) =>
+    new Map((d?.pages ?? []).map((p) => [p.id, pageShell(p)] as const));
+  return {
+    pages: listChanges(pagesOf(before), pagesOf(after), sameValue),
+    sections: listChanges(sectionsOf(before), sectionsOf(after), sameValue),
+    settings: before
+      ? SITE_SETTING_KEYS.filter((k) => !sameValue(before[k] ?? null, after[k] ?? null))
+      : [],
+  };
+}
+
+/** True when `siteChanges` found nothing to publish. */
+export const noSiteChanges = (c: SiteChanges): boolean =>
+  [c.pages, c.sections].every((l) => !l.added.length && !l.removed.length && !l.changed.length) &&
+  c.settings.length === 0;
+
+/**
+ * The public view of a stored document under the safety rules as they are **now** (review F4): a
+ * document published under older rules is checked again on every read, and any part that fails
+ * is dropped (a section, a page, a menu link, the announcement, the header button, the SEO
+ * block). Null when the document as a whole is unusable (schema, language, size): the caller
+ * answers the same `not_found` as for a site that doesn't exist. `dropped` names the parts by
+ * position only (for a log line; never content).
+ */
+export function safePublicSiteView(
+  doc: SiteDocumentV2,
+): { view: PublicSiteDocument; dropped: string[] } | null {
+  const problems = siteSafetyProblems(doc);
+  if (problems.some((p) => /^(schema|language|document|locales|design|pages:)/.test(p)))
+    return null;
+  const at = (re: RegExp) =>
+    new Set(problems.flatMap((p) => (re.exec(p) ? [re.exec(p)!.slice(1).join(".")] : [])));
+  const badSections = at(/^pages\[(\d+)\]\.sections\[(\d+)\]/);
+  const badPages = new Set(
+    problems.flatMap((p) => {
+      const m = /^pages\[(\d+)\](?!\.sections\[)/.exec(p);
+      return m ? [m[1]!] : [];
+    }),
+  );
+  const badHeader = at(/^header\.links\[(\d+)\]/);
+  const badFooter = at(/^footer\.links\[(\d+)\]/);
+  const failed = (prefix: string) => problems.some((p) => p.startsWith(prefix));
+  const clean: SiteDocumentV2 = {
+    ...doc,
+    announcement: failed("announcement") ? null : doc.announcement,
+    header: {
+      links: doc.header.links.filter((_, i) => !badHeader.has(String(i))),
+      button: failed("header.button") ? null : doc.header.button,
+    },
+    footer: {
+      links: doc.footer.links.filter((_, i) => !badFooter.has(String(i))),
+      ...(doc.footer.tagline && !failed("footer.tagline") ? { tagline: doc.footer.tagline } : {}),
+    },
+    seo: failed("seo") ? {} : doc.seo,
+    pages: doc.pages.flatMap((p, i) =>
+      badPages.has(String(i))
+        ? []
+        : [{ ...p, sections: p.sections.filter((_, j) => !badSections.has(`${i}.${j}`)) }],
+    ),
+  };
+  const dropped = [
+    ...[...badPages].map((i) => `pages[${i}]`),
+    ...[...badSections].map((k) => `section ${k}`),
+    ...[...badHeader].map((i) => `header.links[${i}]`),
+    ...[...badFooter].map((i) => `footer.links[${i}]`),
+    ...(failed("announcement") ? ["announcement"] : []),
+    ...(failed("header.button") ? ["header.button"] : []),
+    ...(failed("seo") ? ["seo"] : []),
+  ];
+  return { view: publicSiteView(clean), dropped };
+}

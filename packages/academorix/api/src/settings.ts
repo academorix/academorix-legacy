@@ -5,6 +5,7 @@ import type {
   BusinessEntityStatus,
   BusinessEntityType,
   BusinessType,
+  DataRegionId,
   Id,
 } from "@academorix/domain";
 
@@ -30,6 +31,8 @@ export interface AccountAcademy {
   businessTypeLabel: string;
   status: AcademyStatus;
   brandColor: string;
+  /** The academy's home data region (ADR 0046); `dataRegion(id)` gives its name and flag. */
+  dataRegion: DataRegionId;
 }
 
 /** Settings values for one settings page at one scope. */

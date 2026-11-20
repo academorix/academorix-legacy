@@ -2,9 +2,29 @@ name: Encore CLI
 description: >-
   The Encore CLI at the version of the encore.dev package in pnpm-lock.yaml, kept in the Actions
   cache per version (one download per version instead of one per job), and put on PATH.
+inputs:
+  unlink:
+    description: >-
+      Blank the app id in services/encore.app before any Encore command runs, so the daemon never registers the app
+      with its id and `encore test` never asks Encore Cloud for its secrets (every CI job here runs unlinked; a
+      secrets fetch is refused, "not logged in", and fails the test). "false" only for a job that deploys.
+    required: false
+    default: "true"
 runs:
   using: composite
   steps:
+    # First, before the CLI is even installed: the daemon registers an app with the id its encore.app holds at
+    # the first Encore command (the daemon start, `encore gen wrappers` in the typecheck) and keeps it, so the
+    # later `sed` in a job's test step came too late (train 1: shards 8, 16, 17 and 21; run 43200484971: shard 6).
+    - if: inputs.unlink == 'true'
+      shell: bash
+      run: |
+        f="$GITHUB_WORKSPACE/services/encore.app"
+        if [ -f "$f" ]; then
+          sed -i -E 's/"id":[[:space:]]*"[^"]*"/"id": ""/' "$f"
+          grep -q '"id": ""' "$f" || { echo "::error::services/encore.app still has an app id"; exit 1; }
+          echo "services/encore.app unlinked for this job"
+        fi
     # The CLI must match the encore.dev package in the lockfile: the release API can lag a new
     # package by hours, and the CLI refuses a newer package ("run encore version update").
     - id: version
@@ -13,18 +33,46 @@ runs:
         v=$(grep -m1 -oE "^  encore\.dev@[0-9]+\.[0-9]+\.[0-9]+" "$GITHUB_WORKSPACE/pnpm-lock.yaml" | cut -d@ -f2)
         [ -n "$v" ] || { echo "::error::no encore.dev version in pnpm-lock.yaml"; exit 1; }
         echo "version=$v" >> "$GITHUB_OUTPUT"
-    # Only the CLI install (~/.encore: binary + runtimes). The daemon's state, build cache and test
-    # databases (~/.cache/encore, Docker) stay per job: Encore starts in about 16 s, and a restored
-    # daemon socket or database would be a stale one.
-    - id: cache
-      uses: actions/cache@v4
-      with:
-        path: ~/.encore
-        key: encore-cli-${{ runner.os }}-${{ runner.arch }}-${{ steps.version.outputs.version }}
-    - if: steps.cache.outputs.cache-hit != 'true'
+    # ENCORE INSTALLED ONCE PER MACHINE, outside the job's temp folder (self-hosted runners). The shared daemon outlives the job
+    # that started it, and it reads its install root while it runs: installed under runner.temp, the install was emptied with
+    # the job and the daemon died with "could not determine Encore install root" (env.go:25), 6 s and 2 s after its starting
+    # job ended (train 7: daemons 1045715 and 1055240). install-encore.sh puts it in <user's home>/.encore-ci/<pinned version>
+    # under a machine lock (installed into a temporary folder and renamed, so no job reads a half-written install or truncates
+    # another's download, PR 906), and a job that finds the folder only verifies the version. The CLI must match the encore.dev
+    # package in the lockfile: the release API can lag a new package by hours, and the CLI refuses a newer package.
+    - if: runner.environment != 'github-hosted'
       shell: bash
-      run: curl -fsSL https://encore.dev/install.sh | bash -s -- "${{ steps.version.outputs.version }}"
+      run: bash "${{ github.action_path }}/install-encore.sh" "${{ steps.version.outputs.version }}"
+    # GitHub-hosted runners (one job per VM): as before, cached per version, installed under runner.temp.
+    - if: runner.environment == 'github-hosted'
+      id: cache
+      uses: actions/cache@v6
+      with:
+        path: ${{ runner.temp }}/encore
+        key: encore-cli-${{ runner.environment }}-${{ runner.os }}-${{ runner.arch }}-${{ steps.version.outputs.version }}
+    - if: runner.environment == 'github-hosted' && steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        ENCORE_INSTALL: ${{ runner.temp }}/encore
+      run: curl -fsSL --retry 5 --retry-all-errors --max-time 120 https://encore.dev/install.sh | bash -s -- "${{ steps.version.outputs.version }}"
+    - if: runner.environment == 'github-hosted'
+      shell: bash
+      run: |
+        echo "ENCORE_INSTALL=${{ runner.temp }}/encore" >> "$GITHUB_ENV"
+        echo "${{ runner.temp }}/encore/bin" >> "$GITHUB_PATH"
     - shell: bash
       run: |
-        echo "$HOME/.encore/bin" >> "$GITHUB_PATH"
-        "$HOME/.encore/bin/encore" version
+        # The daemon (its socket encored.sock), the build cache and the objects live in the user cache folder
+        # (~/.cache/encore), shared by the jobs of a machine; the daemon binds FIXED ports (9400 to 9900), so there is one
+        # per machine, started once by the next step.
+        encore version
+    # One healthy daemon on the machine's socket, started explicitly (not by whichever CLI call comes first,
+    # eight at once each start one and seven die) under a lock held only for the seconds the start takes.
+    # Never ended by a job: the other jobs of the machine share it. Proof with a stub daemon:
+    # bash .github/actions/encore-cli/ensure-daemon.test.sh
+    - if: runner.os == 'Linux'
+      shell: bash
+      env:
+        # The pinned CLI version, so the check knows which CLI started a daemon without running `encore version`.
+        ENCORE_CI_CLI_VERSION: ${{ steps.version.outputs.version }}
+      run: bash "${{ github.action_path }}/ensure-daemon.sh"

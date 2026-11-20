@@ -12,6 +12,7 @@ const GLOBAL = [
   "flag_overrides_global",
   "flag_overrides_user",
   "override_history",
+  "platform_change_history",
   "platform_status",
   "release_policies",
 ];
@@ -51,6 +52,20 @@ describe("config migrations", () => {
       VALUES (gen_random_uuid(), 'global', null, 'test', null, '{}', 'test', gen_random_uuid(), now())
     `);
     await expect(conn.execute(`DELETE FROM override_history`)).rejects.toThrow(/append-only/);
+  });
+
+  it("platform_change_history is append-only", async () => {
+    const conn = (await getOrm()).em.fork().getConnection();
+    await conn.execute(`
+      INSERT INTO platform_change_history (id, kind, subject, before, after, reason, actor, at)
+      VALUES (gen_random_uuid(), 'platform_status', '', null, '{}', 'append-only test row', gen_random_uuid(), now())
+    `);
+    await expect(conn.execute(`DELETE FROM platform_change_history`)).rejects.toThrow(
+      /append-only/,
+    );
+    await expect(
+      conn.execute(`UPDATE platform_change_history SET reason = 'rewritten'`),
+    ).rejects.toThrow(/append-only/);
   });
 
   it("entities and migrations agree", async () => {

@@ -5,11 +5,9 @@ import {
   EMPTY_TENANT_THEME,
   missingScripts,
   previewTheme,
-  RADIUS_STEP_IDS,
   type Finding,
   type FindingSubject,
   type ModePreference,
-  type RadiusStep,
   type TenantThemeInput,
 } from "@academorix/theming";
 import { useTenant } from "@academorix/tenancy";
@@ -28,6 +26,7 @@ import { ConfirmDialog } from "../../crud/confirm-dialog";
 import { useMediaQuery } from "../../crud/use-media-query";
 import { ViewSegment } from "../../layout/view-segment";
 import { EnumCombobox } from "../../pickers";
+import { BrandImportCard } from "../brand-import-card";
 import { ContextualSaveBar, ReadOnlyNote, SettingsCard } from "../kit";
 import { BrandingHealthCard, ColorControl, controlOf, FindingList, toWire } from "./controls";
 import { PreviewPane } from "./preview-pane";
@@ -163,6 +162,9 @@ export function BrandingEditor({ saved, canEdit }: { saved: TenantThemeInput; ca
         <div className="min-w-0 space-y-5">
           <BrandingHealthCard findingCodes={output.findings.map((f) => f.code)} logo={draft.logo} />
 
+          {/* Plan ai-full-scope §11: read the brand from the academy's website (flag off: hidden). */}
+          <BrandImportCard canEdit={canEdit} current={toWire(saved)} />
+
           <SettingsCard
             helper={t("theming.branding.logo.helper")}
             title={t("theming.branding.logo.title")}
@@ -227,19 +229,6 @@ export function BrandingEditor({ saved, canEdit }: { saved: TenantThemeInput; ca
 
           <SettingsCard title={t("theming.branding.shape.title")}>
             <div className="space-y-5">
-              <div className="space-y-2">
-                <p className="type-small font-medium">{t("theming.branding.radius")}</p>
-                <ViewSegment<RadiusStep>
-                  ariaLabel={t("theming.branding.radius")}
-                  options={RADIUS_STEP_IDS.map((r) => ({
-                    id: r,
-                    label: t(`theming.branding.radius.${r}`),
-                    isDisabled: !canEdit,
-                  }))}
-                  value={draft.radius}
-                  onChange={(radius) => set({ radius })}
-                />
-              </div>
               <EnumCombobox
                 errorMessage={
                   at("fontId").length ? t("theming.finding.BRAND_TENANT_FONT_UNKNOWN") : undefined

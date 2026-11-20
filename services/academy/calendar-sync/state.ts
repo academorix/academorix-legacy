@@ -1,12 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { withTenant } from "@academorix/db";
 
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 
 import { can, tenantCaller } from "../../lib/authz";
 import type { AuthData } from "../../lib/auth-data";
-import { guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { coded, guard } from "../../lib/errors";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { PROVIDERS, providerConfig } from "./config";
@@ -140,10 +140,18 @@ export const setCalendarSyncPrefs = api(
         req.linkId === undefined &&
         (req.pushSessions !== undefined || req.readFreeBusy !== undefined)
       )
-        throw APIError.invalidArgument("pushSessions / readFreeBusy need a linkId");
+        throw coded.invalidArgument(
+          "calendar_sync_pushsessions_readfreebusy_need_linkid",
+          "pushSessions / readFreeBusy need a linkId",
+        );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "setCalendarSyncPrefs", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "setCalendarSyncPrefs",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const now = new Date();
@@ -161,7 +169,10 @@ export const setCalendarSyncPrefs = api(
                 userId: a.userID as never,
               });
               if (!row || row.status === "pending")
-                throw APIError.notFound("calendar link not found");
+                throw coded.notFound(
+                  "calendar_sync_calendar_link_not_found",
+                  "calendar link not found",
+                );
               if (req.pushSessions !== undefined) row.pushEnabled = req.pushSessions;
               if (req.readFreeBusy !== undefined) row.freeBusyEnabled = req.readFreeBusy;
               row.updatedAt = now;

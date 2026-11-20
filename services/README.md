@@ -9,12 +9,12 @@ services/
   lib/                  shared wiring: AuthData, authz, idempotency, errors, audit message, cache cluster, contracts
   platform/             identity, iam, tenancy, audit, config, settings, files, notifications, presence,
                         live, activity, support, ai, person-registry, onboarding, ocr, verification,
-                        wallet, webhooks
+                        wallet, webhooks, website
   academy/              structure, people, scheduling, attendance, facilities, competition, calendar-sync, front-desk
   coaching/             development, studio, studio-sync, wearables
   care/                 safety, medical, documents
   money/                commerce, finance
-  comms/                messaging, marketing
+  comms/                messaging, marketing, site-sync
   insights/             reports, assistant
   scripts/              test.mjs (turbo ↔ encore test), seed-dev.mjs, gen-client.mjs, settings-gen.ts
 packages/figentra/db             @academorix/db — MikroORM helpers shared by every service
@@ -143,7 +143,7 @@ in the cache (best effort; money keeps its own durable table).
 `~encore/clients` or publish typed, versioned events. The one allowed cross-service import is
 a `Topic` from another service's `events.ts`.
 
-**Events.** `audit-recorded` v1 (audit), `scope-changed` + structure `team-changed` / `season-changed` / `age-rule-changed` / `window-changed` / `staff-changed` v1 (tenancy — a team IS a scope node, `tenancy/structure.ts`), `grant-changed` v1 (iam), `invoice-issued-for-registration` v1 (commerce), `session-changed` / `trial-session-changed` / `roster-changed` v1 (scheduling), `athlete-updated` / `lead-changed` v1 (people), `athlete-registered` / `enrollment-changed` / `guardian-linked` / `offer-changed` / `lead-message-requested` v1 (people), `card-updated` / `award-issued` v1 (development), `fixture-changed` v1 (competition), `report-digest-requested` v1 (reports), `safety-alert` v1 (safety), `medical-status-changed` / `medical-accessed` v1 (medical), `file-uploaded` v1 (files), `flag-override-changed` v1 (config), `studio-record-changed` v1 (studio → presence), `record-changed` v1 (tenancy / people / scheduling → live; ids only), `presence-fanout` / `studio-sync-fanout` (internal fan-out hops, `lib/realtime/relay.ts`). Each service publishes
+**Events.** `audit-recorded` v1 (audit), `scope-changed` + structure `team-changed` / `season-changed` / `age-rule-changed` / `window-changed` / `staff-changed` v1 (tenancy — a team IS a scope node, `tenancy/structure.ts`), `grant-changed` v1 (iam), `invoice-issued-for-registration` v1 (commerce), `session-changed` / `trial-session-changed` / `roster-changed` v1 (scheduling), `athlete-updated` / `lead-changed` v1 (people), `athlete-registered` / `enrollment-changed` / `guardian-linked` / `offer-changed` / `lead-message-requested` v1 (people), `card-updated` / `award-issued` v1 (development), `fixture-changed` v1 (competition), `report-digest-requested` v1 (reports), `safety-alert` / `consent-changed` v1 (safety), `medical-status-changed` / `medical-accessed` v1 (medical), `file-uploaded` v1 (files), `flag-override-changed` v1 (config), `studio-record-changed` v1 (studio → presence), `record-changed` v1 (tenancy / people / scheduling → live; ids only), `presence-fanout` / `studio-sync-fanout` / `site-sync-fanout` (internal fan-out hops, `lib/realtime/relay.ts`). Each service publishes
 audit events from its own `audit-publish.ts`. Who subscribes to what: the events table in `docs/standards/backend-events.md`. Handlers are exported and
 called directly in `*/wiring.test.ts`; they are idempotent upserts (`lib/retry.ts` retries a
 concurrent-insert conflict once) and snapshot topics carry a `revision` so a late redelivery
@@ -168,6 +168,7 @@ use at runtime (`rrule`, `zod`, …) must be listed in this package's `dependenc
 | `GoogleCalendarClientSecret`    | calendar-sync | optional             | Google Calendar OAuth                                                                                                             |
 | `MicrosoftCalendarClientSecret` | calendar-sync | optional             | Microsoft Graph calendar OAuth                                                                                                    |
 | `CloudflareApiToken`            | tenancy       | optional (domains)   | Cloudflare for SaaS custom hostnames for verified academy domains (ADR 0014 §7); unset = no certificate                         |
+| `ContextDevApiKey` | tenancy | optional (brand import) | context.dev (formerly Brand.dev) API key: reads an academy's public website brand for `POST /tenancy/branding/import-preview` (plan 2026-11-11 item 12); unset = brand import not configured; not live until the owner signs `docs/policies/dpia-brand-import-context-dev.md` |
 | `CalendarTokenEncryptionKey`    | calendar-sync | outside local / test | calendar token keyring                                                                                                            |
 | `SettingsEnvelopeKey`           | settings      | outside local / test | keyring `<kid>:<base64 32 bytes>[,…]` that seals each academy's data key for `secret` settings (spec 049)                         |
 | `IntercomIdentitySecret`                  | support       | optional (chat)      | Intercom Messenger API secret: signs `intercom_user_jwt` (HS256, 1 h; spec 046); unset = no Messenger                            |
@@ -178,7 +179,9 @@ use at runtime (`rrule`, `zod`, …) must be listed in this package's `dependenc
 | `AppleWalletPassTypeId`, `AppleWalletTeamId` | wallet | optional (Apple Wallet) | the Pass Type ID (`pass.…`) and the Apple team that owns it (row 2.21) |
 | `AppleWalletCertificate`, `AppleWalletPrivateKey`, `AppleWalletWwdrCertificate` | wallet | optional (Apple Wallet) | PEMs that sign each .pkpass; any unset = no Apple pass offered |
 | `GoogleWalletIssuerId`, `GoogleWalletServiceAccountEmail`, `GoogleWalletPrivateKey` | wallet | optional (Google Wallet) | signs the "Add to Google Wallet" JWT; any unset = no Google link |
+| `SanityOpsToken` | website | optional (content bridge) | Sanity **Editor** token (project `8h1qe8ww`, dataset `production`) the Ops > Website Pages / Structure / Redirects screens read and publish with; unset = those screens answer `website_content_unavailable` (503), the public site is unaffected; local work and tests use no token |
 | `PickupCodePepper`              | safety        | outside local / test | HMAC key for one-time pickup code hashes (codes are never stored)                                                                 |
+| `SesAccessKeyId`, `SesSecretAccessKey` | notifications | only with `email.provider = ses` | Amazon SES sending (default provider stays Resend); empty or `off` = SES off |
 | `ResendApiKey`                  | notifications | for real email       | all email, incl. sign-up verification + magic links (identity → notifications); unset ⇒ skipped, links go to the local dev outbox |
 
 `encore secret set --type <local|dev|prod> BetterAuthSecret`. Tests need none.
@@ -217,8 +220,20 @@ GiST index there; `$1::ltree[] @> scope_path` seq-scans.
 3. Migration: plain SQL; end each tenant-owned table with the `tenantTableSql({ table,
 ltreeColumns: ["scope_path"] })` output (RLS ENABLE + FORCE, policy, GiST).
 4. Handlers: `const a = tenantCaller()` → `requirePermission(a, "<perm>", path)` →
-   `withScope(orm, a, em => …)` (reads) / `idempotent(store, { tenant: a.tenantID, op, key }, …)`
-   (writes) → `recordAudit(a, a.tenantID, …)`. Wire types field-for-field with the
-   `@academorix/api` contract, and a line in `lib/contracts.test.ts`.
+   `withScope(orm, a, em => …)` (reads) / `idempotent(store, { tenant: a.tenantID, actor:
+   idempotencyActor(a), op, key }, …)` (writes) → `recordAudit(a, a.tenantID, …)`. Wire types
+   field-for-field with the `@academorix/api` contract, and a line in `lib/contracts.test.ts`.
+   Idempotency (`lib/idempotency.ts`, issue register C-37): authorise BEFORE `idempotent()` in new
+   code and wherever the stored body is sensitive (a replay answers from the store without running
+   the callback, so a check inside it is skipped; with per-caller keys the replay is only the
+   caller's own earlier answer, so the ~180 older callbacks that still authorise inside are a
+   sweep, not an open leak: `node tools/scripts/idem-sweep.mjs` lists them, heuristically, and the
+   list must only shrink); the key is per caller (`actor` is required, so two members reusing one key never share an
+   answer); never store a signed or expiring link in the result — return a stable outcome and sign
+   the link after the helper returns, and only while the file is still `pending`
+   (`tenancy/staff-photos.ts`, `files` `requestUpload`, video-analysis `signedUploadStart`); the
+   durable money tables (`commerce` / `finance` `writeOp`) mix the caller into the request hash
+   too, and a system or job caller needs a STABLE identity (fixed user id / label) or its own
+   retry is refused.
 5. Rules stay in `@academorix/domain`; the service maps them onto rows.
 6. Subscribe to `scope-changed` if the service stores `scope_path`.

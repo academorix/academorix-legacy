@@ -83,6 +83,21 @@ export interface SupportSessionWire {
   self: { name: string; email: string | null } | null;
   /** Present inside an Impersonation Session: drives the Impersonation Banner. */
   actingFor: ActingForWire | null;
+  /**
+   * The operator session policy for this session (null when not an operator): `idle` = locked
+   * until a second factor is proved again (the Ops app shows its lock screen), `expired` = past
+   * the operator maximum age (it signs out). The server refuses every operator route in both
+   * states; this only tells the app which screen to show and when to lock itself.
+   */
+  operatorSession: {
+    state: "active" | "idle" | "expired";
+    /** When the session passes the operator maximum age, ISO 8601. */
+    expiresAt: string;
+    /** The idle timeout in minutes (the app's own lock timer). */
+    idleMinutes: number;
+    /** A second factor was proved in the last few minutes (a sensitive write would pass now). */
+    freshFactor: boolean;
+  } | null;
 }
 
 export interface OperatorTenantWire {
@@ -94,6 +109,8 @@ export interface OperatorTenantWire {
   planStatus: string | null;
   trialEndsAt: string | null;
   country: string | null;
+  /** The academy's home data region (ADR 0046): a registry id, e.g. `uae`. */
+  dataRegion: string;
   createdAt: string;
   /**
    * Whether the academy is live (out of setup mode); null when tenancy could not say. A
@@ -106,6 +123,11 @@ export interface OperatorTenantWire {
   usage: { branches: number | null; athletes: number | null; staffLogins: number | null };
   /** The plan's limits (null = unlimited, or no plan record). */
   limits: { branches: number | null; athletes: number | null; staffLogins: number | null };
+  /**
+   * Open safeguarding cases and nobody on the safeguarding lead rota (a yes or no, never a case);
+   * null when the care service could not say.
+   */
+  noSafeguardingLead: boolean | null;
 }
 
 export interface OperatorGrantWire {
@@ -365,6 +387,44 @@ export interface IntercomAttributes {
   locale: string;
 }
 
+/**
+ * The support chat answer for the apps (`GET /support/chat/identity`): which provider the platform
+ * runs and, for Chatwoot, everything the widget needs. The apps load nothing while `provider` is
+ * "none"; for "intercom" they go on to `GET /support/intercom/identity`.
+ */
+export interface SupportChatIdentityWire {
+  provider: "none" | "intercom" | "chatwoot";
+  /** True only for Chatwoot, when the widget may load for this member right now. */
+  enabled: boolean;
+  /** Why not (flag off, not staff, inside a session, not configured, no consent); null when on. */
+  reason: string | null;
+  /** The Chatwoot widget's identity; null unless `enabled`. */
+  chatwoot: ChatwootIdentityWire | null;
+}
+
+/** Chatwoot widget identity (HMAC identity validation, computed on the server). */
+export interface ChatwootIdentityWire {
+  /** The self-hosted Chatwoot origin (no trailing slash); the widget script loads from it. */
+  baseUrl: string;
+  /** The website inbox's public token. */
+  websiteToken: string;
+  /** Chatwoot's contact identifier: the member's public user id. */
+  identifier: string;
+  /** HMAC-SHA256 (hex) of `identifier` with ChatwootIdentityValidationToken. */
+  identifierHash: string;
+  /** Exactly the Chatwoot custom-attribute allow-list. */
+  attributes: ChatwootAttributes;
+}
+
+/** The Chatwoot custom-attribute allow-list (same data as Intercom's; the user id is the identifier). */
+export interface ChatwootAttributes {
+  role: string;
+  academy_id: string;
+  academy_name: string;
+  plan: string | null;
+  locale: string;
+}
+
 /** An academy owner on the ops console's detail page: name and a MASKED address only. */
 export interface OperatorOwnerWire {
   userId: string;
@@ -503,6 +563,8 @@ export interface OperatorRosterEntryWire {
   addedAt: string;
   /** The caller's own entry (they cannot take `roster` from themselves). */
   you: boolean;
+  /** "Invited, not yet enrolled" until this time; null = established (or the invite lapsed). */
+  invitedUntil: string | null;
 }
 
 /** One operator-trail line: an operator action (academy or platform-wide) or a roster change. */
@@ -515,6 +577,37 @@ export interface OperatorTrailEntryWire {
   operatorName: string;
   /** The reason / summary; operator free text — never member data. */
   body: string;
+  at: string;
+}
+
+/** Which record a Change history line comes from. */
+export type OperatorChangeSource = "flags" | "settings" | "platform" | "trail";
+
+/**
+ * One Change history line: a flag override change (config `override_history`), a platform-scope
+ * setting change (settings `global_history`), a release-policy or platform-status change (config
+ * `platform_change_history`), or an operator-trail line (operator actions and roster changes).
+ * Values are JSON text, masked by the owning service where the key is sensitive.
+ */
+export interface OperatorChangeWire {
+  id: string;
+  source: OperatorChangeSource;
+  /** The trail's action (`plan.changed`, `roster.changed` …); null for the other sources. */
+  action: string | null;
+  /** The flag / setting key, `release.<platform>`, `platform.status`; null when the line has none. */
+  key: string | null;
+  /** A flag change's layer (global | tenant | user); null otherwise. */
+  layer: string | null;
+  tenantId: string | null;
+  tenantName: string | null;
+  /** The account a user-layer flag change was for (`usr_…`); null otherwise. */
+  subjectUserId: string | null;
+  actorId: string | null;
+  actorName: string;
+  before: string | null;
+  after: string | null;
+  /** The typed reason (or the trail line's text). Operator free text — never member data. */
+  reason: string;
   at: string;
 }
 

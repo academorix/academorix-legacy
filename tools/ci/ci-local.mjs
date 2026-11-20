@@ -163,6 +163,53 @@ function runWeb(cmd, args, opts) {
 }
 
 /**
+ * The Landing's Lighthouse budgets are manifest data since #83: `checks.config.lighthouse` in
+ * apps/web/figentra.yaml (the former apps/web/lighthouserc.json). The workflows run no Lighthouse
+ * job today (the platform will measure the PR preview once kind-web-nextjs plans it), so locally
+ * the same urls, runs, preset and budgets are measured against `next start` on :4100. A budgeted
+ * category is an error under its score; an unbudgeted one warns under 0.9, as the manifest says.
+ * Reads the block's few flat keys (no YAML parser here) and writes .cache/ci-local/lighthouserc.json.
+ */
+function landingLighthouseConfig() {
+  const manifest = readFileSync(path.join(web, "figentra.yaml"), "utf8");
+  const block = /^ {4}lighthouse:\n((?: {6}.*\n)+)/m.exec(manifest)?.[1];
+  if (!block) throw new StepFailure("apps/web/figentra.yaml has no checks.config.lighthouse block");
+  const field = (key) => new RegExp(`^ {6}${key}:\\s*(.+?)\\s*(?:#.*)?$`, "m").exec(block)?.[1];
+  const urls = JSON.parse(field("urls") ?? '["/"]');
+  const budgets = Object.fromEntries(
+    [...(field("budgets") ?? "").matchAll(/([\w-]+):\s*(\d+)/g)].map(([, k, v]) => [
+      k.replace(/_/g, "-"),
+      Number(v) / 100,
+    ]),
+  );
+  const assertions = Object.fromEntries(
+    ["performance", "accessibility", "best-practices", "seo"].map((c) => [
+      `categories:${c}`,
+      c in budgets ? ["error", { minScore: budgets[c] }] : ["warn", { minScore: 0.9 }],
+    ]),
+  );
+  const preset = field("preset") ?? "mobile";
+  const config = {
+    ci: {
+      collect: {
+        startServerCommand: "pnpm exec next start -p 4100",
+        startServerReadyPattern: "Ready",
+        startServerReadyTimeout: 60000,
+        url: urls.map((u) => new URL(u, "http://localhost:4100").href),
+        numberOfRuns: Number(field("runs") ?? 3),
+        // Lighthouse's default is the mobile profile; only another preset needs naming.
+        ...(preset === "mobile" ? {} : { settings: { preset } }),
+      },
+      assert: { assertions },
+    },
+  };
+  mkdirSync(cacheDir, { recursive: true });
+  const file = path.join(cacheDir, "lighthouserc.json");
+  writeFileSync(file, JSON.stringify(config, null, 2) + "\n");
+  return file;
+}
+
+/**
  * backend.yml unlinks the app for `encore test` (a linked app fetches its secrets from Encore
  * Cloud; tests need none). Same here, for the step only.
  */
@@ -332,17 +379,20 @@ const steps = [
   {
     id: "lighthouse",
     heavy: true,
-    title: "verify › Lighthouse CI (Landing): web build + lhci autorun (local report, no upload)",
+    title:
+      "verify › Lighthouse CI (Landing): web build + lhci autorun on the figentra.yaml budgets (local report, no upload)",
     async run() {
-      await requirePorts([4100], "lighthouserc.json starts `next start` there");
+      await requirePorts([4100], "lhci starts `next start` there");
+      const config = landingLighthouseConfig();
       runWeb("pnpm", ["--filter", "@academorix/web", "build"], { env: { CI: "1" } });
-      // CI uploads to temporary-public-storage; locally the report stays on disk.
+      // Locally the report stays on disk; nothing is uploaded.
       run(
         "pnpm",
         [
           "dlx",
           LHCI,
           "autorun",
+          `--config=${config}`,
           "--upload.target=filesystem",
           "--upload.outputDir=../../.cache/ci-local/lhci",
         ],

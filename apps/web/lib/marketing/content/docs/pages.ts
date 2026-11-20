@@ -6,6 +6,7 @@ import { ACADEMY_PLANS, REGISTRY_SPORTS, TRIAL_DAYS, TRIAL_PLAN } from "@academo
 
 import { DEMO_HREF, START_TRIAL_HREF, STATUS_URL } from "../../site";
 import type { PageDoc } from "../schema";
+import { SPORTS_FAQ_ANSWER } from "../sport-counts";
 import { ABOUT } from "./about";
 import { AI_HOME_SECTION } from "./ai";
 import { LEGAL } from "./legal";
@@ -33,9 +34,13 @@ const HOME: PageDoc = {
       titleMark: "One",
       body: "Schedules, squads, attendance, progress, safe pickup and payments — for football pitches and swimming pools, dojos and courts, across every branch.",
       ctas: [
-        { label: `Start ${TRIAL_DAYS}-day free trial`, href: START_TRIAL_HREF, variant: "primary" },
-        { label: "Book a demo", href: DEMO_HREF, variant: "secondary" },
-        { label: "Explore the platform", href: "/features", variant: "tertiary" },
+        { label: "Book a demo", href: DEMO_HREF, variant: "primary" },
+        {
+          label: `Start ${TRIAL_DAYS}-day free trial`,
+          href: START_TRIAL_HREF,
+          variant: "secondary",
+        },
+        { label: "Explore the platform", href: "/product", variant: "tertiary" },
       ],
       personas: [
         {
@@ -50,6 +55,7 @@ const HOME: PageDoc = {
           phone: "owner",
           console: "overview",
           href: "/solutions/academy-owners",
+          linkLabel: "Academorix for academy owners",
         },
         {
           key: "coach",
@@ -63,6 +69,7 @@ const HOME: PageDoc = {
           phone: "coach",
           console: "schedule",
           href: "/solutions/coaches",
+          linkLabel: "Academorix for coaches",
         },
         {
           key: "parent",
@@ -76,6 +83,7 @@ const HOME: PageDoc = {
           phone: "family",
           console: "finance",
           href: "/solutions/families",
+          linkLabel: "Academorix for families",
         },
         {
           key: "athlete",
@@ -89,6 +97,7 @@ const HOME: PageDoc = {
           phone: "athlete",
           console: "progress",
           href: "/solutions/athletes",
+          linkLabel: "Academorix for athletes",
         },
       ],
     },
@@ -275,7 +284,8 @@ const HOME: PageDoc = {
         },
         {
           q: "Which sports does it support?",
-          a: "Football, swimming, tennis, basketball and karate are coded in the sport registry with their own words and cards. Any other sport runs today on the universal profile.",
+          // Counted from the registry and the sport pages (`../sport-counts.ts`), never typed.
+          a: SPORTS_FAQ_ANSWER,
         },
         {
           q: "How is children's data protected?",
@@ -296,8 +306,8 @@ const HOME: PageDoc = {
       _key: "cta",
       title: "Bring your whole academy with you",
       body: `Start a ${TRIAL_DAYS}-day free trial with every ${ACADEMY_PLANS[TRIAL_PLAN].name} feature and no card, or see Academorix with your own sports, branches and squads in a 30-minute demo.`,
-      primary: { label: `Start ${TRIAL_DAYS}-day free trial`, href: START_TRIAL_HREF },
-      secondary: { label: "Book a demo", href: DEMO_HREF },
+      primary: { label: "Book a demo", href: DEMO_HREF },
+      secondary: { label: `Start ${TRIAL_DAYS}-day free trial`, href: START_TRIAL_HREF },
     },
   ],
 };

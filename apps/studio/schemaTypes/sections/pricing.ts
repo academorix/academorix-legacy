@@ -18,6 +18,13 @@ import {
   typed,
 } from "../helpers";
 import { CURRENCIES } from "../lists";
+import {
+  addOnsLand,
+  comparePriceGroup,
+  enterpriseCard,
+  estimatorLand,
+  plansLand,
+} from "./land/pricing";
 
 const range = (name: string) =>
   obj(
@@ -117,6 +124,7 @@ export const pricingPlans = defineSection("pricingPlans", "Pricing plans", [
         'The free trial as a slim band under the plan cards ("Not sure yet?" + "Try every Pro feature free for 15 days"), with the trial sign-up (console:/sign-up). Empty = no band.',
     },
   ),
+  plansLand,
 ]);
 
 export const pricingEstimator = defineSection("pricingEstimator", "Pricing estimator", [
@@ -133,6 +141,7 @@ export const pricingEstimator = defineSection("pricingEstimator", "Pricing estim
     { required: true },
   ),
   typed("cta", "linkRef"),
+  estimatorLand,
 ]);
 
 export const pricingComparison = defineSection("pricingComparison", "Pricing comparison", [
@@ -169,6 +178,7 @@ export const pricingComparison = defineSection("pricingComparison", "Pricing com
     { required: true, preview: { select: { title: "module" } } },
   ),
   text("note"),
+  comparePriceGroup,
 ]);
 
 export const pricingAddOns = defineSection("pricingAddOns", "Pricing add-ons", [
@@ -189,6 +199,7 @@ export const pricingAddOns = defineSection("pricingAddOns", "Pricing add-ons", [
     { required: true, preview: { select: { title: "name", subtitle: "unit" } } },
   ),
   text("note"),
+  addOnsLand,
 ]);
 
 export const pricingEnterprise = defineSection(
@@ -199,6 +210,7 @@ export const pricingEnterprise = defineSection(
     strList("points", { required: true }),
     typed("cta", "linkRef", { required: true }),
     pictogramField(),
+    enterpriseCard,
   ],
   { requireTitle: true },
 );

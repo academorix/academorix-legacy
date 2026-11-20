@@ -1,0 +1,255 @@
+# full-checks — the full run's checks that no other job runs, on every push to integrate/** and train/**.
+#
+#   checks   the repository, catalogue and generator checks (catalog:check, repo:check, structure:check,
+#            settings:gen:check, gen:client:check, api:registry:check, the API / action / event
+#            catalogues, field classes ...) and the tools' own tests (repo:check:test ...)
+#   secrets  gitleaks over the whole git history with .gitleaks.toml (lefthook scans staged files
+#            only when gitleaks is installed; this is the scan it points at)
+#   pilot    the two pilot specs (tests/e2e/pilot: the people import through the console, the family
+#            billing view) against a seeded local backend
+#
+# What the trigger starts, and when (lead verdict X3): on every push to integrate/** or train/**,
+# the pilot job starts `encore run` on port 4600 in an Encore namespace of its own
+# (fc-pilot-<run id>: its own databases, deleted when the job ends), seeds that namespace's demo
+# world, and the Playwright config starts the console dev server on 4201. It never uses e2e.yml's
+# ports (API 4000, console 4200 / 3200, landing 4100) or its databases, and it does not change the
+# machine's Postgres settings. Only one pilot job runs at a time: across the repository by its
+# concurrency group, and on one machine by a lock file (a second run waits for the first).
+#
+# Every job runs tools/scripts/full-checks.sh, which box 2 runs locally the same way. Format, lint,
+# typecheck, unit tests and builds stay in ci.yml, the Encore suite in backend.yml, the other
+# Playwright projects in e2e.yml. Test only: nothing here deploys.
+# Secrets (names only): HEROUI_AUTH_TOKEN, UNIWIND_AUTH_TOKEN for the licensed installs, as ci.yml.
+name: full-checks
+
+on:
+  push:
+    branches: ["integrate/**", "train/**"]
+
+permissions:
+  contents: read
+
+concurrency:
+  # Every pushed commit is checked: one group per sha, never cancelled.
+  group: full-checks-${{ github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    name: full-checks checks
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 30
+    env:
+      TURBO_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          heroui-token: ${{ secrets.HEROUI_AUTH_TOKEN }}
+          uniwind-token: ${{ secrets.UNIWIND_AUTH_TOKEN }}
+      - name: Encore CLI
+        # gen:client:check runs `encore gen client`.
+        uses: ./.github/actions/encore-cli
+      - name: Repository, catalogue and generator checks
+        run: bash tools/scripts/full-checks.sh static
+      - name: Tools tests
+        if: ${{ !cancelled() }}
+        run: bash tools/scripts/full-checks.sh tools
+
+  secrets:
+    name: full-checks secrets
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the whole history, as .gitleaks.toml says
+          persist-credentials: false
+      - name: gitleaks (the version mise.toml pins, checked against its release checksum)
+        env:
+          GITLEAKS_VERSION: 8.30.1
+          GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+        run: |
+          dir="$RUNNER_TEMP/gitleaks"
+          mkdir -p "$dir"
+          tgz="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -sSfL -o "$dir/$tgz" "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/$tgz"
+          echo "$GITLEAKS_SHA256  $dir/$tgz" | sha256sum --check --strict
+          tar -xzf "$dir/$tgz" -C "$dir" gitleaks
+          echo "$dir" >> "$GITHUB_PATH"
+      - name: Secret scan
+        run: bash tools/scripts/full-checks.sh secrets
+
+  pilot:
+    name: full-checks pilot
+    # The owner's decision (18 Nov): this job and e2e.yml's demo world job run on a GitHub-hosted 4-core larger runner
+    # (label academorix-run-4core). The repository variable RUN_JOBS_RUNNER holds the label; empty falls back to today's
+    # machines, so switching back is one variable, not a commit. No other job of this file reads it.
+    runs-on: ${{ vars.RUN_JOBS_RUNNER || vars.CI_RUNNER || 'ubuntu-latest' }}
+    # Setup + start (~10 min) + the seed (≤ 45 min) + the two specs, as e2e.yml's backend rows.
+    timeout-minutes: 110
+    # One pilot job at a time in the repository; a newer one waits, none is cancelled.
+    concurrency:
+      group: full-checks-pilot
+      cancel-in-progress: false
+    env:
+      CI: "1"
+      TURBO_TELEMETRY_DISABLED: 1
+      E2E_ONLY: pilot
+      # Its own API port and Encore namespace (its own databases), never e2e.yml's 4000.
+      PILOT_API_PORT: "4600"
+      PILOT_NAMESPACE: fc-pilot-${{ github.run_id }}
+      E2E_API_URL: http://localhost:4600
+      API_URL: http://localhost:4600
+      # The built console calls this API; its dev server runs on 4201 (E2E_CONSOLE_DEV), an origin
+      # the API already trusts locally and that e2e.yml's rows do not use.
+      VITE_API_URL: http://localhost:4600
+      E2E_CONSOLE_DEV: "1"
+      # The seed of the made-up demo world, set on THIS job only, as on the e2e demo world job (seed A: that job seeded in 18
+      # minutes against 33 to 35 before, train 10): 8 internal RPCs in flight instead of the demo seed's 2 (the box has 4 cores
+      # and one Postgres), and no pause between the seed's writes. The pause switch is REFUSED by the code in any Encore cloud
+      # environment (services/lib/seed/breathe.ts: fail closed); the 2-wide bound protects a serving 512 MiB production
+      # instance, which this job has none of.
+      DEMO_RPC_LIMIT: "8"
+      ACADEMORIX_CI_SKIP_BREATHE: "1"
+      # Encore runs its own pnpm install; pnpm asks before it rebuilds node_modules, and fails
+      # without a terminal in CI.
+      npm_config_confirm_modules_purge: "false"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          heroui-token: ${{ secrets.HEROUI_AUTH_TOKEN }}
+          uniwind-token: ${{ secrets.UNIWIND_AUTH_TOKEN }}
+      - name: Chromium
+        shell: bash
+        # As e2e.yml: on a shared self-hosted machine the system libraries install under one lock and
+        # the browser goes into this runner's own temp folder.
+        run: |
+          if [ "$RUNNER_ENVIRONMENT" = "self-hosted" ]; then
+            echo "PLAYWRIGHT_BROWSERS_PATH=$RUNNER_TEMP/ms-playwright" >> "$GITHUB_ENV"
+            export PLAYWRIGHT_BROWSERS_PATH="$RUNNER_TEMP/ms-playwright"
+            flock -w 900 /tmp/academorix-ci-apt.lock pnpm --filter @academorix/e2e exec playwright install-deps chromium
+            pnpm --filter @academorix/e2e exec playwright install chromium
+          else
+            pnpm --filter @academorix/e2e exec playwright install --with-deps chromium
+          fi
+      - name: Encore CLI
+        uses: ./.github/actions/encore-cli
+      - name: Machine (proof lines)
+        # Size, memory, disk and Docker of the machine this job got: the first run on the larger runner prints them.
+        run: |
+          echo "proof: runner ${RUNNER_NAME:-?} (${RUNNER_ENVIRONMENT:-?}), ${RUNNER_OS:-?} ${RUNNER_ARCH:-?}, image ${ImageOS:-?} ${ImageVersion:-?}"
+          echo "proof: nproc $(nproc)"
+          free -g | sed 's/^/proof: free -g: /'
+          df -h / "$RUNNER_TEMP" | sed 's/^/proof: df: /'
+          echo "proof: $(docker --version 2>&1)"
+      - name: Machine lock (one pilot run per machine)
+        # A second pilot run on the same self-hosted machine waits here for the first. A lock older
+        # than the job's own time limit belongs to a run that died, and is taken over.
+        run: |
+          lock=/tmp/academorix-full-checks-pilot.lock
+          for _ in $(seq 1 440); do
+            if mkdir "$lock" 2>/dev/null; then echo "$GITHUB_RUN_ID" > "$lock/run"; exit 0; fi
+            if [ -n "$(find "$lock" -maxdepth 0 -mmin +115 2>/dev/null)" ]; then rm -rf "$lock"; continue; fi
+            sleep 15
+          done
+          echo "::error::another pilot run held the machine for 110 minutes"; exit 1
+      - name: Start the backend and seed the demo world
+        # The start and seed of e2e.yml's backend rows (read the comments there), on this job's own
+        # port and Encore namespace, and without touching the machine's Postgres settings.
+        run: |
+          pw="$(openssl rand -hex 24)"
+          echo "::add-mask::$pw"
+          echo "ACADEMORIX_DEMO_PASSWORD=$pw" >> "$GITHUB_ENV"
+          export ACADEMORIX_DEMO_PASSWORD="$pw"
+
+          sed -i -E 's/"id":[[:space:]]*"[^"]*"/"id": ""/' services/encore.app
+
+          log="$RUNNER_TEMP/encore-run.log"
+          # A namespace of its own: its own databases, never e2e.yml's or another run's.
+          # Shown, not hidden: a failure here is only a warning because `encore run --namespace`
+          # below fails loudly by itself if the namespace really is missing.
+          (cd services && encore namespace create "$PILOT_NAMESPACE") ||
+            echo "::warning::encore namespace create $PILOT_NAMESPACE failed (see above); encore run decides"
+          t_run=$SECONDS; cluster_seen=""; cluster_ready=""; cluster_c=""
+          (cd services && exec encore run --browser=never --namespace "$PILOT_NAMESPACE" \
+            --port "$PILOT_API_PORT") > "$log" 2>&1 &
+          encore_pid=$!
+
+          ready() {
+            [ "$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "$API_URL/health" || true)" = 200 ]
+          }
+          deadline=$((SECONDS + 600))
+          until ready; do
+            if ! kill -0 "$encore_pid" 2>/dev/null; then
+              echo "::error::encore run exited before /health answered"; tail -n 60 "$log"; exit 1
+            fi
+            if [ "$SECONDS" -ge "$deadline" ]; then
+              echo "::error::/health did not answer 200 within 10 minutes"; tail -n 60 "$log"; exit 1
+            fi
+            # Proof lines: when this namespace's Postgres cluster container appears, and when it accepts connections.
+            if [ -z "$cluster_seen" ]; then
+              cluster_c="$(docker ps --format '{{.Names}}' | grep '^sqldb-' | grep -- "-$PILOT_NAMESPACE-" | head -n 1 || true)"
+              [ -n "$cluster_c" ] && cluster_seen=$((SECONDS - t_run))
+            fi
+            if [ -n "$cluster_seen" ] && [ -z "$cluster_ready" ] && docker exec "$cluster_c" pg_isready -U postgres -q 2>/dev/null; then
+              cluster_ready=$((SECONDS - t_run))
+            fi
+            sleep 3
+          done
+          echo "backend ready after ${SECONDS}s"
+          echo "proof: encore run to /health: $((SECONDS - t_run)) s; PostgreSQL cluster container (${cluster_c:-none seen while polling}) visible after ${cluster_seen:-unknown} s, accepting connections after ${cluster_ready:-unknown} s (polled every 3 s)"
+          grep -i "postgresql" "$log" | head -n 6 | sed 's/^/proof: encore log: /' || true
+          # No ALTER SYSTEM here: the machine's Postgres is shared with other jobs, so the seed runs
+          # at normal durability (slower, inside the 45-minute budget).
+
+          body="$(node -e 'process.stdout.write(JSON.stringify({demoPassword: process.env.ACADEMORIX_DEMO_PASSWORD}))')"
+          out="$RUNNER_TEMP/seed-world.json"
+          started=$SECONDS
+          set +e
+          code="$(curl -sS -o "$out" -w '%{http_code}' --max-time 2700 -X POST "$API_URL/dev/seed-world" \
+            -H 'content-type: application/json' -d "$body")"
+          rc=$?
+          set -e
+          took=$(( (SECONDS - started) / 60 ))
+          if [ "$rc" -ne 0 ]; then
+            echo "::error::POST /dev/seed-world: curl exit $rc after ${took} min"; tail -n 60 "$log"; exit 1
+          fi
+          case "$code" in
+            2*) echo "seeded in ${took} min" ;;
+            *) echo "::error::POST /dev/seed-world answered $code after ${took} min: $(head -c 2000 "$out")"; exit 1 ;;
+          esac
+      - name: Pilot specs
+        # The config builds and serves the console itself (webServer for E2E_ONLY=pilot).
+        run: bash tools/scripts/full-checks.sh pilot
+      - name: Backend log
+        if: failure()
+        run: |
+          [ -f "$RUNNER_TEMP/encore-run.log" ] && tail -n 100 "$RUNNER_TEMP/encore-run.log"
+          exit 0
+      - name: Stop the backend, drop its namespace, free the machine
+        if: always()
+        run: |
+          # Clean-up after the result is known: shown, and a failure is a warning (the run's result
+          # stands; a namespace left behind holds only this run's throw-away demo data).
+          pkill -f -- "--namespace $PILOT_NAMESPACE" ||
+            echo "::notice::no encore run of $PILOT_NAMESPACE was still running"
+          (cd services && encore namespace delete "$PILOT_NAMESPACE") ||
+            echo "::warning::encore namespace delete $PILOT_NAMESPACE failed (see above): delete it by hand"
+          lock=/tmp/academorix-full-checks-pilot.lock
+          if [ "$(cat "$lock/run" 2>/dev/null)" = "$GITHUB_RUN_ID" ]; then rm -rf "$lock"; fi
+          exit 0
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: full-checks-pilot
+          path: |
+            tests/e2e/playwright-report
+            tests/e2e/test-results
+          if-no-files-found: warn
+          retention-days: 7

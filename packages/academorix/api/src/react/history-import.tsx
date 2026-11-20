@@ -11,11 +11,13 @@ export const useImportSessionHistory = () => usePageWrite("importSessionHistory"
 /** Marks of imported sessions (owner only): refreshes registers and attendance. */
 export const useImportAttendanceHistory = () =>
   usePageWrite("importAttendanceHistory", ["schedule", "attendance", "registers"]);
-/** "Send invites": releases the invites an import held back. */
+/** "Send invites now": releases held invites; refreshes the held count, the chase list and the athletes. */
 export const useSendHeldFamilyInvites = () =>
   usePageWrite("sendHeldFamilyInvites", ["invites", "athletes"]);
 /** Bulk "set season" for teams. */
 export const useSetTeamsSeason = () => usePageWrite("setTeamsSeason", ["myTeams", "team"]);
+/** Bulk "change one field" for teams (T19); a head coach change also refreshes the staff list. */
+export const useBulkEditTeams = () => usePageWrite("bulkEditTeams", ["myTeams", "team", "staff"]);
 /** Start a membership for an existing athlete, optionally without the first invoice. */
 export const useStartAthleteMembership = () =>
   usePageWrite("startAthleteMembership", ["memberships", "commerce", "athletes"]);

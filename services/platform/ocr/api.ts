@@ -11,16 +11,17 @@ import {
   type OcrJobStatus,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 import { files } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { coded, guard } from "../../lib/errors";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { OcrFieldRow, OcrJobRow, type OcrJobEntity } from "./entities";
+import { OCR_NOT_AVAILABLE, textractAllowed } from "./providers";
 import { ocrExtractionConfirmed, ocrJobQueued } from "./events";
 import { getOrm } from "./orm";
 
@@ -132,18 +133,19 @@ async function loadJob(em: Em, a: AuthData, id: string): Promise<OcrJobEntity> {
   try {
     fromPublicId("ocrJob", id);
   } catch {
-    throw APIError.invalidArgument("not a document scan id");
+    throw coded.invalidArgument("ocr_not_document_scan_id", "not a document scan id");
   }
   const j = await em.findOne(OcrJobRow, { id: id as never });
   if (!j || (j.submittedBy as string) !== a.userID)
-    throw APIError.notFound("document scan not found");
+    throw coded.notFound("ocr_document_scan_not_found", "document scan not found");
   return j;
 }
 
 /** A review past its window can't be confirmed or edited any more; it moves to `expired`. */
 function assertInReview(j: OcrJobEntity, now: Date): void {
   if (j.status !== "needs_review")
-    throw APIError.failedPrecondition(
+    throw coded.failedPrecondition(
+      "ocr_failed_precondition",
       j.status === "queued" || j.status === "processing"
         ? "This document is still being read"
         : "This document scan is closed",
@@ -170,24 +172,39 @@ export const submitJob = api(
   async (req: SubmitJobRequest): Promise<OcrJobWire> =>
     guard(async () => {
       const a = tenantCaller();
-      if (!isKind(req.kind)) throw APIError.invalidArgument("unknown document kind");
+      // Before anything is read or stored: the engine is outside the UAE (providers.ts).
+      if (!(await textractAllowed()))
+        throw coded.failedPrecondition("ocr_not_available", OCR_NOT_AVAILABLE);
+      if (!isKind(req.kind))
+        throw coded.invalidArgument("ocr_unknown_document_kind", "unknown document kind");
       try {
         fromPublicId("file", req.fileId);
       } catch {
-        throw APIError.invalidArgument("not a file id");
+        throw coded.invalidArgument("ocr_not_file_id", "not a file id");
       }
       const rootPath = rootPathOf(a.grantedPaths);
-      if (!rootPath) throw APIError.failedPrecondition("the academy has no root scope");
+      if (!rootPath)
+        throw coded.failedPrecondition(
+          "ocr_academy_has_no_root_scope",
+          "the academy has no root scope",
+        );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: `submitJob:${a.userID}`, key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: `submitJob:${a.userID}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const { files: found } = await files.fileInfo({ fileIds: [req.fileId] });
           const f = found[0];
           // Only the caller's own upload; anyone else's reads as missing.
-          if (!f || f.uploadedBy !== a.userID) throw APIError.notFound("file not found");
+          if (!f || f.uploadedBy !== a.userID)
+            throw coded.notFound("ocr_file_not_found", "file not found");
           if (f.status !== "clean")
-            throw APIError.failedPrecondition(
+            throw coded.failedPrecondition(
+              "ocr_failed_precondition",
               f.status === "scanning" || f.status === "pending"
                 ? "This file is still being checked"
                 : "This file failed the virus scan",
@@ -256,16 +273,24 @@ export const editField = api(
     guard(async () => {
       const a = tenantCaller();
       if (req.value !== null && req.value.length > 200)
-        throw APIError.invalidArgument("value is too long");
+        throw coded.invalidArgument("ocr_value_is_too_long", "value is too long");
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: `editField:${req.id}:${req.key}`, key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: `editField:${req.id}:${req.key}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const out = await withTenant(await getOrm(), a, async (em) => {
             const j = await loadJob(em, a, req.id);
             const kind = j.kind as OcrDocumentKind;
             if (!OCR_FIELDS[kind].some((s) => s.key === req.key))
-              throw APIError.invalidArgument("unknown field for this document kind");
+              throw coded.invalidArgument(
+                "ocr_unknown_field_for_this_document_kind",
+                "unknown field for this document kind",
+              );
             const now = new Date();
             assertInReview(j, now);
             if (j.status === "expired") return wire(em, j);
@@ -292,7 +317,10 @@ export const editField = api(
           });
           // Thrown after the commit so the expiry sticks.
           if (out.status === "expired")
-            throw APIError.failedPrecondition("This review window has closed; scan it again");
+            throw coded.failedPrecondition(
+              "ocr_this_review_window_has_closed_scan",
+              "This review window has closed; scan it again",
+            );
           return out;
         },
       );
@@ -311,7 +339,12 @@ export const confirmJob = api(
       const a = tenantCaller();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: `confirmJob:${req.id}`, key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: `confirmJob:${req.id}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const now = new Date();
           const r = await withTenant(await getOrm(), a, async (em) => {
@@ -322,7 +355,10 @@ export const confirmJob = api(
             const fields = await fieldsOf(em, j);
             const review = reviewState(j.kind as OcrDocumentKind, fields);
             if (!review.canConfirm)
-              throw APIError.failedPrecondition("Check the highlighted fields first");
+              throw coded.failedPrecondition(
+                "ocr_check_highlighted_fields_first",
+                "Check the highlighted fields first",
+              );
             j.status = "confirmed";
             j.finishedAt = now;
             j.updatedAt = now;
@@ -354,7 +390,10 @@ export const confirmJob = api(
             });
           }
           if (r.out.status === "expired")
-            throw APIError.failedPrecondition("This review window has closed; scan it again");
+            throw coded.failedPrecondition(
+              "ocr_this_review_window_has_closed_scan",
+              "This review window has closed; scan it again",
+            );
           return r.out;
         },
       );
@@ -368,14 +407,22 @@ export const discardJob = api(
       const a = tenantCaller();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: `discardJob:${req.id}`, key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: `discardJob:${req.id}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const r = await withTenant(await getOrm(), a, async (em) => {
             const j = await loadJob(em, a, req.id);
             if (j.status === "discarded") return { out: await wire(em, j), from: null };
             const from = j.status as OcrJobStatus;
             if (!canTransitionOcrJob(from, "discarded"))
-              throw APIError.failedPrecondition("This document scan is closed");
+              throw coded.failedPrecondition(
+                "ocr_this_document_scan_is_closed",
+                "This document scan is closed",
+              );
             const now = new Date();
             j.status = "discarded";
             j.finishedAt = now;
@@ -407,7 +454,12 @@ export const retryJob = api(
       const a = tenantCaller();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: `retryJob:${req.id}`, key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: `retryJob:${req.id}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const now = new Date();
           const r = await withTenant(await getOrm(), a, async (em) => {
@@ -416,7 +468,10 @@ export const retryJob = api(
             if (j.status === "queued" || j.status === "processing")
               return { out: await wire(em, j), rootPath: null };
             if (!canTransitionOcrJob(j.status as OcrJobStatus, "queued"))
-              throw APIError.failedPrecondition("Only a scan that couldn't be read can be retried");
+              throw coded.failedPrecondition(
+                "ocr_only_scan_that_could",
+                "Only a scan that couldn't be read can be retried",
+              );
             j.status = "queued";
             j.failureReason = null;
             j.updatedAt = now;
@@ -460,20 +515,29 @@ export interface ConfirmedOcrJob {
  * failed_precondition; never a draft under review.
  */
 export const confirmedFields = api(
-  { expose: false, auth: true, method: "POST", path: "/internal/ocr/jobs/confirmed" },
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/ocr/jobs/confirmed",
+    tags: ["writes-as-caller"],
+  },
   async (req: { jobId: string }): Promise<ConfirmedOcrJob> =>
     guard(async () => {
       const a = tenantCaller();
       try {
         fromPublicId("ocrJob", req.jobId);
       } catch {
-        throw APIError.invalidArgument("not a document scan id");
+        throw coded.invalidArgument("ocr_not_document_scan_id", "not a document scan id");
       }
       return withTenant(await getOrm(), a, async (em) => {
         const j = await em.findOne(OcrJobRow, { id: req.jobId as never });
-        if (!j) throw APIError.notFound("document scan not found");
+        if (!j) throw coded.notFound("ocr_document_scan_not_found", "document scan not found");
         if (j.status !== "confirmed")
-          throw APIError.failedPrecondition("This document scan isn't confirmed");
+          throw coded.failedPrecondition(
+            "ocr_this_document_scan_is_not_confirmed",
+            "This document scan isn't confirmed",
+          );
         const fields = await fieldsOf(em, j);
         return {
           jobId: j.id as string,

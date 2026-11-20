@@ -1,0 +1,34 @@
+/** The site assistant "Ask Academorix AI" (siteSettings.helpChat, board LandHelpChat). See `../index.ts`. */
+export const STRINGS: Record<string, string> = {
+  "Ask Academorix AI": "اسأل Academorix AI",
+  "Opening Ask Academorix AI": "جارٍ فتح اسأل Academorix AI",
+  "Questions about Academorix": "أسئلة عن Academorix",
+  "Close the help chat": "إغلاق محادثة المساعدة",
+  "Ask about the product, pricing, AI or safety. Answers come from our public pages only, never from any academy's records.":
+    "اسأل عن المنتج أو الأسعار أو الذكاء الاصطناعي أو السلامة. الإجابات من صفحاتنا العامة فقط، ولا تأتي أبدًا من سجلات أي أكاديمية.",
+  Try: "جرّب",
+  "Which plans include AI?": "أي الخطط تشمل الذكاء الاصطناعي؟",
+  "Where is our data stored?": "أين تُخزَّن بياناتنا؟",
+  "Does it work in Arabic?": "هل يعمل بالعربية؟",
+  "Your question": "سؤالك",
+  "For example: which plans include AI?": "مثلًا: أي الخطط تشمل الذكاء الاصطناعي؟",
+  "Ask another question": "اطرح سؤالًا آخر",
+  Ask: "اسأل",
+  "You asked": "سألت",
+  "Academorix AI is answering": "يُجيب Academorix AI",
+  "Written by Academorix AI from our public pages": "كتبه Academorix AI من صفحاتنا العامة",
+  "Answered here, without AI": "أُجيب هنا، دون ذكاء اصطناعي",
+  "Answer drawn from our English pages": "مصدر الإجابة صفحاتنا باللغة الإنجليزية",
+  "Something went wrong. Please try again in a moment.": "حدث خطأ. يُرجى المحاولة بعد قليل.",
+  "You've asked a lot of questions. Please try again in an hour, or contact us.":
+    "طرحت أسئلة كثيرة. يُرجى المحاولة بعد ساعة أو التواصل معنا.",
+  "Try again in an hour": "حاول مرة أخرى بعد ساعة",
+  "Ask Academorix AI is switched off for now. Our team will answer you instead.":
+    "خدمة اسأل Academorix AI متوقفة حاليًا. سيجيبك فريقنا بدلًا منها.",
+  "Switched off for now": "متوقفة حاليًا",
+  "Contact us": "تواصل معنا",
+  "Don't share personal details. For anything about a child, contact the academy.":
+    "لا تشارك بيانات شخصية. لأي أمر يخص طفلًا، تواصل مع الأكاديمية.",
+};
+
+export const MARKS: Record<string, string> = {};

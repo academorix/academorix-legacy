@@ -19,7 +19,8 @@ import { CONSOLE_URL as LIVE_CONSOLE_URL } from "./support/live/env";
  *   2. load the dev seed once with a demo password from your shell:
  *        curl -X POST http://localhost:4000/dev/seed -H 'content-type: application/json' \
  *          -d "{\"demoPassword\":\"$ACADEMORIX_DEMO_PASSWORD\"}"
- *   3. keep ACADEMORIX_DEMO_PASSWORD exported — the journeys sign in with it.
+ *   3. keep ACADEMORIX_DEMO_PASSWORD exported — the journeys sign in with it. Without it (a seed
+ *      loaded with `{}`), a LOCAL API signs the personas in password-less (support/dev-session.ts).
  * Writes persist in the local database between runs (re-seed, or reset the local DB, for a
  * clean slate). The console has no fixture mode.
  *
@@ -39,8 +40,10 @@ import { CONSOLE_URL as LIVE_CONSOLE_URL } from "./support/live/env";
 
 const CI = Boolean(process.env.CI);
 const CONSOLE_DEV = process.env.E2E_CONSOLE_DEV === "1";
-const CONSOLE_PORT = CONSOLE_DEV ? 4201 : 4200;
-const LANDING_PORT = 4100;
+// E2E_CONSOLE_PORT / E2E_LANDING_PORT give a CI row its own ports, so rows on one machine do not
+// share :4200 / :4100. Rows that call the API keep the console on 4200 (a local origin the API allows).
+const CONSOLE_PORT = Number(process.env.E2E_CONSOLE_PORT) || (CONSOLE_DEV ? 4201 : 4200);
+const LANDING_PORT = Number(process.env.E2E_LANDING_PORT) || 4100;
 const consoleDist = "../../tests/e2e/.cache/console";
 
 export const CONSOLE_URL = `http://localhost:${CONSOLE_PORT}`;
@@ -146,6 +149,34 @@ const mobileContractProjects: Project[] = [
     testDir: "./mobile-contract",
     testIgnore: /journeys\.setup\.ts/,
     dependencies: ["mobile-journeys-setup"],
+    timeout: 120_000,
+    retries: 0,
+    use: { baseURL: API_URL, trace: "off", screenshot: "off" },
+  },
+];
+
+/**
+ * The pilot projects exist only when asked for (E2E_ONLY=pilot; tools/scripts/full-checks.sh pilot,
+ * full-checks.yml): `encore run` (:4000, seeded) must already be up. "pilot" is the people import
+ * through the console (a fresh build, started below, owner persona from console-setup); "pilot-api"
+ * reads the family billing view without a browser.
+ */
+const pilotProjects: Project[] = [
+  {
+    name: "pilot",
+    testDir: "./pilot",
+    testMatch: /import\.spec\.ts/,
+    dependencies: ["console-setup"],
+    use: {
+      ...devices["Desktop Chrome"],
+      baseURL: CONSOLE_URL,
+      viewport: { width: 1440, height: 900 },
+    },
+  },
+  {
+    name: "pilot-api",
+    testDir: "./pilot",
+    testMatch: /family-billing-view\.spec\.ts/,
     timeout: 120_000,
     retries: 0,
     use: { baseURL: API_URL, trace: "off", screenshot: "off" },
@@ -263,6 +294,7 @@ export default defineConfig({
     ...(only === "smoke" ? smokeProjects : []),
     ...(only === "preview" ? previewProjects : []),
     ...(only === "journeys" ? journeyProjects : []),
+    ...(only === "pilot" ? pilotProjects : []),
     {
       name: "console-setup",
       testDir: "./console",
@@ -359,7 +391,7 @@ export default defineConfig({
     only === "mobile-contract" ||
     only === "preview"
       ? []
-      : only === "console" || a11yOnly
+      : only === "console" || only === "pilot" || a11yOnly
         ? [consoleServer]
         : only === "landing"
           ? [landingServer]

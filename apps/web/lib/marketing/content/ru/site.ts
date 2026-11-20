@@ -30,7 +30,6 @@ export const STRINGS: Record<string, string> = {
   "Every sport, one academy.": "Любой спорт — одна академия.",
   "Explore the platform": "Обзор платформы",
   New: "Новое",
-  "✦ Soon": "✦ Скоро",
   "Translation pending": "Перевод готовится",
   "Parts of this page are still in English.": "Часть этой страницы пока на английском.",
   "Pending legal review": "Ожидает юридической проверки",
@@ -266,8 +265,7 @@ export const STRINGS: Record<string, string> = {
   "{count} staff logins": "Входов для сотрудников: {count}",
   "Unlimited staff logins": "Без ограничения входов для сотрудников",
   "Extra athlete {price} / month": "Дополнительный спортсмен {price} / мес.",
-  "No extra athletes: upgrade instead":
-    "Без дополнительных спортсменов: перейдите на старший тариф",
+  "Extra athletes: coming soon": "Дополнительные спортсмены: скоро",
   "Extra athletes included": "Дополнительные спортсмены включены",
   "{fee} online payment fee": "Комиссия за онлайн-платёж {fee}",
   "Custom payment fee": "Индивидуальная комиссия за платежи",
@@ -281,7 +279,6 @@ export const STRINGS: Record<string, string> = {
   Storage: "Хранилище",
   "{size} GB": "{size} ГБ",
   Unlimited: "Без ограничений",
-  "Upgrade instead": "Перейдите на старший тариф",
   Included: "Включено",
   "Not included": "Не включено",
   "Your sport": "Ваш вид спорта",
@@ -375,9 +372,9 @@ export const STRINGS: Record<string, string> = {
   "Illustration: {child}'s training moves through {stages}; a card confirms {child} was collected by {by} at {time}, {method}.":
     "Иллюстрация: тренировка {child} проходит этапы {stages}; карточка подтверждает, что {child} забрал(а) {by} в {time}, {method}.",
   "{child} is collected": "{child} передан(а)",
-  "Diagram: inside the EU hosting region sit {stores}. Only opaque ids go to product analytics; children's names, photos and medical notes never leave the region.":
-    "Схема: внутри региона хостинга в ЕС находятся {stores}. В продуктовую аналитику попадают только обезличенные идентификаторы; имена, фото и медицинские заметки детей никогда не покидают регион.",
-  "Hosting region: EU (Ireland)": "Регион хостинга: ЕС (Ирландия)",
+  "Diagram: inside the UAE hosting region sit {stores}. Only opaque ids go to product analytics; children's names, photos and medical notes never go to product analytics.":
+    "Схема: внутри региона хостинга в ОАЭ находятся {stores}. В продуктовую аналитику попадают только обезличенные идентификаторы; имена, фото и медицинские заметки детей в продуктовую аналитику никогда не попадают.",
+  "Hosting region: UAE": "Регион хостинга: ОАЭ",
   "No names, photos or medical notes": "Без имён, фото и медицинских заметок",
   "Live pickup": "Передача в реальном времени",
   "By {by} at {time}": "{by} в {time}",
@@ -424,8 +421,8 @@ export const STRINGS: Record<string, string> = {
   Results: "Результаты",
   "More in {hub}": "Ещё в разделе «{hub}»",
   "(opens in a new tab)": "(откроется в новой вкладке)",
-  "Academorix is a brand of Figentra Technologies FZ-LLC, a free zone company licensed by the Ras Al Khaimah Economic Zone Authority (RAKEZ), Services Licence No. 47034892. Registered address: VUNE3340, Compass Building – Al Hulaila, Al Hulaila Industrial Zone-FZ, Ras Al Khaimah, United Arab Emirates.":
-    "Academorix — бренд компании Figentra Technologies FZ-LLC, компании свободной зоны, лицензированной Управлением экономической зоны Рас-эль-Хаймы (RAKEZ), лицензия на услуги № 47034892. Зарегистрированный адрес: VUNE3340, Compass Building – Al Hulaila, Al Hulaila Industrial Zone-FZ, Рас-эль-Хайма, Объединённые Арабские Эмираты.",
+  "Academorix is a brand of Figentra Technologies FZ-LLC (RAKEZ licence 47034892), Ras Al Khaimah, UAE.":
+    "Academorix — бренд компании Figentra Technologies FZ-LLC (лицензия RAKEZ № 47034892), Рас-эль-Хайма, ОАЭ.",
   "Your devices": "Ваши устройства",
   "iPhone or iPad (TestFlight)": "iPhone или iPad (TestFlight)",
   "Mac (email me when it's ready)": "Mac (сообщите мне о выходе)",

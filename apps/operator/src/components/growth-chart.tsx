@@ -1,4 +1,5 @@
 import { BarChart } from "@heroui-pro/react/bar-chart";
+import { prefersReducedMotion } from "@academorix/logic/react";
 import { useState } from "react";
 
 /*
@@ -21,9 +22,7 @@ export function GrowthChart({
   height?: number;
 }) {
   // Draw in place for people who ask for reduced motion.
-  const [animate] = useState(
-    () => !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches,
-  );
+  const [animate] = useState(() => !prefersReducedMotion());
   return (
     // rtl-physical: months are drawn left to right in every language
     <div className="min-w-0" dir="ltr">

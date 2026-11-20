@@ -89,8 +89,12 @@ export function checkAthleteStatusChange(
 
 /** Guardianship rules apply below this age. */
 export const ADULT_AGE = 18;
-export const isMinor = (dateOfBirth: IsoDate, on: Date): boolean =>
-  ageOn(dateOfBirth, on) < ADULT_AGE;
+/** Fails closed: a missing or unreadable date of birth is a minor's (the stricter rules apply). */
+export const isMinor = (dateOfBirth: IsoDate | null | undefined, on: Date): boolean => {
+  if (!dateOfBirth) return true;
+  const age = ageOn(dateOfBirth, on);
+  return !Number.isFinite(age) || age < ADULT_AGE;
+};
 
 // --- guardians & consents ----------------------------------------------------------
 
@@ -879,8 +883,8 @@ export function buildCareerTimeline(input: {
         title: `Moved to ${t.toTeamName}`,
         detail:
           t.kind === "branch"
-            ? `From ${t.fromTeamName}, ${t.fromBranchName} → ${t.toBranchName} · ${t.reason}`
-            : `From ${t.fromTeamName} · ${t.reason}`,
+            ? `From ${t.fromTeamName}, ${t.fromBranchName} → ${t.toBranchName}${t.reason ? ` · ${t.reason}` : ""}`
+            : `From ${t.fromTeamName}${t.reason ? ` · ${t.reason}` : ""}`,
       });
     else if (OPEN_TRANSFER_STATUSES.includes(t.status))
       out.push({
@@ -888,7 +892,7 @@ export function buildCareerTimeline(input: {
         on: t.requestedAt.slice(0, 10),
         kind: "transfer_pending",
         title: `Transfer to ${t.toTeamName} ${t.status === "approved" ? "approved" : "requested"}`,
-        detail: `Effective ${t.effectiveOn} · ${t.reason}`,
+        detail: `Effective ${t.effectiveOn}${t.reason ? ` · ${t.reason}` : ""}`,
       });
   }
   for (const [i, s] of input.statusChanges.entries())

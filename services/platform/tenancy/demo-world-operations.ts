@@ -9,14 +9,15 @@ import {
 } from "~encore/clients";
 
 import {
-  buildDemoWorld,
-  DEMO_RESOURCES,
-  demoResourceOf,
-  demoVenueOf,
-} from "../../lib/seed/demo-world";
+  downtown as downtownShape,
+  marina as marinaShape,
+  type VenueModel,
+} from "@academorix/venue";
+
+import { DEMO_RESOURCES, demoResourceOf, demoVenueOf } from "../../lib/seed/demo-world";
 import { DEMO_RPC_LIMIT, mapLimit } from "../../lib/seed/map-limit";
 import type { SessionDraftWire } from "../../academy/scheduling/wire";
-import type { DemoAreaSeed } from "./demo-world-context";
+import { blockRunner, type DemoAreaSeed } from "./demo-world-context";
 import type { TeamSnapshotV1 } from "./events";
 
 /*
@@ -66,8 +67,6 @@ function nextWeekday(now: Date, wd: number, minDays: number): string {
   return localDate(now, minDays);
 }
 
-const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
-
 /** A stable 0..1 per (athlete, session index): the register mix without a PRNG. */
 function mark(athleteId: string, i: number): number {
   let h = 2166136261;
@@ -81,16 +80,7 @@ const DEMO_FAMILY = new Set(["Adam", "Layla", "Yousef", "Zain", "Maya"]);
 type Snapshot = TeamSnapshotV1;
 
 export const seedOperations: DemoAreaSeed = async (ctx) => {
-  const failures: string[] = [];
-  const done: string[] = [];
-  const block = async (name: string, fn: () => Promise<string | null>) => {
-    try {
-      const r = await fn();
-      if (r) done.push(r);
-    } catch (e) {
-      failures.push(`${name}: ${errText(e)}`);
-    }
-  };
+  const { block, done, failures } = blockRunner(ctx, "operations");
   // Reem, the academy's owner, does the academy-side writes (her name is on leads, broadcasts …).
   const owner = ctx.as("reem@elite.academy", [["owner", ctx.rootPath]]);
 
@@ -251,6 +241,102 @@ export const seedOperations: DemoAreaSeed = async (ctx) => {
         owner,
       );
     return `${made} spaces, facility profile/settings/hire/block`;
+  });
+
+  // --- 1b. venue shapes (Venue in 3D, ADR 0058) ----------------------------------------------------
+  // Two venue resources with the demo spaces under them, each with a published shape drawn from the
+  // package's samples and linked to those spaces. Court 2 stays unplaced on purpose (D8: "not placed yet").
+  await block("venue-shapes", async () => {
+    const branchOf = (name: string) => teams.find((t) => t.branch?.name === name)?.branch?.scopeId;
+    const plans: {
+      venue: string;
+      branch: string | undefined;
+      model: VenueModel;
+      links: Record<string, string>;
+    }[] = [
+      {
+        venue: "Downtown Sports Park",
+        branch: branchOf("Downtown Sports Park"),
+        model: downtownShape,
+        links: { "pitch-1": "pitch-1", "pitch-2": "pitch-2", "court-1": "court-t" },
+      },
+      {
+        venue: "Marina Aquatics Centre",
+        branch: branchOf("Marina Aquatics Centre"),
+        model: marinaShape,
+        links: { "pool-25": "pool" },
+      },
+    ];
+    let published = 0;
+    for (const plan of plans) {
+      if (!plan.branch) continue;
+      const known = (await scheduling.resources({}, owner)).items;
+      let venue = known.find(
+        (r) => r.kind === "venue" && r.name === plan.venue && r.branchScopeId === plan.branch,
+      );
+      venue ??= await scheduling.saveResource(
+        {
+          idempotencyKey: ctx.key("ops-venue", plan.venue),
+          kind: "venue",
+          name: plan.venue,
+          branchScopeId: plan.branch,
+          shared: false,
+        },
+        owner,
+      );
+      const links: Record<string, string> = {};
+      for (const [resourceKey, shapeId] of Object.entries(plan.links)) {
+        const id = resourceIds.get(resourceKey);
+        const r =
+          known.find((x) => x.id === id) ??
+          (await scheduling.resources({}, owner)).items.find((x) => x.id === id);
+        if (!r) continue;
+        if (r.parentId !== venue.id)
+          await scheduling.saveResource(
+            {
+              idempotencyKey: ctx.key("ops-venue-parent", resourceKey),
+              id: r.id,
+              kind: r.kind,
+              name: r.name,
+              branchScopeId: r.branchScopeId,
+              parentId: venue.id,
+              capacity: r.capacity,
+              shared: r.shared,
+              sportKeys: r.sportKeys,
+            },
+            owner,
+          );
+        links[shapeId] = r.id;
+      }
+      const now = await facilities.venueModel({ venueId: venue.id }, owner);
+      if (now.status === "published") continue;
+      const model: VenueModel = {
+        ...plan.model,
+        spaces: plan.model.spaces.map((s) =>
+          links[s.id] ? { ...s, resourceId: links[s.id]! } : s,
+        ),
+      };
+      const draft = await facilities.saveVenueDraft(
+        {
+          idempotencyKey: ctx.key("ops-venue-draft", plan.venue),
+          venueId: venue.id,
+          draftVersion: now.draftVersion,
+          model,
+        },
+        owner,
+      );
+      await facilities.publishVenue(
+        {
+          idempotencyKey: ctx.key("ops-venue-publish", plan.venue),
+          venueId: venue.id,
+          draftVersion: draft.draftVersion,
+          note: "Drawn by the demo seed",
+        },
+        owner,
+      );
+      published++;
+    }
+    return `${published} venue shapes published`;
   });
 
   // --- 2. the season calendar ------------------------------------------------------------------
@@ -422,7 +508,7 @@ export const seedOperations: DemoAreaSeed = async (ctx) => {
   // have data. All submitted except the U12 Girls' latest: a draft the coach still has to finish.
   let registers = 0;
   await block("past sessions", async () => {
-    const world = buildDemoWorld(ctx.now);
+    const world = ctx.world;
     const from = ctx.now.getTime() - 56 * DAY;
     // Up to yesterday: today's sessions are the dev seed's (booked ahead), and a session that
     // ends between two runs mustn't turn into a second, "past" copy on the rerun.

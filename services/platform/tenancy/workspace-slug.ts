@@ -4,8 +4,8 @@ import { UniqueConstraintViolationException, type EntityManager } from "@mikro-o
 import { api, APIError, type Header } from "encore.dev/api";
 
 import { requirePermission, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { coded, guard, withCode } from "../../lib/errors";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { TenantRow } from "./entities";
@@ -37,18 +37,37 @@ export interface WorkspaceSlugChange {
  * Is `slug` held by an academy other than `exceptId`: its current slug, or an old slug still
  * inside its redirect window. Sign-up, provisioning and this change all ask the same question.
  */
+/** Serialise every write to the shared slug namespace until the transaction ends. */
+export async function lockSlugNamespace(em: EntityManager): Promise<void> {
+  await em.execute(`SELECT pg_advisory_xact_lock(hashtext('tenancy:slug-namespace'))`);
+}
+
 export async function slugHeld(
   em: EntityManager,
   slug: string,
   exceptId?: string,
   now = new Date(),
+  opts: { ignoreOrganizations?: boolean; readOnly?: boolean } = {},
 ): Promise<boolean> {
+  // One namespace for academies and organizations (realms.ts): every check that leads to a write
+  // runs in the writing transaction, so this lock serialises sign-up, provisioning, an academy's
+  // address change and an organization's address change until that transaction ends.
+  // A read-only availability check (sign-up typing) takes no lock.
+  if (!opts.readOnly) await lockSlugNamespace(em);
   const other = exceptId ? { id: { $ne: exceptId as never } } : {};
   const row = await em.findOne(TenantRow, {
     ...other,
     $or: [{ slug }, { previousSlug: slug, previousSlugUntil: { $gt: now } }],
   });
-  return row !== null;
+  if (row !== null) return true;
+  if (opts.ignoreOrganizations) return false;
+  // Sign-in by realm: an organization's address shares the one-label namespace (realms.ts).
+  const [org] = await em.execute<{ id: string }[]>(
+    `SELECT id FROM accounts
+      WHERE slug = ? OR (previous_slug = ? AND previous_slug_until > ?) LIMIT 1`,
+    [slug, slug, now],
+  );
+  return org !== undefined;
 }
 
 /** The redirect window that starts at `now`. */
@@ -77,26 +96,39 @@ export const changeWorkspaceSlug = api(
       const slug = normalizeWorkspaceSlug(req.slug ?? "");
       const problem = workspaceSlugProblem(slug);
       if (problem)
-        throw APIError.invalidArgument(
-          problem === "reserved"
-            ? "That address is reserved"
-            : "Use 4–32 letters, digits or hyphens",
-        ).withDetails(fieldError(problem));
+        throw withCode(
+          APIError.invalidArgument(
+            problem === "reserved"
+              ? "That address is reserved"
+              : "Use 4–32 letters, digits or hyphens",
+          ).withDetails(fieldError(problem)),
+          "tenancy_invalid_argument",
+        );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "changeWorkspaceSlug", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "changeWorkspaceSlug",
+          key: req.idempotencyKey,
+        },
         async () => {
           const now = new Date();
           let before = "";
           const result = await withGlobal(await getOrm(), async (em) => {
             const t = await em.findOne(TenantRow, { id: a.tenantID as never, status: "active" });
-            if (!t) throw APIError.notFound("academy not found");
-            if (t.sandboxOf) throw APIError.failedPrecondition("A sandbox keeps its address");
+            if (!t) throw coded.notFound("tenancy_academy_not_found", "academy not found");
+            if (t.sandboxOf)
+              throw coded.failedPrecondition(
+                "tenancy_sandbox_keeps_its_address",
+                "A sandbox keeps its address",
+              );
             before = t.slug;
             if (t.slug === slug) return { slug, ...live(t, now) };
             if (await slugHeld(em, slug, t.id as string, now))
-              throw APIError.alreadyExists("That address is taken").withDetails(
-                fieldError("taken"),
+              throw withCode(
+                APIError.alreadyExists("That address is taken").withDetails(fieldError("taken")),
+                "tenancy_that_address_is_taken",
               );
             t.previousSlug = t.slug;
             t.previousSlugUntil = redirectUntilFrom(now);
@@ -106,8 +138,9 @@ export const changeWorkspaceSlug = api(
             } catch (e) {
               // Another academy took it between the check and the write (tenants.slug unique).
               if (e instanceof UniqueConstraintViolationException)
-                throw APIError.alreadyExists("That address is taken").withDetails(
-                  fieldError("taken"),
+                throw withCode(
+                  APIError.alreadyExists("That address is taken").withDetails(fieldError("taken")),
+                  "tenancy_that_address_is_taken",
                 );
               throw e;
             }

@@ -1,18 +1,15 @@
 import type { OperatorOwner, OperatorPayout, OperatorTenantDetail } from "@academorix/api";
 import {
   useMarkAcademyLive,
+  useOperatorAcademyAiHealth,
   useOperatorTenant,
   useOperatorTenantAction,
   useOperatorTenantPayments,
   useSetAcademySuspended,
+  useSupportSession,
   type OperatorTenantAction,
 } from "@academorix/api/react";
-import {
-  ACADEMY_PLAN_IDS,
-  ACADEMY_PLANS,
-  currencyExponent,
-  isAcademyPlanId,
-} from "@academorix/domain";
+import { ACADEMY_PLAN_IDS, ACADEMY_PLANS, isAcademyPlanId } from "@academorix/domain";
 import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
 import {
   AlertDialog,
@@ -30,9 +27,15 @@ import { useState } from "react";
 import { useParams } from "react-router";
 
 import { BillingLabel, LifecycleChip } from "@/components/academy-state";
+import { DataRegionName } from "@/components/data-region";
+import { AiAction } from "@/components/ai-action";
+import { AiMark } from "@/components/ai-mark";
 import { Picker } from "@/components/picker";
 import { ToneChip } from "@/components/tone-chip";
 import { FoundingOfferSection } from "@/components/founding-offer";
+import { ModuleFlags } from "@/components/module-flags";
+import { canDo } from "@/lib/capabilities";
+import { creditAmountMinor } from "@/lib/credit-amount";
 import { liveNoticeKey, reasonOk as reasonValid, type LiveResult } from "@/lib/go-live";
 import { useI18n } from "@/lib/i18n";
 import { accountActions, billingOf, lifecycleOf, liveLine } from "@/lib/lifecycle";
@@ -73,6 +76,9 @@ export function TenantDetailScreen() {
   const { t, format } = useI18n();
   const { id = "" } = useParams();
   const q = useOperatorTenant(id);
+  // What this operator is offered (presentation; the server checks the roster on every write).
+  const caps = useSupportSession().data?.capabilities;
+  const health = useOperatorAcademyAiHealth();
   const [open, setOpen] = useState<{ kind: Kind; owner?: OperatorOwner } | null>(null);
   // The server's answer to "Mark live" in this visit, for the notice (marked now, or live
   // already). Whether the academy is live comes from the academy itself (`tenant.live`), which
@@ -110,7 +116,7 @@ export function TenantDetailScreen() {
                 >
                   {/* Only the actions the server would accept for this academy (lib/lifecycle.ts). */}
                   {(["trial", "plan", "credit", "accessRequest"] as const)
-                    .filter((k) => k === "accessRequest" || can[k])
+                    .filter((k) => canDo(caps, k) && (k === "accessRequest" || can[k]))
                     .map((k) => (
                       <Dropdown.Item key={k} id={k} textValue={t(`ops.detail.action.${k}`)}>
                         <Label>{t(`ops.detail.action.${k}`)}</Label>
@@ -119,12 +125,12 @@ export function TenantDetailScreen() {
                 </Dropdown.Menu>
               </Dropdown.Popover>
             </Dropdown>
-            {can.markLive && !live ? (
+            {can.markLive && !live && canDo(caps, "live") ? (
               <Button size="sm" variant="primary" onPress={() => setOpen({ kind: "live" })}>
                 {t("ops.detail.action.live")}
               </Button>
             ) : null}
-            {can.suspend ? (
+            {!canDo(caps, "suspend") ? null : can.suspend ? (
               <Button size="sm" variant="danger-soft" onPress={() => setOpen({ kind: "suspend" })}>
                 {t("ops.tenants.suspend")}
               </Button>
@@ -182,6 +188,7 @@ export function TenantDetailScreen() {
                 ),
               },
               { label: t("ops.tenants.col.country"), value: a.country ?? "—" },
+              { label: t("ops.tenants.col.region"), value: <DataRegionName id={a.dataRegion} /> },
               { label: t("ops.tenants.col.created"), value: date(a.createdAt) },
             ]}
           />
@@ -220,7 +227,31 @@ export function TenantDetailScreen() {
           ) : null}
         </Section>
 
-        <Section title={t("ops.detail.usage")}>
+        <Section
+          actions={
+            <AiAction
+              action={t("ops.ai.assist.health")}
+              isPending={health.isPending}
+              onPress={() => health.mutate(id)}
+            />
+          }
+          title={t("ops.detail.usage")}
+        >
+          {health.data ? (
+            <div
+              aria-live="polite"
+              className="mb-3 space-y-1 rounded-lg border border-separator p-3"
+            >
+              <p className="flex items-center gap-2 text-xs text-muted">
+                <AiMark height={12} width={12} />
+                {t("ops.ai.assist.healthLabel")}
+              </p>
+              <p className="whitespace-pre-wrap text-sm" dir="auto">
+                {health.data.summary}
+              </p>
+            </div>
+          ) : null}
+          <ActionError error={health.error} />
           <Facts
             items={(["athletes", "branches", "staffLogins"] as const).map((k) => ({
               label: t(`ops.tenants.col.${k}`),
@@ -344,6 +375,10 @@ export function TenantDetailScreen() {
               ))}
             </ul>
           )}
+        </Section>
+        <Section title={t("ops.detail.modules")}>
+          <ModuleFlags canEdit={canDo(caps, "flags")} flags={d.flags} tenantId={d.tenant.id} />
+          <p className="text-xs text-muted">{t("ops.detail.modulesHint")}</p>
         </Section>
         <Section title={t("ops.detail.flags")}>
           {d.flags.length === 0 ? (
@@ -630,10 +665,7 @@ function ActionDialog({
   const reasonOk = reasonValid(reason);
   const daysN = Number(days);
   const daysOk = Number.isInteger(daysN) && daysN >= 1 && daysN <= 90;
-  const amountMinor =
-    currency && Number(amount) > 0
-      ? Math.round(Number(amount) * 10 ** currencyExponent(currency))
-      : null;
+  const amountMinor = creditAmountMinor(amount, currency);
   const extraOk =
     kind === "trial" ? daysOk : kind === "plan" ? !!plan : kind === "credit" ? !!amountMinor : true;
 

@@ -69,6 +69,8 @@ describe("LIVE_RESOURCE_KEYS — resource → query key prefixes", () => {
     expect(hits("sport", queryKeys.adminStructure)).toBe(true);
     expect(hits("staff", queryKeys.adminStaff)).toBe(true);
     expect(hits("staff", ["admin", "branch-staff", "scp_1"])).toBe(true);
+    expect(hits("staff", ["staffPhoto", "ten_1", "usr_1", "256"])).toBe(true);
+    expect(hits("staff", ["admin", "staffPhotos", "ten_1", "needed"])).toBe(true);
     expect(hits("staff", queryKeys.team("tea_1"))).toBe(true);
     expect(hits("scope", ["admin", "branch-staff", "scp_1"])).toBe(true);
     expect(hits("transfer", queryKeys.adminTransfers())).toBe(true);
@@ -76,6 +78,11 @@ describe("LIVE_RESOURCE_KEYS — resource → query key prefixes", () => {
     expect(hits("private_booking", privateSessionKeys.board)).toBe(true);
     expect(hits("private_coach", privateSessionKeys.board)).toBe(true);
     expect(hits("private_booking", queryKeys.adminStaff)).toBe(false);
+  });
+
+  it("a background job's change reaches the member's jobs list, not the whole inbox (V2)", () => {
+    expect(hits("background_job", ["notifications", "jobs"])).toBe(true);
+    expect(hits("background_job", ["notifications", "inbox", {}])).toBe(false);
   });
 
   it("never names the whole 'admin' or 'audit' roots (too broad for a notice)", () => {
@@ -131,6 +138,16 @@ describe("LIVE_RESOURCE_KEYS — resource → query key prefixes", () => {
     expect(hits("facility_block", facilityKeys.bookings({} as never))).toBe(true);
     expect(hits("facility_booking", facilityKeys.bookings({} as never))).toBe(true);
     expect(hits("facility", queryKeys.adminSeasons)).toBe(false);
+  });
+
+  it("the live Venue page redraws on a venue, a check-in, an attendance or a session change (L1)", () => {
+    const live = facilityKeys.venueLive("res_1", "2026-11-17T17:00:00Z");
+    expect(hits("venue", live)).toBe(true);
+    expect(hits("venue", facilityKeys.venueModel("res_1", false))).toBe(true);
+    expect(hits("checkin", live)).toBe(true);
+    expect(hits("attendance", live)).toBe(true);
+    expect(hits("event", live)).toBe(true);
+    expect(hits("athlete", live)).toBe(false);
   });
 
   it("document, document_template and signature_request changes reach documents", () => {

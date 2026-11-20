@@ -23,6 +23,8 @@ export interface TenantLike {
   planStatus: string | null;
   trialEndsAt: string | null;
   createdAt: string;
+  /** Open safeguarding cases and nobody on the lead rota; null / absent when unknown. */
+  noSafeguardingLead?: boolean | null;
 }
 
 export interface SubscriptionLike {
@@ -71,6 +73,7 @@ export function trialsEnding(
 }
 
 export type AttentionKind =
+  | "no_safeguarding_lead"
   | "suspended"
   | "closing"
   | "past_due"
@@ -91,6 +94,7 @@ export interface AttentionItem {
 }
 
 const SEVERITY: Record<AttentionKind, "danger" | "warning"> = {
+  no_safeguarding_lead: "danger",
   suspended: "danger",
   past_due: "danger",
   trial_ended: "danger",
@@ -103,6 +107,8 @@ const SEVERITY: Record<AttentionKind, "danger" | "warning"> = {
 
 /** Most serious first: the danger kinds, then the warnings. */
 const ORDER: readonly AttentionKind[] = [
+  // A concern nobody can read comes before everything else.
+  "no_safeguarding_lead",
   "trial_ended",
   "past_due",
   "suspended",
@@ -114,7 +120,7 @@ const ORDER: readonly AttentionKind[] = [
 ];
 
 /**
- * Academies that need an operator's eye, one reason each (the most serious). The lifecycle
+ * Academies that need an operator's eye, one reason each (the most serious), plus a missing safeguarding lead, which is shown beside it. The lifecycle
  * (suspended, closing, setup that stalled) and billing (past due, read-only, a trial that ended or
  * ends within a week, a cancellation at period end) are read separately (`lib/lifecycle.ts`), so a
  * trial ending in an academy that is still setting up is not hidden by its setup. Danger first,
@@ -141,6 +147,9 @@ export function academyAttention(
     const billing = billingOf(t, byTenant.get(t.id) ?? null);
     const left = t.planStatus === "trialing" ? daysUntil(t.trialEndsAt, now) : null;
     const age = daysUntil(t.createdAt, now);
+    // Additive: a missing lead never hides the academy's billing or lifecycle state, so an academy
+    // can show two items (the lead first, then the more severe state it also has).
+    if (t.noSafeguardingLead === true) add(t, "no_safeguarding_lead", null);
     if (lifecycle === "suspended") add(t, "suspended", null);
     else if (lifecycle === "closing") add(t, "closing", null);
     else if (billing === "pastDue") add(t, "past_due", null);
@@ -285,4 +294,59 @@ export function usageRanking(
   return rows
     .sort((a, b) => b.athletes - a.athletes || a.name.localeCompare(b.name))
     .slice(0, limit);
+}
+
+/* ---------------------------------------------------------------- health history (I3) */
+
+/** One hourly sample (`OperatorHealthSample`): counts and the platform state word only. */
+export interface HealthSampleLike {
+  sampledAt: string;
+  platform: string | null;
+  failedDeliveries: number | null;
+  overdueQueued: number | null;
+  failedJobs: number | null;
+}
+
+export interface HealthDay {
+  /** UTC day, `YYYY-MM-DD`. */
+  day: string;
+  /** `trouble`: some hour had maintenance, failures or a backlog; `none`: no sample that day. */
+  state: "ok" | "trouble" | "none";
+  /** Hours sampled, and how many of them showed trouble. */
+  hours: number;
+  troubleHours: number;
+}
+
+const troubled = (s: HealthSampleLike) =>
+  s.platform === "maintenance" ||
+  (s.failedDeliveries ?? 0) > 0 ||
+  (s.overdueQueued ?? 0) > 0 ||
+  (s.failedJobs ?? 0) > 0;
+
+/** The last `days` UTC days, oldest first, each summarised from its hourly samples. */
+export function healthDays(
+  samples: readonly HealthSampleLike[],
+  now: number,
+  days = 7,
+): HealthDay[] {
+  const byDay = new Map<string, { hours: number; trouble: number }>();
+  for (const s of samples) {
+    const d = s.sampledAt.slice(0, 10);
+    const e = byDay.get(d) ?? { hours: 0, trouble: 0 };
+    e.hours += 1;
+    if (troubled(s)) e.trouble += 1;
+    byDay.set(d, e);
+  }
+  const out: HealthDay[] = [];
+  for (let i = days - 1; i >= 0; i--) {
+    const day = new Date(now - i * 86_400_000).toISOString().slice(0, 10);
+    const e = byDay.get(day);
+    out.push({
+      day,
+      state: !e ? "none" : e.trouble > 0 ? "trouble" : "ok",
+      hours: e?.hours ?? 0,
+      troubleHours: e?.trouble ?? 0,
+    });
+  }
+  return out;
 }

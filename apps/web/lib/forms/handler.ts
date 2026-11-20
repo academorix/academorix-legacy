@@ -1,18 +1,33 @@
 /**
- * The one POST handler behind `/api/forms/{demo,dpa,beta}`:
+ * The one POST handler behind `/api/forms/{demo,dpa,beta,enterprise,contact,newsletter}`:
  * size cap → rate limit (per client network, per form) → JSON → honeypot → zod → rate limit
  * (per email, per form) → deliver. Limits: edge binding + in-memory window (rate-limit.ts).
  *
  * Responses: `200 { ok: true }` · `400 { ok: false, errors }` · `413` · `415` · `429` with
  * `Retry-After` · `502` (Resend failed) · `503` (email not configured in production). Before a
  * 502 / 503 the submission is handed to the backend (`./persist.ts`), which keeps it and retries
- * the email; when it accepts, the visitor gets `200 { ok: true, delivered: false }`.
+ * the email; when it accepts, the visitor gets `200 { ok: true, delivered: false }`. The contact
+ * message and the newsletter sign-up have no backend kind (`EMAIL_ONLY_FORMS`): for them a failed
+ * email is the 502 / 503 itself.
  * A filled honeypot gets the same `200` as a real submission, so a bot learns nothing.
+ *
+ * NL2: once a lead is accepted the visitor gets one acknowledgement, in the page's language —
+ * from here when the team email was sent, else from the backend that took the lead (never both).
+ * It runs after the response (`after`), so it never delays or fails the submission.
+ *
+ * CRM: with the landing's `CRM_HANDOFF` on (default off), an emailed demo / DPA / Enterprise lead
+ * is also handed to the backend after the response (`handOffLead`, `emailed: true`), which passes
+ * it to the Twenty CRM only with our edge proof and while `marketing.crm.twenty` is on. A lead the
+ * backend kept (the fallback above) reaches the CRM from there, under the same conditions. An
+ * Enterprise enquiry reaches the backend as a demo lead (`persist.ts`, `backendLead`).
  */
 import { createHash, randomUUID } from "node:crypto";
 
-import { deliver } from "./deliver";
-import { persistLead } from "./persist";
+import { after } from "next/server";
+
+import { PAGE_LOCALE_HEADER, pageLocale } from "./acknowledge";
+import { acknowledge, deliver } from "./deliver";
+import { handOffLead, persistLead } from "./persist";
 import { EMAIL_RULE, edgeBinding, IP_RULE, limitBoth } from "./rate-limit";
 import { zodIssuesToFieldErrors } from "@academorix/forms";
 
@@ -47,6 +62,18 @@ export function clientKey(req: Request, kind: FormKind): string {
 /** A hashed per-email key (case and spacing ignored). */
 export const emailKey = (kind: FormKind, email: string) =>
   `email:${hash(`${kind}:${email.trim().toLowerCase()}`)}`;
+
+/**
+ * Run `task` once the response is sent (Next `after`, `waitUntil` on Workers). Outside a request
+ * scope it runs now, unawaited. `task` never throws (`acknowledge` catches everything).
+ */
+function afterResponse(task: () => Promise<unknown>) {
+  try {
+    after(task);
+  } catch {
+    void task();
+  }
+}
 
 const rateLimited = (retryAfter: number) =>
   json({ ok: false, error: "rate_limited" }, 429, { "Retry-After": String(retryAfter) });
@@ -98,13 +125,20 @@ export function formHandler(kind: FormKind) {
     }
 
     const values = parsed.data as FormValues<typeof kind>;
+    const locale = pageLocale(req.headers.get(PAGE_LOCALE_HEADER), req.headers.get("referer"));
     const result = await deliver(kind, values, ref);
     if (result === "failed" || result === "unconfigured") {
       // Not emailed: the backend keeps it and retries, so the visitor's request is not lost.
-      if (await persistLead(kind, values, id, clientIp(req)))
+      // It also acknowledges the visitor (once, on first receipt of this id).
+      if (await persistLead(kind, values, id, clientIp(req), locale))
         return json({ ok: true, delivered: false });
       if (result === "failed") return json({ ok: false, error: "delivery_failed" }, 502);
       return json({ ok: false, error: "unavailable" }, 503);
+    }
+    if (result === "sent") {
+      afterResponse(() => acknowledge(kind, values, ref, locale));
+      const ip = clientIp(req);
+      afterResponse(() => handOffLead(kind, values, id, ip, locale));
     }
     return json({ ok: true, delivered: result === "sent" });
   };

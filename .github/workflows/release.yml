@@ -2,9 +2,10 @@
 #
 #   1. push to main → changesets: opens / updates the "Version Packages" PR while changesets are
 #      pending. Every member is private, so nothing is published to npm (.changeset/config.json).
-#   2. workflow_dispatch ("Run workflow" on main) → EAS Build production (iOS + Android) behind the
-#      `mobile-production` environment (required reviewers), then EAS Submit (TestFlight / Play
-#      internal track, draft). Only when the `mobile` input is ticked.
+#   2. workflow_dispatch ("Run workflow" on main) → the owner's /approve on the approval issue
+#      (approve-production.yml), then EAS Build production (iOS + Android) in the `mobile-production`
+#      environment, then EAS Submit (TestFlight / Play internal track, draft). Only when the `mobile`
+#      input is ticked.
 #   Console + landing: frontends.yml (staging on main, production by hand). Backend: backend.yml.
 #   EAS never runs on push or pull_request.
 #
@@ -23,7 +24,8 @@ on:
         default: false
 
 concurrency:
-  group: release-${{ github.ref }}
+  # A mobile release waits for the owner's /approve (up to 24 h); it must not hold up the versioning run.
+  group: release-${{ github.ref }}${{ inputs.mobile && '-mobile' || '' }}
   cancel-in-progress: false # never cancel a half-done deploy
 
 permissions:
@@ -43,7 +45,7 @@ jobs:
     outputs:
       hasChangesets: ${{ steps.changesets.outputs.hasChangesets }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - uses: ./.github/actions/setup
@@ -59,11 +61,23 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }} # built-in, scoped to this run
 
+  # The owner's /approve before a production store build (docs/runbooks/ci.md "Production approval").
+  approve-production:
+    name: approve production
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.mobile
+    uses: ./.github/workflows/approve-production.yml
+    permissions:
+      contents: read
+      issues: write
+    with:
+      what: mobile → EAS Build + Submit production (TestFlight / Play internal)
+
   mobile-build:
+    needs: [approve-production]
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.mobile
     runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 120
-    environment: mobile-production # required reviewers = manual approval gate
+    environment: mobile-production # secrets; the human gate is approve-production above
     env:
       # From this job's GitHub Environment secrets (values set by a human; names only here).
       EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
@@ -71,7 +85,7 @@ jobs:
       contents: read
       id-token: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - id: guard
         run: |
           if [ -n "${EXPO_TOKEN:-}" ]; then echo "ok=true" >> "$GITHUB_OUTPUT"
@@ -82,7 +96,7 @@ jobs:
           heroui-token: ${{ secrets.HEROUI_AUTH_TOKEN }}
           uniwind-token: ${{ secrets.UNIWIND_AUTH_TOKEN }}
       - if: steps.guard.outputs.ok == 'true'
-        uses: expo/expo-github-action@v8
+        uses: expo/expo-github-action@v9
         with:
           eas-version: latest
           token: ${{ env.EXPO_TOKEN }} # exported by the vault step

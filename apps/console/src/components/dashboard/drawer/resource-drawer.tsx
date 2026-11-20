@@ -10,6 +10,7 @@ import { ariaKeyShortcuts, SHORTCUTS } from "@/components/platform/command-cente
 import { useShortcut } from "@/components/platform/command-center/use-shortcut";
 import { useT } from "@/lib/i18n";
 import { useOverlayLayer } from "./layer";
+import { guideAttrs } from "@/components/platform/guide-anchor";
 
 /*
  * The anatomy every drawer and focus sheet shares (spec 056 §10):
@@ -155,7 +156,10 @@ export function ResourceDrawer({
   backLabel,
   closeLabel,
   onBack,
+  guideId,
 }: {
+  /** The drawer header's guide anchor (plan ai-full-scope §15). */
+  guideId?: string;
   title: ReactNode;
   subtitle?: ReactNode;
   /** Chips under the title (status, programme, counts). */
@@ -190,7 +194,10 @@ export function ResourceDrawer({
   if (hero)
     return (
       <>
-        <Sheet.Header className="relative block border-b border-separator p-0">
+        <Sheet.Header
+          className="relative block border-b border-separator p-0"
+          {...guideAttrs(guideId)}
+        >
           {hero}
           <div className="absolute inset-x-2 top-[max(0.5rem,env(safe-area-inset-top))] flex items-center justify-between">
             <Button
@@ -247,7 +254,10 @@ export function ResourceDrawer({
     );
   return (
     <>
-      <Sheet.Header className="flex flex-row items-start gap-3 border-b border-separator pb-3 pt-[max(1rem,env(safe-area-inset-top))]">
+      <Sheet.Header
+        className="flex flex-row items-start gap-3 border-b border-separator pb-3 pt-[max(1rem,env(safe-area-inset-top))]"
+        {...guideAttrs(guideId)}
+      >
         {stacked || onBack ? (
           // Back: the previous step, or the drawer below (asks first when this layer is dirty).
           <Button

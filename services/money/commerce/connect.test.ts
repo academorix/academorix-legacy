@@ -402,7 +402,7 @@ describe("Academorix Pay: direct charges, fees, refunds, payouts, merchant walle
       ["starter", 150],
       ["pro", 100],
       ["business", 75],
-      ["enterprise", 75], // pages say "agreed in the Order Form" → Business's rate
+      ["enterprise", 50], // D23: 0.5 % (a contract may agree down to 0.4 %)
     ] as const) {
       await set(plan);
       expect(await payFeeBps(C.tenantId)).toBe(bps);

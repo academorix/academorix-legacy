@@ -6,7 +6,8 @@ academy, an Academy Owner — grants Academorix support access for 1, 4, 24 or 7
 sees; every request is recorded and audited with both identities; the grant expires on its own
 and the grantor can revoke it at any moment. Plus in-app help (route topics published from the Studio's `helpTopic` documents — read from
 Sanity's public CDN, cached 5 minutes, filtered to the caller's personas (from their grant roles; untagged topics are for everyone), falling back to `help-articles.ts`, and to the getting-started ("/") topics when a route has none, so the panel is never empty; seeded by `apps/studio` `pnpm seed:help` — the Help Centre,
-contact-support tickets) and the Intercom identity hash for console staff.
+contact-support tickets) and the support chat identity (Chatwoot HMAC or Intercom JWT, by
+`support.chat.provider`; default none).
 
 | Endpoint                                     | Method | Path                               | Who                                                      |
 | -------------------------------------------- | ------ | ---------------------------------- | -------------------------------------------------------- |
@@ -16,7 +17,7 @@ contact-support tickets) and the Intercom identity hash for console staff.
 | `grantActivity`                              | GET    | `/support/grants/:id/activity`     | grantor (+ owners); special routes redacted w/o reveal   |
 | `supportSession`                             | GET    | `/support/session`                 | anyone: Operator Flag + Acting-For Marker (banner)       |
 | `operatorTenants` / `operatorGrants`         | GET    | `/support/operator/*`              | Operator Flag (else `not_found`)                         |
-| `enterGrant`                                 | POST   | `/support/grants/:id/enter`        | operator with `support` capability                       |
+| `enterGrant`                                 | POST   | `/support/grants/:id/enter`        | operator with `support` capability and a fresh second factor |
 | `exitSession`                                | PUT    | `/support/sessions/:id/exit`       | the session's operator, or the session itself            |
 | `help`                                       | GET    | `/support/help?route=&locale=`     | member                                                   |
 | `createTicket`                               | POST   | `/support/tickets`                 | member (mailbox notified, member copied)                 |
@@ -27,11 +28,39 @@ contact-support tickets) and the Intercom identity hash for console staff.
 | `operatorReply`                              | POST   | `/support/operator/tickets/:id/messages` | → `waiting_on_member` + inbox `account.support_ticket_replied` (no body) |
 | `operatorResolveTicket`                      | PUT    | `/support/operator/tickets/:id/resolve` | → `resolved` (idempotent, audited)                   |
 | `intercomIdentity`                           | GET    | `/support/intercom/identity`       | staff (console role), outside sessions                   |
+| `supportChatIdentity`                        | GET    | `/support/chat/identity`           | the chat provider; Chatwoot identity for staff / consenting guardians, outside sessions |
 | `isOperator` / `impersonationContext`        | POST   | `/internal/support/*`              | identity's authHandler                                   |
 | `begin/endImpersonatedRequest`               | POST   | `/internal/support/requests/*`     | the Impersonation Middleware in every tenant service     |
 | `addOperator` / `removeOperator` / `listOperators` | POST | `/internal/support/roster/*`   | an operator with `roster`; the first one by a human      |
 | `resetOperatorFactor`                        | PUT    | `/support/operator/roster/:userId/reset-factor` | `roster`: clears another roster member's two-step + passkeys (never self, never a non-operator), reason required, operator trail |
+| `operatorAiSpend` / `operatorAiFeedback`     | GET    | `/support/operator/ai/spend`, `/support/operator/ai/feedback` | Operator Flag + second factor (else `not_found` / `permission_denied`): AI credits + provider cost per academy per month (`ai.aiOperatorSpend`), AI feedback counts per capability / model / price version (`assistant.operatorFeedback`); counts and money only (`ai-operator.ts`, ADR 0038) |
 | `expirySweep`                                | POST   | `/internal/support/expiry-sweep`   | cron `support-grant-expiry`, every 5 minutes             |
+
+## Operator capabilities, step-up and history
+
+Roster capabilities are separate and none implies another: `support`, `platform_config`,
+`billing`, `releases`, `roster`, `verification_review` (what each carries: `authority.ts`).
+Migration 7 gave every operator who held `support` both `platform_config` and `billing` (one
+`operator_roster_changes` row each, `changed_by` NULL), so nobody lost access silently; they keep
+them until a roster holder removes them on the Operators screen. Sensitive writes also need a
+second factor proved in the last 10 minutes (`operator_step_up_required`: confirm, then send the
+same request with the same Idempotency-Key) and a typed reason. The operator trail and the
+platform change tables are append-only (migration 8 adds the refusal triggers); `GET
+/support/operator/change-history?source=flags|settings|platform|trail` reads them (`trail` needs
+`roster`; user-layer flag rows need `platform_config`).
+
+Things to know when operating it:
+
+1. A cache outage locks every operator session until the cache answers again: the lock and
+   activity marks are read from the cluster cache and an unreadable cache reads as locked (fail
+   closed, there is no break-glass).
+2. The idle timeout is refreshed by any request the session makes while unlocked, so the maximum
+   age (12 hours by default, 24 at most) is the hard limit for a stolen session.
+3. Platform-scope and operator-only setting writes (`PUT /settings/values`, `POST
+   /settings/values/reset`) need a reason, `platform_config` and a fresh second factor. No app
+   screen sends them yet.
+4. The operator trail is immutable and has no erasure path (append-only triggers, nothing purges
+   it), so operator notes and reasons must not hold personal data.
 
 ## How a session is enforced
 
@@ -57,6 +86,8 @@ contact-support tickets) and the Intercom identity hash for console staff.
 
 ## Setup a human does
 
+- `encore secret set --type <env> ChatwootIdentityValidationToken` (Chatwoot › Settings › Inboxes ›
+  the website inbox › Configuration › Identity validation › HMAC token). Unset = no Chatwoot widget.
 - `encore secret set --type <env> IntercomIdentitySecret` (Intercom › Settings › Authentication ›
   Messenger API Secret for JWT signing).
 - The first operator: call `addOperator` with no caller through Encore's internal tooling

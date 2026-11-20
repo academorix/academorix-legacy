@@ -31,7 +31,7 @@ const HUBS: Hub[] = [
     emptyTitle: "The first posts are being written",
     emptyBody:
       "Practical writing for academy owners and head coaches is on its way. In the meantime, see how the platform handles a busy week.",
-    emptyLink: { label: "See the platform", href: "/features" },
+    emptyLink: { label: "See the platform", href: "/product" },
   },
   {
     slug: "guides",

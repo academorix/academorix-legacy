@@ -19,13 +19,13 @@ import {
 } from "@academorix/domain";
 import { newPublicId, withScope, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { api, type Header, type Query } from "encore.dev/api";
 import { commerce } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { coded, guard } from "../../lib/errors";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { recordChanged } from "../../platform/live/events";
 import {
@@ -154,7 +154,7 @@ function ruleOf(w: HireSeriesRuleWire): HireSeriesRule {
     everyWeeks: w.everyWeeks,
   } as HireSeriesRule;
   const problem = validateHireSeriesRule(rule);
-  if (problem) throw APIError.invalidArgument(problem);
+  if (problem) throw coded.invalidArgument("facilities_series_invalid_input", problem);
   return rule;
 }
 
@@ -165,12 +165,22 @@ function ruleSpan(rule: HireSeriesRule, timeZone: string) {
 
 function checkSeriesDraft(d: HireSeriesDraftWire) {
   const title = (d.title ?? "").trim();
-  if (!title) throw APIError.invalidArgument("give the hire a title");
-  if (title.length > 120) throw APIError.invalidArgument("keep the title under 120 characters");
+  if (!title) throw coded.invalidArgument("facilities_give_hire_title", "give the hire a title");
+  if (title.length > 120)
+    throw coded.invalidArgument(
+      "facilities_keep_title_under_120_characters",
+      "keep the title under 120 characters",
+    );
   if (!Number.isInteger(d.headcount) || d.headcount < 0 || d.headcount > 100_000)
-    throw APIError.invalidArgument("headcount is a whole number");
+    throw coded.invalidArgument(
+      "facilities_headcount_is_whole_number",
+      "headcount is a whole number",
+    );
   if (d.customer?.kind !== "member" && d.customer?.kind !== "external")
-    throw APIError.invalidArgument("a hire needs a hirer (a member or an external customer)");
+    throw coded.invalidArgument(
+      "facilities_hire_needs_hirer",
+      "a hire needs a hirer (a member or an external customer)",
+    );
   return title;
 }
 
@@ -247,7 +257,8 @@ function inGrants(a: AuthData, scopePath: string) {
 
 async function seriesOr404(em: EntityManager, a: AuthData, seriesId: string) {
   const s = await em.findOne(HireSeriesRow, { id: seriesId as never });
-  if (!s || !inGrants(a, s.scopePath)) throw APIError.notFound("recurring hire not found");
+  if (!s || !inGrants(a, s.scopePath))
+    throw coded.notFound("facilities_recurring_hire_not_found", "recurring hire not found");
   return s;
 }
 
@@ -264,7 +275,10 @@ export const facilityHireSeries = api(
       const a = tenantCaller();
       requirePermission(a, "facilities.view", null);
       if (q.status && q.status !== "active" && q.status !== "cancelled")
-        throw APIError.invalidArgument("status is active | cancelled");
+        throw coded.invalidArgument(
+          "facilities_status_is_active_cancelled",
+          "status is active | cancelled",
+        );
       const orm = await getOrm();
       const now = new Date();
       const c = await withTenant(orm, a, (em) => loadCtx(em, a, now, now));
@@ -356,7 +370,12 @@ export const createFacilityHireSeries = api(
       const customer = resolveCustomer(d.customer, a, "console");
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "createFacilityHireSeries", key: idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "createFacilityHireSeries",
+          key: idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const out = await withTenant(orm, a, async (em) => {
@@ -371,19 +390,22 @@ export const createFacilityHireSeries = api(
             const fits = plan.items.filter(({ o, p }) => {
               if (!p.check.blocked) return true;
               if (!skipClashes)
-                throw APIError.failedPrecondition(
+                throw coded.failedPrecondition(
+                  "facilities_series_failed_precondition",
                   `${o.date}: ${p.check.reason ?? "this space can't be booked then"}`,
                 );
               skipped.push(o.date);
               return false;
             });
             if (!fits.length)
-              throw APIError.failedPrecondition(
+              throw coded.failedPrecondition(
+                "facilities_every_date_in_this_series_clashes_nothing",
                 "every date in this series clashes — nothing to book",
               );
             const warned = fits.find(({ p }) => p.check.needsAcknowledgement);
             if (warned && !acknowledgeWarnings)
-              throw APIError.failedPrecondition(
+              throw coded.failedPrecondition(
+                "facilities_confirm_to_book_anyway",
                 `confirm to book anyway: ${warned.o.date}: ${warned.p.check.reason}`,
               );
             const now = new Date();
@@ -510,12 +532,24 @@ export const skipFacilityHireOccurrence = api(
     guard(async () => {
       const a = tenantCaller();
       const reason = (req.reason ?? "").trim();
-      if (!reason) throw APIError.invalidArgument("give a reason — the hirer sees it");
+      if (!reason)
+        throw coded.invalidArgument(
+          "facilities_give_reason_hirer_sees",
+          "give a reason — the hirer sees it",
+        );
       if (reason.length > 300)
-        throw APIError.invalidArgument("keep the reason under 300 characters");
+        throw coded.invalidArgument(
+          "facilities_keep_reason_under_300_characters",
+          "keep the reason under 300 characters",
+        );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "skipFacilityHireOccurrence", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "skipFacilityHireOccurrence",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const out = await withTenant(orm, a, async (em) => {
@@ -523,9 +557,10 @@ export const skipFacilityHireOccurrence = api(
             requirePermission(a, "facilities.book", s.scopePath);
             const rows = await em.find(BookingRow, { seriesId: s.id as never });
             const b = rows.find((x) => x.id === req.bookingId);
-            if (!b) throw APIError.notFound("occurrence not found");
+            if (!b) throw coded.notFound("facilities_occurrence_not_found", "occurrence not found");
             if (b.depositStatus === "pending")
-              throw APIError.failedPrecondition(
+              throw coded.failedPrecondition(
+                "facilities_this_occurrence_carries_unpaid_deposit_cancel_series",
                 "this occurrence carries the unpaid deposit — cancel the series instead",
               );
             const changed = cancelRow(b, reason);
@@ -581,12 +616,24 @@ export const cancelFacilityHireSeries = api(
     guard(async () => {
       const a = tenantCaller();
       const reason = (req.reason ?? "").trim();
-      if (!reason) throw APIError.invalidArgument("give a reason — the hirer sees it");
+      if (!reason)
+        throw coded.invalidArgument(
+          "facilities_give_reason_hirer_sees",
+          "give a reason — the hirer sees it",
+        );
       if (reason.length > 300)
-        throw APIError.invalidArgument("keep the reason under 300 characters");
+        throw coded.invalidArgument(
+          "facilities_keep_reason_under_300_characters",
+          "keep the reason under 300 characters",
+        );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "cancelFacilityHireSeries", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "cancelFacilityHireSeries",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const out = await withTenant(orm, a, async (em) => {
@@ -659,7 +706,8 @@ async function setDeposit(
   return withTenant(orm, a, async (em) => {
     await lock(em, a.tenantID);
     const b = await em.findOne(BookingRow, { id: bookingId as never });
-    if (!b || !inGrants(a, b.scopePath)) throw APIError.notFound("booking not found");
+    if (!b || !inGrants(a, b.scopePath))
+      throw coded.notFound("facilities_booking_not_found", "booking not found");
     requirePermission(a, "facilities.manage", b.scopePath);
     await apply(b, em);
     await em.flush();
@@ -687,12 +735,20 @@ export const settleFacilityDeposit = api(
       const a = tenantCaller();
       requirePermission(a, "facilities.manage", null);
       if (req.decision !== "release" && req.decision !== "keep")
-        throw APIError.invalidArgument("decision is release | keep");
+        throw coded.invalidArgument(
+          "facilities_decision_is_release_keep",
+          "decision is release | keep",
+        );
       const decision = req.decision as DepositDecision;
       const reason = (req.reason ?? "").trim();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "settleFacilityDeposit", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "settleFacilityDeposit",
+          key: req.idempotencyKey,
+        },
         async () => {
           // 1. Mark it settled under the booking lock, so a second decision can't race this one.
           const { b, view } = await setDeposit(a, req.bookingId, async (b, em) => {
@@ -716,7 +772,8 @@ export const settleFacilityDeposit = api(
               reason,
               new Date(),
             );
-            if (blocker) throw APIError.failedPrecondition(blocker);
+            if (blocker)
+              throw coded.failedPrecondition("facilities_series_failed_precondition", blocker);
             b.depositStatus = decision === "release" ? "released" : "kept";
             b.depositSettledAt = new Date();
             b.depositSettledBy = a.userID as never;

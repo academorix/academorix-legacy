@@ -9,6 +9,7 @@ import {
   dig,
   expectOk,
   type Json,
+  type JsonObject,
   type Session,
 } from "../support/live/api";
 import { API_URL, demoPassword, isLocalApi } from "../support/live/env";
@@ -89,16 +90,60 @@ async function poll<T>(what: string, read: () => Promise<T | undefined>, ms = 45
   }
 }
 
+/**
+ * A session with athletes needs at least one coach (scheduling's ratio check blocks it otherwise),
+ * so the draft carries the team's coaches, as the console's New session flow prefills them from
+ * the board. A team coach who is already on another session at that time blocks the slot
+ * (`coach_double_booked`), so the preview picks the first coach set that books cleanly.
+ */
+async function coachesFor(owner: LiveApi, teamId: string, draft: (c: string[]) => JsonObject) {
+  const board = expectOk(
+    await owner.get("/schedule/board", {
+      from: new Date().toISOString(),
+      to: new Date(Date.now() + 86_400_000).toISOString(),
+    }),
+    "GET /schedule/board",
+  );
+  const team = asArray(dig(board, "teams")).find((t) => asString(dig(t, "id")) === teamId);
+  const coaches = asArray(dig(team, "coachStaffIds"))
+    .map((c) => asString(c))
+    .filter((c): c is string => !!c);
+  expect(coaches.length, "the seed gives the child's team a coach").toBeGreaterThan(0);
+  const blocks: string[] = [];
+  for (const set of [coaches, ...(coaches.length > 1 ? coaches.map((c) => [c]) : [])]) {
+    const preview = expectOk(
+      await owner.post("/schedule/sessions/preview", draft(set)),
+      "POST /schedule/sessions/preview",
+    );
+    const blocked = asArray(dig(preview, "occurrences"))
+      .flatMap((o) => asArray(dig(o, "conflicts")))
+      .filter((c) => asString(dig(c, "severity")) === "block")
+      .map((c) => asString(dig(c, "message")) ?? "");
+    if (!blocked.length) return set;
+    blocks.push(...blocked);
+  }
+  throw new Error(`no coach of the team can take the session: ${blocks.join("; ")}`);
+}
+
+/**
+ * The start offsets tried, in minutes after the first choice: a clean slot for the team's coaches is
+ * looked for hour by hour, because the demo world already gives the team's coach sessions of their
+ * own (train 11: "The coach is coaching Advanced Swim Squad — technique 03:13–04:13" blocked the
+ * slot ten minutes from now on all three attempts, so the journey never started).
+ */
+const SLOT_STEPS = [0, 70, 140, 210, 280, 350];
+
 async function newSession(owner: LiveApi, teamId: string, title: string, minutes: number) {
-  const created = expectOk(
-    await owner.post("/schedule/sessions", {
+  const draftAt =
+    (startLocal: string) =>
+    (coachStaffIds: string[]): JsonObject => ({
       teamId,
       kind: "training",
       title,
-      startLocal: localStart(minutes),
+      startLocal,
       durationMinutes: 60,
       resourceIds: [],
-      coachStaffIds: [],
+      coachStaffIds,
       recurrence: null,
       skipBreaks: false,
       rsvp: {
@@ -107,8 +152,23 @@ async function newSession(owner: LiveApi, teamId: string, title: string, minutes
         closesHoursBefore: 0,
         reminderHoursBefore: null,
       },
-      acknowledgeWarnings: true,
-    }),
+    });
+  let draft = draftAt(localStart(minutes));
+  let coachStaffIds: string[] | undefined;
+  const refused: string[] = [];
+  for (const step of SLOT_STEPS) {
+    draft = draftAt(localStart(minutes + step));
+    try {
+      coachStaffIds = await coachesFor(owner, teamId, draft);
+      break;
+    } catch (e) {
+      refused.push(`+${step} min: ${(e as Error).message}`);
+    }
+  }
+  if (!coachStaffIds)
+    throw new Error(`no slot of the team is free for its coaches: ${refused.join(" | ")}`);
+  const created = expectOk(
+    await owner.post("/schedule/sessions", { ...draft(coachStaffIds), acknowledgeWarnings: true }),
     "POST /schedule/sessions",
   );
   const eventId = asString(asArray(dig(created, "eventIds"))[0]);

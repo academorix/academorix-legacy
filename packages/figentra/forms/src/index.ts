@@ -31,7 +31,7 @@ export {
   type FormValuesShape,
 } from "./core/fields";
 export { applyServerErrors, errorAt, formResolver, toRhfErrors } from "./core/resolver";
-export { fromMinorUnits, toMinorUnits } from "./core/money";
+export { fromMinorUnits, minorUnitsText, parseMinorUnits, toMinorUnits } from "./core/money";
 export {
   STORED_FORM_FORMAT,
   describeSubmission,

@@ -137,6 +137,8 @@
   "assistant.tool.children": "اطّلع على بيانات أطفالك",
   "assistant.tool.draft_report_writeup": "أعدّ مسودة تقرير",
   "assistant.tool.draft_session_plan": "أعدّ مسودة خطة حصة",
+  "console.finance.r163.promo.stepWords": "ما الذي يفعله",
+  "console.finance.r163.promo.stepWordsHint": "راجع كل قاعدة بكلمات واضحة قبل الحفظ.",
   "assistant.tool.family_week": "اطّلع على جدول العائلة لهذا الأسبوع",
   "assistant.tool.goal_checkin": "سجّل متابعة لهدف",
   "assistant.tool.missed_sessions": "راجع الحصص الفائتة",

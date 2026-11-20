@@ -1,7 +1,14 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { needsReview, tillPhase, zReportLines } from "./till-model";
+import {
+  closeNeedsConfirm,
+  closeVariance,
+  needsReview,
+  tillFormErrors,
+  tillPhase,
+  zReportLines,
+} from "./till-model";
 
 const can = { run: true, review: false };
 const session = (status: "open" | "pending_review" | "closed") =>
@@ -30,6 +37,43 @@ describe("needsReview", () => {
     assert.equal(needsReview(501, 500), true);
     assert.equal(needsReview(-500, 500), false);
     assert.equal(needsReview(0, 500), false);
+  });
+});
+
+describe("closeVariance (X9: the till's variance)", () => {
+  it("is counted minus expected on close: over is positive, short is negative", () => {
+    assert.equal(closeVariance("close", 12500, 12000), 500);
+    assert.equal(closeVariance("close", 11000, 12000), -1000);
+    assert.equal(closeVariance("close", 12000, 12000), 0);
+  });
+  it("is 0 before a count is typed, and for every other action", () => {
+    assert.equal(closeVariance("close", null, 12000), 0);
+    assert.equal(closeVariance("cash_in", 500, 12000), 0);
+    assert.equal(closeVariance("open", 10000, 0), 0);
+  });
+});
+
+describe("tillFormErrors", () => {
+  it("a variance on close needs a reason; an exact count does not", () => {
+    assert.deepEqual(tillFormErrors("close", 11000, "", -1000), { note: "reason" });
+    assert.deepEqual(tillFormErrors("close", 11000, "Coins short", -1000), {});
+    assert.deepEqual(tillFormErrors("close", 12000, "", 0), {});
+  });
+  it("cash in and out need an amount above zero and a note; open takes a zero float", () => {
+    assert.deepEqual(tillFormErrors("cash_out", 0, "", 0), { amount: "amount", note: "note" });
+    assert.deepEqual(tillFormErrors("cash_in", 500, "Change", 0), {});
+    assert.deepEqual(tillFormErrors("open", 0, "", 0), {});
+    assert.deepEqual(tillFormErrors("open", null, "", 0), { amount: "amount" });
+    assert.deepEqual(tillFormErrors("close", -1, "x", 0), { amount: "amount" });
+  });
+});
+
+describe("closeNeedsConfirm (X9: the close confirm)", () => {
+  it("asks before a close is sent, once; no other action asks", () => {
+    assert.equal(closeNeedsConfirm("close", false), true);
+    assert.equal(closeNeedsConfirm("close", true), false);
+    assert.equal(closeNeedsConfirm("cash_in", false), false);
+    assert.equal(closeNeedsConfirm("open", false), false);
   });
 });
 

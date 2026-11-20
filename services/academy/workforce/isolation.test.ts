@@ -4,7 +4,7 @@ import { fromPublicId, withTenant } from "@academorix/db";
 import type { MikroORM } from "@mikro-orm/postgresql";
 import { beforeAll, describe, expect, it } from "vitest";
 
-import { ClockEventRow, LeaveRequestRow, ShiftRow } from "./entities";
+import { ClockEventRow, LeaveRequestRow, ShiftRow, TaskRow, TaskTemplateRow } from "./entities";
 import { getOrm } from "./orm";
 import { countsIn, type SeededAcademy, seedAcademy, userUuid, WORKFORCE_TABLES } from "./test-seed";
 
@@ -32,6 +32,9 @@ describe("workforce tenant isolation", () => {
     const a = await countsIn(orm, A.tenantId);
     const b = await countsIn(orm, B.tenantId);
     const expected = {
+      workforce_devices: 0,
+      workforce_tasks: 4,
+      workforce_task_templates: 1,
       workforce_clock_events: 2,
       workforce_swaps: 1,
       workforce_assignments: 1,
@@ -39,6 +42,8 @@ describe("workforce tenant isolation", () => {
       workforce_leave_requests: 2,
       workforce_leave_balances: 1,
       workforce_shifts: 2,
+      workforce_shift_template_slots: 1,
+      workforce_shift_templates: 1,
     };
     expect(a).toEqual(expected);
     expect(b).toEqual(expected);
@@ -55,11 +60,15 @@ describe("workforce tenant isolation", () => {
       expect(await em.findOne(ShiftRow, { id: B.shiftId })).toBeNull();
       expect(await em.findOne(LeaveRequestRow, { id: B.leaveId })).toBeNull();
       expect(await em.findOne(ClockEventRow, { id: B.clockId })).toBeNull();
+      expect(await em.findOne(TaskTemplateRow, { id: B.taskTemplateId })).toBeNull();
+      expect(await em.findOne(TaskRow, { id: B.checklistTaskId })).toBeNull();
       expect(await em.findOne(ShiftRow, { id: A.shiftId })).not.toBeNull();
+      expect(await em.findOne(TaskTemplateRow, { id: A.taskTemplateId })).not.toBeNull();
     });
   });
 
   it("an update or delete from A on B's rows touches nothing", async () => {
+    const bBefore = await countsIn(orm, B.tenantId);
     await withTenant(orm, { tenantID: A.tenantId }, async (em) => {
       for (const table of WORKFORCE_TABLES)
         await em.execute(`DELETE FROM ${table} WHERE tenant_id = ?::uuid`, [
@@ -68,9 +77,19 @@ describe("workforce tenant isolation", () => {
       await em.execute(`UPDATE workforce_shifts SET status = 'cancelled' WHERE id = ?::uuid`, [
         B.shiftId,
       ]);
+      await em.execute(
+        `UPDATE workforce_task_templates SET archived_at = now() WHERE id = ?::uuid`,
+        [B.taskTemplateId],
+      );
     });
-    const b = await countsIn(orm, B.tenantId);
-    expect(Object.values(b).every((n) => n > 0)).toBe(true);
+    expect(await countsIn(orm, B.tenantId)).toEqual(bBefore);
+    const [template] = await withTenant(orm, { tenantID: B.tenantId }, (em) =>
+      em.execute<{ archived_at: Date | null }[]>(
+        `SELECT archived_at FROM workforce_task_templates WHERE id = ?::uuid`,
+        [B.taskTemplateId],
+      ),
+    );
+    expect(template).toEqual({ archived_at: null });
     const [shift] = await withTenant(orm, { tenantID: B.tenantId }, (em) =>
       em.execute<{ status: string }[]>(`SELECT status FROM workforce_shifts WHERE id = ?::uuid`, [
         B.shiftId,
@@ -93,6 +112,15 @@ describe("workforce tenant isolation", () => {
     await expect(
       withTenant(orm, { tenantID: A.tenantId }, (em) =>
         em.execute(`UPDATE workforce_availability SET tenant_id = ?::uuid`, [bTenant]),
+      ),
+    ).rejects.toThrow(/row-level security/);
+    await expect(
+      withTenant(orm, { tenantID: A.tenantId }, (em) =>
+        em.execute(
+          `INSERT INTO workforce_task_templates (id, tenant_id, name, kind, venue_id, items, created_by, created_at, updated_at)
+           VALUES (?::uuid, ?::uuid, 'Closing', 'closing', ?::uuid, ARRAY['Lock up'], ?::uuid, now(), now())`,
+          [randomUUID(), bTenant, randomUUID(), staffA],
+        ),
       ),
     ).rejects.toThrow(/row-level security/);
     expect((await countsIn(orm, B.tenantId)).workforce_leave_requests).toBe(2);

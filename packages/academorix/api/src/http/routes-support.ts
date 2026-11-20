@@ -395,6 +395,63 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
         }),
       ),
   },
+  operatorNotificationCopy: {
+    service: "support",
+    endpoint: "GET /support/operator/notification-copy",
+    impl: (c) => () => wire(c.enc.support.operatorNotificationCopy()),
+  },
+  operatorNotificationCopyOne: {
+    service: "support",
+    endpoint: "GET /support/operator/notification-copy/:key/:locale",
+    impl: (c) => (i) => wire(c.enc.support.operatorNotificationCopyOne(i.key, i.locale)),
+  },
+  saveOperatorNotificationCopyDraft: {
+    service: "support",
+    endpoint: "PUT /support/operator/notification-copy/:key/:locale/:channel/draft",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.support.saveOperatorNotificationCopyDraft(i.key, i.locale, i.channel, {
+          idempotencyKey: i.idempotencyKey,
+          subject: i.subject ?? null,
+          body: i.body,
+          changeNote: i.changeNote,
+        }),
+      ),
+  },
+  discardOperatorNotificationCopyDraft: {
+    service: "support",
+    endpoint: "POST /support/operator/notification-copy/:key/:locale/:channel/discard",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.support.discardOperatorNotificationCopyDraft(i.key, i.locale, i.channel, {
+          idempotencyKey: i.idempotencyKey,
+          reason: i.reason,
+        }),
+      ),
+  },
+  publishOperatorNotificationCopy: {
+    service: "support",
+    endpoint: "POST /support/operator/notification-copy/:key/:locale/:channel/publish",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.support.publishOperatorNotificationCopy(i.key, i.locale, i.channel, {
+          idempotencyKey: i.idempotencyKey,
+          version: i.version,
+          reason: i.reason,
+        }),
+      ),
+  },
+  withdrawOperatorNotificationCopy: {
+    service: "support",
+    endpoint: "POST /support/operator/notification-copy/:key/:locale/:channel/withdraw",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.support.withdrawOperatorNotificationCopy(i.key, i.locale, i.channel, {
+          idempotencyKey: i.idempotencyKey,
+          reason: i.reason,
+        }),
+      ),
+  },
   operatorRoster: {
     service: "support",
     endpoint: "GET /support/operator/roster",

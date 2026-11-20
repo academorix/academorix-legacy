@@ -3,17 +3,18 @@ import {
   useConnectBalance,
   useConnectPayouts,
   useConnectStatus,
+  useFlag,
   useSandbox,
   useStartConnectOnboarding,
 } from "@academorix/api/react";
 import { ACADEMY_PLANS, formatMinorPlain, formatMoney, money } from "@academorix/domain";
-import { ArrowUpRightFromSquare, Wallet } from "@gravity-ui/icons";
-import { Button, buttonVariants } from "@heroui/react";
+import { Wallet } from "@gravity-ui/icons";
+import { Button } from "@heroui/react";
 import { useLocation, useNavigate } from "react-router";
 
-import { KpiStrip as KpiGroup } from "@/components/dashboard/analytics/kpi-strip";
-import { MetricKpi as Kpi } from "@/components/dashboard/analytics/metric-kpi";
-import { Notice } from "@/components/platform";
+import { MetricKpi } from "@/components/dashboard/analytics/metric-kpi";
+import { ExternalLink, Notice } from "@/components/platform";
+import { KpiGroup } from "@/components/platform/kpi";
 import { EmptyState } from "@/components/platform/empty-state";
 import { notify } from "@/components/platform/notify";
 import { useI18n, useT } from "@/lib/i18n";
@@ -196,16 +197,9 @@ export function StripeConnectRows() {
               description={t("console.settings.connect.dashboardHint")}
               label="Stripe" // i18n-ignore: product name
               trailing={
-                <a
-                  className={buttonVariants({ size: "sm", variant: "secondary" })}
-                  href={STRIPE_DASHBOARD}
-                  rel="noopener noreferrer"
-                  target="_blank"
-                >
+                <ExternalLink href={STRIPE_DASHBOARD}>
                   {t("console.settings.connect.dashboard")}
-                  <ArrowUpRightFromSquare aria-hidden className="size-3.5 rtl:-scale-x-100" />
-                  <span className="sr-only">{t("console.settings.connect.opensNewTab")}</span>
-                </a>
+                </ExternalLink>
               }
             />
           ) : null}
@@ -282,7 +276,7 @@ export function MerchantWalletRows({ figures = false }: { figures?: boolean }) {
         ? balances.map((b) => (
             <li key={b.currency} className="space-y-3 px-4 py-4 sm:px-5">
               <KpiGroup label={t("console.pay.balance.figures", { currency: b.currency })}>
-                <Kpi
+                <MetricKpi
                   currency={b.currency}
                   display={m(b.balanceMinor, b.currency)}
                   kind="money"
@@ -300,7 +294,7 @@ export function MerchantWalletRows({ figures = false }: { figures?: boolean }) {
                     ["console.pay.balance.paidOut", b.paidOutMinor],
                   ] as const
                 ).map(([key, minor]) => (
-                  <Kpi
+                  <MetricKpi
                     key={key}
                     currency={b.currency}
                     display={m(minor, b.currency)}
@@ -498,6 +492,32 @@ export function PayoutRows() {
             ),
           )
         }
+      />
+    </SettingsRows>
+  );
+}
+
+/**
+ * Settings > Payments, balance and payouts: under the new shell a link to the Balance and payouts
+ * page (`/finance/payouts`); under the old one the wallet and payout rows as they were.
+ */
+export function BalanceAndPayoutsEntry() {
+  const t = useT();
+  const shellV2 = useFlag("console.shell.v2");
+  if (!shellV2)
+    return (
+      <>
+        <MerchantWalletRows />
+        <PayoutRows />
+      </>
+    );
+  return (
+    <SettingsRows>
+      <SettingsRow
+        description={t("console.money.r117.entry.body")}
+        icon={<Wallet aria-hidden className="size-5" />}
+        label={t("console.money.r117.entry.open")}
+        to="/finance/payouts"
       />
     </SettingsRows>
   );

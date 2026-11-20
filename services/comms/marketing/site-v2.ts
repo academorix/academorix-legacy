@@ -57,6 +57,7 @@ import { liveTeamSwitches, storedSwitches } from "./site-team-switches";
 import { nativeReadLocales, requireBetaConfirmed } from "./site-language-reads";
 import { requirePrivacyPolicy } from "./site-policies";
 import { requireQuotesApproved } from "./site-asks";
+import { requireShareImagesAllowed } from "./site-images";
 import { siteExtrasFor } from "./site-words";
 import {
   latestResultsLive,
@@ -615,6 +616,8 @@ async function preflight(a: Caller, version: number): Promise<SiteDocumentV2> {
     await requireStaffDeclared(live, em);
     // A quote that came from an ask needs that ask's yes for exactly those words (SI19).
     await requireQuotesApproved(live, em);
+    // A share image (`seo.ogImageKey`) must be one of the site's pictures and show nobody.
+    await requireShareImagesAllowed(live, em);
     return live;
   });
 }

@@ -242,7 +242,7 @@ function QuoteTotals({ quote }: { quote: OrderQuote }) {
   return (
     <dl
       aria-live="polite"
-      className="type-data grid grid-cols-2 gap-x-6 gap-y-1 rounded-surface bg-surface-secondary px-3 py-2 type-small sm:grid-cols-4"
+      className="type-data grid grid-cols-2 gap-x-6 gap-y-1 rounded-surface border border-separator bg-surface px-3 py-2 type-small sm:grid-cols-4"
     >
       <div>
         <dt className="type-label text-muted">

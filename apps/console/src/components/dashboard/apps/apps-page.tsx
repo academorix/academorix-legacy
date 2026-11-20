@@ -176,7 +176,7 @@ function AppCard({
       {sample ? (
         <div
           aria-hidden
-          className="pointer-events-none space-y-2 rounded-surface border border-separator bg-surface-secondary p-3 select-none"
+          className="pointer-events-none space-y-2 rounded-surface border border-separator bg-surface p-3 select-none"
         >
           {sample}
         </div>

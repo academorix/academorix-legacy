@@ -69,7 +69,7 @@ export function BranchesMap({
                 <button
                   aria-pressed={on}
                   className={clsx(
-                    "flex w-full items-start gap-2 px-3 py-2 text-start outline-none hover:bg-default focus-visible:ring-2 focus-visible:ring-focus",
+                    "flex w-full items-start gap-2 px-3 py-2 text-start outline-none hover:bg-surface-secondary focus-visible:ring-2 focus-visible:ring-focus",
                     on && "bg-accent-soft",
                   )}
                   type="button"
@@ -115,7 +115,7 @@ export function BranchesMap({
               {unplaced.map((b) => (
                 <li key={b.branch.scopeId} className="border-b border-separator last:border-0">
                   <button
-                    className="flex w-full items-start gap-2 px-3 py-2 text-start outline-none hover:bg-default focus-visible:ring-2 focus-visible:ring-focus"
+                    className="flex w-full items-start gap-2 px-3 py-2 text-start outline-none hover:bg-surface-secondary focus-visible:ring-2 focus-visible:ring-focus"
                     type="button"
                     onClick={() => onOpen(b.branch.scopeId)}
                   >

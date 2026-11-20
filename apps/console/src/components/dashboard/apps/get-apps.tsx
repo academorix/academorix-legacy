@@ -209,8 +209,8 @@ export function AppBanner({ inCard = false }: { inCard?: boolean } = {}): ReactN
       aria-label={t("console.apps.banner.label")}
       className={
         inCard
-          ? "flex items-center gap-2 rounded-surface border border-separator bg-surface-secondary py-1.5 ps-3 pe-1"
-          : "flex items-center gap-2 border-b border-separator bg-surface-secondary py-1.5 ps-4 pe-2"
+          ? "flex items-center gap-2 rounded-surface border border-separator bg-surface py-1.5 ps-3 pe-1"
+          : "flex items-center gap-2 border-b border-separator bg-surface py-1.5 ps-4 pe-2"
       }
       data-testid="app-banner"
     >

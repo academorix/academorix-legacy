@@ -6,8 +6,9 @@ import {
   parseContactCsv,
   type MarketingChannel,
 } from "@academorix/domain";
-import { Button, Checkbox, Description, Label, TextArea, TextField } from "@heroui/react";
-import { useRef, useState } from "react";
+import { Checkbox, Description, Label, TextArea, TextField } from "@heroui/react";
+import { DropZone } from "@heroui-pro/react/drop-zone";
+import { useState } from "react";
 
 import { Notice, SummaryTable } from "@/components/platform";
 import { notify } from "@/components/platform/notify";
@@ -49,7 +50,6 @@ function ContactImportForm() {
   const label = useChannelLabel();
   const availability = useChannelAvailability();
   const run = useImportContacts();
-  const fileInput = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<{ name: string; csv: string } | null>(null);
   const [channels, setChannels] = useState<MarketingChannel[]>(["email"]);
   const [evidence, setEvidence] = useState("");
@@ -64,6 +64,13 @@ function ContactImportForm() {
     channels.length > 0 &&
     evidence.trim().length >= 5 &&
     attested;
+
+  const readCsv = (f: File) => {
+    void f
+      .text()
+      .then((csv) => setFile({ name: f.name, csv }))
+      .catch(() => notify.danger(t("marketing.import.unreadable")));
+  };
 
   const submit = async () => {
     if (!file || !ready) return;
@@ -103,24 +110,27 @@ function ContactImportForm() {
         >
           <Notice kind="info">{t("marketing.import.how", { max: CONTACT_IMPORT_MAX_ROWS })}</Notice>
           <div className="space-y-2">
-            <input
-              ref={fileInput}
-              accept=".csv,text/csv"
-              aria-label={t("marketing.import.file")}
-              className="sr-only"
-              type="file"
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                if (f)
-                  void f
-                    .text()
-                    .then((csv) => setFile({ name: f.name, csv }))
-                    .catch(() => notify.danger(t("marketing.import.unreadable")));
-              }}
-            />
-            <Button variant="secondary" onPress={() => fileInput.current?.click()}>
-              {file ? t("marketing.import.otherFile") : t("marketing.import.chooseFile")}
-            </Button>
+            <DropZone>
+              <DropZone.Area
+                aria-label={t("marketing.import.file")}
+                onDrop={(e) => {
+                  const item = e.items.find((i) => i.kind === "file");
+                  if (item && item.kind === "file") void item.getFile().then(readCsv);
+                }}
+              >
+                <DropZone.Trigger>
+                  {file ? t("marketing.import.otherFile") : t("marketing.import.chooseFile")}
+                </DropZone.Trigger>
+              </DropZone.Area>
+              <DropZone.Input
+                accept=".csv,text/csv"
+                aria-label={t("marketing.import.file")}
+                onSelect={(list) => {
+                  const f = list[0];
+                  if (f) readCsv(f);
+                }}
+              />
+            </DropZone>
             {parsed ? (
               <p className="type-small" aria-live="polite">
                 {t("marketing.import.parsed", {

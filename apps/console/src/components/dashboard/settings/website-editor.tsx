@@ -544,7 +544,7 @@ function PageEditor({
       </div>
 
       {page.sections.map((s, j) => (
-        <div key={j} className="space-y-3 rounded-surface bg-surface-secondary p-3">
+        <div key={j} className="space-y-3 rounded-surface border border-separator bg-surface p-3">
           <div className="flex items-center gap-2">
             <span className="type-small min-w-0 flex-1 font-medium">
               {t.dynamic(`console.settings.website.section.${s.kind}`, s.kind)}

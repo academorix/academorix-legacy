@@ -1,0 +1,278 @@
+/* controls.css: the C look (rules C1 to C10, owner 17 Nov 2026).
+   HAND-WRITTEN, not generated. Imported after roles.css by the console and Ops, and followed by
+   controls-rows.css (C2 rows, C4, C5, C8, C9): one look in two files, always imported in this order.
+   Library parts and states only, theme tokens only. Selectors verified against @heroui/styles 3.2.6
+   and @heroui-pro/react 1.0.0-beta.10 (test/controls-css.test.ts re-checks them). */
+
+:root,
+.light,
+[data-theme="light"] {
+  --key-edge: var(--keyline);
+  --key-edge-danger: color-mix(in oklab, var(--danger) 63%, oklch(0 0 0));
+  --lit-edge: var(--mark);
+  --glow: color-mix(in oklab, var(--accent-soft) 42%, transparent);
+  --glow-strong: color-mix(in oklab, var(--accent-soft) 80%, transparent);
+  --knob: var(--surface);
+}
+.dark,
+[data-theme="dark"] {
+  --key-edge: color-mix(in oklab, var(--accent) 55%, oklch(0 0 0));
+  --key-edge-danger: color-mix(in oklab, var(--danger) 62%, oklch(0 0 0));
+  --lit-edge: color-mix(in oklab, var(--accent) 82%, oklch(0 0 0));
+  --glow: color-mix(in oklab, var(--accent-soft) 38%, transparent);
+  --glow-strong: color-mix(in oklab, var(--accent-soft) 70%, transparent);
+  --knob: var(--foreground);
+}
+
+@keyframes field-shake {
+  0%,
+  100% {
+    translate: 0;
+  }
+  20% {
+    translate: -3px;
+  }
+  40% {
+    translate: 3px;
+  }
+  60% {
+    translate: -2px;
+  }
+  80% {
+    translate: 2px;
+  }
+}
+
+@layer components {
+  /* One box-shadow list for every part that draws an edge or ledge through --tw-shadow: the focus ring
+     (Tailwind's ring, which the library uses) composes with it instead of being replaced. */
+  .button--primary,
+  .button--danger,
+  .button--secondary,
+  .button--tertiary,
+  .button--outline,
+  .toggle-button,
+  .tag,
+  .switch__control {
+    box-shadow:
+      var(--tw-inset-shadow, 0 0 #0000), var(--tw-inset-ring-shadow, 0 0 #0000),
+      var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000),
+      var(--tw-shadow, 0 0 #0000);
+  }
+
+  /* C1. Buttons. The main action is a key: keyline all round, a ledge below, travels down when pressed.
+     L18: the ledge sits INSIDE the button's height. A key and its flat neighbour share one outer box
+     (the same top and bottom): the ledge is the key's own bottom border (inside the fixed height the
+     library sets for every size and the 44 px touch rule), so the face is shorter by the ledge, and
+     the keyline is inset like the flat button's edge. Pressed, the ledge moves to a clear top border
+     and the face travels down into the space; the box never moves and never grows. */
+  .button {
+    --ledge: 3px;
+  }
+  .button--sm {
+    --ledge: 2px;
+  }
+  .button--lg {
+    --ledge: 4px;
+  }
+  .button--primary,
+  .button--danger {
+    --key-ledge: var(--key-edge);
+    border-style: solid;
+    border-color: transparent transparent var(--key-ledge) transparent;
+    border-width: 0 0 var(--ledge) 0;
+    background-clip: padding-box;
+    --tw-shadow: inset 0 0 0 1.5px var(--key-ledge);
+    transition:
+      border-width 90ms var(--ease-press, ease-out),
+      background-color 100ms var(--ease-out),
+      box-shadow 90ms var(--ease-out);
+  }
+  .button--danger {
+    --key-ledge: var(--key-edge-danger);
+  }
+  .button.button--primary:is(:active, [data-pressed="true"], [data-pending="true"]),
+  .button.button--danger:is(:active, [data-pressed="true"], [data-pending="true"]) {
+    border-width: var(--ledge) 0 0 0;
+  }
+  .button.button--primary:is(:disabled, [aria-disabled="true"]),
+  .button.button--danger:is(:disabled, [aria-disabled="true"]) {
+    border-width: 0;
+  }
+  /* No key inside a table cell: keyline only, no travel. */
+  /* L2: a row's own actions only. A form or panel opened inside a row keeps its key. */
+  :is(.table__cell, [role="gridcell"], td)
+    .button--primary:not(:is(.table__cell, [role="gridcell"], td) :is(form, [role="dialog"]) *),
+  :is(.table__cell, [role="gridcell"], td)
+    .button--danger:not(:is(.table__cell, [role="gridcell"], td) :is(form, [role="dialog"]) *) {
+    --ledge: 0px;
+  }
+
+  /* C1, C6. Every other button is flat. Secondary: white face, one edge. Tertiary and outline take the same look. */
+  .button--secondary,
+  .button--tertiary,
+  .button--outline {
+    --button-bg: var(--surface);
+    --button-bg-hover: var(--default);
+    --button-bg-pressed: var(--default);
+    --button-fg: var(--foreground);
+    --tw-shadow: inset 0 0 0 1px var(--field-border);
+  }
+  .button--outline {
+    border-color: transparent;
+  }
+  /* Quiet red: no face, a soft red wash when pointed at. */
+  .button--danger-soft {
+    --button-bg: transparent;
+    --button-bg-hover: var(--danger-soft);
+    --button-bg-pressed: var(--danger-soft-hover);
+    --button-fg: var(--danger-soft-foreground);
+  }
+  .button:is(
+      .button--secondary,
+      .button--tertiary,
+      .button--outline,
+      .button--ghost,
+      .button--danger-soft
+    ):is(:active, [data-pressed="true"]) {
+    transform: none;
+  }
+
+  /* C3. Segment (Pro): one bordered group, a lit thumb that slides (look A), no bar. */
+  .segment {
+    padding: 2px;
+    /* Corners stay roles.css's (the radius role map: group and thumb are both control). */
+    background-color: var(--field-background);
+    box-shadow: inset 0 0 0 1px var(--field-border);
+  }
+  .segment--ghost {
+    background-color: transparent;
+    box-shadow: none;
+    padding: 0;
+  }
+  /* THEME-S (lead, 19 Nov): the chosen item is the shared `segment` fill with its one edge
+     (`segment-edge`), because the fill alone is 1.12:1 (light) / 1.02:1 (dark) on the track; the
+     edge is 3.38:1 / 3.18:1. Weight still marks it too. */
+  .segment__indicator,
+  .segment__indicator--ghost {
+    background-color: var(--segment);
+    box-shadow: inset 0 0 0 1px var(--segment-edge);
+    transition-duration: 200ms;
+  }
+  /* L9: the group's own edge is enough; no line between unchosen segments. */
+  .segment__separator {
+    opacity: 0;
+  }
+  .segment__item[data-selected="true"],
+  .segment__item--ghost[data-selected="true"] {
+    color: var(--accent-soft-foreground);
+    font-weight: 600;
+  }
+  @media (hover: hover) {
+    .segment__item:not([data-selected="true"]):not([data-disabled="true"]):is(
+        :hover,
+        [data-hovered="true"]
+      ) {
+      opacity: 1;
+      color: var(--foreground);
+    }
+  }
+  .segment__item:not([data-selected="true"])[data-pressed="true"] {
+    background-color: var(--glow);
+  }
+
+  /* C2. Tabs (OSS): where you are is lit and flat, no line, no grey pill. */
+  .tabs__list-container {
+    background-color: transparent;
+  }
+  /* L5: the lit block of the first tab starts at the content edge, not inside the old pill. */
+  .tabs__list {
+    padding-inline: 0;
+  }
+  .tabs--secondary > .tabs__list-container {
+    border-color: transparent;
+  }
+  .tabs .tabs__indicator,
+  .tabs.tabs--secondary[data-orientation] > .tabs__list-container .tabs__indicator {
+    inset-block-start: 0;
+    inset-block-end: auto;
+    inset-inline-start: 0;
+    width: 100%;
+    height: 100%;
+    border-radius: var(--radius, 4px);
+    background-color: var(--accent-soft);
+    box-shadow: none;
+    transition-duration: 200ms;
+  }
+  .tabs .tabs__tab {
+    border-radius: var(--radius, 4px);
+  }
+  .tabs .tabs__tab[data-selected="true"],
+  .tabs.tabs--secondary > .tabs__list-container .tabs__tab[data-selected="true"] {
+    color: var(--accent-soft-foreground);
+    font-weight: 600;
+  }
+  @media (hover: hover) {
+    .tabs
+      .tabs__tab:not([data-selected="true"]):not([data-disabled="true"]):is(
+        :hover,
+        [data-hovered="true"]
+      ) {
+      opacity: 1;
+      color: var(--foreground);
+      background-color: var(--glow);
+    }
+  }
+  .tabs .tabs__tab:not([data-selected="true"])[data-pressed="true"] {
+    background-color: var(--glow-strong);
+  }
+
+  /* C2, C3. ToggleButton and its group. The library has no sliding part here: its own fill change stands (C10). */
+  .toggle-button-group {
+    border-radius: var(--radius-surface-size, 6px);
+    box-shadow: inset 0 0 0 1px var(--field-border);
+  }
+  .toggle-button {
+    --toggle-button-bg: transparent;
+    --toggle-button-bg-hover: var(--glow);
+    --toggle-button-bg-pressed: var(--glow-strong);
+    --toggle-button-bg-selected: var(--accent-soft);
+    --toggle-button-bg-selected-hover: var(--accent-soft-hover);
+    --toggle-button-bg-selected-pressed: var(--accent-soft-hover);
+    --toggle-button-fg-selected: var(--accent-soft-foreground);
+  }
+  .toggle-button[data-selected="true"] {
+    --tw-shadow: inset 0 0 0 1px var(--lit-edge);
+    font-weight: 600;
+  }
+  .toggle-button:is(:active, [data-pressed="true"]) {
+    transform: none;
+  }
+}
+
+/* Forced colours (Windows contrast themes): the browser drops box-shadow, and every edge above is a
+   shadow. Draw each as a real outline in the system's button colour; the chosen state takes the
+   system highlight so it is not colour alone (it also keeps its weight). */
+@media (forced-colors: active) {
+  .button--primary,
+  .button--danger,
+  .button--secondary,
+  .button--tertiary,
+  .button--outline,
+  .segment,
+  .toggle-button-group,
+  .toggle-button,
+  .tag,
+  .switch__control {
+    outline: 1px solid ButtonBorder;
+    outline-offset: -1px;
+  }
+  .segment__item[data-selected="true"],
+  .toggle-button[data-selected="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+  .switch__control[data-selected="true"] {
+    outline: 2px solid Highlight;
+  }
+}

@@ -482,6 +482,10 @@ export const ID_PREFIX = {
   workforceLeaveBalance: "wlb",
   /** Workforce: one clock-in or clock-out event (append-only). */
   workforceClockEvent: "wck",
+  /** Workforce: one shift template (a named weekly pattern for a venue). */
+  workforceTemplate: "wtp",
+  /** Workforce: one slot of a shift template. */
+  workforceTemplateSlot: "wts",
 } as const;
 
 export type IdKind = keyof typeof ID_PREFIX;

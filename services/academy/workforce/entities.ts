@@ -31,6 +31,52 @@ export const ShiftRow = defineEntity({
     createdAt: ts(),
     updatedAt: ts(),
     version: p.integer(),
+    /** Set when the rota was published (migration 2); null while a draft. */
+    publishedAt: ts().nullable(),
+    publishedBy: publicIdRef("user").nullable(),
+    /** The template slot a generated shift came from (migration 2), or null. */
+    templateSlotId: publicIdRef("workforceTemplateSlot").nullable(),
+  },
+});
+
+/** A named weekly pattern for one venue (migration 2). */
+export const TemplateRow = defineEntity({
+  name: "TemplateRow",
+  tableName: "workforce_shift_templates",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("workforceTemplate"),
+    ...tenantColumns(),
+    name: p.text(),
+    venueId: publicIdRef("resource"),
+    note: p.text().nullable(),
+    archivedAt: ts().nullable(),
+    createdBy: publicIdRef("user"),
+    createdAt: ts(),
+    updatedAt: ts(),
+    version: p.integer(),
+  },
+});
+
+/** One slot of a template: a weekday, a local start and end minute, a role and a head count. */
+export const TemplateSlotRow = defineEntity({
+  name: "TemplateSlotRow",
+  tableName: "workforce_shift_template_slots",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("workforceTemplateSlot"),
+    ...tenantColumns(),
+    templateId: publicIdRef("workforceTemplate"),
+    /** 0 = Sunday … 6 = Saturday, in the academy's zone. */
+    weekday: p.integer(),
+    startMinute: p.integer(),
+    endMinute: p.integer(),
+    role: p.text(),
+    requiredStaff: p.integer(),
+    requiredCredential: p.text().nullable(),
+    offSite: p.boolean(),
+    remoteAllowed: p.boolean(),
+    createdAt: ts(),
   },
 });
 
@@ -183,6 +229,8 @@ export const ClockEventRow = defineEntity({
 
 export const ENTITIES = [
   ShiftRow,
+  TemplateRow,
+  TemplateSlotRow,
   AssignmentRow,
   SwapRow,
   AvailabilityRow,
@@ -191,6 +239,8 @@ export const ENTITIES = [
   ClockEventRow,
 ];
 export type ShiftEntity = InferEntity<typeof ShiftRow>;
+export type TemplateEntity = InferEntity<typeof TemplateRow>;
+export type TemplateSlotEntity = InferEntity<typeof TemplateSlotRow>;
 export type AssignmentEntity = InferEntity<typeof AssignmentRow>;
 export type SwapEntity = InferEntity<typeof SwapRow>;
 export type AvailabilityEntity = InferEntity<typeof AvailabilityRow>;

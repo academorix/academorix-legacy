@@ -21,6 +21,7 @@ import {
   onSiteConsentChanged,
   recheckAthlete,
   serveSiteImage,
+  shareImageProblems,
   shownImageKeys,
   siteImageLookup,
   sweepSiteImages,
@@ -207,6 +208,51 @@ describe("the photo rule (pure)", () => {
     expect(r.get(unknown)).toMatchObject({ allowed: false, unknown: true });
     expect(r.get(noMarketing)).toMatchObject({ allowed: false, centreNo: true });
     expect(r.get(noMarketingYet)).toMatchObject({ allowed: false, centreNo: false });
+  });
+});
+
+describe("the share image publish check (pure)", () => {
+  const K = (n: number) => `img_${String(n).padStart(10, "0")}`;
+  const shareDoc = (site: string | null, page?: string): SiteDocumentV2 =>
+    ({
+      schema: 2,
+      pages: [
+        { id: "home", path: "/", title: { en: "Home" }, sections: [], seo: { ogImageKey: page } },
+      ],
+      seo: { ogImageKey: site },
+    }) as unknown as SiteDocumentV2;
+  const known = new Map<string, { people: "none" | "staff" | "athletes"; removed: boolean }>([
+    [K(1), { people: "none", removed: false }],
+    [K(2), { people: "staff", removed: false }],
+    [K(3), { people: "athletes", removed: false }],
+    [K(4), { people: "none", removed: true }],
+  ]);
+
+  it("lets a registered picture of nobody through, and nothing set through too", () => {
+    expect(shareImageProblems(shareDoc(K(1), K(1)), known)).toEqual([]);
+    expect(shareImageProblems(shareDoc(null), known)).toEqual([]);
+  });
+
+  it("refuses staff or children in it, with a plain reason naming where", () => {
+    expect(shareImageProblems(shareDoc(K(2)), known)).toEqual([
+      "seo.ogImageKey: the share picture must show nobody (no staff, no children)",
+    ]);
+    expect(shareImageProblems(shareDoc(null, K(3)), known)).toEqual([
+      "pages[0].seo.ogImageKey: the share picture must show nobody (no staff, no children)",
+    ]);
+  });
+
+  it("refuses a picture this site never had or that was removed", () => {
+    expect(shareImageProblems(shareDoc(K(9)), known)[0]).toContain("not one of this website's");
+    expect(shareImageProblems(shareDoc(K(4)), known)[0]).toContain("not one of this website's");
+  });
+
+  it("a document that declares the same picture as people widens it, never narrows it", () => {
+    const d = shareDoc(K(1));
+    (d as unknown as { pages: { sections: unknown[] }[] }).pages[0]!.sections = [
+      { kind: "text", image: { key: K(1), alt: {}, people: "staff" } },
+    ];
+    expect(shareImageProblems(d, known)).toHaveLength(1);
   });
 });
 

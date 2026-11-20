@@ -4,14 +4,17 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import {
   SITE_IMAGE_MAX_ATHLETES,
   SITE_IMAGE_PURGE_DAYS,
+  isShareImagePicture,
   isSiteImageKey,
   isSiteImageWidth,
   safePublicSiteView,
+  shareImageAsPicture,
   siteImageAthleteConsent,
   siteImageDeclarationProblems,
   siteImageDeclarations,
   siteImagesOf,
   siteImageVisible,
+  siteShareImageKeys,
   strictestDeclaration,
   upgradeSite,
   type SiteDocument,
@@ -363,7 +366,15 @@ export async function siteImageLookup(
   tenantId: string,
   doc: SiteDocumentV2,
 ): Promise<SiteImageLookup> {
-  const shown = siteImagesOf(doc, { shown: true });
+  const pictures = siteImagesOf(doc, { shown: true });
+  // The share image (`seo.ogImageKey`) is looked up with the page pictures, so it is public only
+  // while it is stored, clean and (checked below) declared as showing nobody.
+  const shown = [
+    ...pictures,
+    ...siteShareImageKeys(doc, { shown: true })
+      .filter((k) => !pictures.some((i) => i.key === k))
+      .map(shareImageAsPicture),
+  ];
   if (!shown.length) return () => null;
   try {
     const rows = await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
@@ -385,6 +396,8 @@ export async function siteImageLookup(
       const r = byKey.get(image.key);
       if (!r || state.get(r.key) !== "ready" || !r.width || !r.height) return null;
       const d = decl.get(r.key);
+      // A share card is shown on other people's platforms: nobody in it, whatever consent says.
+      if (isShareImagePicture(image) && d?.people !== "none") return null;
       return siteImageVisible(d, (id) => consent.get(id) === true)
         ? { width: r.width, height: r.height }
         : null;
@@ -406,13 +419,68 @@ export async function unregisteredSiteImages(
   tenantId: string,
   doc: SiteDocumentV2,
 ): Promise<string[]> {
-  const keys = siteImagesOf(doc).map((i) => i.key);
+  const keys = [...new Set([...siteImagesOf(doc).map((i) => i.key), ...siteShareImageKeys(doc)])];
   if (!keys.length) return [];
   const rows = await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
     rowsByKey(em, keys),
   );
   const have = new Set(rows.map((r) => r.key));
   return keys.filter((k) => !have.has(k));
+}
+
+// --- the share image (`seo.ogImageKey`) --------------------------------------------------------
+
+/** Where a share picture key sits in the document, for the plain reason the editor shows. */
+function shareImageSpots(doc: SiteDocumentV2): { key: string; where: string }[] {
+  const out: { key: string; where: string }[] = [];
+  const at = (where: string, key: unknown) => {
+    if (isSiteImageKey(key)) out.push({ key, where });
+  };
+  at("seo.ogImageKey", doc.seo?.ogImageKey);
+  for (const [i, p] of (Array.isArray(doc.pages) ? doc.pages : []).entries())
+    at(`pages[${i}].seo.ogImageKey`, p.seo?.ogImageKey);
+  return out;
+}
+
+/**
+ * The publish check for share pictures (pure; exported for tests): each `seo.ogImageKey` must be a
+ * picture this academy registered and still holds, and it must show nobody. A share card appears on
+ * other people's platforms, so a picture declared as staff or athletes (at upload or anywhere in the
+ * document, the strictest counts) is refused with a plain reason. `known` is the registered pictures
+ * by key (a removed one has `removed: true`).
+ */
+export function shareImageProblems(
+  doc: SiteDocumentV2,
+  known: ReadonlyMap<string, { people: SiteImagePeople; removed: boolean }>,
+): string[] {
+  const decl = siteImageDeclarations(doc);
+  const out: string[] = [];
+  for (const { key, where } of shareImageSpots(doc)) {
+    const r = known.get(key);
+    if (!r || r.removed)
+      out.push(`${where}: the share picture is not one of this website's pictures any more`);
+    else if (
+      strictestDeclaration({ people: r.people, athletes: [] }, decl.get(key))?.people !== "none"
+    )
+      out.push(`${where}: the share picture must show nobody (no staff, no children)`);
+  }
+  return out;
+}
+
+/** Publish gate for share pictures: refuses with the first problem's plain reason. */
+export async function requireShareImagesAllowed(
+  doc: SiteDocumentV2,
+  em: EntityManager,
+): Promise<void> {
+  const keys = siteShareImageKeys(doc);
+  if (!keys.length) return;
+  const rows = await rowsByKey(em, keys);
+  const problems = shareImageProblems(
+    doc,
+    new Map(rows.map((r) => [r.key, { people: r.people, removed: !!r.purged_at }])),
+  );
+  if (problems.length)
+    throw coded.failedPrecondition("marketing_site_not_allowed_now", problems[0]!);
 }
 
 // --- editor endpoints ------------------------------------------------------------------------

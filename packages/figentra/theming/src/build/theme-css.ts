@@ -8,27 +8,37 @@
  *   css/native.css — Uniwind + HeroUI Native (mobile): `--color-<role>` per `@variant` (what the
  *                    runtime updates) and each HeroUI `--<role>` pointed at it.
  *   css/roles.css  — the console and Ops only, straight after theme.css: the four corner roles, the
- *                    one field look (1 px edge) and the component layer that gives every HeroUI and
- *                    HeroUI Pro part its corner by role.
+ *                    one field look (1 px edge), the fonts, the three densities, and the component
+ *                    layer that gives every HeroUI and HeroUI Pro part its corner by role and the
+ *                    console's look (sidebar, toast, table, agenda, command palette, cursors).
  */
 
 import { BASELINE_DECLARED } from "../core/baseline";
+import { formatOklch, mixOklab, toOklch } from "../core/color";
 import { completeDerived } from "../core/derive";
 import {
   AVATAR_RADIUS,
   BASE_RADIUS,
   DARK_SHADOWS,
+  DENSITY_LEVELS,
   FIELD_CHROME,
   FIELD_LOOK,
   RADIUS_ROLES,
+  ROLE_COLOURS,
+  ROW_STATES,
+  type ConsoleFontStacks,
 } from "../core/semantic";
+import { needsKeyline, PROGRAMME_NAMES } from "../core/programmes";
 import { TOKEN_NAMES, type ColorMode } from "../core/tokens";
+import { BASE_RULES, COMPONENT_RULES, KEYFRAMES, UTILITY_RULES } from "./console-look";
 import {
   HEROUI_PRO_RADIUS_RULES,
   HEROUI_RADIUS_RULES,
   type RadiusRole,
   type RoleRule,
 } from "./radius-role-map";
+import { fontsCss } from "./fonts-css";
+import type { FontSet } from "../fonts";
 
 /** Same as compute's `baselineTokens` (kept import-light so the build script runs on plain node). */
 const baselineTokens = (mode: ColorMode) => completeDerived(BASELINE_DECLARED[mode], mode);
@@ -46,6 +56,26 @@ const WEB_SELECTORS: Record<ColorMode, string> = {
   dark: '.dark,\n[data-theme="dark"]',
 };
 
+/**
+ * The row states on the web: `color-mix` of the live variables, so an academy's colours (written
+ * inline by the run time) carry through. Mobile cannot mix at runtime and gets written values.
+ */
+const rowStatesWeb = (mode: ColorMode) => [
+  `  --surface-row-hover: color-mix(in oklab, var(--foreground) ${ROW_STATES[mode].hover}%, var(--surface));`,
+  `  --surface-selected: color-mix(in oklab, var(--accent) ${ROW_STATES[mode].selected}%, var(--surface));`,
+];
+
+/** The row states for the baseline, written (mobile). Same mix, same percentages. */
+function rowStatesNative(mode: ColorMode): Record<string, string> {
+  const t = baselineTokens(mode);
+  const { hover, selected } = ROW_STATES[mode];
+  const surface = toOklch(t.surface);
+  return {
+    "surface-row-hover": formatOklch(mixOklab(toOklch(t.foreground), hover, surface, 100 - hover)),
+    "surface-selected": formatOklch(mixOklab(toOklch(t.accent), selected, surface, 100 - selected)),
+  };
+}
+
 export function renderWebThemeCss(): string {
   const blocks = MODES.map((mode) => {
     const t = baselineTokens(mode);
@@ -56,6 +86,8 @@ export function renderWebThemeCss(): string {
       `  --field-radius: ${BASE_RADIUS.fieldRadius};`,
       ...Object.entries(FIELD_CHROME).map(([k, v]) => `  --${k}: ${v};`),
       ...(mode === "dark" ? Object.entries(DARK_SHADOWS).map(([k, v]) => `  --${k}: ${v};`) : []),
+      ...rowStatesWeb(mode),
+      ...Object.entries(ROLE_COLOURS[mode]).map(([k, v]) => `  --${k}: ${v};`),
     ];
     return `${WEB_SELECTORS[mode]} {\n${lines.join("\n")}\n}\n`;
   });
@@ -65,9 +97,13 @@ export function renderWebThemeCss(): string {
 export function renderNativeThemeCss(): string {
   const variant = (mode: ColorMode) => {
     const t = baselineTokens(mode);
+    // Colours of ours beside the tokens: the row states (written) and the fixed role colours.
+    const extras = { ...rowStatesNative(mode), ...ROLE_COLOURS[mode] };
     const lines = [
       ...TOKEN_NAMES.map((n) => `      --color-${n}: ${t[n]};`),
+      ...Object.entries(extras).map(([n, v]) => `      --color-${n}: ${v};`),
       ...TOKEN_NAMES.map((n) => `      --${n}: var(--color-${n});`),
+      ...Object.keys(extras).map((n) => `      --${n}: var(--color-${n});`),
       ...Object.entries(FIELD_CHROME).map(([k, v]) => `      --${k}: ${v};`),
     ];
     return `    @variant ${mode} {\n${lines.join("\n")}\n    }`;
@@ -140,17 +176,98 @@ const FIELD_PARTS = [
 const PADDED_FIELD_PARTS = [".input", ".textarea", ".select__trigger", ".autocomplete__trigger"];
 
 /**
+ * The two looks of a count on navigation and tabs (R1-22; ui.md, "A count for you is filled, an
+ * overdue count is an outline"; colour is never the only signal). Any element carrying
+ * `data-count="for-you"` or `data-count="overdue"`: the Pro sidebar's `.sidebar__menu-chip`, a
+ * HeroUI `Badge`, a tab's count. The caller keeps the accessible name (the digits alone are not one).
+ *   for-you  a filled pill in the accent, its digits in the accent foreground, edged with the
+ *            `keyline` (graphite on Paper, where a Volt fill alone has no edge; invisible on Night)
+ *   overdue  no fill: a warning outline with the warning-text digits
+ */
+const COUNT_RULES = `  [data-count] {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.25rem;
+    height: 1.25rem;
+    padding-inline: 0.375rem;
+    border: 1px solid transparent;
+    border-radius: var(--radius-pill);
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  [data-count="for-you"] {
+    background-color: var(--accent);
+    border-color: var(--keyline);
+    color: var(--accent-foreground);
+  }
+  [data-count="overdue"] {
+    background-color: transparent;
+    border-color: var(--warning);
+    color: var(--warning-text);
+  }
+  .sidebar__menu-item .sidebar__menu-chip[data-count="for-you"] {
+    color: var(--accent-foreground);
+  }
+  .sidebar__menu-item .sidebar__menu-chip[data-count="overdue"] {
+    color: var(--warning-text);
+  }`;
+
+/** A programme tag (SportTag, TeamAvatar: `data-programme-tag`): the keyline its token draws, inset so nothing moves. */
+const TAG_RULES = PROGRAMME_NAMES.map(
+  (p) =>
+    `  [data-programme-tag="${p}"] {\n    box-shadow: inset 0 0 0 1px var(--programme-${p}-tag-border);\n  }`,
+).join("\n");
+
+/** `--programme-<p>-tag-border` for a mode: the foreground where the programme colour is under 3:1 on the surface. */
+const tagBorders = (mode: ColorMode) =>
+  PROGRAMME_NAMES.map(
+    (p) =>
+      `  --programme-${p}-tag-border: ${needsKeyline(p, mode) ? "var(--foreground)" : "transparent"};`,
+  );
+
+const indent = (css: string) =>
+  css
+    .split("\n")
+    .map((l) => (l ? `  ${l}` : l))
+    .join("\n");
+
+/** The three densities: comfortable is `:root`, compact and dense override it on `<html data-density>`. */
+function densityBlocks(): string[] {
+  const block = (selector: string, vars: Record<string, string>) =>
+    `${selector} {\n${Object.entries(vars)
+      .map(([k, v]) => `  --${k}: ${v};`)
+      .join("\n")}\n}`;
+  return [
+    block(":root", DENSITY_LEVELS.comfortable),
+    block(':root[data-density="compact"]', DENSITY_LEVELS.compact),
+    block(':root[data-density="dense"]', DENSITY_LEVELS.dense),
+  ].flatMap((b, i) => (i ? ["", b] : [b]));
+}
+
+/**
  * css/roles.css: for the console and Ops, three blocks in this order.
  *   1. Tokens: the corner roles, the field edge width and the field fill, which is the card's own
- *      colour (`var(--surface)`, so an academy's field follows its own surface). The edge colours
- *      come from css/theme.css and the run time.
+ *      colour (`var(--surface)`, so an academy's field follows its own surface), the font stacks
+ *      and the three densities. The edge colours come from css/theme.css and the run time.
  *   2. The scale: HeroUI's eight Tailwind steps folded onto the roles by nearest value (2, 4 and 6
  *      stay, 8 to 32 become 6), and `rounded-control` / `rounded-surface` for screens.
- *   3. The component layer: each HeroUI and HeroUI Pro part's corner by role, and the two
- *      structure rules of the field edge. HeroUI's and Pro's rules sit in the same layer and come
- *      earlier, so these win by order.
+ *   3. The component layer: each HeroUI and HeroUI Pro part's corner by role, the two structure
+ *      rules of the field edge, and the console's look rules. HeroUI's and Pro's rules sit in the
+ *      same layer and come earlier, so these win by order. Then the keyframes, the base layer
+ *      (figures, optical alignment, focus ring, cursors) and the utilities layer (the grab handle,
+ *      the phone command sheet).
  */
-export function renderWebRolesCss(): string {
+/** css/roles.css as written: the roles layer, then the vetted academy fonts' rules (R1-38c). */
+export function renderWebRolesFile(fonts: FontSet, stacks: ConsoleFontStacks): string {
+  return `${renderWebRolesCss(stacks)}\n${fontsCss(fonts)}`;
+}
+
+export function renderWebRolesCss(stacks: ConsoleFontStacks): string {
   const everyMode = ':root,\n.light,\n.dark,\n[data-theme="light"],\n[data-theme="dark"]';
   const tokens = [
     `${everyMode} {`,
@@ -160,6 +277,24 @@ export function renderWebRolesCss(): string {
     `  --radius-surface-size: ${RADIUS_ROLES.surface};`,
     `  --radius-pill: ${RADIUS_ROLES.pill};`,
     ...Object.entries(FIELD_LOOK).map(([k, v]) => `  --${k}: ${v};`),
+    `}`,
+    ``,
+    `:root {`,
+    ...Object.entries(stacks.base).map(([k, v]) => `  --${k}: ${v};`),
+    `}`,
+    ``,
+    `:root:lang(ar) {`,
+    ...Object.entries(stacks.arabic).map(([k, v]) => `  --${k}: ${v};`),
+    `}`,
+    ``,
+    ...densityBlocks(),
+    ``,
+    `${WEB_SELECTORS.light} {`,
+    ...tagBorders("light"),
+    `}`,
+    ``,
+    `${WEB_SELECTORS.dark} {`,
+    ...tagBorders("dark"),
     `}`,
   ].join("\n");
 
@@ -174,6 +309,18 @@ export function renderWebRolesCss(): string {
   --radius-2xl: var(--radius-surface-size);
   --radius-3xl: var(--radius-surface-size);
   --radius-4xl: var(--radius-surface-size);
+  --color-warning-text: var(--warning-text);
+  --color-mark: var(--mark);
+  --color-surface-selected: var(--surface-selected);
+  --color-surface-row-hover: var(--surface-row-hover);
+  --color-certificate-gold: var(--certificate-gold);
+  --color-certificate-silver: var(--certificate-silver);
+  --color-certificate-bronze: var(--certificate-bronze);
+  --color-certificate-navy: var(--certificate-navy);
+  --font-sans: var(--font-sans);
+  --font-display: var(--font-display);
+  --font-endorse: var(--font-endorse);
+  --font-mono: var(--font-mono);
 }`;
 
   const structure = [
@@ -187,8 +334,25 @@ ${componentRules(HEROUI_RADIUS_RULES).join("\n")}
   /* HeroUI Pro (@heroui-pro/react 1.0.0-beta.10) */
 ${componentRules(HEROUI_PRO_RADIUS_RULES).join("\n")}
 
+  /* Counts (data-count) and programme tags (data-programme-tag): colour is never the only signal. */
+${COUNT_RULES}
+${TAG_RULES}
+
   /* The field edge: border box, and the edge comes out of the block padding so a field keeps the height of a button beside it. */
 ${structure.join("\n")}
+
+  /* The console's look on HeroUI and HeroUI Pro parts (src/build/console-look.ts). */
+${COMPONENT_RULES.map(indent).join("\n\n")}
+}
+
+${KEYFRAMES}
+
+@layer base {
+${indent(BASE_RULES)}
+}
+
+@layer utilities {
+${indent(UTILITY_RULES)}
 }`;
 
   return `${HEADER("Corner roles, the one field look and the component layer for the console and Ops.")}

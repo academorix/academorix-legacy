@@ -342,8 +342,8 @@ describe("workforce isolation: lists", () => {
       (await workforce.listLeaveBalances({ staffId: A.coach.userID }, { authData: B.owner })).items,
     ).toEqual([]);
     expect(
-      (await workforce.listLeaveBalances({}, { authData: B.owner })).items.map((b) => b.id),
-    ).toEqual([sB.balanceId]);
+      (await workforce.listLeaveBalances({}, { authData: B.owner })).items.map((b) => b.staffId),
+    ).toEqual([B.coach.userID]);
     expect(
       (await workforce.getAvailability({ staffId: A.coach.userID }, { authData: B.owner })).items,
     ).toEqual([]);
@@ -367,8 +367,8 @@ describe("workforce isolation: lists", () => {
       sA.leaveId,
     ]);
     expect(
-      (await workforce.listLeaveBalances({}, { authData: A.owner })).items.map((b) => b.id),
-    ).toEqual([sA.balanceId]);
+      (await workforce.listLeaveBalances({}, { authData: A.owner })).items.map((b) => b.staffId),
+    ).toEqual([A.coach.userID]);
     expect(
       (await workforce.getAvailability({ staffId: A.coach.userID }, { authData: A.owner })).items,
     ).toHaveLength(1);

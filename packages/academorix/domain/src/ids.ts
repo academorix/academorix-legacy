@@ -521,6 +521,10 @@ export const ID_PREFIX = {
   mediadayPortraitEvent: "mde",
   /** Workforce: one duty task (a checklist item on a shift or for one staff member on a day). */
   workforceTask: "wtk",
+  /** Workforce: one shift template (a named weekly pattern for a venue). */
+  workforceTemplate: "wtp",
+  /** Workforce: one slot of a shift template. */
+  workforceTemplateSlot: "wts",
 } as const;
 
 export type IdKind = keyof typeof ID_PREFIX;

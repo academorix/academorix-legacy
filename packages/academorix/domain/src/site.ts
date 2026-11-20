@@ -260,6 +260,12 @@ export interface SiteSeo {
   description?: SiteText;
   /** An absolute `https://` image URL (1200×630 recommended). */
   ogImage?: string | null;
+  /**
+   * The share image as one of the academy's own website pictures (`img_…`, website 2 only): the
+   * picture must be registered for the site and declared as showing nobody. Wins over `ogImage`
+   * at the same level (site or page); `ogImage` stays the fallback for sites made before it.
+   */
+  ogImageKey?: string | null;
   /** Ask search engines not to index (a page, or the whole site when set on the site). */
   noIndex?: boolean;
   /**
@@ -424,12 +430,21 @@ export interface ResolvedSeo {
   title: string;
   description: string;
   ogImage: string | null;
+  /** The share picture's key (a website picture), only when the page or site chose one. */
+  ogImageKey?: string;
   noIndex: boolean;
 }
+
+const shareChoice = (s: SiteSeo | undefined): { key: string | null; url: string | null } => ({
+  key: s?.ogImageKey || null,
+  url: s?.ogImage || null,
+});
 
 /** A page's SEO: the page's own values over the site's; the title becomes "Page · Site". */
 export function siteSeoFor(doc: SiteDocument, page: SitePage, locale: SiteLocale): ResolvedSeo {
   const d = doc.defaultLocale;
+  const pageHas = !!(page.seo?.ogImageKey || page.seo?.ogImage);
+  const share = shareChoice(pageHas ? page.seo : doc.seo);
   const site = siteText(doc.seo.title, locale, d);
   const own = siteText(page.seo?.title, locale, d) || siteText(page.title, locale, d);
   return {
@@ -441,7 +456,10 @@ export function siteSeoFor(doc: SiteDocument, page: SitePage, locale: SiteLocale
           : own || site,
     description:
       siteText(page.seo?.description, locale, d) || siteText(doc.seo.description, locale, d),
-    ogImage: page.seo?.ogImage || doc.seo.ogImage || null,
+    // The page's own choice (picture or address) wins whole over the site's; the renderer prefers
+    // the picture and keeps the address as its fallback.
+    ...(share.key ? { ogImageKey: share.key } : {}),
+    ogImage: share.url,
     noIndex: !!(doc.seo.noIndex || page.seo?.noIndex),
   };
 }

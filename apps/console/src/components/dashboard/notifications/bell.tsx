@@ -253,7 +253,7 @@ function Inbox({ jobs, onClose }: { jobs: readonly BackgroundJob[]; onClose: () 
             <li key={n.id} className="border-b border-separator/60 last:border-b-0">
               {/* The row button and its inline actions are siblings, never nested. */}
               <button
-                className="flex w-full gap-3 px-5 pt-3 pb-2 text-start hover:bg-surface-secondary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
+                className="flex w-full gap-3 px-5 pt-3 pb-2 text-start hover:bg-surface-row-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
                 type="button"
                 onClick={() => open(n)}
               >

@@ -161,7 +161,7 @@ export function JobRow({
       aria-current={focused ? "true" : undefined}
       className={clsx(
         "space-y-2 px-4 py-3 outline-none focus-visible:ring-2 focus-visible:ring-focus",
-        focused && "bg-surface-secondary",
+        focused && "bg-surface-selected",
       )}
       data-testid="job-row"
       tabIndex={focused ? -1 : undefined}

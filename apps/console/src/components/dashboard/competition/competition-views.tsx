@@ -514,7 +514,7 @@ function FixtureLine({ f }: { f: FixtureView }) {
   const t = useT();
   return (
     <Link
-      className="flex flex-wrap items-center gap-2 rounded-control px-2 py-1.5 type-small hover:bg-surface-secondary"
+      className="flex flex-wrap items-center gap-2 rounded-control px-2 py-1.5 type-small hover:bg-surface-row-hover"
       to={`/competition/fixtures/${f.id}`}
     >
       <span className="type-small w-36 shrink-0 text-muted">{whenLabel(f.startsAt)}</span>
@@ -574,7 +574,7 @@ function Bracket({ d }: { d: CompetitionDetail }) {
             <h3 className="type-label text-muted">{r.label}</h3>
             {r.fixtures.map((f) => (
               <Link key={f.id} className="block" to={`/competition/fixtures/${f.id}`}>
-                <Card className="space-y-1 p-3 type-small hover:bg-surface-secondary">
+                <Card className="space-y-1 p-3 type-small hover:bg-surface-row-hover">
                   {[f.home, f.away].map((s, i) =>
                     s ? (
                       <p key={i} className="flex items-center justify-between gap-2">

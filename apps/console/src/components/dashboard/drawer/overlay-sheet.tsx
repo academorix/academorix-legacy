@@ -329,7 +329,7 @@ export function OverlaySheet({
             {showPreview ? (
               <aside
                 aria-label={t("console.drawer.preview")}
-                className="flex min-w-0 flex-1 flex-col overflow-y-auto border-e border-separator bg-surface-secondary"
+                className="flex min-w-0 flex-1 flex-col overflow-y-auto border-e border-separator bg-surface"
                 data-slot="drawer-preview"
               >
                 {preview}

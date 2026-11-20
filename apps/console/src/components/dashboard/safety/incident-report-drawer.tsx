@@ -285,7 +285,7 @@ function ReportSteps() {
               onBusyChange={setUploading}
               onChange={setFiles}
             />
-            <div className="rounded-surface bg-surface-secondary p-3">
+            <div className="rounded-surface border border-separator bg-surface p-3">
               <p className="type-label mb-1 flex items-center gap-1.5 text-muted">
                 <CircleInfo aria-hidden className="size-4" />
                 {t("console.care.safety.incidentReport.followUpTitle")}

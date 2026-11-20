@@ -68,7 +68,7 @@ function AudienceCount({ values }: { values: AnnouncementFlowValues }) {
   return (
     <div
       aria-live="polite"
-      className="mt-4 flex items-start gap-3 rounded-surface border border-separator bg-surface-secondary p-3"
+      className="mt-4 flex items-start gap-3 rounded-surface border border-separator bg-surface p-3"
     >
       <Persons aria-hidden className="mt-0.5 size-4 shrink-0 text-muted" />
       <div className="min-w-0 type-small">

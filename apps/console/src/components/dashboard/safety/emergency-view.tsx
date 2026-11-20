@@ -211,7 +211,7 @@ function BroadcastCard({ b }: { b: EmergencyBroadcastView }) {
         className="block rounded-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
         to={b.id}
       >
-        <Card className="gap-3 p-4 hover:bg-surface-secondary">
+        <Card className="gap-3 p-4 hover:bg-surface-row-hover">
           <div className="flex flex-wrap items-start gap-2">
             <div className="min-w-0 flex-1">
               <p className="flex flex-wrap items-center gap-2">

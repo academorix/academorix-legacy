@@ -112,7 +112,7 @@ function EvidenceLink({ caseId, fileId, n }: { caseId: string; fileId: string; n
       {!held ? (
         <a
           aria-label={t("console.care.safety.safeguarding.evidenceA11y", { n })}
-          className={`${cls} hover:bg-surface-secondary`}
+          className={`${cls} hover:bg-surface-row-hover`}
           href={url.data.url}
           rel="noopener noreferrer"
           target="_blank"

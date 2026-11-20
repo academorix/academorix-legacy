@@ -46,6 +46,7 @@ export const addInjuryEntryFixture: Res<medical.ServiceClient, "addInjuryEntry">
       recordedAt: "recordedAt",
       issuedByName: "issuedByName",
       injuryLabel: null,
+      expired: false,
     },
   ],
   injuries: [
@@ -75,6 +76,7 @@ export const addInjuryEntryFixture: Res<medical.ServiceClient, "addInjuryEntry">
   ],
   canEditProfile: false,
   canManageClearances: false,
+  clearanceExpiresOn: null,
 };
 
 /** `GET /medical/profiles/:athleteId` (medical.medicalProfile) */
@@ -111,6 +113,7 @@ export const medicalProfileFixture: Res<medical.ServiceClient, "medicalProfile">
       recordedAt: "recordedAt",
       issuedByName: "issuedByName",
       injuryLabel: null,
+      expired: false,
     },
   ],
   injuries: [
@@ -140,6 +143,7 @@ export const medicalProfileFixture: Res<medical.ServiceClient, "medicalProfile">
   ],
   canEditProfile: false,
   canManageClearances: false,
+  clearanceExpiresOn: null,
 };
 
 /** `GET /medical/roster` (medical.medicalRoster) */
@@ -158,6 +162,7 @@ export const medicalRosterFixture: Res<medical.ServiceClient, "medicalRoster"> =
       openInjuries: 1,
       immunisationsDue: null,
       severeAllergy: null,
+      canManageClearances: false,
     },
   ],
   counts: {
@@ -203,6 +208,7 @@ export const recordClearanceFixture: Res<medical.ServiceClient, "recordClearance
       recordedAt: "recordedAt",
       issuedByName: "issuedByName",
       injuryLabel: null,
+      expired: false,
     },
   ],
   injuries: [
@@ -232,6 +238,7 @@ export const recordClearanceFixture: Res<medical.ServiceClient, "recordClearance
   ],
   canEditProfile: false,
   canManageClearances: false,
+  clearanceExpiresOn: null,
 };
 
 /** `POST /medical/injuries` (medical.recordInjury) */
@@ -268,6 +275,7 @@ export const recordInjuryFixture: Res<medical.ServiceClient, "recordInjury"> = {
       recordedAt: "recordedAt",
       issuedByName: "issuedByName",
       injuryLabel: null,
+      expired: false,
     },
   ],
   injuries: [
@@ -297,6 +305,7 @@ export const recordInjuryFixture: Res<medical.ServiceClient, "recordInjury"> = {
   ],
   canEditProfile: false,
   canManageClearances: false,
+  clearanceExpiresOn: null,
 };
 
 /** `GET /medical/teams/:teamId/status` (medical.teamMedicalStatus) */
@@ -348,6 +357,7 @@ export const updateMedicalProfileFixture: Res<medical.ServiceClient, "updateMedi
       recordedAt: "recordedAt",
       issuedByName: "issuedByName",
       injuryLabel: null,
+      expired: false,
     },
   ],
   injuries: [
@@ -377,6 +387,7 @@ export const updateMedicalProfileFixture: Res<medical.ServiceClient, "updateMedi
   ],
   canEditProfile: false,
   canManageClearances: false,
+  clearanceExpiresOn: null,
 };
 
 /** Every fixture of the domain by registry name, with the route that returns it. */

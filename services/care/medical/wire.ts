@@ -105,6 +105,11 @@ export interface ClearanceViewWire {
   recordedAt: string;
   issuedByName: string;
   injuryLabel: string | null;
+  /**
+   * Whether its expiry date has passed, read on the server's day (the same day as the profile's
+   * eligibility word), so no screen decides it from the browser's clock (FU-W9-7).
+   */
+  expired: boolean;
 }
 
 export interface InjuryWire {
@@ -143,6 +148,8 @@ export interface MedicalProfileViewWire {
   injuryEntries: InjuryEntryWire[];
   canEditProfile: boolean;
   canManageClearances: boolean;
+  /** The date the server's clearance word is decided from (pre-participation), or null. */
+  clearanceExpiresOn: string | null;
 }
 
 export interface MedicalRosterRowWire {
@@ -155,6 +162,8 @@ export interface MedicalRosterRowWire {
   openInjuries: number;
   immunisationsDue: number | null;
   severeAllergy: boolean | null;
+  /** The server's own rule for recording a clearance or injury for this athlete (same scope). */
+  canManageClearances: boolean;
 }
 
 export interface MedicalRosterWire {

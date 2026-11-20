@@ -250,7 +250,9 @@ describe("profile, clinical notes and clearances", () => {
       await code(medical.addInjuryEntry(entry("diagnosis", "x y"), { authData: w.owner })),
     ).toBe("permission_denied");
     expect(
-      await code(medical.addInjuryEntry({ ...entry("progress", "ok"), enteredOn: day(1) }, m)),
+      // Two days ahead: after the latest day anywhere (X11(a); tomorrow in UTC is already today
+      // for an academy east of it).
+      await code(medical.addInjuryEntry({ ...entry("progress", "ok"), enteredOn: day(2) }, m)),
     ).toBe("invalid_argument");
     // The database hides clinical kinds even from a raw in-tenant query.
     const raw = await withTenant(await getOrm(), w.owner, async (em) =>
@@ -308,6 +310,12 @@ describe("profile, clinical notes and clearances", () => {
     const c = await medical.medicalRoster({}, { authData: w.headCoach });
     expect(c.clinical).toBe(false);
     expect(c.rows.every((x) => x.severeAllergy === null)).toBe(true);
+    // N6: each row carries the server's own recording rule (medical.clearance.manage in scope).
+    expect(r.rows.every((x) => x.canManageClearances)).toBe(true);
+    expect(c.rows.every((x) => !x.canManageClearances)).toBe(true);
+    const own = await medical.medicalProfile({ athleteId: adam }, { authData: w.medic });
+    expect(own.canManageClearances).toBe(true);
+    expect(own).toHaveProperty("clearanceExpiresOn");
     expect(c.rows.map((x) => x.athleteId)).not.toContain(w.u12.athletes[0]);
     expect(
       await code(medical.teamMedicalStatus({ teamId: w.u12.id }, { authData: w.headCoach })),

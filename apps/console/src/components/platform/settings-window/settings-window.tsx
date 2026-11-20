@@ -156,7 +156,7 @@ function Window({ backdrop }: { backdrop: ReactNode }) {
               data-testid="settings-save-bar-host"
             />
             <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-              <aside className="flex max-h-[45%] w-full shrink-0 flex-col gap-3 border-separator bg-surface-secondary p-3 max-md:border-b md:max-h-none md:w-72 md:border-e">
+              <aside className="flex max-h-[45%] w-full shrink-0 flex-col gap-3 border-separator bg-surface p-3 max-md:border-b md:max-h-none md:w-72 md:border-e">
                 <h2 className="type-h3 px-1 pt-1">{t("settingsWindow.title")}</h2>
                 <SettingsNav
                   academyAllowed={access.academy}

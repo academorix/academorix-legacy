@@ -46,7 +46,7 @@ function RawJson({ label, value }: { label: string; value: unknown }) {
         </Button>
       </div>
       <pre
-        className="max-h-80 overflow-auto rounded-surface border border-separator bg-default/40 p-2 type-caption"
+        className="max-h-80 overflow-auto rounded-surface border border-separator bg-surface p-2 type-caption"
         dir="ltr"
         tabIndex={0}
       >

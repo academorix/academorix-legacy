@@ -769,7 +769,7 @@ function ValidateStep({
             [t("console.import.ready"), report.valid],
             [t("console.import.withErrors"), report.invalid],
           ].map(([label, n]) => (
-            <div key={label} className="rounded-surface bg-surface-secondary p-3">
+            <div key={label} className="rounded-surface border border-separator bg-surface p-3">
               <dt className="type-label text-muted">{label}</dt>
               <dd className="type-data type-body-lg">{n}</dd>
             </div>

@@ -212,10 +212,7 @@ export function ActivityPanel({
               {t("console.activity.pinned")}
             </h4>
             {first.pinned.map((c) => (
-              <div
-                key={c.id}
-                className="rounded-surface border border-separator bg-surface-secondary p-3"
-              >
+              <div key={c.id} className="rounded-surface border border-separator bg-surface p-3">
                 <CommentView comment={c} replies={replies.get(c.id) ?? []} />
               </div>
             ))}

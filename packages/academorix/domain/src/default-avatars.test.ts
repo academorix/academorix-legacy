@@ -18,6 +18,7 @@ import {
   defaultAvatar,
   defaultAvatarSlash,
   isAvatarSeed,
+  athleteFace,
   avatarCharacter,
   type AvatarCharacter,
 } from "./default-avatars";
@@ -397,3 +398,35 @@ const PINNED_PARTS = [
   "round/s6/afro/black/grin",
   "oval/s2/side-part/espresso/grin",
 ];
+
+describe("athleteFace (AC-8)", () => {
+  it("shows initials for an athlete, whatever the id, the sport or a stored pick", () => {
+    for (const seed of ["ath_aaaaaaaaaaaaaaaaaaaaaaaaaa", "ath_bbbbbbbbbbbbbbbbbbbbbbbbbb", null])
+      expect(athleteFace({ role: "athlete", seed, sportKey: "football" })).toEqual({
+        kind: "initials",
+      });
+    expect(athleteFace({ role: "athlete", avatar: {}, choice: "f99" })).toEqual({
+      kind: "initials",
+    });
+  });
+
+  it("ignores a stored builder config or first-set face id: it is kept, never drawn", () => {
+    const seed = "ath_aaaaaaaaaaaaaaaaaaaaaaaaaa";
+    expect(athleteFace({ role: "athlete", seed, avatar: { hair: "bob" } })).toEqual({
+      kind: "initials",
+    });
+    expect(athleteFace({ role: "athlete", seed, choice: "f02" })).toEqual({ kind: "initials" });
+  });
+
+  it("keeps the character for every other role, picked or not, and leaves avatarCharacter as it is", () => {
+    for (const role of ROLES.filter((r) => r !== "athlete"))
+      expect(athleteFace({ role, seed: "usr_aaaaaaaaaaaaaaaaaaaaaaaaaa" })).toEqual({
+        kind: "character",
+        character: avatarCharacter({ role, seed: "usr_aaaaaaaaaaaaaaaaaaaaaaaaaa" }),
+      });
+    // A preview of a stored athlete config still reads a full character (nothing deleted).
+    expect(avatarCharacter({ role: "athlete", seed: "ath_aaaaaaaaaaaaaaaaaaaaaaaaaa" }).role).toBe(
+      "athlete",
+    );
+  });
+});

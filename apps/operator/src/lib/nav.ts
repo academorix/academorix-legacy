@@ -32,6 +32,7 @@ export type NavIcon =
   | "words"
   | "templates"
   | "ai"
+  | "copy"
   | "website";
 
 export interface NavItem {
@@ -233,6 +234,14 @@ export const NAV_SECTIONS: readonly NavSection[] = [
         to: "/starter-policies",
         labelKey: "ops.nav.starterPolicies",
         icon: "policies",
+      },
+      // The platform's default notification wording: every operator reads; writing needs
+      // `platform_config` (the screen hides the controls, the server refuses anyway).
+      {
+        id: "notificationCopy",
+        to: "/notification-copy",
+        labelKey: "ops.nav.notificationCopy",
+        icon: "copy",
       },
       { id: "releases", to: "/releases", labelKey: "ops.nav.releases", icon: "releases" },
       {

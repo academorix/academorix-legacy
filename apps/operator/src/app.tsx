@@ -41,6 +41,7 @@ import { InvitesScreen } from "./screens/invites";
 import { JobsScreen } from "./screens/jobs";
 import { LeadsScreen } from "./screens/leads";
 import { RequirementsScreen } from "./screens/requirements";
+import { NotificationCopyScreen } from "./screens/notification-copy";
 import { OperatorsScreen } from "./screens/operators";
 import { PaymentsScreen } from "./screens/payments";
 import { PlatformSettingsScreen } from "./screens/platform-settings";
@@ -88,6 +89,7 @@ const SCREENS: Record<string, ReactNode> = {
   flags: <FlagsScreen />,
   platformSettings: <PlatformSettingsScreen />,
   starterPolicies: <StarterPoliciesScreen />,
+  notificationCopy: <NotificationCopyScreen />,
   releases: <ReleasesScreen />,
   announcements: <AnnouncementsScreen />,
   health: <HealthScreen />,

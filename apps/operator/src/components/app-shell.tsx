@@ -79,6 +79,7 @@ const ICONS: Record<NavIcon, Icon> = {
   operators: ShieldKeyhole,
   history: Clock,
   ai: AiMark,
+  copy: Comment,
   website: LayoutHeader,
 };
 

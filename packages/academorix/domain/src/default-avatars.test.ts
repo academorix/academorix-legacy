@@ -18,6 +18,7 @@ import {
   defaultAvatar,
   defaultAvatarSlash,
   isAvatarSeed,
+  athleteFace,
   avatarCharacter,
   type AvatarCharacter,
 } from "./default-avatars";
@@ -397,3 +398,37 @@ const PINNED_PARTS = [
   "round/s6/afro/black/grin",
   "oval/s2/side-part/espresso/grin",
 ];
+
+describe("athleteFace (AC-8)", () => {
+  it("shows initials for an athlete nobody has picked a face for, whatever the id or sport", () => {
+    for (const seed of ["ath_aaaaaaaaaaaaaaaaaaaaaaaaaa", "ath_bbbbbbbbbbbbbbbbbbbbbbbbbb", null])
+      expect(athleteFace({ role: "athlete", seed, sportKey: "football" })).toEqual({
+        kind: "initials",
+      });
+    expect(athleteFace({ role: "athlete", avatar: {}, choice: "f99" })).toEqual({
+      kind: "initials",
+    });
+  });
+
+  it("draws the character once a pick is stored (builder config or a first-set face id)", () => {
+    const seed = "ath_aaaaaaaaaaaaaaaaaaaaaaaaaa";
+    const picked = athleteFace({ role: "athlete", seed, avatar: { hair: "bob" } });
+    expect(picked).toEqual({
+      kind: "character",
+      character: avatarCharacter({ role: "athlete", seed, avatar: { hair: "bob" } }),
+    });
+    expect(athleteFace({ role: "athlete", seed, choice: "f02" }).kind).toBe("character");
+  });
+
+  it("keeps the character for every other role, picked or not, and leaves avatarCharacter as it is", () => {
+    for (const role of ROLES.filter((r) => r !== "athlete"))
+      expect(athleteFace({ role, seed: "usr_aaaaaaaaaaaaaaaaaaaaaaaaaa" })).toEqual({
+        kind: "character",
+        character: avatarCharacter({ role, seed: "usr_aaaaaaaaaaaaaaaaaaaaaaaaaa" }),
+      });
+    // The builder's live preview still reads a full character for an athlete with no pick.
+    expect(avatarCharacter({ role: "athlete", seed: "ath_aaaaaaaaaaaaaaaaaaaaaaaaaa" }).role).toBe(
+      "athlete",
+    );
+  });
+});

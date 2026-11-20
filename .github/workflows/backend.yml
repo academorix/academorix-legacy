@@ -395,13 +395,6 @@ jobs:
               exit 1
             fi
           fi
-      # Whatever this shard created: its containers (names that carry this app's local id AND this shard's namespace
-      # id, nobody else's) and its namespace. Also after a failed or cancelled step; never fails.
-      - name: Remove this shard's own namespace and SQL container
-        if: always()
-        working-directory: services
-        shell: bash
-        run: bash ../.github/actions/encore-cli/own-namespace.sh stop .
       - name: The pnpm install Encore ran
         if: failure()
         run: tail -80 "$RUNNER_TEMP/encore-pnpm.log" 2>/dev/null || echo "Encore did not call pnpm"
@@ -429,6 +422,14 @@ jobs:
           echo "== disk (iostat -dxm 1 3)"; iostat -dxm 1 3 2>&1 || echo "(iostat is not installed on this runner)"
           echo "== top memory"; ps -eo pid,rss,comm --sort=-rss 2>/dev/null | head -8 || true
           true
+      # LAST step of the job, after the failure-only diagnostics above (they look for the shard's SQL container, which this
+      # step removes). Whatever this shard created: its containers (names that carry this app's local id AND this shard's namespace
+      # id, nobody else's) and its namespace. Also after a failed or cancelled step; never fails.
+      - name: Remove this shard's own namespace and SQL container
+        if: always()
+        working-directory: services
+        shell: bash
+        run: bash ../.github/actions/encore-cli/own-namespace.sh stop .
 
   # The one gate check (listed as required in main's ruleset, which GitHub Free does not enforce on
   # this private repo): its name doesn't change with the shard count or mode.

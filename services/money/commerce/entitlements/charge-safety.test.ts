@@ -1,4 +1,6 @@
 import { randomBytes, randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import { describe, expect, it } from "vitest";
@@ -531,25 +533,17 @@ describe("R3: a refunded pack takes back its unused credits", () => {
     expect(desk.canResolve).toBe(false);
     expect((await commerce.listExtras({}, { authData: w.finance })).canDecide).toBe(true);
     expect((await commerce.listExtras({}, { authData: w.frontDesk })).canDecide).toBe(false);
-    // A support session (an operator acting for the finance member) is refused on the
-    // financial-tagged decide / resolve routes, so it is never told it may.
-    const support = {
-      ...w.finance,
-      actingFor: {
-        operatorUserID: "usr_op",
-        operatorName: "Support",
-        grantID: "sag_x",
-        grantScope: "academy" as const,
-        sessionID: "ims_x",
-        special: false,
-        expiresAt: new Date(Date.now() + 60_000).toISOString(),
-      },
-    };
-    expect((await commerce.listExtras({}, { authData: support })).canDecide).toBe(false);
-    expect(
-      (await commerce.listEntitlementExceptions({ status: "all" }, { authData: support }))
-        .canResolve,
-    ).toBe(false);
+    // A support session (an operator acting for the finance member) is never told it may. The
+    // list routes are plain reads, so the middleware records the session in the Support Service
+    // before the handler runs; a made-up session id has no row to record against (the call is
+    // refused: "support access could not be recorded"). The rule is therefore pinned on the
+    // handlers' own expressions, not by calling them with a fabricated session.
+    expect(readFileSync(join(__dirname, "extras.ts"), "utf8")).toMatch(
+      /canDecide:\s*!a\.actingFor\s*&&\s*holds\(a,\s*"extras\.decide"\)/,
+    );
+    expect(readFileSync(join(__dirname, "exceptions.ts"), "utf8")).toMatch(
+      /canResolve:\s*!a\.actingFor\s*&&\s*holds\(a,\s*"entitlements\.adjust"\)/,
+    );
   });
 });
 

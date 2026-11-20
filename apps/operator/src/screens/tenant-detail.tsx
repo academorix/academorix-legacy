@@ -25,7 +25,7 @@ import {
   TextField,
 } from "@heroui/react";
 import { useState } from "react";
-import { useParams } from "react-router";
+import { Link, useParams } from "react-router";
 
 import { BillingLabel, LifecycleChip } from "@/components/academy-state";
 import { DataRegionName } from "@/components/data-region";
@@ -107,6 +107,9 @@ export function TenantDetailScreen() {
         actions={
           <>
             <RefreshAction isPending={q.isFetching} onRefresh={() => void q.refetch()} />
+            <Link className="button button--secondary button--sm" to={`/tenants/${a.id}/workbench`}>
+              {t("ops.workbench.open")}
+            </Link>
             <Dropdown>
               <Button size="sm" variant="secondary">
                 {t("ops.detail.moreActions")}

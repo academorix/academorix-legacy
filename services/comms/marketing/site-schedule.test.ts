@@ -1,7 +1,7 @@
 import { fromPublicId, withGlobal, withTenant } from "@academorix/db";
 import type { PublicSiteDocument, SiteDocumentV2, SiteSectionV2 } from "@academorix/domain";
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { config, iam, marketing, tenancy } from "~encore/clients";
+import { config, iam, identity, marketing, tenancy } from "~encore/clients";
 
 import { idem } from "../../lib/testing";
 import { opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
@@ -90,10 +90,14 @@ let B: World;
 beforeAll(async () => {
   A = await world("sca");
   B = await world("scb");
-  // The test academy has no stored grants: say who holds `site.content.edit` (the runner asks iam).
-  vi.spyOn(iam, "permissionHolders").mockImplementation(
-    async () => ({ holders: [{ userId: A.owner.userID }] }) as never,
+  // The test academy has no stored grants: say who holds `site.content.edit` (the runner asks iam
+  // for the effective holders, the same test as the set-time gate: custom roles and direct grants
+  // count, a narrowed grant does not). `permissionHolders` (built-in role keys, any scope) is a trap:
+  // the runner must never rely on it.
+  vi.spyOn(iam, "effectiveHolders").mockImplementation(
+    async () => ({ userIds: [A.owner.userID] }) as never,
   );
+  vi.spyOn(iam, "permissionHolders").mockImplementation(async () => ({ holders: [] }) as never);
   const v = await save(A, doc([hero("Live words")]));
   await publishSiteV2({ idempotencyKey: idem(), version: v }, { authData: A.owner });
 });
@@ -326,8 +330,8 @@ describe("the runner", () => {
   it("fails when the person who set it no longer may publish, or the builder is off", async () => {
     const v = await save(A, doc([hero("Set by a removed editor")]));
     await schedule(A, v, inMinutes(5));
-    const holders = vi.mocked(iam.permissionHolders);
-    holders.mockImplementationOnce(async () => ({ holders: [] }) as never);
+    const holders = vi.mocked(iam.effectiveHolders);
+    holders.mockImplementationOnce(async () => ({ userIds: [] }) as never);
     const out = await runDueSchedule(A.tenantId, new Date(Date.now() + 3_600_000));
     expect(out?.outcome).toBe("error");
     expect(await titles(A)).not.toContain("Set by a removed editor");
@@ -340,6 +344,74 @@ describe("the runner", () => {
     flag.mockRestore();
     expect(out2?.outcome).toBe("error");
     expect(await titles(A)).not.toContain("Builder switched off");
+  });
+
+  it("runs for a setter effectiveHolders returns (custom role or direct grant), whatever permissionHolders says", async () => {
+    const v = await save(A, doc([hero("Set by a custom-role editor")]));
+    await schedule(A, v, inMinutes(5));
+    // The built-in-role answer (`permissionHolders`) is empty, as it is for a custom-role or
+    // direct-grant holder; the effective answer names the setter.
+    const out = await runDueSchedule(A.tenantId, new Date(Date.now() + 3_600_000));
+    expect(out?.outcome).toBe("published");
+    expect(vi.mocked(iam.permissionHolders)).not.toHaveBeenCalled();
+    expect(await titles(A)).toEqual(["Set by a custom-role editor"]);
+  });
+
+  it("fails for a setter whose grant was narrowed (not in effectiveHolders) even if permissionHolders lists them, and mails the effective holders", async () => {
+    const other = A.headCoach.userID;
+    const v = await save(A, doc([hero("Set before the grant was narrowed")]));
+    await schedule(A, v, inMinutes(5));
+    // permissionHolders ignores scope, so it would still list the setter: it must not be asked.
+    vi.mocked(iam.permissionHolders).mockImplementation(
+      async () => ({ holders: [{ userId: A.owner.userID, role: "owner" }] }) as never,
+    );
+    vi.mocked(iam.effectiveHolders).mockImplementation(async () => ({ userIds: [other] }) as never);
+    const contacts = vi.spyOn(identity, "contacts").mockResolvedValue({ contacts: [] } as never);
+    try {
+      const out = await runDueSchedule(A.tenantId, new Date(Date.now() + 3_600_000));
+      expect(out?.outcome).toBe("error");
+      expect(await titles(A)).not.toContain("Set before the grant was narrowed");
+      // The failure notice goes to whoever effectiveHolders returned.
+      expect(contacts).toHaveBeenCalledTimes(1);
+      expect(contacts.mock.calls[0]![0]).toEqual({ userIds: [other] });
+    } finally {
+      contacts.mockRestore();
+      vi.mocked(iam.effectiveHolders).mockImplementation(
+        async () => ({ userIds: [A.owner.userID] }) as never,
+      );
+      vi.mocked(iam.permissionHolders).mockImplementation(async () => ({ holders: [] }) as never);
+    }
+    vi.mocked(iam.permissionHolders).mockClear();
+  });
+
+  it("include hands the schedule to the including editor (whose words go live), same time", async () => {
+    const v = await save(A, doc([hero("Included by the owner")]));
+    const at = inMinutes(40);
+    await schedule(A, v, at);
+    const someoneElse = "00000000-0000-4000-8000-000000000001";
+    const orm = await getOrm();
+    await withTenant(orm, { tenantID: A.tenantId }, (em) =>
+      em.execute(
+        `UPDATE site_publish_schedules SET set_by = ?::uuid, set_at = now() - interval '1 day'
+          WHERE tenant_id = ?::uuid AND status = 'scheduled'`,
+        [someoneElse, fromPublicId("tenant", A.tenantId)],
+      ),
+    );
+    const v2 = await save(A, doc([hero("Included by the owner"), text("Later words")]));
+    const inc = await marketing.includeInSiteSchedule(
+      { idempotencyKey: idem(), version: v2 },
+      { authData: A.owner },
+    );
+    expect(inc.schedule!.runAt).toBe(at.toISOString());
+    const [row] = await withTenant(orm, { tenantID: A.tenantId }, (em) =>
+      em.execute<{ set_by: string; fresh: boolean }[]>(
+        `SELECT set_by::text AS set_by, set_at > now() - interval '1 hour' AS fresh
+           FROM site_publish_schedules WHERE tenant_id = ?::uuid AND status = 'scheduled'`,
+        [fromPublicId("tenant", A.tenantId)],
+      ),
+    );
+    expect(row!.set_by).toBe(fromPublicId("user", A.owner.userID));
+    expect(row!.fresh).toBe(true);
   });
 
   it("a discarded placed AI draft stays out of a scheduled publish while its words stand", async () => {

@@ -319,9 +319,10 @@ export const includeInSiteSchedule = api(
           const id = await inTenant(a, async (em) => {
             const [r] = await em.execute<{ id: string }[]>(
               `UPDATE site_publish_schedules
-                  SET document = ?::jsonb, draft_version = ?, changes = ?
+                  SET document = ?::jsonb, draft_version = ?, changes = ?,
+                      set_by = ?::uuid, set_at = now()
                 WHERE tenant_id = ?::uuid AND status = 'scheduled' RETURNING id`,
-              [json(snap.doc), snap.version, snap.changes, tid(em)],
+              [json(snap.doc), snap.version, snap.changes, fromPublicId("user", a.userID), tid(em)],
             );
             if (!r)
               throw coded.failedPrecondition(
@@ -433,12 +434,14 @@ type RunOutcome = { id: string; outcome: "published" | SiteScheduleFailure; runA
  */
 async function setterMayPublish(tenantId: string, setBy: string): Promise<boolean> {
   const authData = authAs({ tenantID: tenantId, name: "Marketing" });
-  const [{ on }, { holders }] = await Promise.all([
+  // The same test as the set-time gate (`requirePermission(a, "site.content.edit", null)`): built-in
+  // roles, custom roles and direct grants, unconditional anywhere in the academy.
+  const [{ on }, { userIds }] = await Promise.all([
     config.capabilityFlag({ key: "sites.builder" }, { authData }),
-    iam.permissionHolders({ permission: "site.content.edit" }, { authData }),
+    iam.effectiveHolders({ permission: "site.content.edit" }, { authData }),
   ]);
   const setter = toPublicId("user", setBy);
-  return on && holders.some((h) => h.userId === setter);
+  return on && userIds.includes(setter);
 }
 
 /**
@@ -593,12 +596,12 @@ async function emailFailure(tenantId: string, out: RunOutcome): Promise<boolean>
   if (out.outcome === "published") return false;
   try {
     const authData = authAs({ tenantID: tenantId, name: "Marketing" });
-    // Whoever may edit and publish the website: the academy's owners and admins.
-    const { holders } = await iam.permissionHolders(
+    // Whoever may edit and publish the website now (the same test as the set-time gate).
+    const { userIds } = await iam.effectiveHolders(
       { permission: "site.content.edit" },
       { authData },
     );
-    const ids = [...new Set(holders.map((h) => h.userId))];
+    const ids = [...new Set(userIds)];
     if (!ids.length) return false;
     const { contacts } = await identity.contacts({ userIds: ids }, { authData });
     const link = `${envConfig().consoleUrl.replace(/\/+$/, "")}/website`;

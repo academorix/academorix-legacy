@@ -43,6 +43,7 @@ export const PAGE_ICONS: Record<string, HelpPictogram> = {
   "schedule-and-attendance/check-in-and-pickup": "ui-ok",
   "schedule-and-attendance/bookings-and-credits": "schedule",
   "payments-and-invoices/invoices": "invoice",
+  "payments-and-invoices/orders-discounts-and-returns": "payment",
   "payments-and-invoices/taking-payments": "payment",
   "payments-and-invoices/refunds": "ui-payments",
   "payments-and-invoices/memberships-and-pricing": "report",

@@ -1,4 +1,10 @@
 {
   "title": "Payments and invoices",
-  "pages": ["invoices", "taking-payments", "refunds", "memberships-and-pricing"]
+  "pages": [
+    "invoices",
+    "taking-payments",
+    "refunds",
+    "memberships-and-pricing",
+    "orders-discounts-and-returns"
+  ]
 }

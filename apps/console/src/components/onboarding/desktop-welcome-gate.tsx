@@ -16,12 +16,10 @@ const BOOT_AFTER_MS = 2500;
 export function DesktopWelcomeGate({ children }: { children: ReactNode }) {
   const pending = useWelcomePending();
   const [booted, setBooted] = useState(!pending);
+  // No welcome (any more): boot now, a guarded set while rendering. With one, boot after a beat.
+  if (!booted && !pending) setBooted(true);
   useEffect(() => {
-    if (booted) return;
-    if (!pending) {
-      setBooted(true);
-      return;
-    }
+    if (booted || !pending) return;
     const id = window.setTimeout(() => setBooted(true), BOOT_AFTER_MS);
     return () => window.clearTimeout(id);
   }, [pending, booted]);

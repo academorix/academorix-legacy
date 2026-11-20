@@ -42,8 +42,13 @@ export function useUiList(key: SettingKey) {
   const save = useSaveSetting();
   const [local, setLocal] = useState<string[] | null>(null);
 
-  const serverValue = settings.data ? readList(settings.data.entries, key) : null;
-  const value = local !== null ? local : (serverValue ?? []);
+  // One array per answer (readList builds a new one each call), so `add` and the result keep
+  // their identity between renders.
+  const serverValue = useMemo(
+    () => (settings.data ? readList(settings.data.entries, key) : null),
+    [settings.data, key],
+  );
+  const value = useMemo(() => (local !== null ? local : (serverValue ?? [])), [local, serverValue]);
 
   const add = useCallback(
     (id: string) => {

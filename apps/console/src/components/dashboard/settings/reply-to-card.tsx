@@ -36,9 +36,11 @@ function useReached(iso: string | null): boolean {
   useEffect(() => {
     const ms = iso ? Date.parse(iso) - Date.now() : 0;
     if (ms <= 0) {
+      // oxlint-disable-next-line react/set-state-in-effect -- the clock decides: a reset while rendering would read the clock while rendering
       setReached(true);
       return;
     }
+    // oxlint-disable-next-line react/set-state-in-effect -- as above: a new deadline in the future starts unreached, then the timer flips it
     setReached(false);
     const id = setTimeout(() => setReached(true), ms + 250);
     return () => clearTimeout(id);
@@ -88,9 +90,8 @@ export function ReplyToVerificationCard() {
     !!v &&
     (v.status !== "pending" || !!v.codeExpiresAt || !!v.resendAvailableAt) &&
     (!v.canManage || savedValue === null || (v.address ?? "") === savedValue);
-  useEffect(() => {
-    if (settling && landed) setSettling(false);
-  }, [settling, landed]);
+  // A guarded set while rendering: false after the set, so it runs once.
+  if (settling && landed) setSettling(false);
 
   if (view.isPending) return <RowsSkeleton label={t("theming.replyTo.title")} rows={1} />;
   if (view.isError) return <ErrorNote error={view.error} onRetry={() => void view.refetch()} />;

@@ -106,6 +106,7 @@ export function OpenInApp(): ReactNode {
       markShown();
       openApp(landing);
     }
+    // oxlint-disable-next-line react/set-state-in-effect -- decided with the side effects above (the tab's mark, opening the app), which render must not do
     setHandoff(due);
   }, [ready, handoff, always, usesApp, os, arrived, fromDesktop, landing]);
 

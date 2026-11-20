@@ -150,6 +150,7 @@ export function KioskView() {
   }, [goTo, storage]);
 
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- ending an orphaned station's session is server work, never done while rendering
     if (orphaned) void endSession();
   }, [orphaned, endSession]);
 

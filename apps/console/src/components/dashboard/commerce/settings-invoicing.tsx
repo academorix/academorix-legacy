@@ -4,6 +4,7 @@ import { EmptyState, notify, SummaryTable, Notice } from "@/components/platform"
 import {
   useAdminOrders,
   useInvoicingSettings,
+  useFlag,
   useFxRates,
   useOnboardZatca,
   useSetFxRate,
@@ -29,9 +30,17 @@ import {
   SettingsPage,
 } from "../settings/kit";
 import { BusinessEntitiesCard } from "../settings/organization-page";
+import { sandboxWords, type SandboxWords } from "../settings/money-model";
+import {
+  AppliesToNewInvoices,
+  MoneyFrameworkSections,
+  MoneyTabs,
+  RefundAndReminderRules,
+} from "../settings/money-tabs";
 import { VatStatusCard } from "../settings/vat-status";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { Bound, fieldErrors, humanize, money, useCommerceToasts } from "./kit";
+import { academyToday } from "../datetime";
 
 /*
  * Settings → Invoicing & tax (/settings/invoicing): the business entities that issue
@@ -367,6 +376,7 @@ function ZatcaOnboardingCard({
   const sandbox = useZatcaSandboxCheck();
   const [otp, setOtp] = useState("");
   const [error, setError] = useState<string | undefined>();
+  const [checked, setChecked] = useState<SandboxWords | null>(null);
   const csid = entity.zatcaCsid;
   const ready = entity.zatcaMissing.length === 0;
   const counts = Object.entries(queue).filter(([, n]) => n > 0);
@@ -376,6 +386,8 @@ function ZatcaOnboardingCard({
       setError(t("console.commerce.settings.invoicing.onboard.otpInvalid"));
       return;
     }
+    // A renewal replaces the certificate: an older check result no longer describes it.
+    setChecked(null);
     try {
       await onboard.mutateAsync({ entityId: entity.entity.id, otp });
       setOtp("");
@@ -388,15 +400,12 @@ function ZatcaOnboardingCard({
   };
 
   const check = async () => {
+    setChecked(null);
     try {
       const r = await sandbox.mutateAsync({ entityId: entity.entity.id });
-      notify.success(
-        t("console.commerce.settings.invoicing.onboard.toast.sandbox", { status: r.status }),
-        {
-          description: r.messages.join(" · ") || undefined,
-        },
-      );
+      setChecked(sandboxWords(r));
     } catch (err) {
+      setChecked(null);
       notify.danger(t("console.commerce.settings.invoicing.onboard.toast.sandboxFailed"), {
         description: errorText(err),
       });
@@ -486,7 +495,7 @@ function ZatcaOnboardingCard({
           </Button>
           {csid && environment !== "production" ? (
             <Button
-              isDisabled={!editable || sandbox.isPending}
+              isDisabled={!editable || sandbox.isPending || onboard.isPending}
               variant="secondary"
               onPress={() => void check()}
             >
@@ -494,6 +503,38 @@ function ZatcaOnboardingCard({
             </Button>
           ) : null}
         </div>
+        {checked ? (
+          <div className="space-y-1" data-testid="zatca-sandbox-result" role="status">
+            <p
+              className={`type-small flex items-center gap-1.5 font-medium ${
+                checked.tone === "success"
+                  ? "text-success"
+                  : checked.tone === "warning"
+                    ? "text-warning"
+                    : checked.tone === "danger"
+                      ? "text-danger"
+                      : "text-muted"
+              }`}
+            >
+              {/* Y2: an outcome the console does not know is neither a pass nor a failure. */}
+              {checked.icon === "check" ? (
+                <CircleCheck aria-hidden className="size-4" />
+              ) : checked.icon === "clock" ? (
+                <Clock aria-hidden className="size-4" />
+              ) : (
+                <CircleExclamation aria-hidden className="size-4" />
+              )}
+              {t(`console.money.r119.zatca.sandbox.${checked.outcome}`)}
+            </p>
+            {checked.messages.length ? (
+              <ul className="type-small list-disc ps-9 text-muted">
+                {checked.messages.map((m) => (
+                  <li key={m}>{m}</li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
+        ) : null}
         {counts.length ? (
           <p className="type-small text-muted">
             {t("console.commerce.settings.invoicing.onboard.queue")}{" "}
@@ -701,7 +742,7 @@ function FxRatesCard() {
   const { errorText } = useCommerceToasts();
   const q = useFxRates();
   const set = useSetFxRate();
-  const today = new Date().toISOString().slice(0, 10);
+  const today = academyToday();
   const [from, setFrom] = useState("");
   const [rate, setRate] = useState<number | null>(null);
   const [rateDate, setRateDate] = useState(today);
@@ -740,7 +781,7 @@ function FxRatesCard() {
 
   return (
     <SettingsCard
-      helper={t("console.commerce.settings.invoicing.fx.helper", {
+      helper={t("console.commerce.settings.invoicing.fx.helperConverts", {
         currency: v.reportingCurrency,
       })}
       title={t("console.commerce.settings.invoicing.fx.title")}
@@ -864,7 +905,9 @@ function FxRatesCard() {
 
 export function InvoicingSettingsPage() {
   const t = useT();
-  const title = useLabel()("settings.item", "invoicing", TITLE);
+  const v2 = useFlag("console.shell.v2");
+  const label = useLabel()("settings.item", "invoicing", TITLE);
+  const title = v2 ? t("console.money.r119.tab.invoicing") : label;
   const q = useInvoicingSettings();
   if (q.isError)
     return (
@@ -886,6 +929,12 @@ export function InvoicingSettingsPage() {
     <SettingsPage description={t("console.commerce.settings.invoicing.description")} title={title}>
       {!s.can.edit ? (
         <ReadOnlyNote>{t("console.commerce.settings.invoicing.readOnly")}</ReadOnlyNote>
+      ) : null}
+      {v2 ? (
+        <>
+          <MoneyTabs tab="invoicing" />
+          <AppliesToNewInvoices for="invoicing" />
+        </>
       ) : null}
       <VatStatusCard editable={s.can.edit} />
       <BusinessEntitiesCard />
@@ -957,29 +1006,37 @@ export function InvoicingSettingsPage() {
           rows={s.scopes}
         />
       </SettingsCard>
-      <SettingsCard
-        helper={t("console.commerce.settings.invoicing.numbering.helper")}
-        title={t("console.commerce.settings.invoicing.numbering.title")}
-      >
-        <dl className="type-small grid grid-cols-3 gap-4">
-          {[
-            [
-              t("console.commerce.settings.invoicing.numbering.invoices"),
-              s.numbering.invoicePrefix,
-            ],
-            [
-              t("console.commerce.settings.invoicing.numbering.creditNotes"),
-              s.numbering.creditNotePrefix,
-            ],
-            [t("console.commerce.settings.invoicing.numbering.orders"), s.numbering.orderPrefix],
-          ].map(([k, v]) => (
-            <div key={k}>
-              <dt className="text-muted">{k}</dt>
-              <dd className="type-data type-body">{v}</dd>
-            </div>
-          ))}
-        </dl>
-      </SettingsCard>
+      {v2 ? (
+        <>
+          <MoneyFrameworkSections tab="invoicing" />
+          <RefundAndReminderRules />
+        </>
+      ) : null}
+      {v2 ? null : (
+        <SettingsCard
+          helper={t("console.commerce.settings.invoicing.numbering.helper")}
+          title={t("console.commerce.settings.invoicing.numbering.title")}
+        >
+          <dl className="type-small grid grid-cols-3 gap-4">
+            {[
+              [
+                t("console.commerce.settings.invoicing.numbering.invoices"),
+                s.numbering.invoicePrefix,
+              ],
+              [
+                t("console.commerce.settings.invoicing.numbering.creditNotes"),
+                s.numbering.creditNotePrefix,
+              ],
+              [t("console.commerce.settings.invoicing.numbering.orders"), s.numbering.orderPrefix],
+            ].map(([k, v]) => (
+              <div key={k}>
+                <dt className="text-muted">{k}</dt>
+                <dd className="type-data type-body">{v}</dd>
+              </div>
+            ))}
+          </dl>
+        </SettingsCard>
+      )}
       <FxRatesCard />
       {saudi.length ? (
         <>

@@ -88,18 +88,14 @@ describe("module flags", () => {
     }
   });
 
-  it("every module is on in production but community (owner's signature), globalIds and wearables (not usable) and workforce (server only)", () => {
+  it("every module is on in production but community (owner's signature) and globalIds and wearables (not usable)", () => {
     // Switched on 2026-11-14: identityDocuments, medicalRecords, safeguarding, raiseConcern, marketing.
+    // Switched on 2026-11-20 (every feature ships enabled): workforce.
     // What protects each is code, not this default.
     expect(MODULE_KEYS.filter((k) => !MODULE_FLAGS[k].pilot).sort()).toEqual(
-      ["community", "globalIds", "wearables", "workforce"].sort(),
+      ["community", "globalIds", "wearables"].sort(),
     );
-    expect([...PILOT_OFF_MODULES].sort()).toEqual([
-      "community",
-      "globalIds",
-      "wearables",
-      "workforce",
-    ]);
+    expect([...PILOT_OFF_MODULES].sort()).toEqual(["community", "globalIds", "wearables"]);
     // Staging: on, except the two that cannot work there (no person registry, no Footbar client).
     expect(
       MODULE_KEYS.filter((k) => (MODULE_FLAGS[k] as { staging?: boolean }).staging === false),
@@ -140,7 +136,8 @@ describe("module flags", () => {
       "marketing",
     ] as const)
       expect(prod[k], k).toBe(true);
-    for (const k of ["community", "globalIds", "wearables", "workforce"] as const)
+    expect(prod.workforce).toBe(true);
+    for (const k of ["community", "globalIds", "wearables"] as const)
       expect(prod[k], k).toBe(false);
     // Off is a default, not a removal: an operator may switch each on (or off) for one academy.
     for (const k of [...PILOT_OFF_MODULES, "marketing", "safeguarding"] as const)

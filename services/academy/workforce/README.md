@@ -3,8 +3,8 @@
 The duty rota and what hangs off it: shifts and who is on them, shift swaps and cover offers,
 staff availability and leave with entitlement balances, and clock-in / clock-out with a place
 check. Server only for now (no console or mobile screens), behind the `workforce` module flag
-(off for the pilot: every endpoint answers `failed_precondition` `workforce_module_off` until an
-operator turns it on for an academy). Design: `WORKFORCE-END-TO-END.md` sections 2 to 5 and 10,
+(on from day 1, owner rule of 20 Nov 2026: every feature ships enabled; an operator or an academy
+can switch it off, and every endpoint then answers `failed_precondition` `workforce_module_off`). Design: `WORKFORCE-END-TO-END.md` sections 2 to 5 and 10,
 `PRESENCE-AND-PROOF.md` section 3. In scope: the base rota (W1 / W2 minimum), W3 swaps and cover,
 W4 availability and leave, W6 clocking from the phone and by a manager. Not in scope: planning
 rules, station / badge and bound-phone proof (W5: `proof` on a clock event stays empty), payroll.

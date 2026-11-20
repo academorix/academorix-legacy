@@ -163,8 +163,8 @@ export const MODULE_FLAGS = {
   frontDesk: { label: "Front desk", pilot: true },
   workforce: {
     label: "Workforce (duty rota, swaps, leave, clocking)",
-    pilot: false,
-    note: "server only so far (services/academy/workforce): off for the pilot. An operator turns it on for one academy with a tenant override; the endpoints answer failed_precondition workforce_module_off while it is off.",
+    pilot: true,
+    note: "server only so far (services/academy/workforce). On from day 1 (owner rule 2026-11-20: every feature ships enabled); an operator or an academy can still switch it off with a tenant override, and the endpoints then answer failed_precondition workforce_module_off.",
   },
 } as const satisfies Record<string, ModuleFlag>;
 
@@ -172,9 +172,9 @@ export type ModuleKey = keyof typeof MODULE_FLAGS;
 
 /**
  * The modules a pilot academy starts with switched off. Owner decision P-2 (2026-11-10) named five;
- * the 2026-11-14 launch-scope decision switched those on. Four stay off: `community` (waits for the
- * owner's signature on its privacy assessment), `globalIds` and `wearables` (not usable at launch)
- * and `workforce` (server only for now).
+ * the 2026-11-14 launch-scope decision switched those on. Three stay off: `community` (waits for the
+ * owner's signature on its privacy assessment), `globalIds` and `wearables` (not usable at launch).
+ * `workforce` was switched on by the owner's rule of 2026-11-20 (every feature ships enabled).
  * Each entry here must be `pilot: false` above, so a change to either is a test failure until both
  * agree.
  */
@@ -182,7 +182,6 @@ export const PILOT_OFF_MODULES = [
   "globalIds",
   "wearables",
   "community",
-  "workforce",
 ] as const satisfies readonly ModuleKey[];
 
 export const MODULE_KEYS = Object.keys(MODULE_FLAGS) as readonly ModuleKey[];

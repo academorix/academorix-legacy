@@ -52,6 +52,7 @@ const ICONS: Record<NavIcon, Icon> = {
   dashboard: House,
   tenants: Cubes3,
   leads: ChartLine,
+  requirements: ListCheck,
   invites: Envelope,
   subscriptions: CreditCard,
   prices: Tag,

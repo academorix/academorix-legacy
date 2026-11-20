@@ -71,18 +71,6 @@
         "people.createAthlete": { "hooks": [{ "legacyInvalidates": ["invoices"] }] },
         "people.quickAddAthlete": { "hooks": [{ "legacyInvalidates": ["invites"] }] },
         "people.importAthletes": { "hooks": [{ "legacyInvalidates": ["notifications"] }] },
-        "people.importBatches": {
-          "hooks": [
-            {
-              "name": "useImportBatches",
-              "call": "importBatches",
-              "key": ["athletes", "importBatches"]
-            }
-          ]
-        },
-        "people.undoImport": {
-          "hooks": [{ "name": "useUndoImportMutation", "call": "undoImport" }]
-        },
         "people.archiveAthletes": {
           "hooks": [],
           "why": "one branch of the client's archiveRecords call, which the console's Refine data provider sends for several resources (row 14.5)."

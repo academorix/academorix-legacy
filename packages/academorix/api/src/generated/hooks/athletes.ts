@@ -7,7 +7,7 @@ import { useEndpointInfiniteQuery, useEndpointMutation, useEndpointQuery } from 
 import { endpointSpecs } from "../query-keys";
 
 /*
- * athletes: hooks for 13 registry endpoint(s). Tenant and scope are never parameters
+ * athletes: hooks for 11 registry endpoint(s). Tenant and scope are never parameters
  * (the session decides them); writes add their idempotency key and refresh what they declare.
  * No hook for people.archiveAthletes: one branch of the client's archiveRecords call, which the console's Refine data provider sends for several resources (row 14.5).
  */
@@ -40,10 +40,6 @@ export const useAdminAthlete = (id: In<"adminAthlete"> | null | undefined) =>
 export const useImportAthletesMutation = () =>
   useEndpointMutation(E.importAthletes, (api, input: In<"importAthletes">) => api.importAthletes(input));
 
-/** `GET /people/imports` (people.importBatches). */
-export const useImportBatches = () =>
-  useEndpointQuery(E.importBatches, {}, (api) => api.importBatches());
-
 /** `GET /people/athletes` (people.listAthletes). */
 export const useAdminAthletePage = (params?: In<"adminAthletePage">) =>
   useEndpointQuery<NonNullable<In<"adminAthletePage">>, Out<"adminAthletePage">>(E.adminAthletePage, params ?? {}, (api, p) => api.adminAthletePage(p), { keepPrevious: true });
@@ -63,10 +59,6 @@ export const useQuickAddAthleteMutation = () =>
 /** `PUT /people/athletes/:id/status` (people.setAthleteStatus); the idempotency key is added here. Refreshes: athletes, athlete, admin, family, team, myTeams, coachToday, events, audit. */
 export const useSetAthleteStatusMutation = () =>
   useEndpointMutation(E.setAthleteStatus, (api, input: In<"setAthleteStatus">) => api.setAthleteStatus(input));
-
-/** `POST /people/imports/:id/undo` (people.undoImport); the idempotency key is added here. Refreshes: athletes, athlete, admin, family, team, myTeams, coachToday, events, audit. */
-export const useUndoImportMutation = () =>
-  useEndpointMutation(E.undoImport, (api, input: In<"undoImport">) => api.undoImport(input));
 
 /** `PATCH /people/athletes/:id` (people.updateAthlete); the idempotency key is added here. Refreshes: athletes, athlete, admin, family, team, myTeams, coachToday, events, audit. */
 export const useUpdateAthleteMutation = () =>

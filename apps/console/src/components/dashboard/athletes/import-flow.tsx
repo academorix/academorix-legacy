@@ -10,7 +10,6 @@ import { useState } from "react";
 
 import { HoldInvitesOption } from "@/components/platform/hold-invites";
 import { HeldInvitesCard } from "@/components/dashboard/setup/held-invites-card";
-import { UndoLatestImport } from "./import-undo";
 import {
   ImportRoute,
   type ImportResult,
@@ -78,12 +77,7 @@ export function ImportAthletesRoute() {
   return (
     <ImportRoute
       confirmExtra={<HoldInvitesOption held={held} onChange={setHeld} />}
-      followUp={
-        <>
-          <HeldInvitesCard />
-          <UndoLatestImport />
-        </>
-      }
+      followUp={<HeldInvitesCard />}
       spec={SPEC}
       write={async (a) => {
         if (a.dryRun) return mutateAsync(a);

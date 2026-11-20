@@ -810,25 +810,7 @@
     "resource": "athletes",
     "permission": "athletes.view"
   },
-  "people.importBatches": {
-    "expose": true,
-    "auth": true,
-    "method": "GET",
-    "path": "/people/imports",
-    "resource": "athletes",
-    "permission": "athletes.import"
-  },
-  "people.undoImport": {
-    "expose": true,
-    "auth": true,
-    "method": "POST",
-    "path": "/people/imports/:id/undo",
-    "resource": "athletes",
-    "invalidates": ["athletes"],
-    "idempotent": true,
-    "permission": "athletes.import",
-    "audit": "athlete.import_undone"
-  },
+
   "people.importAthletes": {
     "expose": true,
     "auth": true,

@@ -325,7 +325,7 @@ function CopyPanel({
     <section
       ref={ref}
       aria-label={detail?.name ?? templateKey}
-      className="space-y-4 rounded-lg border border-accent bg-surface p-4 outline-none"
+      className="space-y-4 rounded-surface border border-accent bg-surface p-4 outline-none"
       tabIndex={-1}
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -549,7 +549,7 @@ function Block({ title, children }: { title: string; children: ReactNode }) {
 function Preview({ version }: { version: OperatorCopyVersion }) {
   const { t, format } = useI18n();
   return (
-    <div className="space-y-1 rounded-md border border-separator p-3 text-sm">
+    <div className="space-y-1 rounded-control border border-separator p-3 text-sm">
       {version.preview.subject ? (
         <p className="font-medium">
           <span dir="auto">{version.preview.subject}</span>

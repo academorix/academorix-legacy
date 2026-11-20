@@ -202,5 +202,39 @@ describe("an import's idempotency key is the same job, for good", () => {
       { authData: W.owner },
     );
     expect(other.jobId).not.toBe(jobId);
+    // Let the other member's job finish: it holds the scope's lock while it runs.
+    await people.runPeopleJob({ jobId: other.jobId! }, { authData: W.owner });
+    await settled(other.jobId!);
+  }, 180_000);
+
+  it("the same key for a different file answers a conflict, never the first job", async () => {
+    const key = idem();
+    const a = file(30);
+    const first = await people.importAthletes(
+      { idempotencyKey: key, csv: a.csv, dryRun: false },
+      { authData: W.frontDesk },
+    );
+    expect(first).toMatchObject({ queued: true });
+    const other = await people
+      .importAthletes(
+        { idempotencyKey: key, csv: file(31).csv, dryRun: false },
+        { authData: W.frontDesk },
+      )
+      .then(
+        () => null,
+        (e: unknown) => e,
+      );
+    expect(other).toMatchObject({ code: "failed_precondition" });
+    expect(fields(other)).toContainEqual({
+      field: ERROR_CODE_FIELD,
+      message: "notifications_idempotency_key_reused",
+    });
+    // The same key and the same file still answers the first job.
+    const same = await people.importAthletes(
+      { idempotencyKey: key, csv: a.csv, dryRun: false },
+      { authData: W.frontDesk },
+    );
+    expect(same.jobId).toBe(first.jobId);
+    await people.runPeopleJob({ jobId: first.jobId! }, { authData: W.frontDesk });
   }, 180_000);
 });

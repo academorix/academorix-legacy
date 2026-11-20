@@ -24267,6 +24267,7 @@
   "error.code.people_no_valid_rows_to_import": "Нет строк, пригодных для импорта. Исправьте файл и повторите.",
   "error.code.commerce_no_valid_rows_to_import": "Нет строк, пригодных для импорта. Исправьте файл и повторите.",
   "error.code.tenancy_no_valid_rows_to_import": "Нет строк, пригодных для импорта. Исправьте файл и повторите.",
+  "error.code.notifications_idempotency_key_reused": "Этот ключ уже использован для другого запроса. Для другого файла используйте новый ключ.",
   "error.code.notifications_job_not_found": "Задача не найдена.",
   "error.code.people_athlete_not_found": "Спортсмен не найден.",
   "error.code.people_guardian_not_found": "Опекун не найден.",

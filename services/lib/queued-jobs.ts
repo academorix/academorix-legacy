@@ -116,6 +116,7 @@ export interface JobsPort {
   findJobByIdempotencyKey?(req: {
     kind: BackgroundJobKind;
     idempotencyKey: string;
+    dedupeKey?: string | null;
   }): Promise<{ jobId: string | null }>;
   updateBackgroundJob(req: {
     jobId: string;
@@ -435,11 +436,14 @@ export async function jobOfIdempotencyKey(o: {
   actor: Pick<AuthData, "userID">;
   kind: BackgroundJobKind;
   idempotencyKey: string;
+  /** The request's content key: the same idempotency key for a different one answers a conflict. */
+  dedupeKey?: string | null;
 }): Promise<string | null> {
   if (!o.jobs.findJobByIdempotencyKey) return null;
   const r = await o.jobs.findJobByIdempotencyKey({
     kind: o.kind,
     idempotencyKey: jobIdempotencyKey(o.actor, o.idempotencyKey),
+    dedupeKey: o.dedupeKey ?? null,
   });
   return r.jobId;
 }

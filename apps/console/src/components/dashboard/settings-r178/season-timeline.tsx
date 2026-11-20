@@ -53,7 +53,7 @@ export function SeasonTimeline({ rows }: { rows: readonly TimelineRow[] }) {
                   from: formatDate(b.startsOn),
                   to: formatDate(b.endsOn),
                 })}
-                className="absolute inset-y-0 flex min-w-24 items-center gap-2 overflow-hidden rounded-control border border-separator bg-accent-soft px-2 outline-none hover:bg-surface-secondary focus-visible:ring-2 focus-visible:ring-focus"
+                className="absolute inset-y-0 flex min-w-24 items-center gap-2 overflow-hidden rounded-control border border-separator bg-accent-soft px-2 outline-none hover:bg-surface-row-hover focus-visible:ring-2 focus-visible:ring-focus"
                 style={{ insetInlineStart: `${b.start}%`, width: `${b.width}%` }}
                 to={`/academy/seasons/${b.id}`}
               >

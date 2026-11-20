@@ -90,12 +90,14 @@ const PAGES: Readonly<Record<string, readonly [string, readonly string[]]>> = {
   "competition-history": ["/competition/history", ["competitions", "standings", "fixtures"]],
   invoices: ["/finance/invoices", ["orders", "payment-plans", "commerce-refunds"]],
   payments: ["/finance/payments", ["invoices", "commerce-refunds", "payment-plans"]],
+  payouts: ["/finance/payouts", ["payments", "invoices", "commerce-refunds"]],
   memberships: ["/finance/memberships", ["plans", "invoices", "athletes"]],
   plans: ["/finance/memberships/plans", ["memberships", "discounts", "invoices"]],
   expenses: ["/finance/expenses", ["payroll", "finance-overview", "reports"]],
   payroll: ["/finance/payroll", ["staff", "expenses", "finance-overview"]],
   "finance-overview": ["/finance/overview", ["invoices", "expenses", "reports"]],
   orders: ["/commerce/orders", ["commerce-refunds", "returns", "wallets"]],
+  shop: ["/commerce/orders/shop", ["orders", "returns", "commerce-refunds"]],
   "commerce-refunds": ["/commerce/refunds", ["orders", "disputes", "invoices"]],
   returns: ["/commerce/returns", ["orders", "commerce-refunds", "cases"]],
   disputes: ["/commerce/disputes", ["commerce-refunds", "cases", "orders"]],
@@ -143,6 +145,15 @@ const PAGES: Readonly<Record<string, readonly [string, readonly string[]]>> = {
     "/marketing/automations",
     ["marketing-audiences", "marketing-templates", "marketing-campaigns"],
   ],
+  "marketing-overview": [
+    "/marketing",
+    ["marketing-campaigns", "marketing-audiences", "marketing-reports"],
+  ],
+  "marketing-consent": [
+    "/marketing/consent",
+    ["marketing-audiences", "consents", "marketing-settings"],
+  ],
+  "studio-season": ["/studio/season", ["studio", "teams", "calendar"]],
   "marketing-short-links": [
     "/marketing/short-links",
     ["marketing-campaigns", "marketing-reports", "marketing-settings"],
@@ -160,6 +171,9 @@ const PAGES: Readonly<Record<string, readonly [string, readonly string[]]>> = {
   entitlements: ["/finance/entitlements", ["exceptions", "memberships", "pricing"]],
   exceptions: ["/finance/exceptions", ["entitlements", "booking-policies", "invoices"]],
   settings: ["/settings", ["structure", "sports", "plans"]],
+  // Venue in 3D (help-content.test: every live top-level page has a help page).
+  venue: ["/venue", ["calendar", "facilities", "bookings"]],
+  "venue-bench": ["/academy/facilities/venue-bench", ["facilities", "venue", "bookings"]],
 };
 
 /** Console routes the Related tab links to (page routes plus two settings pages). */

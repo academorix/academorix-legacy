@@ -53,7 +53,7 @@ export function SignupProgress({ current }: { current: SignupStepId }) {
               <span
                 aria-hidden
                 className={clsx(
-                  "block h-1 rounded-full",
+                  "block h-1 rounded-control",
                   done || now ? "bg-accent" : "bg-surface-secondary",
                 )}
               />

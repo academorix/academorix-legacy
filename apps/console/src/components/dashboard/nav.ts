@@ -1,4 +1,4 @@
-import type { PictogramName } from "@academorix/brand/pictograms";
+import type { PictogramName, UiPictogramName } from "@academorix/brand/pictograms";
 
 /*
  * The academy console's information architecture — every module of the domain
@@ -448,6 +448,15 @@ export const NAV: readonly NavEntry[] = [
           "playback",
         ],
       },
+      {
+        id: "studio-season",
+        label: "Season plan", // i18n-ignore: English fallback, catalog key by id
+        href: `${D}/studio/season`,
+        pictogram: "session",
+        module: "M11",
+        status: "live",
+        keywords: ["season", "periodisation", "phase", "load", "weeks", "pre-season"],
+      },
     ],
   },
   {
@@ -748,6 +757,15 @@ export const NAV: readonly NavEntry[] = [
         keywords: ["receipts", "collected"],
       },
       {
+        id: "payouts",
+        label: "Balance and payouts", // i18n-ignore: English fallback, catalog key by id
+        href: `${D}/finance/payouts`,
+        pictogram: "payment",
+        module: "M6",
+        status: "live",
+        keywords: ["balance", "payout", "bank", "stripe", "statement", "academorix pay"],
+      },
+      {
         id: "memberships",
         label: "Memberships", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/finance/memberships`,
@@ -835,6 +853,15 @@ export const NAV: readonly NavEntry[] = [
         module: "M6",
         status: "live",
         keywords: ["checkout", "sale", "kit", "camp", "session pack", "membership"],
+      },
+      {
+        id: "shop",
+        label: "Shop", // i18n-ignore: English fallback, catalog key by id
+        href: `${D}/commerce/orders/shop`,
+        pictogram: "invoice",
+        module: "M6",
+        status: "live",
+        keywords: ["kit", "products", "merchandise", "store", "sizes", "catalogue"],
       },
       {
         id: "commerce-refunds",
@@ -1017,6 +1044,15 @@ export const NAV: readonly NavEntry[] = [
     pictogram: "message",
     items: [
       {
+        id: "marketing-overview",
+        label: "Overview", // i18n-ignore: English fallback, catalog key by id
+        href: `${D}/marketing`,
+        pictogram: "message",
+        module: "M10",
+        status: "live",
+        keywords: ["marketing", "overview", "results", "at a glance"],
+      },
+      {
         id: "marketing-campaigns",
         label: "Campaigns", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/marketing/campaigns`,
@@ -1070,6 +1106,15 @@ export const NAV: readonly NavEntry[] = [
         module: "M10",
         status: "live",
         keywords: ["referral", "invite", "refer a friend", "free month", "reward"],
+      },
+      {
+        id: "marketing-consent",
+        label: "Consent ledger", // i18n-ignore: English fallback, catalog key by id
+        href: `${D}/marketing/consent`,
+        pictogram: "report",
+        module: "M10",
+        status: "live",
+        keywords: ["consent", "opt in", "opt out", "unsubscribe", "ledger", "gdpr"],
       },
       {
         id: "marketing-short-links",
@@ -1267,3 +1312,230 @@ export const pageTypeOf = (navId: string): PageType => PAGE_TYPES[navId] ?? "cru
 export const moduleLabel = (m: ModuleId) => MODULES[m].label;
 /** Tooltip copy for a gated write: "Available in M4". */
 export const availableIn = (m: ModuleId) => `Available in ${MODULES[m].label}`;
+
+/*
+ * The section layer (console revamp R1-04, plan 6.1 and 6.2). Release 1 regroups the rail and keeps
+ * every address: a section lists existing item ids. Each page on the rail is one item (the hub);
+ * the items listed as its `tabs` are its tab row, and they belong to the same section. The three
+ * Grouped labels hold the sections. A destination sits in exactly one section; `nav.test.ts` proves it.
+ *
+ * Workforce and Inventory have no pages yet, so they have no section (owner, 16 Nov: a section is one
+ * entry here when it ships). Analytics has no page yet either: it stays hidden until one is listed.
+ */
+
+/** The three labels of the Grouped rail (`console.rail.label.<id>`). */
+export type RailLabelId = "today" | "people-teams" | "business";
+
+export const RAIL_LABELS: readonly { id: RailLabelId; label: string }[] = [
+  { id: "today", label: "Today" }, // i18n-ignore: English fallback, catalog key console.rail.label.<id>
+  { id: "people-teams", label: "People and teams" }, // i18n-ignore: English fallback, catalog key console.rail.label.<id>
+  { id: "business", label: "Business" }, // i18n-ignore: English fallback, catalog key console.rail.label.<id>
+];
+
+/** One page on the rail: the hub item and the items that are its tabs. */
+export interface NavSectionPage {
+  id: string;
+  tabs?: readonly string[];
+}
+
+export interface NavSection {
+  /** Stable id; the i18n key is `nav.section.<id>`. */
+  id: string;
+  label: string;
+  /** The Grouped label that holds the section; null = not on the rail (the Settings window). */
+  rail: RailLabelId | null;
+  pictogram: PictogramName | UiPictogramName;
+  pages: readonly NavSectionPage[];
+}
+
+/* i18n-ignore: English fallbacks below, catalog key nav.section.<id> */
+export const NAV_SECTIONS: readonly NavSection[] = [
+  {
+    id: "home",
+    label: "Home", // i18n-ignore: English fallback, catalog key nav.section.<id>
+    rail: "today",
+    pictogram: "ui-home",
+    pages: [{ id: "overview" }],
+  },
+  {
+    id: "schedule",
+    label: "Schedule", // i18n-ignore: English fallback, catalog key nav.section.<id>
+    rail: "today",
+    pictogram: "schedule",
+    pages: [
+      { id: "calendar" },
+      { id: "venue" },
+      { id: "training" },
+      { id: "matches" },
+      { id: "private-sessions" },
+      { id: "bookings", tabs: ["facility-hires", "facilities", "venue-bench"] },
+    ],
+  },
+  {
+    id: "attendance",
+    label: "Attendance", // i18n-ignore: English fallback, catalog key nav.section.<id>
+    rail: "today",
+    pictogram: "attendance",
+    pages: [
+      { id: "registers", tabs: ["emergency"] },
+      { id: "check-in", tabs: ["reception", "approvals", "safety-settings"] },
+      { id: "visitors" },
+      { id: "attendance-analytics" },
+    ],
+  },
+  {
+    id: "people",
+    label: "People", // i18n-ignore: English fallback, catalog key nav.section.<id>
+    rail: "people-teams",
+    pictogram: "athlete",
+    pages: [
+      { id: "athletes", tabs: ["global-ids"] },
+      { id: "families" },
+      { id: "staff", tabs: ["coaches", "background-checks"] },
+      { id: "documents" },
+      { id: "medical", tabs: ["injuries"] },
+      { id: "consents", tabs: ["access-log"] },
+      { id: "incidents" },
+    ],
+  },
+  {
+    id: "teams",
+    label: "Teams", // i18n-ignore: English fallback, catalog key nav.section.<id>
+    rail: "people-teams",
+    pictogram: "programme-team",
+    pages: [
+      { id: "teams", tabs: ["rosters"] },
+      { id: "trials" },
+      { id: "studio" },
+      // R1-89: the season plan beside Coach Studio.
+      { id: "studio-season" },
+      {
+        id: "development-overview",
+        tabs: [
+          "progress",
+          "performance",
+          "team-load",
+          "footbar-suggestions",
+          "pathways",
+          "goals",
+          "drills",
+          "curricula",
+          "gradings",
+          "awards",
+        ],
+      },
+      { id: "assessments" },
+      { id: "competitions", tabs: ["fixtures", "standings", "ladders", "competition-history"] },
+    ],
+  },
+  {
+    id: "enrollment",
+    label: "Enrolment", // i18n-ignore: English fallback, catalog key nav.section.<id>
+    rail: "people-teams",
+    pictogram: "class",
+    pages: [{ id: "registrations" }, { id: "waitlist" }, { id: "offers" }, { id: "leads" }],
+  },
+  {
+    id: "money",
+    label: "Money", // i18n-ignore: English fallback, catalog key nav.section.<id>
+    rail: "business",
+    pictogram: "payment",
+    pages: [
+      { id: "finance-overview" },
+      { id: "invoices", tabs: ["payment-plans"] },
+      { id: "payments", tabs: ["payouts", "wallets", "exceptions"] },
+      { id: "memberships", tabs: ["plans", "entitlements"] },
+      { id: "pricing", tabs: ["discounts", "booking-policies"] },
+      { id: "orders", tabs: ["commerce-refunds", "returns", "disputes", "cases"] },
+      { id: "shop" },
+      { id: "expenses" },
+      { id: "payroll" },
+    ],
+  },
+  {
+    id: "messages",
+    label: "Messages", // i18n-ignore: English fallback, catalog key nav.section.<id>
+    rail: "business",
+    pictogram: "message",
+    pages: [
+      { id: "announcements" },
+      { id: "messages" },
+      { id: "community" },
+      { id: "notification-templates" },
+      { id: "delivery-log" },
+    ],
+  },
+  {
+    id: "marketing",
+    label: "Marketing", // i18n-ignore: English fallback, catalog key nav.section.<id>
+    rail: "business",
+    pictogram: "programme-community",
+    pages: [
+      // R1-95: the overview is the section's first page (review: every destination in one section).
+      { id: "marketing-overview" },
+      {
+        id: "marketing-campaigns",
+        tabs: [
+          "marketing-automations",
+          "marketing-audiences",
+          "marketing-referrals",
+          "marketing-consent",
+          "marketing-short-links",
+          "marketing-reports",
+        ],
+      },
+      { id: "marketing-templates" },
+    ],
+  },
+  {
+    id: "analytics",
+    label: "Analytics", // i18n-ignore: English fallback, catalog key nav.section.<id>
+    rail: "business",
+    pictogram: "ui-progress",
+    pages: [],
+  },
+  {
+    id: "reports",
+    label: "Reports", // i18n-ignore: English fallback, catalog key nav.section.<id>
+    rail: "business",
+    pictogram: "report",
+    pages: [
+      {
+        id: "reports",
+        tabs: ["reports-library", "reports-saved", "reports-schedules", "onboarding-funnel"],
+      },
+    ],
+  },
+  {
+    // The Settings window (plan 6.3): reached from the account menu, not from the three labels.
+    id: "settings",
+    label: "Settings", // i18n-ignore: English fallback, catalog key nav.section.<id>
+    rail: null,
+    pictogram: "ui-sliders",
+    pages: [
+      {
+        id: "settings",
+        tabs: ["structure", "regions", "seasons", "sports", "templates", "marketing-settings"],
+      },
+    ],
+  },
+];
+
+/** Every item id a section holds: its pages and their tabs. */
+export const sectionItemIds = (s: NavSection): readonly string[] =>
+  s.pages.flatMap((p) => [p.id, ...(p.tabs ?? [])]);
+
+const sectionByItem = new Map<string, NavSection>(
+  NAV_SECTIONS.flatMap((s) => sectionItemIds(s).map((id) => [id, s] as const)),
+);
+const pageByItem = new Map<string, NavSectionPage>(
+  NAV_SECTIONS.flatMap((s) =>
+    s.pages.flatMap((p) => [p.id, ...(p.tabs ?? [])].map((id) => [id, p] as const)),
+  ),
+);
+
+/** The section that holds an item (a page or one of its tabs). */
+export const sectionOf = (itemId: string): NavSection | undefined => sectionByItem.get(itemId);
+
+/** The rail page an item sits under: the item itself when it is a page, its hub when it is a tab. */
+export const railPageOf = (itemId: string): NavSectionPage | undefined => pageByItem.get(itemId);

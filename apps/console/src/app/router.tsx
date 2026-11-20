@@ -1,14 +1,28 @@
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
-import { isValidElement, lazy, Suspense, type ComponentType, type ReactNode } from "react";
+import { useFlag } from "@academorix/api/react";
+import {
+  Component,
+  isValidElement,
+  lazy,
+  Suspense,
+  useMemo,
+  type ComponentType,
+  type ErrorInfo,
+  type ReactNode,
+} from "react";
 import {
   createBrowserRouter,
   matchRoutes,
   Navigate,
+  UNSAFE_RouteContext,
   useLocation,
   useParams,
+  useRoutes,
   type RouteObject,
 } from "react-router";
 
+import { lastRoute } from "@/components/dashboard/settings/last-route";
+import { closeTarget } from "@/components/platform/settings-window/model";
 import { canonicalPath, LEGACY_ROUTE_PATHS } from "@/lib/legacy-routes";
 
 import {
@@ -65,6 +79,14 @@ const StaffProfile = named(staffProfile, "StaffProfileRoute");
 const StaffFileEntry = named(
   () => import("@/components/dashboard/staff/staff-file-forms"),
   "StaffFileEntryRoute",
+);
+const StaffAssign = named(
+  () => import("@/components/dashboard/staff/staff-assignment-flows"),
+  "StaffAssignRoute",
+);
+const StaffTransfer = named(
+  () => import("@/components/dashboard/staff/staff-assignment-flows"),
+  "StaffTransferRoute",
 );
 const StaffEdit = named(
   () => import("@/components/dashboard/staff/staff-edit-flow"),
@@ -149,6 +171,9 @@ const CalendarSync = named(
 );
 const Finance = named(() => import("@/components/dashboard/finance-view"), "FinanceView");
 const Payments = named(() => import("@/components/dashboard/finance-view"), "PaymentsView");
+const payoutsPage = () => import("@/components/dashboard/finance-ops/payouts-view");
+const BalancePayouts = named(payoutsPage, "BalancePayoutsView");
+const PayoutDetail = named(payoutsPage, "PayoutDetailRoute");
 const InvoiceCreate = named(
   () => import("@/components/dashboard/commerce/invoice-actions"),
   "InvoiceCreateRoute",
@@ -260,6 +285,11 @@ const SportTerms = named(() => import("@/routes/settings"), "SportTermsRoute");
 const CustomField = named(() => import("@/components/dashboard/custom-fields"), "CustomFieldRoute");
 
 const settings = () => import("@/components/dashboard/settings");
+// Under the new shell (console.shell.v2) Settings is one window over the page (R1-06).
+const SettingsWindowLayout = named(
+  () => import("@/components/platform/settings-window"),
+  "SettingsWindowLayout",
+);
 const SettingsLayout = named(settings, "SettingsLayout");
 const OrganizationSettings = named(settings, "OrganizationSettingsPage");
 const EntityCreate = named(settings, "EntityCreateRoute");
@@ -270,7 +300,16 @@ const UsersSettings = named(settings, "UsersSettingsPage");
 const NumberingDrawer = named(settings, "NumberingDrawerRoute");
 const PlanSettings = named(settings, "PlanSettingsPage");
 const PaySettings = named(() => import("@/components/dashboard/settings/pay-page"), "PayPage");
+// R1-19: `/settings/payments` is the Payments tab of Money under `console.shell.v2`.
+const PaymentsTabGate = named(
+  () => import("@/components/dashboard/settings/pay-page"),
+  "PaymentsTabGate",
+);
 const GoLive = named(() => import("@/components/dashboard/setup/go-live-page"), "GoLivePage");
+const RequirementsSettings = named(
+  () => import("@/components/dashboard/setup/requirements-page"),
+  "RequirementsPage",
+);
 const AiSettings = named(settings, "AiSettingsPage");
 const BrandingSettings = named(settings, "BrandingSettingsPage");
 const StructureSettings = named(settings, "StructureSettingsPage");
@@ -322,9 +361,14 @@ const InviteAccept = named(authStatus, "InviteAcceptPage");
 const Handoff = named(authStatus, "HandoffPage");
 const CustomHost = named(authStatus, "CustomHostPage");
 const DesktopAuthorize = named(() => import("@/routes/desktop-authorize"), "default");
+const SearchResults = named(() => import("@/routes/search"), "default");
 const MySecurity = named(() => import("@/routes/me-security"), "MySecurityPage");
 // "Get the apps" (X19): a sub-page reached from the account menu and the help panel.
 const AppsPage = named(() => import("@/components/dashboard/apps/apps-page"), "AppsPage");
+const StreamingAppPage = named(
+  () => import("@/components/dashboard/apps/streaming-app-page"),
+  "StreamingAppPage",
+);
 // Commerce (orders, refunds, returns, disputes, cases, wallets, discounts, payment plans).
 const Orders = named(() => import("@/components/dashboard/commerce/orders-view"), "OrdersView");
 const OrderCreate = named(
@@ -334,6 +378,11 @@ const OrderCreate = named(
 const OrderDetail = named(
   () => import("@/components/dashboard/commerce/order-detail"),
   "OrderDetailRoute",
+);
+const Shop = named(() => import("@/components/dashboard/shop/shop-view"), "ShopView");
+const ShopProduct = named(
+  () => import("@/components/dashboard/shop/shop-view"),
+  "ProductDetailRoute",
 );
 const refundsPage = () => import("@/components/dashboard/commerce/refunds-view");
 const Refunds = named(refundsPage, "RefundsView");
@@ -459,6 +508,8 @@ const StudioLineup = named(
   "LineupBuilderRoute",
 );
 const StudioEventMap = named(() => import("@/components/studio/event-map"), "EventMapRoute");
+// R1-89: the season plan (weeks, phases, load).
+const StudioSeason = named(() => import("@/components/studio/season-plan"), "SeasonPlanRoute");
 // The academy Website editor (sites-builder §3): full screen, behind `sites.builder` inside.
 const WebsiteEditor = named(
   () => import("@/components/website/website-route"),
@@ -504,6 +555,11 @@ const Campaigns = named(
   () => import("@/components/dashboard/marketing/campaigns-view"),
   "CampaignsView",
 );
+// R1-95: the Marketing overview, /marketing itself.
+const MarketingOverview = named(
+  () => import("@/components/dashboard/marketing/overview-view"),
+  "MarketingOverviewView",
+);
 const campaignWizard = () => import("@/components/dashboard/marketing/campaign-wizard");
 const NewCampaign = named(campaignWizard, "NewCampaignRoute");
 const EditCampaign = named(campaignWizard, "EditCampaignRoute");
@@ -527,6 +583,10 @@ const AudienceBuilder = named(
   () => import("@/components/dashboard/marketing/audience-builder"),
   "AudienceBuilderRoute",
 );
+const ContactImport = named(
+  () => import("@/components/dashboard/marketing/contact-import"),
+  "ContactImportRoute",
+);
 const MarketingTemplates = named(
   () => import("@/components/dashboard/marketing/templates-view"),
   "TemplatesView",
@@ -542,6 +602,10 @@ const MarketingReports = named(
 const MarketingReferrals = named(
   () => import("@/components/dashboard/marketing/referrals-view"),
   "MarketingReferralsView",
+);
+const ConsentLedger = named(
+  () => import("@/components/dashboard/marketing/consent-ledger-view"),
+  "ConsentLedgerView",
 );
 const ShortLinks = named(
   () => import("@/components/dashboard/marketing/short-links-view"),
@@ -601,6 +665,97 @@ const legacyRedirectRoutes: RouteObject[] = LEGACY_ROUTE_PATHS.map((path) => ({
   element: <LegacyRedirect />,
 }));
 
+/*
+ * Settings as a window over the page (R1-06, under `console.shell.v2`). The window is the route's
+ * element; the page behind it is the last console page (or Home on a cold load), drawn here from the
+ * console's own page routes at that address, so the window needs no copy of any page. Route drawers
+ * are not drawn behind it (it would be a second modal), so a stored `/people/athletes/ath_1` shows
+ * the list. With the flag off the old settings shell and the old pages are used as they were.
+ */
+const OVERLAY_PAGE = /^(settings|me|ai|r\/|\*)/;
+
+function backdropPages(): RouteObject[] {
+  const gate = routes[0]?.children?.find((r) => r.id === "console-pages");
+  return (gate?.children ?? [])
+    .filter((r) => r.path !== undefined || r.index)
+    .filter((r) => !OVERLAY_PAGE.test(r.path ?? "") && !LEGACY_ROUTE_PATHS.includes(r.path ?? ""))
+    .map((r) => ({ ...r, children: undefined }));
+}
+
+/** The longest address of the stored one that a page answers (a drawer's address gives its list). */
+function backdropLocation(pages: RouteObject[], target: string) {
+  const [path = "/", search = ""] = target.split("?");
+  const segments = path.split("/").filter(Boolean);
+  while (segments.length) {
+    const candidate = `/${segments.join("/")}`;
+    if (matchRoutes(pages, candidate))
+      return { pathname: candidate, search: candidate === path && search ? `?${search}` : "" };
+    segments.pop();
+  }
+  return { pathname: "/", search: "" };
+}
+
+function BackdropRoutes({ pages, location }: { pages: RouteObject[]; location: object }) {
+  return useRoutes(pages, location);
+}
+
+/** A page behind the window that fails to draw leaves the scrim alone; the window still works. */
+class BackdropBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  override state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  override componentDidCatch(_error: Error, _info: ErrorInfo) {
+    /* the window is the focus; nothing to report for the dimmed page */
+  }
+  override render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
+
+function SettingsBackdrop() {
+  const pages = useMemo(() => backdropPages(), []);
+  const target = lastRoute();
+  const location = useMemo(() => backdropLocation(pages, closeTarget(target)), [pages, target]);
+  return (
+    <BackdropBoundary>
+      {/* A fresh route context: the settings route is not the parent of the page behind it. */}
+      <UNSAFE_RouteContext.Provider value={{ outlet: null, matches: [], isDataRoute: false }}>
+        <Suspense fallback={null}>
+          <BackdropRoutes location={location} pages={pages} />
+        </Suspense>
+      </UNSAFE_RouteContext.Provider>
+    </BackdropBoundary>
+  );
+}
+
+function SettingsWindowRoute() {
+  return (
+    <Suspense fallback={<PageSkeleton shape="form" />}>
+      <SettingsWindowLayout backdrop={<SettingsBackdrop />} />
+    </Suspense>
+  );
+}
+
+/** /settings/*: the window under the new shell, the old settings shell with the flag off. */
+function SettingsFrame() {
+  const shellV2 = useFlag("console.shell.v2");
+  return shellV2 ? (
+    <SettingsWindowRoute />
+  ) : (
+    // The layout renders its own <Outlet /> (secondary sidebar + content column).
+    <Suspense fallback={<PageSkeleton shape="form" />}>
+      <SettingsLayout />
+    </Suspense>
+  );
+}
+
+/** /me, /me/security, /me/notifications: "Your settings" under the new shell, today's page otherwise. */
+function ByShell({ old }: { old: ReactNode }) {
+  const shellV2 = useFlag("console.shell.v2");
+  return shellV2 ? <SettingsWindowRoute /> : old;
+}
+
 export const routes: RouteObject[] = [
   {
     element: <AppRoot />,
@@ -652,6 +807,7 @@ export const routes: RouteObject[] = [
         ],
       },
       {
+        id: "console-pages",
         element: <ConsoleGate />,
         children: [
           { index: true, element: page("nav.item.overview", <Overview />, "kpi") },
@@ -682,13 +838,11 @@ export const routes: RouteObject[] = [
           },
           {
             path: "settings",
-            // The layout renders its own <Outlet /> (secondary sidebar + content column).
-            element: (
-              <Suspense fallback={<PageSkeleton shape="form" />}>
-                <SettingsLayout />
-              </Suspense>
-            ),
+            element: <SettingsFrame />,
             children: [
+              // "Your settings" pages (R1-06) are drawn by the window itself; with the flag off the
+              // old account view is the nearest page.
+              { path: "you/:page?", element: <Navigate replace to="/me" /> },
               {
                 path: "organization",
                 element: <OrganizationSettings />,
@@ -709,6 +863,7 @@ export const routes: RouteObject[] = [
                 children: [{ path: "invite", element: <StaffInvite returnTo="/settings/users" /> }],
               },
               { path: "plan", element: <PlanSettings /> },
+              { path: "requirements", element: <RequirementsSettings /> },
               { path: "billing", element: <Navigate replace to="/settings/plan" /> },
               { path: "pay", element: <PaySettings /> },
               { path: "ai", element: <AiSettings /> },
@@ -753,7 +908,11 @@ export const routes: RouteObject[] = [
               { path: "member-defaults", element: <MemberDefaults /> },
               {
                 path: ":page",
-                element: <SpecSettings />,
+                element: (
+                  <PaymentsTabGate>
+                    <SpecSettings />
+                  </PaymentsTabGate>
+                ),
                 children: [{ path: ":row", element: <SpecRow /> }],
               },
             ],
@@ -808,6 +967,8 @@ export const routes: RouteObject[] = [
                 element: <StaffProfile />,
                 children: [
                   { path: "edit", element: <StaffEdit /> },
+                  { path: "assign", element: <StaffAssign /> },
+                  { path: "transfer", element: <StaffTransfer /> },
                   { path: "certifications/new", element: <StaffCredential /> },
                   { path: ":section/:entryId", element: <StaffFileEntry /> },
                 ],
@@ -956,6 +1117,8 @@ export const routes: RouteObject[] = [
                 element: <StaffProfile coaches />,
                 children: [
                   { path: "edit", element: <StaffEdit coaches /> },
+                  { path: "assign", element: <StaffAssign coaches /> },
+                  { path: "transfer", element: <StaffTransfer coaches /> },
                   { path: "certifications/new", element: <StaffCredential /> },
                   { path: ":section/:entryId", element: <StaffFileEntry /> },
                 ],
@@ -1078,6 +1241,11 @@ export const routes: RouteObject[] = [
             element: page("nav.item.payments", <Payments />),
           },
           {
+            path: "finance/payouts",
+            element: page("console.money.r117.title", <BalancePayouts />),
+            children: [{ path: ":id", element: <PayoutDetail /> }],
+          },
+          {
             path: "finance/expenses",
             element: page("nav.item.expenses", <Expenses />),
             children: [
@@ -1131,6 +1299,11 @@ export const routes: RouteObject[] = [
               { path: "new", element: <OrderCreate /> },
               { path: ":id", element: <OrderDetail /> },
             ],
+          },
+          {
+            path: "commerce/orders/shop",
+            element: page("nav.item.shop", <Shop />),
+            children: [{ path: ":id", element: <ShopProduct /> }],
           },
           {
             path: "commerce/refunds",
@@ -1197,7 +1370,10 @@ export const routes: RouteObject[] = [
             path: "communication/notifications/log",
             element: page("nav.item.delivery-log", <DeliveryLog />),
           },
-          { path: "marketing", element: <Navigate replace to="/marketing/campaigns" /> },
+          {
+            path: "marketing",
+            element: page("nav.item.marketing-overview", <MarketingOverview />),
+          },
           {
             path: "marketing/campaigns",
             element: page("nav.item.marketing-campaigns", <Campaigns />),
@@ -1227,6 +1403,7 @@ export const routes: RouteObject[] = [
             element: page("nav.item.marketing-audiences", <Audiences />),
             children: [
               { path: "new", element: <AudienceBuilder /> },
+              { path: "import", element: <ContactImport /> },
               { path: ":audienceId", element: <AudienceBuilder /> },
             ],
           },
@@ -1245,6 +1422,10 @@ export const routes: RouteObject[] = [
           {
             path: "marketing/referrals",
             element: page("marketing.referrals.pageTitle", <MarketingReferrals />),
+          },
+          {
+            path: "marketing/consent",
+            element: page("marketing.consent.pageTitle", <ConsentLedger />),
           },
           {
             path: "marketing/short-links",
@@ -1294,12 +1475,23 @@ export const routes: RouteObject[] = [
           { path: "ai/:assistant?", element: <AiRedirect /> },
           // Display ids and QR tokens (spec 056 §16): /r/ATH-000123 → the record.
           { path: "r/:ref", element: page("console.route.openRecord", <RecordRedirect />) },
-          { path: "me", element: page("console.shell.myProfile", <MyProfile />) },
-          { path: "me/security", element: page("auth.security.title", <MySecurity />) },
+          {
+            path: "me",
+            element: <ByShell old={page("console.shell.myProfile", <MyProfile />)} />,
+          },
+          {
+            path: "me/security",
+            element: <ByShell old={page("auth.security.title", <MySecurity />)} />,
+          },
           { path: "apps", element: page("console.appsPage.title", <AppsPage />) },
           {
+            path: "apps/streaming",
+            element: page("console.apps.streaming.title", <StreamingAppPage />),
+          },
+          { path: "search", element: page("console.search.title", <SearchResults />) },
+          {
             path: "me/notifications",
-            element: page("console.me.notifications.title", <MyNotifications />),
+            element: <ByShell old={page("console.me.notifications.title", <MyNotifications />)} />,
           },
           // The "support entered your account" notification links here (spec 046, 2.2).
           {
@@ -1337,6 +1529,14 @@ export const routes: RouteObject[] = [
             element: (
               <RoutePage>
                 <StudioLineup />
+              </RoutePage>
+            ),
+          },
+          {
+            path: "studio/season",
+            element: (
+              <RoutePage>
+                <StudioSeason />
               </RoutePage>
             ),
           },

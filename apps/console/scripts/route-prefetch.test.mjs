@@ -33,6 +33,9 @@ test("every page component placed in a route element is preloadable", () => {
     "KioskGate",
     "RouteError",
     "AiRedirect",
+    // Plain wrappers that pick between two lazy pages by flag; the pages inside are preloadable.
+    "SettingsFrame",
+    "ByShell",
   ]);
   const missing = [...used].filter((n) => !preloadable.has(n) && !exempt.has(n));
   assert.deepEqual(missing, []);

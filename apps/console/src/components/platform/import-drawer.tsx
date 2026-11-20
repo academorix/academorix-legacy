@@ -1,3 +1,4 @@
+import { DropZone } from "@heroui-pro/react/drop-zone";
 import { useJob } from "@academorix/api/react";
 import { parseCsv } from "@academorix/domain";
 import {
@@ -146,7 +147,6 @@ function Body(props: ImportDrawerProps) {
   const t = useT();
   const layer = useOverlayLayer();
   const { handleSuccess } = useRouteOverlay();
-  const fileInput = useRef<HTMLInputElement>(null);
   const key = useRef(crypto.randomUUID());
 
   const [localStep, setLocalStep] = useState(0);
@@ -351,22 +351,26 @@ function Body(props: ImportDrawerProps) {
             {t("console.import.rowsNote", { max: props.maxRows })}{" "}
             <span className="type-data">{fields.map((f) => f.key).join(", ")}</span>
           </Notice>
-          <div className="flex flex-wrap items-center gap-2">
-            <input
-              ref={fileInput}
+          {/* The CSV is read here in the browser, never uploaded: the library DropZone, not
+              FileDropzone (which stores files in the private bucket). */}
+          <DropZone>
+            <DropZone.Area
+              aria-label={t("console.import.csvFile")}
+              aria-busy={reading}
+              onDrop={(e) => {
+                const item = e.items.find((i) => i.kind === "file");
+                if (item && item.kind === "file") void item.getFile().then(read);
+              }}
+            >
+              <DropZone.Trigger>{t("console.import.chooseFile")}</DropZone.Trigger>
+            </DropZone.Area>
+            <DropZone.Input
               accept=".csv,text/csv"
               aria-label={t("console.import.csvFile")}
-              className="sr-only"
-              type="file"
-              onChange={(e) => read(e.target.files?.[0])}
+              onSelect={(list) => read(list[0])}
             />
-            <Button
-              isPending={reading}
-              variant="secondary"
-              onPress={() => fileInput.current?.click()}
-            >
-              {t("console.import.chooseFile")}
-            </Button>
+          </DropZone>
+          <div className="flex flex-wrap items-center gap-2">
             <Button
               variant="ghost"
               onPress={() => downloadCsv(props.template.filename, props.template.csv)}
@@ -383,7 +387,6 @@ function Body(props: ImportDrawerProps) {
                   setFileName("");
                   setMapping({});
                   setShowErrors(false);
-                  if (fileInput.current) fileInput.current.value = "";
                 }}
               >
                 {t("console.import.startOver")}

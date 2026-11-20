@@ -18,10 +18,12 @@ export {
   DARK_MIN_L,
 } from "./core/derive";
 export * from "./core/compute";
+export * from "./core/accent-gate";
 export * from "./core/logo";
 export * from "./core/palette";
 export { NATIVE_COLOR_ROLES } from "./core/baseline";
 export * from "./core/semantic";
 export * from "./core/status";
+export * from "./core/programmes";
 export * from "./fonts";
 export * from "./presets";

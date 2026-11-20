@@ -130,6 +130,34 @@ describe("academy theme", () => {
     }
   });
 
+  it("refuses an accent that fails the contrast gate, with the reason, and stores nothing (L22)", async () => {
+    type Refusal = {
+      code?: string;
+      message?: string;
+      details?: { findings?: { code: string; subject: string; expected: string | null }[] };
+    };
+    const before = await tenancy.tenantTheme(A.owner);
+    const err = await tenancy
+      .saveTenantTheme({ idempotencyKey: idem(), theme: theme({ accent: "#d9f99d" }) }, A.owner)
+      .then(
+        () => null,
+        (e: unknown) => e as Refusal,
+      );
+    expect(err?.code).toBe("invalid_argument");
+    const f = err?.details?.findings?.[0];
+    expect(f?.code).toBe("CONTRAST_UNRESOLVABLE");
+    expect(f?.subject).toBe("accent");
+    expect(f?.expected).toMatch(/^3:1 key ledge/);
+    expect(err?.message).toMatch(/key ledge/);
+    // The refusal stored nothing: the academy's theme reads exactly as before (lead, wave 9).
+    expect(await tenancy.tenantTheme(A.owner)).toEqual(before);
+    const saved = await tenancy.saveTenantTheme(
+      { idempotencyKey: idem(), theme: theme({ accent: "#0b6e4f" }) },
+      A.owner,
+    );
+    expect(saved.theme?.accent).toContain("oklch");
+  });
+
   it("only settings.tenant.edit may save", async () => {
     expect(
       await code(tenancy.saveTenantTheme({ idempotencyKey: idem(), theme: theme() }, A.coach)),
@@ -171,7 +199,7 @@ describe("academy theme", () => {
   });
 
   it("an uploaded logo must be the caller's own academy-logo upload (S.34)", async () => {
-    const A = await academy("thlogo");
+    const own = await academy("thlogo");
     const doc = await files.requestUpload(
       {
         idempotencyKey: idem(),
@@ -180,13 +208,13 @@ describe("academy theme", () => {
         mime: "application/pdf",
         sizeBytes: 10,
       },
-      A.owner,
+      own.owner,
     );
     expect(
       await code(
         tenancy.saveTenantTheme(
           { idempotencyKey: idem(), theme: theme({ logo: { light: doc.file.id, dark: null } }) },
-          A.owner,
+          own.owner,
         ),
       ),
     ).toBe("invalid_argument");
@@ -199,13 +227,13 @@ describe("academy theme", () => {
         mime: "image/png",
         sizeBytes: 10,
       },
-      A.owner,
+      own.owner,
     );
     expect(
       await code(
         tenancy.saveTenantTheme(
           { idempotencyKey: idem(), theme: theme({ logo: { light: logo.file.id, dark: null } }) },
-          A.owner,
+          own.owner,
         ),
       ),
     ).toBe("failed_precondition");
@@ -215,7 +243,7 @@ describe("academy theme", () => {
         idempotencyKey: idem(),
         theme: theme({ logo: { light: "https://cdn.example/l.png", dark: null } }),
       },
-      A.owner,
+      own.owner,
     );
     expect(ok.theme?.logo.light).toBe("https://cdn.example/l.png");
     // The favicon follows the same rule: a document upload is refused, https is kept.
@@ -223,16 +251,16 @@ describe("academy theme", () => {
       await code(
         tenancy.saveTenantTheme(
           { idempotencyKey: idem(), theme: theme({ favicon: doc.file.id }) },
-          A.owner,
+          own.owner,
         ),
       ),
     ).toBe("invalid_argument");
     const icon = await tenancy.saveTenantTheme(
       { idempotencyKey: idem(), theme: theme({ favicon: "https://cdn.example/i.png" }) },
-      A.owner,
+      own.owner,
     );
     expect(icon.theme?.favicon).toBe("https://cdn.example/i.png");
-    expect((await tenancy.tenantTheme(A.owner)).theme?.favicon).toBe("https://cdn.example/i.png");
+    expect((await tenancy.tenantTheme(own.owner)).theme?.favicon).toBe("https://cdn.example/i.png");
   });
 
   it("is gated by the academyBranding entitlement (S.84); a reset stays allowed", async () => {

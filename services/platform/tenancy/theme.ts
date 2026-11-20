@@ -5,6 +5,7 @@ import {
 import { planCapabilities } from "@academorix/api";
 import { withTenant } from "@academorix/db";
 import {
+  accentGateFindings,
   defineFonts,
   isBaselineInput,
   normaliseColor,
@@ -190,12 +191,20 @@ export function checkedTheme(theme: TenantThemeInputWire | null): TenantThemeInp
       throw refused("defaultMode is light | dark | system", [
         { code: "BRAND_TENANT_MODE_INVALID", subject: "defaultMode", expected: null },
       ]);
-    const errors = validateTenantTheme(read, { fonts: FONTS }).filter(
-      (f) => f.severity === "error",
-    );
+    // L22: an accent the contrast gate would have to move is refused here, with the reason, never moved.
+    const errors = [
+      ...validateTenantTheme(read, { fonts: FONTS }).filter((f) => f.severity === "error"),
+      ...accentGateFindings(read),
+    ];
     if (errors.length)
       throw refused(
-        `theme refused: ${errors.map((f) => f.code).join(", ")}`,
+        `theme refused: ${errors
+          .map((f) =>
+            f.expected
+              ? `${f.code} ${f.subject} ${f.mode ?? ""} ${f.expected} (is ${f.actual})`
+              : f.code,
+          )
+          .join("; ")}`,
         errors.map((f) => ({ code: f.code, subject: f.subject, expected: f.expected ?? null })),
       );
   }

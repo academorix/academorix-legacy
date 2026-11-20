@@ -281,6 +281,7 @@ const FOUNDING: PageDoc = {
           "Your application reaches our team as a request in our own system, stored in the UAE. We use it only to reply about the founding offer. Read the {link}.",
         privacy: { label: "privacy notice", href: "/legal/privacy" },
         close: "Close",
+        noMatches: "No matches for “{query}”",
       },
       success: {
         chip: "Application received",

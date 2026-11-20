@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  FAKE_PORTRAIT_COST_MICROS,
+  PORTRAIT_CAPABILITY,
+  PORTRAIT_COST_MAX_MICROS,
   PORTRAIT_MAX_ATTEMPTS,
   PORTRAIT_METHOD,
   PORTRAIT_PROVIDER_ALLOW,
@@ -14,6 +17,7 @@ import {
   mayRetryPortrait,
   type PortraitStatus,
 } from "./mediaday";
+import { MICROS_PER_CREDIT } from "./ai-credits";
 
 const bytes = (n: number) => new Uint8Array(n).fill(1);
 
@@ -101,10 +105,11 @@ describe("the provider", () => {
 });
 
 describe("checkPortraitResult", () => {
-  const ok = (mime: string, n: number) => ({
+  const ok = (mime: string, n: number, costMicros = FAKE_PORTRAIT_COST_MICROS) => ({
     ok: true as const,
     providerRef: "r",
     portrait: { mime, bytes: bytes(n) },
+    costMicros,
   });
   it("accepts a non-empty image and refuses anything else", () => {
     expect(checkPortraitResult(ok("image/png", 3))).toEqual({ ok: true });
@@ -117,5 +122,18 @@ describe("checkPortraitResult", () => {
       ok: false,
       reason: "wrong_method",
     });
+  });
+  it("refuses a reported cost that is not a whole, sane number of micro-US$", () => {
+    for (const bad of [-1, 1.5, Number.NaN, PORTRAIT_COST_MAX_MICROS + 1])
+      expect(checkPortraitResult(ok("image/png", 3, bad))).toEqual({
+        ok: false,
+        reason: "bad_cost",
+      });
+    expect(checkPortraitResult(ok("image/png", 3, 0))).toEqual({ ok: true });
+    expect(checkPortraitResult(ok("image/png", 3, PORTRAIT_COST_MAX_MICROS))).toEqual({ ok: true });
+  });
+  it("tags the use on the shared AI ledger and prices the fake at four credits", () => {
+    expect(PORTRAIT_CAPABILITY).toBe("mediaday.portrait");
+    expect(FAKE_PORTRAIT_COST_MICROS / MICROS_PER_CREDIT).toBe(4);
   });
 });

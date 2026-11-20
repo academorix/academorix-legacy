@@ -8,13 +8,19 @@ export type PortraitFailureCode =
   | "provider_failed"
   | "result_unusable"
   | "files_missing"
-  | "timeout";
+  | "timeout"
+  | "credits_paused"
+  | "ai_off"
+  | "credits_unavailable";
 
 export const PORTRAIT_FAILURE_CODES = [
   "provider_failed",
   "result_unusable",
   "files_missing",
   "timeout",
+  "credits_paused",
+  "ai_off",
+  "credits_unavailable",
 ] as const satisfies readonly PortraitFailureCode[];
 
 const _complete: [Exclude<PortraitFailureCode, (typeof PORTRAIT_FAILURE_CODES)[number]>] extends [
@@ -24,6 +30,9 @@ const _complete: [Exclude<PortraitFailureCode, (typeof PORTRAIT_FAILURE_CODES)[n
   : false = true;
 void _complete;
 
-/** Whether a failure is worth another attempt (the provider or the network, not the inputs). */
+/**
+ * Whether a failure is worth another attempt: the provider, the network or the credit ledger being
+ * away, not the inputs. A credit pause or an AI switch that is off waits for a person.
+ */
 export const isRetryableFailure = (code: PortraitFailureCode): boolean =>
-  code === "provider_failed" || code === "timeout";
+  code === "provider_failed" || code === "timeout" || code === "credits_unavailable";

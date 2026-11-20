@@ -32,6 +32,11 @@ export const PortraitJobRow = defineEntity({
     /** A closed word (see `failure.ts`), never the provider's own error text. */
     failureCode: p.text().nullable(),
     attempts: p.integer(),
+    /**
+     * The AI credits the succeeded portrait was charged (MD-8, migration 2); null until it was
+     * metered, and for a job that never succeeded (a failed attempt is never charged).
+     */
+    credits: p.integer().nullable(),
     /** A retry waits until this instant (backoff: attempts minutes after a failed attempt). */
     retryAfter: ts().nullable(),
     createdAt: ts(),

@@ -25,7 +25,8 @@ The pure half (states, request shape, provider contract, allow-list, result chec
 | MD-5 | coach review, then the guardian approves | a new status word next to `succeeded`; guardian endpoints |
 | MD-6 | the "AI-made portrait" mark | on the portrait when it is signed |
 | MD-7 | withdrawal deletes portrait, reference and provider copy | `purge.ts` `purgeAthletePortraits` (nothing calls it yet) |
-| MD-8 / MD-12 | metering; the provider allow-list as a setting | `PORTRAIT_PROVIDER_ALLOW` is a code constant today |
+| MD-8 | metering on the shared AI credit ledger | built: see "AI credits" below |
+| MD-12 | the provider allow-list as a setting | `PORTRAIT_PROVIDER_ALLOW` is a code constant today |
 | MD-9 | the flag in the Apps catalogue | flag `mediaday` exists, off |
 
 ## Permission
@@ -60,12 +61,35 @@ are still there and clean, reads their bytes for the provider call only, runs th
 provider (`provider.ts`: today `fake`; any other name is `mediaday_provider_not_allowed`), checks the
 result (`checkPortraitResult`), stores it as a private `portrait_result` slot owned by the athlete
 and settles the job. A failure keeps a closed word (`failure.ts`: `provider_failed`,
-`result_unusable`, `files_missing`, `timeout`), never the provider's text; a retryable one goes back
+`result_unusable`, `files_missing`, `timeout`, `credits_paused`, `ai_off`, `credits_unavailable`), never the provider's text; a retryable one goes back
 to the queue until `PORTRAIT_MAX_ATTEMPTS` (3), with a backoff (`retry_after` = `attempts` minutes
 after the failed attempt; the claim skips it until then). A job left running for 15 minutes is put
 back (`running -> queued` in the trail) and taken again; the worker ends it with `timeout` when that
 was its last attempt. Storing or settling a portrait that throws undoes the provider's copy and the
 stored file and fails the attempt (`provider_failed`). Every status change is a `portrait_events` row.
+
+## AI credits (MD-8, owner decision)
+
+Media day has **no pool and no price of its own**. A **succeeded** portrait is charged at the
+provider's real cost in AI credits (1 credit = US$0.01, at least 1; `creditsOf` in platform/ai) as
+one `ai_usage` row tagged `mediaday.portrait`, so it draws from the plan's monthly AI credits, then
+purchased credits, and the academy's own cap and each member's cap apply as they do to a question.
+A **failed attempt is never charged** (3 attempts at most, `PORTRAIT_MAX_ATTEMPTS`). The provider
+reports its cost on the result (`costMicros`, whole micro-US$, checked by `checkPortraitResult`);
+the fake reports US$0.04 (4 credits, `FAKE_PORTRAIT_COST_MICROS`) so the path runs end to end.
+
+Calls (all in `credits.ts`, to platform/ai as the person who asked, from the job's `requestedBy`):
+`requestPortrait` asks `ai.admitPortrait` with `checkOnly` (a stopped ledger answers its own error
+and nothing is created); the worker asks again, with a 1-credit hold, before the provider is called
+(`credits_paused` / `ai_off` end the job without a provider call; `credits_unavailable` is retried);
+every exit that is not a succeeded portrait gives the hold back (`ai.releasePortrait`); once the job
+is settled `succeeded` the portrait is charged once (`ai.meterPortrait`, keyed by the job, a retry
+charges nothing) and the credits are kept on the job (`portrait_jobs.credits`, migration 2). A
+ledger failure at that last step never undoes the portrait: `credits` stays empty (`status =
+'succeeded' AND credits IS NULL` finds it) and the job id is logged; a sweep that meters those jobs
+is a follow-up. An operator switches the whole thing off with `ai.capabilities.off` = `mediaday`.
+The real provider stays blocked until the privacy assessment is signed and UAE processing is
+settled: the fake is the only allowed provider.
 
 Photos: the job row is written first, then the photos are attached to the athlete (all or nothing;
 if the attach fails the job is removed). A job that ends `cancelled` or failed for good deletes its

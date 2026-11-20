@@ -34,6 +34,20 @@ export const PORTRAIT_KIT_MAX = 6;
 /** A job that fails is tried again up to this many times in all. */
 export const PORTRAIT_MAX_ATTEMPTS = 3;
 
+/**
+ * The tag a portrait's use carries on the shared AI credit ledger (`ai_usage.capability`, MD-8):
+ * Media day has no pool of its own. An operator can switch it off with `ai.capabilities.off`.
+ */
+export const PORTRAIT_CAPABILITY = "mediaday.portrait";
+
+/**
+ * What the local fake provider "costs" in micro-US$ (US$0.04, 4 credits at 1 credit = US$0.01), so
+ * the metering is exercised end to end with no real provider. A real provider reports its own cost.
+ */
+export const FAKE_PORTRAIT_COST_MICROS = 40_000;
+/** A reported cost above this (US$10) is refused as unusable: no portrait costs that much. */
+export const PORTRAIT_COST_MAX_MICROS = 10_000_000;
+
 /** The providers the service may run. Only the local fake exists until the assessment is signed. */
 export const PORTRAIT_PROVIDER_ALLOW: readonly string[] = ["fake"];
 
@@ -104,7 +118,13 @@ export interface PortraitAsset {
 }
 
 export type PortraitResult =
-  | { ok: true; providerRef: string; portrait: PortraitAsset }
+  | {
+      ok: true;
+      providerRef: string;
+      portrait: PortraitAsset;
+      /** What the provider charged for this portrait, whole micro-US$ (the credits come from it). */
+      costMicros: number;
+    }
   | { ok: false; failure: string };
 
 export interface PortraitProvider {
@@ -117,7 +137,7 @@ export interface PortraitProvider {
 
 export type PortraitResultCheck =
   | { ok: true }
-  | { ok: false; reason: "no_image" | "bad_type" | "wrong_method" };
+  | { ok: false; reason: "no_image" | "bad_type" | "wrong_method" | "bad_cost" };
 
 /** A provider result is accepted only as a non-empty image from the product's own method. */
 export function checkPortraitResult(
@@ -127,6 +147,12 @@ export function checkPortraitResult(
   if (method !== PORTRAIT_METHOD) return { ok: false, reason: "wrong_method" };
   if (!isImageMime(result.portrait.mime)) return { ok: false, reason: "bad_type" };
   if (result.portrait.bytes.byteLength === 0) return { ok: false, reason: "no_image" };
+  if (
+    !Number.isInteger(result.costMicros) ||
+    result.costMicros < 0 ||
+    result.costMicros > PORTRAIT_COST_MAX_MICROS
+  )
+    return { ok: false, reason: "bad_cost" };
   return { ok: true };
 }
 
@@ -145,6 +171,7 @@ export function fakePortraitProvider(): PortraitProvider & { removed: string[] }
         ok: true,
         providerRef: ref,
         portrait: { mime: "image/png", bytes: enc(`png:${ref}`) },
+        costMicros: FAKE_PORTRAIT_COST_MICROS,
       };
     },
     async remove(ref) {

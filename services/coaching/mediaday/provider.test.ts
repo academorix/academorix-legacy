@@ -1,6 +1,12 @@
-import { PORTRAIT_METHOD, PORTRAIT_PROVIDER_ALLOW } from "@academorix/domain";
+import {
+  FAKE_PORTRAIT_COST_MICROS,
+  PORTRAIT_METHOD,
+  PORTRAIT_PROVIDER_ALLOW,
+} from "@academorix/domain";
+import { APIError } from "encore.dev/api";
 import { afterEach, describe, expect, it } from "vitest";
 
+import { refusalCode } from "./credits";
 import { PORTRAIT_FAILURE_CODES, isRetryableFailure } from "./failure";
 import { _setPortraitProvider, portraitProvider } from "./provider";
 
@@ -29,6 +35,8 @@ describe("the portrait provider registry", () => {
     const b = await p.create(input);
     expect(a).toEqual(b);
     expect(a.ok).toBe(true);
+    // It reports a cost like a real provider, so the AI ledger's metering runs end to end.
+    expect(a.ok && a.costMicros).toBe(FAKE_PORTRAIT_COST_MICROS);
     expect(await p.create({ ...input, method: "free-text" })).toEqual({
       ok: false,
       failure: "method_not_allowed",
@@ -39,6 +47,16 @@ describe("the portrait provider registry", () => {
 describe("failure words", () => {
   it("only a provider or timeout failure is worth another attempt", () => {
     const retry = PORTRAIT_FAILURE_CODES.filter(isRetryableFailure);
-    expect(retry).toEqual(["provider_failed", "timeout"]);
+    expect(retry).toEqual(["provider_failed", "timeout", "credits_unavailable"]);
+  });
+
+  it("the ledger's answer becomes a closed word: paused, AI off, or away", () => {
+    expect(refusalCode(APIError.resourceExhausted("paused"))).toBe("credits_paused");
+    expect(refusalCode(APIError.failedPrecondition("off"))).toBe("ai_off");
+    for (const other of [APIError.unavailable("down"), new Error("boom"), null])
+      expect(refusalCode(other)).toBe("credits_unavailable");
+    // A pause or a switch that is off waits for a person: no automatic retry.
+    expect(isRetryableFailure("credits_paused")).toBe(false);
+    expect(isRetryableFailure("ai_off")).toBe(false);
   });
 });

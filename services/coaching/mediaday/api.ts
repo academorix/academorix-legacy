@@ -27,6 +27,7 @@ import {
 } from "./authz";
 import { idempotencyStore } from "./cache";
 import { releaseInputs } from "./cleanup";
+import { checkCredits } from "./credits";
 import { PortraitEventRow, PortraitJobRow } from "./entities";
 import { getOrm } from "./orm";
 import { attachToAthlete, checkFiles } from "./portrait-files";
@@ -113,6 +114,9 @@ export const requestPortrait = api(
           if (live > 0) throw alreadyLive();
           // Hook point (MD-2 / MD-4): the AI-portrait consent and the input checks go here.
           await checkFiles(req.athleteId, req.referenceFileId, req.kitFileIds);
+          // MD-8: the shared AI ledger must not already be stopped for this person (a cap, the
+          // month's credits, AI off); the worker asks again, with a hold, before the provider runs.
+          await checkCredits(newPublicId("mediadayPortrait"), a);
 
           const now = new Date();
           const out = await withTenant(orm, a, async (em) => {
@@ -130,6 +134,7 @@ export const requestPortrait = api(
               providerRef: null,
               failureCode: null,
               attempts: 0,
+              credits: null,
               retryAfter: null,
               createdAt: now,
               startedAt: null,

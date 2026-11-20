@@ -819,6 +819,7 @@ export const PLATFORM_ERROR_CODES = [
   "ai_provider_switch_capability_invalid",
   "ai_provider_switch_stale",
   "ai_cap_must_be_whole_number_from_0",
+  "ai_cost_must_be_whole_micro_dollars",
   "ai_credits_paused",
   "ai_gpu_not_priced",
   "ai_gpuseconds_must_be_whole_number_from_0",

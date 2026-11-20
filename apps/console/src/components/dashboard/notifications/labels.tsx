@@ -3,6 +3,7 @@ import { CATEGORY_INFO, CHANNEL_INFO, notificationCategoryOffered } from "@acade
 import {
   CircleCheck,
   CircleExclamation,
+  CircleMinus,
   type CircleInfo,
   Clock,
   PaperPlane,
@@ -26,6 +27,7 @@ const STATUS: Record<
   queued: { tone: "default", icon: Clock, label: "Queued" }, // i18n-ignore: fallback for t.dynamic
   sent: { tone: "accent", icon: PaperPlane, label: "Sent" }, // i18n-ignore: fallback for t.dynamic
   delivered: { tone: "success", icon: CircleCheck, label: "Delivered" }, // i18n-ignore: fallback for t.dynamic
+  skipped: { tone: "default", icon: CircleMinus, label: "Skipped" }, // i18n-ignore: fallback for t.dynamic
   failed: { tone: "warning", icon: TriangleExclamation, label: "Failed" }, // i18n-ignore: fallback for t.dynamic
   bounced: { tone: "danger", icon: CircleExclamation, label: "Bounced" }, // i18n-ignore: fallback for t.dynamic
 };

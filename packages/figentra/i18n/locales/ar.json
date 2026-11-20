@@ -8260,6 +8260,7 @@
   "console.ops.notifications.status.failed": "فشل",
   "console.ops.notifications.status.queued": "في الانتظار",
   "console.ops.notifications.status.sent": "تم الإرسال",
+  "console.ops.notifications.status.skipped": "تم التخطي",
   "console.ops.notifications.copy.body": "الرسالة",
   "console.ops.notifications.copy.draftSaved": "تم حفظ المسودة",
   "console.ops.notifications.copy.edit": "تعديل الصياغة",

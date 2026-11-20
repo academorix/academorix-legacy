@@ -100,7 +100,6 @@ export { InlineHelp, LabelWithHelp, LockedReason, type InlineHelpContent } from 
 export { ClockField } from "./clock-field";
 export { DayField } from "./day-field";
 export { FillMeter, type FillMeterTone } from "./fill-meter";
-export { Mark, MARK_CORNER } from "./mark";
 export { StoryInfoButton } from "./story-info-button";
 export { WhatsNewHost } from "./whats-new";
 // Record identity: Copy ID / QR. ActivityPanel is imported from ./records/activity-panel directly:
@@ -122,13 +121,5 @@ export { AiNotForRole } from "./ai-not-for-role";
 export { AiStatus, type AiState } from "./ai-status";
 export { AiThinking } from "./ai-thinking";
 export { LogoHandover } from "./logo-handover";
-export { CodeField, type CodeFieldProps } from "./code-field";
-export type { CodeStatus } from "./code-field-model";
-export {
-  ArrowLink,
-  ExternalLink,
-  type ArrowLinkProps,
-  type ExternalLinkProps,
-} from "./external-link";
 export { Figure, MONO, TABULAR, type FigureProps } from "./figure";
 export * from "./actions";

@@ -59,7 +59,7 @@ function DisabledWithReason({
     <Tooltip delay={200}>
       <Tooltip.Trigger
         aria-label={`${typeof label === "string" ? label : t("console.care.safety.accessLog.action")} — ${reason}`}
-        className="inline-flex rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+        className="inline-flex rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-background"
       >
         <Button isDisabled aria-hidden excludeFromTabOrder variant={variant}>
           {icon}
@@ -190,7 +190,11 @@ export function ResourceDrawer({
   const layer = useOverlayLayer();
   const t = useT();
   const stacked = layer.depth > 1;
-  const hasFooter = Boolean(primary || secondary?.length || footerStart || !hideCancel);
+  // Drawn as a page (R1-116): the page bar above carries Back, so no Close here.
+  const page = layer.presentation === "page";
+  const hasFooter = Boolean(
+    primary || secondary?.length || footerStart || footerEnd || !hideCancel,
+  );
   if (hero)
     return (
       <>
@@ -200,28 +204,34 @@ export function ResourceDrawer({
         >
           {hero}
           <div className="absolute inset-x-2 top-[max(0.5rem,env(safe-area-inset-top))] flex items-center justify-between">
-            <Button
-              isIconOnly
-              aria-label={backLabel ?? t("console.drawer.back")}
-              className="bg-background/70 backdrop-blur"
-              size="sm"
-              variant="ghost"
-              onPress={() => (onBack ? onBack() : layer.requestClose())}
-            >
-              <ArrowLeft aria-hidden className="size-4 rtl:-scale-x-100" />
-            </Button>
-            <div className="flex items-center gap-1.5">
-              {headerActions}
+            {page ? (
+              <span />
+            ) : (
               <Button
                 isIconOnly
-                aria-label={closeLabel ?? t("console.drawer.close")}
+                aria-label={backLabel ?? t("console.drawer.back")}
                 className="bg-background/70 backdrop-blur"
                 size="sm"
                 variant="ghost"
-                onPress={() => layer.requestClose()}
+                onPress={() => (onBack ? onBack() : layer.requestClose())}
               >
-                <Xmark aria-hidden className="size-4" />
+                <ArrowLeft aria-hidden className="size-4 rtl:-scale-x-100" />
               </Button>
+            )}
+            <div className="flex items-center gap-1.5">
+              {headerActions}
+              {page ? null : (
+                <Button
+                  isIconOnly
+                  aria-label={closeLabel ?? t("console.drawer.close")}
+                  className="bg-background/70 backdrop-blur"
+                  size="sm"
+                  variant="ghost"
+                  onPress={() => layer.requestClose()}
+                >
+                  <Xmark aria-hidden className="size-4" />
+                </Button>
+              )}
             </div>
           </div>
         </Sheet.Header>
@@ -247,6 +257,7 @@ export function ResourceDrawer({
             {secondary?.map((a, i) => (
               <ActionButton key={i} action={a} />
             ))}
+            {footerEnd}
             {primary ? <ActionButton primary action={primary} /> : null}
           </Sheet.Footer>
         ) : null}
@@ -279,16 +290,18 @@ export function ResourceDrawer({
         {headerActions ? (
           <div className="flex shrink-0 items-center gap-1.5">{headerActions}</div>
         ) : null}
-        <Button
-          isIconOnly
-          aria-label={t("console.drawer.close")}
-          className="-me-1.5 shrink-0"
-          size="sm"
-          variant="ghost"
-          onPress={() => layer.requestClose()}
-        >
-          <Xmark aria-hidden className="size-4" />
-        </Button>
+        {page ? null : (
+          <Button
+            isIconOnly
+            aria-label={t("console.drawer.close")}
+            className="-me-1.5 shrink-0"
+            size="sm"
+            variant="ghost"
+            onPress={() => layer.requestClose()}
+          >
+            <Xmark aria-hidden className="size-4" />
+          </Button>
+        )}
       </Sheet.Header>
       {toolbar ? (
         <div className="shrink-0 border-b border-separator px-5 py-3">{toolbar}</div>
@@ -307,6 +320,7 @@ export function ResourceDrawer({
           {secondary?.map((a, i) => (
             <ActionButton key={i} action={a} />
           ))}
+          {footerEnd}
           {primary ? <ActionButton primary action={primary} /> : null}
         </Sheet.Footer>
       ) : null}
@@ -348,7 +362,7 @@ export function DrawerFacts({
       {items.map((f) => (
         <div
           key={f.label}
-          className={clsx("rounded-md bg-surface-secondary p-3", f.wide && "col-span-2")}
+          className={clsx("rounded-surface bg-surface-secondary p-3", f.wide && "col-span-2")}
         >
           <dt className="type-label text-muted">{f.label}</dt>
           <dd className="mt-1 type-small font-medium [overflow-wrap:anywhere]">{f.value}</dd>

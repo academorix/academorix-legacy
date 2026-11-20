@@ -104,7 +104,7 @@ function ConnectOffer({ d }: { d: CustomDomainView }) {
   if (d.stage !== "added" || !data?.offered || !data.applyUrl) return null;
   const url = data.applyUrl;
   return (
-    <div className="space-y-2 rounded-lg border border-separator bg-surface-secondary p-3">
+    <div className="space-y-2 rounded-surface border border-separator bg-surface-secondary p-3">
       <p className="type-small">
         {data.providerName
           ? t("console.settings.domains.connect.titleNamed", { provider: data.providerName })
@@ -226,10 +226,10 @@ export function CustomDomainsBody() {
                   {d.records.map((r) => (
                     <li
                       key={r.purpose}
-                      className="space-y-2 rounded-lg border border-separator p-3"
+                      className="space-y-2 rounded-surface border border-separator p-3"
                     >
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="type-small rounded bg-surface-secondary px-1.5 py-0.5 font-mono">
+                        <span className="type-small rounded-control bg-surface-secondary px-1.5 py-0.5 font-mono">
                           {r.type}
                         </span>
                         <span className="type-small min-w-0 flex-1 text-muted">

@@ -78,7 +78,10 @@ export function FoundingOfferSection({ detail }: { detail: OperatorTenantDetail 
       title={t("ops.detail.offer.title")}
     >
       {notice ? (
-        <p className="rounded border border-separator bg-surface px-3 py-2 text-sm" role="status">
+        <p
+          className="rounded-control border border-separator bg-surface px-3 py-2 text-sm"
+          role="status"
+        >
           {t(notice, { name: detail.tenant.name })}
         </p>
       ) : null}

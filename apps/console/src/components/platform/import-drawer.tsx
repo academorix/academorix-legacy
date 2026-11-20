@@ -25,6 +25,7 @@ import {
   ProgressTabs,
   ResourceDrawer,
   RouteDrawer,
+  useDrawerStep,
   useOverlayLayer,
   useRouteOverlay,
   type ProgressStatus,
@@ -57,6 +58,7 @@ import { openJobs } from "./events";
 import { errorSentence, notify } from "./notify";
 import { Notice } from "./notice";
 import { SuccessState } from "./success-state";
+import { useLatest } from "@/lib/use-latest";
 
 /*
  * ImportDrawer (spec 056 §11): the one import flow. A drawer stepper — Upload → Map →
@@ -131,6 +133,8 @@ export interface ImportDrawerProps {
   followUp?: ReactNode;
   /** The label of the created count when "Created" is the wrong word ("Invited", "Linked"). */
   createdLabel?: string;
+  /** Keep the step in the address as `?step=` (a refresh lands on the same step; no file, no step). */
+  stepInUrl?: boolean;
 }
 
 const STEPS = ["upload", "map", "validate", "confirm", "complete"] as const;
@@ -138,16 +142,19 @@ const NONE = "";
 
 function Body(props: ImportDrawerProps) {
   const { fields, commit, copy } = props;
-  const checkRef = useRef(props.check);
-  checkRef.current = props.check;
+  const checkRef = useLatest(props.check);
   const t = useT();
   const layer = useOverlayLayer();
   const { handleSuccess } = useRouteOverlay();
   const fileInput = useRef<HTMLInputElement>(null);
   const key = useRef(crypto.randomUUID());
 
-  const [step, setStep] = useState(0);
+  const [localStep, setLocalStep] = useState(0);
+  const [urlStep, setUrlStep] = useDrawerStep(STEPS.length);
   const [csv, setCsv] = useState("");
+  // In the address the step survives a refresh but the file does not: without a file, step one.
+  const step = props.stepInUrl ? (csv.trim() === "" ? 0 : urlStep) : localStep;
+  const setStep = props.stepInUrl ? setUrlStep : setLocalStep;
   const [fileName, setFileName] = useState("");
   const [reading, setReading] = useState(false);
   const [mapping, setMapping] = useState<ImportMapping>({});
@@ -228,7 +235,8 @@ function Body(props: ImportDrawerProps) {
     return () => {
       live = false;
     };
-  }, [mapped]);
+  }, [checkRef, mapped]);
+  // oxlint-disable-next-line react/set-state-in-effect -- the dry run is server work: it starts when step 2 opens or the mapping changes
   useEffect(() => (step === 2 ? runCheck() : undefined), [step, runCheck]);
 
   const rowCount = Math.max(parsed.length - 1, 0);
@@ -449,7 +457,7 @@ function Body(props: ImportDrawerProps) {
               </li>
             ) : null}
           </ul>
-          <ul className="divide-y divide-separator rounded-lg border border-separator">
+          <ul className="divide-y divide-separator rounded-surface border border-separator">
             {fields.map((f) => {
               const unmapped = (mapping[f.key] ?? -1) < 0;
               return (
@@ -735,14 +743,14 @@ function ValidateStep({
         </ProgressBar>
         <div aria-hidden className="grid grid-cols-3 gap-3">
           {[0, 1, 2].map((i) => (
-            <Skeleton key={i} className="h-16 rounded-md" />
+            <Skeleton key={i} className="h-16" />
           ))}
         </div>
-        <div aria-hidden className="space-y-3 rounded-lg border border-separator p-4">
+        <div aria-hidden className="space-y-3 rounded-surface border border-separator p-4">
           {[0, 1, 2, 3].map((i) => (
             <div key={i} className="space-y-1.5">
-              <Skeleton className="h-3 w-1/3 rounded-sm" />
-              <Skeleton className="h-3 w-2/3 rounded-sm" />
+              <Skeleton className="h-3 w-1/3" />
+              <Skeleton className="h-3 w-2/3" />
             </div>
           ))}
         </div>
@@ -761,7 +769,7 @@ function ValidateStep({
             [t("console.import.ready"), report.valid],
             [t("console.import.withErrors"), report.invalid],
           ].map(([label, n]) => (
-            <div key={label} className="rounded-md bg-surface-secondary p-3">
+            <div key={label} className="rounded-surface bg-surface-secondary p-3">
               <dt className="type-label text-muted">{label}</dt>
               <dd className="type-data type-body-lg">{n}</dd>
             </div>
@@ -802,7 +810,7 @@ function ValidateStep({
               </Button>
             </div>
           </div>
-          <ul className="divide-y divide-separator rounded-lg border border-separator">
+          <ul className="divide-y divide-separator rounded-surface border border-separator">
             {groups.map((g) => {
               const column = g.field ? columnOf(g.field) : undefined;
               return (
@@ -830,7 +838,7 @@ function ValidateStep({
       {rows.length ? (
         <ul
           aria-label={t("console.import.resultsLabel")}
-          className="divide-y divide-separator rounded-lg border border-separator"
+          className="divide-y divide-separator rounded-surface border border-separator"
         >
           {rows.map((row) => (
             <li key={row.line} className="space-y-1 px-4 py-3">
@@ -894,7 +902,7 @@ function ValidateStep({
 /** A route-bound import drawer (`lg`). Mount it as a child route of the list. */
 export function ImportDrawer(props: ImportDrawerProps) {
   return (
-    <RouteDrawer ariaLabel={props.title} size="lg">
+    <RouteDrawer ariaLabel={props.title} kind="import" size="lg">
       <Body {...props} />
     </RouteDrawer>
   );

@@ -53,13 +53,17 @@ export function LockScreen({
     return () => window.clearInterval(timer);
   }, [lockedUntil]);
   return (
-    <main className="grid min-h-dvh place-items-center bg-background px-4 py-8">
+    <main
+      aria-labelledby="kiosk-lock-title"
+      className="grid min-h-dvh place-items-center bg-background px-4 py-8"
+      data-testid="kiosk-lock-screen"
+    >
       <div className="w-full max-w-sm space-y-6">
         <header className="space-y-2 text-center">
-          <span className="mx-auto grid size-12 place-items-center rounded-full bg-accent-soft text-accent-soft-foreground">
+          <span className="mx-auto grid size-12 place-items-center rounded-control bg-accent-soft text-accent-soft-foreground">
             <Lock aria-hidden className="size-6" />
           </span>
-          <h1 className="type-h2">
+          <h1 className="type-h2" id="kiosk-lock-title">
             {record ? t("console.kiosk.lock.unlockTitle") : t("console.kiosk.lock.setupTitle")}
           </h1>
           {record ? (
@@ -89,7 +93,7 @@ export function LockScreen({
         )}
         {record && forgotPinOffered(failures, lockedUntil, now) ? (
           <div className="text-center">
-            <Button size="sm" variant="ghost" onPress={onSignOut}>
+            <Button className="min-h-11" size="sm" variant="ghost" onPress={onSignOut}>
               {t("console.kiosk.lock.forgot")}
             </Button>
           </div>
@@ -121,7 +125,7 @@ function FirstRun({
       />
       <IdlePicker value={idle} onChange={setIdle} />
       <div className="text-center">
-        <Button size="sm" variant="ghost" onPress={onCancel}>
+        <Button className="min-h-11" size="sm" variant="ghost" onPress={onCancel}>
           {t("console.kiosk.lock.cancel")}
         </Button>
       </div>

@@ -66,7 +66,7 @@ export function GuideProgress({
         {Array.from({ length: total }, (_, i) => (
           <span
             key={i}
-            className={clsx("h-1 flex-1 rounded-full", i <= index ? "bg-mark" : "bg-separator")}
+            className={clsx("h-1 flex-1 rounded-control", i <= index ? "bg-mark" : "bg-separator")}
           />
         ))}
       </div>
@@ -123,7 +123,7 @@ export function GuideBubble({
       aria-labelledby={inline ? undefined : titleId}
       aria-modal={inline ? undefined : false}
       className={clsx(
-        "w-[min(22rem,calc(100vw-2rem))] rounded-xl border border-separator bg-overlay p-4 text-start shadow-overlay",
+        "w-[min(22rem,calc(100vw-2rem))] rounded-surface border border-separator bg-overlay p-4 text-start shadow-overlay",
         inline ? "absolute end-0 top-full z-20 mt-2 w-64 p-3" : "fixed z-[71]",
       )}
       data-testid={testId}
@@ -212,10 +212,10 @@ export function GuidePlayer({
   const { dir, t } = useI18n();
   const location = useLocation();
   const navigate = useNavigate();
-  const path = useRef(location.pathname);
-  path.current = location.pathname;
+  // The reducer is inline: React runs queued actions during render with the reducer of that
+  // render, so it reads the current path directly (no ref written while rendering).
   const [state, dispatch] = useReducer(
-    (s: PlayerState, e: PlayerEvent) => playerReducer(steps, s, e, path.current),
+    (s: PlayerState, e: PlayerEvent) => playerReducer(steps, s, e, location.pathname),
     undefined,
     () => startPlayer(steps, location.pathname, startIndex),
   );
@@ -273,6 +273,7 @@ export function GuidePlayer({
     window.addEventListener("resize", update);
     const pressed = () => dispatch({ type: "anchorPressed" });
     if (el && step.kind === "wait_for_action") el.addEventListener("click", pressed);
+    // oxlint-disable-next-line react/set-state-in-effect -- announced once the step's anchor is measured and wired, in the same pass
     setLive(stepAnnouncement(step, state.index, steps.length, labels.progress));
     return () => {
       window.removeEventListener("scroll", update, true);

@@ -19,6 +19,8 @@ import {
   validatePricing,
   WEEKDAY_LABEL,
   WEEKDAYS,
+  minorUnitsText,
+  parseMinorUnits,
   WEEKDAY_SET,
   type DayOfWeek,
   type FacilityBlockKind,
@@ -47,12 +49,6 @@ import { Notice } from "@/components/platform";
  * a null hours / price inherits from the parent (a half pitch from its pitch, a pitch from
  * the venue).
  */
-
-const toMajor = (m: number) => (m / 100).toFixed(2);
-const toMinor = (s: string) => {
-  const n = Number(s);
-  return Number.isFinite(n) ? Math.round(n * 100) : NaN;
-};
 
 function Toggle({
   isSelected,
@@ -175,10 +171,10 @@ export function FacilityDrawer({
   const basePricing: FacilityPricing = ownPricing ??
     f.pricing ?? { currency, hourlyMinor: 0, peakHourlyMinor: null, peak: [] };
   const [inheritPricing, setInheritPricing] = useState(ownPricing === null && f.pricing !== null);
-  const [hourly, setHourly] = useState(toMajor(basePricing.hourlyMinor));
+  const [hourly, setHourly] = useState(minorUnitsText(basePricing.hourlyMinor, currency));
   const [peakOn, setPeakOn] = useState(basePricing.peakHourlyMinor !== null);
   const [peakRate, setPeakRate] = useState(
-    toMajor(basePricing.peakHourlyMinor ?? basePricing.hourlyMinor),
+    minorUnitsText(basePricing.peakHourlyMinor ?? basePricing.hourlyMinor, currency),
   );
   const [peakDays, setPeakDays] = useState<DayOfWeek[]>([
     ...(basePricing.peak[0]?.weekdays ?? [0, 1, 2, 3, 4]),
@@ -186,7 +182,7 @@ export function FacilityDrawer({
   const [peakFrom, setPeakFrom] = useState(basePricing.peak[0]?.from ?? "17:00");
   const [peakTo, setPeakTo] = useState(basePricing.peak[0]?.to ?? "21:00");
   // Row 2.34: a refundable deposit taken with a hire (once for a recurring hire).
-  const [deposit, setDeposit] = useState(toMajor(basePricing.depositMinor ?? 0));
+  const [deposit, setDeposit] = useState(minorUnitsText(basePricing.depositMinor ?? 0, currency));
   const depositsOn = useFlag("facilities.hireDeposits");
 
   // public booking
@@ -222,15 +218,18 @@ export function FacilityDrawer({
 
   const buildHours = (): WeeklyHours | null =>
     inheritHours ? null : hours.map((i) => (i ? [i] : []));
+  // The typed amount in the currency's own decimals, integer arithmetic only (FS-4); NaN when it
+  // is not an amount, as the checks below expect.
+  const minorAmount = (text: string) => parseMinorUnits(text, currency) ?? NaN;
   const buildPricing = (): FacilityPricing | null =>
     inheritPricing
       ? null
       : {
           currency,
-          hourlyMinor: toMinor(hourly),
-          peakHourlyMinor: peakOn ? toMinor(peakRate) : null,
+          hourlyMinor: minorAmount(hourly),
+          peakHourlyMinor: peakOn ? minorAmount(peakRate) : null,
           peak: peakOn ? [{ weekdays: peakDays, from: peakFrom, to: peakTo }] : [],
-          depositMinor: toMinor(deposit),
+          depositMinor: minorAmount(deposit),
         };
 
   const save = async () => {
@@ -474,7 +473,7 @@ export function FacilityDrawer({
                 ) : null}
               </div>
               {peakOn ? (
-                <div className="grid gap-3 rounded-md border border-separator p-3">
+                <div className="grid gap-3 rounded-surface border border-separator p-3">
                   <Text
                     label={t("console.facilities.facilityDrawer.peakPerHour", { currency })}
                     type="number"
@@ -624,7 +623,7 @@ function BlocksSection({
           {f.blocks.map((b) => (
             <li
               key={b.id}
-              className="flex items-center gap-2 rounded-md border border-separator px-3 py-2"
+              className="flex items-center gap-2 rounded-surface border border-separator px-3 py-2"
             >
               <BlockPill kind={b.kind} />
               <div className="min-w-0 flex-1">
@@ -661,7 +660,7 @@ function BlocksSection({
         </p>
       )}
       {canManage ? (
-        <div className="mt-3 grid gap-3 rounded-md border border-separator p-3">
+        <div className="mt-3 grid gap-3 rounded-surface border border-separator p-3">
           <div className="flex gap-2" role="group" aria-label={t("console.athletes.transfer.kind")}>
             {(["maintenance", "blackout"] as const).map((k) => (
               <Button

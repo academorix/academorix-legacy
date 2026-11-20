@@ -271,7 +271,7 @@ export function TicketDetailScreen() {
           {messages.map((m) => (
             <li
               key={m.id}
-              className={`rounded-lg border border-separator p-3 ${m.authorKind === "operator" ? "bg-accent-soft" : ""}`}
+              className={`rounded-surface border border-separator p-3 ${m.authorKind === "operator" ? "bg-accent-soft" : ""}`}
             >
               <p className="text-xs text-muted">
                 {m.authorName} · {t(`ops.tickets.author.${m.authorKind}`)} ·{" "}
@@ -305,7 +305,7 @@ export function TicketDetailScreen() {
           {triage.data ? (
             <div
               aria-live="polite"
-              className="space-y-2 rounded-lg border border-separator p-3"
+              className="space-y-2 rounded-surface border border-separator p-3"
               data-testid="ticket-ai-triage"
             >
               <p className="flex items-center gap-2 text-xs text-muted">

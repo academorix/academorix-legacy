@@ -125,7 +125,7 @@ function Heatmap({ map }: { map: VideoHeatmapView }) {
     <figure className="w-full max-w-56 shrink-0 space-y-1">
       <div
         aria-label={label}
-        className="grid aspect-[3/2] w-full overflow-hidden rounded-md border border-separator bg-surface-secondary"
+        className="grid aspect-[3/2] w-full overflow-hidden rounded-surface border border-separator bg-surface-secondary"
         role="img"
         style={{ gridTemplateColumns: `repeat(${map.cols}, minmax(0, 1fr))` }}
       >

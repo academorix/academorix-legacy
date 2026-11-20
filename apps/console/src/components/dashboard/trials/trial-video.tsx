@@ -1,3 +1,4 @@
+import { PageState } from "@/components/platform/page-states";
 import {
   isApiError,
   type TrialCandidateId,
@@ -118,7 +119,7 @@ export function TrialVideoConsentSection({ c }: { c: TrialCandidateView }) {
             : t("console.trialVideo.consent.blurredHelp")}
         </p>
         {c.canRecordVideoConsent ? (
-          <figure className="space-y-2 rounded-xl border border-separator bg-surface-secondary p-3">
+          <figure className="space-y-2 rounded-surface border border-separator bg-surface-secondary p-3">
             <figcaption className="type-small font-medium">
               {adult
                 ? t("console.trialVideo.consent.instruction.trialist")
@@ -177,13 +178,17 @@ export function TrialistVideoSection(
   if (!on || (q.isError && notFound(q.error))) return null;
   return (
     <DrawerSection title={t("console.trialVideo.trialist.title")}>
-      {q.isError ? (
-        <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
-      ) : q.isPending ? (
-        <RowsSkeleton label={t("console.trialVideo.loading")} rows={2} />
-      ) : (
-        <TrialistBody trialist={q.data.trialist} hasSession={q.data.sessionId !== null} />
-      )}
+      <PageState
+        error={q.error}
+        isPending={q.isPending}
+        label={t("console.trialVideo.loading")}
+        onRetry={() => void q.refetch()}
+        rows={2}
+      >
+        {q.data ? (
+          <TrialistBody trialist={q.data.trialist} hasSession={q.data.sessionId !== null} />
+        ) : null}
+      </PageState>
     </DrawerSection>
   );
 }
@@ -243,7 +248,7 @@ function StatList({ stats }: { stats: TrialistVideo["stats"] }) {
         return (
           <li
             key={s.metric}
-            className="type-small rounded-md border border-separator px-2 py-1 tabular-nums"
+            className="type-small rounded-surface border border-separator px-2 py-1 tabular-nums"
           >
             <AiMark className="me-1 align-[-2px]" size={12} />
             <span className="text-muted">
@@ -302,7 +307,7 @@ function ClipList({ clips }: { clips: readonly TrialClipView[] }) {
         <video
           key={open.id}
           aria-label={t("console.trialVideo.trialist.player")}
-          className="aspect-video w-full rounded-lg bg-surface-secondary"
+          className="aspect-video w-full rounded-surface bg-surface-secondary"
           controls
           playsInline
           preload="metadata"
@@ -343,7 +348,7 @@ export function TrialVideoRoute() {
   const q = useTrialVideoSlot(slotId as TrialSlotId | undefined, on);
   const title = t("console.trialVideo.title");
   return (
-    <RouteDrawer ariaLabel={title} size="lg">
+    <RouteDrawer kind="trial-video" ariaLabel={title} size="lg">
       {!on ? (
         <ResourceDrawer hideCancel title={title}>
           <p className="type-small text-muted">{t("console.trialVideo.off")}</p>

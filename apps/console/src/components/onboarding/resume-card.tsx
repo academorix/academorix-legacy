@@ -60,7 +60,7 @@ export function OnboardingResumeCard({
     return (
       <nav
         aria-label={t("console.onb.resume.title")}
-        className="space-y-1 rounded-lg border border-separator p-2"
+        className="space-y-1 rounded-surface border border-separator p-2"
         data-testid="onboarding-resume-compact"
       >
         <p className="type-caption px-2 pt-1 font-semibold text-muted">
@@ -71,7 +71,7 @@ export function OnboardingResumeCard({
           return (
             <Link
               key={j.journey}
-              className="type-small flex items-center justify-between gap-2 rounded-md px-2 py-1.5 outline-none hover:bg-surface-secondary focus-visible:ring-2 focus-visible:ring-focus"
+              className="type-small flex items-center justify-between gap-2 rounded-control px-2 py-1.5 outline-none hover:bg-surface-secondary focus-visible:ring-2 focus-visible:ring-focus"
               to={to}
             >
               <span className="truncate">{title}</span>
@@ -104,7 +104,7 @@ export function OnboardingResumeCard({
           return (
             <li key={j.journey}>
               <Link
-                className="group flex items-center gap-3 rounded-md py-3 outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                className="group flex items-center gap-3 rounded-control py-3 outline-none focus-visible:ring-2 focus-visible:ring-focus"
                 to={to}
               >
                 <span className="min-w-0 flex-1">

@@ -19,9 +19,13 @@ test("console wordmark fills the A mark from the fixed --brand-mark", () => {
 });
 
 test("--brand-mark is a brand primitive in light and dark, never a tenant token", () => {
-  const css = read("../src/styles.css");
+  // R1-38b: the theme declares it (css/theme.css, written values of the brand primitives
+  // volt-700 and volt); the apps' stylesheets no longer do.
+  const css = read("../../../packages/figentra/theming/css/theme.css");
   const values = [...css.matchAll(/--brand-mark:\s*([^;]+);/g)].map((m) => m[1].trim());
-  assert.deepEqual(values, ["var(--grass-volt)", "var(--volt)"]);
+  assert.deepEqual(values, ["oklch(0.5 0.14 136)", "oklch(0.92 0.209 130)"]);
+  for (const app of ["../src/styles.css", "../../operator/src/styles.css"])
+    assert.doesNotMatch(read(app), /--brand-mark:/);
 });
 
 test("mobile wordmark uses the baseline mark, not the runtime --color-mark", () => {

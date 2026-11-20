@@ -124,7 +124,7 @@ export function ChartCard({
             role="status"
             style={{ height }}
           >
-            <Skeleton className="h-full w-full rounded-md" />
+            <Skeleton className="h-full w-full" />
           </div>
         ) : isEmpty ? (
           <EmptyState title={emptyTitle ?? t("console.analytics.empty")} why={emptyHint} />

@@ -1,3 +1,4 @@
+import { PageState } from "@/components/platform/page-states";
 import { EmptyState } from "@/components/platform/empty-state";
 import { notify } from "@/components/platform";
 import { SummaryTable } from "@/components/platform/summary-table";
@@ -41,7 +42,7 @@ import { DrawerFacts, DrawerSection, ResourceDrawer, RouteDrawer } from "../draw
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { formatDate } from "../format";
 import { PageShell } from "../layout";
-import { DetailSkeleton, ErrorNote, RowsSkeleton } from "../ui";
+import { DetailSkeleton, ErrorNote } from "../ui";
 import { PickSelect } from "../development/kit";
 
 /*
@@ -135,30 +136,33 @@ export function LaddersView() {
             value={figure(rows.reduce((n, l) => n + l.openChallenges, 0))}
           />
         </KpiStrip>
-        {q.isError ? (
-          <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
-        ) : q.isPending ? (
-          <RowsSkeleton label={t("console.ladders.loading")} rows={4} />
-        ) : rows.length === 0 ? (
-          <Card>
-            <EmptyState
-              pictogram="programme-elite"
-              title={t("console.ladders.empty")}
-              why={t("console.ladders.emptyWhy")}
+        <PageState
+          error={q.error}
+          isPending={q.isPending}
+          label={t("console.ladders.loading")}
+          onRetry={() => void q.refetch()}
+        >
+          {rows.length === 0 ? (
+            <Card>
+              <EmptyState
+                pictogram="programme-elite"
+                title={t("console.ladders.empty")}
+                why={t("console.ladders.emptyWhy")}
+              />
+            </Card>
+          ) : (
+            <ResourceTable
+              ariaLabel={t("console.ladders.title")}
+              columns={columns}
+              csvFilename="ladders"
+              empty={{ title: t("console.ladders.empty") }}
+              getRowId={(l) => l.id}
+              resource={list}
+              selectable={false}
+              onView={(l) => void navigate(l.id)}
             />
-          </Card>
-        ) : (
-          <ResourceTable
-            ariaLabel={t("console.ladders.title")}
-            columns={columns}
-            csvFilename="ladders"
-            empty={{ title: t("console.ladders.empty") }}
-            getRowId={(l) => l.id}
-            resource={list}
-            selectable={false}
-            onView={(l) => void navigate(l.id)}
-          />
-        )}
+          )}
+        </PageState>
         {!canManage && rows.length > 0 ? (
           <p className="type-small text-muted">{t("console.ladders.viewOnly")}</p>
         ) : null}
@@ -312,7 +316,7 @@ export function LadderDetailRoute() {
   const { ladderId } = useParams();
   const q = useLadder(ladderId as Id<"ladder">);
   return (
-    <RouteDrawer ariaLabel={t("console.ladders.col.ladder")} size="xl">
+    <RouteDrawer kind="ladder" ariaLabel={t("console.ladders.col.ladder")} size="xl">
       {q.isError ? (
         <ResourceDrawer
           cancelLabel={t("console.rest.common.close")}
@@ -517,7 +521,7 @@ function LadderBody({ d }: { d: LadderDetail }) {
               {open.map((c) => (
                 <li
                   key={c.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-surface-secondary p-3"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-surface bg-surface-secondary p-3"
                 >
                   <span>
                     <span className="font-semibold">

@@ -15,6 +15,7 @@ import { Button } from "@heroui/react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 
+import { InlineDisclosure } from "@/components/platform/disclosure-section";
 import { SummaryTable } from "@/components/platform/summary-table";
 
 import { useConsoleSession } from "@/lib/console-session";
@@ -25,6 +26,7 @@ import { Bound } from "../commerce/kit";
 import { runWithToast } from "../crud";
 import { exportQueuedMessage } from "../notifications/running-jobs";
 import { useAllOfLevel } from "@academorix/tenancy";
+import { Mark } from "@/components/platform/mark";
 
 /*
  * Shared pieces for Reports & exports and Attendance analytics: permissions, formatting,
@@ -241,14 +243,14 @@ export function ChartWithTable({
   return (
     <div>
       {chart}
-      <details className="mt-3 type-small print:hidden">
-        <summary className="type-small cursor-pointer text-muted select-none">
-          {t("console.ops.reports.showAsTable")}
-        </summary>
+      <InlineDisclosure
+        className="mt-3 type-small print:hidden"
+        label={t("console.ops.reports.showAsTable")}
+      >
         <div className="mt-2">
           <ReportDataTable caption={caption} table={table} />
         </div>
-      </details>
+      </InlineDisclosure>
     </div>
   );
 }
@@ -350,11 +352,7 @@ export function Legend({ items }: { items: readonly { label: string; color: stri
     <ul className="type-small mt-2 flex flex-wrap gap-4 text-muted">
       {items.map((s) => (
         <li key={s.label} className="inline-flex items-center gap-1.5">
-          <span
-            aria-hidden
-            className="inline-block size-2.5 rounded-sm"
-            style={{ background: s.color }}
-          />
+          <Mark className="inline-block size-2.5" style={{ background: s.color }} />
           {s.label}
         </li>
       ))}

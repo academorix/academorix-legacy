@@ -1,3 +1,4 @@
+import { PageState } from "@/components/platform/page-states";
 import { EmptyState } from "@/components/platform/empty-state";
 import type { WearableSessionRow } from "@academorix/api";
 import {
@@ -15,10 +16,10 @@ import { useT } from "@/lib/i18n";
 import { TabHeader } from "../athletes/profile-kit";
 import { DrawerFacts, DrawerSection } from "../drawer";
 import { formatDate, formatShortDate, formatTime } from "../format";
-import { ErrorNote, RowsSkeleton } from "../ui";
 import { ConnectionChip, EptsChip } from "./chips";
 import { ACTIVITY_LABEL, WearableSessionDrawer } from "./session-drawer";
 import { useUnitFormat } from "./use-units";
+import { useNow } from "@/lib/use-now";
 
 /*
  * The athlete profile's "Footbar" tab: connection status, season and 6-week totals, the
@@ -44,9 +45,31 @@ function totals(rows: readonly WearableSessionRow[]) {
 }
 
 export function AthleteFootbarTab({ athleteId }: { athleteId: Id<"athlete"> }) {
-  const { formatDistance, formatSpeed } = useUnitFormat();
   const t = useT();
   const status = useFootbarStatus(athleteId);
+  return (
+    <PageState
+      error={status.error}
+      isPending={!status.data}
+      label={t("console.development.footbar.tab.loading")}
+      rows={5}
+      onRetry={() => void status.refetch()}
+    >
+      {status.data ? <FootbarTabBody athleteId={athleteId} v={status.data} /> : null}
+    </PageState>
+  );
+}
+
+function FootbarTabBody({
+  athleteId,
+  v,
+}: {
+  athleteId: Id<"athlete">;
+  v: NonNullable<ReturnType<typeof useFootbarStatus>["data"]>;
+}) {
+  const openedAt = useNow();
+  const { formatDistance, formatSpeed } = useUnitFormat();
+  const t = useT();
   const sessions = useWearableSessions({ athleteId });
   const pending = useAttributeSuggestions({ athleteId, status: "pending" });
   const [open, setOpen] = useState<Id<"wearableSession"> | null>(null);
@@ -54,17 +77,12 @@ export function AthleteFootbarTab({ athleteId }: { athleteId: Id<"athlete"> }) {
   const rows = sessions.data;
   const summary = useMemo(() => {
     if (!rows) return null;
-    const since = Date.now() - SIX_WEEKS_MS;
+    const since = openedAt - SIX_WEEKS_MS;
     return {
       season: totals(rows),
       recent: totals(rows.filter((r) => Date.parse(r.startsAt) >= since)),
     };
-  }, [rows]);
-
-  if (status.isError)
-    return <ErrorNote error={status.error} onRetry={() => void status.refetch()} />;
-  const v = status.data;
-  if (!v) return <RowsSkeleton label={t("console.development.footbar.tab.loading")} rows={5} />;
+  }, [openedAt, rows]);
 
   const needsReconnect = v.status === "needs_reconnect";
 
@@ -73,7 +91,7 @@ export function AthleteFootbarTab({ athleteId }: { athleteId: Id<"athlete"> }) {
       <TabHeader title="Footbar">{t("console.development.footbar.tab.intro")}</TabHeader>
 
       <DrawerSection title={t("console.development.footbar.tab.connection")}>
-        <div className="space-y-3 rounded-md bg-surface-secondary p-3">
+        <div className="space-y-3 rounded-surface bg-surface-secondary p-3">
           <div className="flex flex-wrap items-center gap-2">
             <ConnectionChip status={v.status} />
             {v.connection?.lastSyncAt ? (
@@ -132,104 +150,109 @@ export function AthleteFootbarTab({ athleteId }: { athleteId: Id<"athlete"> }) {
         </p>
       ) : null}
 
-      {sessions.isError ? (
-        <ErrorNote error={sessions.error} onRetry={() => void sessions.refetch()} />
-      ) : !summary || !rows ? (
-        <RowsSkeleton label={t("console.development.footbar.tab.loadingSessions")} rows={4} />
-      ) : (
-        <>
-          <DrawerSection title={t("console.development.footbar.tab.totals")}>
-            <DrawerFacts
-              items={[
-                {
-                  label: t("console.development.footbar.tab.season"),
-                  value: (
-                    <span className="tabular-nums">
-                      {t("console.development.footbar.tab.totalsLine", {
-                        sessions: summary.season.sessions,
-                        distance: formatDistance(summary.season.distanceM),
-                        sprints: summary.season.sprints,
-                      })}
-                    </span>
-                  ),
-                },
-                {
-                  label: t("console.development.footbar.tab.last6Weeks"),
-                  value: (
-                    <span className="tabular-nums">
-                      {t("console.development.footbar.tab.totalsLine", {
-                        sessions: summary.recent.sessions,
-                        distance: formatDistance(summary.recent.distanceM),
-                        sprints: summary.recent.sprints,
-                      })}
-                    </span>
-                  ),
-                },
-                {
-                  label: t("console.development.footbar.tab.hsr6Weeks"),
-                  value: (
-                    <span className="tabular-nums">{formatDistance(summary.recent.hsrPlusM)}</span>
-                  ),
-                },
-                {
-                  label: t("console.development.footbar.tab.topSprint"),
-                  value: <span className="tabular-nums">{formatSpeed(summary.season.max)}</span>,
-                },
-              ]}
-            />
-          </DrawerSection>
-
-          <DrawerSection title={t("console.development.footbar.tab.recentSessions")}>
-            {rows.length === 0 ? (
-              <EmptyState
-                title={t("console.development.footbar.tab.emptyTitle")}
-                why={t("console.development.footbar.tab.emptyBody")}
+      <PageState
+        error={sessions.error}
+        isPending={!summary || !rows}
+        label={t("console.development.footbar.tab.loadingSessions")}
+        onRetry={() => void sessions.refetch()}
+      >
+        {summary && rows ? (
+          <>
+            <DrawerSection title={t("console.development.footbar.tab.totals")}>
+              <DrawerFacts
+                items={[
+                  {
+                    label: t("console.development.footbar.tab.season"),
+                    value: (
+                      <span className="tabular-nums">
+                        {t("console.development.footbar.tab.totalsLine", {
+                          sessions: summary.season.sessions,
+                          distance: formatDistance(summary.season.distanceM),
+                          sprints: summary.season.sprints,
+                        })}
+                      </span>
+                    ),
+                  },
+                  {
+                    label: t("console.development.footbar.tab.last6Weeks"),
+                    value: (
+                      <span className="tabular-nums">
+                        {t("console.development.footbar.tab.totalsLine", {
+                          sessions: summary.recent.sessions,
+                          distance: formatDistance(summary.recent.distanceM),
+                          sprints: summary.recent.sprints,
+                        })}
+                      </span>
+                    ),
+                  },
+                  {
+                    label: t("console.development.footbar.tab.hsr6Weeks"),
+                    value: (
+                      <span className="tabular-nums">
+                        {formatDistance(summary.recent.hsrPlusM)}
+                      </span>
+                    ),
+                  },
+                  {
+                    label: t("console.development.footbar.tab.topSprint"),
+                    value: <span className="tabular-nums">{formatSpeed(summary.season.max)}</span>,
+                  },
+                ]}
               />
-            ) : (
-              <ul className="divide-y divide-separator overflow-hidden rounded-md border border-separator">
-                {rows.slice(0, 20).map((r) => (
-                  <li key={r.id}>
-                    <button
-                      className="flex w-full items-center gap-3 px-3 py-2.5 text-start hover:bg-surface-secondary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
-                      type="button"
-                      onClick={() => setOpen(r.id)}
-                    >
-                      <span className="w-14 shrink-0 type-data text-muted tabular-nums">
-                        {formatShortDate(r.startsAt)}
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate type-small font-medium">{r.title}</span>
-                        <span className="type-small block truncate text-muted">
-                          {t(ACTIVITY_LABEL[r.activity])} ·{" "}
-                          {r.match.kind === "own_training"
-                            ? t("console.development.footbar.session.ownTraining")
-                            : r.matchLabel === r.title
-                              ? t("console.development.footbar.tab.matched")
-                              : r.matchLabel}
+            </DrawerSection>
+
+            <DrawerSection title={t("console.development.footbar.tab.recentSessions")}>
+              {rows.length === 0 ? (
+                <EmptyState
+                  title={t("console.development.footbar.tab.emptyTitle")}
+                  why={t("console.development.footbar.tab.emptyBody")}
+                />
+              ) : (
+                <ul className="divide-y divide-separator overflow-hidden rounded-surface border border-separator">
+                  {rows.slice(0, 20).map((r) => (
+                    <li key={r.id}>
+                      <button
+                        className="flex w-full items-center gap-3 px-3 py-2.5 text-start hover:bg-surface-secondary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
+                        type="button"
+                        onClick={() => setOpen(r.id)}
+                      >
+                        <span className="w-14 shrink-0 type-data text-muted tabular-nums">
+                          {formatShortDate(r.startsAt)}
                         </span>
-                      </span>
-                      <EptsChip status={r.eptsStatus} />
-                      <span className="hidden text-end type-data tabular-nums sm:block">
-                        {formatDistance(r.distanceM)}
-                        <span className="type-small block text-muted">
-                          {t("console.development.footbar.tab.sprintsLine", {
-                            count: r.sprintCount,
-                            speed: formatSpeed(r.maxSprintSpeedMps),
-                          })}
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate type-small font-medium">{r.title}</span>
+                          <span className="type-small block truncate text-muted">
+                            {t(ACTIVITY_LABEL[r.activity])} ·{" "}
+                            {r.match.kind === "own_training"
+                              ? t("console.development.footbar.session.ownTraining")
+                              : r.matchLabel === r.title
+                                ? t("console.development.footbar.tab.matched")
+                                : r.matchLabel}
+                          </span>
                         </span>
-                      </span>
-                      <ChevronRight
-                        aria-hidden
-                        className="size-4 shrink-0 text-muted rtl:-scale-x-100"
-                      />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </DrawerSection>
-        </>
-      )}
+                        <EptsChip status={r.eptsStatus} />
+                        <span className="hidden text-end type-data tabular-nums sm:block">
+                          {formatDistance(r.distanceM)}
+                          <span className="type-small block text-muted">
+                            {t("console.development.footbar.tab.sprintsLine", {
+                              count: r.sprintCount,
+                              speed: formatSpeed(r.maxSprintSpeedMps),
+                            })}
+                          </span>
+                        </span>
+                        <ChevronRight
+                          aria-hidden
+                          className="size-4 shrink-0 text-muted rtl:-scale-x-100"
+                        />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </DrawerSection>
+          </>
+        ) : null}
+      </PageState>
 
       <WearableSessionDrawer sessionId={open} onOpenChange={(o) => !o && setOpen(null)} />
     </div>

@@ -1,3 +1,4 @@
+import { PageState } from "@/components/platform/page-states";
 import { EmptyState } from "@/components/platform/empty-state";
 import { notify } from "@/components/platform";
 import type {
@@ -63,7 +64,7 @@ import { CreateFlow, defineCreateFlow } from "../flows";
 import { ALL, FilterSelect } from "../filters";
 import { formatDate, formatTime } from "../format";
 import { PageShell, PageTabs, ViewSegment } from "../layout";
-import { DetailSkeleton, ErrorNote, RowsSkeleton } from "../ui";
+import { DetailSkeleton, ErrorNote } from "../ui";
 import { PickSelect } from "../development/kit";
 import {
   bulkConfirm,
@@ -75,6 +76,10 @@ import {
 } from "../crud";
 import { useT } from "@/lib/i18n";
 import { useAllOfLevel } from "@academorix/tenancy";
+import { useNow } from "@/lib/use-now";
+import { MeetPanel } from "./meet-panel";
+import { RoundsPanel } from "./rounds-panel";
+import { academyToday } from "../datetime";
 
 /*
  * Competition
@@ -194,7 +199,7 @@ export function CompetitionsView() {
     {
       id: "teams",
       header: t("console.rest.competition.col.ourTeams"),
-      value: (c) => c.ourTeams.map((t) => t.name).join(", "),
+      value: (c) => c.ourTeams.map((team) => team.name).join(", "),
     },
     {
       id: "played",
@@ -266,26 +271,29 @@ export function CompetitionsView() {
             )}
           />
         </KpiStrip>
-        {q.isError ? (
-          <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
-        ) : q.isPending ? (
-          <RowsSkeleton label={t("console.rest.competition.loadingList")} rows={4} />
-        ) : rows.length === 0 ? (
-          <Card>
-            <EmptyState title={t("console.rest.competition.empty")} />
-          </Card>
-        ) : (
-          <ResourceTable
-            ariaLabel={t("console.rest.competition.title")}
-            columns={columns}
-            csvFilename="competitions"
-            empty={{ title: t("console.rest.competition.empty") }}
-            getRowId={(c) => c.id}
-            onView={(c) => void navigate(c.id)}
-            resource={list}
-            bulkActions={bulkActions}
-          />
-        )}
+        <PageState
+          error={q.error}
+          isPending={q.isPending}
+          label={t("console.rest.competition.loadingList")}
+          onRetry={() => void q.refetch()}
+        >
+          {rows.length === 0 ? (
+            <Card>
+              <EmptyState title={t("console.rest.competition.empty")} />
+            </Card>
+          ) : (
+            <ResourceTable
+              ariaLabel={t("console.rest.competition.title")}
+              columns={columns}
+              csvFilename="competitions"
+              empty={{ title: t("console.rest.competition.empty") }}
+              getRowId={(c) => c.id}
+              onView={(c) => void navigate(c.id)}
+              resource={list}
+              bulkActions={bulkActions}
+            />
+          )}
+        </PageState>
       </div>
     </PageShell>
   );
@@ -298,7 +306,11 @@ export function CompetitionDetailRoute() {
   const { competitionId } = useParams();
   const q = useCompetition(competitionId as Id<"competition">);
   return (
-    <RouteDrawer ariaLabel={t("console.rest.competition.col.competition")} size="xl">
+    <RouteDrawer
+      kind="competition"
+      ariaLabel={t("console.rest.competition.col.competition")}
+      size="xl"
+    >
       {q.isError ? (
         <ResourceDrawer
           cancelLabel={t("console.rest.common.close")}
@@ -361,14 +373,14 @@ function CompetitionDetailBody({ d }: { d: CompetitionDetail }) {
           { id: "table", label: t("console.rest.competition.tab.table") },
           {
             id: "rounds",
-            label: (
-              <>
-                {c.format === "cup"
-                  ? t("console.rest.competition.tab.bracket")
-                  : t("console.rest.competition.tab.rounds")}
-              </>
-            ),
+            label:
+              c.format === "cup"
+                ? t("console.rest.competition.tab.bracket")
+                : t("console.rest.competition.tab.rounds"),
           },
+          ...(c.format === "gala"
+            ? [{ id: "meet", label: t("console.rest.competition.tab.meet") }]
+            : [{ id: "order", label: t("console.rest.competition.tab.order") }]),
           { id: "entries", label: t("console.rest.competition.tab.entries") },
         ]}
       >
@@ -379,6 +391,9 @@ function CompetitionDetailBody({ d }: { d: CompetitionDetail }) {
         ) : null}
         <PageTabs.Panel className="pt-4" id="rounds">
           {c.format === "cup" ? <Bracket d={d} /> : <Rounds d={d} />}
+        </PageTabs.Panel>
+        <PageTabs.Panel className="pt-4" id={c.format === "gala" ? "meet" : "order"}>
+          {c.format === "gala" ? <MeetPanel d={d} /> : <RoundsPanel d={d} />}
         </PageTabs.Panel>
         <PageTabs.Panel className="pt-4" id="entries">
           <Entries d={d} />
@@ -499,7 +514,7 @@ function FixtureLine({ f }: { f: FixtureView }) {
   const t = useT();
   return (
     <Link
-      className="flex flex-wrap items-center gap-2 rounded-md px-2 py-1.5 type-small hover:bg-surface-secondary"
+      className="flex flex-wrap items-center gap-2 rounded-control px-2 py-1.5 type-small hover:bg-surface-secondary"
       to={`/competition/fixtures/${f.id}`}
     >
       <span className="type-small w-36 shrink-0 text-muted">{whenLabel(f.startsAt)}</span>
@@ -738,7 +753,7 @@ function StandingsTable({ d }: { d: CompetitionDetail }) {
                   key={i}
                   aria-hidden
                   className={clsx(
-                    "flex size-5 items-center justify-center rounded-sm text-[10px] font-semibold",
+                    "flex size-5 items-center justify-center rounded-control text-[10px] font-semibold",
                     f === "W"
                       ? "bg-success/20 text-success"
                       : f === "L"
@@ -804,15 +819,21 @@ export function StandingsView() {
             onChange={(v) => setParams({ competition: v }, { replace: true })}
           />
         )}
-        {d.isError ? (
-          <ErrorNote error={d.error} onRetry={() => void d.refetch()} />
-        ) : !id || d.isPending ? (
-          <RowsSkeleton label={t("console.rest.competition.loadingTable")} rows={6} />
-        ) : d.data.standings ? (
-          <StandingsTable d={d.data} />
-        ) : (
-          <Bracket d={d.data} />
-        )}
+        <PageState
+          error={d.error}
+          isPending={!id || d.isPending}
+          label={t("console.rest.competition.loadingTable")}
+          onRetry={() => void d.refetch()}
+          rows={6}
+        >
+          {d.data ? (
+            d.data.standings ? (
+              <StandingsTable d={d.data} />
+            ) : (
+              <Bracket d={d.data} />
+            )
+          ) : null}
+        </PageState>
       </div>
     </PageShell>
   );
@@ -950,37 +971,41 @@ export function FixturesView() {
           value={when}
           onChange={setWhen}
         />
-        {q.isError ? (
-          <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
-        ) : q.isPending ? (
-          <RowsSkeleton label={t("console.rest.competition.loadingFixtures")} rows={8} />
-        ) : rows.length === 0 ? (
-          <Card>
-            <EmptyState
-              title={
-                when === "upcoming"
-                  ? t("console.rest.competition.noUpcoming")
-                  : t("console.rest.competition.noResults")
-              }
+        <PageState
+          error={q.error}
+          isPending={q.isPending}
+          label={t("console.rest.competition.loadingFixtures")}
+          onRetry={() => void q.refetch()}
+          rows={8}
+        >
+          {rows.length === 0 ? (
+            <Card>
+              <EmptyState
+                title={
+                  when === "upcoming"
+                    ? t("console.rest.competition.noUpcoming")
+                    : t("console.rest.competition.noResults")
+                }
+              />
+            </Card>
+          ) : (
+            <ResourceTable
+              ariaLabel={t("console.rest.competition.fixtures")}
+              columns={columns}
+              csvFilename="fixtures"
+              empty={{
+                title:
+                  when === "upcoming"
+                    ? t("console.rest.competition.noUpcoming")
+                    : t("console.rest.competition.noResults"),
+              }}
+              getRowId={(f) => f.id}
+              onView={(f) => void navigate(f.id)}
+              resource={resource}
+              searchPlaceholder={t("console.rest.competition.search")}
             />
-          </Card>
-        ) : (
-          <ResourceTable
-            ariaLabel={t("console.rest.competition.fixtures")}
-            columns={columns}
-            csvFilename="fixtures"
-            empty={{
-              title:
-                when === "upcoming"
-                  ? t("console.rest.competition.noUpcoming")
-                  : t("console.rest.competition.noResults"),
-            }}
-            getRowId={(f) => f.id}
-            onView={(f) => void navigate(f.id)}
-            resource={resource}
-            searchPlaceholder={t("console.rest.competition.search")}
-          />
-        )}
+          )}
+        </PageState>
       </div>
       {focus ? <FixtureDayFocus onClose={() => setFocus(false)} /> : null}
     </PageShell>
@@ -993,15 +1018,16 @@ export function FixturesView() {
  * extra queries (today spans "upcoming" and "results") run only on the wall screen.
  */
 function FixtureDayFocus({ onClose }: { onClose: () => void }) {
+  const openedAt = useNow();
   const t = useT();
   const upcoming = useFixtures({ when: "upcoming", oursOnly: false });
   const results = useFixtures({ when: "results", oursOnly: false });
   const f = useMemo(() => {
     const all = [...(results.data ?? []), ...(upcoming.data ?? [])];
     const byId = new Map(all.map((x) => [x.id, x]));
-    const now = new Date();
-    return fixtureDayFocus([...byId.values()], now.toISOString().slice(0, 10), now.getTime());
-  }, [upcoming.data, results.data]);
+    const now = new Date(openedAt);
+    return fixtureDayFocus([...byId.values()], academyToday(now), now.getTime());
+  }, [openedAt, upcoming.data, results.data]);
   return (
     <FocusModeShell
       empty={<p className="type-small text-muted">{t("console.focus.fixtures.empty")}</p>}
@@ -1045,7 +1071,7 @@ export function FixtureDetailRoute() {
   const { fixtureId } = useParams();
   const q = useFixture(fixtureId as Id<"fixture">);
   return (
-    <RouteDrawer ariaLabel={t("console.rest.competition.fixture")} size="lg">
+    <RouteDrawer kind="fixture" ariaLabel={t("console.rest.competition.fixture")} size="lg">
       {q.isError ? (
         <ResourceDrawer
           cancelLabel={t("console.rest.common.close")}
@@ -1070,6 +1096,7 @@ export function FixtureDetailRoute() {
 const num = (s: string) => (s.trim() === "" ? NaN : Number(s));
 
 function FixtureBody({ f }: { f: FixtureDetail }) {
+  const openedAt = useNow();
   const t = useT();
   const enter = useEnterFixtureResult();
   const cancel = useCancelFixture();
@@ -1077,7 +1104,7 @@ function FixtureBody({ f }: { f: FixtureDetail }) {
   const studio = useSessionStudio(f.eventId);
   const gala = f.format === "gala";
   const sets = sport(f.sportKey).competition.result === "sets";
-  const started = Date.parse(f.startsAt) <= Date.now();
+  const started = Date.parse(f.startsAt) <= openedAt;
   const canEnter = f.canEnterResult && started && f.status !== "cancelled";
 
   const [home, setHome] = useState(f.result?.kind === "score" ? String(f.result.home) : "");

@@ -53,7 +53,7 @@ function StateChip({ state }: { state: CommunityExternalState }) {
 function PublicationList({ items }: { items: readonly CommunityExternalPublication[] }) {
   const t = useT();
   return (
-    <ul className="divide-y divide-separator rounded-md border border-separator">
+    <ul className="divide-y divide-separator rounded-surface border border-separator">
       {items.map((p) => (
         <li key={p.id} className="space-y-1 px-3 py-2">
           <div className="flex items-start gap-3">
@@ -174,7 +174,9 @@ function ExternalShareBody({ post, onClose }: { post: CommunityPostView; onClose
                 channelIds: [...chosen],
                 mode,
                 textConfirmed,
-                ...([...chosen].some((id) => unconfirmed.has(id)) ? { resend: true } : {}),
+                ...([...chosen].some((memberId) => unconfirmed.has(memberId))
+                  ? { resend: true }
+                  : {}),
               });
               notify.success(t("console.community.external.done"));
               setChosen(new Set());
@@ -198,7 +200,7 @@ function ExternalShareBody({ post, onClose }: { post: CommunityPostView; onClose
             ) : (
               <>
                 <DrawerSection title={t("console.community.external.preview")}>
-                  <p className="rounded-md border border-separator bg-surface px-3 py-2 whitespace-pre-wrap [overflow-wrap:anywhere]">
+                  <p className="rounded-surface border border-separator bg-surface px-3 py-2 whitespace-pre-wrap [overflow-wrap:anywhere]">
                     <bdi>{post.body}</bdi>
                   </p>
                   <p className="type-small text-muted">
@@ -229,7 +231,7 @@ function ExternalShareBody({ post, onClose }: { post: CommunityPostView; onClose
                       {t("console.community.external.channels.none")}
                     </p>
                   ) : (
-                    <ul className="divide-y divide-separator rounded-md border border-separator">
+                    <ul className="divide-y divide-separator rounded-surface border border-separator">
                       {channels.map((c) => {
                         const sent = taken.has(c.id);
                         return (

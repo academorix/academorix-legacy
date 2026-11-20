@@ -1,9 +1,12 @@
-import { ResourceKpis, Notice } from "@/components/platform";
-import type { PlacementOption, RegistrationView } from "@academorix/api";
+import { PageState } from "@/components/platform/page-states";
+import { AttentionChip, EligibilityChip, Notice, ResourceKpis } from "@/components/platform";
+import { FileScanChip, fileScanHelpKey, useFileScan } from "@/components/platform/files/file-scan";
+import type { PlacementOption, QueueDocument, RegistrationView } from "@academorix/api";
 import {
   useAdminRegistration,
   useAdminRegistrations,
   useDecideRegistration,
+  useDocumentQueue,
   usePublishedForm,
 } from "@academorix/api/react";
 import {
@@ -15,7 +18,7 @@ import {
   type RegistrationStatus,
 } from "@academorix/domain";
 import { describeSubmission, localize, type StoredForm } from "@academorix/forms/stored";
-import { CircleCheck, TriangleExclamation } from "@gravity-ui/icons";
+import { CircleCheck, Eye, TriangleExclamation } from "@gravity-ui/icons";
 import {
   Checkbox,
   Chip,
@@ -29,7 +32,16 @@ import {
 import { useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 
+import { useActionRunner, useDeclareActions, type ActionDef } from "@/components/platform/actions";
 import { useI18n } from "@/lib/i18n";
+
+import { ReviewPill, useCareCan } from "../care/kit";
+import {
+  reviewChecks,
+  reviewSummary,
+  type ReviewCheck,
+  type ReviewCheckId,
+} from "./registration-review-model";
 
 import { NotePrompt } from "../commerce/kit";
 import { notify } from "@/components/platform/notify";
@@ -42,7 +54,6 @@ import {
   runBulk,
   runWithToast,
   useResource,
-  type BulkAction,
   type ResourceColumn,
 } from "../crud";
 import {
@@ -110,6 +121,7 @@ function useColumns(): readonly ResourceColumn<RegistrationView>[] {
         id: "programme",
         header: t("console.enrollment.registrations.programme"),
         sortable: true,
+        group: (r) => programmeName(r.sportKey),
         card: "subtitle",
         value: (r) => `${programmeName(r.sportKey)} ${r.preferredTeamName ?? ""}`,
         cell: (r) => (
@@ -143,6 +155,7 @@ function useColumns(): readonly ResourceColumn<RegistrationView>[] {
         id: "channel",
         header: t("console.enrollment.registrations.from"),
         sortable: true,
+        group: (r) => labels.registrationChannel(r.channel),
         value: (r) => labels.registrationChannel(r.channel),
       },
       {
@@ -160,6 +173,7 @@ function useColumns(): readonly ResourceColumn<RegistrationView>[] {
         header: t("console.enrollment.registrations.status"),
         sortable: true,
         card: "status",
+        group: (r) => labels.registrationStatus(r.status),
         value: (r) => labels.registrationStatus(r.status),
         cell: (r) => (
           <span className="inline-flex items-center gap-1.5">
@@ -194,17 +208,32 @@ export function RegistrationsView() {
   const [declining, setDeclining] = useState<readonly RegistrationView[] | null>(null);
   const decidable = (r: RegistrationView) =>
     r.can.review && ["submitted", "in_review", "waitlisted"].includes(r.status);
-  const bulkActions: readonly BulkAction<RegistrationView>[] = [
+  // The action system (R1-11): declared once, placed in the row menu and the bulk bar. Accepting
+  // stays in the review drawer (it needs a placement per child), which the first action opens.
+  const runner = useActionRunner();
+  const actionDefs: ActionDef<RegistrationView>[] = [
+    {
+      id: "open",
+      label: t("console.enrollment.registrations.openReview"),
+      icon: <Eye aria-hidden className="size-4" />,
+      needs: "one",
+      cost: "free",
+      spots: ["row"],
+      run: ([r]) => void navigate(r!.id),
+    },
     {
       id: "review",
       label: t("console.enrollment.registrations.markInReview"),
+      needs: "many",
+      cost: "reversible",
+      appliesTo: (r) => r.can.review && r.status === "submitted",
       confirm: (picked) =>
         bulkConfirm(
           t,
           t("console.enrollment.registrations.markInReview"),
           picked.filter((r) => r.can.review && r.status === "submitted").length,
         ),
-      onAction: (picked) =>
+      run: (picked) =>
         runBulk(
           t,
           picked,
@@ -215,14 +244,21 @@ export function RegistrationsView() {
     {
       id: "decline",
       label: t("console.enrollment.registrations.decline"),
+      needs: "many",
+      // The families see the reason: asked in place, and the reason dialog collects it.
+      cost: "people",
       tone: "danger",
-      onAction: (picked) => {
+      collects: true,
+      appliesTo: decidable,
+      audience: (picked) => picked.filter(decidable).length,
+      run: (picked) => {
         const eligible = picked.filter(decidable);
         if (eligible.length === 0) notify.warning(t("console.bulk.result.none"));
         else setDeclining(eligible);
       },
     },
   ];
+  useDeclareActions(t("console.actions.pageHeading"), actionDefs, runner);
   const open = (rows.rows ?? []).filter(
     (r) => r.status === "submitted" || r.status === "in_review",
   ).length;
@@ -271,6 +307,7 @@ export function RegistrationsView() {
         rows={rows.rows}
       />
       <ResourceTable
+        actions={{ defs: actionDefs, runner }}
         ariaLabel={t("console.enrollment.registrations.title")}
         columns={columns}
         csvFilename="registrations"
@@ -308,11 +345,19 @@ export function RegistrationsView() {
         ]}
         getRowId={(r) => r.id}
         initialSort={{ column: "submitted", direction: "descending" }}
-        bulkActions={bulkActions}
         resource={rows}
         searchPlaceholder={t("console.enrollment.registrations.searchPlaceholder")}
+        totals={(picked) => [
+          {
+            id: "toReview",
+            label: t("console.enrollment.registrations.kpi.toReview"),
+            value: picked.filter((x) => x.status === "submitted" || x.status === "in_review")
+              .length,
+          },
+        ]}
         onView={(r) => void navigate(r.id)}
       />
+      {runner.host}
       <NotePrompt
         required
         confirmLabel={t("console.enrollment.registrations.declineRegistration")}
@@ -343,7 +388,11 @@ export function RegistrationDetailRoute() {
   const { id } = useParams();
   const { t } = useI18n();
   return (
-    <RouteDrawer ariaLabel={t("console.enrollment.registrations.registration")} size="lg">
+    <RouteDrawer
+      kind="registration"
+      ariaLabel={t("console.enrollment.registrations.registration")}
+      size="lg"
+    >
       <RegistrationReview id={id as RegistrationId} />
     </RouteDrawer>
   );
@@ -353,7 +402,7 @@ function PlacementRow({ p, preferred }: { p: PlacementOption; preferred: boolean
   const { t } = useI18n();
   return (
     <Radio
-      className="w-full rounded-md border border-separator data-[selected=true]:border-accent"
+      className="w-full rounded-control border border-separator data-[selected=true]:border-accent"
       value={p.teamId}
     >
       <Radio.Content className="w-full items-start p-3">
@@ -446,19 +495,156 @@ function RegistrationAnswers({ form }: { form: NonNullable<RegistrationView["for
         version: form.version,
       })}
     >
-      {version.isError ? (
-        <ErrorNote error={version.error} onRetry={() => void version.refetch()} />
-      ) : !doc ? (
-        <RowsSkeleton rows={2} />
-      ) : (
-        <DrawerFacts
-          items={describeSubmission(doc, form.answers, { locales }).map((a) => ({
-            label: a.label,
-            value: show(a.value),
-            wide: true,
-          }))}
-        />
-      )}
+      <PageState
+        error={version.error}
+        isPending={!doc}
+        onRetry={() => void version.refetch()}
+        rows={2}
+      >
+        {doc ? (
+          <DrawerFacts
+            items={describeSubmission(doc, form.answers, { locales }).map((a) => ({
+              label: a.label,
+              value: show(a.value),
+              wide: true,
+            }))}
+          />
+        ) : null}
+      </PageState>
+    </DrawerSection>
+  );
+}
+
+const CHECK_LABEL = {
+  duplicate: "console.enrollment.registrations.check.duplicate",
+  age: "console.enrollment.registrations.check.age",
+  place: "console.enrollment.registrations.check.place",
+  plan: "console.enrollment.registrations.check.plan",
+  medical: "console.enrollment.registrations.check.medical",
+  account: "console.enrollment.registrations.check.account",
+} as const satisfies Record<ReviewCheckId, string>;
+
+const CHECK_NOTE = {
+  duplicate: {
+    ok: "console.enrollment.registrations.check.duplicate.ok",
+    review: "console.enrollment.registrations.check.duplicate.review",
+    blocked: "console.enrollment.registrations.check.duplicate.review",
+  },
+  age: {
+    ok: "console.enrollment.registrations.check.age.ok",
+    review: "console.enrollment.registrations.check.age.review",
+    blocked: "console.enrollment.registrations.check.age.blocked",
+  },
+  place: {
+    ok: "console.enrollment.registrations.check.place.ok",
+    review: "console.enrollment.registrations.check.place.review",
+    blocked: "console.enrollment.registrations.check.place.review",
+  },
+  plan: {
+    ok: "console.enrollment.registrations.check.plan.ok",
+    review: "console.enrollment.registrations.check.plan.review",
+    blocked: "console.enrollment.registrations.check.plan.review",
+  },
+  medical: {
+    ok: "console.enrollment.registrations.check.medical.ok",
+    review: "console.enrollment.registrations.check.medical.review",
+    blocked: "console.enrollment.registrations.check.medical.review",
+  },
+  account: {
+    ok: "console.enrollment.registrations.check.account.ok",
+    review: "console.enrollment.registrations.check.account.review",
+    blocked: "console.enrollment.registrations.check.account.review",
+  },
+} as const;
+
+/** What the reviewer looks at before deciding: one line each, a word and an icon, never colour alone. */
+function ReviewChecks({ checks }: { checks: readonly ReviewCheck[] }) {
+  const { t } = useI18n();
+  const sum = reviewSummary(checks);
+  return (
+    <DrawerSection title={t("console.enrollment.registrations.checks")}>
+      <p className="type-small text-muted" role="status">
+        {sum.blocked
+          ? t("console.enrollment.registrations.checksBlocked", { count: sum.blocked })
+          : sum.review
+            ? t("console.enrollment.registrations.checksReview", { count: sum.review })
+            : t("console.enrollment.registrations.checksClear")}
+      </p>
+      <ul className="divide-y divide-separator rounded-surface border border-separator">
+        {checks.map((c) => (
+          <li key={c.id} className="flex items-start justify-between gap-3 px-3 py-2">
+            <span className="min-w-0">
+              <span className="type-small block font-medium">{t(CHECK_LABEL[c.id])}</span>
+              <span className="type-small block text-muted">{t(CHECK_NOTE[c.id][c.status])}</span>
+            </span>
+            {c.status === "ok" ? (
+              <EligibilityChip status="eligible" />
+            ) : (
+              <AttentionChip status={c.status === "blocked" ? "blocked" : "review"} />
+            )}
+          </li>
+        ))}
+      </ul>
+    </DrawerSection>
+  );
+}
+
+function DocumentRow({ d }: { d: QueueDocument }) {
+  const { t } = useI18n();
+  const scan = useFileScan(d.file?.id);
+  const help = d.file ? fileScanHelpKey(scan.state) : null;
+  return (
+    <li className="space-y-1 px-3 py-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="type-small font-medium">{d.label ?? d.typeLabel}</span>
+        <span className="inline-flex flex-wrap items-center gap-1.5">
+          <ReviewPill state={d.state} />
+          {d.file ? (
+            <FileScanChip state={scan.state} />
+          ) : (
+            <span className="type-small text-muted">
+              {t("console.enrollment.registrations.docNoFile")}
+            </span>
+          )}
+        </span>
+      </div>
+      {help ? <p className="type-small text-muted">{t(help)}</p> : null}
+    </li>
+  );
+}
+
+/**
+ * The athlete's documents, once the request has become an athlete. The documents service decides
+ * who reads them; a person without the right sees nothing here. A request that is not yet an
+ * athlete has no documents to show (the server holds none for it).
+ */
+function RegistrationDocuments({ athleteId }: { athleteId: string }) {
+  const { t } = useI18n();
+  const can = useCareCan("documents.manage");
+  const queue = useDocumentQueue({ athleteId: athleteId as never }, can);
+  if (!can) return null;
+  return (
+    <DrawerSection title={t("console.enrollment.registrations.documents")}>
+      <PageState
+        error={queue.error}
+        isPending={!queue.data}
+        onRetry={() => void queue.refetch()}
+        rows={2}
+      >
+        {queue.data ? (
+          queue.data.rows.length === 0 ? (
+            <p className="type-small text-muted">
+              {t("console.enrollment.registrations.docsNone")}
+            </p>
+          ) : (
+            <ul className="divide-y divide-separator rounded-surface border border-separator">
+              {queue.data.rows.map((d) => (
+                <DocumentRow key={d.id} d={d} />
+              ))}
+            </ul>
+          )
+        ) : null}
+      </PageState>
     </DrawerSection>
   );
 }
@@ -492,6 +678,11 @@ function RegistrationReview({ id }: { id: RegistrationId }) {
     placements.find((p) => p.teamId === (teamId ?? r.preferredTeamId ?? placements[0]?.teamId)) ??
     null;
   const reviewable = r.can.review;
+  const checks = reviewChecks(
+    { registration: r, placements, duplicateOf },
+    chosen?.teamId ?? null,
+    override,
+  );
 
   const act = (decision: RegistrationDecision, reason?: string) =>
     runWithToast(
@@ -669,10 +860,12 @@ function RegistrationReview({ id }: { id: RegistrationId }) {
             ]}
           />
         </DrawerSection>
+        {reviewable ? <ReviewChecks checks={checks} /> : null}
         {r.form ? <RegistrationAnswers form={r.form} /> : null}
         {/* Trial-day video (video.trialDay): the trialist's clips and stats when this request
             came from a trial; hidden for anyone the server doesn't answer. */}
         <TrialistVideoSection registrationId={r.id} />
+        {r.result?.athleteId ? <RegistrationDocuments athleteId={r.result.athleteId} /> : null}
         {r.status === "declined" && r.declineReason ? (
           <DrawerSection title={t("console.enrollment.registrations.declinedSection")}>
             <p className="type-small">{r.declineReason}</p>

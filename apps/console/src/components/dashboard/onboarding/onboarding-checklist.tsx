@@ -20,6 +20,7 @@ import { useI18n } from "@/lib/i18n";
 import { useStepCopy } from "../setup/step-copy";
 
 import { ImportYourData } from "./import-your-data";
+import { FillMeter } from "@/components/platform/fill-meter";
 
 /*
  * "Get your academy set up" — the first-run checklist on the owner's dashboard. Shown for a
@@ -110,12 +111,12 @@ function Checklist({
           </Button>
         </div>
 
-        <div aria-hidden className="h-1.5 overflow-hidden rounded-full bg-surface-secondary">
-          <div
-            className="h-full rounded-full bg-accent transition-[width]"
-            style={{ width: `${(doneCount / total) * 100}%` }}
-          />
-        </div>
+        <FillMeter
+          label={t("console.onboarding.title")}
+          max={total}
+          value={doneCount}
+          valueText={t("console.onboarding.progress", { done: doneCount, total })}
+        />
 
         <ul className="divide-y divide-separator">
           {steps.map((step) => {
@@ -157,7 +158,7 @@ function Checklist({
         </ul>
 
         {/* One entry for every import (S2): they are otherwise behind each list's own button. */}
-        <ImportYourData className="rounded-lg bg-surface-secondary p-3" />
+        <ImportYourData className="rounded-surface bg-surface-secondary p-3" />
 
         {limits ? (
           <p className="type-small text-muted">
@@ -203,7 +204,7 @@ function Row({
   return (
     <li>
       <Link
-        className="group flex items-center gap-3 rounded-md py-3 outline-none focus-visible:ring-2 focus-visible:ring-focus"
+        className="group flex items-center gap-3 rounded-control py-3 outline-none focus-visible:ring-2 focus-visible:ring-focus"
         to={to}
       >
         {done ? (

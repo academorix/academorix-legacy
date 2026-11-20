@@ -18,32 +18,30 @@ import { useTenant } from "@academorix/tenancy";
 import {
   AccountDrawer,
   type AccountView,
+  CommandCenter,
+  isTypingTarget,
+  LogoHandover,
   OPEN_ACCOUNT_EVENT,
   OPEN_PALETTE_EVENT,
   OPEN_PREFERENCES_EVENT,
   OPEN_SHORTCUTS_EVENT,
-  isTypingTarget,
+  rememberRecent,
   resolveSidebarShown,
-  SHORTCUTS,
-  ShortcutKbd,
-  singleKeyShortcutsOn,
-  LogoHandover,
-  StoryProvider,
+  RouteBoundary,
   type ShortcutBinding,
-  WhatsNewHost,
+  ShortcutKbd,
+  SHORTCUTS,
+  ShortcutsSheet,
   type SidebarMode,
+  singleKeyShortcutsOn,
+  StoryProvider,
   usePageCommandGroups,
   usePreferences,
   useShortcuts,
+  WhatsNewHost,
 } from "@/components/platform";
 import { BrandLogo } from "@/components/appearance/brand-logo";
 import { PoweredBy } from "@/components/appearance/powered-by";
-import {
-  CommandCenter,
-  RouteBoundary,
-  ShortcutsSheet,
-  rememberRecent,
-} from "@/components/platform";
 import { useSupportChat } from "@/lib/support-chat";
 import { AcademyNotice } from "@/components/help/academy-notice";
 import { HelpButton } from "@/components/help/help-panel";
@@ -117,13 +115,10 @@ function AcademyHeader({ compact = false }: { compact?: boolean }) {
       <button
         ref={self}
         aria-haspopup="dialog"
-        aria-label={t("console.shell.switchAcademy", {
-          academy: academy?.name ?? t("common.academy"),
-        })}
         className={
           compact
-            ? "flex size-11 shrink-0 items-center justify-center rounded-md hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus sm:size-9"
-            : "flex min-w-0 items-center gap-3 rounded-lg border border-separator bg-surface px-2.5 py-2 text-start hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus"
+            ? "flex size-11 shrink-0 items-center justify-center rounded-control hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus sm:size-9"
+            : "flex min-w-0 items-center gap-3 rounded-control border border-separator bg-surface px-2.5 py-2 text-start hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus"
         }
         type="button"
         onClick={() => setOpen(true)}
@@ -134,11 +129,11 @@ function AcademyHeader({ compact = false }: { compact?: boolean }) {
             size={compact ? 28 : 40}
           />
         ) : (
-          <Skeleton className={compact ? "size-7 rounded-md" : "size-10 rounded-md"} />
+          <Skeleton className={compact ? "size-7" : "size-10 "} />
         )}
         <span className={compact ? "sr-only" : "min-w-0 flex-1"}>
           {!academy ? (
-            <Skeleton className="h-4 w-32 rounded-sm" />
+            <Skeleton className="h-4 w-32" />
           ) : (
             <span className="bidi-name block truncate type-body font-semibold" dir="auto">
               {academy.name}
@@ -147,6 +142,8 @@ function AcademyHeader({ compact = false }: { compact?: boolean }) {
           <span className="type-small block truncate text-muted">
             {season ? season.name : ctx.isPending ? " " : t("console.shell.noActiveSeason")}
           </span>
+          {/* The name comes from the visible words (label-in-name); this adds what the button does. */}
+          <span className="sr-only">{t("console.shell.switchAcademyHint")}</span>
         </span>
         {compact ? null : (
           <ChevronsExpandVertical aria-hidden className="size-4 shrink-0 text-muted" />
@@ -158,7 +155,6 @@ function AcademyHeader({ compact = false }: { compact?: boolean }) {
 }
 
 function NavPanel({ rail = false }: { rail?: boolean }) {
-  const t = useT();
   return (
     <>
       <Sidebar.Header>
@@ -386,15 +382,19 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
     if (navId) rememberRecent(userId, navId);
   }, [userId, navId]);
   const { t, dir } = useI18n();
-  // Support chat for staff (spec 046; Chatwoot or Intercom by `support.chat.provider`, default
+  // Support chat for staff (spec 046; Chatwoot when `support.chat.provider` says so, default
   // none): loads / shuts down by route, session and impersonation.
   const chat = useSupportChat();
 
-  // Close the nav sheet once a destination is chosen.
-  useEffect(() => setSheetOpen(false), [pathname]);
-  useEffect(() => {
-    if (wide) setSheetOpen(false);
-  }, [wide]);
+  // Close the nav sheet once a destination is chosen, or when the window grows wide (adjusted
+  // while rendering, not in an effect).
+  const [seenPath, setSeenPath] = useState(pathname);
+  const [seenWide, setSeenWide] = useState(wide);
+  if (seenPath !== pathname || seenWide !== wide) {
+    setSeenPath(pathname);
+    setSeenWide(wide);
+    if (seenPath !== pathname || wide) setSheetOpen(false);
+  }
 
   const assistant = useAssistant();
   const toggleAssistant = assistant.toggle;
@@ -438,7 +438,6 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
   // Rebuilt each render on purpose: useShortcuts reads the latest list through a ref.
   const own: [keyof typeof SHORTCUTS, () => void][] = [
     ["palette", () => setPaletteOpen((o) => !o)],
-    ["search", () => setPaletteOpen(true)],
     ["quickSearch", () => setPaletteOpen(true)],
     ["assistant", toggleAssistant],
     ["assistantAlt", toggleAssistant],
@@ -559,7 +558,8 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
                     ) : null}
                     <GuideAnchor guideId="header.search">
                       <Button
-                        aria-label={t("console.shell.jumpLabel")}
+                        // Icon-only: a label; with its words showing, the words are its name.
+                        aria-label={lg ? undefined : t("console.shell.jumpLabel")}
                         className={
                           lg ? "min-w-56 justify-start text-muted" : "size-11 shrink-0 sm:size-9"
                         }

@@ -315,7 +315,7 @@ function ModerationBody({ target, onClose }: { target: ModerateTarget; onClose: 
           {post ? (
             <PostCard readOnly post={post} />
           ) : item || target.fallback ? (
-            <div className="space-y-2 rounded-lg border border-separator bg-surface p-4">
+            <div className="space-y-2 rounded-surface border border-separator bg-surface p-4">
               {(author ?? target.fallback) ? (
                 <p className="font-medium">
                   <bdi>{author?.name ?? target.fallback?.authorName}</bdi>
@@ -333,7 +333,7 @@ function ModerationBody({ target, onClose }: { target: ModerateTarget; onClose: 
           <DrawerSection title={t("console.community.moderation.reportsTitle")}>
             <ul className="space-y-2">
               {item.reports.map((r) => (
-                <li key={r.reason} className="rounded-md border border-separator p-3">
+                <li key={r.reason} className="rounded-surface border border-separator p-3">
                   <p className="font-medium">
                     {t.dynamic(`console.community.reason.${r.reason}`, r.reason)}
                     <span className="text-muted tabular-nums"> · {r.count}</span>

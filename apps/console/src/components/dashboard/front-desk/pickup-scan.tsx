@@ -41,6 +41,7 @@ export function CameraScan<T>({
         video.current.srcObject = stream;
         await video.current.play();
         const detector = new Ctor({ formats: ["qr_code"] });
+        // oxlint-disable-next-line eslint/no-unmodified-loop-condition -- `stop` is set by the effect's cleanup while the loop awaits
         while (!stop) {
           const hits = await detector.detect(video.current).catch(() => []);
           const value = hits.map((h) => parse(h.rawValue)).find((v) => v !== null);
@@ -82,7 +83,7 @@ export function CameraScan<T>({
             muted
             playsInline
             aria-label={t("console.rest.reception.scanA11y")}
-            className="aspect-video w-full rounded-lg bg-black object-cover"
+            className="aspect-video w-full rounded-surface bg-black object-cover"
           />
           {hint ? (
             <p className="type-small text-muted" role="status">

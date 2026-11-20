@@ -105,7 +105,7 @@ export function Notice({
         spec.surface,
         banner
           ? `border-b px-4 py-2 sm:px-6 ${spec.border}`
-          : `rounded-lg border p-3 ${spec.border}`,
+          : `rounded-surface border p-3 ${spec.border}`,
         className ?? "",
       ].join(" ")}
       data-kind={kind}

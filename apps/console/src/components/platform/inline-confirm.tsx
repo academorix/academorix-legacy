@@ -115,7 +115,7 @@ function InlineConfirmPanel({
         aria-describedby={body ? bodyId : undefined}
         aria-labelledby={titleId}
         aria-modal="true"
-        className="flex w-full max-w-sm flex-col gap-3 rounded-lg border border-separator bg-overlay p-4 shadow-overlay"
+        className="flex w-full max-w-sm flex-col gap-3 rounded-surface border border-separator bg-overlay p-4 shadow-overlay"
         role="alertdialog"
       >
         <h2 className="type-h3" id={titleId}>

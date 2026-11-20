@@ -131,6 +131,17 @@ function CampaignDetailView({ campaign: c }: { campaign: CampaignDetail }) {
           })
         : t("marketing.campaign.approvalPending", { requester: c.requestedByName ?? "—" }),
     });
+  if (c.abTest)
+    facts.push({
+      label: t("marketing.campaign.abTest"),
+      value: t(c.abTest.winner ? "marketing.campaign.abWinner" : "marketing.campaign.abPending", {
+        metric: t(`marketing.ab.metricName.${c.abTest.metric}`),
+        percent: c.abTest.testPercent,
+        hours: c.abTest.waitHours,
+        winner: (c.abTest.winner ?? "").toUpperCase(),
+        time: c.abTest.decideAt ? when(c.abTest.decideAt) : "—",
+      }),
+    });
   if (c.cancelledAt)
     facts.push({ label: t("marketing.state.cancelled"), value: when(c.cancelledAt) });
 
@@ -202,7 +213,7 @@ function CampaignDetailView({ campaign: c }: { campaign: CampaignDetail }) {
         <Panel title={t("marketing.campaign.details")}>
           <dl className="grid gap-3 sm:grid-cols-2">
             {facts.map((f) => (
-              <div key={f.label} className="rounded-md bg-surface-secondary p-3">
+              <div key={f.label} className="rounded-surface bg-surface-secondary p-3">
                 <dt className="type-label text-muted">{f.label}</dt>
                 <dd className="mt-1 type-small font-medium [overflow-wrap:anywhere]">{f.value}</dd>
               </div>

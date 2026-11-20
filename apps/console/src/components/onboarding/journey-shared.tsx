@@ -35,7 +35,7 @@ export function RadioCard({
 }) {
   return (
     <Radio
-      className="mt-0! w-full rounded-lg border border-separator data-[selected=true]:border-mark data-[selected=true]:bg-accent-soft/40"
+      className="mt-0! w-full rounded-control border border-separator data-[selected=true]:border-mark data-[selected=true]:bg-accent-soft/40"
       value={value}
     >
       <Radio.Content className="w-full items-start gap-3 p-4">

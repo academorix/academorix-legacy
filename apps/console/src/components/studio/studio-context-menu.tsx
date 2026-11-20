@@ -40,7 +40,6 @@ export function StudioContextMenu({
   onAction,
   onClose,
 }: StudioContextMenuProps) {
-  const t = useT();
   const ref = useRef<HTMLDivElement>(null);
   const [position, setPosition] = useState({ left: x, top: y });
   const [focusIndex, setFocusIndex] = useState(() => {
@@ -73,18 +72,16 @@ export function StudioContextMenu({
     setPosition({ left, top });
   }, [x, y]);
 
-  // Restore focus on close. Captured during render of the first mount, before any effect
-  // moves focus into the menu.
-  const lastFocusedRef = useRef<HTMLElement | null>(null);
-  if (lastFocusedRef.current === null && typeof document !== "undefined") {
-    lastFocusedRef.current = document.activeElement as HTMLElement | null;
-  }
+  // Restore focus on close. Captured once, in the first render's state initialiser, before any
+  // effect moves focus into the menu (never a ref written while rendering).
+  const [lastFocused] = useState(() =>
+    typeof document === "undefined" ? null : (document.activeElement as HTMLElement | null),
+  );
   useEffect(() => {
     return () => {
-      const el = lastFocusedRef.current;
-      if (el && el.isConnected) el.focus();
+      if (lastFocused && lastFocused.isConnected) lastFocused.focus();
     };
-  }, []);
+  }, [lastFocused]);
 
   // Focus management: on open, focus the first enabled item.
   useEffect(() => {
@@ -196,7 +193,7 @@ export function StudioContextMenu({
       aria-label={label}
       data-testid="studio-context-menu"
       tabIndex={-1}
-      className="fixed z-50 min-w-[180px] rounded-lg border border-border bg-overlay shadow-overlay motion-overlay"
+      className="fixed z-50 min-w-[180px] rounded-surface border border-border bg-overlay shadow-overlay motion-overlay"
       style={{
         // rtl-physical: viewport coordinates are physical, not layout-directional
         left: position.left,

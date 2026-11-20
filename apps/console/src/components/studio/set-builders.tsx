@@ -38,6 +38,9 @@ import { Button, Card } from "@heroui/react";
 import { useState } from "react";
 
 import { MetricKpi } from "@/components/dashboard/analytics/metric-kpi";
+import { clsx } from "clsx";
+import { DRAG_HANDLE_DRAGGING, DRAG_HANDLE_STATES } from "@/components/platform/drag-handle";
+import { FillMeter } from "@/components/platform/fill-meter";
 import { useT } from "@/lib/i18n";
 
 import { NumberInput, SelectInput, TextInput } from "./studio-kit";
@@ -251,12 +254,16 @@ export function SwimSetBuilder({
             {SWIM_ZONES.filter((z) => totals.byZone[z] > 0).map((z) => (
               <li key={z} className="flex items-center gap-2 type-caption">
                 <span className="w-10 font-semibold">{z}</span>
-                <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-secondary">
-                  <span
-                    className="block h-full rounded-full bg-accent"
-                    style={{ width: `${(totals.byZone[z] / Math.max(1, totals.distance)) * 100}%` }}
-                  />
-                </span>
+                <FillMeter
+                  className="flex-1"
+                  label={t("console.studio.sets.zoneShare", { zone: z })}
+                  max={totals.distance}
+                  value={totals.byZone[z]}
+                  valueText={t("console.studio.sets.zoneShareValue", {
+                    metres: totals.byZone[z],
+                    total: totals.distance,
+                  })}
+                />
                 <span className="w-14 text-end tabular-nums">{totals.byZone[z]} m</span>
               </li>
             ))}
@@ -373,7 +380,10 @@ function SortableStep({
   return (
     <li
       ref={setNodeRef}
-      className="flex flex-wrap items-end gap-2 rounded-lg border border-border bg-surface p-2"
+      className={clsx(
+        "flex flex-wrap items-end gap-2 rounded-surface border border-border bg-surface p-2",
+        isDragging && "relative z-10 shadow-overlay",
+      )}
       style={{
         transform: CSS.Transform.toString(transform),
         transition,
@@ -383,7 +393,11 @@ function SortableStep({
       {!readOnly ? (
         <button
           aria-label={t("console.studio.sets.reorderStep", { n: index + 1 })}
-          className="cursor-grab self-center p-1 text-muted"
+          className={clsx(
+            "self-center p-1",
+            DRAG_HANDLE_STATES,
+            isDragging && DRAG_HANDLE_DRAGGING,
+          )}
           type="button"
           {...attributes}
           {...listeners}

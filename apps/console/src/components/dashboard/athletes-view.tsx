@@ -8,9 +8,12 @@ import {
   useBulkUpdateAthletes,
   useStartThread,
   useLoadRecordRefs,
+  useUpdateAthlete,
 } from "@academorix/api/react";
 import {
   ATHLETE_STATUS_ACTIONS,
+  type AthleteStatus,
+  type Athlete,
   formatMoney,
   fullName,
   sport,
@@ -22,18 +25,30 @@ import {
   ArrowUpFromLine,
   ChevronLeft,
   ChevronRight,
-  Ellipsis,
   Envelope,
+  Eye,
   Funnel,
   PersonPlus,
 } from "@gravity-ui/icons";
-import { Button, Card, Checkbox, Dropdown, Label } from "@heroui/react";
+import { Button, Card, Checkbox } from "@heroui/react";
+import {
+  ActionButton,
+  ActionMenu,
+  placeActions,
+  toBulkActions,
+  toRowActions,
+  useActionRunner,
+  useDeclareActions,
+  type ActionDef,
+} from "@/components/platform/actions";
+import { SHORTCUTS } from "@/components/platform/command-center/shortcuts";
+import { useShellV2 } from "@/components/platform/page-info/shell-v2";
 import { notify } from "@/components/platform/notify";
 import { DisplayId } from "@/components/platform/records/display-id";
 import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
 import { EmptyState } from "@heroui-pro/react/empty-state";
 import { clsx } from "clsx";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 
 import {
@@ -61,17 +76,37 @@ import { useT } from "@/lib/i18n";
 
 import { KpiStrip, MetricKpi } from "./analytics";
 import {
+  BoardView,
   BulkActionBar,
+  CalendarView,
   downloadCsv,
+  EditableCell,
+  GroupHeading,
+  GroupMenu,
+  groupRows,
+  LayoutControl,
+  orderRowActions,
+  readLayoutPref,
+  readListAddress,
+  resolveLayout,
   ResourcePageHeader,
+  ROW_QUICK_REVEAL,
+  RowQuick,
   SavedViewsMenu,
   toCsv,
   useIsDesktopTable,
+  useListAddress,
+  useListKeys,
+  ViewTabs,
   withDisplayIdColumn,
-  type BulkAction,
+  writeLayoutPref,
+  splitName,
+  sanitizeLayoutPref,
+  type InPlaceEdit,
+  type ListLayout,
+  type ListLayouts,
   type ResourceColumn,
   FilterBar,
-  ShortcutButton,
 } from "./crud";
 import {
   deleteView,
@@ -84,6 +119,7 @@ import {
 import { OverlaySheet, ResourceDrawer, usePublishListOrder } from "./drawer";
 import { ALL, FilterSelect, SearchFilter, useDebounced } from "./filters";
 import { formatDate, percent } from "./format";
+import { moneyTotals } from "./labels";
 import { SportTag } from "./programme";
 import { SpotIllustration } from "./spot-illustration";
 import { RoleAvatar } from "./role-avatar";
@@ -100,6 +136,17 @@ import { useAllOfLevel } from "@academorix/tenancy";
  */
 
 const PAGE_SIZE = 25;
+/** The layouts Athletes declares (R1-34): a board by status and a calendar by the day they joined. */
+const OFFERED_LAYOUTS: readonly ListLayout[] = ["table", "cards", "board", "calendar"];
+const savedLayout = (): ListLayout =>
+  sanitizeLayoutPref(readLayoutPref("athletes"), OFFERED_LAYOUTS) ?? "table";
+const BOARD_STATUSES: readonly AthleteStatus[] = ["active", "suspended", "archived"];
+/** The status action that lands an athlete in each board column. */
+const ACTION_INTO: Record<AthleteStatus, AthleteStatusAction> = {
+  active: "reactivate",
+  suspended: "suspend",
+  archived: "archive",
+};
 /** `bulkUpdateAthletes` takes at most this many ids per call. */
 const BULK_MAX = 200;
 
@@ -216,6 +263,7 @@ const makeColumns = (t: T): readonly ResourceColumn<AdminAthleteRow>[] => [
   {
     id: "sport",
     header: t("console.athletes.list.sport"),
+    group: (r) => (r.sports[0] ? sport(r.sports[0]).name : ""),
     value: (r) => r.sports.map((k) => sport(k).name).join("; "),
     cell: (r) =>
       r.sports.length ? (
@@ -231,6 +279,7 @@ const makeColumns = (t: T): readonly ResourceColumn<AdminAthleteRow>[] => [
   {
     id: "team",
     header: t("console.athletes.register.team"),
+    group: (r) => r.teams[0]?.name ?? "",
     value: (r) => r.teams.map((x) => x.name).join("; "),
     cell: (r) =>
       r.teams.length ? (
@@ -242,12 +291,14 @@ const makeColumns = (t: T): readonly ResourceColumn<AdminAthleteRow>[] => [
   {
     id: "status",
     header: t("console.athletes.field.status"),
+    group: (r) => t(ATHLETE_STATUS[r.athlete.status].label),
     value: (r) => t(ATHLETE_STATUS[r.athlete.status].label),
     cell: (r) => <AthleteStatusChip status={r.athlete.status} />,
   },
   {
     id: "eligibility",
     header: t("console.athletes.field.eligibility"),
+    group: (r) => t(eligibilityLabel(r.eligibility)),
     value: (r) => [t(eligibilityLabel(r.eligibility)), docNote(t, r)].filter(Boolean).join(" — "),
     cell: (r) => (
       <span className="flex flex-col items-start gap-1">
@@ -307,7 +358,42 @@ const makeColumns = (t: T): readonly ResourceColumn<AdminAthleteRow>[] => [
 export function AthletesView() {
   const t = useT();
   const allOf = useAllOfLevel();
-  const COLUMNS = useMemo(() => makeColumns(t), [t]);
+  // In-place edit (R1-34): the name, through the profile's own update (it carries the version, so
+  // a colleague's change is never overwritten). Reversible: Undo puts the old name back.
+  const updateAthlete = useUpdateAthlete();
+  const canEditInPlace = useAllowed("athletes", "edit");
+  const updateMutate = updateAthlete.mutateAsync;
+  const nameEdit = useMemo<InPlaceEdit<AdminAthleteRow>>(
+    () => ({
+      cost: "reversible",
+      maxLength: 120,
+      value: (r) => fullName(r.athlete),
+      label: (r) => t("console.lists.r134.athleteNameOf", { name: fullName(r.athlete) }),
+      validate: (v) => (v.trim() ? null : t("console.lists.r134.nameRequired")),
+      done: (v) => t("console.lists.r134.nameChanged", { name: v }),
+      save: (r, v) => {
+        const n = splitName(v, r.athlete);
+        if (!n) return Promise.reject(new Error(t("console.lists.r134.nameRequired")));
+        return updateMutate({
+          athleteId: r.athlete.id as Id<"athlete">,
+          patch: { firstName: n.firstName, lastName: n.lastName },
+          expectedVersion: r.athlete.version,
+        });
+      },
+      undo: (r, _previous, saved) =>
+        updateMutate({
+          athleteId: r.athlete.id as Id<"athlete">,
+          patch: { firstName: r.athlete.firstName, lastName: r.athlete.lastName },
+          expectedVersion: (saved as Athlete).version,
+        }),
+    }),
+    [t, updateMutate],
+  );
+  const COLUMNS = useMemo(
+    () =>
+      makeColumns(t).map((c) => (c.id === "name" && canEditInPlace ? { ...c, edit: nameEdit } : c)),
+    [t, canEditInPlace, nameEdit],
+  );
   const loadRefs = useLoadRecordRefs();
   // CSV exports carry each athlete's display id (the import reads it back).
   const exportCsv = async (name: string, list: readonly AdminAthleteRow[]) => {
@@ -333,8 +419,35 @@ export function AthletesView() {
   const canStatus = useAllowed("athletes", "status");
 
   // --- filters, search, views ---------------------------------------------------------
-  const [filters, setFilters] = useState<AthleteFilters>(NO_FILTERS);
-  const [text, setText] = useState("");
+  // The new list anatomy (R1-12) rides with the new shell: tabs for views, chips changed in place,
+  // Table or Cards, grouping, the quick icons, J / K / X / Esc, and the list in the address.
+  const v2 = useShellV2();
+  const filterIds = Object.keys(NO_FILTERS);
+  const firstTab = BUILT_IN_VIEWS[0]!.id;
+  const [initial] = useState(() => (v2 ? readListAddress(filterIds, savedLayout()) : null));
+  const [filters, setFilters] = useState<AthleteFilters>(() => {
+    if (!initial) return NO_FILTERS;
+    // A link with only `?view=` (no filters beside it) opens that view's own filters.
+    if (Object.keys(initial.filters).length === 0 && initial.view) {
+      const own =
+        BUILT_IN_VIEWS.find((v) => v.id === initial.view)?.filters ??
+        ((readMemory("athletes").views ?? []).find((v) => v.id === initial.view)?.filters as
+          | AthleteFilters
+          | undefined);
+      if (own) return { ...NO_FILTERS, ...own };
+    }
+    return { ...NO_FILTERS, ...initial.filters };
+  });
+  const [text, setText] = useState(initial?.search ?? "");
+  const [tab, setTab] = useState(initial?.view ?? firstTab);
+  const [layout, setLayout] = useState<ListLayout>(
+    resolveLayout(initial?.layout ?? savedLayout(), OFFERED_LAYOUTS),
+  );
+  const chooseLayout = (next: ListLayout) => {
+    setLayout(next);
+    writeLayoutPref("athletes", next);
+  };
+  const [group, setGroup] = useState<string | null>(initial?.group ?? null);
   const q = useDebounced(text.trim(), 250);
 
   // --- personal views from table-memory ------------------------------------------------
@@ -380,7 +493,35 @@ export function AthletesView() {
     [personalViews, t],
   );
   const activeView = allViews.find((v) => sameFilters(v.filters, filters)) ?? null;
+  // The tab the list sits on: the chosen one while the filters still match it, else the view the
+  // filters now equal, else the chosen one with "Changed".
+  const chosen = allViews.find((v) => v.id === tab);
+  const effectiveTab =
+    chosen && sameFilters(chosen.filters, filters)
+      ? chosen.id
+      : (activeView?.id ?? chosen?.id ?? firstTab);
+  const tabBase = allViews.find((v) => v.id === effectiveTab);
+  const tabChanged = v2 && Boolean(tabBase) && !sameFilters(tabBase!.filters, filters);
   const setFilter = (k: keyof AthleteFilters, v: string) => setFilters((f) => ({ ...f, [k]: v }));
+  useListAddress({
+    enabled: v2,
+    fallbackLayout: savedLayout(),
+    filterIds,
+    value: {
+      search: text.trim(),
+      filters: { ...filters },
+      view: effectiveTab === firstTab ? undefined : effectiveTab,
+      layout,
+      group: group ?? undefined,
+    },
+    onChange: (a) => {
+      setFilters({ ...NO_FILTERS, ...a.filters });
+      setText(a.search);
+      setLayout(a.layout);
+      setGroup(a.group ?? null);
+      setTab(a.view ?? firstTab);
+    },
+  });
   const [pickerOpen, setPickerOpen] = useState(false);
 
   const teams = useAdminTeams();
@@ -405,18 +546,19 @@ export function AthletesView() {
   const baseKey = JSON.stringify(base);
   const [cursors, setCursors] = useState<(string | undefined)[]>([undefined]);
   const [pageIndex, setPageIndex] = useState(0);
-  useEffect(() => {
+  // New filters start at the first page (adjusted while rendering, not in an effect).
+  const [pagedKey, setPagedKey] = useState(baseKey);
+  if (pagedKey !== baseKey) {
+    setPagedKey(baseKey);
     setCursors([undefined]);
     setPageIndex(0);
-  }, [baseKey]);
+  }
   const page = useAdminAthletePage({ ...base, cursor: cursors[pageIndex], limit: PAGE_SIZE });
   // A cursor the server no longer recognises (data changed underneath) → start over.
-  useEffect(() => {
-    if (isApiError(page.error, "invalid_argument") && pageIndex > 0) {
-      setCursors([undefined]);
-      setPageIndex(0);
-    }
-  }, [page.error, pageIndex]);
+  if (isApiError(page.error, "invalid_argument") && pageIndex > 0) {
+    setCursors([undefined]);
+    setPageIndex(0);
+  }
   const rows = page.data?.items;
   const total = page.data?.total ?? 0;
 
@@ -441,7 +583,11 @@ export function AthletesView() {
 
   // --- selection (kept across pages) -----------------------------------------------------
   const [selected, setSelected] = useState<Map<string, AdminAthleteRow>>(new Map());
-  useEffect(() => setSelected(new Map()), [baseKey]);
+  const [seenBaseKey, setSeenBaseKey] = useState(baseKey);
+  if (seenBaseKey !== baseKey) {
+    setSeenBaseKey(baseKey);
+    setSelected(new Map());
+  }
   const pageIds = useMemo(() => (rows ?? []).map((r) => r.athlete.id as string), [rows]);
   // The athlete drawer steps through this page of the list, as filtered and sorted (T18).
   usePublishListOrder("athletes", pageIds);
@@ -504,14 +650,6 @@ export function AthletesView() {
     }
   };
 
-  const statusBulk: BulkAction<AdminAthleteRow>[] = canStatus
-    ? (["suspend", "reactivate", "archive"] as const).map((action) => ({
-        id: action,
-        label: t(STATUS_ACTION_LABEL[action]),
-        tone: action === "archive" ? ("danger" as const) : undefined,
-        onAction: (list: readonly AdminAthleteRow[]) => askStatus(action, list),
-      }))
-    : [];
   // One private thread per athlete with their guardians (never one thread across families).
   const startThread = useStartThread();
   const canMessage = useAllowed("messages", "list");
@@ -536,20 +674,6 @@ export function AthletesView() {
       })),
     );
   };
-  const bulkActions: BulkAction<AdminAthleteRow>[] = [
-    ...statusBulk,
-    ...(canMessage
-      ? [
-          {
-            id: "message",
-            label: t("console.athletes.list.messageGuardians"),
-            icon: <Envelope aria-hidden className="size-4" />,
-            onAction: messageGuardians,
-          },
-        ]
-      : []),
-  ];
-
   const exportAll = async () => {
     try {
       const all = await fetchAll(2000);
@@ -565,6 +689,203 @@ export function AthletesView() {
   ).length;
   const [filtersOpen, setFiltersOpen] = useState(false);
   const open = (r: AdminAthleteRow) => void navigate(`${r.athlete.id}${profileTab}`);
+
+  // --- the action system (R1-11): declared once, placed in page, view, row and bulk ---------
+  const runner = useActionRunner();
+  const statusDef = (action: AthleteStatusAction): ActionDef<AdminAthleteRow> => ({
+    id: action,
+    label: t(STATUS_ACTION_LABEL[action]),
+    needs: "many",
+    // Reversible: an archived or suspended athlete is put back by Reactivate.
+    cost: "reversible",
+    spots: ["row", "bulk"],
+    tone: action === "archive" ? "danger" : undefined,
+    allowed: canStatus,
+    appliesTo: (r) => ATHLETE_STATUS_ACTIONS[r.athlete.status].includes(action),
+    // The reason dialog is the confirmation; the runner adds none on top.
+    collects: true,
+    subject: (list) =>
+      list.length === 1
+        ? fullName(list[0]!.athlete)
+        : t("console.athletes.list.athletesCount", { count: list.length }),
+    run: (list) => askStatus(action, list),
+  });
+  const actionDefs: ActionDef<AdminAthleteRow>[] = [
+    {
+      id: "register",
+      label: t("console.athletes.register.title"),
+      needs: "nothing",
+      cost: "free",
+      creates: "athletes",
+      allowed: canCreate,
+      shortcut: SHORTCUTS.pageCreate,
+      run: () => void navigate("new"),
+    },
+    {
+      id: "quick-add",
+      label: t("console.athletes.quickAdd.title"),
+      icon: <PersonPlus aria-hidden className="size-4" />,
+      needs: "nothing",
+      cost: "free",
+      creates: "athletes",
+      allowed: canCreate,
+      run: () => void navigate("quick-add"),
+    },
+    {
+      id: "import",
+      label: t("console.athletes.list.importCsv"),
+      icon: <ArrowUpFromLine aria-hidden className="size-4" />,
+      needs: "nothing",
+      cost: "free",
+      allowed: canImport,
+      shortcut: SHORTCUTS.pageImport,
+      run: () => void navigate("import"),
+    },
+    {
+      id: "export",
+      label: t("console.athletes.list.exportCsv"),
+      icon: <ArrowDownToLine aria-hidden className="size-4" />,
+      needs: "nothing",
+      cost: "free",
+      spots: ["view"],
+      shortcut: SHORTCUTS.pageExport,
+      notNow: () => (total === 0 ? t("console.athletes.list.nothingToExport") : null),
+      run: () => exportAll(),
+    },
+    {
+      id: "open",
+      label: t("console.athletes.list.openProfile"),
+      icon: <Eye aria-hidden className="size-4" />,
+      needs: "one",
+      cost: "free",
+      spots: ["row"],
+      run: ([r]) => open(r!),
+    },
+    statusDef("suspend"),
+    statusDef("reactivate"),
+    statusDef("archive"),
+    {
+      id: "message",
+      label: t("console.athletes.list.messageGuardians"),
+      icon: <Envelope aria-hidden className="size-4" />,
+      needs: "many",
+      // Reaches families: confirmed in place, naming how many people are reached.
+      cost: "people",
+      spots: ["row", "bulk"],
+      allowed: canMessage,
+      collects: true,
+      audience: (list) => list.reduce((n, r) => n + r.guardians.length, 0),
+      notNow: (list) =>
+        list.some((r) => r.guardians.length > 0) ? null : t("console.athletes.list.noGuardiansAny"),
+      run: messageGuardians,
+    },
+  ];
+  useDeclareActions(t("console.actions.pageHeading"), actionDefs, runner);
+  // Board and calendar (R1-34). A card moves only through the list's own status actions (reversible,
+  // each with its reason dialog) run by the action runner; with no right to change status the board
+  // is read-only.
+  const layouts: ListLayouts<AdminAthleteRow> = {
+    board: {
+      groupBy: "status",
+      columns: BOARD_STATUSES.map((s) => ({
+        id: s,
+        label: t(ATHLETE_STATUS[s].label),
+        tone:
+          s === "active"
+            ? ("success" as const)
+            : s === "suspended"
+              ? ("warning" as const)
+              : ("default" as const),
+      })),
+      columnOf: (r) => r.athlete.status,
+      title: (r) => (
+        <span className="flex min-w-0 items-center gap-2">
+          <Photo row={r} size="size-6" />
+          <span className="truncate">{fullName(r.athlete)}</span>
+        </span>
+      ),
+      textValue: (r) => fullName(r.athlete),
+      facts: [
+        (r) =>
+          r.teams.length
+            ? r.teams.map((x) => x.name).join(", ")
+            : t("console.athletes.eligibility.notPlaced"),
+        (r) => t(eligibilityLabel(r.eligibility)),
+      ],
+      move: canStatus
+        ? {
+            cost: "reversible",
+            canMove: (r, to) => {
+              const action = ACTION_INTO[to as AthleteStatus];
+              return action && ATHLETE_STATUS_ACTIONS[r.athlete.status].includes(action)
+                ? null
+                : t("console.lists.r134.athleteMoveBlocked", {
+                    from: t(ATHLETE_STATUS[r.athlete.status].label),
+                    to: t(
+                      ATHLETE_STATUS[to as AthleteStatus]?.label ?? ATHLETE_STATUS.active.label,
+                    ),
+                  });
+            },
+            run: (r, to) => {
+              const placed = placeActions(actionDefs, "row", [r]).find(
+                (p) => p.id === ACTION_INTO[to as AthleteStatus],
+              );
+              return placed ? runner.run(placed, [r], { spot: "row" }) : undefined;
+            },
+          }
+        : undefined,
+    },
+    calendar: {
+      dateField: "joined",
+      dateOf: (r) => r.athlete.joinedOn,
+      title: (r) => fullName(r.athlete),
+    },
+  };
+  const pageActions = placeActions(actionDefs, "page");
+  const registerAction = pageActions.find((p) => p.id === "register");
+  const secondaryActions = pageActions.filter((p) => p.id !== "register");
+  const exportAction = placeActions(actionDefs, "view").find((p) => p.id === "export");
+  const selectedRows = [...selected.values()];
+  const bulkActions = toBulkActions(
+    placeActions(actionDefs, "bulk", selectedRows),
+    runner,
+    t,
+    selectedRows,
+  );
+
+  // Saved views as tabs (new anatomy): save, update and delete a personal view.
+  const saveTabView = (name: string) => {
+    const filtersRecord: Record<string, string> = {};
+    for (const key of Object.keys(NO_FILTERS) as (keyof AthleteFilters)[]) {
+      filtersRecord[key] = filters[key];
+    }
+    const view = viewFromState(name, { filters: filtersRecord });
+    const nextViews = saveView(personalViews, view);
+    setPersonalViews(nextViews);
+    writeMemory("athletes", { ...readMemory("athletes"), views: nextViews });
+    setTab(view.id);
+    notify.success(t("console.athletes.list.viewSaved", { name }));
+  };
+  const updateTabView = () => {
+    const baseView = personalViews.find((v) => v.id === effectiveTab);
+    if (!baseView) return;
+    const nextViews = personalViews.map((v) =>
+      v.id === baseView.id ? { ...v, filters: { ...filters } as Record<string, string> } : v,
+    );
+    setPersonalViews(nextViews);
+    writeMemory("athletes", { ...readMemory("athletes"), views: nextViews });
+    notify.success(t("console.list.viewUpdated", { name: baseView.label }));
+  };
+  const deleteTabView = (id: string) => {
+    const v = personalViews.find((x) => x.id === id);
+    if (!v) return;
+    const nextViews = deleteView(personalViews, id);
+    setPersonalViews(nextViews);
+    writeMemory("athletes", { ...readMemory("athletes"), views: nextViews });
+    setTab(firstTab);
+    setFilters(NO_FILTERS);
+    notify.info(t("console.athletes.list.viewDeleted", { name: v.label }));
+  };
 
   // The desktop toolbar draws these as "+ Filter" and chips (#44); the phone sheet as selects.
   const filterDefs: readonly {
@@ -663,6 +984,126 @@ export function AthletesView() {
     </>
   );
 
+  // --- keys (R1-12): J / K / X / Enter / Esc, as on every list -----------------------------
+  const bodyRef = useRef<HTMLDivElement>(null);
+  useListKeys({
+    bodyRef,
+    hasRows: Boolean(rows?.length),
+    selectable: true,
+    selectedCount: selected.size,
+    isSelected: (id) => selected.has(id),
+    onToggle: (id, on) => {
+      const r = rows?.find((x) => x.athlete.id === id);
+      if (r) toggle([r], on);
+    },
+    onClear: () => setSelected(new Map()),
+  });
+
+  // New anatomy: Table or Cards on a wide screen (phones are always cards), optionally grouped.
+  const showTable = desktop && (!v2 || layout === "table");
+  const showBoard = v2 && desktop && layout === "board";
+  const showCalendar = v2 && desktop && layout === "calendar";
+  const groupColumn = v2 && group ? COLUMNS.find((c) => c.id === group && c.group) : undefined;
+  const groups =
+    groupColumn && rows
+      ? groupRows(rows, (r) => groupColumn.group!(r)).map((g) => ({
+          ...g,
+          label: g.key || t("console.list.groupEmpty"),
+        }))
+      : null;
+  const selectionChange = (list: readonly AdminAthleteRow[]) => (keys: "all" | Set<React.Key>) => {
+    const on =
+      keys === "all"
+        ? new Set(list.map((r) => r.athlete.id as string))
+        : new Set([...keys].map(String));
+    setSelected((s) => {
+      const n = new Map(s);
+      for (const r of list) {
+        if (on.has(r.athlete.id)) n.set(r.athlete.id, r);
+        else n.delete(r.athlete.id);
+      }
+      return n;
+    });
+  };
+  const renderGrid = (list: readonly AdminAthleteRow[], first: boolean) => {
+    const grid: DataGridColumn<AdminAthleteRow>[] = COLUMNS.map((c) => ({
+      id: c.id,
+      header: c.header,
+      isRowHeader: c.isPrimary,
+      align: c.align,
+      // One grid per group shares fixed widths, so the columns line up from group to group.
+      width: groups ? (c.width ?? c.minWidth ?? 160) : c.width,
+      minWidth: c.minWidth,
+      cellClassName: c.align === "end" ? "type-data" : undefined,
+      cell: (row: AdminAthleteRow) => {
+        const shown = c.cell ? c.cell(row) : (c.value?.(row) ?? "—");
+        return c.edit ? (
+          <EditableCell edit={c.edit} row={row}>
+            {shown}
+          </EditableCell>
+        ) : (
+          shown
+        );
+      },
+    }));
+    grid.push({
+      id: "__actions",
+      header: <span className="sr-only">{t("console.athletes.list.actions")}</span>,
+      width: v2 ? 112 : 56,
+      minWidth: v2 ? 112 : 56,
+      align: "end",
+      cell: (row) => <RowActions defs={actionDefs} quick={v2} row={row} runner={runner} />,
+    });
+    return (
+      <DataGrid<AdminAthleteRow>
+        showSelectionCheckboxes
+        aria-label={t("console.athletes.list.gridLabel")}
+        className={clsx(
+          page.isFetching && "opacity-70 transition-opacity",
+          !first && "[&_thead]:sr-only",
+        )}
+        columns={grid}
+        contentClassName="min-w-[1040px] [&_thead]:sticky [&_thead]:top-0 [&_thead]:z-[2]"
+        data={[...list]}
+        getRowId={(r) => r.athlete.id}
+        scrollContainerClassName={
+          groups ? "overflow-x-auto" : "max-h-[min(70vh,760px)] overflow-auto"
+        }
+        selectedKeys={
+          new Set(list.map((r) => r.athlete.id as string).filter((id) => selected.has(id)))
+        }
+        selectionMode="multiple"
+        variant="secondary"
+        onRowAction={(key) => void navigate(`${String(key)}${profileTab}`)}
+        onSelectionChange={selectionChange(list)}
+      />
+    );
+  };
+  const cardList = (list: readonly AdminAthleteRow[], label: string) => (
+    <ul
+      aria-label={label}
+      className={
+        v2 && desktop
+          ? "grid grid-cols-[repeat(auto-fill,minmax(320px,1fr))] gap-3 p-4"
+          : "divide-y divide-separator border-t border-separator"
+      }
+    >
+      {list.map((r) => (
+        <AthleteCard
+          key={r.athlete.id}
+          defs={actionDefs}
+          isSelected={selected.has(r.athlete.id)}
+          quick={v2}
+          row={r}
+          runner={runner}
+          tile={v2 && desktop}
+          onOpen={() => open(r)}
+          onSelect={(on) => toggle([r], on)}
+        />
+      ))}
+    </ul>
+  );
+
   let body: ReactNode;
   if (page.isError && !rows) {
     body = <ErrorNote error={page.error} onRetry={() => void page.refetch()} />;
@@ -709,58 +1150,38 @@ export function AthletesView() {
         ) : null}
       </EmptyState>
     );
-  } else if (desktop) {
-    const grid: DataGridColumn<AdminAthleteRow>[] = COLUMNS.map((c) => ({
-      id: c.id,
-      header: c.header,
-      isRowHeader: c.isPrimary,
-      align: c.align,
-      width: c.width,
-      minWidth: c.minWidth,
-      cellClassName: c.align === "end" ? "type-data" : undefined,
-      cell: (row: AdminAthleteRow) => (c.cell ? c.cell(row) : (c.value?.(row) ?? "—")),
-    }));
-    grid.push({
-      id: "__actions",
-      header: <span className="sr-only">{t("console.athletes.list.actions")}</span>,
-      width: 56,
-      minWidth: 56,
-      align: "end",
-      cell: (row) => (
-        <RowMenu
-          canStatus={canStatus}
-          row={row}
-          onOpen={() => open(row)}
-          onStatus={(a) => void askStatus(a, [row])}
-        />
-      ),
-    });
+  } else if (showBoard) {
     body = (
-      <DataGrid<AdminAthleteRow>
-        showSelectionCheckboxes
-        aria-label={t("console.athletes.list.gridLabel")}
-        className={clsx(page.isFetching && "opacity-70 transition-opacity")}
-        columns={grid}
-        contentClassName="min-w-[1040px] [&_thead]:sticky [&_thead]:top-0 [&_thead]:z-[2]"
-        data={[...rows]}
+      <BoardView<AdminAthleteRow>
+        ariaLabel={t("console.athletes.list.title")}
+        board={layouts.board!}
         getRowId={(r) => r.athlete.id}
-        scrollContainerClassName="max-h-[min(70vh,760px)] overflow-auto"
-        selectedKeys={new Set(pageIds.filter((id) => selected.has(id)))}
-        selectionMode="multiple"
-        variant="secondary"
-        onRowAction={(key) => void navigate(`${String(key)}${profileTab}`)}
-        onSelectionChange={(keys) => {
-          const on = keys === "all" ? new Set(pageIds) : new Set([...keys].map(String));
-          setSelected((s) => {
-            const n = new Map(s);
-            for (const r of rows) {
-              if (on.has(r.athlete.id)) n.set(r.athlete.id, r);
-              else n.delete(r.athlete.id);
-            }
-            return n;
-          });
-        }}
+        rows={rows}
+        onOpen={open}
       />
+    );
+  } else if (showCalendar) {
+    body = (
+      <CalendarView<AdminAthleteRow>
+        ariaLabel={t("console.athletes.list.title")}
+        calendar={layouts.calendar!}
+        getRowId={(r) => r.athlete.id}
+        rows={rows}
+        onOpen={open}
+      />
+    );
+  } else if (showTable) {
+    body = groups ? (
+      <div className="space-y-4 pb-2">
+        {groups.map((g, i) => (
+          <section key={g.key} aria-label={g.label}>
+            <GroupHeading count={g.rows.length} label={g.label} />
+            {renderGrid(g.rows, i === 0)}
+          </section>
+        ))}
+      </div>
+    ) : (
+      renderGrid(rows, true)
     );
   } else {
     body = (
@@ -782,22 +1203,14 @@ export function AthletesView() {
             </Checkbox.Content>
           </Checkbox>
         </div>
-        <ul
-          aria-label={t("console.athletes.list.title")}
-          className="divide-y divide-separator border-t border-separator"
-        >
-          {rows.map((r) => (
-            <AthleteCard
-              key={r.athlete.id}
-              canStatus={canStatus}
-              isSelected={selected.has(r.athlete.id)}
-              row={r}
-              onOpen={() => open(r)}
-              onSelect={(on) => toggle([r], on)}
-              onStatus={(a) => void askStatus(a, [r])}
-            />
-          ))}
-        </ul>
+        {groups
+          ? groups.map((g) => (
+              <section key={g.key} aria-label={g.label}>
+                <GroupHeading count={g.rows.length} label={g.label} />
+                {cardList(g.rows, g.label)}
+              </section>
+            ))
+          : cardList(rows, t("console.athletes.list.title"))}
       </div>
     );
   }
@@ -812,39 +1225,28 @@ export function AthletesView() {
         description={t("console.athletes.list.description")}
         module="M2"
         primary={
-          canCreate
+          registerAction
             ? {
-                label: t("console.athletes.register.title"),
+                label: registerAction.label,
                 module: "M2",
                 guideId: "athletes.new",
-                onPress: () => void navigate("new"),
+                onPress: () => void runner.run(registerAction, [], { spot: "page" }),
               }
             : undefined
         }
         secondary={
-          canCreate || canImport ? (
+          secondaryActions.length ? (
             <>
-              {canCreate ? (
-                <Button
+              {secondaryActions.map((p) => (
+                <ActionButton
+                  key={p.id}
                   className="max-sm:flex-1"
+                  placed={p}
+                  runner={runner}
+                  spot="page"
                   variant="secondary"
-                  onPress={() => void navigate("quick-add")}
-                >
-                  <PersonPlus aria-hidden className="size-4" />
-                  {t("console.athletes.quickAdd.title")}
-                </Button>
-              ) : null}
-              {canImport ? (
-                <ShortcutButton
-                  shortcut="pageImport"
-                  className="max-sm:flex-1"
-                  variant="secondary"
-                  onPress={() => void navigate("import")}
-                >
-                  <ArrowUpFromLine aria-hidden className="size-4" />
-                  {t("console.athletes.list.importCsv")}
-                </ShortcutButton>
-              ) : null}
+                />
+              ))}
             </>
           ) : undefined
         }
@@ -854,50 +1256,83 @@ export function AthletesView() {
 
       <AthleteStrip filters={filters} onFilters={setFilters} />
 
-      <Card className={clsx("min-w-0 gap-0 p-0", selected.size > 0 && "mb-24")}>
-        <div className="flex flex-wrap items-end gap-3 p-4" role="search">
-          <SavedViewsMenu
-            activeId={activeView?.id ?? null}
-            canSave={activeView === null && !sameFilters(filters, NO_FILTERS)}
-            views={[
-              ...BUILT_IN_VIEWS.map((v) => ({
-                id: v.id,
-                label: v.nameKey ? t(v.nameKey) : v.name,
-                group: "builtIn" as const,
-              })),
-              ...personalViews.map((v) => ({
-                id: v.id,
-                label: v.label,
-                group: "personal" as const,
-                deletable: true,
-              })),
-            ]}
-            onApply={(id) => {
-              const v = allViews.find((x) => x.id === id);
-              if (v) setFilters(v.filters);
-            }}
-            onDelete={(id) => {
-              const v = personalViews.find((x) => x.id === id);
-              if (v) {
-                const next = deleteView(personalViews, id);
-                setPersonalViews(next);
-                writeMemory("athletes", { ...readMemory("athletes"), views: next });
-                setFilters(NO_FILTERS);
-                notify.info(t("console.athletes.list.viewDeleted", { name: v.label }));
-              }
-            }}
-            onSave={(name) => {
-              const filtersRecord: Record<string, string> = {};
-              for (const key of Object.keys(NO_FILTERS) as (keyof AthleteFilters)[]) {
-                filtersRecord[key] = filters[key];
-              }
-              const view = viewFromState(name, { filters: filtersRecord });
-              const next = saveView(personalViews, view);
-              setPersonalViews(next);
-              writeMemory("athletes", { ...readMemory("athletes"), views: next });
-              notify.success(t("console.athletes.list.viewSaved", { name }));
-            }}
-          />
+      <Card
+        className={clsx("min-w-0 gap-0 p-0", selected.size > 0 && "mb-24", v2 && ROW_QUICK_REVEAL)}
+      >
+        <div
+          className={clsx("flex flex-wrap gap-3 p-4", v2 ? "items-center" : "items-end")}
+          role="search"
+        >
+          {v2 ? (
+            <div className="flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-2">
+              <ViewTabs
+                activeId={effectiveTab}
+                canSave={tabChanged}
+                changed={tabChanged}
+                tabs={allViews.map((v) => ({
+                  id: v.id,
+                  label: v.name,
+                  personal: !v.builtIn,
+                }))}
+                onApply={(id) => {
+                  const v = allViews.find((x) => x.id === id);
+                  if (!v) return;
+                  setTab(id);
+                  setFilters(v.filters);
+                }}
+                onDelete={deleteTabView}
+                onReset={() => tabBase && setFilters(tabBase.filters)}
+                onSave={saveTabView}
+                onUpdate={updateTabView}
+              />
+              {desktop ? (
+                <LayoutControl layouts={OFFERED_LAYOUTS} value={layout} onChange={chooseLayout} />
+              ) : null}
+            </div>
+          ) : (
+            <SavedViewsMenu
+              activeId={activeView?.id ?? null}
+              canSave={activeView === null && !sameFilters(filters, NO_FILTERS)}
+              views={[
+                ...BUILT_IN_VIEWS.map((v) => ({
+                  id: v.id,
+                  label: v.nameKey ? t(v.nameKey) : v.name,
+                  group: "builtIn" as const,
+                })),
+                ...personalViews.map((v) => ({
+                  id: v.id,
+                  label: v.label,
+                  group: "personal" as const,
+                  deletable: true,
+                })),
+              ]}
+              onApply={(id) => {
+                const v = allViews.find((x) => x.id === id);
+                if (v) setFilters(v.filters);
+              }}
+              onDelete={(id) => {
+                const v = personalViews.find((x) => x.id === id);
+                if (v) {
+                  const nextViews = deleteView(personalViews, id);
+                  setPersonalViews(nextViews);
+                  writeMemory("athletes", { ...readMemory("athletes"), views: nextViews });
+                  setFilters(NO_FILTERS);
+                  notify.info(t("console.athletes.list.viewDeleted", { name: v.label }));
+                }
+              }}
+              onSave={(name) => {
+                const filtersRecord: Record<string, string> = {};
+                for (const key of Object.keys(NO_FILTERS) as (keyof AthleteFilters)[]) {
+                  filtersRecord[key] = filters[key];
+                }
+                const view = viewFromState(name, { filters: filtersRecord });
+                const nextViews = saveView(personalViews, view);
+                setPersonalViews(nextViews);
+                writeMemory("athletes", { ...readMemory("athletes"), views: nextViews });
+                notify.success(t("console.athletes.list.viewSaved", { name }));
+              }}
+            />
+          )}
           <SearchFilter
             label={t("console.athletes.list.search")}
             placeholder={t("console.athletes.list.searchPlaceholder")}
@@ -912,21 +1347,24 @@ export function AthletesView() {
                 {activeCount ? ` · ${activeCount}` : ""}
               </Button>
             )}
-            <ShortcutButton
-              isDisabled={total === 0}
-              shortcut="pageExport"
-              size="sm"
-              variant="ghost"
-              onPress={() => void exportAll()}
-            >
-              <ArrowDownToLine aria-hidden className="size-4" />
-              {t("console.athletes.list.exportCsv")}
-            </ShortcutButton>
+            {v2 && desktop ? (
+              <GroupMenu columns={COLUMNS} group={group} onGroup={setGroup} />
+            ) : null}
+            {exportAction ? (
+              <ActionButton
+                placed={exportAction}
+                runner={runner}
+                size="sm"
+                spot="view"
+                variant="ghost"
+              />
+            ) : null}
           </div>
           {desktop ? (
             <div className="w-full">
               <FilterBar
                 filters={filterDefs}
+                inPlace={v2}
                 isOpen={pickerOpen}
                 valueOf={(f) => filters[f.id as keyof AthleteFilters]}
                 onChange={(f, v) => setFilter(f.id as keyof AthleteFilters, v)}
@@ -941,15 +1379,38 @@ export function AthletesView() {
             {t("console.athletes.list.refreshFailed")}
           </p>
         ) : null}
-        {body}
+        <div ref={bodyRef} aria-busy={page.isFetching || undefined}>
+          {body}
+        </div>
         <nav
           aria-label={t("console.athletes.list.pages")}
           className="flex flex-wrap items-center justify-between gap-3 border-t border-separator px-4 py-3"
         >
-          <span aria-live="polite" className="type-small text-muted tabular-nums">
-            {total === 0
-              ? t("console.athletes.list.noAthletes")
-              : t("console.athletes.list.range", { from, to, total })}
+          <span className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+            <span aria-live="polite" className="type-small text-muted tabular-nums">
+              {total === 0
+                ? t("console.athletes.list.noAthletes")
+                : t("console.athletes.list.range", { from, to, total })}
+              {v2 && selected.size > 0
+                ? ` · ${t("console.bulk.selected", { count: selected.size })}`
+                : ""}
+            </span>
+            {v2 && rows?.length ? (
+              <span className="type-small flex items-baseline gap-1.5">
+                <span className="text-muted">
+                  {selected.size > 0
+                    ? t("console.athletes.list.dueSelected")
+                    : t("console.athletes.list.duePage")}
+                </span>
+                <span className="type-data font-semibold tabular-nums">
+                  {moneyTotals(
+                    (selected.size > 0 ? [...selected.values()] : rows).flatMap((r) =>
+                      r.balance ? [r.balance] : [],
+                    ),
+                  )}
+                </span>
+              </span>
+            ) : null}
           </span>
           <div className="flex items-center gap-1">
             <Button
@@ -972,7 +1433,7 @@ export function AthletesView() {
           actions={bulkActions}
           noun={t("console.athletes.list.noun")}
           plural={t("console.athletes.list.nounPlural")}
-          rows={[...selected.values()]}
+          rows={selectedRows}
           total={Math.min(total, BULK_MAX)}
           onClear={() => setSelected(new Map())}
           onExport={() =>
@@ -1013,6 +1474,7 @@ export function AthletesView() {
         </ResourceDrawer>
       </OverlaySheet>
 
+      {runner.host}
       <BulkMessageSheet
         note={t("console.athletes.list.messageNote")}
         subtitle={t("console.athletes.list.messageThreads", { count: messaging?.length ?? 0 })}
@@ -1045,79 +1507,75 @@ export function AthletesView() {
 
 // --- pieces -------------------------------------------------------------------------------
 
-function RowMenu({
+function RowActions({
   row,
-  canStatus,
-  onOpen,
-  onStatus,
+  defs,
+  runner,
+  quick,
 }: {
   row: AdminAthleteRow;
-  canStatus: boolean;
-  onOpen: () => void;
-  onStatus: (a: AthleteStatusAction) => void;
+  defs: readonly ActionDef<AdminAthleteRow>[];
+  runner: ReturnType<typeof useActionRunner>;
+  /** New anatomy: the menu in the fixed order, with the two quick icons beside it. */
+  quick?: boolean;
 }) {
   const t = useT();
   const name = fullName(row.athlete);
-  const actions = canStatus ? ATHLETE_STATUS_ACTIONS[row.athlete.status] : [];
+  const placed = placeActions(defs, "row", [row]);
+  const ordered = quick ? orderRowActions(placed) : placed;
   return (
-    <Dropdown>
-      <Button
-        isIconOnly
-        aria-label={t("console.athletes.list.actionsFor", { name })}
-        size="sm"
-        variant="ghost"
-      >
-        <Ellipsis aria-hidden className="size-4" />
-      </Button>
-      <Dropdown.Popover className="min-w-[200px]" placement="bottom end">
-        <Dropdown.Menu
-          aria-label={t("console.athletes.list.actionsFor", { name })}
-          onAction={(key) => {
-            if (key === "open") onOpen();
-            else onStatus(key as AthleteStatusAction);
-          }}
-        >
-          {[
-            <Dropdown.Item key="open" id="open" textValue={t("console.athletes.list.openProfile")}>
-              <Label>{t("console.athletes.list.openProfile")}</Label>
-            </Dropdown.Item>,
-            ...actions.map((a) => (
-              <Dropdown.Item
-                key={a}
-                id={a}
-                textValue={t(STATUS_ACTION_LABEL[a])}
-                variant={a === "archive" ? "danger" : undefined}
-              >
-                <Label>{t(STATUS_ACTION_LABEL[a])}…</Label>
-              </Dropdown.Item>
-            )),
-          ]}
-        </Dropdown.Menu>
-      </Dropdown.Popover>
-    </Dropdown>
+    <span className="flex items-center justify-end gap-0.5">
+      {quick ? (
+        <RowQuick
+          actions={toRowActions(ordered, row, runner)}
+          row={row}
+          title={name}
+          onRun={(a, r) => void a.onAction(r)}
+        />
+      ) : null}
+      <ActionMenu
+        label={t("console.athletes.list.actionsFor", { name })}
+        placed={ordered}
+        records={[row]}
+        runner={runner}
+      />
+    </span>
   );
 }
 
 function AthleteCard({
   row,
   isSelected,
-  canStatus,
+  defs,
+  runner,
+  quick,
+  tile,
   onSelect,
   onOpen,
-  onStatus,
 }: {
+  quick?: boolean;
+  /** New anatomy, wide screen: each athlete is its own card in a grid. */
+  tile?: boolean;
   row: AdminAthleteRow;
   isSelected: boolean;
-  canStatus: boolean;
+  defs: readonly ActionDef<AdminAthleteRow>[];
+  runner: ReturnType<typeof useActionRunner>;
   onSelect: (on: boolean) => void;
   onOpen: () => void;
-  onStatus: (a: AthleteStatusAction) => void;
 }) {
   const t = useT();
   const name = fullName(row.athlete);
   const g = primaryGuardian(row);
   return (
-    <li className={clsx("flex items-start gap-3 px-4 py-3", isSelected && "bg-surface-secondary")}>
+    <li
+      data-row-id={row.athlete.id}
+      className={clsx(
+        "flex items-start gap-3 px-4 py-3",
+        tile && "rounded-surface border border-separator bg-surface",
+        "transition-colors hover:bg-surface-secondary focus-within:bg-surface-secondary",
+        isSelected && "bg-surface-secondary",
+      )}
+    >
       <Checkbox
         aria-label={t("console.athletes.list.select", { name })}
         className="mt-1.5 min-h-6 min-w-6"
@@ -1132,7 +1590,7 @@ function AthleteCard({
         </Checkbox.Content>
       </Checkbox>
       <button
-        className="flex min-w-0 flex-1 gap-3 rounded-sm text-start outline-none focus-visible:ring-2 focus-visible:ring-focus"
+        className="flex min-w-0 flex-1 gap-3 rounded-control text-start outline-none focus-visible:ring-2 focus-visible:ring-focus"
         type="button"
         onClick={onOpen}
       >
@@ -1168,7 +1626,7 @@ function AthleteCard({
       </button>
       <div className="flex shrink-0 flex-col items-end gap-2">
         <AthleteStatusChip status={row.athlete.status} />
-        <RowMenu canStatus={canStatus} row={row} onOpen={onOpen} onStatus={onStatus} />
+        <RowActions defs={defs} quick={quick} row={row} runner={runner} />
       </div>
     </li>
   );

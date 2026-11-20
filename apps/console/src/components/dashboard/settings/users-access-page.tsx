@@ -1142,7 +1142,7 @@ function ExplainDrawer({
           value={scopeId}
           onChange={(v) => setScopeId(typeof v === "string" ? v : null)}
         />
-        <div aria-live="polite" className="rounded-lg bg-surface-secondary p-3">
+        <div aria-live="polite" className="rounded-surface bg-surface-secondary p-3">
           <p className="font-medium">
             {why.allowed ? t("console.settings.users.yes") : t("console.settings.users.no")}
           </p>

@@ -142,7 +142,7 @@ export function ShareMenu({
                   team: teamName ?? t("console.studio.share.team"),
                 })}
               </p>
-              <div className="mt-3 rounded-lg border border-separator bg-surface-secondary p-3">
+              <div className="mt-3 rounded-surface border border-separator bg-surface-secondary p-3">
                 <pre className="whitespace-pre-wrap type-small text-foreground" dir="auto">
                   {body}
                 </pre>

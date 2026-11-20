@@ -307,7 +307,7 @@ export function FeesStep({ ctx }: { ctx: StepContext }) {
             return (
               <Checkbox
                 key={m}
-                className="rounded-lg border border-separator data-[selected=true]:border-accent"
+                className="rounded-control border border-separator data-[selected=true]:border-accent"
                 isDisabled={off}
                 isSelected={methods.includes(m) && !off}
                 onChange={(on) => toggleMethod(m, on)}
@@ -328,7 +328,7 @@ export function FeesStep({ ctx }: { ctx: StepContext }) {
             );
           })}
         </div>
-        <div className="rounded-lg border border-separator p-3">
+        <div className="rounded-surface border border-separator p-3">
           <Switch
             className="flex-row items-start gap-3"
             isSelected={offline}
@@ -365,7 +365,7 @@ export function FeesStep({ ctx }: { ctx: StepContext }) {
       {wantsCard && !cardsOff ? (
         <section
           aria-labelledby="onb-stripe"
-          className="w-full space-y-4 rounded-lg border border-separator bg-surface p-4"
+          className="w-full space-y-4 rounded-surface border border-separator bg-surface p-4"
           data-testid="fees-stripe"
         >
           <div className="flex items-start gap-3">
@@ -593,7 +593,7 @@ export function FeesStep({ ctx }: { ctx: StepContext }) {
         )}
       </section>
 
-      <div className="rounded-lg border border-separator p-3">
+      <div className="rounded-surface border border-separator p-3">
         <Switch
           className="flex-row items-start gap-3"
           isSelected={prorate}

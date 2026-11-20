@@ -119,7 +119,7 @@ export function GuidePanel({
         <Sheet.Header className="flex flex-row items-start gap-3 border-b border-separator pt-[max(1rem,env(safe-area-inset-top))] pb-3">
           <span
             aria-hidden
-            className="grid size-9 shrink-0 place-items-center rounded-md bg-surface-secondary text-(--mark)"
+            className="grid size-9 shrink-0 place-items-center rounded-surface bg-surface-secondary text-(--mark)"
           >
             <AiMark size={16} />
           </span>
@@ -182,7 +182,7 @@ export function GuidePanel({
                               {turn.proposals?.length ? (
                                 <section
                                   aria-label={t("console.onb.guide.proposals")}
-                                  className="space-y-2 rounded-lg bg-surface-secondary px-3 py-3"
+                                  className="space-y-2 rounded-surface bg-surface-secondary px-3 py-3"
                                 >
                                   <h3 className="type-label text-muted">
                                     {t("console.onb.guide.proposals")}

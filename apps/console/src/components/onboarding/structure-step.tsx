@@ -56,6 +56,7 @@ import { initiallyOpen } from "./sport-open";
 import { SportTeamsRow } from "./sport-teams-row";
 import type { StepContext } from "./journey-runner";
 import { ContextNote, StepShell } from "./wizard-frame";
+import { academyToday } from "../dashboard/datetime";
 
 /*
  * The structure step (map 3.2, M15 M6 T6 M5 M7): three settled rows, each editable on demand.
@@ -572,7 +573,7 @@ export function StructureStep({ ctx }: { ctx: StepContext }) {
             {t("console.onb.structure.describe.open")}
           </Button>
           {describeOpen ? (
-            <div className="space-y-3 rounded-lg border border-separator p-3">
+            <div className="space-y-3 rounded-surface border border-separator p-3">
               <TextField value={description} onChange={setDescription}>
                 <Label>{t("console.onb.structure.describe.label")}</Label>
                 <TextArea maxLength={STRUCTURE_DESCRIPTION_MAX} rows={4} />
@@ -614,7 +615,7 @@ export function StructureStep({ ctx }: { ctx: StepContext }) {
           {rows.map((r, i) => {
             const settled = i === 0 && !editMain && r.name.trim() && r.city.trim();
             return (
-              <li key={i} className="rounded-lg border border-separator p-3">
+              <li key={i} className="rounded-surface border border-separator p-3">
                 {settled ? (
                   <div className="flex items-center gap-3">
                     <p className="type-small min-w-0 flex-1">
@@ -773,7 +774,7 @@ export function StructureStep({ ctx }: { ctx: StepContext }) {
         <h2 className="type-small font-medium" id="onb-season">
           {t("console.onb.structure.season")}
         </h2>
-        <div className="rounded-lg border border-separator p-3">{seasonView}</div>
+        <div className="rounded-surface border border-separator p-3">{seasonView}</div>
       </section>
 
       <section aria-labelledby="onb-teams" className="space-y-3">
@@ -798,7 +799,7 @@ export function StructureStep({ ctx }: { ctx: StepContext }) {
             />
           ))
         ) : (
-          <div className="flex flex-wrap items-center gap-3 rounded-lg border border-separator p-3">
+          <div className="flex flex-wrap items-center gap-3 rounded-surface border border-separator p-3">
             <p className="type-small min-w-0 flex-1 text-muted">
               {t("console.onb.structure.teamsNone")}
             </p>
@@ -817,6 +818,6 @@ function safeDate(iso: string) {
   try {
     return parseDate(iso);
   } catch {
-    return parseDate(new Date().toISOString().slice(0, 10));
+    return parseDate(academyToday());
   }
 }

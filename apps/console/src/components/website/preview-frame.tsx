@@ -201,6 +201,7 @@ export function PreviewFrame({
         ref={frame}
         className="block border-0 bg-background"
         referrerPolicy="origin"
+        // oxlint-disable-next-line react/iframe-missing-sandbox -- the frame is the academy site's own origin, never the console's: it keeps its origin for the bridge's two-way origin checks
         sandbox="allow-scripts allow-same-origin"
         src={src}
         style={{
@@ -229,7 +230,7 @@ export function PreviewFrame({
       <div
         className={
           width
-            ? "h-full overflow-hidden rounded-lg border border-separator bg-background shadow-sm"
+            ? "h-full overflow-hidden rounded-surface border border-separator bg-background shadow-sm"
             : "h-full w-full overflow-hidden bg-background"
         }
         style={width ? { width: Math.min(width, boxSize.w || width) } : undefined}

@@ -35,13 +35,13 @@ export function RouteGate({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
   const canOpen = useRoleCanOpen();
   // A pre-§88 URL only redirects; its canonical URL is gated on arrival.
-  if (isSupportPath(pathname) || canonicalPath(pathname) !== null) return <>{children}</>;
+  if (isSupportPath(pathname) || canonicalPath(pathname) !== null) return children;
   // The check-in station refuses with its own page: one way out (sign out), no link into the console.
   const onStation = isKioskPath(pathname);
   // A module switched off for this academy is off for everyone, whatever the role.
   if (!pathEnabled(pathname))
     return onStation ? <StationRefusal moduleOff /> : <ModuleOffPage pathname={pathname} />;
-  if (canOpen(pathname)) return <>{children}</>;
+  if (canOpen(pathname)) return children;
   return onStation ? <StationRefusal moduleOff={false} /> : <NoAccessPage pathname={pathname} />;
 }
 
@@ -60,7 +60,7 @@ function ModuleOffPage({ pathname }: { pathname: string }) {
     <div className="mx-auto max-w-2xl space-y-6" data-testid="module-off">
       <title>{t("console.routeTitle.withApp", { page: name })}</title>
       <PageHeader title={name} />
-      <div className="space-y-3 rounded-lg border border-separator px-4 py-4">
+      <div className="space-y-3 rounded-surface border border-separator px-4 py-4">
         <p className="flex items-start gap-2 type-small">
           <CircleInfo aria-hidden className="mt-0.5 size-4 shrink-0 text-muted" />
           <span>{t("console.routeGate.moduleOff", { name })}</span>
@@ -101,7 +101,7 @@ function NoAccessPage({ pathname }: { pathname: string }) {
     <div className="mx-auto max-w-2xl space-y-6" data-testid="no-access">
       <title>{t("console.routeTitle.withApp", { page: title })}</title>
       <PageHeader title={title} />
-      <div className="space-y-3 rounded-lg border border-separator px-4 py-4">
+      <div className="space-y-3 rounded-surface border border-separator px-4 py-4">
         <p className="flex items-start gap-2 type-small">
           <CircleInfo aria-hidden className="mt-0.5 size-4 shrink-0 text-muted" />
           <span>

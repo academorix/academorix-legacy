@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /*
- * Row 3.17: the console-wide polish baseline in src/styles.css stays in place —
+ * Row 3.17: the console-wide polish baseline (src/styles.css, and the theme's css/roles.css for the
+ * table figures) stays in place —
  * reduced motion stops every transition but keeps progress indicators turning, bare keyboard
  * stops get a visible focus ring at zero specificity, and table figures use tabular numerals.
  *   node --test scripts/polish-baseline.test.mjs
@@ -10,6 +11,11 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 const css = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
+// The figures rule on table cells moved to the theme's base layer (R1-38a).
+const roles = readFileSync(
+  new URL("../../../packages/figentra/theming/css/roles.css", import.meta.url),
+  "utf8",
+);
 const block = (start, i = css.indexOf(start)) => {
   assert.notEqual(i, -1, `missing: ${start}`);
   let depth = 0;
@@ -37,5 +43,7 @@ test("bare keyboard stops get a visible focus ring with zero specificity", () =>
 });
 
 test("table cells use tabular numerals", () => {
-  assert.match(block(":is(.table__cell, dd)"), /font-variant-numeric:\s*tabular-nums/);
+  const at = roles.indexOf(":is(.table__cell, dd)");
+  assert.notEqual(at, -1, "roles.css carries the figures rule");
+  assert.match(roles.slice(at, roles.indexOf("}", at)), /font-variant-numeric:\s*tabular-nums/);
 });

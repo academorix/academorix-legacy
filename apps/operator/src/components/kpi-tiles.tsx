@@ -60,7 +60,7 @@ export function KpiTile({
       <KPI.Content className="grid-cols-1">
         <div className="flex min-w-0 flex-col gap-1">
           {state === "loading" ? (
-            <Skeleton aria-label={t("ops.state.loading")} className="h-8 w-16 rounded-md" />
+            <Skeleton aria-label={t("ops.state.loading")} className="h-8 w-16" />
           ) : (
             <span
               className="kpi__value block truncate leading-tight tabular-nums"

@@ -106,6 +106,7 @@ import { createPortal, flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { Link, useBlocker, useParams, useSearchParams } from "react-router";
 
+import { Mark } from "@/components/platform/mark";
 import { ConfirmDialog } from "@/components/dashboard/crud/confirm-dialog";
 import { useDiscardSpec } from "@/components/dashboard/drawer";
 import { singleKeyShortcutsOn } from "@/components/platform/command-center/shortcuts";
@@ -141,6 +142,7 @@ import { SurfaceSvg } from "./surface-svg";
 import { ElementInspector, LayersPanel } from "./inspector";
 import { tokenRadius } from "./palette";
 import { PropsPanel } from "./props-panel";
+import { BallStarterPanel, MomentFinder, ZoneInstructionsPanel } from "./zone-panel";
 import { RosterPanel, type PlayerDragData } from "./roster-panel";
 import { SequenceBuilder, SwimSetBuilder } from "./set-builders";
 import { SaveStateChip, SelectInput, TextInput, toastError, type SaveState } from "./studio-kit";
@@ -265,7 +267,7 @@ function BoardDrop({ children }: { children: ReactNode }) {
       ref={setNodeRef}
       data-testid="studio-board-canvas"
       className={clsx(
-        "relative h-full rounded-xl transition-shadow",
+        "relative h-full rounded-surface transition-shadow",
         isOver && "ring-4 ring-accent/60",
       )}
     >
@@ -274,7 +276,7 @@ function BoardDrop({ children }: { children: ReactNode }) {
   );
 }
 
-type RightTab = "props" | "formation" | "layers" | "studioProps" | "board";
+type RightTab = "props" | "formation" | "layers" | "studioProps" | "set" | "board";
 
 function BoardEditor({
   board,
@@ -431,15 +433,17 @@ function BoardEditor({
   useEffect(() => {
     if (joinedStatus === "live" || joinedStatus === "partial")
       trackEvent("presence_room_joined", { ...analyticsBase, outcome: joinedStatus });
-    // once per status change, not per participant count
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- once per status change, not per participant count (analyticsBase changes with it)
   }, [joinedStatus]);
   const softLocked = !liveOn && editingOthers(presence).length > 0;
   useEffect(() => {
     if (softLocked) trackEvent("presence_softlock_shown", { ...analyticsBase, outcome: "shown" });
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- once each time the soft lock appears, not per participant count
   }, [softLocked]);
   const pointerRef = useRef<Point | null>(null);
   useEffect(() => {
     if (liveOn) live.setAwareness(pointerRef.current, selection);
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- the selection and going live are the triggers; `live` is a new object each render
   }, [selection, liveOn]);
   const s = content.surfaceId ? surfaceOf(content.surfaceId) : null;
   // The AI's cursor and the ids it drafts on, for the other editors (ADR 0039): ids and metres
@@ -1368,7 +1372,7 @@ function BoardEditor({
         // Copy selection to clipboard
         const els = selection
           .map((id) => findElement(content, id))
-          .filter((e): e is BoardElement => !!e);
+          .filter((el): el is BoardElement => !!el);
         clipboard.current = els;
         return;
       }
@@ -1598,7 +1602,7 @@ function BoardEditor({
     <div className="flex min-w-0 flex-wrap items-center gap-2">
       <Link
         aria-label={tr("console.studio.common.back")}
-        className="rounded-md p-1 text-muted hover:bg-surface-secondary"
+        className="rounded-control p-1 text-muted hover:bg-surface-secondary"
         to={board.drillId ? "/development/drills" : "/studio"}
       >
         <ArrowLeft aria-hidden className="size-5 rtl:-scale-x-100" />
@@ -1922,10 +1926,13 @@ function BoardEditor({
             ["formation", "console.studio.board.tab.formation"],
             ["layers", "console.studio.board.tab.layers"],
             ["studioProps", "console.studio.board.tab.studioProps"],
+            ["set", "console.studio.board.tab.set"],
             ["board", "console.studio.board.tab.board"],
           ] as const
         )
           .filter(([id]) => id !== "studioProps" || (studioPropsOn && s !== null))
+          // R1-90: zones, the ball starter and "find your moment" are for a field set.
+          .filter(([id]) => id !== "set" || content.mode === "field")
           .map(([id, label]) => (
             <button
               key={id}
@@ -2077,6 +2084,30 @@ function BoardEditor({
           <LayersPanel content={content} exec={execAs("layer")} readOnly={readOnly} />
         ) : tab === "studioProps" && studioPropsOn && s ? (
           <PropsPanel readOnly={readOnly} onPlace={placeProp} />
+        ) : tab === "set" && content.mode === "field" ? (
+          <div className="space-y-3">
+            <ZoneInstructionsPanel
+              active={active}
+              content={content}
+              exec={exec}
+              readOnly={readOnly}
+              onActive={setActive}
+            />
+            <BallStarterPanel
+              active={active}
+              content={content}
+              exec={exec}
+              readOnly={readOnly}
+              onActive={setActive}
+            />
+            <MomentFinder
+              active={active}
+              content={content}
+              exec={exec}
+              readOnly={readOnly}
+              onActive={setActive}
+            />
+          </div>
         ) : (
           boardSettings
         )}
@@ -2247,7 +2278,7 @@ function BoardEditor({
   const railIcon = (t: RailTool) =>
     toolIcons.get(t as Tool) ??
     (t === "coach" ? (
-      <span aria-hidden className="size-3.5 rounded-full bg-warning ring-1 ring-black/50" />
+      <Mark className="size-3.5 bg-warning ring-1 ring-black/50" />
     ) : (
       <svg aria-hidden className="size-4" viewBox="0 0 16 16">
         <path d="M8 2 13 13H3Z" fill="currentColor" />
@@ -2459,7 +2490,7 @@ function BoardEditor({
         {createPortal(
           <DragOverlay dropAnimation={null}>
             {dragging ? (
-              <span className="inline-flex items-center gap-2 rounded-full bg-accent px-3 py-1 type-small font-semibold text-accent-foreground shadow-lg">
+              <span className="inline-flex items-center gap-2 rounded-control bg-accent px-3 py-1 type-small font-semibold text-accent-foreground shadow-lg">
                 {dragging.number !== null ? `#${dragging.number}` : null} {dragging.name}
               </span>
             ) : null}
@@ -2600,7 +2631,7 @@ function BoardEditor({
       {createPortal(
         <DragOverlay dropAnimation={null}>
           {dragging ? (
-            <span className="inline-flex items-center gap-2 rounded-full bg-accent px-3 py-1 type-small font-semibold text-accent-foreground shadow-lg">
+            <span className="inline-flex items-center gap-2 rounded-control bg-accent px-3 py-1 type-small font-semibold text-accent-foreground shadow-lg">
               {dragging.number !== null ? `#${dragging.number}` : null} {dragging.name}
             </span>
           ) : null}

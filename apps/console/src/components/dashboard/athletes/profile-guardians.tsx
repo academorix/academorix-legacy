@@ -89,7 +89,7 @@ export function GuardiansTab({ detail }: { detail: AdminAthleteDetail }) {
             <li key={g.userId}>
               <button
                 aria-label={t("console.people360.guardian.open", { name: name(g) })}
-                className="flex w-full items-start gap-3 rounded-lg border border-separator p-4 text-start transition-colors hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus"
+                className="flex w-full items-start gap-3 rounded-control border border-separator p-4 text-start transition-colors hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus"
                 type="button"
                 onClick={() => openGuardian(g)}
               >
@@ -248,7 +248,7 @@ export function ConsentsTab({ detail }: { detail: AdminAthleteDetail }) {
       <TabHeader title={t("console.athletes.consents.effective")}>
         {t("console.athletes.consents.effectiveHint")}
       </TabHeader>
-      <ul className="divide-y divide-separator rounded-lg border border-separator">
+      <ul className="divide-y divide-separator rounded-surface border border-separator">
         {CONSENT_KINDS.map((k) => {
           const c = detail.consents[k];
           return (
@@ -285,7 +285,7 @@ export function ConsentsTab({ detail }: { detail: AdminAthleteDetail }) {
             <section
               key={g.userId}
               aria-label={name(g)}
-              className="rounded-lg border border-separator p-4"
+              className="rounded-surface border border-separator p-4"
             >
               <h4 className="font-semibold">{name(g)}</h4>
               <ul className="mt-2 space-y-2">

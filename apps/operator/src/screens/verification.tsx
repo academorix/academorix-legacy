@@ -265,7 +265,7 @@ function CasePanel({ id, onClose }: { id: string; onClose: () => void }) {
   return (
     <section
       aria-label={t("ops.verify.caseTitle", { id })}
-      className="space-y-4 rounded-lg border border-separator bg-surface p-4"
+      className="space-y-4 rounded-surface border border-separator bg-surface p-4"
     >
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-heading text-xl font-extrabold uppercase">

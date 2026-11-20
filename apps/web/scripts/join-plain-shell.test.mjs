@@ -29,3 +29,77 @@ test("the token pages are drawn in the plain public shell, like pay (owner item 
     assert.match(src, /<PlainShell \/>/, `${f.join("/")} renders the marker`);
   }
 });
+
+// Owner follow-up on ACA-1945 (points 3 and 6): a token page is plain (no analytics, no help chat) and a
+// plain GET never consumes the token.
+const T = await import("../lib/recognition/token-pages.ts");
+const M = await import("../lib/recognition/private-path.ts");
+
+test("the token pages are found by address, with or without a language prefix, query or hash", () => {
+  for (const p of [
+    "/join/ten_1.abc",
+    "/ar/join/x?ref=ABC",
+    "/documents/sign/doc_1",
+    "/ru/documents/sign/doc_1#top",
+    "/auth/magic?token=abcdefgh",
+    "/en/auth/magic",
+    "/s/abcdef",
+    "/ar/s/abcdef/",
+  ])
+    assert.equal(T.isTokenPage(p), true, p);
+  for (const p of [
+    "/",
+    "/pricing",
+    "/sports/football",
+    "/pay/inv_1",
+    "/s",
+    "/join",
+    "/product/s/x",
+    null,
+  ])
+    assert.equal(T.isTokenPage(p), false, String(p));
+});
+
+test("a token never reaches analytics or an error report: the address is masked to its route", () => {
+  assert.equal(M.maskPrivatePath("/join/ten_1.abc"), "/join/:token");
+  assert.equal(M.maskPrivatePath("/ar/s/abcdef"), "/ar/s/:token");
+  assert.equal(M.maskPrivatePath("/documents/sign/doc_9"), "/documents/sign/:id");
+  assert.equal(M.maskPrivatePath("/check/AX-1"), "/check/:number");
+  assert.equal(M.maskPrivatePath("/c/tok"), "/c/:token");
+  assert.equal(M.maskPrivatePath("/pricing"), "/pricing");
+});
+
+test("the analytics provider and the help chat are not mounted on a token page", () => {
+  assert.match(
+    read("lib", "analytics.tsx"),
+    /if \(isTokenPage\(path\)\) return <>\{children\}<\/>;/,
+  );
+  assert.match(
+    read("components", "land", "help-chat", "index.tsx"),
+    /isTokenPage\(usePathname\(\)\) \? null/,
+  );
+});
+
+test("a plain GET never consumes a token: the pages never call an API with it", () => {
+  for (const f of [
+    ["components", "join", "join-route.tsx"],
+    ["components", "auth", "magic-link-route.tsx"],
+  ]) {
+    const src = read(...f);
+    assert.doesNotMatch(
+      src,
+      /\bfetch\s*\(|resolveShare\(|redeem\(|consume\(|verifyToken\(/,
+      f.join("/"),
+    );
+  }
+  // The share page only READS a public snapshot (a cached GET), it has no write.
+  const resolve = read("lib", "share", "resolve.ts");
+  assert.doesNotMatch(resolve, /method:\s*["'](POST|PUT|PATCH|DELETE)/i);
+});
+
+test("the token addresses are noindex and send no Referer, from the server too", () => {
+  const cfg = read("next.config.mjs");
+  for (const p of ["/join/:token", "/documents/sign/:id", "/auth/magic", "/s/:token"])
+    assert.ok(cfg.includes(p), p);
+  assert.match(cfg, /Referrer-Policy/);
+});

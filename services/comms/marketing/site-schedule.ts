@@ -37,6 +37,7 @@ import { inTenant, me, namesOf, rootOf, type Caller } from "./shared";
 import { placedAiDrafts } from "./site-assistant";
 import { betaUnconfirmedLocales, requireBetaConfirmed } from "./site-language-reads";
 import { requireQuotesApproved } from "./site-asks";
+import { requireShareImagesAllowed } from "./site-images";
 import { requireStaffDeclared, staffDeclaredIn } from "./site-coaches";
 import { privacyPublished, requirePrivacyPolicy } from "./site-policies";
 import { purgeSiteCache } from "./site-purge";
@@ -207,6 +208,7 @@ async function snapshot(
   await inTenant(a, async (em) => {
     await requireStaffDeclared(doc, em);
     await requireQuotesApproved(doc, em);
+    await requireShareImagesAllowed(doc, em);
   });
   const live = site.published ? upgradeSite(site.published) : null;
   return { doc, changes: siteChangeCount(siteChanges(live, doc)), version };
@@ -503,6 +505,8 @@ export async function runDueSchedule(
     // A quote whose guardian took the yes back (or whose words changed) does not go live either.
     try {
       await requireQuotesApproved(doc, em);
+      // A share picture that was removed since, or now shows people, does not go live either.
+      await requireShareImagesAllowed(doc, em);
     } catch {
       return fail("error");
     }

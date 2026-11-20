@@ -58,6 +58,7 @@ Page not found, Contact support, Light / Dark …) their wording is reused; the 
 | Schedule and attendance: Check-in, pickup and ratios | `schedule-and-attendance/check-in-and-pickup.mdx` | needs native translation | needs native translation |
 | Schedule and attendance: Bookings and session credits | `schedule-and-attendance/bookings-and-credits.mdx` | needs native translation | needs native translation |
 | Schedule and attendance: Competitions and matches | `schedule-and-attendance/competitions-and-matches.mdx` | translated (2026-11-20, from the product's own help catalogue, Arabic reviewed there; Qossai reviews the wording) | needs native translation |
+| Schedule and attendance: Reports and exports | `schedule-and-attendance/reports-and-exports.mdx` | translated (2026-11-20, from the product's own help catalogue, Arabic reviewed there; Qossai reviews the wording) | needs native translation |
 | Payments and invoices: Invoices and payment plans | `payments-and-invoices/invoices.mdx` | needs native translation | needs native translation |
 | Payments and invoices: Taking payments | `payments-and-invoices/taking-payments.mdx` | needs native translation | needs native translation |
 | Payments and invoices: Refunds and wallet credit | `payments-and-invoices/refunds.mdx` | needs native translation | needs native translation |

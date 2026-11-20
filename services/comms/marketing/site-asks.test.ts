@@ -345,13 +345,42 @@ describe("Ask a guardian", () => {
     expect(off.withdrawnAt).not.toBeNull();
     expect(sent.at(-1)).toMatchObject({ data: { askId: ask.id, answer: "withdrawn" } });
     expect((await read()).pages[0]!.sections.map((s) => s.kind)).toEqual(["hero"]);
-    // Saying yes again brings it back with the same permission record.
+    // Saying yes again the same way brings it back with the same permission record.
+    const same = await marketing.answerQuoteAsk(
+      { idempotencyKey: idem(), id: ask.id, answer: "yes", nameAs: "short" },
+      as(A.otherGuardian),
+    );
+    expect(same.since).toBe(yes.since);
+    expect(await read()).toBe(doc);
+    await marketing.withdrawQuoteAsk({ idempotencyKey: idem(), id: ask.id }, as(A.otherGuardian));
+    // Saying yes again with another name is a new permission: the quote placed with the old one
+    // stays hidden until the editor records the new one.
     const back = await marketing.answerQuoteAsk(
       { idempotencyKey: idem(), id: ask.id, answer: "yes", nameAs: "role" },
       as(A.otherGuardian),
     );
-    expect(back.since).toBe(yes.since);
-    expect(await read()).toBe(doc);
+    expect(back.since).not.toBe(yes.since);
+    expect((await read()).pages[0]!.sections.map((s) => s.kind)).toEqual(["hero"]);
+    const renewed = {
+      pages: [
+        {
+          sections: [
+            {
+              kind: "quotes",
+              items: [
+                {
+                  quote: { en: "Lina…" },
+                  permission: { recordedBy: A.otherGuardian.userID, recordedAt: back.since },
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    };
+    expect(
+      await withTenant(orm, { tenantID: A.tenantId }, (em) => dropWithdrawnQuotes(em, renewed)),
+    ).toBe(renewed);
     expect(
       await code(
         marketing.answerQuoteAsk(
@@ -537,6 +566,65 @@ describe("a consent is a person's own act, and a quote needs its own words (SI19
     // Taken back: refused again.
     await marketing.withdrawQuoteAsk({ idempotencyKey: idem(), id: ask.id }, as(A.otherGuardian));
     await expect(check(doc(words))).rejects.toMatchObject({ code: "failed_precondition" });
+  });
+
+  it("a changed way of being named is a new permission; a forged one is refused (hr-18)", async () => {
+    vi.spyOn(notifications, "emitIntents").mockResolvedValue({ delivered: 0, duplicates: 0 });
+    names();
+    const words = "Lina counts her laps out loud.";
+    await askedLongAgo(A.otherGuardian.userID);
+    const ask = await marketing.askSiteQuote(
+      { idempotencyKey: idem(), guardianId: A.otherGuardian.userID, quote: words },
+      as(A.owner),
+    );
+    const full = await marketing.answerQuoteAsk(
+      { idempotencyKey: idem(), id: ask.id, answer: "yes", nameAs: "full" },
+      as(A.otherGuardian),
+    );
+    const doc = (at: unknown, by: string = A.otherGuardian.userID) => ({
+      pages: [
+        {
+          sections: [
+            {
+              kind: "quotes",
+              items: [{ quote: { en: words }, permission: { recordedBy: by, recordedAt: at } }],
+            },
+          ],
+        },
+      ],
+    });
+    const orm = await getOrm();
+    const check = (d: unknown) => withWorldTenant((em) => requireQuotesApproved(d, em));
+    const read = <T>(d: T) => withWorldTenant((em) => dropWithdrawnQuotes(em, d));
+    function withWorldTenant<R>(fn: (em: Parameters<typeof tid>[0]) => Promise<R>) {
+      return withTenant(orm, { tenantID: A.tenantId }, fn);
+    }
+    const old = doc(full.since);
+    await expect(check(old)).resolves.toBeUndefined();
+    expect(await read(old)).toBe(old);
+    // Yes to yes with another name: the old permission no longer stands, live or at publish.
+    const role = await marketing.answerQuoteAsk(
+      { idempotencyKey: idem(), id: ask.id, answer: "yes", nameAs: "role" },
+      as(A.otherGuardian),
+    );
+    expect(role.since).not.toBe(full.since);
+    expect((await read(old)).pages[0]!.sections).toEqual([]);
+    await expect(check(old)).rejects.toMatchObject({
+      code: "failed_precondition",
+      message: expect.stringContaining("current agreement"),
+    });
+    // The editor copies the new attribution and permission: it shows and publishes.
+    const renewed = doc(role.since);
+    expect(await read(renewed)).toBe(renewed);
+    await expect(check(renewed)).resolves.toBeUndefined();
+    // A permission with a shifted time written onto the guardian's words is refused and hidden.
+    const forged = doc(new Date(Date.parse(role.since!) + 1000).toISOString());
+    await expect(check(forged)).rejects.toMatchObject({ code: "failed_precondition" });
+    expect((await read(forged)).pages[0]!.sections).toEqual([]);
+    // An editor's own permission (a user with no ask here) is untouched.
+    const own = doc("2026-11-01T10:00:00.000Z", A.owner.userID);
+    await expect(check(own)).resolves.toBeUndefined();
+    expect(await read(own)).toBe(own);
   });
 
   it("erasing a guardian scrubs their words from stored documents and keeps the stub", async () => {

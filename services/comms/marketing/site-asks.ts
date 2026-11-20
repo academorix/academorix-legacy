@@ -52,7 +52,8 @@ import { tid } from "./tenant-sql";
  *     POST /marketing/me/quote-asks/:id/withdraw       take a yes back
  *
  * A yes is the quote's permission record: `{ recordedBy: <guardian usr_…>, recordedAt: <first
- * yes> }`, which the editor copies onto the quote. A yes taken back removes the quote from what
+ * yes, or the answer that changed how they are named> }`, which the editor copies onto the quote
+ * with the attribution (a name change hides a quote placed with the old permission). A yes taken back removes the quote from what
  * visitors get at once (`dropWithdrawnQuotes`, applied when the live site is read) and the site
  * cache is purged; a quotes section left empty is hidden. Notifications carry the ask's id only:
  * never the quote, a name or a child. Tenant always from the session; the guardian and staff
@@ -801,7 +802,9 @@ const changedMeanwhile = () =>
  * `POST /marketing/me/quote-asks/:id/answer` — the guardian's yes (with how to be named) or no.
  * A yes may follow a no or a withdrawal (they changed their mind) and may change the name; a no
  * only answers an open ask (taking a yes back is `withdraw`). The first yes is the permission's
- * date and stays it.
+ * date and stays it, unless the name changes: a different way of being named is a new permission
+ * (its instant is this answer), so a quote placed with the old one stops showing until the editor
+ * copies the new attribution and permission onto it.
  */
 export const answerQuoteAsk = api(
   { expose: true, auth: true, method: "POST", path: "/marketing/me/quote-asks/:id/answer" },
@@ -848,8 +851,9 @@ export const answerQuoteAsk = api(
             const [r] = await em.execute<QuoteRow[]>(
               `UPDATE site_quote_asks
                   SET status = ?, name_as = CASE WHEN ? = 'yes' THEN ? ELSE name_as END,
-                      permission_at = CASE WHEN ? = 'yes' THEN coalesce(permission_at, ?::timestamptz)
-                                           ELSE permission_at END,
+                      permission_at = CASE WHEN ? <> 'yes' THEN permission_at
+                                           WHEN name_as IS DISTINCT FROM ? THEN ?::timestamptz
+                                           ELSE coalesce(permission_at, ?::timestamptz) END,
                       answered_at = ?::timestamptz, withdrawn_at = NULL,
                       events = (events || ?::jsonb)
                 WHERE tenant_id = ?::uuid AND id = ? AND guardian_id = ?::uuid AND status = ?
@@ -859,6 +863,8 @@ export const answerQuoteAsk = api(
                 req.answer,
                 req.answer === "yes" ? req.nameAs : null,
                 req.answer,
+                req.answer === "yes" ? req.nameAs : null,
+                at,
                 at,
                 at,
                 JSON.stringify([event]),
@@ -883,8 +889,9 @@ export const answerQuoteAsk = api(
             idempotencyKey: req.idempotencyKey,
           });
           await tellAsker(after, req.answer, at);
-          // A yes after a withdrawal brings an already placed quote back.
-          if (before.status === "withdrawn" && after.status === "yes")
+          // A yes after a withdrawal brings an already placed quote back; a yes with another name is a
+          // new permission, so the quote placed with the old one goes at once.
+          if (after.status === "yes" && (before.status === "withdrawn" || before.status === "yes"))
             await purgeSiteCache(a.tenantID);
           return myView(a, after);
         },
@@ -1008,6 +1015,26 @@ function askedKeys(doc: unknown): { by: string[]; keys: Set<string> } {
 }
 
 /**
+ * The permission keys that no longer stand (pure). A key naming a guardian who has asks in this
+ * academy stands only while one of that guardian's asks is at `yes` with that first-yes instant: a
+ * withdrawn or refused ask, a yes whose name changed since (a new instant), and a permission an
+ * editor wrote onto a guardian's words with a time of their own all fail it. A key naming someone
+ * with no ask here is the editor's own recorded permission and stands.
+ */
+function staleKeys(
+  keys: ReadonlySet<string>,
+  rows: readonly { guardian_id: string; permission_at: Date | null; status: string }[],
+): Set<string> {
+  const askers = new Set(rows.map((r) => toPublicId("user", r.guardian_id)));
+  const standing = new Set(
+    rows
+      .filter((r) => r.status === "yes" && r.permission_at)
+      .map((r) => `${toPublicId("user", r.guardian_id)}|${iso(r.permission_at)}`),
+  );
+  return new Set([...keys].filter((k) => askers.has(k.split("|")[0]!) && !standing.has(k)));
+}
+
+/**
  * The live document without the quotes whose permission was taken back, read inside the academy
  * the host resolved to (`em` is in that tenant). One small read, only when the document carries a
  * quote with a recorded permission.
@@ -1017,18 +1044,14 @@ export async function dropWithdrawnQuotes<T>(em: EntityManager, doc: T): Promise
   const uuids = by.flatMap((u) => tryFromPublicId("user", u) ?? []);
   if (!uuids.length) return doc;
   try {
-    const rows = await em.execute<{ guardian_id: string; permission_at: Date }[]>(
-      `SELECT guardian_id::text AS guardian_id, permission_at FROM site_quote_asks
-        WHERE tenant_id = ?::uuid AND guardian_id = ANY(?::uuid[])
-          AND permission_at IS NOT NULL AND status <> 'yes'`,
+    const rows = await em.execute<
+      { guardian_id: string; permission_at: Date | null; status: string }[]
+    >(
+      `SELECT guardian_id::text AS guardian_id, permission_at, status FROM site_quote_asks
+        WHERE tenant_id = ?::uuid AND guardian_id = ANY(?::uuid[])`,
       [tid(em), `{${uuids.join(",")}}`],
     );
-    const revoked = new Set(
-      rows
-        .map((r) => `${toPublicId("user", r.guardian_id)}|${iso(r.permission_at)}`)
-        .filter((k) => keys.has(k)),
-    );
-    return withoutRevokedQuotes(doc, revoked);
+    return withoutRevokedQuotes(doc, staleKeys(keys, rows));
   } catch (e) {
     // Any doubt hides every asked quote: a quote is never shown without a standing yes.
     warn("site asks: quote permissions unreadable", {
@@ -1045,7 +1068,9 @@ export async function dropWithdrawnQuotes<T>(em: EntityManager, doc: T): Promise
  * first-yes instant of a real ask) goes live only while that ask stands at `yes` AND the quote still
  * says the words the guardian approved: the published words are compared with the ask's (a hash of
  * each, trimmed), in at least one language (the others are translations). A permission the editor
- * recorded themselves, matching no ask, is the editor's own call and is left as it is. Refuses with
+ * recorded themselves, naming someone with no ask here, is the editor's own call and is left as it
+ * is; a permission naming a guardian who has asks here must be the instant of one of their yes asks
+ * (a name change makes a new one), else it is refused as not their current agreement. Refuses with
  * `marketing_site_quote_not_approved`, the message naming the quote.
  */
 export async function requireQuotesApproved(doc: unknown, em: EntityManager): Promise<void> {
@@ -1070,21 +1095,30 @@ export async function requireQuotesApproved(doc: unknown, em: EntityManager): Pr
   const uuids = wanted.flatMap((w) => tryFromPublicId("user", w.by) ?? []);
   const rows = uuids.length
     ? await em.execute<
-        { guardian_id: string; permission_at: Date; status: string; quote: string }[]
+        { guardian_id: string; permission_at: Date | null; status: string; quote: string }[]
       >(
         `SELECT guardian_id::text AS guardian_id, permission_at, status, quote FROM site_quote_asks
-          WHERE tenant_id = ?::uuid AND guardian_id = ANY(?::uuid[]) AND permission_at IS NOT NULL`,
+          WHERE tenant_id = ?::uuid AND guardian_id = ANY(?::uuid[])`,
         [tid(em), `{${[...new Set(uuids)].join(",")}}`],
       )
     : [];
   const asks = new Map(
-    rows.map((r) => [`${toPublicId("user", r.guardian_id)}|${iso(r.permission_at)}`, r]),
+    rows
+      .filter((r) => r.permission_at)
+      .map((r) => [`${toPublicId("user", r.guardian_id)}|${iso(r.permission_at)}`, r]),
   );
+  const askers = new Set(rows.map((r) => toPublicId("user", r.guardian_id)));
   const hash = (t: string) =>
     createHash("sha256").update(t.replace(/\s+/g, " ").trim()).digest("hex");
   for (const w of wanted) {
     const ask = asks.get(w.key);
-    if (!ask) continue; // the editor's own recorded permission: not from an ask
+    if (!ask) {
+      if (!askers.has(w.by)) continue; // the editor's own recorded permission: not from an ask
+      throw coded.failedPrecondition(
+        "marketing_site_quote_not_approved",
+        `${w.where}: the permission is not the guardian's current agreement: ask again or copy the new attribution`,
+      );
+    }
     if (ask.status !== "yes" || !w.texts.some((t) => hash(t) === hash(ask.quote)))
       throw coded.failedPrecondition(
         "marketing_site_quote_not_approved",

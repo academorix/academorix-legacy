@@ -507,6 +507,9 @@
 .ld-page:has([data-plain-shell]) .ld-header-in [data-cta="cta.header.signIn"] {
   display: none;
 }
+.ld-page:has([data-plain-shell="bare"]) footer {
+  display: none;
+}
 .ld-page:has([data-plain-shell]) .ld-header [data-shell-lang] {
   display: block;
 }

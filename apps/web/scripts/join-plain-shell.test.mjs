@@ -26,7 +26,9 @@ test("the token pages are drawn in the plain public shell, like pay (owner item 
       /import \{ PlainShell \} from "@\/components\/land\/shell\/plain-shell";/,
       f.join("/"),
     );
-    assert.match(src, /<PlainShell \/>/, `${f.join("/")} renders the marker`);
+    assert.match(src, /<PlainShell( bare)? \/>/, `${f.join("/")} renders the marker`);
+    // The token pages drop the footer too; pay keeps it (a payer wants the legal links).
+    if (!f.includes("pay")) assert.match(src, /<PlainShell bare \/>/, `${f.join("/")} is bare`);
   }
 });
 
@@ -102,4 +104,15 @@ test("the token addresses are noindex and send no Referer, from the server too",
   for (const p of ["/join/:token", "/documents/sign/:id", "/auth/magic", "/s/:token"])
     assert.ok(cfg.includes(p), p);
   assert.match(cfg, /Referrer-Policy/);
+});
+
+test("the app button follows the link only when pressed, clears the token from the address bar and says it is opening", () => {
+  const src = read("components", "land", "sections", "flows", "open-in-app.tsx");
+  assert.match(src, /history\.replaceState/);
+  assert.match(src, /setState\("opening"\)/);
+  assert.match(src, /aria-live="polite"/);
+  assert.doesNotMatch(
+    src,
+    /location\.(href|assign|replace)\s*=|window\.open|useEffect\(\(\) => \{\s*window\.location/,
+  );
 });

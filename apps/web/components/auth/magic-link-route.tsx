@@ -13,7 +13,7 @@ import type { Metadata } from "next";
 
 import { PlainShell } from "@/components/land/shell/plain-shell";
 import { FlowHero } from "@/components/land/sections/flows/flow-hero";
-import { OpenInApp } from "@/components/land/sections/flows/store-badges";
+import { OpenInApp } from "@/components/land/sections/flows/open-in-app";
 import { DEFAULT_LOCALE, copyLocale, isLocale, type CopyLocale } from "@/lib/i18n/locale";
 
 interface MagicLabels {
@@ -21,6 +21,8 @@ interface MagicLabels {
   title: string;
   body: string;
   open: string;
+  opening: string;
+  stillHere: string;
   missing: string;
 }
 
@@ -30,6 +32,9 @@ const LABELS: Record<CopyLocale, MagicLabels> = {
     title: "Open this link on your phone",
     body: "This link signs you in to the Academorix app. Open the email on the phone where the app is installed and tap the link there. It works once and expires after 15 minutes.",
     open: "Open in the Academorix app",
+    opening: "Opening the app…",
+    stillHere:
+      "Nothing happened? Open this email on the phone where the app is installed, then press the button again.",
     missing: "This link is incomplete. Ask for a new one from the app's sign-in screen.",
   },
   ar: {
@@ -37,6 +42,9 @@ const LABELS: Record<CopyLocale, MagicLabels> = {
     title: "افتح هذا الرابط على هاتفك",
     body: "يسجّل هذا الرابط دخولك إلى تطبيق Academorix. افتح الرسالة على الهاتف المثبّت عليه التطبيق واضغط الرابط هناك. يعمل مرة واحدة وتنتهي صلاحيته بعد 15 دقيقة.",
     open: "افتح في تطبيق Academorix",
+    opening: "جارٍ فتح التطبيق…",
+    stillHere:
+      "لم يحدث شيء؟ افتح هذه الرسالة على الهاتف المثبّت عليه التطبيق، ثم اضغط الزر مرة أخرى.",
     missing: "هذا الرابط غير مكتمل. اطلب رابطًا جديدًا من شاشة تسجيل الدخول في التطبيق.",
   },
   ru: {
@@ -44,6 +52,9 @@ const LABELS: Record<CopyLocale, MagicLabels> = {
     title: "Откройте эту ссылку на телефоне",
     body: "Эта ссылка выполняет вход в приложение Academorix. Откройте письмо на телефоне, где установлено приложение, и нажмите ссылку там. Она действует один раз и истекает через 15 минут.",
     open: "Открыть в приложении Academorix",
+    opening: "Открываем приложение…",
+    stillHere:
+      "Ничего не произошло? Откройте это письмо на телефоне с установленным приложением и нажмите кнопку ещё раз.",
     missing: "Ссылка неполная. Запросите новую на экране входа в приложении.",
   },
 };
@@ -72,14 +83,18 @@ export function magicLinkRoute() {
       return (
         <FlowHero
           eyebrow={labels.eyebrow}
-          illustration="security"
+          illustration={token ? "security" : "error"}
           lede={token ? labels.body : labels.missing}
           title={labels.title}
           titleId="magic-title"
         >
-          <PlainShell />
+          <PlainShell bare />
           {token ? (
-            <OpenInApp href={`academorix://magic-link?token=${encodeURIComponent(token)}`}>
+            <OpenInApp
+              opening={labels.opening}
+              stillHere={labels.stillHere}
+              href={`academorix://magic-link?token=${encodeURIComponent(token)}`}
+            >
               {labels.open}
             </OpenInApp>
           ) : null}

@@ -33,6 +33,7 @@ export function bookingMetadata(
   const site = tx(doc.seo.title, locale, fallback) || input.found.academy.name;
   const title = `${o.title} · ${site}`;
   const image = shareImage({
+    ogImageKey: doc.seo.ogImageKey,
     ogImage: httpsUrl(doc.seo.ogImage),
     logo: httpsUrl(input.found.academy.logoUrl),
     origin,

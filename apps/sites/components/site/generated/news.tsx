@@ -287,6 +287,7 @@ function metadataFor(
   const title = `${name} · ${found.academy.name}`;
   const about = o.about || undefined;
   const image = shareImage({
+    ogImageKey: doc.seo.ogImageKey,
     ogImage: httpsUrl(doc.seo.ogImage),
     logo: httpsUrl(found.academy.logoUrl),
     origin,

@@ -157,6 +157,7 @@ export function liveMetadata(
     (typeof description === "string" ? description : tx(description, locale, fallback)) ||
     undefined;
   const image = shareImage({
+    ogImageKey: doc.seo.ogImageKey,
     ogImage: httpsUrl(doc.seo.ogImage),
     logo: httpsUrl(found.academy.logoUrl),
     origin,

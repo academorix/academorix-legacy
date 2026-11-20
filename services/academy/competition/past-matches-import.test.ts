@@ -69,8 +69,8 @@ describe("importPastMatches", () => {
 
   it("files the matches in an Imported matches competition, not a live table", async () => {
     await run(csv(row("k-1", 25)), false);
-    const { items } = await competition.competitions({}, { authData: w.owner });
-    const imported = items.filter((c) => c.name === "Imported matches");
+    const { competitions } = await competition.competitions({}, { authData: w.owner });
+    const imported = competitions.filter((c) => c.name === "Imported matches");
     expect(imported.length).toBeGreaterThan(0);
     expect(imported.every((c) => c.status === "completed")).toBe(true);
   });

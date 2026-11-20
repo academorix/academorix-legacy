@@ -186,6 +186,17 @@ export const useVenueModel = (venueId: Id<"resource"> | null, opts: { draft?: bo
     enabled: Boolean(venueId),
   });
 };
+/** The satellite base map (E2): the style to load, or `available: false`. Never kept (`gcTime: 0`): the address holds the key. */
+export const useVenueImagery = (opts: { enabled?: boolean } = {}) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: ["facilities", "map", "imagery"],
+    queryFn: () => api.venueImagery(),
+    enabled: opts.enabled !== false,
+    gcTime: 0,
+    staleTime: 10 * 60_000,
+  });
+};
 /**
  * What is on across a venue's spaces at a moment (the live Venue page): "now" polls every 5 s (L1) while the
  * page is visible (React Query's `refetchIntervalInBackground` is off, so a hidden tab does not poll); a change

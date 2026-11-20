@@ -19,9 +19,13 @@ import {
   enrolmentDecision,
   enrolmentDecisionFor,
   issueOperatorSignIn,
+  operatorSignInPlugin,
   OPERATOR_CODE_MAX_ATTEMPTS,
   OPERATOR_RESEND_SECONDS,
   OPERATOR_SIGN_IN_LIMITS,
+  PASSWORDLESS_FACTOR_PATHS,
+  freshStrongProof,
+  passwordlessFactorDecision,
   redeemOperatorCode,
   redeemOperatorLink,
   bearerSessionToken,
@@ -266,6 +270,48 @@ describe("passwordless Ops sign-in", () => {
     ).toBe(false);
   });
 
+  it("the endpoints themselves take the cooldown, the address cap and the network cap (limits on)", async () => {
+    const counts = new Map<string, number>();
+    const counter = {
+      async increment(k: { bucket: string; key: string; window: number }, by: number) {
+        const id = `${k.bucket}/${k.key}/${k.window}`;
+        counts.set(id, (counts.get(id) ?? 0) + by);
+        return counts.get(id)!;
+      },
+      async get() {
+        return undefined;
+      },
+    } as unknown as typeof signupAttempts;
+    const plugin = operatorSignInPlugin({
+      opsOrigin: () => OPS,
+      counter,
+      limits: true,
+      clientIp: (h) => h?.get("x-test-ip") ?? "unknown",
+    });
+    const request = plugin.endpoints.requestOperatorSignIn as unknown as (i: unknown) => Promise<{
+      ok: boolean;
+    }>;
+    const ask = (email: string, ip: string) =>
+      request({
+        body: { email, challenge: browser().challenge },
+        headers: new Headers({ "x-test-ip": ip }),
+      }).then(
+        () => 200,
+        (e: { statusCode?: number }) => e.statusCode ?? 500,
+      );
+    const email = `${testSlug("wire")}@example.test`;
+    expect(await ask(email, "203.0.113.1")).toBe(200);
+    // The second ask of the same address inside the cooldown is refused, from any network.
+    expect(await ask(email, "203.0.113.2")).toBe(429);
+    // One network asking for many addresses is stopped at its own cap.
+    const results = await Promise.all(
+      Array.from({ length: OPERATOR_SIGN_IN_LIMITS.requestIp.max + 2 }, (_, i) =>
+        ask(`${testSlug(`net${i}`)}@example.test`, "203.0.113.9"),
+      ),
+    );
+    expect(results.filter((s) => s === 429).length).toBeGreaterThanOrEqual(2);
+  });
+
   // --- the session it makes -------------------------------------------------------------------
 
   it("the routes set a session cookie, and that session has no operator authority", async () => {
@@ -361,6 +407,72 @@ describe("passwordless Ops sign-in", () => {
     expect(await errorCode(fromOps)).toBe("OPS_IS_PASSWORDLESS");
   });
 
+  describe("the academy console's typed code is not an Ops way in (K4)", () => {
+    const CONSOLE = "http://localhost:3200";
+    /** Ask for the console's sign-in email as a browser would; the code and that browser's cookie. */
+    const consoleCode = async (email: string) => {
+      const r = await call(
+        "signInMagicLink",
+        { email, callbackURL: `${CONSOLE}/sign-in` },
+        new Headers(),
+      );
+      expect(r.status, await r.clone().text()).toBe(200);
+      const cookie = r.headers
+        .getSetCookie()
+        .filter((c) => c.includes("sign_in_code_browser"))
+        .map((c) => c.split(";")[0])
+        .join("; ");
+      return { code: devOutboxEntry(email)!.code!, cookie };
+    };
+
+    it("K4-1: /sign-in/email-otp is refused on the Ops origin only", () => {
+      expect(refusedOnOps("/sign-in/email-otp", OPS, OPS)).toBe(true);
+      expect(refusedOnOps("/sign-in/email-otp", CONSOLE, OPS)).toBe(false);
+      expect(refusedOnOps("/sign-in/email-otp", null, OPS)).toBe(false);
+    });
+
+    it("K4-2: a valid code typed on the Ops origin is refused and makes no session", async () => {
+      const { code, cookie } = await consoleCode(member.email);
+      const r = await call(
+        "signInEmailOTP",
+        { email: member.email, otp: code },
+        new Headers({ origin: OPS, cookie }),
+      );
+      expect(r.status).toBe(403);
+      expect(tokenOf(r)).toBeNull();
+    });
+
+    it("K4-3: the Ops refusal says nothing about the code: right and wrong answer the same", async () => {
+      const { code, cookie } = await consoleCode(member.email);
+      const wrong = code === "000000" ? "000001" : "000000";
+      const answer = async (otp: string) => {
+        const r = await call(
+          "signInEmailOTP",
+          { email: member.email, otp },
+          new Headers({ origin: OPS, cookie }),
+        );
+        return `${r.status}:${await r.text()}`;
+      };
+      expect(await answer(code)).toBe(await answer(wrong));
+    });
+
+    it("K4-4: the code refused on Ops is not spent: it still signs in on the console", async () => {
+      const { code, cookie } = await consoleCode(member.email);
+      await call(
+        "signInEmailOTP",
+        { email: member.email, otp: code },
+        new Headers({ origin: OPS, cookie }),
+      );
+      const ok = await call(
+        "signInEmailOTP",
+        { email: member.email, otp: code },
+        new Headers({ origin: CONSOLE, cookie }),
+      );
+      expect(ok.status).toBe(200);
+      expect(tokenOf(ok)).toBeTruthy();
+    });
+  });
+
   // --- enrolment -------------------------------------------------------------------------------
 
   it("enrolmentDecision: who may add a second factor", () => {
@@ -381,6 +493,74 @@ describe("passwordless Ops sign-in", () => {
     expect(enrolmentDecision({ ...base, hasFactor: true, enrolUntil: soon })).toBe("not_invited");
     // A session that proved a factor may add another.
     expect(enrolmentDecision({ ...base, hasFactor: true, sessionFactor: "passkey" })).toBe("allow");
+  });
+
+  it("passwordlessFactorDecision: changing a factor needs a fresh passkey or code (N8, wave 9)", () => {
+    const roster = { hasPassword: false, operator: true, allowed: true };
+    for (const path of [
+      "/two-factor/disable",
+      "/two-factor/get-totp-uri",
+      "/two-factor/generate-backup-codes",
+    ]) {
+      // An emailed-link session alone (no fresh proof): never.
+      expect(
+        passwordlessFactorDecision({ ...roster, path, hasFactor: true, freshProof: false }),
+      ).toBe("step_up");
+      expect(
+        passwordlessFactorDecision({ ...roster, path, hasFactor: true, freshProof: true }),
+      ).toBe("allow");
+    }
+    // Enabling over an existing factor is a change too; a first enrolment is not.
+    expect(
+      passwordlessFactorDecision({ ...roster, path: "/two-factor/enable", hasFactor: true }),
+    ).toBe("step_up");
+    expect(
+      passwordlessFactorDecision({ ...roster, path: "/two-factor/enable", hasFactor: false }),
+    ).toBe("allow");
+    // The roster rule still comes first.
+    expect(
+      passwordlessFactorDecision({
+        ...roster,
+        operator: false,
+        path: "/two-factor/disable",
+        freshProof: true,
+      }),
+    ).toBe("refuse");
+  });
+
+  it("freshStrongProof: a passkey or the authenticator, within the step-up window", () => {
+    const now = Date.parse("2026-11-19T12:00:00Z");
+    const at = (min: number) => new Date(now - min * 60_000);
+    expect(freshStrongProof({ secondFactor: "passkey", secondFactorAt: at(2) }, now)).toBe(true);
+    expect(freshStrongProof({ secondFactor: "totp", secondFactorAt: at(9) }, now)).toBe(true);
+    expect(freshStrongProof({ secondFactor: "totp", secondFactorAt: at(11) }, now)).toBe(false);
+    // A backup code or no factor (an emailed link) is not as strong as the factor itself.
+    expect(freshStrongProof({ secondFactor: "backup_code", secondFactorAt: at(1) }, now)).toBe(
+      false,
+    );
+    expect(freshStrongProof({ secondFactor: null, secondFactorAt: null }, now)).toBe(false);
+  });
+
+  it("passwordlessFactorDecision: no password, roster only, while the setting is on (N8)", () => {
+    const base = { hasPassword: false, operator: true, allowed: true };
+    expect(passwordlessFactorDecision(base)).toBe("allow");
+    // Off on the platform: nobody without a password.
+    expect(passwordlessFactorDecision({ ...base, allowed: false })).toBe("refuse");
+    // A member with no password (magic link, social): never.
+    expect(passwordlessFactorDecision({ ...base, operator: false })).toBe("refuse");
+    // A password is asked by the library itself, whoever holds it.
+    expect(passwordlessFactorDecision({ ...base, operator: false, hasPassword: true })).toBe(
+      "allow",
+    );
+    expect(passwordlessFactorDecision({ hasPassword: true, operator: false, allowed: false })).toBe(
+      "allow",
+    );
+    expect(PASSWORDLESS_FACTOR_PATHS).toEqual([
+      "/two-factor/enable",
+      "/two-factor/disable",
+      "/two-factor/get-totp-uri",
+      "/two-factor/generate-backup-codes",
+    ]);
   });
 
   describe("a Bearer header names a session: the guard may read it, the stamp may not (verdict O1)", () => {
@@ -600,13 +780,31 @@ describe("passwordless Ops sign-in", () => {
     expect((await support.isOperator({ userId: invited.userId })).enrolUntil).toBeNull();
   });
 
-  it("a member who is not an operator enrols as before, and a wrong code upgrades nothing", async () => {
-    const email = member.email;
+  it("a member with no password is refused the authenticator routes (N8)", async () => {
     const session = await getAuth().$context.then((c) =>
       c.internalAdapter.createSession(member.uuid),
     );
     const headers = new Headers({ authorization: `Bearer ${session!.token}` });
     const enable = await call("enableTwoFactor", {}, headers);
+    expect(enable.status).toBe(403);
+    expect(await enable.text()).toContain("PASSWORD_REQUIRED_FOR_FACTOR");
+  });
+
+  it("a member who is not an operator enrols with their password, and a wrong code upgrades nothing", async () => {
+    const email = `${testSlug("oppw")}@example.test`;
+    const password = "a-long-member-password";
+    const u = await identity.createUser({
+      email,
+      name: "Pia Password",
+      password,
+      givenName: "Pia",
+      familyName: "Password",
+    });
+    const session = await getAuth().$context.then((c) =>
+      c.internalAdapter.createSession(fromPublicId("user", u.userId)),
+    );
+    const headers = new Headers({ authorization: `Bearer ${session!.token}` });
+    const enable = await call("enableTwoFactor", { password }, headers);
     expect(enable.status, email).toBe(200);
     const wrong = await call("verifyTOTP", { code: "000000" }, headers);
     expect(wrong.status).toBeGreaterThanOrEqual(400);

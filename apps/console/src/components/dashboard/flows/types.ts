@@ -63,6 +63,8 @@ export interface CreateFlowDefinition<V extends FlowValues = FlowValues, D = unk
   /** Refine resource (identifier) the create belongs to — drives `useCan({ action: "create" })`. */
   resource: string;
   tier: FlowTier;
+  /** Drawer tier: the width when the screen does not pass one (default md). */
+  size?: "sm" | "md" | "lg" | "xl";
   module: ModuleId;
   /** "New season", "Register athlete". */
   title: string;

@@ -68,6 +68,16 @@ export const MARKETING_ROUTES: HttpRoutes = {
     endpoint: "GET /marketing/campaigns/:campaignId/results",
     impl: (c) => (id) => wire(c.enc.marketing.campaignResults(id)),
   },
+  contactImports: {
+    service: "marketing",
+    endpoint: "GET /marketing/imports",
+    impl: (c) => () => wire(c.enc.marketing.contactImports()),
+  },
+  importContacts: {
+    service: "marketing",
+    endpoint: "POST /marketing/imports",
+    impl: (c) => (i) => wire(c.enc.marketing.importContacts(w(i))),
+  },
   audiences: {
     service: "marketing",
     endpoint: "GET /marketing/audiences",
@@ -279,6 +289,21 @@ export const MARKETING_ROUTES: HttpRoutes = {
     endpoint: "DELETE /tenancy/theme/draft",
     impl: (c) => (i) =>
       wire<ThemeDraftView>(c.enc.tenancy.discardThemeDraft({ idempotencyKey: i.idempotencyKey })),
+  },
+  marketingConsentLedger: {
+    service: "marketing",
+    endpoint: "GET /marketing/consent",
+    impl: (c) => (q) =>
+      wire(
+        c.enc.marketing.marketingConsentLedger({
+          channel: q?.channel,
+          value: q?.value,
+          source: q?.source,
+          search: q?.search,
+          cursor: q?.cursor,
+          limit: q?.limit,
+        }),
+      ),
   },
   personMarketingConsent: {
     service: "marketing",

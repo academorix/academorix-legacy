@@ -173,7 +173,8 @@ async function sessionStudioView(
       lineups.find((l) => l.id === s.event.lineupId) ?? lineups.find((l) => l.eventId === eventId);
     return {
       eventId,
-      plan: plan ? planSummary(plan, t) : null,
+      // The attached plan carries its session's start, as the plan list does (review of R1-89).
+      plan: plan ? planSummary(plan, t, s.event.startsAt) : null,
       lineup: lineup ? lineupSummary(lineup, t) : null,
       attachable: {
         plans: plans.filter((p) => !p.eventId).map((p) => planSummary(p, t)),

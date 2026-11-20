@@ -29,6 +29,7 @@ export const filesKeys = {
     ["files", "download", fileId, variant ?? "original"] as const,
   entityDocument: (entityId: string, fileId: string) =>
     ["files", "entity-document", entityId, fileId] as const,
+  status: (fileId: string) => ["files", "status", fileId] as const,
 };
 
 export interface FileUploadLimits {
@@ -112,6 +113,34 @@ export const useFileDownloadUrl = (
     gcTime: 0,
     retry: false,
     refetchOnWindowFocus: false,
+  });
+};
+
+/**
+ * A file's stored status (uploading, scanning, clean, quarantined …), read again every `pollMs`
+ * while `keepPolling` says so (a scan in progress), then left alone. Never a download link.
+ */
+export const useFileStatus = (
+  fileId: Id<"file"> | null | undefined,
+  opts: {
+    keepPolling?: (status: Awaited<ReturnType<typeof fileStatusVia>>) => boolean;
+    pollMs?: number;
+  } = {},
+) => {
+  const api = useApi();
+  const { keepPolling, pollMs = 5000 } = opts;
+  return useQuery({
+    queryKey: filesKeys.status(fileId ?? ""),
+    queryFn: () => fileStatusVia(api, fileId!),
+    enabled: !!fileId,
+    retry: false,
+    refetchOnWindowFocus: false,
+    refetchInterval: (query) =>
+      query.state.data !== undefined && keepPolling && !keepPolling(query.state.data)
+        ? false
+        : keepPolling
+          ? pollMs
+          : false,
   });
 };
 

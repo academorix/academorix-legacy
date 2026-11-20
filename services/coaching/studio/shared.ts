@@ -212,7 +212,11 @@ export function drillView(a: AuthData, d: DrillEntity): StudioDrillViewWire {
   return { ...(drillOf(d) as unknown as StudioDrillViewWire), canEdit: canEditDrill(a, d) };
 }
 
-export function planSummary(p: Plan, team: TeamInfo | null): StudioPlanSummaryWire {
+export function planSummary(
+  p: Plan,
+  team: TeamInfo | null,
+  startsAt: string | null = null,
+): StudioPlanSummaryWire {
   const c = p.content as unknown as PlanContent;
   return {
     id: p.id,
@@ -223,6 +227,8 @@ export function planSummary(p: Plan, team: TeamInfo | null): StudioPlanSummaryWi
     blocks: c.blocks.length,
     minutes: planTotals(c).minutes,
     updatedAt: p.updatedAt.toISOString(),
+    startsAt,
+    load: c.blocks.length ? planTotals(c).load : null,
   };
 }
 

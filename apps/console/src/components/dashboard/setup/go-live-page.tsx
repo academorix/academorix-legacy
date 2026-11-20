@@ -1,16 +1,15 @@
 import { useGoLive, useReadiness } from "@academorix/api/react";
 import type { ReadinessStep } from "@academorix/api";
-import { ArrowRight, CircleCheckFill, Circle, Clock, Lock } from "@gravity-ui/icons";
-import { Button, Card } from "@heroui/react";
-import { clsx } from "clsx";
-import { Link } from "react-router";
+import { CircleCheckFill, Circle, Clock, Lock } from "@gravity-ui/icons";
+import { Button } from "@heroui/react";
 
 import { notify } from "@/components/platform/notify";
 import { useI18n } from "@/lib/i18n";
 
 import { ErrorNote, FormSkeleton } from "../ui";
+import { ReadinessByArea } from "@/components/dashboard/sandbox/readiness-by-area";
+
 import { HeldInvitesCard } from "./held-invites-card";
-import { useStepCopy } from "./step-copy";
 
 /*
  * /setup/go-live (feedback #49): every setup step with its state and where to finish it, and the
@@ -32,7 +31,6 @@ export const StepIcon = ({ step }: { step: ReadinessStep }) =>
 
 export function GoLivePage() {
   const { t } = useI18n();
-  const copy = useStepCopy();
   const readiness = useReadiness();
   const goLive = useGoLive();
 
@@ -64,42 +62,8 @@ export function GoLivePage() {
       {/* V6: family invites held until go-live, with "Send invites now". */}
       <HeldInvitesCard />
 
-      <Card className="p-0">
-        <ul className="divide-y divide-separator">
-          {r.steps.map((s) => {
-            const c = copy(s);
-            return (
-              <li key={s.id}>
-                <Link
-                  className="group flex items-center gap-3 px-4 py-3 outline-none focus-visible:ring-2 focus-visible:ring-focus"
-                  to={s.link}
-                >
-                  <StepIcon step={s} />
-                  <span className="min-w-0 flex-1">
-                    <span
-                      className={clsx(
-                        "flex flex-wrap items-center gap-2 font-semibold",
-                        s.state === "done" && "text-muted",
-                      )}
-                    >
-                      {c.title}
-                      {s.required ? null : (
-                        <span className="type-caption rounded-full bg-surface-secondary px-2 py-0.5 font-normal text-muted">
-                          {t("console.setup.optional")}
-                        </span>
-                      )}
-                    </span>
-                    <span className="type-small block text-muted">{c.hint}</span>
-                    <span className="sr-only">{c.state}</span>
-                  </span>
-                  <span className="type-caption shrink-0 text-muted">{c.state}</span>
-                  <ArrowRight aria-hidden className="size-4 shrink-0 text-muted rtl:-scale-x-100" />
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </Card>
+      {/* The steps grouped by area, each with its state in words and the way to finish it (R1-46). */}
+      <ReadinessByArea />
 
       {r.live ? null : (
         <div className="space-y-2">

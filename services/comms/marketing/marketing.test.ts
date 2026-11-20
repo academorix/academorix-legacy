@@ -795,3 +795,51 @@ describe("permissions (1.4)", () => {
     expect(csv.content).not.toContain("@");
   });
 });
+
+describe("the consent ledger list (R1-96)", () => {
+  it("lists this academy's recipients newest first, never a minor, and refuses staff without marketing.view", async () => {
+    await consent(guardian, ["email"]);
+    // A minor's own login may opt out (always allowed): the record exists, the list hides it.
+    await marketing.setMyMarketingConsent(
+      { idempotencyKey: idem(), channel: "email", value: "opt_out", textVersion: "" },
+      {
+        authData: authAs({
+          tenantID: W.tenantId,
+          grants: [grant("athlete", W.rootPath)],
+          userID: minorLogin,
+        }),
+      },
+    );
+    const page = await marketing.marketingConsentLedger({ limit: 200 }, { authData: W.owner });
+    expect(page.items.some((r) => r.userId === guardian)).toBe(true);
+    expect(page.items.some((r) => r.userId === minorLogin)).toBe(false);
+    const times = page.items.map((r) => r.at);
+    expect([...times].sort().reverse()).toEqual(times);
+    expect(JSON.stringify(page)).not.toContain("Paper form");
+    const one = await marketing.marketingConsentLedger(
+      { channel: "email", value: "opt_in", limit: 1 },
+      { authData: W.owner },
+    );
+    expect(one.items.every((r) => r.channel === "email" && r.value === "opt_in")).toBe(true);
+    expect(
+      await code(marketing.marketingConsentLedger({ channel: "fax" }, { authData: W.owner })),
+    ).toBe("invalid_argument");
+    for (const raw of [
+      "2026-01-01T00:00:00.000Z|x'::uuid); --",
+      "not-a-time|00000000-0000-0000-0000-000000000000",
+      "2026-01-01T00:00:00.000Z|",
+    ]) {
+      expect(
+        await code(
+          marketing.marketingConsentLedger(
+            { cursor: Buffer.from(raw).toString("base64url") },
+            { authData: W.owner },
+          ),
+        ),
+      ).toBe("invalid_argument");
+    }
+    expect(await code(marketing.marketingConsentLedger({}, { authData: coach }))).toBe(
+      "permission_denied",
+    );
+  });
+});

@@ -20,22 +20,14 @@ import ar from "@academorix/i18n/locales/ar.json";
 import en from "@academorix/i18n/locales/en.json";
 import ru from "@academorix/i18n/locales/ru.json";
 import { Bell, CircleExclamation } from "@gravity-ui/icons";
-import {
-  Button,
-  Description,
-  Input,
-  Label,
-  Switch,
-  Tabs,
-  TextArea,
-  TextField,
-} from "@heroui/react";
+import { Button, Description, Input, Label, Switch, Tabs, TextField } from "@heroui/react";
 import { useMemo, useRef, useState, type ReactNode } from "react";
 
 import { useT } from "@/lib/i18n";
 
 import { useChannelLabel, useFormatNumber } from "./shared";
 import { Notice } from "@/components/platform";
+import { RichTextEditor } from "@/components/platform/rich-text";
 
 /*
  * The content editor shared by the campaign wizard and the template editor (2.3, 3.3, 3.4):
@@ -162,6 +154,7 @@ export function ContentEditor({
   };
 
   const fieldLabel = (f: PersonalisationField) => t(`marketing.field.${f}`);
+  const fieldTokens = PERSONALISATION_FIELDS.map((f) => ({ name: f, label: fieldLabel(f) }));
   const slotProps = (slot: FieldSlot) => ({
     isDisabled,
     onFocus: () => setFocus(slot),
@@ -227,45 +220,46 @@ export function ContentEditor({
               <FieldNote count={(copy.title ?? "").length} max={CONTENT_LIMITS.title} />
             </TextField>
           ) : null}
-          <TextField
-            isInvalid={invalidFields(copy.body).length > 0}
+          <RichTextEditor
+            capabilities="sms"
+            dir={locale === "ar" ? "rtl" : "ltr"}
+            isDisabled={isDisabled}
+            label={t("marketing.content.field.body")}
+            lang={locale}
+            limit={{ kind: "characters", max: CONTENT_LIMITS.body }}
+            rows={7}
+            tokens={fieldTokens}
             value={copy.body}
+            onBlur={() => setFocus("body")}
             onChange={(v) => setCopy({ body: v })}
-            {...slotProps("body")}
-          >
-            <Label>{t("marketing.content.field.body")}</Label>
-            <TextArea
-              ref={(el) => {
-                refs.current.body = el;
-              }}
-              rows={7}
-            />
-            <FieldNote count={copy.body.length} max={CONTENT_LIMITS.body} />
-          </TextField>
+            onFocus={() => setFocus("body")}
+          />
         </div>
 
-        <div className="space-y-2">
-          <p className="type-label text-muted">{t("marketing.content.insertField")}</p>
-          <div
-            aria-label={t("marketing.content.insertField")}
-            className="flex flex-wrap gap-2"
-            role="group"
-          >
-            {PERSONALISATION_FIELDS.map((f) => (
-              <Button
-                key={f}
-                isDisabled={isDisabled}
-                size="sm"
-                variant="secondary"
-                onPress={() => insert(f)}
-              >
-                {`{{${f}}}`}
-                <span className="text-muted">· {fieldLabel(f)}</span>
-              </Button>
-            ))}
+        {focus === "subject" || focus === "title" ? (
+          <div className="space-y-2">
+            <p className="type-label text-muted">{t("marketing.content.insertField")}</p>
+            <div
+              aria-label={t("marketing.content.insertField")}
+              className="flex flex-wrap gap-2"
+              role="group"
+            >
+              {PERSONALISATION_FIELDS.map((f) => (
+                <Button
+                  key={f}
+                  isDisabled={isDisabled}
+                  size="sm"
+                  variant="secondary"
+                  onPress={() => insert(f)}
+                >
+                  {`{{${f}}}`}
+                  <span className="text-muted">· {fieldLabel(f)}</span>
+                </Button>
+              ))}
+            </div>
+            <p className="type-small text-muted">{t("marketing.content.fieldsHint")}</p>
           </div>
-          <p className="type-small text-muted">{t("marketing.content.fieldsHint")}</p>
-        </div>
+        ) : null}
 
         {hasSms ? (
           <div className="space-y-3 rounded-md border border-separator p-3">
@@ -289,23 +283,20 @@ export function ContentEditor({
               </Switch.Content>
             </Switch>
             {smsCustom ? (
-              <TextField
-                isInvalid={invalidFields(smsCopy.body).length > 0}
+              <RichTextEditor
+                capabilities="sms"
+                description={t("marketing.content.smsHint")}
+                dir={locale === "ar" ? "rtl" : "ltr"}
+                isDisabled={isDisabled}
+                label={t("marketing.content.smsText")}
+                lang={locale}
+                limit={{ kind: "sms" }}
+                rows={3}
+                tokens={fieldTokens}
                 value={smsCopy.body}
                 onChange={setSms}
-                {...slotProps("sms")}
-              >
-                <Label>{t("marketing.content.smsText")}</Label>
-                <TextArea
-                  ref={(el) => {
-                    refs.current.sms = el;
-                  }}
-                  dir={locale === "ar" ? "rtl" : "ltr"}
-                  lang={locale}
-                  rows={3}
-                />
-                <Description>{t("marketing.content.smsHint")}</Description>
-              </TextField>
+                onFocus={() => setFocus("sms")}
+              />
             ) : null}
           </div>
         ) : null}

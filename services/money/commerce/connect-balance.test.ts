@@ -1,0 +1,384 @@
+import { withTenant } from "@academorix/db";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { commerce } from "~encore/clients";
+
+import { idem } from "../../lib/testing";
+import { guardDecision } from "../../lib/support-access";
+import { fakeStripe } from "./fake-stripe";
+import {
+  monthBoundsUtc,
+  nextPayoutOf,
+  statementsFrom,
+  withPayout,
+  statusWire,
+  type StatementRow,
+} from "./api-connect";
+import { post } from "./ledger";
+import { getOrm } from "./orm";
+import { fakeStripeState, payoutDetailsOf, payoutFailureCode, type ConnectPayout } from "./stripe";
+import { makeWorld, type World } from "./test-world";
+
+/*
+ * R1-17 server changes M1 (balance: Stripe available / on the way, held, next payout, the month's
+ * statement) and M2 (payout bank last 4 + name, schedule, payout failure code). Stripe is the fake
+ * provider; nothing here calls Stripe. Fake data only.
+ */
+
+const po = (
+  id: string,
+  amountMinor: number,
+  status: string,
+  arrivalDate: string,
+): ConnectPayout => ({
+  id,
+  amountMinor,
+  currency: "AED",
+  status,
+  arrivalDate,
+  createdAt: "2026-11-01T00:00:00.000Z",
+  failureCode: null,
+});
+
+describe("month bounds and the period statement", () => {
+  it("takes the UTC month", () => {
+    const b = monthBoundsUtc(new Date("2026-12-31T23:30:00Z"));
+    expect(b.start.toISOString()).toBe("2026-12-01T00:00:00.000Z");
+    expect(b.end.toISOString()).toBe("2027-01-01T00:00:00.000Z");
+  });
+
+  it("carries the balance over and sums the month in integer minor units", () => {
+    const bounds = monthBoundsUtc(new Date("2026-11-17T10:00:00Z"));
+    const row = (
+      kind: string,
+      account: string,
+      bucket: "before" | "in",
+      s: number,
+    ): StatementRow => ({ currency: "AED", kind, account, bucket, s: String(s) });
+    const st = statementsFrom(
+      [
+        row("card_payment", "cash", "before", 5_000),
+        row("card_payment", "cash", "in", 10_000),
+        row("platform_fee", "platform_fees", "in", 150),
+        row("platform_fee", "cash", "in", -150),
+        row("processing_fee", "processing_fees", "in", 320),
+        row("processing_fee", "cash", "in", -320),
+        row("refund_to_card", "cash", "in", -1_000),
+        row("payout", "cash", "in", -4_000),
+        row("dispute_funds", "cash", "in", -700),
+      ],
+      new Map([
+        ["AED", 2_500],
+        ["SAR", 900],
+      ]),
+      bounds,
+    );
+    expect(st.get("AED")).toEqual({
+      periodStart: "2026-11-01",
+      periodEnd: "2026-12-01",
+      openingMinor: 5_000,
+      collectedMinor: 10_000,
+      feesMinor: 150,
+      stripeFeesMinor: 320,
+      refundedMinor: 1_000,
+      heldMinor: 2_500,
+      paidOutMinor: 4_000,
+      otherMinor: -700,
+      closingMinor: 5_000 + 10_000 - 150 - 320 - 1_000 - 4_000 - 700,
+    });
+    // A currency with only open disputes still gets a statement.
+    expect(st.get("SAR")).toMatchObject({ heldMinor: 900, openingMinor: 0, closingMinor: 0 });
+  });
+});
+
+describe("next payout", () => {
+  it("is the earliest payout in the currency that is not paid yet", () => {
+    const list = [
+      po("po_a", 1_000, "paid", "2026-11-01"),
+      po("po_b", 2_000, "in_transit", "2026-11-20"),
+      po("po_c", 3_000, "pending", "2026-11-18"),
+      po("po_d", 4_000, "failed", "2026-11-10"),
+    ];
+    expect(nextPayoutOf(list, "AED")).toEqual({
+      amountMinor: 3_000,
+      arrivalDate: "2026-11-18",
+      status: "pending",
+    });
+    expect(nextPayoutOf(list, "SAR")).toBeNull();
+    expect(nextPayoutOf([po("po_e", 1, "paid", "2026-11-01")], "AED")).toBeNull();
+  });
+});
+
+describe("Stripe's payout words", () => {
+  it("maps failure codes to a fixed union; unknown becomes other; none is null", () => {
+    expect(payoutFailureCode("insufficient_funds")).toBe("insufficient_funds");
+    expect(payoutFailureCode("invalid_account_number")).toBe("invalid_account_number");
+    expect(payoutFailureCode("some_new_stripe_code")).toBe("other");
+    expect(payoutFailureCode(null)).toBeNull();
+    expect(payoutFailureCode(undefined)).toBeNull();
+  });
+
+  it("keeps only the last 4, the bank name and the schedule of an account", () => {
+    const d = payoutDetailsOf({
+      external_accounts: {
+        data: [
+          { object: "card", last4: "9999" },
+          { object: "bank_account", last4: "1111", bank_name: "Other Bank" },
+          {
+            object: "bank_account",
+            last4: "3456",
+            bank_name: "Emirates NBD",
+            default_for_currency: true,
+          },
+        ],
+      },
+      settings: {
+        payouts: { schedule: { interval: "weekly", delay_days: 7, weekly_anchor: "friday" } },
+      },
+    });
+    expect(d).toEqual({
+      bank: { last4: "3456", bankName: "Emirates NBD" },
+      schedule: { interval: "weekly", delayDays: 7, weeklyAnchor: "friday", monthlyAnchor: null },
+    });
+    expect(payoutDetailsOf({})).toEqual({ bank: null, schedule: null });
+    expect(
+      payoutDetailsOf({
+        settings: { payouts: { schedule: { interval: "manual", delay_days: 2 } } },
+      }).schedule,
+    ).toEqual({ interval: "manual", delayDays: null, weeklyAnchor: null, monthlyAnchor: null });
+  });
+
+  it("adds the bank and schedule to a status only when given", () => {
+    const base = statusWire(null);
+    expect(base.payoutBank).toBeNull();
+    expect(
+      withPayout(base, { bank: { last4: "3456", bankName: "Bank" }, schedule: null }).payoutBank,
+    ).toEqual({ last4: "3456", bankName: "Bank" });
+    expect(withPayout(base, null).payoutSchedule).toBeNull();
+  });
+});
+
+describe("support sessions and logging (static)", () => {
+  const src = readFileSync(join(__dirname, "api-connect.ts"), "utf8");
+  const stripeSrc = readFileSync(join(__dirname, "stripe.ts"), "utf8");
+
+  it("GET /commerce/admin/connect is not tagged financial: a support session reads the status (CN-15)", () => {
+    const at = src.indexOf('path: "/commerce/admin/connect",');
+    const around = src.slice(src.lastIndexOf("api(", at), at + 400);
+    expect(around).not.toMatch(/tags: \["financial"\]/);
+    // ...and an operator acting for the member never gets the payout bank or schedule.
+    expect(src).toMatch(/a\.actingFor\s*\?\s*withPayout\(full, null\)/);
+  });
+
+  for (const path of ["/commerce/admin/connect/payouts", "/commerce/admin/connect/balance"])
+    it(`GET ${path} is tagged financial, so an operator in a support session is refused`, () => {
+      const at = src.indexOf(`path: "${path}",`);
+      expect(at).toBeGreaterThan(0);
+      const around = src.slice(src.lastIndexOf("api(", at), at + 200);
+      expect(around).toContain('method: "GET"');
+      expect(around).toMatch(/tags: \["financial"\]/);
+      // The middleware's own decision for those tags: an operator acting for a member is refused.
+      expect(
+        guardDecision({
+          operator: false,
+          actingFor: {
+            operatorUserID: "usr_op",
+            operatorName: "Support",
+            grantID: "sag_x",
+            grantScope: "academy",
+            sessionID: "ims_x",
+            special: true,
+            expiresAt: new Date(Date.now() + 60_000).toISOString(),
+          },
+          tags: ["financial"],
+        }),
+      ).toEqual({ kind: "financial" });
+    });
+
+  for (const path of [
+    "/commerce/admin/connect/onboarding",
+    "/commerce/admin/connect/oauth-link",
+    "/commerce/admin/connect/oauth-complete",
+  ])
+    it(`${path} (a Connect write) is tagged financial: a support session is refused`, () => {
+      const at = src.indexOf(`path: "${path}",`);
+      expect(at).toBeGreaterThan(0);
+      const around = src.slice(src.lastIndexOf("api(", at), at + 200);
+      expect(around).not.toContain('method: "GET"');
+      expect(around).toMatch(/tags: \["financial"\]/);
+    });
+
+  it("no log call carries a bank detail", () => {
+    for (const code of [src, stripeSrc]) {
+      const calls = [...code.matchAll(/\b(?:warn|info|error|debug)\(\s*"[^"]*"[\s\S]*?\);/g)].map(
+        (m) => m[0],
+      );
+      for (const c of calls)
+        expect(c).not.toMatch(/last4|bankName|bank_name|external_account|payoutBank|iban/i);
+    }
+  });
+});
+
+describe("GET /commerce/admin/connect/balance and the payout reads (fake Stripe)", () => {
+  let A: World;
+  let B: World;
+  let ref = "";
+  let stripe: ReturnType<typeof fakeStripe> | null = null;
+  afterEach(() => {
+    stripe?.restore();
+    stripe = null;
+  });
+
+  beforeAll(async () => {
+    A = await makeWorld("m1a");
+    B = await makeWorld("m1b");
+    await commerce.startConnectOnboarding(
+      {
+        idempotencyKey: idem(),
+        returnUrl: "https://app.academorix.test/finance/payouts?connect=done",
+        refreshUrl: "https://app.academorix.test/finance/payouts?connect=retry",
+      },
+      { authData: A.owner },
+    );
+    const rows = await withTenant(await getOrm(), A.owner, (em) =>
+      em.execute<{ account_ref: string }[]>(`SELECT account_ref FROM connect_accounts`),
+    );
+    ref = rows[0]!.account_ref;
+    const lastMonth = new Date(monthBoundsUtc(new Date()).start.getTime() - 5 * 86_400_000);
+    await withTenant(await getOrm(), A.owner, async (em) => {
+      const move = (
+        kind: "card_payment" | "platform_fee" | "processing_fee" | "refund_to_card" | "payout",
+        key: string,
+        entries: { account: string; amountMinor: number }[],
+        at?: Date,
+      ) =>
+        post(em, {
+          kind,
+          memo: `m1 test ${key}`,
+          key: `m1:${key}`,
+          at,
+          entries: entries.map((e) => ({ ...e, currency: "AED" })) as never,
+        });
+      await move(
+        "card_payment",
+        "opening",
+        [
+          { account: "cash", amountMinor: 5_000 },
+          { account: "revenue", amountMinor: -5_000 },
+        ],
+        lastMonth,
+      );
+      await move("card_payment", "in", [
+        { account: "cash", amountMinor: 10_000 },
+        { account: "revenue", amountMinor: -10_000 },
+      ]);
+      await move("platform_fee", "fee", [
+        { account: "platform_fees", amountMinor: 150 },
+        { account: "cash", amountMinor: -150 },
+      ]);
+      await move("processing_fee", "sfee", [
+        { account: "processing_fees", amountMinor: 320 },
+        { account: "cash", amountMinor: -320 },
+      ]);
+      await move("refund_to_card", "refund", [
+        { account: "revenue", amountMinor: 1_000 },
+        { account: "cash", amountMinor: -1_000 },
+      ]);
+      await move("payout", "payout", [
+        { account: "bank", amountMinor: 4_000 },
+        { account: "cash", amountMinor: -4_000 },
+      ]);
+    });
+  });
+
+  it("answers Stripe's available and on-the-way, the next payout and the month's statement", async () => {
+    fakeStripeState.balances.set(ref, [
+      { currency: "AED", availableMinor: 7_000, pendingMinor: 2_500 },
+    ]);
+    fakeStripeState.payouts.set(ref, [
+      po("po_m1_paid", 4_000, "paid", "2026-10-01"),
+      po("po_m1_next", 2_500, "in_transit", "2026-11-19"),
+    ]);
+    const r = await commerce.connectBalance({ authData: A.finance });
+    expect(r.stripe).toBe("ok");
+    const aed = r.balances.find((b) => b.currency === "AED")!;
+    expect(aed).toMatchObject({
+      balanceMinor: 9_530,
+      collectedMinor: 15_000,
+      availableMinor: 7_000,
+      onTheWayMinor: 2_500,
+      heldMinor: 0,
+      nextPayout: { amountMinor: 2_500, arrivalDate: "2026-11-19", status: "in_transit" },
+    });
+    expect(aed.statement).toMatchObject({
+      openingMinor: 5_000,
+      collectedMinor: 10_000,
+      feesMinor: 150,
+      stripeFeesMinor: 320,
+      refundedMinor: 1_000,
+      paidOutMinor: 4_000,
+      closingMinor: 9_530,
+    });
+    for (const n of [aed.availableMinor, aed.onTheWayMinor, aed.statement.openingMinor])
+      expect(Number.isInteger(n)).toBe(true);
+  });
+
+  it("a Stripe read failure keeps the ledger figures, nulls Stripe's, and never errors", async () => {
+    stripe = fakeStripe();
+    stripe.failNext("api_error", { method: "retrieveBalance" });
+    const r = await commerce.connectBalance({ authData: A.finance });
+    expect(r.stripe).toBe("unavailable");
+    const aed = r.balances.find((b) => b.currency === "AED")!;
+    expect(aed).toMatchObject({
+      balanceMinor: 9_530,
+      availableMinor: null,
+      onTheWayMinor: null,
+      nextPayout: null,
+    });
+    expect(aed.statement.closingMinor).toBe(9_530);
+  });
+
+  it("an academy that is not connected sees the ledger only; another academy sees none of it", async () => {
+    const r = await commerce.connectBalance({ authData: B.finance });
+    expect(r).toMatchObject({ stripe: "not_connected", balances: [] });
+  });
+
+  it("needs finance.manage", async () => {
+    await expect(commerce.connectBalance({ authData: A.family })).rejects.toMatchObject({
+      code: "permission_denied",
+    });
+    await expect(commerce.connectPayouts({ authData: A.frontDesk })).rejects.toMatchObject({
+      code: "permission_denied",
+    });
+  });
+
+  it("status and payouts carry the masked bank, the schedule and a payout's failure code", async () => {
+    fakeStripeState.payoutDetails.set(ref, {
+      bank: { last4: "3456", bankName: "Emirates NBD" },
+      schedule: { interval: "daily", delayDays: 3, weeklyAnchor: null, monthlyAnchor: null },
+    });
+    fakeStripeState.payouts.set(ref, [
+      {
+        ...po("po_m1_failed", 1_200, "failed", "2026-11-12"),
+        failureCode: "invalid_account_number",
+      },
+    ]);
+    const s = await commerce.connectStatus({ authData: A.finance });
+    expect(s.payoutBank).toEqual({ last4: "3456", bankName: "Emirates NBD" });
+    expect(s.payoutSchedule).toMatchObject({ interval: "daily", delayDays: 3 });
+    const p = await commerce.connectPayouts({ authData: A.finance });
+    expect(p.payouts[0]).toMatchObject({ status: "failed", failureCode: "invalid_account_number" });
+    expect(p.status.payoutBank).toEqual({ last4: "3456", bankName: "Emirates NBD" });
+    // The other academy never sees it.
+    expect((await commerce.connectStatus({ authData: B.finance })).payoutBank).toBeNull();
+  });
+
+  it("payouts still answer when the bank read fails", async () => {
+    stripe = fakeStripe();
+    stripe.failNext("api_error", { method: "retrieveAccount" });
+    const p = await commerce.connectPayouts({ authData: A.finance });
+    expect(p.payouts).toHaveLength(1);
+    expect(p.status.payoutBank).toBeNull();
+  });
+});

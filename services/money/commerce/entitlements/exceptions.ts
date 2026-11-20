@@ -22,7 +22,7 @@ import { loadNames } from "../names";
 import { actorUserId, systemActor, tenantRoot, userActor, writeOp, type Tx } from "../op";
 import { getOrm } from "../orm";
 import { knownTenants } from "../outbox";
-import { me, read, staff } from "../shared";
+import { holds, me, read, staff } from "../shared";
 import { settleUnresolvedReservation } from "./consumption";
 import { invoiceHeldPayg } from "./held";
 
@@ -275,7 +275,11 @@ export const listEntitlementExceptions = api(
   { expose: true, auth: true, method: "GET", path: "/commerce/admin/exceptions" },
   async (
     req: ListExceptionsRequest,
-  ): Promise<{ exceptions: EntitlementExceptionWire[]; open: number }> =>
+  ): Promise<{
+    exceptions: EntitlementExceptionWire[];
+    open: number;
+    canResolve: boolean;
+  }> =>
     guard(async () => {
       const a = me();
       staff(a, "entitlements.view");
@@ -315,6 +319,9 @@ export const listEntitlementExceptions = api(
       );
       return {
         open: got.open,
+        // The rule the resolve routes check (`entitlements.adjust`, tenant-wide), told to the console.
+        // A support session is refused on the financial-tagged resolve routes: never offered there.
+        canResolve: !a.actingFor && holds(a, "entitlements.adjust"),
         exceptions: got.rows.map((r) => {
           const athleteId = toPublicId("athlete", r.athlete_id);
           return {

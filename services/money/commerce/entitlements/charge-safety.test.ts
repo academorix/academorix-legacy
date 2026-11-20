@@ -1,4 +1,6 @@
 import { randomBytes, randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import { describe, expect, it } from "vitest";
@@ -22,14 +24,13 @@ import { signStripePayload } from "../stripe";
 import { linkFamily, linkedAthletes } from "../../../academy/people/testing";
 import { makeWorld, type World } from "../test-world";
 import { handleStripeWebhook } from "../webhook";
-import { heldInvoiceRefusal } from "./exceptions";
+import { heldInvoiceRefusal, sweepUnresolved } from "./exceptions";
 import {
   onAttendanceCorrected,
   onAttendanceRecorded,
   onSessionBookingChanged,
 } from "./consumption";
 import { expireHold, expireHolds, PAY_SHEET, type FundingQuoteRequest } from "./funding";
-import { sweepUnresolved } from "./exceptions";
 
 /*
  * Billing day 1, slice 1 (owner decisions 2026-11-14): charge safety and pay as you go.
@@ -516,6 +517,33 @@ describe("R3: a refunded pack takes back its unused credits", () => {
       { authData: w.owner },
     );
     expect(q.exceptions[0]).toMatchObject({ sessionId: null, units: 1, invoiceId: o.invoice!.id });
+  });
+
+  it("N6: the lists tell each caller whether they may decide extras / resolve exceptions", async () => {
+    const { w } = await academy("n6can", {});
+    const mine = await commerce.listEntitlementExceptions(
+      { status: "all" },
+      { authData: w.finance },
+    );
+    expect(mine.canResolve).toBe(true);
+    const desk = await commerce.listEntitlementExceptions(
+      { status: "all" },
+      { authData: w.frontDesk },
+    );
+    expect(desk.canResolve).toBe(false);
+    expect((await commerce.listExtras({}, { authData: w.finance })).canDecide).toBe(true);
+    expect((await commerce.listExtras({}, { authData: w.frontDesk })).canDecide).toBe(false);
+    // A support session (an operator acting for the finance member) is never told it may. The
+    // list routes are plain reads, so the middleware records the session in the Support Service
+    // before the handler runs; a made-up session id has no row to record against (the call is
+    // refused: "support access could not be recorded"). The rule is therefore pinned on the
+    // handlers' own expressions, not by calling them with a fabricated session.
+    expect(readFileSync(join(__dirname, "extras.ts"), "utf8")).toMatch(
+      /canDecide:\s*!a\.actingFor\s*&&\s*holds\(a,\s*"extras\.decide"\)/,
+    );
+    expect(readFileSync(join(__dirname, "exceptions.ts"), "utf8")).toMatch(
+      /canResolve:\s*!a\.actingFor\s*&&\s*holds\(a,\s*"entitlements\.adjust"\)/,
+    );
   });
 });
 

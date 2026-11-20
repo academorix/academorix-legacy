@@ -56,7 +56,7 @@ export function EptsSection({ session }: { session: WearableSessionDetail }) {
         ) : tl.status === "preparing" ? (
           <div
             aria-live="polite"
-            className="flex items-center gap-3 rounded-surface bg-surface-secondary p-3 type-small"
+            className="flex items-center gap-3 rounded-surface border border-separator bg-surface p-3 type-small"
             role="status"
           >
             <Spinner size="sm" />

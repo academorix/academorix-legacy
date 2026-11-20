@@ -158,7 +158,7 @@ function Checklist({
         </ul>
 
         {/* One entry for every import (S2): they are otherwise behind each list's own button. */}
-        <ImportYourData className="rounded-surface bg-surface-secondary p-3" />
+        <ImportYourData className="rounded-surface border border-separator bg-surface p-3" />
 
         {limits ? (
           <p className="type-small text-muted">

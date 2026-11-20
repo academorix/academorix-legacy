@@ -243,7 +243,7 @@ function Roster({ detail, row }: { detail: TeamQuery; row: AdminTeamRow }) {
               return (
                 <li key={e.athlete.id}>
                   <Link
-                    className="flex items-center gap-3 rounded-surface border border-separator bg-surface p-3 outline-none hover:bg-surface-secondary focus-visible:ring-2 focus-visible:ring-focus"
+                    className="flex items-center gap-3 rounded-surface border border-separator bg-surface p-3 outline-none hover:bg-surface-row-hover focus-visible:ring-2 focus-visible:ring-focus"
                     to={recordHref("athlete", e.athlete.id)}
                   >
                     <RoleAvatar

@@ -91,7 +91,7 @@ function FootbarTabBody({
       <TabHeader title="Footbar">{t("console.development.footbar.tab.intro")}</TabHeader>
 
       <DrawerSection title={t("console.development.footbar.tab.connection")}>
-        <div className="space-y-3 rounded-surface bg-surface-secondary p-3">
+        <div className="space-y-3 rounded-surface border border-separator bg-surface p-3">
           <div className="flex flex-wrap items-center gap-2">
             <ConnectionChip status={v.status} />
             {v.connection?.lastSyncAt ? (
@@ -212,7 +212,7 @@ function FootbarTabBody({
                   {rows.slice(0, 20).map((r) => (
                     <li key={r.id}>
                       <button
-                        className="flex w-full items-center gap-3 px-3 py-2.5 text-start hover:bg-surface-secondary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
+                        className="flex w-full items-center gap-3 px-3 py-2.5 text-start hover:bg-surface-row-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
                         type="button"
                         onClick={() => setOpen(r.id)}
                       >

@@ -195,7 +195,7 @@ function SportListItem({
       <button
         aria-current={selected ? "true" : undefined}
         aria-label={row.name}
-        className="min-w-0 flex-1 rounded-control p-1 text-start outline-none hover:bg-surface-secondary focus-visible:ring-2 focus-visible:ring-focus"
+        className="min-w-0 flex-1 rounded-control p-1 text-start outline-none hover:bg-surface-row-hover focus-visible:ring-2 focus-visible:ring-focus"
         type="button"
         onClick={onPick}
       >
@@ -363,7 +363,7 @@ function AttributeSubset({ row, canManage }: { row: AdminSportRow; canManage: bo
   });
   return (
     <CheckboxGroup
-      className="rounded-surface bg-surface-secondary p-3"
+      className="rounded-surface border border-separator bg-surface p-3"
       isDisabled={!canManage || save.mutation.isPending}
       value={[...row.activeAttributeKeys]}
       onChange={(keys) => {

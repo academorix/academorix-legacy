@@ -92,7 +92,7 @@ export function MyNotificationsPanel({
           <table className="w-full min-w-[420px] type-small">
             <caption className="sr-only">{title}</caption>
             <thead>
-              <tr className="border-b border-separator bg-surface-secondary text-muted">
+              <tr className="border-b border-separator text-muted">
                 <th className="px-3 py-2 text-start font-medium" scope="col">
                   {t("console.onb.notifications.category")}
                 </th>

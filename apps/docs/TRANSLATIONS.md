@@ -67,10 +67,10 @@ Page not found, Contact support, Light / Dark …) their wording is reused; the 
 | Payments and invoices: Refunds and wallet credit | `payments-and-invoices/refunds.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
 | Payments and invoices: Memberships and pricing | `payments-and-invoices/memberships-and-pricing.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
 | Payments and invoices: Orders, discounts and returns | `payments-and-invoices/orders-discounts-and-returns.mdx` | translated (2026-11-20, from the product's own help catalogue, Arabic reviewed there; Qossai reviews the wording) | needs native translation |
-| Safeguarding and medical: What staff can and can't see | `safety/who-can-see-what.mdx` | needs native translation | needs native translation |
-| Safeguarding and medical: Raising a safeguarding concern | `safety/raising-a-concern.mdx` | needs native translation | needs native translation |
-| Safeguarding and medical: Incidents and emergencies | `safety/incidents-and-emergencies.mdx` | needs native translation | needs native translation |
-| Safeguarding and medical: Consents and the access log | `safety/consents-and-access-log.mdx` | needs native translation | needs native translation |
+| Safeguarding and medical: What staff can and can't see | `safety/who-can-see-what.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
+| Safeguarding and medical: Raising a safeguarding concern | `safety/raising-a-concern.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
+| Safeguarding and medical: Incidents and emergencies | `safety/incidents-and-emergencies.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
+| Safeguarding and medical: Consents and the access log | `safety/consents-and-access-log.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
 | The mobile app: Getting the app | `mobile-app/getting-the-app.mdx` | needs native translation | needs native translation |
 | The mobile app: The app for families | `mobile-app/families.mdx` | needs native translation | needs native translation |
 | The mobile app: The app for coaches and staff | `mobile-app/coaches.mdx` | needs native translation | needs native translation |

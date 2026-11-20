@@ -188,6 +188,7 @@ export type AuditTargetType =
   | "workforce_leave"
   | "workforce_leave_balance"
   | "workforce_clock"
+  | "workforce_device"
   // academy community (spec 055, services/comms/community)
   | "community_post"
   | "community_comment"
@@ -351,6 +352,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   workforce_leave: "Leave request",
   workforce_leave_balance: "Leave entitlement",
   workforce_clock: "Clock event",
+  workforce_device: "Staff phone",
   community_post: "Community post",
   community_comment: "Community comment",
   community_live: "Community live stream",
@@ -2251,6 +2253,30 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "update",
   ),
   "workforce_clock.recorded": a("Clock event recorded", "scheduling", "workforce_clock", "create"),
+  "workforce_device.requested": a(
+    "Phone binding requested",
+    "scheduling",
+    "workforce_device",
+    "create",
+  ),
+  "workforce_device.approved": a(
+    "Phone binding approved",
+    "scheduling",
+    "workforce_device",
+    "transition",
+  ),
+  "workforce_device.rejected": a(
+    "Phone binding rejected",
+    "scheduling",
+    "workforce_device",
+    "transition",
+  ),
+  "workforce_device.revoked": a(
+    "Phone binding ended",
+    "scheduling",
+    "workforce_device",
+    "transition",
+  ),
   // A member's account erased: their link on workforce records cleared (ids and counts only).
   "workforce_member.erased": a("Member's workforce records erased", "scheduling", "user", "delete"),
 });

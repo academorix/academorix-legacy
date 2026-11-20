@@ -482,6 +482,8 @@ export const ID_PREFIX = {
   workforceLeaveBalance: "wlb",
   /** Workforce: one clock-in or clock-out event (append-only). */
   workforceClockEvent: "wck",
+  /** Workforce: one staff phone bound (or asked to be bound) to a staff account. */
+  workforceDevice: "wdv",
   /** Workforce: one shift template (a named weekly pattern for a venue). */
   workforceTemplate: "wtp",
   /** Workforce: one slot of a shift template. */

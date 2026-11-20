@@ -13,6 +13,7 @@ const TENANT_TABLES = [
   "workforce_clock_events",
   "workforce_shift_templates",
   "workforce_shift_template_slots",
+  "workforce_devices",
 ];
 
 describe("workforce migrations", () => {

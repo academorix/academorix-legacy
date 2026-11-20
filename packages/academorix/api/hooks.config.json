@@ -71,6 +71,18 @@
         "people.createAthlete": { "hooks": [{ "legacyInvalidates": ["invoices"] }] },
         "people.quickAddAthlete": { "hooks": [{ "legacyInvalidates": ["invites"] }] },
         "people.importAthletes": { "hooks": [{ "legacyInvalidates": ["notifications"] }] },
+        "people.importBatches": {
+          "hooks": [
+            {
+              "name": "useImportBatches",
+              "call": "importBatches",
+              "key": ["athletes", "importBatches"]
+            }
+          ]
+        },
+        "people.undoImport": {
+          "hooks": [{ "name": "useUndoImportMutation", "call": "undoImport" }]
+        },
         "people.archiveAthletes": {
           "hooks": [],
           "why": "one branch of the client's archiveRecords call, which the console's Refine data provider sends for several resources (row 14.5)."
@@ -615,7 +627,7 @@
       }
     },
     "tenancy": {
-      "resources": ["tenancy", "academyClosure"],
+      "resources": ["tenancy", "academyClosure", "staffAssignments"],
       "endpoints": {
         "tenancy.context": {
           "op": "get",
@@ -657,6 +669,22 @@
         "tenancy.closeAcademy": { "op": "action", "hooks": [{}] },
         "tenancy.cancelClosing": {
           "hooks": [{ "name": "useCancelAcademyClosureMutation", "call": "cancelAcademyClosure" }]
+        },
+        "tenancy.staffAssignments": {
+          "op": "get",
+          "hooks": [{ "name": "useStaffAssignments", "nullable": true }]
+        },
+        "tenancy.assignStaff": {
+          "op": "action",
+          "hooks": [{ "legacyInvalidates": ["admin"] }]
+        },
+        "tenancy.requestStaffTransfer": {
+          "op": "action",
+          "hooks": [{ "legacyInvalidates": ["admin"] }]
+        },
+        "tenancy.decideStaffTransfer": {
+          "op": "action",
+          "hooks": [{ "legacyInvalidates": ["admin"] }]
         }
       }
     },

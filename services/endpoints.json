@@ -810,6 +810,25 @@
     "resource": "athletes",
     "permission": "athletes.view"
   },
+  "people.importBatches": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/people/imports",
+    "resource": "athletes",
+    "permission": "athletes.import"
+  },
+  "people.undoImport": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/people/imports/:id/undo",
+    "resource": "athletes",
+    "invalidates": ["athletes"],
+    "idempotent": true,
+    "permission": "athletes.import",
+    "audit": "athlete.import_undone"
+  },
   "people.importAthletes": {
     "expose": true,
     "auth": true,
@@ -1277,6 +1296,15 @@
     "invalidates": ["regions"],
     "idempotent": true
   },
+  "tenancy.assignStaff": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/tenancy/staff/:staffId/assignments",
+    "resource": "staffAssignments",
+    "invalidates": ["staffAssignments"],
+    "idempotent": true
+  },
   "tenancy.cancelClosing": {
     "expose": true,
     "auth": true,
@@ -1309,6 +1337,15 @@
     "path": "/tenancy/context",
     "resource": "tenancy"
   },
+  "tenancy.decideStaffTransfer": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/tenancy/staff-transfers/:transferId/decision",
+    "resource": "staffAssignments",
+    "invalidates": ["staffAssignments"],
+    "idempotent": true
+  },
   "tenancy.moveBranchToRegion": {
     "expose": true,
     "auth": true,
@@ -1316,6 +1353,15 @@
     "path": "/tenancy/regions/move",
     "resource": "regions",
     "invalidates": ["regions"],
+    "idempotent": true
+  },
+  "tenancy.requestStaffTransfer": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/tenancy/staff/:staffId/transfers",
+    "resource": "staffAssignments",
+    "invalidates": ["staffAssignments"],
     "idempotent": true
   },
   "tenancy.saveBillingRegion": {
@@ -1344,6 +1390,13 @@
     "resource": "tenancy",
     "invalidates": ["tenancy"],
     "idempotent": true
+  },
+  "tenancy.staffAssignments": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/tenancy/staff/:staffId/assignments",
+    "resource": "staffAssignments"
   },
   "tenancy.updateRegion": {
     "expose": true,

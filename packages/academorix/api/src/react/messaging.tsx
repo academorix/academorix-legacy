@@ -151,6 +151,8 @@ export const useMessageThread = (id: Id<"thread"> | null | undefined) => {
     queryKey: messagingKeys.thread(id ?? ""),
     queryFn: () => api.messageThread(id!),
     enabled: !!id,
+    // A thread (often with a minor) is not kept once no screen shows it.
+    gcTime: 0,
     refetchInterval: live ? false : FALLBACK_POLL_MS,
   });
 };

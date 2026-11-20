@@ -53,6 +53,7 @@ Page not found, Contact support, Light / Dark …) their wording is reused; the 
 | People and families: Staff, invitations and credentials | `people-and-families/staff-and-credentials.mdx` | needs native translation | needs native translation |
 | People and families: Announcements and messages | `people-and-families/announcements-and-messages.mdx` | translated (2026-11-20, from the product's own help catalogue, Arabic reviewed there; Qossai reviews the wording) | needs native translation |
 | People and families: Progress, goals and awards | `people-and-families/progress-goals-and-awards.mdx` | translated (2026-11-20, from the product's own help catalogue, Arabic reviewed there; Qossai reviews the wording) | needs native translation |
+| People and families: Leads and marketing | `people-and-families/leads-and-marketing.mdx` | translated (2026-11-20, from the product's own help catalogue, Arabic reviewed there; Qossai reviews the wording) | needs native translation |
 | Schedule and attendance: Scheduling sessions | `schedule-and-attendance/sessions.mdx` | needs native translation | needs native translation |
 | Schedule and attendance: Taking attendance | `schedule-and-attendance/registers.mdx` | needs native translation | needs native translation |
 | Schedule and attendance: Check-in, pickup and ratios | `schedule-and-attendance/check-in-and-pickup.mdx` | needs native translation | needs native translation |

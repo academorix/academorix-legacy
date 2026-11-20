@@ -48,10 +48,10 @@ Page not found, Contact support, Light / Dark …) their wording is reused; the 
 | Academy setup: Sports and terminology | `academy-setup/sports-and-terminology.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
 | Academy setup: Settings and branding | `academy-setup/settings.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
 | Academy setup: Facilities and hires | `academy-setup/facilities-and-hires.mdx` | translated (2026-11-20, from the product's own help catalogue, Arabic reviewed there; Qossai reviews the wording) | needs native translation |
-| People and families: Athletes | `people-and-families/athletes.mdx` | needs native translation | needs native translation |
-| People and families: Registrations and trials | `people-and-families/registrations.mdx` | needs native translation | needs native translation |
-| People and families: Families and guardians | `people-and-families/families.mdx` | needs native translation | needs native translation |
-| People and families: Staff, invitations and credentials | `people-and-families/staff-and-credentials.mdx` | needs native translation | needs native translation |
+| People and families: Athletes | `people-and-families/athletes.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
+| People and families: Registrations and trials | `people-and-families/registrations.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
+| People and families: Families and guardians | `people-and-families/families.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
+| People and families: Staff, invitations and credentials | `people-and-families/staff-and-credentials.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
 | People and families: Announcements and messages | `people-and-families/announcements-and-messages.mdx` | translated (2026-11-20, from the product's own help catalogue, Arabic reviewed there; Qossai reviews the wording) | needs native translation |
 | People and families: Progress, goals and awards | `people-and-families/progress-goals-and-awards.mdx` | translated (2026-11-20, from the product's own help catalogue, Arabic reviewed there; Qossai reviews the wording) | needs native translation |
 | People and families: Leads and marketing | `people-and-families/leads-and-marketing.mdx` | translated (2026-11-20, from the product's own help catalogue, Arabic reviewed there; Qossai reviews the wording) | needs native translation |

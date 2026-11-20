@@ -17,13 +17,13 @@ CREATE TABLE platform_copy_versions (
   locale       text NOT NULL CHECK (locale IN ('en', 'ar', 'ru')),
   channel      text NOT NULL CHECK (channel IN ('push', 'sms', 'whatsapp', 'email')),
   version      integer NOT NULL CHECK (version > 0),
-  status       text NOT NULL CHECK (status IN ('draft', 'published')),
+  status       text NOT NULL CHECK (status IN ('draft', 'published', 'withdrawn')),
   subject      text CHECK (subject IS NULL OR length(subject) <= 120),
   body         text NOT NULL CHECK (length(body) BETWEEN 1 AND 1000),
   change_note  text NOT NULL CHECK (length(change_note) BETWEEN 10 AND 500),
   edited_by    text NOT NULL,           -- usr_… the operator who last edited the draft
   edited_at    timestamptz NOT NULL DEFAULT now(),
-  published_by text,
+  published_by text,                    -- who published, or who withdrew (the row then keeps the last text)
   published_at timestamptz,
   UNIQUE (key, locale, channel, version),
   CHECK (status = 'draft' OR (published_by IS NOT NULL AND published_at IS NOT NULL))
@@ -31,6 +31,6 @@ CREATE TABLE platform_copy_versions (
 -- one waiting draft per key, language and channel
 CREATE UNIQUE INDEX platform_copy_one_draft
   ON platform_copy_versions (key, locale, channel) WHERE status = 'draft';
--- the served version: newest published first
+-- the served version: the newest published-or-withdrawn row per language; withdrawn = the code's text
 CREATE INDEX platform_copy_served
-  ON platform_copy_versions (key, channel, locale, version DESC) WHERE status = 'published';
+  ON platform_copy_versions (key, channel, locale, version DESC) WHERE status <> 'draft';

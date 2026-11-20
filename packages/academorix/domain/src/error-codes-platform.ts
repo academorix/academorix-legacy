@@ -309,6 +309,8 @@ export const PLATFORM_ERROR_CODES = [
   "notifications_unknown_persona",
   "notifications_unknown_tab",
   "notifications_unknown_timezone",
+  "notifications_platform_copy_nothing_to_withdraw",
+  "notifications_platform_copy_not_a_draft",
   "notifications_unknown_variable",
   "notifications_unsupported_channel",
   "notifications_unsupported_language",

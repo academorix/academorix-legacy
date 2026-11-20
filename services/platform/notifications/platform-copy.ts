@@ -5,6 +5,7 @@ import type { CopyRow } from "./copy";
 /*
  * The platform's default wording (move 7): the layer between an academy's own published copy and
  * the code's text. Read-only here; the Ops endpoints that write it are in platform-copy-api.ts.
+ * A language whose newest version is `withdrawn` has no platform wording: the code's text is used.
  * The table is global by design (migration 20), so the read runs on whatever manager the render
  * already holds. One row per language: the newest published version.
  *
@@ -29,13 +30,17 @@ export async function publishedPlatformCopy(
   const id = `${key}|${channel}`;
   const hit = cache.get(id);
   if (hit && now - hit.at < TTL_MS) return hit.rows;
-  const rows = await em.execute<CopyRow[]>(
-    `SELECT DISTINCT ON (locale) locale, subject, body
+  // The newest non-draft row per language decides: published serves, withdrawn = the code's text.
+  const latest = await em.execute<(CopyRow & { status: string })[]>(
+    `SELECT DISTINCT ON (locale) locale, subject, body, status
        FROM platform_copy_versions
-      WHERE key = ? AND channel = ? AND status = 'published'
+      WHERE key = ? AND channel = ? AND status <> 'draft'
       ORDER BY locale, version DESC`,
     [key, channel],
   );
+  const rows = latest
+    .filter((r) => r.status === "published")
+    .map(({ locale, subject, body }) => ({ locale, subject, body }));
   cache.set(id, { at: now, rows });
   return rows;
 }

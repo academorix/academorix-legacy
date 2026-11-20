@@ -111,6 +111,8 @@ async function shiftFor(
       updatedAt: now,
       version: 1,
     });
+    // The shift first: shiftId is a scalar public-id column, so the ORM does not order the two inserts.
+    await em.flush();
     em.create(AssignmentRow, {
       id: newPublicId("workforceAssignment") as never,
       tenantId: w.tenantId as never,
@@ -248,11 +250,22 @@ describe("clock from the phone", () => {
     const who = person(A, "Indoors Coach");
     await shiftFor(A, who);
     const e = await workforce.clock(
-      { idempotencyKey: idem(), kind: "in", ...north(2_000), accuracyM: 800 },
+      { idempotencyKey: idem(), kind: "in", ...north(300), accuracyM: 800 },
       { authData: who },
     );
     expect(e.atVenue).toBeNull();
     expect(e.flags).toEqual(["weak_location"]);
+  });
+
+  it("a phone that is out of reach even at its best accuracy is refused, not unknown", async () => {
+    const who = person(A, "Faraway Coach");
+    await shiftFor(A, who);
+    await expect(
+      workforce.clock(
+        { idempotencyKey: idem(), kind: "in", ...north(2_000), accuracyM: 800 },
+        { authData: who },
+      ),
+    ).rejects.toMatchObject({ code: "workforce_not_at_venue" });
   });
 
   it("a venue with no pin is recorded as unknown with no_venue_pin", async () => {

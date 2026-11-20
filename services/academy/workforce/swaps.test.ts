@@ -108,6 +108,8 @@ async function shiftFor(
       updatedAt: now,
       version: 1,
     });
+    // The shift first: shiftId is a scalar public-id column, so the ORM does not order the two inserts.
+    await em.flush();
     if (who)
       em.create(AssignmentRow, {
         id: newPublicId("workforceAssignment") as never,

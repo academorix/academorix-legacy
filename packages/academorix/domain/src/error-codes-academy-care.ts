@@ -687,4 +687,10 @@ export const ACADEMY_CARE_ERROR_CODES = [
   "workforce_template_not_found",
   "workforce_template_archived",
   "workforce_publish_blocked",
+  "workforce_device_not_found",
+  "workforce_device_closed",
+  "workforce_device_request_open",
+  "workforce_device_key_invalid",
+  "workforce_device_key_in_use",
+  "workforce_device_label_invalid",
 ] as const;

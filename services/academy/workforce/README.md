@@ -54,6 +54,10 @@ with `cursor` / `limit` (`@academorix/db` cursors, 1 to 100, default 50).
 | clock (api-clock)                | POST   | `/workforce/clock`                      | self               | own phone: place check against the venue pin |
 |                                  | POST   | `/workforce/clock/manual`               | manage             | a manager's entry, reason of 10 to 500 characters, audited |
 |                                  | GET    | `/workforce/clock`                      | view / self        | `exceptions` filter (events with flags) |
+| devices (api-devices)            | POST   | `/workforce/devices`                    | self               | W5: ask to bind this phone (label, platform, the PUBLIC half of its key); one open request per person |
+|                                  | GET    | `/workforce/devices`                    | view / self        | phones with fingerprint and status (never the key); `canDecide` / `canRevoke` come from the server |
+|                                  | POST   | `/workforce/devices/:id/approve`, `/reject` | manage         | approval makes it the person's one active phone and the earlier one `replaced`; never one's own unless the only manager |
+|                                  | POST   | `/workforce/devices/:id/revoke`         | manage / self (own) | lost phone or leaver; someone else's phone is `not_found` for a person |
 
 ## Files
 

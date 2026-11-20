@@ -1077,7 +1077,7 @@ function ExpensesTab({ file: f, onRecord }: { file: StaffFile; onRecord: () => v
           {f.expenses.map((e) => (
             <li key={e.id}>
               <button
-                className="flex w-full flex-wrap items-center justify-between gap-3 rounded-control border border-separator p-3 text-start hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus"
+                className="flex w-full flex-wrap items-center justify-between gap-3 rounded-control border border-separator p-3 text-start hover:bg-surface-row-hover focus-visible:outline-2 focus-visible:outline-focus"
                 type="button"
                 onClick={() => void navigate(`/finance/expenses/${e.id}`)}
               >

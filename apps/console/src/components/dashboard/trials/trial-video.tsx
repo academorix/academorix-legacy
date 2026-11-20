@@ -119,7 +119,7 @@ export function TrialVideoConsentSection({ c }: { c: TrialCandidateView }) {
             : t("console.trialVideo.consent.blurredHelp")}
         </p>
         {c.canRecordVideoConsent ? (
-          <figure className="space-y-2 rounded-surface border border-separator bg-surface-secondary p-3">
+          <figure className="space-y-2 rounded-surface border border-separator bg-surface p-3">
             <figcaption className="type-small font-medium">
               {adult
                 ? t("console.trialVideo.consent.instruction.trialist")

@@ -476,7 +476,7 @@ function FlowBody<V extends FlowValues, D>({
     >
       <div className={clsx("space-y-5", focus && "mx-auto max-w-2xl py-2")}>
         {showRestored ? (
-          <div className="type-small flex flex-wrap items-center gap-2 rounded-surface bg-surface-secondary px-3 py-2">
+          <div className="type-small flex flex-wrap items-center gap-2 rounded-surface border border-separator bg-surface px-3 py-2">
             <ClockArrowRotateLeft aria-hidden className="size-3.5 text-muted" />
             <span className="me-auto">{t("console.flow.pickedUp")}</span>
             <Button

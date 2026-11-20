@@ -523,8 +523,8 @@ function RosterList({
                       className={clsx(
                         "flex min-h-12 items-center justify-center gap-1 rounded-control border px-1 type-small font-semibold focus-visible:outline-2 focus-visible:outline-focus sm:min-h-9 sm:min-w-9 sm:px-2",
                         on
-                          ? "border-(--mark) bg-surface-secondary"
-                          : "border-separator text-muted hover:bg-surface-secondary",
+                          ? "border-(--mark) bg-surface-selected"
+                          : "border-separator text-muted hover:bg-surface-row-hover",
                         !canEdit && "opacity-60",
                       )}
                       disabled={!canEdit}

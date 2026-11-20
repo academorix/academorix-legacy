@@ -678,7 +678,7 @@ export function HouseholdRoute() {
                     </span>
                   </li>
                 ))}
-                <li className="flex items-center justify-between gap-3 bg-surface-secondary p-3 type-small font-semibold">
+                <li className="flex items-center justify-between gap-3 border-t border-separator p-3 type-small font-semibold">
                   <span>
                     {t("console.athletes.families.household")}
                     {payers(h).length ? (

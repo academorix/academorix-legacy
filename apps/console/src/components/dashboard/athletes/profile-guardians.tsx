@@ -89,7 +89,7 @@ export function GuardiansTab({ detail }: { detail: AdminAthleteDetail }) {
             <li key={g.userId}>
               <button
                 aria-label={t("console.people360.guardian.open", { name: name(g) })}
-                className="flex w-full items-start gap-3 rounded-control border border-separator p-4 text-start transition-colors hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus"
+                className="flex w-full items-start gap-3 rounded-control border border-separator p-4 text-start transition-colors hover:bg-surface-row-hover focus-visible:outline-2 focus-visible:outline-focus"
                 type="button"
                 onClick={() => openGuardian(g)}
               >

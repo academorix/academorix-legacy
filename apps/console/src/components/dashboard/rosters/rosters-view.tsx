@@ -414,7 +414,7 @@ function TeamStrip({
             <button
               aria-pressed={on}
               className={clsx(
-                "flex min-h-11 w-full flex-col gap-2 rounded-control border bg-surface p-3 text-start transition-colors hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus",
+                "flex min-h-11 w-full flex-col gap-2 rounded-control border bg-surface p-3 text-start transition-colors hover:bg-surface-row-hover focus-visible:outline-2 focus-visible:outline-focus",
                 on ? "border-accent" : "border-separator",
               )}
               type="button"

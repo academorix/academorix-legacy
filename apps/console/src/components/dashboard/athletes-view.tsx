@@ -1572,8 +1572,8 @@ function AthleteCard({
       className={clsx(
         "flex items-start gap-3 px-4 py-3",
         tile && "rounded-surface border border-separator bg-surface",
-        "transition-colors hover:bg-surface-secondary focus-within:bg-surface-secondary",
-        isSelected && "bg-surface-secondary",
+        "transition-colors hover:bg-surface-row-hover focus-within:bg-surface-row-hover",
+        isSelected && "bg-surface-selected",
       )}
     >
       <Checkbox

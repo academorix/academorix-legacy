@@ -303,7 +303,7 @@ function BranchTable({
             );
             return (
               <Fragment key={b.scopeId}>
-                <tr className="border-t border-separator hover:bg-surface-secondary">
+                <tr className="border-t border-separator hover:bg-surface-row-hover">
                   <td className="px-3 py-2">
                     <button
                       aria-controls={rowId}

@@ -1061,7 +1061,7 @@ function ResultsGrid({
           <div className="overflow-x-auto rounded-surface border border-separator">
             <table className="w-full min-w-[560px] type-small">
               <thead>
-                <tr className="bg-surface-secondary">
+                <tr className="border-b border-separator text-muted">
                   <th className="px-3 py-2 text-start font-medium" scope="col">
                     {tr("console.development.performance.colAthlete")}
                   </th>

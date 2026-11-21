@@ -21,7 +21,8 @@ test("the automations list and editor render from the backend", async ({ page })
   const editor = page.getByRole("dialog");
   await expect(editor.getByRole("heading", { name: "New automation" })).toBeVisible();
   await expect(editor.getByText("Trigger", { exact: false }).first()).toBeVisible();
-  await expect(editor.getByRole("textbox", { name: "Name", exact: true })).toBeVisible();
+  // A required field's label ends in the asterisk HeroUI draws (`Name*`).
+  await expect(editor.getByRole("textbox", { name: /^Name\*?$/ })).toBeVisible();
   // A new automation has nothing to archive.
   await expect(editor.getByRole("button", { name: "Archive" })).toHaveCount(0);
 });

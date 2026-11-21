@@ -1,5 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 
+import { reportKeys } from "./reports";
+
 /*
  * Refresh the reports and dashboards after a money write (ACA-1917). The figures (the finance dashboard's
  * "collected", the KPI tiles, the roll-up) are built by the reports service from the commerce events, which
@@ -18,9 +20,9 @@ export function refreshReportsAfterMoney(
   qc: Pick<QueryClient, "invalidateQueries">,
   delays: readonly number[] = REPORTS_REFRESH_DELAYS_MS,
 ): () => void {
-  void qc.invalidateQueries({ queryKey: ["reports"] });
+  void qc.invalidateQueries({ queryKey: reportKeys.all() });
   const timers = delays.map((ms) =>
-    setTimeout(() => void qc.invalidateQueries({ queryKey: ["reports"] }), ms),
+    setTimeout(() => void qc.invalidateQueries({ queryKey: reportKeys.all() }), ms),
   );
   return () => timers.forEach((t) => clearTimeout(t));
 }

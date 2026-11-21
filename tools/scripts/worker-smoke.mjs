@@ -9,7 +9,7 @@
 // Each app has a small `scripts/worker-smoke.mjs` that calls `runWorkerSmoke` with its checks
 // (`pnpm --filter <app> smoke:cf`, after `build:cf`). tools/scripts/deploy-frontends.sh runs it
 // between the build and the deploy; SKIP_WORKER_SMOKE=1 skips it there.
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { createServer } from "node:net";
 import { join } from "node:path";
@@ -33,6 +33,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
  * @param {string} o.appDir       the app folder (holds wrangler.jsonc and `.open-next/`)
  * @param {string} [o.upstream]   the Host the Worker sees (`wrangler dev --local-upstream`)
  * @param {Record<string,string>} [o.vars]  runtime vars to override (`--var`)
+ * @param {boolean} [o.populateCache]  fill the local page cache first (`opennextjs-cloudflare populateCache local`):
+ *        an app whose OpenNext config uses a KV page cache or a D1 tag cache needs it, as the real deploy
+ *        and OpenNext's own preview do; without it every page answers 500 ("no such table: revalidations")
  * @param {(port: number) => Promise<{ vars?: Record<string,string>, close: () => void }>} [o.before]
  *        start a local stand-in (a fake API) before the Worker; its `vars` are added
  * @param {{ path: string, headers?: Record<string,string>, expect: (res: { status: number, headers: Headers, body: string }) => string | null }[]} o.checks
@@ -42,6 +45,17 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 export async function runWorkerSmoke(o) {
   if (!existsSync(join(o.appDir, ".open-next", "worker.js")))
     return [`${o.appDir}/.open-next/worker.js is missing: run build:cf first`];
+  if (o.populateCache) {
+    const r = spawnSync("pnpm", ["exec", "opennextjs-cloudflare", "populateCache", "local"], {
+      cwd: o.appDir,
+      env: { ...process.env, WRANGLER_SEND_METRICS: "false", CI: "1" },
+      encoding: "utf8",
+    });
+    if (r.status !== 0)
+      return [
+        `populateCache local failed (exit ${r.status}):\n${`${r.stdout ?? ""}${r.stderr ?? ""}`.slice(-1500)}`,
+      ];
+  }
   const port = await freePort();
   const side = o.before ? await o.before(port) : null;
   const vars = { ...o.vars, ...side?.vars };

@@ -111,6 +111,24 @@ function assetsDir(): string | null {
   return candidates.find((d) => existsSync(join(d, "portraits"))) ?? null;
 }
 
+/**
+ * The academy placeholder image (assets/brand/academy-placeholder.png, a copy of the academy
+ * sites' default share card: a brand asset, never a person) for seeds that need an image where
+ * no fictional portrait may stand in, such as staff official photos (ACA-1919). Null when the
+ * checkout has no assets directory.
+ */
+export function readBrandPlaceholder(): Uint8Array | null {
+  const file = [
+    process.env.DEMO_ASSETS_DIR,
+    join(process.cwd(), "lib/seed/assets"),
+    join(process.cwd(), "services/lib/seed/assets"),
+  ]
+    .filter((x): x is string => !!x)
+    .map((d) => join(d, "brand", "academy-placeholder.png"))
+    .find((f) => existsSync(f));
+  return file ? readFileSync(file) : null;
+}
+
 export interface PortraitFile {
   name: string;
   mime: string;

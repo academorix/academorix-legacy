@@ -114,23 +114,13 @@ jobs:
     steps:
       # Dev follows integrate/launch only once CI passed: ci.yml's "verify" is another workflow, so
       # wait for its check run on this commit (up to 40 minutes) and stop unless it passed.
+      - uses: actions/checkout@v7
       - name: Wait for ci.yml verify on this commit
         if: github.event_name == 'push' && env.DEPLOY_TARGET == 'dev' && vars.DEV_ENCORE_ENV != ''
+        # curl + jq only (ACA-1990): this job runs on either runner host and only box 2 has gh.
         env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          for _ in $(seq 1 240); do
-            r=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs?check_name=verify" \
-              --jq '[.check_runs[] | {status, conclusion}] | sort_by(.status) | last // {}')
-            status=$(jq -r '.status // "missing"' <<<"$r"); conclusion=$(jq -r '.conclusion // ""' <<<"$r")
-            if [ "$status" = completed ]; then
-              [ "$conclusion" = success ] && { echo "verify passed"; exit 0; }
-              echo "::error::ci.yml verify on $GITHUB_SHA: $conclusion"; exit 1
-            fi
-            sleep 10
-          done
-          echo "::error::ci.yml verify did not finish on $GITHUB_SHA within 40 minutes"; exit 1
-      - uses: actions/checkout@v7
+          GITHUB_TOKEN: ${{ github.token }}
+        run: bash ci/scripts/wait-for-check.sh "$GITHUB_SHA" verify
       - id: guard
         run: |
           if [ "$DEPLOY_TARGET" = dev ]; then

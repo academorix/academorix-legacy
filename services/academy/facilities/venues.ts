@@ -505,6 +505,7 @@ export const publishVenue = api(
           requirePermission(a, "facilities.manage", v.scopePath);
           const note = cleanVersionNote(req.note);
           const orm = await getOrm();
+          let pin: { lat: number; lng: number } | null = null;
           const out = await withTenant(orm, a, async (em) => {
             const row = await em.findOne(VenueModelRow, { venueId: v.id });
             if (!row)
@@ -545,8 +546,12 @@ export const publishVenue = api(
             });
             await em.flush();
             await em.refresh(row);
+            pin = row.draft.plot.pin ? { ...row.draft.plot.pin } : null;
             return modelWire(all, v, row, row.draft, "published", true);
           });
+          // The published pin is the venue's place on the schedule's map (Schedule › Map pins
+          // venues that have a location; nothing else sets one).
+          await scheduling.updateResource({ resourceId: v.id, location: pin });
           await recordAudit(a, a.tenantID, {
             action: "venue.published",
             scopePath: v.scopePath,
@@ -599,6 +604,7 @@ export const restoreVenueVersion = api(
           const v = venueOr404(all, a, req.venueId);
           requirePermission(a, "facilities.manage", v.scopePath);
           const orm = await getOrm();
+          let pin: { lat: number; lng: number } | null = null;
           const out = await withTenant(orm, a, async (em) => {
             const row = await em.findOne(VenueModelRow, { venueId: v.id });
             const old = await em.findOne(VenueVersionRow, { venueId: v.id, version: req.version });
@@ -659,8 +665,10 @@ export const restoreVenueVersion = api(
             });
             await em.flush();
             await em.refresh(row);
+            pin = model.plot.pin ? { ...model.plot.pin } : null;
             return modelWire(all, v, row, model, "published", true);
           });
+          await scheduling.updateResource({ resourceId: v.id, location: pin });
           await recordAudit(a, a.tenantID, {
             action: "venue.restored",
             scopePath: v.scopePath,

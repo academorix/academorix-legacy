@@ -120,7 +120,9 @@ test.describe("schedule (owner)", () => {
     // The old → new pair is <FromTo>: an isolated pair with a mirroring arrow icon ("to").
     await expect(dialog.getByRole("img", { name: "to" })).toBeVisible();
     await expect(dialog).toContainText(new RegExp(`${dialogDay(3)} 8:00`));
-    await expect(dialog.getByRole("radio", { name: /This session/ })).toBeChecked();
+    // The seed's sessions are one-offs (no series), so there is no scope to choose: the "this /
+    // following / all" radios belong to a series occurrence only.
+    await expect(dialog.getByRole("radio")).toHaveCount(0);
     const commit = dialog.getByRole("button", { name: /^Move( anyway)?$/ });
     await expect(commit).toBeEnabled();
     await commit.click();

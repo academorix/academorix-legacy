@@ -8,6 +8,9 @@ import { answers, smokeMain } from "../../../tools/scripts/worker-smoke.mjs";
 
 await smokeMain("landing", {
   appDir: resolve(dirname(fileURLToPath(import.meta.url)), ".."),
+  // The landing serves its prerendered pages from a KV page cache and checks a D1 tag cache
+  // (open-next.config.ts): fill both locally first, as the deploy does.
+  populateCache: true,
   checks: [
     { path: "/", expect: answers(200, '<html dir="ltr" lang="en"', "<h1") },
     { path: "/pricing", expect: answers(200, '<html dir="ltr" lang="en"', "<h1") },

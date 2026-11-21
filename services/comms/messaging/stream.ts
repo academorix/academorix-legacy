@@ -2,8 +2,8 @@ import { randomUUID } from "node:crypto";
 
 import { api } from "encore.dev/api";
 
-import { tenantCaller } from "../../lib/authz";
 import { hub } from "./fanout";
+import { gatedCaller } from "./gate";
 import type { MessagingFrame } from "./hub";
 
 /** Keep-alive; a failed send is also how a dropped client is noticed (no inbound half). */
@@ -23,7 +23,7 @@ const MAX_LIFETIME_MS = 30 * 60_000;
 export const stream = api.streamOut<MessagingFrame>(
   { expose: true, auth: true, path: "/messaging/stream" },
   async (stream) => {
-    const a = tenantCaller();
+    const a = await gatedCaller();
     const id = randomUUID();
     let finish: () => void = () => undefined;
     const done = new Promise<void>((resolve) => (finish = resolve));

@@ -1,4 +1,4 @@
-import { type MODULE_FLAGS, isModuleKey, moduleEnabled } from "@academorix/api";
+import { type MODULE_FLAGS, isModuleKey, moduleEnabled, PILOT_OFF_MODULES } from "@academorix/api";
 import { describe, expect, it } from "vitest";
 
 import { moduleForPath, ROUTE_MODULES } from "./route-modules";
@@ -31,18 +31,24 @@ describe("ROUTE_MODULES", () => {
     }
   });
 
-  it("only globalIds, wearables and community are disabled in production (owner decisions 2026-11-14 and 2026-11-15)", () => {
-    // The person registry and Footbar are not set up, and the community waits for the owner's
-    // signature on its privacy assessment. Every other module is on from launch. A module an
+  it("only the pilot-off modules are disabled in production (owner decisions 2026-11-14, 2026-11-15 and D2 of 2026-11-21)", () => {
+    // The person registry and Footbar are not set up, the community waits for the owner's
+    // signature, and decision D2 (ACA-2011) cut the Oryx pilot back: messaging, money, booking,
+    // development, competition, enrolment and marketing are off by default. A module an
     // operator turns off per academy lands on the Coming soon screen too. When one of these goes
-    // live, drop it here and delete its redirect.
+    // live, drop it from `PILOT_OFF_MODULES` and delete its redirect.
     const disabledModules = new Set<keyof typeof MODULE_FLAGS>();
     for (const [_prefix, key] of ROUTE_MODULES) {
       if (!moduleEnabled(key, "production")) {
         disabledModules.add(key);
       }
     }
-    expect([...disabledModules].sort()).toEqual(["community", "globalIds", "wearables"]);
+    const mapped = new Set<string>(ROUTE_MODULES.map(([, key]) => key));
+    expect([...disabledModules].sort()).toEqual(
+      PILOT_OFF_MODULES.filter((key) => mapped.has(key)).sort(),
+    );
+    for (const key of ["community", "globalIds", "messages", "payments", "studio", "wearables"])
+      expect(disabledModules.has(key as never), key).toBe(true);
   });
 
   it("for every enabled module, moduleForPath returns the key and does not redirect", () => {

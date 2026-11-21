@@ -311,6 +311,9 @@ export default defineConfig(({ mode }) => {
         // Pro's CodeBlock (pulled in by ChatTool) wants the optional `shiki` peer; the console
         // renders no highlighted code, so it gets a stub and plain text (src/lib/no-shiki.ts).
         shiki: fileURLToPath(new URL("./src/lib/no-shiki.ts", import.meta.url)),
+        // `qs` (Refine's URL parsing) is the only browser importer of `side-channel`, which links
+        // object-inspect, get-intrinsic and ten more modules for an `assert` error qs never raises.
+        "side-channel": fileURLToPath(new URL("./src/lib/side-channel-lite.cjs", import.meta.url)),
       },
       // @academorix/api carries its own dev copies of react / react-query: one instance only,
       // so its hooks share the console's QueryClientProvider.

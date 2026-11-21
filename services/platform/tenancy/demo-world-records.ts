@@ -104,6 +104,16 @@ async function upload(
   return r.file.id;
 }
 
+/** Waits (up to a minute) for the virus scan to mark an uploaded file clean; readers refuse it before. */
+async function waitClean(as: Caller, fileId: string, what: string): Promise<void> {
+  let status = "";
+  for (let i = 0; i < 30 && status !== "clean"; i++) {
+    status = (await files.fileInfo({ fileIds: [fileId] }, as)).files[0]?.status ?? "";
+    if (status !== "clean") await new Promise((r) => setTimeout(r, 2_000));
+  }
+  if (status !== "clean") throw new Error(`${what} is still ${status}`);
+}
+
 export const seedRecords: DemoAreaSeed = async (ctx) => {
   const { block, done, failures } = blockRunner(ctx, "records", { format: (n, r) => `${n}: ${r}` });
   const root = ctx.rootPath;
@@ -822,12 +832,7 @@ export const seedRecords: DemoAreaSeed = async (ctx) => {
       bytes: png,
     });
     // The prop provider reads the image only once the virus scan has marked it clean.
-    let status = "";
-    for (let i = 0; i < 30 && status !== "clean"; i++) {
-      status = (await files.fileInfo({ fileIds: [imageId] }, owner)).files[0]?.status ?? "";
-      if (status !== "clean") await new Promise((r) => setTimeout(r, 2_000));
-    }
-    if (status !== "clean") throw new Error(`the prop's reference image is still ${status}`);
+    await waitClean(owner, imageId, "the prop's reference image");
     await studio.createStudioProp(
       {
         idempotencyKey: ctx.key("rec-studio-prop", "cones"),
@@ -866,6 +871,8 @@ export const seedRecords: DemoAreaSeed = async (ctx) => {
         mime: "image/png",
         bytes: png,
       });
+      // The owner's own upload is approved at once, which needs the scan to have passed.
+      await waitClean(owner, fileId, `the staff photo for ${c.staff.id}`);
       await tenancy.setStaffPhoto(
         { idempotencyKey: ctx.key("rec-staff-photo", c.staff.id), staffId: c.staff.id, fileId },
         owner,

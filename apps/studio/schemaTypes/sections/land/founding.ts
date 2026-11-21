@@ -216,6 +216,11 @@ export const foundingApply = defineSection(
           description:
             "Accessible name of the close button of a list opened as a sheet on a phone.",
         }),
+        str("noMatches", {
+          required: true,
+          description:
+            '"No matches for "{query}"": a searched list with no option for what was typed.',
+        }),
       ],
       {
         required: true,

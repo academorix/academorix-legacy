@@ -57,12 +57,14 @@ claims="$work/claims"
 ns_a="$work-ns-a"; ns_b="$work-ns-b"
 for j in a b; do mkdir -p "$work/job-$j/tmp"; done
 
+# Test ports 22100-22139: below Linux's ephemeral range (32768+), where a busy runner machine's outgoing connections
+# could hold one, and outside the real registry range (21000-21999) so a real job on the same machine is never met.
 # The same environment the demo-world job has, apart from the job's own temp folder and namespace.
 job() { # job <a|b> <backend.sh command...>
   local j="$1"; shift
   ( cd "$work/repo" && env -i HOME="$HOME" PATH="$work/bin:/usr/bin:/bin" \
       RUNNER_TEMP="$work/job-$j/tmp" E2E_ENCORE_NAMESPACE="$work-ns-$j" E2E_API_PORT=auto \
-      E2E_PORT_CLAIMS="$claims" E2E_PORT_RANGE_START=47100 E2E_PORT_RANGE_SIZE=40 \
+      E2E_PORT_CLAIMS="$claims" E2E_PORT_RANGE_START=22100 E2E_PORT_RANGE_SIZE=40 \
       bash "$backend" "$@" )
 }
 health() { curl -s -o /dev/null -w '%{http_code}' --max-time 3 "http://127.0.0.1:$1/health"; }
@@ -81,7 +83,7 @@ port_b="$(cat "$work/job-b/tmp/encore-run.port" 2>/dev/null)"
 expect "each job has a port of its own" '[ -n "$port_a" ] && [ -n "$port_b" ] && [ "$port_a" != "$port_b" ]'
 expect "both backends answer /health at the same time" '[ "$(health "$port_a")" = 200 ] && [ "$(health "$port_b")" = 200 ]'
 expect "each port is claimed by its job's namespace" '[ "$(cat "$claims/$port_a/owner")" = "$ns_a" ] && [ "$(cat "$claims/$port_b/owner")" = "$ns_b" ]'
-expect "the port is in the registry's range, not the old fixed 4008" '[ "$port_a" -ge 47100 ] && [ "$port_a" -lt 47140 ]'
+expect "the port is in the registry's range, not the old fixed 4008" '[ "$port_a" -ge 22100 ] && [ "$port_a" -lt 22140 ]'
 
 # --- a process that is not ours, with the words of a pattern kill in its command line ----------------------------------
 bash -c "exec -a 'encore run --port $port_a' sleep 600" > /dev/null 2>&1 &
@@ -107,13 +109,17 @@ expect "job b's port is free and its claim released after its own cleanup" '! li
 expect "the registry is empty again" '[ -z "$(ls -A "$claims")" ]'
 
 # --- a claim left by a run that died is reclaimed once it is old ----------------------------------------------------------
-mkdir -p "$claims/47100" && echo stale-ns > "$claims/47100/owner" && touch -d '10 hours ago' "$claims/47100" "$claims/47100/owner"
+mkdir -p "$claims/22100" && echo stale-ns > "$claims/22100/owner" && touch -d '10 hours ago' "$claims/22100" "$claims/22100/owner"
 ( cd "$work/repo" && env -i HOME="$HOME" PATH="$work/bin:/usr/bin:/bin" RUNNER_TEMP="$work/job-a/tmp" E2E_ENCORE_NAMESPACE="$ns_a" \
-    E2E_API_PORT=auto E2E_PORT_CLAIMS="$claims" E2E_PORT_RANGE_START=47100 E2E_PORT_RANGE_SIZE=1 E2E_PORT_CLAIM_MAX_AGE_MIN=60 \
+    E2E_API_PORT=auto E2E_PORT_CLAIMS="$claims" E2E_PORT_RANGE_START=22100 E2E_PORT_RANGE_SIZE=1 E2E_PORT_CLAIM_MAX_AGE_MIN=60 \
     bash "$backend" start ) > "$work/stale.log" 2>&1
-expect "a stale claim (10 hours old) is reclaimed, a fresh one would not be" '[ "$(cat "$claims/47100/owner" 2>/dev/null)" = "$ns_a" ]'
+expect "a stale claim (10 hours old) is reclaimed, a fresh one would not be" '[ "$(cat "$claims/22100/owner" 2>/dev/null)" = "$ns_a" ]'
 job a cleanup > /dev/null 2>&1
 
+# On a failure, show what each job's start said (the checks above only say that it failed).
+if [ "$fail" != 0 ]; then
+  for j in a b; do echo "--- job $j start log"; sed 's/^/    /' "$work/$j.log" 2>/dev/null; done
+fi
 echo
 [ "$fail" = 0 ] && echo "backend-port: all checks passed" || echo "backend-port: FAILED"
 exit "$fail"

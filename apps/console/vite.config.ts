@@ -1,4 +1,5 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
+import { join } from "node:path";
 import { fileURLToPath, URL } from "node:url";
 
 import tailwindcss from "@tailwindcss/vite";
@@ -213,8 +214,27 @@ function apiPolicy(env: Record<string, string>) {
     throw new Error(`VITE_APP_ENV=${appEnv} needs VITE_API_URL (the API origin).`);
 }
 
+/**
+ * One copy of tailwind-variants. `@heroui/react` pins 3.3.1 exactly; HeroUI Pro asks for ">=3.3.1" and
+ * took the catalog's 4.0.2, so the console shipped both (~110 KB raw of the same variant engine, ACA-1974).
+ * Pro runs on its own minimum, so every import resolves to the copy the core kit brought. The console
+ * itself imports none. Returns undefined (no alias) when the pnpm layout is not the expected one.
+ */
+function sharedTailwindVariants(): string | undefined {
+  try {
+    const kit = realpathSync(
+      fileURLToPath(new URL("./node_modules/@heroui/react", import.meta.url)),
+    );
+    const entry = join(kit, "..", "..", "tailwind-variants", "dist", "index.js");
+    return existsSync(entry) ? entry : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export default defineConfig(({ mode }) => {
   apiPolicy(loadEnv(mode, process.cwd(), "VITE_"));
+  const tailwindVariants = sharedTailwindVariants();
   return {
     plugins: [
       consoleCatalogs(),
@@ -287,6 +307,7 @@ export default defineConfig(({ mode }) => {
       conditions: ["academorix-source", ...defaultClientConditions],
       alias: {
         "@": fileURLToPath(new URL("./src", import.meta.url)),
+        ...(tailwindVariants ? { "tailwind-variants": tailwindVariants } : {}),
         // Pro's CodeBlock (pulled in by ChatTool) wants the optional `shiki` peer; the console
         // renders no highlighted code, so it gets a stub and plain text (src/lib/no-shiki.ts).
         shiki: fileURLToPath(new URL("./src/lib/no-shiki.ts", import.meta.url)),

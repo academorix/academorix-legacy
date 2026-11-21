@@ -202,7 +202,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           # A commit whose ci.yml verify has finished: the pull request's base, or main before this push.
-          SHA: ${{ github.event.pull_request.base.sha || github.event.before || github.sha }}
+          # A push that creates a branch has an all-zero `before`; GitHub answers 422 for it, so use this commit.
+          SHA: ${{ github.event.pull_request.base.sha || (github.event.before != '0000000000000000000000000000000000000000' && github.event.before) || github.sha }}
         run: |
           set +e
           out=$(env PATH="$NOGH" WAIT_TRIES=1 bash ci/scripts/wait-for-check.sh "$SHA" verify 2>&1); rc=$?

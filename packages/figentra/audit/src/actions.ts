@@ -417,6 +417,15 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "delete",
     "safeguarding",
   ),
+  // Medical, split by whose data (ACA-2018): an adult athlete's card and profile erased and clinical
+  // records kept under a recorded legal hold; a guardian's identifiers anonymised. Counts only.
+  "medical_member.erased": a(
+    "Member's medical card erased or authorship anonymised",
+    "safety",
+    "user",
+    "delete",
+    "safeguarding",
+  ),
   "notifications_member.erased": a(
     "Member's devices and delivery hashes erased",
     "communication",

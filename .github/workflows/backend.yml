@@ -353,7 +353,7 @@ jobs:
           ENCORE_TEST_FILES: ${{ needs.changes.outputs.files }}
         # Unlink the app for the run: a linked app makes `encore test` fetch its secrets from
         # Encore Cloud (CI is not logged in). Tests need zero secrets.
-        # The seed-coverage suite runs on its own afterwards: it wipes every app table
+        # The seed-coverage suite runs on its own, in seed-coverage.yml: it wipes every app table
         # (runDemoSeed reset) and reloads the demo world, which races any test running beside it
         # in the same test databases (dev-seed, care flows) when it shares the run.
         run: |
@@ -489,44 +489,9 @@ jobs:
           retention-days: 30
           if-no-files-found: error
 
-  # The demo seed coverage check loads the whole demo world three times: hours on a standard runner.
-  # It is its own job so the staging deploy never waits for it, and it reports without failing the run.
-  # Pull requests only: on main it kept the run (and so the workflow's concurrency group) open for
-  # up to four hours, and the next push's tests and staging deploy waited behind it.
-  seed-coverage:
-    needs: changes
-    # The release pull request into main only: hours of runner time per run, and it gates nothing.
-    if: github.event_name == 'pull_request' && github.base_ref == 'main' && needs.changes.outputs.mode == 'full'
-    name: encore test (seed)
-    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
-    timeout-minutes: 240
-    continue-on-error: true
-    steps:
-      - uses: actions/checkout@v7
-      - uses: ./.github/actions/setup
-        with:
-          turbo-cache: "false"
-      - uses: ./.github/actions/encore-cli
-      - name: encore test (demo seed coverage)
-        working-directory: services
-        env:
-          npm_config_confirm_modules_purge: "false"
-          # The seed's fan-outs (per-service purges, coverage counts, per-team boards) run 2 RPCs
-          # wide to protect a serving instance (services/lib/seed/map-limit.ts). This box serves
-          # nothing: 8 wide. Run 43200484971 took 1158 / 787 / 1201 s for the three tests at 2.
-          DEMO_RPC_LIMIT: "8"
-        # One `encore test` invocation for the file. All three tests stay: the third is the only
-        # reset over a POPULATED world (the first resets an empty one).
-        run: |
-          sed -i -E 's/"id":[[:space:]]*"[^"]*"/"id": ""/' encore.app
-          # Its own namespace (see the shards' step): the seed run must not share a test container with another job.
-          bash ../.github/actions/encore-cli/own-namespace.sh start seed .
-          SEED_COVERAGE=1 encore test lib/seed/coverage.test.ts
-      - name: Remove the seed job's own namespace and SQL container
-        if: always()
-        working-directory: services
-        shell: bash
-        run: bash ../.github/actions/encore-cli/own-namespace.sh stop .
+  # The demo seed coverage check lives in its own workflow (seed-coverage.yml, ACA-1919): pull
+  # requests into main, a red result is a red run, its own concurrency group and its own Encore
+  # namespace, so its hours never hold this run (and the staging deploy) open.
 
   # ACA-2013 (landing blocker, 20 Nov): production refuses unless the repository variable PROD_ENCORE_ENV is
   # exactly prod-aws (AWS me-central-1, UAE). Without it CI would fall back to Encore Cloud prod in Ireland, and

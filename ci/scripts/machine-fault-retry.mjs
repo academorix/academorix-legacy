@@ -19,12 +19,16 @@ import { readFileSync, appendFileSync } from "node:fs";
 /** The fault list, with each pattern compiled. */
 export function loadFaults(path = new URL("../machine-faults.json", import.meta.url)) {
   const { faults } = JSON.parse(readFileSync(path, "utf8"));
-  return faults.map((f) => ({ ...f, re: new RegExp(f.pattern) }));
+  return faults.map((f) => ({
+    ...f,
+    re: new RegExp(f.pattern),
+    unlessRe: f.unless ? new RegExp(f.unless) : null,
+  }));
 }
 
-/** The first listed fault the log shows, or null. */
+/** The first listed fault the log shows, or null. A fault whose `unless` also matches (a test failed) does not count. */
 export function matchFault(log, faults) {
-  for (const f of faults) if (f.re.test(log)) return f;
+  for (const f of faults) if (f.re.test(log) && !f.unlessRe?.test(log)) return f;
   return null;
 }
 

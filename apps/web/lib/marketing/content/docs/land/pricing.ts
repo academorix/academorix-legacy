@@ -18,7 +18,7 @@
  * LandPricingAddOns, LandPricingCurrencies, LandPricingPhone) showed add-on prices with a "Coming"
  * chip; since the owner's review (16 Nov: every add-on is day one) no add-on card carries one.
  *
- * Figentra Technologies FZ-LLC is not VAT-registered: wherever prices show, the page says no VAT
+ * Figentra Technologies LLC is not VAT-registered: wherever prices show, the page says no VAT
  * is charged (`VAT_NOTE`; owner, 15 Nov 2026: "No VAT charged", never "before VAT").
  *
  * The display currency (LandPricingCurrencies board): a picker without search beside the page head
@@ -149,7 +149,7 @@ const ENTERPRISE_TERM = PLAN_CATALOGUE.enterprise.minimumTermMonths;
 
 /** The VAT line every price display carries: Figentra is not VAT-registered. */
 export const VAT_NOTE =
-  "No VAT charged: Figentra Technologies FZ-LLC is not registered for VAT, so no Academorix price, plan or add-on carries VAT.";
+  "No VAT charged: Figentra Technologies LLC is not registered for VAT, so no Academorix price, plan or add-on carries VAT.";
 
 /** Academies one subscription includes, by plan (`ACADEMY_PLANS[…].organization`). */
 const ACADEMIES = (plan: AcademyPlanId) => ACADEMY_PLANS[plan].organization.academies;

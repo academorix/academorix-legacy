@@ -1,5 +1,5 @@
 {
-  "$comment": "Machine faults that earn ONE automatic retry of the failed job (owner, 18 Nov 2026: 'factory OK'). A job whose log matches none of these is never retried. A second failure is real. Adding or widening an entry is a pull request the lead reads. Patterns are JavaScript regular expressions, matched case-sensitively against the failed job's log.",
+  "$comment": "Machine faults that earn ONE automatic retry of the failed job (owner, 18 Nov 2026: 'factory OK'). A job whose log matches none of these is never retried. A second failure is real. Adding or widening an entry is a pull request the lead reads. Patterns are JavaScript regular expressions, matched case-sensitively against the failed job's log. An optional `unless` pattern cancels the match: a log that also shows a test failure is real.",
   "faults": [
     {
       "id": "encore-daemon-dial",
@@ -35,6 +35,18 @@
       "id": "playwright-browser-missing",
       "pattern": "Executable doesn't exist at .*ms-playwright",
       "what": "the Playwright browser was not installed for this runner user"
+    },
+    {
+      "id": "playwright-webserver-port-in-use",
+      "pattern": "is already used, make sure that nothing is running on the port",
+      "unless": "\\b\\d+ failed\\b|\\d+\\) \\[[\\w-]+\\] › ",
+      "what": "Playwright's web server port was held by another process on the runner, so no test ran (ACA-1991)"
+    },
+    {
+      "id": "port-in-use",
+      "pattern": "port \\d+ is already in use by another process",
+      "unless": "\\b\\d+ failed\\b|\\d+\\) \\[[\\w-]+\\] › ",
+      "what": "a port the job starts a server on was held by another process on the runner, so no test ran (ACA-1991)"
     }
   ]
 }

@@ -177,6 +177,10 @@ jobs:
       #   3. that run's latest attempt has every shard number 1-24 of "encore test (n/24)" and
       #      "encore tests" green.
       # Anything else runs the full suite again.
+      # The tested-tree proof below uses the GitHub CLI; the runner box has none (ACA-1990).
+      - name: GitHub CLI on PATH
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ENCORE_REUSE_PROOF == 'true'
+        run: bash ci/scripts/ensure-gh.sh || echo "::notice::No GitHub CLI; the tested-tree proof will not be found and the full suite runs."
       - name: Already tested? (push to main)
         id: reuse
         if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ENCORE_REUSE_PROOF == 'true'
@@ -524,9 +528,31 @@ jobs:
         shell: bash
         run: bash ../.github/actions/encore-cli/own-namespace.sh stop .
 
+  # ACA-2013 (landing blocker, 20 Nov): production refuses unless the repository variable PROD_ENCORE_ENV is
+  # exactly prod-aws (AWS me-central-1, UAE). Without it CI would fall back to Encore Cloud prod in Ireland, and
+  # pilot data must never go there. First gate of every production run, before the approval issue is opened.
+  # The owner sets the variable; agents never do.
+  prod-region-guard:
+    name: production region guard
+    if: inputs.env == 'prod'
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - name: Production region guard (ACA-2013)
+        env:
+          PROD_ENCORE_ENV: ${{ vars.PROD_ENCORE_ENV }}
+        run: |
+          if [ "${PROD_ENCORE_ENV:-}" != "prod-aws" ]; then
+            echo "::error::Production refused: PROD_ENCORE_ENV is '${PROD_ENCORE_ENV:-unset}', not prod-aws. Pilot data must stay in the UAE (AWS me-central-1); the owner sets this repository variable (ACA-2013)."
+            exit 1
+          fi
+          echo "PROD_ENCORE_ENV=prod-aws: production targets the UAE environment."
+
   # Production only: the owner's /approve (asked while the tests run). Staging never waits.
   approve-production:
     name: approve production
+    needs: [prod-region-guard]
     if: github.event_name == 'workflow_dispatch' && inputs.env == 'prod'
     uses: ./.github/workflows/approve-production.yml
     permissions:
@@ -569,25 +595,15 @@ jobs:
     steps:
       # ci.yml's "verify" is another workflow, so it can't be a `needs`: wait for its check run on
       # this commit (up to 40 minutes) and stop unless it passed.
-      - name: Wait for ci.yml verify on this commit
-        if: github.event_name == 'push' && (env.DEPLOY_TARGET != 'dev' || vars.DEV_ENCORE_ENV != '')
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          for _ in $(seq 1 240); do
-            r=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs?check_name=verify" \
-              --jq '[.check_runs[] | {status, conclusion}] | sort_by(.status) | last // {}')
-            status=$(jq -r '.status // "missing"' <<<"$r"); conclusion=$(jq -r '.conclusion // ""' <<<"$r")
-            if [ "$status" = completed ]; then
-              [ "$conclusion" = success ] && { echo "verify passed"; exit 0; }
-              echo "::error::ci.yml verify on $GITHUB_SHA: $conclusion"; exit 1
-            fi
-            sleep 10
-          done
-          echo "::error::ci.yml verify did not finish on $GITHUB_SHA within 40 minutes"; exit 1
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # the rollback guard checks the target is on main
+      - name: Wait for ci.yml verify on this commit
+        if: github.event_name == 'push' && (env.DEPLOY_TARGET != 'dev' || vars.DEV_ENCORE_ENV != '')
+        # curl + jq only (ACA-1990): this job runs on either runner host and only box 2 has gh.
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: bash ci/scripts/wait-for-check.sh "$GITHUB_SHA" verify
       - name: Check the rollback target
         if: inputs.sha != ''
         env:
@@ -607,11 +623,11 @@ jobs:
                   echo "::error::DEV_ENCORE_ENV=$DEV_ENCORE_ENV: dev must be its own Encore environment."; exit 1 ;;
             esac
           fi
-          # Production is `prod` or, once the owner sets PROD_ENCORE_ENV, `prod-aws`; nothing else.
+          # Production is `prod-aws` only (ACA-2013): never the Encore Cloud `prod` fallback (pilot data stays in the UAE).
           if [ "$DEPLOY_TARGET" = prod ]; then
             case "$ENCORE_ENV" in
-              prod|prod-aws) ;;
-              *) echo "::error::PROD_ENCORE_ENV=$ENCORE_ENV: production is prod or prod-aws only."; exit 1 ;;
+              prod-aws) ;;
+              *) echo "::error::PROD_ENCORE_ENV=$ENCORE_ENV: production is prod-aws only (ACA-2013)."; exit 1 ;;
             esac
           fi
           if [ -n "${ENCORE_CLIENT_ID:-}" ] && [ -n "${ENCORE_CLIENT_SECRET:-}" ]; then

@@ -29,7 +29,7 @@ Placeholders used throughout:
 | `<ASC_APP_ID>` | Numeric Apple ID of the App Store Connect app | `6818081943` |
 | `<DOMAIN>` | Marketing and link domain | `academorix.com` |
 | `<API_URL_PROD>` / `<API_URL_STAGING>` | Backend origins | `https://api.academorix.com` / `https://staging.api.academorix.com` |
-| `<LEGAL_ENTITY>` | Company on the developer accounts | Figentra Technologies FZ-LLC |
+| `<LEGAL_ENTITY>` | Company on the developer accounts | Figentra Technologies LLC |
 | `<TESTFLIGHT_GROUP>` | Internal TestFlight group | `Academorix Internal` |
 
 ---

@@ -61,7 +61,9 @@ on:
     # a pull request into integrate/** (the `changes` job's Plan step: anything but main selects).
     branches: [main, "integrate/**", "launch/**"]
   push:
-    branches: [main, "integrate/**"]
+    # Not integrate/train-*: a train always has an open pull request, whose run tests the same commit and reports
+    # the required checks. A push run as well ran every suite twice per train commit (ACA-2029).
+    branches: [main, "integrate/**", "!integrate/train-*"]
     # Everything an Encore test reads: the backend, the packages, and the data tests scan at run time
     # (apps/ and packages/ catalogs, locales, docs/domain-connect, tests/e2e fixtures).
     paths:

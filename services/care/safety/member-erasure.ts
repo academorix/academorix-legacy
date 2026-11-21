@@ -5,6 +5,7 @@ import { error as logError } from "encore.dev/log";
 import { accountErased, type AccountErasedV1 } from "../../platform/identity/events";
 import { authAs } from "../../lib/synthetic-auth";
 import { recordSystemAudit } from "./audit-publish";
+import { ERASED_NAME } from "./core";
 import { knownTenants } from "./internal";
 import { getOrm } from "./orm";
 import { files } from "~encore/clients";
@@ -16,17 +17,22 @@ import { files } from "~encore/clients";
  *            unlink needs this handler); on the pickup rows that ARE the erased guardian
  *            (`is_guardian` + `guardian_user_id`): their name, phone and photo (`photo_ref` →
  *            NULL, the `pickup_photo` file removed through `files.removeOwnedFiles`; a failure
- *            throws, the whole academy's change rolls back and the redelivery retries). The row's
- *            `revoked_at` is not touched (owner decision pending).
+ *            throws, the whole academy's change rolls back and the redelivery retries). That row is
+ *            also REVOKED (`revoked_at` = now, owner decision 21 Nov 2026, ACA-2018): the erased
+ *            person is no longer an authorised pickup. The table has no reason column, so the
+ *            reason ("account erased") is in the audit event only; a later sync of the kept
+ *            guardian link leaves the row revoked (`linkGuardian`).
  *   KEPT     everything the academy's safety record holds: pickup people and emergency contacts
  *            a guardian entered about OTHER people, the gate log, timeline, consents, access log,
- *            incidents, safeguarding cases (ids only: who raised / read is the anonymised user),
+ *            incidents (never revoked: only the erased guardian's OWN row is), safeguarding cases (ids only: who raised / read is the anonymised user),
  *            credentials, and the DSL rota / staff names (see the report: a decision).
  * Idempotent: a redelivery changes nothing. Where something changed, one `safety_member.erased`
  * audit event (ids and counts only) is published inside the academy's transaction, before it
  * commits, with a stable dedupeKey: a failed publish rolls the change back for the redelivery.
  */
-export const ERASED_NAME = "Deleted user";
+export { ERASED_NAME };
+/** Why the erased guardian's own pickup authorisation is revoked (audit only: no table column). */
+export const REVOKE_REASON = "account erased";
 
 export async function onAccountErased(msg: AccountErasedV1): Promise<{ rows: number }> {
   if (msg.version !== 1) return { rows: 0 };
@@ -72,10 +78,20 @@ export async function onAccountErased(msg: AccountErasedV1): Promise<{ rows: num
               },
               as,
             );
+        // Rows entered about OTHER people (`is_guardian` false) are never matched.
+        const revoking = (
+          await em.execute<{ n: number }[]>(
+            `SELECT count(*)::int AS n FROM pickup_authorisations
+              WHERE tenant_id = ?::uuid AND guardian_user_id = ?::uuid AND is_guardian
+                AND revoked_at IS NULL`,
+            [t, u],
+          )
+        )[0]?.n;
         const pickup = await n(
-          `UPDATE pickup_authorisations SET name = ?, phone = NULL, photo_ref = NULL
+          `UPDATE pickup_authorisations
+              SET name = ?, phone = NULL, photo_ref = NULL, revoked_at = COALESCE(revoked_at, now())
             WHERE tenant_id = ?::uuid AND guardian_user_id = ?::uuid AND is_guardian
-              AND (name <> ? OR phone IS NOT NULL OR photo_ref IS NOT NULL)`,
+              AND (name <> ? OR phone IS NOT NULL OR photo_ref IS NOT NULL OR revoked_at IS NULL)`,
           [ERASED_NAME, t, u, ERASED_NAME],
         );
         const total = directory + logins + pickup;
@@ -89,7 +105,9 @@ export async function onAccountErased(msg: AccountErasedV1): Promise<{ rows: num
               { field: "athleteLoginsUnlinked", after: logins, class: "internal" },
               { field: "pickupRowsCleared", after: pickup, class: "internal" },
               { field: "pickupPhotosRemoved", after: photos.length, class: "internal" },
+              { field: "pickupRowsRevoked", after: revoking ?? 0, class: "internal" },
             ],
+            reason: REVOKE_REASON,
             dedupeKey: `safety.erased:${tenantID}:${msg.userId}`,
           });
         return total;

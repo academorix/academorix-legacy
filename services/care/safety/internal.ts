@@ -36,6 +36,7 @@ import { AI_ACCESS_MAX, aiAccessLine, aiAccessTargets, isAiAccessSource } from "
 import {
   ageOf,
   athletesById,
+  ERASED_NAME,
   childIdsOf,
   MIN,
   primaryRole,
@@ -228,7 +229,9 @@ async function linkGuardian(
     guardianUserId: userId as never,
   });
   if (row) {
-    row.revokedAt = null;
+    // An erased member's own row stays revoked (account erasure, ACA-2018): a later sync of the
+    // kept guardian link must not make the erased person an authorised pickup again.
+    if (dir?.name !== ERASED_NAME) row.revokedAt = null;
     if (dir) row.name = dir.name;
   } else
     em.create(AuthorisationRow, {
@@ -246,7 +249,7 @@ async function linkGuardian(
       days: null,
       addedBy: userId as never,
       addedAt: new Date(),
-      revokedAt: null,
+      revokedAt: dir?.name === ERASED_NAME ? new Date() : null,
     });
 }
 

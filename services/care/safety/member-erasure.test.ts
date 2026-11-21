@@ -2,7 +2,8 @@ import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { files } from "~encore/clients";
 
-import { ERASED_NAME, onAccountErased } from "./member-erasure";
+import { upsertAthlete } from "./internal";
+import { ERASED_NAME, onAccountErased, REVOKE_REASON } from "./member-erasure";
 import { getOrm } from "./orm";
 
 /*
@@ -81,9 +82,9 @@ async function seed(tenant: string) {
 const state = (tenant: string) =>
   q<Record<string, unknown>>(
     tenant,
-    `SELECT 'dir' AS k, user_id::text AS a, name AS b, NULL AS c FROM directory
-     UNION ALL SELECT 'ath', id::text, athlete_user_id::text, first_name FROM athletes
-     UNION ALL SELECT 'pick', name, phone, guardian_user_id::text FROM pickup_authorisations
+    `SELECT 'dir' AS k, user_id::text AS a, name AS b, NULL AS c, NULL AS d FROM directory
+     UNION ALL SELECT 'ath', id::text, athlete_user_id::text, first_name, NULL FROM athletes
+     UNION ALL SELECT 'pick', name, phone, guardian_user_id::text, revoked_at::text FROM pickup_authorisations
      ORDER BY 1, 2, 3`,
   );
 
@@ -101,12 +102,19 @@ describe("safety: account erased", () => {
       expect(s.find((r) => r.k === "dir" && r.a === u(other))!.b).toBe("Huda Nasser");
       expect(s.find((r) => r.k === "ath")).toMatchObject({ b: null, c: "Lina" });
       const pick = s.filter((r) => r.k === "pick");
-      expect(pick.find((r) => r.c === u(erased))).toMatchObject({ a: ERASED_NAME, b: null });
-      // About other people: stays.
-      expect(pick.find((r) => r.a === "Uncle Faisal")).toMatchObject({ b: "+971 50 777 8888" });
+      const own = pick.find((r) => r.c === u(erased))!;
+      expect(own).toMatchObject({ a: ERASED_NAME, b: null });
+      // The erased guardian's own authorisation is revoked (owner decision 21 Nov 2026).
+      expect(own.d).not.toBeNull();
+      // About other people: stays, and is not revoked.
+      expect(pick.find((r) => r.a === "Uncle Faisal")).toMatchObject({
+        b: "+971 50 777 8888",
+        d: null,
+      });
       expect(pick.find((r) => r.c === u(other))).toMatchObject({
         a: "Huda Nasser",
         b: "+971 50 333 4444",
+        d: null,
       });
     }
   });
@@ -170,7 +178,11 @@ describe("safety: account erased, the member's own pickup photo", () => {
     await expect(onAccountErased({ version: 1, userId: erasedP })).rejects.toThrow(
       "files unavailable",
     );
-    expect(await row(rowId)).toMatchObject({ name: "Pia Nasser", photo_ref: photo });
+    expect(await row(rowId)).toMatchObject({
+      name: "Pia Nasser",
+      photo_ref: photo,
+      revoked_at: null, // rolled back with the rest: not revoked either
+    });
 
     spy.mockRestore();
     const removed = vi.spyOn(files, "removeOwnedFiles");
@@ -183,10 +195,16 @@ describe("safety: account erased, the member's own pickup photo", () => {
       fileIds: [photo],
     });
     removed.mockRestore();
-    // The erased person's row: name and photo reference gone, not revoked (owner decision pending).
-    expect(await row(rowId)).toEqual({ name: ERASED_NAME, photo_ref: null, revoked_at: null });
+    // The erased person's row: name and photo reference gone, and revoked.
+    const mine = await row(rowId);
+    expect(mine).toMatchObject({ name: ERASED_NAME, photo_ref: null });
+    expect(mine.revoked_at).not.toBeNull();
     // A pickup person the guardian entered keeps their photo.
-    expect(await row(otherRowId)).toMatchObject({ name: "Uncle Faisal", photo_ref: otherPhoto });
+    expect(await row(otherRowId)).toMatchObject({
+      name: "Uncle Faisal",
+      photo_ref: otherPhoto,
+      revoked_at: null,
+    });
   });
 
   it("a redelivery removes nothing more", async () => {
@@ -206,7 +224,69 @@ describe("safety: account erased, the member's own pickup photo", () => {
       { field: "athleteLoginsUnlinked", after: 0, class: "internal" },
       { field: "pickupRowsCleared", after: 1, class: "internal" },
       { field: "pickupPhotosRemoved", after: 1, class: "internal" },
+      { field: "pickupRowsRevoked", after: 1, class: "internal" },
     ]);
+    expect(a.reason).toBe(REVOKE_REASON);
     expect(JSON.stringify(a)).not.toMatch(/Pia|Nasser|\+971/);
+  });
+
+  it("a redelivery keeps the first revocation time", async () => {
+    const before = (await row(rowId)).revoked_at;
+    await onAccountErased({ version: 1, userId: erasedP });
+    expect((await row(rowId)).revoked_at).toBe(before);
+  });
+});
+
+describe("safety: a guardian link synced after the erasure", () => {
+  const tD = newPublicId("tenant");
+  const erasedU = newPublicId("user");
+  const athleteId = newPublicId("athlete");
+  const revokedAt = (who: string) =>
+    q<{ revoked_at: string | null }>(
+      tD,
+      `SELECT revoked_at::text AS revoked_at FROM pickup_authorisations WHERE guardian_user_id = ?::uuid`,
+      [u(who)],
+    ).then((r) => r.map((x) => x.revoked_at));
+
+  it("leaves the erased member's row revoked, and creates it revoked on a new link", async () => {
+    const orm = await getOrm();
+    await orm.em
+      .fork()
+      .getConnection()
+      .execute(
+        `INSERT INTO known_tenants (tenant_id, first_seen_at) VALUES (?::uuid, now()) ON CONFLICT DO NOTHING`,
+        [fromPublicId("tenant", tD)],
+      );
+    const req = {
+      athleteId,
+      scopePath: "root",
+      firstName: "Lina",
+      lastName: "Selfa",
+      dateOfBirth: "2011-01-01",
+      guardians: [{ userId: erasedU, name: "Mona Nasser", isPrimary: true }],
+    };
+    await withTenant(orm, { tenantID: tD }, async (em) => {
+      await upsertAthlete(em, tD, req);
+      await em.flush();
+    });
+    expect(await revokedAt(erasedU)).toEqual([null]);
+    await onAccountErased({ version: 1, userId: erasedU });
+    const [first] = await revokedAt(erasedU);
+    expect(first).not.toBeNull();
+    // people's guardian sync arrives again for the kept link, now with identity's anonymised name.
+    const again = { ...req, guardians: [{ userId: erasedU, name: ERASED_NAME, isPrimary: true }] };
+    await withTenant(orm, { tenantID: tD }, async (em) => {
+      await upsertAthlete(em, tD, again);
+      await em.flush();
+    });
+    expect(await revokedAt(erasedU)).toEqual([first]);
+    // A second child linked to the erased member later: the new row is born revoked.
+    await withTenant(orm, { tenantID: tD }, async (em) => {
+      await upsertAthlete(em, tD, { ...again, athleteId: newPublicId("athlete") });
+      await em.flush();
+    });
+    const all = await revokedAt(erasedU);
+    expect(all).toHaveLength(2);
+    expect(all.every((x) => x !== null)).toBe(true);
   });
 });

@@ -70,6 +70,9 @@ export function hashCode(tenantId: string, code: string): string {
   return createHmac("sha256", pepperValue()).update(`${tenantId}:${code}`).digest("hex");
 }
 
+/** identity's one string for an erased member (`account-erase-job.ts`). */
+export const ERASED_NAME = "Deleted user";
+
 // --- tenants ----------------------------------------------------------------------------------
 
 export async function rememberTenant(em: Em, tenantId: string): Promise<void> {

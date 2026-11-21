@@ -50,7 +50,7 @@ import { error, warn } from "encore.dev/log";
 import { files, iam, identity, notifications, safety } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
-import { can, tenantCaller } from "../../lib/authz";
+import { can } from "../../lib/authz";
 import { memberAvatarMap, type MemberAvatar } from "../../lib/member-avatars";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
@@ -60,6 +60,7 @@ import { recordAudit, recordSystemAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { messagingUnfurl } from "./events";
 import { announceThreadEvent } from "./fanout";
+import { gatedCaller } from "./gate";
 import {
   EditRow,
   HiddenRow,
@@ -996,7 +997,7 @@ export const messageInbox = api(
     q?: Query<string>;
   }): Promise<InboxWire> =>
     guard(async () => {
-      const a = tenantCaller();
+      const a = await gatedCaller();
       const v = await viewer(a);
       const oversight = q.scope === "oversight";
       if (oversight && !v.canOversee)
@@ -1084,7 +1085,7 @@ export const markDelivered = api(
   { expose: true, auth: true, method: "PUT", path: "/messages/delivered" },
   async (req: { threadId?: string | null }): Promise<{ threads: number }> =>
     guard(async () => {
-      const a = tenantCaller();
+      const a = await gatedCaller();
       if (req.threadId) fromPublicId("thread", req.threadId);
       const moved = await withTenant(await getOrm(), a, async (em) => {
         const mine = await em.find(MemberRow, {
@@ -1110,7 +1111,7 @@ export const messageThread = api(
   { expose: true, auth: true, method: "GET", path: "/messages/threads/:threadId" },
   async ({ threadId }: { threadId: string }): Promise<ThreadDetailWire> =>
     guard(async () => {
-      const a = tenantCaller();
+      const a = await gatedCaller();
       const v = await viewer(a);
       return withTenant(await getOrm(), a, async (em) => {
         const { t, oversight } = await readable(em, v, threadId);
@@ -1135,7 +1136,7 @@ export const messageContacts = api(
   { expose: true, auth: true, method: "GET", path: "/messages/contacts" },
   async (q: { q?: Query<string> }): Promise<{ contacts: ContactWire[] }> =>
     guard(async () => {
-      const a = tenantCaller();
+      const a = await gatedCaller();
       const v = await viewer(a);
       const all = contactsFor(v, await contextFor(v));
       const needle = q.q?.trim().toLowerCase();
@@ -1156,7 +1157,7 @@ export const previewThread = api(
     members: MemberWire[];
   }> =>
     guard(async () => {
-      const a = tenantCaller();
+      const a = await gatedCaller();
       const v = await viewer(a);
       const { plan: p } = plan(v, await contextFor(v), req.userIds, null, req.group === true);
       return {
@@ -1195,7 +1196,7 @@ export const startThread = api(
     mentions?: string[];
   }): Promise<ThreadDetailWire> =>
     guard(async () => {
-      const a = tenantCaller();
+      const a = await gatedCaller();
       const v = await viewer(a);
       const why = validateSubject(req.subject);
       if (why) throw coded.invalidArgument("messaging_api_invalid_input", why);
@@ -1373,7 +1374,7 @@ export const startGroup = api(
     mentions?: string[];
   }): Promise<ThreadDetailWire> =>
     guard(async () => {
-      const a = tenantCaller();
+      const a = await gatedCaller();
       const v = await viewer(a);
       const why = validateSubject(req.subject);
       if (why) throw coded.invalidArgument("messaging_api_invalid_input", why);
@@ -1445,7 +1446,7 @@ export const sendBroadcast = api(
     fileIds?: string[];
   }): Promise<ThreadDetailWire> =>
     guard(async () => {
-      const a = tenantCaller();
+      const a = await gatedCaller();
       const v = await viewer(a);
       fromPublicId("team", req.teamId);
       const why = validateSubject(req.subject);
@@ -1479,7 +1480,7 @@ export const sendMessage = api(
     replyToMessageId?: string | null;
   }): Promise<MessageWire> =>
     guard(async () => {
-      const a = tenantCaller();
+      const a = await gatedCaller();
       const v = await viewer(a);
       const intents: NotificationIntent[] = [];
       let threadId = "";
@@ -1563,7 +1564,7 @@ export const replyPrivately = api(
     body: string;
   }): Promise<ThreadDetailWire> =>
     guard(async () => {
-      const a = tenantCaller();
+      const a = await gatedCaller();
       const v = await viewer(a);
       const src = await withTenant(await getOrm(), a, async (em) => {
         const { t, oversight } = await readable(em, v, req.threadId);
@@ -1621,7 +1622,7 @@ export const markThreadRead = api(
   { expose: true, auth: true, method: "PUT", path: "/messages/threads/:threadId/read" },
   async ({ threadId }: { threadId: string }): Promise<{ unread: number }> =>
     guard(async () => {
-      const a = tenantCaller();
+      const a = await gatedCaller();
       fromPublicId("thread", threadId);
       return withTenant(await getOrm(), a, async (em) => {
         const me = await em.findOne(MemberRow, {
@@ -1655,7 +1656,7 @@ export const muteThread = api(
     until: string;
   }): Promise<{ muted: boolean; mutedUntil: string | null }> =>
     guard(async () => {
-      const a = tenantCaller();
+      const a = await gatedCaller();
       fromPublicId("thread", req.threadId);
       if (!(MUTE_CHOICES as readonly string[]).includes(req.until))
         throw coded.invalidArgument(
@@ -1699,7 +1700,7 @@ export const hideMessage = api(
     messageId: string;
   }): Promise<{ hidden: boolean }> =>
     guard(async () => {
-      const a = tenantCaller();
+      const a = await gatedCaller();
       fromPublicId("message", req.messageId);
       return idempotent(
         idempotencyStore,
@@ -1768,7 +1769,7 @@ export const reportMessage = api(
     athleteId?: string;
   }): Promise<{ concernRef: string; message: string }> =>
     guard(async () => {
-      const a = tenantCaller();
+      const a = await gatedCaller();
       const v = await viewer(a);
       fromPublicId("message", req.messageId);
       const why = validateReport(req.note);
@@ -1922,7 +1923,7 @@ export const reactToMessage = api(
     on: boolean;
   }): Promise<{ reactions: ReactionSummary[] }> =>
     guard(async () => {
-      const a = tenantCaller();
+      const a = await gatedCaller();
       const why = validateReaction(req.emoji);
       if (why) throw coded.invalidArgument("messaging_api_invalid_input", why);
       const emoji = req.emoji.trim();
@@ -1987,7 +1988,7 @@ export const editMessage = api(
     body: string;
   }): Promise<MessageWire> =>
     guard(async () => {
-      const a = tenantCaller();
+      const a = await gatedCaller();
       const v = await viewer(a);
       const window = await editWindowMinutes(a.tenantID);
       let event: { threadId: string; recipients: string[] } | null = null;
@@ -2059,7 +2060,7 @@ async function announceUpdate(
 function threadFlag(field: "pinnedAt" | "archivedAt", op: string) {
   return async (req: { idempotencyKey: string; threadId: string; on: boolean }) =>
     guard(async () => {
-      const a = tenantCaller();
+      const a = await gatedCaller();
       fromPublicId("thread", req.threadId);
       return idempotent(
         idempotencyStore,
@@ -2127,7 +2128,7 @@ export const searchMessages = api(
     cursor?: Query<string>;
   }): Promise<MessageSearchResponse> =>
     guard(async () => {
-      const a = tenantCaller();
+      const a = await gatedCaller();
       const trimmed = q.q.trim();
       if (trimmed.length < 2 || trimmed.length > 80)
         throw coded.invalidArgument(

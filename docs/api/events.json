@@ -3,7 +3,7 @@
  "version": 1,
  "totals": {
   "topics": 121,
-  "subscriptions": 260,
+  "subscriptions": 261,
   "cronJobs": 87,
   "services": 45
  },
@@ -90,6 +90,11 @@
      "name": "community-account-erasure",
      "service": "community",
      "source": "services/comms/community/lifecycle.ts"
+    },
+    {
+     "name": "medical-account-erased",
+     "service": "medical",
+     "source": "services/care/medical/member-erasure.ts"
     },
     {
      "name": "messaging-account-erased",

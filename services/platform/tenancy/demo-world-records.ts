@@ -19,7 +19,7 @@ import {
   type DemoDocumentKind,
 } from "../../lib/seed/demo-pdf";
 import { DEMO_ELIGIBILITY_GAPS } from "../../lib/seed/demo-world";
-import { castOf, portraitSlug, readPortrait } from "../../lib/seed/portraits";
+import { castOf, portraitSlug, readBrandPlaceholder, readPortrait } from "../../lib/seed/portraits";
 import type { AdminAthleteRowWire } from "../../academy/people/wire";
 import { blockRunner, type DemoAreaSeed, type DemoSeedContext } from "./demo-world-context";
 
@@ -102,6 +102,16 @@ async function upload(
     );
   }
   return r.file.id;
+}
+
+/** Waits (up to a minute) for the virus scan to mark an uploaded file clean; readers refuse it before. */
+async function waitClean(as: Caller, fileId: string, what: string): Promise<void> {
+  let status = "";
+  for (let i = 0; i < 30 && status !== "clean"; i++) {
+    status = (await files.fileInfo({ fileIds: [fileId] }, as)).files[0]?.status ?? "";
+    if (status !== "clean") await new Promise((r) => setTimeout(r, 2_000));
+  }
+  if (status !== "clean") throw new Error(`${what} is still ${status}`);
 }
 
 export const seedRecords: DemoAreaSeed = async (ctx) => {
@@ -822,12 +832,7 @@ export const seedRecords: DemoAreaSeed = async (ctx) => {
       bytes: png,
     });
     // The prop provider reads the image only once the virus scan has marked it clean.
-    let status = "";
-    for (let i = 0; i < 30 && status !== "clean"; i++) {
-      status = (await files.fileInfo({ fileIds: [imageId] }, owner)).files[0]?.status ?? "";
-      if (status !== "clean") await new Promise((r) => setTimeout(r, 2_000));
-    }
-    if (status !== "clean") throw new Error(`the prop's reference image is still ${status}`);
+    await waitClean(owner, imageId, "the prop's reference image");
     await studio.createStudioProp(
       {
         idempotencyKey: ctx.key("rec-studio-prop", "cones"),
@@ -838,6 +843,42 @@ export const seedRecords: DemoAreaSeed = async (ctx) => {
       owner,
     );
     return "1 studio prop";
+  });
+
+  // --- tenancy: staff official photos (ACA-1919). Fictional only, the lead's rule: never a person's
+  // photo and never a public URL. The image is an existing brand asset of the repo (the academy
+  // sites' default share card), uploaded as a private `staff_official_photo` file slot the way
+  // the console does; the owner adds it on two coaches' behalf, so it is approved at once.
+  await block("staff photos", async () => {
+    const { staff } = await tenancy.adminStaff(owner);
+    const coaches = staff
+      .filter(
+        (s) =>
+          s.staff.userId &&
+          s.staff.userId !== ctx.userId("reem@elite.academy") &&
+          /coach/.test(s.staff.title) &&
+          !s.officialPhoto?.hasApproved,
+      )
+      .sort((x, y) => x.email.localeCompare(y.email))
+      .slice(0, 2);
+    if (!coaches.length) return null;
+    const png = readBrandPlaceholder();
+    if (!png) throw new Error("no assets/brand/academy-placeholder.png in this checkout");
+    for (const c of coaches) {
+      const fileId = await upload(ctx, owner, `staff-photo-${c.staff.id}`, {
+        purpose: "staff_official_photo",
+        name: "academy-placeholder.png",
+        mime: "image/png",
+        bytes: png,
+      });
+      // The owner's own upload is approved at once, which needs the scan to have passed.
+      await waitClean(owner, fileId, `the staff photo for ${c.staff.id}`);
+      await tenancy.setStaffPhoto(
+        { idempotencyKey: ctx.key("rec-staff-photo", c.staff.id), staffId: c.staff.id, fileId },
+        owner,
+      );
+    }
+    return `${coaches.length} staff official photos`;
   });
 
   // --- tenancy: a new squad, so scope provisioning runs as a durable workflow (BL 14.15) -------

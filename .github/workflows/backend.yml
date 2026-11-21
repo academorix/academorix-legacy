@@ -614,14 +614,26 @@ jobs:
         run: |
           set -euo pipefail
           api=https://api.encore.dev
-          token=$(curl -fsS -X POST "$api/api/oauth/token" \
+          # OAuth 2.0 client credentials grant (Encore Platform docs: grant_type is required). On failure the
+          # step names the call and prints Encore's error body, never the token (ACA-2022).
+          resp=$(curl -sS -X POST "$api/api/oauth/token" -w '\n%{http_code}' \
+            --data-urlencode "grant_type=client_credentials" \
             --data-urlencode "client_id=$ENCORE_CLIENT_ID" \
-            --data-urlencode "client_secret=$ENCORE_CLIENT_SECRET" | jq -r .access_token)
-          [ -n "$token" ] && [ "$token" != null ] || { echo "::error::Encore OAuth token request failed"; exit 1; }
+            --data-urlencode "client_secret=$ENCORE_CLIENT_SECRET")
+          code=${resp##*$'\n'}; body=${resp%$'\n'*}
+          if [ "$code" != 200 ]; then
+            echo "::error::Encore OAuth token request answered HTTP $code: $(jq -c '.error // .' <<<"$body" 2>/dev/null | head -c 300) (check the OAuth client in Encore and Infisical /ci)"
+            exit 1
+          fi
+          token=$(jq -r .access_token <<<"$body")
+          [ -n "$token" ] && [ "$token" != null ] || { echo "::error::Encore OAuth token response had no access_token"; exit 1; }
           echo "::add-mask::$token"
-          rollout=$(curl -fsS -X POST "$api/api/apps/$ENCORE_APP/envs/$ENCORE_ENV/rollouts" \
+          resp=$(curl -sS -X POST "$api/api/apps/$ENCORE_APP/envs/$ENCORE_ENV/rollouts" -w '\n%{http_code}' \
             -H "Authorization: Bearer $token" -H "Content-Type: application/json" \
-            -d "{\"sha\":\"$SHA\",\"skip_tests\":true}" | jq -r ".data.id // .id")
+            -d "{\"sha\":\"$SHA\",\"skip_tests\":true}")
+          code=${resp##*$'\n'}; body=${resp%$'\n'*}
+          [ "${code:0:1}" = 2 ] || { echo "::error::Encore create-rollout answered HTTP $code: $(jq -c '.error // .' <<<"$body" 2>/dev/null | head -c 300)"; exit 1; }
+          rollout=$(jq -r ".data.id // .id" <<<"$body")
           [ -n "$rollout" ] && [ "$rollout" != null ] || { echo "::error::Encore did not create a rollout"; exit 1; }
           echo "rollout $rollout → https://app.encore.dev/$ENCORE_APP/envs/$ENCORE_ENV/deploys/${rollout#roll_}"
           # Follow it to the end so this job's status is the rollout's (tokens last 1h; cap 40 min).

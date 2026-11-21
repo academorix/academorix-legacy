@@ -27,7 +27,8 @@ SHA="$sha" ENCORE_ENV="$env_name" infisical run --silent --env=staging --path=/c
   set -euo pipefail
   [ -n "${ENCORE_CLIENT_ID:-}" ] && [ -n "${ENCORE_CLIENT_SECRET:-}" ] || { echo "ENCORE_CLIENT_ID / ENCORE_CLIENT_SECRET missing in Infisical staging:/ci" >&2; exit 1; }
   api=https://api.encore.dev app=academorix-xt52
-  token=$(curl -fsS -X POST "$api/api/oauth/token" --data-urlencode "client_id=$ENCORE_CLIENT_ID" \
+  token=$(curl -fsS -X POST "$api/api/oauth/token" --data-urlencode "grant_type=client_credentials" \
+    --data-urlencode "client_id=$ENCORE_CLIENT_ID" \
     --data-urlencode "client_secret=$ENCORE_CLIENT_SECRET" | jq -r .access_token)
   [ -n "$token" ] && [ "$token" != null ] || { echo "Encore OAuth token request failed" >&2; exit 1; }
   rollout=$(curl -fsS -X POST "$api/api/apps/$app/envs/$ENCORE_ENV/rollouts" -H "Authorization: Bearer $token" \

@@ -67,6 +67,18 @@ export async function onMatchEvents(m: MatchEventsV1): Promise<MatchStatsOutcome
   if (m.version !== 1) return none;
   if (m.kind === "note" || m.kind === "shot") return none;
   if (!(await flagOn(m.tenantId))) return none;
+  return recomputeFixtureStats({ tenantId: m.tenantId, fixtureId: m.fixtureId });
+}
+
+/**
+ * Recompute one fixture's match rows, the season totals of everyone touched and, once full time
+ * is confirmed, the milestones, from competition's log. The subscriber above runs it while the
+ * realtime flag is on; the demo world's Match Day step runs it directly (demo-match-stats.ts).
+ */
+export async function recomputeFixtureStats(m: {
+  tenantId: string;
+  fixtureId: string;
+}): Promise<MatchStatsOutcome> {
   const facts = await competition.matchFacts({ tenantId: m.tenantId, fixtureId: m.fixtureId });
   const events: MatchLogEvent[] = facts.events.map((e) => ({
     id: e.id,

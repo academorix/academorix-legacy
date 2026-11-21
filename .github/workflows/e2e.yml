@@ -37,7 +37,9 @@ on:
   pull_request:
     branches: [main, "integrate/**"]
   push:
-    branches: ["integrate/**"]
+    # Not integrate/train-*: a train always has an open pull request, whose run tests the same commit and reports
+    # the required checks. A push run as well ran every suite twice per train commit (ACA-2029).
+    branches: ["integrate/**", "!integrate/train-*"]
   workflow_dispatch:
 
 concurrency:

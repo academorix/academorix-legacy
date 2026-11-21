@@ -12,7 +12,13 @@ import { getOrm } from "./orm";
  * about OTHER people, other members and the cases stay; a redelivery changes nothing.
  */
 // The audit each academy's erasure publishes is captured (and still published).
-const audits: { action: string; dedupeKey?: string; target: unknown; changes?: unknown[] }[] = [];
+const audits: {
+  action: string;
+  dedupeKey?: string;
+  reason?: string | null;
+  target: unknown;
+  changes?: unknown[];
+}[] = [];
 vi.mock("./audit-publish", async (orig) => {
   const m = await orig<typeof import("./audit-publish")>();
   return {

@@ -1,9 +1,9 @@
-import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { files } from "~encore/clients";
 
 import { upsertAthlete } from "./internal";
-import { ERASED_NAME, onAccountErased, REVOKE_REASON } from "./member-erasure";
+import { ERASED_NAME, memberErasureLinks, onAccountErased, REVOKE_REASON } from "./member-erasure";
 import { getOrm } from "./orm";
 
 /*
@@ -123,6 +123,39 @@ describe("safety: account erased", () => {
     const before = await state(tA);
     expect((await onAccountErased({ version: 1, userId: erased })).rows).toBe(0);
     expect(await state(tA)).toEqual(before);
+  });
+
+  it("remembers whose login the athlete had, and tells medical who is linked how", async () => {
+    // After the unlink the login mirror is empty, but the erased user's id is kept beside it.
+    const [a] = await q<{ login: string | null; erased: string | null; id: string }>(
+      tA,
+      `SELECT athlete_user_id::text AS login, erased_login_user_id::text AS erased, id::text AS id FROM athletes`,
+    );
+    expect(a).toMatchObject({ login: null, erased: u(erased) });
+    // `other` is a guardian of that athlete (no own login).
+    await q(
+      tA,
+      `INSERT INTO athlete_guardians (athlete_id, user_id, tenant_id, is_primary, updated_at)
+       VALUES (?::uuid, ?::uuid, ?::uuid, true, now())`,
+      [a!.id, u(other), fromPublicId("tenant", tA)],
+    );
+    const athleteId = (await q<{ id: string }>(tA, `SELECT id::text AS id FROM athletes`))[0]!.id;
+    const mine = (await memberErasureLinks({ userId: erased })).tenants.find(
+      (x) => x.tenantId === tA,
+    )!;
+    expect(mine.selfAthletes).toEqual([
+      { athleteId: toPublicId("athlete", athleteId), age: expect.any(Number) },
+    ]);
+    expect(mine.selfAthletes[0]!.age).toBeLessThan(18);
+    expect(mine.guardedAthleteIds).toEqual([]);
+    const theirs = (await memberErasureLinks({ userId: other })).tenants.find(
+      (x) => x.tenantId === tA,
+    )!;
+    expect(theirs.selfAthletes).toEqual([]);
+    expect(theirs.guardedAthleteIds).toEqual([toPublicId("athlete", athleteId)]);
+    // A user with no link anywhere appears in no academy; a malformed id is refused.
+    expect((await memberErasureLinks({ userId: newPublicId("user") })).tenants).toEqual([]);
+    await expect(memberErasureLinks({ userId: "nope" })).rejects.toThrow();
   });
 });
 

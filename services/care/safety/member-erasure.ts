@@ -1,11 +1,13 @@
 import { fromPublicId, toPublicId, tryFromPublicId, withTenant } from "@academorix/db";
+import { api } from "encore.dev/api";
 import { Subscription } from "encore.dev/pubsub";
 import { error as logError } from "encore.dev/log";
 
 import { accountErased, type AccountErasedV1 } from "../../platform/identity/events";
 import { authAs } from "../../lib/synthetic-auth";
 import { recordSystemAudit } from "./audit-publish";
-import { ERASED_NAME } from "./core";
+import { coded, guard } from "../../lib/errors";
+import { ageOf, ERASED_NAME } from "./core";
 import { knownTenants } from "./internal";
 import { getOrm } from "./orm";
 import { files } from "~encore/clients";
@@ -22,6 +24,9 @@ import { files } from "~encore/clients";
  *            person is no longer an authorised pickup. The table has no reason column, so the
  *            reason ("account erased") is in the audit event only; a later sync of the kept
  *            guardian link leaves the row revoked (`linkGuardian`).
+ *            The unlinked login is remembered as `athletes.erased_login_user_id` (an id only), so
+ *            medical's handler for the same event, which runs in no fixed order, can still tell the
+ *            athlete themself from a guardian (`memberErasureLinks`).
  *   KEPT     everything the academy's safety record holds: pickup people and emergency contacts
  *            a guardian entered about OTHER people, the gate log, timeline, consents, access log,
  *            incidents (never revoked: only the erased guardian's OWN row is), safeguarding cases (ids only: who raised / read is the anonymised user),
@@ -56,7 +61,8 @@ export async function onAccountErased(msg: AccountErasedV1): Promise<{ rows: num
           [ERASED_NAME, t, u, ERASED_NAME],
         );
         const logins = await n(
-          `UPDATE athletes SET athlete_user_id = NULL, updated_at = now()
+          `UPDATE athletes SET erased_login_user_id = athlete_user_id, athlete_user_id = NULL,
+                  updated_at = now()
             WHERE tenant_id = ?::uuid AND athlete_user_id = ?::uuid`,
           [t, u],
         );
@@ -128,3 +134,58 @@ export const _accountErased = new Subscription(accountErased, "safety-account-er
     await onAccountErased(msg);
   },
 });
+
+/**
+ * How one erased member is linked to athletes, per academy, for medical's account-erasure
+ * handler (the athlete themself: an adult's medical card is erased; a guardian: the child's card
+ * is kept). Read from safety's own read model: the athlete's login mirror (live, or remembered
+ * after the unlink by `erased_login_user_id`) and the guardian links (kept after an erasure).
+ * Only the user id comes from the caller; nothing else is trusted. Ids and ages only, never a
+ * name.
+ */
+export interface MemberErasureLinksWire {
+  tenants: {
+    tenantId: string;
+    /** Athletes whose own login was this user's. */
+    selfAthletes: { athleteId: string; age: number }[];
+    /** Athletes this user is a guardian of. */
+    guardedAthleteIds: string[];
+  }[];
+}
+
+export const memberErasureLinks = api(
+  { expose: false, method: "POST", path: "/internal/safety/member-erasure-links" },
+  async (req: { userId: string }): Promise<MemberErasureLinksWire> =>
+    guard(async () => {
+      if (typeof req.userId !== "string" || !tryFromPublicId("user", req.userId))
+        throw coded.invalidArgument("invalid_input", "userId must be a user id (usr_…)");
+      const u = fromPublicId("user", req.userId);
+      const orm = await getOrm();
+      const tenants: MemberErasureLinksWire["tenants"] = [];
+      for (const tenantID of await knownTenants()) {
+        const t = fromPublicId("tenant", tenantID);
+        const found = await withTenant(orm, { tenantID }, async (em) => ({
+          self: await em.execute<{ id: string; date_of_birth: string }[]>(
+            `SELECT id::text AS id, date_of_birth FROM athletes
+              WHERE tenant_id = ?::uuid AND (athlete_user_id = ?::uuid OR erased_login_user_id = ?::uuid)`,
+            [t, u, u],
+          ),
+          guarded: await em.execute<{ athlete_id: string }[]>(
+            `SELECT athlete_id::text AS athlete_id FROM athlete_guardians
+              WHERE tenant_id = ?::uuid AND user_id = ?::uuid`,
+            [t, u],
+          ),
+        }));
+        if (found.self.length === 0 && found.guarded.length === 0) continue;
+        tenants.push({
+          tenantId: tenantID,
+          selfAthletes: found.self.map((x) => ({
+            athleteId: toPublicId("athlete", x.id),
+            age: ageOf({ dateOfBirth: x.date_of_birth }),
+          })),
+          guardedAthleteIds: found.guarded.map((x) => toPublicId("athlete", x.athlete_id)),
+        });
+      }
+      return { tenants };
+    }),
+);

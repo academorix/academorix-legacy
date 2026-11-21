@@ -5,15 +5,19 @@
  *   development  everything on (a local backend, so every screen can be worked on)
  *   staging      everything on (the full demo world, for testing; owner decision 2026-10-04),
  *                except a module marked `staging: false` (globalIds, wearables: not usable)
- *   production   the pilot set: every module but community, globalIds and wearables
+ *   production   the pilot set: every module but the twenty in `PILOT_OFF_MODULES`
  *
  * `pilot: true` = on by default for an academy in production. `pilot: false` is a default, not a
  * removal: a Platform Operator turns the module on for one academy with a tenant override (every
  * module flag is tenant-overridable). Owner decision 2026-11-14 ("everything in launch scope")
- * switched on identityDocuments, medicalRecords, safeguarding, raiseConcern and marketing. Kept
- * off in production: community (waits for the owner's signature), globalIds and wearables (the
- * person registry and Footbar are not set up). What still protects each module is code, not this
- * default: restrictive RLS and the DSL rota for
+ * switched on identityDocuments, medicalRecords, safeguarding, raiseConcern and marketing; owner
+ * decision D2 (2026-11-21, ACA-2011) then cut the Oryx pilot back. Off in production for the
+ * pilot: messages (the server refuses two-way messaging, `services/comms/messaging/gate.ts`),
+ * payments, financeOps, expenses, payroll, bookings, privateSessions, goals, performance,
+ * pathways, awards, studio, competition, trials, enrollment, marketing and identityDocuments, plus
+ * community (waits for the owner's signature), globalIds and wearables (the person registry and
+ * Footbar are not set up). Staging stays on for these so testers still see them. What still
+ * protects each module is code, not this default: restrictive RLS and the DSL rota for
  * safeguarding cases, the medical read rules, the community's moderation-contact and
  * safeguarding-lead readiness gate, marketing's consent ledger, the AI academy switch (off until
  * the academy turns it on, `services/platform/ai`).
@@ -67,7 +71,11 @@ export const MODULE_FLAGS = {
   seasons: { label: "Seasons", pilot: true },
   sports: { label: "Sports & terminology", pilot: true },
   facilities: { label: "Facilities & resources", pilot: true },
-  bookings: { label: "Facility bookings", pilot: true },
+  bookings: {
+    label: "Facility bookings",
+    pilot: false,
+    note: "off for the Oryx pilot (owner decision D2, ACA-2011, 21 Nov 2026); an operator turns it on per academy.",
+  },
   // --- people -----------------------------------------------------------------------
   athletes: { label: "Athletes", pilot: true },
   families: { label: "Families & guardians", pilot: true },
@@ -82,32 +90,68 @@ export const MODULE_FLAGS = {
   documents: { label: "Documents & forms", pilot: true },
   identityDocuments: {
     label: "Identity documents",
-    pilot: true,
-    note: "passports, national / Emirates / GCC IDs and birth certificates on a person's documents (`IDENTITY_DOCUMENT_TYPES`); on from launch (owner decision 2026-11-14), every read masked to the last 4.",
+    pilot: false,
+    note: 'passports, national / Emirates / GCC IDs and birth certificates on a person\'s documents (`IDENTITY_DOCUMENT_TYPES`); every read masked to the last 4. The 14 Nov "on from launch" (owner decision 2026-11-14) is replaced for the pilot by D2 (ACA-2011, 21 Nov 2026): off for the Oryx pilot, an operator turns it on per academy.',
   },
   // --- teams ------------------------------------------------------------------------
   teams: { label: "Teams", pilot: true },
   rosters: { label: "Rosters", pilot: true },
-  trials: { label: "Trials", pilot: true },
-  enrollment: { label: "Enrolment & CRM", pilot: true },
+  trials: {
+    label: "Trials",
+    pilot: false,
+    note: "off for the Oryx pilot (owner decision D2, ACA-2011, 21 Nov 2026); an operator turns it on per academy.",
+  },
+  enrollment: {
+    label: "Enrolment & CRM",
+    pilot: false,
+    note: "off for the Oryx pilot (owner decision D2, ACA-2011, 21 Nov 2026); an operator turns it on per academy.",
+  },
   // --- schedule & attendance --------------------------------------------------------
   schedule: { label: "Schedule & matches", pilot: true },
-  privateSessions: { label: "Private sessions", pilot: true },
+  privateSessions: {
+    label: "Private sessions",
+    pilot: false,
+    note: "off for the Oryx pilot (owner decision D2, ACA-2011, 21 Nov 2026); an operator turns it on per academy.",
+  },
   attendance: { label: "Attendance registers", pilot: true },
   attendanceAnalytics: { label: "Attendance analytics", pilot: true },
   // --- development ------------------------------------------------------------------
-  goals: { label: "Goals & assessments", pilot: true },
-  performance: { label: "Performance tests", pilot: true },
-  pathways: { label: "Pathways & scouting", pilot: true },
-  awards: { label: "Awards", pilot: true },
+  goals: {
+    label: "Goals & assessments",
+    pilot: false,
+    note: "off for the Oryx pilot (owner decision D2, ACA-2011, 21 Nov 2026); an operator turns it on per academy.",
+  },
+  performance: {
+    label: "Performance tests",
+    pilot: false,
+    note: "off for the Oryx pilot (owner decision D2, ACA-2011, 21 Nov 2026); an operator turns it on per academy.",
+  },
+  pathways: {
+    label: "Pathways & scouting",
+    pilot: false,
+    note: "off for the Oryx pilot (owner decision D2, ACA-2011, 21 Nov 2026); an operator turns it on per academy.",
+  },
+  awards: {
+    label: "Awards",
+    pilot: false,
+    note: "off for the Oryx pilot (owner decision D2, ACA-2011, 21 Nov 2026); an operator turns it on per academy.",
+  },
   wearables: {
     label: "Wearables (Footbar)",
     pilot: false,
     staging: false,
     note: "off in staging and production: no Footbar client id is configured (services/lib/env-config.ts), so connect answers failed_precondition. An operator can turn it on for one academy once the Footbar account and `FootbarClientSecret` exist.",
   },
-  studio: { label: "Coach Studio", pilot: true },
-  competition: { label: "Competition", pilot: true },
+  studio: {
+    label: "Coach Studio",
+    pilot: false,
+    note: "off for the Oryx pilot (owner decision D2, ACA-2011, 21 Nov 2026); an operator turns it on per academy.",
+  },
+  competition: {
+    label: "Competition",
+    pilot: false,
+    note: "off for the Oryx pilot (owner decision D2, ACA-2011, 21 Nov 2026); an operator turns it on per academy.",
+  },
   // --- health & safety --------------------------------------------------------------
   medical: { label: "Medical status", pilot: true },
   medicalRecords: {
@@ -141,14 +185,34 @@ export const MODULE_FLAGS = {
     pilot: true,
     note: "issue, record a transfer / cash payment, void and remind are all on http.",
   },
-  payments: { label: "Orders, payments & refunds", pilot: true },
+  payments: {
+    label: "Orders, payments & refunds",
+    pilot: false,
+    note: "off for the Oryx pilot (owner decision D2, ACA-2011, 21 Nov 2026); an operator turns it on per academy.",
+  },
   memberships: { label: "Memberships", pilot: true },
-  expenses: { label: "Expenses", pilot: true },
-  payroll: { label: "Payroll", pilot: true },
-  financeOps: { label: "Finance overview & commerce ops", pilot: true },
+  expenses: {
+    label: "Expenses",
+    pilot: false,
+    note: "off for the Oryx pilot (owner decision D2, ACA-2011, 21 Nov 2026); an operator turns it on per academy.",
+  },
+  payroll: {
+    label: "Payroll",
+    pilot: false,
+    note: "off for the Oryx pilot (owner decision D2, ACA-2011, 21 Nov 2026); an operator turns it on per academy.",
+  },
+  financeOps: {
+    label: "Finance overview & commerce ops",
+    pilot: false,
+    note: "off for the Oryx pilot (owner decision D2, ACA-2011, 21 Nov 2026); an operator turns it on per academy.",
+  },
   // --- communication ----------------------------------------------------------------
   announcements: { label: "Announcements & delivery log", pilot: true },
-  messages: { label: "Messaging threads", pilot: true },
+  messages: {
+    label: "Messaging threads",
+    pilot: false,
+    note: "off for the Oryx pilot (owner decision D2, ACA-2011, 21 Nov 2026); an operator turns it on per academy.",
+  },
   community: {
     label: "Academy community",
     pilot: false,
@@ -156,8 +220,8 @@ export const MODULE_FLAGS = {
   },
   marketing: {
     label: "Marketing",
-    pilot: true,
-    note: "spec 048 Phase 1 (+ SMS). On from launch (owner decision 2026-11-14); a promotional send still needs an opt-in in the consent ledger and the notifications layer.",
+    pilot: false,
+    note: 'spec 048 Phase 1 (+ SMS). The 14 Nov "on from launch" (owner decision 2026-11-14) is replaced for the pilot by D2 (ACA-2011, 21 Nov 2026): off for the Oryx pilot, an operator turns it on per academy. A promotional send still needs an opt-in in the consent ledger and the notifications layer.',
   },
   reports: { label: "Reports & exports", pilot: true },
   frontDesk: { label: "Front desk", pilot: true },
@@ -167,15 +231,33 @@ export type ModuleKey = keyof typeof MODULE_FLAGS;
 
 /**
  * The modules a pilot academy starts with switched off. Owner decision P-2 (2026-11-10) named five;
- * the 2026-11-14 launch-scope decision switched those on. Three stay off: `community` (waits for the
- * owner's signature on its privacy assessment), `globalIds` and `wearables` (not usable at launch).
- * Each entry here must be `pilot: false` above, so a change to either is a test failure until both
- * agree.
+ * the 2026-11-14 launch-scope decision switched those on; decision D2 (2026-11-21, ACA-2011) cut the
+ * Oryx pilot back: messaging and the money, booking, development, competition, enrolment and
+ * marketing modules are off by default, and `community`, `globalIds` and `wearables` stay off as
+ * before. Staging keeps them on (bar `globalIds` / `wearables`) so testers still see them. Each entry
+ * here must be `pilot: false` above, so a change to either is a test failure until both agree.
  */
 export const PILOT_OFF_MODULES = [
-  "globalIds",
+  "messages",
+  "payments",
+  "financeOps",
+  "expenses",
+  "payroll",
+  "bookings",
+  "privateSessions",
+  "goals",
+  "performance",
+  "pathways",
+  "awards",
+  "studio",
+  "competition",
   "wearables",
+  "trials",
+  "enrollment",
+  "marketing",
   "community",
+  "globalIds",
+  "identityDocuments",
 ] as const satisfies readonly ModuleKey[];
 
 export const MODULE_KEYS = Object.keys(MODULE_FLAGS) as readonly ModuleKey[];

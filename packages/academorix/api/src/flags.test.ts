@@ -7,6 +7,7 @@ import {
   isStrictEnv,
   MODULE_FLAGS,
   MODULE_KEYS,
+  type ModuleKey,
   moduleEnabled,
   moduleFlags,
   overrideRefusal,
@@ -59,6 +60,30 @@ const KEPT_OFF_EVERYWHERE = new Set([
   // (billing readers on `catalogueInForce`); until then it stays off in every environment.
   "billing.catalogue.fromRecord",
 ]);
+/** The modules off by default in production for the Oryx pilot (D2, ACA-2011, 21 Nov 2026). */
+const PILOT_OFF_SET = [
+  "awards",
+  "bookings",
+  "community",
+  "competition",
+  "enrollment",
+  "expenses",
+  "financeOps",
+  "globalIds",
+  "goals",
+  "identityDocuments",
+  "marketing",
+  "messages",
+  "pathways",
+  "payments",
+  "payroll",
+  "performance",
+  "privateSessions",
+  "studio",
+  "trials",
+  "wearables",
+];
+
 /** Staging and production: development keeps what it had. */
 const expectedAt = (key: string, env: "development" | "staging" | "production") =>
   KEPT_OFF_EVERYWHERE.has(key) || env === "development"
@@ -88,13 +113,13 @@ describe("module flags", () => {
     }
   });
 
-  it("every module is on in production but community (owner's signature), globalIds and wearables (not usable)", () => {
-    // Switched on 2026-11-14: identityDocuments, medicalRecords, safeguarding, raiseConcern, marketing.
-    // What protects each is code, not this default.
-    expect(MODULE_KEYS.filter((k) => !MODULE_FLAGS[k].pilot).sort()).toEqual(
-      ["community", "globalIds", "wearables"].sort(),
-    );
-    expect([...PILOT_OFF_MODULES].sort()).toEqual(["community", "globalIds", "wearables"]);
+  it("every module is on in production but the pilot-off set (owner decision D2, ACA-2011, 21 Nov 2026)", () => {
+    // Switched on 2026-11-14 (identityDocuments, marketing among them) and cut back for the Oryx
+    // pilot by D2: an operator turns each on per academy. What protects each is code, not this default.
+    expect([...PILOT_OFF_MODULES].sort()).toEqual(PILOT_OFF_SET);
+    expect(MODULE_KEYS.filter((k) => !MODULE_FLAGS[k].pilot).sort()).toEqual(PILOT_OFF_SET);
+    // Each carries a note saying why (the next reader of flags.ts).
+    for (const k of PILOT_OFF_MODULES) expect(MODULE_FLAGS[k], k).toHaveProperty("note");
     // Staging: on, except the two that cannot work there (no person registry, no Footbar client).
     expect(
       MODULE_KEYS.filter((k) => (MODULE_FLAGS[k] as { staging?: boolean }).staging === false),
@@ -116,7 +141,7 @@ describe("module flags", () => {
     expect(MODULE_FLAGS.raiseConcern.pilot).toBe(MODULE_FLAGS.safeguarding.pilot);
   });
 
-  it("a new academy starts with the launch scope; community waits for the owner's signature", () => {
+  it("a new academy starts with the pilot scope; the D2 cut-back and community wait for an operator", () => {
     const prod = defaultFlags("production");
     for (const k of [
       "athletes",
@@ -126,19 +151,20 @@ describe("module flags", () => {
       "invoices",
       "frontDesk",
       "documents",
-      "messages",
+      "announcements",
       "pickup",
-      "identityDocuments",
       "medicalRecords",
       "safeguarding",
       "raiseConcern",
-      "marketing",
     ] as const)
       expect(prod[k], k).toBe(true);
-    for (const k of ["community", "globalIds", "wearables"] as const)
-      expect(prod[k], k).toBe(false);
+    for (const k of PILOT_OFF_SET) expect(prod[k as ModuleKey], k).toBe(false);
+    // Staging stays on for the cut-back modules, so testers still see them (not globalIds, wearables).
+    const staging = defaultFlags("staging");
+    for (const k of PILOT_OFF_SET)
+      expect(staging[k as ModuleKey], k).toBe(k !== "globalIds" && k !== "wearables");
     // Off is a default, not a removal: an operator may switch each on (or off) for one academy.
-    for (const k of [...PILOT_OFF_MODULES, "marketing", "safeguarding"] as const)
+    for (const k of [...PILOT_OFF_MODULES, "safeguarding"] as const)
       expect(overrideRefusal(FLAG_CATALOGUE, k, "tenant", true)).toBeNull();
   });
 

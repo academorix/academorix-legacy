@@ -1,4 +1,5 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
+import { join } from "node:path";
 import { fileURLToPath, URL } from "node:url";
 
 import tailwindcss from "@tailwindcss/vite";
@@ -19,6 +20,7 @@ import {
   type DeferredNamespace,
 } from "./build/catalog-prune.ts";
 import { isEncoreClient, stripServiceBinds } from "./build/encore-binds.ts";
+import { routeSectionChunks, type ModuleGraph } from "./build/route-sections.ts";
 
 /*
  * The academy console: a static SPA. Deployed later as Cloudflare Workers static assets
@@ -213,8 +215,73 @@ function apiPolicy(env: Record<string, string>) {
     throw new Error(`VITE_APP_ENV=${appEnv} needs VITE_API_URL (the API origin).`);
 }
 
+/**
+ * One copy of tailwind-variants. `@heroui/react` pins 3.3.1 exactly; HeroUI Pro asks for ">=3.3.1" and
+ * took the catalog's 4.0.2, so the console shipped both (~110 KB raw of the same variant engine, ACA-1974).
+ * Pro runs on its own minimum, so every import resolves to the copy the core kit brought. The console
+ * itself imports none. Returns undefined (no alias) when the pnpm layout is not the expected one.
+ */
+function sharedTailwindVariants(): string | undefined {
+  try {
+    const kit = realpathSync(
+      fileURLToPath(new URL("./node_modules/@heroui/react", import.meta.url)),
+    );
+    const entry = join(kit, "..", "..", "tailwind-variants", "dist", "index.js");
+    return existsSync(entry) ? entry : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * The long-lived vendor chunks, so a console deploy doesn't re-download the UI kit (the first
+ * group of `output.codeSplitting`; it was `manualChunks` until the route sections joined it).
+ */
+function vendorChunk(id: string): string | undefined {
+  // The English catalogue (≈1 MB, the fallback for every key) is statically imported by the
+  // entry: its own chunk keeps the entry small; it still loads with the first page.
+  if (/[\\/]i18n[\\/]locales[\\/]en\.json$/.test(id)) return "catalog-en";
+  if (!id.includes("node_modules")) return undefined;
+  // Match on the package path after the LAST node_modules/ — pnpm's store directory
+  // names carry peer deps (`@heroui+react@3_react-aria@…`) and would match anything.
+  const pkg = id.slice(id.lastIndexOf("node_modules/") + "node_modules/".length);
+  // HeroUI Pro components get NO named chunk (they land with the routes that import them). Rolldown,
+  // unlike Rollup, pulls the dependencies of a named chunk into it: a `pro-charts`, `pro-map`,
+  // `pro-agenda` or `pro-chat` chunk then swallowed the core kit's Card, Chip, Button, Avatar... the
+  // shell uses, and every screen loaded charts, MapLibre, the agenda and the chat kit whole
+  // (about +440 KiB gzip in the first load, after the 16 Nov upgrade moved the build to Rolldown).
+  // Pro's shared helpers (icons, utils) and the segment control are imported by the shell too:
+  // their own chunk.
+  if (/^@heroui-pro\/react\/dist\/(utils\/|components\/(icons\.js|segment\/))/.test(pkg))
+    return "pro-core";
+  // The core kit and the React Aria layers under it: long-lived, separately cached chunks.
+  if (/^@heroui\/(react|styles)\/|^tailwind-(variants|merge)\//.test(pkg)) return "ui-kit";
+  // react-aria imports react-stately, so they share a chunk (else a chunk cycle).
+  if (pkg.startsWith("react-aria-components/")) return "aria-components";
+  if (/^react-aria\/|^@react-aria\/|^react-stately\/|^@react-stately\//.test(pkg)) return "aria";
+  // MapLibre's shared core: one chunk imported by both the map and its worker (see
+  // maplibreWorker). It must import nothing else, or the worker would load app code.
+  if (pkg.startsWith("maplibre-gl/dist/maplibre-gl-shared")) return "maplibre-shared";
+  if (pkg.startsWith("@internationalized/")) return "intl";
+  if (/^@refinedev\/|^@tanstack\/|^lodash|^papaparse\/|^pluralize\/|^qs\//.test(pkg))
+    return "refine";
+  if (/^recharts\/|^d3-|^victory-vendor\//.test(pkg)) return "charts";
+  // Motion is shared by the shell and several Pro components. Unassigned, Rollup puts it
+  // in the first Pro chunk that needs it (the agenda), and the entry then statically
+  // imports that whole chunk. Its own chunk keeps the agenda out of the initial load.
+  if (/^(framer-motion|motion-dom|motion-utils)\//.test(pkg)) return "motion";
+  return undefined;
+}
+
+/** The small lazy modules of one route section (`route-<section>`), never a first-load module. */
+const sectionChunk = routeSectionChunks(
+  fileURLToPath(new URL("./src/main.tsx", import.meta.url)),
+  fileURLToPath(new URL("./src/app/router.tsx", import.meta.url)),
+);
+
 export default defineConfig(({ mode }) => {
   apiPolicy(loadEnv(mode, process.cwd(), "VITE_"));
+  const tailwindVariants = sharedTailwindVariants();
   return {
     plugins: [
       consoleCatalogs(),
@@ -287,9 +354,13 @@ export default defineConfig(({ mode }) => {
       conditions: ["academorix-source", ...defaultClientConditions],
       alias: {
         "@": fileURLToPath(new URL("./src", import.meta.url)),
+        ...(tailwindVariants ? { "tailwind-variants": tailwindVariants } : {}),
         // Pro's CodeBlock (pulled in by ChatTool) wants the optional `shiki` peer; the console
         // renders no highlighted code, so it gets a stub and plain text (src/lib/no-shiki.ts).
         shiki: fileURLToPath(new URL("./src/lib/no-shiki.ts", import.meta.url)),
+        // `qs` (Refine's URL parsing) is the only browser importer of `side-channel`, which links
+        // object-inspect, get-intrinsic and ten more modules for an `assert` error qs never raises.
+        "side-channel": fileURLToPath(new URL("./src/lib/side-channel-lite.cjs", import.meta.url)),
       },
       // @academorix/api carries its own dev copies of react / react-query: one instance only,
       // so its hooks share the console's QueryClientProvider.
@@ -319,43 +390,22 @@ export default defineConfig(({ mode }) => {
         /\.(png|jpe?g|webp|avif|gif|woff2?)$/i.test(file) ? false : undefined,
       rollupOptions: {
         output: {
-          // Long-lived vendor chunks, so a console deploy doesn't re-download the UI kit.
-          manualChunks(id) {
-            // The English catalogue (≈1 MB, the fallback for every key) is statically imported by the
-            // entry: its own chunk keeps the entry small; it still loads with the first page.
-            if (/[\\/]i18n[\\/]locales[\\/]en\.json$/.test(id)) return "catalog-en";
-            if (!id.includes("node_modules")) return undefined;
-            // Match on the package path after the LAST node_modules/ — pnpm's store directory
-            // names carry peer deps (`@heroui+react@3_react-aria@…`) and would match anything.
-            const pkg = id.slice(id.lastIndexOf("node_modules/") + "node_modules/".length);
-            // HeroUI Pro components get NO named chunk (they land with the routes that import them). Rolldown,
-            // unlike Rollup, pulls the dependencies of a named chunk into it: a `pro-charts`, `pro-map`,
-            // `pro-agenda` or `pro-chat` chunk then swallowed the core kit's Card, Chip, Button, Avatar... the
-            // shell uses, and every screen loaded charts, MapLibre, the agenda and the chat kit whole
-            // (about +440 KiB gzip in the first load, after the 16 Nov upgrade moved the build to Rolldown).
-            // Pro's shared helpers (icons, utils) and the segment control are imported by the shell too:
-            // their own chunk.
-            if (/^@heroui-pro\/react\/dist\/(utils\/|components\/(icons\.js|segment\/))/.test(pkg))
-              return "pro-core";
-            // The core kit and the React Aria layers under it: long-lived, separately cached chunks.
-            if (/^@heroui\/(react|styles)\/|^tailwind-(variants|merge)\//.test(pkg))
-              return "ui-kit";
-            // react-aria imports react-stately, so they share a chunk (else a chunk cycle).
-            if (pkg.startsWith("react-aria-components/")) return "aria-components";
-            if (/^react-aria\/|^@react-aria\/|^react-stately\/|^@react-stately\//.test(pkg))
-              return "aria";
-            // MapLibre's shared core: one chunk imported by both the map and its worker (see
-            // maplibreWorker). It must import nothing else, or the worker would load app code.
-            if (pkg.startsWith("maplibre-gl/dist/maplibre-gl-shared")) return "maplibre-shared";
-            if (pkg.startsWith("@internationalized/")) return "intl";
-            if (/^@refinedev\/|^@tanstack\/|^lodash|^papaparse\/|^pluralize\/|^qs\//.test(pkg))
-              return "refine";
-            if (/^recharts\/|^d3-|^victory-vendor\//.test(pkg)) return "charts";
-            // Motion is shared by the shell and several Pro components. Unassigned, Rollup puts it
-            // in the first Pro chunk that needs it (the agenda), and the entry then statically
-            // imports that whole chunk. Its own chunk keeps the agenda out of the initial load.
-            if (/^(framer-motion|motion-dom|motion-utils)\//.test(pkg)) return "motion";
-            return undefined;
+          // Two groups, in order: the vendor chunks above, then the small lazy route modules by
+          // section (build/route-sections.ts). `codeSplitting` replaces `manualChunks`.
+          codeSplitting: {
+            groups: [
+              { name: (id: string) => vendorChunk(id) ?? null, debugName: "vendor" },
+              {
+                name: (id: string, ctx: { getModuleInfo: ModuleGraph }) =>
+                  sectionChunk(id, (other) => ctx.getModuleInfo(other)),
+                debugName: "route-sections",
+                // Only the modules a section owns move: plumbing and first-load modules stay.
+                includeDependenciesRecursively: false,
+                // Raw bytes: about 60 KiB gzip a group. A module this large is a feature of its own.
+                maxSize: 240 * 1024,
+                maxModuleSize: 48 * 1024,
+              },
+            ],
           },
         },
       },

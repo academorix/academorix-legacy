@@ -64,7 +64,7 @@ test.describe("schedule (owner)", () => {
     await flow.getByRole("button", { name: "Continue" }).click();
     await pickMany(page, picker(flow, /Coaches\*?$/), [/^Daniel Costa/]);
     await flow.getByRole("button", { name: "Continue" }).click();
-    await choose(page, flow.getByRole("button", { name: /Repeats/ }), "Doesn't repeat");
+    await choose(page, flow.getByRole("button", { name: /Repeats\*$/ }), "Doesn't repeat");
     await choose(page, flow.getByRole("button", { name: /Starts/ }), "10:00");
     await flow.getByRole("button", { name: "Continue" }).click();
     await flow.getByRole("button", { name: "Continue" }).click(); // RSVP defaults

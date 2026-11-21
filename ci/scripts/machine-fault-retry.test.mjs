@@ -17,6 +17,10 @@ test("every listed fault matches the log line it was written from (18 Nov runs)"
     "apt-lock": "flock: cannot open lock file /tmp/academorix-ci-apt.lock: Permission denied",
     "playwright-browser-missing":
       "Executable doesn't exist at /home/runner1/.cache/ms-playwright/chromium-1200/chrome-linux/chrome",
+    // ACA-1991: e2e run 44748744029, console 1/4 (academorix-ci-2) and console 4/4 (academorix-ci-b2-1)
+    "playwright-webserver-port-in-use":
+      "Error: http://localhost:4200 is already used, make sure that nothing is running on the port/url or set reuseExistingServer:true in config.webServer.",
+    "port-in-use": "##[error]port 4006 is already in use by another process",
   };
   for (const f of faults) assert.equal(matchFault(lines[f.id], faults)?.id, f.id, f.id);
   assert.equal(Object.keys(lines).length, faults.length, "a test line for every listed fault");
@@ -160,4 +164,38 @@ test("attempt 2: a machine-fault job that passed now is not flaky; the run stays
   const { gh } = stubGh(2, jobs, previous);
   const { red } = await retryRun(46, { gh, faults });
   assert.equal(red, false);
+});
+
+test("a port held by another process is a machine fault only when no test ran (ACA-1991)", () => {
+  const port = "##[error]port 4006 is already in use by another process";
+  const web =
+    "Error: http://localhost:4200 is already used, make sure that nothing is running on the port/url or set reuseExistingServer:true in config.webServer.";
+  assert.equal(
+    matchFault(`${web}\nError: ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL`, faults)?.id,
+    "playwright-webserver-port-in-use",
+  );
+  assert.equal(
+    matchFault(`${port}\n##[error]Process completed with exit code 1.`, faults)?.id,
+    "port-in-use",
+  );
+  // The same port line next to a real test failure: real, never retried.
+  const failed = [
+    "##[error]  1) [console] › console/rsvp.spec.ts:11:3 › RSVP status (owner) › RSVP status shown on session detail ",
+    "  2 failed",
+    "  74 passed (5.9m)",
+  ].join("\n");
+  for (const line of [port, web]) {
+    assert.equal(matchFault(`${line}\n${failed}`, faults), null, line);
+    assert.deepEqual(
+      decide(1, [{ name: "e2e console (3/4)", log: `${line}\n${failed}` }], faults).map(
+        (x) => x.action,
+      ),
+      ["real-failure"],
+    );
+  }
+  assert.equal(
+    matchFault(`${port}\n Tests  1 failed | 227 passed (228)`, faults),
+    null,
+    "a vitest failure too",
+  );
 });

@@ -19,7 +19,7 @@ import {
   type DemoDocumentKind,
 } from "../../lib/seed/demo-pdf";
 import { DEMO_ELIGIBILITY_GAPS } from "../../lib/seed/demo-world";
-import { castOf, portraitSlug, readPortrait } from "../../lib/seed/portraits";
+import { castOf, portraitSlug, readBrandPlaceholder, readPortrait } from "../../lib/seed/portraits";
 import type { AdminAthleteRowWire } from "../../academy/people/wire";
 import { blockRunner, type DemoAreaSeed, type DemoSeedContext } from "./demo-world-context";
 
@@ -838,6 +838,40 @@ export const seedRecords: DemoAreaSeed = async (ctx) => {
       owner,
     );
     return "1 studio prop";
+  });
+
+  // --- tenancy: staff official photos (ACA-1919). Fictional only, the lead's rule: never a person's
+  // photo and never a public URL. The image is an existing brand asset of the repo (the academy
+  // sites' default share card), uploaded as a private `staff_official_photo` file slot the way
+  // the console does; the owner adds it on two coaches' behalf, so it is approved at once.
+  await block("staff photos", async () => {
+    const { staff } = await tenancy.adminStaff(owner);
+    const coaches = staff
+      .filter(
+        (s) =>
+          s.staff.userId &&
+          s.staff.userId !== ctx.userId("reem@elite.academy") &&
+          /coach/.test(s.staff.title) &&
+          !s.officialPhoto?.hasApproved,
+      )
+      .sort((x, y) => x.email.localeCompare(y.email))
+      .slice(0, 2);
+    if (!coaches.length) return null;
+    const png = readBrandPlaceholder();
+    if (!png) throw new Error("no assets/brand/academy-placeholder.png in this checkout");
+    for (const c of coaches) {
+      const fileId = await upload(ctx, owner, `staff-photo-${c.staff.id}`, {
+        purpose: "staff_official_photo",
+        name: "academy-placeholder.png",
+        mime: "image/png",
+        bytes: png,
+      });
+      await tenancy.setStaffPhoto(
+        { idempotencyKey: ctx.key("rec-staff-photo", c.staff.id), staffId: c.staff.id, fileId },
+        owner,
+      );
+    }
+    return `${coaches.length} staff official photos`;
   });
 
   // --- tenancy: a new squad, so scope provisioning runs as a durable workflow (BL 14.15) -------

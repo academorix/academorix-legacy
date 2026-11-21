@@ -76,7 +76,7 @@ export const SMOKE_TEST = "lib/errors.test.ts";
  * it, without importing it or calling it through ~encore/clients, so no graph reaches its tests.
  */
 export const AUTH_HANDLER = "services/platform/identity/auth.ts";
-/** Never selected: it runs on its own (backend.yml "encore test (seed)", SEED_COVERAGE=1). */
+/** Never selected: it runs on its own (seed-coverage.yml "encore test (seed)", SEED_COVERAGE=1). */
 export const SEPARATE = new Set(["lib/seed/coverage.test.ts"]);
 
 /**

@@ -100,6 +100,30 @@ export const siteSettings = defineType({
       ],
       { title: "Contact details", required: true, group: "general" },
     ),
+    obj(
+      "legalEntity",
+      [
+        str("legalName", {
+          required: true,
+          description:
+            "The registered company behind the brand, as the legal pages state it. Fixed fact: the same in every language.",
+        }),
+        str("addressLocality", {
+          required: true,
+          description: 'City of the seat, e.g. "Ras Al Khaimah".',
+        }),
+        str("addressCountry", {
+          required: true,
+          description: 'ISO 3166-1 alpha-2 code of the seat\'s country, e.g. "AE".',
+        }),
+      ],
+      {
+        title: "Legal entity",
+        description:
+          "Organization JSON-LD legal name, seat and parent company. The site falls back to its code value while this is empty.",
+        group: "general",
+      },
+    ),
     objList(
       "social",
       "socialLink",

@@ -16087,6 +16087,11 @@ export type SiteSettings = {
     phone?: string;
     address?: string;
   };
+  legalEntity?: {
+    legalName: string;
+    addressLocality: string;
+    addressCountry: string;
+  };
   social?: Array<{
     platform: "instagram" | "linkedin" | "x" | "youtube" | "tiktok" | "facebook" | "whatsapp";
     url: string;
@@ -31906,6 +31911,11 @@ export type SITE_SETTINGS_QUERY_RESULT = {
     email: string;
     phone?: string;
     address?: string;
+  };
+  legalEntity?: {
+    legalName: string;
+    addressLocality: string;
+    addressCountry: string;
   };
   social?: Array<{
     platform: "facebook" | "instagram" | "linkedin" | "tiktok" | "whatsapp" | "x" | "youtube";

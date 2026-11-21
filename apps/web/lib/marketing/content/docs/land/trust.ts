@@ -42,7 +42,7 @@ const TRUST: PageDoc = {
       eyebrow: "Trust centre",
       title: "Know who sees your data",
       titleMark: "your data",
-      body: "Academies trust us with children's records. This page sets out how we protect them, where they live, who helps us run the service, and what we are working towards. Academorix is a brand of Figentra Technologies FZ-LLC.",
+      body: "Academies trust us with children's records. This page sets out how we protect them, where they live, who helps us run the service, and what we are working towards. Academorix is a brand of Figentra Technologies LLC.",
       ctas: [
         { label: "Request a DPA", href: "#dpa", variant: "secondary" },
         { label: "Guardian safety features", href: "/safety", variant: "tertiary" },

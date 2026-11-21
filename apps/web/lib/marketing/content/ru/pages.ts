@@ -234,8 +234,8 @@ export const STRINGS: Record<string, string> = {
     "Доступность и инциденты приложения и панели управления.",
   "Terms, privacy, data processing and cookies.":
     "Условия, конфиденциальность, обработка данных и файлы cookie.",
-  "Terms, privacy, data processing and cookies from Figentra Technologies FZ-LLC, which operates Academorix. Each document is pending legal review, and the English version prevails.":
-    "Условия, конфиденциальность, обработка данных и файлы cookie от Figentra Technologies FZ-LLC — компании, которая управляет Academorix. Все документы ожидают юридической проверки; приоритет имеет английская версия.",
+  "Terms, privacy, data processing and cookies from Figentra Technologies LLC, which operates Academorix. Each document is pending legal review, and the English version prevails.":
+    "Условия, конфиденциальность, обработка данных и файлы cookie от Figentra Technologies LLC — компании, которая управляет Academorix. Все документы ожидают юридической проверки; приоритет имеет английская версия.",
   "Terms of service": "Условия обслуживания",
   "The agreement between Academorix and the academies that use it.":
     "Соглашение между Academorix и академиями, которые им пользуются.",
@@ -358,14 +358,14 @@ export const STRINGS: Record<string, string> = {
     "Четыре тарифа в зависимости от числа спортсменов, филиалов и сотрудников и 15-дневный бесплатный пробный период со всеми функциями Pro. Безопасность для родителей и приложения для тренеров, семей и спортсменов входят в каждый тариф.",
   "See pricing and compare plans": "Посмотреть цены и сравнить тарифы",
   "Who we are": "Кто мы",
-  "Academorix is a brand of Figentra Technologies FZ-LLC, a software company licensed by the Ras Al Khaimah Economic Zone Authority (RAKEZ) in the United Arab Emirates, under Services Licence No. 47034892.":
-    "Academorix — бренд компании Figentra Technologies FZ-LLC, разработчика программного обеспечения, лицензированного Управлением экономической зоны Рас-эль-Хаймы (RAKEZ) в Объединённых Арабских Эмиратах, лицензия на услуги № 47034892.",
-  "The agreement between Figentra Technologies FZ-LLC, which operates Academorix, and the academies that use it.":
-    "Соглашение между Figentra Technologies FZ-LLC, которая управляет Academorix, и академиями, которые им пользуются.",
-  "How Figentra Technologies FZ-LLC, which operates Academorix, collects, uses and protects personal data, including children's data.":
-    "Как Figentra Technologies FZ-LLC, которая управляет Academorix, собирает, использует и защищает персональные данные, включая данные детей.",
-  "The data processing terms between Figentra Technologies FZ-LLC (processor), which operates Academorix, and your academy (controller).":
-    "Условия обработки данных между Figentra Technologies FZ-LLC (обработчик), которая управляет Academorix, и вашей академией (контролёр).",
+  "Academorix is a brand of Figentra Technologies LLC, a software company in the United Arab Emirates.":
+    "Academorix — бренд компании Figentra Technologies LLC, разработчика программного обеспечения в Объединённых Арабских Эмиратах.",
+  "The agreement between Figentra Technologies LLC, which operates Academorix, and the academies that use it.":
+    "Соглашение между Figentra Technologies LLC, которая управляет Academorix, и академиями, которые им пользуются.",
+  "How Figentra Technologies LLC, which operates Academorix, collects, uses and protects personal data, including children's data.":
+    "Как Figentra Technologies LLC, которая управляет Academorix, собирает, использует и защищает персональные данные, включая данные детей.",
+  "The data processing terms between Figentra Technologies LLC (processor), which operates Academorix, and your academy (controller).":
+    "Условия обработки данных между Figentra Technologies LLC (обработчик), которая управляет Academorix, и вашей академией (контролёр).",
   "Which cookies and similar storage the Academorix website and console use, why, and how to change your choices.":
     "Какие файлы cookie и аналогичные хранилища используют сайт и панель управления Academorix, зачем и как изменить свой выбор.",
   Download: "Скачать",

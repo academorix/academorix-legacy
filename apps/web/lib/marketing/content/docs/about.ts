@@ -4,7 +4,7 @@
  * illustrations, never an empty picture box.
  *
  * The "Who we are" wording stays in step with the legal pages and the footer's legal notice
- * (Figentra Technologies FZ-LLC, Ras Al Khaimah, UAE).
+ * (Figentra Technologies LLC, Ras Al Khaimah, UAE).
  */
 import { TRIAL_DAYS } from "@academorix/domain";
 
@@ -77,12 +77,11 @@ export const ABOUT: PageDoc = {
       company: {
         heading: "Who we are",
         paragraphs: [
-          "Academorix is a brand of Figentra Technologies FZ-LLC, a software company licensed by the Ras Al Khaimah Economic Zone Authority (RAKEZ) in the United Arab Emirates, under Services Licence No. 47034892.",
+          "Academorix is a brand of Figentra Technologies LLC, a software company in the United Arab Emirates.",
         ],
         details: [
-          { label: "Company", value: "Figentra Technologies FZ-LLC" },
+          { label: "Company", value: "Figentra Technologies LLC" },
           { label: "Registered in", value: "Ras Al Khaimah, United Arab Emirates" },
-          { label: "Licence", value: "RAKEZ Services Licence No. 47034892" },
         ],
       },
       regions: {

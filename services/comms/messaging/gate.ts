@@ -1,9 +1,9 @@
-import { APIError } from "encore.dev/api";
 import { getAuthData } from "~encore/auth";
 import { config } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { tenantCaller } from "../../lib/authz";
+import { coded } from "../../lib/errors";
 import { authAs } from "../../lib/synthetic-auth";
 
 /*
@@ -56,7 +56,8 @@ export async function messagingOn(tenantId: string): Promise<boolean> {
 }
 
 export async function requireMessaging(tenantId: string): Promise<void> {
-  if (!(await messagingOn(tenantId))) throw APIError.failedPrecondition(MODULE_OFF);
+  if (!(await messagingOn(tenantId)))
+    throw coded.failedPrecondition("messaging_module_off", MODULE_OFF);
 }
 
 /**

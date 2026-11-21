@@ -14,6 +14,7 @@ import type { AcademorixClient } from "../client";
 import type { OrderDraft } from "../commerce";
 import { newIdempotencyKey } from "../idempotency";
 import { useApi } from "./api-context";
+import { refreshReportsAfterMoney } from "./reports-refresh";
 
 /*
  * Commerce hooks. Every key sits under "commerce" (family + console reads); a commerce
@@ -109,6 +110,8 @@ const MONEY_ROOTS = [
   "finance",
   // A desk payment lands on the cashier's till (X.71).
   "frontDesk",
+  // The dashboards' "collected" and the KPI tiles are reports reads (ACA-1917): see reports-refresh.ts.
+  "reports",
 ] as const;
 
 /** A commerce write: adds an idempotency key (reuse it when retrying), refreshes money reads. */
@@ -128,7 +131,11 @@ function useCommerceWrite<K extends keyof AcademorixClient>(
       } as Arg<K>;
       return (api[method] as (a: Arg<K>) => Promise<Result<K>>)(full);
     },
-    onSettled: () => Promise.all(MONEY_ROOTS.map((r) => qc.invalidateQueries({ queryKey: [r] }))),
+    onSettled: () => {
+      // The reports projection catches up a moment after the write: look again (reports-refresh.ts).
+      refreshReportsAfterMoney(qc);
+      return Promise.all(MONEY_ROOTS.map((r) => qc.invalidateQueries({ queryKey: [r] })));
+    },
   });
 }
 

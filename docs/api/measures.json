@@ -7,7 +7,7 @@
   "sourceLines": 318581,
   "testFiles": 829,
   "testLines": 164810,
-  "endpoints": 1975
+  "endpoints": 1979
  },
  "casts": {
   "services": {
@@ -183,8 +183,8 @@
   "withTenant": 1395
  },
  "handlers": {
-  "endpoints": 1975,
-  "unmeasured": 39,
+  "endpoints": 1979,
+  "unmeasured": 0,
   "median": 32,
   "p90": 88,
   "max": 343,
@@ -385,9 +385,9 @@
     "withTenant": 69
    },
    "handlers": {
-    "endpoints": 71,
+    "endpoints": 72,
     "median": 22,
-    "p90": 71,
+    "p90": 86,
     "max": 156
    }
   },
@@ -559,7 +559,7 @@
     "withTenant": 32
    },
    "handlers": {
-    "endpoints": 35,
+    "endpoints": 36,
     "median": 59,
     "p90": 134,
     "max": 228
@@ -617,7 +617,7 @@
     "withTenant": 92
    },
    "handlers": {
-    "endpoints": 96,
+    "endpoints": 97,
     "median": 41,
     "p90": 97,
     "max": 240
@@ -966,9 +966,9 @@
    },
    "handlers": {
     "endpoints": 29,
-    "median": 7,
-    "p90": 76,
-    "max": 76
+    "median": 37,
+    "p90": 87,
+    "max": 111
    }
   },
   "notifications": {
@@ -1197,9 +1197,9 @@
     "withTenant": 69
    },
    "handlers": {
-    "endpoints": 76,
-    "median": 37,
-    "p90": 120,
+    "endpoints": 77,
+    "median": 32,
+    "p90": 105,
     "max": 222
    }
   },

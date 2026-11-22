@@ -653,7 +653,11 @@ jobs:
                 echo "::error::Encore rollout $rollout ended: $conclusion, and $HEALTH_URL never reported build $SHA within 10 minutes."
                 exit 1
               fi
-              echo "::error::Encore rollout $rollout ended: $conclusion"; exit 1
+              # Say why: Encore's rollout object as it reports it (phase statuses, error texts, names only; it
+              # carries no secret values), so a failure is diagnosable from this log (ACA-2090).
+              jq -c . <<<"$r" | head -c 6000 || true
+              echo
+              echo "::error::Encore rollout $rollout ended: $conclusion (details above; full logs on the rollout page)"; exit 1
             fi
             sleep 10
           done

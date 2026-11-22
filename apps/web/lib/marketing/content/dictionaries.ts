@@ -20,6 +20,9 @@ import type { Dictionary } from "./translate";
 
 const RETRY_MS = 60_000;
 
+/** Arabic and Russian: written in TypeScript, served as assets too (`scripts/gen-dictionary-assets.mjs`, ACA-2031). */
+const FILE_LOCALES: ReadonlySet<Locale> = new Set<Locale>(["ar", "ru"] as Locale[]);
+
 interface Entry {
   value: Promise<Dictionary | null>;
   /** When a failed read may be tried again (0: never, the read worked). */
@@ -74,7 +77,7 @@ export function toDictionary(raw: unknown): Dictionary | null {
  * languages and any language whose file cannot be read (the caller then keeps English).
  */
 export function loadDictionary(locale: Locale, now = Date.now()): Promise<Dictionary | null> {
-  if (!isAssetLocale(locale)) return Promise.resolve(null);
+  if (!isAssetLocale(locale) && !FILE_LOCALES.has(locale)) return Promise.resolve(null);
   const hit = cache.get(locale);
   if (hit && (hit.retryAt === 0 || hit.retryAt > now)) return hit.value;
   const entry: Entry = {

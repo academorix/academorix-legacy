@@ -70,10 +70,8 @@ import {
 import { withCatalogue as withPrices, withPriceTokens } from "@/lib/website/catalogue";
 import { applyStatuses, getStatusMap, withAddOnStatuses } from "@/lib/website/status";
 
-import { AR } from "./ar";
 import { loadDictionary } from "./dictionaries";
 import { draftDoc, translate, type Dictionary } from "./translate";
-import { RU } from "./ru";
 import { sortLibrary } from "./collections";
 import { LAND_DOCS } from "./docs/land";
 import { LOCAL_LIBRARY } from "./library";
@@ -178,16 +176,13 @@ async function getPageEn<T extends DocType>(type: T, slug: string): Promise<DocT
   }, local);
 }
 
-/** The TypeScript dictionaries (in the bundle) that draft Arabic and Russian from the English snapshot. */
-const DICTIONARIES: Partial<Record<Locale, Dictionary>> = { ar: AR, ru: RU };
-
 /**
- * The dictionary of a non-English locale: Arabic and Russian from their TypeScript dictionaries,
- * the other twelve languages from their static assets (read once per isolate). `null` when English,
- * or when the asset cannot be read: the content then stays in English.
+ * The dictionary of a non-English locale, read from its static asset once per isolate (Arabic and
+ * Russian too: imported, they were copied into every route chunk and pushed the Worker over
+ * Cloudflare's 64 MiB limit, ACA-2031). `null` when English or unreadable: the content stays English.
  */
 async function dictionaryOf(locale: Locale): Promise<Dictionary | null> {
-  return DICTIONARIES[locale] ?? (isAssetLocale(locale) ? loadDictionary(locale) : null);
+  return loadDictionary(locale);
 }
 
 /** `value` translated into `locale` by its dictionary (English stays as it is). */
@@ -223,7 +218,7 @@ async function untranslated<D extends AnyDoc>(en: D, locale: Locale): Promise<D>
       ? draftSilently(en, dict)
       : { ...en, translationPending: true, englishFallback: true };
   }
-  const dict = DICTIONARIES[locale];
+  const dict = await loadDictionary(locale);
   // A redesign default is drafted by the dictionary, like the snapshot (it has no dataset copy).
   if (sanityDisabled || isLandDefault(en)) return dict ? draftDoc(en, dict).value : en;
   return { ...en, translationPending: true, englishFallback: true };

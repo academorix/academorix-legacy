@@ -210,6 +210,9 @@ deploy_web() {
   git -C "$root" checkout --quiet -- apps/web/next-env.d.ts
   # A bundle can build and still answer 500 on every page (Next 16.4.1 + OpenNext 1.20.11 did):
   # run it under local workerd first. No network, nothing deployed. SKIP_WORKER_SMOKE=1 skips.
+  # Cloudflare refuses a Worker over 64 MiB uncompressed (its only size limit): stop here, before the
+  # smoke and the upload, while there is still a margin (ACA-2031).
+  node tools/scripts/check-worker-size.mjs apps/web || { echo "== landing: STOPPED — the Worker is over its size budget." >&2; return 1; }
   echo "== landing: smoke run under workerd"
   pnpm --filter @academorix/web smoke:cf || { echo "== landing: STOPPED — the built Worker does not serve." >&2; return 1; }
   # Dev and preview: the page cache's KV namespace + D1 database are found or created and their
@@ -253,6 +256,9 @@ deploy_docs() {
     vault pnpm --filter @academorix/docs build:cf
   # The built Worker must serve under local workerd (English, Arabic RTL, search index, robots,
   # sitemap, 404) before it is uploaded. No network, nothing deployed. SKIP_WORKER_SMOKE=1 skips.
+  # Cloudflare refuses a Worker over 64 MiB uncompressed (its only size limit): stop here, before the
+  # smoke and the upload, while there is still a margin (ACA-2031).
+  node tools/scripts/check-worker-size.mjs apps/docs || { echo "== help centre: STOPPED — the Worker is over its size budget." >&2; return 1; }
   echo "== help centre: smoke run under workerd"
   pnpm --filter @academorix/docs smoke:cf || { echo "== help centre: STOPPED — the built Worker does not serve." >&2; return 1; }
   echo "== help centre: deploy"
@@ -288,6 +294,9 @@ deploy_sites() {
     vault pnpm --filter @academorix/sites build:cf
     # The built Worker must render a site, drop nothing it shouldn't, and fill a 404, under
     # local workerd with a stand-in API. No network, nothing deployed. SKIP_WORKER_SMOKE=1 skips.
+    # Cloudflare refuses a Worker over 64 MiB uncompressed (its only size limit): stop here, before the
+    # smoke and the upload, while there is still a margin (ACA-2031).
+    node tools/scripts/check-worker-size.mjs apps/sites || { echo "== sites: STOPPED — the Worker is over its size budget." >&2; exit 1; }
     echo "== sites: smoke run under workerd"
     pnpm --filter @academorix/sites smoke:cf || { echo "== sites: STOPPED — the built Worker does not serve." >&2; exit 1; }
     echo "== sites: deploy"

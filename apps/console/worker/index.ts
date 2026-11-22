@@ -69,6 +69,9 @@ export function metaFor(pathname: string): PublicMeta | undefined {
 function secured(res: Response): Response {
   const out = new Response(res.body, res);
   for (const [k, v] of Object.entries(SECURITY_HEADERS)) out.headers.set(k, v);
+  // Marks every answer of this Worker, so the deploy's host check (tools/scripts/cf-host-routes.mjs)
+  // can tell when another app's host is caught by the console's catch-all routes (ACA-2032).
+  out.headers.set("X-Academorix-App", "console");
   return out;
 }
 

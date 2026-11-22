@@ -8,7 +8,7 @@
  * Resend adapter. The API key is an application secret named `ResendApiKey` (declared with
  * `secret()` in the service, value set by a human per environment) — never in this package.
  */
-import { render } from "@react-email/components";
+import { render } from "./react-email";
 import { createElement, type ReactElement } from "react";
 
 import type { Academy } from "./components/layout";

@@ -13,10 +13,15 @@ import {
   View,
   type FontFace,
 } from "@academorix/pdf";
-import QRCode from "qrcode";
+import type QRCode from "qrcode";
+
+import { lazyRequire } from "../../../lib/lazy-require";
 
 import { FONT_DATA } from "./font-data";
 import { WORDMARKS } from "./logo-data";
+
+// qrcode loads when the first invoice QR is drawn, not at startup (ACA-2096).
+const loadQr = lazyRequire<typeof QRCode>("qrcode");
 
 /*
  * The academy fee invoice as the brand kit lays it out (stationery/{en,ar}/invoice.html): a night
@@ -681,7 +686,7 @@ export function InvoiceDocument({ data, lang }: { data: InvoicePdfData; lang: In
  * as ZATCA's scanner reads it; a 4-module quiet zone keeps it scannable.
  */
 export function zatcaQrPath(payload: string): { d: string; size: number } {
-  const { modules } = QRCode.create(payload, { errorCorrectionLevel: "M" });
+  const { modules } = loadQr().create(payload, { errorCorrectionLevel: "M" });
   const quiet = 4;
   let d = "";
   for (let r = 0; r < modules.size; r++)

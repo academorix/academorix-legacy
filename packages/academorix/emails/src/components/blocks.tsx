@@ -1,4 +1,4 @@
-import { Heading, Hr, Img, Section } from "@react-email/components";
+import { Heading, Hr, Img, Section } from "../react-email";
 
 import { color } from "../tokens";
 import { DARK_HOOK } from "./dark-mode";

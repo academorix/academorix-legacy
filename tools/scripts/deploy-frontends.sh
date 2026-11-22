@@ -318,5 +318,10 @@ case "$target" in
     [[ $env_name == preview ]] || deploy_docs || status=1 ;;
   *) echo "target must be console, web, docs, operator, sites or all" >&2; exit 1 ;;
 esac
+# Every app host answers with its own app, not the console's catch-all zone routes: ensure each
+# non-console Custom Domain has its no-Worker exclusion route, then check the hosts (ACA-2032).
+case "$env_name" in
+  staging | prod) vault node tools/scripts/cf-host-routes.mjs academorix.com || status=1 ;;
+esac
 echo "done ($env_name, $sha)"
 exit "$status"

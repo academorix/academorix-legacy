@@ -1,0 +1,69 @@
+# backend-memory — the memory guard for the Encore backend (ACA-2096).
+#
+# All 45 services run in ONE Node process and Encore Cloud hosting caps that container at 512 MiB
+# (no compute-size setting), so what the services load at startup and keep is the only lever. On
+# 22 Nov the staging backend died with "Ineffective mark-compacts near heap limit" (523 MiB used)
+# and answered 503 on every real endpoint. This workflow starts the backend the way a developer
+# does (`encore run`, unlinked, in its own Encore namespace), reads the Node process's resident
+# set size and live heap at idle and after light traffic, and fails when a reading is over its
+# budget (tools/scripts/check-backend-rss.mjs, budgets in its header). It is a workflow of its
+# own, like seed-coverage.yml, so the minutes it takes never hold the backend tests or the
+# staging deploy open. The cheap per-change half, tools/scripts/check-lazy-imports.mjs (no heavy
+# library may be imported statically), runs in the services lint.
+name: backend memory
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - services/**
+      - packages/**
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - .npmrc
+      - tools/scripts/check-backend-rss.mjs
+      - tools/scripts/check-lazy-imports.mjs
+      - .github/workflows/backend-memory.yml
+      - .github/actions/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-memory-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend-memory:
+    name: backend memory (rss)
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        with:
+          turbo-cache: "false"
+      - uses: ./.github/actions/encore-cli
+      - name: No heavy library is imported at startup
+        run: node tools/scripts/check-lazy-imports.mjs
+      - name: Start the backend and measure its memory
+        working-directory: services
+        env:
+          npm_config_confirm_modules_purge: "false"
+        run: |
+          sed -i -E 's/"id":[[:space:]]*"[^"]*"/"id": ""/' encore.app
+          # Its own namespace (as the backend shards and the seed job): no other job shares this job's SQL container.
+          bash ../.github/actions/encore-cli/own-namespace.sh start rss .
+          node ../tools/scripts/check-backend-rss.mjs --json "$RUNNER_TEMP/backend-rss.json"
+      - name: Remove this job's own namespace and SQL container
+        if: always()
+        working-directory: services
+        shell: bash
+        run: bash ../.github/actions/encore-cli/own-namespace.sh stop .
+      - name: Record the readings
+        if: always()
+        shell: bash
+        run: |
+          [ -f "$RUNNER_TEMP/backend-rss.json" ] || exit 0
+          { echo '### Backend memory (MiB)'; echo '```json'; cat "$RUNNER_TEMP/backend-rss.json"; echo; echo '```'; } >> "$GITHUB_STEP_SUMMARY"

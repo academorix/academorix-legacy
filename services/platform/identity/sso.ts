@@ -9,7 +9,8 @@ import {
 } from "@academorix/domain";
 import { toPublicId, tryFromPublicId, uuidv7 } from "@academorix/db";
 import { normalizeEmail } from "@academorix/identity";
-import { SAML, ValidateInResponseTo, type CacheProvider, type Profile } from "@node-saml/node-saml";
+import type * as NodeSaml from "@node-saml/node-saml";
+import type { CacheProvider, Profile, SAML } from "@node-saml/node-saml";
 import { appMeta } from "encore.dev";
 import { api, type Header } from "encore.dev/api";
 import { secret } from "encore.dev/config";
@@ -22,6 +23,7 @@ import { authorityCaller, caller } from "../../lib/authz";
 import { envConfig } from "../../lib/env-config";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
+import { lazyRequire } from "../../lib/lazy-require";
 import { hitIp, type RateLimitRule } from "../../lib/rate-limit";
 import { readAppSecret } from "../../lib/secrets";
 import { assertPublicHost, systemResolverTxt } from "./sso-dns";
@@ -65,6 +67,8 @@ import { authPage } from "./mailer";
  */
 
 const ssoKeyring = secret("SsoSecretKeyring");
+// node-saml (and the XML libraries under it) load on the first SAML sign-in, not at startup (ACA-2096).
+const loadNodeSaml = lazyRequire<typeof NodeSaml>("@node-saml/node-saml");
 let ring: Keyring | null = null;
 function keyring(): Keyring {
   const env = appMeta().environment;
@@ -875,7 +879,8 @@ function watchingCache(seen: { id: string | null }): CacheProvider {
 }
 
 export function samlFor(conn: ConnectionRow, cache: CacheProvider = samlRequestCache): SAML {
-  return new SAML({
+  const nodeSaml = loadNodeSaml();
+  return new nodeSaml.SAML({
     callbackUrl: acsUrl(),
     entryPoint: conn.idp_sso_url ?? undefined,
     issuer: spEntityId(toPublicId("ssoConnection", conn.id)),
@@ -884,7 +889,7 @@ export function samlFor(conn: ConnectionRow, cache: CacheProvider = samlRequestC
     idpCert: conn.idp_cert_pem ?? "",
     wantAssertionsSigned: true,
     wantAuthnResponseSigned: false,
-    validateInResponseTo: ValidateInResponseTo.always,
+    validateInResponseTo: nodeSaml.ValidateInResponseTo.always,
     requestIdExpirationPeriodMs: 10 * 60_000,
     cacheProvider: cache,
     acceptedClockSkewMs: 120_000,

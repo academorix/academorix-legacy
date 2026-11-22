@@ -1,8 +1,12 @@
-import jwt from "jsonwebtoken";
-
 import { api, type Query } from "encore.dev/api";
+import type jsonwebtoken from "jsonwebtoken";
 import { warn } from "encore.dev/log";
 import { settings as settingsSvc, tenancy } from "~encore/clients";
+
+import { lazyRequire } from "../../lib/lazy-require";
+
+// jsonwebtoken loads when the first Intercom token is signed, not at startup (ACA-2096).
+const loadJwt = lazyRequire<typeof jsonwebtoken>("jsonwebtoken");
 
 import { consoleRoleOf } from "../../lib/audit";
 import { caller } from "../../lib/authz";
@@ -84,7 +88,7 @@ const LOCALES = new Set(["en", "ar", "ru"]);
 
 /** JWT of the allow-listed attributes (carries `user_id`), HS256, expires in 1 hour — Intercom's `intercom_user_jwt`. */
 export function intercomJwt(secret: string, attributes: IntercomAttributes): string {
-  return jwt.sign(attributes, secret, { expiresIn: "1h" });
+  return loadJwt().sign(attributes, secret, { expiresIn: "1h" });
 }
 
 /** Build the allow-listed attributes (pure; exported for the allow-list test). */

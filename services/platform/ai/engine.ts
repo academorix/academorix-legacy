@@ -1,6 +1,7 @@
-import { createAmazonBedrock } from "@ai-sdk/amazon-bedrock";
-import { createAnthropic } from "@ai-sdk/anthropic";
-import { generateText, jsonSchema, streamText, tool, type LanguageModel, type ToolSet } from "ai";
+import type * as BedrockSdk from "@ai-sdk/amazon-bedrock";
+import type * as AnthropicSdk from "@ai-sdk/anthropic";
+import type * as AiSdk from "ai";
+import type { LanguageModel, ToolSet } from "ai";
 
 import {
   converseFetch,
@@ -20,6 +21,7 @@ import {
 import { DEFAULT_INFERENCE_GEO, type InferenceGeo } from "./inference-geo";
 import { redactPii } from "./redact";
 import { coded } from "../../lib/errors";
+import { lazyRequire } from "../../lib/lazy-require";
 import { assertFakesAllowed } from "../../lib/provider-mode";
 import {
   supportsFallbacks,
@@ -27,6 +29,11 @@ import {
   type StepModel,
   type StepStreamPart,
 } from "./step-call";
+
+// The SDKs load on the first model call, not at startup (ACA-2096: one 512 MiB process).
+const aiSdk = lazyRequire<typeof AiSdk>("ai");
+const bedrockSdk = lazyRequire<typeof BedrockSdk>("@ai-sdk/amazon-bedrock");
+const anthropicSdk = lazyRequire<typeof AnthropicSdk>("@ai-sdk/anthropic");
 
 /*
  * The text engine: one call shape over the Vercel AI SDK core, whichever provider the academy
@@ -115,8 +122,8 @@ function model(
 ): LanguageModel {
   const f = fetchImpl ? { fetch: fetchImpl } : {};
   return p === "bedrock"
-    ? createAmazonBedrock({ region, apiKey, ...f })(modelId)
-    : createAnthropic({ apiKey, ...f })(modelId);
+    ? bedrockSdk().createAmazonBedrock({ region, apiKey, ...f })(modelId)
+    : anthropicSdk().createAnthropic({ apiKey, ...f })(modelId);
 }
 
 /** Tests only: what the fake Bedrock answers (null = the echo). */
@@ -295,6 +302,7 @@ function sdkEngine(
     provider: p,
     model: modelId,
     generate: async (r) => {
+      const { generateText, jsonSchema, tool } = aiSdk();
       const tools: ToolSet | undefined = r.tools?.length
         ? Object.fromEntries(
             r.tools.map((t) => [
@@ -325,7 +333,7 @@ function sdkEngine(
       };
     },
     stream(r) {
-      const res = streamText({
+      const res = aiSdk().streamText({
         model: m,
         system: r.system,
         prompt: r.prompt,

@@ -1,12 +1,15 @@
 #!/usr/bin/env node
 /* Row 20.37, ADR 0014 §1: the console Worker's production host map. */
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import {
   afterSignInOrigin,
   assetCachePolicy,
   hostRedirect,
+  RESERVED_LABELS,
+  reservedHost,
   slugMoveRedirect,
   slugMoveUrl,
   stripeConnectReturn,
@@ -153,4 +156,36 @@ test("hashed assets are immutable; a missing one is a 404, never the SPA shell; 
       assetCachePolicy(p, "text/html").cacheControl,
       "public, max-age=0, must-revalidate",
     );
+});
+
+test("reserved hosts the console does not serve are not academies and answer 404 (ACA-2032)", () => {
+  const label = (u) => workspaceLabel(new URL(u));
+  const reserved = (u) => reservedHost(new URL(u));
+  for (const h of ["help", "status", "tenants", "staging", "docs", "oversight-demo", "sites"]) {
+    assert.equal(label(`https://${h}.academorix.com/`), null, h);
+    assert.equal(reserved(`https://${h}.academorix.com/`), true, h);
+  }
+  // The console's own hosts are served as before.
+  for (const h of ["app", "auth", "console", "go"])
+    assert.equal(reserved(`https://${h}.academorix.com/x`), false, h);
+  // Academies are untouched.
+  assert.equal(reserved("https://falcons.academorix.com/"), false);
+  assert.equal(label("https://falcons.academorix.com/"), "falcons");
+  // Deeper hosts and other apexes are not this check's business.
+  assert.equal(reserved("https://staging.console.academorix.com/"), false);
+  assert.equal(reserved("https://help.example.com/"), false);
+});
+
+test("the Worker's reserved labels match sign-up's RESERVED_WORKSPACE_SLUGS (ACA-2032)", () => {
+  const src = readFileSync(
+    new URL("../../../packages/academorix/domain/src/signup.ts", import.meta.url),
+    "utf8",
+  );
+  const block = src.slice(
+    src.indexOf("RESERVED_WORKSPACE_SLUGS"),
+    src.indexOf("]);", src.indexOf("RESERVED_WORKSPACE_SLUGS")),
+  );
+  const signup = new Set([...block.matchAll(/^\s*"([^"]+)",/gm)].map((m) => m[1]));
+  assert.ok(signup.size > 40, `parsed ${signup.size} reserved slugs`);
+  assert.deepEqual([...RESERVED_LABELS].sort(), [...signup].sort());
 });

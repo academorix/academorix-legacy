@@ -116,7 +116,100 @@ export function workspaceLabel(url: URL, apex: string = APEX): string | null {
   const host = url.hostname.toLowerCase();
   if (!apex || isFile(url.pathname) || !host.endsWith(`.${apex}`)) return null;
   const label = host.slice(0, -(apex.length + 1));
-  return !OWN_LABELS.has(label) && /^[a-z][a-z0-9-]{2,62}$/.test(label) ? label : null;
+  return !OWN_LABELS.has(label) &&
+    !RESERVED_LABELS.has(label) &&
+    /^[a-z][a-z0-9-]{2,62}$/.test(label)
+    ? label
+    : null;
+}
+
+/**
+ * Labels no academy can have, so `<label>.academorix.com` is never a workspace (ACA-2032). The
+ * same words as RESERVED_WORKSPACE_SLUGS in packages/academorix/domain/src/signup.ts, which
+ * sign-up refuses; scripts/hosts.test.mjs fails when the two lists drift. Kept here, not imported,
+ * so the edge Worker stays free of the domain package.
+ */
+export const RESERVED_LABELS: ReadonlySet<string> = new Set([
+  "academorix",
+  "figentra",
+  "email",
+  "files",
+  "go",
+  "oauth",
+  "ops",
+  "360",
+  "pitch",
+  "crm",
+  "errors",
+  "sandbox",
+  "sites",
+  "sites-staging",
+  "sso",
+  "tenants",
+  "webhooks",
+  "ws",
+  "admin",
+  "administrator",
+  "api",
+  "app",
+  "apps",
+  "assets",
+  "auth",
+  "billing",
+  "blog",
+  "cdn",
+  "console",
+  "dashboard",
+  "demo",
+  "dev",
+  "docs",
+  "download",
+  "downloads",
+  "help",
+  "id",
+  "login",
+  "logout",
+  "mail",
+  "media",
+  "new",
+  "official",
+  "oversight",
+  "oversight-demo",
+  "owner",
+  "pay",
+  "payments",
+  "pricing",
+  "root",
+  "security",
+  "settings",
+  "signin",
+  "sign-in",
+  "signup",
+  "sign-up",
+  "staff",
+  "staging",
+  "static",
+  "status",
+  "studio",
+  "support",
+  "system",
+  "test",
+  "www",
+]);
+
+/** Hosts on the apex this Worker serves itself (the rest of RESERVED_LABELS belong to other apps). */
+const SERVED_LABELS: ReadonlySet<string> = new Set(["app", "auth", "console", "go"]);
+
+/**
+ * True for a reserved host this Worker does not serve, such as help. or oversight-demo. before
+ * their own app is attached: the catch-all zone routes still bring them here, and they must not
+ * open the console's sign-in as if they were an academy (ACA-2032).
+ */
+export function reservedHost(url: URL, apex: string = APEX): boolean {
+  const host = url.hostname.toLowerCase();
+  if (!apex || !host.endsWith(`.${apex}`)) return false;
+  const label = host.slice(0, -(apex.length + 1));
+  return RESERVED_LABELS.has(label) && !SERVED_LABELS.has(label);
 }
 
 /** Where the slug-move lookup lives (tenancy `GET /public/tenancy/slug-moves/:slug`). */

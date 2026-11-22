@@ -4,9 +4,9 @@
  "totals": {
   "services": 45,
   "sourceFiles": 1534,
-  "sourceLines": 318588,
-  "testFiles": 829,
-  "testLines": 164810,
+  "sourceLines": 318600,
+  "testFiles": 831,
+  "testLines": 164960,
   "endpoints": 1979
  },
  "casts": {
@@ -915,7 +915,7 @@
   },
   "medical": {
    "sourceLines": 2680,
-   "testLines": 1500,
+   "testLines": 1605,
    "casts": {
     "asAny": 0,
     "asNever": 69,
@@ -1175,8 +1175,8 @@
    }
   },
   "safety": {
-   "sourceLines": 9659,
-   "testLines": 5927,
+   "sourceLines": 9671,
+   "testLines": 5972,
    "casts": {
     "asAny": 0,
     "asNever": 248,

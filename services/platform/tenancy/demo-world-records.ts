@@ -19,6 +19,7 @@ import {
   type DemoDocumentKind,
 } from "../../lib/seed/demo-pdf";
 import { DEMO_ELIGIBILITY_GAPS } from "../../lib/seed/demo-world";
+import { DEMO_RPC_LIMIT, mapLimit } from "../../lib/seed/map-limit";
 import { castOf, portraitSlug, readBrandPlaceholder, readPortrait } from "../../lib/seed/portraits";
 import type { AdminAthleteRowWire } from "../../academy/people/wire";
 import { blockRunner, type DemoAreaSeed, type DemoSeedContext } from "./demo-world-context";
@@ -267,13 +268,18 @@ export const seedRecords: DemoAreaSeed = async (ctx) => {
       queue = (await documents.documentQueue({ state: "all" }, hessa)).rows;
     }
     const byId = new Map(rows.map((r) => [r.athlete.id, r]));
-    let attached = 0;
-    for (const q of queue) {
-      if (q.file) continue;
-      const r = byId.get(q.athleteId);
+    const todo = queue.filter(
+      (q) =>
+        !q.file &&
+        byId.has(q.athleteId) &&
+        ["passport", "national_id", "birth_certificate", "medical_form"].includes(q.type),
+    );
+    // One at a time, 83 PDFs took 94 s of the block's 120 s and timed out under load (ACA-2089):
+    // bounded like every other fan-out of the seed (2 wide on a serving instance, DEMO_RPC_LIMIT
+    // on a test box). Each document has its own idempotency keys, so order does not matter.
+    await mapLimit(todo, DEMO_RPC_LIMIT, async (q) => {
+      const r = byId.get(q.athleteId)!;
       const kind = q.type as DemoDocumentKind;
-      if (!r || !["passport", "national_id", "birth_certificate", "medical_form"].includes(kind))
-        continue;
       const bytes = renderDemoDocumentPdf({
         kind,
         athleteName: nameOf(r),
@@ -300,8 +306,8 @@ export const seedRecords: DemoAreaSeed = async (ctx) => {
         { idempotencyKey: ctx.key("rec-attach", q.id), documentId: q.id, fileId },
         hessa,
       );
-      attached++;
-    }
+    });
+    const attached = todo.length;
     return attached ? `${attached} PDFs uploaded and attached` : null;
   });
 

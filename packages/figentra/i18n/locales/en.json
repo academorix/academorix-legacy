@@ -869,6 +869,8 @@
   "console.assistant.settings.open": "Open AI settings",
   "console.assistant.settings.provider": "Provider",
   "console.assistant.settings.ready": "Ready",
+  "console.assistant.settings.skew.title": "AI settings can't be shown with this version",
+  "console.assistant.settings.skew.body": "The server answered in a form this page doesn't know yet. This usually happens for a few minutes while a new version is rolling out. Reload the page; if it stays, tell an owner or admin.",
   "console.assistant.settings.notChecked": "Not checked yet",
   "console.assistant.settings.checkNow": "Check now",
   "console.assistant.settings.checkNowLabel": "Check the AI provider now",

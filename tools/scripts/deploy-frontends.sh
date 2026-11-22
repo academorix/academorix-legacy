@@ -138,7 +138,8 @@ if ((${#missing[@]})); then
 fi
 
 # Ship exactly what is committed.
-[[ -z "$(git status --porcelain --untracked-files=no)" ]] || { echo "working tree has changes — use a clean checkout" >&2; exit 1; }
+dirty="$(git status --porcelain --untracked-files=no)"
+[[ -z "$dirty" ]] || { echo "working tree has changes — use a clean checkout. Changed:" >&2; printf '  %s\n' "$dirty" | head -40 >&2; exit 1; }
 sha="$(git rev-parse --short HEAD)"
 echo "deploying $target to $env_name from $sha ($(git log -1 --format=%s))"
 # In CI the GitHub Environment `production` (main only) is the gate instead of the typed commit.

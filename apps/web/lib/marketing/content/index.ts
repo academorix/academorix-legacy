@@ -70,10 +70,8 @@ import {
 import { withCatalogue as withPrices, withPriceTokens } from "@/lib/website/catalogue";
 import { applyStatuses, getStatusMap, withAddOnStatuses } from "@/lib/website/status";
 
-import { AR } from "./ar";
 import { loadDictionary } from "./dictionaries";
 import { draftDoc, translate, type Dictionary } from "./translate";
-import { RU } from "./ru";
 import { sortLibrary } from "./collections";
 import { LAND_DOCS } from "./docs/land";
 import { LOCAL_LIBRARY } from "./library";
@@ -178,16 +176,13 @@ async function getPageEn<T extends DocType>(type: T, slug: string): Promise<DocT
   }, local);
 }
 
-/** The TypeScript dictionaries (in the bundle) that draft Arabic and Russian from the English snapshot. */
-const DICTIONARIES: Partial<Record<Locale, Dictionary>> = { ar: AR, ru: RU };
-
 /**
- * The dictionary of a non-English locale: Arabic and Russian from their TypeScript dictionaries,
- * the other twelve languages from their static assets (read once per isolate). `null` when English,
- * or when the asset cannot be read: the content then stays in English.
+ * The dictionary of a non-English locale, read from its static asset once per isolate (Arabic and
+ * Russian too: imported, they were copied into every route chunk and pushed the Worker over
+ * Cloudflare's 64 MiB limit, ACA-2031). `null` when English or unreadable: the content stays English.
  */
 async function dictionaryOf(locale: Locale): Promise<Dictionary | null> {
-  return DICTIONARIES[locale] ?? (isAssetLocale(locale) ? loadDictionary(locale) : null);
+  return loadDictionary(locale);
 }
 
 /** `value` translated into `locale` by its dictionary (English stays as it is). */
@@ -214,7 +209,8 @@ function draftSilently<D extends AnyDoc>(en: D, dict: Dictionary): D {
 /**
  * The stand-in for an English document the dataset has no `locale` version of: for the twelve
  * on-demand languages the dictionary's translation of it; for Arabic and Russian the English
- * document marked pending (or, with Sanity disabled, the dictionary's draft of it).
+ * document marked pending (or, with Sanity disabled or a redesign default, the dictionary's draft of
+ * it). An unreadable dictionary never yields unmarked English: the page is marked pending.
  */
 async function untranslated<D extends AnyDoc>(en: D, locale: Locale): Promise<D> {
   if (isAssetLocale(locale)) {
@@ -223,9 +219,12 @@ async function untranslated<D extends AnyDoc>(en: D, locale: Locale): Promise<D>
       ? draftSilently(en, dict)
       : { ...en, translationPending: true, englishFallback: true };
   }
-  const dict = DICTIONARIES[locale];
+  const dict = await loadDictionary(locale);
   // A redesign default is drafted by the dictionary, like the snapshot (it has no dataset copy).
-  if (sanityDisabled || isLandDefault(en)) return dict ? draftDoc(en, dict).value : en;
+  if (sanityDisabled || isLandDefault(en))
+    return dict
+      ? draftDoc(en, dict).value
+      : { ...en, translationPending: true, englishFallback: true };
   return { ...en, translationPending: true, englishFallback: true };
 }
 

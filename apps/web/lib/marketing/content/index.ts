@@ -209,7 +209,8 @@ function draftSilently<D extends AnyDoc>(en: D, dict: Dictionary): D {
 /**
  * The stand-in for an English document the dataset has no `locale` version of: for the twelve
  * on-demand languages the dictionary's translation of it; for Arabic and Russian the English
- * document marked pending (or, with Sanity disabled, the dictionary's draft of it).
+ * document marked pending (or, with Sanity disabled or a redesign default, the dictionary's draft of
+ * it). An unreadable dictionary never yields unmarked English: the page is marked pending.
  */
 async function untranslated<D extends AnyDoc>(en: D, locale: Locale): Promise<D> {
   if (isAssetLocale(locale)) {
@@ -220,7 +221,10 @@ async function untranslated<D extends AnyDoc>(en: D, locale: Locale): Promise<D>
   }
   const dict = await loadDictionary(locale);
   // A redesign default is drafted by the dictionary, like the snapshot (it has no dataset copy).
-  if (sanityDisabled || isLandDefault(en)) return dict ? draftDoc(en, dict).value : en;
+  if (sanityDisabled || isLandDefault(en))
+    return dict
+      ? draftDoc(en, dict).value
+      : { ...en, translationPending: true, englishFallback: true };
   return { ...en, translationPending: true, englishFallback: true };
 }
 

@@ -24,6 +24,12 @@ if (!appDir) {
   process.exit(2);
 }
 const maxKiB = Number(process.env.WORKER_MAX_KIB ?? 51200);
+if (!Number.isFinite(maxKiB) || maxKiB <= 0) {
+  console.error(
+    `check-worker-size: WORKER_MAX_KIB must be a positive number of KiB, got "${process.env.WORKER_MAX_KIB}"`,
+  );
+  process.exit(2);
+}
 
 /** "Total Upload: 86704.52 KiB / gzip: 16569.92 KiB" -> { raw, gzip } in KiB, or null. */
 function parseTotal(text) {
@@ -46,15 +52,22 @@ try {
   const total = parseTotal(text);
   if (r.status !== 0 || !total) {
     console.error(`check-worker-size: wrangler dry run failed for ${appDir}\n${text.slice(-2000)}`);
-    process.exit(1);
+    process.exitCode = 1;
+  } else {
+    report(total);
   }
+} finally {
+  // Always remove the dry-run bundle (tens of MB), on failure too.
+  rmSync(out, { recursive: true, force: true });
+}
+
+function report(total) {
   const mib = (k) => (k / 1024).toFixed(1);
   const line = `${appDir}: ${mib(total.raw)} MiB uncompressed (budget ${mib(maxKiB)}, Cloudflare limit 64.0), ${mib(total.gzip)} MiB gzip (reference only)`;
   if (total.raw > maxKiB) {
     console.error(`check-worker-size: OVER BUDGET — ${line}`);
-    process.exit(1);
+    process.exitCode = 1;
+  } else {
+    console.log(`check-worker-size: ok — ${line}`);
   }
-  console.log(`check-worker-size: ok — ${line}`);
-} finally {
-  rmSync(out, { recursive: true, force: true });
 }

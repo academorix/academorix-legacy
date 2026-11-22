@@ -4,8 +4,8 @@
  * `scripts/land-i18n-assemble.mjs` writes `public/i18n/<code>.json` ({ strings, marks }); a
  * language's file is read the first time a page in that language renders and kept in memory for
  * the life of the isolate / server process. They are never imported, so they are not part of
- * the Worker bundle (the Arabic and Russian dictionaries, `./ar` and `./ru`, are, and stay
- * TypeScript).
+ * the Worker bundle. Arabic and Russian are written in TypeScript (`./ar`, `./ru`) and served the
+ * same way: `scripts/gen-dictionary-assets.mjs` writes `public/i18n/{ar,ru}.json` (ACA-2031).
  *
  *   - on Cloudflare (OpenNext) the file is fetched from the `ASSETS` binding of the Worker;
  *   - under `next dev`, `next start` and tests it is read from `public/i18n/` on disk.
@@ -73,8 +73,8 @@ export function toDictionary(raw: unknown): Dictionary | null {
 }
 
 /**
- * The dictionary of an on-demand language, or `null` for English, the TypeScript-dictionary
- * languages and any language whose file cannot be read (the caller then keeps English).
+ * The dictionary of a non-English language, or `null` for English and any language whose file
+ * cannot be read (the caller then marks the page pending or keeps English).
  */
 export function loadDictionary(locale: Locale, now = Date.now()): Promise<Dictionary | null> {
   if (!isAssetLocale(locale) && !FILE_LOCALES.has(locale)) return Promise.resolve(null);

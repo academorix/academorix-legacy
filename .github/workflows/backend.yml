@@ -33,8 +33,8 @@
 #                                             already passed; docs/runbooks/incident.md §3)
 #
 # Production: the Encore environment `prod` (Encore Cloud) until the owner sets the repository variable
-# PROD_ENCORE_ENV=prod-aws (AWS me-central-1, UAE); only those two values are accepted. Until
-# api.academorix.com points at prod-aws, a prod-aws rollout is confirmed on Encore's own URL.
+# PROD_ENCORE_ENV to prod-aws (AWS me-central-1, UAE) or production-gcp (Google Cloud me-central1, Doha, the
+# interim region decided 22 Nov, ACA-2101); the guard refuses anything else.
 # Production: workflow_dispatch with env=prod only, in the GitHub Environment `production` (main only),
 # and only after the owner comments /approve on the approval issue (approve-production.yml;
 # docs/runbooks/ci.md "Production approval"). A prod rollback waits for the same approval.
@@ -495,9 +495,10 @@ jobs:
   # requests into main, a red result is a red run, its own concurrency group and its own Encore
   # namespace, so its hours never hold this run (and the staging deploy) open.
 
-  # ACA-2013 (landing blocker, 20 Nov): production refuses unless the repository variable PROD_ENCORE_ENV is
-  # exactly prod-aws (AWS me-central-1, UAE). Without it CI would fall back to Encore Cloud prod in Ireland, and
-  # pilot data must never go there. First gate of every production run, before the approval issue is opened.
+  # ACA-2013 (landing blocker, 20 Nov), widened by ACA-2101 (owner, 22 Nov: "doha fine"): production refuses
+  # unless the repository variable PROD_ENCORE_ENV is exactly prod-aws (AWS me-central-1, UAE) or production-gcp
+  # (Google Cloud me-central1, Doha: the interim home until AWS UAE is ready). Without it CI would fall back to
+  # Encore Cloud prod in Ireland, and pilot data must never go there. First gate of every production run, before the approval issue is opened.
   # The owner sets the variable; agents never do.
   prod-region-guard:
     name: production region guard
@@ -510,11 +511,12 @@ jobs:
         env:
           PROD_ENCORE_ENV: ${{ vars.PROD_ENCORE_ENV }}
         run: |
-          if [ "${PROD_ENCORE_ENV:-}" != "prod-aws" ]; then
-            echo "::error::Production refused: PROD_ENCORE_ENV is '${PROD_ENCORE_ENV:-unset}', not prod-aws. Pilot data must stay in the UAE (AWS me-central-1); the owner sets this repository variable (ACA-2013)."
-            exit 1
-          fi
-          echo "PROD_ENCORE_ENV=prod-aws: production targets the UAE environment."
+          case "${PROD_ENCORE_ENV:-}" in
+            prod-aws) echo "PROD_ENCORE_ENV=prod-aws: production targets AWS me-central-1 (UAE)." ;;
+            production-gcp) echo "PROD_ENCORE_ENV=production-gcp: production targets Google Cloud me-central1 (Doha), the interim region (ACA-2101)." ;;
+            *) echo "::error::Production refused: PROD_ENCORE_ENV is '${PROD_ENCORE_ENV:-unset}', not prod-aws or production-gcp. Pilot data never goes to Encore Cloud prod (Ireland); the owner sets this repository variable (ACA-2013, ACA-2101)."
+               exit 1 ;;
+          esac
 
   # Production only: the owner's /approve (asked while the tests run). Staging never waits.
   approve-production:
@@ -586,15 +588,15 @@ jobs:
             case "${DEV_ENCORE_ENV:-}" in
               "") echo "::notice::DEV_ENCORE_ENV is not set (repository variable) — dev deploy skipped. See docs/runbooks/review-loop.md §4."
                   echo "ok=false" >> "$GITHUB_OUTPUT"; exit 0 ;;
-              staging|staging-aws|prod|prod-aws|production)
+              staging|staging-aws|staging-gcp|prod|prod-aws|production|production-gcp)
                   echo "::error::DEV_ENCORE_ENV=$DEV_ENCORE_ENV: dev must be its own Encore environment."; exit 1 ;;
             esac
           fi
-          # Production is `prod-aws` only (ACA-2013): never the Encore Cloud `prod` fallback (pilot data stays in the UAE).
+          # Production is `prod-aws` or `production-gcp` only (ACA-2013, ACA-2101): never the Encore Cloud `prod` fallback.
           if [ "$DEPLOY_TARGET" = prod ]; then
             case "$ENCORE_ENV" in
-              prod-aws) ;;
-              *) echo "::error::PROD_ENCORE_ENV=$ENCORE_ENV: production is prod-aws only (ACA-2013)."; exit 1 ;;
+              prod-aws|production-gcp) ;;
+              *) echo "::error::PROD_ENCORE_ENV=$ENCORE_ENV: production is prod-aws or production-gcp only (ACA-2013, ACA-2101)."; exit 1 ;;
             esac
           fi
           if [ -n "${ENCORE_CLIENT_ID:-}" ] && [ -n "${ENCORE_CLIENT_SECRET:-}" ]; then

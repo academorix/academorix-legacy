@@ -15,6 +15,7 @@ import {
   slugMoveUrl,
   stripeConnectReturn,
   reservedHost,
+  shareImageUrl,
   workspaceLabel,
 } from "./hosts.ts";
 import { sameOriginApi, sameOriginApiOn } from "./same-origin-api.ts";
@@ -151,13 +152,21 @@ function withCachePolicy(pathname: string, res: Response): Response {
   return out;
 }
 
-/** The asset, with the public routes' head meta rewritten. */
+/**
+ * The asset. Every HTML page gets an absolute share image on this host; the public routes also
+ * get their own title and description.
+ */
 async function page(req: Request, env: Env, url: URL): Promise<Response> {
   const res = withCachePolicy(url.pathname, await env.ASSETS.fetch(req));
-  const meta = metaFor(url.pathname);
-  if (!meta || !res.headers.get("content-type")?.includes("text/html")) return res;
+  if (!res.headers.get("content-type")?.includes("text/html")) return res;
   const content = (v: string) => ({ element: (e: Element) => void e.setAttribute("content", v) });
-  return new HTMLRewriter()
+  const image = shareImageUrl(url);
+  const rewriter = new HTMLRewriter()
+    .on('meta[property="og:image"]', content(image))
+    .on('meta[name="twitter:image"]', content(image));
+  const meta = metaFor(url.pathname);
+  if (!meta) return rewriter.transform(res);
+  return rewriter
     .on("title", { element: (e) => void e.setInnerContent(meta.title) })
     .on('meta[name="description"]', content(meta.description))
     .on('meta[property="og:title"]', content(meta.title))

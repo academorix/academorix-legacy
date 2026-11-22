@@ -14,6 +14,7 @@ import {
   slugMoveRedirect,
   slugMoveUrl,
   stripeConnectReturn,
+  reservedHost,
   workspaceLabel,
 } from "./hosts.ts";
 import { sameOriginApi, sameOriginApiOn } from "./same-origin-api.ts";
@@ -68,12 +69,24 @@ export function metaFor(pathname: string): PublicMeta | undefined {
 function secured(res: Response): Response {
   const out = new Response(res.body, res);
   for (const [k, v] of Object.entries(SECURITY_HEADERS)) out.headers.set(k, v);
+  // Marks every answer of this Worker, so the deploy's host check (tools/scripts/cf-host-routes.mjs)
+  // can tell when another app's host is caught by the console's catch-all routes (ACA-2032).
+  out.headers.set("X-Academorix-App", "console");
   return out;
 }
 
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
+    // A reserved host whose own app is not attached yet (help., oversight-demo., …) is not an
+    // academy: answer 404 instead of the sign-in page (ACA-2032).
+    if (reservedHost(url, (env.APEX ?? APEX).toLowerCase()))
+      return secured(
+        new Response("Not found", {
+          status: 404,
+          headers: { "Content-Type": "text/plain", "Cache-Control": "public, max-age=300" },
+        }),
+      );
     if (sameOriginApiOn(env.API_PROXY)) {
       const proxied = await sameOriginApi(req, url, env.API_ORIGIN, env.EDGE_WORKER_SHARED_SECRET);
       // A WebSocket upgrade can't be re-wrapped; it passes through untouched.

@@ -89,6 +89,9 @@ export const RESERVED_WORKSPACE_SLUGS: ReadonlySet<string> = new Set([
   "media",
   "new",
   "official",
+  // Oversight (a separate product, ADR product boundaries): its demo and app hosts on the apex.
+  "oversight",
+  "oversight-demo",
   "owner",
   "pay",
   "payments",

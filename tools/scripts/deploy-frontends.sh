@@ -205,6 +205,9 @@ deploy_web() {
   NEXT_PUBLIC_APP_ENV="$app_env" NEXT_PUBLIC_APP_VERSION="web-$sha" \
   ACADEMORIX_API_URL="$api" ACADEMORIX_APP_ENV="$app_env" \
     vault pnpm --filter @academorix/web build:cf
+  # next build rewrites the committed apps/web/next-env.d.ts (a type reference only). Put it back, so a
+  # later step in the same checkout (the academy sites) still finds a clean tree (ACA-2030).
+  git -C "$root" checkout --quiet -- apps/web/next-env.d.ts
   # A bundle can build and still answer 500 on every page (Next 16.4.1 + OpenNext 1.20.11 did):
   # run it under local workerd first. No network, nothing deployed. SKIP_WORKER_SMOKE=1 skips.
   echo "== landing: smoke run under workerd"

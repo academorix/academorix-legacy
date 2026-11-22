@@ -13,15 +13,17 @@
 //   2. for each one served by a Worker other than the console's, adds the `<host>/*` route with no
 //      Worker when no route with exactly that pattern exists. It only ever adds: it never changes or
 //      deletes a route, and a second run changes nothing;
-//   3. fetches https://<host>/ for those hosts and fails when one answers with the console's sign-in
-//      page (its <title> is "Academorix Console"), retrying a few times for route propagation.
+//   3. fetches https://<host>/ for those hosts and fails when one answers from the console Worker
+//      (its X-Academorix-App: console header, or the console's page title), retrying for route
+//      propagation.
 //
 // Usage: node tools/scripts/cf-host-routes.mjs <zone> [--check-only]
-// Needs CLOUDFLARE_API_TOKEN (the deploy's own token: Workers Routes edit, Workers Scripts read) and
+// Needs CLOUDFLARE_API_TOKEN (the deploy's own token: Zone read, Workers Routes edit, Workers Scripts read) and
 // CLOUDFLARE_ACCOUNT_ID (optional: the zone's account otherwise). Prints host names and route patterns only, never a token.
 const API = "https://api.cloudflare.com/client/v4";
 const CONSOLE_WORKERS = /^academorix-console(-staging)?$/;
 const CONSOLE_TITLE = "<title>Academorix Console";
+const CONSOLE_HEADER = "x-academorix-app"; // every console Worker answer carries "console" (ACA-2032)
 
 const [zoneName, flag] = process.argv.slice(2);
 if (!zoneName) {
@@ -99,24 +101,29 @@ console.log(
 );
 
 const wrong = [];
+// A route just added can take a little while to reach every edge: wait longer before the first look.
+if (added > 0) await sleep(30_000);
 for (const d of domains) {
   let hit = null;
-  for (let attempt = 1; attempt <= 4; attempt++) {
+  for (let attempt = 1; attempt <= 6; attempt++) {
     try {
       const res = await fetch(`https://${d.hostname}/`, {
         redirect: "manual",
         signal: AbortSignal.timeout(15_000),
       });
+      // The console marks every answer with a header; its sign-in page also carries its title.
+      const marked = res.headers.get(CONSOLE_HEADER) === "console";
       const body = res.status >= 300 && res.status < 400 ? "" : await res.text();
-      hit = body.includes(CONSOLE_TITLE)
-        ? `answers with the console sign-in page (HTTP ${res.status})`
-        : null;
+      hit =
+        marked || body.includes(CONSOLE_TITLE)
+          ? `answers from the console Worker (HTTP ${res.status})`
+          : null;
     } catch (e) {
       hit = null; // unreachable is not this check's concern (the app's own smoke covers serving)
       console.log(`note: ${d.hostname} did not answer (${e instanceof Error ? e.message : e})`);
     }
-    if (!hit) break;
-    await sleep(5_000);
+    if (!hit || attempt === 6) break;
+    await sleep(10_000);
   }
   if (hit) wrong.push(`${d.hostname} (${d.service}) ${hit}`);
 }

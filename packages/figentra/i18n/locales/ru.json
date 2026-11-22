@@ -869,6 +869,8 @@
   "console.assistant.settings.open": "Открыть настройки ИИ",
   "console.assistant.settings.provider": "Поставщик",
   "console.assistant.settings.ready": "Готов",
+  "console.assistant.settings.skew.title": "Настройки ИИ нельзя показать в этой версии",
+  "console.assistant.settings.skew.body": "Сервер ответил в формате, который эта страница пока не знает. Обычно так бывает несколько минут, пока выходит новая версия. Перезагрузите страницу; если не помогает, сообщите владельцу или администратору.",
   "console.assistant.settings.notChecked": "Ещё не проверено",
   "console.assistant.settings.checkNow": "Проверить сейчас",
   "console.assistant.settings.checkNowLabel": "Проверить поставщика ИИ сейчас",

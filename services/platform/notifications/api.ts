@@ -1075,7 +1075,7 @@ async function fanOut(
 ) {
   const translated = Object.keys(ann.translations).length > 0;
   const academy = translated ? await academyOf(tenantId) : null;
-  const counts = await mapLimit(userIds, FANOUT_LIMIT, async (userId) => {
+  const perRecipient = await mapLimit(userIds, FANOUT_LIMIT, async (userId) => {
     // Each recipient gets their language's translation when there is one.
     const translation = academy
       ? ann.translations[await recipientLocale(tenantId, userId, academy)]
@@ -1095,7 +1095,7 @@ async function fanOut(
     const r = await deliverIntent(tenantId, intent);
     return r.decisions.filter((d) => d.action !== "skip").length;
   });
-  const deliveries = counts.reduce((sum, n) => sum + n, 0);
+  const deliveries = perRecipient.reduce((sum, n) => sum + n, 0);
   return deliveries;
 }
 

@@ -29,6 +29,7 @@ import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import type { AuthData } from "../../lib/auth-data";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
+import { mapLimit } from "../../lib/seed/map-limit";
 import { readOnlyError, suspendedError } from "../../lib/read-only";
 import { recordAudit } from "./audit-publish";
 import { heartbeats, idempotencyStore } from "./cache";
@@ -1052,6 +1053,14 @@ interface AnnouncementInputWire extends Idem {
   sendAt: string | null;
 }
 
+/**
+ * Recipients delivered to at once. `deliverIntent` is several lookups and a transaction per
+ * recipient, so one after another a send took about a second a recipient (42 guardians: 44.7 s
+ * for one request in CI, run 44977387970); a few at a time keeps the request short without the
+ * unbounded burst that has crashed the small production instance before (`mapLimit`).
+ */
+const FANOUT_LIMIT = 4;
+
 async function fanOut(
   tenantId: string,
   ann: {
@@ -1066,8 +1075,7 @@ async function fanOut(
 ) {
   const translated = Object.keys(ann.translations).length > 0;
   const academy = translated ? await academyOf(tenantId) : null;
-  let deliveries = 0;
-  for (const userId of userIds) {
+  const counts = await mapLimit(userIds, FANOUT_LIMIT, async (userId) => {
     // Each recipient gets their language's translation when there is one.
     const translation = academy
       ? ann.translations[await recipientLocale(tenantId, userId, academy)]
@@ -1085,8 +1093,9 @@ async function fanOut(
       data: { announcementId: ann.id },
     });
     const r = await deliverIntent(tenantId, intent);
-    deliveries += r.decisions.filter((d) => d.action !== "skip").length;
-  }
+    return r.decisions.filter((d) => d.action !== "skip").length;
+  });
+  const deliveries = counts.reduce((sum, n) => sum + n, 0);
   return deliveries;
 }
 

@@ -412,6 +412,7 @@ export async function recheckScan(
 
 export const _scan = new Subscription(fileUploaded, "files-virus-scan", {
   handler: (m) => onFileUploaded(m),
+  ackDeadline: "120s",
 });
 
 // --- sweeper -----------------------------------------------------------------------------------------

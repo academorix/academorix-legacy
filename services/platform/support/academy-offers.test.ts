@@ -10,6 +10,10 @@ import { getOrm } from "./orm";
 import { supportWorld, type SupportWorld } from "./test-world";
 
 import { fakeStripeBilling } from "../tenancy/fake-stripe-billing";
+import {
+  COUPON_CHECKOUT_OPEN_MESSAGE,
+  COUPON_DURING_TRIAL_MESSAGE,
+} from "../tenancy/founding-offer-ops";
 import { overrideFoundingTerms } from "../tenancy/founding-terms";
 import { getOrm as tenancyOrm } from "../tenancy/orm";
 
@@ -208,7 +212,19 @@ describe("ACA-2135: per-academy offers from Ops", () => {
     const [checkout] = billing.calls("checkout");
     expect(checkout?.couponRef).toMatch(/^coupon_fake_/);
 
-    // Now subscribed: a second coupon goes onto the running subscription at once.
+    // Still inside its trial: a coupon would run out before the first charge, so it is refused.
+    await expect(
+      support.applyTenantCoupon(
+        { id: A.tenantId, idempotencyKey: idem(), reason, percentOff: 20, months: 6 },
+        as,
+      ),
+    ).rejects.toMatchObject({ code: "failed_precondition", message: COUPON_DURING_TRIAL_MESSAGE });
+    expect(billing.calls("applyCoupon")).toEqual([]);
+
+    // Paid (the trial ended): a second coupon goes onto the running subscription at once.
+    await withTenant(await tenancyOrm(), { tenantID: A.tenantId }, (em) =>
+      em.execute(`UPDATE tenant_subscriptions SET status = 'active', trial_end = NULL`),
+    );
     const next = await support.applyTenantCoupon(
       { id: A.tenantId, idempotencyKey: idem(), reason, percentOff: 20, months: 6 },
       as,
@@ -217,5 +233,68 @@ describe("ACA-2135: per-academy offers from Ops", () => {
     expect(billing.calls("applyCoupon")).toEqual([
       expect.objectContaining({ subscriptionRef: expect.stringMatching(/^sub_fake_/) }),
     ]);
+  });
+
+  it("refuses a coupon during the founding free months, with a registered code and a message to act on", async () => {
+    const A = await academy("acfound");
+    const as = { authData: W.operator };
+    const reason = reasonOf("founding coupon");
+    await support.setTenantFoundingOffer(
+      { id: A.tenantId, idempotencyKey: idem(), reason, offer: KEY },
+      as,
+    );
+    billing = fakeStripeBilling();
+    const e = await support
+      .applyTenantCoupon(
+        { id: A.tenantId, idempotencyKey: idem(), reason, percentOff: 50, months: 3 },
+        as,
+      )
+      .catch((x: unknown) => x);
+    expect(e).toMatchObject({ code: "failed_precondition", message: COUPON_DURING_TRIAL_MESSAGE });
+    // Nothing reached the billing provider, and no coupon waits on the billing record.
+    expect(billing.calls("coupon")).toEqual([]);
+    // After the offer is cleared (no free months), the same coupon is accepted.
+    await support.setTenantFoundingOffer(
+      { id: A.tenantId, idempotencyKey: idem(), reason, offer: null },
+      as,
+    );
+    await expect(
+      support.applyTenantCoupon(
+        { id: A.tenantId, idempotencyKey: idem(), reason, percentOff: 50, months: 3 },
+        as,
+      ),
+    ).resolves.toMatchObject({ appliesTo: "checkout" });
+  });
+
+  it("refuses a coupon while a checkout opened in the last 24 hours has not finished; an older one does not block", async () => {
+    const as = { authData: W.operator };
+    const reason = reasonOf("open checkout coupon");
+    const coupon = (id: string) =>
+      support.applyTenantCoupon(
+        { id, idempotencyKey: idem(), reason, percentOff: 50, months: 3 },
+        as,
+      );
+    const open = async (label: string, age: string) => {
+      const A = await academy(label);
+      await withTenant(await tenancyOrm(), { tenantID: A.tenantId }, (em) =>
+        em.execute(
+          `INSERT INTO tenant_subscriptions (tenant_id, customer_ref, price_book, currency, checkout_opened_at)
+           VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, 'high', 'AED',
+                   now() - interval '${age}')
+           ON CONFLICT (tenant_id) DO NOTHING`,
+          [`cus_test_${testSlug(label)}`],
+        ),
+      );
+      return A;
+    };
+    billing = fakeStripeBilling();
+    const fresh = await open("accopen", "1 hour");
+    await expect(coupon(fresh.tenantId)).rejects.toMatchObject({
+      code: "failed_precondition",
+      message: COUPON_CHECKOUT_OPEN_MESSAGE,
+    });
+    expect(billing.calls("coupon")).toEqual([]);
+    const stale = await open("accstale", "25 hours");
+    await expect(coupon(stale.tenantId)).resolves.toMatchObject({ appliesTo: "checkout" });
   });
 });

@@ -2,6 +2,8 @@ import {
   ACADEMY_PLANS,
   isAcademyPlanId,
   parseId,
+  foundingOffer,
+  offerActive,
   priceBookForCountry,
   quoteOnBook,
   quotedPeriodMinor,
@@ -15,6 +17,8 @@ import { coded, guard } from "../../lib/errors";
 import { publishAccountNotice } from "./account-notices";
 import { billingProvider } from "./billing-provider";
 import { TenantPlanRow, TenantRow } from "./entities";
+import { couponRefusal } from "./founding-offer-ops";
+import { foundingTerms } from "./founding-terms";
 import { getOrm } from "./orm";
 import { activeOfferOf, livePlanOf, planOf, pricingQuoteOf } from "./plans";
 import { releaseHeldInvitesOnLive } from "./release-held-invites";
@@ -494,11 +498,29 @@ export const opsApplyCoupon = api(
           "Billing is not configured in this environment",
         );
       const orm = await getOrm();
-      const { row, name, quote } = await withTenant(orm, { tenantID: req.id }, async (em) => {
-        const r = await subscriptionRow(em);
-        const t = await em.findOne(TenantRow, { id: req.id as never }, { fields: ["name"] });
-        return { row: r, name: t?.name ?? "Academy", quote: await pricingQuoteOf(em, r) };
-      });
+      const terms = await foundingTerms();
+      const { row, name, quote, foundingWindowOpen } = await withTenant(
+        orm,
+        { tenantID: req.id },
+        async (em) => {
+          const r = await subscriptionRow(em);
+          const t = await em.findOne(TenantRow, { id: req.id as never }, { fields: ["name"] });
+          const planRow = await em.findOne(TenantPlanRow, {});
+          return {
+            row: r,
+            name: t?.name ?? "Academy",
+            quote: await pricingQuoteOf(em, r),
+            // The founding free months are a trial: a coupon applied now would be spent inside them.
+            foundingWindowOpen: offerActive(
+              foundingOffer(planRow?.offer, terms),
+              planRow?.offerGrantedAt ?? null,
+              new Date(),
+            ),
+          };
+        },
+      );
+      const refusal = couponRefusal(row, foundingWindowOpen, new Date());
+      if (refusal) throw coded.failedPrecondition(refusal.code, refusal.message);
       const couponRef = await p.coupon({
         percentOff: req.percentOff,
         months: req.months,

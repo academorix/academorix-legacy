@@ -128,6 +128,37 @@ export function checkoutHoldsPrice(
   return now.getTime() - new Date(sub.checkout_opened_at).getTime() < CHECKOUT_HOLD_MS;
 }
 
+export const COUPON_DURING_TRIAL_MESSAGE =
+  "A coupon can't be applied during a free trial: it would run out before the first charge. Apply it after the trial ends.";
+export const COUPON_CHECKOUT_OPEN_MESSAGE =
+  "This academy opened a subscription checkout in the last 24 hours that has not finished, and that checkout would not carry the coupon. Apply the coupon once the checkout has finished, or 24 hours after it was opened.";
+
+/**
+ * ACA-2135: why an operator's coupon can't be applied now, or null. A Stripe `repeating` coupon
+ * counts its months from when it is applied, so one applied during a free trial (a trialing
+ * subscription, or the founding free months) runs out before the first charge. A checkout session
+ * that is already open was created without the coupon, yet the subscription it makes would mark the
+ * coupon as applied. (Deferring a coupon to the trial's end is ACA-2161.)
+ */
+export function couponRefusal(
+  sub: {
+    subscription_ref?: string | null;
+    status?: string | null;
+    checkout_opened_at?: Date | string | null;
+  } | null,
+  foundingWindowOpen: boolean,
+  now: Date,
+): {
+  code: "tenancy_coupon_during_free_trial" | "tenancy_coupon_checkout_open";
+  message: string;
+} | null {
+  if (foundingWindowOpen || sub?.status === "trialing")
+    return { code: "tenancy_coupon_during_free_trial", message: COUPON_DURING_TRIAL_MESSAGE };
+  if (sub && !sub.subscription_ref && checkoutHoldsPrice(sub, now))
+    return { code: "tenancy_coupon_checkout_open", message: COUPON_CHECKOUT_OPEN_MESSAGE };
+  return null;
+}
+
 /**
  * Enter the academy on a raw tenancy transaction (tenant_plans and tenant_subscriptions are RLS
  * ENABLE + FORCE). Encore's own pool is not confined by `@academorix/db`, so where the platform

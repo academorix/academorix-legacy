@@ -423,6 +423,62 @@ describe("ACA-2135: open sign-up (invite-only off) and automatic founding", () =
     expect((await tenancy.planState({ tenantId: created.tenantId })).readOnly).toBe(true);
     expect(billing.sent()).toEqual([]);
   });
+
+  it("a founding academy that checks out on another plan inside its free months still gets the first-charge notice, once, at that plan's price", async () => {
+    const f = await selfServeFounder("starter");
+    billing = fakeStripeBilling();
+    const created = await foundOpen(f);
+    const owner = await ownerOf(created.tenantId, f.userId);
+    const grantedAt = new Date((await planRow(created.tenantId)).offer_granted_at!);
+    const end = offerLockedUntil(FOUNDING_OFFER_DEFAULTS, grantedAt);
+    // The real checkout, on Starter (not the offer's plan): the free months are the trial.
+    await tenancy.subscribeAcademyPlan(
+      {
+        idempotencyKey: idem(),
+        plan: "starter",
+        interval: "month",
+        successUrl: "https://app.academorix.test/settings/billing?checkout=done",
+        cancelUrl: "https://app.academorix.test/settings/billing?checkout=cancelled",
+      },
+      { authData: owner },
+    );
+    expect(billing.calls("checkout")[0]!.trialEnd!.toISOString()).toBe(end.toISOString());
+    const listPrice = billing.calls("price")[0]!;
+    expect(listPrice).toMatchObject({ plan: "starter", interval: "month" });
+    expect(listPrice.amountMinor).toBeGreaterThan(0);
+    expect((await planRow(created.tenantId)).offer_notice_sent_at).toBeNull();
+
+    const notices = vi.spyOn(accountNotice, "publish");
+    const mine = () =>
+      notices.mock.calls
+        .map(([m]) => m)
+        .filter((m) => m.tenantId === created.tenantId && m.kind === "founding_first_charge");
+    const sweepAt = async (at: Date) => {
+      overrideOfferClock(() => at);
+      try {
+        await tenancy.foundingNoticeSweep();
+      } finally {
+        overrideOfferClock(() => IN_OFFER_WINDOW);
+      }
+    };
+    const lead = (FOUNDING_OFFER_DEFAULTS.noticeDays + OFFER_NOTICE_MARGIN_DAYS) * DAY_MS;
+    // 32 days before the first charge: not yet.
+    await sweepAt(new Date(end.getTime() - lead - DAY_MS));
+    expect(mine()).toHaveLength(0);
+    // 31 days before: exactly one notice, naming the first charge and Starter's monthly price.
+    await sweepAt(new Date(end.getTime() - lead + 3_600_000));
+    expect(mine()).toHaveLength(1);
+    expect(mine()[0]).toMatchObject({
+      plan: "starter",
+      trialEndsAt: end.toISOString(),
+      amountMinor: listPrice.amountMinor,
+      currency: "AED",
+    });
+    expect((await planRow(created.tenantId)).offer_notice_sent_at).not.toBeNull();
+    // Once: later sweeps send nothing more.
+    await sweepAt(new Date(end.getTime() - 10 * DAY_MS));
+    expect(mine()).toHaveLength(1);
+  });
 });
 
 describe("ACA-2135: invite-only on (the Ops setting)", () => {

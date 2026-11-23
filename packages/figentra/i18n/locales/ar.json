@@ -20662,7 +20662,7 @@
   "ops.detail.dialog.credit.confirm": "إضافة الرصيد",
   "ops.detail.action.coupon": "تطبيق قسيمة",
   "ops.detail.dialog.coupon.title": "تطبيق قسيمة على {name}",
-  "ops.detail.dialog.coupon.body": "نسبة خصم على اشتراك الأكاديمية في Academorix لعدد من الأشهر. يحصل عليها الاشتراك الجاري فوراً، والأكاديمية التي لا اشتراك لها عند إضافة بطاقة.",
+  "ops.detail.dialog.coupon.body": "نسبة خصم على اشتراك الأكاديمية في Academorix لعدد من الأشهر. يحصل عليها الاشتراك الجاري فوراً، والأكاديمية التي لا اشتراك لها عند إضافة بطاقة. لا تُطبَّق خلال التجربة المجانية أو أشهر التأسيس المجانية: ستنتهي القسيمة قبل أول خصم، لذا طبّقها بعد انتهاء التجربة.",
   "ops.detail.dialog.coupon.confirm": "تطبيق القسيمة",
   "ops.detail.coupon.percent": "نسبة الخصم",
   "ops.detail.coupon.months": "لكم شهراً",

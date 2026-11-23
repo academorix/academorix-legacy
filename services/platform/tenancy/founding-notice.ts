@@ -30,7 +30,8 @@ import { subscriptionRow } from "./subscription-row";
  *   no subscription yet    the end of the free period is the plan record's trial end; the notice
  *                          asks for a card. Without one, the trial rule applies at the end
  *                          (plans.ts `trialSweep`: read-only until a plan is paid), never a charge.
- *   card added (checkout)  Stripe's trial runs to the first charge (billing.ts); the notice names it.
+ *   card added (checkout)  Stripe's trial runs to the first charge (billing.ts); the notice names it,
+ *                          on whichever plan the academy chose (the offer's plan or another).
  *
  * Sent once per free period (`offer_notice_sent_at`; an operator's extension clears it, ops.ts)
  * through the account-notice topic: in-app plus the `event-notice` email.
@@ -81,8 +82,8 @@ export async function sendFoundingNotice(tenantId: string, n: FoundingNotice): P
 /**
  * The notice due for the academy `em` is bound to, or null: a free founding offer whose free period
  * ends within the notice period (plus the margin) and whose notice has not gone out. The end is the
- * plan record's trial end while no subscription runs (no card yet), else the subscription's own
- * trial end on the offer's plan (the first charge).
+ * plan record's trial end while no subscription runs (no card yet), else the trialing
+ * subscription's own trial end (the first charge) at its own plan's price, whatever the plan.
  */
 async function dueNotice(em: EntityManager, now: Date): Promise<FoundingNotice | null> {
   const row = await em.findOne(TenantPlanRow, {});
@@ -107,7 +108,12 @@ async function dueNotice(em: EntityManager, now: Date): Promise<FoundingNotice |
       currency: quote.currency,
     };
   }
-  if (!sub || sub.status !== "trialing" || !sub.trial_end || sub.plan !== o.plan) return null;
+  // Any trialing subscription of a founding academy, whatever its plan: it carries its own trial
+  // end (the first charge) and is priced at its own plan (the pilot agreement promises the notice
+  // before the first charge, not only on the offer's plan).
+  if (!sub || sub.status !== "trialing" || !sub.trial_end || !isAcademyPlanId(sub.plan))
+    return null;
+  const plan = sub.plan;
   const firstChargeAt = new Date(sub.trial_end);
   if (now.getTime() >= firstChargeAt.getTime()) return null;
   if (!offerNoticeDue(o, firstChargeAt, null, now)) return null;
@@ -115,9 +121,9 @@ async function dueNotice(em: EntityManager, now: Date): Promise<FoundingNotice |
   const interval = sub.billing_interval ?? null;
   return {
     firstChargeAt,
-    plan: o.plan,
+    plan,
     interval,
-    amountMinor: interval ? quotedPeriodMinor(quote, o.plan, interval) : null,
+    amountMinor: interval ? quotedPeriodMinor(quote, plan, interval) : null,
     currency: quote.currency,
   };
 }

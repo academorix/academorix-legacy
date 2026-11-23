@@ -20662,7 +20662,7 @@
   "ops.detail.dialog.credit.confirm": "Apply credit",
   "ops.detail.action.coupon": "Apply coupon",
   "ops.detail.dialog.coupon.title": "Apply a coupon to {name}",
-  "ops.detail.dialog.coupon.body": "A percentage off the academy's Academorix subscription for a number of months. A subscription that is running gets it now; an academy without one gets it when it adds a card.",
+  "ops.detail.dialog.coupon.body": "A percentage off the academy's Academorix subscription for a number of months. A subscription that is running gets it now; an academy without one gets it when it adds a card. Not during a free trial or the founding free months: the coupon would run out before the first charge, so apply it after the trial ends.",
   "ops.detail.dialog.coupon.confirm": "Apply coupon",
   "ops.detail.coupon.percent": "Percent off",
   "ops.detail.coupon.months": "For how many months",

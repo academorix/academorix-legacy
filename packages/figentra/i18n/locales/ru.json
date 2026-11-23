@@ -10718,6 +10718,7 @@
   "console.settings.website.unsaved": "Есть несохранённые изменения. Сохраните черновик перед публикацией.",
   "console.shell.account": "Аккаунт",
   "console.shell.accountOf": "Аккаунт: {name}",
+  "console.shell.accountOfRole": "Аккаунт: {name}, {role}",
   "console.shell.assistant": "Ассистент Academorix (Command J)",
   "console.shell.assistantShort": "Ассистент",
   "console.shell.breadcrumbs": "Навигационная цепочка",

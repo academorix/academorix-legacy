@@ -64,16 +64,45 @@ export function trialVideoConsentGiverError(givenBy: string, age: number): strin
 }
 
 /**
+ * Where a trialist's video consent stands (ACA-2125). Two different "no"s:
+ *
+ * - `valid`: a yes, from the right person for their age today, against the current consent text;
+ * - `ask_again`: a yes given against an older consent text, or by someone who no longer fits the
+ *   trialist's age. Ask again: blur the trialist and don't link them, but KEEP what was made.
+ *   Never a reason to delete; only the retention date deletes it if nobody answers;
+ * - `refused`: an explicit no, or a withdrawal (a later no). The one consent state that deletes;
+ * - `missing`: never asked. Counts as no; nothing was made, so nothing to delete.
+ */
+export type TrialVideoConsentState = "valid" | "ask_again" | "refused" | "missing";
+
+export function trialVideoConsentState(
+  c: TrialVideoConsent | null | undefined,
+  age: number,
+): TrialVideoConsentState {
+  if (!c) return "missing";
+  if (c.granted !== true) return "refused";
+  if (c.textVersion !== TRIAL_VIDEO_CONSENT_TEXT_VERSION) return "ask_again";
+  return trialVideoConsentGiverError(c.givenBy, age) === null ? "valid" : "ask_again";
+}
+
+/**
  * The footage of this trialist may be used: a granted consent, from the right person for their
- * age today, recorded against the current consent text. Anything else is no (fail closed).
+ * age today, recorded against the current consent text. Anything else is no (fail closed): blur,
+ * don't link. Whether to DELETE is a separate question (`trialVideoConsentPurges`).
  */
 export function trialVideoConsentValid(
   c: TrialVideoConsent | null | undefined,
   age: number,
 ): boolean {
-  if (!c || c.granted !== true) return false;
-  if (c.textVersion !== TRIAL_VIDEO_CONSENT_TEXT_VERSION) return false;
-  return trialVideoConsentGiverError(c.givenBy, age) === null;
+  return trialVideoConsentState(c, age) === "valid";
+}
+
+/**
+ * Whether this consent state deletes the trialist's clips and stats now: only an explicit refusal
+ * or a withdrawal. A consent text change (`ask_again`) never deletes anything (ACA-2125).
+ */
+export function trialVideoConsentPurges(state: TrialVideoConsentState | null | undefined): boolean {
+  return state === "refused";
 }
 
 /** The academy's retention in days, clamped to its bounds (the default for anything else). */

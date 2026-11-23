@@ -109,7 +109,7 @@ export function videoAnalysisGranted(
   adult = false,
 ): boolean {
   const c = currentConsents(entries, athleteId);
-  return c.video_analysis.granted && (adult || c.video.granted);
+  return consentGrantCurrent("video_analysis", c.video_analysis) && (adult || c.video.granted);
 }
 
 /**
@@ -175,7 +175,9 @@ export function skillsChallengesGranted(
   adult = false,
 ): boolean {
   const c = currentConsents(entries, athleteId);
-  return c.skills_challenges.granted && (adult || c.video.granted);
+  return (
+    consentGrantCurrent("skills_challenges", c.skills_challenges) && (adult || c.video.granted)
+  );
 }
 
 /**
@@ -189,9 +191,28 @@ export function leaderboardNameGranted(
   return currentConsents(entries, athleteId).leaderboard_name.granted;
 }
 
-/** C9: may this child's data be sent to Academorix AI? Opt-in: only an explicit, current yes. */
+/**
+ * C9: may this child's data be sent to Academorix AI? Opt-in: only an explicit yes, given against
+ * the current AI consent text (ACA-2125: a yes to older words is "ask again").
+ */
 export function aiConsentGranted(entries: readonly ConsentEntry[], athleteId: string): boolean {
-  return currentConsents(entries, athleteId).ai.granted;
+  return consentGrantCurrent("ai", currentConsents(entries, athleteId).ai);
+}
+
+/**
+ * A yes that counts today (ACA-2125, CTO privacy ruling): granted AND, for a kind with versioned
+ * wording (ai, video_analysis, skills_challenges), given against the current wording
+ * (`textVersion === consentTextVersion(kind)`). A yes to older words is "ask again": the feature
+ * pauses for that athlete until the guardian (an adult athlete for themselves) answers again on
+ * the next open. Nothing is deleted and the old row stays as history: a wording change is never a
+ * withdrawal, so it never triggers a purge. A kind without versioned wording needs the yes only.
+ */
+export function consentGrantCurrent(
+  kind: ConsentCenterKind,
+  s: Pick<ConsentState, "granted" | "textVersion">,
+): boolean {
+  const current = consentTextVersion(kind);
+  return s.granted && (current === null || s.textVersion === current);
 }
 
 /** One decision. Never edited or deleted; the latest per kind wins. */
@@ -212,9 +233,17 @@ export interface ConsentEntry {
 }
 
 export interface ConsentState {
+  /** The latest decision's answer (the record). Gates use `consentGrantCurrent`, not this. */
   granted: boolean;
   at: Iso | null;
   byName: string | null;
+  /** The wording version the latest decision was given against (null: none recorded). */
+  textVersion?: string | null;
+  /**
+   * The latest decision is a yes to an older wording of a versioned kind (ACA-2125): ask again.
+   * The feature is paused for the athlete until the person answers again; nothing is deleted.
+   */
+  askAgain?: boolean;
 }
 
 export function currentConsents(
@@ -222,12 +251,21 @@ export function currentConsents(
   athleteId: string,
 ): Record<ConsentCenterKind, ConsentState> {
   const out = {} as Record<ConsentCenterKind, ConsentState>;
-  for (const k of CONSENT_CENTER_KINDS) out[k] = { granted: false, at: null, byName: null };
+  for (const k of CONSENT_CENTER_KINDS)
+    out[k] = { granted: false, at: null, byName: null, textVersion: null, askAgain: false };
   for (const e of entries) {
     if (e.athleteId !== athleteId) continue;
     const cur = out[e.kind];
-    if (cur.at === null || e.at >= cur.at)
-      out[e.kind] = { granted: e.granted, at: e.at, byName: e.byName };
+    if (cur.at === null || e.at >= cur.at) {
+      const textVersion = e.textVersion ?? null;
+      out[e.kind] = {
+        granted: e.granted,
+        at: e.at,
+        byName: e.byName,
+        textVersion,
+        askAgain: e.granted && !consentGrantCurrent(e.kind, { granted: true, textVersion }),
+      };
+    }
   }
   return out;
 }

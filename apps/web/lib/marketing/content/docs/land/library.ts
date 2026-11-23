@@ -39,7 +39,7 @@ import type {
   ProductShot,
   ResourceDoc,
 } from "../../schema";
-import { LEGAL } from "../legal";
+import { LEGAL, legalCardSummary } from "../legal";
 import { RESOURCES } from "../resources";
 
 /** How many items a collection has in the snapshot (the seed), in English. */
@@ -903,7 +903,7 @@ const LEGAL_HUB: PageDoc = {
       items: [
         ...LEGAL.map((l) => ({
           title: l.title,
-          body: l.summary,
+          body: legalCardSummary(l),
           href: `/legal/${l.slug}`,
           icon: "file" as const,
           // v1.0 (terms, privacy, DPA) is approved: only a document still in review says Draft.

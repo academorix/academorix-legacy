@@ -363,3 +363,18 @@ const DELETE_ACCOUNT = legal({
 });
 
 export const LEGAL: LegalDoc[] = [TERMS, PRIVACY, DPA, COOKIES, DELETE_ACCOUNT];
+
+/**
+ * What a document's card on the /legal hub says (and `/llms.txt`, which reads the cards). The v1.0
+ * summaries name the former company until legal v1.0.1 (ACA-2113, ACA-2138), so the hub never
+ * reuses them: its cards describe the document and name no company. A draft's own summary names
+ * none and is its card.
+ */
+const CARD_SUMMARY: Partial<Record<string, string>> = {
+  terms: "The agreement between Academorix and the academies that use it.",
+  privacy: "How personal data — including children's data — is collected, used and protected.",
+  dpa: "The data processing terms between Academorix (processor) and your academy (controller).",
+};
+
+/** The /legal hub's card text for a legal document. */
+export const legalCardSummary = (l: LegalDoc): string => CARD_SUMMARY[l.slug] ?? l.summary;

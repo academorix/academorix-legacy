@@ -4,8 +4,8 @@
  * translations.
  */
 export const STRINGS: Record<string, string> = {
-  "Pickup by one-time code, photo consent checked before sharing, verified coaches, ratio guard and an access log families read. Personal data is stored in the UAE.":
-    "الاستلام برمز لمرة واحدة، وموافقة الصور تُفحص قبل أي مشاركة، ومدربون موثقون، وحارس للنسب، وسجل وصول تقرؤه العائلات. البيانات الشخصية تُخزن في الإمارات.",
+  "Pickup by one-time code, photo consent checked before sharing, verified coaches, ratio guard and an access log families read. Personal data is hosted in Doha, Qatar.":
+    "الاستلام برمز لمرة واحدة، وموافقة الصور تُفحص قبل أي مشاركة، ومدربون موثقون، وحارس للنسب، وسجل وصول تقرؤه العائلات. البيانات الشخصية مستضافة في الدوحة، قطر.",
   "See how pickup works": "شاهد كيف يعمل الاستلام",
   "The pickup code for Rashid Al Hammadi: 7 3 1 5 9 4, valid for 3 hours 12 minutes":
     "رمز الاستلام لراشد الحمادي: 7 3 1 5 9 4، صالح لمدة 3 ساعات و12 دقيقة",
@@ -144,8 +144,8 @@ export const STRINGS: Record<string, string> = {
   "A guardian copied on staff messages until 18": "ولي أمر مضاف إلى رسائل الموظفين حتى سن 18",
   "Age bands are defaults. Each academy can adjust them to match local law. Academorix AI is never used for an athlete under 18.":
     "الفئات العمرية قيم افتراضية. تستطيع كل أكاديمية تعديلها بما يوافق القانون المحلي. ولا يُستخدم Academorix AI أبداً مع رياضي دون 18 عاماً.",
-  "A child's record holds what the academy needs to run a session safely, and nothing it doesn't. Personal data is stored in the UAE, it never feeds analytics, and families can take it or erase it.":
-    "سجل الطفل يحمل ما تحتاجه الأكاديمية لإدارة الحصة بأمان، ولا شيء غيره. البيانات الشخصية تُخزن في الإمارات، ولا تغذي التحليلات أبداً، ويمكن للعائلات أخذها أو محوها.",
+  "A child's record holds what the academy needs to run a session safely, and nothing it doesn't. Personal data is hosted on Google Cloud in Doha, Qatar, it never feeds analytics, and families can take it or erase it.":
+    "سجل الطفل يحمل ما تحتاجه الأكاديمية لإدارة الحصة بأمان، ولا شيء غيره. البيانات الشخصية مستضافة على Google Cloud في الدوحة، قطر، ولا تغذي التحليلات أبداً، ويمكن للعائلات أخذها أو محوها.",
   Kept: "محفوظ",
   "First name and age group": "الاسم الأول والفئة العمرية",
   "A child in product analytics": "طفل في تحليلات المنتج",
@@ -153,8 +153,8 @@ export const STRINGS: Record<string, string> = {
   "Data sold to anyone": "بيانات تُباع لأي جهة",
   "First name, age group, guardians, consents and medical notes. No home address unless billing needs it.":
     "الاسم الأول والفئة العمرية وأولياء الأمور والموافقات والملاحظات الطبية. ولا عنوان منزل إلا إذا احتاجته الفوترة.",
-  "Records, files and backups are stored in the UAE. If an academy turns Academorix AI on, requests are processed in the United States or the European Union and are not used to train models.":
-    "السجلات والملفات والنسخ الاحتياطية تُخزن في الإمارات. وإذا فعّلت أكاديمية Academorix AI، تُعالج الطلبات في الولايات المتحدة أو الاتحاد الأوروبي ولا تُستخدم لتدريب النماذج.",
+  "Records, files and backups are hosted on Google Cloud in Doha, Qatar. We plan to move them to the UAE and will tell academies at least 14 days before we do. If an academy turns Academorix AI on, requests are processed in the United States or the European Union and are not used to train models.":
+    "تُستضاف السجلات والملفات والنسخ الاحتياطية على Google Cloud في الدوحة، قطر. ونعتزم نقلها إلى الإمارات، وسنُخطر الأكاديميات قبل 14 يوماً على الأقل من ذلك. وإذا فعّلت أكاديمية Academorix AI، تُعالج الطلبات في الولايات المتحدة أو الاتحاد الأوروبي ولا تُستخدم لتدريب النماذج.",
   "No child data in analytics": "لا بيانات أطفال في التحليلات",
   "Product analytics never receive a child's name, face or medical details.":
     "تحليلات المنتج لا تستلم اسم الطفل ولا وجهه ولا تفاصيله الطبية.",
@@ -172,8 +172,8 @@ export const STRINGS: Record<string, string> = {
     "هل سيظهر طفلي في صور مشتركة إن لم أعط موافقتي؟",
   "No. Sharing a photo or player card checks photo consent first, and you can withdraw it at any time.":
     "لا. مشاركة الصورة أو بطاقة اللاعب تفحص موافقة الصور أولاً، ويمكنك سحبها في أي وقت.",
-  "In the UAE. If your academy turns Academorix AI on, requests are processed in the United States or the European Union and are not used to train models. Child data is never sent to analytics tools.":
-    "في الإمارات. وإذا فعّلت أكاديميتك Academorix AI، تُعالج الطلبات في الولايات المتحدة أو الاتحاد الأوروبي ولا تُستخدم لتدريب النماذج. ولا تُرسل بيانات الأطفال إلى أدوات التحليلات أبداً.",
+  "On Google Cloud in Doha, Qatar, for now; we plan to move it to the UAE and will tell academies at least 14 days before we do. If your academy turns Academorix AI on, requests are processed in the United States or the European Union and are not used to train models. Child data is never sent to analytics tools.":
+    "على Google Cloud في الدوحة، قطر، حالياً؛ ونعتزم نقلها إلى الإمارات، وسنُخطر الأكاديميات قبل 14 يوماً على الأقل من ذلك. وإذا فعّلت أكاديميتك Academorix AI، تُعالج الطلبات في الولايات المتحدة أو الاتحاد الأوروبي ولا تُستخدم لتدريب النماذج. ولا تُرسل بيانات الأطفال إلى أدوات التحليلات أبداً.",
 };
 
 /** English title → the translated word painted on the lime slab (a substring of the translated title). */

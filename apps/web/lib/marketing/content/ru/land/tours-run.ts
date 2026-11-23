@@ -213,10 +213,10 @@ export const STRINGS: Record<string, string> = {
     "По строке на запись, дебет равен кредиту, ссылка в каждой строке и ни одного имени ребёнка.",
   "Exporting the ledger journal for October as a CSV, one row per entry with references only":
     "Выгрузка журнала проводок за октябрь в CSV, по строке на запись, только со ссылками",
-  "QuickBooks, Xero and Odoo are on the way. An app that processes data outside the UAE needs an owner's yes first.":
-    "QuickBooks, Xero и Odoo скоро появятся. Приложение, которое обрабатывает данные за пределами ОАЭ, сначала требует согласия владельца.",
-  "Accounting apps QuickBooks, Xero and Odoo, each marked coming, with the note that an app processing data outside the UAE needs an owner's yes":
-    "Бухгалтерские приложения QuickBooks, Xero и Odoo, у каждого отметка «Скоро», и примечание, что приложение, обрабатывающее данные за пределами ОАЭ, требует согласия владельца",
+  "QuickBooks, Xero and Odoo are on the way. An app that processes data outside the hosting region needs an owner's yes first.":
+    "QuickBooks, Xero и Odoo скоро появятся. Приложение, которое обрабатывает данные за пределами региона размещения, сначала требует согласия владельца.",
+  "Accounting apps QuickBooks, Xero and Odoo, each marked coming, with the note that an app processing data outside the hosting region needs an owner's yes":
+    "Бухгалтерские приложения QuickBooks, Xero и Odoo, у каждого отметка «Скоро», и примечание, что приложение, обрабатывающее данные за пределами региона размещения, требует согласия владельца",
   "Everything between an invoice and the accountant": "Всё между счётом и бухгалтером",
   "See the month": "Посмотрите на месяц",
   "Finance overview with the Assistant brief": "Обзор финансов со сводкой Ассистента",

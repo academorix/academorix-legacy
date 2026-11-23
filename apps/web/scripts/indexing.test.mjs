@@ -34,6 +34,18 @@ test("L3: a translated legal document is noindex in code, whatever its CMS field
   assert.equal(docIndexing(legal(), "en").noIndex, false);
 });
 
+test("L3: a legal translation approved as final (translationFinal) is indexed in that locale only", () => {
+  const v1 = legal({ translationFinal: ["ar"] });
+  assert.equal(docIndexing(v1, "ar").noIndex, false);
+  assert.equal(docIndexing(v1, "ru").noIndex, true);
+  assert.equal(docIndexing(v1, "fr").noIndex, true);
+  assert.equal(
+    docIndexing(legal({ translationFinal: ["ar"], englishFallback: true }), "ar").noIndex,
+    true,
+  );
+  assert.deepEqual(indexableLocales({ en: v1, ar: v1, ru: v1 }, LOCALES), ["en", "ar"]);
+});
+
 test("a document's own noindex still holds in every locale", () => {
   for (const l of LOCALES)
     assert.equal(docIndexing(page({ seo: { noIndex: true } }), l).noIndex, true);

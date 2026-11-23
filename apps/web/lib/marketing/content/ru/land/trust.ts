@@ -4,18 +4,18 @@
  * translations.
  */
 export const STRINGS: Record<string, string> = {
-  "Expo and Google Analytics 4 in the United States; Footbar, Better Stack and Sanity in the European Union; Unifonic in Saudi Arabia":
-    "Expo и Google Analytics 4 в США; Footbar, Better Stack и Sanity в Европейском союзе; Unifonic в Саудовской Аравии",
+  "Stripe, Resend, Twilio, Unifonic, Expo, Footbar, Better Stack, Sanity and Google Analytics 4":
+    "Stripe, Resend, Twilio, Unifonic, Expo, Footbar, Better Stack, Sanity и Google Analytics 4",
   "Trust centre: security, residency and privacy":
     "Центр доверия: безопасность, размещение и конфиденциальность",
-  "How Academorix protects academy and family data: security, UAE hosting, sub-processors, DPAs, SOC 2 status and responsible disclosure.":
-    "Как Academorix защищает данные академий и семей: безопасность, размещение в ОАЭ, субобработчики, соглашения об обработке данных, статус SOC 2 и ответственное раскрытие уязвимостей.",
+  "How Academorix protects academy and family data: security, hosting, sub-processors, DPAs, SOC 2 status and responsible disclosure.":
+    "Как Academorix защищает данные академий и семей: безопасность, размещение данных, субобработчики, соглашения об обработке данных, статус SOC 2 и ответственное раскрытие уязвимостей.",
   "Know who sees your data": "Знайте, кто видит ваши данные",
-  "Academies trust us with children's records. This page sets out how we protect them, where they live, who helps us run the service, and what we are working towards. Academorix is a brand of Figentra Technologies LLC.":
-    "Академии доверяют нам записи о детях. Здесь описано, как мы их защищаем, где они хранятся, кто помогает нам вести сервис и к чему мы идём. Academorix — бренд Figentra Technologies LLC.",
+  "Academies trust us with children's records. This page sets out how we protect them, where they live, who helps us run the service, and what we are working towards. Academorix is a brand of Figentra Technologies FZ-LLC.":
+    "Академии доверяют нам записи о детях. Здесь описано, как мы их защищаем, где они хранятся, кто помогает нам вести сервис и к чему мы идём. Academorix — бренд Figentra Technologies FZ-LLC.",
   "Isolated per academy": "Своя изоляция у каждой академии",
-  "A map of where data lives and who touches it: the academy's records are stored in the UAE; families, coaches, medical staff, academy staff and Academorix support read them within their role; Resend, Twilio and PostHog help run the service; Anthropic and Amazon Bedrock process Assistant questions only when it is on":
-    "Карта того, где живут данные и кто к ним прикасается: записи академии хранятся в ОАЭ; семьи, тренеры, медики, сотрудники академии и поддержка Academorix читают их в рамках своей роли; Resend, Twilio и PostHog помогают вести сервис; Anthropic и Amazon Bedrock обрабатывают вопросы Ассистента только когда он включён",
+  "A map of where data lives and who touches it: the academy's records are hosted on Google Cloud in Doha, Qatar; families, coaches, medical staff, academy staff and Academorix support read them within their role; Resend, Twilio and PostHog help run the service; Anthropic and Amazon Bedrock process Assistant questions only when it is on":
+    "Карта того, где живут данные и кто к ним прикасается: записи академии размещены в Google Cloud в Дохе (Катар); семьи, тренеры, медики, сотрудники академии и поддержка Academorix читают их в рамках своей роли; Resend, Twilio и PostHog помогают вести сервис; Anthropic и Amazon Bedrock обрабатывают вопросы Ассистента только когда он включён",
   "Who reads it": "Кто их читает",
   "Who helps run it": "Кто помогает вести сервис",
   "Their own child's records, and who opened them":
@@ -28,12 +28,13 @@ export const STRINGS: Record<string, string> = {
   "Only after the academy allows it, for a set time":
     "Только после разрешения академии и на заданное время",
   "Your academy's data": "Данные вашей академии",
-  "Records, files, photos, video and backups. AWS me-central-1.":
-    "Записи, файлы, фото, видео и резервные копии. AWS me-central-1.",
+  "Records, files, photos, video and backups. Google Cloud, Doha, Qatar (me-central1).":
+    "Записи, файлы, фото, видео и резервные копии. Google Cloud, Доха, Катар (me-central1).",
   Encrypted: "Зашифровано",
   US: "США",
   "United States": "Соединённые Штаты",
   "Email and texts": "Почта и SMS",
+  "Message delivery": "Доставка сообщений",
   Twilio: "Twilio",
   "European Union": "Европейский союз",
   "Product analytics, with consent": "Аналитика продукта, с согласия",
@@ -42,18 +43,15 @@ export const STRINGS: Record<string, string> = {
     "Обрабатывается, но не используется для обучения моделей. Никогда не касается медицинских записей и записей о защите детей.",
   Anthropic: "Anthropic",
   "Amazon Bedrock": "Amazon Bedrock",
-  "Data is backed up automatically in the UAE, with point-in-time recovery, and restores are rehearsed rather than assumed.":
-    "Резервные копии создаются автоматически в ОАЭ, с восстановлением на любой момент; восстановление мы репетируем, а не предполагаем.",
+  "Data is backed up automatically in the same hosting region, with point-in-time recovery, and restores are rehearsed rather than assumed.":
+    "Резервные копии создаются автоматически в том же регионе размещения, с восстановлением на любой момент; восстановление мы репетируем, а не предполагаем.",
   "Accounts support two-step sign-in and passkeys, and academies can require two-step sign-in for every admin.":
     "Аккаунты поддерживают двухэтапный вход и ключи доступа, а академия может сделать двухэтапный вход обязательным для каждого администратора.",
-  "Your data is stored in the UAE": "Ваши данные хранятся в ОАЭ",
-  "Academy records, files, video and backups are stored in the United Arab Emirates, on Amazon Web Services (AWS) in me-central-1. If an academy turns the Assistant on, its questions are processed in the United States or the EU. They are not used to train models. Every academy can see where each kind of its data is kept, in its own settings, checked every day.":
-    "Записи академии, файлы, видео и резервные копии хранятся в Объединённых Арабских Эмиратах, на Amazon Web Services (AWS) в me-central-1. Если академия включает Ассистента, его вопросы обрабатываются в США или ЕС и не используются для обучения моделей. Каждая академия видит в своих настройках, где хранится каждый вид её данных; это проверяется каждый день.",
+  "Academy data, including backups, is hosted on Google Cloud in Doha, Qatar (region me-central1). We intend to move it to Amazon Web Services in the United Arab Emirates (region me-central-1) when that environment is ready, and we give academies at least 14 days' written notice before we move their data to another hosting region. If an academy turns the Assistant on, its questions are processed in the United States or the EU. They are not used to train models.":
+    "Данные академий, включая резервные копии, размещены в Google Cloud в Дохе (Катар), регион me-central1. Мы планируем перенести их в Amazon Web Services в ОАЭ (регион me-central-1), когда эта среда будет готова, и письменно уведомляем академии не менее чем за 14 дней до переноса их данных в другой регион размещения. Если академия включает Ассистента, его вопросы обрабатываются в США или ЕС и не используются для обучения моделей.",
   "Athlete, family and staff records, files, photos and media, video and video analysis, backups, activity logs":
     "Записи спортсменов, семей и сотрудников, файлы, фото и медиа, видео и видеоанализ, резервные копии, журналы активности",
   "No silent moves.": "Никаких тихих переносов.",
-  "A customer's data moves to another region only after we have told them.":
-    "Данные клиента переезжают в другой регион только после того, как мы его предупредили.",
   "Analytics without children.": "Аналитика без данных детей.",
   "One region per academy.": "Один регион на академию.",
   "Each region has its own databases, files and backups. Only a list of web addresses and their region is shared, with no names and no people.":
@@ -61,35 +59,29 @@ export const STRINGS: Record<string, string> = {
   "Yours to take.": "Данные можно забрать.",
   "Export all academy data, or download the data report, at any time.":
     "Выгрузите все данные академии или скачайте отчёт о данных в любой момент.",
-  "Some sub-processors, such as email delivery and analytics, process limited data outside the UAE. They're listed below.":
-    "Некоторые субобработчики, например доставка почты и аналитика, обрабатывают ограниченные данные за пределами ОАЭ. Они перечислены ниже.",
   "Map: where academy data is stored and processed":
     "Карта: где хранятся и обрабатываются данные академии",
   "Processed, not used to train models": "Обрабатывается, но не используется для обучения моделей",
   "The console, the apps and your academy website.": "Консоль, приложения и сайт вашей академии.",
-  "What you enter is stored in the UAE": "То, что вы вводите, хранится в ОАЭ",
-  "Assistant questions leave the UAE only if your academy turns the Assistant on":
-    "Вопросы Ассистента покидают ОАЭ только если ваша академия включила Ассистента",
-  "Switch the Assistant off at any time: all AI processing outside the UAE stops and everything else keeps working":
-    "Выключите Ассистента в любой момент: вся обработка ИИ за пределами ОАЭ прекращается, а всё остальное продолжает работать",
+  "What you enter is hosted on Google Cloud in Doha, Qatar":
+    "То, что вы вводите, размещается в Google Cloud в Дохе (Катар)",
+  "Assistant questions leave the hosting region only if your academy turns the Assistant on":
+    "Вопросы Ассистента покидают регион размещения только если ваша академия включила Ассистента",
+  "Switch the Assistant off at any time: all AI processing outside the hosting region stops and everything else keeps working":
+    "Выключите Ассистента в любой момент: вся обработка ИИ за пределами региона размещения прекращается, а всё остальное продолжает работать",
   "Stored here": "Хранится здесь",
   UAE: "ОАЭ",
-  "Data centre: AWS UAE region {cloudRegion}. Encore deploys into Figentra's own AWS accounts.":
-    "Дата-центр: регион AWS в ОАЭ {cloudRegion}. Encore разворачивается в собственных аккаунтах AWS компании Figentra.",
   "Encrypted in transit and at rest": "Шифрование при передаче и при хранении",
   "Each academy isolated in the app, and again by the database":
     "Каждая академия изолирована в приложении и ещё раз в базе данных",
-  "Backed up automatically in the UAE, with point-in-time recovery":
-    "Автоматические резервные копии в ОАЭ с восстановлением на любой момент",
-  "We tell every academy before its data moves to another region.":
-    "Мы предупреждаем каждую академию, прежде чем её данные переедут в другой регион.",
-  "Stored here: AWS, {cloudRegion}": "Хранится здесь: AWS, {cloudRegion}",
+  "Backed up automatically in the same hosting region, with point-in-time recovery":
+    "Автоматические резервные копии в том же регионе размещения с восстановлением на любой момент",
   "Athlete, family and staff records, files, photos, video and video analysis, backups, activity logs":
     "Записи спортсменов, семей и сотрудников, файлы, фото, видео и видеоанализ, резервные копии, журналы активности",
   "Each academy isolated, and again by the database":
     "Каждая академия изолирована, и ещё раз в базе данных",
-  "Encore deploys into Figentra's own AWS accounts":
-    "Encore разворачивается в собственных аккаунтах AWS компании Figentra",
+  "Encore Cloud deploys the application into our Google Cloud project":
+    "Encore Cloud развёртывает приложение в нашем проекте Google Cloud",
   "AI processing: Anthropic, through its API": "Обработка ИИ: Anthropic, через её API",
   "Only when an academy turns AI on. Off until an owner or admin switches it on":
     "Только когда академия включает ИИ. Выключено, пока владелец или администратор его не включит",
@@ -98,8 +90,8 @@ export const STRINGS: Record<string, string> = {
   "A child's data only with their family's AI consent":
     "Данные ребёнка только с согласия его семьи на ИИ",
   "Not used to train models by the provider": "Поставщик не использует их для обучения моделей",
-  "The answer comes back. Your academy's records stay stored in the UAE. Turning the Assistant off stops all AI processing outside the UAE.":
-    "Ответ возвращается. Записи вашей академии остаются в ОАЭ. Если выключить Ассистента, вся обработка ИИ за пределами ОАЭ прекращается.",
+  "The answer comes back. Your academy's records stay in the hosting region. Turning the Assistant off stops all AI processing outside it.":
+    "Ответ возвращается. Записи вашей академии остаются в регионе размещения. Если выключить Ассистента, вся обработка ИИ за его пределами прекращается.",
   "Only when an academy turns the Assistant on": "Только когда академия включает Ассистента",
   "Contact details removed; never medical or safeguarding records":
     "Контактные данные удаляются; медицинские записи и записи о защите детей не отправляются никогда",
@@ -111,13 +103,6 @@ export const STRINGS: Record<string, string> = {
     "Те же правила, что и в США: контактные данные удаляются, медицинские записи и записи о защите детей не отправляются никогда",
   "AI processing: Amazon Bedrock in Stockholm, for the Z.ai GLM-5 model":
     "Обработка ИИ: Amazon Bedrock в Стокгольме, для модели Z.ai GLM-5",
-  "Resend and Twilio": "Resend и Twilio",
-  "Resend: email delivery. Recipient email address and message":
-    "Resend: доставка почты. Адрес получателя и сообщение",
-  "Twilio: text messages, when an academy turns them on. Recipient phone number and message":
-    "Twilio: SMS, когда академия их включает. Номер телефона получателя и сообщение",
-  "Resend: email delivery": "Resend: доставка почты",
-  "Twilio: text messages, when an academy turns them on": "Twilio: SMS, когда академия их включает",
   "PostHog: product analytics, with consent. Opaque ids and usage events, never children's personal data":
     "PostHog: аналитика продукта, с согласия. Обезличенные идентификаторы и события использования, личных данных детей никогда",
   "PostHog: product analytics with consent, opaque ids only":
@@ -136,7 +121,8 @@ export const STRINGS: Record<string, string> = {
   "Fake data only": "Только вымышленные данные",
   "Sales demos and screenshots": "Демонстрации для продаж и скриншоты",
   "A real academy can never be created there": "Настоящую академию там создать нельзя",
-  "Stored in the UAE: records, files, backups": "Хранится в ОАЭ: записи, файлы, резервные копии",
+  "Hosted in Doha, Qatar: records, files, backups":
+    "Размещены в Дохе (Катар): записи, файлы, резервные копии",
   "AI processing: processed, not used to train models":
     "Обработка ИИ: обрабатывается, но не используется для обучения моделей",
   "Sub-processor location": "Расположение субобработчика",
@@ -145,15 +131,13 @@ export const STRINGS: Record<string, string> = {
   "Pause animation": "Остановить анимацию",
   "Play animation": "Запустить анимацию",
   "Every place on the map, as a list": "Все места на карте списком",
-  "Global network:": "Глобальная сеть:",
-  "Cloudflare, website delivery, no academy data":
-    "Cloudflare, доставка сайта, без данных академий",
+  "Websites:": "Сайты:",
+  "Cloudflare, hosting and delivery of our websites":
+    "Cloudflare, размещение и доставка наших сайтов",
   "Deployment platform:": "Платформа развёртывания:",
-  "Encore Cloud, deploying into Figentra's own AWS accounts":
-    "Encore Cloud, развёртывание в собственных аккаунтах AWS компании Figentra",
-  "Also outside the UAE:": "Также за пределами ОАЭ:",
-  "Stripe, Expo and Google Analytics 4 in the United States; Footbar, Better Stack and Sanity in the European Union; Unifonic in Saudi Arabia":
-    "Stripe, Expo и Google Analytics 4 в США; Footbar, Better Stack и Sanity в Европейском союзе; Unifonic в Саудовской Аравии",
+  "Encore Cloud, deploying the application into our Google Cloud project":
+    "Encore Cloud, развёртывание приложения в нашем проекте Google Cloud",
+  "Also on the list:": "Также в списке:",
   "Off for now:": "Пока отключено:",
   "reading scanned documents (Amazon Textract) and Google Wallet passes":
     "распознавание отсканированных документов (Amazon Textract) и карты Google Wallet",
@@ -185,34 +169,26 @@ export const STRINGS: Record<string, string> = {
     "Запись в журнале аудита об обновлении дела по защите ребёнка: статус, ответственный и читатели скрыты как особо чувствительные данные, есть кнопка «Показать значения».",
   "Special-category values stay hidden until someone gives a reason.":
     "Особо чувствительные значения скрыты, пока кто-то не укажет причину.",
-  "Every provider that touches personal data, grouped by purpose, with the data each one sees and where it is processed. Academy records, files and backups stay in the UAE.":
-    "Каждый поставщик, который имеет дело с персональными данными, сгруппирован по назначению, с указанием данных, которые он видит, и места обработки. Записи академии, файлы и резервные копии остаются в ОАЭ.",
+  "Every provider that touches personal data, grouped by purpose, with the data each one sees and where it is processed. It matches Annex C of our DPA.":
+    "Каждый поставщик, который имеет дело с персональными данными, сгруппирован по назначению, с указанием данных, которые он видит, и места обработки. Список совпадает с приложением C к нашему соглашению об обработке данных.",
   Data: "Данные",
   Location: "Расположение",
   Provider: "Поставщик",
   "Core infrastructure": "Основная инфраструктура",
-  "Hosting, database, files and backups": "Хостинг, база данных, файлы и резервные копии",
-  "UAE · me-central-1": "ОАЭ · me-central-1",
   "Amazon Web Services": "Amazon Web Services",
-  "Deployment and service operations": "Развёртывание и эксплуатация сервисов",
-  "Service logs and traces": "Журналы и трассировки сервисов",
-  "Set out in our DPA": "Указано в нашем DPA",
+  "Tracing metadata, no academy data": "Метаданные трассировки, без данных академий",
+  "Not stated in our DPA": "Не указано в нашем DPA",
   Encore: "Encore",
-  "Website delivery and protection": "Доставка и защита сайта",
-  "Website traffic; forms pass through to the UAE": "Трафик сайта; формы передаются в ОАЭ",
-  "AI features, when an academy turns them on": "Функции ИИ, когда академия их включает",
+  "Website traffic; forms pass through to our hosting region":
+    "Трафик сайта; формы передаются в наш регион размещения",
   "Contact details removed. Not used to train models":
     "Контактные данные удаляются. Не используется для обучения моделей",
-  "EU / US": "ЕС / США",
-  "AI features, second provider": "Функции ИИ, второй поставщик",
   "Same rules. Not used to train models": "Те же правила. Не используется для обучения моделей",
   "Card payments": "Платежи картой",
   "Payer billing details, payout details": "Платёжные данные плательщика, реквизиты для выплат",
   "Email, SMS and push": "Почта, SMS и push-уведомления",
   "Recipient address and message": "Адрес получателя и сообщение",
-  "Text messages, when an academy turns them on": "SMS, когда академия их включает",
   "Recipient phone number and message": "Номер телефона получателя и сообщение",
-  "Text messages in Saudi Arabia, when turned on": "SMS в Саудовской Аравии, когда включены",
   Unifonic: "Unifonic",
   "Device token and notification text": "Токен устройства и текст уведомления",
   Reliability: "Надёжность",
@@ -220,11 +196,7 @@ export const STRINGS: Record<string, string> = {
   "Product and website": "Продукт и сайт",
   "Opaque ids and usage events, no personal data":
     "Обезличенные идентификаторы и события использования, без персональных данных",
-  "Website analytics, with consent": "Аналитика сайта, с согласия",
   Wearables: "Носимые устройства",
-  "Wearable sessions, with a guardian's consent": "Сессии носимых устройств, с согласия опекуна",
-  "We tell customers before adding or replacing a sub-processor.":
-    "Мы предупреждаем клиентов, прежде чем добавить или заменить субобработчика.",
   "Independent certification is next. We are preparing for SOC 2 Type I, starting with an independent review of how our controls are designed. Until then, our security questionnaire and DPA are available on request.":
     "Независимая сертификация — следующий шаг. Мы готовимся к SOC 2 Type I, начиная с независимой проверки того, как устроены наши меры контроля. До тех пор наш опросник по безопасности и DPA доступны по запросу.",
   "An independent auditor reviews how our controls are designed. This page shows the report date once it is issued.":
@@ -275,7 +247,7 @@ export const STRINGS: Record<string, string> = {
   "Opened on the record": "Открытие остаётся в записи",
   "Every read of a child's sensitive records is logged, with a reason.":
     "Каждое чтение чувствительных записей ребёнка записывается с причиной.",
-  "Kept in the UAE": "Хранится в ОАЭ",
+  "Kept in one hosting region": "Хранятся в одном регионе размещения",
   "Records, files, video and backups.": "Записи, файлы, видео и резервные копии.",
   "Where, exactly": "Где именно",
   "One academy never sees another": "Одна академия никогда не видит другую",
@@ -314,10 +286,10 @@ export const STRINGS: Record<string, string> = {
     "Загруженные файлы проверяются, прежде чем кто-либо сможет их открыть",
   "Bank details masked everywhere; a full value leaves only in an audited export":
     "Банковские реквизиты везде скрыты; полное значение уходит только в выгрузке с записью в журнал",
-  "Backups in the console's data settings: automatic backups of databases and files in the UAE, point-in-time recovery on, restore rehearsal scheduled, and encryption in transit and at rest.":
-    "Резервные копии в настройках данных консоли: автоматические копии баз данных и файлов в ОАЭ, восстановление на любой момент включено, репетиция восстановления запланирована, шифрование при передаче и при хранении.",
-  "sit in the same UAE region as the records, with point-in-time recovery.":
-    "находятся в том же регионе ОАЭ, что и записи, с восстановлением на любой момент.",
+  "Backups in the console's data settings: automatic backups of databases and files in the hosting region, point-in-time recovery on, restore rehearsal scheduled, and encryption in transit and at rest.":
+    "Резервные копии в настройках данных консоли: автоматические копии баз данных и файлов в регионе размещения, восстановление на любой момент включено, репетиция восстановления запланирована, шифрование при передаче и при хранении.",
+  "sit in the same hosting region as the records, with point-in-time recovery.":
+    "находятся в том же регионе размещения, что и записи, с восстановлением на любой момент.",
   "Access control and roles": "Контроль доступа и роли",
   "Each person sees what their job needs": "Каждый видит то, что нужно для его работы",
   "Roles say what a person can do, and a team or branch says where. Medical notes and safeguarding cases sit behind their own restricted permissions that no role inherits by default.":
@@ -391,8 +363,8 @@ export const STRINGS: Record<string, string> = {
     "Каждый запрос записан: метод, страница и результат",
   "Special-category pages redacted in the activity view":
     "Страницы с особо чувствительными данными скрыты в просмотре активности",
-  "Our support chat runs on our own servers in the UAE and receives only a user id, role, academy name, plan and language":
-    "Наш чат поддержки работает на наших серверах в ОАЭ и получает только идентификатор пользователя, роль, название академии, тариф и язык",
+  "Our support chat runs on our own servers and receives only a user id, role, academy name, plan and language":
+    "Наш чат поддержки работает на наших серверах и получает только идентификатор пользователя, роль, название академии, тариф и язык",
   "Support access settings: a grant for a support ticket that ends in 2 hours, allowed by Mariam Saleh with a reason, with buttons to withdraw it now or see what was opened, and the support session lines.":
     "Настройки доступа поддержки: доступ для обращения в поддержку, который заканчивается через 2 часа, разрешён Мариам Салех с указанием причины, с кнопками «Отозвать сейчас» и «Посмотреть, что открывалось» и строками сессии поддержки.",
   "The session lines are shown to your owners and admins.":
@@ -456,28 +428,23 @@ export const STRINGS: Record<string, string> = {
   "Send us your security questionnaire": "Пришлите нам свой опросник по безопасности",
   "Data residency: where your children's data lives":
     "Размещение данных: где живут данные ваших детей",
-  "Academy records, files, video and backups are stored in the UAE, on AWS in me-central-1. What leaves the country, why, and how every academy can check it.":
-    "Записи академии, файлы, видео и резервные копии хранятся в ОАЭ, на AWS в me-central-1. Что покидает страну, почему и как каждая академия может это проверить.",
+  "Academy records, files, video and backups are hosted on Google Cloud in Doha, Qatar, with a planned move to AWS in the UAE. What leaves the hosting region, and why.":
+    "Записи академии, файлы, видео и резервные копии размещены в Google Cloud в Дохе (Катар), перенос в AWS в ОАЭ запланирован. Что покидает регион размещения и почему.",
   "For procurement and data protection officers": "Для закупок и ответственных за защиту данных",
-  "Where is your children's data? In the UAE.": "Где данные ваших детей? В ОАЭ.",
-  "Records, files, video and backups are stored in the UAE, on AWS in me-central-1. A few things leave the country for a stated reason, and this page names every one.":
-    "Записи, файлы, видео и резервные копии хранятся в ОАЭ, на AWS в me-central-1. Немногое покидает страну по названной причине, и эта страница называет каждый такой случай.",
+  "Records, files, video and backups are hosted on Google Cloud in Doha, Qatar (region me-central1). We intend to move them to Amazon Web Services in the UAE (region me-central-1), with at least 14 days' written notice. A few things leave the hosting region for a stated reason, and this page names every one.":
+    "Записи, файлы, видео и резервные копии размещены в Google Cloud в Дохе (Катар), регион me-central1. Мы планируем перенести их в Amazon Web Services в ОАЭ (регион me-central-1) с письменным уведомлением не менее чем за 14 дней. Немногое покидает регион размещения по названной причине, и эта страница называет каждый такой случай.",
   "Read the security page": "Читать страницу о безопасности",
-  "A map of where data lives: the United Arab Emirates is live, Saudi Arabia is coming, and the Assistant processes in the United States or the EU only when an academy turns it on":
-    "Карта того, где живут данные: ОАЭ работают, Саудовская Аравия скоро, а Ассистент обрабатывает данные в США или ЕС только когда академия его включает",
-  "AWS me-central-1. Records, files, video and backups.":
-    "AWS me-central-1. Записи, файлы, видео и резервные копии.",
+  "A map of where data lives: Doha, Qatar is live, Saudi Arabia is coming, and the Assistant processes in the United States or the EU only when an academy turns it on":
+    "Карта того, где живут данные: Доха (Катар) работает, Саудовская Аравия скоро, а Ассистент обрабатывает данные в США или ЕС только когда академия его включает",
+  "Google Cloud me-central1. Records, files, video and backups.":
+    "Google Cloud me-central1. Записи, файлы, видео и резервные копии.",
   "Its own cell. Target: December 2026.": "Своя отдельная ячейка. Целевой срок: декабрь 2026.",
   "EU, Stockholm": "ЕС, Стокгольм",
   "The Assistant only, when it is on.": "Только для Ассистента, когда он включён.",
   "The Assistant only, when it is on. Not used to train models.":
     "Только для Ассистента, когда он включён. Не используется для обучения моделей.",
-  "Your region": "Ваш регион",
-  "Chosen at sign-up, by the owner": "Выбирает владелец при регистрации",
   "US and EU": "США и ЕС",
   "The Assistant only, when on": "Только для Ассистента, когда он включён",
-  "We tell an academy before its data moves to another region.":
-    "Мы предупреждаем академию, прежде чем её данные переедут в другой регион.",
   "Product analytics receive opaque ids. Names, photos and medical notes never leave the product.":
     "Аналитика продукта получает обезличенные идентификаторы. Имена, фото и медицинские заметки никогда не покидают продукт.",
   "Yours to take": "Данные можно забрать",
@@ -485,26 +452,24 @@ export const STRINGS: Record<string, string> = {
   "Shown in your own settings, checked daily": "Показано в ваших настройках, проверяется ежедневно",
   "You do not have to take this page's word for it. The console lists each kind of data, where it is stored and where it is processed.":
     "Вам не нужно верить этой странице на слово. Консоль показывает каждый вид данных, где он хранится и где обрабатывается.",
-  "Stored in the UAE: records, files, video, backups and logs":
-    "Хранится в ОАЭ: записи, файлы, видео, резервные копии и журналы",
+  "Hosted in Doha, Qatar: records, files, video, backups and logs":
+    "Размещены в Дохе (Катар): записи, файлы, видео, резервные копии и журналы",
   "One exception, switched off by one toggle":
     "Одно исключение, которое выключается одним переключателем",
-  "Where each kind of data is kept, checked today: athlete, family and staff records, attendance, schedule and money, documents, photos and files, video and video analysis, and backups and activity logs are stored and processed in the UAE; Assistant questions are processed in the United States or European Union as the one exception, with a switch to turn the Assistant off.":
-    "Где хранится каждый вид данных, проверено сегодня: записи спортсменов, семей и сотрудников, посещаемость, расписание и деньги, документы, фото и файлы, видео и видеоанализ, резервные копии и журналы активности хранятся и обрабатываются в ОАЭ; вопросы Ассистента обрабатываются в США или ЕС как единственное исключение, с переключателем, который отключает Ассистента.",
+  "Where each kind of data is kept, checked today: athlete, family and staff records, attendance, schedule and money, documents, photos and files, video and video analysis, and backups and activity logs are stored and processed in the hosting region; Assistant questions are processed in the United States or European Union as the one exception, with a switch to turn the Assistant off.":
+    "Где хранится каждый вид данных, проверено сегодня: записи спортсменов, семей и сотрудников, посещаемость, расписание и деньги, документы, фото и файлы, видео и видеоанализ, резервные копии и журналы активности хранятся и обрабатываются в регионе размещения; вопросы Ассистента обрабатываются в США или ЕС как единственное исключение, с переключателем, который отключает Ассистента.",
   "Every academy sees where each kind of its data is kept, checked every day. Sample data.":
     "Каждая академия видит, где хранится каждый вид её данных; это проверяется каждый день. Демонстрационные данные.",
   "In your settings.": "В ваших настройках.",
-  "Your region: United Arab Emirates, covering all 3 branches, chosen at sign-up by the owner and changed only by migration with us; links to export all academy data, download the data report and see who viewed what.":
-    "Ваш регион: Объединённые Арабские Эмираты, охватывает все 3 филиала, выбран владельцем при регистрации и меняется только переносом вместе с нами; со ссылками, чтобы выгрузить все данные академии, скачать отчёт о данных и увидеть, кто что просматривал.",
+  "Your region, covering all 3 branches, chosen at sign-up by the owner and changed only by migration with us; links to export all academy data, download the data report and see who viewed what.":
+    "Ваш регион, охватывает все 3 филиала, выбран владельцем при регистрации и меняется только переносом вместе с нами; со ссылками, чтобы выгрузить все данные академии, скачать отчёт о данных и увидеть, кто что просматривал.",
   "Regional cells": "Региональные ячейки",
   "One region per academy, a cell of its own": "Один регион на академию, у каждого своя ячейка",
   "Each region has its own databases, files and backups. Between regions we share only a list of web addresses and the region each belongs to, with no names and no people.":
     "У каждого региона свои базы данных, файлы и резервные копии. Между регионами мы делимся только списком веб-адресов и регионом каждого из них, без имён и без людей.",
-  "AWS me-central-1. Records, files, video, backups and the audit log for every academy, with its own databases.":
-    "AWS me-central-1. Записи, файлы, видео, резервные копии и журнал аудита каждой академии, со своими базами данных.",
+  "Google Cloud me-central1. Records, files, video, backups and the audit log for every academy, with its own databases.":
+    "Google Cloud me-central1. Записи, файлы, видео, резервные копии и журнал аудита каждой академии, со своими базами данных.",
   "Where new academies are created": "Где создаются новые академии",
-  "Academies on our earlier environment move by agreement, and each is told first":
-    "Академии из нашей прежней среды переезжают по договорённости, и каждую мы предупреждаем заранее",
   "A cell of its own, so an academy there keeps its records, files and backups in the Kingdom.":
     "Своя отдельная ячейка: академия там хранит записи, файлы и резервные копии внутри Королевства.",
   "Target: December 2026": "Целевой срок: декабрь 2026",
@@ -513,9 +478,9 @@ export const STRINGS: Record<string, string> = {
   "ZATCA e-invoices follow with it": "Электронные счета ZATCA появятся вместе с ним",
   "A cell of its own for academies that need to be kept in the EU.":
     "Своя отдельная ячейка для академий, которым нужно оставаться в Европейском союзе.",
-  "Same design as the UAE cell": "Тот же дизайн, что и у ячейки ОАЭ",
+  "Same design as the Doha cell": "Тот же дизайн, что и у ячейки в Дохе",
   "Academies can ask to be told when it opens": "Академии могут попросить сообщить им об открытии",
-  "What leaves the UAE, and why": "Что покидает ОАЭ и почему",
+  "What leaves the hosting region, and why": "Что покидает регион размещения и почему",
   "A short list, each with a reason": "Короткий список, у каждого пункта своя причина",
   "Everything else stays in the cell. These are the services that need a piece of data to do their job, and what each one receives.":
     "Всё остальное остаётся в ячейке. Это сервисы, которым для работы нужен фрагмент данных, и то, что получает каждый из них.",
@@ -555,8 +520,8 @@ export const STRINGS: Record<string, string> = {
   "Someone asks the Assistant something in the app, in one of nine places.":
     "Кто-то задаёт Ассистенту вопрос в приложении, в одном из девяти мест.",
   "Contact details removed": "Контактные данные удалены",
-  "Email addresses and ID numbers are stripped before anything leaves the UAE.":
-    "Адреса почты и номера документов удаляются, прежде чем что-либо покинет ОАЭ.",
+  "Email addresses and ID numbers are stripped before anything leaves the hosting region.":
+    "Адреса почты и номера документов удаляются, прежде чем что-либо покинет регион размещения.",
   "Processed, not stored": "Обрабатывается, но не хранится",
   "The model reads the facts it needs in the US or EU, and keeps nothing.":
     "Модель читает нужные ей факты в США или ЕС и ничего не сохраняет.",
@@ -574,8 +539,8 @@ export const STRINGS: Record<string, string> = {
     "Спортсмены младше 18 лет никогда не пользуются Ассистентом",
   "Not used to train models, by us or by the provider":
     "Не используется для обучения моделей, ни нами, ни поставщиком",
-  "Switch it off and all processing outside the UAE stops":
-    "Выключите его, и вся обработка за пределами ОАЭ прекратится",
+  "Switch it off and all processing outside the hosting region stops":
+    "Выключите его, и вся обработка за пределами региона размещения прекратится",
   "Your data, your tools": "Ваши данные, ваши инструменты",
   "Take it, check it, or close it": "Заберите, проверьте или закройте",
   "After an academy closes, records are kept only for the periods the law and good practice ask: money records five years, safeguarding seven years, the audit log seven years.":
@@ -599,8 +564,8 @@ export const STRINGS: Record<string, string> = {
   "The region is chosen at sign-up by the owner. Moving later is a migration we do with you, and we tell you before any data moves.":
     "Регион выбирает владелец при регистрации. Переезд позже — это перенос, который мы делаем вместе с вами, и мы предупреждаем вас, прежде чем какие-либо данные переедут.",
   "What if we switch the Assistant off?": "Что, если мы выключим Ассистента?",
-  "Nothing is processed outside the UAE. One switch in your settings turns it off, and it is not used to train models.":
-    "За пределами ОАЭ ничего не обрабатывается. Один переключатель в ваших настройках выключает его, и данные не используются для обучения моделей.",
+  "Nothing is processed outside the hosting region. One switch in your settings turns it off, and it is not used to train models.":
+    "За пределами региона размещения ничего не обрабатывается. Один переключатель в ваших настройках выключает его, и данные не используются для обучения моделей.",
   "Do you sign a data processing agreement?": "Вы подписываете соглашение об обработке данных?",
   "Yes, on request during onboarding. We also answer residency questionnaires, and if your authority has its own rules we show how we meet them.":
     "Да, по запросу при подключении. Мы также отвечаем на опросники о размещении данных, а если у вашего регулятора свои правила, показываем, как мы их соблюдаем.",
@@ -609,21 +574,13 @@ export const STRINGS: Record<string, string> = {
   "Provider and region": "Поставщик и регион",
   "Providers on the Trust page": "Поставщики на странице доверия",
   "Read the Trust page": "Читать страницу доверия",
-  "Stored here: records, files, photos, video, backups and activity logs. Nothing else keeps a copy.":
-    "Хранится здесь: записи, файлы, фото, видео, резервные копии и журналы действий. Больше нигде копий нет.",
   "Stored here: records, files, video, backups and activity logs.":
     "Хранится здесь: записи, файлы, видео, резервные копии и журналы действий.",
-  "Amazon Web Services, {cloudRegion}": "Amazon Web Services, {cloudRegion}",
   "Amazon Web Services, me-central-1": "Amazon Web Services, me-central-1",
-  "Processed only, not kept: the question is answered and the records stay stored in the UAE.":
-    "Только обработка, без хранения: на вопрос дан ответ, а записи остаются в ОАЭ.",
-  "Processed only, not kept: the answer comes back and the records stay in the UAE.":
-    "Только обработка, без хранения: ответ возвращается, а записи остаются в ОАЭ.",
+  "Processed only, not kept: the question is answered and the records stay in the hosting region.":
+    "Только обработка, без хранения: на вопрос дан ответ, а записи остаются в регионе размещения.",
   "Anthropic, through its API, United States": "Anthropic, через её API, США",
   "Amazon Bedrock, Stockholm": "Amazon Bedrock, Стокгольм",
-  "Processed only for this one job: delivering the message. Records stay in the UAE.":
-    "Обработка только для одной задачи: доставки сообщения. Записи остаются в ОАЭ.",
-  "Resend and Twilio, United States": "Resend и Twilio, США",
   "Processed only for this one job: product analytics, with consent and opaque ids.":
     "Обработка только для одной задачи: аналитика продукта, с согласия и по обезличенным идентификаторам.",
   "PostHog, European Union": "PostHog, Европейский союз",
@@ -638,13 +595,91 @@ export const STRINGS: Record<string, string> = {
   "What went wrong, with no personal data attached.": "Что пошло не так, без персональных данных.",
   Sentry: "Sentry",
   "No personal data": "Без персональных данных",
-  "Data centre: AWS UAE region me-central-1.":
-    "Центр обработки данных: регион AWS в ОАЭ me-central-1.",
+  "Data centre: Google Cloud in Doha, Qatar (region me-central1).":
+    "Центр обработки данных: Google Cloud в Дохе (Катар), регион me-central1.",
+  // ACA-2108: hosting on Google Cloud in Doha, Qatar; sub-processors as DPA v1.0 Annex C
+  "Your data is hosted in Doha, Qatar": "Ваши данные размещены в Дохе (Катар)",
+  "A customer's data moves to another region only after at least 14 days' written notice.":
+    "Данные клиента переносятся в другой регион только после письменного уведомления не менее чем за 14 дней.",
+  Qatar: "Катар",
+  "Hosted here": "Размещены здесь",
+  "Hosted here: records, files, photos, video, backups and activity logs. Nothing else keeps a copy.":
+    "Размещены здесь: записи, файлы, фото, видео, резервные копии и журналы активности. Больше нигде копий нет.",
+  "Google Cloud, Doha (me-central1)": "Google Cloud, Доха (me-central1)",
+  "Data centre: Google Cloud in Doha, Qatar (region me-central1). Encore Cloud deploys the application into our Google Cloud project.":
+    "Дата-центр: Google Cloud в Дохе (Катар), регион me-central1. Encore Cloud развёртывает приложение в нашем проекте Google Cloud.",
+  "We give every academy at least 14 days' written notice before its data moves to another region.":
+    "Мы письменно уведомляем каждую академию не менее чем за 14 дней до переноса её данных в другой регион.",
+  "Hosted here: Google Cloud, Doha (me-central1)":
+    "Размещены здесь: Google Cloud, Доха (me-central1)",
+  Planned: "Запланировано",
+  "Nothing is stored here yet. Our planned home for academy data, when that environment is ready.":
+    "Здесь пока ничего не хранится. Это запланированное место для данных академий, когда эта среда будет готова.",
+  "Planned: Amazon Web Services in the UAE (region me-central-1). We move academy data here only after at least 14 days' written notice, and delete the copies in the old region, backups included, within 90 days.":
+    "Запланировано: Amazon Web Services в ОАЭ (регион me-central-1). Мы переносим сюда данные академий только после письменного уведомления не менее чем за 14 дней и удаляем копии в прежнем регионе, включая резервные, в течение 90 дней.",
+  "Planned: Amazon Web Services, me-central-1": "Запланировано: Amazon Web Services, me-central-1",
+  "At least 14 days' written notice before any move":
+    "Письменное уведомление не менее чем за 14 дней до любого переноса",
+  "Copies in the old region, backups included, deleted within 90 days of a move":
+    "Копии в прежнем регионе, включая резервные, удаляются в течение 90 дней после переноса",
+  "Doha, Qatar · me-central1": "Доха, Катар · me-central1",
+  "Google Cloud": "Google Cloud",
+  "Provisions and deploys the application into our Google Cloud project and receives tracing metadata. It stores no academy data":
+    "Подготавливает и разворачивает приложение в нашем проекте Google Cloud и получает метаданные трассировки. Данных академий не хранит",
+  "Our planned hosting in its UAE region. It receives academy data only after we move, with the notice our DPA sets out":
+    "Запланированное размещение в его регионе в ОАЭ. Данные академий он получит только после переноса, с уведомлением, предусмотренным нашим соглашением об обработке данных",
+  "No academy data until the move": "Данных академий нет до переноса",
+  "UAE · me-central-1 (planned)": "ОАЭ · me-central-1 (запланировано)",
+  "Card and other online payments: plan fees, and, for academies that switch on online payments, family payments and payouts (Stripe Connect)":
+    "Оплата картами и другие онлайн-платежи: оплата тарифов, а для академий, включивших онлайн-платежи, платежи семей и выплаты (Stripe Connect)",
+  "Delivery of transactional email": "Доставка транзакционных писем",
+  "Delivery of SMS messages and sign-in verification codes":
+    "Доставка SMS и кодов подтверждения входа",
+  "Delivery of SMS messages": "Доставка SMS",
+  "Delivery of push notifications to the mobile apps":
+    "Доставка push-уведомлений в мобильные приложения",
+  "Hosting and delivery of our websites, protection against attacks, and routing of traffic to the Service, including academies' own web addresses":
+    "Размещение и доставка наших сайтов, защита от атак и маршрутизация трафика к Сервису, включая собственные веб-адреса академий",
+  "Content management for our website": "Управление содержимым нашего сайта",
+  "Product analytics and masked session replay, only with consent":
+    "Продуктовая аналитика и замаскированные записи сеансов, только с согласия",
+  "Website analytics on academorix.com only, only with consent":
+    "Аналитика сайта только на academorix.com, только с согласия",
+  "Optional wearables integration, only when a guardian consents":
+    "Необязательная интеграция с носимыми устройствами, только с согласия опекуна",
+  "Our status page (status.academorix.com)": "Наша страница статуса (status.academorix.com)",
+  "Academorix AI (the Claude API), only when an academy turns it on. Not used to train AI models":
+    "Academorix AI (Claude API), только когда академия его включает. Не используется для обучения моделей ИИ",
+  "Academorix AI, only when an academy turns it on and only if Academorix switches to it from the Claude API":
+    "Academorix AI, только когда академия его включает и только если Academorix перейдёт на него с Claude API",
+  "Before we add or replace a sub-processor, we update this list and give the notice our DPA sets out.":
+    "Прежде чем добавить или заменить субобработчика, мы обновляем этот список и направляем уведомление, предусмотренное нашим соглашением об обработке данных.",
+  "Where is your children's data? In Doha, Qatar, for now.":
+    "Где данные ваших детей? Пока в Дохе (Катар).",
+  "Hosting region": "Регион размещения",
+  "Doha, Qatar": "Доха (Катар)",
+  "Google Cloud today; AWS in the UAE is the planned move":
+    "Сейчас Google Cloud; запланирован перенос в AWS в ОАЭ",
+  "We give an academy at least 14 days' written notice before its data moves to another region.":
+    "Мы письменно уведомляем академию не менее чем за 14 дней до переноса её данных в другой регион.",
+  "Amazon Web Services, me-central-1: our planned home for academy data, when that environment is ready.":
+    "Amazon Web Services, me-central-1: запланированное место для данных академий, когда эта среда будет готова.",
+  // ACA-2108: hosting on Google Cloud in Doha, Qatar; sub-processors as DPA v1.0 Annex C
+  "Data is backed up automatically in the same hosting region.":
+    "Резервные копии создаются автоматически в том же регионе размещения.",
+  "Academy records, files and backups are hosted on Google Cloud in Doha, Qatar (region me-central1). We intend to move them to Amazon Web Services in the UAE (region me-central-1), with at least 14 days' written notice. If an academy turns AI on, AI requests are processed outside the hosting region: by Anthropic's Claude API in the United States, or by Amazon Bedrock in the EU (Sweden) if Academorix switches to it. Enterprise customers can discuss other data locations with us.":
+    "Записи, файлы и резервные копии академии размещены в Google Cloud в Дохе (Катар), регион me-central1. Мы планируем перенести их в Amazon Web Services в ОАЭ (регион me-central-1) с письменным уведомлением не менее чем за 14 дней. Если академия включает ИИ, запросы к ИИ обрабатываются за пределами региона размещения: в Claude API компании Anthropic в США или в Amazon Bedrock в ЕС (Швеция), если Academorix перейдёт на него. Клиенты Enterprise могут обсудить с нами другие места хранения данных.",
+  "Doha, Qatar (me-central1)": "Доха, Катар (me-central1)",
+  "Planned hosting, after at least 14 days' written notice":
+    "Запланированное размещение, после письменного уведомления не менее чем за 14 дней",
+  "UAE (me-central-1), planned": "ОАЭ (me-central-1), запланировано",
+  "Doha, Qatar (Google Cloud)": "Доха, Катар (Google Cloud)",
 };
 
 /** English title → the translated word painted on the lime slab (a substring of the translated title). */
 export const MARKS: Record<string, string> = {
   "Know who sees your data": "ваши данные",
   "One bug must never open another academy's records": "записи другой академии",
-  "Where is your children's data? In the UAE.": "В ОАЭ.",
+  "Your data is hosted in Doha, Qatar": "в Дохе (Катар)",
+  "Where is your children's data? In Doha, Qatar, for now.": "в Дохе (Катар)",
 };

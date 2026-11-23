@@ -468,7 +468,7 @@ export const homeFacts = defineSection(
       },
     ),
     str("built", { description: '"Built with academies in the UAE".' }),
-    str("residency", { description: '"Personal data stored in the UAE".' }),
+    str("residency", { description: '"Personal data hosted in Doha, Qatar".' }),
     str("pilot", { description: '"Piloting with an academy in the UAE".' }),
   ],
   { description: "Home: product facts, then who it is built with and where data is stored." },

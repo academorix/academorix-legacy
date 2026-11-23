@@ -287,7 +287,7 @@ const directory: PageDoc = {
         "Each connection lists what it can read, what it can change, and where it is processed.",
         "The audit log records who connected it and when.",
         "Disconnecting shows what stops and what stays, before you confirm.",
-        "Apps that process data outside the UAE need an owner's yes first, and name their country.",
+        "Apps that process data outside the hosting region need an owner's yes first, and name their country.",
         "Children's details, medical notes, safeguarding cases and messages are never sent to an accounting or advertising connection.",
       ],
       shot: connectorShot,
@@ -530,7 +530,7 @@ function accounting(e: IntegrationEntry): DetailWords {
         body: "Finance staff can ask for it. The request waits for an owner.",
       },
       {
-        title: "An owner allows apps outside the UAE, once",
+        title: "An owner allows apps outside the hosting region, once",
         body: country
           ? `${e.name} processes data in ${country}, so Academorix asks first and names the country.`
           : `Academorix asks first and names the country where ${e.name} processes data.`,
@@ -560,8 +560,8 @@ function accounting(e: IntegrationEntry): DetailWords {
       {
         q: "Where does the data go?",
         a: country
-          ? `Academorix keeps your records in the UAE. ${e.name} processes what it receives in ${country}, which is why an owner allows it first.`
-          : `Academorix keeps your records in the UAE. ${e.name} processes what it receives in its own country, which an owner allows first.`,
+          ? `Academorix keeps your records in its own hosting region. ${e.name} processes what it receives in ${country}, which is why an owner allows it first.`
+          : `Academorix keeps your records in its own hosting region. ${e.name} processes what it receives in its own country, which an owner allows first.`,
       },
       {
         q: "Can it move money?",

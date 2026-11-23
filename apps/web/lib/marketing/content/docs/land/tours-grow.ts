@@ -1471,7 +1471,7 @@ const APPS: PageDoc = {
         },
         {
           title: "Staff ask, an owner decides",
-          body: "Anyone on staff can ask. The request waits in Requests, and only an owner adds a paid app or allows one that processes data outside the UAE.",
+          body: "Anyone on staff can ask. The request waits in Requests, and only an owner adds a paid app or allows one that processes data outside the hosting region.",
         },
         {
           title: "Each app says what it reads and changes",
@@ -1492,7 +1492,7 @@ const APPS: PageDoc = {
         "apps-governance",
         1600,
         1547,
-        "Accounting providers: Xero and QuickBooks process in the United States and need an owner to allow that first; and a staff request for QuickBooks waiting for the owner, with the switch that allows apps outside the UAE",
+        "Accounting providers: Xero and QuickBooks process in the United States and need an owner to allow that first; and a staff request for QuickBooks waiting for the owner, with the switch that allows apps outside the hosting region",
       ),
     },
     {
@@ -1562,7 +1562,7 @@ const APPS: PageDoc = {
           body: "Staff ask, an owner reviews, the audit log records who allowed what.",
         },
         {
-          title: "Apps outside the UAE need an owner's yes",
+          title: "Apps outside the hosting region need an owner's yes",
           body: "Each names its country and what it receives. Off by default.",
         },
         {
@@ -1776,7 +1776,7 @@ const SETUP: PageDoc = {
             { text: "Print the same view on paper" },
             { text: "Read-only if you stop paying, with all data kept" },
             { text: "Academy close, with an erasure certificate" },
-            { text: "Personal data stored in the UAE" },
+            { text: "Personal data hosted in Doha, Qatar" },
             { text: "Delete your account whenever you decide" },
           ],
         },

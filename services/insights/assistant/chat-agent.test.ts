@@ -1,6 +1,6 @@
 import { withTenant } from "@academorix/db";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
-import { AI_NOTICE_VERSION } from "@academorix/domain";
+import { AI_NOTICE_VERSION, UI_ACTION_NAMES } from "@academorix/domain";
 import { ai, assistant, config, people, safety, scheduling } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
@@ -10,6 +10,7 @@ import { claimFamilyInvites, draft } from "../../academy/people/testing";
 import { joinU10, oneOff, opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
 import { fakeAi } from "../../platform/ai/fake-ai";
 import { CACHED_CONTEXT_HEADER } from "../../platform/ai/step-call";
+import { REQUEST_TOOL_CAP } from "./agent/tool-cap";
 import { agentFlag, agentSession, CANT_HELP, setStepOpenerForTests } from "./chat-agent";
 import type { ChatInFrame, ChatOutFrame } from "./chat-dispatch";
 import { AssistantThreadRow } from "./entities";
@@ -866,6 +867,72 @@ describe("client UI tools (ADR 0037, ai.uiTools) and AI guides (plan §15, ai.gu
       title: "Find your invoices",
       steps: [{ kind: "navigate", route: "finance.invoices" }],
     });
+  });
+});
+
+describe("the request tool cap (ACA-2131: the engine refuses more than 12 tools)", () => {
+  const PERSONA_FLAGS = [
+    "ai.personas.coach",
+    "ai.personas.family",
+    "ai.personas.athlete",
+    "ai.personas.owner",
+    "ai.personas.finance",
+  ];
+  const everyAction = [...UI_ACTION_NAMES];
+  const onPage = (question: string, route: string, kind: string | null = null): ChatInFrame => ({
+    ...ask(question),
+    context: { route, kind, uiActions: everyAction, app: "console" },
+  });
+  const toolNames = (i: number) =>
+    ((llm.stepCalls()[i]?.tools ?? []) as { name?: string }[]).map((t) => t.name!);
+
+  beforeAll(async () => {
+    // Everything on: UI tools on a screen that registers every action, guides, Studio, personas.
+    for (const k of ["ai.uiTools", "ai.guides", "ai.studio.agent", ...PERSONA_FLAGS])
+      await tenantFlag(k, true);
+  });
+  afterAll(async () => {
+    for (const k of ["ai.uiTools", "ai.guides", "ai.studio.agent", ...PERSONA_FLAGS])
+      await tenantFlag(k, null);
+  });
+
+  it("an owner with AI on and a screen that registers every action: every step answers, within the cap", async () => {
+    // The staging failure: after "Thought it through" the request carried 20+ tools and the
+    // engine answered "at most 12 tools". A tool call makes a second step: both are checked.
+    llm.scriptSteps([
+      { toolCalls: [{ name: "my_schedule", input: {} }] },
+      { text: "You have sessions today." },
+    ]);
+    const { s, frames, signal } = socket(w.owner);
+    await s.startTurn(onPage("What is on today?", "/finance/invoices"), signal);
+    expect(frames.some((f) => f.t === "error")).toBe(false);
+    expect(frames.some((f) => f.t === "delta" && f.text?.includes("sessions today"))).toBe(true);
+    expect(frames.at(-1)).toMatchObject({ t: "done" });
+    expect(llm.stepCalls().length).toBeGreaterThanOrEqual(2);
+    for (let i = 0; i < llm.stepCalls().length; i++) {
+      const names = toolNames(i);
+      expect(names.length).toBeGreaterThan(0);
+      expect(names.length).toBeLessThanOrEqual(REQUEST_TOOL_CAP);
+      expect(new Set(names).size).toBe(names.length);
+      // The core set stays on every page, and the protocol tools ride along.
+      expect(names).toContain("navigate");
+      expect(names).toContain("show_blocks");
+    }
+    // Only the caller's own tools: an owner is never offered a family tool.
+    expect(toolNames(0)).not.toContain("book_session");
+  });
+
+  it("a guardian (reads, bookings, persona tools, every UI action) is within the cap and answered", async () => {
+    llm.scriptSteps([{ text: "Here is your week." }]);
+    const { s, frames, signal } = socket(family.guardian);
+    await s.startTurn(onPage("What is my week?", "/family/week"), signal);
+    expect(frames.some((f) => f.t === "error")).toBe(false);
+    expect(frames.at(-1)).toMatchObject({ t: "done" });
+    const names = toolNames(0);
+    expect(names.length).toBeLessThanOrEqual(REQUEST_TOOL_CAP);
+    // The page's own tools come first: the family page keeps the family's week.
+    expect(names).toContain("family_week");
+    expect(names).not.toContain("my_boards");
   });
 });
 

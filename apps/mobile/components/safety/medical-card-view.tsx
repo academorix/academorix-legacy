@@ -1,6 +1,6 @@
 import { isolate } from "@academorix/i18n";
 import type { MedicalCard } from "@academorix/domain";
-import { Phone } from "lucide-react-native";
+import { EyeOff, Phone } from "lucide-react-native";
 import { Linking, Pressable, Text, View } from "react-native";
 
 import { Icon } from "@/components/ui/icon";
@@ -8,12 +8,21 @@ import { Pill } from "@/components/ui/pill";
 import { Card, Section } from "@/components/ui/section";
 import { shortDate } from "@/lib/format";
 
+import { Callout } from "./callout";
 import { ALLERGY_SEVERITY } from "./labels";
+import { medicalCardParts } from "./medical-card-parts";
 import { useI18n } from "@/lib/i18n";
 
 /** Read-only medical card: allergies first (with what to do), then conditions, medication, contacts. */
-export function MedicalCardView({ card }: { card: MedicalCard }) {
+export function MedicalCardView({
+  card,
+  heldBack = false,
+}: {
+  card: MedicalCard;
+  heldBack?: boolean;
+}) {
   const { t } = useI18n();
+  const parts = new Set<string>(medicalCardParts(heldBack));
   return (
     <View className="gap-6">
       <Section title={t("mobile.safety.medicalCardView.allergies")}>
@@ -57,38 +66,48 @@ export function MedicalCardView({ card }: { card: MedicalCard }) {
         )}
       </Section>
 
-      <Section title={t("mobile.safety.medicalCardView.conditions")}>
-        {card.conditions.length ? (
-          <Card className="gap-3">
-            {card.conditions.map((c, i) => (
-              <View key={`${c.name}-${i}`} className="gap-0.5">
-                <Text className="font-body-semibold text-base text-foreground">{c.name}</Text>
-                {c.notes ? <Text className="font-body text-sm text-muted">{c.notes}</Text> : null}
-              </View>
-            ))}
-          </Card>
-        ) : (
-          <Text className="px-1 font-body text-muted">
-            {t("mobile.safety.medicalCardView.noneRecorded")}
-          </Text>
-        )}
-      </Section>
+      {parts.has("heldBack") ? (
+        <Callout tone="info" icon={EyeOff} title={t("mobile.safety.medicalCardView.heldBackTitle")}>
+          {t("mobile.safety.medicalCardView.heldBackBody")}
+        </Callout>
+      ) : null}
 
-      <Section title={t("mobile.safety.medicalCardView.medication")}>
-        {card.medications.length ? (
-          <Card className="gap-1.5">
-            {card.medications.map((m, i) => (
-              <Text key={`${m}-${i}`} className="font-body text-base text-foreground">
-                • {m}
-              </Text>
-            ))}
-          </Card>
-        ) : (
-          <Text className="px-1 font-body text-muted">
-            {t("mobile.safety.medicalCardView.noneRecorded")}
-          </Text>
-        )}
-      </Section>
+      {parts.has("conditions") ? (
+        <Section title={t("mobile.safety.medicalCardView.conditions")}>
+          {card.conditions.length ? (
+            <Card className="gap-3">
+              {card.conditions.map((c, i) => (
+                <View key={`${c.name}-${i}`} className="gap-0.5">
+                  <Text className="font-body-semibold text-base text-foreground">{c.name}</Text>
+                  {c.notes ? <Text className="font-body text-sm text-muted">{c.notes}</Text> : null}
+                </View>
+              ))}
+            </Card>
+          ) : (
+            <Text className="px-1 font-body text-muted">
+              {t("mobile.safety.medicalCardView.noneRecorded")}
+            </Text>
+          )}
+        </Section>
+      ) : null}
+
+      {parts.has("medication") ? (
+        <Section title={t("mobile.safety.medicalCardView.medication")}>
+          {card.medications.length ? (
+            <Card className="gap-1.5">
+              {card.medications.map((m, i) => (
+                <Text key={`${m}-${i}`} className="font-body text-base text-foreground">
+                  • {m}
+                </Text>
+              ))}
+            </Card>
+          ) : (
+            <Text className="px-1 font-body text-muted">
+              {t("mobile.safety.medicalCardView.noneRecorded")}
+            </Text>
+          )}
+        </Section>
+      ) : null}
 
       <Section title={t("mobile.safety.medicalCardView.emergencyContacts")}>
         <View className="overflow-hidden rounded-md border border-border bg-surface">
@@ -116,14 +135,16 @@ export function MedicalCardView({ card }: { card: MedicalCard }) {
         </View>
       </Section>
 
-      <View className="flex-row items-center justify-between px-1">
-        <Text className="font-body text-sm text-muted">
-          {t("mobile.safety.medicalCardView.bloodType")}
-        </Text>
-        <Text className="font-body-semibold text-sm text-foreground">
-          {card.bloodType ?? t("mobile.safety.medicalCardView.notRecorded")}
-        </Text>
-      </View>
+      {parts.has("bloodType") ? (
+        <View className="flex-row items-center justify-between px-1">
+          <Text className="font-body text-sm text-muted">
+            {t("mobile.safety.medicalCardView.bloodType")}
+          </Text>
+          <Text className="font-body-semibold text-sm text-foreground">
+            {card.bloodType ?? t("mobile.safety.medicalCardView.notRecorded")}
+          </Text>
+        </View>
+      ) : null}
       <Text className="px-1 font-body text-xs text-muted">
         {t("mobile.safety.medicalCardView.lastUpdated", { date: shortDate(card.updatedAt) })}
       </Text>

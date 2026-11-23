@@ -26,6 +26,7 @@ export const addInjuryEntryFixture: Res<medical.ServiceClient, "addInjuryEntry">
     window: null,
   },
   profile: null,
+  cardScope: "full",
   status: {
     status: "status",
     note: null,
@@ -91,6 +92,7 @@ export const medicalProfileFixture: Res<medical.ServiceClient, "medicalProfile">
     window: null,
   },
   profile: null,
+  cardScope: "full",
   status: {
     status: "status",
     note: null,
@@ -183,6 +185,7 @@ export const recordClearanceFixture: Res<medical.ServiceClient, "recordClearance
     window: null,
   },
   profile: null,
+  cardScope: "full",
   status: {
     status: "status",
     note: null,
@@ -248,6 +251,7 @@ export const recordInjuryFixture: Res<medical.ServiceClient, "recordInjury"> = {
     window: null,
   },
   profile: null,
+  cardScope: "full",
   status: {
     status: "status",
     note: null,
@@ -328,6 +332,7 @@ export const updateMedicalProfileFixture: Res<medical.ServiceClient, "updateMedi
     window: null,
   },
   profile: null,
+  cardScope: "full",
   status: {
     status: "status",
     note: null,

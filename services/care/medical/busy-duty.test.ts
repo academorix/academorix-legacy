@@ -59,7 +59,9 @@ describe("the on-duty medical card in a busy academy", () => {
       { authData: w.headCoach },
     );
     expect(open.access).toMatchObject({ allowed: true, basis: "on_duty", eventId: onDuty });
-    expect(open.card?.conditions[0]?.name).toBe("Asthma");
+    // D6: no Medical sharing decision here, so the emergency information only (the contacts).
+    expect(open.card?.emergencyContacts.length).toBeGreaterThan(0);
+    expect(open.card?.conditions).toEqual([]);
 
     // The same coach for their own session hours away: outside the duty window, no card.
     const shut = await medical.medicalCard(

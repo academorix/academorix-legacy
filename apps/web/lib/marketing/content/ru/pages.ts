@@ -234,8 +234,8 @@ export const STRINGS: Record<string, string> = {
     "Доступность и инциденты приложения и панели управления.",
   "Terms, privacy, data processing and cookies.":
     "Условия, конфиденциальность, обработка данных и файлы cookie.",
-  "Terms, privacy, data processing and cookies from Figentra Technologies FZ-LLC, which operates Academorix. Each document is pending legal review, and the English version prevails.":
-    "Условия, конфиденциальность, обработка данных и файлы cookie от Figentra Technologies FZ-LLC — компании, которая управляет Academorix. Все документы ожидают юридической проверки; приоритет имеет английская версия.",
+  "Terms, privacy, data processing and cookies from Figentra Technologies FZ-LLC, which operates Academorix. The terms, privacy policy and data processing agreement are version 1.0, effective 1 December 2026; a document marked Draft is still awaiting legal review. If a translation differs from the English version, the English version prevails.":
+    "Условия, конфиденциальность, обработка данных и файлы cookie от Figentra Technologies FZ-LLC — компании, которая управляет Academorix. Условия, политика конфиденциальности и соглашение об обработке данных — версия 1.0, действуют с 1 декабря 2026 года; документ с пометкой «Черновик» ещё ожидает юридической проверки. Если перевод расходится с английской версией, приоритет имеет английская версия.",
   "Terms of service": "Условия обслуживания",
   "The agreement between Academorix and the academies that use it.":
     "Соглашение между Academorix и академиями, которые им пользуются.",

@@ -189,3 +189,43 @@ test("the cookie policy and the delete-account page stay drafts", () => {
 test("no other Arabic dictionary entry overrides the approved v1.0 Arabic", () => {
   for (const [k, v] of Object.entries(LEGAL_V1_STRINGS)) assert.equal(AR.strings[k], v, k);
 });
+
+/*
+ * The legal index (`/legal`, ACA-2108 X4): terms, privacy and DPA are v1.0, so neither the hero nor
+ * their cards may call them pending; the cookie policy and the delete-account page stay Draft. Both
+ * index documents are checked (`docs/pages.ts` and the landing's `docs/land/library.ts`), plus the
+ * one the snapshot serves, in English, Arabic and Russian.
+ */
+const { CORE_PAGES } = await import(`${C}/docs/pages.ts`);
+const { LAND_DOCS } = await import(`${C}/docs/land/index.ts`);
+
+const INDEXES = {
+  "docs/pages.ts": CORE_PAGES.find((d) => d._id === "page.legal"),
+  "docs/land/library.ts": LAND_DOCS.find((d) => d._type === "page" && d.slug === "legal"),
+  served: LOCAL_DOCS.page.find((d) => d.slug === "legal"),
+};
+const INDEX_LOCALES = {
+  en: { of: (d) => ({ value: d, missing: [] }), draft: "Draft" },
+  ar: { of: (d) => arabicDoc(d), draft: AR.strings.Draft },
+  ru: { of: (d) => draftDoc(d, RU, "ru"), draft: RU.strings.Draft },
+};
+/** "Each document is pending legal review", as the index said before v1.0, in en / ar / ru. */
+const ALL_PENDING = /each document is pending|كل وثيقة بانتظار|Все документы ожидают/i;
+
+for (const [where, index] of Object.entries(INDEXES))
+  for (const [locale, { of, draft }] of Object.entries(INDEX_LOCALES))
+    test(`the legal index (${where}, ${locale}) shows terms, privacy and DPA as v1.0, not pending`, () => {
+      assert.ok(index, `${where}: no /legal page`);
+      const { value, missing } = of(index);
+      if (locale !== "en") assert.deepEqual(missing, [], `${locale}: untranslated strings`);
+      const hero = value.sections.find((s) => s._type === "hero");
+      assert.doesNotMatch(hero.body, ALL_PENDING);
+      assert.match(hero.body, /1\.0/, "the hero names version 1.0");
+      const items = value.sections.find((s) => s._type === "linkGrid").items;
+      const card = (slug) => items.find((i) => i.href === `/legal/${slug}`);
+      for (const slug of SLUGS) {
+        assert.ok(card(slug), `${slug}: no card`);
+        assert.equal(card(slug).badge, undefined, `${slug}: badge "${card(slug).badge}"`);
+      }
+      for (const slug of ["cookies", "delete-account"]) assert.equal(card(slug).badge, draft, slug);
+    });

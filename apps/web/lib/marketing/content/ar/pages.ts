@@ -225,8 +225,8 @@ export const STRINGS: Record<string, string> = {
   "Uptime and incidents for the app and the console.": "مدة التشغيل والأعطال للتطبيق ولوحة التحكم.",
   "Terms, privacy, data processing and cookies.":
     "الشروط والخصوصية ومعالجة البيانات وملفات تعريف الارتباط.",
-  "Terms, privacy, data processing and cookies from Figentra Technologies FZ-LLC, which operates Academorix. Each document is pending legal review, and the English version prevails.":
-    "الشروط والخصوصية ومعالجة البيانات وملفات تعريف الارتباط من شركة Figentra Technologies FZ-LLC المشغّلة لـ Academorix. كل وثيقة بانتظار المراجعة القانونية، والنص الإنجليزي هو المعتمد.",
+  "Terms, privacy, data processing and cookies from Figentra Technologies FZ-LLC, which operates Academorix. The terms, privacy policy and data processing agreement are version 1.0, effective 1 December 2026; a document marked Draft is still awaiting legal review. If a translation differs from the English version, the English version prevails.":
+    "الشروط والخصوصية ومعالجة البيانات وملفات تعريف الارتباط من شركة Figentra Technologies FZ-LLC المشغّلة لـ Academorix. الشروط وسياسة الخصوصية واتفاقية معالجة البيانات في إصدارها 1.0 الساري اعتباراً من 1 ديسمبر 2026، وأي وثيقة عليها شارة «مسوّدة» لا تزال بانتظار المراجعة القانونية. وإذا اختلفت أي ترجمة عن النص الإنجليزي، يسود النص الإنجليزي.",
   "Terms of service": "شروط الخدمة",
   "The agreement between Academorix and the academies that use it.":
     "الاتفاقية بين Academorix والأكاديميات التي تستخدمه.",

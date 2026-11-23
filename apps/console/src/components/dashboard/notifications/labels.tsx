@@ -1,12 +1,12 @@
 import type { DeliveryStatus, NotificationCategory, NotificationChannel } from "@academorix/domain";
 import { CATEGORY_INFO, CHANNEL_INFO, notificationCategoryOffered } from "@academorix/domain";
 import {
-  ArrowRotateRight,
   CircleCheck,
   CircleExclamation,
   CircleMinus,
   type CircleInfo,
   Clock,
+  Hourglass,
   PaperPlane,
   TriangleExclamation,
 } from "@gravity-ui/icons";
@@ -26,7 +26,7 @@ const STATUS: Record<
   }
 > = {
   queued: { tone: "default", icon: Clock, label: "Queued" }, // i18n-ignore: fallback for t.dynamic
-  sending: { tone: "accent", icon: ArrowRotateRight, label: "Sending" }, // i18n-ignore: fallback for t.dynamic
+  sending: { tone: "accent", icon: Hourglass, label: "Sending" }, // i18n-ignore: fallback for t.dynamic
   sent: { tone: "accent", icon: PaperPlane, label: "Sent" }, // i18n-ignore: fallback for t.dynamic
   delivered: { tone: "success", icon: CircleCheck, label: "Delivered" }, // i18n-ignore: fallback for t.dynamic
   skipped: { tone: "default", icon: CircleMinus, label: "Skipped" }, // i18n-ignore: fallback for t.dynamic

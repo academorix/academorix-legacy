@@ -7,6 +7,7 @@ import {
   TRIAL_VIDEO_RETENTION_MAX_DAYS,
   TRIAL_VIDEO_RETENTION_MIN_DAYS,
   trialKeepTracks,
+  trialVideoConsentPurges,
   trialVideoPurgeAt,
   trialVideoRetentionDays,
   trialVideoStats,
@@ -67,7 +68,9 @@ import type {
  * 4. Retention: the raw video is purged 30 days after upload; a trialist's clips and stats are
  *    deleted when the trial closes without joining plus the academy's retention (default 30
  *    days), 90 days after the session when nobody decided, a year after when they joined
- *    (`trialVideoPurgeAt`); at once on a consent refusal or withdrawal. A session with nothing
+ *    (`trialVideoPurgeAt`); at once on a consent refusal or withdrawal. A consent asked again
+ *    (an older consent text, ACA-2125) blurs and unlinks in every view but deletes nothing: only
+ *    an explicit refusal or withdrawal, or the retention date, deletes. A session with nothing
  *    left is deleted.
  * 5. Only open models on our own GPUs (the local fake before the DPIA is signed); no outside AI
  *    provider sees the footage; no Claude step here.
@@ -853,11 +856,15 @@ export async function assessTrialists(a: Caller, sessionId: string): Promise<Tri
     }
   }
 
-  // Consent may have changed while the clip step ran: anyone without it now loses everything.
+  // Consent may have changed while the clip step ran: a trialist refused or withdrawn since (or
+  // gone) loses everything. A consent only asked again (an older text, ACA-2125) keeps the clips,
+  // hidden until it is answered again: a text change never deletes.
   const fresh = await trialContext(a, { slotId: s.slotId });
-  for (const c of created)
-    if (!fresh.candidates.find((x) => x.id === c.plan.c.id)?.consentValid)
+  for (const c of created) {
+    const cur = fresh.candidates.find((x) => x.id === c.plan.c.id);
+    if (!cur || trialVideoConsentPurges(cur.consentState))
       await purgeTrialist(a.tenantID, c.plan.c.id, "consent");
+  }
 
   await recordAudit(a, a.tenantID, {
     action: "video_trial.assessed",
@@ -1003,9 +1010,10 @@ async function knownTenants(): Promise<string[]> {
 }
 
 /**
- * Daily, per academy: each linked trialist's outcome from people → purged when the consent no
- * longer stands, the trialist is gone, or the retention date passed (else the date is kept
- * current); raw trial video past 30 days purged; a session with no video and nobody linked left
+ * Daily, per academy: each linked trialist's outcome from people → purged when the consent was
+ * refused or withdrawn, the trialist is gone, or the retention date passed (else the date is kept
+ * current). A consent only asked again (an older consent text, ACA-2125) is NOT a purge reason:
+ * the clips stay hidden and are kept until the retention date; raw trial video past 30 days purged; a session with no video and nobody linked left
  * (and older than 30 days) deleted.
  */
 export async function runTrialRetention(
@@ -1031,7 +1039,8 @@ export async function runTrialRetention(
         purged++;
       }
       for (const o of out.outcomes) {
-        if (!o.consentValid) {
+        // Only an explicit refusal or withdrawal deletes; "ask again" falls through to retention.
+        if (trialVideoConsentPurges(o.consentState)) {
           await purgeTrialist(tenantId, o.candidateId, "consent");
           purged++;
           continue;

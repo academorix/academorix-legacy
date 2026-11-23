@@ -1,5 +1,5 @@
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { identity, iam, notifications } from "~encore/clients";
 
 import { makeWorld, type World } from "../../money/commerce/test-world";
@@ -54,7 +54,8 @@ describe("announcement translations", () => {
       { authData: W.owner },
     );
 
-    expect(r.status).toBe("sent");
+    // ACA-2120: it answers at once; the fan-out runs in the background.
+    expect(r.status).toBe("sending");
 
     // Verify the announcement row has the translations stored
     const row = await withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
@@ -68,16 +69,21 @@ describe("announcement translations", () => {
     });
 
     // Recipients without a language preference get the default
-    const inbox = await notifications.notifications(
-      { category: "announcements" },
-      { authData: W.family },
+    let found: Awaited<ReturnType<typeof notifications.notifications>>["items"][number] | undefined;
+    await vi.waitFor(
+      async () => {
+        const inbox = await notifications.notifications(
+          { category: "announcements" },
+          { authData: W.family },
+        );
+        found = inbox.items.find((n) => n.title === "Training cancelled");
+        expect(found).toBeTruthy();
+      },
+      { timeout: 60_000, interval: 250 },
     );
-
-    const found = inbox.items.find((n) => n.title === "Training cancelled");
-    expect(found).toBeTruthy();
     expect(found!.body).toBe("The pitch is waterlogged.");
     expect(found!.data.announcementId).toBe(r.announcementId);
-  });
+  }, 90_000);
 
   it("a half-filled translation is rejected", async () => {
     await expect(

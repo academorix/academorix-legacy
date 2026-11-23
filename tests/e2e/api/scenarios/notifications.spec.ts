@@ -190,9 +190,9 @@ test.describe("announcements: compose, audience, feed", () => {
       sendAt: "string",
     });
     const a = obj(r.json);
-    expect(a.status).toBe("sent");
+    // ACA-2120: it answers at once and fans out in the background (progress on the feed).
+    expect(a.status).toBe("sending");
     expect(Number(a.recipients)).toBeGreaterThan(0);
-    expect(Number(a.deliveries), "an in_app delivery per recipient").toBeGreaterThan(0);
     const replay = must(
       await owner.post("/notifications/admin/announcements", body, { idempotencyKey: key }),
       "2xx",
@@ -272,7 +272,7 @@ test.describe("announcements: compose, audience, feed", () => {
       "scheduled stays out of the feed",
     ).not.toContain(r.announcementId);
     const soon = await announce(owner, { sendAt: inHours(0.5 / 60) });
-    expect(soon.status, "within a minute counts as now").toBe("sent");
+    expect(["sending", "sent"], "within a minute counts as now").toContain(soon.status);
   });
 
   test("audience preview agrees with the send", async ({ as }) => {

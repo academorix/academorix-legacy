@@ -21,7 +21,13 @@ import {
 import "../../../tools/scripts/ts-resolve.mjs";
 
 // site.ts reads the company facts from `@academorix/domain` (source, through ts-resolve).
-const { LEGAL_ENTITY, legalEntityOf } = await import("../lib/marketing/site.ts");
+const { LEGAL_ENTITY, REGISTERED_IN, legalEntityOf } = await import("../lib/marketing/site.ts");
+const { FORBIDDEN } = await import("./company-name-rule.mjs");
+
+/** The former seat, spelled out here only as a planted value the site must drop. */
+const FORMER_SEAT = ["Ras", "Al", "Khaimah"].join(" ");
+/** A registered address, as the facts will hold it once the new licence is issued. */
+const WITH_ADDRESS = { address: { streetAddress: "Unit 1", addressLocality: "Dubai" } };
 
 test("breadcrumb positions are 1-based and ordered", () => {
   const ld = breadcrumbLd([
@@ -135,7 +141,8 @@ test("the site's organization node uses the price-book countries and configured 
   assert.match(site, /from "@academorix\/domain\/company-facts"/);
   assert.match(site, /legalName: COMPANY_FACTS\.legalName/);
   assert.match(site, /addressCountry: COMPANY_FACTS\.countryCode/);
-  assert.equal(/"Figentra|Ras Al Khaimah/.test(site), false);
+  assert.equal(/"Figentra/.test(site), false);
+  assert.doesNotMatch(site, FORBIDDEN);
   assert.match(
     seo,
     /entity\.addressLocality \? \{ addressLocality: entity\.addressLocality \} : \{\}/,
@@ -148,20 +155,69 @@ test("the legal entity comes from the site settings, field by field, with the co
   assert.deepEqual(legalEntityOf(undefined), LEGAL_ENTITY);
   assert.deepEqual(legalEntityOf(null), LEGAL_ENTITY);
   assert.deepEqual(legalEntityOf({ legalName: undefined, addressLocality: "  " }), LEGAL_ENTITY);
+  // A city in Sanity is published only once the facts hold a registered address.
   assert.deepEqual(
-    legalEntityOf({
-      legalName: " Example Holdings LLC ",
-      addressLocality: "Dubai",
-      addressCountry: "AE",
-    }),
+    legalEntityOf(
+      { legalName: " Example Holdings LLC ", addressLocality: "Dubai", addressCountry: "AE" },
+      WITH_ADDRESS,
+    ),
     { legalName: "Example Holdings LLC", addressLocality: "Dubai", addressCountry: "AE" },
   );
+  assert.deepEqual(legalEntityOf({ legalName: "Example Holdings LLC" }, WITH_ADDRESS), {
+    legalName: "Example Holdings LLC",
+    addressLocality: "Dubai",
+    addressCountry: "AE",
+  });
+  assert.deepEqual(legalEntityOf({ legalName: "Example Holdings LLC", addressLocality: "Dubai" }), {
+    legalName: "Example Holdings LLC",
+    addressCountry: "AE",
+  });
   assert.deepEqual(legalEntityOf({ legalName: "Example Holdings LLC" }), {
     ...LEGAL_ENTITY,
     legalName: "Example Holdings LLC",
   });
   // The company is "Figentra Technologies LLC" with no city until the new licence (ACA-2113).
   assert.deepEqual(LEGAL_ENTITY, { legalName: "Figentra Technologies LLC", addressCountry: "AE" });
+});
+
+test("while the company facts hold no address, a Sanity city never reaches the JSON-LD (ACA-2113)", () => {
+  // The live dataset may still carry the former seat in `siteSettings.legalEntity`.
+  const entity = legalEntityOf({
+    legalName: "Figentra Technologies LLC",
+    addressLocality: FORMER_SEAT,
+    addressCountry: "AE",
+  });
+  assert.deepEqual(entity, { legalName: "Figentra Technologies LLC", addressCountry: "AE" });
+  // Built as `seo.ts` `organizationLd` builds it from the entity.
+  const ld = organizationLd({
+    ...ORG,
+    sameAs: [],
+    legalName: entity.legalName,
+    address: {
+      ...(entity.addressLocality ? { addressLocality: entity.addressLocality } : {}),
+      addressCountry: entity.addressCountry,
+    },
+    parent: { name: entity.legalName },
+  });
+  const json = JSON.stringify(ld);
+  assert.equal(json.includes("addressLocality"), false);
+  assert.doesNotMatch(json, FORBIDDEN);
+  assert.doesNotMatch(json, /\bRAK\b/i);
+  assert.deepEqual(ld.address, { "@type": "PostalAddress", addressCountry: "AE" });
+});
+
+test("the company facts hold no address: no Registered in row and no city (ACA-2113)", () => {
+  assert.deepEqual(REGISTERED_IN, []);
+  assert.equal("addressLocality" in LEGAL_ENTITY, false);
+  for (const file of [
+    "../lib/marketing/content/docs/about.ts",
+    "../lib/marketing/content/docs/land/company.ts",
+  ]) {
+    const src = readFileSync(new URL(file, import.meta.url), "utf8");
+    // The address rows come only from the facts (`REGISTERED_IN`), never typed.
+    assert.match(src, /\.\.\.REGISTERED_IN\]/, file);
+    assert.equal(/"Registered in"/.test(src), false, file);
+  }
 });
 
 test("areaServed names only the countries the pricing page names (review C1)", () => {

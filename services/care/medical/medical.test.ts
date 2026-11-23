@@ -1,6 +1,6 @@
 import { fromPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
-import { files, medical } from "~encore/clients";
+import { files, medical, safety } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem } from "../../lib/testing";
@@ -89,11 +89,73 @@ describe("the medical card", () => {
     const eventId = await soonSession(w, 20);
     const open = await medical.medicalCard({ athleteId: adam, eventId }, { authData: w.headCoach });
     expect(open.access).toMatchObject({ allowed: true, basis: "on_duty", eventId });
-    expect(open.card?.conditions[0]?.name).toBe("Asthma");
+    // D6: no Medical sharing decision yet (opt-in), so emergency information only.
+    expect(open.card?.allergies[0]?.name).toBe("Peanuts");
+    expect(open.card?.emergencyContacts[0]?.name).toBe("Sara Parent");
+    expect(open.card?.conditions).toEqual([]);
     const u12Coach = authAs({ tenantID: w.tenantId, grants: [grant("coach", w.u12.path)] });
     expect(await code(medical.medicalCard({ athleteId: adam }, { authData: u12Coach }))).toBe(
       "not_found",
     );
+  });
+
+  it("D6: the on-duty coach sees emergency information always, the rest only with Medical sharing", async () => {
+    const eventId = await soonSession(w, 20);
+    const setSharing = (granted: boolean) =>
+      safety.setConsent(
+        { idempotencyKey: idem(), athleteId: adam, kind: "medical_sharing", granted },
+        { authData: w.guardian },
+      );
+    const emergencyOnly = (v: Awaited<ReturnType<typeof medical.medicalCard>>) => {
+      expect(v.access).toMatchObject({ allowed: true, basis: "on_duty" });
+      expect(v.access.reason).toContain("Medical sharing");
+      expect(v.card?.allergies.map((x) => x.name)).toEqual(["Peanuts"]);
+      expect(v.card?.allergies[0]?.action).toBe("Adrenaline pen in the kit bag");
+      expect(v.card?.emergencyContacts.map((x) => x.name)).toEqual(["Sara Parent"]);
+      expect(v.card?.conditions).toEqual([]);
+      expect(v.card?.medications).toEqual([]);
+      expect(v.card?.bloodType).toBeNull();
+    };
+
+    // Refused: the card and the profile both hold the rest back.
+    await setSharing(false);
+    emergencyOnly(
+      await medical.medicalCard({ athleteId: adam, eventId }, { authData: w.headCoach }),
+    );
+    const refusedProfile = await medical.medicalProfile(
+      { athleteId: adam, eventId },
+      { authData: w.headCoach },
+    );
+    expect(refusedProfile.access.scope).toBe("emergency");
+    expect(refusedProfile.profile?.card.allergies[0]?.name).toBe("Peanuts");
+    expect(refusedProfile.profile?.card.conditions).toEqual([]);
+    expect(refusedProfile.profile?.card.medications).toEqual([]);
+    expect(refusedProfile.profile?.card.bloodType).toBeNull();
+
+    // Granted: the whole card inside the window, on both read paths.
+    await setSharing(true);
+    const granted = await medical.medicalCard(
+      { athleteId: adam, eventId },
+      { authData: w.headCoach },
+    );
+    expect(granted.access.reason).not.toContain("Medical sharing");
+    expect(granted.card).toMatchObject({
+      conditions: [{ name: "Asthma", notes: "Reliever before running" }],
+      medications: ["Salbutamol"],
+      bloodType: "O+",
+    });
+    const grantedProfile = await medical.medicalProfile(
+      { athleteId: adam, eventId },
+      { authData: w.headCoach },
+    );
+    expect(grantedProfile.profile?.card.conditions[0]?.name).toBe("Asthma");
+    expect(grantedProfile.profile?.immunisations).toEqual([]);
+    expect(grantedProfile.profile?.clinicalNotes).toBe("");
+
+    // The guardian always sees all of it, whatever the consent.
+    await setSharing(false);
+    const own = await medical.medicalCard({ athleteId: adam }, { authData: w.guardian });
+    expect(own.card?.conditions[0]?.name).toBe("Asthma");
   });
 });
 

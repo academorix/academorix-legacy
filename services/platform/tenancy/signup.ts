@@ -266,8 +266,9 @@ export async function foundAcademy(
 
   const country = req.country as SignupCountry;
   const name = req.name.trim();
-  // Invite-only: the code is consumed once, atomically, before anything is created; it is given
-  // back if provisioning fails (nothing exists yet, so a retry with the same code works).
+  // Invite-only mode (signupOpen false; it is true in every environment): the code is consumed
+  // once, atomically, before anything is created; it is given back if provisioning fails (nothing
+  // exists yet, so a retry with the same code works).
   const invite = envConfig().signupOpen
     ? null
     : await redeemAcademyInvite(req.inviteCode, a.userID, account.email);

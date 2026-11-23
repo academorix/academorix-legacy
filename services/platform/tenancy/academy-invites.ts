@@ -24,8 +24,9 @@ import {
 } from "./founding-grants";
 
 /*
- * Operator-issued academy invites (invite-only sign-up). While `envConfig().signupOpen` is false
- * an academy is founded only with a valid, unused, unexpired invite code (`foundAcademy`). The
+ * Operator-issued academy invites. Sign-up is open in every environment (owner decision, 23 Nov,
+ * ACA-2170), so an invite is optional; were `envConfig().signupOpen` false, an academy would be
+ * founded only with a valid, unused, unexpired invite code (`foundAcademy`). The
  * Support Service checks the Operator Flag + second factor before calling the internal endpoints
  * below; they are not exposed. Only the code's SHA-256 is stored; the code is returned once.
  */

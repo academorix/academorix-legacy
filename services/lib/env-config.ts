@@ -113,8 +113,10 @@ export interface EnvConfig {
   /** The cross-academy person registry (blocked on the data-residency decision). */
   readonly personRegistryEnabled: boolean;
   /**
-   * Is public sign-up open? false (invite-only) in staging and production: no new account without
-   * an invitation, no academy without an operator-issued invite. Open locally and in tests.
+   * Is public sign-up open? true in every environment (owner decision, 23 Nov, ACA-2170): anyone
+   * can create an account and found an academy on the standard 15-day trial, with the sign-up
+   * rate limits unchanged. false is still honoured by the gate (invite-only), but no environment
+   * sets it; invites keep working either way.
    */
   readonly signupOpen: boolean;
   /**
@@ -731,7 +733,8 @@ export function configFor(
       microsoft: sandbox ? "academorix-local-microsoft" : MICROSOFT_CALENDAR_CLIENT_ID,
     },
     personRegistryEnabled: PERSON_REGISTRY_ENABLED,
-    signupOpen: sandbox,
+    // Open in every environment, by the owner's decision of 23 Nov (ACA-2170).
+    signupOpen: true,
     stripePublishableKey: sandbox
       ? ""
       : STRIPE_PUBLISHABLE_KEY[name === "production" ? "production" : "staging"],

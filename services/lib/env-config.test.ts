@@ -147,6 +147,15 @@ describe("configFor", () => {
   });
 });
 
+describe("sign-up gate (owner decision 23 Nov, ACA-2170)", () => {
+  it("public sign-up is open in every environment, production and staging included", () => {
+    for (const name of ["local", "test", "staging", "production"] as const)
+      expect(configFor(name, API).signupOpen, name).toBe(true);
+    expect(configFor("staging", API, "staging-aws").signupOpen).toBe(true);
+    expect(configFor("production", API, "prod-aws").signupOpen).toBe(true);
+  });
+});
+
 describe("native passkey origins", () => {
   it("iOS reports https://<rp id>; Android the base64url SHA-256 of the signing cert", () => {
     expect(configFor("production", API).passkeyNativeOrigins[0]).toBe("https://academorix.com");

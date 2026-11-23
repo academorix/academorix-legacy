@@ -4,22 +4,12 @@
  * translations.
  */
 export const STRINGS: Record<string, string> = {
-  "Email delivery and product analytics, with consent":
-    "Доставка почты и аналитика продукта, с согласия",
-  "Resend and PostHog": "Resend и PostHog",
-  "Twilio, United States": "Twilio, США",
-  "Processed only for these jobs: delivering email, and product analytics with consent and opaque ids.":
-    "Обработка только для этих задач: доставки почты и аналитики продукта, с согласия и по обезличенным идентификаторам.",
-  "Resend, Ireland. PostHog, European Union": "Resend, Ирландия. PostHog, Европейский союз",
-  "Resend: email delivery, from Ireland. Recipient email address and message":
-    "Resend: доставка почты из Ирландии. Адрес электронной почты получателя и сообщение",
-  "Resend: email delivery, from Ireland": "Resend: доставка почты из Ирландии",
-  Ireland: "Ирландия",
-  "The recipient's address and the message, to deliver it. Academies can connect their own provider.":
-    "Адрес получателя и сообщение, чтобы их доставить. Академии могут подключить своего провайдера.",
-  "European Union (Ireland)": "Европейский союз (Ирландия)",
-  "The recipient's phone number and the message, to deliver it. Academies can connect their own provider.":
-    "Номер телефона получателя и сообщение, чтобы их доставить. Академии могут подключить своего провайдера.",
+  "Resend: email delivery, sent from Ireland. Its account records and logs are stored in the United States. Recipient email address and message":
+    "Resend: доставка почты из Ирландии. Записи его аккаунта и журналы хранятся в США. Адрес электронной почты получателя и сообщение",
+  "Resend: email delivery, sent from Ireland": "Resend: доставка почты из Ирландии",
+  "United States (email sent from Ireland)": "США (почта отправляется из Ирландии)",
+  "The recipient's address or number and the message, to deliver it. Email is sent from Ireland. Academies can connect their own provider.":
+    "Адрес или номер получателя и сообщение, чтобы их доставить. Почта отправляется из Ирландии. Академии могут подключить своего провайдера.",
   "Expo and Google Analytics 4 in the United States; Footbar, Better Stack and Sanity in the European Union; Unifonic in Saudi Arabia":
     "Expo и Google Analytics 4 в США; Footbar, Better Stack и Sanity в Европейском союзе; Unifonic в Саудовской Аравии",
   "Trust centre: security, residency and privacy":

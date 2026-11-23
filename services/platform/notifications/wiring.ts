@@ -212,6 +212,7 @@ async function sendDigestMail(
     idempotencyKey: `report-digest:${m.dedupeKey}`,
     fromName: academy.fromName ?? null,
     sender: "academy",
+    replyTo: academy.replyTo ?? null,
   });
   await withTenant(orm, { tenantID: m.tenantId }, (em) => {
     const tenantUuid = fromPublicId("tenant", m.tenantId);

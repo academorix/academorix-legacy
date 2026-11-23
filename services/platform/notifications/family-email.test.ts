@@ -37,6 +37,8 @@ describe("sendFamilyEmail", () => {
       });
       expect(r.status).toBe("sent");
       fake.assertSentCount(1);
+      // Mail for an academy's family is academy class (sending subdomain), ACA-2163.
+      expect(fake.sent()[0]!.sender).toBe("academy");
     } finally {
       fake.restore();
     }
@@ -67,6 +69,9 @@ describe("sendFamilyEmail", () => {
       const founder = await notifications.sendTransactionalEmail(mail("founder@example.test"));
       expect(founder.status).toBe("sent");
       fake.assertSentCount(1);
+      // The founder / staff door stays account class (root domain): no sender, no academy name.
+      expect(fake.sent()[0]!.sender).toBeUndefined();
+      expect(fake.sent()[0]!.fromName).toBeUndefined();
     } finally {
       fake.restore();
     }

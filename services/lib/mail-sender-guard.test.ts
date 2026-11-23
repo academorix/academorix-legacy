@@ -3,20 +3,47 @@ import { join, relative, sep } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
+import { configFor } from "./env-config";
+
 /*
  * ACA-2163: a sender address lives in ONE place, `services/lib/env-config.ts` (`email.from`), so
  * academy mail can move to the sending subdomain (`mail.academorix.com`) and production's switch is
  * one line. This fails on a hard-coded Academorix sender anywhere else in `services/` or
  * `packages/academorix/emails/`. A recipient (a team inbox, a contact in a footer, a seed login)
  * is not a sender and is not matched: the patterns are the From forms only.
+ *
+ * Scope: `services/`, `packages/academorix/emails/`, `apps/` and `workers/`. The landing's lead
+ * forms (`apps/web/lib/forms/deliver.ts`, `forms@academorix.com`) send as the ACCOUNT class, from
+ * the root, on purpose; they are allowlisted and checked to stay on the root domain.
  */
 
 const REPO = join(__dirname, "..", "..");
-const ROOTS = ["services", join("packages", "academorix", "emails")];
-const SKIP_DIRS = new Set(["node_modules", "generated", "dist", ".turbo", "encore.gen"]);
+const ROOTS = ["services", join("packages", "academorix", "emails"), "apps", "workers"];
+const SKIP_DIRS = new Set([
+  "node_modules",
+  "generated",
+  "dist",
+  "build",
+  "out",
+  "coverage",
+  ".turbo",
+  "encore.gen",
+]);
 const CODE = /\.(ts|tsx|mts|cts|js|mjs)$/;
 
 /** The one config, plus the tests that intentionally name a sender (they assert on the sandbox value). */
+/** Root senders (the ACCOUNT class): the landing's lead-form mail and its demo mock-up. They must stay on the root. */
+const ROOT_SENDERS = [
+  "apps/web/lib/forms/deliver.ts",
+  "apps/web/lib/marketing/content/docs/land/demo.ts",
+].map((p) => p.split("/").join(sep));
+/** Marketing copy that shows the academy sender address. It must say the address production sends from. */
+const SENDER_COPY = [
+  "apps/web/lib/marketing/content/docs/land/addons-pages-brand.ts",
+  "apps/web/lib/marketing/content/ar/land/addons.ts",
+  "apps/web/lib/marketing/content/ru/land/addons.ts",
+].map((p) => p.split("/").join(sep));
+
 const ALLOWLIST = new Set(
   [
     "services/lib/env-config.ts",
@@ -24,7 +51,9 @@ const ALLOWLIST = new Set(
     "services/platform/notifications/providers/ses.test.ts",
     "services/platform/notifications/providers/from.test.ts",
     "services/platform/notifications/web-push.test.ts",
-  ].map((p) => p.split("/").join(sep)),
+  ]
+    .map((p) => p.split("/").join(sep))
+    .concat(ROOT_SENDERS, SENDER_COPY),
 );
 
 const DOMAIN = String.raw`(?:[a-z0-9-]+\.)*academorix\.com`;
@@ -89,6 +118,29 @@ describe("mail sender guard (ACA-2163)", () => {
       hits,
       "a sender address belongs in services/lib/env-config.ts (envConfig().email.from)",
     ).toEqual([]);
+  });
+
+  it("the landing's root senders name only a root address (the account class)", () => {
+    for (const rel of ROOT_SENDERS) {
+      const addrs = readFileSync(join(REPO, rel), "utf8")
+        .split("\n")
+        .filter(isHardCodedSender)
+        .flatMap((l) => l.match(/[\w.+-]+@(?:[a-z0-9-]+\.)*academorix\.com/gi) ?? []);
+      expect(addrs.length, rel).toBeGreaterThan(0);
+      for (const a of addrs) expect(a.endsWith("@academorix.com"), `${rel}: ${a}`).toBe(true);
+    }
+  });
+
+  it("the white-label copy names the address academy mail really leaves from", () => {
+    const production = configFor("production", "https://x.test", "production").email.from.academy;
+    for (const rel of SENDER_COPY) {
+      const addrs =
+        readFileSync(join(REPO, rel), "utf8").match(
+          /notifications@(?:[a-z0-9-]+\.)*academorix\.com/gi,
+        ) ?? [];
+      expect(addrs.length, rel).toBeGreaterThan(0);
+      for (const a of addrs) expect(a, rel).toBe(production);
+    }
   });
 
   it("every allowlisted file exists (a rename must not leave a stale exemption)", () => {

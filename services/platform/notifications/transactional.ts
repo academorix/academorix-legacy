@@ -24,6 +24,11 @@ interface TransactionalEmailRequest {
   idempotencyKey: string;
   /** Reply-To (marketing's website leads: the visitor who filled the form). */
   replyTo?: string;
+  /**
+   * `academy`: mail sent for an academy (a family invite): From the sending subdomain, ACA-2163.
+   * Absent: account mail (sign-in, staff invites, founder), from the root.
+   */
+  sender?: "academy";
 }
 
 interface TransactionalEmailResult {

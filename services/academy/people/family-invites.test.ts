@@ -3,6 +3,7 @@ import { SQLDatabase } from "encore.dev/storage/sqldb";
 import { beforeAll, describe, expect, it } from "vitest";
 import { iam, people } from "~encore/clients";
 
+import { fakeEmail } from "../../platform/notifications/providers/fake-email";
 import { FamilyInviteRow } from "./entities";
 import { devInviteToken } from "./invites";
 import { getOrm } from "./orm";
@@ -207,6 +208,24 @@ describe("family invites", () => {
       code: "not_found",
     });
     expect((await people.previewFamilyInvite({ token: fresh })).inviteId).toBe(inv.inviteId);
+  });
+
+  it("the invite email is academy mail: the academy sender class (ACA-2163)", async () => {
+    const r = await childOf(email());
+    const inv = (await openInvite(r.guardians[0]!.userId))!;
+    const mail = fakeEmail();
+    try {
+      await people.resendFamilyInvite(
+        { id: inv.inviteId, idempotencyKey: idem() },
+        { authData: A.frontDesk },
+      );
+      const sent = mail.sent().filter((m) => m.text.includes("/join/"));
+      expect(sent).toHaveLength(1);
+      // Dropping `sender` would send it from the root domain like a sign-in email.
+      expect(sent[0]!.sender).toBe("academy");
+    } finally {
+      mail.restore();
+    }
   });
 
   it("cross-tenant: B gets not_found for A's invites", async () => {

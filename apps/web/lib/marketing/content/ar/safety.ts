@@ -4,6 +4,8 @@
  * every English string has one. See `./index.ts` for the voice and the rules.
  */
 export const STRINGS: Record<string, string> = {
+  "United States (account data and logs); sent from Ireland (eu-west-1)":
+    "الولايات المتحدة (بيانات الحساب والسجلات)؛ يُرسَل من أيرلندا (eu-west-1)",
   "Guardian safety: the safest place your child trains":
     "سلامة الأطفال: أكثر مكان آمن يتدرّب فيه طفلك",
   "Safe pickup codes, a live session tracker, enforced photo consent, verified coaches, ratio guard and an access log families see. Safety enforced, not a PDF.":

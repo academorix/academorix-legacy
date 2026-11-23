@@ -129,7 +129,7 @@ const TRUST: PageDoc = {
         {
           purpose: "Email delivery",
           data: "Recipient email address, message content",
-          region: "To be confirmed",
+          region: "United States (account data and logs); sent from Ireland (eu-west-1)",
           vendor: "Resend",
         },
         {

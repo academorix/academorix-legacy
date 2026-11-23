@@ -2,6 +2,8 @@
  * Russian: the safety and trust pages. See `./index.ts` for the voice and the rules.
  */
 export const STRINGS: Record<string, string> = {
+  "United States (account data and logs); sent from Ireland (eu-west-1)":
+    "США (данные аккаунта и журналы); отправка из Ирландии (eu-west-1)",
   "Guardian safety: the safest place your child trains":
     "Безопасность для родителей: самое безопасное место для тренировок вашего ребёнка",
   "Safe pickup codes, a live session tracker, enforced photo consent, verified coaches, ratio guard and an access log families see. Safety enforced, not a PDF.":

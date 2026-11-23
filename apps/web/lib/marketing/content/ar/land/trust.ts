@@ -4,22 +4,12 @@
  * translations.
  */
 export const STRINGS: Record<string, string> = {
-  "Email delivery and product analytics, with consent":
-    "إرسال البريد الإلكتروني وتحليلات المنتج، بموافقة",
-  "Resend and PostHog": "Resend وPostHog",
-  "Twilio, United States": "Twilio، الولايات المتحدة",
-  "Processed only for these jobs: delivering email, and product analytics with consent and opaque ids.":
-    "تُعالَج لمهمتين فقط: إيصال البريد الإلكتروني، وتحليلات المنتج بموافقة ومعرّفات مبهمة.",
-  "Resend, Ireland. PostHog, European Union": "Resend، أيرلندا. PostHog، الاتحاد الأوروبي",
-  "Resend: email delivery, from Ireland. Recipient email address and message":
-    "Resend: إرسال البريد الإلكتروني من أيرلندا. عنوان المستلم والرسالة",
-  "Resend: email delivery, from Ireland": "Resend: إرسال البريد الإلكتروني من أيرلندا",
-  Ireland: "أيرلندا",
-  "The recipient's address and the message, to deliver it. Academies can connect their own provider.":
-    "عنوان المستلم والرسالة، لإيصالها. يمكن للأكاديميات ربط مزوّدها الخاص.",
-  "European Union (Ireland)": "الاتحاد الأوروبي (أيرلندا)",
-  "The recipient's phone number and the message, to deliver it. Academies can connect their own provider.":
-    "رقم هاتف المستلم والرسالة، لإيصالها. يمكن للأكاديميات ربط مزوّدها الخاص.",
+  "Resend: email delivery, sent from Ireland. Its account records and logs are stored in the United States. Recipient email address and message":
+    "Resend: إرسال البريد الإلكتروني من أيرلندا. تُخزَّن سجلات حسابه وسجلاته في الولايات المتحدة. عنوان المستلم والرسالة",
+  "Resend: email delivery, sent from Ireland": "Resend: إرسال البريد الإلكتروني من أيرلندا",
+  "United States (email sent from Ireland)": "الولايات المتحدة (يُرسَل البريد من أيرلندا)",
+  "The recipient's address or number and the message, to deliver it. Email is sent from Ireland. Academies can connect their own provider.":
+    "عنوان المستلم أو رقمه والرسالة، لإيصالها. يُرسَل البريد الإلكتروني من أيرلندا. يمكن للأكاديميات ربط مزوّدها الخاص.",
   "Expo and Google Analytics 4 in the United States; Footbar, Better Stack and Sanity in the European Union; Unifonic in Saudi Arabia":
     "Expo وGoogle Analytics 4 في الولايات المتحدة؛ وFootbar وBetter Stack وSanity في الاتحاد الأوروبي؛ وUnifonic في السعودية",
   "Trust centre: security, residency and privacy": "مركز الثقة: الأمان والإقامة والخصوصية",

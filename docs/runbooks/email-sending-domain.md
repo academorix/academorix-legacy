@@ -15,9 +15,19 @@ verified reply-to (spec 057).
   records; no agent changes DNS.
 - **In code:** staging and production both send academy mail from `mail.academorix.com`.
 - **Data residency record:** `packages/academorix/domain/src/data-regions.ts`
-  (`processors.resend.location` = `eu-west-1`), pinned by a test in `data-regions.test.ts`. The
-  trust pages (`apps/web`, data residency and sub-processor tables) name Resend as an Ireland / EU
+  (`processors.resend`: `location` `us`, `sendsFrom` `eu-west-1`), pinned by a test in
+  `data-regions.test.ts`. The region of a Resend domain only chooses where mail is **sent from**.
+  Resend keeps account data, "including email metadata, logs, and API records", in the **United
+  States** whatever the region (resend.com/docs/dashboard/domains/regions). So Resend stays in the
+  United States group on the trust pages, with "sent from Ireland" added; it is not an EU
   sub-processor.
+
+## Replies
+
+`mail.academorix.com` has no inbox (no MX for receiving). Academy mail therefore always carries a
+Reply-To: the academy's verified reply-to address where one exists (spec 057), else
+`notifications@academorix.com` on the root. No DNS change is needed. Code: `replyToFor` in
+`services/platform/notifications/providers/email.ts`.
 
 ## What sends from where
 
@@ -56,9 +66,18 @@ SES sender identity for `mail.academorix.com`.
    | DMARC (optional; the root `_dmarc` record already covers the subdomain by inheritance) | `TXT` | `_dmarc.mail` |
 
 3. **Verify DNS Records** until **Verified**.
-4. The sending key (`ResendApiKey`) must be allowed to send from the new domain (Resend -> **API
-   Keys**: a key restricted to `academorix.com` must be edited or replaced; values are handed over
-   through the usual secret steps, never in chat).
+4. The sending keys must be allowed to send from the new domain: done, both keys are **All domains**
+   (owner, 23 Nov 2026; see "Before production deploys").
+
+## Before production deploys (owner)
+
+1. **Staging test.** In staging, send the branding test email (Settings -> Branding -> Send a test
+   email) to a Gmail address. In Gmail "Show original", check the From line
+   (`<Academy> via Academorix <notifications@mail.academorix.com>`), the Reply-To, and that **SPF,
+   DKIM and DMARC** all say PASS.
+2. **Production key scope: DONE (owner, 23 Nov 2026).** Both Resend keys, `academorix-production`
+   and `academorix-staging`, are set to **All domains** (values unchanged), so both can send from
+   `mail.academorix.com`.
 
 ## Owner follow-ups
 
@@ -66,6 +85,16 @@ SES sender identity for `mail.academorix.com`.
   "Show original" check the From line, the Reply-To, and that SPF, DKIM and DMARC pass.
 - Google Postmaster Tools (see `email-deliverability.md`): add `mail.academorix.com` as a second
   domain and watch its spam rate separately from the root.
-- The trust pages come from the content snapshot in Sanity as well as from the code defaults: the
-  Resend rows (Ireland / EU) must match there too, and the twelve on-demand translation dictionaries
-  take the new strings through the usual i18n delta run (until then they show the English).
+- **The Sanity trust snapshot needs the same edit.** The trust pages come from the content snapshot
+  in Sanity as well as from the code defaults (`apps/web/lib/marketing/content/docs/land/trust.ts`).
+  In Sanity, on the data-residency map (the "United States, sub-processors" place), the sub-processor
+  table row for Resend and the "Email and text messages" row of "What leaves the UAE", add "sent
+  from Ireland" and keep the United States storage. The same strings are in the code defaults.
+- The twelve on-demand translation dictionaries take the new strings through the usual i18n delta
+  run (until then they show the English).
+
+## Tier 2 (later)
+
+This piece is Tier 1: every academy shares the Academorix sending subdomain. Tier 2 is sending from
+the academy's own domain: the "Own email sender" add-on (AED 149, included on Business and
+Enterprise). It is a later piece and nothing here depends on it.

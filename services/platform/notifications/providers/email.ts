@@ -47,31 +47,82 @@ export interface EmailProvider<Credentials> {
   send(input: EmailInput, credentials: Credentials): Promise<SendOutcome>;
 }
 
-/**
- * The From a message carries. The addresses come from `envConfig().email.from` only (never written
- * here). A name gives "Elite Academy via Academorix <addr>" (stripped of address syntax); none
- * gives "Academorix <addr>". The reply-to is separate and unchanged: the academy's verified one.
- */
-export function fromWithName(
-  name: string | null | undefined,
-  sender: "academy" | "account" = "academy",
-  from: EnvConfig["email"]["from"] = envConfig().email.from,
-): string {
-  const clean = (name ?? "")
-    .replace(/[<>"\r\n@]/g, "")
-    .trim()
-    .slice(0, 60);
-  return clean ? `${clean} via Academorix <${from[sender]}>` : `Academorix <${from[sender]}>`;
-}
+type Sender = "academy" | "account";
+type FromAddresses = EnvConfig["email"]["from"];
+
+/** The sender class of a message: explicit, else `academy` when it carries an academy name. */
+export const senderOf = (input: Pick<EmailInput, "fromName" | "sender">): Sender =>
+  input.sender ?? (input.fromName ? "academy" : "account");
 
 /**
- * The From the message carries: the sender class decides the domain, the academy's name the display
- * name. `from` is for tests (a given environment's addresses); the default is the running one's.
+ * The display name, made safe for a header: no `<`, `>` or `@` (a name must never look like an
+ * address), no control characters, at most 60 characters counted as code points (a surrogate pair
+ * is never cut in half), then trimmed. Quotes and backslashes stay: the quoted-string escapes them.
  */
-export const fromFor = (
+export function displayName(name: string | null | undefined): string {
+  const clean = (name ?? "")
+    // eslint-disable-next-line no-control-regex
+    .replace(/[<>@\u0000-\u001f\u007f]/g, "")
+    .trim();
+  return Array.from(clean).slice(0, 60).join("").trim();
+}
+
+/** The name and the bare address of the From a message carries (addresses come from `envConfig().email.from` only). */
+export function fromParts(
   input: Pick<EmailInput, "fromName" | "sender">,
-  from?: EnvConfig["email"]["from"],
-) => fromWithName(input.fromName, input.sender ?? (input.fromName ? "academy" : "account"), from);
+  from: FromAddresses = envConfig().email.from,
+): { name: string; address: string } {
+  const clean = displayName(input.fromName);
+  return {
+    name: clean ? `${clean} via Academorix` : "Academorix",
+    address: from[senderOf(input)],
+  };
+}
+
+/** An RFC 5322 display name: a plain phrase as it is, anything else (comma, quote, `()`, `:`, `;`, non-ASCII) as a quoted-string. */
+export const quotedName = (name: string): string =>
+  /^[A-Za-z0-9!#$%&'*+\-/=?^_`{|}~ ]+$/.test(name) ? name : `"${name.replace(/(["\\])/g, "\\$1")}"`;
+
+/**
+ * The From header Resend gets: `"Smith, Jones FC via Academorix" <address>` (address from the env config,
+ * (quoted when the name needs it). The reply-to is separate: `replyToFor`.
+ */
+export function fromFor(
+  input: Pick<EmailInput, "fromName" | "sender">,
+  from?: FromAddresses,
+): string {
+  const p = fromParts(input, from);
+  return `${quotedName(p.name)} <${p.address}>`;
+}
+
+/** The unquoted `Name <address>` the SES adapter encodes itself (`ses.ts` `formatFrom`). */
+export function fromPlain(
+  input: Pick<EmailInput, "fromName" | "sender">,
+  from?: FromAddresses,
+): string {
+  const p = fromParts(input, from);
+  return `${p.name} <${p.address}>`;
+}
+
+/** `fromWithName(name, sender, from)`: the quoted From for a display name (kept for callers and tests). */
+export const fromWithName = (
+  name: string | null | undefined,
+  sender: Sender = "academy",
+  from?: FromAddresses,
+) => fromFor({ fromName: name, sender }, from);
+
+/**
+ * Reply-To: the one the caller gave (the academy's verified reply-to, spec 057, or a lead's
+ * address), else for academy mail `notifications@<root>`: `mail.academorix.com` has no inbox, so
+ * a family's reply to a notification must not bounce. Account mail has none unless given.
+ */
+export function replyToFor(
+  input: Pick<EmailInput, "fromName" | "sender" | "replyTo">,
+  from: FromAddresses = envConfig().email.from,
+): string | null {
+  if (input.replyTo) return input.replyTo;
+  return senderOf(input) === "academy" ? from.account : null;
+}
 
 /** Tag names and values both: [A-Za-z0-9_-] only (both providers' limit). */
 export const tagSafe = (s: string) => s.replace(/[^A-Za-z0-9_-]/g, "_");

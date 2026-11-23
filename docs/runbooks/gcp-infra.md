@@ -50,6 +50,21 @@ change only when the image source changed. Cloud Run pulls only from the project
 
 ## 3. Bootstrap (owner, once per project, about 15 minutes)
 
+> **Step 0, before any bootstrap.** Confirm the real values Encore created: the project ids
+> (`academorix-staging`, `academorix-prod`) and Encore's Cloud Run service account per environment
+> (`gcloud run services describe <encore service> --project <id> --region <region>
+> --format='value(spec.template.spec.serviceAccountName)'`). If any differs from the defaults in
+> `envs/*.tfvars` and the bootstrap's `--env` table, fix those first (a one-line PR) and stop.
+>
+> **HARD STOP: do not bootstrap production until staging has applied AND the EICAR check (§7)
+> passed.** The first staging apply is the proof for three Google IAM details this design relies
+> on and that are not confirmed from the documentation: whether `run.services.create` is checked
+> against the new service's name; the resource-name format Cloud Run uses in IAM conditions
+> (`resource.name`); and whether `has()` and the ternary are accepted in the Workload Identity
+> attribute mapping. If any of the three fails on staging, fix it on staging (the fix path for each
+> is below) before production is touched.
+
+
 Prerequisites: `gcloud` signed in as an owner of the project. Read the printed commands first:
 
 ```bash

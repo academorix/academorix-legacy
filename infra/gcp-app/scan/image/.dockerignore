@@ -1,0 +1,7 @@
+*
+!Dockerfile
+!clamd.conf
+!freshclam.conf
+!lib.mjs
+!server.mjs
+!entrypoint.sh

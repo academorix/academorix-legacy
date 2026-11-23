@@ -5,6 +5,7 @@
 import { QA } from "country-flag-icons/react/3x2";
 
 import type { FoundingBenefitsSection } from "@/lib/marketing/content";
+import { hostingFlagLabel, showsHostingFlag } from "@/lib/marketing/hosting-flag";
 
 import { Picto, Section } from "../../kit/base";
 import { Shot } from "../../kit/shot";
@@ -21,10 +22,10 @@ export async function FoundingBenefits({ section, site }: SectionProps<FoundingB
             <li key={f.title} className="ld-feat plain">
               <Picto icon={f.icon} size="sm" />
               <h3 className="ld-h3 flex items-center gap-2">
-                {f.hostingFlag ? (
+                {showsHostingFlag(f) ? (
                   <span className="block h-3.5 w-[21px] shrink-0 overflow-hidden rounded-[2px] shadow-[inset_0_0_0_1px_var(--border)]">
                     <QA
-                      aria-label={site.settings.land.hostingFlag}
+                      aria-label={hostingFlagLabel(site.settings.land, site.locale)}
                       className="block size-full"
                       role="img"
                     />

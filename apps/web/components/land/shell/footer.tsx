@@ -1,4 +1,6 @@
 import { QA } from "country-flag-icons/react/3x2";
+
+import { hostingFlagLabel } from "@/lib/marketing/hosting-flag";
 import { ChevronDown } from "@gravity-ui/icons";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -54,7 +56,11 @@ export function DataResidencyLine({
     // states: styled by `.lk-foot-res` in land.css (hover, pressed, focus)
     <Link className="lk-foot-res" href={localePath("/trust/data-residency", locale)}>
       <span className="lk-flag">
-        <QA aria-label={settings.land.hostingFlag} className="block size-full" role="img" />
+        <QA
+          aria-label={hostingFlagLabel(settings.land, locale)}
+          className="block size-full"
+          role="img"
+        />
       </span>
       {settings.land.dataResidency}
     </Link>

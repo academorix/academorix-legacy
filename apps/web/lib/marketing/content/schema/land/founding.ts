@@ -119,6 +119,11 @@ export interface FoundingBenefitsSection extends SectionBase {
     body: string;
     /** Show the hosting country's flag (Qatar) before the title (data residency). */
     hostingFlag?: boolean;
+    /**
+     * The field's name before ACA-2108, still in a dataset imported earlier: read as `hostingFlag`
+     * (`showsHostingFlag`) until the import replaces it.
+     */
+    uae?: boolean;
   }[];
   shot?: ProductShot;
 }

@@ -3,6 +3,13 @@
  * coach sees it only while on duty for a session the athlete is in, and only
  * inside the session window; every read is access-logged. Guardians always
  * see their own child's card; medical staff with a medical grant always may.
+ *
+ * Owner decision D6 (operating rules v1, 23 Nov 2026, ACA-2107): the on-duty
+ * coach ALWAYS sees the emergency information (allergies with what to do, the
+ * emergency contacts, and the emergency plan in the medical profile). The rest
+ * of the card (conditions, medication, blood type) only while the guardian's
+ * "Medical sharing" consent is granted. Consent is opt-in: no decision is not
+ * granted. The server strips the card with `cardForScope` before it leaves.
  */
 import type { Id, Iso } from "../ids";
 import type { Role } from "../people";
@@ -71,6 +78,12 @@ export interface DutySession {
 
 export type MedicalAccessBasis = "guardian" | "medical_staff" | "on_duty" | "none";
 
+/**
+ * How much of the card a decision shows: the whole card, the emergency information only
+ * (allergies and emergency contacts), or nothing.
+ */
+export type MedicalCardScope = "full" | "emergency" | "none";
+
 export interface MedicalAccessDecision {
   allowed: boolean;
   basis: MedicalAccessBasis;
@@ -79,6 +92,36 @@ export interface MedicalAccessDecision {
   /** When the window opens/closes (for the on-duty basis, or the next one when locked). */
   window: { opensAt: Iso; closesAt: Iso } | null;
 }
+
+/** The server-side decision: also how much of the card it shows (D6). */
+export interface MedicalCardDecision extends MedicalAccessDecision {
+  /** D6: an on-duty coach sees the whole card only with the guardian's Medical sharing consent. */
+  cardScope: MedicalCardScope;
+}
+
+/** The card fields a scope may see; the server applies this before a card leaves it. */
+export type MedicalCardFields = Pick<
+  MedicalCard,
+  "allergies" | "conditions" | "medications" | "emergencyContacts" | "bloodType"
+>;
+
+/**
+ * Strip a card to what `scope` may see (D6). "emergency" keeps the allergies (with what to do)
+ * and the emergency contacts, and empties conditions, medication and blood type; "none" answers
+ * null. Never adds anything.
+ */
+export function cardForScope<C extends MedicalCardFields>(
+  card: C,
+  scope: MedicalCardScope,
+): C | null {
+  if (scope === "full") return card;
+  if (scope === "none") return null;
+  return { ...card, conditions: [], medications: [], bloodType: null };
+}
+
+/** The line a coach sees when the rest of the card is held back (D6). */
+export const MEDICAL_SHARING_HELD =
+  "Emergency information only: the rest of the card is shared with coaches only with the guardian's Medical sharing consent";
 
 export function medicalWindow(s: Pick<DutySession, "startsAt" | "endsAt">): {
   opensAt: Iso;
@@ -101,7 +144,13 @@ export function medicalAccess(input: {
   athleteId: string;
   now: Date;
   sessions: readonly DutySession[];
-}): MedicalAccessDecision {
+  /**
+   * The guardian's "Medical sharing" consent for this athlete is granted (D6). Opt-in: leave it
+   * out or false when there is no decision; the on-duty coach then sees the emergency
+   * information only.
+   */
+  medicalSharing?: boolean;
+}): MedicalCardDecision {
   if (input.isGuardian)
     return {
       allowed: true,
@@ -109,6 +158,7 @@ export function medicalAccess(input: {
       reason: "Your child's card",
       eventId: null,
       window: null,
+      cardScope: "full",
     };
   if (input.viewerRoles.includes("medical"))
     return {
@@ -117,6 +167,7 @@ export function medicalAccess(input: {
       reason: "Medical staff",
       eventId: null,
       window: null,
+      cardScope: "full",
     };
   const nowIso = input.now.toISOString();
   const mine = input.sessions
@@ -133,6 +184,7 @@ export function medicalAccess(input: {
       reason: "On duty for this session",
       eventId: open.s.eventId,
       window: open.w,
+      cardScope: input.medicalSharing === true ? "full" : "emergency",
     };
   const next = mine.find(({ w }) => w.opensAt > nowIso);
   return {
@@ -143,5 +195,6 @@ export function medicalAccess(input: {
       : "Only the on-duty coach can open the medical card, during the session",
     eventId: next?.s.eventId ?? null,
     window: next?.w ?? null,
+    cardScope: "none",
   };
 }

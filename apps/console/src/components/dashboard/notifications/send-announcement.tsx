@@ -395,17 +395,29 @@ export function SendAnnouncementRoute() {
         const names: Record<string, string> = {};
         for (const s of options.data?.scopes ?? []) names[s.id] = s.name;
         for (const team of options.data?.teams ?? []) names[team.id] = team.name;
-        notify.success(
-          res.status === "sent"
-            ? t("console.ops.notifications.announce.sent")
-            : t("console.ops.notifications.announce.scheduled"),
-          {
-            description: t("console.ops.notifications.announce.sentSummary", {
+        const audience = describeAudience(audienceOf(v), names);
+        // ACA-2120: the server answers at once and fans out in the background; the
+        // announcements list shows the progress. One idempotency key per create, and the
+        // flow's submit is disabled while in flight, so a double press can't send twice.
+        if (res.status === "sending")
+          notify.success(t("console.ops.notifications.announce.sending"), {
+            description: t("console.ops.notifications.announce.sendingSummary", {
               count: res.recipients,
-              audience: describeAudience(audienceOf(v), names),
+              audience,
             }),
-          },
-        );
+          });
+        else
+          notify.success(
+            res.status === "sent"
+              ? t("console.ops.notifications.announce.sent")
+              : t("console.ops.notifications.announce.scheduled"),
+            {
+              description: t("console.ops.notifications.announce.sentSummary", {
+                count: res.recipients,
+                audience,
+              }),
+            },
+          );
       }}
     />
   );

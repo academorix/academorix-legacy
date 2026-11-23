@@ -104,3 +104,27 @@ export interface BackgroundJobResumeV1 {
 export const backgroundJobResume = new Topic<BackgroundJobResumeV1>("background-job-resume", {
   deliveryGuarantee: "at-least-once",
 });
+
+/**
+ * `announcement-fanout` v1 (ACA-2120) — deliver one slice of an announcement's recipients in the
+ * background. `POST /notifications/admin/announcements` (and the scheduled-announcement cron)
+ * record the announcement with its resolved `recipient_ids`, publish one message per
+ * 50 recipients (`ANNOUNCEMENT_FANOUT_BATCH`) and answer at once; the subscription
+ * (`announcement-fanout.ts`) sends recipients `[from, to)` of that list. Ids and offsets only:
+ * no title, body or recipient id rides the bus. Redelivery-safe: each recipient's inbox row is
+ * keyed `announcement:<id>:<user>` and claimed before any channel is sent.
+ */
+export interface AnnouncementFanoutV1 {
+  version: 1;
+  tenantId: string;
+  announcementId: string;
+  /** Index into the announcement's `recipient_ids`, inclusive. */
+  from: number;
+  /** Index into the announcement's `recipient_ids`, exclusive. */
+  to: number;
+}
+
+/** @internal-job — only notifications subscribes (announcement-fanout.ts). */
+export const announcementFanout = new Topic<AnnouncementFanoutV1>("announcement-fanout", {
+  deliveryGuarantee: "at-least-once",
+});

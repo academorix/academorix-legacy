@@ -402,6 +402,24 @@ for (const e of EDGE_ENVS) {
   });
 }
 
+test("edge logging is off in every wrangler block: no log keeps a full URL (?code=, ?token=)", () => {
+  const blocks: [string, any][] = [
+    ["(top level)", edge],
+    ...Object.entries((edge.env ?? {}) as Record<string, any>),
+  ];
+  assert.ok(blocks.length >= 2, "production and staging");
+  for (const [name, b] of blocks) {
+    // Set in each block: wrangler does not inherit `observability` into an env.
+    assert.equal(b.observability?.enabled, false, `${name}: observability.enabled must be false`);
+    assert.notEqual(b.observability?.logs?.enabled, true, `${name}: no Workers Logs`);
+    assert.notEqual(b.observability?.logs?.invocation_logs, true, `${name}: no invocation logs`);
+    assert.equal(b.logpush, undefined, `${name}: no Logpush`);
+    assert.equal(b.tail_consumers, undefined, `${name}: no tail Worker`);
+  }
+  const src = readFileSync(join(import.meta.dirname, "index.ts"), "utf8");
+  assert.doesNotMatch(src, /console\.(log|info|warn|error|debug)\(/, "the Worker writes no log");
+});
+
 test("the edge app folder is on disk where the tests look", () => {
   assert.ok(readdirSync(appsDir).includes("edge"));
 });

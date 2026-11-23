@@ -18,7 +18,10 @@
   "compatibility_date": "2026-09-28",
   "workers_dev": false,
   "preview_urls": false,
-  "observability": { "enabled": true },
+  // Logging off, in every env block (wrangler does not inherit `observability` into envs): Workers
+  // Logs would keep each request's full URL, and sign-in links carry `?code=` and `?token=`. Nothing
+  // reads edge logs; the post-move check reads the X-Academorix-Edge header (edge.test.ts pins this).
+  "observability": { "enabled": false },
   // Production table. CUSTOM_HOST_LOOKUP "" = an academy's own domain goes to the console, as the
   // console's `*/*` route does today; "sites-resolve" asks API_ORIGIN which ones are websites.
   "vars": {
@@ -36,13 +39,14 @@
     { "binding": "OVERSIGHT", "service": "academorix-oversight-demo" },
     { "binding": "PITCH", "service": "academorix-pitch" },
   ],
-  // wrangler does not inherit `vars` or `services`: staging repeats both.
+  // wrangler does not inherit `vars`, `services` or `observability`: staging repeats them.
   "env": {
     "staging": {
       "name": "academorix-edge-staging",
       "account_id": "8c6048c0174bc3ae148c88792e7db5a9",
       "workers_dev": false,
       "preview_urls": false,
+      "observability": { "enabled": false },
       "vars": {
         "EDGE_ENV": "staging",
         "CUSTOM_HOST_LOOKUP": "",

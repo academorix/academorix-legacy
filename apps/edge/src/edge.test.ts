@@ -405,3 +405,95 @@ for (const e of EDGE_ENVS) {
 test("the edge app folder is on disk where the tests look", () => {
   assert.ok(readdirSync(appsDir).includes("edge"));
 });
+
+// --- ACA-2140: the Ops console only on hosts Cloudflare Access covers ------------------------------
+//
+// One Access application covers ops.academorix.com, staging.ops.academorix.com and
+// ops.academorix.online (docs/runbooks/ops-access.md). The first two are on this zone and go through
+// the edge; ops.academorix.online is on the academorix.online zone (staging-aws), which the edge does
+// not serve, so the operator Worker's own zone route carries it.
+
+/** The Access-covered Ops hosts the edge serves, per environment. Nothing else may reach OPS. */
+const ACCESS_OPS_HOSTS: Readonly<Record<EdgeEnv, readonly string[]>> = {
+  production: ["ops.academorix.com"],
+  staging: ["staging.ops.academorix.com"],
+};
+/** Every host the one Access application covers (the edge's two plus academorix.online's). */
+const ACCESS_APPLICATION_HOSTS = [
+  "ops.academorix.com",
+  "staging.ops.academorix.com",
+  "ops.academorix.online",
+];
+
+for (const e of EDGE_ENVS) {
+  test(`${e}: only the Access-covered Ops host resolves to ops; no family, slug or custom-domain path leads there`, () => {
+    const t = TABLES[e];
+    const exactOps = Object.entries(t.exact)
+      .filter(([, a]) => a === "ops")
+      .map(([h]) => h);
+    assert.deepEqual(exactOps, ACCESS_OPS_HOSTS[e]);
+    for (const f of t.families) assert.notEqual(f.app, "ops", `family *.${f.suffix}`);
+    assert.notEqual(t.slugApp, "ops");
+    assert.notEqual(t.customDomains, "ops");
+    for (const host of ACCESS_OPS_HOSTS[e]) {
+      assert.ok(ACCESS_APPLICATION_HOSTS.includes(host), `${host} is in the Access application`);
+      assert.deepEqual(resolveHost(host, t), { kind: "app", app: "ops", binding: BINDINGS.ops });
+    }
+  });
+
+  test(`${e}: hosts that look like Ops never reach the OPS binding`, async () => {
+    const lookalikes = [
+      "ops-x.academorix.com",
+      "xops.academorix.com",
+      "ops2.academorix.com",
+      "a.ops.academorix.com",
+      "ops.ops.academorix.com",
+      "ops.academorix.com.example.com",
+      "ops.academorix.co",
+      e === "production" ? "staging.ops.academorix.com" : "ops.academorix.com",
+      "ops.academorix.online",
+      "staging.ops.academorix.online",
+      "ops.academorix.app",
+      "academorix-operator.academorix.workers.dev",
+      "academorix-operator-staging.academorix.workers.dev",
+      "academorix-operator-dev.academorix.workers.dev",
+      "0a1b2c3d-academorix-operator.academorix.workers.dev",
+      "ops.localhost",
+      "ops",
+      "203.0.113.7",
+      "[2001:db8::1]",
+    ];
+    for (const host of lookalikes) {
+      const got = resolveHost(host, TABLES[e]);
+      assert.notEqual(
+        (got as { app?: string }).app,
+        "ops",
+        `${e}: ${host} must not resolve to ops`,
+      );
+      const { env, stubs } = stubEnv(e);
+      const res = await handle(new Request(`https://${host}/`), env, never);
+      assert.notEqual(res.headers.get(EDGE_HEADER), "ops", `${e}: ${host}`);
+      assert.deepEqual(stubs[BINDINGS.ops].seen, [], `${e}: ${host} reached OPS`);
+    }
+  });
+}
+
+test("the operator Worker has no workers.dev address and no preview URLs in any environment, and routes only Access-covered hosts", () => {
+  const w = wrangler("operator");
+  const blocks: [string, any][] = [
+    ["(top level)", w],
+    ...Object.entries((w.env ?? {}) as Record<string, any>),
+  ];
+  assert.ok(blocks.length >= 4, "production, staging, staging-aws and dev");
+  for (const [name, b] of blocks) {
+    assert.equal(b.workers_dev, false, `${name}: workers_dev must be false`);
+    assert.equal(b.preview_urls, false, `${name}: preview_urls must be false`);
+    for (const r of b.routes ?? []) {
+      const host = patternHost(typeof r === "string" ? r : r.pattern);
+      assert.ok(
+        ACCESS_APPLICATION_HOSTS.includes(host),
+        `${name}: route ${host} is not covered by the Ops Access application`,
+      );
+    }
+  }
+});

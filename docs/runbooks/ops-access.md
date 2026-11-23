@@ -1,0 +1,243 @@
+# Ops access: Cloudflare Access on every Ops host
+
+ACA-2140 (part 1 of ACA-2139, "Ops staff access"). Owner steps only: an agent never does any step on this
+page. It changes who can open the Ops console, so you do it yourself, in the dashboards named below.
+
+**What this sets up.** One Cloudflare Access application stands in front of the three Ops hosts:
+
+| Host | Environment | How the request reaches the Ops Worker |
+| --- | --- | --- |
+| `ops.academorix.com` | production | Custom Domain of `academorix-operator`, later the edge Worker (`apps/edge`, ACA-2088) |
+| `staging.ops.academorix.com` | staging | the edge Worker (`apps/edge`), binding `OPS` → `academorix-operator-staging` |
+| `ops.academorix.online` | staging-aws (UAE) | zone route of `academorix-operator-staging-aws` on the `academorix.online` zone |
+
+`ops.academorix.online` is on another zone (`academorix.online`), not on `academorix.com`, so the edge Worker
+never serves it; it is retired once the edge owns the Ops routes (ACA-2088). Until then it stays in the same
+Access application.
+
+**What the code already does (ACA-2140).** The Ops Worker has no `workers.dev` address and no preview URLs in
+any environment (`apps/operator/wrangler.jsonc`: `workers_dev: false`, `preview_urls: false`), so the hosts
+above are the only way in. The edge test (`apps/edge/src/edge.test.ts`, "ACA-2140") proves that only
+`ops.academorix.com` (production) and `staging.ops.academorix.com` (staging) reach the Ops binding, and that
+look-alike hosts (`ops-x.`, `a.ops.`, a `workers.dev` host, an IP address) do not. The dev environment has no
+Ops address at all.
+
+**Later parts.** ACA-2141 (part 3) makes the Ops Worker check the Access token (`Cf-Access-Jwt-Assertion`)
+on every request with the two values you save in step 4. Until it lands, Access is the only gate in front of
+the page; the API keeps its own operator checks (roster, second factor).
+
+**Rules for every step.**
+
+- No secret value goes into this repository, a ticket, a chat or a screenshot. The Zoho client secret is
+  typed into Cloudflare only.
+- This page names no person. The addresses on the break-glass list live in the Access policy itself.
+- Do the steps in order. Step 5 (verify) must pass before you tell anyone the Ops console is open.
+
+Time: about 60 minutes · Dashboards: Zoho Accounts, Cloudflare Zero Trust, Infisical · Profile: none
+
+## Step 1. Zoho: create the login client
+
+Zoho is the staff login (OpenID Connect). You create the client in Zoho; Cloudflare uses it.
+
+1. In Cloudflare, find your team domain first: <https://one.dash.cloudflare.com> → account **Academorix** →
+   **Settings** → **Custom Pages** (older dashboards: **Settings** → **General**) → **Team domain**. It looks
+   like `<team>.cloudflareaccess.com`. Note it; you need it below and in step 4.
+2. Open the Zoho API console of the data centre your Zoho organisation lives in (the one you sign in to Zoho
+   Mail with): <https://api-console.zoho.com> for `.com`, or the same address ending `.eu`, `.in`, `.com.au`,
+   `.jp`, `.sa` or `.ca`. Sign in as a Zoho organisation admin.
+3. **Add Client** (or **Get Started** the first time) → **Server-based Applications** → **Create Now**.
+4. Fill in:
+   - **Client Name**: `Cloudflare Access (Academorix Ops)`
+   - **Homepage URL**: `https://<team>.cloudflareaccess.com`
+   - **Authorized Redirect URIs**: `https://<team>.cloudflareaccess.com/cdn-cgi/access/callback`
+5. **Create**. Zoho shows the **Client ID** and **Client Secret** on the **Client Secret** tab. Leave this tab
+   open for step 2; copy each value straight into Cloudflare. Don't paste them anywhere else.
+6. **Settings** tab of the client: if it offers **Multi-DC**, turn it **off** (only your data centre's staff
+   should sign in).
+
+## Step 2. Cloudflare Zero Trust: the two login methods
+
+1. <https://one.dash.cloudflare.com> → account **Academorix** → **Integrations** → **Identity providers**
+   (older dashboards: **Settings** → **Authentication** → **Login methods**) → **Add new** (or **Add an
+   identity provider**) → **OpenID Connect**.
+2. Fill in, using your Zoho accounts domain (`accounts.zoho.com`, or `accounts.zoho.eu` and so on, the same
+   data centre as step 1):
+   - **Name**: `Zoho`
+   - **App ID**: the Zoho **Client ID**
+   - **Client secret**: the Zoho **Client Secret**
+   - **Auth URL**: `https://accounts.zoho.com/oauth/v2/auth`
+   - **Token URL**: `https://accounts.zoho.com/oauth/v2/token`
+   - **Certificate URL**: `https://accounts.zoho.com/oauth/v2/keys`
+   - **Proof Key for Code Exchange (PKCE)**: on
+   - **OIDC Claims**: leave empty; **Scopes**: `openid email profile` (Cloudflare adds `openid email
+     profile` by default; keep exactly these)
+3. **Save** → **Test** next to `Zoho`. Sign in with your own `@figentra.com` Zoho account. The test page
+   must show **Your connection works!** and your email address in the claims. Close the Zoho tab from step 1.
+4. One-time PIN is the fallback: in the same list, if **One-time PIN** is not there, **Add new** →
+   **One-time PIN** → **Save**. It needs no settings.
+5. Leave any other login method as it is, but don't use it for Ops (step 3 picks only these two).
+
+## Step 3. Cloudflare Zero Trust: one Access application for the three hosts
+
+### 3.1 The two policies
+
+1. Zero Trust → **Access** → **Policies** → **Add a policy**.
+2. First policy:
+   - **Policy name**: `Ops staff (Zoho)`
+   - **Action**: **Allow**
+   - **Session duration**: **Same as application session timeout**
+   - **Add include** → **Selector** *Emails ending in* → **Value** `@figentra.com`.
+     Your choice: if Ops staff also sign in with `@academorix.com` addresses in Zoho, add a second value
+     `@academorix.com` in the same rule. If not, leave it out (fewer ways in is safer).
+   - **Add require** → **Selector** *Login Methods* → **Value** `Zoho`.
+   - **Save**.
+3. Second policy, the break-glass one:
+   - **Policy name**: `Ops break-glass (OTP, emergencies only)`
+   - **Action**: **Allow**
+   - **Session duration**: `1 hour`
+   - **Add include** → **Selector** *Emails* → the break-glass addresses, one per value. Keep the list to
+     one or two addresses. Use an address whose mailbox is **not** on Zoho, so it still works when Zoho is
+     down.
+   - **Add require** → **Selector** *Login Methods* → **Value** `One-time PIN`.
+   - **Save**.
+
+Break-glass is for an emergency only: Zoho is down or a Zoho account is locked while Ops must be reached.
+Every use is reported to the team the same day (who, when, why) in a Linear issue on team ACA, and the
+person signs out (step 6.3) when done.
+
+### 3.2 The application
+
+1. Zero Trust → **Access** → **Applications** → **Add an application** → **Self-hosted**.
+2. **Application name**: `Academorix Ops`. **Session Duration**: `8 hours`.
+3. **Add public hostname** three times:
+   - **Subdomain** `ops`, **Domain** `academorix.com`, **Path** empty
+   - **Subdomain** `staging.ops`, **Domain** `academorix.com`, **Path** empty
+   - **Subdomain** `ops`, **Domain** `academorix.online`, **Path** empty
+4. **Access policies** → **Select existing policies** → tick `Ops staff (Zoho)` and
+   `Ops break-glass (OTP, emergencies only)` → **Confirm**. Order: `Ops staff (Zoho)` first. Add no other
+   policy: no **Bypass**, no **Service Auth**, no *Everyone* include.
+5. **Login methods**: turn **Accept all available identity providers** off; tick only `Zoho` and
+   `One-time PIN`. **Instant Auth**: off (so people see both choices).
+6. **Next** to the experience settings: **App Launcher visibility** on is fine. Leave the block page as
+   Cloudflare's default.
+7. **Next** to the advanced settings → **Cookie settings**:
+   - **Same Site Attribute**: `Lax`
+   - **Enable HTTP Only**: on
+   - **Enable Binding Cookie**: on
+   - **Enable automatic cloudflared authentication**: off
+   - **Browser rendering**: off
+   - **CORS**: leave off (the Ops page and its API calls are on the same host).
+8. **Save** (or **Add application**).
+9. **Service tokens**: none. Zero Trust → **Access** → **Service auth** → **Service Tokens** must not list a
+   token for Ops, and the application has no Service Auth policy. Nothing automated signs in to Ops.
+
+If **Domain** does not offer `academorix.online`, that zone is in another Cloudflare account. Then make a
+second application the same way in that account for `ops.academorix.online` only, and save its AUD tag as
+well (step 4, the `_ONLINE` name).
+
+## Step 4. Save the AUD tag and the team domain in Infisical
+
+ACA-2141 needs these two values to check the Access token. They are not passwords, but they are kept with
+the other settings, never in the repository.
+
+1. Zero Trust → **Access** → **Applications** → `Academorix Ops` → **Configure** → **Overview** (or
+   **Basic information**) → **Application Audience (AUD) Tag** → copy.
+2. <https://eu.infisical.com> → project **academorix-legacy** → environment **Production** → folder
+   `/apps/operator` (create the folder if it does not exist: **Add folder** → `apps`, then inside it
+   `operator`, like `/apps/web`) → **Add secret**:
+   - `CF_ACCESS_AUD_OPS` = the AUD tag
+   - `CF_ACCESS_TEAM_DOMAIN` = `<team>.cloudflareaccess.com` (the host only, no `https://`)
+3. Do the same in environment **Staging**, folder `/apps/operator`, with the same two values (one application
+   covers all three hosts, so it is one AUD tag). If step 3.2 needed a second application for
+   `academorix.online`, add `CF_ACCESS_AUD_OPS_ONLINE` with that application's tag in **Staging** only.
+4. Sync: none yet. The Ops Worker reads these from ACA-2141 on, which adds the Ops Worker to
+   `tools/scripts/secrets/sync-to-worker.sh` (today it copies `/apps/web` only) and names the sync command
+   here. Until then the values wait in Infisical.
+
+## Step 5. Verify
+
+Use a private (incognito) browser window for each check, and close it between checks.
+
+1. Open each of `https://ops.academorix.com`, `https://staging.ops.academorix.com` and
+   `https://ops.academorix.online`. Each must show the Cloudflare Access login with two choices, **Zoho** and
+   **One-time PIN**, never the Ops console itself.
+2. On one host choose **Zoho** and sign in with a `@figentra.com` Zoho account. The Ops console's own sign-in
+   page opens. (The Ops console then asks for its own login and second factor, as before.)
+3. In a new private window choose **One-time PIN** and enter an address that is **not** on the break-glass
+   list. Access must refuse it: either no code arrives, or the code ends on **That account does not have
+   access**.
+4. In a new private window choose **Zoho** and sign in with a Zoho account outside `@figentra.com` (or, if
+   you have none, skip this and rely on check 3). Access must refuse it.
+5. In a new private window choose **One-time PIN** with a break-glass address. The code arrives and the Ops
+   sign-in page opens. Sign out afterwards (step 6.3).
+6. From a terminal, the same without a browser (no login, so each must be sent to Access):
+
+   ```bash
+   for h in ops.academorix.com staging.ops.academorix.com ops.academorix.online; do
+     curl -sS -o /dev/null -w "%{http_code} %{redirect_url} $h\n" "https://$h/"
+   done
+   curl -sS -o /dev/null -w '%{http_code} workers.dev\n' https://academorix-operator.academorix.workers.dev/
+   ```
+
+**What you should see**
+
+- Three `302` lines whose redirect goes to `https://<team>.cloudflareaccess.com/cdn-cgi/access/login/...`.
+- The `workers.dev` line is not a `200` (Cloudflare answers an error for a Worker whose `workers.dev`
+  address is off, or the host does not resolve).
+- Checks 1 to 5 as described.
+
+**If it fails**
+
+- A host shows the Ops console without the Access login: Access does not cover it. Check its public hostname
+  in the application (step 3.2, point 3). Fix it before anyone else visits.
+- `Zoho` gives an error after the Zoho login: the redirect URI in Zoho does not match
+  `https://<team>.cloudflareaccess.com/cdn-cgi/access/callback` exactly, or the accounts domain is from
+  another data centre than the client.
+- A `@figentra.com` login is refused: the first policy requires *Login Methods* `Zoho` and the person picked
+  One-time PIN, or the email in Zoho is not the `@figentra.com` one. **Test** the login method (step 2.3) to
+  see the email Zoho sends.
+- The `workers.dev` address answers `200`: the Ops Worker was deployed before ACA-2140 landed. The next deploy
+  turns it off; until then tell the build lane.
+
+## Step 6. Break-glass, offboarding and the quarterly review
+
+### 6.1 Using break-glass
+
+Only when Zoho is down or a Zoho account is locked and Ops is needed now. Sign in with **One-time PIN** with a
+break-glass address. The session lasts 1 hour. Open a Linear issue on team ACA the same day: when, why, what
+was done in Ops, and when the person signed out. No personal data in the issue beyond the role.
+
+### 6.2 Offboarding (someone leaves the Ops team)
+
+Do all three, in this order, the same day:
+
+1. **Zoho**: Zoho Mail admin console → **Users** → the person → **Deactivate** (or remove them). From now on
+   they cannot pass the `Zoho` login method. A session they already have lasts until it expires (at most
+   8 hours).
+2. **Cloudflare Access**: Zero Trust → **My Team** → **Users** → the person → **Revoke session**. This ends
+   their Access session at once instead of at its expiry. If they are on the break-glass list, remove their
+   address from the `Ops break-glass` policy (step 3.1) → **Save**.
+3. **Ops roster**: in the Ops console → **Operators** → the person → **Remove** with a reason (this is
+   `removeOperatorRoster` / `removeOperator` in `services/platform/support`, which takes them off the roster
+   ends the support sessions they had open and takes away their operator rights). The removal stays in
+   **Change history** (the operator trail).
+
+### 6.3 Signing out of Access
+
+`https://<team>.cloudflareaccess.com/cdn-cgi/access/logout`, or the Ops host followed by
+`/cdn-cgi/access/logout`.
+
+### 6.4 Quarterly review (January, April, July, October)
+
+1. Zero Trust → **Access** → **Policies**: read both policies. The include rules are still `@figentra.com`
+   (and `@academorix.com` only if you chose it), the break-glass list is still one or two addresses, both
+   still needed.
+2. Zero Trust → **Logs** → **Access**: filter on the application `Academorix Ops` for the last 90 days. Every
+   One-time PIN sign-in must match a break-glass Linear issue (6.1).
+3. Ops console → **Operators** (the roster, `listOperators`) and **Change history**: everyone listed still works
+   on Ops; everyone who left was removed (6.2) and their Zoho account is off.
+4. Zoho Mail admin console → **Users**: nobody who left the Ops team is still active with a `@figentra.com`
+   address.
+5. Record the review as a Linear issue on team ACA titled `Ops access review <yyyy> Q<n>`: date, who
+   reviewed (role), counts only (operators on the roster, break-glass addresses, One-time PIN sign-ins, people
+   removed) and any fix made. No names or addresses in the issue. Close it when the fixes are done.

@@ -90,7 +90,7 @@ describe("skills challenges consent (DPIA section 16, texts B11)", () => {
       "never by face or voice",
       "anonymous rank",
       "Name on skills leaderboards",
-      "stored only in the UAE",
+      "hosted on Google Cloud in Doha, Qatar",
       "deleted within 30 days",
     ])
       expect(d).toContain(item);
@@ -98,12 +98,12 @@ describe("skills challenges consent (DPIA section 16, texts B11)", () => {
 });
 
 describe("the video analysis consent text (B1, 2026-11-12) and its version", () => {
-  it("says where video is stored and where it may be processed, not 'stays in the UAE'", () => {
+  it("says where video is hosted and where it may be processed, never the UAE (ACA-2125)", () => {
     const d = CONSENT_CENTER_LABELS.video_analysis.description;
-    expect(d).toContain("Video is stored only in the UAE");
+    expect(d).toContain("Video is hosted on Google Cloud in Doha, Qatar");
     expect(d).toContain("if it is processed in Ireland (EU), nothing is kept there");
     expect(d).toContain("Raw video is deleted after 30 days");
-    expect(d).not.toContain("stays in the UAE");
+    expect(d).not.toContain("in the UAE");
   });
 
   it("video analysis and skills challenges decisions record their wording version", () => {

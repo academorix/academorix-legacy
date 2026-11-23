@@ -29,8 +29,12 @@ export const TRIAL_VIDEO_RETENTION_MAX_DAYS = 90;
 export const TRIAL_VIDEO_UNDECIDED_CLOSE_DAYS = 90;
 /** A trialist who joined: their trial clips and stats are kept this long after the session. */
 export const TRIAL_VIDEO_JOINED_KEEP_DAYS = 365;
-/** The consent wording version; a consent recorded against another text is not valid. */
-export const TRIAL_VIDEO_CONSENT_TEXT_VERSION = "trial-video-v1";
+/**
+ * The consent wording version; a consent recorded against another text is not valid.
+ * trial-video-v2 (ACA-2125): "Video is hosted on Google Cloud in Doha, Qatar" replaced "Video stays
+ * in the UAE"; a v1 consent must be asked again.
+ */
+export const TRIAL_VIDEO_CONSENT_TEXT_VERSION = "trial-video-v2";
 
 const DAY = 86_400_000;
 

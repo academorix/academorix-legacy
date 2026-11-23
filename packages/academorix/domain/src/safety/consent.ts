@@ -65,16 +65,16 @@ export const CONSENT_CENTER_LABELS: Record<
   ai: {
     label: "Academorix AI",
     description:
-      "Your child's first name, age, teams, squad role and shirt number, attendance and register status, assessment results, and your session balances and invoice lines may be sent to Academorix AI, outside the UAE: Anthropic's Claude API in the United States, or Amazon Bedrock in the EU (Sweden) if Academorix switches to it. The data itself stays stored in the UAE. It drafts briefs and suggestions for coaches, and answers you read directly in the app. Never medical, safeguarding or message records, and never used to train AI.",
+      "Your child's first name, age, teams, squad role and shirt number, attendance and register status, assessment results, and your session balances and invoice lines may be sent to Academorix AI, outside Qatar: Anthropic's Claude API in the United States, or Amazon Bedrock in the EU (Sweden) if Academorix switches to it. The data itself is hosted on Google Cloud in Doha, Qatar. It drafts briefs and suggestions for coaches, and answers you read directly in the app. Never medical, safeguarding or message records, and never used to train AI.",
   },
   // Phase 5a (ADR 0041, docs/policies/ai-consent-texts.md part B1): opt-in, apart from photo,
   // video and AI; a guardian decides it per child, an adult athlete for themselves. No decision
-  // = no (videoAnalysisGranted). Wording VIDEO_ANALYSIS_CONSENT_TEXT_VERSION: stored only in the
-  // UAE, processing may run in Ireland where nothing is kept (B1 as updated 2026-11-12).
+  // = no (videoAnalysisGranted). Wording VIDEO_ANALYSIS_CONSENT_TEXT_VERSION: hosted on Google
+  // Cloud in Doha, Qatar, processing may run in Ireland where nothing is kept (ACA-2125).
   video_analysis: {
     label: "Video analysis",
     description:
-      "Cameras at the field may record your child's training and matches so the academy can measure movement, such as distance, speed and sprints, and make short clips for your child's coaches and you. Players are found by shirt number and confirmed by a coach, never by face. Video is stored only in the UAE; if it is processed in Ireland (EU), nothing is kept there. Raw video is deleted after 30 days.",
+      "Cameras at the field may record your child's training and matches so the academy can measure movement, such as distance, speed and sprints, and make short clips for your child's coaches and you. Players are found by shirt number and confirmed by a coach, never by face. Video is hosted on Google Cloud in Doha, Qatar; if it is processed in Ireland (EU), nothing is kept there. Raw video is deleted after 30 days.",
   },
   // Skills challenges (AI scope wave 2; docs/policies/dpia-video-analysis.md section 16): opt-in,
   // a guardian decides it per child, an adult athlete for themselves. Without it other families
@@ -91,7 +91,7 @@ export const CONSENT_CENTER_LABELS: Record<
   skills_challenges: {
     label: "Skills challenges",
     description:
-      "You may film your child doing a skills challenge their coach sets, such as keep-ups, on your own phone, up to 60 seconds each. The clip may show your home in the background. Its sound is removed before it is measured and is never listened to. Only a count or time is measured, from your child's movement and the ball, never by face or voice. Your child's coaches see every result. Teammates' families see your child's score only as an anonymous rank on the team leaderboard, with a first name only if you also allow \"Name on skills leaderboards\". Clips are stored only in the UAE; if they are processed in Ireland (EU), nothing is kept there. Clips are deleted within 30 days.",
+      "You may film your child doing a skills challenge their coach sets, such as keep-ups, on your own phone, up to 60 seconds each. The clip may show your home in the background. Its sound is removed before it is measured and is never listened to. Only a count or time is measured, from your child's movement and the ball, never by face or voice. Your child's coaches see every result. Teammates' families see your child's score only as an anonymous rank on the team leaderboard, with a first name only if you also allow \"Name on skills leaderboards\". Clips are hosted on Google Cloud in Doha, Qatar; if they are processed in Ireland (EU), nothing is kept there. Clips are deleted within 30 days.",
   },
 };
 
@@ -117,10 +117,11 @@ export function videoAnalysisGranted(
  * `mobile.safety.consentKind.ai.description` / `.descriptionSelf`). Every new "ai" decision records
  * it, so a yes can be matched to the words the person read. Bump it whenever either text changes.
  * 2026-11-13.1 (docs/policies/ai-consent-texts.md A9): stored in the UAE, processed outside it by
- * the Claude API (United States) or Amazon Bedrock (EU, Sweden). Decisions made before versions
- * were recorded carry none.
+ * the Claude API (United States) or Amazon Bedrock (EU, Sweden). 2026-11-23.1 (ACA-2125, DPA v1.0
+ * section 8): "stays stored in the UAE" became "is hosted on Google Cloud in Doha, Qatar", and
+ * "outside the UAE" became "outside Qatar". Decisions made before versions were recorded carry none.
  */
-export const AI_CONSENT_TEXT_VERSION = "2026-11-13.1";
+export const AI_CONSENT_TEXT_VERSION = "2026-11-23.1";
 
 /**
  * The version of the video analysis consent wording (`CONSENT_CENTER_LABELS.video_analysis` and
@@ -128,16 +129,18 @@ export const AI_CONSENT_TEXT_VERSION = "2026-11-13.1";
  * records it, so a yes can be matched to the words the person read. Bump it whenever the text
  * changes. 2026-11-13.1 (docs/policies/ai-consent-texts.md B1, updated 2026-11-12): "stored only in
  * the UAE; if it is processed in Ireland (EU), nothing is kept there" replaced "Video stays in the
- * UAE". Decisions made before versions were recorded carry none.
+ * UAE". 2026-11-23.1 (ACA-2125): "Video is hosted on Google Cloud in Doha, Qatar" replaced "stored
+ * only in the UAE". Decisions made before versions were recorded carry none.
  */
-export const VIDEO_ANALYSIS_CONSENT_TEXT_VERSION = "2026-11-13.1";
+export const VIDEO_ANALYSIS_CONSENT_TEXT_VERSION = "2026-11-23.1";
 
 /**
  * The version of the skills challenges consent wording (texts B11). Bump it with the text.
  * 2026-11-13.2: "may pick up sound" became "its sound is removed before it is measured" (the
- * worker decodes frames only, `-an`).
+ * worker decodes frames only, `-an`). 2026-11-23.1 (ACA-2125): "Clips are hosted on Google Cloud in
+ * Doha, Qatar" replaced "stored only in the UAE".
  */
-export const SKILLS_CHALLENGES_CONSENT_TEXT_VERSION = "2026-11-13.2";
+export const SKILLS_CHALLENGES_CONSENT_TEXT_VERSION = "2026-11-23.1";
 
 /** The wording version per consent kind; a kind not listed has no versioned text yet. */
 export const CONSENT_TEXT_VERSIONS: Readonly<Partial<Record<ConsentCenterKind, string>>> = {

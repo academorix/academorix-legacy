@@ -591,13 +591,13 @@ const FINANCE: PageDoc = {
         },
         {
           title: "Accounting apps",
-          body: "QuickBooks, Xero and Odoo are on the way. An app that processes data outside the UAE needs an owner's yes first.",
+          body: "QuickBooks, Xero and Odoo are on the way. An app that processes data outside the hosting region needs an owner's yes first.",
           status: "coming",
           shot: shot(
             "fin-books-2",
             1600,
             1173,
-            "Accounting apps QuickBooks, Xero and Odoo, each marked coming, with the note that an app processing data outside the UAE needs an owner's yes",
+            "Accounting apps QuickBooks, Xero and Odoo, each marked coming, with the note that an app processing data outside the hosting region needs an owner's yes",
           ),
         },
       ],

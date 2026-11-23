@@ -18,7 +18,7 @@ export const SITE_SETTINGS: SiteSettingsDoc = {
   },
   contact: { email: "hello@academorix.com" },
   legalEntity: {
-    legalName: "Figentra Technologies LLC",
+    legalName: "Figentra Technologies FZ-LLC",
     addressLocality: "Ras Al Khaimah",
     addressCountry: "AE",
   },
@@ -27,8 +27,8 @@ export const SITE_SETTINGS: SiteSettingsDoc = {
     tagline:
       "The operating system for sports academies. Schedules, squads, attendance, progress, safeguarding and payments, for every sport and every branch.",
     motto: "Train · Learn · Compete · Belong",
-    copyright: "© {year} Figentra Technologies LLC. All rights reserved.",
-    legalNotice: "Academorix is a brand of Figentra Technologies LLC, United Arab Emirates.",
+    copyright: "© {year} Figentra Technologies FZ-LLC. All rights reserved.",
+    legalNotice: "Academorix is a brand of Figentra Technologies FZ-LLC, United Arab Emirates.",
   },
   chrome: {
     skipToContent: "Skip to content",
@@ -434,8 +434,8 @@ export const SITE_SETTINGS: SiteSettingsDoc = {
         "Illustration: {child}'s training moves through {stages}; a card confirms {child} was collected by {by} at {time}, {method}.",
       collected: "{child} is collected",
       residencyDiagram:
-        "Diagram: inside the UAE hosting region sit {stores}. Only opaque ids go to product analytics; children's names, photos and medical notes never go to product analytics.",
-      customersRegion: "Hosting region: UAE",
+        "Diagram: inside the hosting region (Google Cloud, Doha, Qatar) sit {stores}. Only opaque ids go to product analytics; children's names, photos and medical notes never go to product analytics.",
+      customersRegion: "Hosting region: Doha, Qatar",
       noPersonalData: "No names, photos or medical notes",
       livePickup: "Live pickup",
       pickedUpBy: "By {by} at {time}",
@@ -512,8 +512,8 @@ export const SITE_SETTINGS: SiteSettingsDoc = {
       authority: "Authorities",
     },
     theme: { label: "Theme", light: "Light", dark: "Dark", system: "System" },
-    dataResidency: "Personal data stored in the UAE",
-    uaeFlag: "Flag of the United Arab Emirates",
+    dataResidency: "Personal data hosted in Doha, Qatar",
+    hostingFlag: "Flag of Qatar",
     menu: { panel: "{menu} menu", clipLength: "{seconds} s" },
     sticky: { label: "Next step" },
     pbar: {

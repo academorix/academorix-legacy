@@ -81,9 +81,9 @@ export const STRINGS: Record<string, string> = {
   "The same deal in your currency": "العرض نفسه بعملتك",
   "The same discount in every currency we bill, for example {sar} or {usd} a month.":
     "الخصم نفسه في كل عملة نحاسب بها، مثل {sar} أو {usd} شهريا.",
-  "Your data in the UAE": "بياناتك في الإمارات",
-  "Your academy's records, files and backups are stored in the UAE, like every academy's.":
-    "سجلات أكاديميتك وملفاتها ونسخها الاحتياطية تُحفظ في الإمارات، مثل كل الأكاديميات.",
+  "Your data in Doha, Qatar": "بياناتك في الدوحة، قطر",
+  "Your academy's records, files and backups are hosted on Google Cloud in Doha, Qatar, like every academy's, with at least 14 days' written notice before any move.":
+    "تُستضاف سجلات أكاديميتك وملفاتها ونسخها الاحتياطية على Google Cloud في الدوحة، قطر، مثل كل الأكاديميات، مع إشعار كتابي قبل 14 يوماً على الأقل من أي نقل.",
   "The plan step in set-up: Pro with your founding offer and its monthly price, locked for 12 months":
     "خطوة اختيار الخطة في الإعداد: خطة Pro مع عرضك التأسيسي وسعرها الشهري، ثابتة 12 شهرا",
   "Your invitation carries the offer, so the plan step shows your founding price before you pay anything.":
@@ -152,8 +152,8 @@ export const STRINGS: Record<string, string> = {
     "نحتاج إلى إذنك للتواصل معك بشأن العرض التأسيسي.",
   "Send application": "أرسل الطلب",
   "You will get an email with your reference.": "ستصلك رسالة بريد إلكتروني برقم مرجعك.",
-  "Your application reaches our team as a request in our own system, stored in the UAE. We use it only to reply about the founding offer. Read the {link}.":
-    "يصل طلبك إلى فريقنا كطلب في نظامنا الخاص، ويُحفظ في الإمارات. نستخدمه فقط للرد بشأن العرض التأسيسي. اقرأ {link}.",
+  "Your application reaches our team as a request in our own system, hosted on Google Cloud in Doha, Qatar. We use it only to reply about the founding offer. Read the {link}.":
+    "يصل طلبك إلى فريقنا كطلب في نظامنا الخاص، ويُستضاف على Google Cloud في الدوحة، قطر. نستخدمه فقط للرد بشأن العرض التأسيسي. اقرأ {link}.",
   "Application received": "استلمنا الطلب",
   "Reference {ref}": "المرجع {ref}",
   "Thanks, we have your application": "شكرا، وصلنا طلبك",

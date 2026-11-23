@@ -71,7 +71,7 @@ import { withCatalogue as withPrices, withPriceTokens } from "@/lib/website/cata
 import { applyStatuses, getStatusMap, withAddOnStatuses } from "@/lib/website/status";
 
 import { loadDictionary } from "./dictionaries";
-import { draftDoc, translate, type Dictionary } from "./translate";
+import { dictionaryFor, draftDoc, isLegalDraft, translate, type Dictionary } from "./translate";
 import { sortLibrary } from "./collections";
 import { LAND_DOCS } from "./docs/land";
 import { LOCAL_LIBRARY } from "./library";
@@ -177,6 +177,17 @@ async function getPageEn<T extends DocType>(type: T, slug: string): Promise<DocT
 }
 
 /**
+ * The strings of a locale's dictionary (Arabic, Russian; empty elsewhere): the translation notice
+ * reads its `legalTranslation` sentence here (`lib/marketing/translation-notice`). Read from the
+ * static asset `loadDictionary` keeps once per isolate, never by importing the TypeScript
+ * dictionaries into route code (ACA-2031). Unreadable: empty, and the sentence reads in English.
+ */
+export async function noticeStrings(locale: Locale): Promise<Readonly<Record<string, string>>> {
+  if (locale !== "ar" && locale !== "ru") return {};
+  return (await loadDictionary(locale))?.strings ?? {};
+}
+
+/**
  * The dictionary of a non-English locale, read from its static asset once per isolate (Arabic and
  * Russian too: imported, they were copied into every route chunk and pushed the Worker over
  * Cloudflare's 64 MiB limit, ACA-2031). `null` when English or unreadable: the content stays English.
@@ -194,15 +205,17 @@ async function draft<T>(value: T, locale: Locale): Promise<T> {
 /**
  * An on-demand language's page from the English document: translated by the dictionary, strings
  * it lacks left in English without a notice. A legal document stays a draft (notice, `noindex`:
- * English prevails), as in Arabic and Russian.
+ * English prevails), as in Russian, unless its translation into the locale is final
+ * (`translationFinal`, see `isLegalDraft`); a versioned one (v1.0) is then the full English text
+ * (`dictionaryFor`).
  */
-function draftSilently<D extends AnyDoc>(en: D, dict: Dictionary): D {
-  const { value } = translate(en, dict);
-  const isLegal = en._type === "legal";
+function draftSilently<D extends AnyDoc>(en: D, dict: Dictionary, locale: Locale): D {
+  const { value } = translate(en, dictionaryFor(en, dict, locale));
+  const legalDraft = isLegalDraft(en, locale);
   return {
     ...value,
-    translationPending: isLegal,
-    seo: isLegal ? { ...value.seo, noIndex: true } : value.seo,
+    translationPending: legalDraft,
+    seo: legalDraft ? { ...value.seo, noIndex: true } : value.seo,
   };
 }
 
@@ -216,14 +229,14 @@ async function untranslated<D extends AnyDoc>(en: D, locale: Locale): Promise<D>
   if (isAssetLocale(locale)) {
     const dict = await loadDictionary(locale);
     return dict
-      ? draftSilently(en, dict)
+      ? draftSilently(en, dict, locale)
       : { ...en, translationPending: true, englishFallback: true };
   }
   const dict = await loadDictionary(locale);
   // A redesign default is drafted by the dictionary, like the snapshot (it has no dataset copy).
   if (sanityDisabled || isLandDefault(en))
     return dict
-      ? draftDoc(en, dict).value
+      ? draftDoc(en, dict, locale).value
       : { ...en, translationPending: true, englishFallback: true };
   return { ...en, translationPending: true, englishFallback: true };
 }

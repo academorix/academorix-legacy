@@ -372,3 +372,25 @@ If the deploy job's `if:` uses `always()` or `!cancelled()` (to run past a skipp
 `feat/infra-platform` adopts it by adding exactly the `approve-production` job above (with `needs:
 [deploy-staging]`, so the owner is asked once staging is green) and adding `approve-production` to
 `deploy-production`'s `needs`. Its nightly drift job queues deploy runs; each one opens an approval issue.
+
+## Content import (the landing's Sanity dataset)
+
+The landing reads every word from Sanity (project `8h1qe8ww`, dataset `production`); the repo's content under
+`apps/web/lib/marketing/content/` is the snapshot the seed turns into change sets
+(`pnpm --filter @academorix/studio seed` writes `apps/studio/seed/change-*.ndjson`; the files are not committed).
+Writing to the dataset is a deploy, so it runs only through `.github/workflows/content-import.yml` (ACA-2108):
+
+1. Actions → content-import → Run workflow, branch `main`, input `file` = the change set's file name (for example
+   `change-legal-v1.ndjson`).
+2. The `plan` job (hosted, no secret) writes the change sets from the commit and lists every document the import
+   will **replace** (id, type, language) in the run summary. The "Approve production" issue that follows names the
+   file, a short form of that list and a link to the full one: read it, then `/approve` within 60 minutes.
+3. The import job (GitHub-hosted, `production` environment) writes the change sets again from the same commit and
+   stops unless the file is byte for byte the approved one (sha256), runs `sanity dataset import … --replace`, then
+   fetches each id back and fails unless the dataset holds exactly the file's content. The GROQ webhook
+   revalidates the pages.
+
+`--replace` discards Studio edits made to those documents since the last import: compare the live document first
+if anyone edits content in the Studio. The token is the `production` environment secret `SANITY_WRITE_TOKEN`
+(a write token for the production dataset, or a project robot token with the Editor role if the plan can't scope
+one to a dataset), set by the owner through Infisical and the repository's sync scripts; it is never printed.

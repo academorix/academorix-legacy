@@ -3,10 +3,10 @@
  "version": 1,
  "totals": {
   "services": 45,
-  "sourceFiles": 1537,
-  "sourceLines": 318733,
-  "testFiles": 830,
-  "testLines": 164839,
+  "sourceFiles": 1538,
+  "sourceLines": 318941,
+  "testFiles": 831,
+  "testLines": 165078,
   "endpoints": 1979
  },
  "casts": {
@@ -22,6 +22,11 @@
     "asUnknownAs": 20
    },
    "apps/docs": {
+    "asAny": 0,
+    "asNever": 0,
+    "asUnknownAs": 0
+   },
+   "apps/edge": {
     "asAny": 0,
     "asNever": 0,
     "asUnknownAs": 0
@@ -682,8 +687,8 @@
    }
   },
   "files": {
-   "sourceLines": 4274,
-   "testLines": 3499,
+   "sourceLines": 4450,
+   "testLines": 3669,
    "casts": {
     "asAny": 0,
     "asNever": 49,
@@ -914,8 +919,8 @@
    }
   },
   "medical": {
-   "sourceLines": 2680,
-   "testLines": 1500,
+   "sourceLines": 2712,
+   "testLines": 1569,
    "casts": {
     "asAny": 0,
     "asNever": 69,

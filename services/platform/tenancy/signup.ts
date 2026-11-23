@@ -266,12 +266,16 @@ export async function foundAcademy(
 
   const country = req.country as SignupCountry;
   const name = req.name.trim();
-  // Invite-only mode (signupOpen false; it is true in every environment): the code is consumed
-  // once, atomically, before anything is created; it is given back if provisioning fails (nothing
-  // exists yet, so a retry with the same code works).
-  const invite = envConfig().signupOpen
-    ? null
-    : await redeemAcademyInvite(req.inviteCode, a.userID, account.email);
+  // A code is consumed once, atomically, before anything is created; it is given back if
+  // provisioning fails (nothing exists yet, so a retry with the same code works). Invite-only mode
+  // (signupOpen false) refuses a missing or bad code. With sign-up open (every environment,
+  // ACA-2170) a given, usable code is still redeemed, so the grant it carries is attached; a bad
+  // code is ignored and never fails the sign-up.
+  const invite = !envConfig().signupOpen
+    ? await redeemAcademyInvite(req.inviteCode, a.userID, account.email)
+    : req.inviteCode
+      ? await redeemAcademyInvite(req.inviteCode, a.userID, account.email).catch(() => null)
+      : null;
 
   let t;
   try {

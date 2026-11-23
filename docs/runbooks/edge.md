@@ -162,6 +162,9 @@ The old way of serving a host stays in place until the host has been verified th
 
 ### First production move: help
 
+**Hold:** no production host moves until ACA-2152 item 1 has landed (the punycode overflow guard:
+an overlong `xn--` label must answer 404, not 500). Staging is not held.
+
 1. Make sure every bound Worker exists in the account: `academorix-console`, `academorix-docs`,
    `academorix-operator`, `academorix-web`, `academorix-sites`, `academorix-oversight-demo`,
    `academorix-pitch`. A service binding to a Worker that doesn't exist fails the deploy.

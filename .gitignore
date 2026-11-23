@@ -82,3 +82,7 @@ sbom.cdx.json
 # Local Expo modules keep their native sources in git (the generated app dirs above stay ignored)
 !apps/mobile/modules/*/ios/
 !apps/mobile/modules/*/android/
+
+# Terraform (infra/gcp-*, ACA-2103): provider downloads and local plans; the lock file is committed
+infra/gcp-*/**/.terraform/
+*.tfplan

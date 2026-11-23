@@ -75,7 +75,8 @@ jobs:
   prod-region-guard:
     name: production region guard
     if: inputs.env == 'prod'
-    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    # ACA-2115: production runs on GitHub-hosted runners only, never on our own CI boxes.
+    runs-on: ubuntu-latest
     timeout-minutes: 2
     permissions: {}
     steps:
@@ -113,7 +114,7 @@ jobs:
       (((inputs.env || (github.ref == 'refs/heads/integrate/launch' && 'dev' || 'staging')) == 'dev' && github.ref == 'refs/heads/integrate/launch') ||
       ((inputs.env || (github.ref == 'refs/heads/integrate/launch' && 'dev' || 'staging')) != 'dev' && github.ref == 'refs/heads/main')) &&
       (inputs.env != 'prod' || needs.approve-production.result == 'success')
-    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    runs-on: ${{ inputs.env == 'prod' && 'ubuntu-latest' || vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 75
     environment: ${{ inputs.env == 'prod' && 'production' || (inputs.env || (github.ref == 'refs/heads/integrate/launch' && 'dev' || 'staging')) }}
     permissions:

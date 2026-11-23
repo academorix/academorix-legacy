@@ -1,4 +1,6 @@
-import { AE } from "country-flag-icons/react/3x2";
+import { QA } from "country-flag-icons/react/3x2";
+
+import { hostingFlagLabel } from "@/lib/marketing/hosting-flag";
 import { ChevronDown } from "@gravity-ui/icons";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -23,7 +25,7 @@ import { ThemeSwitch } from "./theme-switch";
 
 // Evaluated once per process; the footer is rendered on the server.
 const COPYRIGHT_YEAR = new Date().getFullYear();
-const COMPANY = "Figentra Technologies LLC";
+const COMPANY = "Figentra Technologies FZ-LLC";
 
 /** The copyright line with the company name isolated: a Latin name inside Arabic keeps its order. */
 function Copyright({ text }: { text: string }) {
@@ -42,7 +44,7 @@ function Copyright({ text }: { text: string }) {
  * fourteen links stay one column (LandFooterMega). */
 const LONG = 16;
 
-/** "Personal data stored in the UAE", with the flag (a country, so a flag is right here). */
+/** "Personal data hosted in Doha, Qatar", with the flag (a country, so a flag is right here). */
 export function DataResidencyLine({
   settings,
   locale,
@@ -54,7 +56,11 @@ export function DataResidencyLine({
     // states: styled by `.lk-foot-res` in land.css (hover, pressed, focus)
     <Link className="lk-foot-res" href={localePath("/trust/data-residency", locale)}>
       <span className="lk-flag">
-        <AE aria-label={settings.land.uaeFlag} className="block size-full" role="img" />
+        <QA
+          aria-label={hostingFlagLabel(settings.land, locale)}
+          className="block size-full"
+          role="img"
+        />
       </span>
       {settings.land.dataResidency}
     </Link>

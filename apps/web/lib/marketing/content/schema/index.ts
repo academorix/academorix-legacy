@@ -98,6 +98,12 @@ export interface ResourceDoc extends DocBase<"resource"> {
 export interface LegalDoc extends DocBase<"legal"> {
   summary: string;
   updated: string;
+  /**
+   * Locales whose translation is approved and final (ACA-2108: terms, privacy and DPA v1.0 in
+   * Arabic): there the document is not a draft, so no notice and indexed. In every other locale a
+   * legal document stays `translationPending` + `noindex` (English prevails).
+   */
+  translationFinal?: readonly string[];
 }
 
 /** What the menu's right rail previews while an item is hovered or focused. */

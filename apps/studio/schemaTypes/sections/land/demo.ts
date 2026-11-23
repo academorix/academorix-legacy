@@ -78,7 +78,7 @@ export const demoBookingCopy = obj(
       description: "The line under the form; {link} is replaced by the privacy link.",
     }),
     typed("privacyLink", "linkRef", { required: true }),
-    str("flag", { required: true, description: "Accessible name of the UAE flag." }),
+    str("flag", { required: true, description: "Accessible name of the hosting flag (Qatar)." }),
     obj(
       "done",
       [

@@ -2,7 +2,8 @@
  * Guardrail: Arabic and Russian have a complete draft of the local snapshot.
  *
  * For each dictionary locale (`content/ar`, `content/ru`), every English string of every page,
- * the navigation and the site settings has a translation (no `missing`), no two dictionary parts
+ * the navigation and the site settings has a translation (no `missing`; a versioned legal document
+ * only where its translation is final, see `translationFinal`), no two dictionary parts
  * translate the same English differently, and every library document exists in the locale.
  * Run: `pnpm --filter @academorix/web test`.
  */
@@ -30,7 +31,13 @@ for (const [locale, mod] of Object.entries(LOCALES)) {
         missing.push(`${id}.${m.path}: "${m.text}"`);
     };
     for (const docs of Object.values(LOCAL_DOCS))
-      for (const doc of docs) check(`${doc._type}-${doc.slug}`, doc);
+      for (const doc of docs) {
+        // A versioned legal document (ACA-2108: terms, privacy, DPA v1.0) is translated only once
+        // its translation is approved (`translationFinal`); until then the locale shows the English
+        // text with the "English prevails" notice, so its strings are not owed here.
+        if (doc.translationFinal && !doc.translationFinal.includes(locale)) continue;
+        check(`${doc._type}-${doc.slug}`, doc);
+      }
     check("navigation", LOCAL_NAVIGATION);
     check("siteSettings", LOCAL_SITE_SETTINGS);
     // Temporary, dated allowance (ci/scripts/temporary-debts.json, language pass, restore by 15 Dec 2026):

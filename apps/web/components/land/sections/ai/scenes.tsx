@@ -753,7 +753,7 @@ function Controls({ scene, t }: SceneProps) {
 /* ------------------------------------------------------------------------------ the safety */
 
 /** The middle of the arc to the US, where its words sit. */
-const MID = { x: (PLACES.uae.x + PLACES.us.x) / 2, y: (PLACES.uae.y + PLACES.us.y) / 2 };
+const MID = { x: (PLACES.home.x + PLACES.us.x) / 2, y: (PLACES.home.y + PLACES.us.y) / 2 };
 
 /**
  * The land as a faint dot map of the brand's slanted ticks, drawn on a canvas in the browser only
@@ -810,7 +810,7 @@ function Safety({ scene, t }: SceneProps) {
         className="aj-label aj-strong-label"
         on={["safety-where"]}
         scene={scene}
-        style={onMap(PLACES.uae.x, S.namesY, true)}
+        style={onMap(PLACES.home.x, S.namesY, true)}
       >
         {t("sf-store")}
       </On>

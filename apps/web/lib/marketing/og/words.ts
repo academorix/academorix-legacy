@@ -74,7 +74,7 @@ const en: OgFrameWords = {
   per: { month: "a month", year: "a year", once: "one time" },
   trust: {
     title: "Trust · Data residency",
-    lines: ["Stored in the UAE", "AI processing only", "Never children's details in analytics"],
+    lines: ["Hosted in Doha, Qatar", "AI processing only", "Never children's details in analytics"],
   },
 };
 
@@ -129,7 +129,7 @@ const ar: OgFrameWords = {
   per: { month: "شهرياً", year: "سنوياً", once: "مرة واحدة" },
   trust: {
     title: "الثقة · مكان البيانات",
-    lines: ["مخزنة في الإمارات", "معالجة الذكاء الاصطناعي فقط", "لا تفاصيل أطفال في التحليلات"],
+    lines: ["مستضافة في الدوحة، قطر", "معالجة الذكاء الاصطناعي فقط", "لا تفاصيل أطفال في التحليلات"],
   },
 };
 
@@ -184,7 +184,11 @@ const ru: OgFrameWords = {
   per: { month: "в месяц", year: "в год", once: "разово" },
   trust: {
     title: "Доверие · Где хранятся данные",
-    lines: ["Хранятся в ОАЭ", "Только обработка ИИ", "Никаких данных о детях в аналитике"],
+    lines: [
+      "Размещены в Дохе (Катар)",
+      "Только обработка ИИ",
+      "Никаких данных о детях в аналитике",
+    ],
   },
 };
 

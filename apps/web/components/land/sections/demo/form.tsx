@@ -24,7 +24,7 @@ import {
   TextArea,
   TextField,
 } from "@heroui/react";
-import { AE } from "country-flag-icons/react/3x2";
+import { QA } from "country-flag-icons/react/3x2";
 import type { FormEvent } from "react";
 
 import type { FormsCopy, LabeledOption } from "@/lib/marketing/content";
@@ -344,7 +344,7 @@ export function DemoFields({
 
       <p className="ld-fine flex items-start gap-2.5 border-t border-separator pt-4 text-muted">
         <span className="mt-0.5 block h-3.5 w-[21px] shrink-0 overflow-hidden rounded-[2px] shadow-[inset_0_0_0_1px_var(--border)]">
-          <AE aria-label={booking.flag} className="block size-full" role="img" />
+          <QA aria-label={booking.flag} className="block size-full" role="img" />
         </span>
         <span>
           {privacyBefore}

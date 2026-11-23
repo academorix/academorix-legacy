@@ -4,8 +4,8 @@
  * translations.
  */
 export const STRINGS: Record<string, string> = {
-  "Pickup by one-time code, photo consent checked before sharing, verified coaches, ratio guard and an access log families read. Personal data is stored in the UAE.":
-    "Передача ребёнка по одноразовому коду, согласие на фото проверяется до публикации, проверенные тренеры, контроль соотношения и журнал доступа, который читают семьи. Личные данные хранятся в ОАЭ.",
+  "Pickup by one-time code, photo consent checked before sharing, verified coaches, ratio guard and an access log families read. Personal data is hosted in Doha, Qatar.":
+    "Передача ребёнка по одноразовому коду, согласие на фото проверяется до публикации, проверенные тренеры, контроль соотношения и журнал доступа, который читают семьи. Личные данные размещены в Дохе (Катар).",
   "See how pickup works": "Как работает передача ребёнка",
   "The family app shows a one-time pickup code for the person collecting, with the time it expires.":
     "В семейном приложении показан одноразовый код для того, кто забирает ребёнка, и время, когда он истекает.",
@@ -168,8 +168,8 @@ export const STRINGS: Record<string, string> = {
     "Родитель в копии сообщений сотрудников до 18 лет",
   "Age bands are defaults. Each academy can adjust them to match local law. Academorix AI is never used for an athlete under 18.":
     "Возрастные группы — значения по умолчанию. Каждая академия может изменить их в соответствии с местным законодательством. Academorix AI никогда не используется для спортсменов младше 18 лет.",
-  "A child's record holds what the academy needs to run a session safely, and nothing it doesn't. Personal data is stored in the UAE, it never feeds analytics, and families can take it or erase it.":
-    "В записи о ребёнке только то, что академии нужно для безопасного занятия, и ничего лишнего. Личные данные хранятся в ОАЭ, не попадают в аналитику, а семьи могут забрать их или удалить.",
+  "A child's record holds what the academy needs to run a session safely, and nothing it doesn't. Personal data is hosted on Google Cloud in Doha, Qatar, it never feeds analytics, and families can take it or erase it.":
+    "В записи о ребёнке только то, что академии нужно для безопасного занятия, и ничего лишнего. Личные данные размещены в Google Cloud в Дохе (Катар), не попадают в аналитику, а семьи могут забрать их или удалить.",
   Kept: "Хранится",
   "First name and age group": "Имя и возрастная группа",
   "A child in product analytics": "Ребёнок в аналитике продукта",
@@ -177,8 +177,8 @@ export const STRINGS: Record<string, string> = {
   "Data sold to anyone": "Данные, проданные кому-либо",
   "First name, age group, guardians, consents and medical notes. No home address unless billing needs it.":
     "Имя, возрастная группа, родители, согласия и медицинские заметки. Домашний адрес только если он нужен для оплаты.",
-  "Records, files and backups are stored in the UAE. If an academy turns Academorix AI on, requests are processed in the United States or the European Union and are not used to train models.":
-    "Записи, файлы и резервные копии хранятся в ОАЭ. Если академия включает Academorix AI, запросы обрабатываются в США или Европейском союзе и не используются для обучения моделей.",
+  "Records, files and backups are hosted on Google Cloud in Doha, Qatar. We plan to move them to the UAE and will tell academies at least 14 days before we do. If an academy turns Academorix AI on, requests are processed in the United States or the European Union and are not used to train models.":
+    "Записи, файлы и резервные копии размещены в Google Cloud в Дохе (Катар). Мы планируем перенести их в ОАЭ и предупредим академии не менее чем за 14 дней. Если академия включает Academorix AI, запросы обрабатываются в США или Европейском союзе и не используются для обучения моделей.",
   "No child data in analytics": "Никаких данных детей в аналитике",
   "Product analytics never receive a child's name, face or medical details.":
     "Аналитика продукта никогда не получает имя ребёнка, его лицо или медицинские данные.",
@@ -196,8 +196,8 @@ export const STRINGS: Record<string, string> = {
     "Появится ли мой ребёнок на общих фото, если согласия нет?",
   "No. Sharing a photo or player card checks photo consent first, and you can withdraw it at any time.":
     "Нет. Перед публикацией фото или карточки игрока сначала проверяется согласие на фото, и вы можете отозвать его в любой момент.",
-  "In the UAE. If your academy turns Academorix AI on, requests are processed in the United States or the European Union and are not used to train models. Child data is never sent to analytics tools.":
-    "В ОАЭ. Если ваша академия включит Academorix AI, запросы обрабатываются в США или Европейском союзе и не используются для обучения моделей. Данные детей никогда не передаются в инструменты аналитики.",
+  "On Google Cloud in Doha, Qatar, for now; we plan to move it to the UAE and will tell academies at least 14 days before we do. If your academy turns Academorix AI on, requests are processed in the United States or the European Union and are not used to train models. Child data is never sent to analytics tools.":
+    "Пока в Google Cloud в Дохе (Катар); мы планируем перенести их в ОАЭ и предупредим академии не менее чем за 14 дней. Если ваша академия включит Academorix AI, запросы обрабатываются в США или Европейском союзе и не используются для обучения моделей. Данные детей никогда не передаются в инструменты аналитики.",
 };
 
 /** English title → the translated word painted on the lime slab (a substring of the translated title). */

@@ -258,7 +258,8 @@ export const STRINGS: Record<string, string> = {
   "Academorix may contact me about this request. No newsletters unless I ask.":
     "Academorix может связаться со мной по этому запросу. Без рассылок, пока я сам не попрошу.",
   "Send the request": "Отправить заявку",
-  "Your request is stored in the UAE.": "Ваша заявка хранится в ОАЭ.",
+  "Your request is hosted on Google Cloud in Doha, Qatar.":
+    "Ваша заявка размещается в Google Cloud в Дохе (Катар).",
   "Request sent": "Заявка отправлена",
   "Thank you. A person from our team reads it and replies to {email} to set up the briefing.":
     "Спасибо. Человек из нашей команды прочитает её и ответит на {email}, чтобы назначить презентацию.",

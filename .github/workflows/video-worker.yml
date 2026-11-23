@@ -86,7 +86,7 @@ jobs:
     if: >-
       github.ref == 'refs/heads/main' &&
       (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.env != 'prod'))
-    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest # ACA-2115: carries a deploy credential, so GitHub-hosted only
     timeout-minutes: 90
     environment: staging
     permissions:
@@ -143,7 +143,7 @@ jobs:
     name: deploy staging (cdk diff + deploy)
     needs: [image]
     if: needs.image.outputs.ok == 'true'
-    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest # ACA-2115: carries a deploy credential, so GitHub-hosted only
     timeout-minutes: 45
     environment: staging
     concurrency:
@@ -191,7 +191,7 @@ jobs:
     name: deploy production (promote image, cdk diff + deploy)
     needs: [approve-production]
     if: needs.approve-production.result == 'success' && github.event_name == 'workflow_dispatch' && inputs.env == 'prod' && github.ref == 'refs/heads/main'
-    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest # ACA-2115: production on GitHub-hosted runners only
     timeout-minutes: 60
     environment: production
     concurrency:

@@ -75,7 +75,7 @@ jobs:
     name: preview frontends
     needs: changes
     if: github.event.action != 'closed' && needs.changes.outputs.console == 'true'
-    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest # ACA-2115: carries a deploy credential, so GitHub-hosted only
     timeout-minutes: 60
     environment: preview
     env:
@@ -112,7 +112,7 @@ jobs:
     name: preview mobile (EAS Update)
     needs: changes
     if: github.event.action != 'closed' && needs.changes.outputs.mobile == 'true'
-    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest # ACA-2115: carries a deploy credential, so GitHub-hosted only
     timeout-minutes: 45
     environment: preview
     env:

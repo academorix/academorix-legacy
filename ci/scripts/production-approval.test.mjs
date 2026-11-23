@@ -175,11 +175,14 @@ test("decide: nobody approves when the allow-list is empty", async () => {
   assert.equal(decision, null);
 });
 
-test("clampTimeout: default 24 h, never longer", () => {
+test("clampTimeout: default and maximum 55 minutes (ACA-2115)", () => {
   assert.equal(clampTimeout(undefined), MAX_TIMEOUT_MINUTES);
   assert.equal(clampTimeout("abc"), MAX_TIMEOUT_MINUTES);
   assert.equal(clampTimeout(0), MAX_TIMEOUT_MINUTES);
-  assert.equal(clampTimeout(90), 90);
+  assert.equal(MAX_TIMEOUT_MINUTES, 55);
+  assert.equal(clampTimeout(30), 30);
+  assert.equal(clampTimeout(90), MAX_TIMEOUT_MINUTES);
+  assert.equal(clampTimeout(1440), MAX_TIMEOUT_MINUTES);
   assert.equal(clampTimeout(99999), MAX_TIMEOUT_MINUTES);
 });
 

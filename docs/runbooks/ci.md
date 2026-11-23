@@ -292,8 +292,9 @@ scripts (`mobile-release.sh`, `rollback-frontends.sh`) and the dashboards of Enc
    production deploy of the same workflow (a rollback says which commits it removes).
 2. Read it. Then comment **exactly** `/approve` or `/deny`, nothing else in the comment.
 3. `/approve`: the gate comments, closes the issue and the deploy job starts. `/deny`: it closes the issue,
-   the run fails and nothing changes. No answer within 24 hours (or the caller's `timeout-minutes`) is a
-   no. Cancelling the run closes the issue too.
+   the run fails and nothing changes. No answer within 60 minutes (the poll stops at 55, or earlier with the
+   caller's `timeout-minutes`) is a no: the issue closes with "Expired after 60 minutes without /approve; start
+   the deploy again." and the deploy jobs don't run. Cancelling the run closes the issue too.
 
 Only these answers count: a new, never-edited comment that is exactly the command, from a person whose login
 is in `PRODUCTION_APPROVERS` **and** who is a repository admin at that moment. Everything else is ignored:
@@ -301,10 +302,10 @@ bots, `github-actions`, GitHub Apps, people not on the list, admins not on the l
 admin, edited comments (the gate replies once saying why, so post a fresh comment), and answers after the
 deadline. The first answer that counts wins.
 
-The gate polls every 30 seconds, so the deploy starts within about a minute of `/approve`. The wait runs on
-`ubuntu-latest` in legs of up to 295 minutes (GitHub-hosted jobs stop at 6 hours) and is billed as Actions
-minutes while it waits; set the repository variable `APPROVAL_RUNNER` to use another runner. Never point it
-at the CI box: a wait of hours would hold it.
+The gate polls every 30 seconds, so the deploy starts within about a minute of `/approve`. The wait is one
+job on `ubuntu-latest` of at most 60 minutes (ACA-2115, CTO ruling 23 Nov: whether a waiting hosted job is
+billed isn't documented, so a request costs at most about 60 hosted minutes). It never runs on a self-hosted
+box, and no variable moves it. Missed the hour? Start the deploy again: it opens a new request.
 
 A re-run of only the failed deploy job reuses the approval of that run; "Re-run all jobs" asks again.
 
@@ -359,7 +360,7 @@ jobs:
       what: infra-platform → AWS production stacks   # shown in the issue
       # sha: ${{ inputs.sha }}   optional: the commit that goes live (default github.sha)
       # track: console           optional: separate history inside one workflow
-      # timeout-minutes: 120     optional: default and maximum 1440
+      # timeout-minutes: 30      optional: default and maximum 55
 
   deploy-production:
     needs: [deploy-staging, approve-production]
@@ -371,3 +372,25 @@ If the deploy job's `if:` uses `always()` or `!cancelled()` (to run past a skipp
 `feat/infra-platform` adopts it by adding exactly the `approve-production` job above (with `needs:
 [deploy-staging]`, so the owner is asked once staging is green) and adding `approve-production` to
 `deploy-production`'s `needs`. Its nightly drift job queues deploy runs; each one opens an approval issue.
+
+## Content import (the landing's Sanity dataset)
+
+The landing reads every word from Sanity (project `8h1qe8ww`, dataset `production`); the repo's content under
+`apps/web/lib/marketing/content/` is the snapshot the seed turns into change sets
+(`pnpm --filter @academorix/studio seed` writes `apps/studio/seed/change-*.ndjson`; the files are not committed).
+Writing to the dataset is a deploy, so it runs only through `.github/workflows/content-import.yml` (ACA-2108):
+
+1. Actions → content-import → Run workflow, branch `main`, input `file` = the change set's file name (for example
+   `change-legal-v1.ndjson`).
+2. The `plan` job (hosted, no secret) writes the change sets from the commit and lists every document the import
+   will **replace** (id, type, language) in the run summary. The "Approve production" issue that follows names the
+   file, a short form of that list and a link to the full one: read it, then `/approve` within 60 minutes.
+3. The import job (GitHub-hosted, `production` environment) writes the change sets again from the same commit and
+   stops unless the file is byte for byte the approved one (sha256), runs `sanity dataset import … --replace`, then
+   fetches each id back and fails unless the dataset holds exactly the file's content. The GROQ webhook
+   revalidates the pages.
+
+`--replace` discards Studio edits made to those documents since the last import: compare the live document first
+if anyone edits content in the Studio. The token is the `production` environment secret `SANITY_WRITE_TOKEN`
+(a write token for the production dataset, or a project robot token with the Editor role if the plan can't scope
+one to a dataset), set by the owner through Infisical and the repository's sync scripts; it is never printed.

@@ -74,6 +74,15 @@ describe("data-region registry", () => {
         expect(policy.use).toBe("off");
   });
 
+  it("records Resend (email) in Ireland, eu-west-1, where the sending domains are verified (ACA-2163)", () => {
+    // Owner, 23 Nov 2026: academorix.com and mail.academorix.com are Resend eu-west-1 domains.
+    // The trust pages say Ireland / EU; change this and them together.
+    expect(dataRegion("uae")!.processors.resend).toMatchObject({
+      use: "transfer_basis",
+      location: "eu-west-1",
+    });
+  });
+
   it("finds the problems of a broken registry", () => {
     const uae = dataRegion("uae")!;
     const twoDefaults: DataRegion[] = [uae, { ...dataRegion("ksa")!, default: true }];

@@ -145,8 +145,8 @@ export const DATA_REGION_REGISTRY: readonly DataRegion[] = [
       },
       resend: {
         use: "transfer_basis",
-        location: "us",
-        note: "Email delivery (address, subject, body); needs its DPA.",
+        location: "eu-west-1",
+        note: "Email delivery (address, subject, body), sent from Ireland: the sending domains academorix.com and mail.academorix.com are in Resend's eu-west-1 region (owner, 23 Nov 2026); needs its DPA.",
       },
       twilio: {
         use: "transfer_basis",

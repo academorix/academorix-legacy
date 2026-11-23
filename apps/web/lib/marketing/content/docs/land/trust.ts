@@ -90,14 +90,14 @@ const TRUST: PageDoc = {
           {
             flag: "US",
             title: "United States",
-            body: "Email and texts",
-            providers: ["Resend", "Twilio"],
+            body: "Text messages",
+            providers: ["Twilio"],
           },
           {
             flag: "EU",
             title: "European Union",
-            body: "Product analytics, with consent",
-            providers: ["PostHog"],
+            body: "Email delivery and product analytics, with consent",
+            providers: ["Resend", "PostHog"],
           },
           {
             flag: "EU",
@@ -280,18 +280,14 @@ const TRUST: PageDoc = {
             short: "US",
             role: "Sub-processors",
             chip: "Sub-processors",
-            where: "Resend and Twilio",
+            where: "Twilio",
             happens:
               "Processed only for this one job: delivering the message. Records stay in the UAE.",
-            providerRegion: "Resend and Twilio, United States",
+            providerRegion: "Twilio, United States",
             points: [
-              "Resend: email delivery. Recipient email address and message",
               "Twilio: text messages, when an academy turns them on. Recipient phone number and message",
             ],
-            listPoints: [
-              "Resend: email delivery",
-              "Twilio: text messages, when an academy turns them on",
-            ],
+            listPoints: ["Twilio: text messages, when an academy turns them on"],
           },
           {
             key: "eu-subs",
@@ -300,14 +296,18 @@ const TRUST: PageDoc = {
             short: "EU",
             role: "Sub-processors",
             chip: "Sub-processors",
-            where: "PostHog",
+            where: "Resend and PostHog",
             happens:
-              "Processed only for this one job: product analytics, with consent and opaque ids.",
-            providerRegion: "PostHog, European Union",
+              "Processed only for these jobs: delivering email, and product analytics with consent and opaque ids.",
+            providerRegion: "Resend, Ireland. PostHog, European Union",
             points: [
+              "Resend: email delivery, from Ireland. Recipient email address and message",
               "PostHog: product analytics, with consent. Opaque ids and usage events, never children's personal data",
             ],
-            listPoints: ["PostHog: product analytics with consent, opaque ids only"],
+            listPoints: [
+              "Resend: email delivery, from Ireland",
+              "PostHog: product analytics with consent, opaque ids only",
+            ],
           },
           {
             key: "ksa",
@@ -500,8 +500,8 @@ const TRUST: PageDoc = {
             {
               purpose: "Email delivery",
               data: "Recipient address and message",
-              location: "United States",
-              country: "US",
+              location: "Ireland",
+              country: "EU",
               provider: "Resend",
             },
             {
@@ -1269,9 +1269,16 @@ const DATA_RESIDENCY: PageDoc = {
           whereNote: "Payment details, never stored by us",
         },
         {
-          title: "Email and text messages",
-          body: "The recipient's address or number and the message, to deliver it. Academies can connect their own provider.",
-          providers: ["Resend", "Twilio"],
+          title: "Email",
+          body: "The recipient's address and the message, to deliver it. Academies can connect their own provider.",
+          providers: ["Resend"],
+          where: "European Union (Ireland)",
+          whereNote: "Own provider free to connect",
+        },
+        {
+          title: "Text messages",
+          body: "The recipient's phone number and the message, to deliver it. Academies can connect their own provider.",
+          providers: ["Twilio"],
           where: "United States",
           whereNote: "Own provider free to connect",
         },

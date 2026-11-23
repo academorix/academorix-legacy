@@ -4,6 +4,22 @@
  * translations.
  */
 export const STRINGS: Record<string, string> = {
+  "Email delivery and product analytics, with consent":
+    "إرسال البريد الإلكتروني وتحليلات المنتج، بموافقة",
+  "Resend and PostHog": "Resend وPostHog",
+  "Twilio, United States": "Twilio، الولايات المتحدة",
+  "Processed only for these jobs: delivering email, and product analytics with consent and opaque ids.":
+    "تُعالَج لمهمتين فقط: إيصال البريد الإلكتروني، وتحليلات المنتج بموافقة ومعرّفات مبهمة.",
+  "Resend, Ireland. PostHog, European Union": "Resend، أيرلندا. PostHog، الاتحاد الأوروبي",
+  "Resend: email delivery, from Ireland. Recipient email address and message":
+    "Resend: إرسال البريد الإلكتروني من أيرلندا. عنوان المستلم والرسالة",
+  "Resend: email delivery, from Ireland": "Resend: إرسال البريد الإلكتروني من أيرلندا",
+  Ireland: "أيرلندا",
+  "The recipient's address and the message, to deliver it. Academies can connect their own provider.":
+    "عنوان المستلم والرسالة، لإيصالها. يمكن للأكاديميات ربط مزوّدها الخاص.",
+  "European Union (Ireland)": "الاتحاد الأوروبي (أيرلندا)",
+  "The recipient's phone number and the message, to deliver it. Academies can connect their own provider.":
+    "رقم هاتف المستلم والرسالة، لإيصالها. يمكن للأكاديميات ربط مزوّدها الخاص.",
   "Expo and Google Analytics 4 in the United States; Footbar, Better Stack and Sanity in the European Union; Unifonic in Saudi Arabia":
     "Expo وGoogle Analytics 4 في الولايات المتحدة؛ وFootbar وBetter Stack وSanity في الاتحاد الأوروبي؛ وUnifonic في السعودية",
   "Trust centre: security, residency and privacy": "مركز الثقة: الأمان والإقامة والخصوصية",

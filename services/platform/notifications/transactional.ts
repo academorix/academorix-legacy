@@ -79,7 +79,8 @@ export const sendFamilyEmail = api(
       emailSuppressed(em, mail.to, "registration"),
     );
     if (reason) return { status: "skipped" };
-    const r = await sendEmail(mail);
+    // Mail for an academy's family: the academy sender class (sending subdomain), not sign-in mail.
+    const r = await sendEmail({ ...mail, sender: "academy" });
     if (r.status !== "sent") warn("family email not sent", { status: r.status, error: r.error });
     return { status: r.status };
   },

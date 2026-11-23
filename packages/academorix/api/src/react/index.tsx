@@ -104,7 +104,7 @@ export const useTenantContext = () => {
 /**
  * The announcements feed. While one of them is still `sending` (the background fan-out,
  * ACA-2120) and carries progress (staff who may send), it refetches every 3 s so the progress
- * line moves; then it stops. Families never poll.
+ * line moves; it stops on any other status (`sent`, `sent_with_failures`). Families never poll.
  */
 export const useAnnouncements = () => {
   const api = useApi();

@@ -1,11 +1,13 @@
 import { notificationIntent, type NotificationChannel } from "@academorix/domain";
-import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
+import { InvalidIdError, fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
+import { APIError } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 
+import { fanoutAttempts } from "./cache";
 import { academyOf, deliverIntent, recipientLocale } from "./core";
-import { AnnouncementRow, type AnnouncementE } from "./entities";
+import { AnnouncementRow, DeliveryRow, type AnnouncementE } from "./entities";
 import { announcementFanout, type AnnouncementFanoutV1 } from "./events";
 import { getOrm } from "./orm";
 
@@ -13,9 +15,12 @@ import { getOrm } from "./orm";
  * Announcements fan out in the background (ACA-2120).
  *
  *   POST /notifications/admin/announcements    validates, resolves the audience, records the
- *                                              announcement (`sending`, or `scheduled`) with its
- *                                              `recipient_ids`, publishes the batches, answers
- *   notifications-deliveries cron (every 1m)   releases due `scheduled` ones through the same path
+ *                                              announcement (`scheduled`, with its `recipient_ids`
+ *                                              and the request's idempotency key under a unique
+ *                                              index), then claims and publishes it (`startFanOut`)
+ *                                              only if THIS request created the row; answers
+ *   notifications-deliveries cron (every 1m)   releases due `scheduled` ones the same way, and
+ *                                              sweeps stalled `sending` ones (`sweepStuck…`)
  *   announcement-fanout subscription           sends one batch of recipients
  *
  * Idempotent per recipient × channel: a recipient's inbox row is keyed (tenant, recipient,
@@ -26,13 +31,26 @@ import { getOrm } from "./orm";
  * delivery row with FOR UPDATE SKIP LOCKED (core.ts `dispatchDue`), so this subscription and the
  * one-minute deliveries cron never send the same row twice.
  *
- * Status: `sending` → `sent` once every recipient has an inbox row. Progress is read from the
- * inbox rows and their delivery rows (`announcementProgress`), never kept as a second counter.
- * Privacy: the message carries ids and offsets only; logs name the announcement and counts.
+ * Status: `scheduled` → `sending` (set FIRST, before anything is published, so a fast batch can
+ * never finish before the status change) → `sent` once every recipient has an inbox row. A
+ * recipient that could not be sent to (final attempt, permanent error, or a stalled send found by
+ * the sweeper) gets a placeholder inbox row (`in_inbox = false`, kind `announcement_lost`) and a
+ * FAILED delivery row, so nobody vanishes: the announcement then ends `sent_with_failures` and the
+ * failure is in the delivery log. Progress is read from the inbox rows and their delivery rows
+ * (`announcementProgress`), never kept as a second counter.
+ * Privacy: the message carries ids and offsets only; logs name the announcement, counts and an
+ * error code or name, never an ORM message, recipient, title or body.
  */
 
 /** Recipients per Pub/Sub message: about 10–25 s of sends, well inside the ack deadline. */
 export const ANNOUNCEMENT_FANOUT_BATCH = 50;
+
+type Publish = (msg: AnnouncementFanoutV1) => Promise<unknown>;
+let publishOverride: Publish | null = null;
+/** Test hook: replace the bus publish (to observe the status at publish time, or to refuse). */
+export function overrideFanoutPublisher(fn: Publish | null): void {
+  publishOverride = fn;
+}
 
 /** Publishes one fan-out message per batch of `recipients`; resolves once all are accepted. */
 export async function publishAnnouncementFanOut(
@@ -40,10 +58,10 @@ export async function publishAnnouncementFanOut(
   announcementId: string,
   recipients: number,
 ): Promise<number> {
-  const sends: Promise<string>[] = [];
+  const sends: Promise<unknown>[] = [];
   for (let from = 0; from < recipients; from += ANNOUNCEMENT_FANOUT_BATCH)
     sends.push(
-      announcementFanout.publish({
+      (publishOverride ?? ((m) => announcementFanout.publish(m)))({
         version: 1,
         tenantId,
         announcementId,
@@ -88,15 +106,166 @@ async function handledCount(
   return Number(r?.n ?? 0);
 }
 
-/** `sending` → `sent` once every recipient was handled (idempotent; a no-op otherwise). */
+export interface NewAnnouncement {
+  audience: { scopeIds: string[]; teamIds: string[]; personas: string[] };
+  channels: string[];
+  title: string;
+  body: string;
+  translations: Record<string, { title: string; body: string }>;
+  pinned: boolean;
+  sendAt: Date;
+  /** Resolved audience (public user ids). */
+  userIds: string[];
+  audienceLabel: string;
+  createdBy: string;
+  idempotencyKey: string;
+  now: Date;
+}
+
+/**
+ * Records an announcement once per (tenant, creator, Idempotency-Key): INSERT … ON CONFLICT DO
+ * NOTHING under the partial unique index from migration 21, inside the caller's own transaction.
+ * Two concurrent requests with one key therefore create one row; the second waits for the first
+ * to commit, finds its row and reports `created: false`, and must not publish. A send that is
+ * due now is recorded `scheduled` and claimed by `startFanOut` straight after (a crash in between
+ * leaves it for the deliveries cron); nobody to send to is `sent` at once.
+ */
+export async function recordAnnouncement(
+  em: EntityManager,
+  tenantId: string,
+  n: NewAnnouncement,
+): Promise<{ id: string; created: boolean; status: string; recipients: number; sendAt: Date }> {
+  const later = n.sendAt.getTime() > n.now.getTime() + 60_000;
+  const status = later || n.userIds.length > 0 ? "scheduled" : "sent";
+  const id = newPublicId("announcement");
+  const createdBy = fromPublicId("user", n.createdBy);
+  const inserted = await em.execute<{ id: string }[]>(
+    `INSERT INTO announcements (id, tenant_id, audience, channels, title, body, translations, pinned,
+                                send_at, status, recipients, recipient_ids, audience_label,
+                                created_by, created_at, idempotency_key)
+     VALUES (?::uuid, ?::uuid, ?::jsonb, ?::text[], ?, ?, ?::jsonb, ?, ?::timestamptz, ?, ?,
+             ?::uuid[], ?, ?::uuid, ?::timestamptz, ?)
+     ON CONFLICT (tenant_id, created_by, idempotency_key) WHERE idempotency_key IS NOT NULL
+     DO NOTHING RETURNING id::text AS id`,
+    [
+      fromPublicId("announcement", id),
+      tenantUuid(tenantId),
+      JSON.stringify(n.audience),
+      `{${n.channels.join(",")}}`,
+      n.title,
+      n.body,
+      JSON.stringify(n.translations),
+      n.pinned,
+      n.sendAt.toISOString(),
+      status,
+      n.userIds.length,
+      `{${n.userIds.map((u) => fromPublicId("user", u)).join(",")}}`,
+      n.audienceLabel,
+      createdBy,
+      n.now.toISOString(),
+      n.idempotencyKey,
+    ],
+  );
+  if (inserted.length)
+    return { id, created: true, status, recipients: n.userIds.length, sendAt: n.sendAt };
+  const [existing] = await em.execute<
+    { id: string; status: string; recipients: number; send_at: Date }[]
+  >(
+    `SELECT id::text AS id, status, recipients, send_at FROM announcements
+      WHERE tenant_id = ?::uuid AND created_by = ?::uuid AND idempotency_key = ?`,
+    [tenantUuid(tenantId), createdBy, n.idempotencyKey],
+  );
+  return {
+    id: toPublicId("announcement", existing!.id),
+    created: false,
+    status: existing!.status,
+    recipients: Number(existing!.recipients),
+    sendAt: new Date(existing!.send_at),
+  };
+}
+
+/** An error's code or name: what logs and delivery rows carry, never the (ORM) message text. */
+const errCode = (e: unknown) =>
+  e instanceof APIError ? e.code : e instanceof Error ? e.name || "Error" : "error";
+
+/** Retrying cannot help: a malformed id, or a refusal the same call will repeat. */
+const isPermanent = (e: unknown) =>
+  e instanceof InvalidIdError ||
+  (e instanceof APIError &&
+    ["invalid_argument", "not_found", "permission_denied", "failed_precondition"].includes(e.code));
+
+/**
+ * `sending` → `sent` once every recipient was handled; `sent_with_failures` when any of them is
+ * a lost one (idempotent; a no-op otherwise).
+ */
 async function completeIfDone(em: EntityManager, tenantId: string, ann: AnnouncementE) {
   if ((await handledCount(em, tenantId, ann.id)) < ann.recipients) return false;
   await em.execute(
-    `UPDATE announcements SET status = 'sent'
+    `UPDATE announcements
+        SET status = CASE WHEN EXISTS (
+              SELECT 1 FROM notifications n
+               WHERE n.tenant_id = ?::uuid AND n.category = 'announcements'
+                 AND n.kind = 'announcement_lost' AND n.data->>'announcementId' = ?)
+            THEN 'sent_with_failures' ELSE 'sent' END
       WHERE tenant_id = ?::uuid AND id = ?::uuid AND status = 'sending'`,
-    [tenantUuid(tenantId), fromPublicId("announcement", ann.id)],
+    [tenantUuid(tenantId), ann.id, tenantUuid(tenantId), fromPublicId("announcement", ann.id)],
   );
   return true;
+}
+
+/**
+ * Records recipients (raw uuids) that could not be sent to: a placeholder inbox row (hidden from
+ * the recipient, same dedupe key, so a late retry skips them) and one FAILED delivery row on the
+ * announcement's first channel, with `code` as its last error. Inside withTenant.
+ */
+async function recordLost(
+  em: EntityManager,
+  tenantId: string,
+  ann: Pick<AnnouncementE, "id" | "title" | "channels">,
+  users: string[],
+  code: string,
+  now: Date,
+): Promise<number> {
+  let n = 0;
+  for (const raw of users) {
+    const userId = toPublicId("user", raw);
+    const id = newPublicId("notification");
+    const inserted = await em.execute<{ id: string }[]>(
+      `INSERT INTO notifications (id, tenant_id, recipient_user_id, category, kind, title, body, data,
+                                  actions, mandatory, in_inbox, dedupe_key, created_at)
+       VALUES (?, ?::uuid, ?, 'announcements', 'announcement_lost', ?, '', ?::jsonb, '[]'::jsonb, false, false, ?, ?)
+       ON CONFLICT (tenant_id, recipient_user_id, dedupe_key) DO NOTHING RETURNING id::text AS id`,
+      [
+        fromPublicId("notification", id),
+        tenantUuid(tenantId),
+        raw,
+        ann.title,
+        JSON.stringify({ announcementId: ann.id }),
+        `announcement:${ann.id}:${userId}`,
+        now.toISOString(),
+      ],
+    );
+    if (!inserted.length) continue;
+    em.create(DeliveryRow, {
+      id: newPublicId("delivery"),
+      tenantId: tenantId as never,
+      notificationId: id as never,
+      recipientUserId: userId as never,
+      channel: ann.channels[0] ?? "in_app",
+      mode: "instant",
+      status: "failed",
+      attempts: [{ at: now.toISOString(), status: "failed", error: code }],
+      providerRef: null,
+      sendAt: now,
+      nextRetryAt: null,
+      lastError: code,
+      createdAt: now,
+      updatedAt: now,
+    });
+    n++;
+  }
+  await em.flush();
+  return n;
 }
 
 export interface FanOutBatchResult {
@@ -106,14 +275,28 @@ export interface FanOutBatchResult {
   already: number;
   /** Recipients whose send threw; the message is retried for them. */
   failed: number;
+  /** Recipients given up on (final attempt or permanent error): a failed delivery row each. */
+  lost: number;
+}
+
+export interface FanOutOptions {
+  /** This is the batch's last attempt: whoever still fails is recorded lost, not retried. */
+  final?: boolean;
+  /** Test hook: the per-recipient send. */
+  deliver?: typeof deliverIntent;
 }
 
 /**
  * Sends recipients `[from, to)` of one announcement. Safe to call any number of times with the
- * same message. Throws after the batch when a recipient failed, so Pub/Sub retries it (only the
- * recipients still missing are sent on the retry).
+ * same message. A recipient whose send throws is retried (the batch throws, Pub/Sub redelivers,
+ * only the recipients still missing are sent); on the final attempt, or for a permanent error,
+ * they are recorded lost instead, so nobody silently vanishes.
  */
-export async function fanOutBatch(msg: AnnouncementFanoutV1): Promise<FanOutBatchResult> {
+export async function fanOutBatch(
+  msg: AnnouncementFanoutV1,
+  opts: FanOutOptions = {},
+): Promise<FanOutBatchResult> {
+  const deliver = opts.deliver ?? deliverIntent;
   const now = new Date();
   const orm = await getOrm();
   const loaded = await withTenant(orm, { tenantID: msg.tenantId }, async (em) => {
@@ -124,14 +307,15 @@ export async function fanOutBatch(msg: AnnouncementFanoutV1): Promise<FanOutBatc
     const done = await alreadyDelivered(em, msg.tenantId, ann.id, slice);
     return { ann, todo: slice.filter((u) => !done.has(u)), already: done.size };
   });
-  if (!loaded) return { sent: 0, already: 0, failed: 0 };
+  if (!loaded) return { sent: 0, already: 0, failed: 0, lost: 0 };
   const { ann, todo } = loaded;
 
   const translations = ann.translations ?? {};
   const academy = Object.keys(translations).length ? await academyOf(msg.tenantId) : null;
   let sent = 0;
   let failed = 0;
-  let lastError = "";
+  let lastCode = "";
+  const lost: { raw: string; code: string }[] = [];
   for (const raw of todo) {
     const userId = toPublicId("user", raw);
     try {
@@ -139,7 +323,7 @@ export async function fanOutBatch(msg: AnnouncementFanoutV1): Promise<FanOutBatc
       const translation = academy
         ? translations[await recipientLocale(msg.tenantId, userId, academy)]
         : undefined;
-      await deliverIntent(
+      await deliver(
         msg.tenantId,
         notificationIntent("announcements", "announcement", {
           dedupeKey: `announcement:${ann.id}:${userId}`,
@@ -153,75 +337,187 @@ export async function fanOutBatch(msg: AnnouncementFanoutV1): Promise<FanOutBatc
       );
       sent++;
     } catch (e) {
-      failed++;
-      lastError = e instanceof Error ? e.message.slice(0, 120) : "error";
+      lastCode = errCode(e);
+      if (opts.final || isPermanent(e)) lost.push({ raw, code: lastCode });
+      else failed++;
     }
   }
+  for (const code of new Set(lost.map((l) => l.code)))
+    await withTenant(orm, { tenantID: msg.tenantId }, (em) =>
+      recordLost(
+        em,
+        msg.tenantId,
+        ann,
+        lost.filter((l) => l.code === code).map((l) => l.raw),
+        code,
+        new Date(),
+      ),
+    );
   await withTenant(orm, { tenantID: msg.tenantId }, (em) => completeIfDone(em, msg.tenantId, ann));
-  if (failed) {
-    // Ids and counts only: never a recipient, title or body.
-    warn("announcement fan-out batch had failures; retrying", {
+  if (failed || lost.length) {
+    // Ids, counts and a code only: never a recipient, title, body or ORM message.
+    warn("announcement fan-out batch had failures", {
       announcementId: ann.id,
       from: msg.from,
       to: msg.to,
       failed,
-      error: lastError,
+      lost: lost.length,
+      error: lastCode,
     });
-    throw new Error(`announcement ${ann.id}: ${failed} of ${todo.length} recipients failed`);
   }
-  return { sent, already: loaded.already, failed };
+  if (failed)
+    throw new Error(`announcement ${ann.id}: ${failed} of ${todo.length} recipients failed`);
+  return { sent, already: loaded.already, failed, lost: lost.length };
 }
+
+/** Must equal the subscription's `maxRetries` (Encore needs a literal there). */
+const FANOUT_MAX_RETRIES = 6;
 
 export const _announcementFanout = new Subscription(
   announcementFanout,
   "notifications-announcement-fanout",
   {
     handler: async (msg) => {
-      await fanOutBatch(msg);
+      // Attempt count per batch (cache; a lost count only means one more retry, and the sweeper
+      // is the backstop). Encore does not hand the handler its attempt number.
+      const attempt = await fanoutAttempts
+        .increment({ tenant: msg.tenantId, announcement: msg.announcementId, from: msg.from }, 1)
+        .catch(() => 0);
+      await fanOutBatch(msg, { final: attempt >= FANOUT_MAX_RETRIES });
     },
     // Two batches at a time per instance: the sends share the notifications database with
     // everything else. A batch of 50 is 10–25 s; the deadline leaves room for a slow provider.
+    // Six retries spread over about ten minutes, well inside the 30 minutes after which the
+    // sweeper gives a stalled announcement up.
     maxConcurrency: 2,
     ackDeadline: "5m",
-    retryPolicy: { minBackoff: "10s", maxBackoff: "10m", maxRetries: 20 },
+    retryPolicy: { minBackoff: "10s", maxBackoff: "10m", maxRetries: 6 },
   },
 );
 
 /**
- * Releases this academy's due `scheduled` announcements (the deliveries cron): publishes their
- * batches first, then marks them `sending` (or `sent` with no recipients). A crash between the
- * two publishes them again on the next run, which the per-recipient keys make harmless.
+ * Hands one `scheduled` announcement to the background: claims it (status → `sending`, or `sent`
+ * with nobody to send to) FIRST and publishes its batches after, so a fast batch can never finish
+ * before the status changes and `completeIfDone` always sees it. If the publish fails the claim is
+ * undone (`scheduled`), and the deliveries cron retries within a minute. Returns the resulting
+ * status, or null when another caller (the cron, the create request) already claimed it.
  */
+export async function startFanOut(
+  tenantId: string,
+  announcementId: string,
+  recipients: number,
+): Promise<"sending" | "sent" | "scheduled" | null> {
+  const orm = await getOrm();
+  const annUuid = fromPublicId("announcement", announcementId);
+  const claimed = await withTenant(orm, { tenantID: tenantId }, (em) =>
+    em.execute<{ id: string }[]>(
+      `UPDATE announcements SET status = ?, sending_since = now()
+        WHERE tenant_id = ?::uuid AND id = ?::uuid AND status = 'scheduled'
+        RETURNING id::text AS id`,
+      [recipients > 0 ? "sending" : "sent", tenantUuid(tenantId), annUuid],
+    ),
+  );
+  if (!claimed.length) return null;
+  if (recipients === 0) return "sent";
+  try {
+    await publishAnnouncementFanOut(tenantId, announcementId, recipients);
+    return "sending";
+  } catch (e) {
+    warn("announcement fan-out not published; the deliveries cron retries", {
+      announcementId,
+      error: errCode(e),
+    });
+    await withTenant(orm, { tenantID: tenantId }, (em) =>
+      em.execute(
+        `UPDATE announcements SET status = 'scheduled', sending_since = NULL
+          WHERE tenant_id = ?::uuid AND id = ?::uuid AND status = 'sending'`,
+        [tenantUuid(tenantId), annUuid],
+      ),
+    );
+    return "scheduled";
+  }
+}
+
+/** Releases this academy's due `scheduled` announcements (the deliveries cron), one claim each. */
 export async function releaseDueAnnouncements(tenantId: string, now = new Date()): Promise<number> {
   const orm = await getOrm();
   const due = await withTenant(orm, { tenantID: tenantId }, (em) =>
-    em.find(AnnouncementRow, { status: "scheduled", sendAt: { $lte: now } }),
+    em.execute<{ id: string; recipients: number }[]>(
+      `SELECT id::text AS id, recipients FROM announcements
+        WHERE tenant_id = ?::uuid AND status = 'scheduled' AND send_at <= ?::timestamptz`,
+      [tenantUuid(tenantId), now.toISOString()],
+    ),
   );
   let released = 0;
   for (const ann of due) {
-    try {
-      await publishAnnouncementFanOut(tenantId, ann.id, ann.recipients);
-    } catch (e) {
-      warn("scheduled announcement not released; next run retries", {
-        announcementId: ann.id,
-        error: e instanceof Error ? e.message.slice(0, 120) : "error",
-      });
-      continue;
-    }
-    await withTenant(orm, { tenantID: tenantId }, (em) =>
-      em.execute(
-        `UPDATE announcements SET status = ?
-          WHERE tenant_id = ?::uuid AND id = ?::uuid AND status = 'scheduled'`,
-        [
-          ann.recipients > 0 ? "sending" : "sent",
-          tenantUuid(tenantId),
-          fromPublicId("announcement", ann.id),
-        ],
-      ),
+    const r = await startFanOut(
+      tenantId,
+      toPublicId("announcement", ann.id),
+      Number(ann.recipients),
     );
-    released++;
+    if (r === "sending" || r === "sent") released++;
   }
   return released;
+}
+
+/** An announcement still `sending` this long after its last batch is given up (ACA-2134). */
+export const STUCK_AFTER_MS = 30 * 60_000;
+
+/**
+ * The sweeper (deliveries cron): an announcement still `sending` 30 minutes after its last
+ * activity (the release, or its newest inbox row) becomes `sent_with_failures`. Each recipient
+ * still without an inbox row is recorded lost (a failed delivery row, code `fanout_timeout`), so
+ * the failures are counted in the progress and listed in the delivery log. Returns how many
+ * announcements it gave up.
+ */
+export async function sweepStuckAnnouncements(tenantId: string, now = new Date()): Promise<number> {
+  const orm = await getOrm();
+  const cutoff = new Date(now.getTime() - STUCK_AFTER_MS);
+  const stuck = await withTenant(orm, { tenantID: tenantId }, (em) =>
+    em.execute<{ id: string }[]>(
+      `SELECT id::text AS id FROM announcements
+        WHERE tenant_id = ?::uuid AND status = 'sending'
+          AND COALESCE(sending_since, send_at) <= ?::timestamptz`,
+      [tenantUuid(tenantId), cutoff.toISOString()],
+    ),
+  );
+  let swept = 0;
+  for (const row of stuck) {
+    const announcementId = toPublicId("announcement", row.id);
+    const missing = await withTenant(orm, { tenantID: tenantId }, async (em) => {
+      const ann = await em.findOne(AnnouncementRow, { id: announcementId as never });
+      if (!ann || ann.status !== "sending") return null;
+      // Newer activity than the cutoff: a batch is still working on it.
+      const [last] = await em.execute<{ at: Date | null }[]>(
+        `SELECT max(created_at) AS at FROM notifications
+          WHERE tenant_id = ?::uuid AND category = 'announcements' AND data->>'announcementId' = ?`,
+        [tenantUuid(tenantId), announcementId],
+      );
+      if (last?.at && new Date(last.at).getTime() > cutoff.getTime()) return null;
+      const users = await em.execute<{ u: string }[]>(
+        `SELECT u::text AS u FROM unnest(?::uuid[]) AS u
+          WHERE NOT EXISTS (SELECT 1 FROM notifications n
+                             WHERE n.tenant_id = ?::uuid AND n.category = 'announcements'
+                               AND n.data->>'announcementId' = ? AND n.recipient_user_id = u)`,
+        [`{${ann.recipientIds.join(",")}}`, tenantUuid(tenantId), announcementId],
+      );
+      const lost = await recordLost(
+        em,
+        tenantId,
+        ann,
+        users.map((x) => x.u),
+        "fanout_timeout",
+        now,
+      );
+      // Everyone now has a row: the status follows (sent_with_failures when any was lost).
+      await completeIfDone(em, tenantId, ann);
+      return lost;
+    });
+    if (missing === null) continue;
+    swept++;
+    warn("announcement fan-out stalled; given up", { announcementId, lost: missing });
+  }
+  return swept;
 }
 
 export interface AnnouncementProgress {
@@ -264,8 +560,8 @@ export async function announcementProgress(
     `SELECT n.data->>'announcementId' AS ann,
             count(DISTINCT n.id)::int AS handled,
             count(d.id)::int AS deliveries,
-            count(d.id) FILTER (WHERE d.status NOT IN ('queued', 'failed', 'bounced', 'skipped'))::int AS delivered,
-            count(d.id) FILTER (WHERE d.status = 'queued')::int AS pending,
+            count(d.id) FILTER (WHERE d.status NOT IN ('queued', 'sending', 'failed', 'bounced', 'skipped'))::int AS delivered,
+            count(d.id) FILTER (WHERE d.status IN ('queued', 'sending'))::int AS pending,
             count(d.id) FILTER (WHERE d.status IN ('failed', 'bounced'))::int AS failed,
             count(d.id) FILTER (WHERE d.status = 'skipped')::int AS skipped
        FROM notifications n

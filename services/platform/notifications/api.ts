@@ -22,7 +22,6 @@ import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/d
 import { api, type Header, type Query } from "encore.dev/api";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { CronJob } from "encore.dev/cron";
-import { warn } from "encore.dev/log";
 import { config, iam, identity, people, scheduling, settings, tenancy } from "~encore/clients";
 
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
@@ -34,8 +33,10 @@ import { recordAudit } from "./audit-publish";
 import { heartbeats, idempotencyStore } from "./cache";
 import {
   announcementProgress,
-  publishAnnouncementFanOut,
+  recordAnnouncement,
   releaseDueAnnouncements,
+  startFanOut,
+  sweepStuckAnnouncements,
   type AnnouncementProgress,
 } from "./announcement-fanout";
 import { recordAnnouncementReads } from "./engagement";
@@ -50,6 +51,7 @@ import {
   loadDefaults,
   preferenceOf,
   recipientLocale,
+  reapInterruptedDeliveries,
   rememberTenant,
   sendDigests,
   type AcademyDefaults,
@@ -1134,12 +1136,12 @@ export const sendAnnouncement = api(
           const now = new Date();
           const sendAt = req.sendAt ? new Date(parseIsoDateTime(req.sendAt, "sendAt")) : now;
           const scheduled = sendAt.getTime() > now.getTime() + 60_000;
-          // ACA-2120: record it, hand the fan-out to the background and answer at once.
-          const ann = await read(a, async (em) => {
+          // ACA-2120: record it once per Idempotency-Key (unique index, in this request's own
+          // transaction), hand the fan-out to the background only if this request created the
+          // row, and answer at once.
+          const rec = await read(a, async (em) => {
             await rememberTenant(em, a.tenantID);
-            const row = em.create(AnnouncementRow, {
-              id: newPublicId("announcement"),
-              tenantId: a.tenantID as never,
+            return recordAnnouncement(em, a.tenantID, {
               audience: req.audience,
               channels,
               title: req.title.trim(),
@@ -1147,53 +1149,37 @@ export const sendAnnouncement = api(
               translations,
               pinned: req.pinned ?? false,
               sendAt,
-              status: scheduled ? "scheduled" : userIds.length ? "sending" : "sent",
-              recipients: userIds.length,
-              recipientIds: userIds.map((u) => fromPublicId("user", u)),
+              userIds,
               audienceLabel,
-              createdBy: a.userID as never,
-              createdAt: now,
+              createdBy: a.userID,
+              idempotencyKey: req.idempotencyKey,
+              now,
             });
-            await em.flush();
-            return row;
           });
-          if (ann.status === "sending") {
-            try {
-              await publishAnnouncementFanOut(a.tenantID, ann.id, userIds.length);
-            } catch (e) {
-              // The bus refused: the deliveries cron releases it within a minute instead (a
-              // batch that did get through is not sent twice: per-recipient keys).
-              warn("announcement fan-out not published; the deliveries cron releases it", {
-                announcementId: ann.id,
-                error: e instanceof Error ? e.message.slice(0, 120) : "error",
-              });
-              await read(a, (em) =>
-                em.execute(
-                  `UPDATE announcements SET status = 'scheduled'
-                    WHERE tenant_id = ?::uuid AND id = ?::uuid AND status = 'sending'`,
-                  [fromPublicId("tenant", a.tenantID), fromPublicId("announcement", ann.id)],
-                ),
-              );
-              ann.status = "scheduled";
-            }
+          let status = rec.status;
+          if (rec.created) {
+            if (!scheduled && userIds.length > 0)
+              // null: the cron claimed it first, so it is fanning out already.
+              status = (await startFanOut(a.tenantID, rec.id, userIds.length)) ?? "sending";
+            await recordAudit(a, a.tenantID, {
+              action: "announcement.sent",
+              scopePath: rootOf(a),
+              // The id only: the title is the sender's free text and stays out of the audit log.
+              target: { type: "announcement", id: rec.id, label: rec.id },
+              changes: [
+                { field: "recipients", after: userIds.length, class: "public" },
+                { field: "channels", after: channels, class: "public" },
+                { field: "sendAt", after: sendAt.toISOString(), class: "public" },
+              ],
+              idempotencyKey: req.idempotencyKey,
+            });
           }
-          await recordAudit(a, a.tenantID, {
-            action: "announcement.sent",
-            scopePath: rootOf(a),
-            target: { type: "announcement", id: ann.id, label: ann.title },
-            changes: [
-              { field: "recipients", after: userIds.length, class: "public" },
-              { field: "channels", after: channels, class: "public" },
-              { field: "sendAt", after: sendAt.toISOString(), class: "public" },
-            ],
-            idempotencyKey: req.idempotencyKey,
-          });
           return {
-            announcementId: ann.id,
-            status: ann.status,
-            recipients: userIds.length,
+            announcementId: rec.id,
+            status,
+            recipients: rec.recipients,
             deliveries: 0,
-            sendAt: sendAt.toISOString(),
+            sendAt: rec.sendAt.toISOString(),
           };
         },
       );
@@ -1208,8 +1194,8 @@ export interface AnnouncementWire {
   audience: string;
   author: string;
   pinned: boolean;
-  /** `sending` while the background fan-out runs, then `sent`. */
-  status: "sending" | "sent";
+  /** `sending` while the background fan-out runs, then `sent` (or `sent_with_failures`). */
+  status: "sending" | "sent" | "sent_with_failures";
   /** Delivery progress (ACA-2120): staff who may send only; null for everyone else. */
   progress: AnnouncementProgress | null;
 }
@@ -1229,9 +1215,12 @@ export const announcements = api(
         em.find(
           AnnouncementRow,
           all
-            ? { status: { $in: ["sending", "sent"] }, sendAt: { $lte: new Date() } }
+            ? {
+                status: { $in: ["sending", "sent", "sent_with_failures"] },
+                sendAt: { $lte: new Date() },
+              }
             : {
-                status: { $in: ["sending", "sent"] },
+                status: { $in: ["sending", "sent", "sent_with_failures"] },
                 sendAt: { $lte: new Date() },
                 recipientIds: { $contains: [fromPublicId("user", a.userID)] } as never,
               },
@@ -1263,7 +1252,7 @@ export const announcements = api(
             audience: r.audienceLabel ?? describeAudience(r.audience as never),
             author: authors.get(r.createdBy as string) ?? "Academy",
             pinned: r.pinned,
-            status: r.status === "sending" ? "sending" : "sent",
+            status: r.status === "sending" || r.status === "sent_with_failures" ? r.status : "sent",
             progress: progress?.get(r.id) ?? null,
           };
         }),
@@ -1512,6 +1501,8 @@ export const runDeliveries = api(
     let announcements = 0;
     const attempted = await forEachTenant("deliveries", async (t) => {
       announcements += await releaseDueAnnouncements(t);
+      await sweepStuckAnnouncements(t);
+      await reapInterruptedDeliveries(t);
       return dispatchDue(t);
     });
     // Heartbeat for GET /health/deep: best effort, never fails the run.

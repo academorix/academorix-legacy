@@ -48,7 +48,14 @@
   through `deliverIntent`. Never send an announcement inline in a request. Idempotent per recipient ×
   channel: the inbox row (`announcement:<id>:<user>` dedupe key) is claimed before any channel, and
   `dispatchDue` claims queued deliveries with FOR UPDATE SKIP LOCKED. Progress (feed, senders only)
-  is read from inbox + delivery rows, never a second counter.
+  is read from inbox + delivery rows, never a second counter. Create is idempotent per
+  (tenant, creator, Idempotency-Key) under a unique index (migration 21): only the request that
+  inserted the row publishes. Release sets `sending` BEFORE publishing (undone on a publish
+  failure). A recipient that cannot be sent to (final attempt, permanent error, or a send stalled
+  30 minutes, swept by the deliveries cron) gets a failed delivery row and the announcement ends
+  `sent_with_failures`. `dispatchDue` claims one delivery at a time (`sending`, committed) and
+  commits each outcome alone; a row left `sending` by a crash is reaped to `failed` (no automatic
+  retry). Logs and delivery rows carry an error code or name, never an ORM message.
 
 ## PII
 

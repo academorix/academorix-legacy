@@ -76,8 +76,9 @@ export function AnnouncementsView() {
 
 /**
  * Delivery progress for staff who may send (ACA-2120): "Sending to N people · X of N done"
- * while the background fan-out runs (the feed refetches meanwhile), and failed sends with a link
- * to the delivery log. Words and numbers, never colour alone.
+ * while the background fan-out runs (the feed refetches meanwhile; it stops once the status is
+ * `sent` or `sent_with_failures`), and failed sends with a link to the delivery log, filtered to
+ * failed announcement sends (ACA-2134). Words and numbers, never colour alone.
  */
 function DeliveryProgress({ announcement: a }: { announcement: Announcement }) {
   const t = useT();
@@ -95,7 +96,10 @@ function DeliveryProgress({ announcement: a }: { announcement: Announcement }) {
         : null}
       {sending && p.failed > 0 ? " · " : null}
       {p.failed > 0 ? (
-        <Link className="text-link underline" to="/communication/notifications/log">
+        <Link
+          className="text-link underline"
+          to="/communication/notifications/log?status=failed&category=announcements"
+        >
           {t("console.announcements.failedSends", { count: p.failed })}
         </Link>
       ) : null}

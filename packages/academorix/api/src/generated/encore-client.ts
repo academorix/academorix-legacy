@@ -36889,9 +36889,9 @@ export namespace notifications {
         author: string
         pinned: boolean
         /**
-         * `sending` while the background fan-out runs, then `sent`.
+         * `sending` while the background fan-out runs, then `sent` (or `sent_with_failures`).
          */
-        status: "sending" | "sent"
+        status: "sending" | "sent" | "sent_with_failures"
 
         /**
          * Delivery progress (ACA-2120): staff who may send only; null for everyone else.

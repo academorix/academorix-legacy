@@ -1,14 +1,22 @@
+import { notificationIntent } from "@academorix/domain";
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
+import { APIError } from "encore.dev/api";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { iam, identity, notifications } from "~encore/clients";
 
 import { makeWorld, type World } from "../../money/commerce/test-world";
 import { idem, testSlug } from "../../lib/testing";
 import { getOrm as iamOrm } from "../iam/orm";
-import { fanOutBatch, releaseDueAnnouncements } from "./announcement-fanout";
+import {
+  fanOutBatch,
+  overrideFanoutPublisher,
+  releaseDueAnnouncements,
+  sweepStuckAnnouncements,
+} from "./announcement-fanout";
 import { overrideEmailSender, type EmailInput } from "./channels";
-import { AnnouncementRow } from "./entities";
+import { deliverIntent, dispatchDue, reapInterruptedDeliveries } from "./core";
+import { AnnouncementRow, DeliveryRow } from "./entities";
 import { getOrm } from "./orm";
 
 /*
@@ -82,6 +90,44 @@ async function statusOf(tenantId: string, id: string) {
   );
 }
 
+/** Records a `sending` announcement as the endpoint does, without publishing: tests drive the handler. */
+async function seedAnnouncement(
+  users: string[],
+  extra: { status?: string; sendingSince?: Date } = {},
+): Promise<string> {
+  const id = newPublicId("announcement");
+  await inTenant(W.tenantId, async (em) => {
+    em.create(AnnouncementRow, {
+      id,
+      tenantId: W.tenantId as never,
+      audience: { scopeIds: [], teamIds: [], personas: ["guardian"] },
+      channels: ["in_app", "email"],
+      title: "Pitch closed",
+      body: "The pitch is closed today.",
+      translations: {},
+      pinned: false,
+      sendAt: new Date(),
+      status: extra.status ?? "sending",
+      recipients: users.length,
+      recipientIds: users.map((u) => fromPublicId("user", u)),
+      audienceLabel: "Guardians",
+      createdBy: W.owner.userID as never,
+      createdAt: new Date(),
+      sendingSince: extra.sendingSince ?? new Date(),
+    });
+    await em.flush();
+  });
+  return id;
+}
+
+const batch = (announcementId: string, to: number, from = 0) => ({
+  version: 1 as const,
+  tenantId: W.tenantId,
+  announcementId,
+  from,
+  to,
+});
+
 describe("announcement fan-out (ACA-2120)", () => {
   it("a redelivered fan-out message sends nothing twice", async () => {
     const emails: EmailInput[] = [];
@@ -92,27 +138,7 @@ describe("announcement fan-out (ACA-2120)", () => {
     try {
       // Recorded as the endpoint records it, without publishing: this test drives the handler.
       const users = [parent, newPublicId("user"), newPublicId("user"), newPublicId("user")];
-      const id = newPublicId("announcement");
-      await inTenant(W.tenantId, async (em) => {
-        em.create(AnnouncementRow, {
-          id,
-          tenantId: W.tenantId as never,
-          audience: { scopeIds: [], teamIds: [], personas: ["guardian"] },
-          channels: ["in_app", "email"],
-          title: "Pitch closed",
-          body: "The pitch is closed today.",
-          translations: {},
-          pinned: false,
-          sendAt: new Date(),
-          status: "sending",
-          recipients: users.length,
-          recipientIds: users.map((u) => fromPublicId("user", u)),
-          audienceLabel: "Guardians",
-          createdBy: W.owner.userID as never,
-          createdAt: new Date(),
-        });
-        await em.flush();
-      });
+      const id = await seedAnnouncement(users);
       const msg = {
         version: 1 as const,
         tenantId: W.tenantId,
@@ -124,7 +150,7 @@ describe("announcement fan-out (ACA-2120)", () => {
       const [a, b] = await Promise.all([fanOutBatch(msg), fanOutBatch(msg)]);
       expect(a.failed + b.failed).toBe(0);
       const again = await fanOutBatch(msg);
-      expect(again).toEqual({ sent: 0, already: users.length, failed: 0 });
+      expect(again).toEqual({ sent: 0, already: users.length, failed: 0, lost: 0 });
 
       const s = await sends(W.tenantId, id);
       expect(s.inbox).toHaveLength(users.length);
@@ -276,4 +302,302 @@ describe("announcement fan-out (ACA-2120)", () => {
     // Notifications delivers one recipient at a time (about 0.2 s each), two batches at once:
     // the wait is long on purpose, not a stall.
   }, 480_000);
+});
+
+const ownerFeedRow = async (id: string) =>
+  (await notifications.announcements({ authData: W.owner })).items.find((x) => x.id === id);
+
+describe("announcement create is idempotent under concurrency (ACA-2120 rework)", () => {
+  it("two concurrent creates with one key make one announcement and one send per recipient", async () => {
+    const emails: EmailInput[] = [];
+    overrideEmailSender(async (i) => {
+      emails.push(i);
+      return { status: "sent", providerRef: `dup_${emails.length}` };
+    });
+    try {
+      const req = {
+        idempotencyKey: idem(),
+        audience: { scopeIds: [], teamIds: [], personas: ["guardian" as const] },
+        channels: ["in_app", "email"],
+        title: "Double submit",
+        body: "Pressed twice at once.",
+        sendAt: null,
+      };
+      const [a, b] = await Promise.all([
+        notifications.sendAnnouncement(req, { authData: W.owner }),
+        notifications.sendAnnouncement(req, { authData: W.owner }),
+      ]);
+      expect(a.announcementId).toBe(b.announcementId);
+      const rows = await inTenant(W.tenantId, (em) =>
+        em.execute<{ n: number }[]>(
+          `SELECT count(*)::int AS n FROM announcements WHERE idempotency_key = ?`,
+          [req.idempotencyKey],
+        ),
+      );
+      expect(rows[0]!.n).toBe(1);
+      await vi.waitFor(
+        async () => expect(await statusOf(W.tenantId, a.announcementId)).toBe("sent"),
+        {
+          timeout: 90_000,
+          interval: 250,
+        },
+      );
+      const s = await sends(W.tenantId, a.announcementId);
+      expect(s.inbox.length).toBeGreaterThanOrEqual(2);
+      for (const r of s.inbox) expect(r.n, r.u).toBe(1);
+      for (const r of s.deliveries) expect(r.n, `${r.u} ${r.channel}`).toBe(1);
+      expect(emails.filter((e) => String(e.to).includes("@example.test"))).toHaveLength(1);
+    } finally {
+      overrideEmailSender(null);
+    }
+  }, 120_000);
+});
+
+describe("releasing a scheduled announcement (ACA-2120 rework)", () => {
+  const scheduledDue = async () => {
+    const r = await notifications.sendAnnouncement(
+      {
+        idempotencyKey: idem(),
+        audience: { scopeIds: [], teamIds: [], personas: ["guardian"] },
+        channels: ["in_app"],
+        title: "Release order",
+        body: "Released by the cron.",
+        sendAt: new Date(Date.now() + 86_400_000).toISOString(),
+      },
+      { authData: W.owner },
+    );
+    await inTenant(W.tenantId, (em) =>
+      em.execute(
+        `UPDATE announcements SET send_at = now() - interval '1 minute' WHERE id = ?::uuid`,
+        [fromPublicId("announcement", r.announcementId)],
+      ),
+    );
+    return r.announcementId;
+  };
+
+  it("sets sending before it publishes, and undoes it when the publish fails", async () => {
+    const id = await scheduledDue();
+    let seenAtPublish: string | null = null;
+    overrideFanoutPublisher(async (m) => {
+      seenAtPublish = await statusOf(W.tenantId, m.announcementId);
+      throw new Error("bus down");
+    });
+    try {
+      expect(await releaseDueAnnouncements(W.tenantId)).toBe(0);
+    } finally {
+      overrideFanoutPublisher(null);
+    }
+    expect(seenAtPublish).toBe("sending");
+    expect(await statusOf(W.tenantId, id)).toBe("scheduled");
+    const [since] = await inTenant(W.tenantId, (em) =>
+      em.execute<{ s: Date | null }[]>(
+        `SELECT sending_since AS s FROM announcements WHERE id = ?::uuid`,
+        [fromPublicId("announcement", id)],
+      ),
+    );
+    expect(since!.s).toBeNull();
+    // The next run (the bus is back) releases it.
+    expect(await releaseDueAnnouncements(W.tenantId)).toBe(1);
+    await vi.waitFor(async () => expect(await statusOf(W.tenantId, id)).toBe("sent"), {
+      timeout: 60_000,
+      interval: 250,
+    });
+  }, 120_000);
+
+  it("a batch that finishes before the publish returns still completes the announcement", async () => {
+    const id = await scheduledDue();
+    // The fastest possible batch: it runs to the end inside the publish call itself.
+    overrideFanoutPublisher(async (m) => {
+      await fanOutBatch(m);
+    });
+    try {
+      expect(await releaseDueAnnouncements(W.tenantId)).toBe(1);
+    } finally {
+      overrideFanoutPublisher(null);
+    }
+    expect(await statusOf(W.tenantId, id)).toBe("sent");
+  }, 120_000);
+});
+
+describe("a recipient is never silently lost (ACA-2120 rework)", () => {
+  const failFor = (bad: string, err: unknown) =>
+    ((tenantId, intent, now) =>
+      intent.recipientUserId === bad
+        ? Promise.reject(err)
+        : deliverIntent(tenantId, intent, now)) as typeof deliverIntent;
+
+  it("on the final attempt a failing recipient gets a failed delivery row and the status says so", async () => {
+    const users = [parent, newPublicId("user"), newPublicId("user")];
+    const bad = users[1]!;
+    const id = await seedAnnouncement(users);
+    const deliver = failFor(bad, new Error("select secret from orm internals"));
+    // Not the final attempt: the batch throws so Pub/Sub retries it; nothing is recorded yet.
+    await expect(fanOutBatch(batch(id, 3), { deliver })).rejects.toThrow(/1 of/);
+    expect(await statusOf(W.tenantId, id)).toBe("sending");
+    // The final attempt: recorded, not thrown.
+    const r = await fanOutBatch(batch(id, 3), { deliver, final: true });
+    expect(r).toMatchObject({ failed: 0, lost: 1 });
+    expect(await statusOf(W.tenantId, id)).toBe("sent_with_failures");
+    const log = await notifications.adminDeliveryLog(
+      { status: "failed", category: "announcements", limit: 100 },
+      { authData: W.owner },
+    );
+    const row = log.items.find((x) => x.recipientUserId === bad && x.title === "Pitch closed");
+    expect(row?.lastError).toBe("Error"); // the error name, never the message text
+    const mine = await ownerFeedRow(id);
+    expect(mine?.status).toBe("sent_with_failures");
+    // The lost one, plus the recipient with no address (bounced).
+    expect(mine?.progress).toMatchObject({ recipients: 3, handled: 3, failed: 2 });
+    // A late redelivery sends nothing and adds nothing.
+    expect(await fanOutBatch(batch(id, 3), { deliver, final: true })).toMatchObject({
+      sent: 0,
+      already: 3,
+      lost: 0,
+    });
+  }, 120_000);
+
+  it("a permanent error is recorded straight away, without waiting for the last retry", async () => {
+    const users = [parent, newPublicId("user")];
+    const id = await seedAnnouncement(users);
+    const r = await fanOutBatch(batch(id, 2), {
+      deliver: failFor(users[1]!, APIError.invalidArgument("not a recipient")),
+    });
+    expect(r).toMatchObject({ failed: 0, lost: 1 });
+    expect(await statusOf(W.tenantId, id)).toBe("sent_with_failures");
+  }, 120_000);
+
+  it("the sweeper gives up an announcement still sending 30 minutes after its last batch", async () => {
+    const users = [parent, newPublicId("user"), newPublicId("user")];
+    const id = await seedAnnouncement(users, { sendingSince: new Date() });
+    // One batch ran (one inbox row); the other two recipients never got one.
+    await fanOutBatch(batch(id, 1));
+    expect(await statusOf(W.tenantId, id)).toBe("sending");
+    // Fresh: not stuck yet.
+    expect(await sweepStuckAnnouncements(W.tenantId)).toBe(0);
+    expect(await statusOf(W.tenantId, id)).toBe("sending");
+    // 31 minutes on: given up, the two missing recipients counted as failures.
+    expect(
+      await sweepStuckAnnouncements(W.tenantId, new Date(Date.now() + 31 * 60_000)),
+    ).toBeGreaterThanOrEqual(1);
+    expect(await statusOf(W.tenantId, id)).toBe("sent_with_failures");
+    const mine = await ownerFeedRow(id);
+    expect(mine?.progress).toMatchObject({ recipients: 3, handled: 3, failed: 2 });
+    const log = await notifications.adminDeliveryLog(
+      { status: "failed", category: "announcements", limit: 100 },
+      { authData: W.owner },
+    );
+    expect(
+      log.items.filter((x) => x.title === "Pitch closed" && x.lastError === "fanout_timeout")
+        .length,
+    ).toBeGreaterThanOrEqual(2);
+    // Done once: a second sweep leaves it as it is.
+    await sweepStuckAnnouncements(W.tenantId, new Date(Date.now() + 31 * 60_000));
+    expect((await ownerFeedRow(id))?.progress?.failed).toBe(2);
+  }, 120_000);
+
+  it("the sweeper leaves one whose newest inbox row is recent", async () => {
+    const users = [parent, newPublicId("user")];
+    const id = await seedAnnouncement(users, { sendingSince: new Date(Date.now() - 40 * 60_000) });
+    await fanOutBatch(batch(id, 1)); // a batch just ran
+    expect(await sweepStuckAnnouncements(W.tenantId)).toBe(0);
+    expect(await statusOf(W.tenantId, id)).toBe("sending");
+  }, 120_000);
+});
+
+describe("dispatchDue commits each row alone and marks it sending first (ACA-2120 rework)", () => {
+  /** Three queued email deliveries to the parent, each on its own notification. */
+  async function queueThree(): Promise<string[]> {
+    const ids: string[] = [];
+    for (let i = 0; i < 3; i++) {
+      const r = await deliverIntent(
+        W.tenantId,
+        notificationIntent("announcements", "announcement", {
+          dedupeKey: `dispatch:${testSlug("d")}:${i}`,
+          recipientUserId: parent,
+          title: `Dispatch ${i}`,
+          body: "Queued for email.",
+          createdAt: new Date().toISOString(),
+          channels: ["in_app"],
+          data: { announcementId: newPublicId("announcement") },
+        }),
+      );
+      await inTenant(W.tenantId, async (em) => {
+        em.create(DeliveryRow, {
+          id: newPublicId("delivery"),
+          tenantId: W.tenantId as never,
+          notificationId: r.notificationId as never,
+          recipientUserId: parent as never,
+          channel: "email",
+          mode: "instant",
+          status: "queued",
+          attempts: [],
+          providerRef: null,
+          sendAt: new Date(Date.now() - 1_000),
+          nextRetryAt: null,
+          lastError: null,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        });
+        await em.flush();
+      });
+      ids.push(r.notificationId!);
+    }
+    return ids;
+  }
+
+  const statuses = (notificationIds: string[]) =>
+    inTenant(W.tenantId, (em) =>
+      em.execute<
+        { id: string; status: string; last_error: string | null; next_retry_at: Date | null }[]
+      >(
+        `SELECT id::text AS id, status, last_error, next_retry_at FROM deliveries
+          WHERE channel = 'email' AND notification_id = ANY(?::uuid[])`,
+        [`{${notificationIds.map((n) => fromPublicId("notification", n)).join(",")}}`],
+      ),
+    );
+
+  it("the row is sending during the provider call, a throw fails only that row, and two dispatchers send each row once", async () => {
+    const notes = await queueThree();
+    let calls = 0;
+    const sendingAtCall: number[] = [];
+    overrideEmailSender(async () => {
+      calls++;
+      const mine = calls;
+      const [n] = await inTenant(W.tenantId, (em) =>
+        em.execute<{ n: number }[]>(
+          `SELECT count(*)::int AS n FROM deliveries WHERE status = 'sending' AND channel = 'email'`,
+        ),
+      );
+      sendingAtCall.push(n!.n);
+      if (mine === 2) throw new Error("provider exploded: select 1");
+      return { status: "sent", providerRef: `dd_${mine}` };
+    });
+    try {
+      await Promise.all([dispatchDue(W.tenantId), dispatchDue(W.tenantId)]);
+    } finally {
+      overrideEmailSender(null);
+    }
+    expect(calls).toBe(3); // each of the three rows was sent once, never twice
+    for (const n of sendingAtCall) expect(n).toBeGreaterThanOrEqual(1);
+    const rows = await statuses(notes);
+    expect(rows.map((r) => r.status).sort()).toEqual(["failed", "sent", "sent"]);
+    const failed = rows.find((r) => r.status === "failed")!;
+    expect(failed.last_error).not.toContain("exploded"); // the error name, never the message
+    expect(failed.next_retry_at).not.toBeNull(); // the normal retry schedule still applies
+  }, 120_000);
+
+  it("a delivery left sending by a crash becomes failed, with no automatic retry", async () => {
+    const [note] = await queueThree();
+    await inTenant(W.tenantId, (em) =>
+      em.execute(
+        `UPDATE deliveries SET status = 'sending', updated_at = now() - interval '20 minutes'
+          WHERE notification_id = ?::uuid AND channel = 'email'`,
+        [fromPublicId("notification", note!)],
+      ),
+    );
+    expect(await reapInterruptedDeliveries(W.tenantId)).toBe(1);
+    const [row] = await statuses([note!]);
+    expect(row).toMatchObject({ status: "failed", next_retry_at: null });
+    expect(row!.last_error).toMatch(/^interrupted/);
+  }, 120_000);
 });

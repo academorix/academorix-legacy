@@ -1801,9 +1801,18 @@ export function applyOutcome(dl: DeliveryE, out: SendOutcome, now: Date) {
   dl.updatedAt = now;
 }
 
+/** What a thrown error is recorded as: its name only, never the (ORM / provider) message text. */
+const errName = (e: unknown) => (e instanceof Error ? e.name || "Error" : "error");
+
 /**
  * Send what is due for a tenant: queued instant / deferred deliveries whose time has come, and
  * failed ones whose retry is due (failed → queued → attempt). Digest rows are left to the digest cron.
+ *
+ * One row at a time, each in its own short transactions (ACA-2120): the claim takes the row with
+ * FOR UPDATE SKIP LOCKED and marks it `sending` before the provider is called, and the outcome is
+ * committed on its own. A row another dispatcher holds is left to it, and a failure after a
+ * successful send can only leave the row `sending` (never back to `queued`, which would send it
+ * twice); `reapInterruptedDeliveries` turns those into `failed` for a person to retry.
  */
 export async function dispatchDue(
   tenantId: string,
@@ -1812,63 +1821,114 @@ export async function dispatchDue(
   const now = opts.now ?? new Date();
   const orm = await getOrm();
   const fallbacks: string[] = [];
-  const sent = await withTenant(orm, { tenantID: tenantId }, async (em) => {
-    const where: Record<string, unknown> = opts.deliveryId
-      ? { id: opts.deliveryId }
-      : {
-          $or: [
-            { status: "queued", mode: { $ne: "digest" }, sendAt: { $lte: now } },
-            { status: "failed", nextRetryAt: { $lte: now } },
-          ],
-        };
-    if (opts.notificationId) where.notificationId = opts.notificationId;
-    // FOR UPDATE SKIP LOCKED (ACA-2120): a row another dispatcher holds (the deliveries cron, an
-    // announcement fan-out batch, a retry) is left to it; once it commits the row is no longer
-    // queued, so the same delivery is never sent twice.
-    const due = await em.find(DeliveryRow, where, {
-      limit: 100,
-      orderBy: { sendAt: "asc" },
-      lockMode: LockMode.PESSIMISTIC_PARTIAL_WRITE,
+  const seen: string[] = [];
+  let n = 0;
+  for (let i = 0; i < (opts.deliveryId ? 1 : 200) && n < (opts.deliveryId ? 1 : 100); i++) {
+    const claimed = await withTenant(orm, { tenantID: tenantId }, async (em) => {
+      const where: Record<string, unknown> = opts.deliveryId
+        ? { id: opts.deliveryId }
+        : {
+            $or: [
+              { status: "queued", mode: { $ne: "digest" }, sendAt: { $lte: now } },
+              { status: "failed", nextRetryAt: { $lte: now } },
+            ],
+            ...(seen.length ? { id: { $nin: seen } } : {}),
+          };
+      if (opts.notificationId) where.notificationId = opts.notificationId;
+      const [dl] = await em.find(DeliveryRow, where, {
+        limit: 1,
+        orderBy: { sendAt: "asc" },
+        lockMode: LockMode.PESSIMISTIC_PARTIAL_WRITE,
+      });
+      if (!dl) return null;
+      seen.push(dl.id);
+      const prior = dl.status;
+      if (prior !== "queued" && prior !== "failed") return { id: dl.id, prior: null };
+      if (prior === "failed" && !dl.nextRetryAt && !opts.deliveryId)
+        return { id: dl.id, prior: null };
+      dl.status = "sending";
+      dl.updatedAt = now;
+      await em.flush();
+      return { id: dl.id, prior };
     });
-    let n = 0;
-    for (const dl of due) {
-      if (dl.status === "failed") {
-        if (!dl.nextRetryAt && !opts.deliveryId) continue;
+    if (!claimed) break;
+    if (!claimed.prior) continue;
+    const { id, prior } = claimed;
+    try {
+      const sent = await withTenant(orm, { tenantID: tenantId }, async (em) => {
+        const dl = await em.findOne(DeliveryRow, { id: id as never });
+        if (!dl) return false;
+        const note = await em.findOne(NotificationRow, { id: dl.notificationId as never });
+        if (!note) {
+          dl.status = prior; // nothing to send: give the row back unchanged
+          await em.flush();
+          return false;
+        }
         dl.status = "queued"; // failed → queued is the domain's retry transition
-      }
-      if (dl.status !== "queued") continue;
-      const note = await em.findOne(NotificationRow, { id: dl.notificationId as never });
-      if (!note) continue;
-      let out: SendOutcome;
-      try {
-        out = await attempt(em, tenantId, dl, note, now);
-      } catch (e) {
-        out = { status: "failed", error: e instanceof Error ? e.message.slice(0, 120) : "error" };
-      }
-      applyOutcome(dl, out, now);
-      // BL 14.15: a transactional WhatsApp send waits for its receipt in a durable run (10 min;
-      // SMS / email only on a `failed` receipt) — started in this transaction, so it exists iff
-      // the send is recorded.
-      if (out.status === "sent" && dl.channel === "whatsapp" && note.category !== "marketing") {
-        await startFallbackIn(em, tenantId, dl.id);
-        fallbacks.push(dl.id);
-      }
-      await publishDelivery(
-        tenantId,
-        dl,
-        note,
-        out.status,
-        out.status === "sent" ? null : out.error,
-        now,
-      );
-      n++;
+        let out: SendOutcome;
+        try {
+          out = await attempt(em, tenantId, dl, note, now);
+        } catch (e) {
+          out = { status: "failed", error: errName(e) };
+        }
+        applyOutcome(dl, out, now);
+        // BL 14.15: a transactional WhatsApp send waits for its receipt in a durable run (10 min;
+        // SMS / email only on a `failed` receipt) — started in this transaction, so it exists iff
+        // the send is recorded.
+        if (out.status === "sent" && dl.channel === "whatsapp" && note.category !== "marketing") {
+          await startFallbackIn(em, tenantId, dl.id);
+          fallbacks.push(dl.id);
+        }
+        await publishDelivery(
+          tenantId,
+          dl,
+          note,
+          out.status,
+          out.status === "sent" ? null : out.error,
+          now,
+        );
+        await em.flush();
+        return true;
+      });
+      if (sent) n++;
+    } catch (e) {
+      // The outcome could not be committed: the row stays `sending` (not re-sent); the reaper
+      // hands it to a person. Never the message text (it can echo SQL).
+      warn("delivery outcome not recorded; left sending", { deliveryId: id, error: errName(e) });
     }
-    await em.flush();
-    return n;
-  });
+  }
   // Park each new run on its receipt now, so the 10 minutes count from the send.
   if (fallbacks.length) await driveFallbacks(fallbacks);
-  return sent;
+  return n;
+}
+
+/** A delivery left `sending` this long (a crash after the claim) is given to a person to retry. */
+const INTERRUPTED_AFTER_MS = 15 * 60_000;
+
+/**
+ * `sending` rows older than 15 minutes (the process died between the claim and the outcome) become
+ * `failed`, without an automatic retry: the provider may have sent it, so a person checks the
+ * delivery log and retries. Returns how many.
+ */
+export async function reapInterruptedDeliveries(
+  tenantId: string,
+  now = new Date(),
+): Promise<number> {
+  const rows = await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
+    em.execute<{ id: string }[]>(
+      `UPDATE deliveries
+          SET status = 'failed', next_retry_at = NULL, updated_at = ?::timestamptz,
+              last_error = 'interrupted: not retried automatically; check the provider, then retry'
+        WHERE tenant_id = ?::uuid AND status = 'sending' AND updated_at < ?::timestamptz
+        RETURNING id::text AS id`,
+      [
+        now.toISOString(),
+        fromPublicId("tenant", tenantId),
+        new Date(now.getTime() - INTERRUPTED_AFTER_MS).toISOString(),
+      ],
+    ),
+  );
+  return rows.length;
 }
 
 /**

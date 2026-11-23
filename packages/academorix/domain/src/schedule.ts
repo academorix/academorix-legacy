@@ -145,8 +145,11 @@ export interface Announcement {
   audience: string;
   author: string;
   pinned: boolean;
-  /** `sending` while it fans out in the background (ACA-2120), then `sent`. */
-  status?: "sending" | "sent";
+  /**
+   * `sending` while it fans out in the background (ACA-2120), then `sent`; or
+   * `sent_with_failures` when some recipients could not be reached (listed in the delivery log).
+   */
+  status?: "sending" | "sent" | "sent_with_failures";
   /** Delivery progress: staff who may send only (null / absent for everyone else). */
   progress?: AnnouncementProgress | null;
 }

@@ -36,7 +36,7 @@ export const markAnnouncementRead = api(
         const ann = await em.findOne(AnnouncementRow, {
           id: announcementId as never,
           // A recipient can open it while it is still fanning out (ACA-2120).
-          status: { $in: ["sending", "sent"] },
+          status: { $in: ["sending", "sent", "sent_with_failures"] },
           sendAt: { $lte: new Date() },
         });
         const me = fromPublicId("user", a.userID);
@@ -69,7 +69,7 @@ export async function recordAnnouncementReads(
     `INSERT INTO announcement_reads (announcement_id, user_id, tenant_id, read_at)
      SELECT a.id, ?::uuid, a.tenant_id, ?::timestamptz
        FROM announcements a
-      WHERE a.tenant_id = ?::uuid AND a.status IN ('sending', 'sent')
+      WHERE a.tenant_id = ?::uuid AND a.status IN ('sending', 'sent', 'sent_with_failures')
         AND a.id = ANY(?::uuid[]) AND ?::uuid = ANY(a.recipient_ids)
      ON CONFLICT DO NOTHING`,
     [user, at, fromPublicId("tenant", tenantId), `{${ids.join(",")}}`, user],
@@ -124,7 +124,7 @@ export const engagementForReports = api(
                     WHERE r.announcement_id = a.id AND r.tenant_id = a.tenant_id
                       AND r.user_id = ANY(a.recipient_ids)) AS readers
              FROM announcements a
-            WHERE a.tenant_id = ?::uuid AND a.status IN ('sending', 'sent')
+            WHERE a.tenant_id = ?::uuid AND a.status IN ('sending', 'sent', 'sent_with_failures')
               AND a.send_at >= ?::timestamptz AND a.send_at <= now()`,
           [tenant, since],
         );

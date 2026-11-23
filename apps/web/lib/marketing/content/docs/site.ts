@@ -2,6 +2,7 @@
  * `siteSettings-en` — site-wide copy (see `../schema/site.ts`). Part of the build-time fallback
  * snapshot: Sanity is the source; this is what the site renders when Sanity cannot answer.
  */
+import { LEGAL_ENTITY } from "../../site";
 import type { SiteSettingsDoc } from "../schema";
 
 export const SITE_SETTINGS: SiteSettingsDoc = {
@@ -17,18 +18,15 @@ export const SITE_SETTINGS: SiteSettingsDoc = {
       "Schedules, squads, attendance, progress, safeguarding and payments for sports academies — one app for coaches, families and athletes and a console for owners.",
   },
   contact: { email: "hello@academorix.com" },
-  legalEntity: {
-    legalName: "Figentra Technologies FZ-LLC",
-    addressLocality: "Ras Al Khaimah",
-    addressCountry: "AE",
-  },
+  // The company facts (`@academorix/domain` COMPANY_FACTS, read through `site.ts`).
+  legalEntity: { ...LEGAL_ENTITY },
   social: [],
   footer: {
     tagline:
       "The operating system for sports academies. Schedules, squads, attendance, progress, safeguarding and payments, for every sport and every branch.",
     motto: "Train · Learn · Compete · Belong",
-    copyright: "© {year} Figentra Technologies FZ-LLC. All rights reserved.",
-    legalNotice: "Academorix is a brand of Figentra Technologies FZ-LLC, United Arab Emirates.",
+    copyright: `© {year} ${LEGAL_ENTITY.legalName}. All rights reserved.`,
+    legalNotice: `Academorix is a brand of ${LEGAL_ENTITY.legalName}, United Arab Emirates.`,
   },
   chrome: {
     skipToContent: "Skip to content",

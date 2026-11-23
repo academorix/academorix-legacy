@@ -22,6 +22,7 @@ import type {
   InjuryEntryKind,
   InjuryStatusView,
   MedicalCard,
+  MedicalCardScope,
   MedicalClearance,
   MedicalProfile,
   MedicalProfileAccess,
@@ -62,6 +63,11 @@ export interface MedicalProfileView {
   access: MedicalProfileAccess;
   /** Null unless the scope is `full` or `emergency`; clinical notes blank unless clinical. */
   profile: MedicalProfile | null;
+  /**
+   * D6 (ACA-2107): "emergency" = the card part holds allergies and emergency contacts only;
+   * conditions, medication and blood type are held back (no Medical sharing consent), not empty.
+   */
+  cardScope: MedicalCardScope;
   status: InjuryStatusView;
   clearance: MedicalClearance;
   /** Status-scope viewers see clearances without references; emergency / none see []. */

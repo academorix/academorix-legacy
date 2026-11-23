@@ -108,6 +108,7 @@ describe("the medical card", () => {
       );
     const emergencyOnly = (v: Awaited<ReturnType<typeof medical.medicalCard>>) => {
       expect(v.access).toMatchObject({ allowed: true, basis: "on_duty" });
+      expect(v.cardScope).toBe("emergency");
       expect(v.access.reason).toContain("Medical sharing");
       expect(v.card?.allergies.map((x) => x.name)).toEqual(["Peanuts"]);
       expect(v.card?.allergies[0]?.action).toBe("Adrenaline pen in the kit bag");
@@ -127,6 +128,7 @@ describe("the medical card", () => {
       { authData: w.headCoach },
     );
     expect(refusedProfile.access.scope).toBe("emergency");
+    expect(refusedProfile.cardScope).toBe("emergency");
     expect(refusedProfile.profile?.card.allergies[0]?.name).toBe("Peanuts");
     expect(refusedProfile.profile?.card.conditions).toEqual([]);
     expect(refusedProfile.profile?.card.medications).toEqual([]);
@@ -139,6 +141,7 @@ describe("the medical card", () => {
       { authData: w.headCoach },
     );
     expect(granted.access.reason).not.toContain("Medical sharing");
+    expect(granted.cardScope).toBe("full");
     expect(granted.card).toMatchObject({
       conditions: [{ name: "Asthma", notes: "Reliever before running" }],
       medications: ["Salbutamol"],
@@ -148,6 +151,7 @@ describe("the medical card", () => {
       { athleteId: adam, eventId },
       { authData: w.headCoach },
     );
+    expect(grantedProfile.cardScope).toBe("full");
     expect(grantedProfile.profile?.card.conditions[0]?.name).toBe("Asthma");
     expect(grantedProfile.profile?.immunisations).toEqual([]);
     expect(grantedProfile.profile?.clinicalNotes).toBe("");
@@ -155,6 +159,7 @@ describe("the medical card", () => {
     // The guardian always sees all of it, whatever the consent.
     await setSharing(false);
     const own = await medical.medicalCard({ athleteId: adam }, { authData: w.guardian });
+    expect(own.cardScope).toBe("full");
     expect(own.card?.conditions[0]?.name).toBe("Asthma");
   });
 });

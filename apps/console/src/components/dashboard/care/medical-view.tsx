@@ -59,6 +59,14 @@ import { Notice } from "@/components/platform";
  *   clearance feeds athlete eligibility; an injury makes the player unavailable in Coach Studio.
  * Every profile open and every roster load is an audited read.
  */
+
+/**
+ * D6 (ACA-2107): the card in this profile holds the emergency information only (no Medical
+ * sharing consent). Conditions, medication and blood type are then held back, not empty.
+ */
+export const heldBackCard = (p: Pick<MedicalProfileView, "cardScope">) =>
+  p.cardScope === "emergency";
+
 export function MedicalView() {
   const t = useT();
   const labels = useCareLabels();
@@ -443,20 +451,32 @@ function ProfileBody({
                   ? prof.card.allergies.map((a) => `${a.name} (${a.severity})`).join(", ")
                   : t("console.care.care.medical.noneKnown"),
               },
-              {
-                label: t("console.care.care.medical.conditions"),
-                value:
-                  prof.card.conditions.map((c) => c.name).join(", ") ||
-                  t("console.care.care.medical.noneRecorded"),
-              },
-              {
-                label: t("console.care.care.medical.medication"),
-                value: prof.card.medications.join(", ") || t("console.care.care.medical.none"),
-              },
-              {
-                label: t("console.care.care.medical.bloodType"),
-                value: prof.card.bloodType ?? "—",
-              },
+              // D6 (ACA-2107): held back (no Medical sharing consent) is one "not shared" line,
+              // never "none recorded" for conditions, medication and blood type.
+              ...(heldBackCard(p)
+                ? [
+                    {
+                      label: t("console.care.care.medical.notSharedLabel"),
+                      value: t("console.care.care.medical.notShared"),
+                    },
+                  ]
+                : [
+                    {
+                      label: t("console.care.care.medical.conditions"),
+                      value:
+                        prof.card.conditions.map((c) => c.name).join(", ") ||
+                        t("console.care.care.medical.noneRecorded"),
+                    },
+                    {
+                      label: t("console.care.care.medical.medication"),
+                      value:
+                        prof.card.medications.join(", ") || t("console.care.care.medical.none"),
+                    },
+                    {
+                      label: t("console.care.care.medical.bloodType"),
+                      value: prof.card.bloodType ?? "—",
+                    },
+                  ]),
               {
                 label: t("console.care.care.medical.emergencyContacts"),
                 value:

@@ -400,6 +400,14 @@ async function auditRead(
     });
 }
 
+/** D6: how much of the card an answer holds (the client says "held back", never "none recorded"). */
+const shownScope = (d: MedicalProfileDecision): "full" | "emergency" | "none" =>
+  d.scope === "full" || d.scope === "emergency"
+    ? d.cardScope === "full"
+      ? "full"
+      : "emergency"
+    : "none";
+
 const accessWire = (d: MedicalProfileDecision) => ({
   allowed: d.allowed,
   basis: d.basis,
@@ -462,6 +470,7 @@ export const medicalCard = api(
                 version: card?.version ?? 0,
               }
             : null,
+        cardScope: shownScope(access),
         canEdit: guardian,
       };
     }),
@@ -654,6 +663,7 @@ async function profileView(
       athleteId: x.id,
       athleteName: nameOf(x),
       access: { ...accessWire(access), scope: access.scope, clinical: access.clinical },
+      cardScope: profile ? shownScope(access) : "none",
       profile: profile
         ? {
             card: profile.card as never,

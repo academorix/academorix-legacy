@@ -77,7 +77,7 @@ export default function MedicalScreen() {
                 </Callout>
               ) : null}
 
-              <MedicalCardView card={card} />
+              <MedicalCardView card={card} heldBack={d.cardScope === "emergency"} />
 
               {d.canEdit ? (
                 <Button

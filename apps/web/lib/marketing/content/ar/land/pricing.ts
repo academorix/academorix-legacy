@@ -186,21 +186,21 @@ export const STRINGS: Record<string, string> = {
     "أسعار الدينار والريال تظهر بثلاث خانات عشرية كما تُحاسَب",
 
   // Founding offer
-  "Pro at {{price:founding.founding_2026.month}} for your first year":
-    "الخطة الاحترافية بـ {{price:founding.founding_2026.month}} في سنتك الأولى",
-  "The first ten academies join by invitation, on Pro at a founding price that stays the same for 12 months, then the list price of {{price:founding.founding_2026.list}} with 30 days' notice. No VAT charged.":
-    "تنضم أول عشر أكاديميات بدعوة، على الخطة الاحترافية بسعر تأسيسي يثبت 12 شهرا، ثم بسعر القائمة {{price:founding.founding_2026.list}} بإشعار قبل 30 يوما. دون ضريبة القيمة المضافة.",
-  "Locked for 12 months from the day you create your academy":
-    "ثابت لمدة 12 شهرا من يوم إنشاء أكاديميتك",
-  "Monthly billing, with the 15-day free trial first": "فوترة شهرية، تسبقها تجربة مجانية 15 يوما",
-  "Invitations close on 31 December 2026, UAE time":
-    "تُغلق الدعوات في 31 ديسمبر 2026 بتوقيت الإمارات",
+  "{months} months free on {plan} for founding academies":
+    "{months} شهرا مجانا على {plan} للأكاديميات المؤسسة",
+  "Up to {places} founding academies join by invitation, with {months} months of {plan} free. Then the list price of {{price:founding.founding_2026.list}} a month, with {noticeDays} days' notice before the first charge. No VAT charged.":
+    "تنضم حتى {places} أكاديميات مؤسسة بدعوة، مع {months} شهرا مجانا على {plan}. ثم سعر القائمة {{price:founding.founding_2026.list}} شهريا، بإشعار قبل {noticeDays} يوما من أول تحصيل. دون ضريبة القيمة المضافة.",
+  "Free for {months} months from the day you create your academy":
+    "مجانا لمدة {months} شهرا من يوم إنشاء أكاديميتك",
+  "The {trialDays}-day free trial first, with no card to start":
+    "تسبقها تجربة مجانية لمدة {trialDays} يوما، دون بطاقة للبدء",
+  "By invitation only, with no closing date": "بدعوة فقط، دون تاريخ إغلاق",
   "Apply to be a founding academy": "قدّم طلبك لتكون أكاديمية مؤسِّسة",
   "Read the plain terms": "اقرأ الشروط بوضوح",
-  "Founding price": "السعر التأسيسي",
-
-  "List price {{price:founding.founding_2026.list}}. Locked for 12 months, no VAT charged.":
-    "سعر القائمة {{price:founding.founding_2026.list}}. ثابت 12 شهرا، دون ضريبة القيمة المضافة.",
+  "{months}": "{months}",
+  "months free": "شهرا مجانا",
+  "Then {{price:founding.founding_2026.list}} a month, with {noticeDays} days' notice. No VAT charged.":
+    "ثم {{price:founding.founding_2026.list}} شهريا، بإشعار قبل {noticeDays} يوما. دون ضريبة القيمة المضافة.",
   Joining: "الانضمام",
   "By invitation": "بدعوة",
 

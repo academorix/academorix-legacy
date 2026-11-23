@@ -22,7 +22,7 @@ import { ICONS, PICTOGRAM_NAMES, TONES, type ListOption } from "./lists";
  * the price catalogue in the visitor's currency, with two decimals (`{{price:addon.own_domain.starter}}`
  * prints "AED 29.00"; `{{amount:KEY}}` prints the number alone; `{{currency}}` the currency code).
  * Keys: `plan.<plan>.month`, `plan.<plan>.overage`, `addon.<addon>.<plan>[.setup|.unit]`,
- * `meter.<meter>`, `pack.<pack>`, `founding.<offer>.<month|list|saving>`, `example.<line>`; the full
+ * `meter.<meter>`, `pack.<pack>`, `founding.<offer>.<month|list>`, `example.<line>`; the full
  * grammar is `apps/web/lib/marketing/prices/tokens.ts`. Leave a token exactly as written.
  */
 export const PRICE_TOKEN_NOTE =

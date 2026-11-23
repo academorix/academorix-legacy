@@ -75,7 +75,7 @@ jobs:
   mobile-build:
     needs: [approve-production]
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.mobile
-    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest # ACA-2115: production on GitHub-hosted runners only
     timeout-minutes: 120
     environment: mobile-production # secrets; the human gate is approve-production above
     env:

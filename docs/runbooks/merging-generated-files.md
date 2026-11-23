@@ -52,6 +52,14 @@ catalogue, the add-on facts, the events catalogue, the measures, the Oversight s
 command works on every lane branch. It exits 1 when a generator fails or when a check still differs after its
 generator ran; commit what it wrote and run it again.
 
+## Trains (the standard, CTO ruling 23 Nov 2026)
+
+A train is built without a worktree merge: each boarding step is `git merge-tree --write-tree <train> <tip>` plus
+`git commit-tree <tree> -p <train> -p <tip>`, so every first-parent merge's tree equals the clean merge by
+construction. A worktree `git merge` would apply the `generated` (ours) driver and keep the base's generated files
+instead. After the last piece, one `pnpm regen:after-merge` commit stages everything the generators wrote; that regen
+commit is the source of truth for generated files. GitHub's own pull request merge does not run the ours driver either.
+
 ## A real conflict in a catalogue or package.json
 
 `json-merge` lists the key paths (`scripts.verify`, `dependencies.zod`, `setting.locale.dateFormat`). The file holds

@@ -181,6 +181,38 @@ jobs:
   # ACA-1990: jobs on the self-hosted label land on either runner host, and only box 2 has the GitHub
   # CLI. Proof on whichever host this lands on, with NO gh reachable: the deploys' wait for "verify"
   # reads a real commit's check run, and the gh installer fetches, checks and runs its pinned release.
+  hosted-production-path:
+    # ACA-2115 part 1b: production deploys run on GitHub-hosted runners only (ci/scripts/prod-jobs-hosted.mjs).
+    # On a pull request that changes the CI setup, prove that a hosted runner still installs the Pro packages
+    # (HeroUI Pro, Uniwind Pro) and builds the console and checks the mobile app, as a production deploy would.
+    # Nothing deploys and no production secret is read here.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Only when the CI setup changed
+        id: touched
+        shell: bash
+        run: |
+          if git diff --name-only "origin/${GITHUB_BASE_REF}...HEAD" | grep -qE '^(\.github/(workflows|actions)/|tools/scripts/deploy-frontends\.sh$)'; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "CI setup unchanged in this pull request: nothing to prove on a hosted runner"
+          fi
+      - if: steps.touched.outputs.run == 'true'
+        uses: ./.github/actions/setup
+        with:
+          heroui-token: ${{ secrets.HEROUI_AUTH_TOKEN }}
+          uniwind-token: ${{ secrets.UNIWIND_AUTH_TOKEN }}
+      - if: steps.touched.outputs.run == 'true'
+        name: Build the console and check the mobile app on a hosted runner (no deploy)
+        run: |
+          pnpm turbo run build --filter=@academorix/console
+          pnpm --filter @academorix/mobile typecheck
+
   runner-tools:
     name: runner tools without gh
     runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}

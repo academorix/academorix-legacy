@@ -103707,7 +103707,7 @@
      "overdue"
     ]
    },
-   "source": "services/platform/files/scan.ts:478"
+   "source": "services/platform/files/scan.ts:506"
   },
   {
    "service": "files",
@@ -125163,7 +125163,7 @@
     ],
     "name": "SsoConnectionWire"
    },
-   "source": "services/platform/identity/sso.ts:711"
+   "source": "services/platform/identity/sso.ts:715"
   },
   {
    "service": "identity",
@@ -125238,7 +125238,7 @@
      "startUrl"
     ]
    },
-   "source": "services/platform/identity/sso.ts:744"
+   "source": "services/platform/identity/sso.ts:748"
   },
   {
    "service": "identity",
@@ -125548,7 +125548,7 @@
      "connection"
     ]
    },
-   "source": "services/platform/identity/sso.ts:695"
+   "source": "services/platform/identity/sso.ts:699"
   },
   {
    "service": "identity",
@@ -126019,7 +126019,7 @@
     ],
     "name": "SsoConnectionWire"
    },
-   "source": "services/platform/identity/sso.ts:701"
+   "source": "services/platform/identity/sso.ts:705"
   },
   {
    "service": "identity",
@@ -131266,7 +131266,7 @@
      "buttons"
     ]
    },
-   "source": "services/platform/identity/sso.ts:810"
+   "source": "services/platform/identity/sso.ts:814"
   },
   {
    "service": "identity",
@@ -131298,7 +131298,7 @@
      "dropped"
     ]
    },
-   "source": "services/platform/identity/sso.ts:1467"
+   "source": "services/platform/identity/sso.ts:1472"
   },
   {
    "service": "identity",
@@ -131345,7 +131345,7 @@
      "ready"
     ]
    },
-   "source": "services/platform/identity/sso.ts:829"
+   "source": "services/platform/identity/sso.ts:833"
   },
   {
    "service": "identity",
@@ -132069,7 +132069,7 @@
     ],
     "name": "SsoConnectionWire"
    },
-   "source": "services/platform/identity/sso.ts:673"
+   "source": "services/platform/identity/sso.ts:677"
   },
   {
    "service": "identity",
@@ -132163,7 +132163,7 @@
      "startUrl"
     ]
    },
-   "source": "services/platform/identity/sso.ts:738"
+   "source": "services/platform/identity/sso.ts:742"
   },
   {
    "service": "identity",
@@ -132483,7 +132483,7 @@
      "connection"
     ]
    },
-   "source": "services/platform/identity/sso.ts:654"
+   "source": "services/platform/identity/sso.ts:658"
   },
   {
    "service": "identity",
@@ -132963,7 +132963,7 @@
     ],
     "name": "SsoConnectionWire"
    },
-   "source": "services/platform/identity/sso.ts:660"
+   "source": "services/platform/identity/sso.ts:664"
   },
   {
    "service": "identity",
@@ -133121,7 +133121,7 @@
     ],
     "name": "DiscoverWire"
    },
-   "source": "services/platform/identity/sso.ts:786"
+   "source": "services/platform/identity/sso.ts:790"
   },
   {
    "service": "identity",
@@ -168928,7 +168928,7 @@
      "athletes"
     ]
    },
-   "source": "services/care/medical/api.ts:1205"
+   "source": "services/care/medical/api.ts:1225"
   },
   {
    "service": "medical",
@@ -169235,6 +169235,14 @@
       "name": "MedicalCardWire",
       "nullable": true
      },
+     "cardScope": {
+      "type": "string",
+      "enum": [
+       "emergency",
+       "full",
+       "none"
+      ]
+     },
      "canEdit": {
       "type": "boolean"
      }
@@ -169244,11 +169252,12 @@
      "athleteName",
      "access",
      "card",
+     "cardScope",
      "canEdit"
     ],
     "name": "MedicalCardViewWire"
    },
-   "source": "services/care/medical/api.ts:409"
+   "source": "services/care/medical/api.ts:423"
   },
   {
    "service": "medical",
@@ -169556,6 +169565,14 @@
       "name": "MedicalCardWire",
       "nullable": true
      },
+     "cardScope": {
+      "type": "string",
+      "enum": [
+       "emergency",
+       "full",
+       "none"
+      ]
+     },
      "canEdit": {
       "type": "boolean"
      }
@@ -169565,11 +169582,12 @@
      "athleteName",
      "access",
      "card",
+     "cardScope",
      "canEdit"
     ],
     "name": "MedicalCardViewWire"
    },
-   "source": "services/care/medical/api.ts:547"
+   "source": "services/care/medical/api.ts:566"
   },
   {
    "service": "medical",
@@ -169896,6 +169914,14 @@
       "name": "MedicalProfileWire",
       "nullable": true
      },
+     "cardScope": {
+      "type": "string",
+      "enum": [
+       "emergency",
+       "full",
+       "none"
+      ]
+     },
      "status": {
       "type": "object",
       "properties": {
@@ -170090,6 +170116,7 @@
      "athleteName",
      "access",
      "profile",
+     "cardScope",
      "status",
      "clearance",
      "clearances",
@@ -170100,7 +170127,7 @@
     ],
     "name": "MedicalProfileViewWire"
    },
-   "source": "services/care/medical/api.ts:824"
+   "source": "services/care/medical/api.ts:844"
   },
   {
    "service": "medical",
@@ -170399,6 +170426,14 @@
       "name": "MedicalProfileWire",
       "nullable": true
      },
+     "cardScope": {
+      "type": "string",
+      "enum": [
+       "emergency",
+       "full",
+       "none"
+      ]
+     },
      "status": {
       "type": "object",
       "properties": {
@@ -170593,6 +170628,7 @@
      "athleteName",
      "access",
      "profile",
+     "cardScope",
      "status",
      "clearance",
      "clearances",
@@ -170603,7 +170639,7 @@
     ],
     "name": "MedicalProfileViewWire"
    },
-   "source": "services/care/medical/api.ts:982"
+   "source": "services/care/medical/api.ts:1002"
   },
   {
    "service": "medical",
@@ -170891,6 +170927,14 @@
       "name": "MedicalProfileWire",
       "nullable": true
      },
+     "cardScope": {
+      "type": "string",
+      "enum": [
+       "emergency",
+       "full",
+       "none"
+      ]
+     },
      "status": {
       "type": "object",
       "properties": {
@@ -171085,6 +171129,7 @@
      "athleteName",
      "access",
      "profile",
+     "cardScope",
      "status",
      "clearance",
      "clearances",
@@ -171095,7 +171140,7 @@
     ],
     "name": "MedicalProfileViewWire"
    },
-   "source": "services/care/medical/api.ts:915"
+   "source": "services/care/medical/api.ts:935"
   },
   {
    "service": "medical",
@@ -171366,6 +171411,14 @@
       "name": "MedicalProfileWire",
       "nullable": true
      },
+     "cardScope": {
+      "type": "string",
+      "enum": [
+       "emergency",
+       "full",
+       "none"
+      ]
+     },
      "status": {
       "type": "object",
       "properties": {
@@ -171560,6 +171613,7 @@
      "athleteName",
      "access",
      "profile",
+     "cardScope",
      "status",
      "clearance",
      "clearances",
@@ -171570,7 +171624,7 @@
     ],
     "name": "MedicalProfileViewWire"
    },
-   "source": "services/care/medical/api.ts:679"
+   "source": "services/care/medical/api.ts:699"
   },
   {
    "service": "medical",
@@ -172012,6 +172066,14 @@
       "name": "MedicalProfileWire",
       "nullable": true
      },
+     "cardScope": {
+      "type": "string",
+      "enum": [
+       "emergency",
+       "full",
+       "none"
+      ]
+     },
      "status": {
       "type": "object",
       "properties": {
@@ -172206,6 +172268,7 @@
      "athleteName",
      "access",
      "profile",
+     "cardScope",
      "status",
      "clearance",
      "clearances",
@@ -172216,7 +172279,7 @@
     ],
     "name": "MedicalProfileViewWire"
    },
-   "source": "services/care/medical/api.ts:703"
+   "source": "services/care/medical/api.ts:723"
   },
   {
    "service": "medical",
@@ -172356,7 +172419,7 @@
     ],
     "name": "MedicalRosterWire"
    },
-   "source": "services/care/medical/api.ts:1069"
+   "source": "services/care/medical/api.ts:1089"
   },
   {
    "service": "medical",
@@ -172436,7 +172499,7 @@
      "athletes"
     ]
    },
-   "source": "services/care/medical/api.ts:1159"
+   "source": "services/care/medical/api.ts:1179"
   },
   {
    "service": "messaging",
@@ -260664,7 +260727,7 @@
     ],
     "name": "IntercomIdentityWire"
    },
-   "source": "services/platform/support/intercom.ts:109"
+   "source": "services/platform/support/intercom.ts:113"
   },
   {
    "service": "support",

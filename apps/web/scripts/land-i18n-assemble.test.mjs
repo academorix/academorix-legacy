@@ -97,10 +97,15 @@ test("loadDictionary reads public/i18n from disk, caches, and never throws", asy
   const cwd = process.cwd();
   try {
     resetDictionaries();
-    // English and the TypeScript-dictionary languages have no asset.
-    for (const l of ["en", "ar", "ru"]) assert.equal(await loadDictionary(l), null, l);
+    // English has no dictionary.
+    assert.equal(await loadDictionary("en"), null, "en");
+    process.chdir(WEB);
+    // Arabic and Russian are read from their generated assets too, never bundled (ACA-2031).
+    for (const l of ["ar", "ru"]) {
+      const dict = await loadDictionary(l);
+      assert.ok(dict && Object.keys(dict.strings).length > 0, l);
+    }
     if (existsSync(join(WEB, "public", "i18n", "de.json"))) {
-      process.chdir(WEB);
       const de = await loadDictionary("de");
       assert.ok(de && Object.keys(de.strings).length > 0);
       assert.equal(await loadDictionary("de"), de, "the second read is the cached one");

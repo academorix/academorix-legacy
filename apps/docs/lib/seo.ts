@@ -4,6 +4,22 @@ import { COPY } from "./copy";
 import { LANG_META, LANGS, langPath, type Lang } from "./i18n";
 import { absoluteUrl, INDEXABLE } from "./site";
 
+/**
+ * The language's link-preview card (public/og/help-<lang>.png, drawn by scripts/og-cards.mjs):
+ * 1200 x 630, absolute (X, WhatsApp and Slack ignore a relative `og:image`), with its size and alt
+ * text so a preview reserves the space. Before it there was no `og:image`, and a pasted help link
+ * showed a blank file icon (ACA-2093).
+ */
+export function shareImage(lang: Lang) {
+  return {
+    url: absoluteUrl(`/og/help-${lang}.png`),
+    width: 1200,
+    height: 630,
+    alt: `Academorix ${COPY[lang].title}`,
+    type: "image/png",
+  };
+}
+
 /** hreflang alternates for a path in the languages it is written in (x-default = English). */
 export function languageAlternates(path: string, langs: readonly Lang[]): Record<string, string> {
   const out: Record<string, string> = {};
@@ -46,8 +62,14 @@ export function pageMetadata({
       url: canonical,
       locale: LANG_META[lang].ogLocale,
       alternateLocale: translatedIn.filter((l) => l !== lang).map((l) => LANG_META[l].ogLocale),
+      images: [shareImage(lang)],
     },
-    twitter: { card: "summary", title: fullTitle, description: description ?? copy.description },
+    twitter: {
+      card: "summary_large_image",
+      title: fullTitle,
+      description: description ?? copy.description,
+      images: [{ url: shareImage(lang).url, alt: shareImage(lang).alt }],
+    },
   };
 }
 

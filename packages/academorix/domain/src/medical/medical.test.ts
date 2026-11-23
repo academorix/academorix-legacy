@@ -140,6 +140,7 @@ describe("profile access", () => {
     canReadStatus: true,
     athleteId: "ath_a",
     now: new Date("2026-09-28T16:45:00.000Z"),
+    medicalSharing: false,
     sessions: [
       {
         eventId: "evt_1" as const,
@@ -198,9 +199,68 @@ describe("profile access", () => {
     };
     expect(profileForScope(profile, a)?.clinicalNotes).toBe("");
     expect(
-      profileForScope(profile, { scope: "emergency", clinical: false })?.immunisations,
+      profileForScope(profile, { scope: "emergency", clinical: false, cardScope: "full" })
+        ?.immunisations,
     ).toEqual([]);
-    expect(profileForScope(profile, { scope: "status", clinical: false })).toBeNull();
+    expect(
+      profileForScope(profile, { scope: "status", clinical: false, cardScope: "none" }),
+    ).toBeNull();
+  });
+
+  describe("D6: Medical sharing consent and the on-duty coach (ACA-2107)", () => {
+    const full: MedicalProfile = {
+      card: {
+        allergies: [{ name: "Peanuts", severity: "anaphylaxis", action: "Adrenaline pen" }],
+        conditions: [{ name: "Asthma", notes: "Reliever before running" }],
+        medications: ["Salbutamol"],
+        emergencyContacts: [{ name: "Sara Parent", relationship: "Mother", phone: "+97150111222" }],
+        bloodType: "O+",
+      },
+      immunisations: [{ name: "Tetanus", givenOn: "2020-01-01", dueOn: "2030-01-01" }],
+      emergencyPlan: { summary: "Anaphylaxis", steps: ["Pen", "Call 998"], hospital: null },
+      clinicalNotes: "private",
+      version: 1,
+      cardVersion: 1,
+    };
+
+    it("refused (or no decision): emergency information and the emergency plan only", () => {
+      const a = medicalProfileAccess(base);
+      expect(a).toMatchObject({ allowed: true, scope: "emergency", cardScope: "emergency" });
+      const p = profileForScope(full, a)!;
+      expect(p.card.allergies).toEqual(full.card.allergies);
+      expect(p.card.emergencyContacts).toEqual(full.card.emergencyContacts);
+      expect(p.emergencyPlan).toEqual(full.emergencyPlan);
+      expect(p.card.conditions).toEqual([]);
+      expect(p.card.medications).toEqual([]);
+      expect(p.card.bloodType).toBeNull();
+      expect(p.immunisations).toEqual([]);
+      expect(p.clinicalNotes).toBe("");
+    });
+
+    it("granted: the whole card inside the session window, still no immunisations or notes", () => {
+      const a = medicalProfileAccess({ ...base, medicalSharing: true });
+      expect(a).toMatchObject({ allowed: true, scope: "emergency", cardScope: "full" });
+      const p = profileForScope(full, a)!;
+      expect(p.card).toEqual(full.card);
+      expect(p.emergencyPlan).toEqual(full.emergencyPlan);
+      expect(p.immunisations).toEqual([]);
+      expect(p.clinicalNotes).toBe("");
+    });
+
+    it("consent never opens the card outside the window", () => {
+      const later = medicalProfileAccess({
+        ...base,
+        medicalSharing: true,
+        now: new Date("2026-09-28T19:00:00.000Z"),
+      });
+      expect(later).toMatchObject({ allowed: false, scope: "status", cardScope: "none" });
+      expect(profileForScope(full, later)).toBeNull();
+    });
+
+    it("guardians and medical staff see the whole card whatever the consent", () => {
+      expect(medicalProfileAccess({ ...base, isGuardian: true }).cardScope).toBe("full");
+      expect(medicalProfileAccess({ ...base, canReadProfile: true }).cardScope).toBe("full");
+    });
   });
 });
 

@@ -20,6 +20,12 @@ import { fileDerive, fileQuarantined, fileUploaded, type FileUploadedV1 } from "
 import { getOrm } from "./orm";
 import { deleteObject, objectTags, putObject, type S3Target } from "./s3";
 import { assertFakesAllowed, fakeProviders } from "../../lib/provider-mode";
+import {
+  GCP_SCANNER_BY_ENV_NAME,
+  gcpScannerFor,
+  gcpScanProvider,
+  metadataIdToken,
+} from "./scan-gcp";
 
 /*
  * Virus scanning (S.62, docs/adr/0004-malware-scanning-guardduty.md).
@@ -36,6 +42,9 @@ import { assertFakesAllowed, fakeProviders } from "../../lib/provider-mode";
  *             environments; 1-day expiry) that GuardDuty
  *             protects; its `GuardDutyMalwareScanStatus` tag is the verdict, read by the sweeper,
  *             then the copy is deleted. Credentials: `ScanAwsAccessKeyId` / `ScanAwsSecretAccessKey`.
+ *   clamav    (production-gcp / staging-gcp, ACA-2103, `scan-gcp.ts`) — clamd on Cloud Run in the
+ *             environment's own project and region reads the object itself; the backend sends only
+ *             which object. Never an AWS path on Google Cloud.
  *
  * Verdicts: clean ⇒ downloadable. infected / unscannable ⇒ quarantined: the object is removed,
  * the file is never downloadable, the uploader and the academy's `audit.view` holders are
@@ -47,7 +56,7 @@ import { assertFakesAllowed, fakeProviders } from "../../lib/provider-mode";
 export type Verdict = "clean" | "infected" | "unscannable";
 
 export interface ScanProvider {
-  readonly name: "local" | "guardduty" | "fake";
+  readonly name: "local" | "guardduty" | "clamav" | "fake";
   /** A verdict now, or null while it is pending (GuardDuty: submitted, tag not written yet). */
   scan(objectKey: string): Promise<Verdict | null>;
 }
@@ -181,7 +190,25 @@ export function overrideScanProvider(impl: ScanProvider | null) {
 export function scanProvider(): ScanProvider {
   if (scanOverride) return scanOverride;
   const env = envConfig().name;
-  return env === "local" || env === "test" || fakeProviders() ? localProvider : guardDutyProvider();
+  if (env === "local" || env === "test" || fakeProviders()) return localProvider;
+  const { name, cloud } = appMeta().environment;
+  return scanProviderFor(name, cloud);
+}
+
+/**
+ * A deployed environment's provider. Google Cloud (any GCP environment, and the GCP environment
+ * names on any cloud) scans with clamd in its own region and never takes the AWS path: the
+ * GuardDuty provider and the ScanAws* secrets are not used there. Other environments keep
+ * GuardDuty, whose bucket and region come from the exact environment name.
+ */
+export function scanProviderFor(envName: string, cloud: string): ScanProvider {
+  if (cloud === "gcp" || Object.hasOwn(GCP_SCANNER_BY_ENV_NAME, envName))
+    return gcpScanProvider(() => gcpScannerFor(envName), {
+      fetch: (input, init) => fetch(input, init),
+      idToken: (audience) => metadataIdToken(audience),
+      generation: async (key) => (await careFiles.attrs(key)).version ?? null,
+    });
+  return guardDutyProvider(() => scanTarget(envName));
 }
 
 /** Minutes a file may wait for a verdict before the sweeper alerts. */
@@ -385,6 +412,7 @@ export async function recheckScan(
 
 export const _scan = new Subscription(fileUploaded, "files-virus-scan", {
   handler: (m) => onFileUploaded(m),
+  ackDeadline: "120s",
 });
 
 // --- sweeper -----------------------------------------------------------------------------------------

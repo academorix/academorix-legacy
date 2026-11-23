@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-/* ACA-2013: production refuses unless PROD_ENCORE_ENV is prod-aws. Reads the two workflows, checks the guard job is
+/* ACA-2013 + ACA-2101: production refuses unless PROD_ENCORE_ENV is prod-aws (AWS UAE) or production-gcp (Google
+   Cloud Doha, the interim region). Reads the two workflows, checks the guard job is
    wired in front of the production approval, and runs the guard's own shell with each value. */
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -33,22 +34,34 @@ for (const name of ["backend.yml", "frontends.yml"]) {
   };
 
   test(`${name}: refuses when PROD_ENCORE_ENV is unset, prod (Encore Cloud, Ireland) or anything else`, () => {
-    for (const v of [undefined, "", "prod", "production", "prod-aws ", "staging-aws"]) {
+    for (const v of [
+      undefined,
+      "",
+      "prod",
+      "production",
+      "prod-aws ",
+      "production-gcp ",
+      "staging-aws",
+      "staging-gcp",
+    ]) {
       const r = run(v);
       assert.equal(r.status, 1, `value ${JSON.stringify(v)} must refuse`);
       assert.match(r.stdout, /::error::Production refused: PROD_ENCORE_ENV is/);
     }
   });
 
-  test(`${name}: passes only for prod-aws`, () => {
-    const r = run("prod-aws");
-    assert.equal(r.status, 0, r.stdout + r.stderr);
-    assert.match(r.stdout, /production targets the UAE environment/);
+  test(`${name}: passes for prod-aws and production-gcp`, () => {
+    const aws = run("prod-aws");
+    assert.equal(aws.status, 0, aws.stdout + aws.stderr);
+    assert.match(aws.stdout, /production targets AWS me-central-1 \(UAE\)/);
+    const gcp = run("production-gcp");
+    assert.equal(gcp.status, 0, gcp.stdout + gcp.stderr);
+    assert.match(gcp.stdout, /production targets Google Cloud me-central1 \(Doha\)/);
   });
 }
 
-test("backend.yml: the rollout guard step accepts prod-aws only for production", () => {
+test("backend.yml: the rollout guard step accepts prod-aws or production-gcp only for production", () => {
   const text = readFileSync(join(repo, ".github", "workflows", "backend.yml"), "utf8");
-  assert.match(text, /case "\$ENCORE_ENV" in\n\s+prod-aws\) ;;/);
+  assert.match(text, /case "\$ENCORE_ENV" in\n\s+prod-aws\|production-gcp\) ;;/);
   assert.doesNotMatch(text, /prod\|prod-aws\) ;;/);
 });

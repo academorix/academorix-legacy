@@ -27,7 +27,8 @@ const nextConfig = {
       // negotiation can change it without browsers having cached the answer.
       { source: "/", destination: "/en", permanent: false },
       {
-        source: "/:path((?!ar(?:/|$)|ru(?:/|$)|en(?:/|$)|api/|_next/|\\.well-known/|brand/)[^.]+)",
+        source:
+          "/:path((?!ar(?:/|$)|ru(?:/|$)|en(?:/|$)|api/|_next/|\\.well-known/|brand/|og/)[^.]+)",
         destination: "/en/:path",
         permanent: true,
       },

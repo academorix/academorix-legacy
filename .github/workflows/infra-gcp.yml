@@ -1,0 +1,428 @@
+# infra-gcp — Terraform for Academorix on Google Cloud (ACA-2103). Runbook: docs/runbooks/gcp-infra.md.
+# Roots: infra/gcp-app (the app projects academorix-staging / academorix-prod). infra/gcp-ops joins
+# later as one more `root` in the matrices below and its own apply jobs. Shared modules:
+# infra/gcp-modules. Nobody applies by hand; the owner's only manual step is the one-time
+# infra/gcp-bootstrap.sh per project, and the only human click per release is the production
+# approval (`approve-production`).
+#
+#   pull_request       → test (fmt, validate, image unit tests, image build + smoke; no cloud)
+#                        → plan (same-repo PRs): `terraform plan` per root and environment with the
+#                          read-only tf-plan identity, posted as one sticky PR comment each
+#   push to main       → test → apply staging (Environment `staging`): build + push the scanner
+#                          image to academorix-staging's registry if new, then `terraform apply`
+#                        → approve-production (reusable approve-production.yml, one 60-minute leg)
+#                        → apply production (Environment `production`): build + push to
+#                          academorix-prod's registry only now, then `terraform apply`
+#   schedule (nightly) → drift: `terraform plan -detailed-exitcode` per environment; a difference
+#                          (drift, or a change on main not yet applied) opens / updates an issue
+#                          labelled infra-drift and fails the job
+#   workflow_dispatch  → action=apply (as a push) or drift
+#
+# Google Cloud access is Workload Identity Federation only (google-github-actions/auth with
+# workload_identity_provider + service_account; no JSON keys). Per project the pool accepts only
+# this repository; tf-deploy is impersonable only by a job of THIS file on main that runs in the
+# matching GitHub Environment (attribute.gate = apply-<environment>); tf-plan (read-only) by any job
+# of the repository. Repository VARIABLES (not secrets), printed by the bootstrap:
+#   GCP_STAGING_WIF_PROVIDER, GCP_STAGING_DEPLOY_SA, GCP_STAGING_PLAN_SA
+#   GCP_PRODUCTION_WIF_PROVIDER, GCP_PRODUCTION_DEPLOY_SA, GCP_PRODUCTION_PLAN_SA
+# Until an environment is bootstrapped (variables unset) or its envs/<env>.tfvars lacks a required
+# value, its plan / apply / drift steps are skipped with a notice instead of failing.
+#
+# Job permissions (GITHUB_TOKEN): `contents: read` everywhere; `id-token: write` only on the jobs that
+# authenticate to Google (plan, apply-*, drift); `pull-requests: write` only on plan; drift adds
+# `issues: write`. Every job runs on GitHub-hosted runners; actions are pinned to commit SHAs.
+name: infra-gcp
+
+on:
+  pull_request:
+    branches: [main, "integrate/**"]
+    paths:
+      - infra/gcp-*
+      - infra/gcp-*/**
+      - .github/workflows/infra-gcp.yml
+  push:
+    branches: [main]
+    paths:
+      - infra/gcp-*
+      - infra/gcp-*/**
+      - .github/workflows/infra-gcp.yml
+  schedule:
+    - cron: "47 1 * * *" # 05:47 UAE
+  workflow_dispatch:
+    inputs:
+      action:
+        description: apply (staging, then production after approval) or drift (check only)
+        type: choice
+        options: [apply, drift]
+        default: apply
+
+concurrency:
+  group: >-
+    infra-gcp-${{ github.event_name == 'pull_request' && format('pr-{0}', github.ref)
+    || ((github.event_name == 'schedule' || inputs.action == 'drift') && 'drift' || format('apply-{0}', github.sha)) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  TF_VERSION: 1.17.1
+  TF_IN_AUTOMATION: "1"
+
+jobs:
+  test:
+    name: test (${{ matrix.root }}; no cloud)
+    if: github.event_name != 'schedule' && (github.event_name != 'workflow_dispatch' || inputs.action == 'apply')
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      matrix:
+        root: [gcp-app]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+          terraform_wrapper: false
+      - name: terraform fmt
+        run: terraform fmt -check -recursive infra/gcp-modules "infra/${{ matrix.root }}"
+      - name: terraform validate (no backend, no cloud)
+        working-directory: infra/${{ matrix.root }}
+        run: terraform init -backend=false -input=false && terraform validate
+      - name: shellcheck
+        run: shellcheck infra/gcp-bootstrap.sh infra/gcp-app/scripts/ci.sh infra/gcp-app/scan/image/entrypoint.sh
+      - name: bootstrap dry run (prints the commands only)
+        run: |
+          infra/gcp-bootstrap.sh --env staging --dry-run > /dev/null
+          infra/gcp-bootstrap.sh --env production --care-files-bucket example-bucket --dry-run > /dev/null
+      - name: scanner unit tests (GCS and clamd stubbed)
+        if: matrix.root == 'gcp-app'
+        run: node --test infra/gcp-app/scan/image/test/lib.test.mjs
+      - name: scanner image build + smoke (real clamd, fake bucket; EICAR → infected)
+        if: matrix.root == 'gcp-app'
+        run: |
+          docker build --pull -t academorix-scan:ci infra/gcp-app/scan/image
+          node infra/gcp-app/scan/image/test/smoke.mjs academorix-scan:ci
+
+  plan:
+    name: plan (${{ matrix.root }}, ${{ matrix.env }})
+    needs: [test]
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        root: [gcp-app]
+        env: [staging, production]
+    permissions:
+      contents: read
+      id-token: write # Workload Identity Federation → tf-plan (read-only)
+      pull-requests: write # the sticky plan comment
+    env:
+      WIF_PROVIDER: ${{ matrix.env == 'production' && vars.GCP_PRODUCTION_WIF_PROVIDER || vars.GCP_STAGING_WIF_PROVIDER }}
+      PLAN_SA: ${{ matrix.env == 'production' && vars.GCP_PRODUCTION_PLAN_SA || vars.GCP_STAGING_PLAN_SA }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: ready
+        name: Bootstrapped and configured?
+        run: |
+          set -euo pipefail
+          if [ -z "$WIF_PROVIDER" ] || [ -z "$PLAN_SA" ]; then
+            echo "why=not bootstrapped (repository variables GCP_*_WIF_PROVIDER / GCP_*_PLAN_SA unset)" >> "$GITHUB_OUTPUT"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          elif ! why="$(infra/${{ matrix.root }}/scripts/ci.sh ready "${{ matrix.env }}")"; then
+            echo "why=$why" >> "$GITHUB_OUTPUT"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.ready.outputs.ready == 'true'
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ env.WIF_PROVIDER }}
+          service_account: ${{ env.PLAN_SA }}
+      - if: steps.ready.outputs.ready == 'true'
+        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+          terraform_wrapper: false
+      - name: terraform plan (read-only, no lock)
+        if: steps.ready.outputs.ready == 'true'
+        run: |
+          set -euo pipefail
+          s="infra/${{ matrix.root }}/scripts/ci.sh"
+          "$s" init "${{ matrix.env }}" > /dev/null
+          set +e
+          "$s" plan "${{ matrix.env }}" -lock=false > plan.txt 2>&1
+          echo "status=$?" > plan.status
+          set -e
+          tail -c 60000 plan.txt > plan-tail.txt
+      - name: Post the plan
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          WHY: ${{ steps.ready.outputs.why }}
+        run: |
+          set -euo pipefail
+          marker="<!-- infra-gcp-plan-${{ matrix.root }}-${{ matrix.env }} -->"
+          {
+            echo "$marker"
+            echo "### infra-gcp: \`terraform plan\` for ${{ matrix.root }} / ${{ matrix.env }}"
+            if [ -n "$WHY" ]; then
+              echo "Skipped: $WHY."
+            elif [ ! -s plan-tail.txt ]; then
+              echo "The plan did not run (authentication or init failed). See the job log."
+            else
+              echo "Commit \`${GITHUB_SHA::8}\`. Read-only identity; nothing was applied."
+              echo
+              echo '<details><summary>plan</summary>'
+              echo
+              echo '```'
+              cat plan-tail.txt
+              echo '```'
+              echo '</details>'
+            fi
+          } > comment.md
+          id="$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate \
+            --jq "[.[] | select(.body | startswith(\"$marker\"))][0].id // empty")"
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -F body=@comment.md >/dev/null
+          else
+            gh pr comment "$PR" --body-file comment.md
+          fi
+          if [ -n "$WHY" ]; then echo "::notice::plan ${{ matrix.env }} skipped: $WHY"; exit 0; fi
+          [ -f plan.status ] && grep -qx "status=0" plan.status
+
+  apply-staging:
+    name: apply staging (gcp-app)
+    needs: [test]
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.action == 'apply'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: staging
+    concurrency:
+      group: infra-gcp-apply-staging
+      cancel-in-progress: false # never cancel a half-done apply
+    permissions:
+      contents: read
+      id-token: write # Workload Identity Federation → tf-deploy@academorix-staging
+    outputs:
+      applied: ${{ steps.apply.outputs.applied }}
+    env:
+      WIF_PROVIDER: ${{ vars.GCP_STAGING_WIF_PROVIDER }}
+      DEPLOY_SA: ${{ vars.GCP_STAGING_DEPLOY_SA }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: ready
+        name: Bootstrapped and configured?
+        run: |
+          set -euo pipefail
+          if [ -z "$WIF_PROVIDER" ] || [ -z "$DEPLOY_SA" ]; then
+            echo "::notice::staging not bootstrapped (GCP_STAGING_* variables unset); nothing applied"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          elif ! why="$(infra/gcp-app/scripts/ci.sh ready staging)"; then
+            echo "::notice::staging skipped: $why"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.ready.outputs.ready == 'true'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - if: steps.ready.outputs.ready == 'true'
+        id: auth
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ env.WIF_PROVIDER }}
+          service_account: ${{ env.DEPLOY_SA }}
+          token_format: access_token # for the registry push only
+      - if: steps.ready.outputs.ready == 'true'
+        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+          terraform_wrapper: false
+      - name: Build and push the scanner image (staging registry)
+        if: steps.ready.outputs.ready == 'true'
+        env:
+          TOKEN: ${{ steps.auth.outputs.access_token }}
+        run: |
+          set -euo pipefail
+          registry="$(infra/gcp-app/scripts/ci.sh image staging | cut -d/ -f1)"
+          printf '%s' "$TOKEN" | docker login -u oauth2accesstoken --password-stdin "https://${registry}"
+          infra/gcp-app/scripts/ci.sh push-image staging
+      - name: terraform apply (staging)
+        id: apply
+        if: steps.ready.outputs.ready == 'true'
+        run: |
+          set -euo pipefail
+          infra/gcp-app/scripts/ci.sh init staging
+          infra/gcp-app/scripts/ci.sh apply staging
+          url="$(cd infra/gcp-app && terraform output -raw scan_url)"
+          echo "staging scan_url: $url (goes into GCP_SCANNER_BY_ENV_NAME; runbook §6)" >> "$GITHUB_STEP_SUMMARY"
+          echo "applied=true" >> "$GITHUB_OUTPUT"
+
+  # The owner's explicit yes (docs/runbooks/ci.md "Production approval"): one hosted job of at most
+  # 60 minutes; /deny or no answer fails it, so apply-production never starts.
+  approve-production:
+    needs: [apply-staging]
+    if: needs.apply-staging.outputs.applied == 'true'
+    uses: ./.github/workflows/approve-production.yml
+    permissions:
+      contents: read
+      issues: write
+    with:
+      what: infra-gcp → Google Cloud production (academorix-prod, me-central1)
+
+  apply-production:
+    name: apply production (gcp-app)
+    needs: [approve-production]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: production
+    concurrency:
+      group: infra-gcp-apply-production
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write # Workload Identity Federation → tf-deploy@academorix-prod
+    env:
+      WIF_PROVIDER: ${{ vars.GCP_PRODUCTION_WIF_PROVIDER }}
+      DEPLOY_SA: ${{ vars.GCP_PRODUCTION_DEPLOY_SA }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: ready
+        name: Bootstrapped and configured?
+        run: |
+          set -euo pipefail
+          if [ -z "$WIF_PROVIDER" ] || [ -z "$DEPLOY_SA" ]; then
+            echo "::error::production not bootstrapped (GCP_PRODUCTION_* variables unset)"; exit 1
+          fi
+          if ! why="$(infra/gcp-app/scripts/ci.sh ready production)"; then
+            echo "::error::production: $why"; exit 1
+          fi
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - id: auth
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ env.WIF_PROVIDER }}
+          service_account: ${{ env.DEPLOY_SA }}
+          token_format: access_token # for the registry push only
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+          terraform_wrapper: false
+      - name: Build and push the scanner image (production registry, after the approval)
+        env:
+          TOKEN: ${{ steps.auth.outputs.access_token }}
+        run: |
+          set -euo pipefail
+          registry="$(infra/gcp-app/scripts/ci.sh image production | cut -d/ -f1)"
+          printf '%s' "$TOKEN" | docker login -u oauth2accesstoken --password-stdin "https://${registry}"
+          infra/gcp-app/scripts/ci.sh push-image production
+      - name: terraform apply (production)
+        run: |
+          set -euo pipefail
+          infra/gcp-app/scripts/ci.sh init production
+          infra/gcp-app/scripts/ci.sh apply production
+          url="$(cd infra/gcp-app && terraform output -raw scan_url)"
+          echo "production scan_url: $url (goes into GCP_SCANNER_BY_ENV_NAME; runbook §6)" >> "$GITHUB_STEP_SUMMARY"
+
+  drift:
+    name: drift (${{ matrix.root }}, ${{ matrix.env }})
+    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.action == 'drift')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        root: [gcp-app]
+        env: [staging, production]
+    permissions:
+      contents: read
+      id-token: write # Workload Identity Federation → tf-plan (read-only)
+      issues: write # open / comment on the infra-drift issue
+    env:
+      WIF_PROVIDER: ${{ matrix.env == 'production' && vars.GCP_PRODUCTION_WIF_PROVIDER || vars.GCP_STAGING_WIF_PROVIDER }}
+      PLAN_SA: ${{ matrix.env == 'production' && vars.GCP_PRODUCTION_PLAN_SA || vars.GCP_STAGING_PLAN_SA }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: ready
+        name: Bootstrapped and configured?
+        run: |
+          set -euo pipefail
+          if [ -z "$WIF_PROVIDER" ] || [ -z "$PLAN_SA" ]; then
+            echo "::notice::${{ matrix.env }} not bootstrapped; no drift check"; echo "ready=false" >> "$GITHUB_OUTPUT"
+          elif ! why="$(infra/${{ matrix.root }}/scripts/ci.sh ready "${{ matrix.env }}")"; then
+            echo "::notice::${{ matrix.env }}: $why; no drift check"; echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.ready.outputs.ready == 'true'
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ env.WIF_PROVIDER }}
+          service_account: ${{ env.PLAN_SA }}
+      - if: steps.ready.outputs.ready == 'true'
+        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+          terraform_wrapper: false
+      - name: terraform plan -detailed-exitcode
+        id: plan
+        if: steps.ready.outputs.ready == 'true'
+        run: |
+          set -euo pipefail
+          s="infra/${{ matrix.root }}/scripts/ci.sh"
+          "$s" init "${{ matrix.env }}" > /dev/null
+          set +e
+          "$s" plan "${{ matrix.env }}" -lock=false -detailed-exitcode > plan.txt 2>&1
+          code=$?
+          set -e
+          # 0 = no changes; 2 = differences (drift, or main not yet applied); 1 = error.
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          { echo '```'; tail -c 30000 plan.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$code" = 1 ]; then echo "::error::terraform plan failed"; exit 1; fi
+      - name: Open or update the drift issue, and fail
+        if: steps.plan.outputs.code == '2'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          title="infra-gcp: ${{ matrix.root }} / ${{ matrix.env }} differs from main"
+          {
+            echo "The nightly \`terraform plan\` for ${{ matrix.root }} / ${{ matrix.env }} found differences (run ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID})."
+            echo "Either a resource was changed outside Terraform (revert it, or encode it and let CI apply), or a change on main is waiting for its apply / production approval (runbook docs/runbooks/gcp-infra.md §9)."
+            echo
+            echo '<details><summary>plan</summary>'
+            echo
+            echo '```'
+            tail -c 50000 plan.txt
+            echo '```'
+            echo '</details>'
+          } > issue.md
+          gh label create infra-drift --color B60205 --description "Infrastructure changed outside its code" >/dev/null 2>&1 || true
+          num="$(gh issue list --label infra-drift --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty')"
+          if [ -n "$num" ]; then gh issue comment "$num" --body-file issue.md
+          else gh issue create --title "$title" --label infra-drift --body-file issue.md; fi
+          echo "::error::${{ matrix.env }} differs from main (drift or an unapplied change)"
+          exit 1

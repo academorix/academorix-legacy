@@ -214,8 +214,7 @@ describe("the Help Centre and the assistant's help corpora say Doha, not the UAE
 
   // The public help corpus is generated from the marketing site's pages (apps/web), whose hosting
   // words are fixed by ACA-2108. Until that lands and the corpus is regenerated this test is
-  // expected to fail; once it passes, `it.fails` fails: turn it into `it`.
-  it.fails("the public help corpus makes no UAE storage claim (pending ACA-2108)", () => {
+  it("the public help corpus makes no UAE storage claim", () => {
     const corpus = literals("services/insights/assistant/generated/public-help-corpus.ts");
     const text = corpus.PUBLIC_HELP_CORPUS!;
     expect(text.length).toBeGreaterThan(1000);

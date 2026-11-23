@@ -6,13 +6,19 @@
  *
  *   node ci/scripts/content-import.mjs plan <file.ndjson>     prints every document id and type the
  *                                                            import will replace; refuses a bad file
+ *   node ci/scripts/content-import.mjs summary <file.ndjson>  BEFORE the approval: writes sha256, count and a short
+ *                                                            line to $GITHUB_OUTPUT and the full list to
+ *                                                            $GITHUB_STEP_SUMMARY, so the owner sees what he approves
+ *   node ci/scripts/content-import.mjs same <file> <sha256>   in the import job: fails unless the file written again
+ *                                                            from the same commit is byte for byte the approved one
  *   node ci/scripts/content-import.mjs verify <file.ndjson>   after the import: fetches each id from the
  *                                                            dataset and fails unless it matches the file
  *
  * Environment (verify): SANITY_AUTH_TOKEN (the job's secret, never printed), SANITY_PROJECT_ID,
  * SANITY_DATASET. The file must be a change set the seed wrote (apps/studio/seed/change-*.ndjson).
  */
-import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { appendFileSync, readFileSync } from "node:fs";
 import { basename } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -44,6 +50,45 @@ export function readChangeSet(text, name) {
   });
   if (!docs.length) throw new Error("the change set is empty");
   return docs;
+}
+
+export const sha256 = (text) => createHash("sha256").update(text).digest("hex");
+
+/** One line for the approval issue: "N documents: id (en, ar), …", at most `max` characters. */
+export function shortLine(docs, max = 300) {
+  const groups = new Map();
+  for (const d of docs) {
+    const base =
+      d.language && d._id.endsWith(`-${d.language}`)
+        ? d._id.slice(0, -d.language.length - 1)
+        : d._id;
+    if (!groups.has(base)) groups.set(base, []);
+    groups.get(base).push(d.language ?? "en");
+  }
+  const head = `${docs.length} documents: `;
+  let line = head;
+  const parts = [...groups].map(([id, langs]) => `${id} (${langs.join(", ")})`);
+  for (const [i, part] of parts.entries()) {
+    const next = `${line}${i ? ", " : ""}${part}`;
+    if (next.length > max - 6) return `${line}, …`;
+    line = next;
+  }
+  return line;
+}
+
+/** The full list as a Markdown table for the run summary. */
+export function summaryTable(docs, file, hash) {
+  const rows = docs.map((d) => `| \`${d._id}\` | ${d._type} | ${d.language ?? "en"} |`);
+  return [
+    `### Sanity import plan: ${file}`,
+    "",
+    `${docs.length} documents will be **replaced** in the production dataset (Studio edits to them since the last import are discarded). sha256 \`${hash}\`.`,
+    "",
+    "| id | type | language |",
+    "| --- | --- | --- |",
+    ...rows,
+    "",
+  ].join("\n");
 }
 
 /** A document without the fields Sanity writes itself, keys sorted, for comparison. */
@@ -87,8 +132,32 @@ export async function fetchDocs(ids, { projectId, dataset, token, fetchImpl = fe
   return out;
 }
 
-async function main([cmd, file]) {
-  const docs = readChangeSet(readFileSync(file, "utf8"), file);
+async function main([cmd, file, expectedSha]) {
+  const text = readFileSync(file, "utf8");
+  const docs = readChangeSet(text, file);
+  if (cmd === "summary") {
+    const hash = sha256(text);
+    const out = process.env.GITHUB_OUTPUT;
+    const line = shortLine(docs).replace(/[\r\n]/g, " ");
+    if (out) appendFileSync(out, `sha256=${hash}\ncount=${docs.length}\nshort=${line}\n`);
+    if (process.env.GITHUB_STEP_SUMMARY)
+      appendFileSync(process.env.GITHUB_STEP_SUMMARY, summaryTable(docs, basename(file), hash));
+    console.log(`${basename(file)} sha256 ${hash}: ${line}`);
+    return 0;
+  }
+  if (cmd === "same") {
+    const hash = sha256(text);
+    if (!/^[0-9a-f]{64}$/.test(expectedSha ?? ""))
+      throw new Error("no approved sha256 to compare with");
+    if (hash !== expectedSha) {
+      console.log(
+        `::error::${basename(file)} is not the approved change set (approved ${expectedSha}, now ${hash})`,
+      );
+      return 1;
+    }
+    console.log(`${basename(file)} is the approved change set (sha256 ${hash})`);
+    return 0;
+  }
   if (cmd === "plan") {
     console.log(`${basename(file)}: ${docs.length} documents will be REPLACED in the dataset:`);
     for (const d of docs)
@@ -115,7 +184,9 @@ async function main([cmd, file]) {
     console.log(`verified: all ${docs.length} documents in the dataset match ${basename(file)}`);
     return 0;
   }
-  throw new Error("usage: content-import.mjs plan|verify <change-set.ndjson>");
+  throw new Error(
+    "usage: content-import.mjs plan|summary|verify <change-set.ndjson> | same <file> <sha256>",
+  );
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url))

@@ -382,10 +382,13 @@ Writing to the dataset is a deploy, so it runs only through `.github/workflows/c
 
 1. Actions → content-import → Run workflow, branch `main`, input `file` = the change set's file name (for example
    `change-legal-v1.ndjson`).
-2. The run opens the "Approve production" issue: `/approve` within 60 minutes, as for any production deploy.
-3. The import job (GitHub-hosted, `production` environment) writes the change sets from the commit, prints every
-   document id and type it will **replace**, runs `sanity dataset import … --replace`, then fetches each id back
-   and fails unless the dataset holds exactly the file's content. The GROQ webhook revalidates the pages.
+2. The `plan` job (hosted, no secret) writes the change sets from the commit and lists every document the import
+   will **replace** (id, type, language) in the run summary. The "Approve production" issue that follows names the
+   file, a short form of that list and a link to the full one: read it, then `/approve` within 60 minutes.
+3. The import job (GitHub-hosted, `production` environment) writes the change sets again from the same commit and
+   stops unless the file is byte for byte the approved one (sha256), runs `sanity dataset import … --replace`, then
+   fetches each id back and fails unless the dataset holds exactly the file's content. The GROQ webhook
+   revalidates the pages.
 
 `--replace` discards Studio edits made to those documents since the last import: compare the live document first
 if anyone edits content in the Studio. The token is the `production` environment secret `SANITY_WRITE_TOKEN`

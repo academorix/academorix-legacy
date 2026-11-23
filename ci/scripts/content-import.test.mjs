@@ -7,7 +7,15 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
 
-import { canonical, fetchDocs, mismatches, readChangeSet } from "./content-import.mjs";
+import {
+  canonical,
+  fetchDocs,
+  mismatches,
+  readChangeSet,
+  sha256,
+  shortLine,
+  summaryTable,
+} from "./content-import.mjs";
 
 const repo = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const line = (o) => JSON.stringify(o);
@@ -108,4 +116,40 @@ test("the workflow: main only, approval first, production environment, hosted, p
   assert.ok(at(/dataset import/) < at(/content-import\.mjs verify/));
   assert.match(runs, /--replace/);
   assert.doesNotMatch(JSON.stringify(wf), /SANITY_WRITE_TOKEN[^}]*echo/);
+});
+
+test("the plan line for the approval issue groups languages and stays short", () => {
+  const docs = [
+    { _id: "legal-terms", _type: "legal" },
+    { _id: "legal-terms-ar", _type: "legal", language: "ar" },
+    { _id: "legal-terms-ru", _type: "legal", language: "ru" },
+    { _id: "legal-dpa", _type: "legal" },
+  ];
+  assert.equal(shortLine(docs), "4 documents: legal-terms (en, ar, ru), legal-dpa (en)");
+  const many = Array.from({ length: 80 }, (_, i) => ({ _id: `page-number-${i}`, _type: "page" }));
+  const line = shortLine(many);
+  assert.ok(line.length <= 300 && line.endsWith(", …") && line.startsWith("80 documents: "));
+  const table = summaryTable(docs, "change-legal-v1.ndjson", sha256("x"));
+  assert.match(table, /4 documents will be \*\*replaced\*\*/);
+  assert.match(table, /\| `legal-terms-ru` \| legal \| ru \|/);
+});
+
+test("the workflow: plan before the approval, its line on the issue, and the import checks the sha256", () => {
+  const wf = parse(readFileSync(join(repo, ".github", "workflows", "content-import.yml"), "utf8"));
+  const plan = wf.jobs.plan;
+  assert.deepEqual(plan.needs, ["check"]);
+  assert.equal(plan["runs-on"], "ubuntu-latest");
+  assert.equal(plan.environment, undefined);
+  assert.doesNotMatch(JSON.stringify(plan), /secrets\./);
+  assert.ok(plan.steps.some((st) => /content-import\.mjs summary/.test(st.run ?? "")));
+  assert.ok(wf.jobs["approve-production"].needs.includes("plan"));
+  assert.match(wf.jobs["approve-production"].with.what, /needs\.plan\.outputs\.short/);
+  assert.match(wf.jobs["approve-production"].with.what, /#summary/);
+  const imp = wf.jobs.import;
+  assert.ok(imp.needs.includes("plan"));
+  assert.match(imp.env.APPROVED_SHA256, /needs\.plan\.outputs\.sha256/);
+  const runs = imp.steps.map((st) => st.run ?? "");
+  const same = runs.findIndex((r) => /content-import\.mjs same/.test(r));
+  const imported = runs.findIndex((r) => /dataset import/.test(r));
+  assert.ok(same >= 0 && same < imported, "the sha256 check runs before the import");
 });

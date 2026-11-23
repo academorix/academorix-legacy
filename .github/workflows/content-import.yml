@@ -1,14 +1,19 @@
-# content-import: one seed change set into the production Sanity dataset (ACA-2108 piece 2).
+# content-import: one seed change set into the production Sanity dataset (ACA-2108 piece 2, ACA-2123).
 #
 # The landing reads every word from Sanity (project 8h1qe8ww, dataset production); the repo's content is the
 # snapshot the seed turns into change sets (apps/studio/scripts/seed.ts, `seed/change-*.ndjson`, not committed:
-# this job writes them from the commit it runs on). A write to the live site's content store is a deploy, so it
-# runs only here: on main, after the owner's /approve (approve-production, one hosted job of at most 60 minutes),
-# in the `production` environment that holds SANITY_WRITE_TOKEN, on a GitHub-hosted runner (ACA-2115).
+# this workflow writes them from the commit it runs on; the seed is deterministic). A write to the live site's
+# content store is a deploy, so it runs only here, on main:
 #
-# Steps: write the change sets, print every document id and type the import will REPLACE (plan), import with
-# `--replace` (it discards Studio edits made since the last import of those documents), then fetch each id back
-# and fail unless the dataset holds exactly the file's content (verify). The GROQ webhook revalidates the pages.
+#   check    main only, and a change-set file name;
+#   plan     hosted, no secret, no environment: writes the change sets and lists every document the import will
+#            REPLACE (id, type, language) in the run summary; outputs its sha256, count and a short line;
+#   approve  approve-production (one hosted job, at most 60 minutes): the issue names the file, the short line and
+#            the link to the full list, so the owner sees what he approves;
+#   import   production environment, hosted (ACA-2115): writes the change sets again from the same commit, fails
+#            unless the file is byte for byte the planned one (sha256), imports with `--replace` (it discards Studio
+#            edits made since the last import of those documents), then fetches each id back and fails unless the
+#            dataset holds exactly the file's content. The GROQ webhook revalidates the pages.
 # Runbook: docs/runbooks/ci.md "Content import".
 name: content-import
 
@@ -40,39 +45,72 @@ jobs:
           [ "$GITHUB_REF" = "refs/heads/main" ] || { echo "::error::content-import runs on main only (got $GITHUB_REF)"; exit 1; }
           echo "$FILE" | grep -Eq '^change-[a-z0-9][a-z0-9.-]*\.ndjson$' || { echo "::error::not a seed change set: $FILE"; exit 1; }
 
-  approve-production:
+  plan:
+    name: plan (what the import replaces)
     needs: [check]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      sha256: ${{ steps.summary.outputs.sha256 }}
+      count: ${{ steps.summary.outputs.count }}
+      short: ${{ steps.summary.outputs.short }}
+    env:
+      FILE: ${{ inputs.file }}
+    steps:
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - &pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - &node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - &install
+        name: Install, and build what the seed reads (no Pro packages needed)
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm turbo run build --filter="@academorix/web^..." --filter="@academorix/studio^..."
+      - &seed
+        name: Write the change sets from this commit
+        run: pnpm --filter @academorix/studio seed
+      - id: summary
+        name: List every document the import will replace
+        run: node ci/scripts/content-import.mjs summary "apps/studio/seed/$FILE"
+
+  approve-production:
+    needs: [check, plan]
     uses: ./.github/workflows/approve-production.yml
     permissions:
       contents: read
       issues: write
     with:
-      what: Sanity content import → production dataset (${{ inputs.file }})
+      what: >-
+        Sanity import of ${{ inputs.file }} to production: ${{ needs.plan.outputs.short }}
+        Full list: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}#summary
 
   import:
     name: import ${{ inputs.file }}
-    needs: [check, approve-production]
+    needs: [check, plan, approve-production]
     if: needs.approve-production.result == 'success' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest # ACA-2115: carries a deploy credential, so GitHub-hosted only
     environment: production
     timeout-minutes: 30
     env:
       FILE: ${{ inputs.file }}
+      APPROVED_SHA256: ${{ needs.plan.outputs.sha256 }}
       SANITY_PROJECT_ID: 8h1qe8ww
       SANITY_DATASET: production
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: 24
-          package-manager-cache: false
-      - name: Install the Studio (no Pro packages needed)
-        run: pnpm install --frozen-lockfile --filter "@academorix/studio..." --filter "@academorix/web"
-      - name: Write the change sets from this commit
-        run: pnpm --filter @academorix/studio seed
+      - *checkout
+      - *pnpm
+      - *node
+      - *install
+      - *seed
+      - name: The approved change set, byte for byte
+        run: node ci/scripts/content-import.mjs same "apps/studio/seed/$FILE" "$APPROVED_SHA256"
       - name: Plan (every document this import replaces)
         run: node ci/scripts/content-import.mjs plan "apps/studio/seed/$FILE"
       - name: Import into the production dataset

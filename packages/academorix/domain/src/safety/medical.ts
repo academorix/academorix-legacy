@@ -108,12 +108,12 @@ export type MedicalCardFields = Pick<
 /**
  * Strip a card to what `scope` may see (D6). "emergency" keeps the allergies (with what to do)
  * and the emergency contacts, and empties conditions, medication and blood type; "none" answers
- * null. Never adds anything.
+ * null. Never adds anything. Generic over the fields it empties only, so a server wire card
+ * (plain-string allergy severity) strips the same way and keeps its own type.
  */
-export function cardForScope<C extends MedicalCardFields>(
-  card: C,
-  scope: MedicalCardScope,
-): C | null {
+export function cardForScope<
+  C extends Pick<MedicalCardFields, "conditions" | "medications" | "bloodType">,
+>(card: C, scope: MedicalCardScope): C | null {
   if (scope === "full") return card;
   if (scope === "none") return null;
   return { ...card, conditions: [], medications: [], bloodType: null };

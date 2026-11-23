@@ -70,6 +70,26 @@ export function isLegalDraft(
   return doc._type === "legal" && !(doc.translationFinal ?? []).includes(locale);
 }
 
+/** A dictionary with no entries: everything stays in English. */
+export const NO_TRANSLATION: Dictionary = { strings: {}, marks: {} };
+
+/**
+ * The dictionary a document is drafted with in `locale`. A versioned legal document (one that
+ * lists the locales its translation is final in, `translationFinal`) that is not final in `locale`
+ * is shown in full English, never a mix of an older translation and the new English text: it gets
+ * `NO_TRANSLATION`, and stays a draft (notice, `noindex`, see `isLegalDraft`). Shared by
+ * `draftDoc`, the loader's on-demand languages and the seed (ACA-2108).
+ */
+export function dictionaryFor(
+  doc: { _type: string; translationFinal?: readonly string[] },
+  dict: Dictionary,
+  locale: string,
+): Dictionary {
+  return doc._type === "legal" && doc.translationFinal && !doc.translationFinal.includes(locale)
+    ? NO_TRANSLATION
+    : dict;
+}
+
 /**
  * The translated draft of an English document in `locale`. A legal document stays marked
  * `translationPending` (English prevails) and out of the index unless its translation into `locale`
@@ -84,7 +104,7 @@ export function draftDoc<
     seo: object;
   },
 >(en: D, dict: Dictionary, locale: string): TranslateResult<D> {
-  const { value, missing } = translate(en, dict);
+  const { value, missing } = translate(en, dictionaryFor(en, dict, locale));
   const legalDraft = isLegalDraft(en, locale);
   const doc: D = {
     ...value,

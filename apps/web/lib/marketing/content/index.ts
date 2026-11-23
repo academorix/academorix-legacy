@@ -72,7 +72,7 @@ import { applyStatuses, getStatusMap, withAddOnStatuses } from "@/lib/website/st
 
 import { AR } from "./ar";
 import { loadDictionary } from "./dictionaries";
-import { draftDoc, isLegalDraft, translate, type Dictionary } from "./translate";
+import { dictionaryFor, draftDoc, isLegalDraft, translate, type Dictionary } from "./translate";
 import { RU } from "./ru";
 import { sortLibrary } from "./collections";
 import { LAND_DOCS } from "./docs/land";
@@ -200,10 +200,11 @@ async function draft<T>(value: T, locale: Locale): Promise<T> {
  * An on-demand language's page from the English document: translated by the dictionary, strings
  * it lacks left in English without a notice. A legal document stays a draft (notice, `noindex`:
  * English prevails), as in Russian, unless its translation into the locale is final
- * (`translationFinal`, see `isLegalDraft`).
+ * (`translationFinal`, see `isLegalDraft`); a versioned one (v1.0) is then the full English text
+ * (`dictionaryFor`).
  */
 function draftSilently<D extends AnyDoc>(en: D, dict: Dictionary, locale: Locale): D {
-  const { value } = translate(en, dict);
+  const { value } = translate(en, dictionaryFor(en, dict, locale));
   const legalDraft = isLegalDraft(en, locale);
   return {
     ...value,

@@ -67,6 +67,7 @@ import {
 } from "../../web/lib/marketing/content/local";
 import type { AnyDoc } from "../../web/lib/marketing/content/schema";
 import {
+  dictionaryFor,
   draftDoc,
   isLegalDraft,
   isTechnical,
@@ -146,7 +147,7 @@ const REPLACE_EN = new Set([
   "solution-gyms-and-activity-centres",
   "solution-schools",
   "solution-swim-schools",
-  // 2026-09-29: legal drafts for counsel review (Figentra Technologies LLC), each with the
+  // 2026-09-29: legal drafts for counsel review (Figentra Technologies FZ-LLC), each with the
   // "Pending legal review — English prevails" notice; About gained "Who we are".
   "legal-terms",
   "legal-privacy",
@@ -183,16 +184,22 @@ const CHANGE_SETS: Readonly<Record<string, readonly string[]>> = {
   // discards Studio edits made since the last import.
   "change-2026-11-14-home.ndjson": ["page-home"],
   // ACA-2108 (owner-approved 23 Nov 2026): terms, privacy and DPA v1.0, effective 1 December 2026
-  // (docs/legal/v1.0; final in Arabic, `translationFinal: ["ar"]`, indexed; Russian stays a draft),
-  // and every page, menu and setting that stated hosting, now as the DPA says: Google Cloud in
-  // Doha, Qatar (me-central1), a planned move to AWS UAE (me-central-1) with at least 14 days'
-  // written notice; the Trust centre's sub-processors as DPA Annex C. Arabic twins come with it;
-  // the Russian and other-language twins are NOT in this file (see `changeSet`). It supersedes
-  // the former `cutover-uae-residency.ndjson`, whose UAE wording is no longer true.
+  // (docs/legal/v1.0; final in Arabic, `translationFinal: ["ar"]`, indexed), and every page, menu
+  // and setting that stated hosting or the company, now as the DPA says: Google Cloud in Doha,
+  // Qatar (me-central1), a planned move to AWS UAE (me-central-1) with at least 14 days' written
+  // notice; the Trust centre's sub-processors as DPA Annex C; the company's name as
+  // "Figentra Technologies FZ-LLC". Like every change set it carries each document's twin in
+  // every language and the complete metadata (`changeSet`): Arabic is the approved v1.0; Russian
+  // and the twelve show the three documents in full English v1.0 (`dictionaryFor`), with the
+  // notice and noindex. It supersedes the former `cutover-uae-residency.ndjson`, whose UAE
+  // wording is no longer true.
   "change-legal-v1.ndjson": [
     "legal-terms",
     "legal-privacy",
     "legal-dpa",
+    // the company's name only (Figentra Technologies FZ-LLC); both stay drafts
+    "legal-cookies",
+    "legal-delete-account",
     "page-legal",
     "page-trust",
     "page-security",
@@ -215,6 +222,11 @@ const CHANGE_SETS: Readonly<Record<string, readonly string[]>> = {
     "page-integration-quickbooks",
     "page-integration-xero",
     "page-integration-odoo",
+    // "outside the hosting region" (was "outside the UAE"), the company's name on pricing
+    "page-integrations",
+    "page-product-apps",
+    "page-product-finance",
+    "page-pricing",
     "solution-families",
     "solution-medical-staff",
     "solution-schools",
@@ -485,7 +497,7 @@ const EMPTY: Dictionary = { strings: {}, marks: {} };
 /** The draft of an English document in a language (see `draftDoc`; `silent` per `LangSpec`). */
 function draftFor<D extends AnyDoc>(spec: LangSpec, en: D) {
   if (!spec.silent) return draftDoc(en, spec.dict, spec.id);
-  const { value, missing } = translate(en, spec.dict);
+  const { value, missing } = translate(en, dictionaryFor(en, spec.dict, spec.id));
   const legalDraft = isLegalDraft(en, spec.id);
   return {
     value: {
@@ -851,7 +863,37 @@ for (const [file, ids] of Object.entries(CHANGE_SETS)) {
   }
   if (docs.some((d) => d._type === "translation.metadata" && !combinedMetadata.includes(d as Json)))
     csErrors.push(`${file}: a metadata document that is not the combined one`);
+  // A versioned legal document (v1.0) in a language it is not final in: the full English text,
+  // with the notice and noindex, never a mix of an older translation and the new English.
+  for (const en of english) {
+    const final = (en.source as { translationFinal?: readonly string[] }).translationFinal;
+    if (en.doc._type !== "legal" || !final || !ids.includes(en.doc._id)) continue;
+    for (const s of SPECS) {
+      if (final.includes(s.id)) continue;
+      const twin = docs.find((d) => d._id === twinIdOf(en.doc._id, s.id)) as Doc | undefined;
+      // `_key`s hash the document id, so they differ by language: compared without them.
+      const bodyOf = (d: Doc | undefined) =>
+        JSON.stringify({ title: d?.title, sections: d?.sections, summary: d?.summary }, (k, v) =>
+          k === "_key" ? undefined : v,
+        );
+      if (bodyOf(twin) !== bodyOf(en.doc))
+        csErrors.push(`${file}: ${twinIdOf(en.doc._id, s.id)} is not the full English v1.0 text`);
+      if (
+        twin?.translationPending !== true ||
+        (twin?.seo as { noIndex?: boolean })?.noIndex !== true
+      )
+        csErrors.push(`${file}: ${twinIdOf(en.doc._id, s.id)} lacks the notice or noindex`);
+    }
+  }
 }
+// The registered company is "Figentra Technologies FZ-LLC" (RAKEZ; legal text v1.0): no document
+// of any file names it another way.
+for (const b of [
+  ...all.map((x) => x.doc),
+  ...Object.values(CHANGE_SETS).flatMap((ids) => changeSet(ids)),
+])
+  if (/Figentra Technologies(?! FZ-LLC)/.test(JSON.stringify(b)))
+    csErrors.push(`${idOf(b)}: names the company other than "Figentra Technologies FZ-LLC"`);
 if (csErrors.length) {
   console.error(`Seed failed — ${csErrors.length} problem(s):`);
   for (const e of csErrors) console.error(`  - ${e}`);

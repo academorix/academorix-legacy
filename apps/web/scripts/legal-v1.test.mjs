@@ -10,12 +10,14 @@
  *      same order (the summary sits in the hero, so it is compared after the version lines), and
  *      the contents list is the `.md`'s;
  *   3. Arabic is final (no notice, indexed), Russian and the other languages stay drafts, and the
- *      cookie policy stays a draft everywhere.
+ *      cookie policy stays a draft everywhere;
+ *   4. Russian and the twelve JSON languages show the full English v1.0 text (no older translation
+ *      mixed in), with the notice and noindex.
  *
  * Run: `pnpm --filter @academorix/web test`.
  */
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -26,7 +28,8 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const C = "../lib/marketing/content";
 const { render, OUT_EN, OUT_AR, SLUGS } = await import("../../../tools/scripts/legal-v1.mjs");
 const { LOCAL_DOCS } = await import(`${C}/local.ts`);
-const { draftDoc } = await import(`${C}/translate.ts`);
+const { dictionaryFor, draftDoc, translate } = await import(`${C}/translate.ts`);
+const { toDictionary } = await import(`${C}/dictionaries.ts`);
 const { AR, arabicDoc } = await import(`${C}/ar/index.ts`);
 const { RU } = await import(`${C}/ru/index.ts`);
 const { LEGAL_V1_STRINGS } = await import(`${C}/ar/legal-v1.generated.ts`);
@@ -135,6 +138,40 @@ for (const slug of SLUGS) {
     assert.equal(docIndexing(ru, "ru").noIndex, true);
   });
 }
+
+/** Russian and the twelve JSON languages, by locale code. */
+const I18N = resolve(ROOT, "apps/web/public/i18n");
+const OTHER = {
+  ru: RU,
+  ...Object.fromEntries(
+    readdirSync(I18N)
+      .filter((f) => f.endsWith(".json"))
+      .map((f) => [
+        f.slice(0, -5),
+        toDictionary(JSON.parse(readFileSync(resolve(I18N, f), "utf8"))),
+      ]),
+  ),
+};
+
+for (const slug of SLUGS)
+  test(`${slug}: Russian and the twelve languages show the full English v1.0, with the notice`, () => {
+    const doc = en(slug);
+    assert.equal(Object.keys(OTHER).length, 13);
+    for (const [locale, dict] of Object.entries(OTHER)) {
+      const { value } = draftDoc(doc, dict, locale);
+      assert.deepEqual(docLines(value), docLines(doc), locale);
+      assert.deepEqual(value.sections, doc.sections, locale);
+      assert.equal(value.translationPending, true, locale);
+      assert.equal(value.seo.noIndex, true, locale);
+      // the loader's on-demand languages translate with the same dictionary choice
+      assert.deepEqual(
+        translate(doc, dictionaryFor(doc, dict, locale)).value.sections,
+        doc.sections,
+      );
+    }
+    // Arabic keeps its approved dictionary.
+    assert.equal(dictionaryFor(doc, AR, "ar"), AR);
+  });
 
 test("the cookie policy and the delete-account page stay drafts", () => {
   for (const slug of ["cookies", "delete-account"]) {

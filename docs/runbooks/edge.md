@@ -165,6 +165,9 @@ The old way of serving a host stays in place until the host has been verified th
 1. Make sure every bound Worker exists in the account: `academorix-console`, `academorix-docs`,
    `academorix-operator`, `academorix-web`, `academorix-sites`, `academorix-oversight-demo`,
    `academorix-pitch`. A service binding to a Worker that doesn't exist fails the deploy.
+   Also make sure the `production` and `staging` GitHub Environments both have the
+   `CLOUDFLARE_ACCOUNT_ID` secret (check the name only, never the value): the routes step looks the
+   zone up by account id and stops with exit 2 without it.
 2. One-time, with the production list still empty: run `frontends` on `main` with env `prod`,
    target `edge`, and approve it. This deploys the edge Worker with no routes. Nothing changes for
    visitors, and the routes step reports 0 changes.

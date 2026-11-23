@@ -43,6 +43,20 @@ test("refused: a production job on a runner variable, a self-hosted label or an 
     ]),
     "f.yml": job(["if: inputs.env == 'prod'", "runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}"]),
     "approve-production.yml": job(["runs-on: ${{ vars.APPROVAL_RUNNER || 'ubuntu-latest' }}"]),
+    "h.yml": job([
+      "environment: staging",
+      "runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}",
+      "env:",
+      "  ENCORE_CLIENT_SECRET: ${{ secrets.ENCORE_CLIENT_SECRET }}",
+    ]),
+    "i.yml": job([
+      "environment: ${{ inputs.env == 'prod' && 'production' || 'staging' }}",
+      "runs-on: ${{ inputs.env == 'prod' && 'ubuntu-latest' || vars.CI_RUNNER || 'ubuntu-latest' }}",
+      "steps:",
+      "  - uses: aws-actions/configure-aws-credentials@v4",
+      "    with:",
+      "      role-to-assume: arn:aws:iam::123:role/deploy",
+    ]),
     "g.yml": `on: workflow_dispatch\njobs:\n  j:\n    environment: desktop-production\n    runs-on: \${{ matrix.os }}\n    strategy:\n      matrix:\n        include:\n          - os: macos-latest\n          - os: academorix-ci\n`,
   };
   const v = run(bad);

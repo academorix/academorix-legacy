@@ -11,6 +11,10 @@
  * (secrets.*PROD*), when its `if` runs it only for production (inputs.env == 'prod'), or when it is
  * a job of the shared approval workflow (approve-production.yml).
  *
+ * A job that references a deploy credential (ENCORE_CLIENT_ID / ENCORE_CLIENT_SECRET,
+ * CLOUDFLARE_API_TOKEN, EXPO_TOKEN, any AWS key or deploy role) must be GitHub-hosted on every path,
+ * whatever its environment: staging and production share these credentials' reach.
+ *
  * Its `runs-on` must then be GitHub-hosted on every path:
  *   - a literal hosted label;
  *   - `${{ matrix.<key> }}` whose matrix values are all hosted labels;
@@ -30,6 +34,9 @@ import { parse } from "yaml";
 export const HOSTED = /^(ubuntu|macos|windows)-[A-Za-z0-9.-]+$/;
 const SELF = /academorix-ci|self-hosted|vars\.(CI_RUNNER|CI_TEST_RUNNER|APPROVAL_RUNNER)\b/;
 const PROD_SECRET = /secrets\.[A-Z0-9_]*PROD[A-Z0-9_]*/;
+/** Deploy credentials: their holder can deploy, so they never sit on our own boxes (ACA-2115). */
+export const DEPLOY_CREDENTIAL =
+  /secrets\.(ENCORE_CLIENT_ID|ENCORE_CLIENT_SECRET|CLOUDFLARE_API_TOKEN|EXPO_TOKEN|[A-Z0-9_]*AWS[A-Z0-9_]*)\b|role-to-assume/;
 const APPROVAL_WORKFLOW = "approve-production.yml";
 const PROD_ONLY_IF = /inputs\.env\s*==\s*'prod'/;
 
@@ -101,9 +108,11 @@ export function check(dir) {
         PROD_ONLY_IF.test(String(job.if ?? ""))
           ? "always"
           : null);
-      if (!prodCond) continue;
-      const why = runsOnProblem(job["runs-on"], job, prodCond);
-      if (why) out.push(`${file} job ${id}: ${why}`);
+      const credential = DEPLOY_CREDENTIAL.exec(JSON.stringify(job))?.[0];
+      if (!prodCond && !credential) continue;
+      // A deploy credential needs a hosted runner on EVERY path, not only the production branch.
+      const why = runsOnProblem(job["runs-on"], job, credential ? "always" : prodCond);
+      if (why) out.push(`${file} job ${id}: ${why}${credential ? ` (holds ${credential})` : ""}`);
     }
   }
   return out;

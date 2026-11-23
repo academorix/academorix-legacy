@@ -114,7 +114,7 @@ jobs:
       (((inputs.env || (github.ref == 'refs/heads/integrate/launch' && 'dev' || 'staging')) == 'dev' && github.ref == 'refs/heads/integrate/launch') ||
       ((inputs.env || (github.ref == 'refs/heads/integrate/launch' && 'dev' || 'staging')) != 'dev' && github.ref == 'refs/heads/main')) &&
       (inputs.env != 'prod' || needs.approve-production.result == 'success')
-    runs-on: ${{ inputs.env == 'prod' && 'ubuntu-latest' || vars.CI_RUNNER || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest # ACA-2115: carries a deploy credential, so GitHub-hosted only
     timeout-minutes: 75
     environment: ${{ inputs.env == 'prod' && 'production' || (inputs.env || (github.ref == 'refs/heads/integrate/launch' && 'dev' || 'staging')) }}
     permissions:

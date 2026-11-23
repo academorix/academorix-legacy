@@ -12,12 +12,26 @@ import {
   fanOutBatch,
   overrideFanoutPublisher,
   releaseDueAnnouncements,
+  runDeliveryCycle,
   sweepStuckAnnouncements,
 } from "./announcement-fanout";
 import { overrideEmailSender, type EmailInput } from "./channels";
 import { deliverIntent, dispatchDue, reapInterruptedDeliveries } from "./core";
 import { AnnouncementRow, DeliveryRow } from "./entities";
 import { getOrm } from "./orm";
+
+// The audit rows the notifications service publishes are captured (and still published).
+const audits: { action: string; target: { id: string } }[] = [];
+vi.mock("./audit-publish", async (orig) => {
+  const m = await orig<typeof import("./audit-publish")>();
+  return {
+    ...m,
+    recordAudit: vi.fn(async (...args: Parameters<typeof m.recordAudit>) => {
+      audits.push(args[2] as never);
+      await m.recordAudit(...args);
+    }),
+  };
+});
 
 /*
  * ACA-2120: announcements fan out in the background. The endpoint records the announcement and
@@ -328,6 +342,10 @@ describe("announcement create is idempotent under concurrency (ACA-2120 rework)"
         notifications.sendAnnouncement(req, { authData: W.owner }),
       ]);
       expect(a.announcementId).toBe(b.announcementId);
+      // One request created the row; the other only reported it: one audit row, not two.
+      expect(
+        audits.filter((x) => x.action === "announcement.sent" && x.target.id === a.announcementId),
+      ).toHaveLength(1);
       const rows = await inTenant(W.tenantId, (em) =>
         em.execute<{ n: number }[]>(
           `SELECT count(*)::int AS n FROM announcements WHERE idempotency_key = ?`,
@@ -502,6 +520,151 @@ describe("a recipient is never silently lost (ACA-2120 rework)", () => {
     expect(await sweepStuckAnnouncements(W.tenantId)).toBe(0);
     expect(await statusOf(W.tenantId, id)).toBe("sending");
   }, 120_000);
+
+  it("a long-queued announcement whose batches keep starting is not swept", async () => {
+    // Released 40 minutes ago; with a large audience behind two batches at a time, its later
+    // batches only start now. No inbox row exists yet, so only the batch heartbeat shows progress.
+    const users = [parent, newPublicId("user")];
+    const id = await seedAnnouncement(users, { sendingSince: new Date(Date.now() - 40 * 60_000) });
+    // Control: with no batch ever started, 40 minutes on is stuck.
+    expect(await sweepStuckAnnouncements(W.tenantId)).toBeGreaterThanOrEqual(1);
+    expect(await statusOf(W.tenantId, id)).toBe("sent_with_failures");
+    const queued = await seedAnnouncement(users, {
+      sendingSince: new Date(Date.now() - 40 * 60_000),
+    });
+    // A batch starts (here one that sends to nobody, so it writes no inbox row).
+    await fanOutBatch(batch(queued, 0));
+    const [row] = await inTenant(W.tenantId, (em) =>
+      em.execute<{ n: number }[]>(
+        `SELECT count(*)::int AS n FROM notifications
+          WHERE category = 'announcements' AND data->>'announcementId' = ?`,
+        [queued],
+      ),
+    );
+    expect(row!.n).toBe(0);
+    expect(await sweepStuckAnnouncements(W.tenantId)).toBe(0);
+    expect(await statusOf(W.tenantId, queued)).toBe("sending");
+    // Once its batches stop starting for 30 minutes, it is given up like any other.
+    expect(
+      await sweepStuckAnnouncements(W.tenantId, new Date(Date.now() + 31 * 60_000)),
+    ).toBeGreaterThanOrEqual(1);
+    expect(await statusOf(W.tenantId, queued)).toBe("sent_with_failures");
+    expect(await statusOf(W.tenantId, id)).toBe("sent_with_failures");
+  }, 120_000);
+});
+
+describe("a lost recipient is never retried into an empty message (ACA-2120 reader 2)", () => {
+  /** The family guardian was never reached: a placeholder inbox row and one failed delivery. */
+  async function lostFamilyRecipient() {
+    const id = await seedAnnouncement([W.family.userID]);
+    const r = await fanOutBatch(batch(id, 1), {
+      deliver: () => Promise.reject(APIError.invalidArgument("refused")),
+    });
+    expect(r).toMatchObject({ sent: 0, lost: 1 });
+    const log = await notifications.adminDeliveryLog(
+      { status: "failed", category: "announcements", limit: 100 },
+      { authData: W.owner },
+    );
+    const row = log.items.find(
+      (x) => x.recipientUserId === W.family.userID && x.kind === "announcement_lost",
+    );
+    expect(row).toBeDefined();
+    return { id, row: row! };
+  }
+
+  const deliveryRow = (deliveryId: string) =>
+    inTenant(W.tenantId, async (em) => {
+      const [d] = await em.execute<
+        { status: string; attempts: unknown[]; in_inbox: boolean; body: string }[]
+      >(
+        `SELECT d.status, d.attempts, n.in_inbox, n.body FROM deliveries d
+           JOIN notifications n ON n.id = d.notification_id WHERE d.id = ?::uuid`,
+        [fromPublicId("delivery", deliveryId)],
+      );
+      return d!;
+    });
+
+  it("the log offers no Retry, the server refuses it, and no provider is called", async () => {
+    const calls: EmailInput[] = [];
+    overrideEmailSender(async (i) => {
+      calls.push(i);
+      return { status: "sent", providerRef: "lost_retry" };
+    });
+    try {
+      const { row } = await lostFamilyRecipient();
+      expect(row.status).toBe("failed");
+      expect(row.canRetry).toBe(false); // the server decides: the console shows no Retry
+      const err = await notifications
+        .retryDelivery({ idempotencyKey: idem(), id: row.id }, { authData: W.owner })
+        .then(
+          () => null,
+          (e: unknown) => e as APIError,
+        );
+      expect(err?.code).toBe("failed_precondition");
+      expect(err?.message).toBe(
+        "This recipient was never reached. Send the announcement to them again.",
+      );
+      // Defence in depth: even a direct dispatch of that row sends nothing on any channel.
+      expect(await dispatchDue(W.tenantId, { deliveryId: row.id })).toBe(0);
+      expect(calls).toHaveLength(0);
+      // The row is exactly as it was: still failed, still hidden from the inbox, still empty,
+      // never a false "sent".
+      const after = await deliveryRow(row.id);
+      expect(after).toMatchObject({ status: "failed", in_inbox: false, body: "" });
+      expect(after.attempts).toHaveLength(1);
+      const log = await notifications.adminDeliveryLog(
+        { category: "announcements", limit: 100 },
+        { authData: W.owner },
+      );
+      const again = log.items.find((x) => x.id === row.id)!;
+      expect(again.status).toBe("failed");
+      expect(again.canRetry).toBe(false);
+    } finally {
+      overrideEmailSender(null);
+    }
+  }, 120_000);
+
+  it("a placeholder row never appears in the member's inbox feed or counts", async () => {
+    const { id } = await lostFamilyRecipient();
+    const inbox = await notifications.notifications({ limit: 100 }, { authData: W.family });
+    expect(inbox.items.some((x) => x.kind === "announcement_lost")).toBe(false);
+    expect(inbox.items.some((x) => x.data.announcementId === id)).toBe(false);
+    const archived = await notifications.notifications(
+      { folder: "archived", limit: 100 },
+      { authData: W.family },
+    );
+    expect(archived.items.some((x) => x.data.announcementId === id)).toBe(false);
+    // The announcement itself still lands in the delivery log's progress as a failure.
+    expect((await ownerFeedRow(id))?.progress).toMatchObject({
+      recipients: 1,
+      handled: 1,
+      failed: 1,
+    });
+  }, 120_000);
+});
+
+describe("the deliveries cron isolates its steps (ACA-2120 reader 2)", () => {
+  it("one failing step never stops the others, dispatch above all", async () => {
+    for (const failing of ["release", "sweep", "reap", "dispatch"] as const) {
+      const ran: string[] = [];
+      const step = (name: string, n: number) => async () => {
+        ran.push(name);
+        if (name === failing) throw new Error("select secret from tenants");
+        return n;
+      };
+      const r = await runDeliveryCycle(W.tenantId, {
+        release: step("release", 2),
+        sweep: step("sweep", 3),
+        reap: step("reap", 4),
+        dispatch: step("dispatch", 5),
+      });
+      expect(ran, failing).toEqual(["release", "sweep", "reap", "dispatch"]);
+      expect(r).toEqual({
+        announcements: failing === "release" ? 0 : 2,
+        attempted: failing === "dispatch" ? 0 : 5,
+      });
+    }
+  });
 });
 
 describe("dispatchDue commits each row alone and marks it sending first (ACA-2120 rework)", () => {
@@ -599,5 +762,19 @@ describe("dispatchDue commits each row alone and marks it sending first (ACA-212
     const [row] = await statuses([note!]);
     expect(row).toMatchObject({ status: "failed", next_retry_at: null });
     expect(row!.last_error).toMatch(/^interrupted/);
+  }, 120_000);
+
+  it("a sending row under 15 minutes old is left alone by the reaper", async () => {
+    const [note] = await queueThree();
+    await inTenant(W.tenantId, (em) =>
+      em.execute(
+        `UPDATE deliveries SET status = 'sending', updated_at = now() - interval '5 minutes'
+          WHERE notification_id = ?::uuid AND channel = 'email'`,
+        [fromPublicId("notification", note!)],
+      ),
+    );
+    expect(await reapInterruptedDeliveries(W.tenantId)).toBe(0);
+    const [row] = await statuses([note!]);
+    expect(row).toMatchObject({ status: "sending", last_error: null });
   }, 120_000);
 });

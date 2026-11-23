@@ -8247,6 +8247,7 @@
   "console.ops.notifications.status.delivered": "تم التسليم",
   "console.ops.notifications.status.failed": "فشل",
   "console.ops.notifications.status.queued": "في الانتظار",
+  "console.ops.notifications.status.sending": "قيد الإرسال",
   "console.ops.notifications.status.sent": "تم الإرسال",
   "console.ops.notifications.status.skipped": "تم التخطي",
   "console.ops.notifications.copy.body": "الرسالة",

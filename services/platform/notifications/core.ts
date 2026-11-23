@@ -39,6 +39,7 @@ import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/d
 import { LockMode } from "@mikro-orm/core";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { appMeta } from "encore.dev";
+import { APIError } from "encore.dev/api";
 import { error, warn } from "encore.dev/log";
 import { assistant, commerce, iam, identity, people, settings, tenancy } from "~encore/clients";
 
@@ -1804,6 +1805,18 @@ export function applyOutcome(dl: DeliveryE, out: SendOutcome, now: Date) {
 /** What a thrown error is recorded as: its name only, never the (ORM / provider) message text. */
 const errName = (e: unknown) => (e instanceof Error ? e.name || "Error" : "error");
 
+/** What a log line names an error by: an API error's code, else its name; never the message. */
+export const errLabel = (e: unknown) =>
+  e instanceof APIError ? e.code : e instanceof Error ? e.name || "Error" : "error";
+
+/**
+ * The placeholder an announcement leaves for a recipient it never reached (a lost one): hidden
+ * from the inbox, empty body, with a failed delivery row for the log. Its content is not the
+ * announcement's, so it must never be sent or retried as if it were.
+ */
+export const isLostPlaceholder = (n: Pick<NotificationE, "category" | "kind">) =>
+  n.category === "announcements" && n.kind === "announcement_lost";
+
 /**
  * Send what is due for a tenant: queued instant / deferred deliveries whose time has come, and
  * failed ones whose retry is due (failed → queued → attempt). Digest rows are left to the digest cron.
@@ -1859,13 +1872,14 @@ export async function dispatchDue(
         const dl = await em.findOne(DeliveryRow, { id: id as never });
         if (!dl) return false;
         const note = await em.findOne(NotificationRow, { id: dl.notificationId as never });
-        if (!note) {
-          dl.status = prior; // nothing to send: give the row back unchanged
+        if (!note || isLostPlaceholder(note)) {
+          // Nothing to send (or a lost-recipient placeholder, whose empty body must never go out
+          // on any channel): give the row back unchanged.
+          dl.status = prior;
           await em.flush();
           return false;
         }
-        dl.status = "queued"; // failed → queued is the domain's retry transition
-        let out: SendOutcome;
+        let out: SendOutcome; // `sending` → the outcome is the domain's transition
         try {
           out = await attempt(em, tenantId, dl, note, now);
         } catch (e) {
@@ -2084,10 +2098,8 @@ export async function forEachTenant(
     try {
       n += await fn(t);
     } catch (e) {
-      error(`${name} failed for a tenant`, {
-        tenant: t,
-        error: e instanceof Error ? e.message : "unknown",
-      });
+      // The code or name only: a message can echo SQL, a recipient or a provider reply.
+      error(`${name} failed for a tenant`, { tenant: t, error: errLabel(e) });
     }
   return n;
 }

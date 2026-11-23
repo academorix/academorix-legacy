@@ -2,11 +2,18 @@ import { notificationIntent, type NotificationChannel } from "@academorix/domain
 import { InvalidIdError, fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { APIError } from "encore.dev/api";
-import { warn } from "encore.dev/log";
+import { error, warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 
 import { fanoutAttempts } from "./cache";
-import { academyOf, deliverIntent, recipientLocale } from "./core";
+import {
+  academyOf,
+  deliverIntent,
+  dispatchDue,
+  errLabel,
+  reapInterruptedDeliveries,
+  recipientLocale,
+} from "./core";
 import { AnnouncementRow, DeliveryRow, type AnnouncementE } from "./entities";
 import { announcementFanout, type AnnouncementFanoutV1 } from "./events";
 import { getOrm } from "./orm";
@@ -36,7 +43,9 @@ import { getOrm } from "./orm";
  * recipient that could not be sent to (final attempt, permanent error, or a stalled send found by
  * the sweeper) gets a placeholder inbox row (`in_inbox = false`, kind `announcement_lost`) and a
  * FAILED delivery row, so nobody vanishes: the announcement then ends `sent_with_failures` and the
- * failure is in the delivery log. Progress is read from the inbox rows and their delivery rows
+ * failure is in the delivery log. That placeholder carries no announcement content, so it is never
+ * retried from the log (`retryDelivery` refuses it, `canRetry` is false): the sender sends the
+ * announcement to that recipient again. Progress is read from the inbox rows and their delivery rows
  * (`announcementProgress`), never kept as a second counter.
  * Privacy: the message carries ids and offsets only; logs name the announcement, counts and an
  * error code or name, never an ORM message, recipient, title or body.
@@ -303,6 +312,14 @@ export async function fanOutBatch(
     const ann = await em.findOne(AnnouncementRow, { id: msg.announcementId as never });
     // Gone (erased academy / member) or not yet due: nothing to send.
     if (!ann || ann.sendAt.getTime() > now.getTime() + 60_000) return null;
+    // Heartbeat: a batch that starts is activity. A backlog queued behind maxConcurrency (large
+    // audiences) keeps moving the sweeper's cutoff, so only one that stops starting batches is
+    // given up. `sending_since` therefore reads "the latest batch start", not only the release.
+    await em.execute(
+      `UPDATE announcements SET sending_since = now()
+        WHERE tenant_id = ?::uuid AND id = ?::uuid AND status = 'sending'`,
+      [tenantUuid(msg.tenantId), fromPublicId("announcement", ann.id)],
+    );
     const slice = ann.recipientIds.slice(msg.from, msg.to).map(String);
     const done = await alreadyDelivered(em, msg.tenantId, ann.id, slice);
     return { ann, todo: slice.filter((u) => !done.has(u)), already: done.size };
@@ -465,7 +482,7 @@ export const STUCK_AFTER_MS = 30 * 60_000;
 
 /**
  * The sweeper (deliveries cron): an announcement still `sending` 30 minutes after its last
- * activity (the release, or its newest inbox row) becomes `sent_with_failures`. Each recipient
+ * activity (the release or its latest batch start, or its newest inbox row) becomes `sent_with_failures`. Each recipient
  * still without an inbox row is recorded lost (a failed delivery row, code `fanout_timeout`), so
  * the failures are counted in the progress and listed in the delivery log. Returns how many
  * announcements it gave up.
@@ -588,4 +605,43 @@ export async function announcementProgress(
     });
   }
   return out;
+}
+
+export interface DeliveryCycleSteps {
+  release: (tenantId: string) => Promise<number>;
+  sweep: (tenantId: string) => Promise<number>;
+  reap: (tenantId: string) => Promise<number>;
+  dispatch: (tenantId: string) => Promise<number>;
+}
+
+/**
+ * One academy's turn of the deliveries cron. Each step has its own try/catch, so one failing step
+ * (a bad announcement row, say) never stops the others, and above all never stops the dispatch of
+ * due deliveries. A failure is logged by step and error code, never by message. Returns the
+ * announcements released and the deliveries attempted.
+ */
+export async function runDeliveryCycle(
+  tenantId: string,
+  steps: Partial<DeliveryCycleSteps> = {},
+): Promise<{ announcements: number; attempted: number }> {
+  const s: DeliveryCycleSteps = {
+    release: (t) => releaseDueAnnouncements(t),
+    sweep: (t) => sweepStuckAnnouncements(t),
+    reap: (t) => reapInterruptedDeliveries(t),
+    dispatch: (t) => dispatchDue(t),
+    ...steps,
+  };
+  const step = async (name: keyof DeliveryCycleSteps): Promise<number> => {
+    try {
+      return await s[name](tenantId);
+    } catch (e) {
+      error("deliveries cron step failed", { step: name, tenant: tenantId, error: errLabel(e) });
+      return 0;
+    }
+  };
+  const announcements = await step("release");
+  await step("sweep");
+  await step("reap");
+  const attempted = await step("dispatch");
+  return { announcements, attempted };
 }

@@ -272,6 +272,7 @@ export interface DeliveryLogRow extends DeliveryRecord {
   title: string;
   category: NotificationCategory;
   kind: string;
+  /** The server decides: false for anything but a failed delivery, and for a recipient an announcement never reached. */
   canRetry: boolean;
 }
 
@@ -349,6 +350,6 @@ export interface NotificationsApi {
   previewAudience(audience: AnnouncementAudience): Promise<AudiencePreview>;
   sendAnnouncement(input: Idempotent & AnnouncementInput): Promise<AnnouncementSendResult>;
   adminDeliveryLog(query?: DeliveryLogQuery): Promise<DeliveryLogPage>;
-  /** Re-queues a `failed` delivery; `failed_precondition` for bounced / delivered / exhausted. */
+  /** Re-queues a `failed` delivery; `failed_precondition` for bounced / delivered / exhausted, and for a recipient an announcement never reached (send it to them again). */
   retryDelivery(input: Idempotent & { deliveryId: string }): Promise<DeliveryLogRow>;
 }

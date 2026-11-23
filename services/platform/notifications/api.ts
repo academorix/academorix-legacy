@@ -34,9 +34,8 @@ import { heartbeats, idempotencyStore } from "./cache";
 import {
   announcementProgress,
   recordAnnouncement,
-  releaseDueAnnouncements,
+  runDeliveryCycle,
   startFanOut,
-  sweepStuckAnnouncements,
   type AnnouncementProgress,
 } from "./announcement-fanout";
 import { recordAnnouncementReads } from "./engagement";
@@ -48,10 +47,10 @@ import {
   deliverIntent,
   dispatchDue,
   forEachTenant,
+  isLostPlaceholder,
   loadDefaults,
   preferenceOf,
   recipientLocale,
-  reapInterruptedDeliveries,
   rememberTenant,
   sendDigests,
   type AcademyDefaults,
@@ -1300,7 +1299,8 @@ const logRow = (
   title: n?.title ?? "",
   category: n?.category ?? "",
   kind: n?.kind ?? "",
-  canRetry: d.status === "failed",
+  // Only a failed delivery with the real content: a lost-recipient placeholder has none.
+  canRetry: d.status === "failed" && !(n && isLostPlaceholder(n)),
   recipientName,
 });
 
@@ -1352,6 +1352,7 @@ export const adminDeliveryLog = api(
         );
         const totals: Record<string, number> = {
           queued: 0,
+          sending: 0,
           sent: 0,
           delivered: 0,
           failed: 0,
@@ -1403,6 +1404,16 @@ export const retryDelivery = api(
             throw coded.failedPrecondition(
               "notifications_only_failed_delivery_can_be_retried",
               "Only a failed delivery can be retried",
+            );
+          // A recipient the announcement never reached has a placeholder, not the announcement:
+          // retrying it would send an empty body (push / email / SMS) or report a false "sent".
+          const note = await read(a, (em) =>
+            em.findOne(NotificationRow, { id: d0.notificationId as never }),
+          );
+          if (note && isLostPlaceholder(note))
+            throw coded.failedPrecondition(
+              "notifications_lost_recipient_cannot_be_retried",
+              "This recipient was never reached. Send the announcement to them again.",
             );
           await dispatchDue(a.tenantID, { deliveryId: d0.id });
           const name = (await namesOf([d0.recipientUserId as string])).get(
@@ -1500,10 +1511,10 @@ export const runDeliveries = api(
   async (): Promise<{ attempted: number; announcements: number }> => {
     let announcements = 0;
     const attempted = await forEachTenant("deliveries", async (t) => {
-      announcements += await releaseDueAnnouncements(t);
-      await sweepStuckAnnouncements(t);
-      await reapInterruptedDeliveries(t);
-      return dispatchDue(t);
+      // Release, sweep, reap and dispatch are isolated: one failing never stops the others.
+      const r = await runDeliveryCycle(t);
+      announcements += r.announcements;
+      return r.attempted;
     });
     // Heartbeat for GET /health/deep: best effort, never fails the run.
     await heartbeats.set({ name: "deliveries" }, Date.now()).catch(() => undefined);

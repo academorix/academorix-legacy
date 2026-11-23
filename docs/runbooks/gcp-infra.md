@@ -1,0 +1,198 @@
+# Google Cloud infrastructure (Terraform) — runbook
+
+ACA-2103 piece 2. Everything Academorix runs on Google Cloud outside Encore is Terraform, applied by
+CI only (`.github/workflows/infra-gcp.yml`). Nobody applies by hand. The owner's only manual steps are
+the one-time bootstrap per project (§3) and the production approval per release.
+
+The first resource is **academorix-scan**: ClamAV (clamd) on Cloud Run that scans uploads in the
+environment's own care-files bucket, in the same project and region (piece 1, the backend provider,
+is `services/platform/files/scan-gcp.ts`).
+
+## 1. Layout
+
+```
+infra/
+  gcp-bootstrap.sh              owner, once per project (§3); --dry-run prints the commands only
+  gcp-modules/                  modules shared by every GCP root (gcp-app now, gcp-ops later)
+    cloud-run-service/          Cloud Run v2 service, IAM required, authoritative run.invoker
+  gcp-app/                      root: resources in the app projects
+    versions.tf                 Terraform 1.17.1 (mise.toml), google provider ~> 8.10.0 (.terraform.lock.hcl)
+    envs/staging.tfvars         academorix-staging, europe-west1
+    envs/staging.gcs.tfbackend  state: gs://academorix-staging-tfstate/gcp-app (versioned, own project)
+    envs/production.tfvars      academorix-prod, me-central1
+    envs/production.gcs.tfbackend  state: gs://academorix-prod-tfstate/gcp-app
+    scripts/ci.sh               the workflow's shell (ready, image, init, plan, apply, push-image)
+    scan/                       module: the scanner (bucket read grant + Cloud Run service)
+      image/                    the container: Dockerfile, clamd.conf, freshclam.conf, server.mjs, tests
+```
+
+One state per environment, each in a versioned bucket in that environment's own project. No
+workspaces. Variable validation refuses a project or region that doesn't belong to the environment
+(staging = `academorix-staging` / `europe-west1`; production = `academorix-prod` / `me-central1`), and
+an image from any other project's registry.
+
+## 2. The scanner
+
+| Rule | How |
+| --- | --- |
+| Same project and region as the files | One service per environment, region fixed by variable validation; image only from that project's `academorix-scan` registry |
+| No file bytes through the backend | The backend POSTs `{ objectKey, generation? }`; the scanner's own account `academorix-scan@` reads the object (`roles/storage.objectViewer` on the care-files bucket only) and streams it to clamd INSTREAM. It writes nowhere |
+| Auth | Ingress `all`, IAM required, `roles/run.invoker` for Encore's service account only (authoritative). Internal ingress would refuse Encore: its Cloud Run service uses Direct VPC egress `private-ranges-only`, so its calls to `*.run.app` don't enter through the VPC |
+| Answers | `200 {"result":"clean"\|"infected"\|"unscannable"}`; `400` anything but exactly `{objectKey, generation?}`; `404` no such object / generation; `503` signatures older than 24 h or clamd not up; `500` clamd error (no verdict; the backend asks again) |
+| Limits | Objects over 200 MB (the upload cap) are `unscannable` from the metadata alone, never read. clamd: MaxFileSize / StreamMaxLength 201M, MaxScanSize 400M (archive bombs), MaxRecursion 16, MaxFiles 10000, MaxScanTime 60 s, AlertExceedsMax / AlertEncrypted / AlertBroken* on. A limit, encrypted or broken file is `unscannable` (quarantine), never `clean` |
+| Size | production: min 1 instance, 1 vCPU / 3 GiB, max 3, CPU always allocated (freshclam between requests); staging: min 0, max 1; 2 scans per instance |
+| Outbound calls | GCS and the ClamAV mirrors (`database.clamav.net`) only. No telemetry |
+
+Image: `clamav/clamav:1.5.5` pinned by digest (Alpine 3.24, signatures bundled), plus the `node`
+binary from `node:24.22.0-alpine3.24` pinned by digest. Node built-ins only, no npm packages. Tags in
+the registry are `src-<hash of infra/gcp-app/scan/image>` and immutable, so a plan shows an image
+change only when the image source changed. Cloud Run pulls only from the project's own registry.
+
+## 3. Bootstrap (owner, once per project, about 15 minutes)
+
+> **Step 0, before any bootstrap.** Confirm the real values Encore created: the project ids
+> (`academorix-staging`, `academorix-prod`) and Encore's Cloud Run service account per environment
+> (`gcloud run services describe <encore service> --project <id> --region <region>
+> --format='value(spec.template.spec.serviceAccountName)'`). If any differs from the defaults in
+> `envs/*.tfvars` and the bootstrap's `--env` table, fix those first (a one-line PR) and stop.
+>
+> **HARD STOP: do not bootstrap production until staging has applied AND the EICAR check (§7)
+> passed.** The first staging apply is the proof for three Google IAM details this design relies
+> on and that are not confirmed from the documentation: whether `run.services.create` is checked
+> against the new service's name; the resource-name format Cloud Run uses in IAM conditions
+> (`resource.name`); and whether `has()` and the ternary are accepted in the Workload Identity
+> attribute mapping. If any of the three fails on staging, fix it on staging (the fix path for each
+> is below) before production is touched.
+
+
+Prerequisites: `gcloud` signed in as an owner of the project. Read the printed commands first:
+
+```bash
+infra/gcp-bootstrap.sh --env staging --dry-run
+infra/gcp-bootstrap.sh --env production --dry-run
+```
+
+Then, for each project (staging first):
+
+```bash
+infra/gcp-bootstrap.sh --env staging    --care-files-bucket <staging care-files bucket>
+infra/gcp-bootstrap.sh --env production --care-files-bucket <production care-files bucket>
+```
+
+(If the bucket name isn't known yet, run without `--care-files-bucket`, then again with it; the script
+is idempotent.) It makes, in that project:
+
+1. APIs: run, artifactregistry, iam, iamcredentials, sts, storage, cloudresourcemanager.
+2. `gs://<project>-tfstate` in the project's region: versioned, uniform access, public access prevented.
+3. Workload Identity pool `github`, provider `academorix-legacy` (GitHub OIDC):
+   - attribute condition: `assertion.repository == "academorix/academorix-legacy" && assertion.repository_owner == "academorix"`;
+   - `attribute.gate` = `apply-<environment>` only when `ref == refs/heads/main`, `job_workflow_ref ==
+     academorix/academorix-legacy/.github/workflows/infra-gcp.yml@refs/heads/main` and the job runs in a
+     GitHub Environment; otherwise `plan`.
+4. `tf-deploy@` impersonable only by `attribute.gate/apply-staging` (staging project) or
+   `apply-production` (production project); `tf-plan@` by any job of the repository (read-only).
+5. The scanner account `academorix-scan@` (no project roles), the Artifact Registry repository
+   `academorix-scan` (docker, immutable tags, keep the 10 newest, delete older than 30 days), and:
+
+| Identity | Grant | Scope |
+| --- | --- | --- |
+| tf-deploy | `roles/run.admin` | project, IAM condition: the `academorix-scan` service only |
+| tf-deploy | custom `academorixRunCreate` (`run.services.create`, `run.operations.get`) | project (create is checked before the service exists; it can only run as `academorix-scan@`, the one account it may act as) |
+| tf-deploy | `roles/iam.serviceAccountUser` | `academorix-scan@` only |
+| tf-deploy | `roles/artifactregistry.writer` | the `academorix-scan` repository only |
+| tf-deploy | custom `academorixBucketIamAdmin` (get / get+set IAM policy) | the care-files bucket only |
+| tf-deploy | `roles/storage.objectAdmin` | the state bucket only |
+| tf-plan | `roles/run.viewer` (same condition), `roles/iam.serviceAccountViewer` on `academorix-scan@`, custom `academorixBucketIamView` on the care-files bucket, `roles/storage.objectViewer` on the state bucket | read-only |
+
+Note: setting the bucket's IAM policy is what lets Terraform grant the scanner read access; it also
+means tf-deploy could grant itself read access. That identity is reachable only from `main` through
+this workflow inside the GitHub Environment (production: after `/approve`).
+
+6. It prints three **repository variables** per environment (not secrets; they identify, they don't
+   authenticate): `GCP_<ENV>_WIF_PROVIDER`, `GCP_<ENV>_DEPLOY_SA`, `GCP_<ENV>_PLAN_SA`, as ready
+   `gh variable set … --repo academorix/academorix-legacy --body …` lines. Record them in Infisical
+   first (as every other value), then run the three printed lines.
+
+If the first staging apply fails with a permission error on create (if Cloud Run checks
+`run.services.create` against a resource the condition doesn't match), read the error's permission
+and resource name; add only that permission to `academorixRunCreate` and run again. Never widen
+`run.admin` to the whole project: Encore's own services live there.
+
+## 4. Values to read before the first apply
+
+Set in `envs/<env>.tfvars` by a one-line PR each (CI skips an environment with a notice until both are set):
+
+- `care_files_bucket`: the Encore-managed care-files bucket in that project (`gcloud storage buckets
+  list --project <project>`; the one whose name contains `care-files`).
+- `encore_service_account`: Encore's Cloud Run service account. Production is already set
+  (`encore-47f7290a@academorix-prod.iam.gserviceaccount.com`); staging: read it from the staging
+  project's Cloud Run service (`gcloud run services list --project academorix-staging`).
+
+## 5. First deploy, in order
+
+1. Bootstrap staging (§3), set its variables, set its tfvars values (§4).
+2. Merge: `infra-gcp` builds the image on a hosted runner, runs the smoke test, pushes it to
+   `europe-west1-docker.pkg.dev/academorix-staging/academorix-scan`, applies. The job summary prints
+   the staging `scan_url`.
+3. Run the EICAR check (§7) on staging.
+4. Bootstrap production, set its variables and `care_files_bucket`.
+5. The next merge (or `workflow_dispatch` action=apply) applies staging, opens the approval issue,
+   and after `/approve` builds and pushes the image to `me-central1-docker.pkg.dev/academorix-prod/academorix-scan`
+   and applies production.
+
+## 6. Turning scanning on (a one-line follow-up piece)
+
+`services/platform/files/scan-gcp.ts`, `GCP_SCANNER_BY_ENV_NAME`: replace `null` with
+`{ url: "<scan_url>", region: "<the environment's region>" }` for `staging-gcp`, then (after the
+production apply) for `production-gcp`. Until then uploads on those environments stay `scanning`
+(fail-closed). The region must match `GCP_REGION_BY_ENV_NAME`, or the backend ignores the scanner.
+
+After that, the owner removes the `ScanAws*` secrets from the GCP environments (Encore Cloud,
+environment secrets): they are never read there.
+
+## 7. EICAR end-to-end check (staging)
+
+After §6 for staging: upload a text file containing the EICAR test string through the staging app.
+Within a minute it must end `quarantined` (verdict `infected`), never downloadable. Upload a normal
+PDF: it must become downloadable. Then a password-protected zip: `quarantined` (`unscannable`).
+The container smoke test (`infra/gcp-app/scan/image/test/smoke.mjs`) runs the same checks against
+a fake bucket in every CI run.
+
+## 8. Signatures and rate limits
+
+- freshclam runs once at container start (best effort) and then as a daemon in each instance,
+  12 checks a day (every 2 hours), from the official mirrors only. Never per request.
+- freshclam honours the mirrors' rate limits (a 429 puts it in cool-down); production has one
+  instance most of the time, staging none while idle.
+- clamd reports the build time of its loaded daily signatures; when that is older than 24 hours the
+  service answers 503 and the backend keeps the file pending (the sweeper alerts if it stays overdue).
+- Moving the ClamAV base: change the digest in `scan/image/Dockerfile` (take it from Docker Hub
+  `clamav/clamav:<version>`); the image tag changes, the PR plan shows the new image, merge applies.
+
+## 9. Drift
+
+Nightly, `terraform plan -detailed-exitcode` per environment with `tf-plan`. A difference opens or
+updates an `infra-drift` issue and fails the job. Either someone changed a resource outside
+Terraform (revert it, or encode it and let CI apply), or a change on `main` is waiting for its apply
+or production approval. Encore manages the care-files bucket: if an Encore deploy removes the
+scanner's read grant, drift shows it and the next apply restores it.
+
+## 10. Rollback
+
+- Code: revert the PR; the merge applies the previous image tag (still in the registry: the newest
+  10 are kept) and settings.
+- Fast, production: `workflow_dispatch` action=apply on `main` after the revert lands; the approval
+  still applies.
+- Stop scanning without removing the service: set the environment's `GCP_SCANNER_BY_ENV_NAME` entry
+  back to `null` (uploads stay `scanning`, fail-closed).
+- Never delete the service by hand (`deletion_protection` is on).
+
+## 11. Cost
+
+| Item | Monthly |
+| --- | --- |
+| production scanner: 1 instance always on, 1 vCPU / 3 GiB, CPU always allocated (me-central1) | about $75.69 (owner approved) |
+| staging scanner: min 0, pays only while an instance runs | cents |
+| Artifact Registry (about 0.5 GB per project) and state buckets | under $1 |
+
+The PR body carries the figure read from the Cloud Billing pricing API for me-central1.

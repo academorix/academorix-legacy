@@ -49,7 +49,7 @@ test("refused: a production job on a runner variable, a self-hosted label or an 
       "env:",
       "  ENCORE_CLIENT_SECRET: ${{ secrets.ENCORE_CLIENT_SECRET }}",
     ]),
-    "j.yml": job([
+    "s.yml": job([
       "runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}",
       "env:",
       "  SANITY_AUTH_TOKEN: ${{ secrets.SANITY_WRITE_TOKEN }}",
@@ -61,6 +61,23 @@ test("refused: a production job on a runner variable, a self-hosted label or an 
       "  - uses: aws-actions/configure-aws-credentials@v4",
       "    with:",
       "      role-to-assume: arn:aws:iam::123:role/deploy",
+    ]),
+    "j.yml": job([
+      "environment: staging",
+      "runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}",
+      "steps:",
+      "  - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093",
+      "    with:",
+      "      workload_identity_provider: ${{ vars.GCP_STAGING_WIF_PROVIDER }}",
+      "      service_account: ${{ vars.GCP_STAGING_DEPLOY_SA }}",
+    ]),
+    "k.yml": job([
+      "runs-on: academorix-ci",
+      "steps:",
+      "  - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093",
+      "    with:",
+      "      workload_identity_provider: projects/1/locations/global/workloadIdentityPools/github/providers/x",
+      "      service_account: tf-plan@example.iam.gserviceaccount.com",
     ]),
     "g.yml": `on: workflow_dispatch\njobs:\n  j:\n    environment: desktop-production\n    runs-on: \${{ matrix.os }}\n    strategy:\n      matrix:\n        include:\n          - os: macos-latest\n          - os: academorix-ci\n`,
   };
@@ -82,6 +99,14 @@ test("accepted: hosted literals, hosted matrices, and the same-condition product
     "c.yml": `on: workflow_dispatch\njobs:\n  j:\n    environment: desktop-production\n    runs-on: \${{ matrix.os }}\n    strategy:\n      matrix:\n        include:\n          - os: macos-latest\n          - os: windows-latest\n`,
     "d.yml": job(["environment: staging", "runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}"]),
     "e.yml": job(["environment: preview", "runs-on: academorix-ci"]),
+    "f.yml": job([
+      "runs-on: ubuntu-latest",
+      "steps:",
+      "  - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093",
+      "    with:",
+      "      workload_identity_provider: ${{ vars.GCP_STAGING_WIF_PROVIDER }}",
+      "      service_account: ${{ vars.GCP_STAGING_PLAN_SA }}",
+    ]),
   };
   assert.deepEqual(run(good), []);
 });

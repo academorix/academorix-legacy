@@ -100,6 +100,9 @@ jobs:
         with:
           eas-version: latest
           token: ${{ env.EXPO_TOKEN }} # exported by the vault step
+          # The action installs eas-cli with yarn by default; the self-hosted runners have no yarn
+          # (ACA-2099). npm ships with the Node the setup step installs.
+          packager: npm
       - if: steps.guard.outputs.ok == 'true'
         name: expo-doctor
         run: pnpm --filter @academorix/mobile doctor

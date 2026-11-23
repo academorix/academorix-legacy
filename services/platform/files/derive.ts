@@ -1,14 +1,13 @@
 import { withTenant } from "@academorix/db";
 import { Subscription } from "encore.dev/pubsub";
 import { warn } from "encore.dev/log";
-import decodeHeic from "heic-decode";
-import sharp from "sharp";
 
 import { publishBrandAsset } from "./brand-assets";
 import { careFiles, variantKey, variantMime } from "./bucket";
 import { FileRow, type FileEntity } from "./entities";
 import { fileDerive, type FileDeriveV1 } from "./events";
 import { getOrm } from "./orm";
+import { loadHeicDecode, loadSharp } from "./sharp-lazy";
 import { isLogoIconVariant, renderSvgLogoVariants, type LogoIconVariant } from "./svg-raster";
 import { isSanitizedSvg, SVG_MIME } from "./svg-sanitize";
 
@@ -63,8 +62,8 @@ export const isDerivable = (f: Pick<FileEntity, "purpose" | "mime">): boolean =>
   (f.mime !== SVG_MIME || f.purpose === "brand_logo");
 
 /** One bounded WebP. sharp writes no metadata unless asked, so EXIF / GPS / XMP never carry over. */
-export const renderVariant = (bytes: Buffer, px: number): Promise<Buffer> =>
-  sharp(bytes, { limitInputPixels: 64_000_000 })
+export const renderVariant = async (bytes: Buffer, px: number): Promise<Buffer> =>
+  (await loadSharp())(bytes, { limitInputPixels: 64_000_000 })
     .rotate()
     .resize({ width: px, height: px, fit: "inside", withoutEnlargement: true })
     .webp({ quality: 78 })
@@ -78,8 +77,8 @@ export interface Pixels {
 }
 
 /** One bounded WebP from decoded pixels (no EXIF orientation to bake in — there is none). */
-export const renderPixelsVariant = (p: Pixels, px: number): Promise<Buffer> =>
-  sharp(p.data, { raw: { width: p.width, height: p.height, channels: 4 } })
+export const renderPixelsVariant = async (p: Pixels, px: number): Promise<Buffer> =>
+  (await loadSharp())(p.data, { raw: { width: p.width, height: p.height, channels: 4 } })
     .resize({ width: px, height: px, fit: "inside", withoutEnlargement: true })
     .webp({ quality: 78 })
     .toBuffer();
@@ -103,6 +102,7 @@ export const isHeic = (bytes: Buffer, mime: string): boolean => {
 };
 
 const decodeHeicPixels = async (bytes: Buffer): Promise<Pixels> => {
+  const decodeHeic = await loadHeicDecode();
   const { width, height, data } = await decodeHeic({ buffer: bytes });
   return { width, height, data: Buffer.from(data.buffer, data.byteOffset, data.byteLength) };
 };

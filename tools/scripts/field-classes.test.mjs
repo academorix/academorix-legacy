@@ -11,6 +11,7 @@ import {
   buildDocument,
   collectAllowLists,
   findingsFor,
+  incomplete,
   loadAudit,
   readAllowLists,
   readClasses,
@@ -287,4 +288,31 @@ test("medical content and messages are special, credentials are secret", async (
 test("the assistant has no allow-list that names a special or secret field today", () => {
   const lists = collectAllowLists(root, ts);
   assert.ok(Array.isArray(lists));
+});
+
+test("incomplete names every unclassed field, misnamed class and unknown entity (red item 37)", () => {
+  const doc = {
+    services: {
+      "academy/facilities": {
+        file: "services/academy/facilities/field-classes.ts",
+        entities: {
+          VenueModelRow: { fields: { id: "internal" }, missing: ["outline", "pin"], unknown: [] },
+          VenueVersionRow: { fields: {}, missing: [], unknown: ["noteText"] },
+        },
+        unknownEntities: ["OldRow"],
+      },
+      "comms/messaging": { file: null },
+    },
+  };
+  assert.deepEqual(incomplete(doc), [
+    "academy/facilities: VenueModelRow.outline has no class",
+    "academy/facilities: VenueModelRow.pin has no class",
+    "academy/facilities: VenueVersionRow.noteText is classed but is not a field of the entity",
+    "academy/facilities: OldRow is classed but is not an entity of the service",
+  ]);
+});
+
+test("the repository's committed classes are complete, so --check passes", async () => {
+  const { doc } = await analyse(root);
+  assert.deepEqual(incomplete(doc), []);
 });

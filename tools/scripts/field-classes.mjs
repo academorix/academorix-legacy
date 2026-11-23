@@ -2,7 +2,7 @@
 // Field classes of every entity (platform foundations, F7, wave 1) -> docs/privacy/field-classes.json
 //
 //   pnpm privacy:field-classes            write it
-//   pnpm privacy:field-classes --check    fail if the committed file is stale
+//   pnpm privacy:field-classes --check    fail if the committed file is stale, or a field has no class
 //   pnpm privacy:field-classes --report   print the counts per service and the findings (never fails)
 //
 // Each service may keep a side file `field-classes.ts` beside its `entities.ts`:
@@ -248,6 +248,27 @@ export function buildDocument(ts, services) {
     };
   }
   return { doc, problems };
+}
+
+/**
+ * What keeps the document from being complete, one line per gap (red item 37): a field of an entity
+ * in a service with a side file that has no class, a class given to a name that is not a field, or
+ * an entity named in the side file that does not exist. `--check` fails on any of them, so
+ * regen-after-merge stops on a missing class instead of reporting "current" (freshness alone could
+ * not see it: the generator faithfully writes `missing: 19`).
+ */
+export function incomplete(doc) {
+  const out = [];
+  for (const [svc, s] of Object.entries(doc.services)) {
+    for (const [name, e] of Object.entries(s.entities ?? {})) {
+      for (const f of e.missing ?? []) out.push(`${svc}: ${name}.${f} has no class`);
+      for (const f of e.unknown ?? [])
+        out.push(`${svc}: ${name}.${f} is classed but is not a field of the entity`);
+    }
+    for (const n of s.unknownEntities ?? [])
+      out.push(`${svc}: ${n} is classed but is not an entity of the service`);
+  }
+  return out;
 }
 
 export function render(doc) {
@@ -617,7 +638,14 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       console.error(`${FIELD_CLASSES_PATH} is stale: run \`pnpm privacy:field-classes\`.`);
       process.exit(1);
     }
-    console.log("field classes up to date");
+    const gaps = incomplete(doc);
+    if (gaps.length) {
+      console.error(
+        `field classes are incomplete: ${gaps.length} gap${gaps.length === 1 ? "" : "s"} (give each field a class in its service's field-classes.ts):\n  ${gaps.join("\n  ")}`,
+      );
+      process.exit(1);
+    }
+    console.log("field classes up to date and complete");
   } else {
     mkdirSync(dirname(target), { recursive: true });
     writeFileSync(target, out);

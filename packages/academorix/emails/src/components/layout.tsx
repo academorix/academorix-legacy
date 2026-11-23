@@ -12,7 +12,7 @@ import {
   Row,
   Section,
   Text,
-} from "@react-email/components";
+} from "../react-email";
 import type { ReactNode } from "react";
 
 import type { EmailPalette } from "@academorix/theming/email";

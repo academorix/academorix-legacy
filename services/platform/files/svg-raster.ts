@@ -1,4 +1,4 @@
-import sharp from "sharp";
+import { loadSharp } from "./sharp-lazy";
 
 /*
  * Raster copies of a sanitised SVG logo (backlog V10). Email clients, favicons, the Apple touch
@@ -38,6 +38,7 @@ const EMAIL_BOX = { width: 600, height: 144 };
  * that reaches the target size (a 24 px icon asked for at 512 px is drawn sharp, not scaled up).
  */
 async function draw(svg: Buffer, width: number, height: number): Promise<Buffer> {
+  const sharp = await loadSharp();
   const meta = await sharp(svg, { limitInputPixels: MAX_PIXELS }).metadata();
   const w = meta.width ?? 0;
   const h = meta.height ?? 0;
@@ -52,8 +53,8 @@ async function draw(svg: Buffer, width: number, height: number): Promise<Buffer>
 }
 
 /** `inner` centred on a `size` × `size` canvas. */
-const onSquare = (inner: Buffer, size: number, background: typeof WHITE) =>
-  sharp({ create: { width: size, height: size, channels: 4, background } })
+const onSquare = async (inner: Buffer, size: number, background: typeof WHITE) =>
+  (await loadSharp())({ create: { width: size, height: size, channels: 4, background } })
     .composite([{ input: inner, gravity: "centre" }])
     .png()
     .toBuffer();
@@ -90,7 +91,9 @@ export async function renderSvgLogoVariants(
     const px = Number(size);
     out.push({
       name: size,
-      bytes: await sharp(await draw(svg, px, px))
+      bytes: await (
+        await loadSharp()
+      )(await draw(svg, px, px))
         .webp({ quality: 90 })
         .toBuffer(),
     });

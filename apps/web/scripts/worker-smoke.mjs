@@ -14,7 +14,12 @@ await smokeMain("landing", {
   checks: [
     { path: "/", expect: answers(200, '<html dir="ltr" lang="en"', "<h1") },
     { path: "/pricing", expect: answers(200, '<html dir="ltr" lang="en"', "<h1") },
-    { path: "/ar", expect: answers(200, '<html dir="rtl" lang="ar"', "<h1") },
+    // Arabic and Russian read their dictionary from ASSETS too (ACA-2031): assert translated text,
+    // not just the shell, so an English page in an RTL frame fails.
+    { path: "/ar", expect: answers(200, '<html dir="rtl" lang="ar"', "<h1", "الأسعار") },
+    { path: "/ru", expect: answers(200, '<html dir="ltr" lang="ru"', "<h1", "Цены") },
+    { path: "/i18n/ar.json", expect: answers(200, '"strings"') },
+    { path: "/i18n/ru.json", expect: answers(200, '"strings"') },
     // On-demand languages: rendered at request time, their dictionary read from the ASSETS binding.
     { path: "/hi", expect: answers(200, '<html dir="ltr" lang="hi"', "<h1") },
     { path: "/ur/pricing", expect: answers(200, '<html dir="rtl" lang="ur"', "<h1") },

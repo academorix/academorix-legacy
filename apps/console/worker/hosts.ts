@@ -15,6 +15,16 @@ export const APEX = "academorix.com";
 export const authHost = (apex: string = APEX) => `auth.${apex}`;
 export const appHost = (apex: string = APEX) => `app.${apex}`;
 
+/**
+ * The share card's absolute address on the host that was asked (`og:image`, `twitter:image`).
+ * `index.html` is one static file for every host (app., auth., an academy's `<slug>.` or its custom
+ * domain), so it can only hold the relative `/og.png`; scrapers (X, WhatsApp, Slack) do not run
+ * scripts and ignore a relative image, which showed a blank file icon in a pasted link (ACA-2093).
+ */
+export function shareImageUrl(url: URL): string {
+  return `${url.origin}/og.png`;
+}
+
 /** SPA routes that belong on the sign-in host. */
 export const AUTH_PATHS: ReadonlySet<string> = new Set([
   "/sign-in",

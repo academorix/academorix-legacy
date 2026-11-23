@@ -7,8 +7,8 @@
  *
  * Each document is drafted as the landing serves it from the local snapshot (`draftDoc` with the
  * locale's dictionary), its notice chosen by `noticeKind` and worded by `noticeText` with the
- * locale's translated `siteSettings.notices` and TypeScript dictionary strings (`noticeStrings`:
- * Russian's, none for the JSON languages).
+ * locale's translated `siteSettings.notices` and dictionary strings (`noticeStrings`: Russian's,
+ * read from its asset; none for the JSON languages).
  *
  * Run: `pnpm --filter @academorix/web test`.
  */
@@ -105,9 +105,13 @@ test("both page routes and both notice components use noticeKind / noticeText", 
     "components/site/translation-notice.tsx",
     "components/land/util/translation-notice.tsx",
   ])
-    assert.match(src(f), /noticeText\(kind, notices, noticeStrings\(locale\)\)/, f);
+    assert.match(src(f), /noticeText\(kind, notices, await noticeStrings\(locale\)\)/, f);
+  // The strings come from the Arabic / Russian asset (`loadDictionary`), never from the TypeScript
+  // dictionaries imported into route code: that pushed the Worker over 64 MiB (ACA-2031).
+  const index = src("lib/marketing/content/index.ts");
   assert.match(
-    src("lib/marketing/content/index.ts"),
-    /export function noticeStrings\(locale: Locale\)[^{]*\{\s*return DICTIONARIES\[locale\]\?\.strings \?\? \{\};/,
+    index,
+    /export async function noticeStrings\(locale: Locale\)[^{]*\{[\s\S]*?return \(await loadDictionary\(locale\)\)\?\.strings \?\? \{\};/,
   );
+  assert.doesNotMatch(index, /from "\.\/(ar|ru)(\/[^"]*)?"/);
 });

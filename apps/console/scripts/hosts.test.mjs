@@ -11,6 +11,7 @@ import {
   RESERVED_LABELS,
   reservedHost,
   slugMoveRedirect,
+  shareImageUrl,
   slugMoveUrl,
   stripeConnectReturn,
   workspaceLabel,
@@ -188,4 +189,20 @@ test("the Worker's reserved labels match sign-up's RESERVED_WORKSPACE_SLUGS (ACA
   const signup = new Set([...block.matchAll(/^\s*"([^"]+)",/gm)].map((m) => m[1]));
   assert.ok(signup.size > 40, `parsed ${signup.size} reserved slugs`);
   assert.deepEqual([...RESERVED_LABELS].sort(), [...signup].sort());
+});
+
+test("the share image is absolute on the host that was asked (ACA-2093)", () => {
+  assert.equal(
+    shareImageUrl(new URL("https://app.academorix.com/teams?x=1")),
+    "https://app.academorix.com/og.png",
+  );
+  assert.equal(
+    shareImageUrl(new URL("https://elite.academorix.com/")),
+    "https://elite.academorix.com/og.png",
+  );
+  assert.equal(
+    shareImageUrl(new URL("https://club.example.org/sign-in")),
+    "https://club.example.org/og.png",
+  );
+  assert.equal(shareImageUrl(new URL("http://localhost:3200/")), "http://localhost:3200/og.png");
 });

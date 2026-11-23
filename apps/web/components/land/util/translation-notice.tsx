@@ -13,7 +13,7 @@ import { noticeText, type NoticeKind } from "@/lib/marketing/translation-notice"
  */
 export async function TranslationNotice({ locale, kind }: { locale: Locale; kind: NoticeKind }) {
   const { notices } = await getSiteSettings(locale);
-  const { title, body } = noticeText(kind, notices, noticeStrings(locale));
+  const { title, body } = noticeText(kind, notices, await noticeStrings(locale));
   return (
     <div
       className="border-b border-separator bg-accent-soft px-(--ld-gutter) py-3 text-accent-soft-foreground"

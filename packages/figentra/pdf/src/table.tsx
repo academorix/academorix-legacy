@@ -1,4 +1,4 @@
-import { Text, View } from "@react-pdf/renderer";
+import { Text, View } from "./primitives";
 import type { ReactNode } from "react";
 
 export interface PdfColumn {

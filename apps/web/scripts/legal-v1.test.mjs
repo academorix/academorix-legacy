@@ -139,13 +139,16 @@ for (const slug of SLUGS) {
   });
 }
 
-/** Russian and the twelve JSON languages, by locale code. */
+/**
+ * Russian and the twelve JSON languages, by locale code. `ar.json` and `ru.json` are the generated
+ * asset copies of the TypeScript dictionaries (ACA-2031): Russian is `RU`, Arabic is final.
+ */
 const I18N = resolve(ROOT, "apps/web/public/i18n");
 const OTHER = {
   ru: RU,
   ...Object.fromEntries(
     readdirSync(I18N)
-      .filter((f) => f.endsWith(".json"))
+      .filter((f) => f.endsWith(".json") && f !== "ar.json" && f !== "ru.json")
       .map((f) => [
         f.slice(0, -5),
         toDictionary(JSON.parse(readFileSync(resolve(I18N, f), "utf8"))),

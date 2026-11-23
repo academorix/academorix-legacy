@@ -3,7 +3,6 @@ import { join } from "node:path";
 
 import type { Page } from "@playwright/test";
 
-import { pinClock } from "../support/clock";
 import { expect, openConsole, test } from "../support/console-test";
 import { choose, picker, setFilter } from "../support/ui";
 
@@ -41,9 +40,9 @@ async function ready(page: Page) {
   ).toBeVisible();
 }
 
-test.beforeEach(async ({ page }) => {
-  await pinClock(page);
-});
+// No pinned clock (as in rsvp.spec): the demo world is built around the real date (eight weeks
+// back, four ahead), and "Past" / "Upcoming" are measured against the browser's clock. Pinned to
+// FIXED_NOW (28 Sep 2026) there is nothing played before it, so Past was an empty list.
 
 test.describe("matches (owner)", () => {
   test("the nav item opens the matches page, not the fixtures board", async ({ page }) => {

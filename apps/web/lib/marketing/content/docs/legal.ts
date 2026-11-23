@@ -31,9 +31,9 @@ const CONTACT_EMAIL = "legal@academorix.com";
 const EFFECTIVE = "[effective date — to be set on approval]";
 
 const ENTITY =
-  "Academorix is a brand of Figentra Technologies FZ-LLC, a limited liability company in the United Arab Emirates.";
+  "Academorix is a brand of Figentra Technologies LLC, a limited liability company in the United Arab Emirates.";
 
-const ADDRESS = "Figentra Technologies FZ-LLC, United Arab Emirates.";
+const ADDRESS = "Figentra Technologies LLC, United Arab Emirates.";
 
 /** A paragraph, or a bullet list that belongs to the paragraph before it. */
 type Part = string | string[];

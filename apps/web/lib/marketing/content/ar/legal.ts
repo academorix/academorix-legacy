@@ -40,8 +40,8 @@ export const STRINGS: Record<string, string> = {
   "We use no advertising cookies. Change your choice at any time with “Privacy choices” in the footer.":
     "لا نستخدم أي ملفات تعريف ارتباط إعلانية. يمكنك تغيير اختيارك في أي وقت عبر رابط “خيارات الخصوصية” في تذييل الصفحة.",
   "1. What this policy covers": "1. نطاق هذه السياسة",
-  "This policy covers academorix.com and the Academorix console, the web app academies sign in to. Academorix is a brand of Figentra Technologies FZ-LLC, a limited liability company in the United Arab Emirates.":
-    "تسري هذه السياسة على academorix.com وعلى لوحة التحكم في Academorix، وهي تطبيق الويب الذي تسجّل الأكاديميات الدخول إليه. Academorix علامة تجارية لشركة Figentra Technologies FZ-LLC، وهي شركة ذات مسؤولية محدودة في الإمارات العربية المتحدة.",
+  "This policy covers academorix.com and the Academorix console, the web app academies sign in to. Academorix is a brand of Figentra Technologies LLC, a limited liability company in the United Arab Emirates.":
+    "تسري هذه السياسة على academorix.com وعلى لوحة التحكم في Academorix، وهي تطبيق الويب الذي تسجّل الأكاديميات الدخول إليه. Academorix علامة تجارية لشركة Figentra Technologies LLC، وهي شركة ذات مسؤولية محدودة في الإمارات العربية المتحدة.",
   "Cookies are small files a website stores in your browser. Local storage and session storage are similar browser features that keep data on your device; session storage is cleared when you close the tab. This policy calls all of them “cookies”.":
     "ملفات تعريف الارتباط ملفات صغيرة يخزّنها الموقع الإلكتروني في متصفحك. أما التخزين المحلي وتخزين الجلسة فهما ميزتان مماثلتان في المتصفح تحتفظان بالبيانات على جهازك، ويُمسح تخزين الجلسة عند إغلاق علامة التبويب. وتُطلق هذه السياسة على جميع ما سبق تسمية “ملفات تعريف الارتباط”.",
   "2. Categories and your choices": "2. الفئات واختياراتك",
@@ -109,8 +109,8 @@ export const STRINGS: Record<string, string> = {
   "9. Changes and contact": "9. التعديلات والتواصل",
   "We will update this policy when the cookies we use change, and show the date of the latest version at the top.":
     "سنحدّث هذه السياسة عند تغيّر ملفات تعريف الارتباط التي نستخدمها، وسنعرض تاريخ أحدث إصدار في أعلى الصفحة.",
-  "Questions: legal@academorix.com. Figentra Technologies FZ-LLC, United Arab Emirates.":
-    "للاستفسارات: legal@academorix.com. Figentra Technologies FZ-LLC، الإمارات العربية المتحدة.",
+  "Questions: legal@academorix.com. Figentra Technologies LLC, United Arab Emirates.":
+    "للاستفسارات: legal@academorix.com. Figentra Technologies LLC، الإمارات العربية المتحدة.",
   // delete-account
   "Delete your account": "حذف حسابك",
   "How to delete your Academorix account, in the app or by email, what we delete and what is kept.":

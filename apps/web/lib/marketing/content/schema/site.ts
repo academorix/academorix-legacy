@@ -50,10 +50,10 @@ export interface SeoDefaults {
 
 /** The registered company behind the brand (Organization JSON-LD `legalName`, seat and parent). */
 export interface LegalEntityCopy {
-  /** The company's legal name, e.g. "Figentra Technologies FZ-LLC". */
+  /** The company's legal name (`COMPANY_FACTS.legalName`, "Figentra Technologies LLC"). */
   legalName: string;
-  /** City of the seat, e.g. "Ras Al Khaimah". */
-  addressLocality: string;
+  /** City of the seat; left out while the registered address is not known (ACA-2113). */
+  addressLocality?: string;
   /** ISO 3166-1 alpha-2 code of the seat's country, e.g. "AE". */
   addressCountry: string;
 }
@@ -63,7 +63,7 @@ export interface FooterCopy {
   motto: string;
   /** `{year}` is filled in. */
   copyright: string;
-  /** Small print under the copyright: the operating company, its licence and registered address. */
+  /** Small print under the copyright: the operating company (its licence and address only once known). */
   legalNotice: string;
 }
 

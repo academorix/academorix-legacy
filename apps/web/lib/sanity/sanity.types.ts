@@ -16089,7 +16089,7 @@ export type SiteSettings = {
   };
   legalEntity?: {
     legalName: string;
-    addressLocality: string;
+    addressLocality?: string;
     addressCountry: string;
   };
   social?: Array<{
@@ -31914,7 +31914,7 @@ export type SITE_SETTINGS_QUERY_RESULT = {
   };
   legalEntity?: {
     legalName: string;
-    addressLocality: string;
+    addressLocality?: string;
     addressCountry: string;
   };
   social?: Array<{

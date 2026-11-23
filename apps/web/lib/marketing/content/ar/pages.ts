@@ -225,8 +225,8 @@ export const STRINGS: Record<string, string> = {
   "Uptime and incidents for the app and the console.": "مدة التشغيل والأعطال للتطبيق ولوحة التحكم.",
   "Terms, privacy, data processing and cookies.":
     "الشروط والخصوصية ومعالجة البيانات وملفات تعريف الارتباط.",
-  "Terms, privacy, data processing and cookies from Figentra Technologies FZ-LLC, which operates Academorix. The terms, privacy policy and data processing agreement are version 1.0, effective 1 December 2026; a document marked Draft is still awaiting legal review. If a translation differs from the English version, the English version prevails.":
-    "الشروط والخصوصية ومعالجة البيانات وملفات تعريف الارتباط من شركة Figentra Technologies FZ-LLC المشغّلة لـ Academorix. الشروط وسياسة الخصوصية واتفاقية معالجة البيانات في إصدارها 1.0 الساري اعتباراً من 1 ديسمبر 2026، وأي وثيقة عليها شارة «مسوّدة» لا تزال بانتظار المراجعة القانونية. وإذا اختلفت أي ترجمة عن النص الإنجليزي، يسود النص الإنجليزي.",
+  "Terms, privacy, data processing and cookies from Figentra Technologies LLC, which operates Academorix. The terms, privacy policy and data processing agreement are version 1.0, effective 1 December 2026; a document marked Draft is still awaiting legal review. If a translation differs from the English version, the English version prevails.":
+    "الشروط والخصوصية ومعالجة البيانات وملفات تعريف الارتباط من شركة Figentra Technologies LLC المشغّلة لـ Academorix. الشروط وسياسة الخصوصية واتفاقية معالجة البيانات في إصدارها 1.0 الساري اعتباراً من 1 ديسمبر 2026، وأي وثيقة عليها شارة «مسوّدة» لا تزال بانتظار المراجعة القانونية. وإذا اختلفت أي ترجمة عن النص الإنجليزي، يسود النص الإنجليزي.",
   "Terms of service": "شروط الخدمة",
   "The agreement between Academorix and the academies that use it.":
     "الاتفاقية بين Academorix والأكاديميات التي تستخدمه.",
@@ -349,8 +349,8 @@ export const STRINGS: Record<string, string> = {
     "أربع خطط بحسب عدد الرياضيين والفروع والموظفين، وتجربة مجانية لمدة 15 يومًا بكل مزايا الخطة الاحترافية. حماية أولياء الأمور وتطبيقات المدرّب والعائلة والرياضي في كل خطة.",
   "See pricing and compare plans": "اطّلع على الأسعار وقارِن الخطط",
   "Who we are": "من نحن",
-  "Academorix is a brand of Figentra Technologies FZ-LLC, a software company in the United Arab Emirates.":
-    "Academorix علامة تجارية لشركة Figentra Technologies FZ-LLC، وهي شركة برمجيات في الإمارات العربية المتحدة.",
+  "Academorix is a brand of Figentra Technologies LLC, a software company in the United Arab Emirates.":
+    "Academorix علامة تجارية لشركة Figentra Technologies LLC، وهي شركة برمجيات في الإمارات العربية المتحدة.",
   "Which cookies and similar storage the Academorix website and console use, why, and how to change your choices.":
     "ما ملفات تعريف الارتباط ووسائل التخزين المماثلة التي يستخدمها موقع Academorix ولوحة التحكم، ولماذا، وكيف تغيّر خياراتك.",
   Download: "التنزيل",

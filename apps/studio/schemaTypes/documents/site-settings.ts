@@ -109,8 +109,8 @@ export const siteSettings = defineType({
             "The registered company behind the brand, as the legal pages state it. Fixed fact: the same in every language.",
         }),
         str("addressLocality", {
-          required: true,
-          description: 'City of the seat, e.g. "Ras Al Khaimah".',
+          description:
+            "City of the seat, as the trade licence states it. Leave empty until the licence is issued: the site then states the country only.",
         }),
         str("addressCountry", {
           required: true,

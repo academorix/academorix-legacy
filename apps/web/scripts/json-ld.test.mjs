@@ -18,7 +18,10 @@ import {
   webPageLd,
   websiteLd,
 } from "../lib/marketing/ld.ts";
-import { LEGAL_ENTITY, legalEntityOf } from "../lib/marketing/site.ts";
+import "../../../tools/scripts/ts-resolve.mjs";
+
+// site.ts reads the company facts from `@academorix/domain` (source, through ts-resolve).
+const { LEGAL_ENTITY, legalEntityOf } = await import("../lib/marketing/site.ts");
 
 test("breadcrumb positions are 1-based and ordered", () => {
   const ld = breadcrumbLd([
@@ -74,18 +77,26 @@ test("organization: stable @id, company, seat and area served; nothing invented 
   const full = organizationLd({
     ...ORG,
     id: organizationId("https://a.test"),
-    legalName: "Figentra Technologies FZ-LLC",
-    address: { addressLocality: "Ras Al Khaimah", addressCountry: "AE" },
+    legalName: "Example Holdings LLC",
+    address: { addressLocality: "Dubai", addressCountry: "AE" },
     areaServed: ["AE", "SA", "not-a-country"],
     sameAs: ["https://x.test/a", "http://insecure.test", "javascript:alert(1)"],
   });
   assert.equal(full["@id"], "https://a.test/#organization");
-  assert.equal(full.legalName, "Figentra Technologies FZ-LLC");
+  assert.equal(full.legalName, "Example Holdings LLC");
   assert.deepEqual(full.address, {
     "@type": "PostalAddress",
-    addressLocality: "Ras Al Khaimah",
+    addressLocality: "Dubai",
     addressCountry: "AE",
   });
+  // Without a known registered address (ACA-2113) the seat is the country alone, no city.
+  assert.deepEqual(
+    organizationLd({ ...ORG, sameAs: [], address: { addressCountry: "AE" } }).address,
+    {
+      "@type": "PostalAddress",
+      addressCountry: "AE",
+    },
+  );
   assert.deepEqual(full.areaServed, ["AE", "SA"]);
   assert.deepEqual(full.sameAs, ["https://x.test/a"]);
   // No ratings or reviews, ever.
@@ -120,13 +131,19 @@ test("the site's organization node uses the price-book countries and configured 
   assert.match(seo, /legalName: entity\.legalName/);
   assert.match(seo, /legalEntityOf\(\{/);
   const site = readFileSync(new URL("../lib/marketing/site.ts", import.meta.url), "utf8");
-  assert.match(site, /legalName: "Figentra Technologies FZ-LLC"/);
-  assert.match(site, /addressLocality: "Ras Al Khaimah"/);
-  assert.match(site, /addressCountry: "AE"/);
+  // The company comes from the one facts source (ACA-2113), never typed here.
+  assert.match(site, /from "@academorix\/domain\/company-facts"/);
+  assert.match(site, /legalName: COMPANY_FACTS\.legalName/);
+  assert.match(site, /addressCountry: COMPANY_FACTS\.countryCode/);
+  assert.equal(/"Figentra|Ras Al Khaimah/.test(site), false);
+  assert.match(
+    seo,
+    /entity\.addressLocality \? \{ addressLocality: entity\.addressLocality \} : \{\}/,
+  );
 });
 
 test("the legal entity comes from the site settings, field by field, with the code value as fallback", () => {
-  assert.equal(LEGAL_ENTITY.legalName, "Figentra Technologies FZ-LLC");
+  assert.equal(LEGAL_ENTITY.legalName, "Figentra Technologies LLC");
   // An older dataset has no object (GROQ answers null) or an unset field.
   assert.deepEqual(legalEntityOf(undefined), LEGAL_ENTITY);
   assert.deepEqual(legalEntityOf(null), LEGAL_ENTITY);
@@ -143,8 +160,8 @@ test("the legal entity comes from the site settings, field by field, with the co
     ...LEGAL_ENTITY,
     legalName: "Example Holdings LLC",
   });
-  // The registered company is the RAKEZ free-zone form (owner decision; legal text v1.0).
-  assert.equal(LEGAL_ENTITY.legalName, "Figentra Technologies FZ-LLC");
+  // The company is "Figentra Technologies LLC" with no city until the new licence (ACA-2113).
+  assert.deepEqual(LEGAL_ENTITY, { legalName: "Figentra Technologies LLC", addressCountry: "AE" });
 });
 
 test("areaServed names only the countries the pricing page names (review C1)", () => {
@@ -194,7 +211,7 @@ test("sameAs publishes exactly the profiles the owner confirmed: Instagram and T
   const ld = organizationLd({
     ...ORG,
     sameAs: brand,
-    parent: { name: "Figentra Technologies FZ-LLC", sameAs: parent },
+    parent: { name: "Figentra Technologies LLC", sameAs: parent },
   });
   assert.deepEqual(ld.sameAs, brand);
   assert.deepEqual(ld.parentOrganization.sameAs, parent);
@@ -219,21 +236,21 @@ test("the brand is the node, the company its legal name and parentOrganization",
   const ld = organizationLd({
     ...ORG,
     id,
-    legalName: "Figentra Technologies FZ-LLC",
+    legalName: "Figentra Technologies LLC",
     sameAs: ["https://www.instagram.com/academorix"],
     parent: {
-      name: "Figentra Technologies FZ-LLC",
+      name: "Figentra Technologies LLC",
       sameAs: ["https://www.linkedin.com/company/example-parent", "http://insecure.test"],
     },
   });
   assert.equal(ld.name, ORG.name);
-  assert.equal(ld.legalName, "Figentra Technologies FZ-LLC");
+  assert.equal(ld.legalName, "Figentra Technologies LLC");
   // The company's own page sits on the parent node, never in the brand's sameAs.
   assert.deepEqual(ld.sameAs, ["https://www.instagram.com/academorix"]);
   assert.deepEqual(ld.parentOrganization, {
     "@type": "Organization",
     "@id": "https://a.test/#company",
-    name: "Figentra Technologies FZ-LLC",
+    name: "Figentra Technologies LLC",
     sameAs: ["https://www.linkedin.com/company/example-parent"],
   });
   assert.notEqual(ld.parentOrganization["@id"], ld["@id"]);
@@ -241,11 +258,11 @@ test("the brand is the node, the company its legal name and parentOrganization",
   const bare = organizationLd({
     ...ORG,
     sameAs: [],
-    parent: { name: "Figentra Technologies FZ-LLC" },
+    parent: { name: "Figentra Technologies LLC" },
   });
   assert.deepEqual(bare.parentOrganization, {
     "@type": "Organization",
-    name: "Figentra Technologies FZ-LLC",
+    name: "Figentra Technologies LLC",
   });
   assert.equal("parentOrganization" in organizationLd({ ...ORG, sameAs: [] }), false);
   const seo = readFileSync(new URL("../lib/marketing/seo.ts", import.meta.url), "utf8");

@@ -139,8 +139,8 @@ export const STRINGS: Record<string, string> = {
     "Журнал аудита записывает, кто подключил и когда.",
   "Disconnecting shows what stops and what stays, before you confirm.":
     "При отключении вы видите, что остановится и что останется, до подтверждения.",
-  "Apps that process data outside the UAE need an owner's yes first, and name their country.":
-    "Приложениям, которые обрабатывают данные за пределами ОАЭ, сначала нужно согласие владельца, и они называют свою страну.",
+  "Apps that process data outside the hosting region need an owner's yes first, and name their country.":
+    "Приложениям, которые обрабатывают данные за пределами региона размещения, сначала нужно согласие владельца, и они называют свою страну.",
   "Children's details, medical notes, safeguarding cases and messages are never sent to an accounting or advertising connection.":
     "Данные детей, медицинские заметки, дела по защите детей и сообщения никогда не передаются в бухгалтерские и рекламные подключения.",
   "A connector's own page: what it can see and change, who connected it, and what stops and what stays if it is disconnected":
@@ -345,8 +345,8 @@ export const STRINGS: Record<string, string> = {
     "Откройте «Приложения», «Бухгалтерия» и выберите QuickBooks",
   "Finance staff can ask for it. The request waits for an owner.":
     "Сотрудники финансов могут запросить подключение. Запрос ждёт владельца.",
-  "An owner allows apps outside the UAE, once":
-    "Владелец один раз разрешает приложения за пределами ОАЭ",
+  "An owner allows apps outside the hosting region, once":
+    "Владелец один раз разрешает приложения за пределами региона размещения",
   "QuickBooks processes data in the United States, so Academorix asks first and names the country.":
     "QuickBooks обрабатывает данные в США, поэтому Academorix сначала спрашивает и называет страну.",
   "Sign in on QuickBooks' own page": "Войдите на странице самого QuickBooks",

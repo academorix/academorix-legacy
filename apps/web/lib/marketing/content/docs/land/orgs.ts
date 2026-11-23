@@ -384,7 +384,7 @@ const ENTERPRISE_PAGE: PageDoc = {
           body: "Hosted on Google Cloud in Doha, Qatar (region me-central1). We intend to move it to Amazon Web Services in the UAE (region me-central-1), with at least 14 days' written notice.",
           shot: part(
             "level-residency",
-            "Where your data is kept, checked today: records, files and video, backups and website form entries in the UAE; the Assistant, when on, in the US or EU",
+            "Where your data is kept, checked today: records, files and video, backups and website form entries in the hosting region; the Assistant, when on, in the US or EU",
             1020,
             627,
           ),

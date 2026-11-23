@@ -10,10 +10,9 @@
  *   4. the landing's components, the share pictures' words and the product bar say it nowhere, and
  *      the residency line, the founding benefit and the demo privacy line draw the Qatar flag.
  *
- * Allowed, each by its words with a reason (`ALLOW`): the UAE's WPS, VAT, TRN, UAE PASS and "UAE
- * time", and the alt text of console screenshots that still show the UAE region (retaken once the
- * console says Doha; not blocking per the Head of Engineering). Generated live shots
- * (`lib/marketing/live-shots/generated`) are screenshots too and are not scanned.
+ * Allowed, each by its words with a reason (`ALLOW`), and nothing else: the UAE's VAT and TRN (tax)
+ * and UAE PASS (sign-in). No path is exempt: a screenshot's alt text is held like any other string.
+ * Generated live shots (`lib/marketing/live-shots/generated`) are not scanned.
  *
  * Run: `pnpm --filter @academorix/web test`.
  */
@@ -47,31 +46,30 @@ const CLAIMS = [
     re: /(хран|остаю|остаёт|анализир|резервн|размещ)[^.;]{0,50}(в ОАЭ|в Объединённых Арабских Эмиратах)/i,
     not: /Дох|Катар|планир|перен/i,
   },
+  // A screenshot's words are claims too: backups, files or records "in the UAE", "Your region: UAE",
+  // and apps "outside the UAE" (the console's switch is about the hosting region).
+  {
+    re: /\b(backups?|files)\b[^.;]{0,80}\bin the (UAE|United Arab Emirates)\b|\b(Your|Hosting) region: (the )?(UAE|United Arab Emirates)|outside the (UAE|United Arab Emirates)/i,
+    not: /Doha|Qatar|planned|move/i,
+  },
+  {
+    re: /(نسخ احتياطي|النسخ الاحتياطية)[^.؛]{0,80}في الإمارات|منطقتك: الإمارات|خارج الإمارات/,
+    not: /الدوحة|قطر|مخطّط|نقل/,
+  },
+  {
+    re: /копии[^.;]{0,80}в ОАЭ|Ваш регион: (ОАЭ|Объединённые Арабские Эмираты)|(вне|за пределами) ОАЭ/i,
+    not: /Дох|Катар|планир|перен/i,
+  },
 ];
 
-/** Words that mention the UAE for another reason: [pattern, reason]. */
+/** Words that mention the UAE for another reason, and nothing else: [pattern, reason]. */
 const ALLOW = [
-  [/\bWPS\b|ВПС|نظام حماية الأجور/, "WPS is the UAE wage protection system (payroll), not hosting"],
   [/\bVAT\b|\bTRN\b|НДС|ضريبة القيمة المضافة/, "VAT and TRN are UAE tax terms, not hosting"],
   [/UAE PASS/, "UAE PASS is the national sign-in, not hosting"],
-  [/UAE time|بتوقيت الإمارات|по времени ОАЭ/, "a time zone, not hosting"],
-  [
-    /checked today/,
-    "alt text of a console screenshot that still shows the UAE region; retaken once the console says Doha (screenshots are not blocking)",
-  ],
 ];
 
-/** Paths whose words describe a screenshot rather than make a claim: [pattern, reason]. */
-const ALLOW_PATHS = [
-  [
-    /^page-(data-residency|enterprise|trust|security)\..*\.alt$/,
-    "alt text of a console screenshot that still shows the UAE region; retaken once the console says Doha (screenshots are not blocking)",
-  ],
-];
-
-const claimOf = (text, path = "") => {
+const claimOf = (text) => {
   if (ALLOW.some(([re]) => re.test(text))) return null;
-  if (ALLOW_PATHS.some(([re]) => re.test(path))) return null;
   for (const { re, not } of CLAIMS) {
     const m = text.match(re);
     if (m && !(not && not.test(text))) return m[0];
@@ -101,7 +99,7 @@ for (const [locale, dict] of Object.entries(LOCALES)) {
     for (const [id, doc] of snapshot()) {
       const value = dict ? translate(doc, dict).value : doc;
       walk(value, id, (text, path) => {
-        const c = claimOf(text, path);
+        const c = claimOf(text);
         if (c) found.push(`${path}: "${c}"`);
       });
     }
@@ -143,6 +141,69 @@ test("no Arabic or Russian dictionary entry claims storage in the UAE, used or n
       if (c) found.push(`${locale}: "${en.slice(0, 80)}" (${c})`);
     }
   assert.deepEqual(found, []);
+});
+
+/** The UAE in each language of the twelve JSON dictionaries (and English). */
+const UAE_WORDS =
+  /UAE|United Arab Emirates|VAE|Vereinigte Arabische|EAU|Émirats|Emiratos|Emirados|BAE|Birleşik Arap|अमीरात|امارات|আমিরাত|എമിറേറ്റ്|യുഎഇ|阿联酋/;
+const I18N = join(WEB, "public/i18n");
+
+test("no translation in the twelve JSON languages names the UAE where its English does not", () => {
+  const found = [];
+  for (const f of readdirSync(I18N).filter((f) => f.endsWith(".json"))) {
+    const { strings } = JSON.parse(readFileSync(join(I18N, f), "utf8"));
+    for (const [en, tr] of Object.entries(strings))
+      if (UAE_WORDS.test(tr) && !/UAE|United Arab Emirates|Emirate/.test(en))
+        found.push(`${f}: "${en.slice(0, 80)}"`);
+  }
+  assert.deepEqual(found, []);
+});
+
+const NOT_STATED = "Not stated in our DPA";
+const ANNEX_C = readFileSync(join(WEB, "../../docs/legal/v1.0/dpa.en.md"), "utf8")
+  .split("## 17. Annex C")[1]
+  .split("## 18.")[0];
+/** The locations DPA v1.0 Annex C states, by provider (no other provider has one). */
+const STATED = {
+  "Google Cloud": [/Doha, Qatar region \(me-central1\)/, /Doha, Qatar/],
+  "Amazon Web Services": [/planned hosting in its UAE region \(me-central-1\)/, /UAE .*planned/],
+  PostHog: [/Hosted in the EU/, /European Union/],
+  Anthropic: [/Processed in the United States/, /United States/],
+  "Amazon Bedrock": [/Processed in the EU \(Sweden\)/, /Sweden/],
+};
+const pageDoc = (slug) => LOCAL_DOCS.page.find((d) => d.slug === slug);
+const named = (provider) =>
+  ANNEX_C.includes(`- ${provider} — `) || ANNEX_C.includes(`(${provider}) — `);
+
+test("the Trust centre names each sub-processor as Annex C does, with a location only where Annex C states one", () => {
+  for (const [provider, [inAnnex]] of Object.entries(STATED))
+    assert.match(ANNEX_C.split("\n").find((l) => l.includes(provider)) ?? "", inAnnex, provider);
+  const table = pageDoc("trust").sections.find((s) => s._type === "subProcessorTable");
+  const rows = table.groups.flatMap((g) => g.rows);
+  assert.ok(
+    rows.some((r) => r.provider === "Encore Cloud"),
+    "Encore Cloud, by its Annex C name",
+  );
+  for (const r of rows) {
+    assert.ok(named(r.provider), `${r.provider}: not named so in Annex C`);
+    if (STATED[r.provider]) assert.match(r.location, STATED[r.provider][1], r.provider);
+    else {
+      assert.equal(r.location, NOT_STATED, r.provider);
+      assert.equal(r.country, undefined, r.provider);
+    }
+  }
+  // The hero's helpers carry a flag only for providers whose location Annex C states.
+  const hero = pageDoc("trust").sections.find((s) => s._type === "trustHero");
+  for (const h of hero.scene.helpers)
+    if (h.flag) for (const p of h.providers) assert.ok(STATED[p], `${p} under a flag`);
+  // The map places providers only where Annex C does (AI and sub-processor places).
+  const residency = pageDoc("trust").sections.find((s) => s._type === "dataResidency");
+  for (const pl of residency.map.places.filter((p) => p.kind === "sub"))
+    assert.ok(STATED[pl.where], `map place ${pl.key}: ${pl.where}`);
+  // /trust/data-residency's ledger: a place only for providers Annex C locates.
+  const ledger = pageDoc("data-residency").sections.find((s) => s._type === "trustProviders");
+  for (const r of ledger.rows)
+    if (!r.providers.every((p) => STATED[p])) assert.equal(r.where, NOT_STATED, r.title);
 });
 
 const files = (dir) =>

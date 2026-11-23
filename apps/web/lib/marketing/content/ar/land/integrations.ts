@@ -130,8 +130,8 @@ export const STRINGS: Record<string, string> = {
   "The audit log records who connected it and when.": "يسجل سجل التدقيق من أجرى الربط ومتى.",
   "Disconnecting shows what stops and what stays, before you confirm.":
     "عند فصل الربط يظهر ما يتوقف وما يبقى قبل أن تؤكد.",
-  "Apps that process data outside the UAE need an owner's yes first, and name their country.":
-    "التطبيقات التي تعالج البيانات خارج الإمارات تحتاج أولاً إلى موافقة المالك، وتذكر اسم دولتها.",
+  "Apps that process data outside the hosting region need an owner's yes first, and name their country.":
+    "التطبيقات التي تعالج البيانات خارج منطقة الاستضافة تحتاج أولاً إلى موافقة المالك، وتذكر اسم دولتها.",
   "Children's details, medical notes, safeguarding cases and messages are never sent to an accounting or advertising connection.":
     "بيانات الأطفال والملاحظات الطبية وحالات الحماية والرسائل لا ترسل أبداً إلى ربط محاسبي أو إعلاني.",
   "A connector's own page: what it can see and change, who connected it, and what stops and what stays if it is disconnected":
@@ -326,7 +326,8 @@ export const STRINGS: Record<string, string> = {
   "Open Apps, Accounting and choose QuickBooks": "افتح التطبيقات ثم المحاسبة واختر QuickBooks",
   "Finance staff can ask for it. The request waits for an owner.":
     "يستطيع موظفو المالية طلبه، ويبقى الطلب بانتظار المالك.",
-  "An owner allows apps outside the UAE, once": "يسمح المالك بالتطبيقات خارج الإمارات، مرة واحدة",
+  "An owner allows apps outside the hosting region, once":
+    "يسمح المالك بالتطبيقات خارج منطقة الاستضافة، مرة واحدة",
   "QuickBooks processes data in the United States, so Academorix asks first and names the country.":
     "تعالج QuickBooks البيانات في الولايات المتحدة، لذا تسأل Academorix أولاً وتذكر اسم الدولة.",
   "Sign in on QuickBooks' own page": "سجل الدخول في صفحة QuickBooks نفسها",

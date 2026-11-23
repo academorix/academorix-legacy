@@ -90,7 +90,7 @@ export const trustHero = defineSection(
       obj(
         "hub",
         [
-          str("label", { required: true, description: '"Stored in the UAE".' }),
+          str("label", { required: true, description: '"Hosted in Doha, Qatar".' }),
           str("title", { required: true }),
           text("body", { required: true, rows: 2 }),
           strList("chips", { required: true }),
@@ -102,7 +102,7 @@ export const trustHero = defineSection(
     obj(
       "card",
       [
-        str("title", { required: true, description: 'e.g. "Stored in the UAE".' }),
+        str("title", { required: true, description: 'e.g. "Hosted in Doha, Qatar".' }),
         text("body", { required: true, rows: 2 }),
         objList("lines", "trustLine", [iconField(), str("text", { required: true })], {
           required: true,

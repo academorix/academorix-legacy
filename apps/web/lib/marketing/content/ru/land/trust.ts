@@ -4,15 +4,15 @@
  * translations.
  */
 export const STRINGS: Record<string, string> = {
-  "Expo and Google Analytics 4 in the United States; Footbar, Better Stack and Sanity in the European Union; Unifonic in Saudi Arabia":
-    "Expo и Google Analytics 4 в США; Footbar, Better Stack и Sanity в Европейском союзе; Unifonic в Саудовской Аравии",
+  "Stripe, Resend, Twilio, Unifonic, Expo, Footbar, Better Stack, Sanity and Google Analytics 4":
+    "Stripe, Resend, Twilio, Unifonic, Expo, Footbar, Better Stack, Sanity и Google Analytics 4",
   "Trust centre: security, residency and privacy":
     "Центр доверия: безопасность, размещение и конфиденциальность",
   "How Academorix protects academy and family data: security, hosting, sub-processors, DPAs, SOC 2 status and responsible disclosure.":
     "Как Academorix защищает данные академий и семей: безопасность, размещение данных, субобработчики, соглашения об обработке данных, статус SOC 2 и ответственное раскрытие уязвимостей.",
   "Know who sees your data": "Знайте, кто видит ваши данные",
-  "Academies trust us with children's records. This page sets out how we protect them, where they live, who helps us run the service, and what we are working towards. Academorix is a brand of Figentra Technologies LLC.":
-    "Академии доверяют нам записи о детях. Здесь описано, как мы их защищаем, где они хранятся, кто помогает нам вести сервис и к чему мы идём. Academorix — бренд Figentra Technologies LLC.",
+  "Academies trust us with children's records. This page sets out how we protect them, where they live, who helps us run the service, and what we are working towards. Academorix is a brand of Figentra Technologies FZ-LLC.":
+    "Академии доверяют нам записи о детях. Здесь описано, как мы их защищаем, где они хранятся, кто помогает нам вести сервис и к чему мы идём. Academorix — бренд Figentra Technologies FZ-LLC.",
   "Isolated per academy": "Своя изоляция у каждой академии",
   "A map of where data lives and who touches it: the academy's records are hosted on Google Cloud in Doha, Qatar; families, coaches, medical staff, academy staff and Academorix support read them within their role; Resend, Twilio and PostHog help run the service; Anthropic and Amazon Bedrock process Assistant questions only when it is on":
     "Карта того, где живут данные и кто к ним прикасается: записи академии размещены в Google Cloud в Дохе (Катар); семьи, тренеры, медики, сотрудники академии и поддержка Academorix читают их в рамках своей роли; Resend, Twilio и PostHog помогают вести сервис; Anthropic и Amazon Bedrock обрабатывают вопросы Ассистента только когда он включён",
@@ -34,6 +34,7 @@ export const STRINGS: Record<string, string> = {
   US: "США",
   "United States": "Соединённые Штаты",
   "Email and texts": "Почта и SMS",
+  "Message delivery": "Доставка сообщений",
   Twilio: "Twilio",
   "European Union": "Европейский союз",
   "Product analytics, with consent": "Аналитика продукта, с согласия",
@@ -79,8 +80,8 @@ export const STRINGS: Record<string, string> = {
     "Записи спортсменов, семей и сотрудников, файлы, фото, видео и видеоанализ, резервные копии, журналы активности",
   "Each academy isolated, and again by the database":
     "Каждая академия изолирована, и ещё раз в базе данных",
-  "Encore deploys into Figentra's own Google Cloud project":
-    "Encore разворачивается в собственном проекте Google Cloud компании Figentra",
+  "Encore Cloud deploys the application into our Google Cloud project":
+    "Encore Cloud развёртывает приложение в нашем проекте Google Cloud",
   "AI processing: Anthropic, through its API": "Обработка ИИ: Anthropic, через её API",
   "Only when an academy turns AI on. Off until an owner or admin switches it on":
     "Только когда академия включает ИИ. Выключено, пока владелец или администратор его не включит",
@@ -102,13 +103,6 @@ export const STRINGS: Record<string, string> = {
     "Те же правила, что и в США: контактные данные удаляются, медицинские записи и записи о защите детей не отправляются никогда",
   "AI processing: Amazon Bedrock in Stockholm, for the Z.ai GLM-5 model":
     "Обработка ИИ: Amazon Bedrock в Стокгольме, для модели Z.ai GLM-5",
-  "Resend and Twilio": "Resend и Twilio",
-  "Resend: email delivery. Recipient email address and message":
-    "Resend: доставка почты. Адрес получателя и сообщение",
-  "Twilio: text messages, when an academy turns them on. Recipient phone number and message":
-    "Twilio: SMS, когда академия их включает. Номер телефона получателя и сообщение",
-  "Resend: email delivery": "Resend: доставка почты",
-  "Twilio: text messages, when an academy turns them on": "Twilio: SMS, когда академия их включает",
   "PostHog: product analytics, with consent. Opaque ids and usage events, never children's personal data":
     "PostHog: аналитика продукта, с согласия. Обезличенные идентификаторы и события использования, личных данных детей никогда",
   "PostHog: product analytics with consent, opaque ids only":
@@ -137,15 +131,13 @@ export const STRINGS: Record<string, string> = {
   "Pause animation": "Остановить анимацию",
   "Play animation": "Запустить анимацию",
   "Every place on the map, as a list": "Все места на карте списком",
-  "Global network:": "Глобальная сеть:",
-  "Cloudflare, website delivery, no academy data":
-    "Cloudflare, доставка сайта, без данных академий",
+  "Websites:": "Сайты:",
+  "Cloudflare, hosting and delivery of our websites":
+    "Cloudflare, размещение и доставка наших сайтов",
   "Deployment platform:": "Платформа развёртывания:",
-  "Encore Cloud, deploying into Figentra's own Google Cloud project":
-    "Encore Cloud, развёртывание в собственном проекте Google Cloud компании Figentra",
-  "Also outside the hosting region:": "Также за пределами региона размещения:",
-  "Stripe, Expo and Google Analytics 4 in the United States; Footbar, Better Stack and Sanity in the European Union; Unifonic in Saudi Arabia":
-    "Stripe, Expo и Google Analytics 4 в США; Footbar, Better Stack и Sanity в Европейском союзе; Unifonic в Саудовской Аравии",
+  "Encore Cloud, deploying the application into our Google Cloud project":
+    "Encore Cloud, развёртывание приложения в нашем проекте Google Cloud",
+  "Also on the list:": "Также в списке:",
   "Off for now:": "Пока отключено:",
   "reading scanned documents (Amazon Textract) and Google Wallet passes":
     "распознавание отсканированных документов (Amazon Textract) и карты Google Wallet",
@@ -184,8 +176,8 @@ export const STRINGS: Record<string, string> = {
   Provider: "Поставщик",
   "Core infrastructure": "Основная инфраструктура",
   "Amazon Web Services": "Amazon Web Services",
-  "Service logs and traces": "Журналы и трассировки сервисов",
-  "Set out in our DPA": "Указано в нашем DPA",
+  "Tracing metadata, no academy data": "Метаданные трассировки, без данных академий",
+  "Not stated in our DPA": "Не указано в нашем DPA",
   Encore: "Encore",
   "Website traffic; forms pass through to our hosting region":
     "Трафик сайта; формы передаются в наш регион размещения",
@@ -294,8 +286,8 @@ export const STRINGS: Record<string, string> = {
     "Загруженные файлы проверяются, прежде чем кто-либо сможет их открыть",
   "Bank details masked everywhere; a full value leaves only in an audited export":
     "Банковские реквизиты везде скрыты; полное значение уходит только в выгрузке с записью в журнал",
-  "Backups in the console's data settings: automatic backups of databases and files in the UAE, point-in-time recovery on, restore rehearsal scheduled, and encryption in transit and at rest.":
-    "Резервные копии в настройках данных консоли: автоматические копии баз данных и файлов в ОАЭ, восстановление на любой момент включено, репетиция восстановления запланирована, шифрование при передаче и при хранении.",
+  "Backups in the console's data settings: automatic backups of databases and files in the hosting region, point-in-time recovery on, restore rehearsal scheduled, and encryption in transit and at rest.":
+    "Резервные копии в настройках данных консоли: автоматические копии баз данных и файлов в регионе размещения, восстановление на любой момент включено, репетиция восстановления запланирована, шифрование при передаче и при хранении.",
   "sit in the same hosting region as the records, with point-in-time recovery.":
     "находятся в том же регионе размещения, что и записи, с восстановлением на любой момент.",
   "Access control and roles": "Контроль доступа и роли",
@@ -464,13 +456,13 @@ export const STRINGS: Record<string, string> = {
     "Размещены в Дохе (Катар): записи, файлы, видео, резервные копии и журналы",
   "One exception, switched off by one toggle":
     "Одно исключение, которое выключается одним переключателем",
-  "Where each kind of data is kept, checked today: athlete, family and staff records, attendance, schedule and money, documents, photos and files, video and video analysis, and backups and activity logs are stored and processed in the UAE; Assistant questions are processed in the United States or European Union as the one exception, with a switch to turn the Assistant off.":
-    "Где хранится каждый вид данных, проверено сегодня: записи спортсменов, семей и сотрудников, посещаемость, расписание и деньги, документы, фото и файлы, видео и видеоанализ, резервные копии и журналы активности хранятся и обрабатываются в ОАЭ; вопросы Ассистента обрабатываются в США или ЕС как единственное исключение, с переключателем, который отключает Ассистента.",
+  "Where each kind of data is kept, checked today: athlete, family and staff records, attendance, schedule and money, documents, photos and files, video and video analysis, and backups and activity logs are stored and processed in the hosting region; Assistant questions are processed in the United States or European Union as the one exception, with a switch to turn the Assistant off.":
+    "Где хранится каждый вид данных, проверено сегодня: записи спортсменов, семей и сотрудников, посещаемость, расписание и деньги, документы, фото и файлы, видео и видеоанализ, резервные копии и журналы активности хранятся и обрабатываются в регионе размещения; вопросы Ассистента обрабатываются в США или ЕС как единственное исключение, с переключателем, который отключает Ассистента.",
   "Every academy sees where each kind of its data is kept, checked every day. Sample data.":
     "Каждая академия видит, где хранится каждый вид её данных; это проверяется каждый день. Демонстрационные данные.",
   "In your settings.": "В ваших настройках.",
-  "Your region: United Arab Emirates, covering all 3 branches, chosen at sign-up by the owner and changed only by migration with us; links to export all academy data, download the data report and see who viewed what.":
-    "Ваш регион: Объединённые Арабские Эмираты, охватывает все 3 филиала, выбран владельцем при регистрации и меняется только переносом вместе с нами; со ссылками, чтобы выгрузить все данные академии, скачать отчёт о данных и увидеть, кто что просматривал.",
+  "Your region, covering all 3 branches, chosen at sign-up by the owner and changed only by migration with us; links to export all academy data, download the data report and see who viewed what.":
+    "Ваш регион, охватывает все 3 филиала, выбран владельцем при регистрации и меняется только переносом вместе с нами; со ссылками, чтобы выгрузить все данные академии, скачать отчёт о данных и увидеть, кто что просматривал.",
   "Regional cells": "Региональные ячейки",
   "One region per academy, a cell of its own": "Один регион на академию, у каждого своя ячейка",
   "Each region has its own databases, files and backups. Between regions we share only a list of web addresses and the region each belongs to, with no names and no people.":
@@ -589,9 +581,6 @@ export const STRINGS: Record<string, string> = {
     "Только обработка, без хранения: на вопрос дан ответ, а записи остаются в регионе размещения.",
   "Anthropic, through its API, United States": "Anthropic, через её API, США",
   "Amazon Bedrock, Stockholm": "Amazon Bedrock, Стокгольм",
-  "Processed only for this one job: delivering the message. Records stay in the hosting region.":
-    "Обработка только для одной задачи: доставки сообщения. Записи остаются в регионе размещения.",
-  "Resend and Twilio, United States": "Resend и Twilio, США",
   "Processed only for this one job: product analytics, with consent and opaque ids.":
     "Обработка только для одной задачи: аналитика продукта, с согласия и по обезличенным идентификаторам.",
   "PostHog, European Union": "PostHog, Европейский союз",
@@ -617,8 +606,8 @@ export const STRINGS: Record<string, string> = {
   "Hosted here: records, files, photos, video, backups and activity logs. Nothing else keeps a copy.":
     "Размещены здесь: записи, файлы, фото, видео, резервные копии и журналы активности. Больше нигде копий нет.",
   "Google Cloud, Doha (me-central1)": "Google Cloud, Доха (me-central1)",
-  "Data centre: Google Cloud in Doha, Qatar (region me-central1). Encore deploys into Figentra's own Google Cloud project.":
-    "Дата-центр: Google Cloud в Дохе (Катар), регион me-central1. Encore разворачивается в собственном проекте Google Cloud компании Figentra.",
+  "Data centre: Google Cloud in Doha, Qatar (region me-central1). Encore Cloud deploys the application into our Google Cloud project.":
+    "Дата-центр: Google Cloud в Дохе (Катар), регион me-central1. Encore Cloud развёртывает приложение в нашем проекте Google Cloud.",
   "We give every academy at least 14 days' written notice before its data moves to another region.":
     "Мы письменно уведомляем каждую академию не менее чем за 14 дней до переноса её данных в другой регион.",
   "Hosted here: Google Cloud, Doha (me-central1)":

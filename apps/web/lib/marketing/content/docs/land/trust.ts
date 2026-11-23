@@ -42,7 +42,7 @@ const TRUST: PageDoc = {
       eyebrow: "Trust centre",
       title: "Know who sees your data",
       titleMark: "your data",
-      body: "Academies trust us with children's records. This page sets out how we protect them, where they live, who helps us run the service, and what we are working towards. Academorix is a brand of Figentra Technologies LLC.",
+      body: "Academies trust us with children's records. This page sets out how we protect them, where they live, who helps us run the service, and what we are working towards. Academorix is a brand of Figentra Technologies FZ-LLC.",
       ctas: [
         { label: "Request a DPA", href: "#dpa", variant: "secondary" },
         { label: "Guardian safety features", href: "/safety", variant: "tertiary" },
@@ -88,9 +88,8 @@ const TRUST: PageDoc = {
         },
         helpers: [
           {
-            flag: "US",
-            title: "United States",
-            body: "Email and texts",
+            title: "Email and texts",
+            body: "Message delivery",
             providers: ["Resend", "Twilio"],
           },
           {
@@ -100,7 +99,6 @@ const TRUST: PageDoc = {
             providers: ["PostHog"],
           },
           {
-            flag: "EU",
             title: "AI processing, only when the Assistant is on",
             body: "Processed, not used to train models. Never medical or safeguarding records.",
             providers: ["Anthropic", "Amazon Bedrock"],
@@ -182,7 +180,7 @@ const TRUST: PageDoc = {
           body: "Export all academy data, or download the data report, at any time.",
         },
       ],
-      note: "Some sub-processors, such as email delivery and analytics, process limited data outside the hosting region. They're listed below.",
+      note: "Some sub-processors, such as email delivery and analytics, process limited data to do their job. They're listed below.",
       map: {
         label: "Map: where academy data is stored and processed",
         arcLabel: "Processed, not used to train models",
@@ -214,7 +212,7 @@ const TRUST: PageDoc = {
               "Hosted here: records, files, photos, video, backups and activity logs. Nothing else keeps a copy.",
             providerRegion: "Google Cloud, Doha (me-central1)",
             where:
-              "Data centre: Google Cloud in Doha, Qatar (region me-central1). Encore deploys into Figentra's own Google Cloud project.",
+              "Data centre: Google Cloud in Doha, Qatar (region me-central1). Encore Cloud deploys the application into our Google Cloud project.",
             points: [
               "Encrypted in transit and at rest",
               "Each academy isolated in the app, and again by the database",
@@ -226,7 +224,7 @@ const TRUST: PageDoc = {
               "Athlete, family and staff records, files, photos, video and video analysis, backups, activity logs",
               "Encrypted in transit and at rest",
               "Each academy isolated, and again by the database",
-              "Encore deploys into Figentra's own Google Cloud project",
+              "Encore Cloud deploys the application into our Google Cloud project",
             ],
           },
           {
@@ -290,26 +288,6 @@ const TRUST: PageDoc = {
               "Same rules as the US: contact details removed, never medical or safeguarding records",
             ],
             listWhere: "AI processing: Amazon Bedrock in Stockholm, for the Z.ai GLM-5 model",
-          },
-          {
-            key: "us-subs",
-            kind: "sub",
-            name: "United States",
-            short: "US",
-            role: "Sub-processors",
-            chip: "Sub-processors",
-            where: "Resend and Twilio",
-            happens:
-              "Processed only for this one job: delivering the message. Records stay in the hosting region.",
-            providerRegion: "Resend and Twilio, United States",
-            points: [
-              "Resend: email delivery. Recipient email address and message",
-              "Twilio: text messages, when an academy turns them on. Recipient phone number and message",
-            ],
-            listPoints: [
-              "Resend: email delivery",
-              "Twilio: text messages, when an academy turns them on",
-            ],
           },
           {
             key: "eu-subs",
@@ -380,18 +358,18 @@ const TRUST: PageDoc = {
         more: [
           {
             icon: "globe",
-            lead: "Global network:",
-            text: "Cloudflare, website delivery, no academy data",
+            lead: "Websites:",
+            text: "Cloudflare, hosting and delivery of our websites",
           },
           {
             icon: "server",
             lead: "Deployment platform:",
-            text: "Encore Cloud, deploying into Figentra's own Google Cloud project",
+            text: "Encore Cloud, deploying the application into our Google Cloud project",
           },
           {
             icon: "globe",
-            lead: "Also outside the hosting region:",
-            text: "Expo and Google Analytics 4 in the United States; Footbar, Better Stack and Sanity in the European Union; Unifonic in Saudi Arabia",
+            lead: "Also on the list:",
+            text: "Stripe, Resend, Twilio, Unifonic, Expo, Footbar, Better Stack, Sanity and Google Analytics 4",
           },
           {
             icon: "eyeOff",
@@ -471,9 +449,9 @@ const TRUST: PageDoc = {
             {
               purpose:
                 "Provisions and deploys the application into our Google Cloud project and receives tracing metadata. It stores no academy data",
-              data: "Service logs and traces",
-              location: "Set out in our DPA",
-              provider: "Encore",
+              data: "Tracing metadata, no academy data",
+              location: "Not stated in our DPA",
+              provider: "Encore Cloud",
             },
             {
               purpose:
@@ -492,8 +470,8 @@ const TRUST: PageDoc = {
               purpose:
                 "Card and other online payments: plan fees, and, for academies that switch on online payments, family payments and payouts (Stripe Connect)",
               data: "Payer billing details, payout details",
-              // Where Stripe processes is not confirmed by the owner yet: no location is stated.
-              location: "Set out in our DPA",
+              // Annex C states no location for Stripe.
+              location: "Not stated in our DPA",
               provider: "Stripe",
             },
           ],
@@ -504,29 +482,25 @@ const TRUST: PageDoc = {
             {
               purpose: "Delivery of transactional email",
               data: "Recipient address and message",
-              location: "United States",
-              country: "US",
+              location: "Not stated in our DPA",
               provider: "Resend",
             },
             {
               purpose: "Delivery of SMS messages and sign-in verification codes",
               data: "Recipient phone number and message",
-              location: "United States",
-              country: "US",
+              location: "Not stated in our DPA",
               provider: "Twilio",
             },
             {
               purpose: "Delivery of SMS messages",
               data: "Recipient phone number and message",
-              location: "Saudi Arabia",
-              country: "SA",
+              location: "Not stated in our DPA",
               provider: "Unifonic",
             },
             {
               purpose: "Delivery of push notifications to the mobile apps",
               data: "Device token and notification text",
-              location: "United States",
-              country: "US",
+              location: "Not stated in our DPA",
               provider: "Expo",
             },
           ],
@@ -538,14 +512,13 @@ const TRUST: PageDoc = {
               purpose:
                 "Hosting and delivery of our websites, protection against attacks, and routing of traffic to the Service, including academies' own web addresses",
               data: "Website traffic; forms pass through to our hosting region",
-              location: "Global network",
+              location: "Not stated in our DPA",
               provider: "Cloudflare",
             },
             {
               purpose: "Content management for our website",
               data: "No academy data",
-              location: "European Union",
-              country: "EU",
+              location: "Not stated in our DPA",
               provider: "Sanity",
             },
             {
@@ -558,8 +531,7 @@ const TRUST: PageDoc = {
             {
               purpose: "Website analytics on academorix.com only, only with consent",
               data: "Website usage, no academy data",
-              location: "United States",
-              country: "US",
+              location: "Not stated in our DPA",
               provider: "Google Analytics 4",
             },
           ],
@@ -570,8 +542,7 @@ const TRUST: PageDoc = {
             {
               purpose: "Optional wearables integration, only when a guardian consents",
               data: "Training sessions from the athlete's device",
-              location: "European Union",
-              country: "EU",
+              location: "Not stated in our DPA",
               provider: "Footbar",
             },
           ],
@@ -582,8 +553,7 @@ const TRUST: PageDoc = {
             {
               purpose: "Our status page (status.academorix.com)",
               data: "Email address, if you subscribe",
-              location: "European Union",
-              country: "EU",
+              location: "Not stated in our DPA",
               provider: "Better Stack",
             },
           ],
@@ -823,7 +793,7 @@ const SECURITY: PageDoc = {
         src: "/shots/trust/security-data-settings.webp",
         width: 1600,
         height: 753,
-        alt: "Backups in the console's data settings: automatic backups of databases and files in the UAE, point-in-time recovery on, restore rehearsal scheduled, and encryption in transit and at rest.",
+        alt: "Backups in the console's data settings: automatic backups of databases and files in the hosting region, point-in-time recovery on, restore rehearsal scheduled, and encryption in transit and at rest.",
         caption: "sit in the same hosting region as the records, with point-in-time recovery.",
       },
       captionLead: "Backups",
@@ -1222,7 +1192,7 @@ const DATA_RESIDENCY: PageDoc = {
         src: "/shots/trust/residency-data-where.webp",
         width: 1600,
         height: 1284,
-        alt: "Where each kind of data is kept, checked today: athlete, family and staff records, attendance, schedule and money, documents, photos and files, video and video analysis, and backups and activity logs are stored and processed in the UAE; Assistant questions are processed in the United States or European Union as the one exception, with a switch to turn the Assistant off.",
+        alt: "Where each kind of data is kept, checked today: athlete, family and staff records, attendance, schedule and money, documents, photos and files, video and video analysis, and backups and activity logs are stored and processed in the hosting region; Assistant questions are processed in the United States or European Union as the one exception, with a switch to turn the Assistant off.",
         caption:
           "Every academy sees where each kind of its data is kept, checked every day. Sample data.",
       },
@@ -1233,7 +1203,7 @@ const DATA_RESIDENCY: PageDoc = {
         src: "/shots/trust/residency-data-region.webp",
         width: 1260,
         height: 912,
-        alt: "Your region: United Arab Emirates, covering all 3 branches, chosen at sign-up by the owner and changed only by migration with us; links to export all academy data, download the data report and see who viewed what.",
+        alt: "Your region, covering all 3 branches, chosen at sign-up by the owner and changed only by migration with us; links to export all academy data, download the data report and see who viewed what.",
       },
     },
     {
@@ -1313,21 +1283,21 @@ const DATA_RESIDENCY: PageDoc = {
           title: "Card payments",
           body: "Payments are made through Stripe, to the academy's own account.",
           providers: ["Stripe"],
-          where: "United States",
+          where: "Not stated in our DPA",
           whereNote: "Payment details, never stored by us",
         },
         {
           title: "Email and text messages",
           body: "The recipient's address or number and the message, to deliver it. Academies can connect their own provider.",
           providers: ["Resend", "Twilio"],
-          where: "United States",
+          where: "Not stated in our DPA",
           whereNote: "Own provider free to connect",
         },
         {
           title: "Error reports",
           body: "What went wrong, with no personal data attached.",
           providers: ["Sentry"],
-          where: "United States",
+          where: "Not stated in our DPA",
           whereNote: "No personal data",
         },
         {
@@ -1341,7 +1311,7 @@ const DATA_RESIDENCY: PageDoc = {
           title: "Wearables, football only",
           body: "Measured session data from Footbar, only after a guardian's recorded consent.",
           providers: ["Footbar"],
-          where: "European Union",
+          where: "Not stated in our DPA",
           whereNote: "Guardian consent",
         },
       ],

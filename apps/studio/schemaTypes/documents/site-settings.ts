@@ -870,7 +870,7 @@ export const siteSettings = defineType({
         group("theme", "Theme switch", strings(["label", "light", "dark", "system"])),
         str("dataResidency", {
           required: true,
-          description: "The line beside the UAE flag in the footer and the menus.",
+          description: "The line beside the hosting flag (Qatar) in the footer and the menus.",
         }),
         str("hostingFlag", {
           required: true,

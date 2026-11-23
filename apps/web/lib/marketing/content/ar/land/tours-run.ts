@@ -209,10 +209,10 @@ export const STRINGS: Record<string, string> = {
     "سطر لكل قيد، والمدين يساوي الدائن، ومرجع في كل سطر، ولا اسم طفل.",
   "Exporting the ledger journal for October as a CSV, one row per entry with references only":
     "تصدير دفتر اليومية لشهر أكتوبر بصيغة CSV، بسطر لكل قيد وبالمراجع فقط",
-  "QuickBooks, Xero and Odoo are on the way. An app that processes data outside the UAE needs an owner's yes first.":
-    "QuickBooks وXero وOdoo قادمة. أي تطبيق يعالج البيانات خارج الإمارات يحتاج أولاً إلى موافقة المالك.",
-  "Accounting apps QuickBooks, Xero and Odoo, each marked coming, with the note that an app processing data outside the UAE needs an owner's yes":
-    "تطبيقات المحاسبة QuickBooks وXero وOdoo، كلٌّ منها موسوم بأنه قريب، مع ملاحظة أن أي تطبيق يعالج البيانات خارج الإمارات يحتاج إلى موافقة المالك",
+  "QuickBooks, Xero and Odoo are on the way. An app that processes data outside the hosting region needs an owner's yes first.":
+    "QuickBooks وXero وOdoo قادمة. أي تطبيق يعالج البيانات خارج منطقة الاستضافة يحتاج أولاً إلى موافقة المالك.",
+  "Accounting apps QuickBooks, Xero and Odoo, each marked coming, with the note that an app processing data outside the hosting region needs an owner's yes":
+    "تطبيقات المحاسبة QuickBooks وXero وOdoo، كلٌّ منها موسوم بأنه قريب، مع ملاحظة أن أي تطبيق يعالج البيانات خارج منطقة الاستضافة يحتاج إلى موافقة المالك",
   "Everything between an invoice and the accountant": "كل ما بين الفاتورة والمحاسب",
   "See the month": "شاهد الشهر",
   "Finance overview with the Assistant brief": "نظرة عامة على المالية مع ملخص المساعد",

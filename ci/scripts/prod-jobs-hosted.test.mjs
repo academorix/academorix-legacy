@@ -49,6 +49,11 @@ test("refused: a production job on a runner variable, a self-hosted label or an 
       "env:",
       "  ENCORE_CLIENT_SECRET: ${{ secrets.ENCORE_CLIENT_SECRET }}",
     ]),
+    "j.yml": job([
+      "runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}",
+      "env:",
+      "  SANITY_AUTH_TOKEN: ${{ secrets.SANITY_WRITE_TOKEN }}",
+    ]),
     "i.yml": job([
       "environment: ${{ inputs.env == 'prod' && 'production' || 'staging' }}",
       "runs-on: ${{ inputs.env == 'prod' && 'ubuntu-latest' || vars.CI_RUNNER || 'ubuntu-latest' }}",

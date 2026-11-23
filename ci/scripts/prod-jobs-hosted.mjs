@@ -12,7 +12,7 @@
  * a job of the shared approval workflow (approve-production.yml).
  *
  * A job that references a deploy credential (ENCORE_CLIENT_ID / ENCORE_CLIENT_SECRET,
- * CLOUDFLARE_API_TOKEN, EXPO_TOKEN, any AWS key or deploy role) must be GitHub-hosted on every path,
+ * CLOUDFLARE_API_TOKEN, EXPO_TOKEN, any SANITY_*TOKEN, any AWS key or deploy role) must be GitHub-hosted on every path,
  * whatever its environment: staging and production share these credentials' reach.
  *
  * Its `runs-on` must then be GitHub-hosted on every path:
@@ -36,7 +36,7 @@ const SELF = /academorix-ci|self-hosted|vars\.(CI_RUNNER|CI_TEST_RUNNER|APPROVAL
 const PROD_SECRET = /secrets\.[A-Z0-9_]*PROD[A-Z0-9_]*/;
 /** Deploy credentials: their holder can deploy, so they never sit on our own boxes (ACA-2115). */
 export const DEPLOY_CREDENTIAL =
-  /secrets\.(ENCORE_CLIENT_ID|ENCORE_CLIENT_SECRET|CLOUDFLARE_API_TOKEN|EXPO_TOKEN|[A-Z0-9_]*AWS[A-Z0-9_]*)\b|role-to-assume/;
+  /secrets\.(ENCORE_CLIENT_ID|ENCORE_CLIENT_SECRET|CLOUDFLARE_API_TOKEN|EXPO_TOKEN|SANITY_[A-Z0-9_]*TOKEN|[A-Z0-9_]*AWS[A-Z0-9_]*)\b|role-to-assume/;
 const APPROVAL_WORKFLOW = "approve-production.yml";
 const PROD_ONLY_IF = /inputs\.env\s*==\s*'prod'/;
 

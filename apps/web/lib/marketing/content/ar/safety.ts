@@ -244,9 +244,6 @@ export const STRINGS: Record<string, string> = {
     "الفئات العمرية إعدادات افتراضية. ويمكن لكل أكاديمية تعديلها حسب المنطقة بما يتوافق مع القانون المحلي.",
   "Data protection": "حماية البيانات",
   "Less data, kept closer, never sold": "بيانات أقل، أقرب إليك، ولا تُباع أبداً",
-  // 2026-11-14: stored in the UAE (AWS me-central-1); AI processed outside the UAE as on /ai. DRAFT for a native read.
-  "A child's record holds what the academy needs to run a session safely, and nothing it doesn't. It's stored in the UAE, it never feeds analytics, and families can take it or erase it. If an academy turns AI on, AI requests are processed outside the UAE: by Anthropic's Claude API in the United States, or by Amazon Bedrock in the EU (Sweden) if Academorix switches to it.":
-    "يحتوي سجل الطفل على ما تحتاجه الأكاديمية لإدارة حصة آمنة، ولا شيء غير ذلك. يُخزَّن في الإمارات، ولا يغذّي التحليلات أبداً، ويمكن للعائلات أخذه أو محوه. وإذا فعّلت الأكاديمية الذكاء الاصطناعي، تُعالَج طلباته خارج الإمارات: لدى واجهة Claude البرمجية من Anthropic في الولايات المتحدة، أو لدى Amazon Bedrock في الاتحاد الأوروبي (السويد) إذا انتقل Academorix إليه.",
   "First name": "الاسم الأول",
   "Age group": "الفئة العمرية",
   "Guardians and pickup list": "أولياء الأمور وقائمة المستلمين",
@@ -258,9 +255,6 @@ export const STRINGS: Record<string, string> = {
   "First name, age group, guardians, consents and medical notes. No school, no home address unless billing needs it.":
     "الاسم الأول، والفئة العمرية، وأولياء الأمور، والموافقات، والملاحظات الطبية. لا مدرسة، ولا عنوان منزل ما لم تحتجه الفوترة.",
   "Hosted in Doha, Qatar": "مستضافة في الدوحة، قطر",
-  // 2026-11-14: stored in the UAE (AWS me-central-1); AI processed outside the UAE as on /ai. DRAFT for a native read.
-  "Academy data is stored in the United Arab Emirates, and we tell academies before it moves. If an academy turns AI on, AI requests are processed outside the UAE: by Anthropic's Claude API in the United States, or by Amazon Bedrock in the EU (Sweden) if Academorix switches to it.":
-    "تُخزَّن بيانات الأكاديمية في الإمارات العربية المتحدة، ونُبلغ الأكاديميات قبل نقلها. وإذا فعّلت الأكاديمية الذكاء الاصطناعي، تُعالَج طلباته خارج الإمارات: لدى واجهة Claude البرمجية من Anthropic في الولايات المتحدة، أو لدى Amazon Bedrock في الاتحاد الأوروبي (السويد) إذا انتقل Academorix إليه.",
   "No child PII in analytics": "لا بيانات شخصية للأطفال في التحليلات",
   "Product analytics never receive a child's name, face or medical data. Events use opaque ids.":
     "لا تتلقى تحليلات المنتج أبداً اسم طفل أو وجهه أو بياناته الطبية. والأحداث تستخدم معرّفات مجهولة.",
@@ -290,9 +284,6 @@ export const STRINGS: Record<string, string> = {
   "No. Team media is checked against consent when it's shared, and children without photo consent are blurred or left out automatically.":
     "لا. تُطابَق وسائط الفريق مع الموافقات عند مشاركتها، والأطفال الذين لا يملكون موافقة على الصور يُموَّهون أو يُستبعدون تلقائياً.",
   "Where is my child's data stored?": "أين تُخزَّن بيانات طفلي؟",
-  // 2026-11-14: stored in the UAE (AWS me-central-1); AI processed outside the UAE as on /ai. DRAFT for a native read.
-  "In the United Arab Emirates, in the UAE region of Amazon Web Services (AWS). If your academy turns AI on, AI requests are processed outside the UAE: by Anthropic's Claude API in the United States, or by Amazon Bedrock in the EU (Sweden) if Academorix switches to it. Child data is never sent to analytics tools.":
-    "في الإمارات العربية المتحدة، في منطقة الإمارات لدى Amazon Web Services (AWS). وإذا فعّلت أكاديميتك الذكاء الاصطناعي، تُعالَج طلباته خارج الإمارات: لدى واجهة Claude البرمجية من Anthropic في الولايات المتحدة، أو لدى Amazon Bedrock في الاتحاد الأوروبي (السويد) إذا انتقل Academorix إليه. ولا تُرسل بيانات الأطفال أبداً إلى أدوات التحليل.",
   "Can I get a copy of my data, or have it deleted?":
     "هل يمكنني الحصول على نسخة من بياناتي أو حذفها؟",
   "Yes. You can export your family's data from the app, and ask for it to be erased, subject to the retention rules the academy must follow by law.":
@@ -322,7 +313,6 @@ export const STRINGS: Record<string, string> = {
   "Access to athlete records is written to an audit log. Families can read the part about their own child.":
     "يُكتب الوصول إلى سجلات الرياضيين في سجل تدقيق. ويمكن للعائلات قراءة الجزء الخاص بطفلها.",
   "Backups and recovery": "النسخ الاحتياطي والاستعادة",
-  "Data is backed up automatically in the UAE.": "تُنسخ البيانات احتياطياً تلقائياً في الإمارات.",
   "Tenant isolation": "عزل المستأجرين",
   "Each academy's data is isolated in the application and again in the database by row-level security, so a missed filter returns nothing.":
     "بيانات كل أكاديمية معزولة في التطبيق ثم مرة أخرى في قاعدة البيانات عبر أمان مستوى الصفوف، فأي فلتر منسيّ لا يُرجع شيئاً.",
@@ -330,9 +320,6 @@ export const STRINGS: Record<string, string> = {
   "Accounts support two-factor sign-in and passkeys, and academies can require two-factor for every admin.":
     "تدعم الحسابات التحقق بخطوتين ومفاتيح المرور، ويمكن للأكاديميات فرض التحقق بخطوتين على كل مسؤول.",
   "Data residency": "إقامة البيانات",
-  // 2026-11-14: stored in the UAE (AWS me-central-1); AI processed outside the UAE as on /ai. DRAFT for a native read.
-  "Academy records, files and backups are stored in the United Arab Emirates, in the UAE region of Amazon Web Services (AWS). If an academy turns AI on, AI requests are processed outside the UAE: by Anthropic's Claude API in the United States, or by Amazon Bedrock in the EU (Sweden) if Academorix switches to it. We tell every academy before its data moves to another region. Enterprise customers can discuss other data locations with us.":
-    "تُخزَّن سجلات الأكاديمية وملفاتها ونسخها الاحتياطية في الإمارات العربية المتحدة، في منطقة الإمارات لدى Amazon Web Services (AWS). وإذا فعّلت الأكاديمية الذكاء الاصطناعي، تُعالَج طلباته خارج الإمارات: لدى واجهة Claude البرمجية من Anthropic في الولايات المتحدة، أو لدى Amazon Bedrock في الاتحاد الأوروبي (السويد) إذا انتقل Academorix إليه. ونُبلغ كل أكاديمية قبل نقل بياناتها إلى منطقة أخرى. ويمكن لعملاء Enterprise مناقشة مواقع أخرى للبيانات معنا.",
   "Athlete and family records": "سجلات الرياضيين والعائلات",
   "Files and media": "الملفات والوسائط",
   Backups: "النسخ الاحتياطية",

@@ -60,7 +60,7 @@ const TRUST: PageDoc = {
         {
           icon: "database",
           title: "Backups and recovery",
-          body: "Data is backed up automatically in the UAE.",
+          body: "Data is backed up automatically in the same hosting region.",
         },
         {
           icon: "persons",
@@ -80,9 +80,9 @@ const TRUST: PageDoc = {
       anchor: "residency",
       tone: "muted",
       eyebrow: "Data residency",
-      title: "Your data is stored in the UAE",
-      titleMark: "in the UAE",
-      lede: "Academy records, files and backups are stored in the United Arab Emirates, in the UAE region of Amazon Web Services (AWS). If an academy turns AI on, AI requests are processed outside the UAE: by Anthropic's Claude API in the United States, or by Amazon Bedrock in the EU (Sweden) if Academorix switches to it. We tell every academy before its data moves to another region. Enterprise customers can discuss other data locations with us.",
+      title: "Your data is hosted in Doha, Qatar",
+      titleMark: "Doha, Qatar",
+      lede: "Academy records, files and backups are hosted on Google Cloud in Doha, Qatar (region me-central1). We intend to move them to Amazon Web Services in the UAE (region me-central-1), with at least 14 days' written notice. If an academy turns AI on, AI requests are processed outside the hosting region: by Anthropic's Claude API in the United States, or by Amazon Bedrock in the EU (Sweden) if Academorix switches to it. Enterprise customers can discuss other data locations with us.",
       stores: ["Athlete and family records", "Files and media", "Backups", "Audit log"],
       points: [
         {
@@ -111,7 +111,13 @@ const TRUST: PageDoc = {
         {
           purpose: "Application hosting, databases, file storage and backups",
           data: "All academy data",
-          region: "UAE (me-central-1)",
+          region: "Doha, Qatar (me-central1)",
+          vendor: "Google Cloud",
+        },
+        {
+          purpose: "Planned hosting, after at least 14 days' written notice",
+          data: "No academy data until the move",
+          region: "UAE (me-central-1), planned",
           vendor: "Amazon Web Services (AWS)",
         },
         {
@@ -167,12 +173,6 @@ const TRUST: PageDoc = {
           data: "The facts a request needs, with contact details removed",
           region: "EU (Sweden)",
           vendor: "Amazon Web Services (Amazon Bedrock)",
-        },
-        {
-          purpose: "Document reading (when an academy imports scanned documents)",
-          data: "The uploaded document",
-          region: "EU (Ireland)",
-          vendor: "Amazon Web Services (Amazon Textract)",
         },
         {
           purpose: "Status page",

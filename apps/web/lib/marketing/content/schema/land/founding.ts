@@ -117,8 +117,8 @@ export interface FoundingBenefitsSection extends SectionBase {
     icon?: IconKey;
     title: string;
     body: string;
-    /** Show the UAE flag before the title (data residency). */
-    uae?: boolean;
+    /** Show the hosting country's flag (Qatar) before the title (data residency). */
+    hostingFlag?: boolean;
   }[];
   shot?: ProductShot;
 }

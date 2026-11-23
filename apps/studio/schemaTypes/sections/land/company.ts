@@ -18,7 +18,7 @@ import {
 import { COMPANY_ICON_KEYS } from "../../../../web/lib/marketing/content/schema/land/company";
 import { ICONS, SHIP_STATUSES } from "../../lists";
 
-const FLAGS = ["AE", "SA"];
+const FLAGS = ["AE", "SA", "QA"];
 
 /** The shared icons plus the few the company boards draw that the shared set lacks. */
 const companyIcon = () => str("icon", { list: [...ICONS, ...COMPANY_ICON_KEYS] });

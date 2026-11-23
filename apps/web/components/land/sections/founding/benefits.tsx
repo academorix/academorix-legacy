@@ -2,7 +2,7 @@
  * `foundingBenefits` — what founding academies get: plain cards (an icon on its tile, a title, a
  * sentence) beside a shot of the plan step showing the founding price before anything is paid.
  */
-import { AE } from "country-flag-icons/react/3x2";
+import { QA } from "country-flag-icons/react/3x2";
 
 import type { FoundingBenefitsSection } from "@/lib/marketing/content";
 
@@ -21,10 +21,10 @@ export async function FoundingBenefits({ section, site }: SectionProps<FoundingB
             <li key={f.title} className="ld-feat plain">
               <Picto icon={f.icon} size="sm" />
               <h3 className="ld-h3 flex items-center gap-2">
-                {f.uae ? (
+                {f.hostingFlag ? (
                   <span className="block h-3.5 w-[21px] shrink-0 overflow-hidden rounded-[2px] shadow-[inset_0_0_0_1px_var(--border)]">
-                    <AE
-                      aria-label={site.settings.land.uaeFlag}
+                    <QA
+                      aria-label={site.settings.land.hostingFlag}
                       className="block size-full"
                       role="img"
                     />

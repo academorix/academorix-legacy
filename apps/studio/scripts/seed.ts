@@ -8,7 +8,8 @@
  * - `seed/landing-en-replace.ndjson` — the English documents changed since the first import
  *   (`REPLACE_EN`; import with `--replace`);
  * - one file per entry of `CHANGE_SETS` (`seed/change-*.ndjson`, `seed/cutover-*.ndjson`) — a change set: named
- *   English documents with their Arabic twins and metadata, to import one change alone;
+ *   English documents with their twin in every language (Arabic, Russian and the twelve) and their
+ *   complete translation metadata, to import one change alone;
  * - `seed/landing-ar-full.ndjson` — the Arabic draft of **every** English document (built from the
  *   dictionaries in `content/ar/*`; `<type>-<slug>-ar`, `navigation-ar`, `siteSettings-ar`) plus a
  *   `translation.metadata` document per page-builder document linking EN ↔ AR, in the
@@ -167,9 +168,11 @@ const REPLACE_EN = new Set([
 ]);
 
 /**
- * Small change sets, each written to its own file: the English documents named here, their
- * Arabic twins (`arabicIdOf`) and their `translation.metadata`. Import one with `--replace` to ship
- * that change alone; `landing-en-replace.ndjson` and `landing-ar-full.ndjson` carry far more
+ * Small change sets, each written to its own file: the English documents named here, their twin
+ * in every language the seed builds (`twinIdOf`: Arabic, Russian and the twelve, exactly as in the
+ * full-locale files) and their COMPLETE `translation.metadata` (EN plus every language, the same
+ * document as in `landing-translation-metadata.ndjson`, so a `--replace` import never drops a
+ * language link). Import one with `--replace` to ship that change alone; `landing-en-replace.ndjson` and `landing-ar-full.ndjson` carry far more
  * (safety, trust, legal, AI, pricing, site settings) and must not be imported for a small change.
  */
 const CHANGE_SETS: Readonly<Record<string, readonly string[]>> = {
@@ -221,7 +224,11 @@ const CHANGE_SETS: Readonly<Record<string, readonly string[]>> = {
 };
 
 /** The Arabic twin's id: `siteSettings-en` → `siteSettings-ar`, `page-home` → `page-home-ar`. */
-const arabicIdOf = (id: string) => (id.endsWith("-en") ? `${id.slice(0, -3)}-ar` : `${id}-ar`);
+const arabicIdOf = (id: string) => twinIdOf(id, "ar");
+/** A language's twin id: `siteSettings-en` → `siteSettings-ru`, `page-home` → `page-home-ru`. */
+function twinIdOf(id: string, language: string): string {
+  return id.endsWith("-en") ? `${id.slice(0, -3)}-${language}` : `${id}-${language}`;
+}
 /**
  * Documents that were imported before and no longer exist in the snapshot. A human deletes
  * them after the imports (the seed prints the command); an import never deletes anything.
@@ -809,13 +816,46 @@ if (failures.length) {
 
 const ndjson = (docs: Json[]) => `${docs.map((d) => JSON.stringify(d)).join("\n")}\n`;
 
-/** The documents of one change set: English, Arabic twins, translation metadata. */
+/**
+ * The documents of one change set: English, the twin in every language (in the order of the
+ * full-locale files: Arabic, Russian, then the twelve), and the complete translation metadata.
+ */
 function changeSet(ids: readonly string[]): Json[] {
+  const twinsOf = (lang: string) =>
+    (twins.get(lang) ?? [])
+      .filter((b) => ids.some((id) => b.doc._id === twinIdOf(id, lang)))
+      .map((b) => b.doc);
   return [
     ...english.filter((b) => ids.includes(b.doc._id)).map((b) => b.doc),
-    ...arabic.filter((b) => ids.some((id) => b.doc._id === arabicIdOf(id))).map((b) => b.doc),
-    ...metadata.filter((m) => ids.some((id) => idOf(m) === `translation-metadata-${id}`)),
+    ...SPECS.flatMap((s) => twinsOf(s.id)),
+    ...combinedMetadata.filter((m) => ids.some((id) => idOf(m) === `translation-metadata-${id}`)),
   ];
+}
+
+// Every change set carries each document's twin in every language and the complete metadata (the
+// same document as the combined metadata file), so importing it never leaves a language behind.
+const csErrors: string[] = [];
+for (const [file, ids] of Object.entries(CHANGE_SETS)) {
+  const docs = changeSet(ids) as { _id: string; _type: string }[];
+  const have = new Set(docs.map((d) => d._id));
+  for (const id of ids)
+    for (const s of SPECS)
+      if (!have.has(twinIdOf(id, s.id)))
+        csErrors.push(`${file}: no ${s.id} twin ${twinIdOf(id, s.id)}`);
+  for (const m of combinedMetadata) {
+    const id = idOf(m).replace(/^translation-metadata-/, "");
+    if (!ids.includes(id)) continue;
+    const got = docs.find((d) => d._id === idOf(m));
+    if (JSON.stringify(got) !== JSON.stringify(m))
+      csErrors.push(`${file}: ${idOf(m)} differs from landing-translation-metadata.ndjson`);
+  }
+  if (docs.some((d) => d._type === "translation.metadata" && !combinedMetadata.includes(d as Json)))
+    csErrors.push(`${file}: a metadata document that is not the combined one`);
+}
+if (csErrors.length) {
+  console.error(`Seed failed — ${csErrors.length} problem(s):`);
+  for (const e of csErrors) console.error(`  - ${e}`);
+  process.exit(1);
 }
 const count = (type: string) => arabic.filter((b) => b.doc._type === type).length;
 const summary = `${arabic.length} Arabic documents (${["page", "sport", "solution", "resource", "legal", "navigation", "siteSettings"].map((t) => `${count(t)} ${t}`).join(", ")}) + ${metadata.length} translation.metadata`;
@@ -867,7 +907,9 @@ if (CHECK_ONLY) {
   for (const [file, ids] of Object.entries(CHANGE_SETS)) {
     const docs = changeSet(ids);
     writeFileSync(resolve(SEED_DIR, file), ndjson(docs));
-    console.log(`Wrote change set ${file}: ${docs.length} documents (${ids.join(", ")} + Arabic)`);
+    console.log(
+      `Wrote change set ${file}: ${docs.length} documents (${ids.join(", ")} + ${SPECS.length} languages + metadata)`,
+    );
   }
   rmSync(OLD_AR, { force: true });
   console.log(`Wrote ${english.length} documents to ${OUT} (${kb(OUT)})`);

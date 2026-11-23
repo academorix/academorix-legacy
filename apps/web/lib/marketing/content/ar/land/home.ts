@@ -266,12 +266,8 @@ export const STRINGS: Record<string, string> = {
   "Only for a child whose guardian said yes, never for athletes under 18":
     "فقط لطفل وافق ولي أمره، ولا يُتاح أبداً للرياضيين دون 18 سنة",
   "Where your data lives": "أين تُحفظ بياناتك",
-  "Your academy's data stays in the UAE. AI processing in the US and EU, not used to train models.":
-    "تبقى بيانات أكاديميتك في الإمارات. معالجة الذكاء الاصطناعي في الولايات المتحدة وأوروبا، ولا تُستخدم لتدريب النماذج.",
   "AI processing only": "معالجة الذكاء الاصطناعي فقط",
   "Visit the Trust centre map": "زُر خريطة مركز الثقة",
-  "Map: your academy's data is stored in the UAE; AI requests go to the United States and the EU and are not stored there":
-    "الخريطة: بيانات أكاديميتك مخزّنة في الإمارات؛ وطلبات الذكاء الاصطناعي تذهب إلى الولايات المتحدة وأوروبا ولا تُخزَّن هناك",
   "Spreadsheets and WhatsApp": "جداول البيانات وواتساب",
   "Based on typical setups. Individual products vary; ask us to compare against yours in a demo.":
     "بناءً على الإعدادات الشائعة. تختلف المنتجات من واحد لآخر؛ اطلب منا المقارنة بما تستخدمه في عرض توضيحي.",

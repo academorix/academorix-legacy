@@ -64,8 +64,6 @@ export const STRINGS: Record<string, string> = {
     "Academorix AI остаётся выключенным, пока владелец или администратор его не включит, и они могут задать месячный лимит. Лимиты на человека и на академию делают расход предсказуемым.",
   "Monthly AI credits by plan, and an optional lower cap":
     "Ежемесячные ИИ-кредиты по тарифу и необязательный сниженный лимит",
-  "Stored in the UAE. Requests are processed outside the UAE by a listed sub-processor, in the United States or the European Union":
-    "Хранится в ОАЭ. Запросы обрабатываются за пределами ОАЭ указанным субпроцессором — в США или Европейском союзе",
   "Each output is an editable draft, labelled as AI-generated, that a person checks. Here they are by the people who use them.":
     "Каждый результат — редактируемый черновик с пометкой «создано ИИ», который проверяет человек. Здесь они разложены по тем, кто ими пользуется.",
   "One answer: three athletes owe AED 1,125.00, a table of Lina, Maya and Layla with their fees and days late, a reminder draft that has not been sent, and the five sources it used":
@@ -128,8 +126,8 @@ export const STRINGS: Record<string, string> = {
   "It never selects, rates or ranks a child on its own. It suggests, and a person decides.":
     "Он сам никогда не отбирает, не оценивает и не ранжирует ребёнка. Он предлагает, а решает человек.",
   "Where each part runs": "Где что выполняется",
-  "Your records, the answers and the drafts are stored here":
-    "Здесь хранятся ваши записи, ответы и черновики",
+  "Your records, the answers and the drafts are hosted here":
+    "Ваши записи, ответы и черновики размещены здесь",
   Stored: "Хранение",
   "Requests processed by Anthropic's Claude API, not used to train models":
     "Запросы обрабатывает API Claude от Anthropic; они не используются для обучения моделей",

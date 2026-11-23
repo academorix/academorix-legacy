@@ -576,10 +576,10 @@ export interface LandCopy {
   /** Plural names of the people a part of the platform is for ("Owners", "Front desk"). */
   roles: Record<RoleKey, string>;
   theme: { label: string; light: string; dark: string; system: string };
-  /** Footer and menus: the line beside the UAE flag. */
+  /** Footer and menus: the line beside the hosting country's flag (Qatar). */
   dataResidency: string;
   /** Accessible name of the flag beside `dataResidency`. */
-  uaeFlag: string;
+  hostingFlag: string;
   /** Phone menu: the bar's account link group and the close action's context. */
   menu: {
     /** Accessible name of a menu group's panel: `{menu}` is the menu's title. */

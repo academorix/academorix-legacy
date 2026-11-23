@@ -587,8 +587,6 @@ export const STRINGS: Record<string, string> = {
   "Amazon Web Services, me-central-1": "Amazon Web Services, me-central-1",
   "Processed only, not kept: the question is answered and the records stay in the hosting region.":
     "Только обработка, без хранения: на вопрос дан ответ, а записи остаются в регионе размещения.",
-  "Processed only, not kept: the answer comes back and the records stay in the UAE.":
-    "Только обработка, без хранения: ответ возвращается, а записи остаются в ОАЭ.",
   "Anthropic, through its API, United States": "Anthropic, через её API, США",
   "Amazon Bedrock, Stockholm": "Amazon Bedrock, Стокгольм",
   "Processed only for this one job: delivering the message. Records stay in the hosting region.":
@@ -677,6 +675,16 @@ export const STRINGS: Record<string, string> = {
     "Мы письменно уведомляем академию не менее чем за 14 дней до переноса её данных в другой регион.",
   "Amazon Web Services, me-central-1: our planned home for academy data, when that environment is ready.":
     "Amazon Web Services, me-central-1: запланированное место для данных академий, когда эта среда будет готова.",
+  // ACA-2108: hosting on Google Cloud in Doha, Qatar; sub-processors as DPA v1.0 Annex C
+  "Data is backed up automatically in the same hosting region.":
+    "Резервные копии создаются автоматически в том же регионе размещения.",
+  "Academy records, files and backups are hosted on Google Cloud in Doha, Qatar (region me-central1). We intend to move them to Amazon Web Services in the UAE (region me-central-1), with at least 14 days' written notice. If an academy turns AI on, AI requests are processed outside the hosting region: by Anthropic's Claude API in the United States, or by Amazon Bedrock in the EU (Sweden) if Academorix switches to it. Enterprise customers can discuss other data locations with us.":
+    "Записи, файлы и резервные копии академии размещены в Google Cloud в Дохе (Катар), регион me-central1. Мы планируем перенести их в Amazon Web Services в ОАЭ (регион me-central-1) с письменным уведомлением не менее чем за 14 дней. Если академия включает ИИ, запросы к ИИ обрабатываются за пределами региона размещения: в Claude API компании Anthropic в США или в Amazon Bedrock в ЕС (Швеция), если Academorix перейдёт на него. Клиенты Enterprise могут обсудить с нами другие места хранения данных.",
+  "Doha, Qatar (me-central1)": "Доха, Катар (me-central1)",
+  "Planned hosting, after at least 14 days' written notice":
+    "Запланированное размещение, после письменного уведомления не менее чем за 14 дней",
+  "UAE (me-central-1), planned": "ОАЭ (me-central-1), запланировано",
+  "Doha, Qatar (Google Cloud)": "Доха, Катар (Google Cloud)",
 };
 
 /** English title → the translated word painted on the lime slab (a substring of the translated title). */

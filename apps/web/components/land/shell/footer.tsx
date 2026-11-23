@@ -1,4 +1,4 @@
-import { AE } from "country-flag-icons/react/3x2";
+import { QA } from "country-flag-icons/react/3x2";
 import { ChevronDown } from "@gravity-ui/icons";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -42,7 +42,7 @@ function Copyright({ text }: { text: string }) {
  * fourteen links stay one column (LandFooterMega). */
 const LONG = 16;
 
-/** "Personal data stored in the UAE", with the flag (a country, so a flag is right here). */
+/** "Personal data hosted in Doha, Qatar", with the flag (a country, so a flag is right here). */
 export function DataResidencyLine({
   settings,
   locale,
@@ -54,7 +54,7 @@ export function DataResidencyLine({
     // states: styled by `.lk-foot-res` in land.css (hover, pressed, focus)
     <Link className="lk-foot-res" href={localePath("/trust/data-residency", locale)}>
       <span className="lk-flag">
-        <AE aria-label={settings.land.uaeFlag} className="block size-full" role="img" />
+        <QA aria-label={settings.land.hostingFlag} className="block size-full" role="img" />
       </span>
       {settings.land.dataResidency}
     </Link>

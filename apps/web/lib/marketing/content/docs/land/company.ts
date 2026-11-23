@@ -218,7 +218,7 @@ const ABOUT: PageDoc = {
         details: [
           { label: "Places", value: "United Arab Emirates, Saudi Arabia, across the Gulf" },
           { label: "Languages", value: "English, Arabic, Russian" },
-          { label: "Data", value: "Hosted in Doha, Qatar", flag: "AE" },
+          { label: "Data", value: "Hosted in Doha, Qatar", flag: "QA" },
         ],
       },
       contact: {
@@ -773,7 +773,7 @@ const PRESS: PageDoc = {
         },
         { label: "Languages", value: "English, Arabic and Russian" },
         { label: "Apps", value: "Web console, Mac and Windows, iPhone and Android" },
-        { label: "Where data is kept", value: "United Arab Emirates", flag: "AE" },
+        { label: "Where data is hosted", value: "Doha, Qatar", flag: "QA" },
       ],
       boilerplate: {
         heading: "About Academorix, {count} words",

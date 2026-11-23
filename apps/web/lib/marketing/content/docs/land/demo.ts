@@ -68,7 +68,7 @@ const DEMO: PageDoc = {
         privacy:
           "We use these details only to arrange your demo, and store them on Google Cloud in Doha, Qatar. Read the {link}.",
         privacyLink: { label: "privacy notice", href: "/legal/privacy" },
-        flag: "Flag of the United Arab Emirates",
+        flag: "Flag of Qatar",
         done: {
           chip: "Request received",
           reference: "Reference",

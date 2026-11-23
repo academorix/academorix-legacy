@@ -829,9 +829,9 @@ export const DOCS: AnyDoc[] = [
         whereLabel: "Where each part runs",
         regions: [
           {
-            flag: "ae",
-            name: "United Arab Emirates",
-            body: "Your records, the answers and the drafts are stored here",
+            flag: "qa",
+            name: "Doha, Qatar (Google Cloud)",
+            body: "Your records, the answers and the drafts are hosted here",
             kind: "stored",
             chip: "Stored",
           },

@@ -65,8 +65,6 @@ export const STRINGS: Record<string, string> = {
     "يبقى Academorix AI متوقفاً حتى يفعّله مالك أو مدير، ويمكنهما تحديد رصيد شهري. وتُبقي الحدود لكل شخص ولكل أكاديمية الاستخدام تحت السيطرة.",
   "Monthly AI credits by plan, and an optional lower cap":
     "نقاط ذكاء اصطناعي شهرية حسب الخطة، وسقف أقل اختياري",
-  "Stored in the UAE. Requests are processed outside the UAE by a listed sub-processor, in the United States or the European Union":
-    "تُخزَّن في الإمارات. وتُعالَج الطلبات خارجها لدى معالِج فرعي مدرج، في الولايات المتحدة أو الاتحاد الأوروبي",
   "Each output is an editable draft, labelled as AI-generated, that a person checks. Here they are by the people who use them.":
     "كل مخرَج مسودة قابلة للتعديل، موسومة بأنها من إنتاج الذكاء الاصطناعي، ويراجعها شخص. وهذه المخرجات موزّعة حسب من يستخدمها.",
   "One answer: three athletes owe AED 1,125.00, a table of Lina, Maya and Layla with their fees and days late, a reminder draft that has not been sent, and the five sources it used":
@@ -125,7 +123,8 @@ export const STRINGS: Record<string, string> = {
   "It never selects, rates or ranks a child on its own. It suggests, and a person decides.":
     "لا يختار طفلاً ولا يقيّمه ولا يرتّبه من تلقاء نفسه. هو يقترح، والقرار لشخص.",
   "Where each part runs": "أين يعمل كل جزء",
-  "Your records, the answers and the drafts are stored here": "سجلاتك والإجابات والمسودات تُخزَّن هنا",
+  "Your records, the answers and the drafts are hosted here":
+    "سجلاتك والإجابات والمسوّدات مستضافة هنا",
   Stored: "تخزين",
   "Requests processed by Anthropic's Claude API, not used to train models":
     "الطلبات تعالجها واجهة Claude البرمجية من Anthropic، ولا تُستخدم لتدريب النماذج",

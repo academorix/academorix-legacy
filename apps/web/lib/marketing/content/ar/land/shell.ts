@@ -45,7 +45,6 @@ export const STRINGS: Record<string, string> = {
   "Meet the Assistant": "تعرّف على المساعد",
   "What shipped lately, in plain words.": "ما أُطلق مؤخراً، بكلمات واضحة.",
   "See what's new": "شاهد الجديد",
-  "Your academy's data stays in the UAE.": "بيانات أكاديميتك تبقى في الإمارات.",
   "Visit the Trust centre": "زُر مركز الثقة",
   // Solutions and sports menus
   "Check-in, visitors and pickup at the busiest hour":
@@ -84,7 +83,7 @@ export const STRINGS: Record<string, string> = {
   Dark: "داكن",
   System: "النظام",
   "Personal data hosted in Doha, Qatar": "البيانات الشخصية مستضافة في الدوحة، قطر",
-  "Flag of the United Arab Emirates": "علم الإمارات العربية المتحدة",
+  "Flag of Qatar": "علم قطر",
   "{menu} menu": "قائمة {menu}",
   "{seconds} s": "{seconds} ث",
   "Next step": "الخطوة التالية",

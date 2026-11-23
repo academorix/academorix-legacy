@@ -513,7 +513,7 @@ export const SITE_SETTINGS: SiteSettingsDoc = {
     },
     theme: { label: "Theme", light: "Light", dark: "Dark", system: "System" },
     dataResidency: "Personal data hosted in Doha, Qatar",
-    uaeFlag: "Flag of the United Arab Emirates",
+    hostingFlag: "Flag of Qatar",
     menu: { panel: "{menu} menu", clipLength: "{seconds} s" },
     sticky: { label: "Next step" },
     pbar: {

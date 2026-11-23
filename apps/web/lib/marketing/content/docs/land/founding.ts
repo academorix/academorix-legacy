@@ -155,7 +155,7 @@ const FOUNDING: PageDoc = {
           icon: "shield",
           title: "Your data in Doha, Qatar",
           body: "Your academy's records, files and backups are hosted on Google Cloud in Doha, Qatar, like every academy's, with at least 14 days' written notice before any move.",
-          uae: true,
+          hostingFlag: true,
         },
       ],
       shot: {

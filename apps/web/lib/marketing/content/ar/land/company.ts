@@ -246,7 +246,7 @@ export const STRINGS: Record<string, string> = {
     "10 رياضات، من كرة القدم والسباحة إلى الكاراتيه والبادل",
   "Web console, Mac and Windows, iPhone and Android":
     "لوحة تحكم على الويب، وMac وWindows، وiPhone وAndroid",
-  "Where data is kept": "أين تُحفظ البيانات",
+  "Where data is hosted": "أين تُستضاف البيانات",
   "About Academorix, {count} words": "عن Academorix، {count} كلمة",
   "Academorix is the operating system for sports academies. Owners, coaches, front desks and families share one place for schedules, attendance, player progress, guardian safety and payments, in English, Arabic and Russian. Built in the United Arab Emirates, it hosts every academy's personal data on Google Cloud in Doha, Qatar, with AI processing in the EU or US as the one exception, and works for any sport, from football and swimming to karate and padel.":
     "Academorix هو نظام التشغيل للأكاديميات الرياضية. يجتمع المالكون والمدرّبون والاستقبال والعائلات في مكان واحد للجداول والحضور وتقدّم اللاعبين وسلامة الأطفال مع أولياء الأمور والمدفوعات، بالإنجليزية والعربية والروسية. بُني في الإمارات العربية المتحدة، ويستضيف البيانات الشخصية لكل أكاديمية على Google Cloud في الدوحة، قطر، والاستثناء الوحيد معالجة الذكاء الاصطناعي في الاتحاد الأوروبي أو الولايات المتحدة، ويناسب أي رياضة، من كرة القدم والسباحة إلى الكاراتيه والبادل.",

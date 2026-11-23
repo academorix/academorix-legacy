@@ -113,7 +113,7 @@ export interface DemoBookingCopy {
   /** "We use these details only to arrange your demo, and store them on Google Cloud in Doha, Qatar. Read the {link}." */
   privacy: string;
   privacyLink: LinkRef;
-  /** Accessible name of the UAE flag beside the privacy line. */
+  /** Accessible name of the hosting country's flag (Qatar) beside the privacy line. */
   flag: string;
   done: DemoDoneCopy;
   /** Shown in place of the form when the request did not go through. */

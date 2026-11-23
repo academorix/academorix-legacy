@@ -567,8 +567,6 @@ export const STRINGS: Record<string, string> = {
   "Amazon Web Services, me-central-1": "Amazon Web Services، me-central-1",
   "Processed only, not kept: the question is answered and the records stay in the hosting region.":
     "تُعالَج فقط ولا يُحتفظ بها: يُجاب عن السؤال وتبقى السجلات في منطقة الاستضافة.",
-  "Processed only, not kept: the answer comes back and the records stay in the UAE.":
-    "تُعالَج فقط ولا يُحتفظ بها: تعود الإجابة وتبقى السجلات في الإمارات.",
   "Anthropic, through its API, United States": "Anthropic، عبر واجهتها البرمجية، الولايات المتحدة",
   "Amazon Bedrock, Stockholm": "Amazon Bedrock، ستوكهولم",
   "Processed only for this one job: delivering the message. Records stay in the hosting region.":
@@ -654,6 +652,16 @@ export const STRINGS: Record<string, string> = {
     "نُقدّم للأكاديمية إشعاراً كتابياً قبل 14 يوماً على الأقل من نقل بياناتها إلى منطقة أخرى.",
   "Amazon Web Services, me-central-1: our planned home for academy data, when that environment is ready.":
     "Amazon Web Services، me-central-1: الاستضافة المخطّط لها لبيانات الأكاديميات، عندما تصبح تلك البيئة جاهزة.",
+  // ACA-2108: hosting on Google Cloud in Doha, Qatar; sub-processors as DPA v1.0 Annex C
+  "Data is backed up automatically in the same hosting region.":
+    "تُنسخ البيانات احتياطياً تلقائياً في منطقة الاستضافة نفسها.",
+  "Academy records, files and backups are hosted on Google Cloud in Doha, Qatar (region me-central1). We intend to move them to Amazon Web Services in the UAE (region me-central-1), with at least 14 days' written notice. If an academy turns AI on, AI requests are processed outside the hosting region: by Anthropic's Claude API in the United States, or by Amazon Bedrock in the EU (Sweden) if Academorix switches to it. Enterprise customers can discuss other data locations with us.":
+    "تُستضاف سجلات الأكاديمية وملفاتها ونسخها الاحتياطية على Google Cloud في الدوحة، قطر (المنطقة me-central1). ونعتزم نقلها إلى Amazon Web Services في الإمارات (المنطقة me-central-1)، مع إشعار كتابي قبل 14 يوماً على الأقل. وإذا فعّلت الأكاديمية الذكاء الاصطناعي، تُعالَج طلباته خارج منطقة الاستضافة: لدى واجهة Claude البرمجية من Anthropic في الولايات المتحدة، أو لدى Amazon Bedrock في الاتحاد الأوروبي (السويد) إذا انتقلت إليه Academorix. ويمكن لعملاء Enterprise مناقشة مواقع أخرى للبيانات معنا.",
+  "Doha, Qatar (me-central1)": "الدوحة، قطر (me-central1)",
+  "Planned hosting, after at least 14 days' written notice":
+    "استضافة مخطّط لها، بعد إشعار كتابي قبل 14 يوماً على الأقل",
+  "UAE (me-central-1), planned": "الإمارات (me-central-1)، مخطّط لها",
+  "Doha, Qatar (Google Cloud)": "الدوحة، قطر (Google Cloud)",
 };
 
 /** English title → the translated word painted on the lime slab (a substring of the translated title). */

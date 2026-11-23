@@ -872,7 +872,10 @@ export const siteSettings = defineType({
           required: true,
           description: "The line beside the UAE flag in the footer and the menus.",
         }),
-        str("uaeFlag", { required: true, description: "Accessible name of the flag." }),
+        str("hostingFlag", {
+          required: true,
+          description: "Accessible name of the hosting country's flag (Qatar).",
+        }),
         group(
           "menu",
           "Menus",

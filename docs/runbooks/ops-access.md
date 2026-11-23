@@ -30,7 +30,8 @@ the page; the API keeps its own operator checks (roster, second factor).
 
 - No secret value goes into this repository, a ticket, a chat or a screenshot. The Zoho client secret is
   typed into Cloudflare only.
-- This page names no person. The addresses on the break-glass list live in the Access policy itself.
+- This page holds no email address. The addresses of the `Ops staff` group and of the break-glass
+  list are typed into Cloudflare only, by you.
 - Do the steps in order. Step 5 (verify) must pass before you tell anyone the Ops console is open.
 
 Time: about 60 minutes · Dashboards: Zoho Accounts, Cloudflare Zero Trust, Infisical · Profile: none
@@ -79,19 +80,29 @@ Zoho is the staff login (OpenID Connect). You create the client in Zoho; Cloudfl
 
 ## Step 3. Cloudflare Zero Trust: one Access application for the three hosts
 
-### 3.1 The two policies
+### 3.1 The `Ops staff` group and the two policies
 
-1. Zero Trust → **Access** → **Policies** → **Add a policy**.
-2. First policy:
+Only the named people get in, not every `@figentra.com` address.
+
+1. Zero Trust → **Access** → **Access groups** (newer dashboards: **Access controls** → **Rule groups**) →
+   **Add a group**:
+   - **Group name**: `Ops staff`
+   - **Include** → **Selector** *Emails* → one value per person, exactly these two: the owner's address and
+     Qossai's address (their Zoho `@figentra.com` addresses). Nobody else, no *Emails ending in* rule.
+   - **Save**. Adding or removing a person later is done here only (6.2, 6.4).
+2. Zero Trust → **Access** → **Policies** → **Add a policy**.
+3. First policy:
    - **Policy name**: `Ops staff (Zoho)`
    - **Action**: **Allow**
    - **Session duration**: **Same as application session timeout**
-   - **Add include** → **Selector** *Emails ending in* → **Value** `@figentra.com`.
-     Your choice: if Ops staff also sign in with `@academorix.com` addresses in Zoho, add a second value
-     `@academorix.com` in the same rule. If not, leave it out (fewer ways in is safer).
+   - **Add include** → **Selector** *Access groups* (or *Rule groups*) → **Value** `Ops staff`. Add no other
+     include.
    - **Add require** → **Selector** *Login Methods* → **Value** `Zoho`.
    - **Save**.
-3. Second policy, the break-glass one:
+
+   Passing Access only opens the Ops console's own sign-in page: its own login and second factor, and the
+   operator roster, still apply behind Access.
+4. Second policy, the break-glass one:
    - **Policy name**: `Ops break-glass (OTP, emergencies only)`
    - **Action**: **Allow**
    - **Session duration**: `1 hour`
@@ -161,13 +172,14 @@ Use a private (incognito) browser window for each check, and close it between ch
 1. Open each of `https://ops.academorix.com`, `https://staging.ops.academorix.com` and
    `https://ops.academorix.online`. Each must show the Cloudflare Access login with two choices, **Zoho** and
    **One-time PIN**, never the Ops console itself.
-2. On one host choose **Zoho** and sign in with a `@figentra.com` Zoho account. The Ops console's own sign-in
-   page opens. (The Ops console then asks for its own login and second factor, as before.)
+2. On one host choose **Zoho** and sign in with the Zoho account of a person in the `Ops staff` group. The Ops
+   console's own sign-in page opens. (The Ops console then asks for its own login and second factor, as
+   before.)
 3. In a new private window choose **One-time PIN** and enter an address that is **not** on the break-glass
    list. Access must refuse it: either no code arrives, or the code ends on **That account does not have
    access**.
-4. In a new private window choose **Zoho** and sign in with a Zoho account outside `@figentra.com` (or, if
-   you have none, skip this and rely on check 3). Access must refuse it.
+4. In a new private window choose **Zoho** and sign in with a `@figentra.com` Zoho account that is **not** in
+   the `Ops staff` group (or, if you have none, skip this and rely on check 3). Access must refuse it.
 5. In a new private window choose **One-time PIN** with a break-glass address. The code arrives and the Ops
    sign-in page opens. Sign out afterwards (step 6.3).
 6. From a terminal, the same without a browser (no login, so each must be sent to Access):
@@ -176,14 +188,19 @@ Use a private (incognito) browser window for each check, and close it between ch
    for h in ops.academorix.com staging.ops.academorix.com ops.academorix.online; do
      curl -sS -o /dev/null -w "%{http_code} %{redirect_url} $h\n" "https://$h/"
    done
-   curl -sS -o /dev/null -w '%{http_code} workers.dev\n' https://academorix-operator.academorix.workers.dev/
+   # The Ops Worker of every environment (apps/operator/wrangler.jsonc names) on workers.dev.
+   for w in academorix-operator academorix-operator-staging academorix-operator-staging-aws \
+     academorix-operator-dev; do
+     curl -sS -o /dev/null -w "%{http_code} $w.academorix.workers.dev\n" "https://$w.academorix.workers.dev/"
+   done
    ```
 
 **What you should see**
 
 - Three `302` lines whose redirect goes to `https://<team>.cloudflareaccess.com/cdn-cgi/access/login/...`.
-- The `workers.dev` line is not a `200` (Cloudflare answers an error for a Worker whose `workers.dev`
-  address is off, or the host does not resolve).
+- Four `workers.dev` lines (production, staging, staging-aws, dev), none of them a `200` (Cloudflare answers
+  an error for a Worker whose `workers.dev` address is off, or the host does not resolve and curl prints
+  `000`).
 - Checks 1 to 5 as described.
 
 **If it fails**
@@ -193,10 +210,10 @@ Use a private (incognito) browser window for each check, and close it between ch
 - `Zoho` gives an error after the Zoho login: the redirect URI in Zoho does not match
   `https://<team>.cloudflareaccess.com/cdn-cgi/access/callback` exactly, or the accounts domain is from
   another data centre than the client.
-- A `@figentra.com` login is refused: the first policy requires *Login Methods* `Zoho` and the person picked
-  One-time PIN, or the email in Zoho is not the `@figentra.com` one. **Test** the login method (step 2.3) to
-  see the email Zoho sends.
-- The `workers.dev` address answers `200`: the Ops Worker was deployed before ACA-2140 landed. The next deploy
+- A person in the `Ops staff` group is refused: the first policy requires *Login Methods* `Zoho` and the
+  person picked One-time PIN, or the email Zoho sends is not the one in the group. **Test** the login method
+  (step 2.3) to see the email Zoho sends.
+- A `workers.dev` address answers `200`: that Ops Worker was deployed before ACA-2140 landed. Its next deploy
   turns it off; until then tell the build lane.
 
 ## Step 6. Break-glass, offboarding and the quarterly review
@@ -215,8 +232,9 @@ Do all three, in this order, the same day:
    they cannot pass the `Zoho` login method. A session they already have lasts until it expires (at most
    8 hours).
 2. **Cloudflare Access**: Zero Trust → **My Team** → **Users** → the person → **Revoke session**. This ends
-   their Access session at once instead of at its expiry. If they are on the break-glass list, remove their
-   address from the `Ops break-glass` policy (step 3.1) → **Save**.
+   their Access session at once instead of at its expiry. Then **Access groups** → `Ops staff` → remove their
+   address → **Save**. If they are on the break-glass list, remove their address from the `Ops break-glass`
+   policy (step 3.1) → **Save**.
 3. **Ops roster**: in the Ops console → **Operators** → the person → **Remove** with a reason (this is
    `removeOperatorRoster` / `removeOperator` in `services/platform/support`, which takes them off the roster
    ends the support sessions they had open and takes away their operator rights). The removal stays in
@@ -229,9 +247,9 @@ Do all three, in this order, the same day:
 
 ### 6.4 Quarterly review (January, April, July, October)
 
-1. Zero Trust → **Access** → **Policies**: read both policies. The include rules are still `@figentra.com`
-   (and `@academorix.com` only if you chose it), the break-glass list is still one or two addresses, both
-   still needed.
+1. Zero Trust → **Access** → **Access groups** and **Policies**: the `Ops staff` group lists exactly the people
+   who still work on Ops (by email, no *Emails ending in* rule), the first policy includes only that group,
+   the break-glass list is still one or two addresses, both still needed.
 2. Zero Trust → **Logs** → **Access**: filter on the application `Academorix Ops` for the last 90 days. Every
    One-time PIN sign-in must match a break-glass Linear issue (6.1).
 3. Ops console → **Operators** (the roster, `listOperators`) and **Change history**: everyone listed still works

@@ -1,5 +1,10 @@
 import { confinedRole, tryFromPublicId, withTenant } from "@academorix/db";
-import { foundingOffer, isFoundingOfferKey } from "@academorix/domain";
+import {
+  TRIAL_DAYS,
+  foundingOffer,
+  isFoundingOfferKey,
+  offerLockedUntil,
+} from "@academorix/domain";
 import { api } from "encore.dev/api";
 import type { EntityManager } from "@mikro-orm/postgresql";
 
@@ -29,7 +34,10 @@ import { subscriptionRow } from "./subscription-row";
  *
  * Setting checks the key and the places (`foundingOffer.places`, ACA-2135) under the offer's lock
  * (`withOfferLock`, the same lock invites and redemptions take), then writes the plan record and a
- * grant row in that one transaction. Clearing removes both in the same way. Setting the key the
+ * grant row in that one transaction. A trialing (or lapsed, read-only) academy becomes a founding
+ * academy as sign-up makes one: the offer's plan, a trial to the end of its free months (never
+ * shortened), no card asked for. Clearing removes both; a trial then ends at most the standard
+ * trial length from now. Setting the key the
  * academy already holds changes nothing: the grant time, and so the 12-month lock, never restarts.
  * Amounts are integer minor units for the academy's own market; nothing here takes a price.
  */
@@ -212,8 +220,15 @@ async function setInLock(
   // The same key again: nothing changes, and the grant time (the lock's start) is kept.
   if (before === key) return { before, after: key, changed: false };
   if (key === null) {
+    // ACA-2135: the free period goes with the offer; a trial ends at most the standard trial
+    // length from now, and a later grant sends its notice again.
     await tx.exec`
-      UPDATE tenant_plans SET offer = NULL, offer_granted_at = NULL, updated_at = now()
+      UPDATE tenant_plans
+         SET offer = NULL, offer_granted_at = NULL, offer_notice_sent_at = NULL,
+             trial_ends_at = CASE WHEN status = 'trialing'
+                                  THEN LEAST(trial_ends_at, now() + make_interval(days => ${TRIAL_DAYS}))
+                                  ELSE trial_ends_at END,
+             updated_at = now()
        WHERE tenant_id = ${uuid}::uuid`;
     await clearTenantGrant(tx, tenantId);
     return { before, after: null, changed: true };
@@ -231,8 +246,21 @@ async function setInLock(
      WHERE tenant_id = ${tenantId} AND offer = ${key}`;
   // Raw SQL hands timestamptz back as text: a Date, and the same instant on both rows.
   const grantedAt = first?.at ? new Date(first.at) : new Date();
+  const terms = await foundingTerms();
+  // ACA-2135: a trialing or lapsed academy (no subscription: refused above otherwise) gets the free
+  // period on the offer's plan, as at sign-up; an academy an operator put on an active plan keeps it.
+  const freeUntil = offerLockedUntil(terms, grantedAt);
   await tx.exec`
-    UPDATE tenant_plans SET offer = ${key}, offer_granted_at = ${grantedAt}, updated_at = now()
+    UPDATE tenant_plans
+       SET offer = ${key}, offer_granted_at = ${grantedAt},
+           plan = CASE WHEN status IN ('trialing', 'read_only') THEN ${terms.plan} ELSE plan END,
+           trial_ends_at = CASE WHEN status IN ('trialing', 'read_only')
+                                THEN GREATEST(COALESCE(trial_ends_at, ${freeUntil}::timestamptz), ${freeUntil}::timestamptz)
+                                ELSE trial_ends_at END,
+           trial_reminder_day = CASE WHEN status IN ('trialing', 'read_only') THEN NULL
+                                     ELSE trial_reminder_day END,
+           status = CASE WHEN status IN ('trialing', 'read_only') THEN 'trialing' ELSE status END,
+           updated_at = now()
      WHERE tenant_id = ${uuid}::uuid`;
   try {
     await recordGrant(tx, { key, by: operatorId, tenantId, at: grantedAt });

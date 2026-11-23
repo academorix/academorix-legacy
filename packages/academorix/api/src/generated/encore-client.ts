@@ -35570,7 +35570,7 @@ export namespace identity {
 
     export interface SignupAvailabilityResponse {
         /**
-         * false: sign-up is invite-only (staging, production).
+         * false: sign-up is by invitation only (the Ops setting `signup.inviteOnly` is on).
          */
         open: boolean
     }
@@ -40826,6 +40826,7 @@ export namespace support {
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
             this.addOperatorNote = this.addOperatorNote.bind(this)
+            this.applyTenantCoupon = this.applyTenantCoupon.bind(this)
             this.applyTenantCredit = this.applyTenantCredit.bind(this)
             this.changeTenantPlan = this.changeTenantPlan.bind(this)
             this.clearTestOutbox = this.clearTestOutbox.bind(this)
@@ -40915,6 +40916,44 @@ export namespace support {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/tenants/${encodeURIComponent(id)}/notes`, JSON.stringify(body), {headers})
             return await resp.json() as OperatorLogEntryWire
+        }
+
+        /**
+         * ACA-2135: apply a coupon to one academy — `percentOff` (1–100) off its Academorix subscription
+         * for `months` (1–24) months, a Stripe coupon made through tenancy's billing adapter. Operator with
+         * the roster's `billing` capability and the second factor, a reason of 10 to 500 characters,
+         * idempotent, audited (`billing.coupon_applied`) in the academy's log and the operator trail. A
+         * running subscription gets it now; an academy without one (no card yet) on its first checkout.
+         */
+        public async applyTenantCoupon(id: string, params: {
+    reason: string
+    idempotencyKey: string
+    percentOff: number
+    months: number
+}): Promise<{
+    percentOff: number
+    months: number
+    appliesTo: "subscription" | "checkout"
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                months:     params.months,
+                percentOff: params.percentOff,
+                reason:     params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/tenants/${encodeURIComponent(id)}/coupon`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    percentOff: number
+    months: number
+    appliesTo: "subscription" | "checkout"
+}
         }
 
         public async applyTenantCredit(id: string, params: {
@@ -42765,7 +42804,8 @@ export namespace tenancy {
         attribution?: SignupAttribution
 
         /**
-         * Operator-issued invitation code; required while sign-up is invite-only.
+         * Operator-issued invitation code: required while sign-up is by invitation only (the Ops setting
+         * `signup.inviteOnly`); optional otherwise (an invite carrying the founding offer still grants it).
          */
         inviteCode?: string
 
@@ -48372,6 +48412,15 @@ export namespace website {
     }
 
     export interface PublicCatalogue {
+        /**
+         * ACA-2135: the sign-up policy the landing follows. `inviteOnly` is the Ops-global setting
+         * `signup.inviteOnly` in force (off by default): while it is on, every "Start free trial" call to
+         * action on the site reads "Book a demo".
+         */
+        signup: {
+            inviteOnly: boolean
+        }
+
         /**
          * `public, max-age=60`.
          */

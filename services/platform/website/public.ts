@@ -15,7 +15,7 @@ import { ProviderRow, PromotionRow, StatusChipRow } from "./entities";
 import { getOrm } from "./orm";
 import { PROVIDERS, PROVIDER_GROUPS, productStatus, subprocessorOf } from "./provider-catalogue";
 import { placeholderValues } from "./placeholders";
-import { foundingLive } from "./public-values";
+import { foundingLive, signupInviteOnlyOrOpen } from "./public-values";
 import {
   asLocale,
   linksToPath,
@@ -175,6 +175,12 @@ export const publicWebsitePromotions = api(
 // --- catalogue -----------------------------------------------------------------------------------
 
 export interface PublicCatalogue extends CatalogueWire {
+  /**
+   * ACA-2135: the sign-up policy the landing follows. `inviteOnly` is the Ops-global setting
+   * `signup.inviteOnly` in force (off by default): while it is on, every "Start free trial" call to
+   * action on the site reads "Book a demo".
+   */
+  signup: { inviteOnly: boolean };
   /** `public, max-age=60`. */
   cacheControl: Header<"Cache-Control">;
 }
@@ -195,7 +201,11 @@ export const publicWebsiteCatalogue = api(
         left[key] = live?.left ?? null;
         if (live?.terms) terms[key] = live.terms;
       }
-      return { ...catalogueWire(book, meta, left, now, terms), cacheControl: CACHE };
+      return {
+        ...catalogueWire(book, meta, left, now, terms),
+        signup: { inviteOnly: await signupInviteOnlyOrOpen() },
+        cacheControl: CACHE,
+      };
     }),
 );
 

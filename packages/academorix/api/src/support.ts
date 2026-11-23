@@ -854,6 +854,15 @@ export interface SupportApi {
   applyAcademyCredit(
     input: OperatorTenantActionInput & { amountMinor: number },
   ): Promise<{ amountMinor: number; currency: string }>;
+  /**
+   * `POST /support/operator/tenants/:id/coupon` (ACA-2135) — `percentOff` (1–100) off the academy's
+   * Academorix subscription for `months` (1–24) months, a Stripe coupon. Roster `billing` and the
+   * second factor, a reason, audited. `appliesTo`: on the running subscription now, or on the
+   * academy's first checkout when it has none yet.
+   */
+  applyAcademyCoupon(
+    input: OperatorTenantActionInput & { percentOff: number; months: number },
+  ): Promise<{ percentOff: number; months: number; appliesTo: "subscription" | "checkout" }>;
   resendOwnerEmail(
     input: OperatorTenantActionInput & { userId: string },
   ): Promise<{ sent: boolean }>;

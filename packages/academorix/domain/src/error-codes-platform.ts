@@ -679,6 +679,9 @@ export const PLATFORM_ERROR_CODES = [
   "tenancy_founding_grants_failed_precondition",
   // ACA-2135: a founding offer grant past the places (`foundingOffer.places`).
   "tenancy_founding_offer_places_full",
+  // ACA-2135: an operator's coupon outside 1-100 % or 1-24 months.
+  "support_coupon_out_of_bounds",
+  "tenancy_coupon_out_of_bounds",
   "tenancy_founding_offer_ops_failed_precondition",
   "tenancy_is_not_settings_page",
   "tenancy_not_invite_id",

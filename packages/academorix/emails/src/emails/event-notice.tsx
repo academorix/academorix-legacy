@@ -93,10 +93,10 @@ const en: Table = {
     cta: "Open billing",
   },
   founding_first_charge: {
-    subject: "Your founding free months end soon",
+    subject: "Add a card before your founding free months end",
     eyebrow: "Billing",
-    body: "Your free months as a founding academy are coming to an end. From the date below, your academy moves to the list price of its plan and the first charge is taken on that date. Nothing is charged before it. You can change plan or cancel in billing until then.",
-    detailLabel: "First charge on",
+    body: "Your free months as a founding academy end on the date below. To keep your plan, add a card in billing before then: the first charge, at the plan's list price, is taken on that date and never sooner. Nothing is charged before it. If you add no card, nothing is charged and the academy becomes read-only on that date until you choose a plan.",
+    detailLabel: "Free months end on",
     cta: "Open billing",
   },
   went_live: {
@@ -234,10 +234,10 @@ const ar: Table = {
     cta: "فتح الفوترة",
   },
   founding_first_charge: {
-    subject: "أشهرك المجانية كأكاديمية مؤسِّسة تنتهي قريباً",
+    subject: "أضِف بطاقة قبل انتهاء أشهرك المجانية كأكاديمية مؤسِّسة",
     eyebrow: "الفوترة",
-    body: "تقترب أشهرك المجانية كأكاديمية مؤسِّسة من نهايتها. ابتداءً من التاريخ أدناه تنتقل أكاديميتك إلى سعر القائمة لخطتها، وتُحصَّل أول دفعة في ذلك التاريخ. لا يُحصَّل أي مبلغ قبله. يمكنك تغيير الخطة أو الإلغاء من صفحة الفوترة حتى ذلك الحين.",
-    detailLabel: "أول دفعة في",
+    body: "تنتهي أشهرك المجانية كأكاديمية مؤسِّسة في التاريخ أدناه. للإبقاء على خطتك، أضِف بطاقة من صفحة الفوترة قبل ذلك: تُحصَّل أول دفعة بسعر القائمة للخطة في ذلك التاريخ، لا قبله. لا يُحصَّل أي مبلغ قبله. إن لم تُضِف بطاقة فلن يُحصَّل أي مبلغ، وتصبح الأكاديمية للقراءة فقط في ذلك التاريخ إلى أن تختار خطة.",
+    detailLabel: "تنتهي الأشهر المجانية في",
     cta: "فتح الفوترة",
   },
   went_live: {
@@ -375,10 +375,10 @@ const ru: Table = {
     cta: "Открыть оплату",
   },
   founding_first_charge: {
-    subject: "Бесплатные месяцы академии-основателя скоро закончатся",
+    subject: "Добавьте карту до конца бесплатных месяцев академии-основателя",
     eyebrow: "Оплата",
-    body: "Бесплатные месяцы вашей академии-основателя подходят к концу. С указанной ниже даты академия переходит на прайсовую цену своего тарифа, и в этот день будет первое списание. До этой даты ничего не списывается. До тех пор вы можете сменить тариф или отменить подписку в разделе оплаты.",
-    detailLabel: "Первое списание",
+    body: "Бесплатные месяцы вашей академии-основателя заканчиваются в указанную ниже дату. Чтобы сохранить тариф, добавьте карту в разделе оплаты до этой даты: первое списание по прайсовой цене тарифа будет в этот день, не раньше. До этой даты ничего не списывается. Если карту не добавить, ничего не спишется, а академия с этой даты перейдёт в режим только для чтения, пока вы не выберете тариф.",
+    detailLabel: "Бесплатные месяцы заканчиваются",
     cta: "Открыть оплату",
   },
   went_live: {

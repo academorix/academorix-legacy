@@ -42,6 +42,10 @@ describe("founding offer settings", () => {
       [K.plan]: "pro",
       [K.noticeDays]: 30,
     });
+    // A stored non-zero price (written before the bound) reads as 0: never a paid offer.
+    expect(
+      foundingOfferFromSettings({ ...values, [K.monthlyPriceMinor]: 24_900 }).monthlyPriceMinor,
+    ).toBe(0);
     expect(foundingOfferFromSettings(values)).toEqual({
       plan: "pro",
       monthlyPriceMinor: 0,
@@ -51,11 +55,14 @@ describe("founding offer settings", () => {
     });
   });
 
-  it("refuse values outside their bounds", async () => {
+  it("refuse values outside their bounds (a non-zero offer price included)", async () => {
     for (const [key, value] of [
       [K.places, 0],
       [K.freeMonths, 25],
       [K.monthlyPriceMinor, -1],
+      // ACA-2135 (23 Nov): the offer price is bounded to 0..0 until a paid offer is built.
+      [K.monthlyPriceMinor, 1],
+      [K.monthlyPriceMinor, 24_900],
       [K.noticeDays, 3],
       [K.plan, "free_forever"],
     ] as const)

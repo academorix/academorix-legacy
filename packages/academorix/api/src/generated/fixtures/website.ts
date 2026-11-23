@@ -346,6 +346,9 @@ export const pauseWebsitePromotionFixture: Res<website.ServiceClient, "pauseWebs
 
 /** `GET /website/public/catalogue` (website.publicWebsiteCatalogue) */
 export const publicWebsiteCatalogueFixture: Res<website.ServiceClient, "publicWebsiteCatalogue"> = {
+  signup: {
+    inviteOnly: false,
+  },
   cacheControl: "cacheControl",
   version: 1,
   decidedOn: null,

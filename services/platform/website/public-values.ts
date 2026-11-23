@@ -1,5 +1,5 @@
 import { FOUNDING_OFFER_DEFAULTS, type FoundingOffer } from "@academorix/domain";
-import { tenancy } from "~encore/clients";
+import { identity, tenancy } from "~encore/clients";
 
 /** Places left in a founding offer, or null (unknown, or the count could not be read). Never invented. */
 export async function placesLeftOf(offerKey: string): Promise<number | null> {
@@ -32,5 +32,17 @@ export async function foundingLive(
     };
   } catch {
     return null;
+  }
+}
+
+/**
+ * ACA-2135: is sign-up by invitation only (the Ops setting `signup.inviteOnly`, identity's
+ * signup-policy.ts)? False when it can't be read: the site then keeps "Start free trial".
+ */
+export async function signupInviteOnlyOrOpen(): Promise<boolean> {
+  try {
+    return (await identity.signupPolicy()).inviteOnly;
+  } catch {
+    return false;
   }
 }

@@ -1,5 +1,6 @@
 import { uuidv7, withGlobal, withTenant } from "@academorix/db";
 import {
+  FOUNDING_OFFER_KEY,
   foundingOffer,
   offerGrantRefusal,
   type FoundingOffer,
@@ -120,6 +121,48 @@ export async function recordGrant(
     VALUES (${id}, ${g.key}, ${g.tenantId ?? null}, ${g.inviteId ?? null}, ${g.by},
             COALESCE(${g.at ?? null}::timestamptz, now()))`;
   return id;
+}
+
+/**
+ * ACA-2135: a new self-serve academy claims a founding place automatically while places remain.
+ * The count and the grant row are written in ONE transaction under the offer's advisory lock (the
+ * same lock operator grants, invites and redemptions take), so two concurrent sign-ups for the last
+ * place are serialised: the first commits its grant, the second counts it and gets none. Answers the
+ * offer key and the grant time on success; null (with the reason) when the places are used up, in
+ * which case the academy starts the standard trial.
+ */
+export async function claimFoundingPlace(
+  tenantId: string,
+  by: string,
+  terms: FoundingOffer,
+  at: Date,
+): Promise<
+  | { offer: FoundingOfferKey; grantedAt: Date; refused: null }
+  | { offer: null; grantedAt: null; refused: OfferGrantRefusal }
+> {
+  const key = FOUNDING_OFFER_KEY;
+  return withOfferLock(key, async (tx) => {
+    const refusal = offerGrantRefusal(key, await offersHeld(tx, key, { tenantId }), terms);
+    if (refusal) return { offer: null, grantedAt: null, refused: refusal };
+    await recordGrant(tx, { key, by, tenantId, at });
+    return { offer: key, grantedAt: at, refused: null };
+  });
+}
+
+let autoFounding: boolean | null = null;
+
+/**
+ * Test seam (`encore test` only): whether sign-up claims founding places automatically. In
+ * production code it always does; `encore test` runs it off unless a test turns it on, so the many
+ * suites that found academies never take (or race for) the shared places they don't test.
+ */
+export function overrideAutoFounding(on: boolean | null): void {
+  autoFounding = on;
+}
+
+/** Whether a self-serve sign-up claims a founding place now (always, outside `encore test`). */
+export function autoFoundingOn(isTest: boolean): boolean {
+  return autoFounding ?? !isTest;
 }
 
 /** Founding finished: the grant made at redemption now names its academy. */

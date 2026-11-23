@@ -17,6 +17,8 @@ import {
   offerMonthlyPrice,
   offerNoticeDue,
   offerPriceFor,
+  opsCouponProblem,
+  SIGNUP_INVITE_ONLY_SETTING_KEY,
 } from "./founding-offers";
 
 const K = FOUNDING_OFFER_SETTING_KEYS;
@@ -44,14 +46,17 @@ describe("founding offer (L13, ACA-2135): terms from Ops-global settings", () =>
       [K.plan]: "business",
       [K.noticeDays]: 45,
     });
+    // ACA-2135 (23 Nov): the price is bounded to 0..0 until a paid offer is built, so a stored
+    // non-zero price reads as free; every other setting changes the terms.
     expect(changed).toEqual({
       plan: "business",
-      monthlyPriceMinor: 9_900,
+      monthlyPriceMinor: 0,
       lockMonths: 6,
       maxGrants: 12,
       noticeDays: 45,
     });
-    expect(offerIsFree(changed)).toBe(false);
+    expect(offerIsFree(changed)).toBe(true);
+    expect(FOUNDING_OFFER_BOUNDS.monthlyPriceMinor).toEqual({ default: 0, min: 0, max: 0 });
     const bad = foundingOfferFromSettings({
       [K.places]: 0,
       [K.freeMonths]: 25,
@@ -61,6 +66,21 @@ describe("founding offer (L13, ACA-2135): terms from Ops-global settings", () =>
     });
     expect(bad).toEqual(offer);
     expect(FOUNDING_OFFER_BOUNDS.freeMonths.max).toBeLessThanOrEqual(24);
+  });
+
+  it("ACA-2135: an operator coupon is 1-100 % for 1-24 months", () => {
+    expect(opsCouponProblem(50, 3)).toBeNull();
+    expect(opsCouponProblem(100, 24)).toBeNull();
+    for (const [p, m] of [
+      [0, 3],
+      [101, 3],
+      [50, 0],
+      [50, 25],
+      [12.5, 3],
+      [50, "3"],
+    ] as const)
+      expect(opsCouponProblem(p, m)).toMatch(/whole number/);
+    expect(SIGNUP_INVITE_ONLY_SETTING_KEY).toBe("signup.inviteOnly");
   });
 
   it("knows its key and nothing else, and has no closing date", () => {

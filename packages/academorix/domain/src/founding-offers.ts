@@ -3,12 +3,14 @@ import { money, type Money } from "./billing";
 import type { PriceBookId } from "./price-books";
 
 /*
- * Founding Academies (backlog L13; owner "founding yes", 23 Nov 2026, ACA-2135). Invite-only: an
- * operator attaches the offer to an academy invite (or sets it on an academy); founding with that
- * invite copies it onto the academy's plan record. Each founding academy gets the offer's free
- * months on the offer's plan from its start date (the grant), then moves to the plan's list price
- * with notice before the first charge. No charge is raised during the free months. Everyone else is
- * unchanged (paid plans after the standard trial).
+ * Founding Academies (backlog L13; owner "founding yes", 23 Nov 2026, ACA-2135; scope of 23 Nov
+ * ~16:00 Cairo). Automatic while places remain: every new self-serve academy is a founding academy,
+ * with the offer's free months on the offer's plan from its sign-up, NO card and no checkout at
+ * sign-up. The card is asked for only before the first charge, with `noticeDays` of notice; an
+ * academy that adds none is never charged and, at the end of the free months, follows the unpaid
+ * trial rule (read-only until a plan is paid). Once the places are used up, new sign-ups get the
+ * standard trial. An operator may also grant the offer to an academy (Ops, audited), or attach it
+ * to an academy invite.
  *
  * The terms are Ops-global settings (policy choices are settings, never constants), declared in
  * `services/platform/tenancy/settings.ts` under `FOUNDING_OFFER_SETTING_KEYS` and read by the server
@@ -17,17 +19,18 @@ import type { PriceBookId } from "./price-books";
  *
  *   foundingOffer.places             10   most academies holding the offer (granted + open invites)
  *   foundingOffer.freeMonths         12   months free from the start date
- *   foundingOffer.monthlyPriceMinor   0   the monthly price during the offer, integer minor units
- *                                         of the academy's billing currency (0 = free)
+ *   foundingOffer.monthlyPriceMinor   0   the monthly price during the offer: bounded to 0..0, so
+ *                                         the setting refuses any other value and the reader falls
+ *                                         back to 0 (a paid offer is not built)
  *   foundingOffer.plan              pro   the plan the offer covers
  *   foundingOffer.noticeDays         30   days' notice before the first charge
  *
- * There is no closing date: Ops can grant while places remain.
+ * There is no closing date: the offer is granted while places remain.
  *
- * Free months: the subscription checkout charges the plan's list price with Stripe's trial running
- * to the first charge date (`offerFirstChargeAt`), so no invoice is paid inside the free window. A
- * paid price during the offer (`monthlyPriceMinor` > 0) is charged instead of list while the offer
- * is active; moving such a subscription to list afterwards is not built (the default is free).
+ * Free months: the academy's plan record is a trial on the offer's plan running to the end of the
+ * free months (`offerLockedUntil`), so it is never read-only inside them. When it adds a card, the
+ * subscription checkout charges the plan's list price with Stripe's trial running to the first
+ * charge date (`offerFirstChargeAt`), so no invoice is paid inside the free window.
  */
 
 /** The one founding offer key. Stored on invites, plan records and grants since 2026-11-11. */
@@ -49,11 +52,51 @@ export const FOUNDING_OFFER_BOUNDS = {
   places: { default: 10, min: 1, max: 100 },
   // Stripe keeps a trial at most 730 days: 24 months stays inside it.
   freeMonths: { default: 12, min: 1, max: 24 },
-  monthlyPriceMinor: { default: 0, min: 0, max: 100_000_000 },
+  // ACA-2135 (23 Nov): the offer is free until a paid offer is built; 0..0 makes any other price
+  // impossible (the setting's validator refuses it, the reader falls back to 0).
+  monthlyPriceMinor: { default: 0, min: 0, max: 0 },
   noticeDays: { default: 30, min: 7, max: 90 },
 } as const;
 
 export const FOUNDING_OFFER_DEFAULT_PLAN: AcademyPlanId = "pro";
+
+/**
+ * ACA-2135: the Ops-global "Sign-up by invitation only" setting (declared by identity, OFF by
+ * default: self-serve academy sign-up is open). On, a new account and a new academy need an
+ * operator-issued invitation, and the landing's "Start free trial" calls to action read "Book a
+ * demo". In a local or test sandbox (`envConfig().signupOpen`) sign-up stays open whatever it says.
+ */
+export const SIGNUP_INVITE_ONLY_SETTING_KEY = "signup.inviteOnly" as const;
+
+/**
+ * ACA-2135: an operator's coupon for one academy (Ops, audited): a percentage off its Academorix
+ * subscription for a number of months, made on the billing provider (a Stripe coupon) and applied
+ * to the subscription, or to its first checkout when it has none yet.
+ */
+export const OPS_COUPON_BOUNDS = {
+  percentOff: { min: 1, max: 100 },
+  months: { min: 1, max: 24 },
+} as const;
+
+/** Why an operator coupon is refused, or null when its percent and months are in bounds. */
+export function opsCouponProblem(percentOff: unknown, months: unknown): string | null {
+  const b = OPS_COUPON_BOUNDS;
+  if (
+    typeof percentOff !== "number" ||
+    !Number.isInteger(percentOff) ||
+    percentOff < b.percentOff.min ||
+    percentOff > b.percentOff.max
+  )
+    return `percent off is a whole number from ${b.percentOff.min} to ${b.percentOff.max}`;
+  if (
+    typeof months !== "number" ||
+    !Number.isInteger(months) ||
+    months < b.months.min ||
+    months > b.months.max
+  )
+    return `months is a whole number from ${b.months.min} to ${b.months.max}`;
+  return null;
+}
 
 /** One market's price during the offer: the price book and currency, and its monthly amount. */
 export interface FoundingOfferPrice {

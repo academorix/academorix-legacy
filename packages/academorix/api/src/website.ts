@@ -309,6 +309,12 @@ export interface PublicCatalogue {
     /** Only a number the founding count returned; null = show none. */
     placesLeft: number | null;
   }[];
+  /**
+   * ACA-2135: the sign-up policy in force. `inviteOnly` (the Ops setting `signup.inviteOnly`, off by
+   * default): while true, every "Start free trial" call to action reads "Book a demo". Absent from
+   * an older backend: treat as false.
+   */
+  signup?: { inviteOnly: boolean };
   cacheControl: string;
 }
 

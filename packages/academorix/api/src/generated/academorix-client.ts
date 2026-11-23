@@ -274,6 +274,7 @@ export const CONTRACT_METHODS = {
   announcements: { part: "CoreApi", service: "notifications", endpoint: "GET /notifications/announcements", encore: ["notifications.announcements"], idempotent: false, resource: null, sensitive: false },
   apiKeys: { part: "AcademyAdminApi", service: "identity", endpoint: "GET /identity/api-keys", encore: ["identity.listApiKeys"], idempotent: false, resource: null, sensitive: false },
   appealVerificationCase: { part: "VerificationApi", service: "verification", endpoint: "POST /verification/cases/:id/appeal", encore: ["verification.appealCase"], idempotent: true, resource: "verification", sensitive: false },
+  applyAcademyCoupon: { part: "SupportApi", service: "support", endpoint: "POST /support/operator/tenants/:id/coupon", encore: ["support.applyTenantCoupon"], idempotent: true, resource: null, sensitive: false },
   applyAcademyCredit: { part: "SupportApi", service: "support", endpoint: "POST /support/operator/tenants/:id/credit", encore: ["support.applyTenantCredit"], idempotent: true, resource: null, sensitive: false },
   applyOnboardingStructure: { part: "CoreApi", service: "tenancy", endpoint: "POST /tenancy/onboarding/structure", encore: ["tenancy.applyOnboardingStructure"], idempotent: true, resource: null, sensitive: false },
   applyReferralReward: { part: "MarketingApi", service: "marketing", endpoint: "PUT /marketing/referrals/:referralId/reward", encore: ["marketing.applyReferralReward"], idempotent: true, resource: null, sensitive: false },

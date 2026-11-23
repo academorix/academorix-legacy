@@ -1164,6 +1164,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
   // ops console (feedback #62): a Platform Operator's account actions, each with a reason
   "plan.trial_extended": a("Trial extended", "settings", "settings", "update"),
   "billing.credit_applied": a("Account credit applied", "settings", "settings", "update"),
+  "billing.coupon_applied": a("Coupon applied", "settings", "settings", "update"),
   "owner.verification_resent": a(
     "Owner verification email resent",
     "settings",

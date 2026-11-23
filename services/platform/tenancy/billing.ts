@@ -217,7 +217,10 @@ async function applySubscription(
         SET subscription_ref = ?, item_ref = COALESCE(?, item_ref), status = ?,
             plan = COALESCE(?, plan), billing_interval = COALESCE(?, billing_interval),
             current_period_end = ?, cancel_at_period_end = ?, trial_end = ?,
-            provider_event_at = COALESCE(?, provider_event_at), updated_at = now()
+            provider_event_at = COALESCE(?, provider_event_at),
+            coupon_applied_at = CASE WHEN coupon_ref IS NOT NULL AND coupon_applied_at IS NULL AND ?
+                                     THEN now() ELSE coupon_applied_at END,
+            updated_at = now()
       WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid`,
     [
       sub.id,
@@ -229,6 +232,8 @@ async function applySubscription(
       sub.cancelAtPeriodEnd,
       iso(sub.trialEnd),
       iso(meta.eventAt),
+      // ACA-2135: an operator's coupon waiting for the first checkout reached the subscription.
+      LIVE.has(sub.status),
     ],
   );
   const next = planStatusForSubscription(sub.status);
@@ -548,6 +553,8 @@ export const subscribeAcademyPlan = api(
               priceBook: quote.book,
               billingCountry: quote.billingCountry,
               trialEnd,
+              // ACA-2135: an operator's coupon that has not reached a subscription yet.
+              couponRef: row?.coupon_ref && !row.coupon_applied_at ? row.coupon_ref : null,
               // D19: a monthly plan without a trial renews on the 1st (UTC), first period
               // prorated; yearly plans start today (the form decides from interval and trial).
               anchorOnFirst: true,

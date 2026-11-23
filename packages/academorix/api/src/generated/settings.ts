@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "dqevn2";
+export const SETTINGS_REGISTRY_FINGERPRINT = "1f2loq1";
 
 export type SettingKey =
   | "ai.academy.features"
@@ -292,6 +292,7 @@ export type SettingKey =
   | "security.password.minLength"
   | "security.session.maxAgeHours"
   | "security.staff.requireVerifiedIdentity"
+  | "signup.inviteOnly"
   | "skills.clips.retentionDays"
   | "skills.leaderboard.showNames"
   | "staff.officialPhoto.missing"
@@ -609,6 +610,7 @@ export interface SettingValues {
   "security.password.minLength": number;
   "security.session.maxAgeHours": number;
   "security.staff.requireVerifiedIdentity": boolean;
+  "signup.inviteOnly": boolean;
   "skills.clips.retentionDays": number;
   "skills.leaderboard.showNames": boolean;
   "staff.officialPhoto.missing": "warn" | "block";
@@ -4485,7 +4487,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "customPage": null,
     "options": [],
     "min": 0,
-    "max": 100000000,
+    "max": 0,
     "unit": null,
     "surfaces": [
       "console"
@@ -11479,6 +11481,43 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "signup.inviteOnly": {
+    "key": "signup.inviteOnly",
+    "module": "identity",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.signup.inviteOnly",
+    "description": "setting.signup.inviteOnly.description",
+    "keywords": [
+      "sign-up",
+      "signup",
+      "invitation",
+      "invite only",
+      "trial",
+      "book a demo"
+    ],
+    "page": "platform",
+    "group": "signup",
+    "order": 1,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
   "skills.clips.retentionDays": {
     "key": "skills.clips.retentionDays",
     "module": "video-analysis",
@@ -13410,6 +13449,12 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         ]
       },
       {
+        "id": "signup",
+        "keys": [
+          "signup.inviteOnly"
+        ]
+      },
+      {
         "id": "status",
         "keys": [
           "platform.status",
@@ -14284,6 +14329,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.security.session.maxAgeHours.description",
   "setting.security.staff.requireVerifiedIdentity",
   "setting.security.staff.requireVerifiedIdentity.description",
+  "setting.signup.inviteOnly",
+  "setting.signup.inviteOnly.description",
   "setting.skills.clips.retentionDays",
   "setting.skills.clips.retentionDays.description",
   "setting.skills.leaderboard.showNames",

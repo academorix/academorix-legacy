@@ -309,7 +309,7 @@ function create() {
           before: async (user) => {
             // Invite-only (identity/signup-gate.ts): no new account from any route (email
             // sign-up, magic link, social, UAE PASS) while sign-up is closed.
-            if (!signupAllowed())
+            if (!(await signupAllowed()))
               throw new AuthAPIError("FORBIDDEN", { message: SIGNUP_CLOSED_MESSAGE });
             return { data: { ...user, locale: pendingLocaleOf(user.email) } };
           },
@@ -463,7 +463,7 @@ function create() {
           info("magic link requested", { emailDomain: email.split("@")[1] ?? "" });
           // Invite-only: an unknown address gets no link (and no account); the caller still sees
           // the neutral "sent" answer, so nothing says whether the address has an account.
-          if (!signupAllowed() && !(await accountExists(email))) return;
+          if (!(await signupAllowed()) && !(await accountExists(email))) return;
           await sendAuthEmail({
             to: email,
             kind: "magic_link",

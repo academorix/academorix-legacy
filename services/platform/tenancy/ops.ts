@@ -6,6 +6,7 @@ import {
   quoteOnBook,
   quotedPeriodMinor,
   offeredPeriodMinor,
+  opsCouponProblem,
 } from "@academorix/domain";
 import { withGlobal, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
@@ -15,7 +16,7 @@ import { publishAccountNotice } from "./account-notices";
 import { billingProvider } from "./billing-provider";
 import { TenantPlanRow, TenantRow } from "./entities";
 import { getOrm } from "./orm";
-import { activeOfferOf, planOf, pricingQuoteOf } from "./plans";
+import { activeOfferOf, livePlanOf, planOf, pricingQuoteOf } from "./plans";
 import { releaseHeldInvitesOnLive } from "./release-held-invites";
 import { subscriptionRow } from "./subscription-row";
 
@@ -265,7 +266,10 @@ export const opsResolveCountryReview = api(
  * Account actions from the ops console (feedback #62). The Support Service gates the operator,
  * needs a reason and records the audit; these do the work in the academy's own tenant context.
  *   trial   extend (or restart) the trial by `days` from the later of now and the current end;
- *           refused once the academy pays (a live Stripe subscription owns its dates)
+ *           refused once the academy pays (a live Stripe subscription owns its dates). For a
+ *           founding academy without a card this extends its free period (ACA-2135)
+ *   coupon  a percentage off the academy's subscription for some months (a Stripe coupon), on
+ *           the subscription now, or on its first checkout when it has none yet (ACA-2135)
  *   plan    set the plan of an academy that has no live subscription (trial / provisioned);
  *           a paying academy changes plan through its own billing page (Stripe prorates)
  *   credit  a customer-balance credit on the platform Stripe account, in the academy's currency
@@ -306,6 +310,9 @@ export const opsExtendTrial = api(
         row.trialEndsAt = new Date(from + req.days * DAY_MS);
         row.status = "trialing";
         row.trialReminderDay = null;
+        // ACA-2135: a founding academy's free period is this trial; extending it moves the card
+        // request too, so the notice goes out again before the new end (founding-notice.ts).
+        if (row.offer) row.offerNoticeSentAt = null;
         row.updatedAt = now;
         await em.flush();
         return { trialEndsAt: row.trialEndsAt.toISOString(), before: iso(before) };
@@ -450,5 +457,91 @@ export const opsApplyCredit = api(
         currency: row.currency,
       });
       return { amountMinor: req.amountMinor, currency: row.currency, ref };
+    }),
+);
+
+export interface OpsCouponResponse {
+  couponRef: string;
+  percentOff: number;
+  months: number;
+  /** `subscription`: on the running subscription now; `checkout`: on the academy's first checkout. */
+  appliesTo: "subscription" | "checkout";
+}
+
+/**
+ * ACA-2135: an operator's coupon for one academy (the Support Service gates the operator, needs a
+ * reason and records the audit). A Stripe coupon on the billing provider (the same adapter and test
+ * double as every other billing call): `percentOff` off for `months` months. With a running
+ * subscription it is applied now; without one (a founding academy that has not added a card) it
+ * waits on the billing record and the first checkout applies it. Never charges anything itself.
+ */
+export const opsApplyCoupon = api(
+  { expose: false, method: "POST", path: "/internal/ops/tenancy/:id/coupon" },
+  async (req: {
+    id: string;
+    percentOff: number;
+    months: number;
+    /** The operator's idempotency key (the same key makes the same coupon). */
+    key: string;
+  }): Promise<OpsCouponResponse> =>
+    guard(async () => {
+      const problem = opsCouponProblem(req.percentOff, req.months);
+      if (problem) throw coded.invalidArgument("tenancy_coupon_out_of_bounds", problem);
+      const p = billingProvider();
+      if (!p)
+        throw coded.failedPrecondition(
+          "tenancy_billing_is_not_configured",
+          "Billing is not configured in this environment",
+        );
+      const orm = await getOrm();
+      const { row, name, quote } = await withTenant(orm, { tenantID: req.id }, async (em) => {
+        const r = await subscriptionRow(em);
+        const t = await em.findOne(TenantRow, { id: req.id as never }, { fields: ["name"] });
+        return { row: r, name: t?.name ?? "Academy", quote: await pricingQuoteOf(em, r) };
+      });
+      const couponRef = await p.coupon({
+        percentOff: req.percentOff,
+        months: req.months,
+        name: `Academorix ${req.percentOff}% off, ${req.months} mo`,
+        tenantId: req.id,
+        idempotencyKey: `${req.id}:coupon:${req.key}`,
+      });
+      const running = livePlanOf(row) && row?.subscription_ref ? row.subscription_ref : null;
+      if (running)
+        await p.applyCoupon({
+          subscriptionRef: running,
+          couponRef,
+          idempotencyKey: `${req.id}:coupon-apply:${req.key}`,
+        });
+      // No billing record yet (no card was ever asked for): open one, as a first checkout does.
+      const customerRef =
+        row?.customer_ref ??
+        (await p.createCustomer({
+          tenantId: req.id,
+          name,
+          priceBook: quote.book,
+          billingCountry: quote.billingCountry,
+        }));
+      await withTenant(orm, { tenantID: req.id }, async (em) => {
+        await em.execute(
+          `INSERT INTO tenant_subscriptions (tenant_id, customer_ref)
+           VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?)
+           ON CONFLICT (tenant_id) DO NOTHING`,
+          [customerRef],
+        );
+        await em.execute(
+          `UPDATE tenant_subscriptions
+              SET coupon_ref = ?, coupon_percent_off = ?, coupon_months = ?,
+                  coupon_applied_at = ${running ? "now()" : "NULL"}, updated_at = now()
+            WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid`,
+          [couponRef, req.percentOff, req.months],
+        );
+      });
+      return {
+        couponRef,
+        percentOff: req.percentOff,
+        months: req.months,
+        appliesTo: running ? "subscription" : "checkout",
+      };
     }),
 );

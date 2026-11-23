@@ -1,15 +1,24 @@
-import { uuidv7 } from "@academorix/db";
-import { FOUNDING_OFFER_DEFAULTS } from "@academorix/domain";
+import { uuidv7, withTenant } from "@academorix/db";
+import {
+  FOUNDING_OFFER_DEFAULTS,
+  OFFER_NOTICE_MARGIN_DAYS,
+  effectivePlanStatus,
+  offerLockedUntil,
+} from "@academorix/domain";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { identity, tenancy } from "~encore/clients";
 
 import type * as EnvConfigModule from "../../lib/env-config";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
 import { auditRecorded } from "../audit/events";
+import { SIGNUP_CLOSED_MESSAGE } from "../identity/signup-gate";
+import { overrideSignupInviteOnly } from "../identity/signup-policy";
 import { db } from "./db";
-
-import { overrideOfferClock } from "./founding-grants";
+import { accountNotice } from "./events";
+import { fakeStripeBilling } from "./fake-stripe-billing";
+import { claimFoundingPlace, overrideAutoFounding, overrideOfferClock } from "./founding-grants";
 import { overrideFoundingTerms } from "./founding-terms";
+import { getOrm } from "./orm";
 
 /*
  * The offer clock is fixed here, and the terms pinned to the settings' defaults (12 months free on
@@ -23,13 +32,16 @@ beforeAll(() => {
 afterAll(() => {
   overrideOfferClock(null);
   overrideFoundingTerms(null);
+  overrideSignupInviteOnly(null);
+  overrideAutoFounding(null);
 });
 
 /*
  * Founding with an offer invite through the real path (L13 review, test gap 1): the operator
  * issues an invite carrying `founding_2026`, the founder signs up with its code, and the academy's
  * plan view then carries the offer: free on Pro for its months (ACA-2135). Sign-up is open in `encore
- * test` (envConfig().signupOpen), so this file runs it invite-only, as staging and production do.
+ * test` (envConfig().signupOpen), so this file runs outside the sandbox, as staging and production
+ * do, and pins the Ops setting `signup.inviteOnly` per describe (identity's signup-policy.ts seam).
  * Needs the Encore runtime (`encore test`).
  */
 
@@ -108,6 +120,12 @@ afterEach(() => {
 afterAll(freeAllOfferPlaces);
 
 describe("founding with an offer invite (the real path)", () => {
+  // Invite-only ON (the Ops setting), automatic founding off: the invite alone decides the offer.
+  beforeAll(() => {
+    overrideSignupInviteOnly(true);
+    overrideAutoFounding(false);
+  });
+
   it("is invite-only here: no code is refused", async () => {
     const f = await invitedFounder("fnocode", null);
     await expect(found(f, "AE", "")).rejects.toMatchObject({ code: "failed_precondition" });
@@ -192,5 +210,240 @@ describe("founding with an offer invite (the real path)", () => {
     const g = await db.queryRow<{ n: number }>`
       SELECT count(*)::int AS n FROM founding_offer_grants WHERE invite_id = ${f.invite.id}::uuid`;
     expect(g?.n).toBe(0);
+  });
+});
+
+/* ------------------------------------------------------------------------------------------------
+ * ACA-2135 (owner scope, 23 Nov): "Sign-up by invitation only" is an Ops setting, OFF by default, so
+ * self-serve sign-up is open; founding is automatic while places remain, with no card; once they
+ * are used up, the standard trial. The places are claimed under the offer's lock.
+ * --------------------------------------------------------------------------------------------- */
+
+const DAY_MS = 86_400_000;
+
+/** A verified account with no academy and no invitation. */
+async function selfServeFounder(label: string) {
+  const email = `${testSlug(label)}@example.test`;
+  const u = await identity.createUser({
+    email,
+    name: "Omar Saleh",
+    password: null,
+    givenName: "Omar",
+    familyName: "Saleh",
+  });
+  return {
+    email,
+    userId: u.userId,
+    auth: authAs({ tenantID: null, userID: u.userId, name: "Omar Saleh" }),
+  };
+}
+
+const foundOpen = (f: Awaited<ReturnType<typeof selfServeFounder>>, country = "AE") =>
+  tenancy.createAcademy(
+    {
+      idempotencyKey: idem(),
+      name: "Falcon Swim Club",
+      sports: ["swimming"],
+      country,
+      language: "en",
+      slug: `falcon-${testSlug("s")}`,
+    },
+    { authData: f.auth },
+  );
+
+/** Take `n` places with grants that name no real academy (other founding academies). */
+async function takePlaces(n: number): Promise<void> {
+  for (let i = 0; i < n; i++)
+    await db.exec`
+      INSERT INTO founding_offer_grants (id, offer, tenant_id, invite_id, granted_by)
+      VALUES (${uuidv7()}, ${KEY}, ${`ten_held_${testSlug("h")}`}, null, 'usr_test')`;
+}
+
+const liveGrants = async (tenantIds: string[]) =>
+  (
+    await db.queryRow<{ n: number }>`
+      SELECT count(*)::int AS n FROM founding_offer_grants
+       WHERE cleared_at IS NULL AND tenant_id = ANY(${tenantIds}::text[])`
+  )?.n ?? 0;
+
+const planRow = async (tenantId: string) =>
+  withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
+    const [r] = await em.execute<
+      {
+        plan: string;
+        status: string;
+        trial_ends_at: string;
+        offer: string | null;
+        offer_granted_at: string | null;
+        offer_notice_sent_at: string | null;
+      }[]
+    >(
+      `SELECT plan, status, trial_ends_at, offer, offer_granted_at, offer_notice_sent_at FROM tenant_plans`,
+    );
+    return r!;
+  });
+
+describe("ACA-2135: open sign-up (invite-only off) and automatic founding", () => {
+  let billing: ReturnType<typeof fakeStripeBilling> | undefined;
+  beforeAll(() => {
+    overrideSignupInviteOnly(false);
+    overrideAutoFounding(true);
+  });
+  afterEach(() => {
+    billing?.restore();
+    billing = undefined;
+  });
+
+  it("self-serve sign-up works with no invitation, and the academy is founding: Pro free for 12 months, no card", async () => {
+    expect(await identity.signupAvailability()).toEqual({ open: true });
+    const f = await selfServeFounder("open1");
+    billing = fakeStripeBilling();
+    const publish = vi.spyOn(auditRecorded, "publish");
+    const before = Date.now();
+    const created = await foundOpen(f);
+    const plan = await tenancy.academyPlan({ authData: await ownerOf(created.tenantId, f.userId) });
+    expect(plan).toMatchObject({ plan: "pro", status: "trialing" });
+    expect(plan.offer).toMatchObject({ key: KEY, plan: "pro", free: true, applies: true });
+    // The free period IS the trial: it ends when the 12 months end, not after 15 days.
+    expect(plan.trialEndsAt).toBe(plan.offer!.lockedUntil);
+    expect(Date.parse(plan.trialEndsAt!)).toBeGreaterThan(before + 360 * DAY_MS);
+    expect(plan.daysLeft).toBeGreaterThan(360);
+    // No card, no checkout, no customer, no price: nothing reached the billing provider.
+    expect(billing.sent()).toEqual([]);
+    expect(await liveGrants([created.tenantId])).toBe(1);
+    const audit = foundingAudit(publish, created.tenantId) as unknown as {
+      reason: string;
+      changes: { field: string; after: unknown }[];
+    };
+    expect(audit.changes).toEqual(
+      expect.arrayContaining([expect.objectContaining({ field: "offer", after: KEY })]),
+    );
+    expect(audit.reason).toMatch(/founding academy, 12 months free on pro, no card/);
+  });
+
+  it("the 11th academy gets the standard 15-day trial, and the audit says why", async () => {
+    await takePlaces(9);
+    const tenth = await foundOpen(await selfServeFounder("tenth"));
+    expect(tenth.plan.offer).toMatchObject({ key: KEY, free: true });
+    expect((await planRow(tenth.tenantId)).offer).toBe(KEY);
+    const publish = vi.spyOn(auditRecorded, "publish");
+    const before = Date.now();
+    const eleventh = await foundOpen(await selfServeFounder("eleventh"));
+    const row = await planRow(eleventh.tenantId);
+    expect(row).toMatchObject({ plan: "pro", status: "trialing", offer: null });
+    const ends = Date.parse(row.trial_ends_at);
+    expect(ends).toBeGreaterThanOrEqual(before + 15 * DAY_MS - 60_000);
+    expect(ends).toBeLessThanOrEqual(Date.now() + 15 * DAY_MS + 60_000);
+    expect(await liveGrants([eleventh.tenantId])).toBe(0);
+    expect(foundingAudit(publish, eleventh.tenantId)?.changes).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ field: "offerNotGranted", after: `${KEY}: offer_full` }),
+      ]),
+    );
+  });
+
+  it("two concurrent sign-ups for the last place: exactly one becomes founding", async () => {
+    await takePlaces(9);
+    const [a, b] = await Promise.all([selfServeFounder("racea"), selfServeFounder("raceb")]);
+    const created = await Promise.all([foundOpen(a), foundOpen(b)]);
+    const rows = await Promise.all(created.map((c) => planRow(c.tenantId)));
+    expect(rows.filter((r) => r.offer === KEY)).toHaveLength(1);
+    expect(rows.filter((r) => r.offer === null)).toHaveLength(1);
+    expect(await liveGrants(created.map((c) => c.tenantId))).toBe(1);
+  });
+
+  it("the claim itself is race-safe: eight claims for one place, one grant", async () => {
+    await takePlaces(9);
+    const ids = Array.from({ length: 8 }, (_, i) => `ten_claim_${i}_${testSlug("c")}`);
+    const now = new Date();
+    const claims = await Promise.all(
+      ids.map((id) => claimFoundingPlace(id, "usr_test", FOUNDING_OFFER_DEFAULTS, now)),
+    );
+    expect(claims.filter((c) => c.offer === KEY)).toHaveLength(1);
+    expect(claims.filter((c) => c.refused === "offer_full")).toHaveLength(7);
+    expect(await liveGrants(ids)).toBe(1);
+  });
+
+  it("no card and no charge inside the 12 months; the card request comes 30 (+1) days before the end, once; without a card it lapses read-only, never charged", async () => {
+    const f = await selfServeFounder("nocard");
+    billing = fakeStripeBilling();
+    const created = await foundOpen(f);
+    const row = await planRow(created.tenantId);
+    const grantedAt = new Date(row.offer_granted_at!);
+    const end = offerLockedUntil(FOUNDING_OFFER_DEFAULTS, grantedAt);
+    expect(new Date(row.trial_ends_at).toISOString()).toBe(end.toISOString());
+    // Never read-only inside the free months (the standard trial would have ended on day 15).
+    for (const days of [16, 100, 300])
+      expect(
+        effectivePlanStatus("trialing", end, new Date(grantedAt.getTime() + days * DAY_MS)),
+      ).toBe("trialing");
+    expect(effectivePlanStatus("trialing", end, new Date(end.getTime() + 1000))).toBe("read_only");
+    expect((await tenancy.planState({ tenantId: created.tenantId })).readOnly).toBe(false);
+
+    const notices = vi.spyOn(accountNotice, "publish");
+    const mine = () =>
+      notices.mock.calls
+        .map(([m]) => m)
+        .filter((m) => m.tenantId === created.tenantId && m.kind === "founding_first_charge");
+    const sweepAt = async (at: Date) => {
+      overrideOfferClock(() => at);
+      try {
+        await tenancy.foundingNoticeSweep();
+      } finally {
+        overrideOfferClock(() => IN_OFFER_WINDOW);
+      }
+    };
+    const lead = (FOUNDING_OFFER_DEFAULTS.noticeDays + OFFER_NOTICE_MARGIN_DAYS) * DAY_MS;
+    // Six months in, and a day before the notice period (with its margin) opens: nothing.
+    await sweepAt(new Date(grantedAt.getTime() + 182 * DAY_MS));
+    await sweepAt(new Date(end.getTime() - lead - DAY_MS));
+    expect(mine()).toHaveLength(0);
+    expect((await planRow(created.tenantId)).offer_notice_sent_at).toBeNull();
+    // 31 days before the end: the card request goes out, naming the end of the free months.
+    await sweepAt(new Date(end.getTime() - lead + 3_600_000));
+    expect(mine()).toHaveLength(1);
+    expect(mine()[0]).toMatchObject({
+      plan: "pro",
+      trialEndsAt: end.toISOString(),
+      currency: "AED",
+    });
+    expect(mine()[0]!.amountMinor).toBeGreaterThan(0);
+    expect(
+      Date.parse(mine()[0]!.trialEndsAt!) - (end.getTime() - lead + 3_600_000),
+    ).toBeGreaterThanOrEqual(FOUNDING_OFFER_DEFAULTS.noticeDays * DAY_MS);
+    // Once: the next sweeps send nothing more.
+    await sweepAt(new Date(end.getTime() - 10 * DAY_MS));
+    expect(mine()).toHaveLength(1);
+    // The free months end without a card: the trial rule makes it read-only. Nothing is charged.
+    await withTenant(await getOrm(), { tenantID: created.tenantId }, (em) =>
+      em.execute(`UPDATE tenant_plans SET trial_ends_at = now() - interval '1 minute'`),
+    );
+    await tenancy.trialSweep();
+    expect((await planRow(created.tenantId)).status).toBe("read_only");
+    expect((await tenancy.planState({ tenantId: created.tenantId })).readOnly).toBe(true);
+    expect(billing.sent()).toEqual([]);
+  });
+});
+
+describe("ACA-2135: invite-only on (the Ops setting)", () => {
+  beforeAll(() => {
+    overrideSignupInviteOnly(true);
+    overrideAutoFounding(true);
+  });
+
+  it("refuses a new account with the closed message, and an academy without a code", async () => {
+    expect(await identity.signupAvailability()).toEqual({ open: false });
+    await expect(
+      identity.registerAccount({
+        email: `${testSlug("closed")}@example.test`,
+        firstName: "Nadia",
+        lastName: "Karim",
+        password: null,
+        callbackURL: "http://localhost:3200/sign-up?verified=1",
+        locale: "en",
+      }),
+    ).rejects.toMatchObject({ code: "failed_precondition", message: SIGNUP_CLOSED_MESSAGE });
+    const f = await selfServeFounder("closedac");
+    await expect(foundOpen(f)).rejects.toMatchObject({ code: "failed_precondition" });
   });
 });

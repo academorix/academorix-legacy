@@ -1,5 +1,6 @@
 import {
   foundingOffer,
+  isAcademyPlanId,
   offerIsFree,
   offerNoticeDue,
   quotedPeriodMinor,
@@ -16,14 +17,22 @@ import { TenantPlanRow, TenantRow } from "./entities";
 import { offerNow } from "./founding-grants";
 import { foundingTerms } from "./founding-terms";
 import { getOrm } from "./orm";
-import { pricingQuoteOf } from "./plans";
+import { livePlanOf, pricingQuoteOf } from "./plans";
 import { subscriptionRow } from "./subscription-row";
 
 /*
- * The founding offer's first-charge notice (ACA-2135). A Founding Academy's subscription runs on
- * Stripe's trial to the first charge after its free months (billing.ts); its owners and billing
- * managers hear, at least `foundingOffer.noticeDays` (default 30) before that charge, when it falls,
- * on which plan, and the list price it will be. Sent once per academy (`offer_notice_sent_at`)
+ * The founding offer's card request and first-charge notice (ACA-2135). A founding academy has no
+ * card at sign-up: its plan record is a trial on the offer's plan running to the end of its free
+ * months. Its owners and billing managers hear, at least `foundingOffer.noticeDays` (default 30)
+ * before the free months end, that they end, that a card is needed to stay on the plan, when the
+ * first charge falls and the list price it will be. Two cases, one notice:
+ *
+ *   no subscription yet    the end of the free period is the plan record's trial end; the notice
+ *                          asks for a card. Without one, the trial rule applies at the end
+ *                          (plans.ts `trialSweep`: read-only until a plan is paid), never a charge.
+ *   card added (checkout)  Stripe's trial runs to the first charge (billing.ts); the notice names it.
+ *
+ * Sent once per free period (`offer_notice_sent_at`; an operator's extension clears it, ops.ts)
  * through the account-notice topic: in-app plus the `event-notice` email.
  *
  *   POST /internal/tenancy/founding-notice-sweep   the hourly cron body (jobs.ts)
@@ -70,9 +79,10 @@ export async function sendFoundingNotice(tenantId: string, n: FoundingNotice): P
 }
 
 /**
- * The notice due for the academy `em` is bound to, or null: a free founding offer on a subscription
- * still in its trial on the offer's plan, whose trial end (the first charge) is within the notice
- * period and whose notice has not gone out.
+ * The notice due for the academy `em` is bound to, or null: a free founding offer whose free period
+ * ends within the notice period (plus the margin) and whose notice has not gone out. The end is the
+ * plan record's trial end while no subscription runs (no card yet), else the subscription's own
+ * trial end on the offer's plan (the first charge).
  */
 async function dueNotice(em: EntityManager, now: Date): Promise<FoundingNotice | null> {
   const row = await em.findOne(TenantPlanRow, {});
@@ -80,6 +90,23 @@ async function dueNotice(em: EntityManager, now: Date): Promise<FoundingNotice |
   const o = foundingOffer(row.offer, await foundingTerms());
   if (!o || !offerIsFree(o)) return null;
   const sub = await subscriptionRow(em);
+  // No card yet (no subscription running): the free period ends with the plan record's trial.
+  if (!livePlanOf(sub)) {
+    if (row.status !== "trialing" || !row.trialEndsAt || !isAcademyPlanId(row.plan)) return null;
+    const plan = row.plan;
+    const endsAt = new Date(row.trialEndsAt);
+    if (now.getTime() >= endsAt.getTime()) return null;
+    if (!offerNoticeDue(o, endsAt, null, now)) return null;
+    const quote = await pricingQuoteOf(em, sub, now);
+    // The plan's monthly list price: what a monthly subscription charges first.
+    return {
+      firstChargeAt: endsAt,
+      plan,
+      interval: null,
+      amountMinor: quotedPeriodMinor(quote, plan, "month"),
+      currency: quote.currency,
+    };
+  }
   if (!sub || sub.status !== "trialing" || !sub.trial_end || sub.plan !== o.plan) return null;
   const firstChargeAt = new Date(sub.trial_end);
   if (now.getTime() >= firstChargeAt.getTime()) return null;

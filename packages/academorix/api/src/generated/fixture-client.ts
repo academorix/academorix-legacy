@@ -152,6 +152,7 @@ export function createFixtureClient(
     announcements: (...args) => run("announcements", args),
     apiKeys: (...args) => run("apiKeys", args),
     appealVerificationCase: (...args) => run("appealVerificationCase", args),
+    applyAcademyCoupon: (...args) => run("applyAcademyCoupon", args),
     applyAcademyCredit: (...args) => run("applyAcademyCredit", args),
     applyOnboardingStructure: (...args) => run("applyOnboardingStructure", args),
     applyReferralReward: (...args) => run("applyReferralReward", args),

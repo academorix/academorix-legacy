@@ -111,14 +111,14 @@ export const pricesStrings = defineStrings(
     usageLabel: "Per {per, number} {unit}",
     trialTitle: "Trial and founding offer",
     trialNote:
-      "Founding is by invitation and priced here. Billing still reads these from the price book, so they are locked.",
+      "Founding is automatic for new academies while places remain, with no card, and is priced here. Billing still reads these from the price book, so they are locked.",
     trialFree: "Free trial",
     trialFreeValue: "{days, plural, one {# day} other {# days}} on {plan}",
     trialNoCard: "No card needed",
     trialCard: "Card needed",
     foundingPrice: "Founding price",
     foundingWhere:
-      "{plan}, for {months, plural, one {# month} other {# months}} from the start date, up to {max, plural, one {# academy} other {# academies}}, by invitation",
+      "{plan}, for {months, plural, one {# month} other {# months}} from the start date, up to {max, plural, one {# academy} other {# academies}}, automatic at sign-up, no card",
     foundingPerMonth: "{price} a month",
     foundingNotice: "Notice before the first charge",
     foundingNoticeNote: "Then the plan's list price. Set in Ops settings.",
@@ -394,7 +394,7 @@ export const pricesStrings = defineStrings(
     usageLabel: "لكل {per, number} {unit}",
     trialTitle: "التجربة وعرض المؤسسين",
     trialNote:
-      "عرض المؤسسين بدعوة فقط وتُحدَّد أسعاره هنا. ما زالت الفوترة تقرأ هذه القيم من دفتر الأسعار، لذا فهي مقفلة.",
+      "عرض المؤسسين تلقائي للأكاديميات الجديدة ما دامت هناك أماكن متاحة، بلا بطاقة، وتُحدَّد أسعاره هنا. ما زالت الفوترة تقرأ هذه القيم من دفتر الأسعار، لذا فهي مقفلة.",
     trialFree: "تجربة مجانية",
     trialFreeValue:
       "{days, plural, zero {لا أيام} one {يوم واحد} two {يومان} few {# أيام} many {# يومًا} other {# يوم}} على {plan}",
@@ -402,7 +402,7 @@ export const pricesStrings = defineStrings(
     trialCard: "البطاقة مطلوبة",
     foundingPrice: "سعر المؤسسين",
     foundingWhere:
-      "{plan}، لمدة {months, plural, zero {لا أشهر} one {شهر} two {شهرين} few {# أشهر} many {# شهرًا} other {# شهر}} من تاريخ البدء، حتى {max, plural, zero {لا أكاديميات} one {أكاديمية} two {أكاديميتين} few {# أكاديميات} many {# أكاديمية} other {# أكاديمية}}، بدعوة",
+      "{plan}، لمدة {months, plural, zero {لا أشهر} one {شهر} two {شهرين} few {# أشهر} many {# شهرًا} other {# شهر}} من تاريخ البدء، حتى {max, plural, zero {لا أكاديميات} one {أكاديمية} two {أكاديميتين} few {# أكاديميات} many {# أكاديمية} other {# أكاديمية}}، تلقائياً عند التسجيل، بلا بطاقة",
     foundingPerMonth: "{price} شهريًا",
     foundingNotice: "الإشعار قبل أول دفعة",
     foundingNoticeNote: "ثم سعر القائمة للخطة. يُضبط في إعدادات العمليات.",

@@ -64,7 +64,7 @@ describe("account notices (trial ended, failed payment, operator actions)", () =
       ).toBe("operator_action");
   });
 
-  it("ACA-2135: the founding first-charge notice names the date and the list price, by email too", () => {
+  it("ACA-2135: the founding notice asks for a card and names the date and the list price, by email too", () => {
     const u = owner();
     const [intent] = accountNoticeIntents(
       accountNotice({
@@ -77,8 +77,9 @@ describe("account notices (trial ended, failed payment, operator actions)", () =
         recipientUserIds: [u],
       }),
     );
-    expect(intent!.title).toBe("Your founding free months end soon");
+    expect(intent!.title).toBe("Add a card before your founding free months end");
     expect(intent!.body).toContain("2027-12-14");
+    expect(intent!.body).toContain("add a card in billing");
     expect(intent!.body).toContain("Nothing is charged before it");
     expect(
       eventNoticeOf(

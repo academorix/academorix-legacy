@@ -1,5 +1,5 @@
 import { FLAG_CATALOGUE, type AppEnv, type FlagCatalogue, type FlagLayer } from "@academorix/api";
-import { maskAccount } from "@academorix/domain";
+import { maskAccount, opsCouponProblem } from "@academorix/domain";
 import { newPublicId, tryFromPublicId, withGlobal } from "@academorix/db";
 import { appMeta } from "encore.dev";
 import { api, type Header } from "encore.dev/api";
@@ -533,6 +533,54 @@ export const applyTenantCredit = api(
             after: `${r.amountMinor} ${r.currency}`,
           });
           return { amountMinor: r.amountMinor, currency: r.currency };
+        },
+      );
+    }),
+);
+
+/**
+ * ACA-2135: apply a coupon to one academy — `percentOff` (1–100) off its Academorix subscription
+ * for `months` (1–24) months, a Stripe coupon made through tenancy's billing adapter. Operator with
+ * the roster's `billing` capability and the second factor, a reason of 10 to 500 characters,
+ * idempotent, audited (`billing.coupon_applied`) in the academy's log and the operator trail. A
+ * running subscription gets it now; an academy without one (no card yet) on its first checkout.
+ */
+export const applyTenantCoupon = api(
+  { expose: true, auth: true, method: "POST", path: "/support/operator/tenants/:id/coupon" },
+  async (
+    req: TenantAction & { percentOff: number; months: number },
+  ): Promise<{ percentOff: number; months: number; appliesTo: "subscription" | "checkout" }> =>
+    guard(async () => {
+      const a = await operatorWith("billing", { stepUp: true });
+      const reason = reasonOf(req.reason);
+      const problem = opsCouponProblem(req.percentOff, req.months);
+      if (problem) throw coded.invalidArgument("support_coupon_out_of_bounds", problem);
+      await academyOf(req.id);
+      return idempotent(
+        idempotencyStore,
+        {
+          tenant: null,
+          actor: idempotencyActor(a),
+          op: `applyCoupon:${a.userID}:${req.id}`,
+          key: req.idempotencyKey,
+        },
+        async () => {
+          const r = await tenancy.opsApplyCoupon({
+            id: req.id,
+            percentOff: req.percentOff,
+            months: req.months,
+            key: req.idempotencyKey,
+          });
+          await recordAction(
+            a,
+            req.id,
+            "billing.coupon_applied",
+            reason,
+            req.idempotencyKey,
+            { field: "coupon", before: null, after: `${r.percentOff}% for ${r.months} months` },
+            [{ field: "appliesTo", after: r.appliesTo, class: "public" }],
+          );
+          return { percentOff: r.percentOff, months: r.months, appliesTo: r.appliesTo };
         },
       );
     }),

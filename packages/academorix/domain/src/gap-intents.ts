@@ -94,16 +94,18 @@ export function operatorActionIntent(input: {
       title: "Your academy is live",
       body: "Families now receive your notifications by push and email.",
     },
-    // ACA-2135: a founding academy's free months end; `trialEndsAt` is the first charge.
+    // ACA-2135: a founding academy's free months end; `trialEndsAt` is that day (the first charge
+    // when a card is on file). It asks for a card: without one nothing is charged and the academy
+    // turns read-only on that day until a plan is paid.
     founding_first_charge: {
-      title: "Your founding free months end soon",
+      title: "Add a card before your founding free months end",
       body: input.trialEndsAt
-        ? `From ${input.trialEndsAt.slice(0, 10)} your academy moves to the list price of its plan${
+        ? `Your free months end on ${input.trialEndsAt.slice(0, 10)}. To keep your plan, add a card in billing before then: the first charge at its list price${
             input.amountMinor && input.currency
               ? ` (${formatMoney({ amountMinor: input.amountMinor, currency: input.currency })})`
               : ""
-          }; the first charge is taken that day. Nothing is charged before it.`
-        : "Your founding free months end soon; then your academy moves to the list price of its plan.",
+          } is taken that day. Nothing is charged before it, and without a card nothing is charged at all: the academy turns read-only until you choose a plan.`
+        : "Your founding free months end soon. Add a card in billing to keep your plan; without one nothing is charged and the academy turns read-only.",
     },
   }[input.action];
   return notificationIntent("account", "operator_action", {

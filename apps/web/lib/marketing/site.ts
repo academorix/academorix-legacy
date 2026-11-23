@@ -1,5 +1,5 @@
 /** Site-wide constants for the marketing app. */
-import { COMPANY_FACTS } from "@academorix/domain/company-facts";
+import { COMPANY_FACTS, type CompanyFacts } from "@academorix/domain/company-facts";
 
 /** Public origin used for canonical URLs, the sitemap and JSON-LD. */
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://academorix.com").replace(
@@ -76,13 +76,17 @@ export const REGISTERED_IN: readonly { label: string; value: string }[] = COMPAN
 /**
  * The legal entity to publish: each field of `siteSettings.legalEntity` when it holds text, else the
  * code value in `LEGAL_ENTITY` (an older dataset has no such object, GROQ answers `null`). A city
- * appears only when one of the two holds it.
+ * appears only while the company facts hold a registered address (ACA-2113): until then a city in
+ * Sanity (such as the former seat) is ignored, so no city stands next to the name.
  */
 export function legalEntityOf(
   fromSettings: Partial<Record<keyof LegalEntity, string | null>> | null | undefined,
+  facts: Pick<CompanyFacts, "address"> = COMPANY_FACTS,
 ): LegalEntity {
   const text = (key: keyof LegalEntity) => fromSettings?.[key]?.trim() || LEGAL_ENTITY[key];
-  const locality = text("addressLocality");
+  const locality = facts.address
+    ? fromSettings?.addressLocality?.trim() || facts.address.addressLocality
+    : undefined;
   return {
     legalName: text("legalName") as string,
     ...(locality ? { addressLocality: locality } : {}),

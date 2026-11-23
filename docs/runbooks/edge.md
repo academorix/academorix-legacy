@@ -6,6 +6,8 @@ Two things live at the edge of `academorix.com`:
 2. **The API edge** (row 6.6): WebSockets and `/config/bootstrap` caching in front of Encore. See
    [The API edge](#the-api-edge-websockets-and-configbootstrap-caching-row-66) below.
 
+> **`X-Academorix-Edge` is informational only.** It tells a person or the host check that the edge answered; no app may trust it for anything (routing, auth, tenancy or logging decisions). Anyone can send it.
+
 ## The edge Worker (ACA-2088)
 
 Before the edge Worker, the zone worked through route precedence. The console Worker owns

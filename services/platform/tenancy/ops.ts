@@ -17,7 +17,7 @@ import { coded, guard } from "../../lib/errors";
 import { publishAccountNotice } from "./account-notices";
 import { billingProvider } from "./billing-provider";
 import { TenantPlanRow, TenantRow } from "./entities";
-import { couponRefusal } from "./founding-offer-ops";
+import { couponRefusal, planInFreeTrial } from "./founding-offer-ops";
 import { foundingTerms } from "./founding-terms";
 import { getOrm } from "./orm";
 import { activeOfferOf, livePlanOf, planOf, pricingQuoteOf } from "./plans";
@@ -499,7 +499,7 @@ export const opsApplyCoupon = api(
         );
       const orm = await getOrm();
       const terms = await foundingTerms();
-      const { row, name, quote, foundingWindowOpen } = await withTenant(
+      const { row, name, quote, foundingWindowOpen, planTrialing } = await withTenant(
         orm,
         { tenantID: req.id },
         async (em) => {
@@ -516,10 +516,15 @@ export const opsApplyCoupon = api(
               planRow?.offerGrantedAt ?? null,
               new Date(),
             ),
+            // A standard no-card trial is a trial too: a trialing plan with a future end, no subscription.
+            planTrialing: planInFreeTrial(
+              planRow ? { status: planRow.status, trialEndsAt: planRow.trialEndsAt ?? null } : null,
+              new Date(),
+            ),
           };
         },
       );
-      const refusal = couponRefusal(row, foundingWindowOpen, new Date());
+      const refusal = couponRefusal(row, foundingWindowOpen, new Date(), planTrialing);
       if (refusal) throw coded.failedPrecondition(refusal.code, refusal.message);
       const couponRef = await p.coupon({
         percentOff: req.percentOff,

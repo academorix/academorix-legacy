@@ -6,8 +6,8 @@ import { describe, expect, it } from "vitest";
 
 /*
  * The app's video analysis and skills challenges consent texts say the same as the domain's
- * (docs/policies/ai-consent-texts.md B1 as updated 2026-11-12, and B11): video is stored only in
- * the UAE and, if processed in Ireland, nothing is kept there — never the old "stays in the UAE".
+ * (docs/policies/ai-consent-texts.md B1 as updated 2026-11-12, and B11): video is hosted on Google
+ * Cloud in Doha, Qatar (ACA-2125) and, if processed in Ireland, nothing is kept there; never the UAE.
  */
 const catalog = (lang: string) =>
   JSON.parse(
@@ -19,9 +19,9 @@ describe("the video analysis consent text in the apps", () => {
     const en = catalog("en");
     const t = en["mobile.safety.consentKind.video_analysis.description"]!;
     expect(t).toBe(CONSENT_CENTER_LABELS.video_analysis.description);
-    expect(t).toContain("Video is stored only in the UAE");
+    expect(t).toContain("Video is hosted on Google Cloud in Doha, Qatar");
     expect(t).toContain("Ireland (EU)");
-    expect(t).not.toContain("stays in the UAE");
+    expect(t).not.toContain("in the UAE");
     expect(en["mobile.safety.consentKind.skills_challenges.description"]).toBe(
       CONSENT_CENTER_LABELS.skills_challenges.description,
     );

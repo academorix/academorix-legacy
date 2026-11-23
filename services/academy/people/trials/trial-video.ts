@@ -3,6 +3,7 @@ import {
   TRIAL_VIDEO_CONSENT_TEXT_VERSION,
   trialVideoOutcome,
   trialVideoConsentGiverError,
+  type TrialVideoConsentState,
   type TrialVideoOutcome,
 } from "@academorix/domain";
 import { fromPublicId, withTenant } from "@academorix/db";
@@ -28,7 +29,11 @@ import {
 import { trialVideoConsentChanged } from "../events";
 import { getOrm } from "../orm";
 import type { TrialCandidateViewWire } from "../wire";
-import { recordsVideoConsent, trialistConsentValid } from "./trial-video-consent";
+import {
+  recordsVideoConsent,
+  trialistConsentState,
+  trialistConsentValid,
+} from "./trial-video-consent";
 import { auditTarget, candidateOr404, candidateView, trialReach } from "./trials";
 
 /*
@@ -186,6 +191,11 @@ export interface TrialVideoCandidateWire {
   /** When a closed trial closed (the decision, the no-show or the request's decision). */
   closedAt: string | null;
   consentValid: boolean;
+  /**
+   * valid | ask_again | refused | missing (ACA-2125). Only `refused` (an explicit no or a
+   * withdrawal) deletes; `ask_again` (an older consent text) blurs and keeps.
+   */
+  consentState: TrialVideoConsentState;
 }
 
 export interface TrialVideoContextWire {
@@ -237,6 +247,7 @@ function candidateFacts(
     outcome,
     closedAt: closedAt ? closedAt.toISOString() : null,
     consentValid: trialistConsentValid(c, now),
+    consentState: trialistConsentState(c, now),
   };
 }
 
@@ -322,7 +333,7 @@ export const trialVideoContext = api(
 
 /**
  * Outcomes for the daily purge (video-analysis' cron, as its system caller for one academy): per
- * trialist, the outcome, when it closed, the session time and whether the consent is valid. Ids,
+ * trialist, the outcome, when it closed, the session time and where the consent stands. Ids,
  * dates and booleans only. An id that no longer exists comes back as missing (purge it).
  */
 export const trialVideoOutcomes = api(
@@ -336,6 +347,8 @@ export const trialVideoOutcomes = api(
       closedAt: string | null;
       sessionAt: string;
       consentValid: boolean;
+      /** Only `refused` deletes (ACA-2125); `ask_again` keeps until the retention date. */
+      consentState: TrialVideoConsentState;
     }[];
     missing: string[];
   }> =>
@@ -373,6 +386,7 @@ export const trialVideoOutcomes = api(
               closedAt: f.closedAt,
               sessionAt: at.toISOString(),
               consentValid: f.consentValid,
+              consentState: f.consentState,
             },
           ];
         });

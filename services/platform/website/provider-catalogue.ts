@@ -158,7 +158,7 @@ export const SUBPROCESSOR_FROM_CODE: Readonly<Record<string, SubprocessorFact>> 
     lock: "never",
     evidence: "Owner rule: Intercom is not a subprocessor of ours",
   },
-  chatwoot: { value: false, lock: "never", evidence: "Self-hosted (support.academorix.com, UAE)" },
+  chatwoot: { value: false, lock: "never", evidence: "Self-hosted (support.academorix.com, Doha)" },
   twenty: { value: false, lock: "never", evidence: "Self-hosted (crm.academorix.com, UAE)" },
   glitchtip: { value: false, lock: "never", evidence: "Self-hosted (errors.academorix.com, UAE)" },
   unifonic: {

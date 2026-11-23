@@ -19,7 +19,14 @@ describe("company facts (ACA-2113)", () => {
     expect(COMPANY_FACTS.address).toBeNull();
     expect(companyRegistration()).toBeNull();
     expect(companyLine()).toBe("Figentra Technologies LLC");
-    expect(JSON.stringify(COMPANY_FACTS)).not.toMatch(/RAKEZ|47034892|FZ-LLC|Ras Al Khaimah/);
+    // Exactly these facts: nothing of the former free-zone licence travels with the new name.
+    expect(COMPANY_FACTS).toEqual({
+      legalName: "Figentra Technologies LLC",
+      licenceNumber: null,
+      authority: null,
+      address: null,
+      countryCode: "AE",
+    });
   });
 
   it("prints only the facts that hold text, never a placeholder", () => {

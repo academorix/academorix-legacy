@@ -19,7 +19,7 @@ describe("company facts (ACA-2113)", () => {
     expect(COMPANY_FACTS.address).toBeNull();
     expect(companyRegistration()).toBeNull();
     expect(companyLine()).toBe("Figentra Technologies LLC");
-    // Exactly these facts: nothing of the former free-zone licence travels with the new name.
+    // Exactly these facts: nothing of the former licence travels with the new name.
     expect(COMPANY_FACTS).toEqual({
       legalName: "Figentra Technologies LLC",
       licenceNumber: null,

@@ -9,7 +9,7 @@ when a fact changes, change the code source first, then this page.
 Owner decision (23 Nov 2026, ACA-2113): the company is shown as "Figentra Technologies LLC" everywhere.
 The licence is being converted. Until the new licence is issued, no surface prints a licence number,
 an issuing authority or a registered address: `COMPANY_FACTS` holds them as `null`, and every surface
-that would print them leaves the line out. The former free-zone licence details are not printed
+that would print them leaves the line out. The former licence details are not printed
 anywhere next to the new name. The guard `apps/web/scripts/company-name.test.mjs` (and the Studio
 seed's `--check`) fails on any other form of the name.
 

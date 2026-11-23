@@ -893,7 +893,7 @@ for (const [file, ids] of Object.entries(CHANGE_SETS)) {
   }
 }
 // The company is "Figentra Technologies LLC" (ACA-2113, `COMPANY_FACTS`): no document of any file
-// names it another way or prints the former free-zone licence (its authority, numbers or address).
+// names it another way or prints the former licence (its authority, numbers or address).
 // Legal text v1.0 is the one exception until v1.0.1 (ACA-2138). Same rule as the web app's
 // `company-name.test.mjs` (`company-name-rule.mjs`).
 const LEGAL_TEXT = legalTextStrings();

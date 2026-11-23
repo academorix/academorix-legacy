@@ -9,7 +9,7 @@
  * licence is being converted, so until the new licence is issued the licence number, the issuing
  * authority and the registered address are `null`: a surface that would print them leaves the
  * line out (`companyRegistration` answers `null`), never a placeholder and never the former
- * free-zone details. Fill them in here, once, when the new licence is issued.
+ * licence details. Fill them in here, once, when the new licence is issued.
  */
 
 /** The registered address as the licence states it. */

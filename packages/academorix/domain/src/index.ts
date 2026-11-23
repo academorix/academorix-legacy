@@ -24,6 +24,7 @@ export * from "./pilot-intents";
 export * from "./background-jobs";
 export * from "./channel-router";
 export * from "./integrations";
+export * from "./company-facts";
 export * from "./scopes";
 export * from "./wearables";
 export * from "./safety";

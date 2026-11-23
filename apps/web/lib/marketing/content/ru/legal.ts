@@ -581,8 +581,8 @@ export const STRINGS: Record<string, string> = {
   "We use no advertising cookies. Change your choice at any time with “Privacy choices” in the footer.":
     "Мы не используем рекламные файлы cookie. Изменить свой выбор можно в любой момент через «Настройки конфиденциальности» в нижней части страницы.",
   "1. What this policy covers": "1. На что распространяется эта политика",
-  "This policy covers academorix.com and the Academorix console, the web app academies sign in to. Academorix is a brand of Figentra Technologies LLC, a limited liability company in the United Arab Emirates.":
-    "Эта политика распространяется на academorix.com и панель управления Academorix — веб-приложение, в которое входят академии. Academorix — бренд компании Figentra Technologies LLC, компании с ограниченной ответственностью в Объединённых Арабских Эмиратах.",
+  "This policy covers academorix.com and the Academorix console, the web app academies sign in to. Academorix is a brand of Figentra Technologies FZ-LLC, a limited liability company in the United Arab Emirates.":
+    "Эта политика распространяется на academorix.com и панель управления Academorix — веб-приложение, в которое входят академии. Academorix — бренд компании Figentra Technologies FZ-LLC, компании с ограниченной ответственностью в Объединённых Арабских Эмиратах.",
   "Cookies are small files a website stores in your browser. Local storage and session storage are similar browser features that keep data on your device; session storage is cleared when you close the tab. This policy calls all of them “cookies”.":
     "Файлы cookie — это небольшие файлы, которые сайт сохраняет в вашем браузере. Локальное хранилище (local storage) и хранилище сеанса (session storage) — похожие функции браузера, сохраняющие данные на вашем устройстве; хранилище сеанса очищается при закрытии вкладки. В этой политике все они называются «файлами cookie».",
   "2. Categories and your choices": "2. Категории и ваш выбор",
@@ -650,8 +650,8 @@ export const STRINGS: Record<string, string> = {
   "9. Changes and contact": "9. Изменения и контакты",
   "We will update this policy when the cookies we use change, and show the date of the latest version at the top.":
     "Мы будем обновлять эту политику при изменении используемых файлов cookie и указывать дату последней редакции вверху страницы.",
-  "Questions: legal@academorix.com. Figentra Technologies LLC, United Arab Emirates.":
-    "Вопросы: legal@academorix.com. Figentra Technologies LLC, United Arab Emirates.",
+  "Questions: legal@academorix.com. Figentra Technologies FZ-LLC, United Arab Emirates.":
+    "Вопросы: legal@academorix.com. Figentra Technologies FZ-LLC, United Arab Emirates.",
   // delete-account
   "Delete your account": "Удаление аккаунта",
   "How to delete your Academorix account, in the app or by email, what we delete and what is kept.":

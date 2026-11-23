@@ -25,7 +25,7 @@ import { ThemeSwitch } from "./theme-switch";
 
 // Evaluated once per process; the footer is rendered on the server.
 const COPYRIGHT_YEAR = new Date().getFullYear();
-const COMPANY = "Figentra Technologies LLC";
+const COMPANY = "Figentra Technologies FZ-LLC";
 
 /** The copyright line with the company name isolated: a Latin name inside Arabic keeps its order. */
 function Copyright({ text }: { text: string }) {

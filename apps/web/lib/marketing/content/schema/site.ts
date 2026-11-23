@@ -50,7 +50,7 @@ export interface SeoDefaults {
 
 /** The registered company behind the brand (Organization JSON-LD `legalName`, seat and parent). */
 export interface LegalEntityCopy {
-  /** The company's legal name, e.g. "Figentra Technologies LLC". */
+  /** The company's legal name, e.g. "Figentra Technologies FZ-LLC". */
   legalName: string;
   /** City of the seat, e.g. "Ras Al Khaimah". */
   addressLocality: string;

@@ -33,7 +33,8 @@ let dismissedHere = false;
 /**
  * The founding announcement bar (client part of `home-bar.tsx`): slim and dark, never lime, one
  * sentence, the places clause only when the server returned a number, a link and a close button.
- * Closing hides it in this browser until the offer changes; past the closing instant it is gone.
+ * Closing hides it in this browser until the offer changes; past its end instant (when it has one)
+ * it is gone.
  */
 export function FoundingBarView({
   chip,

@@ -58,7 +58,12 @@ export function operatorActionIntent(input: {
   recipientUserId: string;
   /** `<action>:<operator-log id or key>`: one notice per action. */
   dedupeKey: string;
-  action: "trial_extended" | "plan_changed" | "credit_applied" | "went_live";
+  action:
+    | "trial_extended"
+    | "plan_changed"
+    | "credit_applied"
+    | "went_live"
+    | "founding_first_charge";
   plan?: string;
   trialEndsAt?: Iso;
   amountMinor?: number;
@@ -88,6 +93,17 @@ export function operatorActionIntent(input: {
     went_live: {
       title: "Your academy is live",
       body: "Families now receive your notifications by push and email.",
+    },
+    // ACA-2135: a founding academy's free months end; `trialEndsAt` is the first charge.
+    founding_first_charge: {
+      title: "Your founding free months end soon",
+      body: input.trialEndsAt
+        ? `From ${input.trialEndsAt.slice(0, 10)} your academy moves to the list price of its plan${
+            input.amountMinor && input.currency
+              ? ` (${formatMoney({ amountMinor: input.amountMinor, currency: input.currency })})`
+              : ""
+          }; the first charge is taken that day. Nothing is charged before it.`
+        : "Your founding free months end soon; then your academy moves to the list price of its plan.",
     },
   }[input.action];
   return notificationIntent("account", "operator_action", {

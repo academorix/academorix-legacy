@@ -48,8 +48,8 @@ export async function PrevNextFor({
     prevNextOf(bars, bars.find((b) => stripLocale(b.href) === stripLocale(path))?.href ?? path);
   if (!own) return null;
   const copy = settings.land.next;
-  // The founding offer's line carries tokens (plan, price, months, places): filled from the price
-  // book, never typed.
+  // The founding offer's line carries tokens (plan, months, places): filled from the offer's
+  // terms, never typed.
   const values = await offerValuesNow(locale);
   const line = <T extends { brief?: string }>(card: T): T =>
     card.brief?.includes("{") ? { ...card, brief: fill(card.brief, values) } : card;

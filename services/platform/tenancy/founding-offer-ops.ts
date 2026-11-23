@@ -10,8 +10,8 @@ import {
   recordGrant,
   withOfferLock,
   type GrantTx,
-  offerNow,
 } from "./founding-grants";
+import { foundingTerms } from "./founding-terms";
 import { getOrm } from "./orm";
 import { offerWire, planOf, pricingQuoteOf } from "./plans";
 import { subscriptionRow } from "./subscription-row";
@@ -27,7 +27,7 @@ import { subscriptionRow } from "./subscription-row";
  *   PUT  /internal/ops/tenancy/:id/founding-offer  set or clear the offer on an academy that has
  *                                                  not yet paid through checkout
  *
- * Setting checks the key against the catalogue and the cap and deadline under the offer's lock
+ * Setting checks the key and the places (`foundingOffer.places`, ACA-2135) under the offer's lock
  * (`withOfferLock`, the same lock invites and redemptions take), then writes the plan record and a
  * grant row in that one transaction. Clearing removes both in the same way. Setting the key the
  * academy already holds changes nothing: the grant time, and so the 12-month lock, never restarts.
@@ -37,17 +37,19 @@ import { subscriptionRow } from "./subscription-row";
 /** The operator's view of an academy's founding offer. */
 export interface OpsFoundingOfferStatus {
   key: string;
-  /** True only while the offer prices a checkout now (a price for the market, inside the lock). */
+  /** True only while the offer applies to a checkout now (inside its free months). */
   applies: boolean;
   /**
    * Why it does not apply: `no_price_for_market` (no founding price set for this currency yet;
    * the academy is charged list price) or `lock_ended`; null when it applies.
    */
   notApplicable: "no_price_for_market" | "lock_ended" | null;
-  /** ISO time the promised price ends (grant + lockMonths); null without a grant time. */
+  /** ISO time the free months end (grant + `foundingOffer.freeMonths`); null without a grant time. */
   lockedUntil: string | null;
-  /** The monthly founding price for the academy's market (minor units), or null without one. */
+  /** The monthly price during the offer (minor units; 0 while free), or null without one. */
   monthly: { amountMinor: number; currency: string } | null;
+  /** ACA-2135: when the first charge at list price falls (ISO), or null without a start date. */
+  firstChargeAt: string | null;
   /** A subscription, or a checkout opened in the last 24 hours: the offer can't change now. */
   firstCheckoutDone: boolean;
 }
@@ -61,7 +63,10 @@ export async function offerStatusOf(
   if (!s?.offer) return null;
   const sub = await subscriptionRow(em);
   const quote = await pricingQuoteOf(em, sub, now);
-  const w = offerWire(s.offer, quote, s.offerGrantedAt ?? null, now);
+  const w = offerWire(s.offer, quote, s.offerGrantedAt ?? null, now, await foundingTerms(), {
+    noticeSentAt: s.offerNoticeSentAt ?? null,
+    trialEnd: sub?.status === "trialing" ? (sub.trial_end ?? null) : null,
+  });
   if (!w) return null;
   return {
     key: w.key,
@@ -69,6 +74,7 @@ export async function offerStatusOf(
     notApplicable: w.notApplicable,
     lockedUntil: w.lockedUntil,
     monthly: w.monthly,
+    firstChargeAt: w.firstChargeAt,
     // L13 confirming read: a subscription, or a checkout opened in the last 24 hours (an open
     // Stripe Checkout session keeps its price that long). An abandoned checkout no longer blocks.
     firstCheckoutDone: checkoutHoldsPrice(sub, now),
@@ -128,7 +134,7 @@ async function enterTenant(tx: GrantTx, uuid: string): Promise<void> {
 
 export interface SetFoundingOfferRequest {
   id: string;
-  /** A catalogue key (`@academorix/domain` FOUNDING_OFFERS) to set, or null to clear. */
+  /** The founding offer key (`@academorix/domain` FOUNDING_OFFER_KEY) to set, or null to clear. */
   offer: string | null;
   /** The operator (`usr_…`), set by the Support Service from its own session. */
   operatorId: string;
@@ -196,7 +202,7 @@ async function setInLock(
   }>`
     SELECT subscription_ref, checkout_opened_at FROM tenant_subscriptions
      WHERE tenant_id = ${uuid}::uuid`;
-  // The real time, not the offer clock (a test seam for the cap and deadline only).
+  // The real time, not the offer clock (a test seam for the offer's months only).
   if (checkoutHoldsPrice(sub, new Date()))
     throw coded.failedPrecondition(
       "tenancy_founding_offer_ops_failed_precondition",
@@ -214,8 +220,8 @@ async function setInLock(
   }
   if (!foundingOffer(key))
     throw coded.invalidArgument("tenancy_unknown_founding_offer", "unknown founding offer");
-  // The cap counts every other holder and open offer invite; this academy's own grant is left out.
-  await assertGrantable(tx, key, offerNow(), { tenantId });
+  // The places count every other holder and open offer invite; this academy's own grant is left out.
+  await assertGrantable(tx, key, await foundingTerms(), { tenantId });
   // Moving from another offer: its place is freed first (one live grant per academy).
   if (before !== null) await clearTenantGrant(tx, tenantId);
   // L13 review: clearing and setting the same offer again never restarts the 12-month lock; the

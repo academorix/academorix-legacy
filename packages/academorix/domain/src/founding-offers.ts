@@ -1,95 +1,133 @@
-import type { AcademyPlanId, BillingInterval } from "./academy-plans";
+import { ACADEMY_PLAN_IDS, type AcademyPlanId, type BillingInterval } from "./academy-plans";
 import { money, type Money } from "./billing";
 import type { PriceBookId } from "./price-books";
 
 /*
- * Founding offers (backlog L13, owner decision 2026-11-11). An operator attaches an offer to an
- * academy invite; founding with that invite copies it onto the academy's plan record, and the
- * subscription checkout charges the offer's price instead of the price book's while the academy
- * subscribes to the offer's plan. The plan step shows it as one confirmation card. The offer is data
- * on the server, never a constant in a screen.
+ * Founding Academies (backlog L13; owner "founding yes", 23 Nov 2026, ACA-2135). Invite-only: an
+ * operator attaches the offer to an academy invite (or sets it on an academy); founding with that
+ * invite copies it onto the academy's plan record. Each founding academy gets the offer's free
+ * months on the offer's plan from its start date (the grant), then moves to the plan's list price
+ * with notice before the first charge. No charge is raised during the free months. Everyone else is
+ * unchanged (paid plans after the standard trial).
  *
- * Prices per market (owner decision 2026-11-11): an offer carries one monthly amount per price book
- * and currency, like the price books themselves. It applies only when the academy's quote (its book
- * and currency) matches a filled entry; any other academy is charged list price and the operator
- * sees "no founding price set for this currency yet". Every authored book has an entry (below).
+ * The terms are Ops-global settings (policy choices are settings, never constants), declared in
+ * `services/platform/tenancy/settings.ts` under `FOUNDING_OFFER_SETTING_KEYS` and read by the server
+ * through `foundingOfferFromSettings`. `FOUNDING_OFFER_DEFAULTS` are those settings' defaults, and
+ * the only values a screen without a server answer may show:
  *
- * The lock (L13 review, finding 1): a checkout gets the offer only while the academy is inside
- * `lockMonths` from the day the offer was granted (`offerActive`). A subscription started inside the
- * lock keeps its Stripe price after it; nothing reprices it (moving it to list price is an owner
- * decision, not built). A re-subscribe or plan switch after the lock is list price.
+ *   foundingOffer.places             10   most academies holding the offer (granted + open invites)
+ *   foundingOffer.freeMonths         12   months free from the start date
+ *   foundingOffer.monthlyPriceMinor   0   the monthly price during the offer, integer minor units
+ *                                         of the academy's billing currency (0 = free)
+ *   foundingOffer.plan              pro   the plan the offer covers
+ *   foundingOffer.noticeDays         30   days' notice before the first charge
  *
- * Granting (finding 2): at most `maxGrants` academies hold an offer (granted plus offer invites still
- * open), and no offer is granted after `grantableUntil`. Enforced when an operator issues an invite
- * or sets the offer on an academy, and again when an invite is redeemed.
+ * There is no closing date: Ops can grant while places remain.
  *
- * Yearly (owner decision 2026-11-11): the offer does not stack with "two months free"; a year on the
- * offer is 12 × its monthly price. After the lock the owner moves the academy to list price with
- * notice (not built).
+ * Free months: the subscription checkout charges the plan's list price with Stripe's trial running
+ * to the first charge date (`offerFirstChargeAt`), so no invoice is paid inside the free window. A
+ * paid price during the offer (`monthlyPriceMinor` > 0) is charged instead of list while the offer
+ * is active; moving such a subscription to list afterwards is not built (the default is free).
  */
 
-/** One market's founding price: the price book and currency it applies to, and its monthly amount. */
+/** The one founding offer key. Stored on invites, plan records and grants since 2026-11-11. */
+export const FOUNDING_OFFER_KEY = "founding_2026" as const;
+export type FoundingOfferKey = typeof FOUNDING_OFFER_KEY;
+export const FOUNDING_OFFER_KEYS: readonly FoundingOfferKey[] = [FOUNDING_OFFER_KEY];
+
+/** The Ops-global setting keys that hold the offer's terms (tenancy's settings declare them). */
+export const FOUNDING_OFFER_SETTING_KEYS = {
+  places: "foundingOffer.places",
+  freeMonths: "foundingOffer.freeMonths",
+  monthlyPriceMinor: "foundingOffer.monthlyPriceMinor",
+  plan: "foundingOffer.plan",
+  noticeDays: "foundingOffer.noticeDays",
+} as const;
+
+/** Defaults and safe bounds of the numeric settings (one list for the declaration and the reader). */
+export const FOUNDING_OFFER_BOUNDS = {
+  places: { default: 10, min: 1, max: 100 },
+  // Stripe keeps a trial at most 730 days: 24 months stays inside it.
+  freeMonths: { default: 12, min: 1, max: 24 },
+  monthlyPriceMinor: { default: 0, min: 0, max: 100_000_000 },
+  noticeDays: { default: 30, min: 7, max: 90 },
+} as const;
+
+export const FOUNDING_OFFER_DEFAULT_PLAN: AcademyPlanId = "pro";
+
+/** One market's price during the offer: the price book and currency, and its monthly amount. */
 export interface FoundingOfferPrice {
   book: PriceBookId;
   /** ISO currency, upper case. */
   currency: string;
-  /** Monthly price in minor units (integer). */
+  /** Monthly price in minor units (integer); 0 while the offer is free. */
   monthlyPriceMinor: number;
 }
 
+/** The offer's terms, as the settings hold them. */
 export interface FoundingOffer {
-  /** The plan the offer prices. Any other plan is charged from the price book. */
+  /** The plan the offer covers. Any other plan is charged from the price book. */
   plan: AcademyPlanId;
-  /** The founding price per price book and currency; a market without an entry pays list price. */
-  prices: readonly FoundingOfferPrice[];
-  /** How long the price is promised, in months, from the day the offer is granted. */
+  /** Monthly price during the offer, integer minor units of the academy's currency; 0 = free. */
+  monthlyPriceMinor: number;
+  /** Months free (or at the offer price) from the start date; the first list charge follows. */
   lockMonths: number;
-  /** Most academies that may hold this offer (granted, plus open invites carrying it). */
+  /** Places: most academies that may hold the offer (granted, plus open invites carrying it). */
   maxGrants: number;
-  /** ISO instant after which the offer is no longer granted (invites, redemption, operator set). */
-  grantableUntil: string;
+  /** Days of notice before the first charge at list price. */
+  noticeDays: number;
 }
 
-export const FOUNDING_OFFERS = {
-  /**
-   * Founding academies, 2026: Pro at AED 249 a month (list AED 449), locked 12 months, the same
-   * discount in every price book.
-   */
-  founding_2026: {
-    plan: "pro",
-    // Owner decision 2026-11-11: every book gets the UAE discount. Monthly = the book's Pro list
-    // (price-book version 3) × 249 / 449, rounded half up to a whole major unit; books whose list
-    // prices end in 9 (AED, SAR, QAR, EGP) then move up to the next whole amount ending in 9; books
-    // listed in round whole units (KWD, BHD, OMR, USD) keep the whole unit (and the 3-decimal
-    // currencies keep Stripe's trailing zero). Literal integers: no float maths at run time.
-    prices: [
-      { book: "high", currency: "AED", monthlyPriceMinor: 24_900 }, // list 449 → 249
-      { book: "high", currency: "SAR", monthlyPriceMinor: 24_900 }, // list 449 → 249
-      { book: "high", currency: "QAR", monthlyPriceMinor: 24_900 }, // list 449 → 249
-      { book: "high", currency: "KWD", monthlyPriceMinor: 21_000 }, // list 38 → 21.073 → 21
-      { book: "high", currency: "BHD", monthlyPriceMinor: 26_000 }, // list 46 → 25.51 → 26
-      { book: "high", currency: "OMR", monthlyPriceMinor: 26_000 }, // list 47 → 26.065 → 26
-      // Price-book version 4 adds USD to the Gulf book (D12): the same rule on its Pro list.
-      { book: "high", currency: "USD", monthlyPriceMinor: 7_000 }, // list 126 → 69.87 → 70
-      { book: "low", currency: "USD", monthlyPriceMinor: 2_500 }, // list 45 → 24.955 → 25
-      { book: "low", currency: "EGP", monthlyPriceMinor: 124_900 }, // list 2,249 → 1,247.2 → 1,249
-    ],
-    lockMonths: 12,
-    maxGrants: 10,
-    // End of 31 December 2026 in the UAE (Gulf Standard Time, UTC+4).
-    grantableUntil: "2026-12-31T23:59:59.999+04:00",
-  },
-} as const satisfies Record<string, FoundingOffer>;
+export const FOUNDING_OFFER_DEFAULTS: FoundingOffer = Object.freeze({
+  plan: FOUNDING_OFFER_DEFAULT_PLAN,
+  monthlyPriceMinor: FOUNDING_OFFER_BOUNDS.monthlyPriceMinor.default,
+  lockMonths: FOUNDING_OFFER_BOUNDS.freeMonths.default,
+  maxGrants: FOUNDING_OFFER_BOUNDS.places.default,
+  noticeDays: FOUNDING_OFFER_BOUNDS.noticeDays.default,
+});
 
-export type FoundingOfferKey = keyof typeof FOUNDING_OFFERS;
-export const FOUNDING_OFFER_KEYS = Object.keys(FOUNDING_OFFERS) as readonly FoundingOfferKey[];
+const bounded = (v: unknown, b: { default: number; min: number; max: number }): number =>
+  typeof v === "number" && Number.isInteger(v) && v >= b.min && v <= b.max ? v : b.default;
 
-export const isFoundingOfferKey = (v: unknown): v is FoundingOfferKey =>
-  typeof v === "string" && Object.hasOwn(FOUNDING_OFFERS, v);
+/**
+ * The offer's terms from the settings' values (keyed by `FOUNDING_OFFER_SETTING_KEYS`). A missing or
+ * out-of-range value falls back to its default, so a bad row can never switch the offer off or make
+ * it unbounded.
+ */
+export function foundingOfferFromSettings(
+  values: Readonly<Record<string, unknown>>,
+): FoundingOffer {
+  const k = FOUNDING_OFFER_SETTING_KEYS;
+  const plan = values[k.plan];
+  return {
+    plan:
+      typeof plan === "string" && (ACADEMY_PLAN_IDS as readonly string[]).includes(plan)
+        ? (plan as AcademyPlanId)
+        : FOUNDING_OFFER_DEFAULT_PLAN,
+    monthlyPriceMinor: bounded(
+      values[k.monthlyPriceMinor],
+      FOUNDING_OFFER_BOUNDS.monthlyPriceMinor,
+    ),
+    lockMonths: bounded(values[k.freeMonths], FOUNDING_OFFER_BOUNDS.freeMonths),
+    maxGrants: bounded(values[k.places], FOUNDING_OFFER_BOUNDS.places),
+    noticeDays: bounded(values[k.noticeDays], FOUNDING_OFFER_BOUNDS.noticeDays),
+  };
+}
 
-/** The offer behind a stored key, or null for none / an unknown (retired) key. */
-export const foundingOffer = (key: string | null | undefined): FoundingOffer | null =>
-  isFoundingOfferKey(key) ? FOUNDING_OFFERS[key] : null;
+export const isFoundingOfferKey = (v: unknown): v is FoundingOfferKey => v === FOUNDING_OFFER_KEY;
+
+/**
+ * The offer behind a stored key, or null for none / an unknown (retired) key. `terms` are the
+ * settings' current values (the server passes them); without them, the defaults.
+ */
+export const foundingOffer = (
+  key: string | null | undefined,
+  terms: FoundingOffer = FOUNDING_OFFER_DEFAULTS,
+): FoundingOffer | null => (isFoundingOfferKey(key) ? terms : null);
+
+/** Whether the offer charges nothing during its months (the default). */
+export const offerIsFree = (offer: FoundingOffer | null): boolean =>
+  !!offer && offer.monthlyPriceMinor === 0;
 
 /** The part of a price quote an offer is matched on. */
 export interface OfferMarket {
@@ -97,20 +135,23 @@ export interface OfferMarket {
   currency: string;
 }
 
-/** The offer's price for the academy's market (book and currency both match), or null. */
+/** The offer's monthly price in the academy's market (one amount for every market), or null. */
 export function offerPriceFor(
   offer: FoundingOffer | null,
   market: OfferMarket,
 ): FoundingOfferPrice | null {
   if (!offer) return null;
-  const currency = market.currency.toUpperCase();
-  return offer.prices.find((p) => p.book === market.book && p.currency === currency) ?? null;
+  return {
+    book: market.book,
+    currency: market.currency.toUpperCase(),
+    monthlyPriceMinor: offer.monthlyPriceMinor,
+  };
 }
 
 /**
- * What one billing period costs under the offer, or null when it does not apply (another plan, or
- * no founding price for the academy's market). A year is 12 × the monthly offer: the offer does not
- * stack with the price books' "two months free".
+ * What one billing period costs under a PAID offer, or null when the offer sets no paid price:
+ * another plan, or a free offer (the period is then charged at list price, and the checkout's
+ * trial covers the free months, `offerFirstChargeAt`). A year is 12 × the monthly offer.
  */
 export function offeredPeriodMinor(
   offer: FoundingOffer | null,
@@ -118,15 +159,15 @@ export function offeredPeriodMinor(
   interval: BillingInterval,
   market: OfferMarket,
 ): number | null {
-  if (!offer || offer.plan !== plan) return null;
+  if (!offer || offer.plan !== plan || offerIsFree(offer)) return null;
   const price = offerPriceFor(offer, market);
   if (!price) return null;
   return interval === "month" ? price.monthlyPriceMinor : price.monthlyPriceMinor * 12;
 }
 
 /**
- * The end of the lock: `lockMonths` calendar months after the grant (same day and time, UTC).
- * Accepts the ISO text a raw SQL read hands back as well as a Date.
+ * The end of the offer's months: `lockMonths` calendar months after the grant (same day and time,
+ * UTC). Accepts the ISO text a raw SQL read hands back as well as a Date.
  */
 export function offerLockedUntil(offer: FoundingOffer, grantedAt: Date | string): Date {
   const d = new Date(new Date(grantedAt).getTime());
@@ -139,7 +180,46 @@ export function offerLockedUntil(offer: FoundingOffer, grantedAt: Date | string)
   return d;
 }
 
-/** The offer prices a checkout now: granted (a grant time exists) and still inside the lock. */
+const DAY_MS = 86_400_000;
+
+/**
+ * When the first charge at list price may fall: the end of the free months, but never sooner than
+ * `noticeDays` after the notice went out (`noticeSentAt`), or, before it is sent, after `now`, the
+ * earliest it could still go out. The checkout runs Stripe's trial to this instant.
+ */
+export function offerFirstChargeAt(
+  offer: FoundingOffer,
+  grantedAt: Date | string,
+  opts: { noticeSentAt?: Date | string | null; now?: Date | null } = {},
+): Date {
+  const end = offerLockedUntil(offer, grantedAt).getTime();
+  const from = opts.noticeSentAt ? new Date(opts.noticeSentAt) : (opts.now ?? null);
+  if (!from) return new Date(end);
+  return new Date(Math.max(end, from.getTime() + offer.noticeDays * DAY_MS));
+}
+
+/**
+ * A day's margin on top of `noticeDays`: the hourly sweep sends the notice a day before the notice
+ * period starts, so a missed run never leaves less than `noticeDays` between notice and charge.
+ */
+export const OFFER_NOTICE_MARGIN_DAYS = 1;
+
+/**
+ * Whether the first-charge notice is due now: not sent yet, and within `noticeDays` (plus the
+ * margin) of the charge.
+ */
+export function offerNoticeDue(
+  offer: FoundingOffer,
+  firstChargeAt: Date | string,
+  noticeSentAt: Date | string | null | undefined,
+  now: Date,
+): boolean {
+  if (noticeSentAt) return false;
+  const lead = (offer.noticeDays + OFFER_NOTICE_MARGIN_DAYS) * DAY_MS;
+  return now.getTime() >= new Date(firstChargeAt).getTime() - lead;
+}
+
+/** The offer prices a checkout now: granted (a grant time exists) and still inside its months. */
 export function offerActive(
   offer: FoundingOffer | null,
   grantedAt: Date | string | null | undefined,
@@ -148,24 +228,37 @@ export function offerActive(
   return !!offer && !!grantedAt && now.getTime() < offerLockedUntil(offer, grantedAt).getTime();
 }
 
-export type OfferGrantRefusal = "unknown_offer" | "offer_closed" | "offer_full";
+export type OfferGrantRefusal = "unknown_offer" | "offer_full";
 
 /**
- * Whether one more academy may receive the offer now. `held` counts academies that hold it plus
- * open invites carrying it (the caller's own pending grant excluded). Null when it may.
+ * Whether one more academy may receive the offer. `held` counts academies that hold it plus open
+ * invites carrying it (the caller's own pending grant excluded); `offer` is the settings' terms.
+ * Null when it may. There is no closing date: places are the only limit.
  */
 export function offerGrantRefusal(
   key: string | null | undefined,
   held: number,
-  now: Date,
+  terms: FoundingOffer = FOUNDING_OFFER_DEFAULTS,
 ): OfferGrantRefusal | null {
-  const offer = foundingOffer(key);
+  const offer = foundingOffer(key, terms);
   if (!offer) return "unknown_offer";
-  if (now.getTime() > new Date(offer.grantableUntil).getTime()) return "offer_closed";
   if (held >= offer.maxGrants) return "offer_full";
   return null;
 }
 
-/** A founding price's monthly amount as Money (for `formatMoney`). */
+/** Places used and in total, for an operator screen. */
+export interface FoundingPlacesCount {
+  used: number;
+  total: number;
+  full: boolean;
+}
+
+export const foundingPlacesCount = (held: number, offer: FoundingOffer): FoundingPlacesCount => ({
+  used: held,
+  total: offer.maxGrants,
+  full: held >= offer.maxGrants,
+});
+
+/** An offer price's monthly amount as Money (for `formatMoney`). */
 export const offerMonthlyPrice = (price: FoundingOfferPrice): Money =>
   money(price.monthlyPriceMinor, price.currency);

@@ -2,6 +2,7 @@ import { uuidv7, withGlobal, withTenant } from "@academorix/db";
 import {
   foundingOffer,
   offerGrantRefusal,
+  type FoundingOffer,
   type FoundingOfferKey,
   type OfferGrantRefusal,
 } from "@academorix/domain";
@@ -12,20 +13,24 @@ import { TenantPlanRow, TenantRow } from "./entities";
 import { getOrm } from "./orm";
 
 /*
- * Founding offer grants (L13 review, finding 2). The cap (`maxGrants`) counts the academies that hold
- * an offer plus open, unexpired invites carrying it; nothing is granted after `grantableUntil`. Every
- * check-and-write runs in one transaction under an advisory lock per offer, so two operators (or a
- * redemption and an issue) can never both take the last place.
+ * Founding offer grants (L13 review, finding 2; ACA-2135). The places (`foundingOffer.places`, an
+ * Ops-global setting, default 10) count the academies that hold the offer plus open, unexpired
+ * invites carrying it. There is no closing date: Ops can grant while places remain, and a grant
+ * past the places is refused with `tenancy_founding_offer_places_full`. Every check-and-write runs
+ * in one transaction under an advisory lock per offer, so two operators (or a redemption and an
+ * issue) can never both take the last place.
  */
+
+/** The coded error a grant past the places answers (its message says the rule). */
+export const PLACES_FULL_CODE = "tenancy_founding_offer_places_full";
 
 export type GrantTx = Awaited<ReturnType<typeof db.begin>>;
 
 let clock: () => Date = () => new Date();
 
 /**
- * The time the grant rules (cap and deadline) are judged at. A test seam only (provider-fakes
- * brief, like `overrideHeicDecoder`): tests that cover the deadline set it instead of moving the
- * process clock, so they never silently skip once the real date passes the deadline.
+ * The time offer rules (the months, the notice) are judged at. A test seam only (provider-fakes
+ * brief, like `overrideHeicDecoder`): tests set it instead of moving the process clock.
  */
 export const offerNow = (): Date => clock();
 
@@ -68,26 +73,31 @@ export async function offersHeld(
 }
 
 /** The operator's sentence for a refusal: the rule, not only "no". */
-export function offerRefusalMessage(key: string, refusal: OfferGrantRefusal): string {
-  const o = foundingOffer(key);
+export function offerRefusalMessage(
+  key: string,
+  refusal: OfferGrantRefusal,
+  terms?: FoundingOffer,
+): string {
+  const o = foundingOffer(key, terms);
   if (refusal === "unknown_offer" || !o) return "unknown founding offer";
-  if (refusal === "offer_closed")
-    return `The ${key} offer could be granted until ${o.grantableUntil.slice(0, 10)} (end of day, Gulf Standard Time). It is closed now.`;
-  return `All ${o.maxGrants} places on the ${key} offer are taken: academies holding it plus open invites carrying it. Revoke an open offer invite, or clear the offer from an academy that has not paid yet, to free a place.`;
+  return `All ${o.maxGrants} founding academy places are taken: academies holding the offer plus open invites carrying it. Revoke an open offer invite, clear the offer from an academy that has not subscribed yet, or raise the places setting (foundingOffer.places) to grant another.`;
 }
 
-/** Refuse (failed_precondition, the rule in words) unless one more grant is allowed now. */
+/**
+ * Refuse unless one more grant is allowed now: `failed_precondition` with
+ * `tenancy_founding_offer_places_full` (places used up) or the unknown-offer code, the rule in words.
+ */
 export async function assertGrantable(
   tx: GrantTx,
   key: string,
-  now: Date,
+  terms: FoundingOffer,
   exclude: { inviteId?: string | null; tenantId?: string | null } = {},
 ): Promise<FoundingOfferKey> {
-  const refusal = offerGrantRefusal(key, await offersHeld(tx, key, exclude), now);
+  const refusal = offerGrantRefusal(key, await offersHeld(tx, key, exclude), terms);
   if (refusal)
     throw coded.failedPrecondition(
-      "tenancy_founding_grants_failed_precondition",
-      offerRefusalMessage(key, refusal),
+      refusal === "offer_full" ? PLACES_FULL_CODE : "tenancy_founding_grants_failed_precondition",
+      offerRefusalMessage(key, refusal, terms),
     );
   return key as FoundingOfferKey;
 }

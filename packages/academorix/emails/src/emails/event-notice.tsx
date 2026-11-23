@@ -15,6 +15,7 @@ export const EVENT_NOTICE_KINDS = [
   "trial_extended",
   "plan_changed",
   "credit_applied",
+  "founding_first_charge",
   "went_live",
   "closure_started",
   "closure_cancelled",
@@ -89,6 +90,13 @@ const en: Table = {
     eyebrow: "Billing",
     body: "Academorix support added a credit to your account. It comes off your next invoice.",
     detailLabel: "Credit",
+    cta: "Open billing",
+  },
+  founding_first_charge: {
+    subject: "Your founding free months end soon",
+    eyebrow: "Billing",
+    body: "Your free months as a founding academy are coming to an end. From the date below, your academy moves to the list price of its plan and the first charge is taken on that date. Nothing is charged before it. You can change plan or cancel in billing until then.",
+    detailLabel: "First charge on",
     cta: "Open billing",
   },
   went_live: {
@@ -225,6 +233,13 @@ const ar: Table = {
     detailLabel: "الرصيد",
     cta: "فتح الفوترة",
   },
+  founding_first_charge: {
+    subject: "أشهرك المجانية كأكاديمية مؤسِّسة تنتهي قريباً",
+    eyebrow: "الفوترة",
+    body: "تقترب أشهرك المجانية كأكاديمية مؤسِّسة من نهايتها. ابتداءً من التاريخ أدناه تنتقل أكاديميتك إلى سعر القائمة لخطتها، وتُحصَّل أول دفعة في ذلك التاريخ. لا يُحصَّل أي مبلغ قبله. يمكنك تغيير الخطة أو الإلغاء من صفحة الفوترة حتى ذلك الحين.",
+    detailLabel: "أول دفعة في",
+    cta: "فتح الفوترة",
+  },
   went_live: {
     subject: "أكاديميتك أصبحت مفعّلة",
     eyebrow: "الإعداد",
@@ -357,6 +372,13 @@ const ru: Table = {
     eyebrow: "Оплата",
     body: "Поддержка Academorix добавила кредит на ваш счёт. Он будет вычтен из следующего счёта.",
     detailLabel: "Кредит",
+    cta: "Открыть оплату",
+  },
+  founding_first_charge: {
+    subject: "Бесплатные месяцы академии-основателя скоро закончатся",
+    eyebrow: "Оплата",
+    body: "Бесплатные месяцы вашей академии-основателя подходят к концу. С указанной ниже даты академия переходит на прайсовую цену своего тарифа, и в этот день будет первое списание. До этой даты ничего не списывается. До тех пор вы можете сменить тариф или отменить подписку в разделе оплаты.",
+    detailLabel: "Первое списание",
     cta: "Открыть оплату",
   },
   went_live: {

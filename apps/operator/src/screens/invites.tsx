@@ -3,15 +3,11 @@ import { OpsGrid } from "@/components/ops-grid";
 import {
   useIssueAcademyInvite,
   useOperatorAcademyInvites,
+  useOperatorFoundingPlaces,
   useReleaseFoundingOfferPlace,
   useRevokeAcademyInvite,
 } from "@academorix/api/react";
-import {
-  FOUNDING_OFFER_KEYS,
-  foundingOffer,
-  formatMoney,
-  offerMonthlyPrice,
-} from "@academorix/domain";
+import { ACADEMY_PLANS, FOUNDING_OFFER_KEYS, isAcademyPlanId } from "@academorix/domain";
 import { type DataGridColumn } from "@heroui-pro/react/data-grid";
 import { ArrowRotateRight } from "@gravity-ui/icons";
 import {
@@ -30,6 +26,7 @@ import { DetailDrawer } from "@/components/detail-drawer";
 import { Picker } from "@/components/picker";
 import { matchesText } from "@/lib/filter";
 import { reasonOk } from "@/lib/go-live";
+import { grantableKeys, placesLine } from "@/lib/founding-offer";
 import { useI18n } from "@/lib/i18n";
 import {
   canReleaseOfferPlace,
@@ -103,6 +100,9 @@ function IssueForm({
   onIssue: (input: ReturnType<typeof issueInput>) => void;
 }) {
   const { t, locale } = useI18n();
+  // ACA-2135: places used / total; while every place is taken no offer can be picked.
+  const places = useOperatorFoundingPlaces().data ?? null;
+  const line = placesLine(places);
   const [language, setLanguage] = useState<EmailLanguage>(
     locale === "ar" || locale === "ru" ? locale : "en",
   );
@@ -112,19 +112,23 @@ function IssueForm({
   // Backlog L13: the founding offer the academy is charged (none = the price book's list price).
   const [offer, setOffer] = useState("");
   const [tried, setTried] = useState(false);
-  const form = { email, note, ttlDays, language, offer };
+  // With every place taken, the form never sends an offer (the server would refuse it).
+  const offerPicked = places?.full ? "" : offer;
+  const form = { email, note, ttlDays, language, offer: offerPicked };
   const problem = inviteProblem(form);
-  const offerLabel = (key: string) => {
-    const o = foundingOffer(key);
-    return o
-      ? t("ops.invites.offer.label", {
-          plan: o.plan,
-          // The UAE price names the offer; every other market gets the same discount (catalogue).
-          price: o.prices[0] ? formatMoney(offerMonthlyPrice(o.prices[0]), locale) : "",
-          months: o.lockMonths,
-        })
+  // The terms are the server's (Ops-global settings); none is computed here.
+  const offerLabel = (key: string) =>
+    places
+      ? t(
+          places.monthlyPriceMinor === 0
+            ? "ops.invites.offer.label"
+            : "ops.invites.offer.labelPaid",
+          {
+            plan: isAcademyPlanId(places.plan) ? ACADEMY_PLANS[places.plan].name : places.plan,
+            months: places.freeMonths,
+          },
+        )
       : key;
-  };
   return (
     <Section title={t("ops.invites.issue.title")}>
       <form
@@ -190,11 +194,22 @@ function IssueForm({
           label={t("ops.invites.offer")}
           options={[
             { id: "", label: t("ops.invites.offer.none") },
-            ...FOUNDING_OFFER_KEYS.map((k) => ({ id: k, label: offerLabel(k) })),
+            ...grantableKeys(FOUNDING_OFFER_KEYS, places).map((k) => ({
+              id: k,
+              label: offerLabel(k),
+            })),
           ]}
-          value={offer}
+          value={offerPicked}
           onChange={setOffer}
         />
+        {line ? (
+          <p
+            className={`text-sm ${line.key === "ops.offer.placesFull" ? "text-warning" : "text-muted"}`}
+            role="status"
+          >
+            {t(line.key, { used: line.used, total: line.total })}
+          </p>
+        ) : null}
         <p className="text-xs text-muted">{t("ops.invites.offerHint")}</p>
         <ActionError error={error} />
         <Button isPending={isPending} type="submit" variant="primary">

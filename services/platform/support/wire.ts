@@ -473,17 +473,19 @@ export interface OperatorTenantDetailWire {
 }
 
 /**
- * An academy's founding offer as the operator sees it (L13 review, finding 5). Amounts are integer
- * minor units for the academy's own market. `notApplicable` `no_price_for_market` is worded on the
- * screen as "no founding price set for this currency yet" (the academy is charged list price).
+ * An academy's founding offer as the operator sees it (L13 review, finding 5; ACA-2135). `monthly`
+ * is the price during the offer in integer minor units (0 while it is free). `notApplicable`
+ * `lock_ended`: the free months are over (`no_price_for_market` is kept for older answers).
  */
 export interface OperatorFoundingOfferWire {
   key: string;
   applies: boolean;
   notApplicable: "no_price_for_market" | "lock_ended" | null;
-  /** ISO time the promised price ends; null without a grant time. */
+  /** ISO time the free months end; null without a grant time. */
   lockedUntil: string | null;
   monthly: { amountMinor: number; currency: string } | null;
+  /** ISO time the first charge at list price falls; null without a grant time. */
+  firstChargeAt: string | null;
   /** Checkout finished once: the offer can no longer be set or cleared from the ops console. */
   firstCheckoutDone: boolean;
 }

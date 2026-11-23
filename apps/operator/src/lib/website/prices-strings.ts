@@ -118,10 +118,11 @@ export const pricesStrings = defineStrings(
     trialCard: "Card needed",
     foundingPrice: "Founding price",
     foundingWhere:
-      "{plan}, locked for {months, plural, one {# month} other {# months}}, up to {max, plural, one {# academy} other {# academies}}",
+      "{plan}, for {months, plural, one {# month} other {# months}} from the start date, up to {max, plural, one {# academy} other {# academies}}, by invitation",
     foundingPerMonth: "{price} a month",
-    foundingCloses: "Founding invitations close",
-    foundingClosesNote: "Dubai time",
+    foundingNotice: "Notice before the first charge",
+    foundingNoticeNote: "Then the plan's list price. Set in Ops settings.",
+    foundingNoticeDays: "{days, plural, one {# day} other {# days}}",
     lockedChip: "Follows the price book",
     lockedWhy:
       "Locked: billing still charges this from the price book, so a version cannot change it yet (check 3).",
@@ -401,10 +402,12 @@ export const pricesStrings = defineStrings(
     trialCard: "البطاقة مطلوبة",
     foundingPrice: "سعر المؤسسين",
     foundingWhere:
-      "{plan}، مقفل لمدة {months, plural, zero {لا أشهر} one {شهر} two {شهرين} few {# أشهر} many {# شهرًا} other {# شهر}}، حتى {max, plural, zero {لا أكاديميات} one {أكاديمية} two {أكاديميتين} few {# أكاديميات} many {# أكاديمية} other {# أكاديمية}}",
+      "{plan}، لمدة {months, plural, zero {لا أشهر} one {شهر} two {شهرين} few {# أشهر} many {# شهرًا} other {# شهر}} من تاريخ البدء، حتى {max, plural, zero {لا أكاديميات} one {أكاديمية} two {أكاديميتين} few {# أكاديميات} many {# أكاديمية} other {# أكاديمية}}، بدعوة",
     foundingPerMonth: "{price} شهريًا",
-    foundingCloses: "تنتهي دعوات المؤسسين",
-    foundingClosesNote: "بتوقيت دبي",
+    foundingNotice: "الإشعار قبل أول دفعة",
+    foundingNoticeNote: "ثم سعر القائمة للخطة. يُضبط في إعدادات العمليات.",
+    foundingNoticeDays:
+      "{days, plural, zero {لا أيام} one {يوم واحد} two {يومان} few {# أيام} many {# يومًا} other {# يوم}}",
     lockedChip: "يتبع دفتر الأسعار",
     lockedWhy:
       "مقفل: ما زالت الفوترة تحتسب هذا من دفتر الأسعار، لذا لا يمكن لإصدار تغييره الآن (الفحص 3).",

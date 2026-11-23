@@ -50,12 +50,43 @@ describe("account notices (trial ended, failed payment, operator actions)", () =
     expect(accountNoticeIntents(accountNotice({ recipientUserIds: [u1] }))[0]!.dedupeKey).toBe(
       intents.find((i) => i.recipientUserId === u1)!.dedupeKey,
     );
-    for (const kind of ["trial_extended", "plan_changed", "credit_applied", "went_live"] as const)
+    for (const kind of [
+      "trial_extended",
+      "plan_changed",
+      "credit_applied",
+      "went_live",
+      "founding_first_charge",
+    ] as const)
       expect(
         accountNoticeIntents(
           accountNotice({ kind, dedupeKey: `operator:${kind}:1`, recipientUserIds: [u1] }),
         )[0]!.kind,
       ).toBe("operator_action");
+  });
+
+  it("ACA-2135: the founding first-charge notice names the date and the list price, by email too", () => {
+    const u = owner();
+    const [intent] = accountNoticeIntents(
+      accountNotice({
+        kind: "founding_first_charge",
+        dedupeKey: "founding-first-charge:ten_1:2027-12-14T00:00:00.000Z",
+        plan: "pro",
+        trialEndsAt: "2027-12-14T00:00:00.000Z",
+        amountMinor: 44_900,
+        currency: "AED",
+        recipientUserIds: [u],
+      }),
+    );
+    expect(intent!.title).toBe("Your founding free months end soon");
+    expect(intent!.body).toContain("2027-12-14");
+    expect(intent!.body).toContain("Nothing is charged before it");
+    expect(
+      eventNoticeOf(
+        "account.operator_action",
+        { action: "founding_first_charge", trialEndsAt: "2027-12-14T00:00:00.000Z" },
+        "en",
+      ),
+    ).toMatchObject({ kind: "founding_first_charge", path: "/settings/billing", mandatory: true });
   });
 
   it("is delivered in-app and by email, once, and an academy never hears another's", async () => {

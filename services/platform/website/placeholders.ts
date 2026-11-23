@@ -1,8 +1,9 @@
 import {
   ACADEMY_PLANS,
-  offerPriceFor,
+  FOUNDING_OFFER_DEFAULTS,
   type CatalogueBook,
   type CatalogueCurrency,
+  type FoundingOffer,
 } from "@academorix/domain";
 
 import { formatFixed } from "./catalogue-wire";
@@ -19,12 +20,14 @@ export function placeholderValues(
   locale: Locale,
   currency: CatalogueCurrency,
   placesLeft: number | null,
+  liveTerms: FoundingOffer | null = null,
 ): PlaceholderValues {
-  const offer = book.foundingOffers[offerKey];
-  if (!offer) return {};
+  const stored = book.foundingOffers[offerKey];
+  if (!stored) return {};
+  // ACA-2135: the terms in force (Ops-global settings) when known, else the book's (defaults).
+  const offer: FoundingOffer = liveTerms ?? { ...FOUNDING_OFFER_DEFAULTS, ...stored };
   const out: PlaceholderValues = {};
-  const price = offerPriceFor(offer, { book: "high", currency });
-  if (price) out.price = formatFixed(price.monthlyPriceMinor, currency, locale);
+  out.price = formatFixed(offer.monthlyPriceMinor, currency, locale);
   const list = book.plans[offer.plan]?.monthly[currency];
   if (list !== undefined) out.list = formatFixed(list, currency, locale);
   out.months = new Intl.NumberFormat(locale).format(offer.lockMonths);

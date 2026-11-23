@@ -39618,6 +39618,36 @@ export namespace support {
         value: boolean | number | string | null
     }
 
+    /**
+     * The Founding Academies offer as the operator sees it (ACA-2135): places and the terms in force.
+     */
+    export interface FoundingPlacesWire {
+        key: string
+        /**
+         * Places used: academies holding the offer plus open invites carrying it.
+         */
+        used: number
+
+        /**
+         * Places in total (`foundingOffer.places`).
+         */
+        total: number
+
+        /**
+         * True when no place remains: a grant or an offer invite is refused.
+         */
+        full: boolean
+
+        /**
+         * The plan the offer covers, its free months, the price during it (minor units) and the notice.
+         */
+        plan: string
+
+        freeMonths: number
+        monthlyPriceMinor: number
+        noticeDays: number
+    }
+
     export type GrantScope = "account" | "academy"
 
     export interface HealthSampleWire {
@@ -39712,7 +39742,7 @@ export namespace support {
         language?: string
 
         /**
-         * A founding offer key (L13, `@academorix/domain` FOUNDING_OFFERS); tenancy checks it.
+         * The founding offer key (L13, `@academorix/domain` FOUNDING_OFFER_KEY); tenancy checks it.
          */
         offer?: string | null
     }
@@ -39878,16 +39908,16 @@ export namespace support {
     }
 
     /**
-     * An academy's founding offer as the operator sees it (L13 review, finding 5). Amounts are integer
-     * minor units for the academy's own market. `notApplicable` `no_price_for_market` is worded on the
-     * screen as "no founding price set for this currency yet" (the academy is charged list price).
+     * An academy's founding offer as the operator sees it (L13 review, finding 5; ACA-2135). `monthly`
+     * is the price during the offer in integer minor units (0 while it is free). `notApplicable`
+     * `lock_ended`: the free months are over (`no_price_for_market` is kept for older answers).
      */
     export interface OperatorFoundingOfferWire {
         key: string
         applies: boolean
         notApplicable: "no_price_for_market" | "lock_ended" | null
         /**
-         * ISO time the promised price ends; null without a grant time.
+         * ISO time the free months end; null without a grant time.
          */
         lockedUntil: string | null
 
@@ -39895,6 +39925,11 @@ export namespace support {
             amountMinor: number
             currency: string
         } | null
+        /**
+         * ISO time the first charge at list price falls; null without a grant time.
+         */
+        firstChargeAt: string | null
+
         /**
          * Checkout finished once: the offer can no longer be set or cleared from the ops console.
          */
@@ -40818,6 +40853,7 @@ export namespace support {
             this.operatorAnnouncement = this.operatorAnnouncement.bind(this)
             this.operatorChangeHistory = this.operatorChangeHistory.bind(this)
             this.operatorFlags = this.operatorFlags.bind(this)
+            this.operatorFoundingPlaces = this.operatorFoundingPlaces.bind(this)
             this.operatorGrants = this.operatorGrants.bind(this)
             this.operatorGrowth = this.operatorGrowth.bind(this)
             this.operatorHealth = this.operatorHealth.bind(this)
@@ -41345,6 +41381,15 @@ export namespace support {
     flags: OperatorFlagWire[]
     environment: string
 }
+        }
+
+        /**
+         * `GET /support/operator/founding-places` — places used / places total and the offer's terms.
+         */
+        public async operatorFoundingPlaces(): Promise<FoundingPlacesWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/founding-places`)
+            return await resp.json() as FoundingPlacesWire
         }
 
         public async operatorGrants(): Promise<{
@@ -41964,9 +42009,10 @@ export namespace support {
          * Set or clear the founding offer on an already-founded academy (L13 review, item 7): the pilot
          * academy founded before its invite carried the offer, or an offer given by mistake. Operator +
          * `support` capability, a reason of 10 to 500 characters, idempotent, audited in the academy's log
-         * and the operator trail. Tenancy refuses once the academy has subscribed, checks the key against
-         * the catalogue and the cap and deadline under the offer's lock, and never restarts the lock when
-         * the same key is set again (a no-op, not audited). The client sends a key only, never a price.
+         * and the operator trail. Tenancy refuses once the academy has subscribed, checks the key and the
+         * places (`foundingOffer.places`, ACA-2135) under the offer's lock, and never restarts the free
+         * months when the same key is set again (a no-op, not audited). A grant refused because the places
+         * are used up is recorded in the operator trail with the reason. The client sends a key only.
          */
         public async setTenantFoundingOffer(id: string, params: {
     reason: string
@@ -42186,8 +42232,27 @@ export namespace tenancy {
                 amountMinor: number
                 currency: string
             } | null
+            /**
+             * Months free (or at the offer price) from the start date (`foundingOffer.freeMonths`).
+             */
             lockMonths: number
+
             lockedUntil: string | null
+            /**
+             * ACA-2135: true when the offer charges nothing during its months (the default).
+             */
+            free: boolean
+
+            /**
+             * When the first charge at list price falls (ISO), or null without a start date.
+             */
+            firstChargeAt: string | null
+
+            /**
+             * Days of notice before that charge (`foundingOffer.noticeDays`).
+             */
+            noticeDays: number
+
             applies: boolean
             notApplicable: "no_price_for_market" | "lock_ended" | null
         } | null
@@ -42284,8 +42349,27 @@ export namespace tenancy {
                 amountMinor: number
                 currency: string
             } | null
+            /**
+             * Months free (or at the offer price) from the start date (`foundingOffer.freeMonths`).
+             */
             lockMonths: number
+
             lockedUntil: string | null
+            /**
+             * ACA-2135: true when the offer charges nothing during its months (the default).
+             */
+            free: boolean
+
+            /**
+             * When the first charge at list price falls (ISO), or null without a start date.
+             */
+            firstChargeAt: string | null
+
+            /**
+             * Days of notice before that charge (`foundingOffer.noticeDays`).
+             */
+            noticeDays: number
+
             applies: boolean
             notApplicable: "no_price_for_market" | "lock_ended" | null
         } | null
@@ -47997,20 +48081,37 @@ export namespace website {
         key: string
         plan: string
         /**
-         * The founding monthly price per currency (the Gulf book).
+         * The monthly price during the offer per currency (0 while it is free, the default).
          */
         monthly: AmountsWire | null
 
         /**
-         * The plan's list monthly price, for "instead of".
+         * The plan's list monthly price: what the academy pays after the free months.
          */
         list: AmountsWire | null
 
-        lockMonths: number
-        maxGrants: number
-        grantableUntil: string
         /**
-         * Places left: only a number the founding count returns; null when unknown or closed (show none).
+         * Months free from the start date (`foundingOffer.freeMonths`).
+         */
+        lockMonths: number
+
+        /**
+         * Places (`foundingOffer.places`).
+         */
+        maxGrants: number
+
+        /**
+         * Days of notice before the first charge (`foundingOffer.noticeDays`).
+         */
+        noticeDays: number
+
+        /**
+         * True when nothing is charged during the offer's months.
+         */
+        free: boolean
+
+        /**
+         * Places left: only a number the founding count returns; null when unknown (show none).
          */
         placesLeft: number | null
     }

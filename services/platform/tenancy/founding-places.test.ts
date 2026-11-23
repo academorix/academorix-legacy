@@ -1,24 +1,27 @@
-import { foundingOffer } from "@academorix/domain";
-import { describe, expect, it } from "vitest";
+import { FOUNDING_OFFER_DEFAULTS } from "@academorix/domain";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { tenancy } from "~encore/clients";
 
-import { offerNow } from "./founding-grants";
+import { overrideFoundingTerms } from "./founding-terms";
 
 /*
- * `foundingPlaces` (internal): the count the website's `{placesLeft}` and public catalogue show. A
- * count only (no academy, invite or person); null when the offer is unknown or closed, never a guess.
+ * `foundingPlaces` (internal): the places and terms the website's `{placesLeft}`, the public
+ * catalogue and the operator's places line show. Counts and the Ops-global terms only (no academy,
+ * invite or person); no closing date (ACA-2135): open while a place remains.
  */
 
+beforeAll(() => overrideFoundingTerms(FOUNDING_OFFER_DEFAULTS));
+afterAll(() => overrideFoundingTerms(null));
+
 describe("foundingPlaces", () => {
-  it("answers the cap, what is held and what is left, from the same count the cap uses", async () => {
-    const offer = foundingOffer("founding_2026")!;
+  it("answers the places, what is held and what is left, and the terms in force", async () => {
     const r = await tenancy.foundingPlaces({ key: "founding_2026" });
-    expect(Object.keys(r).sort()).toEqual(["held", "key", "left", "maxGrants", "open"]);
-    expect(r.maxGrants).toBe(offer.maxGrants);
-    expect(r.open).toBe(offerNow().getTime() <= new Date(offer.grantableUntil).getTime());
+    expect(Object.keys(r).sort()).toEqual(["held", "key", "left", "maxGrants", "open", "terms"]);
+    expect(r.maxGrants).toBe(10);
     expect(r.held).toBeGreaterThanOrEqual(0);
-    if (r.open) expect(r.left).toBe(Math.max(0, offer.maxGrants - r.held!));
-    else expect(r.left).toBeNull();
+    expect(r.left).toBe(Math.max(0, 10 - r.held!));
+    expect(r.open).toBe(r.left! > 0);
+    expect(r.terms).toEqual({ plan: "pro", freeMonths: 12, monthlyPriceMinor: 0, noticeDays: 30 });
   });
 
   it("an unknown offer has no number at all", async () => {
@@ -28,6 +31,7 @@ describe("foundingPlaces", () => {
       held: null,
       left: null,
       open: false,
+      terms: null,
     });
   });
 });

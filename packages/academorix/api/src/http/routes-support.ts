@@ -392,6 +392,11 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
     endpoint: "GET /support/operator/academy-invites",
     impl: (c) => async () => wire((await c.enc.support.operatorAcademyInvites()).invites),
   },
+  operatorFoundingPlaces: {
+    service: "support",
+    endpoint: "GET /support/operator/founding-places",
+    impl: (c) => () => wire(c.enc.support.operatorFoundingPlaces()),
+  },
   issueAcademyInvite: {
     service: "support",
     endpoint: "POST /support/operator/academy-invites",

@@ -1,7 +1,8 @@
 # Academorix Pilot Agreement — Founding Academy Programme
 
-Version 1.2 · adopted 4 October 2026, amended 17 October 2026 (clause 4.1 offer expiry) and 18 October 2026
-(clause 4.3 founding price, clause 4.6 referral) · Figentra Technologies LLC
+Version 1.3 · adopted 4 October 2026, amended 17 October 2026 (clause 4.1 offer expiry), 18 October 2026
+(clause 4.3 founding price, clause 4.6 referral) and 23 November 2026 (clauses 4.1 to 4.3: 12 months free on Pro,
+no closing date) · Figentra Technologies LLC
 
 This Pilot Agreement (the **"Agreement"**) is made between:
 
@@ -34,15 +35,15 @@ released.
 
 ## 4. Founding Academy offer
 
-4.1 The founding offer is limited to the **first 10 academies** that sign this Agreement and **expires on
-31 December 2026**, whichever comes first. An Agreement signed after the offer has expired, or after the tenth place is
-taken, is a pilot without the founding offer (clauses 4.3 and 4.5 do not apply). Academorix confirms the Academy's
-place in writing.
+4.1 The founding offer is by invitation and limited to **up to 10 founding academies**. It has no closing date:
+Academorix may offer it while places remain. An Agreement signed after the tenth place is taken is a pilot without the
+founding offer (clauses 4.3 and 4.5 do not apply). Academorix confirms the Academy's place in writing.
 4.2 The pilot period is **free of charge**. No platform fees are charged during the pilot.
-4.3 If the Academy subscribes within 30 days after the pilot ends, it receives the **Pro plan at AED 249 a month
-for 12 months** from the subscription date. After those 12 months the Pro price published on
-academorix.com/pricing at that time applies, and Academorix gives at least 30 days' written notice before it does.
-VAT is not currently charged; if Academorix registers for VAT, VAT is added where the law requires.
+4.3 The Academy receives **12 months free on the Pro plan**, counted from the day it creates its academy with its
+invitation. No subscription fee is charged during those 12 months. After them the Pro list price published on
+academorix.com/pricing at that time applies, and Academorix gives at least **30 days' written notice before the first
+charge**. The Academy may change plan or cancel before that charge. VAT is not currently charged; if Academorix
+registers for VAT, VAT is added where the law requires.
 4.4 Payment processing fees charged by the payment provider for card payments from families are not platform fees
 and apply as shown on the pricing page.
 4.5 The founding offer is personal to the Academy and cannot be transferred.

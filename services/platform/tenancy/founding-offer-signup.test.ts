@@ -1,4 +1,5 @@
-import { FOUNDING_OFFERS } from "@academorix/domain";
+import { uuidv7 } from "@academorix/db";
+import { FOUNDING_OFFER_DEFAULTS } from "@academorix/domain";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { identity, tenancy } from "~encore/clients";
 
@@ -8,19 +9,26 @@ import { auditRecorded } from "../audit/events";
 import { db } from "./db";
 
 import { overrideOfferClock } from "./founding-grants";
+import { overrideFoundingTerms } from "./founding-terms";
 
 /*
- * The grant rules (cap, deadline) are judged on the offer clock, fixed inside the offer window here
- * (L13 re-review): these tests run the same before and after 31 December 2026, never skip.
+ * The offer clock is fixed here, and the terms pinned to the settings' defaults (12 months free on
+ * Pro, 10 places; ACA-2135) so a concurrent settings test never changes them.
  */
 const IN_OFFER_WINDOW = new Date("2026-11-20T09:00:00Z");
-beforeAll(() => overrideOfferClock(() => IN_OFFER_WINDOW));
-afterAll(() => overrideOfferClock(null));
+beforeAll(() => {
+  overrideOfferClock(() => IN_OFFER_WINDOW);
+  overrideFoundingTerms(FOUNDING_OFFER_DEFAULTS);
+});
+afterAll(() => {
+  overrideOfferClock(null);
+  overrideFoundingTerms(null);
+});
 
 /*
  * Founding with an offer invite through the real path (L13 review, test gap 1): the operator
  * issues an invite carrying `founding_2026`, the founder signs up with its code, and the academy's
- * plan view then carries the offer, priced for the founder's market. Sign-up is open in `encore
+ * plan view then carries the offer: free on Pro for its months (ACA-2135). Sign-up is open in `encore
  * test` (envConfig().signupOpen), so this file runs it invite-only, as staging and production do.
  * Needs the Encore runtime (`encore test`).
  */
@@ -31,7 +39,6 @@ vi.mock("../../lib/env-config", async (importOriginal) => {
 });
 
 const KEY = "founding_2026";
-const OFFER = FOUNDING_OFFERS[KEY];
 
 async function freeAllOfferPlaces(): Promise<void> {
   await db.exec`UPDATE founding_offer_grants SET cleared_at = now() WHERE cleared_at IS NULL`;
@@ -106,7 +113,7 @@ describe("founding with an offer invite (the real path)", () => {
     await expect(found(f, "AE", "")).rejects.toMatchObject({ code: "failed_precondition" });
   });
 
-  it("a UAE academy holds the offer: AED 249 a month, 2,988 a year, inside the lock", async () => {
+  it("a UAE academy holds the offer: free for 12 months on Pro, first charge after them", async () => {
     const f = await invitedFounder("fae", KEY);
     const publish = vi.spyOn(auditRecorded, "publish");
     const created = await found(f, "AE");
@@ -115,10 +122,13 @@ describe("founding with an offer invite (the real path)", () => {
     expect(plan.offer).toEqual({
       key: KEY,
       plan: "pro",
-      monthly: { amountMinor: 24_900, currency: "AED" },
-      yearly: { amountMinor: 298_800, currency: "AED" },
+      monthly: { amountMinor: 0, currency: "AED" },
+      yearly: { amountMinor: 0, currency: "AED" },
       lockMonths: 12,
       lockedUntil: expect.any(String),
+      free: true,
+      firstChargeAt: plan.offer!.lockedUntil,
+      noticeDays: 30,
       applies: true,
       notApplicable: null,
     });
@@ -128,18 +138,17 @@ describe("founding with an offer invite (the real path)", () => {
       SELECT tenant_id FROM founding_offer_grants
        WHERE invite_id = ${f.invite.id}::uuid AND cleared_at IS NULL`;
     expect(g?.tenant_id).toBe(created.tenantId);
-    // The founding audit carries the offer (finding 3) and the monthly amount it gives the
-    // academy's market (confirming read).
+    // The founding audit carries the offer (finding 3) and the monthly amount during it: 0, free.
     expect(foundingAudit(publish, created.tenantId)?.changes).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ field: "offer", after: KEY }),
-        expect.objectContaining({ field: "amountMinor", after: 24_900 }),
+        expect.objectContaining({ field: "amountMinor", after: 0 }),
         expect.objectContaining({ field: "currency", after: "AED" }),
       ]),
     );
   });
 
-  it("a Saudi academy holds the offer at its SAR founding price", async () => {
+  it("a Saudi academy holds the same free offer, in SAR", async () => {
     const f = await invitedFounder("fsa", KEY);
     const created = await found(f, "SA");
     const plan = await tenancy.academyPlan({
@@ -147,8 +156,9 @@ describe("founding with an offer invite (the real path)", () => {
     });
     expect(plan.pricing).toMatchObject({ priceBook: "high", currency: "SAR" });
     expect(plan.offer).toMatchObject({
-      monthly: { amountMinor: 24_900, currency: "SAR" },
-      yearly: { amountMinor: 298_800, currency: "SAR" },
+      monthly: { amountMinor: 0, currency: "SAR" },
+      yearly: { amountMinor: 0, currency: "SAR" },
+      free: true,
       applies: true,
       notApplicable: null,
     });
@@ -160,18 +170,23 @@ describe("founding with an offer invite (the real path)", () => {
     expect(created.plan.offer).toBeNull();
   });
 
-  it("redeemed after the deadline: founded at list price, and the founding audit says why", async () => {
-    // The invite is issued in time; the founder signs up after 31 December 2026 (Gulf time). Only
-    // the offer clock moves (L13 re-review: never the process clock), so the invite keeps its
-    // normal expiry and the founder is founded, at list price, never refused.
+  it("redeemed after the places were lowered: founded on the standard path, and the audit says why", async () => {
+    // The invite is issued with places left; an operator then lowers the places setting below what
+    // is held. The founder is founded, never refused, without the offer (ACA-2135: no closing date,
+    // the places are the only limit).
     const f = await invitedFounder("flate", KEY);
+    await db.exec`
+      INSERT INTO founding_offer_grants (id, offer, tenant_id, invite_id, granted_by)
+      VALUES (${uuidv7()}, ${KEY}, ${`ten_fill_${testSlug("f")}`}, null, 'usr_test')`;
     const publish = vi.spyOn(auditRecorded, "publish");
-    overrideOfferClock(() => new Date(Date.parse(OFFER.grantableUntil) + 60_000));
-    const created = await found(f, "AE").finally(() => overrideOfferClock(() => IN_OFFER_WINDOW));
+    overrideFoundingTerms({ ...FOUNDING_OFFER_DEFAULTS, maxGrants: 1 });
+    const created = await found(f, "AE").finally(() =>
+      overrideFoundingTerms(FOUNDING_OFFER_DEFAULTS),
+    );
     expect(created.plan.offer).toBeNull();
     expect(foundingAudit(publish, created.tenantId)?.changes).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ field: "offerNotGranted", after: `${KEY}: offer_closed` }),
+        expect.objectContaining({ field: "offerNotGranted", after: `${KEY}: offer_full` }),
       ]),
     );
     const g = await db.queryRow<{ n: number }>`

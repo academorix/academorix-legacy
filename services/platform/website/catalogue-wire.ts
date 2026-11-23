@@ -4,12 +4,13 @@ import {
   ANNUAL_MONTHS_CHARGED,
   CATALOGUE_CURRENCIES,
   currencyExponent,
-  offerPriceFor,
+  FOUNDING_OFFER_DEFAULTS,
   priceBookVersionAt,
   quotedPeriodMinor,
   type AcademyPlanId,
   type CatalogueBook,
   type CatalogueCurrency,
+  type FoundingOffer,
   type Prices,
 } from "@academorix/domain";
 
@@ -63,9 +64,6 @@ export function amountsWire(prices: Partial<Prices> | null | undefined): Amounts
   }
   return out;
 }
-
-/** The price book's Gulf book is the one the AED / SAR / USD catalogue prices (founding offer terms). */
-const OFFER_BOOK = "high" as const;
 
 export interface CatalogueMeta {
   version: number;
@@ -139,14 +137,19 @@ export interface UsageWire {
 export interface FoundingOfferWire {
   key: string;
   plan: string;
-  /** The founding monthly price per currency (the Gulf book). */
+  /** The monthly price during the offer per currency (0 while it is free, the default). */
   monthly: AmountsWire | null;
-  /** The plan's list monthly price, for "instead of". */
+  /** The plan's list monthly price: what the academy pays after the free months. */
   list: AmountsWire | null;
+  /** Months free from the start date (`foundingOffer.freeMonths`). */
   lockMonths: number;
+  /** Places (`foundingOffer.places`). */
   maxGrants: number;
-  grantableUntil: string;
-  /** Places left: only a number the founding count returns; null when unknown or closed (show none). */
+  /** Days of notice before the first charge (`foundingOffer.noticeDays`). */
+  noticeDays: number;
+  /** True when nothing is charged during the offer's months. */
+  free: boolean;
+  /** Places left: only a number the founding count returns; null when unknown (show none). */
   placesLeft: number | null;
 }
 
@@ -177,6 +180,8 @@ export interface CatalogueWire {
 
 /**
  * `placesLeft` is per founding offer key; an offer with no entry (or null) has none to show.
+ * `liveTerms` are the founding offer's terms in force (Ops-global settings, ACA-2135); without an
+ * entry the book's own (the settings' defaults in the code book) are shown.
  * Yearly amounts are what a yearly period is CHARGED (`quotedPeriodMinor`, the function billing
  * uses: "ten months for twelve" with the per-month price rounded down to a whole unit), never a
  * multiplication of the monthly price made here.
@@ -186,6 +191,7 @@ export function catalogueWire(
   meta: CatalogueMeta,
   placesLeft: Readonly<Record<string, number | null>>,
   at: Date = new Date(),
+  liveTerms: Readonly<Record<string, FoundingOffer>> = {},
 ): CatalogueWire {
   const A = amountsWire;
   const bookVersion = priceBookVersionAt(at).version;
@@ -267,12 +273,11 @@ export function catalogueWire(
       allowance: m.allowance,
       overage: A(m.overage),
     }));
-  const offers: FoundingOfferWire[] = Object.entries(book.foundingOffers).map(([key, o]) => {
+  const offers: FoundingOfferWire[] = Object.entries(book.foundingOffers).map(([key, stored]) => {
+    // A stored version written before ACA-2135 has no price or notice: the defaults fill them.
+    const o: FoundingOffer = liveTerms[key] ?? { ...FOUNDING_OFFER_DEFAULTS, ...stored };
     const monthly: Partial<Record<CatalogueCurrency, number>> = {};
-    for (const c of CATALOGUE_CURRENCIES) {
-      const price = offerPriceFor(o, { book: OFFER_BOOK, currency: c });
-      if (price) monthly[c] = price.monthlyPriceMinor;
-    }
+    for (const c of CATALOGUE_CURRENCIES) monthly[c] = o.monthlyPriceMinor;
     return {
       key,
       plan: o.plan,
@@ -280,7 +285,8 @@ export function catalogueWire(
       list: A(book.plans[o.plan].monthly),
       lockMonths: o.lockMonths,
       maxGrants: o.maxGrants,
-      grantableUntil: o.grantableUntil,
+      noticeDays: o.noticeDays,
+      free: o.monthlyPriceMinor === 0,
       placesLeft: placesLeft[key] ?? null,
     };
   });

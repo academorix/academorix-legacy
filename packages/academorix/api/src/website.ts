@@ -298,9 +298,14 @@ export interface PublicCatalogue {
     plan: string;
     monthly: AmountsWire | null;
     list: AmountsWire | null;
+    /** Months free from the start date (`foundingOffer.freeMonths`). */
     lockMonths: number;
+    /** Places (`foundingOffer.places`). */
     maxGrants: number;
-    grantableUntil: string;
+    /** Days of notice before the first charge (`foundingOffer.noticeDays`). */
+    noticeDays: number;
+    /** True when nothing is charged during the offer's months. */
+    free: boolean;
     /** Only a number the founding count returned; null = show none. */
     placesLeft: number | null;
   }[];

@@ -27,6 +27,7 @@ import { authAs, grant } from "../../lib/synthetic-auth";
 import { currentRegion, envConfig } from "../../lib/env-config";
 import { redeemAcademyInvite, releaseAcademyInvite } from "./academy-invites";
 import { attachGrantToTenant } from "./founding-grants";
+import { foundingTerms } from "./founding-terms";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore, signupCounters } from "./cache";
 import { academySignedUp } from "./events";
@@ -388,7 +389,7 @@ export async function foundAcademy(
   const offerPrice = invite?.offer
     ? await withTenant(orm, { tenantID: t.tenantId }, async (em) =>
         offerPriceFor(
-          foundingOffer(invite.offer),
+          foundingOffer(invite.offer, await foundingTerms()),
           await pricingQuoteOf(em, await subscriptionRow(em)),
         ),
       )

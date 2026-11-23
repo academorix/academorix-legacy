@@ -612,7 +612,12 @@ export interface NotificationPayloads {
     subscription_payment_failed: { failedAt: Iso };
     /** An Academorix operator changed the academy's account (trial, plan, credit, go-live). */
     operator_action: {
-      action: "trial_extended" | "plan_changed" | "credit_applied" | "went_live";
+      action:
+        | "trial_extended"
+        | "plan_changed"
+        | "credit_applied"
+        | "went_live"
+        | "founding_first_charge";
       plan?: string;
       trialEndsAt?: Iso;
       amountMinor?: number;

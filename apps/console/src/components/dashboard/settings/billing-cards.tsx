@@ -134,9 +134,12 @@ export function SubscriptionRows() {
           description={held}
           label={t("console.settings.billing.price")}
           value={
-            interval === "year"
-              ? t("console.settings.billing.perYear", { price })
-              : t("console.settings.billing.perMonth", { price })
+            // ACA-2135: a free founding offer reads "Free", never "AED 0.00 a month".
+            figure?.source === "offer" && figure.amountMinor === 0
+              ? t("console.plan.page.offerFree")
+              : interval === "year"
+                ? t("console.settings.billing.perYear", { price })
+                : t("console.settings.billing.perMonth", { price })
           }
         />
       ) : null}

@@ -1,5 +1,9 @@
 import { withGlobal } from "@academorix/db";
-import { CATALOGUE_CURRENCIES, type CatalogueCurrency } from "@academorix/domain";
+import {
+  CATALOGUE_CURRENCIES,
+  type CatalogueCurrency,
+  type FoundingOffer,
+} from "@academorix/domain";
 import { api, type Header, type Query } from "encore.dev/api";
 
 import { coded, guard } from "../../lib/errors";
@@ -11,7 +15,7 @@ import { ProviderRow, PromotionRow, StatusChipRow } from "./entities";
 import { getOrm } from "./orm";
 import { PROVIDERS, PROVIDER_GROUPS, productStatus, subprocessorOf } from "./provider-catalogue";
 import { placeholderValues } from "./placeholders";
-import { placesLeftOf } from "./public-values";
+import { foundingLive } from "./public-values";
 import {
   asLocale,
   linksToPath,
@@ -95,21 +99,21 @@ export async function promotionsFor(
   );
   if (shown.length === 0) return [];
   const { book } = await catalogueInForce(now);
-  const lefts = new Map<string, number | null>();
+  const lives = new Map<string, Awaited<ReturnType<typeof foundingLive>>>();
   const out: PublicPromotion[] = [];
   for (const s of shown) {
     const r = byId.get(s.id)!;
     const useLocale: Locale = r.copy[locale]?.text ? locale : "en";
     const c = r.copy[useLocale];
     if (!c?.text) continue;
-    let left: number | null = null;
-    if (r.liveSource === "founding_places_left") {
-      if (!lefts.has(r.offerKey)) lefts.set(r.offerKey, await placesLeftOf(r.offerKey));
-      left = lefts.get(r.offerKey) ?? null;
-    }
+    // ACA-2135: the founding offer's terms in force (Ops settings) fill every placeholder; places
+    // left only for a promotion that shows them.
+    if (!lives.has(r.offerKey)) lives.set(r.offerKey, await foundingLive(r.offerKey));
+    const live = lives.get(r.offerKey) ?? null;
+    const left = r.liveSource === "founding_places_left" ? (live?.left ?? null) : null;
     const text = resolveText(
       c.text,
-      placeholderValues(book, r.offerKey, useLocale, currency, left),
+      placeholderValues(book, r.offerKey, useLocale, currency, left, live?.terms ?? null),
     );
     if (!text) continue;
     const end =
@@ -182,10 +186,16 @@ export const publicWebsiteCatalogue = api(
       await limited(PUBLIC_RULE);
       const now = new Date();
       const { book, meta } = await catalogueInForce(now);
-      // Places left: only a number the founding count returns (tenancy), never a guess.
+      // Places left: only a number the founding count returns (tenancy), never a guess; the terms
+      // are the Ops-global settings in force (ACA-2135).
       const left: Record<string, number | null> = {};
-      for (const key of Object.keys(book.foundingOffers)) left[key] = await placesLeftOf(key);
-      return { ...catalogueWire(book, meta, left, now), cacheControl: CACHE };
+      const terms: Record<string, FoundingOffer> = {};
+      for (const key of Object.keys(book.foundingOffers)) {
+        const live = await foundingLive(key);
+        left[key] = live?.left ?? null;
+        if (live?.terms) terms[key] = live.terms;
+      }
+      return { ...catalogueWire(book, meta, left, now, terms), cacheControl: CACHE };
     }),
 );
 

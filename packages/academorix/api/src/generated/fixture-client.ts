@@ -639,6 +639,7 @@ export function createFixtureClient(
     operatorAnnouncement: (...args) => run("operatorAnnouncement", args),
     operatorChangeHistory: (...args) => run("operatorChangeHistory", args),
     operatorFlags: (...args) => run("operatorFlags", args),
+    operatorFoundingPlaces: (...args) => run("operatorFoundingPlaces", args),
     operatorGrants: (...args) => run("operatorGrants", args),
     operatorGrowth: (...args) => run("operatorGrowth", args),
     operatorHealth: (...args) => run("operatorHealth", args),

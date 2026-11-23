@@ -104,7 +104,9 @@ describe("validation", () => {
     expect(validateBook(b, NOW).join()).toContain("charged: pro USD");
     const f = book();
     (f.foundingOffers.founding_2026 as { maxGrants: number }).maxGrants = 20;
-    expect(validateBook(f, NOW).join()).toContain("founding offers");
+    expect(validateBook(f, NOW).join()).toContain(
+      "founding offer is enforced from its Ops settings",
+    );
     const t = book();
     (t.trial as { days: number }).days = 30;
     expect(validateBook(t, NOW).join()).toContain("trial");

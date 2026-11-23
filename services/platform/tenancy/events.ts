@@ -246,7 +246,9 @@ export interface AccountNoticeV1 {
     | "trial_extended"
     | "plan_changed"
     | "credit_applied"
-    | "went_live";
+    | "went_live"
+    /** ACA-2135: a founding academy's free months end; `trialEndsAt` is the first charge. */
+    | "founding_first_charge";
   plan?: string;
   trialEndsAt?: string;
   amountMinor?: number;

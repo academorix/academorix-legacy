@@ -146,15 +146,15 @@ export function structureProblems(raw: unknown): string[] {
   sameKeys("trial", b.trial, Object.keys(CODE_CATALOGUE_BOOK.trial), out);
   if (isObj(b.foundingOffers))
     for (const [k, o] of Object.entries(b.foundingOffers)) {
+      // ACA-2135: the terms are Ops-global settings; a version names the offer and its months and
+      // places (a version from before then may still carry its old price list: it parses).
       if (
         !isObj(o) ||
-        !Array.isArray(o.prices) ||
+        typeof o.plan !== "string" ||
         typeof o.maxGrants !== "number" ||
         typeof o.lockMonths !== "number"
       )
-        out.push(
-          `foundingOffers.${k} needs plan, prices, lockMonths, maxGrants and grantableUntil`,
-        );
+        out.push(`foundingOffers.${k} needs plan, lockMonths and maxGrants`);
     }
   else out.push("foundingOffers is missing");
   return out;
@@ -163,7 +163,7 @@ export function structureProblems(raw: unknown): string[] {
 /**
  * Whether billing (tenancy) already reads plan prices, the founding offer and the trial from the
  * resolver. FALSE today: tenancy charges plan prices from `PRICE_BOOK_VERSIONS`
- * (`@academorix/domain` price-books), the founding offer and its lock from `FOUNDING_OFFERS`, and
+ * (`@academorix/domain` price-books), the founding offer from its Ops-global settings, and
  * the trial from `TRIAL_DAYS`. Until it is true, `chargedFromCodeProblems` keeps those parts of a
  * version equal to what is charged, so a site price and a charged price can never differ even if
  * the flag is turned on. Flip it in the same change that rewires those readers (README, "Before
@@ -195,7 +195,7 @@ export function chargedFromCodeProblems(
     }
   if (!sameJson(book.foundingOffers, CODE_CATALOGUE_BOOK.foundingOffers))
     out.push(
-      "charged: the founding offers are enforced from the code (price, lock, cap, deadline) and cannot differ from it yet",
+      "charged: the founding offer is enforced from its Ops settings (free months, price, places, notice) and a version cannot differ from their defaults yet",
     );
   if (!sameJson(book.trial, CODE_CATALOGUE_BOOK.trial))
     out.push("charged: the trial is enforced from the code and cannot differ from it yet");

@@ -19,7 +19,7 @@ import { getOrm } from "./orm";
 import { capabilitiesOf, operatorWith } from "./authority";
 import { requireOperatorFlag, validReason } from "./policy";
 import { fromAcademy, withPrivileged } from "./store";
-import { logOperatorAction } from "./trail";
+import { logOperatorAction, trailPlacesRefusal } from "./trail";
 import type {
   OperatorFlagWire,
   OperatorFoundingOfferWire,
@@ -431,9 +431,10 @@ export const changeTenantPlan = api(
  * Set or clear the founding offer on an already-founded academy (L13 review, item 7): the pilot
  * academy founded before its invite carried the offer, or an offer given by mistake. Operator +
  * `support` capability, a reason of 10 to 500 characters, idempotent, audited in the academy's log
- * and the operator trail. Tenancy refuses once the academy has subscribed, checks the key against
- * the catalogue and the cap and deadline under the offer's lock, and never restarts the lock when
- * the same key is set again (a no-op, not audited). The client sends a key only, never a price.
+ * and the operator trail. Tenancy refuses once the academy has subscribed, checks the key and the
+ * places (`foundingOffer.places`, ACA-2135) under the offer's lock, and never restarts the free
+ * months when the same key is set again (a no-op, not audited). A grant refused because the places
+ * are used up is recorded in the operator trail with the reason. The client sends a key only.
  */
 export const setTenantFoundingOffer = api(
   {
@@ -472,14 +473,15 @@ export const setTenantFoundingOffer = api(
             "founding_offer.requested",
             `${req.offer ? `Set the ${req.offer} founding offer` : "Clear the founding offer"}: ${reason}`,
           );
-          const r = await tenancy.opsSetFoundingOffer({
-            id: t.id,
-            offer: req.offer ?? null,
-            operatorId: a.userID,
-          });
+          const r = await tenancy
+            .opsSetFoundingOffer({ id: t.id, offer: req.offer ?? null, operatorId: a.userID })
+            .catch(async (e: unknown) => {
+              await trailPlacesRefusal(a, t.id, e, reason);
+              throw e;
+            });
           // `plan.changed` (catalogued in @academorix/audit) with the `offer` field: set or cleared.
-          // L13 confirming read: a set offer also records the monthly amount it gives the academy's
-          // market (book and currency), when that market has a founding price.
+          // L13 confirming read: a set offer also records the monthly amount during the offer
+          // (0 while it is free) and the currency.
           if (r.changed)
             await recordAction(
               a,

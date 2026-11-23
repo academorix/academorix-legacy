@@ -13,6 +13,7 @@ import {
   EDGE_WORKER,
   type EdgeEnv,
   patternHost,
+  punycodeLabel,
   resolveHost,
   ROUTES,
   TABLES,
@@ -142,8 +143,10 @@ test("production: any other single label is an academy host, served by the conso
     "console",
   );
   assert.equal(resolveHost("oryx.academorix.com", TABLES.production).kind, "slug");
-  // Reserved words the console 404s itself (staging., help-like labels) still go to the console.
-  assert.equal(resolveHost("staging.academorix.com", TABLES.production).kind, "slug");
+  // Reserved words the console 404s itself (help-like labels) still go to the console; staging.
+  // belongs to the staging edge and is reserved in production.
+  assert.equal(resolveHost("www2.academorix.com", TABLES.production).kind, "slug");
+  assert.deepEqual(resolveHost("staging.academorix.com", TABLES.production), { kind: "reserved" });
   const { env, stubs } = stubEnv("production");
   const res = await handle(new Request("https://oryx.academorix.com/sign-in"), env, never);
   assert.equal(res.headers.get(EDGE_HEADER), "console");
@@ -186,9 +189,71 @@ test("host normalising: port, case and trailing dot", () => {
 test("a Worker without EDGE_ENV fails closed; a missing binding is a 502, never another app", async () => {
   const res = await handle(new Request("https://help.academorix.com/"), {} as Env, never);
   assert.equal(res.status, 500);
-  const { env } = stubEnv("production", { DOCS: undefined });
+  const { env, stubs } = stubEnv("production", { DOCS: undefined });
   const res2 = await handle(new Request("https://help.academorix.com/"), env, never);
   assert.equal(res2.status, 502);
+  for (const [b, s] of Object.entries(stubs)) assert.deepEqual(s.seen, [], `${b} was not asked`);
+});
+
+test("an EDGE_ENV that is not staging or production (prod, Production, '') fails closed: 500", async () => {
+  for (const EDGE_ENV of ["prod", "Production", "staging ", ""]) {
+    const { env, stubs } = stubEnv("production", { EDGE_ENV });
+    const res = await handle(new Request("https://help.academorix.com/"), env, never);
+    assert.equal(res.status, 500, JSON.stringify(EDGE_ENV));
+    assert.equal(res.headers.get(EDGE_HEADER), "error");
+    for (const s of Object.values(stubs)) assert.deepEqual(s.seen, []);
+  }
+});
+
+// --- spoofing -------------------------------------------------------------------------------------
+
+test("spoofing: X-Forwarded-Host and Forwarded never choose the app; the request URL's host does", async () => {
+  const forged = { "X-Forwarded-Host": "ops.academorix.com", Forwarded: "host=ops.academorix.com" };
+  for (const e of EDGE_ENVS) {
+    const { env, stubs } = stubEnv(e);
+    const res = await handle(
+      new Request("https://a.b.academorix.com/", { headers: forged }),
+      env,
+      never,
+    );
+    assert.equal(res.status, 404, `${e}: unknown host stays 404`);
+    for (const s of Object.values(stubs)) assert.deepEqual(s.seen, []);
+  }
+  const { env, stubs } = stubEnv("production");
+  const res = await handle(
+    new Request("https://help.academorix.com/", { headers: forged }),
+    env,
+    never,
+  );
+  assert.equal(res.headers.get(EDGE_HEADER), "docs");
+  assert.deepEqual(stubs.OPS.seen, []);
+});
+
+test("spoofing: hosts dressed up as ours are refused (404), never an academy domain", async () => {
+  const fakes = [
+    "academorix.com.evil.com",
+    "app.academorix.com.evil.com",
+    "evilacademorix.com",
+    "academorix-login.com",
+    "xn--cademorix-zyh.com", // Cyrillic a
+    "app.xn--acadmorix-e4a.com", // e with an accent
+    "acadernorix.com",
+    "academ0rix.net",
+  ];
+  for (const e of EDGE_ENVS) {
+    for (const host of fakes) {
+      assert.deepEqual(resolveHost(host, TABLES[e]), { kind: "unknown" }, `${e} ${host}`);
+      const { env, stubs } = stubEnv(e, { CUSTOM_HOST_LOOKUP: "sites-resolve" });
+      const res = await handle(new Request(`https://${host}/`), env, never);
+      assert.equal(res.status, 404, `${e} ${host}`);
+      for (const s of Object.values(stubs)) assert.deepEqual(s.seen, [], `${e} ${host}`);
+    }
+  }
+  assert.equal(punycodeLabel("xn--cademorix-zyh"), "\u0430cademorix");
+  assert.equal(punycodeLabel("xn--mnchen-3ya"), "m\u00fcnchen");
+  // Real academy domains, IDNs included, are untouched.
+  for (const host of ["portal.example-academy.com", "xn--mnchen-3ya.de", "academy.ae"])
+    assert.equal(resolveHost(host, TABLES.production).kind, "custom", host);
 });
 
 // --- custom domains (Cloudflare for SaaS) --------------------------------------------------------

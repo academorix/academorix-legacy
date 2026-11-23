@@ -75,7 +75,13 @@ export const TABLES: Readonly<Record<EdgeEnv, HostTable>> = {
     // Interim academy-website apex (ADR-0021 §4 amendment): `<slug>.sites.academorix.com`.
     families: [{ suffix: "sites.academorix.com", app: "sites" }],
     // ACA-2119 (support, Chatwoot) and ACA-2121 (errors, GlitchTip); crm until its app exists.
-    reserved: ["support.academorix.com", "crm.academorix.com", "errors.academorix.com"],
+    // staging. belongs to the staging edge: the production edge never serves it, even as a slug.
+    reserved: [
+      "support.academorix.com",
+      "crm.academorix.com",
+      "errors.academorix.com",
+      "staging.academorix.com",
+    ],
     slugApp: "console",
     customDomains: "console",
   },
@@ -129,6 +135,83 @@ export const PLATFORM_SUFFIXES: readonly string[] = [
 /** A label an academy slug or a website slug can be (ADR 0014 §2). */
 const LABEL = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 
+/** One punycode label (`xn--…`) back to Unicode (RFC 3492); the label itself if it is not valid. */
+export function punycodeLabel(label: string): string {
+  if (!label.startsWith("xn--")) return label;
+  const s = label.slice(4);
+  const adapt = (delta: number, points: number, first: boolean) => {
+    delta = first ? Math.floor(delta / 700) : delta >> 1;
+    delta += Math.floor(delta / points);
+    let k = 0;
+    for (; delta > 455; k += 36) delta = Math.floor(delta / 35);
+    return k + Math.floor((36 * delta) / (delta + 38));
+  };
+  const dash = s.lastIndexOf("-");
+  const out: string[] = dash > 0 ? Array.from(s.slice(0, dash)) : [];
+  let n = 128;
+  let i = 0;
+  let bias = 72;
+  for (let p = dash > 0 ? dash + 1 : 0; p < s.length;) {
+    const old = i;
+    for (let w = 1, k = 36; ; k += 36) {
+      if (p >= s.length) return label;
+      const c = s.charCodeAt(p++);
+      const digit = c >= 48 && c <= 57 ? c - 22 : c >= 97 && c <= 122 ? c - 97 : 36;
+      if (digit >= 36) return label;
+      i += digit * w;
+      const t = k <= bias ? 1 : k >= bias + 26 ? 26 : k - bias;
+      if (digit < t) break;
+      w *= 36 - t;
+    }
+    bias = adapt(i - old, out.length + 1, old === 0);
+    n += Math.floor(i / (out.length + 1));
+    i %= out.length + 1;
+    if (n > 0x10ffff) return label;
+    out.splice(i++, 0, String.fromCodePoint(n));
+  }
+  return out.join("");
+}
+
+/** Letters of other scripts and digits that pass for the Latin ones in "academorix" (UTS #39). */
+const CONFUSABLE: Readonly<Record<string, string>> = {
+  "\u0430": "a",
+  "\u0251": "a",
+  "\u03b1": "a",
+  "\u0441": "c",
+  "\u03f2": "c",
+  "\u0501": "d",
+  "\u0435": "e",
+  "\u0456": "i",
+  "\u0131": "i",
+  "\u03b9": "i",
+  "1": "i",
+  "\u043c": "m",
+  "\u043e": "o",
+  "\u03bf": "o",
+  "0": "o",
+  "\u0433": "r",
+  "\u0445": "x",
+};
+
+/**
+ * Is `host` (outside our domains) dressed up as ours: `academorix.com.evil.com`,
+ * `evilacademorix.com`, `acad\u0435morix.com` (xn--…)? Accents dropped, look-alike letters mapped,
+ * `rn` read as `m`, separators ignored.
+ */
+export function looksLikeUs(host: string): boolean {
+  const skeleton = host
+    .split(".")
+    .map(punycodeLabel)
+    .join("")
+    .normalize("NFKD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/./gsu, (ch) => CONFUSABLE[ch] ?? ch)
+    .replace(/[^a-z]/g, "")
+    .replace(/rn/g, "m");
+  return skeleton.includes("academorix");
+}
+
 /** Which app serves `host` in this table. Pure: no lookup, no I/O. */
 export function resolveHost(rawHost: string, table: HostTable): Resolution {
   const host = normaliseHost(rawHost);
@@ -153,6 +236,8 @@ export function resolveHost(rawHost: string, table: HostTable): Resolution {
   // PLATFORM_SUFFIXES, apps/console/worker/custom-host.ts).
   if (!host.includes(".") || PLATFORM_SUFFIXES.some((s) => host === s || host.endsWith(`.${s}`)))
     return { kind: "unknown" };
+  // A look-alike of ours is never an academy's domain: it must not borrow the console's sign-in.
+  if (looksLikeUs(host)) return { kind: "unknown" };
   return table.customDomains ? app("custom", table.customDomains) : { kind: "unknown" };
 }
 

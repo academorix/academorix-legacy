@@ -7,7 +7,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
 
-import { planRoutes } from "../../tools/scripts/cf-edge-routes.mjs";
+import { planRoutes, zoneLookupPath } from "../../tools/scripts/cf-edge-routes.mjs";
 import { judge, statusOk } from "../../tools/scripts/edge-host-check.mjs";
 
 const repo = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -150,4 +150,15 @@ test("frontends.yml: the edge job deploys staging on main and production only be
   assert.match(runs, /cf-host-routes\.mjs academorix\.com --check-only/);
   assert.ok(wf.on.workflow_dispatch.inputs.target.options.includes("edge"));
   assert.match(wf.jobs.deploy.if, /inputs\.target != 'edge'/);
+});
+
+test("cf-edge-routes: the zone is looked up by name and account id; the edge job passes the account", () => {
+  assert.equal(
+    zoneLookupPath("academorix.com", "abc123"),
+    "/zones?name=academorix.com&account.id=abc123",
+  );
+  assert.throws(() => zoneLookupPath("academorix.com", ""), /account id is required/);
+  assert.throws(() => zoneLookupPath("academorix.com", undefined), /account id is required/);
+  const wf = parse(readFileSync(join(repo, ".github", "workflows", "frontends.yml"), "utf8"));
+  assert.match(wf.jobs.edge.env.CLOUDFLARE_ACCOUNT_ID, /secrets\.CLOUDFLARE_ACCOUNT_ID/);
 });

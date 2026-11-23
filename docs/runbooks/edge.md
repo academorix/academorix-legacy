@@ -46,8 +46,10 @@ Production (`academorix-edge`):
 | `pitch.academorix.com` | pitch | `academorix-pitch` (PITCH) |
 | `<slug>.sites.academorix.com` (one label) | sites | `academorix-sites` (SITES) |
 | `support.`, `crm.`, `errors.academorix.com` | none: **404** from the edge until their apps exist (ACA-2119, ACA-2121) | none |
+| `staging.academorix.com` | none: **404** (the staging edge serves it) | none |
 | any other one label, `<slug>.academorix.com` | console (academy host) | `academorix-console` |
 | an academy's own domain (Cloudflare for SaaS) | console, or sites by lookup (below) | `academorix-console` |
+| a look-alike of ours (`academorix.com.evil.com`, `evilacademorix.com`, an `xn--` look-alike) | none: **404** | none |
 | anything else (`a.b.academorix.com`, IPs, our other domains) | none: **404** | none |
 
 Staging (`academorix-edge-staging`):

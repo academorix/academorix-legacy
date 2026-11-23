@@ -12,14 +12,22 @@
 // A move or a rollback is therefore one line in owned.ts and one deploy.
 //
 // Usage: node tools/scripts/cf-edge-routes.mjs <staging|production> [--check-only]
-// Needs CLOUDFLARE_API_TOKEN (Zone read, Workers Routes edit) and optionally CLOUDFLARE_ACCOUNT_ID.
-// Prints route patterns and Worker names only, never a token.
+// Needs CLOUDFLARE_API_TOKEN (Zone read, Workers Routes edit) and CLOUDFLARE_ACCOUNT_ID (the edge
+// job's GitHub Environment sets both): the zone is looked up by name AND account, so a token that
+// also sees a same-named zone in another account can never move that zone's routes.
+// Prints route patterns and Worker names only, never a token or the account id.
 import { fileURLToPath } from "node:url";
 
 import { OWNED } from "../../apps/edge/src/owned.ts";
 import { EDGE_WORKER, ROUTES, ZONE } from "../../apps/edge/src/table.ts";
 
 const API = "https://api.cloudflare.com/client/v4";
+
+/** The zone lookup: by name and by account, never by name alone. */
+export function zoneLookupPath(zoneName, accountId) {
+  if (!accountId) throw new Error("an account id is required for the zone lookup");
+  return `/zones?name=${encodeURIComponent(zoneName)}&account.id=${encodeURIComponent(accountId)}`;
+}
 
 /**
  * What to change. `zoneRoutes`: the zone's routes ({ id, pattern, script? }). Returns
@@ -79,8 +87,9 @@ async function main() {
   }
   const checkOnly = flag === "--check-only";
   const token = process.env.CLOUDFLARE_API_TOKEN;
-  if (!token) {
-    console.error("cf-edge-routes: CLOUDFLARE_API_TOKEN is required");
+  const account = process.env.CLOUDFLARE_ACCOUNT_ID;
+  if (!token || !account) {
+    console.error("cf-edge-routes: CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID are required");
     process.exit(2);
   }
   const cf = async (method, path, body) => {
@@ -93,14 +102,14 @@ async function main() {
     if (!res.ok || json.success === false) {
       const why = (json.errors ?? []).map((e) => `${e.code} ${e.message}`).join("; ");
       throw new Error(
-        `${method} ${path.replace(/^\/zones\/[^/]+/, "/zones/<zone>")}: HTTP ${res.status} ${why}`,
+        `${method} ${path.replace(/^\/zones\/[^/?]+/, "/zones/<zone>").replace(account, "<account>")}: HTTP ${res.status} ${why}`,
       );
     }
     return json;
   };
-  const zone = (await cf("GET", `/zones?name=${encodeURIComponent(ZONE)}`)).result?.[0];
-  if (!zone) {
-    console.error(`cf-edge-routes: zone ${ZONE} not found for this token`);
+  const zone = (await cf("GET", zoneLookupPath(ZONE, account))).result?.[0];
+  if (!zone || zone.account?.id !== account) {
+    console.error(`cf-edge-routes: zone ${ZONE} not found in this account for this token`);
     process.exit(1);
   }
   const zoneRoutes = [];

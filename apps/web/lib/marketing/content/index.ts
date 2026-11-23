@@ -182,6 +182,14 @@ async function getPageEn<T extends DocType>(type: T, slug: string): Promise<DocT
 const DICTIONARIES: Partial<Record<Locale, Dictionary>> = { ar: AR, ru: RU };
 
 /**
+ * The strings of a locale's TypeScript dictionary (Arabic, Russian; empty elsewhere): the
+ * translation notice reads its `legalTranslation` sentence here (`lib/marketing/translation-notice`).
+ */
+export function noticeStrings(locale: Locale): Readonly<Record<string, string>> {
+  return DICTIONARIES[locale]?.strings ?? {};
+}
+
+/**
  * The dictionary of a non-English locale: Arabic and Russian from their TypeScript dictionaries,
  * the other twelve languages from their static assets (read once per isolate). `null` when English,
  * or when the asset cannot be read: the content then stays in English.

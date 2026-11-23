@@ -1,25 +1,19 @@
 import { CircleInfo } from "@gravity-ui/icons";
 
 import type { Locale } from "@/lib/i18n/locale";
-import { getSiteSettings } from "@/lib/marketing/content";
+import { getSiteSettings, noticeStrings } from "@/lib/marketing/content";
+import { noticeText, type NoticeKind } from "@/lib/marketing/translation-notice";
 
 /**
  * Shown above a page whose translation is incomplete (`pending`: the English document served
- * because no translation exists yet, or a draft with untranslated strings) or a legal draft
- * (`legalDraft`: the English version prevails). Copy comes from `siteSettings.notices`.
+ * because no translation exists yet, or a draft with untranslated strings), a legal draft
+ * (`legalDraft`: "Pending legal review", the English version prevails), or an approved legal
+ * document whose translation is not final (`legalTranslation`: "Translation pending. The English
+ * version prevails."). See `noticeKind` / `noticeText` in `lib/marketing/translation-notice`.
  */
-export async function TranslationNotice({
-  locale,
-  kind,
-}: {
-  locale: Locale;
-  kind: "pending" | "legalDraft";
-}) {
+export async function TranslationNotice({ locale, kind }: { locale: Locale; kind: NoticeKind }) {
   const { notices } = await getSiteSettings(locale);
-  const [title, body] =
-    kind === "legalDraft"
-      ? [notices.legalDraftTitle, notices.legalDraftBody]
-      : [notices.pendingTitle, notices.pendingBody];
+  const { title, body } = noticeText(kind, notices, noticeStrings(locale));
   return (
     <div
       className="border-b border-separator bg-accent-soft px-(--ld-gutter) py-3 text-accent-soft-foreground"
@@ -28,7 +22,13 @@ export async function TranslationNotice({
       <p className="ld-wrap flex items-start gap-2 text-sm">
         <CircleInfo aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
         <span>
-          <strong className="font-semibold">{title}.</strong> {body}
+          {body ? (
+            <>
+              <strong className="font-semibold">{title}.</strong> {body}
+            </>
+          ) : (
+            <strong className="font-semibold">{title}</strong>
+          )}
         </span>
       </p>
     </div>

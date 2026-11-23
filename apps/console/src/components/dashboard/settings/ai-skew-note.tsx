@@ -16,7 +16,7 @@ export function AiSkewNote() {
   const t = useT();
   return (
     <div
-      className="flex flex-col items-start gap-2 rounded-lg border border-separator px-4 py-3"
+      className="flex flex-col items-start gap-2 rounded-surface border border-separator px-4 py-3"
       data-testid="ai-skew-note"
       role="note"
     >

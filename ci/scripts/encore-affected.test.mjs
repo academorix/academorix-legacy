@@ -524,6 +524,12 @@ test("the three repository readers of the launch branch are listed where their d
   ]);
 });
 
+test("the tool cap test reruns when the engine step call it reads changes (ACA-2131)", () => {
+  assert.deepEqual(READS["insights/assistant/agent/tool-cap.test.ts"], [
+    "services/platform/ai/step-call.ts",
+  ]);
+});
+
 test("importing the selection needs no TypeScript loader (the pre-push hook on Node before 22.18)", () => {
   const source = readFileSync(join(here, "encore-affected.mjs"), "utf8");
   assert.doesNotMatch(source, /^\s*import\s[^;]*?from\s*["'][^"']+\.ts["']/ms);

@@ -121,6 +121,9 @@ export const READS = {
   "care/safety/consent-text.test.ts": ["packages/figentra/i18n/locales/"],
   "care/safety/video-consent-text.test.ts": ["packages/figentra/i18n/locales/"],
   "insights/assistant/help-corpus.test.ts": ["packages/figentra/i18n/locales/"],
+  // Pins the request tool cap below the engine guard: it reads MAX_TOOLS from the source of the
+  // platform/ai step call (another service), so a change to that one file runs it.
+  "insights/assistant/agent/tool-cap.test.ts": ["services/platform/ai/step-call.ts"],
   // It imports the marketing pages, whose own imports (facts, copy …) the scan of services/ never
   // follows: any change under the folder runs it.
   "insights/assistant/public-help-corpus.test.ts": ["apps/web/lib/marketing/"],

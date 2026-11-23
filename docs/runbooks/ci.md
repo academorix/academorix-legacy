@@ -394,3 +394,9 @@ Writing to the dataset is a deploy, so it runs only through `.github/workflows/c
 if anyone edits content in the Studio. The token is the `production` environment secret `SANITY_WRITE_TOKEN`
 (a write token for the production dataset, or a project robot token with the Editor role if the plan can't scope
 one to a dataset), set by the owner through Infisical and the repository's sync scripts; it is never printed.
+
+## Content import order (Sanity change sets)
+
+Import `change-legal-v1.ndjson` before `change-founding-v1.ndjson`: both replace `page-pricing` and its twins, and the
+reverse order brings back the pricing page from before the founding offer. Or regenerate the founding set with
+`pnpm --filter @academorix/studio seed` after ACA-2108 lands. The full note is in `apps/studio/README.md`.

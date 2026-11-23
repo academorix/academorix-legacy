@@ -2221,7 +2221,7 @@ const BRANCHES: PageDoc = {
       prev: {
         name: "Data residency",
         href: "/trust/data-residency",
-        brief: "Your data kept in the UAE",
+        brief: "Your data kept in one hosting region",
       },
       next: { name: "Enterprise", href: "/enterprise", brief: "Academy groups, federations" },
     },

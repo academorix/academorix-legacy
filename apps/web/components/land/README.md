@@ -134,8 +134,9 @@ can look at it.
   their reason, in `scripts/prices-in-content.test.mjs`, which fails on any other literal amount.
 - People: only the fictional cast of the photo library; no child's full name in a caption or alt
   text; no real academy, club, school, authority or sportswear brand.
-- Personal data is stored in the UAE; AI processing in the EU or US is the one exception. Say it in
-  those words wherever hosting or AI appears.
+- Personal data is hosted on Google Cloud in Doha, Qatar, with a planned move to AWS in the UAE (DPA
+  v1.0 §8); AI processing in the EU or US is the one exception. Say it in those words wherever hosting
+  or AI appears; `scripts/hosting-claims.test.mjs` fails on a UAE storage claim.
 - Stacked pressable items never touch (owner rule, 2026-11-14): in any vertical list of pressable
   items (menus, options, vertical tabs, accordion rows of links) the list carries a 4px gap
   (`gap-1`) and 6px padding to the panel edge (`p-1.5`), never margins on the items; every item

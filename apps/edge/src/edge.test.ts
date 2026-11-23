@@ -1,0 +1,407 @@
+// ACA-2088: the edge Worker's host table, its routing and its config, under `node --test`.
+import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { test } from "node:test";
+
+import { EDGE_HEADER, type Env, handle, sitesResolveLookup } from "./index.ts";
+import { OWNED } from "./owned.ts";
+import {
+  type AppKey,
+  BINDINGS,
+  EDGE_ENVS,
+  EDGE_WORKER,
+  type EdgeEnv,
+  patternHost,
+  resolveHost,
+  ROUTES,
+  TABLES,
+} from "./table.ts";
+
+const appsDir = join(import.meta.dirname, "..", "..");
+
+/** JSONC → JSON: comments out (strings respected), trailing commas out. */
+function parseJsonc(text: string): any {
+  let out = "";
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (c === '"') {
+      const start = i;
+      for (i++; i < text.length && text[i] !== '"'; i++) if (text[i] === "\\") i++;
+      out += text.slice(start, i + 1);
+    } else if (c === "/" && text[i + 1] === "/") {
+      while (i < text.length && text[i] !== "\n") i++;
+      out += "\n";
+    } else if (c === "/" && text[i + 1] === "*") {
+      i = text.indexOf("*/", i + 2) + 1;
+    } else out += c;
+  }
+  return JSON.parse(out.replace(/,(\s*[}\]])/g, "$1"));
+}
+
+const wrangler = (dir: string) =>
+  parseJsonc(readFileSync(join(appsDir, dir, "wrangler.jsonc"), "utf8"));
+const edge = wrangler("edge");
+const edgeConfig = (e: EdgeEnv) => (e === "production" ? edge : edge.env[e]);
+
+/** Each app's folder, and which wrangler block is its staging / production Worker on academorix.com. */
+const APP_DIRS: Record<AppKey, { dir: string; production: string | null; staging: string | null }> =
+  {
+    console: { dir: "console", production: "", staging: "staging" },
+    docs: { dir: "docs", production: "", staging: "staging" },
+    ops: { dir: "operator", production: "", staging: "staging" },
+    web: { dir: "web", production: "", staging: "staging" },
+    sites: { dir: "sites", production: "", staging: "staging" },
+    // The oversight demo address is its own env; its `staging` is on academorix.online.
+    oversight: { dir: "oversight", production: "demo", staging: null },
+    pitch: { dir: "pitch", production: "", staging: null },
+  };
+const block = (key: AppKey, e: EdgeEnv) => {
+  const which = APP_DIRS[key][e];
+  if (which === null) return null;
+  const w = wrangler(APP_DIRS[key].dir);
+  return which === "" ? w : w.env[which];
+};
+
+/** A stand-in binding that records what it was asked. */
+function stub(name: string) {
+  const seen: string[] = [];
+  return {
+    seen,
+    fetch: async (req: Request) => {
+      seen.push(req.url);
+      return new Response(`from ${name}`, { status: 200, headers: { "X-From": name } });
+    },
+  };
+}
+function stubEnv(e: EdgeEnv, extra: Partial<Env> = {}) {
+  const stubs = Object.fromEntries(Object.values(BINDINGS).map((b) => [b, stub(b)]));
+  return { env: { EDGE_ENV: e, ...stubs, ...extra } as Env, stubs };
+}
+const never = async () => {
+  throw new Error("lookup must not run");
+};
+
+// --- one test per host in each table -------------------------------------------------------------
+
+for (const e of EDGE_ENVS) {
+  for (const [host, app] of Object.entries(TABLES[e].exact)) {
+    test(`${e}: ${host} → ${app} (binding ${BINDINGS[app]})`, async () => {
+      assert.deepEqual(resolveHost(host, TABLES[e]), { kind: "app", app, binding: BINDINGS[app] });
+      const { env, stubs } = stubEnv(e);
+      const res = await handle(new Request(`https://${host}/some/path?q=1`), env, never);
+      assert.equal(res.status, 200);
+      assert.equal(res.headers.get("X-From"), BINDINGS[app], "answered by the app's binding");
+      assert.equal(res.headers.get(EDGE_HEADER), app);
+      assert.deepEqual(
+        stubs[BINDINGS[app]].seen,
+        [`https://${host}/some/path?q=1`],
+        "URL passed unchanged",
+      );
+    });
+  }
+  for (const f of TABLES[e].families) {
+    test(`${e}: <slug>.${f.suffix} → ${f.app}`, async () => {
+      assert.equal((resolveHost(`oryx.${f.suffix}`, TABLES[e]) as { app: string }).app, f.app);
+      assert.equal(
+        resolveHost(`Oryx-FC.${f.suffix}.`, TABLES[e]).kind,
+        "app",
+        "case and trailing dot",
+      );
+      assert.deepEqual(
+        resolveHost(`a.b.${f.suffix}`, TABLES[e]),
+        { kind: "unknown" },
+        "one label only",
+      );
+      const { env } = stubEnv(e);
+      const res = await handle(new Request(`https://oryx.${f.suffix}/`), env, never);
+      assert.equal(res.headers.get(EDGE_HEADER), f.app);
+    });
+  }
+}
+
+// --- reserved hosts -------------------------------------------------------------------------------
+
+test("production: support, crm and errors answer 404 from the edge (no app yet)", async () => {
+  const { env, stubs } = stubEnv("production");
+  for (const host of ["support.academorix.com", "crm.academorix.com", "errors.academorix.com"]) {
+    assert.deepEqual(resolveHost(host, TABLES.production), { kind: "reserved" });
+    const res = await handle(new Request(`https://${host}/`), env, never);
+    assert.equal(res.status, 404);
+    assert.equal(res.headers.get(EDGE_HEADER), "reserved");
+    assert.equal(res.headers.get("X-Robots-Tag"), "noindex, nofollow");
+  }
+  for (const s of Object.values(stubs)) assert.deepEqual(s.seen, [], "no app was asked");
+});
+
+// --- unknown hosts --------------------------------------------------------------------------------
+
+test("production: any other single label is an academy host, served by the console (today's catch-all)", async () => {
+  assert.equal(
+    (resolveHost("oryx.academorix.com", TABLES.production) as { app: string }).app,
+    "console",
+  );
+  assert.equal(resolveHost("oryx.academorix.com", TABLES.production).kind, "slug");
+  // Reserved words the console 404s itself (staging., help-like labels) still go to the console.
+  assert.equal(resolveHost("staging.academorix.com", TABLES.production).kind, "slug");
+  const { env, stubs } = stubEnv("production");
+  const res = await handle(new Request("https://oryx.academorix.com/sign-in"), env, never);
+  assert.equal(res.headers.get(EDGE_HEADER), "console");
+  assert.equal(stubs.CONSOLE.seen.length, 1);
+});
+
+test("unknown hosts answer 404: deeper hosts on the zone, staging's unknowns, bad labels, IPs", async () => {
+  const cases: [EdgeEnv, string][] = [
+    ["production", "a.b.academorix.com"],
+    ["production", "staging.help.academorix.com"],
+    ["production", "-bad-.academorix.com"],
+    ["production", "academorix.online"],
+    ["production", "app.academorix.online"],
+    ["production", "x.workers.dev"],
+    ["production", "localhost"],
+    ["production", "203.0.113.7"],
+    ["production", "[2001:db8::1]"],
+    ["staging", "oryx.academorix.com"],
+    ["staging", "help.academorix.com"],
+    ["staging", "academorix.com"],
+    ["staging", "portal.example-academy.com"],
+  ];
+  for (const [e, host] of cases) {
+    assert.deepEqual(resolveHost(host, TABLES[e]), { kind: "unknown" }, `${e} ${host}`);
+    const { env, stubs } = stubEnv(e);
+    const res = await handle(new Request(`https://${host}/`), env, never);
+    assert.equal(res.status, 404, `${e} ${host}`);
+    assert.equal(res.headers.get(EDGE_HEADER), "unknown");
+    for (const s of Object.values(stubs)) assert.deepEqual(s.seen, []);
+  }
+});
+
+test("host normalising: port, case and trailing dot", () => {
+  assert.equal(
+    (resolveHost("HELP.Academorix.com.:443", TABLES.production) as { app: string }).app,
+    "docs",
+  );
+});
+
+test("a Worker without EDGE_ENV fails closed; a missing binding is a 502, never another app", async () => {
+  const res = await handle(new Request("https://help.academorix.com/"), {} as Env, never);
+  assert.equal(res.status, 500);
+  const { env } = stubEnv("production", { DOCS: undefined });
+  const res2 = await handle(new Request("https://help.academorix.com/"), env, never);
+  assert.equal(res2.status, 502);
+});
+
+// --- custom domains (Cloudflare for SaaS) --------------------------------------------------------
+
+test("production: an academy's own domain goes to the console when the lookup is off (today)", async () => {
+  assert.equal(resolveHost("portal.example-academy.com", TABLES.production).kind, "custom");
+  const { env } = stubEnv("production");
+  const res = await handle(new Request("https://portal.example-academy.com/"), env, never);
+  assert.equal(res.headers.get(EDGE_HEADER), "console");
+});
+
+test("production: with the lookup on, a verified website domain goes to sites, else the console", async () => {
+  const asked: string[] = [];
+  const lookup = async (host: string) => {
+    asked.push(host);
+    return host === "www.example-academy.com";
+  };
+  const { env } = stubEnv("production", { CUSTOM_HOST_LOOKUP: "sites-resolve" });
+  const site = await handle(new Request("https://WWW.example-academy.com/"), env, lookup);
+  assert.equal(site.headers.get(EDGE_HEADER), "sites");
+  const app = await handle(new Request("https://portal.example-academy.com/"), env, lookup);
+  assert.equal(app.headers.get(EDGE_HEADER), "console");
+  assert.deepEqual(asked, ["www.example-academy.com", "portal.example-academy.com"]);
+  // Our own hosts never trigger the lookup.
+  await handle(new Request("https://help.academorix.com/"), env, never);
+});
+
+test("sitesResolveLookup: 200 = website domain; 404, errors and no API origin = not", async (t) => {
+  const real = globalThis.fetch;
+  t.after(() => void (globalThis.fetch = real));
+  const urls: string[] = [];
+  let answer: () => Promise<Response> = async () => new Response("{}", { status: 200 });
+  globalThis.fetch = (async (u: string) => {
+    urls.push(String(u));
+    return answer();
+  }) as typeof fetch;
+  const env = { API_ORIGIN: "https://api.academorix.com/" } as Env;
+  assert.equal(await sitesResolveLookup("www.example-academy.com", env), true);
+  assert.deepEqual(urls, ["https://api.academorix.com/sites/resolve?host=www.example-academy.com"]);
+  answer = async () => new Response("", { status: 404 });
+  assert.equal(await sitesResolveLookup("x.example.com", env), false);
+  answer = async () => {
+    throw new Error("network");
+  };
+  assert.equal(await sitesResolveLookup("x.example.com", env), false);
+  assert.equal(await sitesResolveLookup("x.example.com", {} as Env), false);
+});
+
+test("staging has no custom domains", () => {
+  assert.deepEqual(resolveHost("portal.example-academy.com", TABLES.staging), { kind: "unknown" });
+});
+
+test("a WebSocket upgrade (101) passes through unwrapped", async () => {
+  const upgraded = { status: 101, headers: new Headers() } as unknown as Response;
+  const env = { EDGE_ENV: "production", CONSOLE: { fetch: async () => upgraded } } as Env;
+  assert.equal(await handle(new Request("https://app.academorix.com/ws"), env, never), upgraded);
+});
+
+// --- the table covers every host on the zone ------------------------------------------------------
+
+/** What host a route pattern of an app's wrangler block stands for, as a resolvable sample. */
+const sampleHost = (pattern: string) => {
+  const host = patternHost(pattern);
+  if (host === "*") return "portal.example-academy.com";
+  return host.startsWith("*.") ? `edge-check.${host.slice(2)}` : host;
+};
+
+test("every app host on academorix.com (custom domains + zone routes, the ACA-2032 host check's list) is in the table, pointing at its own app", () => {
+  let seen = 0;
+  for (const key of Object.keys(APP_DIRS) as AppKey[]) {
+    for (const e of EDGE_ENVS) {
+      const b = block(key, e);
+      for (const r of b?.routes ?? []) {
+        const pattern = typeof r === "string" ? r : r.pattern;
+        if (!r.custom_domain && r.zone_name !== "academorix.com") continue;
+        if (!/(^|\.)academorix\.com(\/|$)|^\*\/\*$/.test(pattern)) continue;
+        const got = resolveHost(sampleHost(pattern), TABLES[e]);
+        assert.ok(
+          got.kind !== "unknown" && got.kind !== "reserved",
+          `${e}: ${pattern} (${key}) is not in the table`,
+        );
+        assert.equal((got as { app: string }).app, key, `${e}: ${pattern} must go to ${key}`);
+        seen++;
+      }
+    }
+  }
+  assert.ok(seen >= 15, `read ${seen} app routes`);
+});
+
+test("the hosts of the 23 Nov host check are all in the production table", () => {
+  const want: Record<string, string> = {
+    "help.academorix.com": "docs",
+    "oversight-demo.academorix.com": "oversight",
+    "oryx.sites.academorix.com": "sites",
+    "ops.academorix.com": "ops",
+    "pitch.academorix.com": "pitch",
+    "academorix.com": "web",
+    "www.academorix.com": "web",
+    "app.academorix.com": "console",
+  };
+  for (const [host, app] of Object.entries(want))
+    assert.equal((resolveHost(host, TABLES.production) as { app: string }).app, app, host);
+  for (const host of ["support.academorix.com", "crm.academorix.com", "errors.academorix.com"])
+    assert.equal(resolveHost(host, TABLES.production).kind, "reserved");
+  for (const host of [
+    "staging.help.academorix.com",
+    "staging.ops.academorix.com",
+    "staging.academorix.com",
+    "staging.console.academorix.com",
+  ])
+    assert.equal(resolveHost(host, TABLES.staging).kind, "app", host);
+});
+
+// --- routes the edge can own, and the per-environment move list -----------------------------------
+
+for (const e of EDGE_ENVS) {
+  test(`${e}: every route the edge can own resolves in its table, and its probe to the same app`, () => {
+    const patterns = new Set<string>();
+    for (const r of ROUTES[e]) {
+      assert.ok(!patterns.has(r.pattern), `duplicate ${r.pattern}`);
+      patterns.add(r.pattern);
+      const a = resolveHost(sampleHost(r.pattern), TABLES[e]);
+      const p = resolveHost(r.probe, TABLES[e]);
+      assert.notEqual(a.kind, "unknown", r.pattern);
+      if (r.expect === "404") assert.equal(p.kind, "reserved", r.probe);
+      else if (r.pattern !== "*/*") assert.deepEqual(p, a, `${r.probe} vs ${r.pattern}`);
+    }
+  });
+
+  test(`${e}: the owned list names only known routes, once each`, () => {
+    const known = new Set(ROUTES[e].map((r) => r.pattern));
+    assert.equal(new Set(OWNED[e]).size, OWNED[e].length);
+    for (const p of OWNED[e]) assert.ok(known.has(p), `${p} is not a route of ${e}`);
+  });
+
+  test(`${e}: an app never declares a zone route the edge owns (its deploy would fail: route assigned to another Worker)`, () => {
+    const owned = new Set(OWNED[e]);
+    for (const key of Object.keys(APP_DIRS) as AppKey[]) {
+      for (const r of block(key, e)?.routes ?? []) {
+        if (r.custom_domain) continue; // a Custom Domain stays until the 24 h check (runbook)
+        const pattern = typeof r === "string" ? r : r.pattern;
+        assert.ok(
+          !owned.has(pattern),
+          `${key} still declares ${pattern}, which the edge owns in ${e}`,
+        );
+      }
+    }
+  });
+
+  test(`${e}: a fallback Worker is a real app Worker of that environment`, () => {
+    const names = new Set<string>();
+    for (const key of Object.keys(APP_DIRS) as AppKey[]) {
+      const b = block(key, e);
+      if (b) names.add(b.name);
+    }
+    for (const r of ROUTES[e])
+      if (r.fallback) assert.ok(names.has(r.fallback), `${r.pattern} → ${r.fallback}`);
+  });
+}
+
+test("staging: the edge owns every staging host", () => {
+  assert.deepEqual(new Set(OWNED.staging), new Set(ROUTES.staging.map((r) => r.pattern)));
+});
+
+test("production moves follow the order help → sites → oversight → the rest", () => {
+  const groups = [
+    ["help.academorix.com/*"],
+    ["*.sites.academorix.com/*"],
+    ["oversight-demo.academorix.com/*"],
+  ];
+  const owned = new Set(OWNED.production);
+  const rest = ROUTES.production.map((r) => r.pattern).filter((p) => !groups.flat().includes(p));
+  const stages = [...groups, rest];
+  for (let i = 1; i < stages.length; i++) {
+    if (!stages[i].some((p) => owned.has(p))) continue;
+    for (const p of stages.slice(0, i).flat())
+      assert.ok(owned.has(p), `${p} moves before ${stages[i].join(", ")}`);
+  }
+});
+
+// --- the edge's own wrangler config ----------------------------------------------------------------
+
+for (const e of EDGE_ENVS) {
+  test(`${e}: wrangler.jsonc names the Worker, its table, no routes of its own, and every binding the table needs`, () => {
+    const c = edgeConfig(e);
+    assert.equal(c.name, EDGE_WORKER[e]);
+    assert.equal(c.vars?.EDGE_ENV, e);
+    assert.deepEqual(
+      c.routes,
+      [],
+      "zone routes are set by tools/scripts/cf-edge-routes.mjs from src/owned.ts",
+    );
+    assert.equal(c.workers_dev, false);
+    const t = TABLES[e];
+    const apps = new Set<AppKey>([
+      ...Object.values(t.exact),
+      ...t.families.map((f) => f.app),
+      ...(t.slugApp ? [t.slugApp] : []),
+      ...(t.customDomains ? [t.customDomains, "sites" as AppKey] : []),
+    ]);
+    const services = new Map<string, string>(
+      (c.services ?? []).map((s: any) => [s.binding, s.service]),
+    );
+    for (const key of apps) {
+      assert.equal(
+        services.get(BINDINGS[key]),
+        block(key, e)?.name,
+        `${e}: ${BINDINGS[key]} → ${key}'s Worker`,
+      );
+    }
+  });
+}
+
+test("the edge app folder is on disk where the tests look", () => {
+  assert.ok(readdirSync(appsDir).includes("edge"));
+});

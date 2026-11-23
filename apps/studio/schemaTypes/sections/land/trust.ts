@@ -33,6 +33,7 @@ const PLACE_KINDS = [
 
 const FLAGS = [
   { title: "United Arab Emirates", value: "AE" },
+  { title: "Qatar", value: "QA" },
   { title: "Saudi Arabia", value: "SA" },
   { title: "United States", value: "US" },
   { title: "European Union", value: "EU" },

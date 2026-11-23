@@ -59,20 +59,37 @@ export function conflicts(parts: readonly DictionaryPart[]): string[] {
 }
 
 /**
- * The translated draft of an English document. Legal documents stay marked `translationPending`
- * (English prevails) and out of the index; any other document is pending only when a string
- * had no translation (the English document changed after the dictionary was written).
+ * Whether a document in `locale` is a legal draft: a legal document whose translation into that
+ * locale is not approved as final (`translationFinal`). A draft carries the notice and `noindex`
+ * (English prevails). Shared by the loader, the seed and `draftDoc`.
  */
-export function draftDoc<D extends { _type: string; translationPending?: boolean; seo: object }>(
-  en: D,
-  dict: Dictionary,
-): TranslateResult<D> {
+export function isLegalDraft(
+  doc: { _type: string; translationFinal?: readonly string[] },
+  locale: string,
+): boolean {
+  return doc._type === "legal" && !(doc.translationFinal ?? []).includes(locale);
+}
+
+/**
+ * The translated draft of an English document in `locale`. A legal document stays marked
+ * `translationPending` (English prevails) and out of the index unless its translation into `locale`
+ * is final (`isLegalDraft`); any other document is pending only when a string had no translation
+ * (the English document changed after the dictionary was written).
+ */
+export function draftDoc<
+  D extends {
+    _type: string;
+    translationPending?: boolean;
+    translationFinal?: readonly string[];
+    seo: object;
+  },
+>(en: D, dict: Dictionary, locale: string): TranslateResult<D> {
   const { value, missing } = translate(en, dict);
-  const isLegal = en._type === "legal";
+  const legalDraft = isLegalDraft(en, locale);
   const doc: D = {
     ...value,
-    translationPending: isLegal || missing.length > 0,
-    seo: isLegal ? { ...value.seo, noIndex: true } : value.seo,
+    translationPending: legalDraft || missing.length > 0,
+    seo: legalDraft ? { ...value.seo, noIndex: true } : value.seo,
   };
   return { value: doc, missing };
 }
@@ -95,6 +112,8 @@ export const TECHNICAL_KEYS: ReadonlySet<string> = new Set([
   "addressCountry",
   "path",
   "language",
+  // The locales a legal translation is final in (`LegalDoc.translationFinal`): codes, not text.
+  "translationFinal",
   "id",
   "planIds",
   "extraBranchAddOn",

@@ -1,0 +1,154 @@
+/**
+ * Legal documents v1.0 (ACA-2108): the terms, privacy policy and DPA the landing renders are the
+ * owner-approved Markdown in `docs/legal/v1.0/`, word for word, in English and Arabic.
+ *
+ *   1. the sources match their SHA256SUMS and the generated modules are current
+ *      (`node tools/scripts/legal-v1.mjs --check`);
+ *   2. each document, as the landing serves it from the local snapshot (`SANITY_DISABLED=1`: the
+ *      English snapshot document, and its Arabic draft by the dictionary, exactly what the loader's
+ *      `untranslated` returns), reads as the `.md` once Markdown syntax is stripped: same lines,
+ *      same order (the summary sits in the hero, so it is compared after the version lines), and
+ *      the contents list is the `.md`'s;
+ *   3. Arabic is final (no notice, indexed), Russian and the other languages stay drafts, and the
+ *      cookie policy stays a draft everywhere.
+ *
+ * Run: `pnpm --filter @academorix/web test`.
+ */
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+
+import "../../../tools/scripts/ts-resolve.mjs";
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
+const C = "../lib/marketing/content";
+const { render, OUT_EN, OUT_AR, SLUGS } = await import("../../../tools/scripts/legal-v1.mjs");
+const { LOCAL_DOCS } = await import(`${C}/local.ts`);
+const { draftDoc } = await import(`${C}/translate.ts`);
+const { AR, arabicDoc } = await import(`${C}/ar/index.ts`);
+const { RU } = await import(`${C}/ru/index.ts`);
+const { LEGAL_V1_STRINGS } = await import(`${C}/ar/legal-v1.generated.ts`);
+const { docIndexing } = await import("../lib/marketing/indexing.ts");
+
+const en = (slug) => LOCAL_DOCS.legal.find((d) => d.slug === slug);
+const md = (slug, lang) =>
+  readFileSync(resolve(ROOT, `docs/legal/v1.0/${slug}.${lang}.md`), "utf8");
+
+/** The `.md` as lines of plain text: no rtl div, no `#`, `**`, `>`, list dashes or `\.`, no contents list. */
+function mdLines(src) {
+  const lines = src
+    .split("\n")
+    .map((l) => l.trim())
+    .filter((l) => l !== '<div dir="rtl" lang="ar">' && l !== "</div>");
+  const out = [];
+  let contents = false;
+  let headings = 0;
+  for (const raw of lines) {
+    let l = raw;
+    if (l.startsWith("## ")) {
+      headings += 1;
+      contents = headings === 1; // the first `##` is the contents list
+      if (contents) continue;
+    }
+    if (contents) {
+      if (l === "" || l.startsWith("- ")) continue;
+      contents = false;
+    }
+    l = l
+      .replace(/^#+ /, "")
+      .replace(/^>\s?/, "")
+      .replace(/^- /, "")
+      .replace(/\*\*/g, "")
+      .replace(/^(\d+)\\\./, "$1.")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (l) out.push(l);
+  }
+  return out;
+}
+
+/** The `.md`'s contents list, numbers unescaped. */
+function mdContents(src) {
+  const lines = src.split("\n").map((l) => l.trim());
+  const start = lines.findIndex((l) => l.startsWith("## "));
+  const out = [];
+  for (const l of lines.slice(start + 1)) {
+    if (l.startsWith("- ")) out.push(l.slice(2).replace(/^(\d+)\\\./, "$1."));
+    else if (out.length && l !== "") break;
+  }
+  return out;
+}
+
+/** A rendered legal document as lines: title, the version block, the summary, then every block. */
+function docLines(doc) {
+  const [hero, prose] = doc.sections;
+  assert.equal(hero._type, "hero");
+  assert.equal(prose._type, "prose");
+  const blockLines = (b) => [b.heading, ...b.paragraphs, ...(b.bullets ?? [])].filter(Boolean);
+  const [version, ...rest] = prose.blocks;
+  return [hero.title, ...blockLines(version), hero.body, ...rest.flatMap(blockLines)].map((l) =>
+    l.replace(/\s+/g, " ").trim(),
+  );
+}
+
+const toc = (doc) =>
+  doc.sections[1].blocks.filter((b) => b.anchor && b.heading).map((b) => b.heading);
+
+test("the sources match SHA256SUMS and the generated modules are current", () => {
+  const out = render();
+  for (const f of [OUT_EN, OUT_AR])
+    assert.equal(readFileSync(f, "utf8"), out[f], `stale: run node tools/scripts/legal-v1.mjs`);
+});
+
+for (const slug of SLUGS) {
+  test(`${slug}: the English page is the approved text`, () => {
+    const doc = en(slug);
+    assert.deepEqual(docLines(doc), mdLines(md(slug, "en")));
+    assert.deepEqual(toc(doc), mdContents(md(slug, "en")));
+  });
+
+  test(`${slug}: the Arabic page is the approved text`, () => {
+    const { value, missing } = arabicDoc(en(slug));
+    assert.deepEqual(missing, []);
+    assert.deepEqual(docLines(value), mdLines(md(slug, "ar")));
+    assert.deepEqual(toc(value), mdContents(md(slug, "ar")));
+  });
+
+  test(`${slug}: final in English and Arabic, a draft in Russian`, () => {
+    const doc = en(slug);
+    assert.ok(!doc.seo.noIndex, "English is indexed");
+    assert.ok(!doc.translationPending);
+    assert.deepEqual(doc.translationFinal, ["ar"]);
+    assert.doesNotMatch(docLines(doc).join("\n"), /Pending legal review|\[|for counsel/);
+    assert.equal(docIndexing(doc, "en").noIndex, false);
+
+    const ar = arabicDoc(doc).value;
+    assert.equal(ar.translationPending, false);
+    assert.ok(!ar.seo.noIndex, "Arabic is indexed");
+    assert.equal(docIndexing(ar, "ar").noIndex, false);
+
+    const ru = draftDoc(doc, RU, "ru").value;
+    assert.equal(ru.translationPending, true);
+    assert.equal(ru.seo.noIndex, true);
+    assert.equal(docIndexing(ru, "ru").noIndex, true);
+  });
+}
+
+test("the cookie policy and the delete-account page stay drafts", () => {
+  for (const slug of ["cookies", "delete-account"]) {
+    const doc = en(slug);
+    assert.equal(doc.seo.noIndex, true, slug);
+    assert.equal(doc.translationFinal, undefined, slug);
+    assert.equal(doc.sections[1].blocks[0].heading, "Pending legal review — English prevails");
+    const ar = arabicDoc(doc).value;
+    assert.equal(ar.translationPending, true, slug);
+    assert.equal(ar.seo.noIndex, true, slug);
+    assert.equal(docIndexing(ar, "ar").noIndex, true, slug);
+  }
+});
+
+test("no other Arabic dictionary entry overrides the approved v1.0 Arabic", () => {
+  for (const [k, v] of Object.entries(LEGAL_V1_STRINGS)) assert.equal(AR.strings[k], v, k);
+});

@@ -72,7 +72,7 @@ import { applyStatuses, getStatusMap, withAddOnStatuses } from "@/lib/website/st
 
 import { AR } from "./ar";
 import { loadDictionary } from "./dictionaries";
-import { draftDoc, translate, type Dictionary } from "./translate";
+import { draftDoc, isLegalDraft, translate, type Dictionary } from "./translate";
 import { RU } from "./ru";
 import { sortLibrary } from "./collections";
 import { LAND_DOCS } from "./docs/land";
@@ -199,15 +199,16 @@ async function draft<T>(value: T, locale: Locale): Promise<T> {
 /**
  * An on-demand language's page from the English document: translated by the dictionary, strings
  * it lacks left in English without a notice. A legal document stays a draft (notice, `noindex`:
- * English prevails), as in Arabic and Russian.
+ * English prevails), as in Russian, unless its translation into the locale is final
+ * (`translationFinal`, see `isLegalDraft`).
  */
-function draftSilently<D extends AnyDoc>(en: D, dict: Dictionary): D {
+function draftSilently<D extends AnyDoc>(en: D, dict: Dictionary, locale: Locale): D {
   const { value } = translate(en, dict);
-  const isLegal = en._type === "legal";
+  const legalDraft = isLegalDraft(en, locale);
   return {
     ...value,
-    translationPending: isLegal,
-    seo: isLegal ? { ...value.seo, noIndex: true } : value.seo,
+    translationPending: legalDraft,
+    seo: legalDraft ? { ...value.seo, noIndex: true } : value.seo,
   };
 }
 
@@ -220,12 +221,12 @@ async function untranslated<D extends AnyDoc>(en: D, locale: Locale): Promise<D>
   if (isAssetLocale(locale)) {
     const dict = await loadDictionary(locale);
     return dict
-      ? draftSilently(en, dict)
+      ? draftSilently(en, dict, locale)
       : { ...en, translationPending: true, englishFallback: true };
   }
   const dict = DICTIONARIES[locale];
   // A redesign default is drafted by the dictionary, like the snapshot (it has no dataset copy).
-  if (sanityDisabled || isLandDefault(en)) return dict ? draftDoc(en, dict).value : en;
+  if (sanityDisabled || isLandDefault(en)) return dict ? draftDoc(en, dict, locale).value : en;
   return { ...en, translationPending: true, englishFallback: true };
 }
 

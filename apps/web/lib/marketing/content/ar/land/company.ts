@@ -4,7 +4,7 @@
  * translations.
  */
 export const STRINGS: Record<string, string> = {
-  "Stored in the UAE": "محفوظة في الإمارات",
+  "Hosted in Doha, Qatar": "مستضافة في الدوحة، قطر",
   "Our mission, and the Academorix team by role": "مهمتنا، وفريق Academorix حسب الدور",
   "Our mission": "مهمتنا",
   Founder: "المؤسس",
@@ -46,8 +46,8 @@ export const STRINGS: Record<string, string> = {
     "يستورد عائلاتك ويجهّز معك فرعك الأول.",
   "Academorix is a brand of Figentra Technologies LLC, a software company licensed in a free zone in the United Arab Emirates.":
     "Academorix علامة تابعة لشركة Figentra Technologies LLC، وهي شركة برمجيات مرخّصة في منطقة حرة بالإمارات العربية المتحدة.",
-  "Academies in the United Arab Emirates, Saudi Arabia and across the Gulf. Personal data is stored in the UAE.":
-    "أكاديميات في الإمارات العربية المتحدة والسعودية وعموم الخليج. والبيانات الشخصية محفوظة في الإمارات.",
+  "Academies in the United Arab Emirates, Saudi Arabia and across the Gulf. Personal data is hosted on Google Cloud in Doha, Qatar.":
+    "أكاديميات في الإمارات العربية المتحدة والسعودية وعموم الخليج. والبيانات الشخصية مستضافة على Google Cloud في الدوحة، قطر.",
   Russian: "Русский",
   Places: "المناطق",
   "Questions about Academorix, a partnership or your data: write to us and a person replies.":
@@ -110,8 +110,8 @@ export const STRINGS: Record<string, string> = {
   "Where we work": "أين نعمل",
   "Academies in the United Arab Emirates, Saudi Arabia and across the Gulf, in English, Arabic and Russian.":
     "أكاديميات في الإمارات العربية المتحدة والسعودية وعموم الخليج، بالإنجليزية والعربية والروسية.",
-  "Personal data is stored in the UAE. AI processing in the EU or US is the one exception.":
-    "البيانات الشخصية محفوظة في الإمارات. والاستثناء الوحيد هو معالجة الذكاء الاصطناعي في الاتحاد الأوروبي أو الولايات المتحدة.",
+  "Personal data is hosted on Google Cloud in Doha, Qatar, with a planned move to the UAE. AI processing in the EU or US is the one exception.":
+    "تُستضاف البيانات الشخصية على Google Cloud في الدوحة، قطر، مع نقل مخطّط له إلى الإمارات. والاستثناء الوحيد هو معالجة الذكاء الاصطناعي في الاتحاد الأوروبي أو الولايات المتحدة.",
   "Academorix is a brand of Figentra Technologies LLC, Ras Al Khaimah, United Arab Emirates.":
     "Academorix علامة تابعة لشركة Figentra Technologies LLC، رأس الخيمة، الإمارات العربية المتحدة.",
   "About us": "من نحن",
@@ -248,8 +248,8 @@ export const STRINGS: Record<string, string> = {
     "لوحة تحكم على الويب، وMac وWindows، وiPhone وAndroid",
   "Where data is kept": "أين تُحفظ البيانات",
   "About Academorix, {count} words": "عن Academorix، {count} كلمة",
-  "Academorix is the operating system for sports academies. Owners, coaches, front desks and families share one place for schedules, attendance, player progress, guardian safety and payments, in English, Arabic and Russian. Built in the United Arab Emirates, it keeps every academy's personal data in the UAE, with AI processing in the EU or US as the one exception, and works for any sport, from football and swimming to karate and padel.":
-    "Academorix هو نظام التشغيل للأكاديميات الرياضية. يجتمع المالكون والمدرّبون والاستقبال والعائلات في مكان واحد للجداول والحضور وتقدّم اللاعبين وسلامة الأطفال مع أولياء الأمور والمدفوعات، بالإنجليزية والعربية والروسية. بُني في الإمارات العربية المتحدة، ويحفظ البيانات الشخصية لكل أكاديمية في الإمارات، والاستثناء الوحيد معالجة الذكاء الاصطناعي في الاتحاد الأوروبي أو الولايات المتحدة، ويناسب أي رياضة، من كرة القدم والسباحة إلى الكاراتيه والبادل.",
+  "Academorix is the operating system for sports academies. Owners, coaches, front desks and families share one place for schedules, attendance, player progress, guardian safety and payments, in English, Arabic and Russian. Built in the United Arab Emirates, it hosts every academy's personal data on Google Cloud in Doha, Qatar, with AI processing in the EU or US as the one exception, and works for any sport, from football and swimming to karate and padel.":
+    "Academorix هو نظام التشغيل للأكاديميات الرياضية. يجتمع المالكون والمدرّبون والاستقبال والعائلات في مكان واحد للجداول والحضور وتقدّم اللاعبين وسلامة الأطفال مع أولياء الأمور والمدفوعات، بالإنجليزية والعربية والروسية. بُني في الإمارات العربية المتحدة، ويستضيف البيانات الشخصية لكل أكاديمية على Google Cloud في الدوحة، قطر، والاستثناء الوحيد معالجة الذكاء الاصطناعي في الاتحاد الأوروبي أو الولايات المتحدة، ويناسب أي رياضة، من كرة القدم والسباحة إلى الكاراتيه والبادل.",
   "Copy text": "انسخ النص",
   Copied: "تم النسخ",
   "Press contact": "جهة الاتصال للصحافة",

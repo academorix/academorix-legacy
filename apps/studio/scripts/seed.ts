@@ -67,6 +67,7 @@ import {
 import type { AnyDoc } from "../../web/lib/marketing/content/schema";
 import {
   draftDoc,
+  isLegalDraft,
   isTechnical,
   translate,
   type Dictionary,
@@ -178,23 +179,44 @@ const CHANGE_SETS: Readonly<Record<string, readonly string[]>> = {
   // residency, hosting or legal text. Diff the live page-home / page-home-ar first: `--replace`
   // discards Studio edits made since the last import.
   "change-2026-11-14-home.ndjson": ["page-home"],
-  // NOT BEFORE PRODUCTION RUNS IN me-central-1 (owner rule: personal data stays in the UAE;
-  // docs/HANDOVER.md 5.1: production is on Encore Cloud until the cutover). Hosting stated as the
-  // UAE (AWS me-central-1) on /safety, /trust (residency, backups, sub-processors: AWS, Encore
-  // Cloud for deployment and tracing only, Amazon Bedrock), the residency labels in site settings
-  // and the legal drafts (terms, privacy, DPA: counsel review first); /ai as in the repo (stored
-  // in the UAE; AI processed by the Claude API in the US, or Amazon Bedrock in the EU). On the
-  // same day: regenerate and deploy the public help corpus (it is built from these pages); the
-  // flag `ai.publicHelp` stays off until production runs in me-central-1; and send academies the
-  // sub-processor change notice the DPA promises before the change.
-  "cutover-uae-residency.ndjson": [
-    "page-safety",
-    "page-trust",
-    "siteSettings-en",
+  // ACA-2108 (owner-approved 23 Nov 2026): terms, privacy and DPA v1.0, effective 1 December 2026
+  // (docs/legal/v1.0; final in Arabic, `translationFinal: ["ar"]`, indexed; Russian stays a draft),
+  // and every page, menu and setting that stated hosting, now as the DPA says: Google Cloud in
+  // Doha, Qatar (me-central1), a planned move to AWS UAE (me-central-1) with at least 14 days'
+  // written notice; the Trust centre's sub-processors as DPA Annex C. Arabic twins come with it;
+  // the Russian and other-language twins are NOT in this file (see `changeSet`). It supersedes
+  // the former `cutover-uae-residency.ndjson`, whose UAE wording is no longer true.
+  "change-legal-v1.ndjson": [
     "legal-terms",
     "legal-privacy",
     "legal-dpa",
+    "page-legal",
+    "page-trust",
+    "page-security",
+    "page-data-residency",
+    "page-safety",
     "page-ai",
+    "page-home",
+    "page-about",
+    "page-contact",
+    "page-press",
+    "page-status",
+    "page-demo",
+    "page-founding",
+    "page-enterprise",
+    "page-oversight",
+    "page-product",
+    "page-product-branches",
+    "page-product-setup",
+    "page-add-on-store-app",
+    "page-integration-quickbooks",
+    "page-integration-xero",
+    "page-integration-odoo",
+    "solution-families",
+    "solution-medical-staff",
+    "solution-schools",
+    "navigation-en",
+    "siteSettings-en",
   ],
 };
 
@@ -455,14 +477,14 @@ const EMPTY: Dictionary = { strings: {}, marks: {} };
 
 /** The draft of an English document in a language (see `draftDoc`; `silent` per `LangSpec`). */
 function draftFor<D extends AnyDoc>(spec: LangSpec, en: D) {
-  if (!spec.silent) return draftDoc(en, spec.dict);
+  if (!spec.silent) return draftDoc(en, spec.dict, spec.id);
   const { value, missing } = translate(en, spec.dict);
-  const isLegal = en._type === "legal";
+  const legalDraft = isLegalDraft(en, spec.id);
   return {
     value: {
       ...value,
-      translationPending: isLegal,
-      seo: isLegal ? { ...value.seo, noIndex: true } : value.seo,
+      translationPending: legalDraft,
+      seo: legalDraft ? { ...value.seo, noIndex: true } : value.seo,
     } as D,
     missing,
   };

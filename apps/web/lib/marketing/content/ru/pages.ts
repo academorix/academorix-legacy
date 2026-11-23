@@ -360,12 +360,12 @@ export const STRINGS: Record<string, string> = {
   "Who we are": "Кто мы",
   "Academorix is a brand of Figentra Technologies LLC, a software company in the United Arab Emirates.":
     "Academorix — бренд компании Figentra Technologies LLC, разработчика программного обеспечения в Объединённых Арабских Эмиратах.",
-  "The agreement between Figentra Technologies LLC, which operates Academorix, and the academies that use it.":
-    "Соглашение между Figentra Technologies LLC, которая управляет Academorix, и академиями, которые им пользуются.",
-  "How Figentra Technologies LLC, which operates Academorix, collects, uses and protects personal data, including children's data.":
-    "Как Figentra Technologies LLC, которая управляет Academorix, собирает, использует и защищает персональные данные, включая данные детей.",
-  "The data processing terms between Figentra Technologies LLC (processor), which operates Academorix, and your academy (controller).":
-    "Условия обработки данных между Figentra Technologies LLC (обработчик), которая управляет Academorix, и вашей академией (контролёр).",
+  "The agreement between Figentra Technologies FZ-LLC, which operates Academorix, and the academies that use it.":
+    "Соглашение между Figentra Technologies FZ-LLC, которая управляет Academorix, и академиями, которые им пользуются.",
+  "How Figentra Technologies FZ-LLC, which operates Academorix, collects, uses and protects personal data, including children's data.":
+    "Как Figentra Technologies FZ-LLC, которая управляет Academorix, собирает, использует и защищает персональные данные, включая данные детей.",
+  "The data processing terms between Figentra Technologies FZ-LLC (processor), which operates Academorix, and your academy (controller).":
+    "Условия обработки данных между Figentra Technologies FZ-LLC (обработчик), которая управляет Academorix, и вашей академией (контролёр).",
   "Which cookies and similar storage the Academorix website and console use, why, and how to change your choices.":
     "Какие файлы cookie и аналогичные хранилища используют сайт и панель управления Academorix, зачем и как изменить свой выбор.",
   Download: "Скачать",

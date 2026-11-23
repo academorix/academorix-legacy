@@ -351,12 +351,6 @@ export const STRINGS: Record<string, string> = {
   "Who we are": "من نحن",
   "Academorix is a brand of Figentra Technologies LLC, a software company in the United Arab Emirates.":
     "Academorix علامة تجارية لشركة Figentra Technologies LLC، وهي شركة برمجيات في الإمارات العربية المتحدة.",
-  "The agreement between Figentra Technologies LLC, which operates Academorix, and the academies that use it.":
-    "الاتفاقية بين شركة Figentra Technologies LLC المشغّلة لـ Academorix والأكاديميات التي تستخدمه.",
-  "How Figentra Technologies LLC, which operates Academorix, collects, uses and protects personal data, including children's data.":
-    "كيف تجمع شركة Figentra Technologies LLC المشغّلة لـ Academorix البيانات الشخصية، بما فيها بيانات الأطفال، وتستخدمها وتحميها.",
-  "The data processing terms between Figentra Technologies LLC (processor), which operates Academorix, and your academy (controller).":
-    "شروط معالجة البيانات بين شركة Figentra Technologies LLC (المعالِج) المشغّلة لـ Academorix وأكاديميتك (المتحكّم).",
   "Which cookies and similar storage the Academorix website and console use, why, and how to change your choices.":
     "ما ملفات تعريف الارتباط ووسائل التخزين المماثلة التي يستخدمها موقع Academorix ولوحة التحكم، ولماذا، وكيف تغيّر خياراتك.",
   Download: "التنزيل",

@@ -136,8 +136,8 @@ export const STRINGS: Record<string, string> = {
   Processed: "Обработка",
   "Amazon Bedrock in Sweden, if Academorix switches to it":
     "Amazon Bedrock в Швеции, если Academorix перейдёт на него",
-  "Processing outside the UAE is the one stated exception to UAE storage. Nothing sent is used to train AI models, and every use is in the audit log with counts, never the text.":
-    "Обработка за пределами ОАЭ — единственное заявленное исключение из хранения в ОАЭ. Ничего из отправленного не используется для обучения моделей ИИ, а каждое использование записано в журнале аудита — в виде счётчиков, без текста.",
+  "Processing outside the hosting region is the one stated exception. Nothing sent is used to train AI models, and every use is in the audit log with counts, never the text.":
+    "Обработка за пределами региона размещения — единственное заявленное исключение. Ничего из отправленного не используется для обучения моделей ИИ, а каждое использование записано в журнале аудита — в виде счётчиков, без текста.",
   "What it never reads": "Чего он никогда не читает",
   "Medical records and the medical card": "Медицинские записи и медицинская карта",
   "Safeguarding cases and concerns": "Случаи и обращения по защите детей",
@@ -150,8 +150,8 @@ export const STRINGS: Record<string, string> = {
     "Только то, что ваша академия уже записывает, и только фиксированный список фактов для каждого типа запроса: занятия, посещаемость, оценки, а для вопросов об оплате — балансы и счета. Тексты сообщений, данные по защите детей и медицинские записи он не читает никогда.",
   "Only the person who asked. It uses the same permissions as the rest of Academorix, so a coach's brief covers their own teams.":
     "Только тот, кто спросил. Действуют те же права доступа, что и во всём Academorix, поэтому сводка тренера охватывает только его команды.",
-  "No. Your data is stored in the UAE. Requests are processed outside the UAE by Anthropic's Claude API in the United States, or by Amazon Bedrock in the EU if Academorix switches to it. Contact details and ID numbers are removed first.":
-    "Нет. Ваши данные хранятся в ОАЭ. Запросы обрабатываются за пределами ОАЭ через API Claude от Anthropic в США или через Amazon Bedrock в ЕС, если Academorix перейдёт на него. Контактные данные и номера документов предварительно удаляются.",
+  "No. Your data is hosted on Google Cloud in Doha, Qatar. Requests are processed outside the hosting region by Anthropic's Claude API in the United States, or by Amazon Bedrock in the EU if Academorix switches to it. Contact details and ID numbers are removed first.":
+    "Нет. Ваши данные размещены в Google Cloud в Дохе (Катар). Запросы обрабатываются за пределами региона размещения через API Claude от Anthropic в США или через Amazon Bedrock в ЕС, если Academorix перейдёт на него. Контактные данные и номера документов предварительно удаляются.",
   "English, Arabic and Russian. Each person gets drafts in the language they use Academorix in.":
     "Английский, арабский и русский. Каждый получает черновики на том языке, на котором пользуется Academorix.",
   "We show you the Assistant on a practice academy set up with your sports, then answer your questions.":
@@ -179,7 +179,7 @@ export const STRINGS: Record<string, string> = {
   "From the final whistle to the morning brief": "От финального свистка до утренней сводки",
   "Follow one training session through Academorix AI: what it reads, what it removes before anything leaves, what it has ready by morning and what it will never do. A person approves anything that is saved or sent.":
     "Проследите одну тренировку через Academorix AI: что он читает, что убирает до того, как данные уйдут наружу, что готовит к утру и чего не сделает никогда. Всё, что сохраняется или отправляется, утверждает человек.",
-  "Personal data stored in the UAE": "Персональные данные хранятся в ОАЭ",
+  "Personal data hosted in Doha, Qatar": "Персональные данные размещены в Дохе (Катар)",
   "Academorix AI in each sport": "Academorix AI в каждом виде спорта",
   "Pause the slides": "Остановить слайды",
   "Play the slides": "Запустить слайды",
@@ -417,8 +417,8 @@ export const STRINGS: Record<string, string> = {
     "Никаких лиц, никакого распознавания лиц, никаких сохранённых кадров и фрагментов",
   "Players named only with their family's video consent; opponents stay anonymous":
     "Игроки называются по имени только с согласия семьи на видео; соперники остаются анонимными",
-  "Video is analysed on servers in the UAE, and no frame is sent to a language model":
-    "Видео анализируется на серверах в ОАЭ, и ни один кадр не передаётся языковой модели",
+  "Video is analysed on our own servers, and no frame is sent to a language model":
+    "Видео анализируется на наших серверах, и ни один кадр не передаётся языковой модели",
   "The raw video is deleted after 30 days": "Исходное видео удаляется через 30 дней",
   Measure: "Измерение",
   "From tracks to numbers a coach approves": "От траекторий к цифрам, которые утверждает тренер",
@@ -500,13 +500,13 @@ export const STRINGS: Record<string, string> = {
   "These hold on every plan, for every academy, in every step above.":
     "Это действует на каждом тарифе, для каждой академии и на каждом шаге выше.",
   "Where data lives": "Где хранятся данные",
-  "Stored in the UAE, with one exception for AI processing":
-    "Данные хранятся в ОАЭ, с одним исключением для обработки ИИ",
-  "Personal data is stored in the UAE. AI processing in the EU or US is the one exception: requests go to Anthropic's Claude API in the United States, and nothing is used to train AI models.":
-    "Персональные данные хранятся в ОАЭ. Единственное исключение: обработка ИИ в ЕС или США. Запросы идут в Claude API компании Anthropic в США, и ничего не используется для обучения моделей ИИ.",
+  "Hosted in Doha, Qatar, with one exception for AI processing":
+    "Данные размещены в Дохе (Катар), с одним исключением для обработки ИИ",
+  "Personal data is hosted on Google Cloud in Doha, Qatar, with a planned move to the UAE. AI processing in the EU or US is the one exception: requests go to Anthropic's Claude API in the United States, and nothing is used to train AI models.":
+    "Персональные данные размещены в Google Cloud в Дохе (Катар), перенос в ОАЭ запланирован. Единственное исключение: обработка ИИ в ЕС или США. Запросы идут в Claude API компании Anthropic в США, и ничего не используется для обучения моделей ИИ.",
   "AI requests processed by Anthropic in the United States, the one exception":
     "Запросы к ИИ обрабатывает Anthropic в США: это единственное исключение",
-  "Match video analysed in the UAE": "Видео матчей анализируется в ОАЭ",
+  "Match video analysed on our own servers": "Видео матчей анализируется на наших серверах",
   Never: "Никогда",
   "What Academorix AI never does": "Чего Academorix AI не делает никогда",
   "It never reads safeguarding or medical records or the text of messages. It never decides anything about a child. It never looks at faces. It never acts without a press.":

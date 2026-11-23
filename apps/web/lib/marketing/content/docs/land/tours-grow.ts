@@ -1776,7 +1776,7 @@ const SETUP: PageDoc = {
             { text: "Print the same view on paper" },
             { text: "Read-only if you stop paying, with all data kept" },
             { text: "Academy close, with an erasure certificate" },
-            { text: "Personal data stored in the UAE" },
+            { text: "Personal data hosted in Doha, Qatar" },
             { text: "Delete your account whenever you decide" },
           ],
         },

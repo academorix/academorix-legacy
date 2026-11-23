@@ -560,8 +560,8 @@ function accounting(e: IntegrationEntry): DetailWords {
       {
         q: "Where does the data go?",
         a: country
-          ? `Academorix keeps your records in the UAE. ${e.name} processes what it receives in ${country}, which is why an owner allows it first.`
-          : `Academorix keeps your records in the UAE. ${e.name} processes what it receives in its own country, which an owner allows first.`,
+          ? `Academorix keeps your records in its own hosting region. ${e.name} processes what it receives in ${country}, which is why an owner allows it first.`
+          : `Academorix keeps your records in its own hosting region. ${e.name} processes what it receives in its own country, which an owner allows first.`,
       },
       {
         q: "Can it move money?",

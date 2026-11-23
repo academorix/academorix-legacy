@@ -110,7 +110,7 @@ export interface DemoBookingCopy {
   formTitle: string;
   /** The consent box's name in the error summary ("Permission to contact you"). */
   consentName: string;
-  /** "We use these details only to arrange your demo, and store them in the UAE. Read the {link}." */
+  /** "We use these details only to arrange your demo, and store them on Google Cloud in Doha, Qatar. Read the {link}." */
   privacy: string;
   privacyLink: LinkRef;
   /** Accessible name of the UAE flag beside the privacy line. */

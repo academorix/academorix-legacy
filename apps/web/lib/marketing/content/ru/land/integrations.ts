@@ -364,8 +364,8 @@ export const STRINGS: Record<string, string> = {
   "One provider is connected at a time. Switching keeps everything already posted, and new records go to the new provider from the moment it connects.":
     "Одновременно подключён один провайдер. При переходе всё уже переданное сохраняется, а новые записи идут к новому провайдеру с момента подключения.",
   "Where does the data go?": "Куда уходят данные?",
-  "Academorix keeps your records in the UAE. QuickBooks processes what it receives in the United States, which is why an owner allows it first.":
-    "Academorix хранит ваши записи в ОАЭ. QuickBooks обрабатывает полученное в США, поэтому сначала нужно согласие владельца.",
+  "Academorix keeps your records in its own hosting region. QuickBooks processes what it receives in the United States, which is why an owner allows it first.":
+    "Academorix хранит ваши записи в своём регионе размещения. QuickBooks обрабатывает полученное в США, поэтому сначала нужно согласие владельца.",
   "Can it move money?": "Может ли он переводить деньги?",
   "Never. It posts records to your books and cannot touch a bank account.":
     "Никогда. Он передаёт записи в вашу бухгалтерию и не может обращаться к банковскому счёту.",
@@ -408,8 +408,8 @@ export const STRINGS: Record<string, string> = {
     "Компанию выбираете вы. Academorix никогда не видит ваш пароль Xero.",
   "No. Accounting is free to connect on every plan. Xero bills you for itself.":
     "Нет. Подключение бухгалтерии бесплатно на любом тарифе. Свой сервис вам выставляет Xero.",
-  "Academorix keeps your records in the UAE. Xero processes what it receives in its own country, which an owner allows first.":
-    "Academorix хранит ваши записи в ОАЭ. Xero обрабатывает полученное в своей стране, поэтому сначала нужно согласие владельца.",
+  "Academorix keeps your records in its own hosting region. Xero processes what it receives in its own country, which an owner allows first.":
+    "Academorix хранит ваши записи в своём регионе размещения. Xero обрабатывает полученное в своей стране, поэтому сначала нужно согласие владельца.",
   "Signing in on Xero's own page": "Вход на странице самого Xero",
   "QuickBooks or Odoo, one provider at a time": "QuickBooks или Odoo, один провайдер за раз",
   "Odoo integration: Stop retyping invoices into Odoo":
@@ -432,8 +432,8 @@ export const STRINGS: Record<string, string> = {
     "Компанию выбираете вы. Academorix никогда не видит ваш пароль Odoo.",
   "No. Accounting is free to connect on every plan. Odoo bills you for itself.":
     "Нет. Подключение бухгалтерии бесплатно на любом тарифе. Свой сервис вам выставляет Odoo.",
-  "Academorix keeps your records in the UAE. Odoo processes what it receives in its own country, which an owner allows first.":
-    "Academorix хранит ваши записи в ОАЭ. Odoo обрабатывает полученное в своей стране, поэтому сначала нужно согласие владельца.",
+  "Academorix keeps your records in its own hosting region. Odoo processes what it receives in its own country, which an owner allows first.":
+    "Academorix хранит ваши записи в своём регионе размещения. Odoo обрабатывает полученное в своей стране, поэтому сначала нужно согласие владельца.",
   "Signing in on Odoo's own page": "Вход на странице самого Odoo",
   "QuickBooks or Xero, one provider at a time": "QuickBooks или Xero, один провайдер за раз",
   "Google Calendar: Sessions in the calendars people already open":

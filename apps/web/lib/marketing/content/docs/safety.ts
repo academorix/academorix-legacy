@@ -15,7 +15,7 @@ const TRUST: PageDoc = {
   seo: {
     title: "Trust center: security, residency and privacy",
     description:
-      "How Academorix protects academy and family data: security, UAE hosting, sub-processors, DPAs, SOC 2 status and responsible disclosure.",
+      "How Academorix protects academy and family data: security, hosting, sub-processors, DPAs, SOC 2 status and responsible disclosure.",
   },
   sections: [
     {

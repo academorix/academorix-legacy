@@ -66,7 +66,7 @@ const DEMO: PageDoc = {
         formTitle: "Tell us about your academy",
         consentName: "Permission to contact you",
         privacy:
-          "We use these details only to arrange your demo, and store them in the UAE. Read the {link}.",
+          "We use these details only to arrange your demo, and store them on Google Cloud in Doha, Qatar. Read the {link}.",
         privacyLink: { label: "privacy notice", href: "/legal/privacy" },
         flag: "Flag of the United Arab Emirates",
         done: {

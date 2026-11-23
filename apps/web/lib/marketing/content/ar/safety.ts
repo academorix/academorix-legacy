@@ -257,7 +257,7 @@ export const STRINGS: Record<string, string> = {
   "Minimised by default": "بالحد الأدنى افتراضياً",
   "First name, age group, guardians, consents and medical notes. No school, no home address unless billing needs it.":
     "الاسم الأول، والفئة العمرية، وأولياء الأمور، والموافقات، والملاحظات الطبية. لا مدرسة، ولا عنوان منزل ما لم تحتجه الفوترة.",
-  "Stored in the UAE": "مخزّنة في الإمارات",
+  "Hosted in Doha, Qatar": "مستضافة في الدوحة، قطر",
   // 2026-11-14: stored in the UAE (AWS me-central-1); AI processed outside the UAE as on /ai. DRAFT for a native read.
   "Academy data is stored in the United Arab Emirates, and we tell academies before it moves. If an academy turns AI on, AI requests are processed outside the UAE: by Anthropic's Claude API in the United States, or by Amazon Bedrock in the EU (Sweden) if Academorix switches to it.":
     "تُخزَّن بيانات الأكاديمية في الإمارات العربية المتحدة، ونُبلغ الأكاديميات قبل نقلها. وإذا فعّلت الأكاديمية الذكاء الاصطناعي، تُعالَج طلباته خارج الإمارات: لدى واجهة Claude البرمجية من Anthropic في الولايات المتحدة، أو لدى Amazon Bedrock في الاتحاد الأوروبي (السويد) إذا انتقل Academorix إليه.",
@@ -301,8 +301,8 @@ export const STRINGS: Record<string, string> = {
   "We'll walk you through pickup codes, consent and the access log with your own sessions in mind.":
     "سنعرض لك رموز الاستلام والموافقات وسجل الوصول مع مراعاة حصصك أنت.",
   "Trust center: security, residency and privacy": "مركز الثقة: الأمن وإقامة البيانات والخصوصية",
-  "How Academorix protects academy and family data: security, UAE hosting, sub-processors, DPAs, SOC 2 status and responsible disclosure.":
-    "كيف يحمي Academorix بيانات الأكاديميات والعائلات: الأمن، والاستضافة في الإمارات، والمعالِجون الفرعيون، واتفاقيات معالجة البيانات، وحالة SOC 2، والإفصاح المسؤول.",
+  "How Academorix protects academy and family data: security, hosting, sub-processors, DPAs, SOC 2 status and responsible disclosure.":
+    "كيف تحمي Academorix بيانات الأكاديميات والعائلات: الأمان، والاستضافة، والمعالجون الفرعيون، واتفاقيات معالجة البيانات، وحالة SOC 2، والإبلاغ المسؤول عن الثغرات.",
   "How we look after your data": "كيف نعتني ببياناتك",
   "Academies trust us with children's records. This page sets out how we protect them, where they live, who helps us run the service, and what we're working towards. We'll keep it current as we grow. Academorix is a brand of Figentra Technologies LLC.":
     "تأتمننا الأكاديميات على سجلات الأطفال. توضّح هذه الصفحة كيف نحميها، وأين تُحفظ، ومن يساعدنا في تشغيل الخدمة، وما الذي نعمل على تحقيقه. وسنبقيها محدّثة مع نموّنا. Academorix علامة تجارية لشركة Figentra Technologies LLC.",
@@ -330,7 +330,6 @@ export const STRINGS: Record<string, string> = {
   "Accounts support two-factor sign-in and passkeys, and academies can require two-factor for every admin.":
     "تدعم الحسابات التحقق بخطوتين ومفاتيح المرور، ويمكن للأكاديميات فرض التحقق بخطوتين على كل مسؤول.",
   "Data residency": "إقامة البيانات",
-  "Your data is stored in the UAE": "بياناتك مخزّنة في الإمارات",
   // 2026-11-14: stored in the UAE (AWS me-central-1); AI processed outside the UAE as on /ai. DRAFT for a native read.
   "Academy records, files and backups are stored in the United Arab Emirates, in the UAE region of Amazon Web Services (AWS). If an academy turns AI on, AI requests are processed outside the UAE: by Anthropic's Claude API in the United States, or by Amazon Bedrock in the EU (Sweden) if Academorix switches to it. We tell every academy before its data moves to another region. Enterprise customers can discuss other data locations with us.":
     "تُخزَّن سجلات الأكاديمية وملفاتها ونسخها الاحتياطية في الإمارات العربية المتحدة، في منطقة الإمارات لدى Amazon Web Services (AWS). وإذا فعّلت الأكاديمية الذكاء الاصطناعي، تُعالَج طلباته خارج الإمارات: لدى واجهة Claude البرمجية من Anthropic في الولايات المتحدة، أو لدى Amazon Bedrock في الاتحاد الأوروبي (السويد) إذا انتقل Academorix إليه. ونُبلغ كل أكاديمية قبل نقل بياناتها إلى منطقة أخرى. ويمكن لعملاء Enterprise مناقشة مواقع أخرى للبيانات معنا.",
@@ -355,7 +354,6 @@ export const STRINGS: Record<string, string> = {
   Region: "المنطقة",
   Vendor: "المورّد",
   "All academy data": "كل بيانات الأكاديمية",
-  "Email delivery": "إرسال البريد الإلكتروني",
   "Guardian contact details, message text": "بيانات اتصال أولياء الأمور، ونص الرسائل",
   "To be confirmed": "سيُحدَّد لاحقاً",
   "Guardian billing details, academy payout details":
@@ -429,7 +427,6 @@ export const STRINGS: Record<string, string> = {
   Sanity: "Sanity",
   "Google Analytics 4": "Google Analytics 4",
   EU: "الاتحاد الأوروبي",
-  "Push notifications": "الإشعارات الفورية",
   "Device push token, notification text": "رمز الإشعارات للجهاز، ونص الإشعار",
   "Product analytics (with consent)": "تحليلات المنتج (بموافقة)",
   "Opaque ids and usage events, never children's personal data":
@@ -437,12 +434,10 @@ export const STRINGS: Record<string, string> = {
   "Wearables (optional, with guardian consent)":
     "الأجهزة القابلة للارتداء (اختيارية، بموافقة ولي الأمر)",
   "Training sessions from the athlete's device": "الحصص التدريبية من جهاز الرياضي",
-  "Status page": "صفحة الحالة",
   "Email address, if you subscribe to updates": "عنوان البريد الإلكتروني، إذا اشتركت في التحديثات",
   "Website hosting and delivery": "استضافة الموقع وتوصيله",
   "Website traffic, no academy data": "حركة زيارات الموقع، ولا بيانات للأكاديميات",
   "Global network": "شبكة عالمية",
-  "Website content": "محتوى الموقع",
   "No academy data": "لا بيانات للأكاديميات",
   "Website analytics (with consent)": "تحليلات الموقع (بموافقة)",
   "Website usage, no academy data": "استخدام الموقع، ولا بيانات للأكاديميات",
@@ -478,7 +473,6 @@ export const MARKS: Record<string, string> = {
   "Less data, kept closer, never sold": "ولا تُباع أبداً",
   "How we look after your data": "ببياناتك",
   "What we do, every day": "كل يوم",
-  "Your data is stored in the UAE": "في الإمارات",
   "Who helps us run the service": "يساعدنا",
   "Where we're heading": "نتجه",
   "Request our DPA": "اتفاقية معالجة البيانات",

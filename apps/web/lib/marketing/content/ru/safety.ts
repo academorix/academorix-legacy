@@ -262,7 +262,7 @@ export const STRINGS: Record<string, string> = {
   "Minimised by default": "Минимум данных по умолчанию",
   "First name, age group, guardians, consents and medical notes. No school, no home address unless billing needs it.":
     "Имя, возрастная группа, родители, согласия и медицинские заметки. Никакой школы и домашнего адреса, если он не нужен для оплаты.",
-  "Stored in the UAE": "Хранение в ОАЭ",
+  "Hosted in Doha, Qatar": "Размещены в Дохе (Катар)",
   // 2026-11-14: stored in the UAE (AWS me-central-1); AI processed outside the UAE as on /ai. DRAFT for a native read.
   "Academy data is stored in the United Arab Emirates, and we tell academies before it moves. If an academy turns AI on, AI requests are processed outside the UAE: by Anthropic's Claude API in the United States, or by Amazon Bedrock in the EU (Sweden) if Academorix switches to it.":
     "Данные академий хранятся в Объединённых Арабских Эмиратах, и мы предупреждаем академии до любого переноса. Если академия включает ИИ, запросы к ИИ обрабатываются за пределами ОАЭ: в Claude API компании Anthropic в США или, если Academorix перейдёт на него, в Amazon Bedrock в ЕС (Швеция).",
@@ -309,8 +309,8 @@ export const STRINGS: Record<string, string> = {
     "Мы покажем коды передачи, согласия и журнал доступа на примере ваших собственных занятий.",
   "Trust center: security, residency and privacy":
     "Центр доверия: безопасность, размещение данных и конфиденциальность",
-  "How Academorix protects academy and family data: security, UAE hosting, sub-processors, DPAs, SOC 2 status and responsible disclosure.":
-    "Как Academorix защищает данные академий и семей: безопасность, хостинг в ОАЭ, субпроцессоры, DPA, статус SOC 2 и ответственное раскрытие.",
+  "How Academorix protects academy and family data: security, hosting, sub-processors, DPAs, SOC 2 status and responsible disclosure.":
+    "Как Academorix защищает данные академий и семей: безопасность, размещение данных, субобработчики, соглашения об обработке данных, статус SOC 2 и ответственное раскрытие уязвимостей.",
   "How we look after your data": "Как мы заботимся о ваших данных",
   "Academies trust us with children's records. This page sets out how we protect them, where they live, who helps us run the service, and what we're working towards. We'll keep it current as we grow. Academorix is a brand of Figentra Technologies LLC.":
     "Академии доверяют нам данные детей. На этой странице мы рассказываем, как их защищаем, где они хранятся, кто помогает нам поддерживать сервис и к чему мы стремимся. Мы будем обновлять её по мере роста. Academorix — бренд компании Figentra Technologies LLC.",
@@ -339,7 +339,6 @@ export const STRINGS: Record<string, string> = {
   "Accounts support two-factor sign-in and passkeys, and academies can require two-factor for every admin.":
     "Аккаунты поддерживают двухфакторный вход и ключи доступа (passkeys), а академии могут сделать двухфакторный вход обязательным для всех администраторов.",
   "Data residency": "Размещение данных",
-  "Your data is stored in the UAE": "Ваши данные хранятся в ОАЭ",
   // 2026-11-14: stored in the UAE (AWS me-central-1); AI processed outside the UAE as on /ai. DRAFT for a native read.
   "Academy records, files and backups are stored in the United Arab Emirates, in the UAE region of Amazon Web Services (AWS). If an academy turns AI on, AI requests are processed outside the UAE: by Anthropic's Claude API in the United States, or by Amazon Bedrock in the EU (Sweden) if Academorix switches to it. We tell every academy before its data moves to another region. Enterprise customers can discuss other data locations with us.":
     "Записи академий, файлы и резервные копии хранятся в Объединённых Арабских Эмиратах, в регионе ОАЭ Amazon Web Services (AWS). Если академия включает ИИ, запросы к ИИ обрабатываются за пределами ОАЭ: в Claude API компании Anthropic в США или, если Academorix перейдёт на него, в Amazon Bedrock в ЕС (Швеция). Мы предупреждаем каждую академию до переноса её данных в другой регион. Клиенты тарифа Enterprise могут обсудить с нами другие места хранения.",
@@ -364,7 +363,6 @@ export const STRINGS: Record<string, string> = {
   Region: "Регион",
   Vendor: "Поставщик",
   "All academy data": "Все данные академии",
-  "Email delivery": "Доставка почты",
   "Guardian contact details, message text": "Контактные данные родителей, текст сообщений",
   "To be confirmed": "Уточняется",
   "Guardian billing details, academy payout details":
@@ -439,7 +437,6 @@ export const STRINGS: Record<string, string> = {
   Sanity: "Sanity",
   "Google Analytics 4": "Google Analytics 4",
   EU: "ЕС",
-  "Push notifications": "Push-уведомления",
   "Device push token, notification text": "Push-токен устройства, текст уведомления",
   "Product analytics (with consent)": "Продуктовая аналитика (с согласия)",
   "Opaque ids and usage events, never children's personal data":
@@ -447,13 +444,11 @@ export const STRINGS: Record<string, string> = {
   "Wearables (optional, with guardian consent)":
     "Носимые устройства (по желанию, с согласия родителя)",
   "Training sessions from the athlete's device": "Тренировки с устройства спортсмена",
-  "Status page": "Страница статуса",
   "Email address, if you subscribe to updates":
     "Адрес электронной почты, если вы подписались на обновления",
   "Website hosting and delivery": "Хостинг и доставка сайта",
   "Website traffic, no academy data": "Трафик сайта, без данных академий",
   "Global network": "Глобальная сеть",
-  "Website content": "Контент сайта",
   "No academy data": "Без данных академий",
   "Website analytics (with consent)": "Аналитика сайта (с согласия)",
   "Website usage, no academy data": "Использование сайта, без данных академий",
@@ -489,7 +484,6 @@ export const MARKS: Record<string, string> = {
   "Less data, kept closer, never sold": "никогда не продаются",
   "How we look after your data": "ваших данных",
   "What we do, every day": "каждый день",
-  "Your data is stored in the UAE": "в ОАЭ",
   "Who helps us run the service": "помогает нам",
   "Where we're heading": "движемся",
   "Request our DPA": "DPA",

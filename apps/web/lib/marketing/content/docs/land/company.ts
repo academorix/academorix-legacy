@@ -130,7 +130,7 @@ const ABOUT: PageDoc = {
           icon: "card",
         },
         {
-          title: "Personal data stored in the UAE",
+          title: "Personal data hosted in Doha, Qatar",
           body: "Records, files and backups. AI processing in the EU or US is the one exception.",
           flags: ["AE"],
           link: { label: "Trust centre", href: "/trust#data-residency" },
@@ -212,13 +212,13 @@ const ABOUT: PageDoc = {
       },
       regions: {
         heading: "Where we operate",
-        body: "Academies in the United Arab Emirates, Saudi Arabia and across the Gulf. Personal data is stored in the UAE.",
+        body: "Academies in the United Arab Emirates, Saudi Arabia and across the Gulf. Personal data is hosted on Google Cloud in Doha, Qatar.",
         places: ["United Arab Emirates", "Saudi Arabia", "Across the Gulf"],
         languages: ["English", "Arabic", "Russian"],
         details: [
           { label: "Places", value: "United Arab Emirates, Saudi Arabia, across the Gulf" },
           { label: "Languages", value: "English, Arabic, Russian" },
-          { label: "Data", value: "Stored in the UAE", flag: "AE" },
+          { label: "Data", value: "Hosted in Doha, Qatar", flag: "AE" },
         ],
       },
       contact: {
@@ -417,7 +417,7 @@ const CONTACT: PageDoc = {
         },
         {
           title: "Where your data lives",
-          body: "Personal data is stored in the UAE. AI processing in the EU or US is the one exception.",
+          body: "Personal data is hosted on Google Cloud in Doha, Qatar, with a planned move to the UAE. AI processing in the EU or US is the one exception.",
           flags: ["AE"],
           icon: "database",
           link: { label: "Data residency", href: "/trust#data-residency" },
@@ -563,7 +563,7 @@ const CAREERS: PageDoc = {
 
 /** The boilerplate paragraph of the press kit (its word count is counted on the page). */
 const ABOUT_PARAGRAPH =
-  "Academorix is the operating system for sports academies. Owners, coaches, front desks and families share one place for schedules, attendance, player progress, guardian safety and payments, in English, Arabic and Russian. Built in the United Arab Emirates, it keeps every academy's personal data in the UAE, with AI processing in the EU or US as the one exception, and works for any sport, from football and swimming to karate and padel.";
+  "Academorix is the operating system for sports academies. Owners, coaches, front desks and families share one place for schedules, attendance, player progress, guardian safety and payments, in English, Arabic and Russian. Built in the United Arab Emirates, it hosts every academy's personal data on Google Cloud in Doha, Qatar, with AI processing in the EU or US as the one exception, and works for any sport, from football and swimming to karate and padel.";
 
 /** The press kit's files (public/press), their sizes as built on 15 Nov 2026. */
 const KIT = {

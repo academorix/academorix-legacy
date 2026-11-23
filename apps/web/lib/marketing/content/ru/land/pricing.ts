@@ -188,13 +188,13 @@ export const STRINGS: Record<string, string> = {
   // Founding offer
   "{months} months free on {plan} for founding academies":
     "{months} месяцев {plan} бесплатно для академий-основателей",
-  "Up to {places} founding academies join by invitation, with {months} months of {plan} free. Then the list price of {{price:founding.founding_2026.list}} a month, with {noticeDays} days' notice before the first charge. No VAT charged.":
-    "До {places} академий-основателей присоединяются по приглашению и получают {months} месяцев {plan} бесплатно. Затем по прайсу {{price:founding.founding_2026.list}} в месяц, с уведомлением за {noticeDays} дней до первого списания. НДС не взимается.",
+  "The first {places} academies to sign up are founding academies, with {months} months of {plan} free and no card. Then the list price of {{price:founding.founding_2026.list}} a month: we ask for a card {noticeDays} days before the first charge. No VAT charged.":
+    "Первые {places} академий, которые зарегистрируются, становятся академиями-основателями: {months} месяцев {plan} бесплатно и без карты. Затем по прайсу {{price:founding.founding_2026.list}} в месяц: карту мы попросим за {noticeDays} дней до первого списания. НДС не взимается.",
   "Free for {months} months from the day you create your academy":
     "Бесплатно {months} месяцев со дня создания академии",
-  "The {trialDays}-day free trial first, with no card to start":
-    "Сначала бесплатные {trialDays} дней, без карты",
-  "By invitation only, with no closing date": "Только по приглашению, без даты закрытия",
+  "No card to start, and none until the first charge": "Без карты на старте и до первого списания",
+  "Automatic while places remain, with no closing date":
+    "Автоматически, пока есть места, без даты закрытия",
   "Apply to be a founding academy": "Подать заявку на участие в числе первых академий",
   "Read the plain terms": "Прочитать условия простыми словами",
   "{months}": "{months}",
@@ -202,7 +202,7 @@ export const STRINGS: Record<string, string> = {
   "Then {{price:founding.founding_2026.list}} a month, with {noticeDays} days' notice. No VAT charged.":
     "Затем {{price:founding.founding_2026.list}} в месяц, с уведомлением за {noticeDays} дней. НДС не взимается.",
   Joining: "Вступление",
-  "By invitation": "По приглашению",
+  "Sign up, no card": "Регистрация, без карты",
 
   // Questions
   "Before you choose": "Прежде чем выбрать",

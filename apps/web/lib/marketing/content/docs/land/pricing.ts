@@ -400,9 +400,9 @@ const EXAMPLE_ROWS = [
 /* ------------------------------------------------------------------- the founding offer */
 
 /**
- * The founding offer (owner, 23 Nov 2026, ACA-2135): free months on its plan for the founding
- * academies, by invitation, then the plan's list price with notice before the first charge; no
- * founding price and no closing date. Its terms are Ops settings, so the words carry the founding
+ * The founding offer (owner, 23 Nov 2026, ACA-2135): free months on its plan for the first
+ * academies to sign up, with no card, then the plan's list price with a card asked for before the
+ * first charge; no founding price and no closing date. Its terms are Ops settings, so the words carry the founding
  * `{tokens}` (`{months}`, `{places}`, `{noticeDays}`, `{trialDays}`, `{plan}`) the section fills
  * from the live catalogue (`components/land/sections/founding/offer.ts`); the plan's limits come
  * from the code's default plan.
@@ -1271,13 +1271,13 @@ const PRICING: PageDoc = {
       tone: "muted",
       eyebrow: "Founding offer",
       title: "{months} months free on {plan} for founding academies",
-      body: `Up to {places} founding academies join by invitation, with {months} months of {plan} free. Then the list price of ${OFFER_LIST} a month, with {noticeDays} days' notice before the first charge. No VAT charged.`,
+      body: `The first {places} academies to sign up are founding academies, with {months} months of {plan} free and no card. Then the list price of ${OFFER_LIST} a month: we ask for a card {noticeDays} days before the first charge. No VAT charged.`,
       points: [
         "Free for {months} months from the day you create your academy",
-        "The {trialDays}-day free trial first, with no card to start",
-        "By invitation only, with no closing date",
+        "No card to start, and none until the first charge",
+        "Automatic while places remain, with no closing date",
       ],
-      apply: { label: "Apply to be a founding academy", href: "/founding#apply" },
+      apply: { label: "Start as a founding academy", href: START_TRIAL_HREF },
       terms: { label: "Read the plain terms", href: "/founding#terms" },
       card: {
         plan: OFFER_PLAN.name,
@@ -1288,7 +1288,7 @@ const PRICING: PageDoc = {
         rows: [
           { label: "Athletes", value: n(OFFER_PLAN.limits.athletes ?? 0) },
           { label: "Branches", value: n(OFFER_PLAN.limits.branches ?? 0) },
-          { label: "Joining", value: "By invitation" },
+          { label: "Joining", value: "Sign up, no card" },
         ],
       },
     },

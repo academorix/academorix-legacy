@@ -67,7 +67,13 @@ import {
   stripLocale,
   type Locale,
 } from "@/lib/i18n/locale";
-import { withCatalogue as withPrices, withPriceTokens } from "@/lib/website/catalogue";
+import { DEMO_HREF } from "@/lib/marketing/site";
+import {
+  getCatalogue,
+  withCatalogue as withPrices,
+  withPriceTokens,
+} from "@/lib/website/catalogue";
+import { gateSignupCtas } from "@/lib/website/signup-gate";
 import { applyStatuses, getStatusMap, withAddOnStatuses } from "@/lib/website/status";
 
 import { loadDictionary } from "./dictionaries";
@@ -91,10 +97,32 @@ import type {
 /**
  * What the website endpoints say over a document: the catalogue's price tables, the add-ons' chips
  * from the Ops status record (only `/pricing...` documents), then the price tokens in its words
- * (after translation, so a dictionary entry carries the same token as its English key).
+ * (after translation, so a dictionary entry carries the same token as its English key), and last
+ * the sign-up policy (ACA-2135): while sign-up is by invitation only, "Start free trial" reads
+ * "Book a demo".
  */
 async function withCatalogue<T>(doc: T, locale: Locale): Promise<T> {
-  return withPriceTokens(await withAddOnStatuses(await withPrices(doc)), locale);
+  return withSignupGate(
+    await withPriceTokens(await withAddOnStatuses(await withPrices(doc)), locale),
+    locale,
+  );
+}
+
+/**
+ * ACA-2135: `doc` with every sign-up call to action turned into "Book a demo" (in `locale`) while
+ * the public catalogue says sign-up is by invitation only (the Ops setting `signup.inviteOnly`).
+ * Unchanged when it is off or the endpoint did not answer. Runs after `localizeHrefs`.
+ */
+async function withSignupGate<T>(doc: T, locale: Locale): Promise<T> {
+  const { catalogue } = await getCatalogue();
+  if (catalogue?.signup?.inviteOnly !== true) return doc;
+  return gateSignupCtas(doc, {
+    inviteOnly: true,
+    demo: {
+      label: await draft("Book a demo", locale),
+      href: localizeHrefs({ href: DEMO_HREF }, locale).href,
+    },
+  });
 }
 
 /* ---------------------------------------------------------------- REDESIGN DEFAULTS */
@@ -321,7 +349,10 @@ export async function getNavigation(locale: Locale = DEFAULT_LOCALE): Promise<Na
   ]);
   // The product bars' Live / Beta / Coming chips follow the website endpoint when it answers.
   const chipped = applyStatuses(nav, chips, settings.land?.status.invitation);
-  return withoutPaths(localizeHrefs(chipped, locale), hiddenPaths(settings));
+  return withSignupGate(
+    withoutPaths(localizeHrefs(chipped, locale), hiddenPaths(settings)),
+    locale,
+  );
 }
 
 /**

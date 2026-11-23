@@ -5,8 +5,8 @@
  */
 export const STRINGS: Record<string, string> = {
   // Meta
-  "Be one of our first 10 academies: 12 months free on Pro, by invitation. Then the Pro list price, with 30 days' notice before the first charge.":
-    "Станьте одной из первых 10 академий: 12 месяцев Pro бесплатно, по приглашению. Затем Pro по прайсу, с уведомлением за 30 дней до первого списания.",
+  "Be one of our first 10 academies: 12 months free on Pro, no card needed. Then the Pro list price; we ask for a card 30 days before the first charge.":
+    "Станьте одной из первых 10 академий: 12 месяцев Pro бесплатно, без карты. Затем Pro по прайсу; карту мы попросим за 30 дней до первого списания.",
 
   // Hero
   "Be one of our first {places} academies": "Станьте одной из первых {places} академий",
@@ -17,8 +17,8 @@ export const STRINGS: Record<string, string> = {
     "{months} месяцев {plan} бесплатно, до этого ничего не списывается",
   "Then the {plan} list price, with {noticeDays} days' notice before the first charge":
     "Затем {plan} по прайсу, с уведомлением за {noticeDays} дней до первого списания",
-  "At most {places} academies, by invitation only":
-    "Не больше {places} академий, только по приглашению",
+  "At most {places} academies: the first to sign up":
+    "Не больше {places} академий: первые, кто зарегистрируется",
   "Compare the plans": "Сравнить тарифы",
   "months free on {plan}": "месяцев бесплатно на {plan}",
   "Then {list} a month, no VAT charged": "Затем {list} в месяц, НДС не взимается",
@@ -28,11 +28,11 @@ export const STRINGS: Record<string, string> = {
   "{list} a month, monthly or yearly": "{list} в месяц, с оплатой помесячно или за год",
   Notice: "Уведомление",
   "{noticeDays} days before the first charge": "За {noticeDays} дней до первого списания",
-  "By invitation only": "Только по приглашению",
+  "Sign up, no card needed": "Регистрация, без карты",
   "{left} of {places} places left": "Осталось {left} из {places} мест",
   "Counted by our system": "Считает наша система",
-  "Starts with the {trialDays}-day free trial. No card needed.":
-    "Начинается с бесплатных {trialDays} дней. Карта не нужна.",
+  "No card needed. We ask for one {noticeDays} days before the first charge.":
+    "Карта не нужна. Мы попросим её за {noticeDays} дней до первого списания.",
   "Evening session": "Вечернее занятие",
   "Swim school lanes": "Дорожки школы плавания",
   "Indoor court": "Крытая площадка",
@@ -41,8 +41,8 @@ export const STRINGS: Record<string, string> = {
   // Closed states
   Closed: "Закрыто",
   "All {places} founding places are taken": "Все {places} мест для основателей заняты",
-  "Thank you to the academies that joined. Applications are closed, and {plan} is at its list price of {list} a month.":
-    "Спасибо академиям, которые присоединились. Приём заявок закрыт, тариф {plan} стоит по прайсу: {list} в месяц.",
+  "Thank you to the academies that joined. New academies start with the free trial, and {plan} is at its list price of {list} a month.":
+    "Спасибо академиям, которые присоединились. Новые академии начинают с бесплатного пробного периода, а {plan} теперь по прайсу {list} в месяц.",
   "Already invited?": "Уже получили приглашение?",
   "An invitation you received before the places ran out still works. Create your academy from it as usual.":
     "Приглашение, полученное до того, как места закончились, по-прежнему действует. Создайте по нему академию как обычно.",
@@ -51,15 +51,15 @@ export const STRINGS: Record<string, string> = {
 
   // Announcement bar and pricing callout
   Founding: "Основатели",
-  "Founding academies: {months} months free on {plan}, by invitation.":
-    "Академии-основатели: {months} месяцев {plan} бесплатно, по приглашению.",
+  "Founding academies: {months} months free on {plan}, no card needed.":
+    "Академии-основатели: {months} месяцев {plan} бесплатно, без карты.",
   "{left} places left.": "Осталось мест: {left}.",
   "See the offer": "Посмотреть предложение",
   Announcement: "Объявление",
   "Dismiss the founding academies announcement": "Скрыть объявление об академиях-основателях",
   "{months} months free on {plan}": "{months} месяцев {plan} бесплатно",
-  "By invitation, then the list price with {noticeDays} days' notice.":
-    "По приглашению, затем по прайсу с уведомлением за {noticeDays} дней.",
+  "No card needed, then the list price with {noticeDays} days' notice.":
+    "Без карты, затем цена по прайсу с уведомлением за {noticeDays} дней.",
 
   // What you get
   "What you get": "Что вы получаете",
@@ -72,12 +72,12 @@ export const STRINGS: Record<string, string> = {
   "The whole {plan} plan": "Весь тариф {plan}",
   "{athletes} athletes, {branches} branches, {staff} staff logins, {credits} AI credits a month, {storage} GB of storage and chat support.":
     "{athletes} спортсменов, {branches} филиалов, {staff} учётных записей сотрудников, {credits} ИИ-кредитов в месяц, {storage} ГБ хранилища и поддержка в чате.",
-  "A personal invitation": "Личное приглашение",
-  "Our team sends your academy its own invitation with the offer already on it. No code to type.":
-    "Наша команда присылает вашей академии личное приглашение, в котором предложение уже учтено. Вводить код не нужно.",
-  "{trialDays} days to try it first": "{trialDays} дней, чтобы сначала попробовать",
-  "Start with the free trial and no card. You add a card when you subscribe, and the first charge comes only after your free months.":
-    "Начните с бесплатного пробного периода без карты. Карту вы добавляете при подписке, а первое списание будет только после бесплатных месяцев.",
+  "No card to start": "Без карты для старта",
+  "Create your academy and, while places remain, it is a founding academy at once. No invitation, no code to type.":
+    "Создайте академию, и пока есть места, она сразу становится академией-основателем. Без приглашения и без кода.",
+  "A card only before the first charge": "Карта — только перед первым списанием",
+  "We ask for a card {noticeDays} days before your free months end. Without one, nothing is charged: the academy turns read-only until you choose a plan.":
+    "Мы попросим карту за {noticeDays} дней до конца бесплатных месяцев. Без неё ничего не списывается: академия переходит в режим только для чтения, пока вы не выберете тариф.",
   "Then monthly or yearly": "Затем помесячно или за год",
   "After the free months, {plan} is billed at its list price in your currency, monthly or yearly. Yearly billing keeps its {freeMonths} months free.":
     "После бесплатных месяцев {plan} оплачивается по прайсу в вашей валюте, помесячно или за год. Годовая оплата по-прежнему даёт {freeMonths} мес. бесплатно.",
@@ -86,8 +86,8 @@ export const STRINGS: Record<string, string> = {
     "Записи, файлы и резервные копии вашей академии хранятся в ОАЭ, как у любой академии.",
   "The plan step in set-up: Pro with your founding offer, 12 months free before the first charge":
     "Шаг выбора тарифа при настройке: Pro с вашим предложением для основателей, 12 месяцев бесплатно до первого списания",
-  "Your invitation carries the offer, so the plan step shows your free months before you pay anything.":
-    "Приглашение несёт в себе предложение, поэтому на шаге выбора тарифа вы видите свои бесплатные месяцы ещё до оплаты.",
+  "The plan step shows your free months as soon as you create your academy, before you pay anything.":
+    "Шаг выбора тарифа показывает ваши бесплатные месяцы сразу после создания академии, до любой оплаты.",
 
   // Terms
   "The plain terms": "Условия простыми словами",
@@ -99,12 +99,11 @@ export const STRINGS: Record<string, string> = {
     "За тариф {plan} в бесплатные месяцы ничего не списывается.",
   "How long": "Срок",
   "{months} months": "{months} месяцев",
-  "from the day you create your academy with your invitation.":
-    "со дня, когда вы создаёте академию по приглашению.",
+  "from the day you create your academy.": "со дня создания академии.",
   "After {months} months": "Через {months} месяцев",
   "{plan} moves to its list price of {list} a month.": "{plan} переходит на прайс: {list} в месяц.",
-  "No VAT charged. We email you {noticeDays} days before the first charge, so you can change plan or cancel first.":
-    "НДС не взимается. Мы пишем вам за {noticeDays} дней до первого списания, чтобы вы успели сменить тариф или отказаться.",
+  "No VAT charged. We ask for a card {noticeDays} days before the first charge. Without one, nothing is charged and the academy turns read-only.":
+    "НДС не взимается. Мы попросим карту за {noticeDays} дней до первого списания. Без неё ничего не списывается, и академия переходит в режим только для чтения.",
   "Monthly or yearly.": "Помесячно или за год.",
   "You choose after the free months. Yearly billing keeps its {freeMonths} months free.":
     "Вы выбираете после бесплатных месяцев. Годовая оплата по-прежнему даёт {freeMonths} мес. бесплатно.",
@@ -113,15 +112,16 @@ export const STRINGS: Record<string, string> = {
   "Starter, Business and Enterprise stay at their list prices.":
     "Starter, Business и Enterprise остаются по прайсу.",
   "At most {places} academies.": "Не больше {places} академий.",
-  "Open invitations count as places until they are used.":
-    "Неиспользованные приглашения считаются занятыми местами, пока ими не воспользуются.",
+  "The first academies to sign up take them. Open invitations from our team count as places too.":
+    "Их получают первые зарегистрировавшиеся академии. Открытые приглашения от нашей команды тоже считаются местами.",
   "Closing date": "Дата закрытия",
   "None.": "Нет.",
-  "We send invitations while places remain.": "Мы отправляем приглашения, пока есть места.",
+  "New academies are founding academies while places remain.":
+    "Новые академии становятся академиями-основателями, пока есть места.",
   "How to join": "Как присоединиться",
-  "By invitation only.": "Только по приглашению.",
-  "Apply below. If there is a place, we send your invitation by email.":
-    "Подайте заявку ниже. Если есть место, мы пришлём приглашение по электронной почте.",
+  "Sign up.": "Зарегистрируйтесь.",
+  "Create your academy with no card. While places remain, it is a founding academy at once.":
+    "Создайте академию без карты. Пока есть места, она сразу становится академией-основателем.",
 
   // Apply
   Apply: "Заявка",
@@ -130,8 +130,8 @@ export const STRINGS: Record<string, string> = {
   "Someone from the team reads your application.": "Сотрудник команды читает вашу заявку.",
   "If there is a place, we email you an invitation with the founding offer on it.":
     "Если есть место, мы присылаем приглашение с предложением для основателей.",
-  "You create your academy from the invitation and start the {trialDays}-day free trial.":
-    "Вы создаёте академию по приглашению и начинаете бесплатные {trialDays} дней.",
+  "You create your academy from the invitation, with no card.":
+    "Вы создаёте академию по приглашению, без карты.",
   "Your {months} free months start the day you create your academy.":
     "Ваши {months} бесплатных месяцев начинаются со дня создания академии.",
   "If the places run out before we reply, we tell you by email.":
@@ -165,8 +165,8 @@ export const STRINGS: Record<string, string> = {
   "Before you apply": "Прежде чем подать заявку",
   "Something else?": "Остались вопросы?",
   "What happens after the {months} months?": "Что будет после {months} месяцев?",
-  "Your academy moves to {plan} at its list price of {list} a month. We email you {noticeDays} days before the first charge, so you can change plan or cancel before then.":
-    "Ваша академия переходит на {plan} по прайсу: {list} в месяц. Мы пишем вам за {noticeDays} дней до первого списания, чтобы вы успели сменить тариф или отказаться.",
+  "Your academy moves to {plan} at its list price of {list} a month. We ask you for a card {noticeDays} days before the first charge. Without one, nothing is charged and the academy turns read-only until you choose a plan.":
+    "Академия переходит на {plan} по прайсу {list} в месяц. Мы попросим карту за {noticeDays} дней до первого списания. Без неё ничего не списывается, и академия переходит в режим только для чтения, пока вы не выберете тариф.",
   "Can I pay yearly?": "Можно ли платить за год?",
   "Yes, after the free months. You choose monthly or yearly billing at the list price, and yearly billing keeps its {freeMonths} months free.":
     "Да, после бесплатных месяцев. Вы выбираете оплату помесячно или за год по прайсу, и годовая оплата по-прежнему даёт {freeMonths} мес. бесплатно.",
@@ -178,16 +178,18 @@ export const STRINGS: Record<string, string> = {
   "Yes. The free months are the same in every currency we bill. After them, {plan} is charged at its list price in your currency.":
     "Да. Бесплатные месяцы одинаковы в каждой валюте, в которой мы выставляем счета. После них {plan} оплачивается по прайсу в вашей валюте.",
   "What if all {places} places are taken?": "Что, если все {places} мест заняты?",
-  "Then applications close and this page says so. If your application is still open when that happens, we tell you by email. {plan} stays at its list price, and every plan still starts with the {trialDays}-day free trial.":
-    "Тогда приём заявок закрывается, и эта страница сообщает об этом. Если ваша заявка ещё открыта, мы напишем вам по электронной почте. {plan} остаётся по прайсу, а каждый тариф по-прежнему начинается с бесплатных {trialDays} дней.",
+  "Then this page says so, and new academies start with the {trialDays}-day free trial at the list price. Founding academies keep their free months in full.":
+    "Тогда эта страница сообщит об этом, а новые академии начнут с бесплатных {trialDays} дней и цены по прайсу. Академии-основатели сохраняют свои бесплатные месяцы полностью.",
   "Do I need a card to start?": "Нужна ли карта, чтобы начать?",
-  "No. You start with the {trialDays}-day free trial and no card. You add a card when you subscribe, and nothing is charged until your free months end.":
-    "Нет. Вы начинаете с бесплатных {trialDays} дней без карты. Карту вы добавляете при подписке, и ничего не списывается, пока не закончатся бесплатные месяцы.",
+  "No. Your academy is a founding academy from the day you create it, with no card. We ask for one {noticeDays} days before the first charge.":
+    "Нет. Академия становится академией-основателем в день создания, без карты. Карту мы попросим за {noticeDays} дней до первого списания.",
+
+  "Start as a founding academy": "Начать как академия-основатель",
 
   // Demo band
   "Rather see it first?": "Хотите сначала посмотреть?",
-  "Book a 30-minute demo with our team. If you would like a founding place, say so on the call.":
-    "Запишитесь на 30-минутную демонстрацию с нашей командой. Если хотите место основателя, скажите об этом на звонке.",
+  "Book a 30-minute demo with our team, or create your academy now: while places remain, it is a founding academy.":
+    "Запишитесь на 30-минутное демо с нашей командой или создайте академию сейчас: пока есть места, она станет академией-основателем.",
 };
 
 /** English title → the translated word painted on the lime slab (a substring of the translated title). */

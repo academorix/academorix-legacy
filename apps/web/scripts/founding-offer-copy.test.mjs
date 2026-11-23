@@ -1,8 +1,9 @@
 /**
  * Guardrail (ACA-2135, owner 23 Nov 2026, "Founding offer as an Ops setting"): no public copy still
  * sells the old founding offer ("Pro at AED 249 a month, locked for 12 months, invitations close
- * 31 December 2026"). The offer is now free months on Pro, by invitation, then the list price with
- * notice before the first charge; no founding price, no saving, no closing date.
+ * 31 December 2026"). The offer is now free months on Pro, automatic for the first academies to
+ * sign up and with no card (scope of 23 Nov afternoon), then the list price with a card asked for
+ * before the first charge; no founding price, no saving, no closing date, not invite-only.
  *
  * Reads the files as text (no TypeScript is imported), comments left out:
  *   - the landing's content and dictionaries (`lib/marketing/content/**`);
@@ -134,4 +135,42 @@ test("the patterns catch the old offer and pass the new one", () => {
     "Nothing charged for 12 months",
   ];
   for (const text of fine) assert.deepEqual(offending([["x", text]]), [], text);
+});
+
+/*
+ * ACA-2135, scope of 23 Nov afternoon: founding is automatic while places remain and needs no card
+ * at the start, so the founding copy never says "by invitation only" or "add a card when you
+ * subscribe" any more. Sign-up's own invitation-only state is an Ops setting (the site then shows
+ * "Book a demo", scripts/signup-gate.test.mjs), never the offer's rule.
+ */
+const INVITE_ONLY_FOUNDING = [
+  [
+    "invitation-only founding",
+    /by invitation only|join by invitation|founding academies, by invitation|بدعوة فقط|только по приглашению/i,
+  ],
+  [
+    "a card at the start of the founding offer",
+    /add a card when you subscribe|تضيف بطاقة عند|добавляете карту при подписке/i,
+  ],
+];
+
+test("ACA-2135: the founding pages and their dictionaries do not sell an invitation-only, card-first offer", () => {
+  const M = join(WEB, "lib", "marketing");
+  const files = [
+    join(M, "content", "docs", "land", "founding.ts"),
+    join(M, "content", "docs", "land", "pricing.ts"),
+    join(M, "product-bar.ts"),
+    ...["ar", "ru"].flatMap((l) =>
+      ["founding", "pricing", "shell"].map((f) => join(M, "content", l, "land", `${f}.ts`)),
+    ),
+  ].filter((f) => existsSync(f));
+  assert.ok(files.length >= 9, `only ${files.length} files read`);
+  const bad = files
+    .flatMap(sourceStrings)
+    .flatMap(([where, text]) =>
+      INVITE_ONLY_FOUNDING.filter(([, re]) => re.test(text)).map(
+        ([what]) => `${where}: ${what}: ${text.trim().slice(0, 120)}`,
+      ),
+    );
+  assert.deepEqual(bad, []);
 });

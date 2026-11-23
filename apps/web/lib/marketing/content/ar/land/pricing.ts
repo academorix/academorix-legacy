@@ -188,13 +188,14 @@ export const STRINGS: Record<string, string> = {
   // Founding offer
   "{months} months free on {plan} for founding academies":
     "{months} شهرا مجانا على {plan} للأكاديميات المؤسسة",
-  "Up to {places} founding academies join by invitation, with {months} months of {plan} free. Then the list price of {{price:founding.founding_2026.list}} a month, with {noticeDays} days' notice before the first charge. No VAT charged.":
-    "تنضم حتى {places} أكاديميات مؤسسة بدعوة، مع {months} شهرا مجانا على {plan}. ثم سعر القائمة {{price:founding.founding_2026.list}} شهريا، بإشعار قبل {noticeDays} يوما من أول تحصيل. دون ضريبة القيمة المضافة.",
+  "The first {places} academies to sign up are founding academies, with {months} months of {plan} free and no card. Then the list price of {{price:founding.founding_2026.list}} a month: we ask for a card {noticeDays} days before the first charge. No VAT charged.":
+    "أول {places} أكاديميات تسجّل تكون أكاديميات مؤسسة، مع {months} شهرا مجانا على {plan} ودون بطاقة. ثم سعر القائمة {{price:founding.founding_2026.list}} شهريا: نطلب بطاقة قبل {noticeDays} يوما من أول تحصيل. دون ضريبة القيمة المضافة.",
   "Free for {months} months from the day you create your academy":
     "مجانا لمدة {months} شهرا من يوم إنشاء أكاديميتك",
-  "The {trialDays}-day free trial first, with no card to start":
-    "تسبقها تجربة مجانية لمدة {trialDays} يوما، دون بطاقة للبدء",
-  "By invitation only, with no closing date": "بدعوة فقط، دون تاريخ إغلاق",
+  "No card to start, and none until the first charge":
+    "دون بطاقة للبدء، ولا حاجة إليها حتى أول تحصيل",
+  "Automatic while places remain, with no closing date":
+    "تلقائي ما دامت هناك مقاعد متاحة، دون تاريخ إغلاق",
   "Apply to be a founding academy": "قدّم طلبك لتكون أكاديمية مؤسِّسة",
   "Read the plain terms": "اقرأ الشروط بوضوح",
   "{months}": "{months}",
@@ -202,7 +203,7 @@ export const STRINGS: Record<string, string> = {
   "Then {{price:founding.founding_2026.list}} a month, with {noticeDays} days' notice. No VAT charged.":
     "ثم {{price:founding.founding_2026.list}} شهريا، بإشعار قبل {noticeDays} يوما. دون ضريبة القيمة المضافة.",
   Joining: "الانضمام",
-  "By invitation": "بدعوة",
+  "Sign up, no card": "بالتسجيل، دون بطاقة",
 
   // Questions
   "Before you choose": "قبل أن تختار",

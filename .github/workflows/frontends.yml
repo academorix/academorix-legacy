@@ -9,7 +9,8 @@
 #                               app. / auth. / console. / <slug>., ops., help., the apex + www,
 #                               *.sites.). Zone routes only there: a deploy never creates DNS.
 #   push to integrate/launch  → DEV, once ci.yml "verify" passed on that commit: academorix-console-dev,
-#                               -operator-dev, -web-dev and -docs-dev on workers.dev, against the
+#                               -web-dev and -docs-dev on workers.dev (-operator-dev deploys with no
+#                               public address: Ops only behind Access, ACA-2140), against the
 #                               Encore environment named by the repository variable DEV_ENCORE_ENV
 #                               (`dev`; UNSET = the job skips with a notice)
 #   workflow_dispatch         → staging, dev or prod; prod runs in the GitHub Environment `production`
@@ -195,7 +196,7 @@ jobs:
           {
             echo "### Dev (integrate/launch at ${GITHUB_SHA::9})"
             echo "- Console: https://academorix-console-dev.academorix.workers.dev"
-            echo "- Ops console: https://academorix-operator-dev.academorix.workers.dev"
+            echo "- Ops console: no public dev address (Ops is reachable only behind Cloudflare Access, ACA-2140)"
             echo "- Website: https://academorix-web-dev.academorix.workers.dev"
             echo "- Help centre: https://academorix-docs-dev.academorix.workers.dev"
             echo "- API: $DEV_API_URL"

@@ -3,17 +3,17 @@
  "version": 1,
  "totals": {
   "services": 45,
-  "sourceFiles": 1534,
-  "sourceLines": 318588,
-  "testFiles": 829,
-  "testLines": 164810,
+  "sourceFiles": 1537,
+  "sourceLines": 318733,
+  "testFiles": 830,
+  "testLines": 164839,
   "endpoints": 1979
  },
  "casts": {
   "services": {
    "asAny": 2,
    "asNever": 3292,
-   "asUnknownAs": 82
+   "asUnknownAs": 83
   },
   "workspaces": {
    "apps/console": {
@@ -73,7 +73,7 @@
    },
    "packages/academorix/emails": {
     "asAny": 0,
-    "asNever": 1,
+    "asNever": 4,
     "asUnknownAs": 3
    },
    "packages/academorix/footbar": {
@@ -144,7 +144,7 @@
    "packages/figentra/pdf": {
     "asAny": 0,
     "asNever": 1,
-    "asUnknownAs": 0
+    "asUnknownAs": 9
    },
    "packages/figentra/settings": {
     "asAny": 0,
@@ -334,7 +334,7 @@
    }
   },
   "ai": {
-   "sourceLines": 6879,
+   "sourceLines": 6887,
    "testLines": 4922,
    "casts": {
     "asAny": 0,
@@ -682,12 +682,12 @@
    }
   },
   "files": {
-   "sourceLines": 4252,
+   "sourceLines": 4274,
    "testLines": 3499,
    "casts": {
     "asAny": 0,
     "asNever": 49,
-    "asUnknownAs": 0
+    "asUnknownAs": 1
    },
    "ceremony": {
     "apiError": 0,
@@ -827,7 +827,7 @@
    }
   },
   "identity": {
-   "sourceLines": 14535,
+   "sourceLines": 14544,
    "testLines": 8970,
    "casts": {
     "asAny": 0,
@@ -1378,7 +1378,7 @@
    }
   },
   "support": {
-   "sourceLines": 8689,
+   "sourceLines": 8693,
    "testLines": 3516,
    "casts": {
     "asAny": 0,
@@ -1407,7 +1407,7 @@
    }
   },
   "tenancy": {
-   "sourceLines": 36589,
+   "sourceLines": 36626,
    "testLines": 16750,
    "casts": {
     "asAny": 0,
@@ -1494,7 +1494,7 @@
    }
   },
   "wallet": {
-   "sourceLines": 679,
+   "sourceLines": 684,
    "testLines": 306,
    "casts": {
     "asAny": 0,
@@ -1641,8 +1641,8 @@
    }
   },
   "@lib": {
-   "sourceLines": 9871,
-   "testLines": 4665,
+   "sourceLines": 9931,
+   "testLines": 4694,
    "casts": {
     "asAny": 0,
     "asNever": 0,

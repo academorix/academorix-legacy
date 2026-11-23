@@ -194,7 +194,25 @@ const NO_OPTIONS: readonly ScopeOption[] = [];
  * reader's language ("All branches" / "Все: филиалы"). Needs the app's `I18nProvider` above it.
  */
 export function useActiveScope() {
-  const { model, activeScope, setActiveScope } = useTenancyContext();
+  return useScopeOf(useTenancyContext());
+}
+
+/**
+ * `useActiveScope` for a screen that may render before any tenant is active — the personal
+ * onboarding journey of a member who has only just accepted an invite (ACA-2143). Outside a
+ * `TenantProvider`, or before its snapshot loads, it answers "All" with no options and a no-op
+ * `setScope` instead of throwing. It never picks a tenant or a scope itself.
+ */
+export function useOptionalActiveScope() {
+  return useScopeOf(useContext(TenancyContext));
+}
+
+const noScopeChange = () => undefined;
+
+function useScopeOf(v: TenancyValue | null) {
+  const model = v?.model ?? null;
+  const activeScope = v?.activeScope ?? null;
+  const setActiveScope = v?.setActiveScope ?? noScopeChange;
   const { t, definition } = useI18n();
   const language = definition.catalog;
   const options = useMemo(

@@ -889,7 +889,7 @@ const LEGAL_HUB: PageDoc = {
       tone: "default",
       eyebrow: "Company",
       title: "Legal",
-      body: "Terms, privacy, data processing and cookies from Figentra Technologies LLC, which operates Academorix. Each document is pending legal review, and the English version prevails.",
+      body: "Terms, privacy, data processing and cookies from Figentra Technologies FZ-LLC, which operates Academorix. The terms, privacy policy and data processing agreement are version 1.0, effective 1 December 2026; a document marked Draft is still awaiting legal review. If a translation differs from the English version, the English version prevails.",
       visual: "none",
     },
     {
@@ -906,7 +906,8 @@ const LEGAL_HUB: PageDoc = {
           body: l.summary,
           href: `/legal/${l.slug}`,
           icon: "file" as const,
-          badge: "Draft",
+          // v1.0 (terms, privacy, DPA) is approved: only a document still in review says Draft.
+          ...(l.translationFinal ? {} : { badge: "Draft" }),
         })),
         {
           title: "Trust center",

@@ -82,9 +82,9 @@ export const STRINGS: Record<string, string> = {
   "The same deal in your currency": "Те же условия в вашей валюте",
   "The same discount in every currency we bill, for example {sar} or {usd} a month.":
     "Та же скидка в каждой валюте, в которой мы выставляем счета, например {sar} или {usd} в месяц.",
-  "Your data in the UAE": "Ваши данные в ОАЭ",
-  "Your academy's records, files and backups are stored in the UAE, like every academy's.":
-    "Записи, файлы и резервные копии вашей академии хранятся в ОАЭ, как у любой академии.",
+  "Your data in Doha, Qatar": "Ваши данные в Дохе (Катар)",
+  "Your academy's records, files and backups are hosted on Google Cloud in Doha, Qatar, like every academy's, with at least 14 days' written notice before any move.":
+    "Записи, файлы и резервные копии вашей академии размещены в Google Cloud в Дохе (Катар), как у любой академии, а о любом переносе мы письменно предупреждаем не менее чем за 14 дней.",
   "The plan step in set-up: Pro with your founding offer and its monthly price, locked for 12 months":
     "Шаг выбора тарифа при настройке: Pro с вашим предложением для основателей и месячной ценой, зафиксированной на 12 месяцев",
   "Your invitation carries the offer, so the plan step shows your founding price before you pay anything.":
@@ -155,8 +155,8 @@ export const STRINGS: Record<string, string> = {
     "Нам нужно ваше согласие, чтобы связаться с вами по поводу предложения для основателей.",
   "Send application": "Отправить заявку",
   "You will get an email with your reference.": "Вы получите письмо с номером заявки.",
-  "Your application reaches our team as a request in our own system, stored in the UAE. We use it only to reply about the founding offer. Read the {link}.":
-    "Ваша заявка попадает к нашей команде как обращение в нашей собственной системе и хранится в ОАЭ. Мы используем её только для ответа по предложению для основателей. Прочитайте {link}.",
+  "Your application reaches our team as a request in our own system, hosted on Google Cloud in Doha, Qatar. We use it only to reply about the founding offer. Read the {link}.":
+    "Ваша заявка попадает к нашей команде как обращение в нашей собственной системе, размещённой в Google Cloud в Дохе (Катар). Мы используем её только для ответа по предложению для основателей. Прочитайте {link}.",
   "Application received": "Заявка получена",
   "Reference {ref}": "Номер обращения {ref}",
   "Thanks, we have your application": "Спасибо, мы получили вашу заявку",

@@ -97,7 +97,7 @@ export const DOCS: AnyDoc[] = [
         title: "From the final whistle to the morning brief",
         titleMark: "morning brief",
         body: "Follow one training session through Academorix AI: what it reads, what it removes before anything leaves, what it has ready by morning and what it will never do. A person approves anything that is saved or sent.",
-        chips: ["On every plan", "Personal data stored in the UAE"],
+        chips: ["On every plan", "Personal data hosted in Doha, Qatar"],
         ctas: [
           { label: "Book a demo", href: DEMO_HREF, variant: "primary" },
           { label: "Start free trial", href: START_TRIAL_HREF },
@@ -390,7 +390,7 @@ export const DOCS: AnyDoc[] = [
                 specs: [
                   "No faces, no face recognition, no stored frames or crops",
                   "Players named only with their family's video consent; opponents stay anonymous",
-                  "Video is analysed on servers in the UAE, and no frame is sent to a language model",
+                  "Video is analysed on our own servers, and no frame is sent to a language model",
                   "The raw video is deleted after 30 days",
                 ],
               },
@@ -489,14 +489,14 @@ export const DOCS: AnyDoc[] = [
             steps: [
               {
                 label: "Where data lives",
-                title: "Stored in the UAE, with one exception for AI processing",
-                body: "Personal data is stored in the UAE. AI processing in the EU or US is the one exception: requests go to Anthropic's Claude API in the United States, and nothing is used to train AI models.",
+                title: "Hosted in Doha, Qatar, with one exception for AI processing",
+                body: "Personal data is hosted on Google Cloud in Doha, Qatar, with a planned move to the UAE. AI processing in the EU or US is the one exception: requests go to Anthropic's Claude API in the United States, and nothing is used to train AI models.",
                 scene: "safety-where",
                 specs: [
-                  "Personal data stored in the UAE",
+                  "Personal data hosted in Doha, Qatar",
                   "AI requests processed by Anthropic in the United States, the one exception",
                   "Not used to train AI models",
-                  "Match video analysed in the UAE",
+                  "Match video analysed on our own servers",
                 ],
               },
               {
@@ -663,7 +663,7 @@ export const DOCS: AnyDoc[] = [
           { key: "ct-l4", text: "Sunday 19:00 · AI read the schedule · weekly summary" },
           { key: "ct-l5", text: "Last week · AI read progress · term report" },
           // safety
-          { key: "sf-store", text: "Stored in the UAE" },
+          { key: "sf-store", text: "Hosted in Doha, Qatar" },
           { key: "sf-away", text: "AI processing" },
           { key: "sf-exception", text: "EU or US: the one exception" },
           { key: "sf-training", text: "Not used to train models" },
@@ -829,9 +829,9 @@ export const DOCS: AnyDoc[] = [
         whereLabel: "Where each part runs",
         regions: [
           {
-            flag: "ae",
-            name: "United Arab Emirates",
-            body: "Your records, the answers and the drafts are stored here",
+            flag: "qa",
+            name: "Doha, Qatar (Google Cloud)",
+            body: "Your records, the answers and the drafts are hosted here",
             kind: "stored",
             chip: "Stored",
           },
@@ -851,7 +851,7 @@ export const DOCS: AnyDoc[] = [
           },
         ],
         whereNote:
-          "Processing outside the UAE is the one stated exception to UAE storage. Nothing sent is used to train AI models, and every use is in the audit log with counts, never the text.",
+          "Processing outside the hosting region is the one stated exception. Nothing sent is used to train AI models, and every use is in the audit log with counts, never the text.",
         neverLabel: "What it never reads",
         never: [
           "Message text",
@@ -893,7 +893,7 @@ export const DOCS: AnyDoc[] = [
           },
           {
             q: "Is our data used to train AI models?",
-            a: "No. Your data is stored in the UAE. Requests are processed outside the UAE by Anthropic's Claude API in the United States, or by Amazon Bedrock in the EU if Academorix switches to it. Contact details and ID numbers are removed first.",
+            a: "No. Your data is hosted on Google Cloud in Doha, Qatar. Requests are processed outside the hosting region by Anthropic's Claude API in the United States, or by Amazon Bedrock in the EU if Academorix switches to it. Contact details and ID numbers are removed first.",
           },
           {
             q: "Which languages does it write in?",

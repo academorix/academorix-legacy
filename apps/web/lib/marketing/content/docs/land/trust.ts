@@ -33,7 +33,7 @@ const TRUST: PageDoc = {
   seo: {
     title: "Trust centre: security, residency and privacy",
     description:
-      "How Academorix protects academy and family data: security, UAE hosting, sub-processors, DPAs, SOC 2 status and responsible disclosure.",
+      "How Academorix protects academy and family data: security, hosting, sub-processors, DPAs, SOC 2 status and responsible disclosure.",
   },
   sections: [
     {
@@ -42,15 +42,15 @@ const TRUST: PageDoc = {
       eyebrow: "Trust centre",
       title: "Know who sees your data",
       titleMark: "your data",
-      body: "Academies trust us with children's records. This page sets out how we protect them, where they live, who helps us run the service, and what we are working towards. Academorix is a brand of Figentra Technologies LLC.",
+      body: "Academies trust us with children's records. This page sets out how we protect them, where they live, who helps us run the service, and what we are working towards. Academorix is a brand of Figentra Technologies FZ-LLC.",
       ctas: [
         { label: "Request a DPA", href: "#dpa", variant: "secondary" },
         { label: "Guardian safety features", href: "/safety", variant: "tertiary" },
       ],
-      chips: [{ text: "Stored in the UAE", flag: true }, { text: "Isolated per academy" }],
+      chips: [{ text: "Hosted in Doha, Qatar", flag: true }, { text: "Isolated per academy" }],
       scene: {
         label:
-          "A map of where data lives and who touches it: the academy's records are stored in the UAE; families, coaches, medical staff, academy staff and Academorix support read them within their role; Resend, Twilio and PostHog help run the service; Anthropic and Amazon Bedrock process Assistant questions only when it is on",
+          "A map of where data lives and who touches it: the academy's records are hosted on Google Cloud in Doha, Qatar; families, coaches, medical staff, academy staff and Academorix support read them within their role; Resend, Twilio and PostHog help run the service; Anthropic and Amazon Bedrock process Assistant questions only when it is on",
         readersLabel: "Who reads it",
         helpersLabel: "Who helps run it",
         readers: [
@@ -81,16 +81,15 @@ const TRUST: PageDoc = {
           },
         ],
         hub: {
-          label: "Stored in the UAE",
+          label: "Hosted in Doha, Qatar",
           title: "Your academy's data",
-          body: "Records, files, photos, video and backups. AWS me-central-1.",
+          body: "Records, files, photos, video and backups. Google Cloud, Doha, Qatar (me-central1).",
           chips: ["Encrypted", "Isolated per academy"],
         },
         helpers: [
           {
-            flag: "US",
-            title: "United States",
-            body: "Email and texts",
+            title: "Email and texts",
+            body: "Message delivery",
             providers: ["Resend", "Twilio"],
           },
           {
@@ -100,7 +99,6 @@ const TRUST: PageDoc = {
             providers: ["PostHog"],
           },
           {
-            flag: "EU",
             title: "AI processing, only when the Assistant is on",
             body: "Processed, not used to train models. Never medical or safeguarding records.",
             providers: ["Anthropic", "Amazon Bedrock"],
@@ -134,7 +132,7 @@ const TRUST: PageDoc = {
         {
           icon: "database",
           title: "Backups and recovery",
-          body: "Data is backed up automatically in the UAE, with point-in-time recovery, and restores are rehearsed rather than assumed.",
+          body: "Data is backed up automatically in the same hosting region, with point-in-time recovery, and restores are rehearsed rather than assumed.",
         },
         {
           icon: "persons",
@@ -154,9 +152,9 @@ const TRUST: PageDoc = {
       anchor: "data-residency",
       tone: "night",
       eyebrow: "Data residency",
-      title: "Your data is stored in the UAE",
-      titleMark: "UAE",
-      lede: "Academy records, files, video and backups are stored in the United Arab Emirates, on Amazon Web Services (AWS) in me-central-1. If an academy turns the Assistant on, its questions are processed in the United States or the EU. They are not used to train models. Every academy can see where each kind of its data is kept, in its own settings, checked every day.",
+      title: "Your data is hosted in Doha, Qatar",
+      titleMark: "Doha, Qatar",
+      lede: "Academy data, including backups, is hosted on Google Cloud in Doha, Qatar (region me-central1). We intend to move it to Amazon Web Services in the United Arab Emirates (region me-central-1) when that environment is ready, and we give academies at least 14 days' written notice before we move their data to another hosting region. If an academy turns the Assistant on, its questions are processed in the United States or the EU. They are not used to train models.",
       stores: [
         "Athlete, family and staff records, files, photos and media, video and video analysis, backups, activity logs",
       ],
@@ -164,7 +162,7 @@ const TRUST: PageDoc = {
         {
           icon: "globe",
           title: "No silent moves.",
-          body: "A customer's data moves to another region only after we have told them.",
+          body: "A customer's data moves to another region only after at least 14 days' written notice.",
         },
         {
           icon: "eyeOff",
@@ -182,7 +180,7 @@ const TRUST: PageDoc = {
           body: "Export all academy data, or download the data report, at any time.",
         },
       ],
-      note: "Some sub-processors, such as email delivery and analytics, process limited data outside the UAE. They're listed below.",
+      note: "Some sub-processors, such as email delivery and analytics, process limited data to do their job. They're listed below.",
       map: {
         label: "Map: where academy data is stored and processed",
         arcLabel: "Processed, not used to train models",
@@ -190,9 +188,9 @@ const TRUST: PageDoc = {
           label: "Your academy",
           body: "The console, the apps and your academy website.",
           points: [
-            "What you enter is stored in the UAE",
-            "Assistant questions leave the UAE only if your academy turns the Assistant on",
-            "Switch the Assistant off at any time: all AI processing outside the UAE stops and everything else keeps working",
+            "What you enter is hosted on Google Cloud in Doha, Qatar",
+            "Assistant questions leave the hosting region only if your academy turns the Assistant on",
+            "Switch the Assistant off at any time: all AI processing outside the hosting region stops and everything else keeps working",
           ],
         },
         storedLabel: "Stored here",
@@ -204,29 +202,47 @@ const TRUST: PageDoc = {
         },
         places: [
           {
-            key: "uae",
+            key: "qa",
             kind: "stored",
-            name: "United Arab Emirates",
-            short: "UAE",
-            role: "Stored here",
+            name: "Qatar",
+            short: "Qatar",
+            role: "Hosted here",
             chip: "Live",
             happens:
-              "Stored here: records, files, photos, video, backups and activity logs. Nothing else keeps a copy.",
-            providerRegion: "Amazon Web Services, {cloudRegion}",
+              "Hosted here: records, files, photos, video, backups and activity logs. Nothing else keeps a copy.",
+            providerRegion: "Google Cloud, Doha (me-central1)",
             where:
-              "Data centre: AWS UAE region {cloudRegion}. Encore deploys into Figentra's own AWS accounts.",
+              "Data centre: Google Cloud in Doha, Qatar (region me-central1). Encore Cloud deploys the application into our Google Cloud project.",
             points: [
               "Encrypted in transit and at rest",
               "Each academy isolated in the app, and again by the database",
-              "Backed up automatically in the UAE, with point-in-time recovery",
+              "Backed up automatically in the same hosting region, with point-in-time recovery",
             ],
-            foot: "We tell every academy before its data moves to another region.",
-            listWhere: "Stored here: AWS, {cloudRegion}",
+            foot: "We give every academy at least 14 days' written notice before its data moves to another region.",
+            listWhere: "Hosted here: Google Cloud, Doha (me-central1)",
             listPoints: [
               "Athlete, family and staff records, files, photos, video and video analysis, backups, activity logs",
               "Encrypted in transit and at rest",
               "Each academy isolated, and again by the database",
-              "Encore deploys into Figentra's own AWS accounts",
+              "Encore Cloud deploys the application into our Google Cloud project",
+            ],
+          },
+          {
+            key: "uae-aws",
+            kind: "future",
+            name: "United Arab Emirates",
+            short: "UAE",
+            chip: "Planned",
+            happens:
+              "Nothing is stored here yet. Our planned home for academy data, when that environment is ready.",
+            providerRegion: "Amazon Web Services, me-central-1",
+            where:
+              "Planned: Amazon Web Services in the UAE (region me-central-1). We move academy data here only after at least 14 days' written notice, and delete the copies in the old region, backups included, within 90 days.",
+            points: [],
+            listWhere: "Planned: Amazon Web Services, me-central-1",
+            listPoints: [
+              "At least 14 days' written notice before any move",
+              "Copies in the old region, backups included, deleted within 90 days of a move",
             ],
           },
           {
@@ -238,7 +254,7 @@ const TRUST: PageDoc = {
             chip: "Processed, not used to train models",
             where: "AI processing: Anthropic, through its API",
             happens:
-              "Processed only, not kept: the question is answered and the records stay stored in the UAE.",
+              "Processed only, not kept: the question is answered and the records stay in the hosting region.",
             providerRegion: "Anthropic, through its API, United States",
             points: [
               "Only when an academy turns AI on. Off until an owner or admin switches it on",
@@ -247,7 +263,7 @@ const TRUST: PageDoc = {
               "Not used to train AI models",
               "Not used to train models by the provider",
             ],
-            foot: "The answer comes back. Your academy's records stay stored in the UAE. Turning the Assistant off stops all AI processing outside the UAE.",
+            foot: "The answer comes back. Your academy's records stay in the hosting region. Turning the Assistant off stops all AI processing outside it.",
             listPoints: [
               "Only when an academy turns the Assistant on",
               "Contact details removed; never medical or safeguarding records",
@@ -264,7 +280,7 @@ const TRUST: PageDoc = {
             chip: "Processed, not used to train models",
             where: "AI processing: Amazon Bedrock in Stockholm, used for the Z.ai GLM-5 model",
             happens:
-              "Processed only, not kept: the question is answered and the records stay stored in the UAE.",
+              "Processed only, not kept: the question is answered and the records stay in the hosting region.",
             providerRegion: "Amazon Bedrock, Stockholm",
             points: [
               "Processed, not used to train models",
@@ -272,26 +288,6 @@ const TRUST: PageDoc = {
               "Same rules as the US: contact details removed, never medical or safeguarding records",
             ],
             listWhere: "AI processing: Amazon Bedrock in Stockholm, for the Z.ai GLM-5 model",
-          },
-          {
-            key: "us-subs",
-            kind: "sub",
-            name: "United States",
-            short: "US",
-            role: "Sub-processors",
-            chip: "Sub-processors",
-            where: "Resend and Twilio",
-            happens:
-              "Processed only for this one job: delivering the message. Records stay in the UAE.",
-            providerRegion: "Resend and Twilio, United States",
-            points: [
-              "Resend: email delivery. Recipient email address and message",
-              "Twilio: text messages, when an academy turns them on. Recipient phone number and message",
-            ],
-            listPoints: [
-              "Resend: email delivery",
-              "Twilio: text messages, when an academy turns them on",
-            ],
           },
           {
             key: "eu-subs",
@@ -350,7 +346,7 @@ const TRUST: PageDoc = {
           },
         ],
         legend: {
-          stored: "Stored in the UAE: records, files, backups",
+          stored: "Hosted in Doha, Qatar: records, files, backups",
           ai: "AI processing: processed, not used to train models",
           sub: "Sub-processor location",
           future: "Future region",
@@ -362,18 +358,18 @@ const TRUST: PageDoc = {
         more: [
           {
             icon: "globe",
-            lead: "Global network:",
-            text: "Cloudflare, website delivery, no academy data",
+            lead: "Websites:",
+            text: "Cloudflare, hosting and delivery of our websites",
           },
           {
             icon: "server",
             lead: "Deployment platform:",
-            text: "Encore Cloud, deploying into Figentra's own AWS accounts",
+            text: "Encore Cloud, deploying the application into our Google Cloud project",
           },
           {
             icon: "globe",
-            lead: "Also outside the UAE:",
-            text: "Expo and Google Analytics 4 in the United States; Footbar, Better Stack and Sanity in the European Union; Unifonic in Saudi Arabia",
+            lead: "Also on the list:",
+            text: "Stripe, Resend, Twilio, Unifonic, Expo, Footbar, Better Stack, Sanity and Google Analytics 4",
           },
           {
             icon: "eyeOff",
@@ -436,49 +432,34 @@ const TRUST: PageDoc = {
       tone: "muted",
       eyebrow: "Sub-processors",
       title: "Who helps us run the service",
-      lede: "Every provider that touches personal data, grouped by purpose, with the data each one sees and where it is processed. Academy records, files and backups stay in the UAE.",
+      lede: "Every provider that touches personal data, grouped by purpose, with the data each one sees and where it is processed. It matches Annex C of our DPA.",
       columns: ["Purpose", "Data", "Location", "Provider"],
+      // DPA v1.0 Annex C (docs/legal/v1.0/dpa.en.md §17), in its order and words (ACA-2108).
       groups: [
         {
           label: "Core infrastructure",
           rows: [
             {
-              purpose: "Hosting, database, files and backups",
+              purpose: "Application hosting, databases, file storage and backups",
               data: "All academy data",
-              location: "UAE · me-central-1",
+              location: "Doha, Qatar · me-central1",
+              country: "QA",
+              provider: "Google Cloud",
+            },
+            {
+              purpose:
+                "Provisions and deploys the application into our Google Cloud project and receives tracing metadata. It stores no academy data",
+              data: "Tracing metadata, no academy data",
+              location: "Not stated in our DPA",
+              provider: "Encore Cloud",
+            },
+            {
+              purpose:
+                "Our planned hosting in its UAE region. It receives academy data only after we move, with the notice our DPA sets out",
+              data: "No academy data until the move",
+              location: "UAE · me-central-1 (planned)",
               country: "AE",
               provider: "Amazon Web Services",
-            },
-            {
-              purpose: "Deployment and service operations",
-              data: "Service logs and traces",
-              location: "Set out in our DPA",
-              provider: "Encore",
-            },
-            {
-              purpose: "Website delivery and protection",
-              data: "Website traffic; forms pass through to the UAE",
-              location: "Global network",
-              provider: "Cloudflare",
-            },
-          ],
-        },
-        {
-          label: "AI",
-          rows: [
-            {
-              purpose: "AI features, when an academy turns them on",
-              data: "Contact details removed. Not used to train models",
-              location: "EU / US",
-              country: "US",
-              provider: "Anthropic",
-            },
-            {
-              purpose: "AI features, second provider",
-              data: "Same rules. Not used to train models",
-              location: "Sweden, EU",
-              country: "EU",
-              provider: "Amazon Bedrock",
             },
           ],
         },
@@ -486,10 +467,11 @@ const TRUST: PageDoc = {
           label: "Payments",
           rows: [
             {
-              purpose: "Card payments",
+              purpose:
+                "Card and other online payments: plan fees, and, for academies that switch on online payments, family payments and payouts (Stripe Connect)",
               data: "Payer billing details, payout details",
-              // Where Stripe processes is not confirmed by the owner yet: no location is stated.
-              location: "Set out in our DPA",
+              // Annex C states no location for Stripe.
+              location: "Not stated in our DPA",
               provider: "Stripe",
             },
           ],
@@ -498,44 +480,28 @@ const TRUST: PageDoc = {
           label: "Email, SMS and push",
           rows: [
             {
-              purpose: "Email delivery",
+              purpose: "Delivery of transactional email",
               data: "Recipient address and message",
-              location: "United States",
-              country: "US",
+              location: "Not stated in our DPA",
               provider: "Resend",
             },
             {
-              purpose: "Text messages, when an academy turns them on",
+              purpose: "Delivery of SMS messages and sign-in verification codes",
               data: "Recipient phone number and message",
-              location: "United States",
-              country: "US",
+              location: "Not stated in our DPA",
               provider: "Twilio",
             },
             {
-              purpose: "Text messages in Saudi Arabia, when turned on",
+              purpose: "Delivery of SMS messages",
               data: "Recipient phone number and message",
-              location: "Saudi Arabia",
-              country: "SA",
+              location: "Not stated in our DPA",
               provider: "Unifonic",
             },
             {
-              purpose: "Push notifications",
+              purpose: "Delivery of push notifications to the mobile apps",
               data: "Device token and notification text",
-              location: "United States",
-              country: "US",
+              location: "Not stated in our DPA",
               provider: "Expo",
-            },
-          ],
-        },
-        {
-          label: "Reliability",
-          rows: [
-            {
-              purpose: "Status page",
-              data: "Email address, if you subscribe",
-              location: "European Union",
-              country: "EU",
-              provider: "Better Stack",
             },
           ],
         },
@@ -543,25 +509,30 @@ const TRUST: PageDoc = {
           label: "Product and website",
           rows: [
             {
-              purpose: "Product analytics, with consent",
+              purpose:
+                "Hosting and delivery of our websites, protection against attacks, and routing of traffic to the Service, including academies' own web addresses",
+              data: "Website traffic; forms pass through to our hosting region",
+              location: "Not stated in our DPA",
+              provider: "Cloudflare",
+            },
+            {
+              purpose: "Content management for our website",
+              data: "No academy data",
+              location: "Not stated in our DPA",
+              provider: "Sanity",
+            },
+            {
+              purpose: "Product analytics and masked session replay, only with consent",
               data: "Opaque ids and usage events, no personal data",
               location: "European Union",
               country: "EU",
               provider: "PostHog",
             },
             {
-              purpose: "Website analytics, with consent",
+              purpose: "Website analytics on academorix.com only, only with consent",
               data: "Website usage, no academy data",
-              location: "United States",
-              country: "US",
+              location: "Not stated in our DPA",
               provider: "Google Analytics 4",
-            },
-            {
-              purpose: "Website content",
-              data: "No academy data",
-              location: "European Union",
-              country: "EU",
-              provider: "Sanity",
             },
           ],
         },
@@ -569,16 +540,47 @@ const TRUST: PageDoc = {
           label: "Wearables",
           rows: [
             {
-              purpose: "Wearable sessions, with a guardian's consent",
+              purpose: "Optional wearables integration, only when a guardian consents",
               data: "Training sessions from the athlete's device",
-              location: "European Union",
-              country: "EU",
+              location: "Not stated in our DPA",
               provider: "Footbar",
             },
           ],
         },
+        {
+          label: "Reliability",
+          rows: [
+            {
+              purpose: "Our status page (status.academorix.com)",
+              data: "Email address, if you subscribe",
+              location: "Not stated in our DPA",
+              provider: "Better Stack",
+            },
+          ],
+        },
+        {
+          label: "AI",
+          rows: [
+            {
+              purpose:
+                "Academorix AI (the Claude API), only when an academy turns it on. Not used to train AI models",
+              data: "Contact details removed. Not used to train models",
+              location: "United States",
+              country: "US",
+              provider: "Anthropic",
+            },
+            {
+              purpose:
+                "Academorix AI, only when an academy turns it on and only if Academorix switches to it from the Claude API",
+              data: "Same rules. Not used to train models",
+              location: "Sweden, EU",
+              country: "EU",
+              provider: "Amazon Bedrock",
+            },
+          ],
+        },
       ],
-      note: "We tell customers before adding or replacing a sub-processor.",
+      note: "Before we add or replace a sub-processor, we update this list and give the notice our DPA sets out.",
     },
     {
       _type: "certRoadmap",
@@ -727,7 +729,7 @@ const SECURITY: PageDoc = {
           body: "Every read of a child's sensitive records is logged, with a reason.",
         },
         {
-          title: "Kept in the UAE",
+          title: "Kept in one hosting region",
           body: "Records, files, video and backups.",
           link: { label: "Where, exactly", href: "/trust/data-residency" },
         },
@@ -791,8 +793,8 @@ const SECURITY: PageDoc = {
         src: "/shots/trust/security-data-settings.webp",
         width: 1600,
         height: 753,
-        alt: "Backups in the console's data settings: automatic backups of databases and files in the UAE, point-in-time recovery on, restore rehearsal scheduled, and encryption in transit and at rest.",
-        caption: "sit in the same UAE region as the records, with point-in-time recovery.",
+        alt: "Backups in the console's data settings: automatic backups of databases and files in the hosting region, point-in-time recovery on, restore rehearsal scheduled, and encryption in transit and at rest.",
+        caption: "sit in the same hosting region as the records, with point-in-time recovery.",
       },
       captionLead: "Backups",
     },
@@ -909,7 +911,7 @@ const SECURITY: PageDoc = {
         "Time-boxed grants you can withdraw at any moment",
         "Each request logged with method, page and outcome",
         "Special-category pages redacted in the activity view",
-        "Our support chat runs on our own servers in the UAE and receives only a user id, role, academy name, plan and language",
+        "Our support chat runs on our own servers and receives only a user id, role, academy name, plan and language",
       ],
       shot: {
         frame: "browser",
@@ -1023,7 +1025,7 @@ const SECURITY: PageDoc = {
         { label: "Trust centre", href: "/trust" },
       ],
       tiles: [
-        "Amazon Web Services",
+        "Google Cloud",
         "Stripe",
         "Resend",
         "Twilio",
@@ -1062,7 +1064,7 @@ const DATA_RESIDENCY: PageDoc = {
   seo: {
     title: "Data residency: where your children's data lives",
     description:
-      "Academy records, files, video and backups are stored in the UAE, on AWS in me-central-1. What leaves the country, why, and how every academy can check it.",
+      "Academy records, files, video and backups are hosted on Google Cloud in Doha, Qatar, with a planned move to AWS in the UAE. What leaves the hosting region, and why.",
   },
   sections: [
     {
@@ -1070,29 +1072,30 @@ const DATA_RESIDENCY: PageDoc = {
       _key: "hero",
       eyebrow: "Data residency",
       audience: "For procurement and data protection officers",
-      title: "Where is your children's data? In the UAE.",
-      titleMark: "In the UAE.",
-      body: "Records, files, video and backups are stored in the UAE, on AWS in me-central-1. A few things leave the country for a stated reason, and this page names every one.",
+      title: "Where is your children's data? In Doha, Qatar, for now.",
+      titleMark: "In Doha, Qatar",
+      body: "Records, files, video and backups are hosted on Google Cloud in Doha, Qatar (region me-central1). We intend to move them to Amazon Web Services in the UAE (region me-central-1), with at least 14 days' written notice. A few things leave the hosting region for a stated reason, and this page names every one.",
       ctas: [
         { label: "Request our DPA", href: "/trust#dpa", variant: "primary" },
         { label: "Read the security page", href: "/security", variant: "secondary" },
       ],
       map: {
         label:
-          "A map of where data lives: the United Arab Emirates is live, Saudi Arabia is coming, and the Assistant processes in the United States or the EU only when an academy turns it on",
+          "A map of where data lives: Doha, Qatar is live, Saudi Arabia is coming, and the Assistant processes in the United States or the EU only when an academy turns it on",
         pins: [
           {
-            key: "uae",
-            name: "United Arab Emirates",
+            key: "qa",
+            name: "Qatar",
             chip: "Live",
-            body: "AWS me-central-1. Records, files, video and backups.",
+            flag: "QA",
+            body: "Google Cloud me-central1. Records, files, video and backups.",
             happens:
               "Athlete, family and staff records, files, photos and media, video and video analysis, backups, activity logs.",
-            providerRegion: "Data centre: AWS UAE region me-central-1.",
+            providerRegion: "Data centre: Google Cloud in Doha, Qatar (region me-central1).",
             facts: [
               "Encrypted in transit and at rest",
               "Each academy isolated in the app, and again by the database",
-              "Backed up automatically in the UAE, with point-in-time recovery",
+              "Backed up automatically in the same hosting region, with point-in-time recovery",
             ],
           },
           {
@@ -1127,7 +1130,7 @@ const DATA_RESIDENCY: PageDoc = {
               "Email addresses and ID numbers removed before sending; never medical or safeguarding records",
               "A child's data only with their family's AI consent",
               "Not used to train AI models",
-              "The answer comes back. Your academy's records stay stored in the UAE. Turning the Assistant off stops all AI processing outside the UAE.",
+              "The answer comes back. Your academy's records stay in the hosting region. Turning the Assistant off stops all AI processing outside it.",
             ],
           },
         ],
@@ -1138,12 +1141,13 @@ const DATA_RESIDENCY: PageDoc = {
           close: "Close",
         },
         lift: {
-          label: "Your region",
-          title: "United Arab Emirates",
-          body: "Chosen at sign-up, by the owner",
+          label: "Hosting region",
+          title: "Doha, Qatar",
+          body: "Google Cloud today; AWS in the UAE is the planned move",
         },
         legend: [
-          { key: "uae", name: "United Arab Emirates", chip: "Live" },
+          { key: "qa", name: "Qatar", chip: "Live", flag: "QA" },
+          { key: "uae-aws", name: "United Arab Emirates", chip: "Planned", flag: "AE" },
           { key: "ksa", name: "Saudi Arabia", chip: "Coming" },
           { name: "US and EU", flag: "US", body: "The Assistant only, when on" },
         ],
@@ -1156,7 +1160,7 @@ const DATA_RESIDENCY: PageDoc = {
       items: [
         {
           title: "No silent moves",
-          body: "We tell an academy before its data moves to another region.",
+          body: "We give an academy at least 14 days' written notice before its data moves to another region.",
         },
         {
           title: "Analytics without children",
@@ -1177,7 +1181,7 @@ const DATA_RESIDENCY: PageDoc = {
       title: "Shown in your own settings, checked daily",
       lede: "You do not have to take this page's word for it. The console lists each kind of data, where it is stored and where it is processed.",
       checks: [
-        "Stored in the UAE: records, files, video, backups and logs",
+        "Hosted in Doha, Qatar: records, files, video, backups and logs",
         "One exception, switched off by one toggle",
         "Region fixed per academy at sign-up",
       ],
@@ -1188,7 +1192,7 @@ const DATA_RESIDENCY: PageDoc = {
         src: "/shots/trust/residency-data-where.webp",
         width: 1600,
         height: 1284,
-        alt: "Where each kind of data is kept, checked today: athlete, family and staff records, attendance, schedule and money, documents, photos and files, video and video analysis, and backups and activity logs are stored and processed in the UAE; Assistant questions are processed in the United States or European Union as the one exception, with a switch to turn the Assistant off.",
+        alt: "Where each kind of data is kept, checked today: athlete, family and staff records, attendance, schedule and money, documents, photos and files, video and video analysis, and backups and activity logs are stored and processed in the hosting region; Assistant questions are processed in the United States or European Union as the one exception, with a switch to turn the Assistant off.",
         caption:
           "Every academy sees where each kind of its data is kept, checked every day. Sample data.",
       },
@@ -1199,7 +1203,7 @@ const DATA_RESIDENCY: PageDoc = {
         src: "/shots/trust/residency-data-region.webp",
         width: 1260,
         height: 912,
-        alt: "Your region: United Arab Emirates, covering all 3 branches, chosen at sign-up by the owner and changed only by migration with us; links to export all academy data, download the data report and see who viewed what.",
+        alt: "Your region, covering all 3 branches, chosen at sign-up by the owner and changed only by migration with us; links to export all academy data, download the data report and see who viewed what.",
       },
     },
     {
@@ -1211,13 +1215,27 @@ const DATA_RESIDENCY: PageDoc = {
       lede: "Each region has its own databases, files and backups. Between regions we share only a list of web addresses and the region each belongs to, with no names and no people.",
       cells: [
         {
-          key: "uae",
-          name: "United Arab Emirates",
+          key: "qa",
+          name: "Qatar",
           chip: "Live",
-          body: "AWS me-central-1. Records, files, video, backups and the audit log for every academy, with its own databases.",
+          status: "live",
+          flag: "QA",
+          body: "Google Cloud me-central1. Records, files, video, backups and the audit log for every academy, with its own databases.",
           points: [
             "Where new academies are created",
-            "Academies on our earlier environment move by agreement, and each is told first",
+            "Backed up automatically in the same hosting region, with point-in-time recovery",
+          ],
+        },
+        {
+          key: "uae-aws",
+          name: "United Arab Emirates",
+          chip: "Planned",
+          status: "coming",
+          flag: "AE",
+          body: "Amazon Web Services, me-central-1: our planned home for academy data, when that environment is ready.",
+          points: [
+            "At least 14 days' written notice before any move",
+            "Copies in the old region, backups included, deleted within 90 days of a move",
           ],
         },
         {
@@ -1238,7 +1256,7 @@ const DATA_RESIDENCY: PageDoc = {
           status: "coming",
           flag: "EU",
           body: "A cell of its own for academies that need to be kept in the EU.",
-          points: ["Same design as the UAE cell", "Academies can ask to be told when it opens"],
+          points: ["Same design as the Doha cell", "Academies can ask to be told when it opens"],
         },
       ],
     },
@@ -1246,7 +1264,7 @@ const DATA_RESIDENCY: PageDoc = {
       _type: "trustProviders",
       _key: "leaves-the-uae",
       anchor: "leaves-the-uae",
-      eyebrow: "What leaves the UAE, and why",
+      eyebrow: "What leaves the hosting region, and why",
       title: "A short list, each with a reason",
       lede: "Everything else stays in the cell. These are the services that need a piece of data to do their job, and what each one receives.",
       links: [
@@ -1265,21 +1283,21 @@ const DATA_RESIDENCY: PageDoc = {
           title: "Card payments",
           body: "Payments are made through Stripe, to the academy's own account.",
           providers: ["Stripe"],
-          where: "United States",
+          where: "Not stated in our DPA",
           whereNote: "Payment details, never stored by us",
         },
         {
           title: "Email and text messages",
           body: "The recipient's address or number and the message, to deliver it. Academies can connect their own provider.",
           providers: ["Resend", "Twilio"],
-          where: "United States",
+          where: "Not stated in our DPA",
           whereNote: "Own provider free to connect",
         },
         {
           title: "Error reports",
           body: "What went wrong, with no personal data attached.",
           providers: ["Sentry"],
-          where: "United States",
+          where: "Not stated in our DPA",
           whereNote: "No personal data",
         },
         {
@@ -1293,7 +1311,7 @@ const DATA_RESIDENCY: PageDoc = {
           title: "Wearables, football only",
           body: "Measured session data from Footbar, only after a guardian's recorded consent.",
           providers: ["Footbar"],
-          where: "European Union",
+          where: "Not stated in our DPA",
           whereNote: "Guardian consent",
         },
       ],
@@ -1328,7 +1346,7 @@ const DATA_RESIDENCY: PageDoc = {
         },
         {
           title: "Contact details removed",
-          body: "Email addresses and ID numbers are stripped before anything leaves the UAE.",
+          body: "Email addresses and ID numbers are stripped before anything leaves the hosting region.",
         },
         {
           title: "Processed, not stored",
@@ -1347,7 +1365,7 @@ const DATA_RESIDENCY: PageDoc = {
           "A child's data only with the family's AI consent",
           "Under-18 athletes never use the Assistant",
           "Not used to train models, by us or by the provider",
-          "Switch it off and all processing outside the UAE stops",
+          "Switch it off and all processing outside the hosting region stops",
         ],
       },
     },
@@ -1396,7 +1414,7 @@ const DATA_RESIDENCY: PageDoc = {
         },
         {
           q: "What if we switch the Assistant off?",
-          a: "Nothing is processed outside the UAE. One switch in your settings turns it off, and it is not used to train models.",
+          a: "Nothing is processed outside the hosting region. One switch in your settings turns it off, and it is not used to train models.",
         },
         {
           q: "Do you sign a data processing agreement?",

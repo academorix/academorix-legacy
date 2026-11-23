@@ -44,7 +44,6 @@ export const STRINGS: Record<string, string> = {
   "Meet the Assistant": "Знакомство с Ассистентом",
   "What shipped lately, in plain words.": "Что вышло недавно, простыми словами.",
   "See what's new": "Что нового",
-  "Your academy's data stays in the UAE.": "Данные вашей академии остаются в ОАЭ.",
   "Visit the Trust centre": "Открыть Центр доверия",
   // Solutions and sports menus
   "Check-in, visitors and pickup at the busiest hour":
@@ -83,8 +82,8 @@ export const STRINGS: Record<string, string> = {
   Light: "Светлая",
   Dark: "Тёмная",
   System: "Системная",
-  "Personal data stored in the UAE": "Персональные данные хранятся в ОАЭ",
-  "Flag of the United Arab Emirates": "Флаг Объединённых Арабских Эмиратов",
+  "Personal data hosted in Doha, Qatar": "Персональные данные размещены в Дохе (Катар)",
+  "Flag of Qatar": "Флаг Катара",
   "{menu} menu": "Меню «{menu}»",
   "{seconds} s": "{seconds} с",
   "Next step": "Следующий шаг",
@@ -122,11 +121,11 @@ export const STRINGS: Record<string, string> = {
   "Your crest, colours, domain": "Ваш герб, цвета, домен",
   "Set up and switch": "Настройка и переход",
   "Import, practise, go live": "Импорт, практика, запуск",
-  "Your data kept in the UAE": "Ваши данные хранятся в ОАЭ",
+  "Your data kept in one hosting region": "Ваши данные хранятся в одном регионе размещения",
   "Draw drills on your sport's own surface, plan the session and share it to the touchline.":
     "Рисуйте упражнения на поле своего вида спорта, планируйте занятие и отправляйте его к бровке.",
   "See the platform overview": "Обзор платформы",
-  "Your data stays in the UAE": "Ваши данные остаются в ОАЭ",
+  "Your data stays in one hosting region": "Ваши данные остаются в одном регионе размещения",
   "A call with our public-sector team": "Звонок с нашей командой для госсектора",
   "Academy groups and federations": "Группы академий и федерации",
   "Karate and martial arts": "Карате и единоборства",

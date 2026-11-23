@@ -685,8 +685,8 @@ export const STRINGS: Record<string, string> = {
   "A refusal holds your app only. Families keep using the Academorix app meanwhile. We answer in your academy's name and send the build again.":
     "الرفض يوقف تطبيقك وحده. وتواصل العائلات استخدام تطبيق Academorix في الأثناء. نرد باسم أكاديميتك ونرسل النسخة من جديد.",
   "Do families have to start over?": "هل على العائلات أن تبدأ من الصفر؟",
-  "No. They sign in with the same account. Nothing moves, and the data stays where it is, in the UAE.":
-    "لا. تسجّل الدخول بالحساب نفسه. لا ينتقل شيء، وتبقى البيانات في مكانها، في الإمارات.",
+  "No. They sign in with the same account. Nothing moves, and the data stays where it is.":
+    "لا. تسجّل الدخول بالحساب نفسه. لا ينتقل شيء، وتبقى البيانات في مكانها.",
   "How do updates arrive?": "كيف تصل التحديثات؟",
   "Fixes and words reach your app the same day as the Academorix app, without a store review. A new icon or permission needs a new release and a new review.":
     "تصل الإصلاحات والنصوص إلى تطبيقك في اليوم نفسه الذي تصل فيه إلى تطبيق Academorix، بلا مراجعة من المتجر. أما الأيقونة الجديدة أو الإذن الجديد فيحتاج إصداراً جديداً ومراجعة جديدة.",

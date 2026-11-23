@@ -474,8 +474,8 @@ export const STRINGS: Record<string, string> = {
   "Not kept on devices": "لا تُحفظ على الأجهزة",
   "A profile isn't cached on a phone or a laptop after it is closed.":
     "لا يُخزَّن الملف مؤقتاً على هاتف أو حاسوب محمول بعد إغلاقه.",
-  "Personal data, health records included, is stored in the UAE.":
-    "تُخزَّن البيانات الشخصية، ومنها السجلات الصحية، في الإمارات.",
+  "Personal data, health records included, is hosted on Google Cloud in Doha, Qatar.":
+    "تُستضاف البيانات الشخصية، ومنها السجلات الصحية، على Google Cloud في الدوحة، قطر.",
   "Medical questions": "أسئلة طبية",
   "Asked by the medical team": "يطرحها الفريق الطبي",
   "Can the owner read clinical notes?": "هل يستطيع المالك قراءة الملاحظات السريرية؟",
@@ -491,8 +491,8 @@ export const STRINGS: Record<string, string> = {
   "Guardians see the injury, the return-to-play stage and the restriction, and sign off each return in the family app. Clinical notes stay with medical staff.":
     "يرى أولياء الأمور الإصابة ومرحلة العودة إلى اللعب والقيد، ويوافقون على كل عودة في تطبيق العائلة. وتبقى الملاحظات السريرية لدى الطاقم الطبي.",
   "Where is the data stored?": "أين تُخزَّن البيانات؟",
-  "Personal data, health records included, is stored in the UAE. Health records are never sent to Academorix AI, so its one exception, processing in the EU or the US, never applies to them.":
-    "تُخزَّن البيانات الشخصية، ومنها السجلات الصحية، في الإمارات. ولا تُرسَل السجلات الصحية إلى Academorix AI أبداً، فلا ينطبق عليها استثناؤه الوحيد، وهو المعالجة في الاتحاد الأوروبي أو الولايات المتحدة.",
+  "Personal data, health records included, is hosted on Google Cloud in Doha, Qatar. Health records are never sent to Academorix AI, so its one exception, processing in the EU or the US, never applies to them.":
+    "تُستضاف البيانات الشخصية، ومنها السجلات الصحية، على Google Cloud في الدوحة، قطر. ولا تُرسَل السجلات الصحية إلى Academorix AI أبداً، فلا ينطبق عليها استثناؤه الوحيد، وهو المعالجة في الاتحاد الأوروبي أو الولايات المتحدة.",
   "Show your medical team": "اعرض على فريقك الطبي",
   "We walk your medical staff through a profile, a clearance and a return to play on a practice academy.":
     "نأخذ طاقمك الطبي في جولة على ملف طبي وتصريح وعودة إلى اللعب في أكاديمية تدريبية.",
@@ -616,8 +616,8 @@ export const STRINGS: Record<string, string> = {
   "You, the academy's medical staff, and your child's coach while on duty for a session with your child, from 30 minutes before to 30 minutes after. Every open is recorded and shown to you in the app. Families never see other children's details.":
     "أنت، والطاقم الطبي في الأكاديمية، ومدرّب طفلك أثناء مناوبته في حصة مع طفلك، من 30 دقيقة قبلها إلى 30 دقيقة بعدها. كل فتح يُسجَّل ويُعرض لك في التطبيق. ولا ترى العائلات تفاصيل أطفال آخرين أبداً.",
   "Where is our data kept?": "أين تُحفظ بياناتنا؟",
-  "Personal data is stored in the UAE. The one exception is Academorix AI: if your academy turns it on and you give consent for your child, AI requests are processed in the EU or the US.":
-    "تُخزَّن البيانات الشخصية في الإمارات. والاستثناء الوحيد هو Academorix AI: إذا فعّلته أكاديميتك ومنحت موافقتك لطفلك، تُعالَج طلبات الذكاء الاصطناعي في الاتحاد الأوروبي أو الولايات المتحدة.",
+  "Personal data is hosted on Google Cloud in Doha, Qatar. The one exception is Academorix AI: if your academy turns it on and you give consent for your child, AI requests are processed in the EU or the US.":
+    "تُستضاف البيانات الشخصية على Google Cloud في الدوحة، قطر. والاستثناء الوحيد هو Academorix AI: إذا فعّلته أكاديميتك ومنحت موافقتك لطفلك، تُعالَج طلبات الذكاء الاصطناعي في الاتحاد الأوروبي أو الولايات المتحدة.",
   "Athletes follow their own card, rated from real assessments, set goals with their coach and see their week, with accounts their academy turns on and a guardian in the loop for younger athletes.":
     "يتابع الرياضيون بطاقتهم الخاصة المقيَّمة من اختبارات حقيقية، ويضعون الأهداف مع مدرّبهم ويرون أسبوعهم، بحسابات تفعّلها أكاديميتهم، ومعهم وليّ أمر للأصغر سناً.",
   "Feedback you can finally see: your own card, rated from real assessments. Goals you set with your coach. Your week in one calendar. Your academy turns athlete accounts on, and a guardian stays in the loop for younger athletes.":
@@ -908,8 +908,8 @@ export const STRINGS: Record<string, string> = {
     "تحصل المؤسسة المشتركة على فاتورة واحدة منا لكل مواقعها، بالدرهم. ولا تُفرض ضريبة قيمة مضافة على أسعار Academorix.",
   "Unlimited staff logins on Business and Enterprise. Each coach sees only the schools and classes they deliver.":
     "حسابات موظفين غير محدودة في Business وEnterprise. ويرى كل مدرّب المدارس والفصول التي يقدّمها فقط.",
-  "Pupil data stays minimal: first name, class and medical notes where needed. Access is logged, and personal data is stored in the UAE.":
-    "تبقى بيانات التلاميذ في حدها الأدنى: الاسم الأول والفصل والملاحظات الطبية عند الحاجة. يُسجَّل الاطلاع، وتُخزَّن البيانات الشخصية في الإمارات.",
+  "Pupil data stays minimal: first name, class and medical notes where needed. Access is logged, and personal data is hosted on Google Cloud in Doha, Qatar.":
+    "تبقى بيانات التلاميذ في حدها الأدنى: الاسم الأول والفصل والملاحظات الطبية عند الحاجة. يُسجَّل الاطلاع، وتُستضاف البيانات الشخصية على Google Cloud في الدوحة، قطر.",
   "We complete supplier forms and security questionnaires during onboarding, and sign a data processing agreement.":
     "نكمل نماذج الموردين واستبيانات الأمان أثناء التهيئة، ونوقّع اتفاقية معالجة البيانات.",
   "The school's term dates and breaks": "تواريخ فصول المدرسة وإجازاتها",
@@ -953,8 +953,8 @@ export const STRINGS: Record<string, string> = {
   "Each school keeps its own terms and breaks, and each coach sees only the schools and classes they deliver.":
     "تحتفظ كل مدرسة بفصولها وإجازاتها، ويرى كل مدرّب المدارس والفصول التي يقدّمها فقط.",
   "Where is pupil data stored?": "أين تُخزَّن بيانات التلاميذ؟",
-  "Personal data is stored in the UAE. The one exception is Academorix AI: when an academy turns it on, AI requests are processed in the EU or the US.":
-    "تُخزَّن البيانات الشخصية في الإمارات. والاستثناء الوحيد هو Academorix AI: عندما تفعّله الأكاديمية، تُعالَج طلبات الذكاء الاصطناعي في الاتحاد الأوروبي أو الولايات المتحدة.",
+  "Personal data is hosted on Google Cloud in Doha, Qatar. The one exception is Academorix AI: when an academy turns it on, AI requests are processed in the EU or the US.":
+    "تُستضاف البيانات الشخصية على Google Cloud في الدوحة، قطر. والاستثناء الوحيد هو Academorix AI: عندما تفعّله الأكاديمية، تُعالَج طلبات الذكاء الاصطناعي في الاتحاد الأوروبي أو الولايات المتحدة.",
   "Run a swim school: lanes and sets by level, personal best times from every gala and level badges families can follow.":
     "أدِر مدرسة سباحة: مسارات ومجموعات حسب المستوى، وأفضل الأوقات الشخصية من كل بطولة، وشارات مستويات تتابعها العائلات.",
   "A laminated lane plan that's wrong by week three. Plan the pool by lane and level, record times from every gala, and sign off skills so families see the next badge coming.":
@@ -1041,7 +1041,7 @@ export const STRINGS: Record<string, string> = {
   "Set up classes, ratios and passes once": "أعدّ الحصص والنسب والتذاكر مرة واحدة",
   "Invite your coaches and door staff": "ادعُ مدرّبيك وموظفي الباب",
   "Open booking to families in the app": "افتح الحجز للعائلات في التطبيق",
-  "Stored in the UAE": "محفوظة في الإمارات",
+  "Hosted in Doha, Qatar": "مستضافة في الدوحة، قطر",
 };
 
 /** English title → the translated word painted on the lime slab (a substring of the translated title). */

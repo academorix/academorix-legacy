@@ -368,9 +368,9 @@ export const STRINGS: Record<string, string> = {
   "Illustration: {child}'s training moves through {stages}; a card confirms {child} was collected by {by} at {time}, {method}.":
     "رسم توضيحي: تمرين {child} يمرّ عبر {stages}؛ وبطاقة تؤكّد أن {child} استُلم من قِبل {by} الساعة {time}، {method}.",
   "{child} is collected": "تم استلام {child}",
-  "Diagram: inside the UAE hosting region sit {stores}. Only opaque ids go to product analytics; children's names, photos and medical notes never go to product analytics.":
-    "مخطط: داخل منطقة الاستضافة في الإمارات توجد {stores}. لا يذهب إلى تحليلات المنتج إلا معرّفات مجهولة؛ ولا تذهب أسماء الأطفال وصورهم وملاحظاتهم الطبية إلى تحليلات المنتج أبداً.",
-  "Hosting region: UAE": "منطقة الاستضافة: الإمارات",
+  "Diagram: inside the hosting region (Google Cloud, Doha, Qatar) sit {stores}. Only opaque ids go to product analytics; children's names, photos and medical notes never go to product analytics.":
+    "مخطط: داخل منطقة الاستضافة (Google Cloud، الدوحة، قطر) توجد {stores}. لا يذهب إلى تحليلات المنتج إلا معرّفات مجهولة؛ ولا تذهب أسماء الأطفال وصورهم وملاحظاتهم الطبية إلى تحليلات المنتج أبداً.",
+  "Hosting region: Doha, Qatar": "منطقة الاستضافة: الدوحة، قطر",
   "No names, photos or medical notes": "لا أسماء ولا صور ولا ملاحظات طبية",
   "Live pickup": "استلام مباشر",
   "By {by} at {time}": "بواسطة {by} الساعة {time}",
@@ -418,8 +418,8 @@ export const STRINGS: Record<string, string> = {
   Results: "النتائج",
   "More in {hub}": "المزيد في {hub}",
   "(opens in a new tab)": "(يُفتح في علامة تبويب جديدة)",
-  "Academorix is a brand of Figentra Technologies LLC, United Arab Emirates.":
-    "Academorix علامة تجارية لشركة Figentra Technologies LLC، الإمارات العربية المتحدة.",
+  "Academorix is a brand of Figentra Technologies FZ-LLC, United Arab Emirates.":
+    "Academorix علامة تجارية لشركة Figentra Technologies FZ-LLC، الإمارات العربية المتحدة.",
   "Your devices": "أجهزتك",
   "iPhone or iPad (TestFlight)": "iPhone أو iPad (TestFlight)",
   "Mac (email me when it's ready)": "Mac (راسلوني عند جاهزيته)",

@@ -15,7 +15,7 @@ import {
   Picture,
 } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
-import { AE, SA } from "country-flag-icons/react/3x2";
+import { AE, QA, SA } from "country-flag-icons/react/3x2";
 import type { ComponentType, ReactNode, SVGProps } from "react";
 
 import type { CompanyFlag, CompanyIconKey, IconKey } from "@/lib/marketing/content";
@@ -57,7 +57,7 @@ export function CompanyPicto({
   );
 }
 
-const FLAGS = { AE, SA } as const;
+const FLAGS = { AE, QA, SA } as const;
 
 /** A country flag. Decorative: the words beside it name the country. */
 export function Flag({ code, className }: { code: CompanyFlag; className?: string }) {

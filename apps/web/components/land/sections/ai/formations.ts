@@ -276,14 +276,17 @@ export function landDots(): { x: number; y: number }[] {
   return out;
 }
 
-/** The places the safety step names: data stored in the UAE; AI processing in the EU or the US. */
+/**
+ * The places the safety step names: data hosted on Google Cloud in Doha, Qatar (DPA v1.0 §8,
+ * ACA-2108); AI processing in the EU or the US.
+ */
 export const PLACES = {
-  uae: geo(54.4, 24.4),
+  home: geo(51.53, 25.29),
   eu: geo(8.7, 50.1),
   us: geo(-77.5, 39),
 };
 
-/** The arcs from the UAE: how high each bows, out (requests) and back (drafts). */
+/** The arcs from Doha: how high each bows, out (requests) and back (drafts). */
 export const ARCS = { eu: { out: 0.07, back: 0.035 }, us: { out: 0.15, back: 0.1 } };
 
 /** A bowed path from `a` to `b` (lifted by `lift` at its middle), as y for x. */
@@ -607,7 +610,7 @@ const SCENES: Record<AiSceneKey, Make> = {
     // land itself is the stage's faint dot map; the bars are what matters on it.
     const mx = (x: number) => (mirror ? 1 - x : x);
     const k = n / 340;
-    const { uae } = PLACES;
+    const { home } = PLACES;
     const ring = (c: { x: number; y: number }, count: number, rad: number, o: Partial<Target>) =>
       Array.from({ length: count }, (_, i): Target => {
         const ang = (i / count) * Math.PI * 2;
@@ -621,12 +624,12 @@ const SCENES: Record<AiSceneKey, Make> = {
         };
       });
     // The UAE, where personal data is stored: lit, ringed, with a pin down to its name.
-    const centre: Target = { x: uae.x, y: uae.y, w: 0.022, a: 1, t: 0 };
+    const centre: Target = { x: home.x, y: home.y, w: 0.022, a: 1, t: 0 };
     const placed: Target[] = [
       centre,
-      ...ring(uae, 10, 0.02, {}),
-      ...ring(uae, 16, 0.038, { a: 0.55, t: 1, w: 0.01 }),
-      ...column(r, 7, uae.x, uae.y + 0.045, L.safety.namesY - 0.03, { w: 0.012, t: 0, a: 0.9 }),
+      ...ring(home, 10, 0.02, {}),
+      ...ring(home, 16, 0.038, { a: 0.55, t: 1, w: 0.01 }),
+      ...column(r, 7, home.x, home.y + 0.045, L.safety.namesY - 0.03, { w: 0.012, t: 0, a: 0.9 }),
       ...ring(PLACES.eu, 6, 0.012, { t: 1, w: 0.01, a: 0.95 }),
       ...ring(PLACES.us, 6, 0.012, { t: 1, w: 0.01, a: 0.95 }),
     ].map((b): Target => ({ ...b, x: mx(b.x) }));
@@ -637,14 +640,14 @@ const SCENES: Record<AiSceneKey, Make> = {
       [PLACES.eu, ARCS.eu, 24],
       [PLACES.us, ARCS.us, 40],
     ] as const) {
-      const from = mx(uae.x);
+      const from = mx(home.x);
       const end = mx(to.x);
       const [x0, x1] = from < end ? [from, end] : [end, from];
       const outward = Math.sign(end - from);
       const onMap = (path: PathFn) => (x: number) => path(mx(x));
       streams.push(
         ...lane(r, Math.round(count * k), 0, x0, x1, {
-          path: onMap(arc(uae, to, lift.out)),
+          path: onMap(arc(home, to, lift.out)),
           vx: 0.06 * outward,
           jitter: 0.003,
           t: 1,
@@ -652,7 +655,7 @@ const SCENES: Record<AiSceneKey, Make> = {
           a: 1,
         }),
         ...lane(r, Math.round(count * 0.75 * k), 0, x0, x1, {
-          path: onMap(arc(uae, to, lift.back)),
+          path: onMap(arc(home, to, lift.back)),
           vx: -0.05 * outward,
           jitter: 0.003,
           t: 2,

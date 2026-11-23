@@ -176,7 +176,7 @@ const PLATFORM_AND_SCALE: NavItem[] = [
   },
   {
     title: "Data residency",
-    description: "Your data kept in the UAE",
+    description: "Your data kept in one hosting region",
     href: "/trust/data-residency",
     glyph: "pin",
   },
@@ -427,7 +427,11 @@ export const NAVIGATION: NavigationDoc = {
       foot: [
         { label: "See the platform overview", href: "/product", glyph: "layers" },
         { label: "What's new", href: listed("changelog"), glyph: "bell", latest: "changelog" },
-        { label: "Your data stays in the UAE", href: "/trust/data-residency", glyph: "lock" },
+        {
+          label: "Your data stays in one hosting region",
+          href: "/trust/data-residency",
+          glyph: "lock",
+        },
       ],
       // The second product, on its own night band under the columns (LandOversightIdentity a).
       banners: [

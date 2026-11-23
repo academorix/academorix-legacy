@@ -8,7 +8,6 @@ import {
   NOTIFICATION_CATEGORY_MODULES,
   NOTIFICATION_CHANNELS,
   notificationCategoryOffered,
-  notificationIntent,
   parseClock,
   parseIsoDateTime,
   type AnnouncementPersona,
@@ -23,6 +22,7 @@ import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/d
 import { api, type Header, type Query } from "encore.dev/api";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { CronJob } from "encore.dev/cron";
+import { warn } from "encore.dev/log";
 import { config, iam, identity, people, scheduling, settings, tenancy } from "~encore/clients";
 
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
@@ -32,6 +32,12 @@ import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { readOnlyError, suspendedError } from "../../lib/read-only";
 import { recordAudit } from "./audit-publish";
 import { heartbeats, idempotencyStore } from "./cache";
+import {
+  announcementProgress,
+  publishAnnouncementFanOut,
+  releaseDueAnnouncements,
+  type AnnouncementProgress,
+} from "./announcement-fanout";
 import { recordAnnouncementReads } from "./engagement";
 import {
   academyOf,
@@ -1052,44 +1058,6 @@ interface AnnouncementInputWire extends Idem {
   sendAt: string | null;
 }
 
-async function fanOut(
-  tenantId: string,
-  ann: {
-    id: string;
-    title: string;
-    body: string;
-    translations: Record<string, { title: string; body: string }>;
-    channels: string[];
-    createdAt: Date;
-  },
-  userIds: string[],
-) {
-  const translated = Object.keys(ann.translations).length > 0;
-  const academy = translated ? await academyOf(tenantId) : null;
-  let deliveries = 0;
-  for (const userId of userIds) {
-    // Each recipient gets their language's translation when there is one.
-    const translation = academy
-      ? ann.translations[await recipientLocale(tenantId, userId, academy)]
-      : undefined;
-    const title = translation?.title ?? ann.title;
-    const body = translation?.body ?? ann.body;
-
-    const intent = notificationIntent("announcements", "announcement", {
-      dedupeKey: `announcement:${ann.id}:${userId}`,
-      recipientUserId: userId,
-      title,
-      body,
-      createdAt: ann.createdAt.toISOString(),
-      channels: ann.channels as NotificationChannel[],
-      data: { announcementId: ann.id },
-    });
-    const r = await deliverIntent(tenantId, intent);
-    deliveries += r.decisions.filter((d) => d.action !== "skip").length;
-  }
-  return deliveries;
-}
-
 /** `POST /notifications/admin/announcements` — send now or schedule (announcements.send). */
 export const sendAnnouncement = api(
   { expose: true, auth: true, method: "POST", path: "/notifications/admin/announcements" },
@@ -1097,8 +1065,10 @@ export const sendAnnouncement = api(
     req: AnnouncementInputWire,
   ): Promise<{
     announcementId: string;
+    /** `sending` (the fan-out runs in the background), `scheduled`, or `sent` (nobody to send to). */
     status: string;
     recipients: number;
+    /** Always 0 now: the fan-out runs in the background; progress is on the announcements feed. */
     deliveries: number;
     sendAt: string;
   }> =>
@@ -1138,10 +1108,11 @@ export const sendAnnouncement = api(
           translations[locale] = { title: t.title.trim(), body: t.body.trim() };
         }
       }
-      for (const c of req.channels)
+      const channels = [...new Set(req.channels)];
+      for (const c of channels)
         if (!(NOTIFICATION_CHANNELS as readonly string[]).includes(c))
           throw coded.invalidArgument("notifications_unknown_channel", `unknown channel ${c}`);
-      if (!req.channels.length)
+      if (!channels.length)
         throw coded.invalidArgument(
           "notifications_pick_at_least_one_channel",
           "Pick at least one channel",
@@ -1163,19 +1134,20 @@ export const sendAnnouncement = api(
           const now = new Date();
           const sendAt = req.sendAt ? new Date(parseIsoDateTime(req.sendAt, "sendAt")) : now;
           const scheduled = sendAt.getTime() > now.getTime() + 60_000;
+          // ACA-2120: record it, hand the fan-out to the background and answer at once.
           const ann = await read(a, async (em) => {
             await rememberTenant(em, a.tenantID);
             const row = em.create(AnnouncementRow, {
               id: newPublicId("announcement"),
               tenantId: a.tenantID as never,
               audience: req.audience,
-              channels: req.channels,
+              channels,
               title: req.title.trim(),
               body: req.body.trim(),
               translations,
               pinned: req.pinned ?? false,
               sendAt,
-              status: scheduled ? "scheduled" : "sent",
+              status: scheduled ? "scheduled" : userIds.length ? "sending" : "sent",
               recipients: userIds.length,
               recipientIds: userIds.map((u) => fromPublicId("user", u)),
               audienceLabel,
@@ -1185,16 +1157,33 @@ export const sendAnnouncement = api(
             await em.flush();
             return row;
           });
-          const deliveries = scheduled
-            ? 0
-            : await fanOut(a.tenantID, { ...ann, channels: [...ann.channels] }, userIds);
+          if (ann.status === "sending") {
+            try {
+              await publishAnnouncementFanOut(a.tenantID, ann.id, userIds.length);
+            } catch (e) {
+              // The bus refused: the deliveries cron releases it within a minute instead (a
+              // batch that did get through is not sent twice: per-recipient keys).
+              warn("announcement fan-out not published; the deliveries cron releases it", {
+                announcementId: ann.id,
+                error: e instanceof Error ? e.message.slice(0, 120) : "error",
+              });
+              await read(a, (em) =>
+                em.execute(
+                  `UPDATE announcements SET status = 'scheduled'
+                    WHERE tenant_id = ?::uuid AND id = ?::uuid AND status = 'sending'`,
+                  [fromPublicId("tenant", a.tenantID), fromPublicId("announcement", ann.id)],
+                ),
+              );
+              ann.status = "scheduled";
+            }
+          }
           await recordAudit(a, a.tenantID, {
             action: "announcement.sent",
             scopePath: rootOf(a),
             target: { type: "announcement", id: ann.id, label: ann.title },
             changes: [
               { field: "recipients", after: userIds.length, class: "public" },
-              { field: "channels", after: req.channels, class: "public" },
+              { field: "channels", after: channels, class: "public" },
               { field: "sendAt", after: sendAt.toISOString(), class: "public" },
             ],
             idempotencyKey: req.idempotencyKey,
@@ -1203,7 +1192,7 @@ export const sendAnnouncement = api(
             announcementId: ann.id,
             status: ann.status,
             recipients: userIds.length,
-            deliveries,
+            deliveries: 0,
             sendAt: sendAt.toISOString(),
           };
         },
@@ -1219,12 +1208,16 @@ export interface AnnouncementWire {
   audience: string;
   author: string;
   pinned: boolean;
+  /** `sending` while the background fan-out runs, then `sent`. */
+  status: "sending" | "sent";
+  /** Delivery progress (ACA-2120): staff who may send only; null for everyone else. */
+  progress: AnnouncementProgress | null;
 }
 
 /**
  * `GET /notifications/announcements` — the announcements feed: sent announcements the caller
  * received (staff who may send see every sent one), pinned first, newest first, at most 50.
- * Scheduled ones appear once the deliveries cron releases them.
+ * Scheduled ones appear once the deliveries cron releases them; `sending` ones while they fan out.
  */
 export const announcements = api(
   { expose: true, auth: true, method: "GET", path: "/notifications/announcements" },
@@ -1236,15 +1229,24 @@ export const announcements = api(
         em.find(
           AnnouncementRow,
           all
-            ? { status: "sent", sendAt: { $lte: new Date() } }
+            ? { status: { $in: ["sending", "sent"] }, sendAt: { $lte: new Date() } }
             : {
-                status: "sent",
+                status: { $in: ["sending", "sent"] },
                 sendAt: { $lte: new Date() },
                 recipientIds: { $contains: [fromPublicId("user", a.userID)] } as never,
               },
           { orderBy: { pinned: "desc", sendAt: "desc" }, limit: 50 },
         ),
       );
+      const progress = all
+        ? await read(a, (em) =>
+            announcementProgress(
+              em,
+              a.tenantID,
+              rows.map((r) => ({ id: r.id, recipients: r.recipients, channels: r.channels })),
+            ),
+          )
+        : null;
       const authors = await namesOf(rows.map((r) => r.createdBy as string));
       // The caller reads each announcement in their own language when it was translated.
       const locale = rows.length
@@ -1261,6 +1263,8 @@ export const announcements = api(
             audience: r.audienceLabel ?? describeAudience(r.audience as never),
             author: authors.get(r.createdBy as string) ?? "Academy",
             pinned: r.pinned,
+            status: r.status === "sending" ? "sending" : "sent",
+            progress: progress?.get(r.id) ?? null,
           };
         }),
       };
@@ -1507,30 +1511,7 @@ export const runDeliveries = api(
   async (): Promise<{ attempted: number; announcements: number }> => {
     let announcements = 0;
     const attempted = await forEachTenant("deliveries", async (t) => {
-      const due = await withTenant(await getOrm(), { tenantID: t }, async (em) => {
-        const rows = await em.find(AnnouncementRow, {
-          status: "scheduled",
-          sendAt: { $lte: new Date() },
-        });
-        for (const r of rows) r.status = "sent";
-        await em.flush();
-        return rows;
-      });
-      for (const ann of due) {
-        await fanOut(
-          t,
-          {
-            id: ann.id,
-            title: ann.title,
-            body: ann.body,
-            translations: ann.translations ?? {},
-            channels: [...ann.channels],
-            createdAt: ann.createdAt,
-          },
-          ann.recipientIds.map((u) => toPublicId("user", u)),
-        );
-        announcements++;
-      }
+      announcements += await releaseDueAnnouncements(t);
       return dispatchDue(t);
     });
     // Heartbeat for GET /health/deep: best effort, never fails the run.

@@ -42,6 +42,14 @@
   `match.goalPush` and the member's "Live match alerts"; injury notices `match.live`. Only the
   scorer's own guardians get a child's name.
 
+- Announcements fan out in the background (ACA-2120, `announcement-fanout.ts`): the endpoint and the
+  scheduled-announcement cron record the announcement (`sending` / `scheduled`) and publish
+  `announcement-fanout` batches of 50 (ids and offsets only); the subscription sends each recipient
+  through `deliverIntent`. Never send an announcement inline in a request. Idempotent per recipient ×
+  channel: the inbox row (`announcement:<id>:<user>` dedupe key) is claimed before any channel, and
+  `dispatchDue` claims queued deliveries with FOR UPDATE SKIP LOCKED. Progress (feed, senders only)
+  is read from inbox + delivery rows, never a second counter.
+
 ## PII
 
 | Data                               | Table                          | Class                | Notes                                                                |

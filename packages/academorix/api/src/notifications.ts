@@ -246,9 +246,13 @@ export interface AnnouncementInput {
 
 export interface AnnouncementSendResult {
   announcementId: Id<"announcement">;
-  status: "sent" | "scheduled";
+  /**
+   * `sending`: recorded, fanning out in the background (ACA-2120; progress on `announcements()`);
+   * `scheduled`: released at `sendAt`; `sent`: nobody to send to.
+   */
+  status: "sending" | "sent" | "scheduled";
   recipients: number;
-  /** Deliveries queued (all channels, after each recipient's preferences). */
+  /** Always 0: the fan-out runs in the background (kept for older clients). */
   deliveries: number;
   sendAt: Iso;
 }

@@ -101,9 +101,19 @@ export const useTenantContext = () => {
     staleTime: 10 * 60_000,
   });
 };
+/**
+ * The announcements feed. While one of them is still `sending` (the background fan-out,
+ * ACA-2120) and carries progress (staff who may send), it refetches every 3 s so the progress
+ * line moves; then it stops. Families never poll.
+ */
 export const useAnnouncements = () => {
   const api = useApi();
-  return useQuery({ queryKey: queryKeys.announcements, queryFn: () => api.announcements() });
+  return useQuery({
+    queryKey: queryKeys.announcements,
+    queryFn: () => api.announcements(),
+    refetchInterval: (q) =>
+      q.state.data?.some((a) => a.status === "sending" && a.progress) ? 3_000 : false,
+  });
 };
 /**
  * Leaves a read receipt for an announcement the caller opened (best effort: the read rate in

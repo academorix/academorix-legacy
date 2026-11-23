@@ -1,10 +1,11 @@
 import { EmptyState } from "@/components/platform/empty-state";
 import { useT } from "@/lib/i18n";
 import { useAnnouncements, useReportAnnouncementsSeen } from "@academorix/api/react";
+import type { Announcement } from "@academorix/domain";
 import { Pin } from "@gravity-ui/icons";
 import { Button, Card } from "@heroui/react";
 import { useCan } from "@refinedev/core";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 
 import { formatDate } from "./format";
 import { ErrorNote, PageHeader, Panel, RowsSkeleton } from "./ui";
@@ -62,6 +63,7 @@ export function AnnouncementsView() {
                     <time dateTime={a.publishedAt}>{formatDate(a.publishedAt)}</time>
                   </p>
                   <p className="mt-2 max-w-prose type-small whitespace-pre-line">{a.body}</p>
+                  <DeliveryProgress announcement={a} />
                 </article>
               </Card>
             </li>
@@ -69,5 +71,34 @@ export function AnnouncementsView() {
         </ul>
       )}
     </div>
+  );
+}
+
+/**
+ * Delivery progress for staff who may send (ACA-2120): "Sending to N people · X of N done"
+ * while the background fan-out runs (the feed refetches meanwhile), and failed sends with a link
+ * to the delivery log. Words and numbers, never colour alone.
+ */
+function DeliveryProgress({ announcement: a }: { announcement: Announcement }) {
+  const t = useT();
+  const p = a.progress;
+  if (!p) return null;
+  const sending = a.status === "sending";
+  if (!sending && p.failed === 0) return null;
+  return (
+    <p aria-live="polite" className="type-small mt-2 text-muted">
+      {sending
+        ? t("console.announcements.sendingProgress", {
+            total: p.recipients,
+            done: Math.min(p.handled, p.recipients),
+          })
+        : null}
+      {sending && p.failed > 0 ? " · " : null}
+      {p.failed > 0 ? (
+        <Link className="text-link underline" to="/communication/notifications/log">
+          {t("console.announcements.failedSends", { count: p.failed })}
+        </Link>
+      ) : null}
+    </p>
   );
 }

@@ -36,6 +36,7 @@ import {
   type StaffTaskKind,
 } from "@academorix/emails";
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
+import { LockMode } from "@mikro-orm/core";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { appMeta } from "encore.dev";
 import { error, warn } from "encore.dev/log";
@@ -1821,7 +1822,14 @@ export async function dispatchDue(
           ],
         };
     if (opts.notificationId) where.notificationId = opts.notificationId;
-    const due = await em.find(DeliveryRow, where, { limit: 100, orderBy: { sendAt: "asc" } });
+    // FOR UPDATE SKIP LOCKED (ACA-2120): a row another dispatcher holds (the deliveries cron, an
+    // announcement fan-out batch, a retry) is left to it; once it commits the row is no longer
+    // queued, so the same delivery is never sent twice.
+    const due = await em.find(DeliveryRow, where, {
+      limit: 100,
+      orderBy: { sendAt: "asc" },
+      lockMode: LockMode.PESSIMISTIC_PARTIAL_WRITE,
+    });
     let n = 0;
     for (const dl of due) {
       if (dl.status === "failed") {

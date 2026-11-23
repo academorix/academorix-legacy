@@ -29,7 +29,7 @@
 #   6. deploys AcademorixInfraCi (the plan role and the deploy roles).
 # Safe to run again. Prints no secret.
 set -euo pipefail
-ACCOUNT="${ACCOUNT:-393764321955}"
+ACCOUNT="${ACCOUNT:-591473336656}"
 : "${ALERT_EMAIL:?set ALERT_EMAIL to the address that should receive infra alerts}"
 UAE=me-central-1
 REPO="${REPO:-academorix/academorix-legacy}"

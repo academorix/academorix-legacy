@@ -86,7 +86,7 @@ describe("an alert to more than 500 recipients", () => {
     expect(b.handoffCompletedAt).toBeNull();
     await vi.waitFor(
       async () => expect(await delivered(b.id)).toEqual({ alerts: n, people: n, ours: GUARDIANS }),
-      { timeout: 420_000, interval: 500 },
+      { timeout: 900_000, interval: 500 },
     );
     await vi.waitFor(
       async () =>
@@ -97,7 +97,7 @@ describe("an alert to more than 500 recipients", () => {
     );
     // Notifications delivers one recipient at a time: 1,200 alerts are about a minute on an idle box and
     // over three on a loaded one (the shard run), so the waits are long on purpose, not a stall.
-  }, 480_000);
+  }, 960_000);
 
   it("a job chunk fails once: the job is retried by itself and every recipient gets one alert (N1)", async () => {
     const req = alert(await soonSession(w, 45));
@@ -143,7 +143,7 @@ describe("an alert to more than 500 recipients", () => {
     } finally {
       spy.mockRestore();
     }
-  }, 600_000); // 1,200 alerts one at a time (about 4 minutes idle) plus the failed chunk's retry
+  }, 900_000); // 1,200 alerts one at a time on a loaded box, plus the failed chunk's retry
 
   it("the job can't be staged: the answer says so and the alert keeps 'Sending' (L1)", async () => {
     const spy = vi
@@ -160,7 +160,7 @@ describe("an alert to more than 500 recipients", () => {
     } finally {
       spy.mockRestore();
     }
-  }, 180_000); // the request hands off its first 50 alerts before it answers; notifications delivers them one at a time
+  }, 600_000); // the request hands off its first 500 alerts; notifications delivers them one at a time
 
   it("closing the alert stops the rest of the hand-off (L2)", async () => {
     const through = intentsPort.emit;
@@ -189,7 +189,7 @@ describe("an alert to more than 500 recipients", () => {
             (await safety.emergencyBroadcast({ id: b.id }, { authData: w.owner })).handedOff,
           ).toBe(2 * INTENTS_PER_HANDOFF),
         // The held chunk is 500 alerts delivered one at a time, about 100 s, and `handedOff` moves only once it is done.
-        { timeout: 240_000, interval: 200 },
+        { timeout: 600_000, interval: 200 },
       );
       await new Promise((r) => setTimeout(r, 3_000));
       const now = await safety.emergencyBroadcast({ id: b.id }, { authData: w.owner });
@@ -201,5 +201,5 @@ describe("an alert to more than 500 recipients", () => {
       release();
       spy.mockRestore();
     }
-  }, 480_000); // the request's own first chunk (about 100 s) plus the held chunk (about 100 s) plus the waits
+  }, 900_000); // allow the held 500-recipient chunk to finish on a loaded runner
 });

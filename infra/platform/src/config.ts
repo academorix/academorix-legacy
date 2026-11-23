@@ -11,8 +11,8 @@
 export type StageName = "staging" | "production";
 export const STAGES: readonly StageName[] = ["staging", "production"];
 
-/** The KS AWS account (owner decision); stacks are pinned to it so a wrong profile can't deploy. */
-export const DEFAULT_ACCOUNT = "393764321955";
+/** The Figentra AWS account (owner decision); stacks are pinned to it so a wrong profile can't deploy. */
+export const DEFAULT_ACCOUNT = "591473336656";
 
 /** Regions (ADR 0044 §1). Personal data only ever in UAE_REGION. */
 export const UAE_REGION = "me-central-1";

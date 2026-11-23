@@ -26,7 +26,7 @@ const STATUS: Record<
   }
 > = {
   queued: { tone: "default", icon: Clock, label: "Queued" }, // i18n-ignore: fallback for t.dynamic
-  sending: { tone: "accent", icon: ArrowRotateRight, label: "Sending" }, // i18n-ignore: fallback for t.dynamic
+  sending: { tone: "accent", icon: ArrowRotateRight, label: "Sending" }, // i18n-ignore: fallback for t.dynamic; rtl-mirrored: DeliveryStatusChip
   sent: { tone: "accent", icon: PaperPlane, label: "Sent" }, // i18n-ignore: fallback for t.dynamic
   delivered: { tone: "success", icon: CircleCheck, label: "Delivered" }, // i18n-ignore: fallback for t.dynamic
   skipped: { tone: "default", icon: CircleMinus, label: "Skipped" }, // i18n-ignore: fallback for t.dynamic
@@ -89,7 +89,7 @@ export function DeliveryStatusChip({ status }: { status: DeliveryStatus }) {
   const labels = useNotificationLabels();
   return (
     <Chip color={s.tone} size="sm" variant="soft">
-      <s.icon aria-hidden className="size-3" />
+      <s.icon aria-hidden className={status === "sending" ? "size-3 rtl:-scale-x-100" : "size-3"} />
       <Chip.Label>{labels.status(status)}</Chip.Label>
     </Chip>
   );

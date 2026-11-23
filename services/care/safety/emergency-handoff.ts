@@ -130,7 +130,7 @@ export async function runHandOff(
     });
     for (let n = 0; n < maxChunks && from < intents.length; n++) {
       // Closing the alert stops the rest of the hand-off.
-      if (n > 0 && (await isClosed(a, uuid))) return { first, complete: true };
+      if (await isClosed(a, uuid)) return { first, complete: true };
       const start = from;
       const chunk = intents.slice(start, start + INTENTS_PER_HANDOFF);
       attempted = chunk;

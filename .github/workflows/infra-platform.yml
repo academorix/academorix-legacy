@@ -85,7 +85,7 @@ permissions:
   contents: read
 
 env:
-  AWS_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID || '393764321955' }}
+  AWS_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID || '591473336656' }}
   AWS_REGION: me-central-1
   PKG: "@academorix/infra-platform"
   OPS_APPS_STAGING: ${{ vars.OPS_APPS_STAGING || 'false' }}

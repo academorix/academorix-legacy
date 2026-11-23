@@ -1309,7 +1309,7 @@ describe("permissions boundary and the CloudFormation execution policy (#887 re-
       expect(g.resources.length).toBe(6); // 3 regions × (deploy, file-publishing)
       for (const r of g.resources)
         expect(JSON.stringify(r)).toMatch(
-          /role\/cdk-hnb659fds-(deploy-role|file-publishing-role)-393764321955-(me-central-1|eu-west-1|us-east-1)/,
+          /role\/cdk-hnb659fds-(deploy-role|file-publishing-role)-591473336656-(me-central-1|eu-west-1|us-east-1)/,
         );
     }
     // Inline role policies (Policies on the role itself) hold none either.

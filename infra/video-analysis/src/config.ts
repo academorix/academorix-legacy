@@ -8,8 +8,8 @@
 
 export type StageName = "staging" | "production";
 
-/** The KS AWS account (as infra/platform); stacks are pinned to it so a wrong profile can't deploy. */
-export const DEFAULT_ACCOUNT = "393764321955";
+/** The Figentra AWS account (as infra/platform); stacks are pinned to it so a wrong profile can't deploy. */
+export const DEFAULT_ACCOUNT = "591473336656";
 
 /** Resource tags (as infra/platform `TAGS`); `component` is the cost-allocation key. */
 export const TAGS = {

@@ -96,7 +96,7 @@ export interface PastMatchesResultWire {
 
 /** The identity of a loaded match for a re-run: our team, the opponent's name and the kick-off. */
 const keyOf = (teamId: string, opponent: string, startsAt: string) =>
-  `${teamId}|${opponent.trim().toLowerCase()}|${new Date(startsAt).toISOString()}`;
+  `${teamId}|${opponent.trim().replace(/\s+/g, " ").toLowerCase()}|${new Date(startsAt).toISOString()}`;
 
 function wireOf(report: PastMatchReport, existingKeys: ReadonlySet<string>) {
   const rows = report.rows.map((r) => {
@@ -226,10 +226,13 @@ export const importPastMatches = api(
           // One import competition per (team, season, competition name).
           const groups = new Map<string, PastMatchRow[]>();
           for (const r of todo) {
-            if (loadedNow.has(keyOf(r.teamId, r.opponent, r.startsAt))) {
+            // Loaded since the first read, or the same match twice in this file (another row id).
+            const k = keyOf(r.teamId, r.opponent, r.startsAt);
+            if (loadedNow.has(k)) {
               skipped += 1;
               continue;
             }
+            loadedNow.add(k);
             const t = teamById.get(r.teamId)!;
             const key = `${r.teamId}|${t.seasonId ?? "current"}|${r.competition}`;
             groups.set(key, [...(groups.get(key) ?? []), r]);
@@ -247,6 +250,8 @@ export const importPastMatches = api(
                 name: first.competition,
                 sportKey: team.sportKey,
                 seasonId,
+                // Never a live competition someone created with the same organiser text.
+                status: "completed",
               },
               { filters: { scope: false } },
             );

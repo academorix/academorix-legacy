@@ -67,6 +67,15 @@ describe("importPastMatches", () => {
     expect(away?.result).toMatchObject({ kind: "score", home: 2, away: 0 });
   });
 
+  it("writes one fixture for the same match twice in a file, spacing and case aside", async () => {
+    const r = await run(
+      csv(row("dup-1", 45, "Harbour  Juniors"), row("dup-2", 45, "harbour juniors")),
+      false,
+    );
+    expect(r.created).toHaveLength(1);
+    expect(r.existing).toBe(1);
+  });
+
   it("files the matches in an Imported matches competition, not a live table", async () => {
     await run(csv(row("k-1", 25)), false);
     const { competitions } = await competition.competitions({}, { authData: w.owner });

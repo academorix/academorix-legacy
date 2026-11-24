@@ -2445,7 +2445,6 @@
   "console.policies.value.online": "онлайн при бронировании",
   "console.policies.value.permit": "можно бронировать до оплаты",
   "console.policies.value.preauthorized": "списывать с согласия родителя",
-  "console.policies.value.refund": "возврат и возмещение оплаты",
   "console.policies.value.release": "занятия возвращаются",
   "console.policies.value.review": "проверяет персонал",
   "console.policies.value.strict": "запрещены при бронировании",

@@ -2445,7 +2445,6 @@
   "console.policies.value.online": "online at booking",
   "console.policies.value.permit": "may book before paying",
   "console.policies.value.preauthorized": "charge with the parent's agreement",
-  "console.policies.value.refund": "units back, PAYG refunded",
   "console.policies.value.release": "units come back",
   "console.policies.value.review": "staff review each one",
   "console.policies.value.strict": "refuse at booking",

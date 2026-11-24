@@ -9561,7 +9561,6 @@
   "console.policies.value.online": "बुकिंग के समय ऑनलाइन",
   "console.policies.value.permit": "भुगतान से पहले बुक कर सकते हैं",
   "console.policies.value.preauthorized": "अभिभावक की सहमति से चार्ज",
-  "console.policies.value.refund": "यूनिट वापस, पे-एज़-यू-गो रिफ़ंड",
   "console.policies.value.release": "यूनिट वापस आ जाते हैं",
   "console.policies.value.review": "स्टाफ़ हर एक की समीक्षा करता है",
   "console.policies.value.strict": "बुकिंग पर मना",

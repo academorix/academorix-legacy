@@ -32655,7 +32655,6 @@
         "type": "string",
         "enum": [
          "make_up",
-         "refund",
          "release"
         ]
        },
@@ -32799,7 +32798,6 @@
            "type": "string",
            "enum": [
             "make_up",
-            "refund",
             "release"
            ]
           },
@@ -32906,7 +32904,6 @@
         "type": "string",
         "enum": [
          "make_up",
-         "refund",
          "release"
         ]
        },
@@ -33041,7 +33038,6 @@
         "type": "string",
         "enum": [
          "make_up",
-         "refund",
          "release"
         ]
        },
@@ -33132,7 +33128,6 @@
         "type": "string",
         "enum": [
          "make_up",
-         "refund",
          "release"
         ]
        },

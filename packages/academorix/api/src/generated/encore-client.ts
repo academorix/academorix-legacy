@@ -26298,9 +26298,11 @@ export namespace commerce {
         excusedMakeUp: boolean
 
         /**
-         * On an academy cancellation units always come back; `make_up` also grants a make-up lot.
+         * On an academy cancellation units always come back and PAYG money is always given back
+         * (`paygMoneyOnCancel`); `make_up` also grants a make-up lot. There is no refund option: money
+         * is not a policy choice here.
          */
-        academyCancel: "release" | "make_up" | "refund"
+        academyCancel: "release" | "make_up"
 
         /**
          * `booking.holdMinutes`: a reserve not confirmed by then is released by the sweeper.
@@ -52757,7 +52759,7 @@ export namespace pricing {
         noShow?: commerce.UnitOutcome
         excused?: commerce.UnitOutcome
         excusedMakeUp?: boolean
-        academyCancel?: "release" | "make_up" | "refund"
+        academyCancel?: "release" | "make_up"
         holdMinutes?: number
         creditExpiryDays?: number
         parentOverride?: boolean

@@ -2445,7 +2445,6 @@
   "console.policies.value.online": "عبر الإنترنت عند الحجز",
   "console.policies.value.permit": "يمكن الحجز قبل الدفع",
   "console.policies.value.preauthorized": "الخصم بموافقة وليّ الأمر",
-  "console.policies.value.refund": "تعود الحصص ويُسترد الدفع",
   "console.policies.value.release": "تعود الحصص",
   "console.policies.value.review": "يراجع الموظفون كل حالة",
   "console.policies.value.strict": "الرفض عند الحجز",

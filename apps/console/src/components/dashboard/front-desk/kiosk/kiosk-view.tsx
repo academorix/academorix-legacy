@@ -8,18 +8,21 @@ import { useQueryClient } from "@tanstack/react-query";
 import { EmptyState, notify } from "@/components/platform";
 import { useConsoleSession } from "@/lib/console-session";
 import { identity } from "@/lib/identity";
+import { emptyStationCache } from "@/lib/kiosk-cache";
 import { endStationSession } from "@/lib/kiosk-signout";
 import { exitKiosk, setKioskLocked, type NavigateTo } from "@/lib/desktop";
 import { useT } from "@/lib/i18n";
 import { kioskNavigationAllowed } from "@/lib/kiosk-guard";
 import {
-  clearStationEntry,
   clearStationOpen,
-  lockRecordMissing,
+  clearStationOpening,
+  judgeOpening,
   markStationOpen,
   pinStorageKey,
   readPin,
+  settleOpening,
   type LockStorage,
+  type OpeningVerdict,
   type PinRecord,
 } from "@/lib/kiosk-lock";
 import { useIdleLock } from "@/lib/use-idle-lock";
@@ -52,6 +55,15 @@ function deviceStorage(): LockStorage | null {
   }
 }
 
+/** This tab's storage, or null when the browser refuses it. Not shared with another tab or window. */
+function tabStorageOrNull(): LockStorage | null {
+  try {
+    return window.sessionStorage;
+  } catch {
+    return null;
+  }
+}
+
 export function KioskView() {
   const t = useT();
   const navigate = useNavigate();
@@ -59,6 +71,7 @@ export function KioskView() {
   const { me, signOut } = useConsoleSession();
   const { tenant } = useTenant();
   const storage = useMemo(() => deviceStorage(), []);
+  const tabStorage = useMemo(() => tabStorageOrNull(), []);
   const tenantId = me?.activeTenantId ?? null;
   const userId = me?.user.id ?? null;
   const key = userId && tenantId ? pinStorageKey(userId, tenantId) : null;
@@ -70,22 +83,30 @@ export function KioskView() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [exitAsked, setExitAsked] = useState(false);
   // Review N9: the station opens by in-app navigation, so the console's React Query cache (the
-  // reception board's names, walk-in results) came with it. Empty it before anything is shown.
+  // reception board's names, walk-in results) came with it. Empty it before anything is shown, but
+  // keep the session's own reads (`me`, tenancy, config): without them the console's gate unmounts
+  // the station for a spinner and the remount signs the member out (ACA-2239; lib/kiosk-cache.ts).
   const queryClient = useQueryClient();
   useEffect(() => {
-    queryClient.clear();
+    emptyStationCache(queryClient);
   }, [queryClient]);
-  // Review L2: no lock record, and nobody opened the station on purpose just now, means the record
-  // was cleared (site data, a sign-out that didn't finish). A PIN set here would let anyone in.
-  // Review S2: a record that already made ten misses is the same: sign out, never the PIN pad.
-  const [orphaned] = useState(
-    () => storage !== null && key !== null && lockRecordMissing(storage, key, Date.now()),
+  // Review L2: no lock record, and nobody opened the station on purpose, means the record was
+  // cleared (site data, a typed address, a sign-out that didn't finish). A PIN set here would let
+  // anyone in. Review S2: a record that already made ten misses is the same: sign out, never the
+  // PIN pad. "Opened on purpose" is the member's own fresh note (first mount) or this tab's marker
+  // (a remount of the same opening, ACA-2239): lib/kiosk-lock.ts `judgeOpening`.
+  const [verdict] = useState<OpeningVerdict>(() =>
+    storage !== null && key !== null
+      ? judgeOpening(storage, tabStorage, key, Date.now())
+      : { orphaned: false, pressedAt: null },
   );
+  const orphaned = verdict.orphaned;
 
-  // Review N6: the note is read once (above), then spent: it must not outlive this mount.
+  // Review N6: the note is read once (above), then spent: it must not outlive this mount. Its
+  // verdict is kept for this tab until a PIN is saved, the station is left, or it expires.
   useEffect(() => {
-    if (storage) clearStationEntry(storage);
-  }, [storage]);
+    if (storage && key) settleOpening(storage, tabStorage, key, verdict);
+  }, [storage, tabStorage, key, verdict]);
 
   // Review H2: the page leaves only through the station's own exits (`goTo`), or to sign in.
   const leaving = useRef(false);
@@ -137,17 +158,19 @@ export function KioskView() {
       localSignOut: signOut,
       releaseWindow: () => setKioskLocked(false),
       storage,
+      tabStorage,
       pinKey: key,
     });
     if (ended === "failed") return setSignOutFailed(true);
     await exitKiosk(goTo, "/signed-out").catch(() => goTo("/signed-out"));
-  }, [storage, key, signOut, goTo]);
+  }, [storage, tabStorage, key, signOut, goTo]);
 
   // Runs only after the PIN was accepted (or on the first-run screen, where no PIN exists yet).
   const leave = useCallback(() => {
     if (storage) clearStationOpen(storage);
+    if (tabStorage) clearStationOpening(tabStorage);
     void exitKiosk(goTo, "/front-desk").catch(() => goTo("/front-desk"));
-  }, [goTo, storage]);
+  }, [goTo, storage, tabStorage]);
 
   useEffect(() => {
     if (orphaned) void endSession();
@@ -203,7 +226,8 @@ export function KioskView() {
         storageKey={key}
         onCancel={leave}
         onPinSaved={(saved) => {
-          clearStationEntry(storage);
+          // A PIN exists now: the opening's verdict has done its work.
+          if (tabStorage) clearStationOpening(tabStorage);
           setRecord(saved);
           setLocked(false);
         }}

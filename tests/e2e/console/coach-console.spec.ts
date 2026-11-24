@@ -70,6 +70,34 @@ test.describe("coach console (Daniel)", () => {
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     });
 
+  test("a register opens a child's medical card, which the server opens or keeps locked", async ({
+    page,
+  }) => {
+    await openConsole(page, "/attendance/registers?range=month");
+    const grid = page.getByRole("grid", { name: "Registers" });
+    await expect(grid.getByRole("row").nth(1)).toBeVisible();
+    await grid.getByRole("row").nth(1).getByRole("rowheader").click();
+    const register = page.getByRole("dialog", { name: "Attendance register" });
+    await expect(register).toBeVisible();
+    await register
+      .getByRole("button", { name: /^Open .*'s medical card$/ })
+      .first()
+      .click();
+    const card = page.getByRole("dialog", { name: "Medical card" });
+    await expect(card).toBeVisible();
+    // Never a blank sheet or an error: the card (allergies first, and the notice that the view is
+    // logged), or the locked answer with the next window. The server decides which.
+    await expect(
+      card
+        .getByRole("heading", { name: "Allergies" })
+        .or(card.getByText("Locked", { exact: true })),
+    ).toBeVisible({ timeout: 15_000 });
+    if (await card.getByRole("heading", { name: "Allergies" }).isVisible())
+      await expect(card.getByText("This view is logged")).toBeVisible();
+    await card.getByRole("button", { name: "Close" }).click();
+    await expect(card).toBeHidden();
+  });
+
   test("safeguarding: no cases, but a concern can be raised", async ({ page }) => {
     await openConsole(page, "/health/safeguarding");
     await expect(page.getByTestId("no-access")).toContainText("safeguarding lead");

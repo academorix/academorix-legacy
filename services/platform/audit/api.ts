@@ -28,10 +28,11 @@ import { auditRecorded } from "./events";
 import { getOrm } from "./orm";
 import {
   isSafeguardingEvent,
+  caseEventShown,
   caseTarget,
+  caseVisibleSql,
   notCaseKey,
   notReporterSql,
-  notSafeguardingSql,
   redactSafeguardingView,
   withholdReporter,
 } from "./safeguarding";
@@ -124,8 +125,9 @@ export const auditLog = api(
         if (scopePath) and.push({ [raw((al) => `${al}.scope_path <@ ?::ltree`, [scopePath])]: [] });
         // No safeguarding case event for a caller who may not read cases (ACA-2200), and none for
         // anyone through a child (athleteId) or a non-case id: no query ties a child to a case.
-        if (!cases || req.athleteId || (req.targetId && notCaseKey(req.targetId)))
-          and.push({ [raw((al) => notSafeguardingSql(al), [])]: [] });
+        // A reader of cases sees only the allow-listed case events.
+        const tiesChild = !!req.athleteId || (!!req.targetId && notCaseKey(req.targetId));
+        and.push({ [raw((al) => caseVisibleSql(al, cases && !tiesChild), [])]: [] });
         // A filter by actor or by name never matches a reporter's event (it would name them).
         if (req.actorUserId || req.q?.trim())
           and.push({ [raw((al) => notReporterSql(al), [])]: [] });
@@ -148,7 +150,7 @@ export const auditLog = api(
         const pred = scope.sql("scope_path", 1);
         const tenantUuid = fromPublicId("tenant", a.tenantID);
         // The filter lists never name the reporter or the scope of a hidden case event.
-        const visible = cases ? "TRUE" : notSafeguardingSql("audit_events");
+        const visible = caseVisibleSql("audit_events", cases);
         const actors = await em.execute<{ userId: string; name: string }[]>(
           `SELECT DISTINCT actor_user_id AS "userId", event->'actor'->>'name' AS name
              FROM audit_events WHERE tenant_id = ?::uuid AND actor_user_id IS NOT NULL AND ${visible}
@@ -217,7 +219,7 @@ export const recordHistory = api(
         const where: Record<string, unknown> = { $or: or };
         // ... and never through a child or a non-case id, even for a holder (ACA-2200).
         const hideCases = !cases || req.targetType === "athlete" || notCaseKey(req.targetId);
-        if (hideCases) where.$and = [{ [raw((al) => notSafeguardingSql(al), [])]: [] }];
+        where.$and = [{ [raw((al) => caseVisibleSql(al, !hideCases), [])]: [] }];
         const rows = await em.find(AuditEventRow, where, {
           orderBy: { seq: "desc" },
           limit: 500,
@@ -228,7 +230,7 @@ export const recordHistory = api(
           // A safeguarding case event is part of the history only for a caller who may read cases
           // (an athlete's history reaches the case through `athleteId`, a case's through its id).
           items: rows
-            .filter((r) => !hideCases || !isSafeguardingEvent(r.event as AuditEvent))
+            .filter((r) => caseEventShown(r.event as AuditEvent, !hideCases))
             .map((r) => view(r.event as AuditEvent, grant)),
           canReveal: grant,
           chain: await chainStatus(em),
@@ -265,7 +267,7 @@ export const revealAuditEvent = api(
             const row = await em.findOne(AuditEventRow, { id: req.eventId as never });
             if (!row) throw coded.notFound("audit_event_not_found", "audit event not found");
             // Not even its existence is told to a caller who may not read cases (ACA-2200).
-            if (!canReadCases(a) && isSafeguardingEvent(row.event as AuditEvent))
+            if (!caseEventShown(row.event as AuditEvent, canReadCases(a)))
               throw coded.notFound("audit_event_not_found", "audit event not found");
             return row.event as AuditEvent;
           });
@@ -321,9 +323,9 @@ export const auditSummary = api(
         const cases = canReadCases(a);
         const since = (d: Date) => ({
           occurredAt: { $gte: d },
-          ...(cases ? {} : { $and: [{ [raw((al) => notSafeguardingSql(al), [])]: [] }] }),
+          $and: [{ [raw((al) => caseVisibleSql(al, cases), [])]: [] }],
         });
-        const visible = cases ? "TRUE" : notSafeguardingSql("audit_events");
+        const visible = caseVisibleSql("audit_events", cases);
         const pred = scope.sql("scope_path", 1);
         const [actors] = await em.execute<{ n: string | number }[]>(
           `SELECT COUNT(DISTINCT actor_user_id) AS n FROM audit_events

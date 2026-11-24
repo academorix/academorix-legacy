@@ -22,6 +22,7 @@ let owner: AuthData;
 let lead: AuthData; // an owner who is also on the safeguarding rota
 let raised: AuditRecordedV1;
 let ordinary: AuditRecordedV1;
+let unlistedCaseEventId = "";
 
 const code = async (p: Promise<unknown>) => {
   try {
@@ -206,6 +207,44 @@ beforeAll(async () => {
       parent: null,
     }),
   );
+  // Written before the fix: a photo the reporter uploaded earlier (say as their avatar) reused as
+  // evidence, with the salted IP / UA hashes their other events carry and `reusedFrom` pointing at
+  // the earlier upload, whose event names them.
+  const linked = { ipHash: "iph_sam_reporter", uaHash: "uah_sam_reporter" };
+  await appendAuditEvent({
+    ...reported("file.uploaded", {
+      type: "file",
+      id: "file_evidence_reused",
+      label: "safeguarding_evidence",
+      athleteId: null,
+      eventId: null,
+      parent: null,
+    }),
+    ...linked,
+    idempotencyKey: "idem_sam_evidence",
+    changes: [
+      { field: "mime", after: "image/jpeg", class: "internal" },
+      { field: "reusedFrom", after: "file_sam_avatar", class: "internal" },
+    ],
+  });
+  // A case event of an action that is not on the allow-list (written before the fix).
+  unlistedCaseEventId = (
+    await appendAuditEvent({
+      ...base,
+      dedupeKey: newPublicId("event"),
+      requestId: newPublicId("event"),
+      actor: dslActor,
+      action: "record.exported",
+      target: {
+        type: "safeguarding_case",
+        id: "sgc_case1",
+        label: "SG-2026-001",
+        athleteId: "ath_adam",
+        eventId: null,
+        parent: null,
+      },
+    })
+  ).id;
 });
 
 describe("safeguarding case events in the audit log", () => {
@@ -469,5 +508,55 @@ describe("every real role: no case event, no reporter, whatever the route", () =
         ),
       ),
     ).toBe("ok");
+  });
+});
+
+describe("pre-existing events: links back to the reporter, and case events off the allow-list", () => {
+  it("an owner and a lead see an old reused evidence upload with no hash, key or source file of the reporter", async () => {
+    for (const who of [owner, lead]) {
+      const log = await audit.auditLog({ action: "file.uploaded", limit: 100 }, { authData: who });
+      const e = log.items.find((x) => x.target.id === "file_evidence_reused");
+      expect(e).toBeDefined();
+      expect(e!.actor.userId).toBeNull();
+      expect(e!.changes.map((c) => c.field)).toEqual(["mime"]);
+      expect(JSON.stringify(e)).not.toMatch(
+        /iph_sam_reporter|uah_sam_reporter|idem_sam_evidence|file_sam_avatar|Sam Reporter/,
+      );
+      expect(JSON.stringify(e)).not.toContain(reporter.userId);
+    }
+  });
+
+  it("a case event whose action is not allow-listed is hidden from the lead too: log, history and reveal", async () => {
+    const log = await audit.auditLog({ action: "record.exported" }, { authData: lead });
+    expect(log.items.map((x) => x.id)).not.toContain(unlistedCaseEventId);
+    const all = await audit.auditLog({ limit: 100 }, { authData: lead });
+    expect(all.items.map((x) => x.id)).not.toContain(unlistedCaseEventId);
+    // The allow-listed case events still reach the lead.
+    expect(all.items.some((x) => x.action === "safeguarding_case.raised")).toBe(true);
+    const history = await audit.recordHistory(
+      { targetType: "safeguarding_case", targetId: "sgc_case1" },
+      { authData: lead },
+    );
+    expect(history.items.map((x) => x.id)).not.toContain(unlistedCaseEventId);
+    expect(history.items.some((x) => x.action === "safeguarding_case.updated")).toBe(true);
+    // A real reveal holder without safeguarding.cases.read is told the same.
+    const revealer = authAs({
+      tenantID: tenantId,
+      grants: [
+        grant("owner", rootPath),
+        { ...grant("owner", rootPath), role: null, permission: "audit.reveal_pii" },
+        { ...grant("owner", rootPath), role: null, permission: "audit.reveal_special" },
+      ],
+      name: "Rita Revealer",
+    });
+    for (const who of [lead, revealer])
+      expect(
+        await code(
+          audit.revealAuditEvent(
+            { idempotencyKey: idem(), eventId: unlistedCaseEventId, reason: "check" },
+            { authData: who },
+          ),
+        ),
+      ).toBe("not_found");
   });
 });

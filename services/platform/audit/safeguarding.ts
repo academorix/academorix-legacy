@@ -33,6 +33,31 @@ export function isSafeguardingEvent(e: { action: string; target: { type: string 
 export const notSafeguardingSql = (alias: string): string =>
   `NOT (${alias}.target_type = '${TARGET}' OR ${alias}.action LIKE '${TARGET}.%')`;
 
+/**
+ * The case events a reader who holds `safeguarding.cases.read` may see: an ALLOW-LIST of actions.
+ * Any other event about a case (an action added later, or a case target on an unexpected action)
+ * stays hidden from everyone until it is named here.
+ */
+const SHOWN_CASE_ACTIONS: readonly string[] = [
+  `${TARGET}.raised`,
+  `${TARGET}.updated`,
+  "record.viewed",
+];
+
+/** True when the caller may see this event: not about a case, or a listed case event for a reader. */
+export function caseEventShown(
+  e: { action: string; target: { type: string } },
+  mayReadCases: boolean,
+): boolean {
+  return !isSafeguardingEvent(e) || (mayReadCases && SHOWN_CASE_ACTIONS.includes(e.action));
+}
+
+/** SQL twin of `caseEventShown`, applied in the query (before any limit). */
+export const caseVisibleSql = (alias: string, mayReadCases: boolean): string =>
+  mayReadCases
+    ? `(${notSafeguardingSql(alias)} OR ${alias}.action IN (${SHOWN_CASE_ACTIONS.map((x) => `'${x}'`).join(", ")}))`
+    : notSafeguardingSql(alias);
+
 /** The only fields of a case event a reader still sees: words, never a person or a text. */
 const KEPT_FIELDS: ReadonlySet<string> = new Set(["category", "severity", "status"]);
 
@@ -135,7 +160,24 @@ export function isReporterEvent(e: {
 export const notReporterSql = (alias: string): string =>
   `NOT (${alias}.action IN ('${REPORTER_ACTION}', 'message.reported', 'community_content.reported') OR (${alias}.action = 'file.uploaded' AND ${alias}.event->'target'->>'label' = 'safeguarding_evidence'))`;
 
-/** The view with a reporter's identity withheld (every other event passes through). */
+/** Fields of a reporter event that point back at the reporter through another event. */
+const REPORTER_LINKS: ReadonlySet<string> = new Set(["reusedFrom"]);
+
+/**
+ * The view with a reporter's identity withheld (every other event passes through). Not only the
+ * actor: the request id, idempotency key and the salted IP / UA hashes are the same on the
+ * reporter's other events, and `reusedFrom` names their own earlier upload, so each would find
+ * them again.
+ */
 export function withholdReporter(v: AuditEventViewWire): AuditEventViewWire {
-  return isReporterEvent(v) ? { ...v, actor: WITHHELD_ACTOR } : v;
+  if (!isReporterEvent(v)) return v;
+  return {
+    ...v,
+    actor: WITHHELD_ACTOR,
+    requestId: "",
+    idempotencyKey: null,
+    ipHash: null,
+    uaHash: null,
+    changes: v.changes.filter((c) => !REPORTER_LINKS.has(c.field)),
+  };
 }

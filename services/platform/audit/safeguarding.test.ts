@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  caseEventShown,
+  caseVisibleSql,
   isReporterEvent,
   isSafeguardingEvent,
   notReporterSql,
@@ -170,5 +172,55 @@ describe("reporter events (message, community and evidence uploads)", () => {
     expect(sql).toContain("message.reported");
     expect(sql).toContain("community_content.reported");
     expect(sql).toContain("safeguarding_evidence");
+  });
+});
+
+describe("case events are shown from an allow-list of actions", () => {
+  const caseEvent = (action: string) => ({ action, target: { type: "safeguarding_case" } });
+
+  it("a reader of cases sees raised, updated and record.viewed; nothing else about a case", () => {
+    for (const action of ["safeguarding_case.raised", "safeguarding_case.updated", "record.viewed"])
+      expect(caseEventShown(caseEvent(action), true), action).toBe(true);
+    expect(caseEventShown(caseEvent("record.exported"), true)).toBe(false);
+    expect(
+      caseEventShown({ action: "safeguarding_case.merged", target: { type: "x" } }, true),
+    ).toBe(false);
+  });
+
+  it("a caller who may not read cases sees none; events not about a case pass for everyone", () => {
+    expect(caseEventShown(caseEvent("safeguarding_case.raised"), false)).toBe(false);
+    const plain = { action: "athlete.updated", target: { type: "athlete" } };
+    expect(caseEventShown(plain, false)).toBe(true);
+    expect(caseEventShown(plain, true)).toBe(true);
+  });
+
+  it("has the same rule in SQL", () => {
+    expect(caseVisibleSql("a", false)).toBe(notSafeguardingSql("a"));
+    expect(caseVisibleSql("a", true)).toBe(
+      `(${notSafeguardingSql("a")} OR a.action IN ('safeguarding_case.raised', 'safeguarding_case.updated', 'record.viewed'))`,
+    );
+  });
+});
+
+describe("withholdReporter leaves nothing that finds the reporter again", () => {
+  it("drops the request id, idempotency key, IP / UA hashes and reusedFrom; keeps the rest", () => {
+    const out = withholdReporter(
+      view({
+        action: "file.uploaded",
+        target: { type: "file", id: "file_1", label: "safeguarding_evidence" },
+        requestId: "req_reporter",
+        idempotencyKey: "idem_reporter",
+        ipHash: "ip_reporter",
+        uaHash: "ua_reporter",
+        changes: [
+          { field: "mime", after: "image/jpeg", class: "internal", masked: false },
+          { field: "reusedFrom", after: "file_own_avatar", class: "internal", masked: false },
+        ],
+      }),
+    );
+    expect(out.changes.map((c) => c.field)).toEqual(["mime"]);
+    expect(JSON.stringify(out)).not.toMatch(
+      /req_reporter|idem_reporter|ip_reporter|ua_reporter|file_own_avatar|usr_reporter/,
+    );
   });
 });

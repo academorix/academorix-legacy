@@ -76,6 +76,31 @@ describe("production refuses the trigger, always", () => {
       expect(opsAdmitted(env, "reset", key, key)).toBe(false);
     }
   });
+  it("the testers mode runs only where the demo world may be seeded, and only with the valid key (ACA-2016)", () => {
+    const allowed = [
+      { name: "staging-gcp", type: "production", cloud: "gcp" },
+      { name: "staging-aws", type: "production", cloud: "aws" },
+      { name: "dev", type: "development", cloud: "encore" },
+      { name: "pr-12", type: "ephemeral", cloud: "encore" },
+    ];
+    for (const env of allowed) {
+      expect(opsAdmitted(env, "testers", key, key)).toBe(true);
+      expect(opsAdmitted(env, "testers", `${key}x`, key)).toBe(false);
+      expect(opsAdmitted(env, "testers", undefined, key)).toBe(false);
+      expect(opsAdmitted(env, "testers", key, undefined)).toBe(false);
+    }
+    const refused = [
+      ...production, // production, prod, prod-aws, production-gcp by every type
+      { name: "staging", type: "development", cloud: "encore" },
+      { name: "staging", type: "production", cloud: "aws" },
+      { name: "staging-eu", type: "production", cloud: "gcp" },
+      { name: "ci", type: "test", cloud: "aws" },
+    ];
+    for (const env of refused) {
+      expect(opsAllowed(env, "testers")).toBe(false);
+      expect(opsAdmitted(env, "testers", key, key)).toBe(false);
+    }
+  });
   it("an unknown environment refuses every mode, review included", () => {
     const unknown = { name: "ci", type: "test", cloud: "aws" };
     for (const m of ["seed", "reset", "review", "status"] as const)

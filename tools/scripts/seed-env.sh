@@ -11,6 +11,13 @@
 #               with no terminal (CI: .github/workflows/seed-staging.yml) the typed name comes from
 #               SEED_RESET_CONFIRM and must equal it, else nothing is done.
 #   --pr <n>    preview only: the pull request number (or set SEED_API_URL)
+#   --testers add|remove
+#               acceptance testers (ACA-2016): invite (add) or revoke the pending invites of (remove)
+#               the people named in the ACCEPTANCE_TESTERS environment variable, a JSON object of role
+#               to email ({"admin":"a@x.example","front_desk":"b@y.example","coach":"c@z.example"};
+#               owner and guardian are refused: use the demo personas). The list reaches the server on
+#               curl's stdin only, never as an argument, in a file or in the output (counts only). Not
+#               combined with --reset. With the variable unset nothing is done and the script says so.
 #   --no-wait   queue the run and stop (CI after every dev deploy: backend.yml); the server runs
 #               one at a time, so a run already in flight is answered instead of doubled
 #
@@ -37,19 +44,24 @@
 set -euo pipefail
 set +x
 
-usage() { echo "usage: $0 <local|dev|preview|staging-gcp|staging-aws> [--reset] [--pr <n>]" >&2; exit 2; }
+usage() { echo "usage: $0 <local|dev|preview|staging-gcp|staging-aws> [--reset] [--pr <n>] [--testers add|remove]" >&2; exit 2; }
 env_name="${1:-}"; shift || true
-reset=0; pr=""; wait_run=1
+reset=0; pr=""; wait_run=1; testers=""
 while (($#)); do
   case "$1" in
     --reset) reset=1 ;;
     --no-wait) wait_run=0 ;;
+    --testers) testers="${2:-}"; shift ;;
     --pr) pr="${2:-}"; shift ;;
     *) usage ;;
   esac
   shift
 done
 
+case "$testers" in ""|add|remove) ;; *) usage ;; esac
+if [[ -n "$testers" ]] && { ((reset)) || [[ "$env_name" == local ]]; }; then
+  echo "--testers is its own run (not with --reset, not on local)." >&2; exit 2
+fi
 case "$env_name" in
   local|dev|preview|staging-aws|staging-gcp) ;;
   staging) echo "plain staging is not seeded any more (old environment, awaiting deletion): use staging-gcp or staging-aws." >&2; exit 1 ;;
@@ -133,6 +145,30 @@ get() {
     curl --silent --show-error --max-time 60 -H @- --write-out '\n%{http_code}' "$api$1"
 }
 json() { node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const v=JSON.parse(s);const r=('"$1"')(v);if(r!==undefined)console.log(r)})'; }
+
+if [[ -n "$testers" ]]; then
+  if [[ -z "${ACCEPTANCE_TESTERS:-}" ]]; then
+    echo "ACCEPTANCE_TESTERS is not set: no testers to $testers (setting the list is an owner step)."; exit 0
+  fi
+  list="$ACCEPTANCE_TESTERS"; unset ACCEPTANCE_TESTERS
+  # The body is built from the variable by node (stdin in, stdout out); a bad list is named, never echoed.
+  if ! body="$(printf '%s' "$list" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{let t;try{t=JSON.parse(s)}catch{process.exit(3)}const o={mode:"testers",testers:t};if(process.argv[1]==="remove")o.remove=true;process.stdout.write(JSON.stringify(o))})' "$testers")"; then
+    unset list; echo "ACCEPTANCE_TESTERS is not a valid JSON object of role to email." >&2; exit 2
+  fi
+  unset list
+  echo "POST $api/ops/seed-demo (testers $testers)"
+  # Headers through a process substitution and the body on stdin: neither the key nor an address is ever an argument.
+  out="$(printf '%s' "$body" | curl --silent --show-error --max-time 120 -X POST \
+    -H @<(printf 'X-Seed-Key: %s\nIdempotency-Key: %s\n' "$key" "$idem") -H 'content-type: application/json' \
+    --data-binary @- --write-out '\n%{http_code}' "$api/ops/seed-demo")"
+  unset body
+  code="${out##*$'\n'}"; resp="${out%$'\n'*}"
+  if [[ "$code" != "200" ]]; then
+    echo "refused ($code): $(printf '%s' "$resp" | json 'v=>v.message??v.code')" >&2; exit 1
+  fi
+  printf '%s' "$resp" | json 'v=>`testers ${v.testers?"done":"?"}: ${v.testers?`${v.testers.invited} invited, ${v.testers.skipped} skipped, ${v.testers.removed} revoked`:""}`'
+  exit 0
+fi
 
 if ((reset)); then
   path="/ops/reset-demo"; body="{\"confirm\":\"$encore_env\"}"

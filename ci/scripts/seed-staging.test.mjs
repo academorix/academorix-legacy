@@ -34,10 +34,29 @@ test("the environment is the staging Environment's variable, never an input", ()
   assert.ok(!("env" in wf.on.workflow_dispatch.inputs), "no free-text environment name");
 });
 
-test("the only secret it reads is SEED_KEY", () => {
+test("the only secrets it reads are SEED_KEY and the optional ACCEPTANCE_TESTERS", () => {
   const secrets = [...text.matchAll(/secrets\.([A-Za-z0-9_]+)/g)].map((m) => m[1]);
   assert.ok(secrets.length > 0);
-  assert.deepEqual([...new Set(secrets)], ["SEED_KEY"]);
+  assert.deepEqual([...new Set(secrets)].sort(), ["ACCEPTANCE_TESTERS", "SEED_KEY"]);
+});
+
+test("testers is a choice input, none by default, and only the seed step sees the list (ACA-2016)", () => {
+  const input = wf.on.workflow_dispatch.inputs.testers;
+  assert.equal(input.type, "choice");
+  assert.deepEqual(input.options, ["none", "add", "remove"]);
+  assert.equal(input.default, "none");
+  const stepsWithList = job.steps.filter((s) => s.env && "ACCEPTANCE_TESTERS" in s.env);
+  assert.deepEqual(
+    stepsWithList.map((s) => s.name),
+    ["Seed the demo world"],
+  );
+  const shell = stepsWithList[0].run;
+  assert.match(shell, /seed-env\.sh "\$ENV_NAME" --testers "\$TESTERS"/);
+  assert.doesNotMatch(
+    shell,
+    /ACCEPTANCE_TESTERS|echo[^\n]*TESTERS/,
+    "the list is never named in the shell",
+  );
 });
 
 test("no step, input or variable names a production environment (comments and the refusal aside)", () => {
@@ -116,6 +135,21 @@ test("a reset needs the environment's name typed, and a wipe is never implied", 
   assert.equal(run({ ...base, RESET: "false", CONFIRM: "whatever" }).status, 0);
 });
 
+test("testers and reset are separate runs (the guard refuses both together)", () => {
+  const base = {
+    STAGING_ENCORE_ENV: "staging-aws",
+    SEED_API_URL: "https://x.example.test",
+    CONFIRM: "staging-aws",
+  };
+  const both = run({ ...base, RESET: "true", TESTERS: "add" });
+  assert.equal(both.status, 1);
+  assert.match(both.stdout, /testers and reset are separate runs/);
+  assert.equal(run({ ...base, RESET: "false", TESTERS: "add" }).status, 0);
+  assert.equal(run({ ...base, RESET: "false", TESTERS: "remove" }).status, 0);
+  assert.equal(run({ ...base, RESET: "false", TESTERS: "none" }).status, 0);
+  assert.equal(run({ ...base, RESET: "true", TESTERS: "none" }).status, 0);
+});
+
 test("staging-gcp needs the address the Environment gives (it has no fixed one)", () => {
   const r = run({ STAGING_ENCORE_ENV: "staging-gcp", RESET: "false" });
   assert.equal(r.status, 1);
@@ -161,4 +195,41 @@ test("seed-env.sh knows the two staging names, refuses plain staging and every p
   });
   assert.equal(reset.status, 1);
   assert.match(reset.stderr, /no terminal and SEED_RESET_CONFIRM is not set; nothing done/);
+});
+
+test("seed-env.sh --testers: nothing to do without the list, a bad list is named not echoed, never with reset", () => {
+  const script = join(repo, "tools", "scripts", "seed-env.sh");
+  const env = { PATH: process.env.PATH, SEED_KEY: "x", SEED_API_URL: "http://127.0.0.1:9" };
+  const none = spawnSync(bash, [script, "staging-gcp", "--testers", "add"], {
+    encoding: "utf8",
+    env,
+  });
+  assert.equal(none.status, 0);
+  assert.match(none.stdout, /ACCEPTANCE_TESTERS is not set/);
+  const SECRET = "very.secret.person@tester.example";
+  const bad = spawnSync(bash, [script, "staging-gcp", "--testers", "add"], {
+    encoding: "utf8",
+    env: { ...env, ACCEPTANCE_TESTERS: `{"admin":"${SECRET}"` }, // not valid JSON
+  });
+  assert.equal(bad.status, 2);
+  assert.match(bad.stderr, /not a valid JSON object/);
+  assert.ok(
+    !bad.stdout.includes(SECRET) && !bad.stderr.includes(SECRET),
+    "the address is never echoed",
+  );
+  const mixed = spawnSync(bash, [script, "staging-gcp", "--reset", "--testers", "add"], {
+    encoding: "utf8",
+    env,
+  });
+  assert.equal(mixed.status, 2);
+  const wrong = spawnSync(bash, [script, "staging-gcp", "--testers", "everyone"], {
+    encoding: "utf8",
+    env,
+  });
+  assert.equal(wrong.status, 2);
+  // Production names stay refused with the testers flag too.
+  for (const name of ["prod", "prod-aws", "production", "production-gcp", "staging"]) {
+    const r = spawnSync(bash, [script, name, "--testers", "add"], { encoding: "utf8", env });
+    assert.equal(r.status, 1, `${name} must be refused`);
+  }
 });

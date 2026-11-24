@@ -177,9 +177,10 @@ describe("an academy cancel with pay-as-you-go money (ACA-2201)", () => {
       await payCash(w, part.due.invoiceId, 4_000);
       await payCash(w, paid.due.invoiceId, paid.due.amountMinor);
 
-      await onSessionChanged(academyCancel(w, session.id));
+      const called = academyCancel(w, session.id);
+      await onSessionChanged(called);
       // The same message again (a redelivery) changes nothing.
-      await onSessionChanged(academyCancel(w, session.id));
+      await onSessionChanged(called);
 
       for (const b of [unpaid, part, paid]) {
         expect(await fundingStatus(w, b.booking)).toBe("released");

@@ -7,8 +7,9 @@ import { authAs, grant, idem } from "../../lib/testing";
 import { EventRow } from "../../academy/scheduling/entities";
 import { getOrm as schedulingOrm } from "../../academy/scheduling/orm";
 import { soonSession } from "../../academy/scheduling/test-world";
-import { intentsPort } from "./core";
-import { careWorld, type CareWorld } from "./test-world";
+import { sweepTenant } from "./emergency-sweeper";
+import { emergencyHandoff } from "./events";
+import { careWorld, settled, type CareWorld } from "./test-world";
 
 /*
  * Send again, Close and Discard stay inside the sender's safety scope, like the send itself: a
@@ -78,20 +79,25 @@ const discard = (id: string, as: AuthData) =>
 const stored = async (id: string) =>
   (await safety.emergencyBroadcasts({ authData: w.owner })).broadcasts.find((b) => b.id === id)!;
 
-/** An alert the owner sends whose first hand-off fails: stored as "Not sent". */
-async function unsent(eventIds: string[], title: string) {
-  const through = intentsPort.emit;
-  vi.spyOn(intentsPort, "emit").mockImplementation(async (r, o) => {
-    if (r.intents[0]?.title === title) throw new Error("notifications unavailable");
-    return through(r, o);
-  });
-  await refusal(safety.sendEmergencyBroadcast(alert(eventIds, title), { authData: w.owner }));
-  vi.restoreAllMocks();
-  const b = (await safety.emergencyBroadcasts({ authData: w.owner })).broadcasts.find(
-    (x) => x.title === title,
-  )!;
-  expect(b.notifiedAt).toBeNull();
+/** An alert sent as `as`, handed off to everyone (the job runs after the request answers). */
+async function live(eventIds: string[], as: AuthData = w.owner) {
+  const b = await safety.sendEmergencyBroadcast(alert(eventIds), { authData: as });
+  await settled(w, b.id);
   return b.id;
+}
+
+/** An alert whose job was lost and that the sweeper gave up on: stored as "Not sent". */
+async function unsent(eventIds: string[], title: string) {
+  const lost = vi.spyOn(emergencyHandoff, "publish").mockResolvedValue("" as never);
+  let id: string;
+  try {
+    id = (await safety.sendEmergencyBroadcast(alert(eventIds, title), { authData: w.owner })).id;
+    await sweepTenant(w.tenantId, { graceMs: 0, maxIdleSweeps: 0, onlyIds: [id] });
+  } finally {
+    lost.mockRestore();
+  }
+  expect((await stored(id)).notifiedAt).toBeNull();
+  return id;
 }
 
 describe("managing an emergency alert stays inside the sender's safety scope", () => {
@@ -104,11 +110,8 @@ describe("managing an emergency alert stays inside the sender's safety scope", (
     };
     expect(unknown.resend).toMatchObject({ code: "not_found", message: "alert not found" });
 
-    const other = (await safety.sendEmergencyBroadcast(alert([u12Session]), { authData: w.owner }))
-      .id;
-    const mixed = (
-      await safety.sendEmergencyBroadcast(alert([u10Session, u12Session]), { authData: w.owner })
-    ).id;
+    const other = await live([u12Session]);
+    const mixed = await live([u10Session, u12Session]);
     for (const id of [other, mixed]) {
       expect(await refusal(resend(id, scoped))).toEqual(unknown.resend);
       expect(await refusal(close(id, scoped))).toEqual(unknown.close);
@@ -124,7 +127,7 @@ describe("managing an emergency alert stays inside the sender's safety scope", (
   });
 
   it("the same sender manages an alert for their own team's sessions", async () => {
-    const own = (await safety.sendEmergencyBroadcast(alert([u10Session]), { authData: scoped })).id;
+    const own = await live([u10Session], scoped);
     expect((await resend(own, scoped)).id).toBe(own);
     expect((await close(own, scoped)).closedAt).not.toBeNull();
     const notSent = await unsent([u10Session], "Gate closed for our team");
@@ -132,9 +135,7 @@ describe("managing an emergency alert stays inside the sender's safety scope", (
   });
 
   it("an owner with an academy-wide grant manages alerts for every team", async () => {
-    const both = (
-      await safety.sendEmergencyBroadcast(alert([u10Session, u12Session]), { authData: w.owner })
-    ).id;
+    const both = await live([u10Session, u12Session]);
     expect((await resend(both, w.owner)).id).toBe(both);
     expect((await close(both, w.owner)).closedAt).not.toBeNull();
     const notSent = await unsent([u12Session], "Gate closed, owner discards");
@@ -149,8 +150,7 @@ describe("managing an emergency alert stays inside the sender's safety scope", (
       );
     const kept = await soonSession(w, 200);
     const deleted = await soonSession(w, 260);
-    const own = (await safety.sendEmergencyBroadcast(alert([kept, deleted]), { authData: scoped }))
-      .id;
+    const own = await live([kept, deleted], scoped);
     const notSentKeeps = await soonSession(w, 320);
     const notSentGoes = await soonSession(w, 380);
     const notSent = await unsent([notSentKeeps, notSentGoes], "Gate closed, one session gone");
@@ -162,9 +162,7 @@ describe("managing an emergency alert stays inside the sender's safety scope", (
     // The sessions that remain must all be in scope: another team's keeps it out of reach.
     const theirs = await soonSession(w, 440, { teamId: w.u12.id });
     const alsoDeleted = await soonSession(w, 500);
-    const mixed = (
-      await safety.sendEmergencyBroadcast(alert([theirs, alsoDeleted]), { authData: w.owner })
-    ).id;
+    const mixed = await live([theirs, alsoDeleted]);
     await gone(alsoDeleted);
     const unknown = await refusal(close(newPublicId("emergencyBroadcast"), scoped));
     expect(await refusal(close(mixed, scoped))).toEqual(unknown);

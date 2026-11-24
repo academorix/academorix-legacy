@@ -1,13 +1,21 @@
 import { PLAN_STATUS_FIELD, READ_ONLY_REASON } from "@academorix/domain";
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { attendance, medical, notifications, safety, scheduling } from "~encore/clients";
+import {
+  attendance,
+  iam,
+  medical,
+  notifications,
+  safety,
+  scheduling,
+  tenancy,
+} from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { coded } from "../../lib/errors";
 import { authAs, grant, idem } from "../../lib/testing";
 import { sessionLaterToday, soonSession } from "../../academy/scheduling/test-world";
 import { intentsPort } from "./core";
-import { careWorld, code, dutyCoach, type CareWorld } from "./test-world";
+import { careWorld, code, dutyCoach, settled, type CareWorld } from "./test-world";
 
 /*
  * Owner rule (November 2026): child safety is never locked by a plan or by billing. While an
@@ -35,6 +43,44 @@ const fields = (e: unknown) =>
   (e as { details?: { fields?: { field: string; message: string }[] } }).details?.fields ?? [];
 
 /** The error a call ended with (null when it succeeded). */
+/**
+ * The hand-off and the "cancel sessions" step run in a job after the request answers (ACA-2190): the
+ * job acts for the sender through iam and the academy's plan state, so stand in for both while it
+ * runs, wait for the hand-off and the step's result, and answer the alert as it then stands.
+ */
+async function afterJob(
+  id: string,
+  sender: AuthData,
+  plan: { readOnly?: boolean; suspended?: boolean } = {},
+  during: () => Promise<void> = async () => {},
+) {
+  const grants = vi.spyOn(iam, "resolve").mockResolvedValue({
+    grants: sender.grants,
+    grantedPaths: sender.grantedPaths,
+    version: 1,
+  } as never);
+  const state = vi.spyOn(tenancy, "planState").mockResolvedValue({
+    readOnly: !!plan.readOnly,
+    staffReadOnly: false,
+    suspended: !!plan.suspended,
+  } as never);
+  try {
+    await settled(w, id);
+    await vi.waitFor(
+      async () =>
+        expect((await safety.emergencyBroadcast({ id }, { authData: w.owner })).cancelPending).toBe(
+          false,
+        ),
+      { timeout: 30_000, interval: 250 },
+    );
+    await during();
+    return await safety.emergencyBroadcast({ id }, { authData: w.owner });
+  } finally {
+    grants.mockRestore();
+    state.mockRestore();
+  }
+}
+
 const failure = (p: Promise<unknown>) =>
   p.then(
     () => null,
@@ -163,6 +209,7 @@ describe("read-only academy: child-safety acts keep working", () => {
       },
       ro(w.owner),
     );
+    await settled(w, b.id); // the hand-off runs in a job after the request answers
     expect(
       (await inbox(w.guardian)).some(
         (n) => n.kind === "emergency_alert" && n.data.broadcastId === b.id,
@@ -254,7 +301,8 @@ describe("read-only academy: child-safety acts keep working", () => {
       },
       ro(w.owner),
     );
-    expect(b.notCancelled).toEqual([
+    const done = await afterJob(b.id, w.owner, { readOnly: true });
+    expect(done.notCancelled).toEqual([
       { eventId, reason: "academy_read_only", message: expect.stringMatching(/read-only/) },
     ]);
     expect(
@@ -382,9 +430,9 @@ describe("an emergency alert never waits for a session cancel", () => {
         );
       return through(req, o);
     });
-    let b: Awaited<ReturnType<typeof safety.sendEmergencyBroadcast>>;
+    let b: Awaited<ReturnType<typeof safety.emergencyBroadcast>>;
     try {
-      b = await safety.sendEmergencyBroadcast(
+      const sent = await safety.sendEmergencyBroadcast(
         {
           idempotencyKey: idem(),
           kind: "facility",
@@ -395,6 +443,8 @@ describe("an emergency alert never waits for a session cancel", () => {
         },
         { authData: manager },
       );
+      // The job's cancel step (with the sender's grants) hits the refusing scheduling.
+      b = await afterJob(sent.id, manager);
     } finally {
       refuse.mockRestore();
     }
@@ -414,7 +464,7 @@ describe("an emergency alert never waits for a session cancel", () => {
 });
 
 describe("an alert that didn't go out", () => {
-  it("notifications fails once: the call fails; the retry with the same key sends one alert each", async () => {
+  it("notifications fails once: the job retries by itself; the same key again sends one alert each", async () => {
     const eventId = await soonSession(w, 80);
     const req = {
       idempotencyKey: idem(),
@@ -424,29 +474,25 @@ describe("an alert that didn't go out", () => {
       eventIds: [eventId],
       cancelSessions: false,
     };
-    const spy = vi
-      .spyOn(intentsPort, "emit")
-      .mockRejectedValueOnce(new Error("notifications unavailable"));
-    try {
-      const e = await failure(safety.sendEmergencyBroadcast(req, ro(w.owner)));
-      expect(e).toMatchObject({
-        code: "unavailable",
-        message: "The alert was not sent. Try again.",
-      });
-      expect(fields(e)).toContainEqual({ field: "code", message: "safety_alert_not_sent" });
-    } finally {
-      spy.mockRestore();
-    }
-    // Nothing went out on the failed call.
     const titled = async () =>
       (await inbox(w.guardian)).filter(
         (n) => n.kind === "emergency_alert" && n.title.includes("Gate closed"),
       );
-    expect(await titled()).toEqual([]);
-
-    const sent = await safety.sendEmergencyBroadcast(req, ro(w.owner));
+    const spy = vi
+      .spyOn(intentsPort, "emit")
+      .mockRejectedValueOnce(new Error("notifications unavailable"));
+    let sent: Awaited<ReturnType<typeof safety.sendEmergencyBroadcast>>;
+    try {
+      // The request answers at once; the failed chunk is the job's to retry (no 5xx for the sender).
+      sent = await safety.sendEmergencyBroadcast(req, ro(w.owner));
+      expect(sent.notifiedAt).toBeNull();
+      await settled(w, sent.id, 60_000);
+    } finally {
+      spy.mockRestore();
+    }
     const again = await safety.sendEmergencyBroadcast(req, ro(w.owner));
     expect(again.id).toBe(sent.id);
+    await new Promise((r) => setTimeout(r, 1_500));
     const mine = (await inbox(w.guardian)).filter(
       (n) => n.kind === "emergency_alert" && n.data.broadcastId === sent.id,
     );
@@ -578,8 +624,9 @@ describe("a suspended academy, end to end (L4, L6)", () => {
       },
       sus(w.owner),
     );
-    expect(b.notifiedAt).not.toBeNull();
-    expect(b.notCancelled).toEqual([
+    const done = await afterJob(b.id, w.owner, { suspended: true });
+    expect(done.notifiedAt).not.toBeNull();
+    expect(done.notCancelled).toEqual([
       { eventId, reason: "academy_suspended", message: expect.stringMatching(/suspended/) },
     ]);
     await safety.acknowledgeEmergency(

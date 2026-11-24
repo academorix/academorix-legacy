@@ -47,8 +47,30 @@ export const NONCE_COOKIE = "__Host-otl";
 const NONCE_TTL_SECONDS = 15 * 60;
 const MAX_BODY = 8 * 1024;
 
+/**
+ * The path as Better Auth's router would read it: percent-decoded (twice, for a double-encoded slash), backslashes as
+ * slashes, repeated slashes collapsed, no trailing slash, lower case. Dot segments are already resolved by the URL
+ * parser (`%2e` too). A match on this form closes the trailing-slash, `//`, `%2F` and case variants of a route.
+ */
+export function canonicalPath(pathname: string): string {
+  let p = pathname;
+  for (let i = 0; i < 2; i++) {
+    try {
+      p = decodeURIComponent(p);
+    } catch {
+      break; // malformed escape: judge the text as it is
+    }
+  }
+  return p
+    .replace(/\\/g, "/")
+    .replace(/\/{2,}/g, "/")
+    .replace(/\/+$/, "")
+    .toLowerCase();
+}
+
 export function consumingKindOf(pathname: string): LinkKind | null {
-  const route = Object.keys(CONSUMING_GET_ROUTES).find((r) => pathname.endsWith(r));
+  const p = canonicalPath(pathname);
+  const route = Object.keys(CONSUMING_GET_ROUTES).find((r) => p.endsWith(r));
   return route ? CONSUMING_GET_ROUTES[route]! : null;
 }
 
@@ -223,7 +245,7 @@ export async function handleOneTimeLink(
   const url = new URL(req.url ?? "", "http://x");
   const method = (req.method ?? "GET").toUpperCase();
 
-  if (method === "POST" && url.pathname === CONFIRM_ROUTE) {
+  if (method === "POST" && canonicalPath(url.pathname) === CONFIRM_ROUTE) {
     const origin = [req.headers.origin].flat()[0];
     const host = req.headers.host;
     if (origin && !opts.isTrustedOrigin(origin) && !(host && origin.endsWith(`//${host}`))) {
@@ -252,6 +274,13 @@ export async function handleOneTimeLink(
     delete req.headers["content-type"];
     delete req.headers["content-length"];
     return false;
+  }
+
+  // Any other method on a consuming route (POST, PUT, ...) is refused here, whatever Better Auth would do with it.
+  if (method !== "GET" && method !== "HEAD" && consumingKindOf(url.pathname)) {
+    resp.writeHead(405, { allow: "GET, HEAD", "cache-control": "no-store" });
+    resp.end();
+    return true;
   }
 
   if ((method === "GET" || method === "HEAD") && consumingKindOf(url.pathname)) {

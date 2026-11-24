@@ -205,3 +205,147 @@ describe("the confirm request is strict", () => {
     );
   });
 });
+
+describe("every spelling of a consuming route and every method is safe", () => {
+  const VARIANTS = [
+    "/auth/magic-link/verify/",
+    "/auth//magic-link/verify",
+    "/auth/magic-link//verify",
+    "/auth/magic-link%2Fverify",
+    "/auth/magic-link%252Fverify",
+    "/auth/Magic-Link/VERIFY",
+    "/auth/./magic-link/verify",
+    "/auth/x/../magic-link/verify",
+    "/auth/%2e/magic-link/verify",
+    "/auth\\magic-link\\verify",
+    "/auth/verify-email/",
+    "/auth//VERIFY-EMAIL",
+    "/auth/delete-user/callback/",
+  ];
+  it.each(VARIANTS)("a GET on %s answers the page and is not handed on", async (path) => {
+    const { req, resp, out } = fake({ method: "GET", url: `${path}?token=${TOKEN}` });
+    expect(await handleOneTimeLink(req, resp, trust)).toBe(true);
+    expect(out.status).toBe(200);
+    expect(out.body).toContain(`action="${CONFIRM_ROUTE}"`);
+  });
+
+  it.each(["POST", "PUT", "PATCH", "DELETE", "OPTIONS", "post"])(
+    "%s on a consuming route is refused with 405 and not handed on, in any content type",
+    async (method) => {
+      for (const [, route] of KINDS)
+        for (const ct of ["application/json", "application/x-www-form-urlencoded", "text/plain"]) {
+          const { req, resp, out } = fake({
+            method,
+            url: `${route}?token=${TOKEN}`,
+            headers: { "content-type": ct },
+            body: `token=${TOKEN}`,
+          });
+          expect(await handleOneTimeLink(req, resp, trust)).toBe(true);
+          expect(out.status).toBe(405);
+          expect(out.headers.allow).toBe("GET, HEAD");
+        }
+    },
+  );
+
+  it("the confirm route itself is read in every spelling", async () => {
+    for (const path of [
+      CONFIRM_ROUTE,
+      `${CONFIRM_ROUTE}/`,
+      "/auth//links/confirm",
+      "/Auth/Links/Confirm",
+    ]) {
+      const { req, resp } = fake({
+        method: "POST",
+        url: path,
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ kind: "magic-link", token: TOKEN }),
+      });
+      expect(await handleOneTimeLink(req, resp, trust)).toBe(false);
+      expect(req.url).toBe(`/auth/magic-link/verify?token=${TOKEN}`);
+    }
+  });
+});
+
+describe("the confirm POST under every content type", () => {
+  const body = { kind: "email-verification", token: TOKEN };
+  const form = new URLSearchParams({ ...body, nonce: "q".repeat(30) }).toString();
+  const run = async (contentType: string | undefined, raw: string, cookie?: string) => {
+    const { req, resp, out } = fake({
+      method: "POST",
+      url: CONFIRM_ROUTE,
+      headers: {
+        ...(contentType ? { "content-type": contentType } : {}),
+        ...(cookie ? { cookie } : {}),
+      },
+      body: raw,
+    });
+    const answered = await handleOneTimeLink(req, resp, trust);
+    return { answered, req, out };
+  };
+
+  it("takes a form (any case, with a charset) only with the matching nonce cookie", async () => {
+    for (const ct of [
+      "application/x-www-form-urlencoded",
+      "Application/X-WWW-Form-Urlencoded; charset=UTF-8",
+    ]) {
+      const ok = await run(ct, form, `${NONCE_COOKIE}=${"q".repeat(30)}`);
+      expect(ok.answered).toBe(false);
+      expect(ok.req.url).toBe(`/auth/verify-email?token=${TOKEN}`);
+      const bad = await run(ct, form);
+      expect(bad.answered).toBe(true);
+      expect(bad.out.status).toBe(403);
+    }
+  });
+
+  it("takes JSON (any case, with a charset) with no nonce", async () => {
+    for (const ct of ["application/json", "Application/JSON; charset=utf-8"]) {
+      const ok = await run(ct, JSON.stringify(body));
+      expect(ok.answered).toBe(false);
+      expect(ok.req.url).toBe(`/auth/verify-email?token=${TOKEN}`);
+    }
+  });
+
+  it("refuses multipart, text, XML, no content type and a mismatched body, handing nothing on", async () => {
+    const jsonBody = JSON.stringify(body);
+    for (const [ct, raw] of [
+      [
+        "multipart/form-data; boundary=x",
+        `--x\r\nContent-Disposition: form-data; name="token"\r\n\r\n${TOKEN}\r\n--x--`,
+      ],
+      ["text/plain", jsonBody],
+      ["application/xml", "<a/>"],
+      ["application/json-patch+json", jsonBody],
+      [undefined, jsonBody],
+      ["application/json", form], // JSON type, form body
+      ["application/x-www-form-urlencoded", jsonBody], // form type, JSON body
+    ] as [string | undefined, string][]) {
+      const r = await run(ct, raw, `${NONCE_COOKIE}=${"q".repeat(30)}`);
+      expect(r.answered, String(ct)).toBe(true);
+      expect(r.out.status, String(ct)).toBeGreaterThanOrEqual(400);
+      expect(r.req.method).toBe("POST");
+    }
+  });
+
+  it("a form that repeats a field cannot smuggle a second token: the one parsed is the one used", async () => {
+    const dup = `kind=magic-link&token=A&token=B&nonce=${"q".repeat(30)}`;
+    const r = await run(
+      "application/x-www-form-urlencoded",
+      dup,
+      `${NONCE_COOKIE}=${"q".repeat(30)}`,
+    );
+    expect(r.answered).toBe(false);
+    expect(r.req.url).toBe("/auth/magic-link/verify?token=B");
+    expect((r.req.url ?? "").match(/token=/g)).toHaveLength(1);
+  });
+
+  it("a query string on the confirm POST is ignored: only the body decides", async () => {
+    const { req, resp } = fake({
+      method: "POST",
+      url: `${CONFIRM_ROUTE}?token=EVIL&kind=delete-user`,
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    expect(await handleOneTimeLink(req, resp, trust)).toBe(false);
+    expect(req.url).toBe(`/auth/verify-email?token=${TOKEN}`);
+  });
+});

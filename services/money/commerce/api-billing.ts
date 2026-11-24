@@ -41,6 +41,7 @@ import {
   type Plan,
 } from "./entities";
 import { resolveIssuer } from "./issuer";
+import { assertMayRaiseInvoice } from "./raise-while-paused";
 import { regionalPlanPrice } from "./region-price";
 import { upgradeNow } from "./upgrade";
 import { letterheadLogo, letterheadOf } from "./pdf/invoice-document";
@@ -996,12 +997,15 @@ export const issueOneOffInvoice = api(
     auth: true,
     method: "POST",
     path: "/commerce/admin/invoices",
-    tags: ["financial"],
+    // The read-only guard lets the call in; `assertMayRaiseInvoice` refuses what it refused before
+    // unless the academy turned on `commerce.invoices.raiseWhilePaused` (ACA-1100).
+    tags: ["financial", "read-only-exempt"],
   },
   async (req: IssueInvoiceRequest): Promise<AdminInvoiceRowWire> =>
     guard(async () => {
       const a = me();
       staff(a, "finance.manage");
+      await assertMayRaiseInvoice(a);
       fromPublicId("athlete", req.athleteId);
       if (req.payerUserId) fromPublicId("user", req.payerUserId);
       const description = req.description?.trim() ?? "";

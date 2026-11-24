@@ -209,6 +209,16 @@ export default defineSettings("commerce", {
     i18n: label("invoicing.family.consolidate"),
     keywords: ["family", "siblings", "one invoice", "consolidated", "household"],
   },
+  // ACA-1100 (CN-21c): staff may raise a one-off invoice while the academy is paused (read-only:
+  // trial lapsed, closing, unpaid past the threshold). Off = today's rule. A suspended academy never
+  // may. The Settings Service keeps every change in its history and audit.
+  "commerce.invoices.raiseWhilePaused": {
+    ...sales("invoices", "billingPaused", 1, false),
+    type: "boolean",
+    default: false,
+    i18n: label("commerce.invoices.raiseWhilePaused"),
+    keywords: ["paused", "read-only", "raise", "invoice", "billing", "suspended", "lapsed"],
+  },
   "invoicing.lateFee.mode": {
     ...sales("invoices", "lateFee", 1),
     type: "enum",

@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "k0isca";
+export const SETTINGS_REGISTRY_FINGERPRINT = "1ijlwgr";
 
 export type SettingKey =
   | "ai.academy.features"
@@ -72,6 +72,7 @@ export type SettingKey =
   | "coach.session.defaultMinutes"
   | "coach.session.reminderMinutes"
   | "commerce.dunning.graceDays"
+  | "commerce.invoices.raiseWhilePaused"
   | "commerce.prices.vatIncluded"
   | "community.blockedWords"
   | "community.externalPublishing"
@@ -384,6 +385,7 @@ export interface SettingValues {
   "coach.session.defaultMinutes": number;
   "coach.session.reminderMinutes": "0" | "15" | "30" | "60" | "120";
   "commerce.dunning.graceDays": number;
+  "commerce.invoices.raiseWhilePaused": boolean;
   "commerce.prices.vatIncluded": unknown;
   "community.blockedWords": string;
   "community.externalPublishing": boolean;
@@ -3134,6 +3136,44 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "min": 0,
     "max": 60,
     "unit": "setting.unit.days",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "commerce.invoices.raiseWhilePaused": {
+    "key": "commerce.invoices.raiseWhilePaused",
+    "module": "commerce",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.commerce.invoices.raiseWhilePaused",
+    "description": "setting.commerce.invoices.raiseWhilePaused.description",
+    "keywords": [
+      "paused",
+      "read-only",
+      "raise",
+      "invoice",
+      "billing",
+      "suspended",
+      "lapsed"
+    ],
+    "page": "invoices",
+    "group": "billingPaused",
+    "order": 1,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
     "surfaces": [
       "console"
     ],
@@ -12883,6 +12923,12 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
     "id": "invoices",
     "groups": [
       {
+        "id": "billingPaused",
+        "keys": [
+          "commerce.invoices.raiseWhilePaused"
+        ]
+      },
+      {
         "id": "due",
         "keys": [
           "invoicing.dueDays"
@@ -13579,6 +13625,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.coach.session.reminderMinutes.description",
   "setting.commerce.dunning.graceDays",
   "setting.commerce.dunning.graceDays.description",
+  "setting.commerce.invoices.raiseWhilePaused",
+  "setting.commerce.invoices.raiseWhilePaused.description",
   "setting.commerce.prices.vatIncluded",
   "setting.commerce.prices.vatIncluded.description",
   "setting.community.blockedWords",

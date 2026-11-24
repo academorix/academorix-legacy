@@ -1,4 +1,8 @@
-import { fakeSkillResult, SKILL_CHALLENGES } from "@academorix/domain";
+import {
+  fakeSkillResult,
+  SKILL_CHALLENGES,
+  SKILLS_CHALLENGES_CONSENT_TEXT_VERSION,
+} from "@academorix/domain";
 import { newPublicId, withTenant } from "@academorix/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { config, files, safety, settings, video_analysis } from "~encore/clients";
@@ -435,7 +439,8 @@ describe("consent is re-checked on every read", () => {
           byName: "P2",
           at: new Date(),
           note: null,
-          textVersion: null,
+          // The current wording: a yes to an older one would only ask again (ACA-2125).
+          textVersion: SKILLS_CHALLENGES_CONSENT_TEXT_VERSION,
         });
         await em.flush();
       });

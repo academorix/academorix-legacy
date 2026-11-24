@@ -2,6 +2,48 @@
 
 Total 115: 36 server errors (5xx), 3 tenant isolation, 74 wrong status, 2 schema gaps
 
+## Status at 19 Nov 2026 (read-only triage against the code, base `dabebbafd`)
+
+REMAINING-TASKS row 2.37 asked for the findings below to be checked after the fix pull requests (#627, #714). This
+section is that check for the code. It was made by reading the handlers, not by running them: five read-only readers
+took 23 findings each, and I re-read findings 1 (the cross-academy read) and 93 (the one that saves a report) in the code myself; 4 is the
+readers' own "cannot tell" and 77 is a reader's call that I did not re-read. The
+CI re-run of the api-e2e suite on main is a separate step (check-8) and is what turns "read" into "proven".
+
+**Result: 115 findings, 85 FIXED, 29 EXPECTED (the old probe was wrong), 1 CANNOT-TELL, 0 STILL-OPEN.**
+
+| Kind | Fixed | Expected | Cannot tell |
+|---|---|---|---|
+| Tenant isolation (3) | 1 | 1 | 1 |
+| Server errors, 5xx (36) | 34 | 2 | 0 |
+| Wrong status (74) | 50 | 24 | 0 |
+| Schema gaps (2) | 0 | 2 | 0 |
+
+How each group was settled (finding numbers are the order of this file, 1 to 115; paths are the places the endpoints are
+declared now, after the move into domain folders):
+
+| Findings | Service | Word | Why, in one line |
+|---|---|---|---|
+| 1 | attendance | FIXED | `GET /attendance/athletes/:athleteId` now asks people (tenant-scoped, RLS) first and answers `not_found` for another academy's athlete (`services/academy/attendance/api.ts:1226-1233`) |
+| 2 | attendance | EXPECTED | the session booking refusal is the coach-ratio rule working (`safety/ratio.ts`) |
+| 3, 5 to 8, 10 to 12 | audit | FIXED | an invalid cursor or a malformed id is `invalid_argument`, not a 500 (`platform/audit/api.ts:85-87, 163-174`, `lib/errors.ts`) |
+| 4 | audit | CANNOT TELL | the masking of a special value for an admin is done by `figentra/audit/src/redaction.ts` (a unit test pins it); I cannot explain the original failure without a run |
+| 9, 13 | audit | EXPECTED | `targetId` accepts literals on purpose, so `not-an-id` still returns 200 with an empty history; a missing event is `not_found` |
+| 14 to 17, 20 to 23 | commerce | FIXED | cases, discounts and membership freeze validate their input and answer coded 4xx (`money/commerce/api-admin.ts:1272-1281, 1747-1766`, `api-family.ts:1018`) |
+| 18, 19 | commerce | EXPECTED | the Stripe webhooks answer 503 by design when the provider is not configured (`webhook.ts:120`) |
+| 24 to 26 | commerce | EXPECTED | the old discount probe sent an empty `appliesTo` |
+| 27 to 46, 48, 50 to 53 | commerce | FIXED | bulk and billing calls cap their size (`MAX_BULK = 200`) and validate amounts and ids (`api-billing.ts`, `ledger.ts`, `api-admin.ts:848`) |
+| 47, 49, 54 | commerce | EXPECTED | refusals that the refund and ledger rules make on purpose (`domain/commerce/refunds.ts`, `ledger.ts`) |
+| 55 to 58, 62 to 73, 76, 79, 81 to 84, 87, 88, 92, 93 | competition, config, development, facilities, files, finance, iam, marketing, notifications, people, reports | FIXED | input checks (`requireMaxLength`, `parseIsoDate`, `parseIsoDateTime`, `isStoredRef`, `checkDraftShape`, `checkLinkInput`), and for 93 the primary key of `rpt_people` is now `(tenant_id, user_id)` (`reports/migrations/2_people_tenant_pk.up.sql`) |
+| 97 to 113 | structure | FIXED | id and input parse errors become `invalid_argument` (commits `177697f81` and `eed0e8048`) |
+| 59 to 61, 74, 75, 78, 80, 85, 86, 89 to 91, 94 to 96, 114, 115 | goals, finance, front desk, marketing, notifications, people, realtime, safety, scheduling, settings, support, tenancy | EXPECTED | the endpoint does what it should and the old probe's expectation was wrong (the reader's reason per finding was not kept in the repository; the place each one was read is in the handler the finding names) |
+| 77 | identity | EXPECTED | switching to an academy the caller has no active membership in is refused (`identity/api.ts:165-169`); it rests on the seeded guardian having an Ace membership |
+
+Caveats, so nobody reads more into this than it says: findings 77, 80, 88 and 91 rest partly on the recorded response
+and the e2e comments, not on a run; finding 88 is an inference from 87. Every "FIXED" is a statement about the code on
+the base: it does not say the api-e2e suite is green on main (row 2.37 stays open for the CI re-run, and any finding that
+the re-run still shows belongs to the lane of its service).
+
 ## attendance
 
 ### Tenant isolation (1)

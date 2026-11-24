@@ -18,3 +18,16 @@ export const heartbeats = new IntKeyspace<{ name: string }>(cluster, {
   keyPattern: "notifications/heartbeat/:name",
   defaultExpiry: expireInHours(24 * 30),
 });
+
+/**
+ * Attempts of one announcement fan-out batch (ACA-2120): incremented by the subscription handler
+ * so it knows its final attempt (Encore does not pass the attempt number). Ids and an offset only.
+ */
+export const fanoutAttempts = new IntKeyspace<{
+  tenant: string;
+  announcement: string;
+  from: number;
+}>(cluster, {
+  keyPattern: "notifications/fanout-attempts/:tenant/:announcement/:from",
+  defaultExpiry: expireInHours(24),
+});

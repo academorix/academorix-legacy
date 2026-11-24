@@ -3,7 +3,7 @@ import { CONSENT_CENTER_KINDS, type ConsentCenterKind, type Id } from "@academor
 import * as Haptics from "@/lib/haptics";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { ListGroup, Switch } from "heroui-native";
-import { EyeOff } from "lucide-react-native";
+import { EyeOff, RefreshCw } from "lucide-react-native";
 import { Alert, Text, View } from "react-native";
 
 import { useToast } from "@/lib/toast";
@@ -22,6 +22,11 @@ import { useI18n } from "@/lib/i18n";
  * entry with the wording version it was given against when one was recorded (AI, A9). With
  * `self=1` an adult athlete (18+) decides their own Academorix AI consent: only that row, in the
  * first person (the server allows an adult athlete the "ai" kind only, C9).
+ *
+ * ACA-2125: a yes given to an older wording (ai, video_analysis, skills_challenges) comes back as
+ * `askAgain` from the server. That row shows off with "answer again", and a callout asks for it:
+ * the feature is paused until the person answers again. Nothing was deleted; the old decision
+ * stays in the history.
  */
 export default function ConsentCenter() {
   const { t } = useI18n();
@@ -91,6 +96,18 @@ export default function ConsentCenter() {
                   : t("mobile.safety.consents.intro", { first })}
               </Text>
 
+              {kinds.some((k) => d.current[k].askAgain) ? (
+                <Callout
+                  tone="warning"
+                  icon={RefreshCw}
+                  title={t("mobile.safety.consents.askAgainTitle")}
+                >
+                  {asSelf
+                    ? t("mobile.safety.consents.askAgainBodySelf")
+                    : t("mobile.safety.consents.askAgainBody", { first })}
+                </Callout>
+              ) : null}
+
               {!asSelf && !d.current.photo.granted ? (
                 <Callout
                   tone="info"
@@ -109,22 +126,22 @@ export default function ConsentCenter() {
                   const metaDescription = t(
                     asSelf ? "mobile.safety.consentKind.ai.descriptionSelf" : meta.descriptionKey,
                   );
-                  const state = v.granted
-                    ? t("mobile.safety.common.on")
-                    : t("mobile.safety.common.off");
+                  // A yes to older words counts as off until answered again (the server's answer).
+                  const on = v.granted && !v.askAgain;
+                  const state = on ? t("mobile.safety.common.on") : t("mobile.safety.common.off");
                   return (
                     <ListGroup.Item
                       key={k}
                       accessibilityRole="switch"
-                      accessibilityLabel={t("mobile.safety.consents.rowLabel", {
-                        label: metaLabel,
-                        state,
-                      })}
+                      accessibilityLabel={
+                        t("mobile.safety.consents.rowLabel", { label: metaLabel, state }) +
+                        (v.askAgain ? `. ${t("mobile.safety.consents.askAgainRow")}` : "")
+                      }
                       accessibilityHint={t("mobile.safety.consents.rowHint", {
                         description: metaDescription,
                       })}
-                      accessibilityState={{ checked: v.granted, disabled: set.isPending }}
-                      onPress={() => change(k, !v.granted, first)}
+                      accessibilityState={{ checked: on, disabled: set.isPending }}
+                      onPress={() => change(k, !on, first)}
                     >
                       <ListGroup.ItemContent>
                         <ListGroup.ItemTitle className="font-body-semibold">
@@ -142,10 +159,15 @@ export default function ConsentCenter() {
                               })
                             : t("mobile.safety.consents.stateNotRecorded", { state })}
                         </Text>
+                        {v.askAgain ? (
+                          <Text className="pt-1 font-body-semibold text-xs text-warning">
+                            {t("mobile.safety.consents.askAgainRow")}
+                          </Text>
+                        ) : null}
                       </ListGroup.ItemContent>
                       <ListGroup.ItemSuffix>
                         <Switch
-                          isSelected={v.granted}
+                          isSelected={on}
                           isDisabled={set.isPending}
                           onSelectedChange={(next) => change(k, next, first)}
                           accessibilityLabel={metaLabel}

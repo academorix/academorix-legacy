@@ -2,7 +2,14 @@ import { createHash } from "node:crypto";
 
 import { error } from "encore.dev/log";
 
-import { fromFor, tagSafe, type EmailInput, type EmailProvider, type SendOutcome } from "./email";
+import {
+  fromPlain,
+  replyToFor,
+  tagSafe,
+  type EmailInput,
+  type EmailProvider,
+  type SendOutcome,
+} from "./email";
 import { signV4 } from "./sigv4";
 import { ProviderError, providerFetch, type ProviderErrorCode } from "./sms";
 
@@ -87,9 +94,9 @@ export function buildMime(input: EmailInput): string {
   const mixed = `=_acad_m_${seed}`;
   const alt = `=_acad_a_${seed}`;
   const head: string[] = [
-    `From: ${formatFrom(fromFor(input))}`,
+    `From: ${formatFrom(fromPlain(input))}`,
     `To: ${oneLine(input.to)}`,
-    ...(input.replyTo ? [`Reply-To: ${oneLine(input.replyTo)}`] : []),
+    ...(replyToFor(input) ? [`Reply-To: ${oneLine(replyToFor(input)!)}`] : []),
     `Subject: ${encodeWords(input.subject)}`,
     "MIME-Version: 1.0",
   ];
@@ -143,7 +150,7 @@ export interface SesRequestBody {
 export function buildSesRequest(input: EmailInput, configurationSet: string): SesRequestBody {
   return {
     // One line: the API field is not a header, so encoded words are joined by a space.
-    FromEmailAddress: formatFrom(fromFor(input), " "),
+    FromEmailAddress: formatFrom(fromPlain(input), " "),
     Destination: {
       ToAddresses: [input.to],
       ...(input.bcc?.length ? { BccAddresses: input.bcc } : {}),

@@ -116,7 +116,7 @@ offered there, stop and ask which region to use. Never pick one without deciding
 
 1. **Verify the sending domain, with DKIM.** AWS console → region selector (top right: the chosen region) →
    **Amazon SES** → **Configuration** → **Identities** → **Create identity** → *Domain* → `academorix.com`
-   (the From address is `notifications@academorix.com`) → tick **Easy DKIM** (RSA_2048_BIT) → **Create**.
+   (the From addresses are `notifications@academorix.com` for account mail and `notifications@mail.academorix.com` for academy mail: verify an identity for each, docs/runbooks/email-sending-domain.md) → tick **Easy DKIM** (RSA_2048_BIT) → **Create**.
    Add the three CNAME records it shows in Cloudflare (DNS only, not proxied). Optionally set a custom MAIL FROM
    domain (`bounce.academorix.com`, MX + SPF TXT). Wait until the identity says **Verified** and DKIM
    **Successful**. Keep the existing DMARC record (`email-deliverability.md`).

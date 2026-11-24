@@ -1,4 +1,10 @@
-import { fromFor, type EmailInput, type EmailProvider, type SendOutcome } from "./email";
+import {
+  fromFor,
+  replyToFor,
+  type EmailInput,
+  type EmailProvider,
+  type SendOutcome,
+} from "./email";
 
 /** The Resend adapter: the HTTP call `sendEmail` has always made, moved here unchanged. */
 export const resendEmail: EmailProvider<{ apiKey: string }> = {
@@ -18,7 +24,7 @@ export const resendEmail: EmailProvider<{ apiKey: string }> = {
           subject: input.subject,
           html: input.html,
           text: input.text,
-          ...(input.replyTo ? { reply_to: input.replyTo } : {}),
+          ...(replyToFor(input) ? { reply_to: replyToFor(input) } : {}),
           ...(input.bcc?.length ? { bcc: input.bcc } : {}),
           ...(input.headers ? { headers: input.headers } : {}),
           ...(input.attachments?.length ? { attachments: input.attachments } : {}),

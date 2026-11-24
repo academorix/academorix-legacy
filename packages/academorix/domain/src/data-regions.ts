@@ -55,6 +55,11 @@ export interface ProcessorPolicy {
   readonly use: ProcessorUse;
   /** Where the processing happens (a cloud region, `us`, `global`); null when off. */
   readonly location: string | null;
+  /**
+   * Where a sending provider sends from, when that differs from where its data is stored (Resend:
+   * stored in the US, sent from the region of the sending domain). Absent when the same.
+   */
+  readonly sendsFrom?: string;
   /** The decision behind it, for the next reader (never shown to a member). */
   readonly note: string;
 }
@@ -174,7 +179,8 @@ export const DATA_REGION_REGISTRY: readonly DataRegion[] = [
       resend: {
         use: "transfer_basis",
         location: "us",
-        note: "Email delivery (address, subject, body); needs its DPA.",
+        sendsFrom: "eu-west-1",
+        note: "Email delivery (address, subject, body). Stored in the US: Resend keeps account data, email metadata, logs and API records in the United States whatever the sending region (resend.com/docs/dashboard/domains/regions). Sent from Ireland: the sending domains academorix.com and mail.academorix.com are in the eu-west-1 region (owner, 23 Nov 2026), which only chooses where the mail leaves from. Needs its DPA.",
       },
       twilio: {
         use: "transfer_basis",

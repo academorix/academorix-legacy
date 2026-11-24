@@ -68,7 +68,7 @@ export interface AcademyBranding {
   /** Email band / keyline, contrast-checked; null = the Academorix night band and volt rule. */
   palette: EmailPalette | null;
   theme: TenantThemeInputWire | null;
-  /** Display name before notifications@academorix.com; null = plain "Academorix". */
+  /** Display name before the From address (env-config email.from); null = plain "Academorix". */
   email: { fromName: string | null; replyTo: string | null };
   /** The academy's working language (en | ar), the fallback for its mail. */
   defaultLocale: string | null;

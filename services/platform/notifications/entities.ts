@@ -100,6 +100,10 @@ export const AnnouncementRow = defineEntity({
     audienceLabel: p.text().nullable(),
     createdBy: publicIdRef("user"),
     createdAt: ts(),
+    /** The create request's Idempotency-Key: unique per (tenant, creator), the durable claim. */
+    idempotencyKey: p.text().nullable(),
+    /** When the fan-out was released (status `sending`); the stuck-send sweeper reads it. */
+    sendingSince: tsNull(),
   },
 });
 

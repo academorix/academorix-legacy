@@ -251,6 +251,7 @@ export const PLATFORM_ERROR_CODES = [
   "notifications_invalid_argument",
   "notifications_job_not_found",
   "notifications_job_not_retryable",
+  "notifications_lost_recipient_cannot_be_retried",
   "notifications_message_is_empty",
   "notifications_message_is_too_long",
   "notifications_missing_permission_marketing_view",

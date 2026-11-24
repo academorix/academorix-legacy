@@ -76,6 +76,18 @@ describe("data-region registry", () => {
         expect(policy.use).toBe("off");
   });
 
+  it("records Resend: data stored in the US, mail sent from Ireland eu-west-1 (ACA-2163)", () => {
+    // Resend's regions doc: the region sets where mail is SENT FROM; account data, email metadata,
+    // logs and API records are stored in the United States whatever the region. Owner, 23 Nov 2026:
+    // academorix.com and mail.academorix.com are eu-west-1 domains. The trust pages say both
+    // ("sent from Ireland", stored in the United States); change this and them together.
+    expect(dataRegion("uae")!.processors.resend).toMatchObject({
+      use: "transfer_basis",
+      location: "us",
+      sendsFrom: "eu-west-1",
+    });
+  });
+
   it("finds the problems of a broken registry", () => {
     const uae = dataRegion("uae")!;
     const twoDefaults: DataRegion[] = [uae, { ...dataRegion("ksa")!, default: true }];

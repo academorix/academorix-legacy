@@ -207,6 +207,7 @@ export async function testOne(
       ...mail,
       idempotencyKey: `mkt-test:${newPublicId("event")}`,
       fromName: m.fromName ?? academy.name,
+      sender: "academy",
     });
     return out.status === "sent"
       ? { channel, status: "sent", note: null }

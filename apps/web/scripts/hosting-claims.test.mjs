@@ -28,6 +28,7 @@ const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const C = "../lib/marketing/content";
 const { LOCAL_DOCS, LOCAL_NAVIGATION, LOCAL_SITE_SETTINGS } = await import(`${C}/local.ts`);
 const { translate } = await import(`${C}/translate.ts`);
+const { SAFETY_PAGES, SAFETY_HOME_SECTION } = await import(`${C}/docs/safety.ts`);
 const { AR } = await import(`${C}/ar/index.ts`);
 const { RU } = await import(`${C}/ru/index.ts`);
 
@@ -204,6 +205,84 @@ test("the Trust centre names each sub-processor as Annex C does, with a location
   const ledger = pageDoc("data-residency").sections.find((s) => s._type === "trustProviders");
   for (const r of ledger.rows)
     if (!r.providers.every((p) => STATED[p])) assert.equal(r.where, NOT_STATED, r.title);
+});
+
+/**
+ * Every public page that puts a provider next to a location (`provider` / `vendor` / `providers`
+ * beside `location` / `region` / `where` / `providerRegion`) states one only where Annex C does
+ * (ACA-2163). Scanned: the snapshot (every document, so the trust centre, /trust/data-residency
+ * and any later page), plus the safety page set (`docs/safety.ts`), whose own trust page the land
+ * redesign shadows in the snapshot but which is still public content. Arabic and Russian are held
+ * through their dictionaries: an unstated provider's location translates to a non-statement.
+ */
+const NO_LOCATION = new Set([NOT_STATED, "To be confirmed"]);
+/** Annex C's words for a provider as pages name it ("Anthropic (Claude API)", "Twilio, Unifonic"). */
+const annexNames = (provider) =>
+  (Array.isArray(provider) ? provider : [provider]).flatMap((p) =>
+    /Bedrock/.test(p)
+      ? ["Amazon Bedrock"]
+      : p
+          .replace(/\s*\([^)]*\)/g, "")
+          .split(/,\s*|\s+and\s+/)
+          .filter(Boolean),
+  );
+/** A stated location, in the forms the pages use (Annex C's "Hosted in the EU" reads "EU" too). */
+const STATED_AS = {
+  "Google Cloud": /Doha, Qatar/,
+  "Amazon Web Services": /UAE.*planned/,
+  PostHog: /European Union|^EU$/,
+  Anthropic: /United States/,
+  "Amazon Bedrock": /Sweden|Stockholm/,
+};
+
+/** Where a page states a provider location Annex C does not: `id path: provider @ location`. */
+export function unstatedLocations(docs, dict = null) {
+  const found = [];
+  const visit = (v, id, path) => {
+    if (Array.isArray(v)) return v.forEach((x, i) => visit(x, id, `${path}[${i}]`));
+    if (!v || typeof v !== "object") return;
+    const provider = v.provider ?? v.vendor ?? v.providers;
+    const location = v.location ?? v.region ?? v.where ?? v.providerRegion;
+    if (provider && typeof location === "string") {
+      const names = annexNames(provider);
+      const ok = NO_LOCATION.has(location)
+        ? !dict || dict.strings[location] !== undefined
+        : names.every((n) => STATED_AS[n]) && names.some((n) => STATED_AS[n].test(location));
+      if (!ok) found.push(`${id} ${path}: ${names.join(", ")} @ ${location}`);
+    }
+    for (const [k, x] of Object.entries(v)) visit(x, id, `${path}.${k}`);
+  };
+  for (const [id, doc] of docs) visit(doc, id, "");
+  return found;
+}
+const publicDocs = () => [
+  ...snapshot(),
+  ...SAFETY_PAGES.map((d) => [`safety:${d._type}-${d.slug}`, d]),
+  ["safety:home-section", SAFETY_HOME_SECTION],
+];
+
+test("every public page states a provider location only where Annex C does", () => {
+  for (const name of Object.keys(STATED_AS)) assert.ok(STATED[name], `${name}: not in STATED`);
+  for (const [locale, dict] of Object.entries(LOCALES))
+    assert.deepEqual(unstatedLocations(publicDocs(), dict), [], locale);
+  // the scan reaches the safety page's table (it is not shadowed out of the guard)
+  const safety = SAFETY_PAGES.flatMap((d) => d.sections).find((s) => s._type === "subProcessors");
+  assert.ok(
+    safety?.rows.some((r) => r.vendor === "Resend"),
+    "safety page sub-processors scanned",
+  );
+});
+
+test("the guard fails on an unstated Resend location planted on the safety page", () => {
+  const planted = structuredClone(SAFETY_PAGES);
+  const row = planted
+    .flatMap((d) => d.sections)
+    .find((s) => s._type === "subProcessors")
+    .rows.find((r) => r.vendor === "Resend");
+  row.region = "United States (account data and logs); sent from Ireland (eu-west-1)";
+  const found = unstatedLocations(planted.map((d) => [`safety:${d.slug}`, d]));
+  assert.equal(found.length, 1);
+  assert.match(found[0], /Resend @ United States/);
 });
 
 const files = (dir) =>

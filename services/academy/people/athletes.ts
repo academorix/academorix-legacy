@@ -286,7 +286,7 @@ export const getAthlete = api(
         const write = can(a, "athletes.edit", p);
         await logMedicalNotesRead(a, athlete);
         return {
-          athlete: athleteWireForStaff(a, athlete),
+          athlete: athleteWireForStaff(a, athlete, v.childIds.has(athlete.id)),
           age: ageOn(athlete.dateOfBirth, new Date()),
           lastStatusChange: last
             ? {
@@ -700,7 +700,7 @@ export async function createAthleteFlow(
     const v = await loadViewer(em, a);
     const b = await loadBundle(em, [athlete.id]);
     return {
-      athlete: athleteWireForStaff(a, b.athletes.get(athlete.id)!),
+      athlete: athleteWireForStaff(a, b.athletes.get(athlete.id)!, v.childIds.has(athlete.id)),
       guardians: guardianViews(b, athlete.id),
       documents: documentViews(b, athlete.id, v),
       enrollment: enrollment ? enrollmentWire(enrollment) : null,
@@ -836,7 +836,7 @@ export const updateAthlete = api(
         },
         async () => {
           const orm = await getOrm();
-          const { athlete, before } = await withTenant(orm, a, async (em) => {
+          const { athlete, before, ownChild } = await withTenant(orm, a, async (em) => {
             // One editor of this athlete at a time, so two saves can't both pass the check.
             await em.execute("select pg_advisory_xact_lock(hashtext(?))", [
               `people:athlete:${a.tenantID}:${req.id}`,
@@ -901,7 +901,7 @@ export const updateAthlete = api(
               athlete.updatedAt = new Date();
             }
             await em.flush();
-            return { athlete, before };
+            return { athlete, before, ownChild: v.childIds.has(athlete.id) };
           });
           const after = athleteWire(athlete);
           await recordAudit(a, a.tenantID, {
@@ -929,7 +929,7 @@ export const updateAthlete = api(
             ),
           );
           await logMedicalNotesRead(a, athlete);
-          return athleteWireForStaff(a, athlete);
+          return athleteWireForStaff(a, athlete, ownChild);
         },
       );
     }),
@@ -1069,12 +1069,12 @@ export const setAthleteStatus = api(
               req.reason,
               actorOf(a),
             );
-            return { athlete, ...r };
+            return { athlete, ownChild: v.childIds.has(athlete.id), ...r };
           });
           await afterStatus(a, r.athlete, r.from, r.ended, req.reason, req.idempotencyKey);
           await publishAthleteUpdated(a.tenantID, r.athlete.id);
           await logMedicalNotesRead(a, r.athlete);
-          return athleteWireForStaff(a, r.athlete);
+          return athleteWireForStaff(a, r.athlete, r.ownChild);
         },
       );
     }),

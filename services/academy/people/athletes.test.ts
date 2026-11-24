@@ -7,7 +7,7 @@ import { authAs } from "../../lib/testing";
 import { auditRecorded } from "../../platform/audit/events";
 import { AthleteRow } from "./entities";
 import { getOrm } from "./orm";
-import { buildTestWorld, draft, idem, letters, type TestWorld } from "./testing";
+import { buildTestWorld, draft, idem, letters, linkFamily, type TestWorld } from "./testing";
 import { timelineOf, type Bundle } from "./views";
 
 /*
@@ -1272,6 +1272,51 @@ describe("athlete's own login (self)", () => {
     expect(
       viewed.mock.calls.filter((c) => JSON.stringify(c[0]).includes("record.viewed")).length,
     ).toBe(logged);
+  });
+
+  it("a staff member who is also the child's guardian keeps the notes of their own child (ACA-2208)", async () => {
+    const NOTE = "Asthma: blue inhaler in the kit bag";
+    const mine = await createS({
+      athlete: {
+        firstName: "Layla",
+        lastName: `Own${letters()}`,
+        dateOfBirth: "2017-03-02",
+        gender: "female",
+        medicalNotes: NOTE,
+      },
+    });
+    const other = await createS({
+      athlete: {
+        firstName: "Omar",
+        lastName: `Other${letters()}`,
+        dateOfBirth: "2017-03-02",
+        gender: "male",
+        medicalNotes: NOTE,
+      },
+    });
+    // The desk and the owner are parents of Layla only.
+    await linkFamily(S.tenantId, S.frontDesk.userID, [mine.athlete.id]);
+    await linkFamily(S.tenantId, S.owner.userID, [mine.athlete.id]);
+    for (const as of [S.frontDesk, S.owner]) {
+      const detail = await people.getAthlete({ id: mine.athlete.id }, { authData: as });
+      const profile = await people.athleteProfile({ id: mine.athlete.id }, { authData: as });
+      expect([detail.athlete.medicalNotes, profile.athlete.medicalNotes]).toEqual([NOTE, NOTE]);
+      // Another child at the same academy stays withheld from the same person.
+      const o = await people.getAthlete({ id: other.athlete.id }, { authData: as });
+      const op = await people.athleteProfile({ id: other.athlete.id }, { authData: as });
+      expect([o.athlete.medicalNotes, op.athlete.medicalNotes]).toEqual([null, null]);
+    }
+    // The desk's write answers keep the parent's own child's notes too.
+    const edited = await people.updateAthlete(
+      {
+        idempotencyKey: idem(),
+        id: mine.athlete.id,
+        patch: { firstName: "Laila" },
+        expectedVersion: mine.athlete.version,
+      } as never,
+      { authData: S.frontDesk },
+    );
+    expect(edited.medicalNotes).toBe(NOTE);
   });
 
   it("a coach's view of a child is unchanged: custody note, contacts, documents, no medical notes", async () => {

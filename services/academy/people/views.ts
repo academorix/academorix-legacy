@@ -189,9 +189,15 @@ export function athleteWire(a: Athlete): AthleteWire {
 export const staffMayReadMedicalNotes = (a: Viewer["a"], x: Pick<Athlete, "scopePath">): boolean =>
   can(a, "medical.profile.read", x.scopePath);
 
-/** The athlete as a staff caller may read it: medical notes withheld without the permission. */
-export const athleteWireForStaff = (a: Viewer["a"], x: Athlete): AthleteWire =>
-  staffMayReadMedicalNotes(a, x) ? athleteWire(x) : { ...athleteWire(x), medicalNotes: null };
+/**
+ * The athlete as a staff caller may read it: medical notes withheld without the permission, unless the
+ * caller is also this child's guardian (`ownChild`: an active guardian link), who keeps the notes as any
+ * guardian does (`relationTo` answers "staff" first for someone holding `athletes.view`).
+ */
+export const athleteWireForStaff = (a: Viewer["a"], x: Athlete, ownChild = false): AthleteWire =>
+  ownChild || staffMayReadMedicalNotes(a, x)
+    ? athleteWire(x)
+    : { ...athleteWire(x), medicalNotes: null };
 
 /** A list row never carries medical notes (special category). */
 export const athleteListWire = (a: Athlete): AthleteWire => ({
@@ -691,7 +697,8 @@ export function viewerParts(
   const self = kind === "self";
   const adult = !isMinor(athlete.dateOfBirth, now);
   const medical =
-    (kind === "staff" && (exportAll || staffMayReadMedicalNotes(v.a, athlete))) ||
+    (kind === "staff" &&
+      (exportAll || v.childIds.has(athleteId) || staffMayReadMedicalNotes(v.a, athlete))) ||
     kind === "guardian" ||
     (self && adult);
   return {

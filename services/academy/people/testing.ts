@@ -260,7 +260,7 @@ export async function linkFamily(
           consentLog: [] as never,
           custodyNote: null,
           canPickUp: true,
-          communication: {} as never,
+          communication: { channels: [], language: "en" } as never,
           status,
           createdAt: now,
           updatedAt: now,

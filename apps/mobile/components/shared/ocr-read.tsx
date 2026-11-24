@@ -61,10 +61,13 @@ export function OcrRead({
   const j = job.data ?? null;
 
   const fail = (e: unknown) => {
-    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
     // No scanner here (ACA-2192): the reading needs an upload, so say plainly it isn't available.
     const unavailable = uploadsUnavailableText(t, e);
-    if (unavailable) return void toast.show({ variant: "warning", label: unavailable });
+    if (unavailable) {
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+      return void toast.show({ variant: "warning", label: unavailable });
+    }
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
     toast.show({
       variant: "danger",
       label: isApiError(e) ? e.message : t("console.ocr.failed.engine_error"),

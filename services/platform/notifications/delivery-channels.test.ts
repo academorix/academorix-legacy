@@ -33,6 +33,7 @@ interface Call {
 }
 let calls: Call[] = [];
 let failNext: { code: number; status: number } | null = null;
+let wamidSeq = 0;
 function fakeMeta() {
   calls = [];
   setProviderFetchForTests(async (url, init) => {
@@ -42,7 +43,9 @@ function fakeMeta() {
       failNext = null;
       return new Response(JSON.stringify({ error: { code: f.code } }), { status: f.status });
     }
-    return new Response(JSON.stringify({ messages: [{ id: `wamid.${calls.length}` }] }), {
+    // Unique across tests: a status callback finds its delivery by this id, and two deliveries
+    // dispatched in different tests must not share one.
+    return new Response(JSON.stringify({ messages: [{ id: `wamid.test${++wamidSeq}` }] }), {
       status: 200,
     });
   });

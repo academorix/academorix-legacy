@@ -23,6 +23,7 @@ import { formatShortDate, formatTimeRange } from "../format";
 import { useHolds } from "@/lib/access";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { Notice } from "@/components/platform";
+import { SessionMedicalCardSheet, type MedicalCardTarget } from "../care/session-medical-card";
 import { AttendanceCorrectionDialog, type CorrectionTarget } from "./attendance-correction";
 
 /*
@@ -93,7 +94,12 @@ function Register({ session }: { session: EventSummary }) {
   const [sendingBack, setSendingBack] = useState(false);
   const [correcting, setCorrecting] = useState<CorrectionTarget | null>(null);
   // Conditions allowed: a coach takes his own teams' registers (the server checks the team).
-  const canTake = useHolds()("attendance.take");
+  const holds = useHolds();
+  const canTake = holds("attendance.take");
+  // The coach on duty may open a child's medical card from here; the server decides (assigned to
+  // this session, 30 minutes either side) and locks it otherwise.
+  const canOpenCard = holds("medical.card.read");
+  const [card, setCard] = useState<MedicalCardTarget | null>(null);
   const layer = useOverlayLayer();
   const [marks, setMarks] = useState<Record<string, AttendanceStatus>>({});
   /** The marks as last loaded or saved — unsaved edits are a difference from these. */
@@ -301,6 +307,19 @@ function Register({ session }: { session: EventSummary }) {
                         );
                       })}
                     </div>
+                    {canOpenCard ? (
+                      <Button
+                        aria-label={t("console.ops.schedule.attendance.medicalCard.open", { name })}
+                        className="min-h-11 sm:min-h-9"
+                        size="sm"
+                        variant="tertiary"
+                        onPress={() =>
+                          setCard({ eventId: session.event.id, athleteId: r.athlete.id, name })
+                        }
+                      >
+                        {t("console.ops.schedule.attendance.medicalCard.action")}
+                      </Button>
+                    ) : null}
                     {canCorrect && marks[r.athlete.id] ? (
                       <Button
                         aria-label={t("console.ops.schedule.attendance.correct.open", { name })}
@@ -325,6 +344,7 @@ function Register({ session }: { session: EventSummary }) {
           )}
         </div>
       )}
+      <SessionMedicalCardSheet target={card} onClose={() => setCard(null)} />
       <AttendanceCorrectionDialog
         eventId={session.event.id}
         target={correcting}

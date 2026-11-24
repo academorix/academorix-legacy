@@ -78,7 +78,8 @@ uses it, and reset is by email (`password-reset.ts`). A signed-in caller of `/ph
 (attaching or changing their own number, or any number: each is a paid Twilio send) is also capped per user:
 5 codes an hour and 10 distinct numbers a day (`PHONE_SEND_USER_LIMITS`, counted in `sendOTP` before the send,
 keyspace `phoneSendUserAttempts`); a refusal is the same 429 and one `phone code cap reached` warn line with the
-cap and user id, never the number (ACA-2221). `/update-user` cannot set a number. Per account (7.13, `sign-in-lockout.ts`):
+cap and user id, never the number (ACA-2221). Unlike every other limit this cap fails closed (a cache error refuses
+the send), and a number is admitted to the daily count by atomic increments only, so parallel sends cannot pass it. `/update-user` cannot set a number. Per account (7.13, `sign-in-lockout.ts`):
 5 wrong passwords for one email in a 15-minute window pause password sign-in for that email
 (429 `SIGN_IN_LOCKED`) until the window ends; a magic link or passkey still signs in, and a
 verified owner gets one `sign-in-attempts` email. Keyed on the hashed email only — no address.

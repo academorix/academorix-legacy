@@ -13,6 +13,7 @@ import {
   RATE_LIMITED_DETAILS,
   rateLimitKey,
   type RateLimitKey,
+  secondsLeft,
   type RateLimitRule,
 } from "../../lib/rate-limit";
 import { isE164 } from "./phone-verify";
@@ -213,8 +214,8 @@ const DAY = 24 * HOUR;
  * unknown number).
  *
  *   - `codes`: codes asked for per user per clock hour, whatever the number.
- *   - `numbers`: distinct numbers per user per UTC day. `seen` marks a (user, number) pair inside that day, so asking
- *     again for a number already counted today does not count it twice.
+ *   - `numbers`: distinct numbers per user per UTC day. `seen` holds each (user, number) pair's admission for that
+ *     day, so asking again for a number already admitted today does not count it twice.
  */
 export const PHONE_SEND_USER_LIMITS = {
   codes: { bucket: "auth-phone-send-user", max: 5, windowMs: HOUR },
@@ -224,17 +225,42 @@ export const PHONE_SEND_USER_LIMITS = {
 
 export type PhoneSendUserLimits = typeof PHONE_SEND_USER_LIMITS;
 
-/** Which per-user cap refused a send (the log line carries this and the user id, never the number). */
-export type PhoneSendCap = "codes" | "numbers";
+/**
+ * Which per-user cap refused a send (the log line carries this and the user id, never the number); `unavailable` is
+ * the cache failing, which refuses (fails closed) for this cap only.
+ */
+export type PhoneSendCap = "codes" | "numbers" | "unavailable";
 
 /** The log message a per-user send-otp refusal writes (warn level): the alert matches on it. */
 export const PHONE_CODE_CAP_REACHED = "phone code cap reached";
 
 /**
- * Count one send-otp for `userId` to `number` and decide (pure over the counter, so a test can drive it). The hourly
- * count goes first: a request it refuses never marks a new number. A new number that the daily cap refuses is
- * unmarked again, so asking for it once more is still refused instead of passing as "already counted today". Fails
- * open on a cache error, as every limit in lib/rate-limit.ts does (logged there).
+ * Added to a (user, number, day) pair's `seen` counter once the pair is admitted under the daily cap. Every request
+ * adds 1 to the pair first, so a value above this means "admitted"; at or below it, "being decided" or "refused".
+ * A pair is incremented at most `codes.max` times an hour (the hourly cap runs first), so ordinary increments never
+ * reach it.
+ */
+export const PHONE_PAIR_ADMITTED = 1_000_000;
+
+type PhoneSendDecision =
+  | { allowed: true }
+  | { allowed: false; cap: PhoneSendCap; retryAfter: number };
+
+/**
+ * Count one send-otp for `userId` to `number` and decide (pure over the counter, so a test can drive it).
+ *
+ * Fails CLOSED: a cache error refuses the send (ACA-2221, CTO). With the cache down the per-number cap and the
+ * per-network limiter fail open, so without this one a signed-in account could make unlimited paid sends.
+ *
+ * Atomic with the cache's own increments only (INCRBY; Encore's cache has no scripts):
+ *   1. the hourly count (`consume`, fail closed). A request it refuses never touches the pair;
+ *   2. `n = increment(pair, 1)`: exactly one request per pair and day sees `n = 1` and decides it;
+ *      `n > PHONE_PAIR_ADMITTED` = admitted earlier today (a resend, not counted again); anything else = still being
+ *      decided by a parallel request, or refused today: refused;
+ *   3. the deciding request takes a slot on the daily distinct count (`consume`, fail closed); admitted, it adds
+ *      `PHONE_PAIR_ADMITTED` to the pair. Refused, the pair stays refused for the day.
+ * So parallel sends to a new number at the cap cannot pass: the one that decides is refused, and the others see
+ * an undecided pair and are refused too. A double tap on a number not yet admitted gets one send and one 429.
  */
 export async function consumePhoneSend(
   counter: IntKeyspace<RateLimitKey>,
@@ -242,25 +268,30 @@ export async function consumePhoneSend(
   number: string,
   limits: PhoneSendUserLimits = PHONE_SEND_USER_LIMITS,
   now = Date.now(),
-): Promise<{ allowed: true } | { allowed: false; cap: PhoneSendCap; retryAfter: number }> {
-  const codes = await consume(counter, limits.codes, userId, now);
+): Promise<PhoneSendDecision> {
+  const codes = await consume(counter, limits.codes, userId, now, true);
   if (!codes.allowed) return { allowed: false, cap: "codes", retryAfter: codes.retryAfter };
-  const seenKey = rateLimitKey(limits.seen, `${userId}|${number}`, now);
-  let seen: number;
+  const numbersRefused: PhoneSendDecision = {
+    allowed: false,
+    cap: "numbers",
+    retryAfter: secondsLeft(limits.numbers, now),
+  };
+  const pairKey = rateLimitKey(limits.seen, `${userId}|${number}`, now);
   try {
-    seen = await counter.increment(seenKey, 1);
+    const n = await counter.increment(pairKey, 1);
+    if (n > PHONE_PAIR_ADMITTED) return { allowed: true };
+    if (n > 1) return numbersRefused;
+    const numbers = await consume(counter, limits.numbers, userId, now, true);
+    if (!numbers.allowed) return { ...numbersRefused, retryAfter: numbers.retryAfter };
+    await counter.increment(pairKey, PHONE_PAIR_ADMITTED);
+    return { allowed: true };
   } catch (err) {
-    warn("rate limit: cache unavailable, request let through", {
+    warn("rate limit: cache unavailable, request refused", {
       bucket: limits.seen.bucket,
       error: err instanceof Error ? err.message : String(err),
     });
-    return { allowed: true };
+    return { allowed: false, cap: "unavailable", retryAfter: secondsLeft(limits.codes, now) };
   }
-  if (seen > 1) return { allowed: true };
-  const numbers = await consume(counter, limits.numbers, userId, now);
-  if (numbers.allowed) return { allowed: true };
-  await counter.delete(seenKey).catch(() => 0);
-  return { allowed: false, cap: "numbers", retryAfter: numbers.retryAfter };
 }
 
 /**

@@ -6,10 +6,12 @@ import { betterAuth } from "better-auth";
 import { APIError as AuthAPIError, getSessionFromCtx } from "better-auth/api";
 import { bearer, genericOAuth, jwt, magicLink, phoneNumber, twoFactor } from "better-auth/plugins";
 import { info } from "encore.dev/log";
+import type { IntKeyspace } from "encore.dev/storage/cache";
 import pg from "pg";
 
 import { ALL_SITE_APEXES, envConfig } from "../../lib/env-config";
 import { lazyRequire } from "../../lib/lazy-require";
+import type { RateLimitKey } from "../../lib/rate-limit";
 import { isSiteHost } from "../../lib/site-hosts";
 import { fakeProviders } from "../../lib/provider-mode";
 import {
@@ -18,6 +20,7 @@ import {
   emailRateLimitPlugin,
   PHONE_PASSWORD_RESET_PATHS,
   capPhoneSend,
+  type PhoneSendUserLimits,
 } from "./auth-rate-limit";
 import { phoneSendUserAttempts, signupAttempts } from "./cache";
 import { SIGNUP_CLOSED_MESSAGE, accountExists, signupAllowed } from "./signup-gate";
@@ -257,7 +260,15 @@ const TWILIO_PHONE_CODES: PhoneCodes = {
  * `limits`: Better Auth's per-network limiter, the per-address limits, the per-user send-otp caps and the per-account lockout. On everywhere but
  * local and test; a test passes `true` to run requests through the limits exactly as deployed (createAuthForTest).
  */
-function create(opts: { limits?: boolean; phoneCodes?: PhoneCodes } = {}) {
+/** Tests only: the per-user send-otp cap on another counter (a failing cache) or other limits (ACA-2221). */
+export interface PhoneSendCapOverride {
+  counter?: IntKeyspace<RateLimitKey>;
+  limits?: PhoneSendUserLimits;
+}
+
+function create(
+  opts: { limits?: boolean; phoneCodes?: PhoneCodes; phoneSend?: PhoneSendCapOverride } = {},
+) {
   const limits = opts.limits ?? !isLocal();
   const dashKey = dashApiKey();
   const plan = ACADEMORIX_AUTH_SERVER;
@@ -516,12 +527,16 @@ function create(opts: { limits?: boolean; phoneCodes?: PhoneCodes } = {}) {
                 if (ctx) {
                   const session = await getSessionFromCtx(ctx);
                   if (session) {
-                    await capPhoneSend(phoneSendUserAttempts, {
-                      enabled: limits,
-                      fromHttp: Boolean(ctx.request),
-                      userId: session.user.id,
-                      number: to,
-                    });
+                    await capPhoneSend(
+                      opts.phoneSend?.counter ?? phoneSendUserAttempts,
+                      {
+                        enabled: limits,
+                        fromHttp: Boolean(ctx.request),
+                        userId: session.user.id,
+                        number: to,
+                      },
+                      opts.phoneSend?.limits,
+                    );
                   } else {
                     const known = await ctx.context.adapter.findOne({
                       model: "user",
@@ -568,8 +583,13 @@ export function getAuth(): Auth {
 
 /**
  * Tests only: a second instance with the deployed limits on (`getAuth()` has them off under test), and with
- * `phoneCodes` the phone plugin mounted on a recording Verify (no Twilio secret is set under test).
+ * `phoneCodes` the phone plugin mounted on a recording Verify (no Twilio secret is set under test); `phoneSend`
+ * swaps the per-user send-otp cap's counter or limits.
  */
-export function createAuthForTest(opts: { limits: boolean; phoneCodes?: PhoneCodes }): Auth {
+export function createAuthForTest(opts: {
+  limits: boolean;
+  phoneCodes?: PhoneCodes;
+  phoneSend?: PhoneSendCapOverride;
+}): Auth {
   return create(opts);
 }

@@ -1,3 +1,4 @@
+import { bindMoneyLocale } from "@academorix/domain";
 import { createI18n, type Digits } from "@academorix/i18n";
 import {
   ACADEMORIX_CATALOGS,
@@ -39,6 +40,7 @@ function makeEnv(locale: AcademorixLocale, digits: Digits): Env {
 
 let env: Env = makeEnv(ACADEMORIX_LOCALES.defaultLocale, "latn");
 let envKey = `${ACADEMORIX_LOCALES.defaultLocale}|latn`;
+bindMoneyLocale(env.intl);
 
 /** Called by `AppI18n` whenever the language or digits change. Idempotent and cheap. */
 export function bindFormatLocale(locale: AcademorixLocale, digits: Digits): void {
@@ -48,6 +50,8 @@ export function bindFormatLocale(locale: AcademorixLocale, digits: Digits): void
   if (!next) envCache.set(key, (next = makeEnv(locale, digits)));
   env = next;
   envKey = key;
+  // Money follows the language too (ACA-2127): the currency symbol is the language's, not "AED" everywhere.
+  bindMoneyLocale(next.intl);
 }
 
 /** The Intl tag of the app language ("en" → en-GB). */

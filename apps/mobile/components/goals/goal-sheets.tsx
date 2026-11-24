@@ -1,4 +1,4 @@
-import type { GoalView } from "@academorix/api";
+import { isUploadsUnavailable, type GoalView } from "@academorix/api";
 import {
   useCheckInGoal,
   useCheerGoal,
@@ -297,6 +297,9 @@ export function CheckInForm({
         }
       } catch (e) {
         setUploading(false);
+        // No scanner here (ACA-2192): the photos are optional, so say so plainly; the member can
+        // remove them and save the check-in without.
+        if (isUploadsUnavailable(e)) return setProblem(t("error.code.files_scanning_unavailable"));
         return setProblem(errorText(e));
       }
       setUploading(false);

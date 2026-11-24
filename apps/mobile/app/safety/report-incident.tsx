@@ -36,6 +36,7 @@ import { optionsQueryState } from "@/components/ui/searchable-state";
 import { discardLocal, isLocalUri } from "@/lib/media";
 import { verticalScrollProps } from "@/lib/scroll";
 import { uploadSourceFromUri } from "@/lib/upload-source";
+import { optionalUpload } from "@/lib/uploads-unavailable";
 import { useI18n } from "@/lib/i18n";
 import { validationMessage } from "@/lib/validation-messages";
 import type { AcademorixMessageKey } from "@/lib/message";
@@ -130,7 +131,19 @@ export default function ReportIncidentSheet() {
       if (isLocalUri(fileId)) {
         setUploading(true);
         try {
-          fileId = (await upload.upload(await uploadSourceFromUri(fileId, "incident-photo"))).id;
+          const local = fileId;
+          // No scanner here (ACA-2192): the report still goes, without the photo; say why.
+          fileId =
+            (
+              await optionalUpload(
+                async () => upload.upload(await uploadSourceFromUri(local, "incident-photo")),
+                () =>
+                  toast.show({
+                    variant: "warning",
+                    label: t("error.code.files_scanning_unavailable"),
+                  }),
+              )
+            )?.id ?? null;
           // A retry after a failed send reuses the upload.
           discardLocal(photo);
           setPhoto(fileId);

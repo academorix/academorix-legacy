@@ -2,7 +2,7 @@ import { withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { competition } from "~encore/clients";
 
-import { idem } from "../../lib/testing";
+import { authAs, grant, idem } from "../../lib/testing";
 import { FixtureRow } from "./entities";
 import { getOrm } from "./orm";
 import { past, world, type World } from "./test-world";
@@ -95,6 +95,24 @@ describe("importPastMatches", () => {
       await expect(run(csv(row("no-1", 7)), true, idem(), who)).rejects.toMatchObject({
         code: "permission_denied",
       });
+  });
+
+  it("a manager on one team's scope loads that team only, never another team's results", async () => {
+    // The role is held on U10's scope only: U12 (same branch) is outside the grant.
+    const u10Manager = authAs({
+      tenantID: w.tenantId,
+      grants: [grant("branch_manager", w.u10.path)],
+    });
+    const mine = await run(csv(row("s-u10", 18)), true, idem(), u10Manager);
+    expect([mine.valid, mine.invalid]).toEqual([1, 0]);
+    const other = await run(
+      csv(`s-u12,${w.u12.id},Hawks,${day(19)} 10:00,,1,0,Main pitch,,`),
+      true,
+      idem(),
+      u10Manager,
+    );
+    expect([other.valid, other.invalid]).toEqual([0, 1]);
+    expect(other.rows[0]!.errors[0]!.field).toBe("team");
   });
 
   it("takes JSON rows too", async () => {

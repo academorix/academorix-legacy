@@ -9,14 +9,15 @@ import { api, type Header } from "encore.dev/api";
 import { settings } from "~encore/clients";
 
 import { tenantCaller } from "../../lib/authz";
+import { allowedOn } from "../../lib/relations";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { recordChanged } from "../../platform/live/events";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
-import { CompetitionRow, EntryRow, FixtureRow, type Entry } from "./entities";
-import { canManage, context, type Em } from "./model";
+import { CompetitionRow, CompTeamRow, EntryRow, FixtureRow, type Entry } from "./entities";
+import { canManage, type Em } from "./model";
 import { getOrm } from "./orm";
 
 /*
@@ -168,9 +169,18 @@ export const importPastMatches = api(
         const orm = await getOrm();
         const now = new Date();
         const prepared = await withTenant(orm, a, async (em) => {
-          const ctx = await context(em, a);
-          const teams = [...ctx.teamRows.values()].filter(
-            (t) => t.status === "active" && (ctx.teams === "all" || ctx.teams.has(t.id as string)),
+          // Each team on its own scope: a manager whose grant covers one branch loads results for that
+          // branch's teams only (never every team because the role is held somewhere).
+          const all = await em.find(CompTeamRow, {}, { filters: { scope: false } });
+          const teams = all.filter(
+            (t) =>
+              t.status === "active" &&
+              allowedOn(a, "competitions.manage", {
+                type: "team",
+                id: t.id as string,
+                scopePath: t.scopePath,
+                ownerIds: [t.id as string],
+              }),
           );
           const existingKeys = await loadExistingKeys(em);
           return { teams, existingKeys };
@@ -207,15 +217,19 @@ export const importPastMatches = api(
           );
         if (!todo.length) return { ...wire, dryRun: false, created: [] };
         const teamById = new Map(prepared.teams.map((t) => [t.id as string, t]));
-        const created = await withTenant(orm, a, async (em) => {
+        const { created, loadedMeanwhile } = await withTenant(orm, a, async (em) => {
           const out: { id: string; competitionId: string }[] = [];
+          let skipped = 0;
           // Read the loaded matches again here: a second manager (or a double submit with another
           // key) may have loaded the same file since the first read.
           const loadedNow = await loadExistingKeys(em);
           // One import competition per (team, season, competition name).
           const groups = new Map<string, PastMatchRow[]>();
           for (const r of todo) {
-            if (loadedNow.has(keyOf(r.teamId, r.opponent, r.startsAt))) continue;
+            if (loadedNow.has(keyOf(r.teamId, r.opponent, r.startsAt))) {
+              skipped += 1;
+              continue;
+            }
             const t = teamById.get(r.teamId)!;
             const key = `${r.teamId}|${t.seasonId ?? "current"}|${r.competition}`;
             groups.set(key, [...(groups.get(key) ?? []), r]);
@@ -331,8 +345,18 @@ export const importPastMatches = api(
             }
           }
           await em.flush();
-          return out;
+          return { created: out, loadedMeanwhile: skipped };
         });
+        // Every row was loaded by another import between the first read and this write: nothing is
+        // written, the answer says so (no audit line for an import that changed nothing).
+        if (!created.length)
+          return {
+            ...wire,
+            valid: 0,
+            existing: wire.existing + loadedMeanwhile,
+            dryRun: false,
+            created: [],
+          };
         // Ids-only live change so open tables refresh; no `fixture-changed` (see the header).
         for (const id of new Set(created.map((c) => c.competitionId)))
           await announce(
@@ -351,12 +375,18 @@ export const importPastMatches = api(
           changes: [
             { field: "source", after: "past_matches_import", class: "internal" },
             { field: "created", after: created.length, class: "internal" },
-            { field: "skippedExisting", after: wire.existing, class: "internal" },
+            { field: "skippedExisting", after: wire.existing + loadedMeanwhile, class: "internal" },
             { field: "rows", after: report.total, class: "internal" },
           ],
           idempotencyKey: req.idempotencyKey,
         });
-        return { ...wire, dryRun: false, created: created.map((c) => c.id) };
+        return {
+          ...wire,
+          valid: created.length,
+          existing: wire.existing + loadedMeanwhile,
+          dryRun: false,
+          created: created.map((c) => c.id),
+        };
       };
       return req.dryRun
         ? run()

@@ -20,6 +20,13 @@ environment's own project and region (Doha `me-central1` for production, `europe
 Variable validation repeats the gcp-app rules: project, region, image source and runtime account must
 belong to the same environment. The state bucket is `<project>-tfstate`, prefix `gcp-ops`.
 
+The Terraform state holds the generated database password and the `DATABASE_URL` value (the usual
+cost of generating a secret in Terraform). So the state bucket stays private and versioned, and only
+the CI deploy and plan identities of that project and the owner may read it: nobody else, and never a
+copy outside the bucket. A password rotation is a new apply (taint `random_password.db`), not a hand
+edit. `infra/gcp-ops/.terraform.lock.hcl` is committed (linux and macOS, amd64 and arm64) so the
+provider versions are the ones validated here; update it only in a pull request.
+
 ## 2. Decision for the CTO: public ingestion
 
 Browsers and phones send events to the DSN host with no Google identity, so the service must accept

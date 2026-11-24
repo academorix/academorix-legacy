@@ -245,6 +245,50 @@ describe("magic link (GET /magic-link/verify)", () => {
     expect(await sessionsOf(email)).toBe(1);
   });
 
+  it("the form's 302 goes to the callbackURL on another trusted origin, and the page's CSP allows it", async () => {
+    // CTO read: browsers re-check CSP form-action on each redirect of a form submission. The confirm answers with
+    // Better Auth's 302 to the console / auth host, so the page must not restrict form-action at all.
+    const email = address("magic-redirect");
+    await register(email, null);
+    const link = await linkOf(email, "magic_link");
+    const callbackURL = link.searchParams.get("callbackURL") ?? CALLBACK;
+    expect(new URL(callbackURL).origin).not.toBe("http://api.test");
+
+    const page = await throughApi({ method: "GET", url: pathOf(link) });
+    const csp = page.out.headers["content-security-policy"] ?? "";
+    expect(csp).toContain("default-src 'none'");
+    expect(csp).not.toMatch(/form-action/i);
+    const nonce = /name="nonce" value="([^"]+)"/.exec(page.out.body)![1]!;
+    expect(page.out.headers["set-cookie"]).toContain(`${NONCE_COOKIE}=${nonce};`);
+
+    // Press the button: the form exactly as the page wrote it.
+    const field = (name: string) =>
+      new RegExp(`name="${name}" value="([^"]*)"`).exec(page.out.body)![1]!.replace(/&#38;/g, "&");
+    const ok = await throughApi({
+      method: "POST",
+      url: CONFIRM_ROUTE,
+      headers: {
+        "content-type": "application/x-www-form-urlencoded",
+        cookie: `${NONCE_COOKIE}=${nonce}`,
+        origin: "null",
+      },
+      body: new URLSearchParams({
+        kind: field("kind"),
+        token: field("token"),
+        callbackURL: field("callbackURL"),
+        nonce: field("nonce"),
+      }).toString(),
+    });
+    expect(ok.answered).toBe(false);
+    expect(ok.auth!.status).toBe(302);
+    // Follow it: the browser lands on the callbackURL (another trusted origin), signed in.
+    const location = new URL(ok.auth!.headers.get("location")!, "http://api.test");
+    expect(location.origin).toBe(new URL(callbackURL).origin);
+    expect(location.pathname).toBe(new URL(callbackURL).pathname);
+    expect(ok.auth!.headers.get("set-cookie") ?? "").toMatch(/session_token=/);
+    expect(await sessionsOf(email)).toBe(1);
+  });
+
   it("the old GET straight to Better Auth would have signed in: the guard is what stops it", async () => {
     // Control: the same link handed to Better Auth by GET (what the raw handler did before) DOES consume it.
     const email = address("magic-control");

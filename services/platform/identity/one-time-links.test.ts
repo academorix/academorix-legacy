@@ -66,6 +66,9 @@ describe.each(KINDS)("%s link", (kind, route) => {
       expect(out.headers["cache-control"]).toBe("no-store");
       expect(out.headers["referrer-policy"]).toBe("no-referrer");
       expect(out.headers["content-security-policy"]).toContain("default-src 'none'");
+      expect(out.headers["content-security-policy"]).toContain("frame-ancestors 'none'");
+      // form-action is re-checked on the confirm's 302 to the callbackURL host: it must not be set (CTO read).
+      expect(out.headers["content-security-policy"]).not.toMatch(/form-action/i);
       // It sets only the nonce cookie: never a session.
       expect(out.headers["set-cookie"]).toMatch(new RegExp(`^${NONCE_COOKIE}=[\\w-]{20,};`));
       expect(out.headers["set-cookie"]).not.toMatch(/session/i);

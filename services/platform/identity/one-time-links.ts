@@ -160,8 +160,11 @@ const PAGE_HEADERS = {
   "referrer-policy": "no-referrer",
   "x-robots-tag": "noindex",
   "x-content-type-options": "nosniff",
+  // No `form-action`: browsers re-check it on every redirect of a form submission, and the confirm answers with
+  // Better Auth's 302 to the callbackURL on the console or auth host, so `'self'` would spend the link and then
+  // block the landing. The form's action is a fixed constant, and `form-action` does not fall back to default-src.
   "content-security-policy":
-    "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
+    "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'",
 } as const;
 
 const equalStrings = (a: string, b: string): boolean => {

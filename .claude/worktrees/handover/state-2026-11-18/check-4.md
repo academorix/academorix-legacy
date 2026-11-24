@@ -1,3 +1,5 @@
+24 NOV 12:05 UTC: ACA-686 e5cea9fda PASS, ACA-1098 admin-invoice 1618dc4c7 RED (generated files, 7 handlers unread); all four M3 pieces answered, worktrees removed. COMMON CAUSE for the lead/tools owner: action-catalogue reader loses handlers after an edit in api-billing.ts / api-family.ts (ACA-1100, 751, 1070, 1098). NEXT: In Review read-down, launch-1 first (find the list: Linear ACA states via /work/state/train or approval.py); QUEUE line: read-down launch-1.
+
 24 NOV 11:35 UTC: cn-18a ACA-1070 e1345d6d4 RED (generated files stale, freezeMembership unread), nudged land-3. QUEUE: 686-validator e5cea9fda, admin-invoice 1618dc4c7 (HIGH), then In Review read-down launch-1 first.
 
 24 NOV 11:10 UTC: ACA-1100 re-check 0be4394c0 PASS; hr-11 ACA-751 aed3f8777 RED (adminPayers unread in catalogue), both written and nudged, worktrees removed. QUEUE: cn-18a ACA-1070 e1345d6d4 (HIGH), 686-validator e5cea9fda, admin-invoice 1618dc4c7 (HIGH), then In Review read-down launch-1 first. Workflow wf_e45df88d-e8c died with the restart: do the checks by hand or relaunch two at a time.

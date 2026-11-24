@@ -11325,7 +11325,8 @@
    "guards": [
     "assertBalanced",
     "assertCanIssue",
-    "assertCanIssueOrAlert"
+    "assertCanIssueOrAlert",
+    "assertMayRaiseInvoice"
    ],
    "risk": "L3",
    "idempotency": "required",

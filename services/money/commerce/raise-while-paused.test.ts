@@ -50,9 +50,11 @@ describe("the setting and the endpoint", () => {
 
   it("the one-off invoice endpoint checks the rule right after the permission", () => {
     const src = read("api-billing.ts");
-    const at = src.indexOf('path: "/commerce/admin/invoices",');
+    // The GET list endpoint shares the path, so start at the one-off endpoint's own declaration.
+    const at = src.indexOf("export const issueOneOffInvoice = api(");
+    expect(at).toBeGreaterThan(-1);
     expect(src.slice(at, at + 400)).toContain('"read-only-exempt"');
-    const body = src.slice(at, at + 900);
+    const body = src.slice(at, at + 1500);
     expect(body.indexOf('staff(a, "finance.manage")')).toBeGreaterThan(-1);
     expect(body.indexOf("assertMayRaiseInvoice(a)")).toBeGreaterThan(
       body.indexOf('staff(a, "finance.manage")'),

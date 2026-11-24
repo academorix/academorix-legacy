@@ -22778,7 +22778,7 @@
      "status"
     ]
    },
-   "source": "services/money/commerce/api-billing.ts:1132"
+   "source": "services/money/commerce/api-billing.ts:1138"
   },
   {
    "service": "commerce",
@@ -23367,7 +23367,7 @@
     ],
     "name": "AdminInvoiceRowWire"
    },
-   "source": "services/money/commerce/api-billing.ts:1257"
+   "source": "services/money/commerce/api-billing.ts:1263"
   },
   {
    "service": "commerce",
@@ -23440,7 +23440,7 @@
     ],
     "name": "BulkResultWire"
    },
-   "source": "services/money/commerce/api-billing.ts:1176"
+   "source": "services/money/commerce/api-billing.ts:1182"
   },
   {
    "service": "commerce",
@@ -23524,7 +23524,7 @@
     ],
     "name": "BulkResultWire"
    },
-   "source": "services/money/commerce/api-billing.ts:1081"
+   "source": "services/money/commerce/api-billing.ts:1087"
   },
   {
    "service": "commerce",
@@ -23826,7 +23826,7 @@
      "invoices"
     ]
    },
-   "source": "services/money/commerce/api-billing.ts:944"
+   "source": "services/money/commerce/api-billing.ts:945"
   },
   {
    "service": "commerce",
@@ -23840,7 +23840,8 @@
    "expose": true,
    "raw": false,
    "tags": [
-    "financial"
+    "financial",
+    "read-only-exempt"
    ],
    "pathParams": [],
    "idempotencyKey": true,
@@ -24164,7 +24165,7 @@
     ],
     "name": "AdminInvoiceRowWire"
    },
-   "source": "services/money/commerce/api-billing.ts:993"
+   "source": "services/money/commerce/api-billing.ts:998"
   },
   {
    "service": "commerce",
@@ -25157,7 +25158,7 @@
     ],
     "name": "MembershipBoardRowWire"
    },
-   "source": "services/money/commerce/api-billing.ts:305"
+   "source": "services/money/commerce/api-billing.ts:306"
   },
   {
    "service": "commerce",
@@ -25552,7 +25553,7 @@
     ],
     "name": "MembershipsBoardWire"
    },
-   "source": "services/money/commerce/api-billing.ts:258"
+   "source": "services/money/commerce/api-billing.ts:259"
   },
   {
    "service": "commerce",
@@ -31102,7 +31103,7 @@
      "payers"
     ]
    },
-   "source": "services/money/commerce/api-billing.ts:1393"
+   "source": "services/money/commerce/api-billing.ts:1399"
   },
   {
    "service": "commerce",
@@ -38767,7 +38768,7 @@
     ],
     "name": "CardSetupWire"
    },
-   "source": "services/money/commerce/api-billing.ts:1324"
+   "source": "services/money/commerce/api-billing.ts:1330"
   },
   {
    "service": "commerce",
@@ -39873,7 +39874,7 @@
     ],
     "name": "InvoiceFileWire"
    },
-   "source": "services/money/commerce/api-billing.ts:705"
+   "source": "services/money/commerce/api-billing.ts:706"
   },
   {
    "service": "commerce",
@@ -40899,7 +40900,7 @@
     ],
     "name": "InvoiceWire"
    },
-   "source": "services/money/commerce/api-billing.ts:642"
+   "source": "services/money/commerce/api-billing.ts:643"
   },
   {
    "service": "commerce",
@@ -41164,7 +41165,7 @@
      "invoices"
     ]
    },
-   "source": "services/money/commerce/api-billing.ts:612"
+   "source": "services/money/commerce/api-billing.ts:613"
   },
   {
    "service": "commerce",
@@ -41660,7 +41661,7 @@
     ],
     "name": "FamilyBillingWire"
    },
-   "source": "services/money/commerce/api-billing.ts:570"
+   "source": "services/money/commerce/api-billing.ts:571"
   },
   {
    "service": "commerce",
@@ -41723,7 +41724,7 @@
     ],
     "name": "InvoiceFileWire"
    },
-   "source": "services/money/commerce/api-billing.ts:741"
+   "source": "services/money/commerce/api-billing.ts:742"
   },
   {
    "service": "commerce",
@@ -41894,7 +41895,7 @@
     ],
     "name": "InvoiceFileWire"
    },
-   "source": "services/money/commerce/api-billing.ts:672"
+   "source": "services/money/commerce/api-billing.ts:673"
   },
   {
    "service": "commerce",
@@ -42591,7 +42592,7 @@
     ],
     "name": "MembershipContractWire"
    },
-   "source": "services/money/commerce/api-billing.ts:471"
+   "source": "services/money/commerce/api-billing.ts:472"
   },
   {
    "service": "commerce",

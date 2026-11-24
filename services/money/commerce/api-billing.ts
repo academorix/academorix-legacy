@@ -990,15 +990,17 @@ interface IssueInvoiceRequest extends Idem {
   notes?: string | null;
 }
 
-/** `POST /commerce/admin/invoices` — a one-off invoice (finance.manage). Posts to the ledger. */
+/**
+ * `POST /commerce/admin/invoices` — a one-off invoice (finance.manage). Posts to the ledger.
+ * Tagged `read-only-exempt` so the guard lets the call in; `assertMayRaiseInvoice` refuses what the
+ * guard refused before unless the academy turned on `commerce.invoices.raiseWhilePaused` (ACA-1100).
+ */
 export const issueOneOffInvoice = api(
   {
     expose: true,
     auth: true,
     method: "POST",
     path: "/commerce/admin/invoices",
-    // The read-only guard lets the call in; `assertMayRaiseInvoice` refuses what it refused before
-    // unless the academy turned on `commerce.invoices.raiseWhilePaused` (ACA-1100).
     tags: ["financial", "read-only-exempt"],
   },
   async (req: IssueInvoiceRequest): Promise<AdminInvoiceRowWire> =>

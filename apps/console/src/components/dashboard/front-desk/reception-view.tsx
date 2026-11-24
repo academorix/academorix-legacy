@@ -32,9 +32,11 @@ import { ErrorNote, Panel, RowsSkeleton } from "../ui";
 import { DeskBranchSelect, DeskIdleNotice } from "./desk-settings";
 import { ArrivalPill, timeOf, useDeskCan } from "./kit";
 import { TillPanel } from "./till-panel";
+import { useConsoleSession } from "@/lib/console-session";
 import { useDeskIdleSignOut } from "@/lib/desk-idle";
 import { isDesktop, openKiosk, openScheduleWindow } from "@/lib/desktop";
 import { useT } from "@/lib/i18n";
+import { stationOwner } from "@/lib/kiosk-lock";
 import { PickupSheet, type PickupTarget } from "./pickup-sheet";
 
 /*
@@ -50,6 +52,8 @@ export function ReceptionView() {
   const t = useT();
   const allowed = useDeskCan("reception.use");
   const navigate = useNavigate();
+  // The press that opens the station is recorded for this member in this academy (lib/kiosk-lock.ts).
+  const owner = stationOwner(useConsoleSession().me);
   // The desk opens on the member's default branch (spec 057 V.28); the picker saves a change.
   const { selectable } = useActiveScope();
   const desk = useDeskBranch(selectable, allowed.can);
@@ -83,7 +87,7 @@ export function ReceptionView() {
             <Button
               variant="secondary"
               onPress={() =>
-                openWindow(() => openKiosk((path, options) => void navigate(path, options)))
+                openWindow(() => openKiosk((path, options) => void navigate(path, options), owner))
               }
             >
               <Display aria-hidden className="size-4" />

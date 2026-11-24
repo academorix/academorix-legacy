@@ -573,15 +573,30 @@ export function createBetterAuthClient(opts: BetterAuthIdentityOptions): BetterA
       if (prop === "magicLink")
         return {
           ...target.magicLink,
-          verify: ({ query }: { query: { token: string } }) =>
-            target.$fetch("/links/confirm", {
+          verify: async ({ query }: { query: { token: string } }) => {
+            const confirmed = await target.$fetch("/links/confirm", {
               method: "POST",
               body: { kind: "magic-link", token: query.token },
-            }),
+            });
+            // TEMPORARY (CTO, ACA-2199): an API that predates the confirm route answers it with 404; only then
+            // the app uses the old GET of the verify URL, as it did before. Any other answer (success, any other
+            // 4xx, 5xx) is final, and a network error throws before this point. Removal: ACA-2234, after step (c).
+            if (statusOf(confirmed) !== 404) return confirmed;
+            return target.$fetch("/magic-link/verify", {
+              method: "GET",
+              query: { token: query.token },
+            });
+          },
         };
       return target[prop as string];
     },
   }) as unknown as BetterAuthClientLike;
+}
+
+/** The HTTP status of a Better Auth `$fetch` result's error (`{ data, error: { status } }`), else null. */
+function statusOf(result: unknown): number | null {
+  const error = (result as { error?: { status?: unknown } | null } | null)?.error;
+  return error && typeof error.status === "number" ? error.status : null;
 }
 
 /** `IdentityClient` over Better Auth. Pass `bearer` for native, omit it for web cookies. */

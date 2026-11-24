@@ -9,7 +9,7 @@ import { soonSession } from "../../academy/scheduling/test-world";
 import { idempotencyStore } from "./cache";
 import { emitIntentsOrThrow, intentsPort } from "./core";
 import { cancelAfterAlert, runCancelIfDue } from "./emergency-cancel";
-import { handoffHooks, onEmergencyHandoff } from "./emergency-handoff";
+import { HANDOFF_CHUNK, handoffHooks, onEmergencyHandoff } from "./emergency-handoff";
 import { emergencyHandoff } from "./events";
 import { BroadcastRow } from "./entities";
 import { getOrm } from "./orm";
@@ -428,52 +428,45 @@ describe("review of de33507fa: running markers, confirm and crashed attempts", (
     withTenant(await getOrm(), w.owner, (em) => em.execute(q, params));
   const uuidOf = (id: string) => fromPublicId("emergencyBroadcast", id);
 
-  it("N2: one attempt ending doesn't let Discard in while another is still emitting", async () => {
+  it("N2: a second attempt never runs next to a live one, and Discard stays refused meanwhile", async () => {
     const b = await sendFailing(alert(await soonSession(w, 160), "Gate closed — two attempts"));
     const through = intentsPort.emit;
     let calls = 0;
-    let releaseFail!: () => void;
-    let releaseSend!: () => void;
-    const failGate = new Promise<void>((r) => (releaseFail = r));
-    const sendGate = new Promise<void>((r) => (releaseSend = r));
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
     const spy = vi.spyOn(intentsPort, "emit").mockImplementation(async (r, o) => {
+      if (r.intents[0]?.title !== b.title) return through(r, o);
       calls += 1;
-      if (calls === 1) {
-        await failGate;
-        throw new Error("notifications unavailable");
-      }
-      await sendGate;
+      await gate;
       return through(r, o);
     });
     try {
-      const x = safety
-        .resendEmergencyBroadcast({ idempotencyKey: idem(), id: b.id }, { authData: w.owner })
-        .catch((e: unknown) => e);
-      const y = safety
-        .resendEmergencyBroadcast({ idempotencyKey: idem(), id: b.id }, { authData: w.owner })
-        .catch((e: unknown) => e);
-      await vi.waitFor(() => expect(calls).toBe(2), { timeout: 10_000, interval: 50 });
-      releaseFail(); // the failing attempt ends while the other one is still emitting
-      await vi.waitFor(
-        async () => {
-          const e = await safety
-            .discardEmergencyBroadcast({ idempotencyKey: idem(), id: b.id }, { authData: w.owner })
-            .then(
-              () => null,
-              (z: unknown) => z,
-            );
-          expect(fields(e)).toContainEqual({ field: "code", message: "safety_alert_sending" });
-        },
-        { timeout: 10_000, interval: 100 },
+      await safety.resendEmergencyBroadcast(
+        { idempotencyKey: idem(), id: b.id },
+        { authData: w.owner },
       );
-      releaseSend();
-      await Promise.all([x, y]);
-      const now = await safety.emergencyBroadcast({ id: b.id }, { authData: w.owner });
+      await vi.waitFor(() => expect(calls).toBe(1), { timeout: 30_000, interval: 50 });
+      // A second press: its job finds the first attempt alive and sends nothing.
+      await safety.resendEmergencyBroadcast(
+        { idempotencyKey: idem(), id: b.id },
+        { authData: w.owner },
+      );
+      await new Promise((r) => setTimeout(r, 2_000));
+      expect(calls).toBe(1);
+      const e = await safety
+        .discardEmergencyBroadcast({ idempotencyKey: idem(), id: b.id }, { authData: w.owner })
+        .then(
+          () => null,
+          (z: unknown) => z,
+        );
+      expect(fields(e)).toContainEqual({ field: "code", message: "safety_alert_sending" });
+      release();
+      const now = await settled(w, b.id);
       expect(now.discardedAt).toBeNull();
       expect(now.notifiedAt).not.toBeNull();
+      expect(calls).toBe(Math.ceil(b.recipients.length / HANDOFF_CHUNK));
     } finally {
-      releaseFail();
-      releaseSend();
+      release();
       spy.mockRestore();
     }
   });
@@ -482,6 +475,7 @@ describe("review of de33507fa: running markers, confirm and crashed attempts", (
     const b = await sendFailing(alert(await soonSession(w, 170), "Gate closed — discard race"));
     const through = intentsPort.emit;
     const spy = vi.spyOn(intentsPort, "emit").mockImplementation(async (r, o) => {
+      if (r.intents[0]?.title !== b.title) return through(r, o);
       // A discard slips in while the chunk is on its way (as with a stale marker).
       await sql(
         `UPDATE emergency_broadcasts SET discarded_at = now(), closed_at = now() WHERE id = ?`,
@@ -490,10 +484,11 @@ describe("review of de33507fa: running markers, confirm and crashed attempts", (
       return through(r, o);
     });
     try {
-      const sent = await safety.resendEmergencyBroadcast(
+      await safety.resendEmergencyBroadcast(
         { idempotencyKey: idem(), id: b.id },
         { authData: w.owner },
       );
+      const sent = await settled(w, b.id);
       expect(sent).toMatchObject({ discardedAt: null, closedAt: null });
       expect(sent.notifiedAt).not.toBeNull();
       expect(await guardianAlerts(b.id)).toHaveLength(1);
@@ -514,7 +509,9 @@ describe("review of de33507fa: running markers, confirm and crashed attempts", (
     };
     try {
       const b = await safety.sendEmergencyBroadcast(req, { authData: w.owner });
-      expect(b.notifiedAt).not.toBeNull();
+      // The chunk is retried by the job: live, once, for everyone.
+      const done = await settled(w, b.id, 60_000);
+      expect(done.notifiedAt).not.toBeNull();
       expect(
         (await safety.myEmergencyAlerts({ authData: w.guardian })).alerts.map((x) => x.id),
       ).toContain(b.id);
@@ -527,30 +524,40 @@ describe("review of de33507fa: running markers, confirm and crashed attempts", (
   it("N4: an attempt that throws right after its claim leaves no running marker", async () => {
     const b = await sendFailing(alert(await soonSession(w, 190), "Gate closed — early throw"));
     const restore = handoffHooks.afterClaim;
+    let hits = 0;
     handoffHooks.afterClaim = async () => {
+      hits += 1;
       throw new Error("crash right after the claim");
     };
     try {
-      expect(
-        await code(
-          safety.resendEmergencyBroadcast(
-            { idempotencyKey: idem(), id: b.id },
-            { authData: w.owner },
-          ),
-        ),
-      ).toBe("unavailable");
+      await safety.resendEmergencyBroadcast(
+        { idempotencyKey: idem(), id: b.id },
+        { authData: w.owner },
+      );
+      // The job's attempt claims the alert, throws, and takes its lease off again.
+      await vi.waitFor(() => expect(hits).toBeGreaterThanOrEqual(1), {
+        timeout: 30_000,
+        interval: 50,
+      });
+      await vi.waitFor(
+        async () => {
+          const [row] = (await sql(
+            `SELECT handoff_running FROM emergency_broadcasts WHERE id = ?`,
+            [uuidOf(b.id)],
+          )) as { handoff_running: number }[];
+          expect(row!.handoff_running).toBe(0);
+        },
+        { timeout: 10_000, interval: 50 },
+      );
+      // Nobody was told and nothing runs: Discard is allowed (before the job's next retry).
+      const d = await safety.discardEmergencyBroadcast(
+        { idempotencyKey: idem(), id: b.id },
+        { authData: w.owner },
+      );
+      expect(d.discardedAt).not.toBeNull();
     } finally {
       handoffHooks.afterClaim = restore;
     }
-    const [row] = (await sql(`SELECT handoff_running FROM emergency_broadcasts WHERE id = ?`, [
-      uuidOf(b.id),
-    ])) as { handoff_running: number }[];
-    expect(row!.handoff_running).toBe(0);
-    const d = await safety.discardEmergencyBroadcast(
-      { idempotencyKey: idem(), id: b.id },
-      { authData: w.owner },
-    );
-    expect(d.discardedAt).not.toBeNull();
   });
 
   it("N4: a stale marker from a crashed attempt — Discard asks notifications first", async () => {
@@ -611,24 +618,38 @@ describe("review of de33507fa: running markers, confirm and crashed attempts", (
       .spyOn(notifications, "deliveredIntents")
       .mockRejectedValueOnce(new Error("notifications unavailable"));
     const cancels = vi.spyOn(scheduling, "cancelSession");
-    // No job: this test is about the request path alone.
+    // The job acts for the sender: iam answers with the sender's grants (test members live in AuthData).
+    const grants = vi.spyOn(iam, "resolve").mockResolvedValue({
+      grants: w.owner.grants,
+      grantedPaths: w.owner.grantedPaths,
+      version: 1,
+    } as never);
+    // No job by itself: this test drives the attempts by hand.
     const noJob = vi.spyOn(emergencyHandoff, "publish").mockResolvedValue("" as never);
     try {
       const b = await safety.sendEmergencyBroadcast(req, { authData: w.owner });
-      expect(b.notifiedAt).not.toBeNull(); // visible: never hidden from someone who may have it
-      expect(b.sessionsCancelled).toBe(0);
+      const job = {
+        version: 1 as const,
+        dedupeKey: `emergency-handoff:${b.id}`,
+        tenantId: w.tenantId,
+        broadcastId: b.id,
+        occurredAt: new Date().toISOString(),
+      };
+      await expect(onEmergencyHandoff(job)).rejects.toThrow("incomplete");
+      const live = await safety.emergencyBroadcast({ id: b.id }, { authData: w.owner });
+      expect(live.notifiedAt).not.toBeNull(); // visible: never hidden from someone who may have it
+      expect(live.sessionsCancelled).toBe(0);
       expect(cancels.mock.calls.filter((c) => c[0].eventId === later)).toHaveLength(0);
       // A later confirmed delivery records it and runs the cancel step, once.
-      const sent = await safety.resendEmergencyBroadcast(
-        { idempotencyKey: idem(), id: b.id },
-        { authData: w.owner },
-      );
+      await onEmergencyHandoff(job);
+      const sent = await safety.emergencyBroadcast({ id: b.id }, { authData: w.owner });
       expect(sent.sessionsCancelled).toBe(1);
       expect(cancels.mock.calls.filter((c) => c[0].eventId === later)).toHaveLength(1);
     } finally {
       failEmit.mockRestore();
       failCheck.mockRestore();
       cancels.mockRestore();
+      grants.mockRestore();
       noJob.mockRestore();
     }
   });

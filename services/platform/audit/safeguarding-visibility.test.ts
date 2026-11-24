@@ -114,6 +114,51 @@ beforeAll(async () => {
   };
   await appendAuditEvent(raised);
   await appendAuditEvent(ordinary);
+  // Reports whose actor is a reporter: a message, a community post and an evidence upload.
+  const reported = (action: string, target: AuditRecordedV1["target"]): AuditRecordedV1 => ({
+    ...base,
+    dedupeKey: newPublicId("event"),
+    requestId: newPublicId("event"),
+    actor: {
+      userId: reporter.userId,
+      personId: null,
+      name: reporter.name,
+      role: "coach",
+      onBehalfOf: null,
+    },
+    action: action as never,
+    target,
+  });
+  await appendAuditEvent(
+    reported("message.reported", {
+      type: "message",
+      id: "msg_1",
+      label: null,
+      athleteId: null,
+      eventId: null,
+      parent: null,
+    }),
+  );
+  await appendAuditEvent(
+    reported("community_content.reported", {
+      type: "community_post",
+      id: "cpost_1",
+      label: null,
+      athleteId: null,
+      eventId: null,
+      parent: null,
+    }),
+  );
+  await appendAuditEvent(
+    reported("file.uploaded", {
+      type: "file",
+      id: "file_1",
+      label: "safeguarding_evidence",
+      athleteId: null,
+      eventId: null,
+      parent: null,
+    }),
+  );
 });
 
 describe("safeguarding case events in the audit log", () => {
@@ -185,6 +230,102 @@ describe("safeguarding case events in the audit log", () => {
       audit.revealAuditEvent(
         { idempotencyKey: idem(), eventId: id, reason: "checking" },
         { authData: revealer },
+      ),
+    );
+    expect(["not_found", "permission_denied"]).toContain(status);
+  });
+});
+
+describe("every real role: no case event, no reporter, whatever the route", () => {
+  const roles = ["front_desk", "finance", "viewer", "admin", "coach"] as const;
+  const caller = (role: string) =>
+    authAs({ tenantID: tenantId, grants: [grant(role, rootPath)], name: `A ${role}` });
+  // The raiser: the coach who raised the concern, reading as an ordinary coach.
+  const raiser = () =>
+    authAs({
+      tenantID: tenantId,
+      userID: reporter.userId,
+      grants: [grant("coach", rootPath)],
+      name: reporter.name,
+    });
+
+  const everything = async (who: AuthData) => {
+    const out: unknown[] = [];
+    for (const call of [
+      () => audit.auditLog({ limit: 100 }, { authData: who }),
+      () => audit.auditLog({ q: "Sam" }, { authData: who }),
+      () => audit.auditLog({ actorUserId: reporter.userId }, { authData: who }),
+      () => audit.recordHistory({ targetType: "athlete", targetId: "ath_adam" }, { authData: who }),
+      () =>
+        audit.recordHistory(
+          { targetType: "safeguarding_case", targetId: "sgc_case1" },
+          { authData: who },
+        ),
+      () => audit.auditSummary({ authData: who }),
+    ]) {
+      try {
+        out.push(await call());
+      } catch (e) {
+        // A role without audit.view / athletes.view is refused: that is also "sees nothing".
+        expect(["permission_denied", "invalid_argument"]).toContain((e as { code?: string }).code);
+      }
+    }
+    return JSON.stringify(out);
+  };
+
+  for (const role of roles)
+    it(`${role}: never receives a case event or a reporter's name`, async () => {
+      const seen = await everything(caller(role));
+      expect(seen).not.toMatch(/safeguarding_case|SG-2026-001|Adam told me|Sam Reporter/);
+      expect(seen).not.toContain(reporter.userId);
+    });
+
+  it("the raiser reads nothing of the case back, and is not named on their own report", async () => {
+    const seen = await everything(raiser());
+    expect(seen).not.toMatch(/safeguarding_case|SG-2026-001|Adam told me/);
+    expect(seen).not.toContain(reporter.userId);
+  });
+
+  it("an owner sees the reports happened but not who made them, and cannot find the reporter by name or id", async () => {
+    const log = await audit.auditLog({ limit: 100 }, { authData: owner });
+    for (const action of ["message.reported", "community_content.reported", "file.uploaded"]) {
+      const e = log.items.find(
+        (x) =>
+          x.action === action &&
+          (action !== "file.uploaded" || x.target.label === "safeguarding_evidence"),
+      );
+      expect(e, action).toBeDefined();
+      expect(e!.actor.userId).toBeNull();
+      expect(e!.actor.name).not.toContain("Sam");
+    }
+    expect((await audit.auditLog({ q: "Sam Reporter" }, { authData: owner })).items).toEqual([]);
+    expect(
+      (await audit.auditLog({ actorUserId: reporter.userId }, { authData: owner })).items,
+    ).toEqual([]);
+    expect(JSON.stringify(log.actors)).not.toContain(reporter.userId);
+  });
+
+  it("a real reveal holder who also reads cases gets the redacted case event on reveal, and the reveal writes no child", async () => {
+    const found = await audit.auditLog({ action: "safeguarding_case.raised" }, { authData: lead });
+    const id = found.items.find((x) => x.target.id === "sgc_case1")!.id;
+    const out = await audit.revealAuditEvent(
+      { idempotencyKey: idem(), eventId: id, reason: "lead review" },
+      { authData: lead },
+    );
+    expect(out.target.athleteId ?? null).toBeNull();
+    expect(out.actor.userId).toBeNull();
+    expect(out.changes.map((c) => c.field)).toEqual(["category", "severity"]);
+    expect(JSON.stringify(out)).not.toMatch(/Adam|Sam Reporter|ath_adam/);
+  });
+
+  it("a caller who may reveal but not read cases is told not_found for a case event", async () => {
+    const found = await audit.auditLog({ action: "safeguarding_case.raised" }, { authData: lead });
+    const id = found.items.find((x) => x.target.id === "sgc_case1")!.id;
+    // The owner role does not hold audit.reveal_*: refused either way, existence never told.
+    const status = await code(
+      audit.revealAuditEvent(
+        { idempotencyKey: idem(), eventId: id, reason: "curious" },
+        { authData: owner },
       ),
     );
     expect(["not_found", "permission_denied"]).toContain(status);

@@ -824,9 +824,11 @@ describe("dispatchDue commits each row alone and marks it sending first (ACA-212
     expect(await reapInterruptedDeliveries(W.tenantId)).toBe(1);
     const [requeued] = await statuses([note!]);
     expect(requeued).toMatchObject({ status: "queued", next_retry_at: null });
-    let calls = 0;
-    overrideEmailSender(async () => {
-      calls++;
+    // queueThree queues three notifications and dispatchDue sends every queued one: count the
+    // provider calls for the ONE requeued delivery (the sender's idempotency key is the delivery id).
+    const keys: string[] = [];
+    overrideEmailSender(async (input) => {
+      keys.push(input.idempotencyKey);
       return { status: "sent", providerRef: "sg_1" };
     });
     try {
@@ -835,7 +837,7 @@ describe("dispatchDue commits each row alone and marks it sending first (ACA-212
     } finally {
       overrideEmailSender(null);
     }
-    expect(calls).toBe(1);
+    expect(keys.filter((k) => fromPublicId("delivery", k) === requeued!.id)).toHaveLength(1);
     expect((await statuses([note!]))[0]).toMatchObject({ status: "sent" });
   }, 120_000);
 

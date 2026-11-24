@@ -48112,7 +48112,8 @@
    "permission": [],
    "permissionSource": "check",
    "permissionChecks": [
-    "documents.manage"
+    "documents.manage",
+    "medical.profile.read"
    ],
    "guards": [],
    "risk": null,
@@ -48441,7 +48442,8 @@
    ],
    "permissionSource": "literal",
    "permissionChecks": [
-    "documents.manage"
+    "documents.manage",
+    "medical.profile.read"
    ],
    "guards": [
     "requireEnrolledSecondFactor"
@@ -48575,12 +48577,15 @@
    "permission": [],
    "permissionSource": "check",
    "permissionChecks": [
-    "documents.manage"
+    "documents.manage",
+    "medical.profile.read"
    ],
    "guards": [],
    "risk": null,
    "idempotency": "none",
-   "audit": [],
+   "audit": [
+    "record.viewed"
+   ],
    "resource": "athletes",
    "invalidates": [],
    "app": null,
@@ -49207,7 +49212,8 @@
    ],
    "permissionSource": "helper",
    "permissionChecks": [
-    "documents.manage"
+    "documents.manage",
+    "medical.profile.read"
    ],
    "guards": [
     "assertAthleteRoom",
@@ -49356,7 +49362,9 @@
     "registrations.review"
    ],
    "permissionSource": "literal",
-   "permissionChecks": [],
+   "permissionChecks": [
+    "medical.profile.read"
+   ],
    "guards": [
     "assertAthleteRoom",
     "assertPlanRoom"
@@ -49904,6 +49912,7 @@
    "permission": [],
    "permissionSource": "check",
    "permissionChecks": [
+    "medical.profile.read",
     "registrations.review",
     "waitlist.manage"
    ],
@@ -50039,13 +50048,16 @@
     "athletes.status",
     "documents.manage",
     "guardians.manage",
+    "medical.profile.read",
     "transfers.approve",
     "transfers.request"
    ],
    "guards": [],
    "risk": null,
    "idempotency": "none",
-   "audit": [],
+   "audit": [
+    "record.viewed"
+   ],
    "resource": "athletes",
    "invalidates": [],
    "app": null,
@@ -50087,6 +50099,7 @@
    "permissionSource": "literal",
    "permissionChecks": [
     "leads.message",
+    "medical.profile.read",
     "registrations.review"
    ],
    "guards": [],
@@ -50132,7 +50145,9 @@
     "registrations.review"
    ],
    "permissionSource": "literal",
-   "permissionChecks": [],
+   "permissionChecks": [
+    "medical.profile.read"
+   ],
    "guards": [],
    "risk": "L2",
    "idempotency": "none",
@@ -50723,7 +50738,9 @@
     "registrations.review"
    ],
    "permissionSource": "literal",
-   "permissionChecks": [],
+   "permissionChecks": [
+    "medical.profile.read"
+   ],
    "guards": [],
    "risk": "L2",
    "idempotency": "none",
@@ -50815,6 +50832,7 @@
    "permissionSource": "literal",
    "permissionChecks": [
     "leads.message",
+    "medical.profile.read",
     "registrations.review"
    ],
    "guards": [],
@@ -51339,7 +51357,8 @@
    ],
    "permissionSource": "helper",
    "permissionChecks": [
-    "documents.manage"
+    "documents.manage",
+    "medical.profile.read"
    ],
    "guards": [
     "assertAthleteRoom",
@@ -51588,7 +51607,8 @@
    ],
    "permissionSource": "literal",
    "permissionChecks": [
-    "documents.manage"
+    "documents.manage",
+    "medical.profile.read"
    ],
    "guards": [
     "assertAthleteRoom",
@@ -52600,7 +52620,9 @@
     "athletes.status"
    ],
    "permissionSource": "literal",
-   "permissionChecks": [],
+   "permissionChecks": [
+    "medical.profile.read"
+   ],
    "guards": [
     "assertAthleteRoom",
     "assertPlanRoom"
@@ -52608,7 +52630,8 @@
    "risk": "L2",
    "idempotency": "required",
    "audit": [
-    "athlete.status_changed"
+    "athlete.status_changed",
+    "record.viewed"
    ],
    "resource": "athletes",
    "invalidates": [
@@ -52874,6 +52897,7 @@
    ],
    "permissionSource": "literal",
    "permissionChecks": [
+    "medical.profile.read",
     "registrations.review"
    ],
    "guards": [],
@@ -53530,15 +53554,19 @@
     "user"
    ],
    "permission": [
-    "athletes.edit"
+    "athletes.edit",
+    "medical.profile.edit"
    ],
    "permissionSource": "literal",
-   "permissionChecks": [],
+   "permissionChecks": [
+    "medical.profile.read"
+   ],
    "guards": [],
-   "risk": "L2",
+   "risk": "L4",
    "idempotency": "required",
    "audit": [
-    "athlete.updated"
+    "athlete.updated",
+    "record.viewed"
    ],
    "resource": "athletes",
    "invalidates": [

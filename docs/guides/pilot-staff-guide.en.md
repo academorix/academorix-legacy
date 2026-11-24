@@ -17,7 +17,6 @@ Never send a child's medical or safeguarding details by message or screenshot.
 > - Charging pay-as-you-go sessions automatically from attendance. You charge them by raising an invoice (see section 7).
 > - **Take payment** on **Reception**. It opens a screen that is switched off. Record payments in **Finance** > **Invoices**.
 > - The AI assistant.
-> - A coach's medical card in the console. A coach sees it in the phone app only.
 > - A head coach at **Reception** in the console.
 
 ---
@@ -206,7 +205,7 @@ Nothing is charged automatically from attendance at the start. A pay-as-you-go s
 
 **What it is for:** to protect children and act fast.
 
-**Medical card: where and who.** Owner, Admin, Branch manager and Medical staff can open **Health & safeguarding** > **Medical & clearances**. Full profiles are for Medical staff. Other roles have no medical page in the console. A coach does not see a child's card in the console. In the phone app, a coach sees it from the session's safety screen, only while on duty for a session with that child (30 minutes before to 30 minutes after the session). Guardians see their child's card. Every read is logged and guardians can see it.
+**Medical card: where and who.** Owner, Admin, Branch manager and Medical staff can open **Health & safeguarding** > **Medical & clearances**. Full profiles are for Medical staff. Other roles have no medical page in the console. A coach sees a child's card only while on duty: assigned to a session with that child, from 30 minutes before to 30 minutes after the session. In the console, open the session's register (**Attendance** > **Registers**, or **Attendance to take** on your dashboard) and choose **Medical card** on the child's row. In the phone app, use the session's safety screen. Outside that time the card shows **Locked** and says when it opens. If the guardian has not agreed to Medical sharing, you see allergies and emergency contacts only, with a note that the rest is not shared. Guardians see their child's card. Every read is logged and guardians can see it.
 
 **Raise a safeguarding concern**
 

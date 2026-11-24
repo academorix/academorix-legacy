@@ -67,7 +67,7 @@ check_format() {
     CalendarTokenEncryptionKey|FootbarTokenEncryptionKey|ProviderCredentialKey|SettingsEnvelopeKey|WebhookSecretKeyring|ZatcaCredentialKey)
       [[ "$v" =~ ^[A-Za-z0-9_-]+:[A-Za-z0-9+/_-]{43}=?(,[A-Za-z0-9_-]+:[A-Za-z0-9+/_-]{43}=?)*$ ]] ||
         echo "must be <kid>:<base64 of 32 bytes>[,…]" ;;
-    BetterAuthSecret|ShortLinkSigningKey|LeadUnsubscribeSigningKey|PickupCodePepper|RecordQrSigningKey|SeedKey|FootbarWebhookPathToken|EdgeWorkerSharedSecret|SitesRevalidateToken|VideoWorkerCallbackSecret)
+    BetterAuthSecret|ShortLinkSigningKey|LeadUnsubscribeSigningKey|PickupCodePepper|RecordQrSigningKey|SeedKey|FootbarWebhookPathToken|EdgeWorkerSharedSecret|OpsClaimSecret|SitesRevalidateToken|VideoWorkerCallbackSecret)
       (( len >= 32 )) || echo "too short ($len chars); generate with: openssl rand -base64 32" ;;
   esac
 }

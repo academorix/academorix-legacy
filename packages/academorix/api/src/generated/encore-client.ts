@@ -1401,6 +1401,21 @@ export namespace competition {
         timeS: number | null
     }
 
+    export interface ImportPastMatchesRequest {
+        idempotencyKey: string
+        /**
+         * CSV text (header row: external_id, team, opponent, start, home_away, our_score, their_score, venue, competition, duration_minutes).
+         */
+        csv?: string
+
+        /**
+         * The same fields as JSON rows. Send CSV or rows, not both.
+         */
+        rows?: PastMatchJsonRowWire[]
+
+        dryRun: boolean
+    }
+
     export interface LadderChallengeWire {
         id: string
         ladderId: string
@@ -1699,6 +1714,44 @@ export namespace competition {
         canConfirm: boolean
     }
 
+    export type PastMatchJsonRowWire = { [key: string]: string | number | null }
+
+    export interface PastMatchRowWire {
+        line: number
+        raw: { [key: string]: string }
+        errors: {
+            field: string
+            message: string
+        }[]
+        /**
+         * Already loaded by an earlier run (skipped).
+         */
+        exists: boolean
+    }
+
+    export interface PastMatchesResultWire {
+        dryRun: boolean
+        total: number
+        /**
+         * Rows a commit creates (or created).
+         */
+        valid: number
+
+        /**
+         * Rows already loaded.
+         */
+        existing: number
+
+        invalid: number
+        fileErrors: string[]
+        ignoredColumns: string[]
+        rows: PastMatchRowWire[]
+        /**
+         * Public fixture ids a commit created (empty on a dry run).
+         */
+        created: string[]
+    }
+
     export interface RecordedPersonalBestWire {
         athleteId: string
         athleteName: string
@@ -1808,6 +1861,7 @@ export namespace competition {
             this.fixture = this.fixture.bind(this)
             this.fixtures = this.fixtures.bind(this)
             this.forfeitLadderChallenge = this.forfeitLadderChallenge.bind(this)
+            this.importPastMatches = this.importPastMatches.bind(this)
             this.ladder = this.ladder.bind(this)
             this.ladders = this.ladders.bind(this)
             this.matchEventLog = this.matchEventLog.bind(this)
@@ -2135,6 +2189,24 @@ export namespace competition {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/competition/ladder-challenges/${encodeURIComponent(challengeId)}/forfeit`, JSON.stringify(body), {headers})
             return await resp.json() as LadderDetailWire
+        }
+
+        public async importPastMatches(params: ImportPastMatchesRequest): Promise<PastMatchesResultWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                csv:    params.csv,
+                dryRun: params.dryRun,
+                rows:   params.rows,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/competition/matches/past`, JSON.stringify(body), {headers})
+            return await resp.json() as PastMatchesResultWire
         }
 
         public async ladder(id: string): Promise<LadderDetailWire> {

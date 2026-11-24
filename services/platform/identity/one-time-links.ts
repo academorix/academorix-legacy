@@ -248,7 +248,17 @@ export async function handleOneTimeLink(
   if (method === "POST" && canonicalPath(url.pathname) === CONFIRM_ROUTE) {
     const origin = [req.headers.origin].flat()[0];
     const host = req.headers.host;
-    if (origin && !opts.isTrustedOrigin(origin) && !(host && origin.endsWith(`//${host}`))) {
+    // `Origin: null` is what a real browser sends with the page's own form: the page is `no-referrer`, and under
+    // that policy a POST's origin is serialised as "null" (Fetch, "append a request Origin header"). So an opaque
+    // origin is allowed for the browser form only, where the `__Host-` SameSite=Strict nonce cookie is what proves
+    // the page; a JSON (nonce-less) confirm with an opaque origin is refused below.
+    const opaque = origin === "null";
+    if (
+      origin &&
+      !opaque &&
+      !opts.isTrustedOrigin(origin) &&
+      !(host && origin.endsWith(`//${host}`))
+    ) {
       json(resp, 403, { code: "permission_denied", message: "origin not allowed" });
       return true;
     }
@@ -256,6 +266,10 @@ export async function handleOneTimeLink(
     const input = raw === null ? null : parseConfirm([req.headers["content-type"]].flat()[0], raw);
     if (!input) {
       json(resp, 400, { code: "invalid_argument", message: "invalid request" });
+      return true;
+    }
+    if (opaque && input.nonce === null) {
+      json(resp, 403, { code: "permission_denied", message: "origin not allowed" });
       return true;
     }
     if (input.nonce !== null) {
@@ -269,10 +283,15 @@ export async function handleOneTimeLink(
       }
     }
     // Hand the original verify request to Better Auth: the response, cookies and bearer are its own.
+    // Replayed as the top-level GET the emailed link was: no body headers, and no Origin or Referer (a link
+    // opened from an email carries neither; the page's opaque `Origin: null` would otherwise read as "a page
+    // hiding its origin" to the checks after this one).
     req.method = "GET";
     req.url = verifyUrlFor(input);
     delete req.headers["content-type"];
     delete req.headers["content-length"];
+    delete req.headers.origin;
+    delete req.headers.referer;
     return false;
   }
 

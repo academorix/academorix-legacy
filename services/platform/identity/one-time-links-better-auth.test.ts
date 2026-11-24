@@ -11,6 +11,7 @@ import {
   NONCE_COOKIE,
   handleOneTimeLink,
 } from "./one-time-links";
+import { queryFields, siteRefusal } from "./site-origin-guard";
 
 /*
  * ACA-2199 against the REAL Better Auth: the emailed link (from the local dev outbox) is opened by GET any
@@ -71,15 +72,30 @@ function fake(opts: {
 }
 const trust = { isTrustedOrigin: () => false };
 
-/** The raw `/auth/*` handler's two steps: our guard, then (when it hands on) Better Auth's own handler. */
+/**
+ * The raw `/auth/*` handler's steps (api.ts): our guard, then the academy-website check on the request as the guard
+ * left it, then Better Auth's own handler with the request's own headers (cookie, origin).
+ */
 async function throughApi(input: Parameters<typeof fake>[0]) {
   const { req, resp, out } = fake(input);
   const answered = await handleOneTimeLink(req, resp, trust);
-  if (answered) return { answered, out, auth: null as Response | null };
-  const auth = await getAuth().handler(
-    new Request(`http://api.test${req.url}`, { method: req.method }),
+  if (answered) return { answered, out, auth: null as Response | null, refused: null };
+  const refused = siteRefusal(
+    {
+      origin: [req.headers.origin].flat()[0],
+      cookie: req.headers.cookie,
+      query: queryFields(req.url),
+    },
+    [],
   );
-  return { answered, out, auth };
+  if (refused) return { answered, out, auth: null as Response | null, refused };
+  const headers = new Headers();
+  for (const [k, v] of Object.entries(req.headers))
+    if (typeof v === "string" && k !== "host") headers.set(k, v);
+  const auth = await getAuth().handler(
+    new Request(`http://api.test${req.url}`, { method: req.method, headers }),
+  );
+  return { answered, out, auth, refused };
 }
 
 const linkOf = async (email: string, kind: string) => {
@@ -113,6 +129,9 @@ describe("email verification link (GET /verify-email)", () => {
       const r = await throughApi({ method, url: pathOf(link) });
       expect(r.answered).toBe(true);
       expect(r.out.status).toBe(200);
+      // The only cookie a GET sets is the page's nonce: never a session.
+      expect(r.out.headers["set-cookie"]).toMatch(new RegExp(`^${NONCE_COOKIE}=`));
+      expect(r.out.headers["set-cookie"]).not.toMatch(/session/i);
     }
     expect(await verified(email)).toBe(false);
     expect(await sessionsOf(email)).toBe(0);
@@ -199,6 +218,30 @@ describe("magic link (GET /magic-link/verify)", () => {
     await throughApi(
       confirmForm("magic-link", token, link.searchParams.get("callbackURL") ?? "", nonce),
     );
+    expect(await sessionsOf(email)).toBe(1);
+  });
+
+  it("a real browser's form (Origin: null under no-referrer, a stale session cookie) signs in once", async () => {
+    const email = address("magic-opaque");
+    await register(email, null);
+    const link = await linkOf(email, "magic_link");
+    const token = link.searchParams.get("token")!;
+    const nonce = "o".repeat(32);
+    const browser = {
+      ...confirmForm("magic-link", token, link.searchParams.get("callbackURL") ?? "", nonce),
+      headers: {
+        "content-type": "application/x-www-form-urlencoded",
+        cookie: `${NONCE_COOKIE}=${nonce}; better-auth.session_token=stale`,
+        origin: "null",
+      },
+    };
+    const ok = await throughApi(browser);
+    expect(ok.answered).toBe(false);
+    expect(ok.refused).toBeNull();
+    expect(ok.auth!.status).toBeLessThan(400);
+    expect(ok.auth!.headers.get("set-cookie") ?? "").toMatch(/session_token=/);
+    expect(await sessionsOf(email)).toBe(1);
+    await throughApi(browser);
     expect(await sessionsOf(email)).toBe(1);
   });
 

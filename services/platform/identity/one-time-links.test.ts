@@ -349,3 +349,54 @@ describe("the confirm POST under every content type", () => {
     expect(req.url).toBe(`/auth/verify-email?token=${TOKEN}`);
   });
 });
+
+describe("the page's own form, as a real browser sends it", () => {
+  // The page is `no-referrer`, and under that policy a browser serialises a POST's Origin as "null". The form
+  // must still work (the nonce cookie proves the page); a nonce-less JSON call with an opaque origin must not.
+  const form = (kind: LinkKind, nonce: string) =>
+    new URLSearchParams({ kind, token: TOKEN, callbackURL: "", nonce }).toString();
+
+  it.each(KINDS)(
+    "%s: the form POST with Origin: null and the nonce is accepted, replayed with no Origin or Referer",
+    async (kind, route) => {
+      const nonce = "q".repeat(32);
+      const { req, resp } = fake({
+        method: "POST",
+        url: CONFIRM_ROUTE,
+        headers: {
+          "content-type": "application/x-www-form-urlencoded",
+          cookie: `${NONCE_COOKIE}=${nonce}; better-auth.session_token=s`,
+          origin: "null",
+          referer: "https://api.test/auth/magic-link/verify?token=x",
+        },
+        body: form(kind, nonce),
+      });
+      expect(await handleOneTimeLink(req, resp, trust)).toBe(false);
+      expect(req.method).toBe("GET");
+      expect(req.url).toBe(`${route}?token=${TOKEN}`);
+      expect(req.headers.origin).toBeUndefined();
+      expect(req.headers.referer).toBeUndefined();
+      expect(req.headers["content-type"]).toBeUndefined();
+    },
+  );
+
+  it("Origin: null without the nonce cookie, or with a JSON body (no nonce), is refused", async () => {
+    const noCookie = fake({
+      method: "POST",
+      url: CONFIRM_ROUTE,
+      headers: { "content-type": "application/x-www-form-urlencoded", origin: "null" },
+      body: form("magic-link", "q".repeat(32)),
+    });
+    expect(await handleOneTimeLink(noCookie.req, noCookie.resp, trust)).toBe(true);
+    expect(noCookie.out.status).toBe(403);
+    const opaqueJson = fake({
+      method: "POST",
+      url: CONFIRM_ROUTE,
+      headers: { "content-type": "application/json", origin: "null" },
+      body: JSON.stringify({ kind: "magic-link", token: TOKEN }),
+    });
+    expect(await handleOneTimeLink(opaqueJson.req, opaqueJson.resp, trust)).toBe(true);
+    expect(opaqueJson.out.status).toBe(403);
+    expect(opaqueJson.req.method).toBe("POST");
+  });
+});

@@ -135,10 +135,19 @@ export const PLATFORM_SUFFIXES: readonly string[] = [
 /** A label an academy slug or a website slug can be (ADR 0014 §2). */
 const LABEL = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 
-/** One punycode label (`xn--…`) back to Unicode (RFC 3492); the label itself if it is not valid. */
+/** RFC 3492 section 6.4: the largest value any running number may reach (a 32-bit signed int). */
+const PUNY_MAX_INT = 0x7fffffff;
+
+/**
+ * One punycode label (`xn--…`) back to Unicode (RFC 3492); the label itself if it is not valid.
+ * Never throws: a label longer than 63 characters, a digit sequence that would overflow (RFC 3492
+ * section 6.4: without the check the numbers become Infinity or NaN, and `String.fromCodePoint`
+ * throws a RangeError inside the edge's request path), or a code point outside Unicode is not
+ * decoded and the label comes back as it was.
+ */
 export function punycodeLabel(label: string): string {
-  if (!label.startsWith("xn--")) return label;
-  const s = label.slice(4);
+  if (!/^xn--/i.test(label) || label.length > 63) return label;
+  const s = label.slice(4).toLowerCase();
   const adapt = (delta: number, points: number, first: boolean) => {
     delta = first ? Math.floor(delta / 700) : delta >> 1;
     delta += Math.floor(delta / points);
@@ -158,12 +167,15 @@ export function punycodeLabel(label: string): string {
       const c = s.charCodeAt(p++);
       const digit = c >= 48 && c <= 57 ? c - 22 : c >= 97 && c <= 122 ? c - 97 : 36;
       if (digit >= 36) return label;
+      if (digit > Math.floor((PUNY_MAX_INT - i) / w)) return label;
       i += digit * w;
       const t = k <= bias ? 1 : k >= bias + 26 ? 26 : k - bias;
       if (digit < t) break;
+      if (w > Math.floor(PUNY_MAX_INT / (36 - t))) return label;
       w *= 36 - t;
     }
     bias = adapt(i - old, out.length + 1, old === 0);
+    if (Math.floor(i / (out.length + 1)) > PUNY_MAX_INT - n) return label;
     n += Math.floor(i / (out.length + 1));
     i %= out.length + 1;
     if (n > 0x10ffff) return label;
@@ -177,20 +189,34 @@ const CONFUSABLE: Readonly<Record<string, string>> = {
   "\u0430": "a",
   "\u0251": "a",
   "\u03b1": "a",
+  "\u0250": "a",
   "\u0441": "c",
   "\u03f2": "c",
+  "\u1d04": "c",
   "\u0501": "d",
+  "\u0257": "d",
   "\u0435": "e",
+  "\u0454": "e",
+  "\u04bd": "e",
+  "\u212e": "e",
   "\u0456": "i",
   "\u0131": "i",
   "\u03b9": "i",
+  "\u0269": "i",
+  "\u04cf": "i",
   "1": "i",
   "\u043c": "m",
+  "\u1d0d": "m",
+  "\u0271": "m",
   "\u043e": "o",
   "\u03bf": "o",
+  "\u0585": "o",
+  "\u1d0f": "o",
   "0": "o",
   "\u0433": "r",
+  "\u1d26": "r",
   "\u0445": "x",
+  "\u03c7": "x",
 };
 
 /**
@@ -204,7 +230,8 @@ export function looksLikeUs(host: string): boolean {
     .map(punycodeLabel)
     .join("")
     .normalize("NFKD")
-    .replace(/\p{M}/gu, "")
+    // marks and the characters that draw nothing (zero-width, soft hyphen, bidi controls)
+    .replace(/[\p{M}\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff]/gu, "")
     .toLowerCase()
     .replace(/./gsu, (ch) => CONFUSABLE[ch] ?? ch)
     .replace(/[^a-z]/g, "")

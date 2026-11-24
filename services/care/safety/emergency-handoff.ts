@@ -85,7 +85,7 @@ export async function runHandOff(
   a: A,
   broadcastId: string,
   maxChunks: number,
-  opts: { afterFirst?: () => Promise<void> } = {},
+  opts: { afterFirst?: () => Promise<unknown> } = {},
 ): Promise<HandOffResult> {
   const orm = await getOrm();
   const uuid = fromPublicId("emergencyBroadcast", broadcastId);

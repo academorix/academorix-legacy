@@ -251,9 +251,20 @@ async function sessionView(
   const staffById = new Map(staff.map((x) => [x.id as string, x]));
   // An alert that was never handed off ("Not sent") isn't active for anyone but console staff.
   const alerts = await em.find(BroadcastRow, { closedAt: null, notifiedAt: { $ne: null } });
+  // A recipient the hand-off hasn't reached yet (no `notified_at` of their own) doesn't see the alert;
+  // console staff and people who aren't recipients are unaffected.
+  const waiting = new Set(
+    (
+      await em.find(RecipientRow, {
+        userId: a.userID as never,
+        notifiedAt: null,
+        broadcastId: { $in: alerts.map((x) => x.id) as never[] },
+      })
+    ).map((r) => r.broadcastId as string),
+  );
   const active = [];
   for (const b of alerts.filter((x) => x.eventIds.includes(s.event.id)))
-    active.push(await alertView(em, b, a.userID));
+    if (isConsole(a) || !waiting.has(b.id as string)) active.push(await alertView(em, b, a.userID));
   return {
     session: sessionRef(s),
     ratio,
@@ -1340,7 +1351,7 @@ export const emergencyBroadcast = api(
         // Anything else answers like an unknown id.
         const allowed =
           !!b &&
-          ((!!staffRecipient && (!!b.notifiedAt || isConsole(a))) ||
+          ((!!staffRecipient && (!!staffRecipient.notifiedAt || isConsole(a))) ||
             (isConsole(a) && alertInReach(a, b, await sessionPaths(b.eventIds))));
         if (!b || !allowed) throw coded.notFound("safety_alert_not_found", "alert not found");
         return broadcastView(em, b);

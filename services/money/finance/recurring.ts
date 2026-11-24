@@ -4,11 +4,12 @@ import { api, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { tenancy } from "~encore/clients";
 
-import { can, requirePermission, tenantCaller } from "../../lib/authz";
+import { can, requirePermission } from "../../lib/authz";
 import { guard, coded } from "../../lib/errors";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { recordChanged } from "../../platform/live/events";
 import { CategoryRow, RecurringRow, VendorRow, type Recurring } from "./entities";
+import { expensesCaller } from "./gate";
 import { DERIVED_KEY, writeOp, type Caller, type Tx } from "./op";
 import { getOrm } from "./orm";
 import { attachDocuments, nextDocuments } from "./documents";
@@ -112,7 +113,7 @@ export const recurringExpenses = api(
   { expose: true, auth: true, method: "GET", path: "/finance/recurring" },
   async (): Promise<{ items: RecurringExpenseViewWire[] }> =>
     guard(async () => {
-      const a = tenantCaller();
+      const a = await expensesCaller();
       requirePermission(a, "expenses.view", null);
       await raiseRecurring(a);
       const rows = await withScope(await getOrm(), a, (em) =>
@@ -143,7 +144,7 @@ export const saveRecurringExpense = api(
   { expose: true, auth: true, method: "POST", path: "/finance/recurring" },
   async (req: SaveRecurringRequest): Promise<RecurringExpenseViewWire> =>
     guard(async () => {
-      const a = tenantCaller();
+      const a = await expensesCaller();
       requirePermission(a, "expenses.manage", null);
       if (req.id && !/^rex_[0-9a-z]{26}$/.test(req.id))
         throw coded.invalidArgument(

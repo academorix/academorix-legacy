@@ -99,7 +99,17 @@ import {
   disputeEvidenceFileSlots,
   paymentProviderFor,
 } from "./stripe";
-import { holds, me, read, readScoped, staff, today, type Caller } from "./shared";
+import {
+  deskOrdersCaller,
+  holds,
+  me,
+  paymentsCaller,
+  read,
+  readScoped,
+  staff,
+  today,
+  type Caller,
+} from "./shared";
 import { eligibilityIn, type EligibilityWire } from "./pricing/price-book";
 import {
   activityNames,
@@ -347,7 +357,7 @@ export const quoteOrder = api(
     problems: { field: string; message: string }[];
   }> =>
     guard(async () => {
-      const a = me();
+      const a = await paymentsCaller();
       fromPublicId("user", req.payerUserId);
       const scopeId = await draftScope(a, req.payerUserId, req.scopeId);
       const names = await loadNames(
@@ -405,29 +415,46 @@ export const quoteOrder = api(
     }),
 );
 
+async function createOrderAs(a: Caller, req: DraftRequest & Idem & { submit: boolean }) {
+  fromPublicId("user", req.payerUserId);
+  const s0 = await read(a, (em) => loadSettings(em));
+  const scopeId = await draftScope(a, req.payerUserId, req.scopeId);
+  const issuer = await resolveIssuer(userActor(a), scopeId, s0.currency);
+  staff(a, "orders.manage", issuer.scopePath);
+  const done = await writeOp(
+    userActor(a),
+    { op: "createOrder", key: req.idempotencyKey, request: req },
+    async (tx) => {
+      const s = await loadSettings(tx.em);
+      const o = await createOrder(tx, { ...req, scopeId }, issuer, s);
+      await tx.em.flush();
+      return orderView(tx.em, o, viewer(a, o.scopePath), tx.today);
+    },
+  );
+  return orderDetail(a, done.id);
+}
+
 /** `POST /commerce/admin/orders` — `submit: true` issues the invoice (→ pending_payment). */
 export const createOrderEndpoint = api(
   { expose: true, auth: true, method: "POST", path: "/commerce/admin/orders", tags: ["financial"] },
   async (req: DraftRequest & Idem & { submit: boolean }): Promise<OrderViewOutWire> =>
-    guard(async () => {
-      const a = me();
-      fromPublicId("user", req.payerUserId);
-      const s0 = await read(a, (em) => loadSettings(em));
-      const scopeId = await draftScope(a, req.payerUserId, req.scopeId);
-      const issuer = await resolveIssuer(userActor(a), scopeId, s0.currency);
-      staff(a, "orders.manage", issuer.scopePath);
-      const done = await writeOp(
-        userActor(a),
-        { op: "createOrder", key: req.idempotencyKey, request: req },
-        async (tx) => {
-          const s = await loadSettings(tx.em);
-          const o = await createOrder(tx, { ...req, scopeId }, issuer, s);
-          await tx.em.flush();
-          return orderView(tx.em, o, viewer(a, o.scopePath), tx.today);
-        },
-      );
-      return orderDetail(a, done.id);
-    }),
+    guard(async () => createOrderAs(await paymentsCaller(), req)),
+);
+
+/**
+ * The same order, for the front desk's day pass (ACA-2235): internal, so the `payments` gate does
+ * not apply. The caller still needs `orders.manage`, exactly as on the exposed endpoint.
+ */
+export const createDeskOrder = api(
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/commerce/desk-orders",
+    tags: ["financial"],
+  },
+  async (req: DraftRequest & Idem & { submit: boolean }): Promise<OrderViewOutWire> =>
+    guard(async () => createOrderAs(me(), req)),
 );
 
 interface AdminOrdersRequest {
@@ -445,7 +472,7 @@ export const adminOrders = api(
     req: AdminOrdersRequest,
   ): Promise<{ orders: AdminOrderRowOutWire[]; nextCursor: string | null }> =>
     guard(async () => {
-      const a = me();
+      const a = await deskOrdersCaller();
       staff(a, "orders.manage");
       const limit = pageLimit(req.limit);
       const cursor = decodeCursor(req.cursor);
@@ -497,6 +524,17 @@ export const adminOrder = api(
   { expose: true, auth: true, method: "GET", path: "/commerce/admin/orders/:id" },
   async ({ id }: { id: string }): Promise<OrderViewOutWire> =>
     guard(async () => {
+      const a = await deskOrdersCaller();
+      staff(a, "orders.manage");
+      return orderDetail(a, id);
+    }),
+);
+
+/** The same read for the front desk's till (ACA-2235): internal, so the `payments` gate does not apply. */
+export const deskOrder = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/commerce/desk-order" },
+  async ({ id }: { id: string }): Promise<OrderViewOutWire> =>
+    guard(async () => {
       const a = me();
       staff(a, "orders.manage");
       return orderDetail(a, id);
@@ -516,7 +554,7 @@ export const transitionOrders = api(
     req: Idem & { orderIds: string[]; to: string; note?: string | null },
   ): Promise<BulkResultWire> =>
     guard(async () => {
-      const a = me();
+      const a = await paymentsCaller();
       staff(a, "orders.manage");
       if (!["pending_payment", "fulfilled", "completed", "cancelled"].includes(req.to))
         throw coded.invalidArgument(
@@ -691,7 +729,7 @@ export const adminRefunds = api(
   },
   async (req: { status?: Query<"status"> }): Promise<{ refunds: RefundOutWire[] }> =>
     guard(async () => {
-      const a = me();
+      const a = await paymentsCaller();
       staff(a, "refunds.request");
       return {
         refunds: await presentRefunds(a, async (em) => {
@@ -733,7 +771,7 @@ export const issueRefund = api(
   },
   async (req: IssueRefundRequest): Promise<RefundOutWire> =>
     guard(async () => {
-      const a = me();
+      const a = await paymentsCaller();
       staff(a, "refunds.request");
       if (!REFUND_DESTINATION_REQUESTS.includes(req.destination))
         throw coded.invalidArgument(
@@ -781,7 +819,7 @@ export const decideRefunds = api(
     req: Idem & { refundIds: string[]; approve: boolean; note?: string | null },
   ): Promise<BulkResultWire> =>
     guard(async () => {
-      const a = me();
+      const a = await paymentsCaller();
       staff(a, "invoices.refund");
       return bulk(req.refundIds, (id) =>
         writeOp(
@@ -817,7 +855,7 @@ export const markRefundPaidOutEndpoint = api(
   },
   async (req: Idem & { id: string; reference: string }): Promise<RefundOutWire> =>
     guard(async () => {
-      const a = me();
+      const a = await paymentsCaller();
       staff(a, "invoices.refund");
       fromPublicId("refund", req.id);
       const done = await writeOp(
@@ -847,7 +885,7 @@ export const adminReturns = api(
   { expose: true, auth: true, method: "GET", path: "/commerce/admin/returns" },
   async (req: { status?: Query<"status"> }): Promise<{ returns: ReturnOutWire[] }> =>
     guard(async () => {
-      const a = me();
+      const a = await paymentsCaller();
       // Finance reads the queue too: a return ends in the refund they issue (`invoices.refund`).
       if (!holds(a, "returns.manage") && !holds(a, "invoices.refund"))
         throw coded.permissionDenied(
@@ -877,7 +915,7 @@ export const advanceReturns = api(
     req: Idem & { returnIds: string[]; to: string; note?: string | null },
   ): Promise<BulkResultWire> =>
     guard(async () => {
-      const a = me();
+      const a = await paymentsCaller();
       staff(a, "returns.manage");
       if (!RETURN_TARGETS.includes(req.to))
         throw coded.invalidArgument(

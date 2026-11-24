@@ -171,15 +171,6 @@ const STATED = {
   Anthropic: [/Processed in the United States/, /United States/],
   "Amazon Bedrock": [/Processed in the EU \(Sweden\)/, /Sweden/],
 };
-/**
- * A location stated beyond Annex C, each with its reason, and nothing else (ACA-2163): Resend keeps
- * account data, logs and API records in the United States whatever the sending region, and sends
- * academy mail from Ireland (eu-west-1), which only chooses where the mail leaves from. Annex C
- * names Resend without a location; the page states the US for storage and never claims EU storage.
- */
-const STATED_BEYOND_ANNEX = {
-  Resend: /^United States \(email sent from Ireland\)$/,
-};
 const pageDoc = (slug) => LOCAL_DOCS.page.find((d) => d.slug === slug);
 const named = (provider) =>
   ANNEX_C.includes(`- ${provider} — `) || ANNEX_C.includes(`(${provider}) — `);
@@ -196,8 +187,6 @@ test("the Trust centre names each sub-processor as Annex C does, with a location
   for (const r of rows) {
     assert.ok(named(r.provider), `${r.provider}: not named so in Annex C`);
     if (STATED[r.provider]) assert.match(r.location, STATED[r.provider][1], r.provider);
-    else if (STATED_BEYOND_ANNEX[r.provider])
-      assert.match(r.location, STATED_BEYOND_ANNEX[r.provider], r.provider);
     else {
       assert.equal(r.location, NOT_STATED, r.provider);
       assert.equal(r.country, undefined, r.provider);
@@ -210,10 +199,7 @@ test("the Trust centre names each sub-processor as Annex C does, with a location
   // The map places providers only where Annex C does (AI and sub-processor places).
   const residency = pageDoc("trust").sections.find((s) => s._type === "dataResidency");
   for (const pl of residency.map.places.filter((p) => p.kind === "sub"))
-    assert.ok(
-      STATED[pl.where] || STATED_BEYOND_ANNEX[pl.where],
-      `map place ${pl.key}: ${pl.where}`,
-    );
+    assert.ok(STATED[pl.where], `map place ${pl.key}: ${pl.where}`);
   // /trust/data-residency's ledger: a place only for providers Annex C locates.
   const ledger = pageDoc("data-residency").sections.find((s) => s._type === "trustProviders");
   for (const r of ledger.rows)

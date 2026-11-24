@@ -4,16 +4,6 @@
  * translations.
  */
 export const STRINGS: Record<string, string> = {
-  "Resend: email delivery, sent from Ireland. Its account records and logs are stored in the United States. Recipient email address and message":
-    "Resend: إرسال البريد الإلكتروني من أيرلندا. تُخزَّن سجلات حسابه وسجلاته في الولايات المتحدة. عنوان المستلم والرسالة",
-  "Resend: email delivery, sent from Ireland": "Resend: إرسال البريد الإلكتروني من أيرلندا",
-  "United States (email sent from Ireland)": "الولايات المتحدة (يُرسَل البريد من أيرلندا)",
-  "The recipient's address or number and the message, to deliver it. Email is sent from Ireland. Academies can connect their own provider.":
-    "عنوان المستلم أو رقمه والرسالة، لإيصالها. يُرسَل البريد الإلكتروني من أيرلندا. يمكن للأكاديميات ربط مزوّدها الخاص.",
-  "Processed only for this one job: delivering the email. Records stay in the hosting region.":
-    "تُعالَج فقط لهذه المهمة الواحدة: إيصال البريد. تبقى السجلات في منطقة الاستضافة.",
-  "Resend, United States (email sent from Ireland)":
-    "Resend، الولايات المتحدة (يُرسَل البريد من أيرلندا)",
   "Stripe, Resend, Twilio, Unifonic, Expo, Footbar, Better Stack, Sanity and Google Analytics 4":
     "Stripe وResend وTwilio وUnifonic وExpo وFootbar وBetter Stack وSanity وGoogle Analytics 4",
   "Trust centre: security, residency and privacy": "مركز الثقة: الأمان والإقامة والخصوصية",

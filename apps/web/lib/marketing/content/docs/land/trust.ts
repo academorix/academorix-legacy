@@ -290,22 +290,6 @@ const TRUST: PageDoc = {
             listWhere: "AI processing: Amazon Bedrock in Stockholm, for the Z.ai GLM-5 model",
           },
           {
-            key: "us-subs",
-            kind: "sub",
-            name: "United States",
-            short: "US",
-            role: "Sub-processors",
-            chip: "Sub-processors",
-            where: "Resend",
-            happens:
-              "Processed only for this one job: delivering the email. Records stay in the hosting region.",
-            providerRegion: "Resend, United States (email sent from Ireland)",
-            points: [
-              "Resend: email delivery, sent from Ireland. Its account records and logs are stored in the United States. Recipient email address and message",
-            ],
-            listPoints: ["Resend: email delivery, sent from Ireland"],
-          },
-          {
             key: "eu-subs",
             kind: "sub",
             name: "European Union",
@@ -498,8 +482,7 @@ const TRUST: PageDoc = {
             {
               purpose: "Delivery of transactional email",
               data: "Recipient address and message",
-              location: "United States (email sent from Ireland)",
-              country: "US",
+              location: "Not stated in our DPA",
               provider: "Resend",
             },
             {
@@ -1305,7 +1288,7 @@ const DATA_RESIDENCY: PageDoc = {
         },
         {
           title: "Email and text messages",
-          body: "The recipient's address or number and the message, to deliver it. Email is sent from Ireland. Academies can connect their own provider.",
+          body: "The recipient's address or number and the message, to deliver it. Academies can connect their own provider.",
           providers: ["Resend", "Twilio"],
           where: "Not stated in our DPA",
           whereNote: "Own provider free to connect",

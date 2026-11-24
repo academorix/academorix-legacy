@@ -124,7 +124,7 @@ test.describe("self-serve sign-up (15-day trial)", () => {
       const choices = page.getByTestId("plan-choices");
       await expect(choices).toContainText(/AED\s?249/);
       await expect(choices).toContainText(/AED\s?449/);
-      await expect(choices).toContainText(/AED\s?799/);
+      await expect(choices).toContainText(/AED\s?1,099/);
       await expect(choices).toContainText("Most popular");
       await expect(choices.getByRole("button", { name: "Contact sales" })).toBeVisible();
     });

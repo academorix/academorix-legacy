@@ -182,9 +182,18 @@ export function MembershipsSettingsPage() {
       {!editable ? (
         <ReadOnlyNote>{t("console.commerce.settings.memberships.readOnly")}</ReadOnlyNote>
       ) : null}
-      {/* One home per thing (backlog E9): plan editing is not available in the console yet
-          (gap recorded); this page keeps only the academy's defaults. */}
+      {/* One home per thing (backlog E9): plans are edited on the fee plans page (linked below);
+          this page keeps the academy's defaults. */}
       <SettingsCard
+        action={
+          <Link
+            className="type-small inline-flex items-center gap-1 font-medium underline-offset-2 hover:underline"
+            to="/finance/memberships/fee-plans"
+          >
+            {t("console.commerce.settings.memberships.catalogue.link")}{" "}
+            <ArrowRight aria-hidden className="size-3.5 rtl:-scale-x-100" />
+          </Link>
+        }
         helper={t("console.commerce.settings.memberships.catalogue.helper")}
         title={t("console.commerce.settings.memberships.catalogue.title")}
       >

@@ -354,6 +354,10 @@ const walletsPage = () => import("@/components/dashboard/commerce/wallets-view")
 const Wallets = named(walletsPage, "WalletsView");
 const WalletAdjust = named(walletsPage, "WalletAdjustRoute");
 const discountsPage = () => import("@/components/dashboard/commerce/discounts-view");
+const feePlansPage = () => import("@/components/dashboard/commerce/fee-plans-view");
+const FeePlans = named(feePlansPage, "FeePlansView");
+const FeePlanCreate = named(feePlansPage, "FeePlanCreateRoute");
+const FeePlanEdit = named(feePlansPage, "FeePlanEditRoute");
 const Discounts = named(discountsPage, "DiscountsView");
 const DiscountCreate = named(discountsPage, "DiscountCreateRoute");
 const DiscountEdit = named(discountsPage, "DiscountEditRoute");
@@ -1034,6 +1038,14 @@ export const routes: RouteObject[] = [
           {
             path: "finance/memberships/plans",
             element: page("nav.item.plans", <MembershipsSettings />),
+          },
+          {
+            path: "finance/memberships/fee-plans",
+            element: page("nav.item.plans", <FeePlans />),
+            children: [
+              { path: "new", element: <FeePlanCreate /> },
+              { path: ":id", element: <FeePlanEdit /> },
+            ],
           },
           {
             path: "finance/pricing",

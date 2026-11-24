@@ -624,7 +624,7 @@ describe("unsubscribe (Property 3; 6.3)", () => {
     for (const method of ["GET", "GET", "HEAD", "PUT", "DELETE"]) {
       const r = await rawCall(unsubscribe, method, `/marketing/unsubscribe/${token}`);
       expect(r.status).toBe(method === "GET" ? 200 : 405);
-      if (method === "GET") expect(r.body).toContain(`<form method="post">`);
+      expect(method !== "GET" || r.body.includes(`<form method="post">`)).toBe(true);
     }
     const before = await marketing.personMarketingConsent(
       { userId: guardian },

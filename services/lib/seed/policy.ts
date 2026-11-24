@@ -6,8 +6,9 @@
  *   local (`encore run`, `encore test`)      yes          yes                 yes
  *   Encore "development" environment         yes          yes                 no
  *   preview (Encore "ephemeral", per PR)     yes          yes                 no
- *   staging (the environment named           yes          yes                 no
- *     "staging", whatever its type)
+ *   staging (exactly "staging",              yes          yes                 no
+ *     "staging-aws" or "staging-gcp",
+ *     whatever its type)
  *   production, and anything else            NEVER        NEVER               no
  *
  * OWNER DECISIONS (2026-10-04):
@@ -50,21 +51,40 @@ export type SeedKind = "demo" | "test-academy";
 
 export const STAGING_ENVIRONMENT = "staging";
 
+/**
+ * The staging environments that may be seeded and wiped, by EXACT name (ACA-2016): Encore Cloud's
+ * `staging`, and the two that replace it, `staging-aws` and `staging-gcp`. Never a prefix match: a
+ * look-alike (`staging-gcp-2`, `staging-prod`) or any production-like name stays refused, so a
+ * mistyped or new environment cannot become seedable by resembling staging.
+ */
+export const STAGING_SEED_ENVIRONMENTS: readonly string[] = [
+  STAGING_ENVIRONMENT,
+  "staging-aws",
+  "staging-gcp",
+];
+
 const norm = (s: string) => s.trim().toLowerCase();
 
-export const isStaging = (env: SeedEnvironment): boolean => norm(env.name) === STAGING_ENVIRONMENT;
+export const isStaging = (env: SeedEnvironment): boolean =>
+  STAGING_SEED_ENVIRONMENTS.includes(norm(env.name));
 
 /**
- * `staging` or any `staging-*` (staging-aws, a re-created staging-eu …): the staging family. Used
- * only to keep such an environment out of production when Encore types it "production"; the seed
- * rules above still key on the exact name (isStaging), so no seed / wipe permission changes.
+ * `staging` or any `staging-*` (staging-aws, staging-gcp, a re-created staging-eu …): the staging
+ * family. Used to keep such an environment out of production when Encore types it "production".
+ * Membership of the family grants nothing: the seed rules above key on the exact names in
+ * STAGING_SEED_ENVIRONMENTS (isStaging), so a new `staging-*` environment is not seedable until
+ * it is named there on purpose.
  */
 export const isStagingFamily = (env: SeedEnvironment): boolean =>
   isStaging(env) || norm(env.name).startsWith(`${STAGING_ENVIRONMENT}-`);
 
-/** Production by name or by type (a production-typed environment that isn't in the staging family). */
+/**
+ * Production by name or by type: `production`, `prod` and their regional forms (`prod-aws`,
+ * `production-gcp`) whatever type the environment declares, or a production-typed environment
+ * that isn't in the staging family.
+ */
 export const isProduction = (env: SeedEnvironment): boolean =>
-  ["production", "prod"].includes(norm(env.name)) ||
+  /^(production|prod)(-|$)/.test(norm(env.name)) ||
   (env.type === "production" && !isStagingFamily(env));
 
 /** Local development / test runs, or an Encore environment of type "development". */

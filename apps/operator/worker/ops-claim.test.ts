@@ -103,3 +103,41 @@ test("the Worker forwards /api with its own claim only; pages carry none; a miss
     globalThis.fetch = realFetch;
   }
 });
+
+test("the Worker has no Node globals: it signs and verifies with only web APIs (no nodejs_compat in wrangler.jsonc)", async () => {
+  // The Worker runtime has no `Buffer`: remove it and sign. (The earlier version called Buffer and would have failed
+  // every Ops /api request in a real Worker.)
+  const realBuffer = globalThis.Buffer;
+  // @ts-expect-error simulate a runtime without Node's Buffer
+  delete globalThis.Buffer;
+  try {
+    const claim = await signOpsClaim(
+      { email: "a@b.test", host: "ops.academorix.com" },
+      SECRET,
+      NOW,
+    );
+    assert.match(claim, /^v1\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]{43}$/);
+    const req = new Request("https://ops.academorix.com/api/x");
+    const out = await withOpsClaim(req, { email: "a@b.test" }, SECRET, NOW);
+    assert.match(out.headers.get(OPS_CLAIM_HEADER) ?? "", /^v1\./);
+  } finally {
+    globalThis.Buffer = realBuffer;
+  }
+});
+
+test("no Worker source file (tests aside) uses a Node API", async () => {
+  const { readdirSync, readFileSync } = await import("node:fs");
+  const dir = new URL(".", import.meta.url);
+  const files = readdirSync(dir).filter((f) => f.endsWith(".ts") && !f.endsWith(".test.ts"));
+  assert.ok(
+    files.includes("ops-claim.ts") && files.includes("access.ts") && files.includes("index.ts"),
+  );
+  for (const f of files) {
+    const src = readFileSync(new URL(f, dir), "utf8").replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
+    assert.doesNotMatch(
+      src,
+      /\bBuffer\b|\bprocess\.|\brequire\(|from "node:|import\("node:/,
+      `${f} uses a Node API`,
+    );
+  }
+});

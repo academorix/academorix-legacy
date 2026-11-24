@@ -22,7 +22,12 @@ export interface OpsClaim {
   exp: number;
 }
 
-const b64url = (bytes: Uint8Array): string => Buffer.from(bytes).toString("base64url");
+/** base64url without Node's Buffer: the Worker has no `nodejs_compat` (apps/operator/wrangler.jsonc), only web APIs. */
+const b64url = (bytes: Uint8Array): string => {
+  let bin = "";
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+};
 
 async function hmac(secret: string, text: string): Promise<Uint8Array> {
   const key = await crypto.subtle.importKey(

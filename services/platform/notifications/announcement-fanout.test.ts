@@ -799,4 +799,79 @@ describe("dispatchDue commits each row alone and marks it sending first (ACA-212
     const [row] = await statuses([note!]);
     expect(row).toMatchObject({ status: "sending", last_error: null });
   }, 120_000);
+
+  // ACA-2185: a reaped safeguarding delivery.
+  const makeSafeguarding = async (note: string) =>
+    inTenant(W.tenantId, (em) =>
+      em.execute(`UPDATE notifications SET category = 'safeguarding' WHERE id = ?::uuid`, [
+        fromPublicId("notification", note),
+      ]),
+    );
+  const crashAfterClaim = async (note: string, providerCalled: boolean) =>
+    inTenant(W.tenantId, (em) =>
+      em.execute(
+        `UPDATE deliveries SET status = 'sending', updated_at = now() - interval '20 minutes',
+                provider_call_at = ${providerCalled ? "now() - interval '20 minutes'" : "NULL"}
+          WHERE notification_id = ?::uuid AND channel = 'email'`,
+        [fromPublicId("notification", note)],
+      ),
+    );
+
+  it("a safeguarding delivery the provider was never called for goes back to queued and is sent once", async () => {
+    const [note] = await queueThree();
+    await makeSafeguarding(note!);
+    await crashAfterClaim(note!, false);
+    expect(await reapInterruptedDeliveries(W.tenantId)).toBe(1);
+    const [requeued] = await statuses([note!]);
+    expect(requeued).toMatchObject({ status: "queued", next_retry_at: null });
+    let calls = 0;
+    overrideEmailSender(async () => {
+      calls++;
+      return { status: "sent", providerRef: "sg_1" };
+    });
+    try {
+      await dispatchDue(W.tenantId);
+      await dispatchDue(W.tenantId);
+    } finally {
+      overrideEmailSender(null);
+    }
+    expect(calls).toBe(1);
+    expect((await statuses([note!]))[0]).toMatchObject({ status: "sent" });
+  }, 120_000);
+
+  it("a safeguarding delivery the provider may have seen is failed for a person, not sent again", async () => {
+    const [note] = await queueThree();
+    await makeSafeguarding(note!);
+    await crashAfterClaim(note!, true);
+    expect(await reapInterruptedDeliveries(W.tenantId)).toBe(1);
+    const [row] = await statuses([note!]);
+    expect(row).toMatchObject({ status: "failed", next_retry_at: null });
+    expect(row!.last_error).toMatch(/^interrupted/);
+  }, 120_000);
+
+  it("a safeguarding send marks the provider call, committed, before the provider is called; others do not", async () => {
+    const [guard, other] = await queueThree();
+    await makeSafeguarding(guard!);
+    const marked: Record<string, boolean> = {};
+    overrideEmailSender(async (i) => {
+      // Read from another connection: the mark is visible only if it was committed already.
+      const rows = await inTenant(W.tenantId, (em) =>
+        em.execute<{ n: string; marked: boolean }[]>(
+          `SELECT n.id::text AS n, d.provider_call_at IS NOT NULL AS marked
+             FROM deliveries d JOIN notifications n ON n.id = d.notification_id
+            WHERE d.channel = 'email' AND d.status = 'sending'`,
+        ),
+      );
+      for (const r of rows) marked[r.n] = r.marked;
+      void i;
+      return { status: "sent", providerRef: "sg_2" };
+    });
+    try {
+      await dispatchDue(W.tenantId);
+    } finally {
+      overrideEmailSender(null);
+    }
+    expect(marked[fromPublicId("notification", guard!)]).toBe(true);
+    expect(marked[fromPublicId("notification", other!)]).toBe(false);
+  }, 120_000);
 });

@@ -403,7 +403,7 @@ export const BroadcastRow = defineEntity({
     /** The send (or Send again) asked for the hand-off; stored with the alert, so a sweeper finds it. */
     handoffRequestedAt: ts().nullable(),
     /** The attempt holding the hand-off now (one per alert); `handoffStartedAt` is its heartbeat. */
-    handoffLease: p.text().nullable(),
+    handoffLease: p.uuid().nullable(),
     /** Sweeps that ran an idle hand-off again since the last confirmed chunk. */
     handoffSweeps: p.integer().default(0),
     /** The sweeper gave up (on-call paged); Send again asks afresh. */

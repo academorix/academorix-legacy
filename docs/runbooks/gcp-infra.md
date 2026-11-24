@@ -219,3 +219,29 @@ scanner's read grant, drift shows it and the next apply restores it.
 | Artifact Registry (about 0.5 GB per project) and state buckets | under $1 |
 
 The PR body carries the figure read from the Cloud Billing pricing API for me-central1.
+
+## 12. Request timeout of the API on `production-gcp` (ACA-2190, read-only finding, 24 Nov)
+
+Why it matters: a request that runs longer than the gateway limit is cut with a 5xx while the work
+goes on, so a long fan-out must never sit inside a request. The emergency alert hand-off therefore
+runs in a job (`services/care/safety/emergency-handoff.ts`), and a request only stores it and answers.
+
+What the repository says (config and docs read, nothing changed, no cloud command run):
+
+| Service | Request timeout | Where |
+| --- | --- | --- |
+| Scanner (`academorix-scan`, Cloud Run) | 100 s (the backend waits 90 s) | `infra/gcp-app/scan/main.tf` `timeout_seconds = 100` |
+| Any other service built with the module | 60 s default | `infra/gcp-modules/cloud-run-service/variables.tf` `timeout_seconds` |
+| **The Encore API service on `production-gcp`** (project `academorix-prod`, region `me-central1`) | **not set in this repository** | the Cloud Run service is created by Encore Cloud's GCP deploy; no Terraform, workflow or runbook here states its `timeoutSeconds` |
+
+So the gateway timeout of `production-gcp` is **not recorded anywhere in config or docs**. Cloud
+Run's own default is 300 s; the 90 to 107 s of a 500-recipient chunk measured in
+`/work/tmp/chk-2190m/results3.txt` is already past the ~100 s that Cloudflare allows a proxied request
+(a 524), whatever the Cloud Run value is. To read the real value (owner or Build Box, read-only):
+
+```bash
+gcloud run services describe <encore service> --project academorix-prod --region me-central1 \
+  --format='value(spec.template.spec.timeoutSeconds)'
+```
+
+Write the answer here when it is known. Until then treat 100 s as the limit for anything a person waits for.

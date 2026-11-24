@@ -73,7 +73,18 @@ function gated(w: World): Record<string, (a: AuthData) => Promise<unknown>> {
     transitionOrders: (a) =>
       commerce.transitionOrders({ idempotencyKey: k(), orderIds: [id], to: "cancelled" }, as(a)),
     adminRefunds: (a) => commerce.adminRefunds({}, as(a)),
-    issueRefund: (a) => commerce.issueRefund({ idempotencyKey: k() } as never, as(a)),
+    issueRefund: (a) =>
+      commerce.issueRefund(
+        {
+          idempotencyKey: k(),
+          orderId: id,
+          amountMinor: 100,
+          destination: "wallet",
+          reason: "gate",
+          note: "gate",
+        } as never,
+        as(a),
+      ),
     decideRefunds: (a) =>
       commerce.decideRefunds({ idempotencyKey: k(), refundIds: [id], approve: true }, as(a)),
     markRefundPaidOutEndpoint: (a) =>
@@ -83,8 +94,31 @@ function gated(w: World): Record<string, (a: AuthData) => Promise<unknown>> {
       commerce.advanceReturns({ idempotencyKey: k(), returnIds: [id], to: "received" }, as(a)),
     myOrders: (a) => commerce.myOrders({}, as(a)),
     order: (a) => commerce.order({ id }, as(a)),
-    requestRefund: (a) => commerce.requestRefund({ idempotencyKey: k() } as never, as(a)),
-    requestReturn: (a) => commerce.requestReturn({ idempotencyKey: k() } as never, as(a)),
+    requestRefund: (a) =>
+      commerce.requestRefund(
+        {
+          idempotencyKey: k(),
+          orderId: id,
+          amountMinor: 100,
+          destination: "wallet",
+          reason: "gate",
+          note: "gate",
+        },
+        as(a),
+      ),
+    requestReturn: (a) =>
+      commerce.requestReturn(
+        {
+          idempotencyKey: k(),
+          orderId: id,
+          lineId: id,
+          quantity: 1,
+          reason: "gate",
+          resolution: "refund",
+          note: "gate",
+        },
+        as(a),
+      ),
   };
 }
 
@@ -113,6 +147,34 @@ describe("payments gate: the module is off", () => {
 
   beforeAll(async () => {
     w = await makeWorld("paygate");
+    // A membership gives the world's athlete a billing scope, so a desk invoice can be issued.
+    const plan = await commerce.upsertPlan(
+      {
+        idempotencyKey: idem(),
+        name: "Gate squad",
+        cadence: "monthly",
+        priceMinor: 45_000,
+        currency: "AED",
+        teamId: null,
+        description: "Gate squad",
+        active: true,
+      },
+      as(w.owner),
+    );
+    await commerce.startMembership(
+      {
+        athleteId: w.athleteId,
+        payerUserId: w.family.userID,
+        scopeId: w.dubai.id,
+        planId: plan.id,
+        planName: "Gate squad",
+        priceMinor: 45_000,
+        cadence: "monthly",
+        startsOn: new Date().toISOString().slice(0, 10),
+        sourceKey: `gate-${idem()}`,
+      },
+      as(w.owner),
+    );
     await setFlag(w.tenantId, "payments", false);
   });
 
@@ -187,7 +249,13 @@ describe("payments gate: the module is off", () => {
     );
     expect(await outcome(commerce.adminInvoices({}, as(w.finance)))).toBe("ok");
     const paid = await commerce.recordInvoicePayment(
-      { id: inv.id, idempotencyKey: idem(), method: "cash", amountMinor: 5_000, reference: "R-1" },
+      {
+        id: inv.id,
+        idempotencyKey: idem(),
+        method: "cash",
+        amountMinor: inv.total.amountMinor,
+        reference: "R-1",
+      },
       as(w.finance),
     );
     expect(paid.status).toBe("paid");

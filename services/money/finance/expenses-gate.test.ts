@@ -58,24 +58,54 @@ const OFF = "money_module_off";
 function gated(): Record<string, (a: AuthData) => Promise<unknown>> {
   const k = () => idem();
   const id = "exp_00000000000000000000000000";
+  const payee = { kind: "vendor" as const, vendorId: "ven_00000000000000000000000000" };
   return {
     categories: (a) => finance.categories(as(a)),
-    saveCategory: (a) => finance.saveCategory({ idempotencyKey: k() } as never, as(a)),
-    vendors: (a) => finance.vendors(as(a)),
-    saveVendor: (a) => finance.saveVendor({ idempotencyKey: k() } as never, as(a)),
-    expenses: (a) => finance.expenses({}, as(a)),
-    expense: (a) => finance.expense({ id }, as(a)),
-    submitExpense: (a) => finance.submitExpense({ idempotencyKey: k() } as never, as(a)),
-    decideExpenses: (a) =>
-      finance.decideExpenses(
-        { idempotencyKey: k(), expenseIds: [id], approve: true } as never,
+    saveCategory: (a) =>
+      finance.saveCategory(
+        { idempotencyKey: k(), code: "GATE", name: "Gate", vatReclaimable: false },
         as(a),
       ),
-    payExpenses: (a) =>
-      finance.payExpenses({ idempotencyKey: k(), expenseIds: [id] } as never, as(a)),
+    vendors: (a) => finance.vendors(as(a)),
+    saveVendor: (a) =>
+      finance.saveVendor({ idempotencyKey: k(), name: "Gate vendor", taxNumber: null }, as(a)),
+    expenses: (a) => finance.expenses({}, as(a)),
+    expense: (a) => finance.expense({ id }, as(a)),
+    submitExpense: (a) =>
+      finance.submitExpense(
+        {
+          idempotencyKey: k(),
+          branchScopeId: "scp_00000000000000000000000000",
+          categoryId: id,
+          payee,
+          description: "Gate",
+          incurredOn: "2026-11-01",
+          totalMinor: 100,
+          vatRateBps: 0,
+          receipt: null,
+        },
+        as(a),
+      ),
+    decideExpenses: (a) =>
+      finance.decideExpenses({ idempotencyKey: k(), ids: [id], approve: true }, as(a)),
+    payExpenses: (a) => finance.payExpenses({ idempotencyKey: k(), ids: [id] }, as(a)),
     recurringExpenses: (a) => finance.recurringExpenses(as(a)),
     saveRecurringExpense: (a) =>
-      finance.saveRecurringExpense({ idempotencyKey: k() } as never, as(a)),
+      finance.saveRecurringExpense(
+        {
+          idempotencyKey: k(),
+          branchScopeId: "scp_00000000000000000000000000",
+          categoryId: id,
+          payee,
+          description: "Gate",
+          totalMinor: 100,
+          vatRateBps: 0,
+          cadence: "monthly",
+          startsOn: "2026-12-01",
+          endsOn: null,
+        },
+        as(a),
+      ),
   };
 }
 
@@ -142,7 +172,9 @@ describe("expenses gate: the module is off", () => {
 
   it("the rest of finance still answers", async () => {
     expect(await outcome(finance.financeSettings(as(w.owner)))).toBe("ok");
-    expect(await outcome(finance.financeOverview({} as never, as(w.owner)))).toBe("ok");
+    expect(
+      await outcome(finance.financeOverview({ from: "2026-11-01", to: "2026-11-30" }, as(w.owner))),
+    ).toBe("ok");
   });
 });
 

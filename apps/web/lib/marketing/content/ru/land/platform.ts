@@ -262,7 +262,7 @@ export const STRINGS: Record<string, string> = {
   "Prices in AED, SAR, QAR, KWD, BHD, OMR and USD": "Цены в AED, SAR, QAR, KWD, BHD, OMR и USD",
   "UAE PASS sign-in": "Вход через UAE PASS",
   "WPS file for UAE payroll": "Файл WPS для зарплат в ОАЭ",
-  "Data stored in the UAE": "Данные хранятся в ОАЭ",
+  "Data hosted in Doha, Qatar": "Данные размещены в Дохе (Катар)",
   "Saudi and EU regions to come": "Регионы Саудовской Аравии и ЕС скоро",
   "Made for children": "Для детей",
   "Guardians copied on threads with a child": "Опекуны в копии переписок с ребёнком",

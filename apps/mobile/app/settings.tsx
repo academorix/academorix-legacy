@@ -4,7 +4,12 @@ import {
   useMySecurity,
   useMyVerificationChecks,
 } from "@academorix/api/react";
-import { DATA_REGION_HELP_URL, dataRegion, dataRegionName } from "@academorix/domain";
+import {
+  DATA_REGION_HELP_URL,
+  dataRegion,
+  dataRegionHosting,
+  dataRegionName,
+} from "@academorix/domain";
 import { ACADEMORIX_LOCALES } from "@academorix/i18n/definitions";
 import { useTenant } from "@academorix/tenancy";
 import * as WebBrowser from "expo-web-browser";
@@ -53,7 +58,9 @@ export default function Settings() {
   // ADR 0046: the academy's home data region, read-only, in the reader's locale.
   const regionId = useTenant().tenant?.dataRegion;
   const regionEntry = regionId ? dataRegion(regionId) : undefined;
-  const region = regionEntry ? dataRegionName(regionEntry, locale) : null;
+  // ACA-2125: where the data is hosted today (DPA §8), not the region's name.
+  const hosting = regionEntry ? dataRegionHosting(regionEntry, locale) : null;
+  const region = hosting ? hosting.name : regionEntry ? dataRegionName(regionEntry, locale) : null;
   const { digits, setDigits } = useDigitsPreference();
   const lockRequired = staffLockRequired(persona);
   const version = Constants.expoConfig?.version ?? "—";

@@ -44,12 +44,12 @@ export interface LegalEntity {
  * The fallback for the registered company behind the brand, and the value `siteSettings.legalEntity`
  * is seeded with. Sanity is the source (`legalEntityOf`): this is what the site states while the
  * dataset has no `legalEntity` yet or a field of it is blank. The footer's legal notice and the
- * legal pages state the same name ("Academorix is a brand of Figentra Technologies LLC"). In the
+ * legal pages state the same name ("Academorix is a brand of Figentra Technologies FZ-LLC"). In the
  * Organization JSON-LD (SEO audit L13) Academorix is the node, this is its `legalName` and seat,
  * and the company is also named as its `parentOrganization`.
  */
 export const LEGAL_ENTITY: LegalEntity = {
-  legalName: "Figentra Technologies LLC",
+  legalName: "Figentra Technologies FZ-LLC",
   addressLocality: "Ras Al Khaimah",
   addressCountry: "AE",
 };
@@ -80,7 +80,7 @@ export const SOCIAL_PROFILES: readonly string[] = [
 ];
 
 /**
- * The parent company's pages (Figentra Technologies LLC), sent by the owner on 2026-11-12.
+ * The parent company's pages (Figentra Technologies FZ-LLC), sent by the owner on 2026-11-12.
  * Published as the `sameAs` of the `parentOrganization` node only — they describe Figentra, not
  * the Academorix brand, so they never join `SOCIAL_PROFILES`.
  */

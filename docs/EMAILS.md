@@ -9,7 +9,8 @@ Senders:
 
 | From | Used by | Defined in |
 | --- | --- | --- |
-| `Academorix <notifications@academorix.com>` | every backend email | `services/platform/notifications/channels.ts` (`EMAIL_FROM`) |
+| `Academorix <notifications@academorix.com>` | account mail: sign-in, verification, invites, founder and support mail, Academorix billing notices | `services/lib/env-config.ts` (`email.from.account`); `providers/email.ts` (`fromFor`) |
+| `<Academy> via Academorix <notifications@mail.academorix.com>` | academy mail: notifications, digests, campaigns, lead and family mail (staging and production; `mail.academorix.com` verified in Resend eu-west-1, `docs/runbooks/email-sending-domain.md`) | `services/lib/env-config.ts` (`email.from.academy`); the `sender` field on `EmailInput` |
 | `forms@academorix.com` (`LEADS_FROM`) → `hello@academorix.com` (`LEADS_TO`) | landing lead forms | `apps/web/lib/forms/deliver.ts` |
 
 All backend sends go through one function, `sendEmail()` in `services/platform/notifications/channels.ts`

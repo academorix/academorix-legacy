@@ -16,7 +16,7 @@ directly, and nobody force-pushes it. Nothing in CI below relies on the ruleset 
 | Event | encore tests (backend.yml) | verify (ci.yml) |
 | --- | --- | --- |
 | Pull request into `integrate/**` | the **affected** Encore tests, on as few shards as they need | affected workspaces (`turbo --affected`) when every change sits in a workspace tree, else everything |
-| Pull request into `main` | the **full** suite, 24 shards (nothing only when every changed file is a note, `*.md`) | everything |
+| Pull request into `main` | the **full** suite, 9 shards (nothing only when every changed file is a note, `*.md`) | everything |
 | Push to `integrate/**` | the **full** suite, every commit, never cancelled | everything |
 | Push to `integrate/launch` | as above, then the **dev** deploy once both checks are green | everything |
 | Push to `main` | the **full** suite before the staging deploy. Only with `ENCORE_REUSE_PROOF=true` (off by default, §4): skipped when this exact tree already passed it | everything |
@@ -89,10 +89,13 @@ A break that only shows three calls away is caught by the full suite on the push
 cancelled) and again on the pull request into `main`.
 
 **Shards.** One shard per ~5 minutes of measured test time (`SHARD_TARGET_MS`, weights in
-`services/scripts/test-weights.json`; an unknown file counts as the median), at least one, at most 24 and the
+`services/scripts/test-weights.json`; an unknown file counts as the median), at least one, at most 9 and the
 number of files. Every shard packs the same list by duration and takes its share (`services/vite.config.ts`
 `DurationSequencer`), so shards never overlap or miss a file. Affected shards are named
-`encore test affected (n/N)`; full-suite shards `encore test (n/24)`. Step outputs are written as
+`encore test affected (n/N)`; full-suite shards `encore test (n/9)`. Runners (ACA-2112): shards 1–7 on
+`vars.CI_TEST_RUNNER` (our machines: 7 runners online, so one wave), shards 8–9 on GitHub-hosted `ubuntu-latest`;
+the planner writes each shard's runner into the matrix (`SELF_HOSTED_SHARDS`, `HOSTED_SHARDS` in
+`ci/scripts/encore-affected.mjs`). Change those two numbers when the online runner count changes. Step outputs are written as
 `name<<delimiter` blocks and a value with a control character is refused.
 
 **Reading a run.** The `backend changes` job's summary shows the mode, the reason and the file list. Reproduce
@@ -144,7 +147,7 @@ status and the first error lines into the verdict.
 ## 4. Push to main: one full run gating the deploy
 
 The deploy job needs **encore tests** green on the pushed commit. **By default every push to `main` runs the full
-24 shards.**
+suite (9 shards).**
 
 **The reuse mode is off.** It is behind the repository variable **`ENCORE_REUSE_PROOF`**: only the exact value
 `true` turns it on; unset, empty or anything else keeps the full suite on every push to `main`. The owner turns it
@@ -164,10 +167,10 @@ artifact `encore-proof` (30 days) with `base_ref`, `base_sha` (the tested merge 
 1. the push merged a pull request into `main` (`commits/{sha}/pulls`); `main` before the push
    (`github.event.before`) is an ancestor of that pull request's head; the pushed commit's tree equals the head's
    tree (merge, squash and rebase all qualify);
-2. a `backend.yml` run on that head carries an `encore-proof` with `base_ref` `main`, `mode` `full`, 24 shards and
+2. a `backend.yml` run on that head carries an `encore-proof` with `base_ref` `main`, `mode` `full`, `FULL_SHARDS` (9) shards and
    `head_sha` equal to the head, and its `base_sha` is an ancestor of the head: the merge it tested then has the
    head's tree, which is the pushed tree. This holds without trusting that `main` was never force-pushed;
-3. that run's latest attempt shows every shard number 1–24 of `encore test (n/24)` green (distinct numbers) and
+3. that run's latest attempt shows every shard number 1–9 of `encore test (n/9)` green (distinct numbers) and
    **encore tests** green (read from the jobs API, not from the artifact).
 
 Tree equality also means the workflow that wrote the artifact is the one on `main`. Anything unproven (a pull
@@ -249,6 +252,34 @@ Fork pull requests get no secrets and no remote cache.
 About 70 s of overhead per shard, ~28 runner-minutes per 24-shard run, on top of ~115 minutes of tests. In that
 run the shards waited 9–15 minutes in the queue before starting: with 24 jobs per run, runner capacity, not test
 time, set the wall clock. Fewer shards per pull request is the main saving.
+
+## 6a. Hosted runners for e2e, and their minutes (ACA-2112, CTO ruling 23 Nov)
+
+On train 20i most of the wall time was queueing: the console e2e shards waited 32–61 minutes for one of our runners
+and then ran for 8–12, and the seven backend rows ran one at a time (`max-parallel: 1`, shared ports on a shared
+machine). Every job of `e2e.yml` (a11y, landing 1–2, demo world, journeys 1–2, console 1–4, mobile-contract) now runs
+on GitHub-hosted `ubuntu-latest`: a fresh VM per job with Docker (Encore's Postgres) and passwordless sudo
+(`playwright install --with-deps chromium`), the Encore CLI from the shared `encore-cli` action, and only the HeroUI /
+Uniwind Pro licence secrets. No deploy credential (`node ci/scripts/prod-jobs-hosted.mjs`);
+`ci/scripts/e2e-hosted.test.mjs` pins the shape. The Encore test shards stay on our machines except shards 8–9 (§2).
+
+**Hosted minutes of a run or a commit.** GitHub bills each hosted job from its start to its end, rounded up to the
+whole minute (queueing is free), times the OS multiplier (Linux 1, Windows 2, macOS 10); our own runners are free.
+
+```bash
+node ci/scripts/hosted-minutes.mjs --run 45160537033          # one workflow run (every attempt)
+node ci/scripts/hosted-minutes.mjs --pr 1009                  # every run of the pull request's head commit
+node ci/scripts/hosted-minutes.mjs --sha <commit> --json      # machine-readable
+```
+
+It only reads (`gh api` GETs): locally `gh auth login`; in a workflow, `GH_TOKEN: ${{ github.token }}` with
+`actions: read` (and `pull-requests: read` for `--pr`).
+
+Estimate per train, from train 20i's measured run times of the moved jobs (each rounded up): demo world 18, console
+9 + 11 + 8 + 13, journeys 11 + 4, landing 7 + 4, a11y 4, mobile-contract 2 = **91 minutes** of e2e; plus the two
+hosted Encore shards, 2 × 14 (about 115 / 9 minutes of tests and setup) to 2 × 23 (20i's 204 shard-minutes / 9) =
+28–46. About **120–140 hosted Linux minutes per train run**, more on a re-run or if a hosted VM is slower than our
+machines (a standard runner loaded the demo world in 15–30 minutes).
 
 ## 7. One automatic retry of a machine fault (owner, 18 Nov 2026: "factory OK")
 
@@ -394,3 +425,9 @@ Writing to the dataset is a deploy, so it runs only through `.github/workflows/c
 if anyone edits content in the Studio. The token is the `production` environment secret `SANITY_WRITE_TOKEN`
 (a write token for the production dataset, or a project robot token with the Editor role if the plan can't scope
 one to a dataset), set by the owner through Infisical and the repository's sync scripts; it is never printed.
+
+## Content import order (Sanity change sets)
+
+Import `change-legal-v1.ndjson` before `change-founding-v1.ndjson`: both replace `page-pricing` and its twins, and the
+reverse order brings back the pricing page from before the founding offer. Or regenerate the founding set with
+`pnpm --filter @academorix/studio seed` after ACA-2108 lands. The full note is in `apps/studio/README.md`.

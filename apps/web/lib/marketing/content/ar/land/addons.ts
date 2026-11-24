@@ -301,7 +301,7 @@ export const STRINGS: Record<string, string> = {
   Sent: "المرسلة",
   Drafts: "المسودات",
   Archive: "الأرشيف",
-  "notifications@academorix.com": "notifications@academorix.com",
+  "notifications@mail.academorix.com": "notifications@mail.academorix.com",
   "hello@elitesports.ae": "hello@elitesports.ae",
   "Training times for term 2 are ready. Open it to see each group's days.":
     "أوقات تدريب الفصل الثاني جاهزة. افتح الرسالة لترى أيام كل مجموعة.",
@@ -320,8 +320,8 @@ export const STRINGS: Record<string, string> = {
   "Riverside Library": "مكتبة الضفة",
   "Two books are due on Sunday": "كتابان مستحقان يوم الأحد",
   "Return them at the desk or renew them online.": "أعدهما عند المكتب أو جدّد إعارتهما عبر الإنترنت.",
-  "An inbox in a mail app. The top email, Term 2 timetable, shows its sender change from Elite Sports Academy via Academorix, notifications@academorix.com, to Elite Sports Academy with a verified tick and hello@elitesports.ae.":
-    "صندوق وارد في تطبيق بريد. تُظهر أول رسالة، «جدول الفصل الثاني»، تغيّر المرسل من Elite Sports Academy عبر Academorix، notifications@academorix.com، إلى Elite Sports Academy مع علامة توثيق وhello@elitesports.ae.",
+  "An inbox in a mail app. The top email, Term 2 timetable, shows its sender change from Elite Sports Academy via Academorix, notifications@mail.academorix.com, to Elite Sports Academy with a verified tick and hello@elitesports.ae.":
+    "صندوق وارد في تطبيق بريد. تُظهر أول رسالة، «جدول الفصل الثاني»، تغيّر المرسل من Elite Sports Academy عبر Academorix، notifications@mail.academorix.com، إلى Elite Sports Academy مع علامة توثيق وhello@elitesports.ae.",
   "Open any email. See the proof.": "افتح أي رسالة. وانظر الدليل.",
   "Every mail app can show who an email is from, who signed it and who sent it. With your own sender, all three are your domain.":
     "يستطيع كل تطبيق بريد أن يُظهر من أرسل الرسالة ومن وقّعها ومن بعث بها. ومع مرسلك الخاص تكون الثلاثة نطاقك.",
@@ -369,8 +369,8 @@ export const STRINGS: Record<string, string> = {
   "If a record breaks": "إن تعطل سجل",
   "Mail goes back to the Academorix address": "يعود البريد إلى عنوان Academorix",
   "Nothing is held back, and owners are told.": "لا يُحجب شيء، ويُبلَّغ المالكون.",
-  "The sender while a record is broken: Elite Sports Academy via Academorix, notifications@academorix.com":
-    "المرسل أثناء تعطل سجل: Elite Sports Academy عبر Academorix، notifications@academorix.com",
+  "The sender while a record is broken: Elite Sports Academy via Academorix, notifications@mail.academorix.com":
+    "المرسل أثناء تعطل سجل: Elite Sports Academy عبر Academorix، notifications@mail.academorix.com",
   "{{price:addon.email_sender.starter}} a month on Starter and Pro. Included on Business and Enterprise. Needs any plan.":
     "{{price:addon.email_sender.starter}} شهرياً على البداية والاحترافية. مشمولة في الأعمال والمؤسسات. تناسب أي خطة.",
   "Switch it on in Apps. The price for your plan shows there. Where your plan includes it, it is already switched on.":
@@ -685,8 +685,8 @@ export const STRINGS: Record<string, string> = {
   "A refusal holds your app only. Families keep using the Academorix app meanwhile. We answer in your academy's name and send the build again.":
     "الرفض يوقف تطبيقك وحده. وتواصل العائلات استخدام تطبيق Academorix في الأثناء. نرد باسم أكاديميتك ونرسل النسخة من جديد.",
   "Do families have to start over?": "هل على العائلات أن تبدأ من الصفر؟",
-  "No. They sign in with the same account. Nothing moves, and the data stays where it is, in the UAE.":
-    "لا. تسجّل الدخول بالحساب نفسه. لا ينتقل شيء، وتبقى البيانات في مكانها، في الإمارات.",
+  "No. They sign in with the same account. Nothing moves, and the data stays where it is.":
+    "لا. تسجّل الدخول بالحساب نفسه. لا ينتقل شيء، وتبقى البيانات في مكانها.",
   "How do updates arrive?": "كيف تصل التحديثات؟",
   "Fixes and words reach your app the same day as the Academorix app, without a store review. A new icon or permission needs a new release and a new review.":
     "تصل الإصلاحات والنصوص إلى تطبيقك في اليوم نفسه الذي تصل فيه إلى تطبيق Academorix، بلا مراجعة من المتجر. أما الأيقونة الجديدة أو الإذن الجديد فيحتاج إصداراً جديداً ومراجعة جديدة.",

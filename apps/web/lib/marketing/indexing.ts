@@ -5,7 +5,9 @@
  *   L2  A page in another language that stands in English (the dataset has no document in that
  *       language) is a copy of the English page: `noindex`, no hreflang, not in the sitemap.
  *   L3  A translated legal document is a draft (English prevails): `noindex`, decided here and
- *       never by a field an editor can forget.
+ *       never by a field an editor can forget. The one exception is a translation the owner
+ *       approved as final, listed in the document's `translationFinal` (ACA-2108: terms, privacy
+ *       and DPA v1.0 in Arabic), which is indexed like any page.
  *   L4  A sitemap entry's `lastmod` is the document's own date, never "now".
  */
 
@@ -20,6 +22,8 @@ export interface IndexDoc {
   seo: { noIndex?: boolean | null };
   /** Set by the loader when the English document stands in for a missing translation. */
   englishFallback?: boolean;
+  /** A legal document's locales with an approved, final translation (`LegalDoc.translationFinal`). */
+  translationFinal?: readonly string[] | null;
 }
 
 export interface DocIndexing {
@@ -34,7 +38,8 @@ export function docIndexing(doc: IndexDoc, locale: LocaleKey): DocIndexing {
   // One signal only: `noindex`, self-canonical. (A canonical to the English URL beside a
   // `noindex` reads as a contradiction to search engines.)
   if (locale !== BASE && doc.englishFallback) return { noIndex: true, canonicalLocale: locale };
-  if (locale !== BASE && doc._type === "legal") return { noIndex: true, canonicalLocale: locale };
+  if (locale !== BASE && doc._type === "legal" && !(doc.translationFinal ?? []).includes(locale))
+    return { noIndex: true, canonicalLocale: locale };
   return { noIndex: !!doc.seo.noIndex, canonicalLocale: locale };
 }
 

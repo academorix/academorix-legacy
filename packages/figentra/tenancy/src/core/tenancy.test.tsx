@@ -19,6 +19,7 @@ import {
   TenantProvider,
   useActiveScope,
   useCan,
+  useOptionalActiveScope,
   useScopeLabel,
   useScopeLevels,
   useTenant,
@@ -389,6 +390,70 @@ describe("TenantProvider + hooks", () => {
     // The tenant's own word ("Squad") wins over the catalogue in every language.
     expect(first("en", ownerAtAce)).toBe("<span>All squads|Squad</span>");
     expect(first("ar", ownerAtAce)).toBe("<span>كل squads|Squad</span>");
+  });
+
+  it("useActiveScope still throws outside a TenantProvider", () => {
+    function Probe() {
+      useActiveScope();
+      return null;
+    }
+    expect(() =>
+      render(
+        <I18nProvider catalogs={ACADEMORIX_CATALOGS} locale="en" locales={ACADEMORIX_LOCALES}>
+          <Probe />
+        </I18nProvider>,
+      ),
+    ).toThrow("Tenancy hooks must be used inside <TenantProvider>");
+  });
+
+  // ACA-2143: the personal onboarding journey of a member invited a moment ago, before any
+  // academy is active — no provider at all, or a provider whose snapshot never loaded.
+  it("useOptionalActiveScope answers 'All' with no options when no tenant is active", () => {
+    let api: ReturnType<typeof useOptionalActiveScope> | null = null;
+    function Probe() {
+      api = useOptionalActiveScope();
+      return <span>{`${api.scope?.name ?? "all"}|${api.options.length}`}</span>;
+    }
+    const withI18n = (el: React.ReactElement) =>
+      render(
+        <I18nProvider catalogs={ACADEMORIX_CATALOGS} locale="en" locales={ACADEMORIX_LOCALES}>
+          {el}
+        </I18nProvider>,
+      );
+    expect(withI18n(<Probe />)).toBe("<span>all|0</span>");
+    expect(api!.path).toBeNull();
+    expect(api!.multiScope).toBe(false);
+    expect(api!.selectable).toEqual([]);
+    expect(() => api!.setScope("scp_riyadh")).not.toThrow();
+    expect(
+      withI18n(
+        <TenantProvider
+          error={new Error("no active academy")}
+          scopeTypes={ACADEMORIX_SCOPE_TYPES}
+          snapshot={undefined}
+        >
+          <Probe />
+        </TenantProvider>,
+      ),
+    ).toBe("<span>all|0</span>");
+  });
+
+  it("useOptionalActiveScope matches useActiveScope once a tenant is active", () => {
+    function Probe() {
+      const optional = useOptionalActiveScope();
+      const strict = useActiveScope();
+      return (
+        <span>{`${optional.options.map((o) => o.id).join(",")}=${strict.options.map((o) => o.id).join(",")}`}</span>
+      );
+    }
+    const html = render(
+      <I18nProvider catalogs={ACADEMORIX_CATALOGS} locale="en" locales={ACADEMORIX_LOCALES}>
+        <TenantProvider scopeTypes={ACADEMORIX_SCOPE_TYPES} snapshot={coachAtAce}>
+          <Probe />
+        </TenantProvider>
+      </I18nProvider>,
+    );
+    expect(html).toBe("<span>,scp_ace_mini,scp_ace_perf=,scp_ace_mini,scp_ace_perf</span>");
   });
 
   it("roleCheck denies a scope outside the grants", () => {

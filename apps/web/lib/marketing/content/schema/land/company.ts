@@ -14,7 +14,7 @@ import type { IconKey } from "../icons";
 import type { ProductShot, ShipStatus } from "../land";
 
 /** A country flag drawn beside a fact (always with the country named in the words). */
-export type CompanyFlag = "AE" | "SA";
+export type CompanyFlag = "AE" | "SA" | "QA";
 
 /**
  * Glyphs the company boards draw that the shared icon set lacks (help, a pencil, a picture, a

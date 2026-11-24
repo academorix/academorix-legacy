@@ -1,7 +1,8 @@
 # Email deliverability runbook (row 11.15)
 
 Gmail and Yahoo's bulk-sender rules (2024) for `notifications@academorix.com` (Resend, return path
-`send.academorix.com`). What the code already does, and the DNS / console steps only the owner can
+`send.academorix.com`). Academy mail moves to the sending subdomain `mail.academorix.com`
+(`email-sending-domain.md`, ACA-2163); account mail stays on the root. What the code already does, and the DNS / console steps only the owner can
 take. Nothing here is applied by an agent: the owner approves each record, then changes it in the
 Cloudflare dashboard and ticks it off.
 

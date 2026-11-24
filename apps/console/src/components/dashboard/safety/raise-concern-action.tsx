@@ -1,13 +1,11 @@
-import { useCan } from "@academorix/tenancy";
 import { ShieldExclamation } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { useState } from "react";
 
-import { moduleOn } from "@/lib/config";
 import { useT } from "@/lib/i18n";
 
 import { RaiseConcernDrawer } from "./raise-concern-drawer";
-import { showRaiseConcern } from "./raise-concern-access";
+import { useShowRaiseConcern } from "./use-raise-concern";
 
 /**
  * The "Raise a concern" button and its drawer, for anyone whose grants carry `safeguarding.concern.raise` (the server's
@@ -21,8 +19,8 @@ export function RaiseConcernAction({
 }) {
   const t = useT();
   const [open, setOpen] = useState(false);
-  const mayRaise = useCan("safeguarding.concern.raise", null);
-  if (!showRaiseConcern({ moduleOn: moduleOn("raiseConcern"), mayRaise })) return null;
+  const show = useShowRaiseConcern();
+  if (!show) return null;
   return (
     <>
       <Button

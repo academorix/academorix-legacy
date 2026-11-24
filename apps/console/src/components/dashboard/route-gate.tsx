@@ -1,13 +1,11 @@
 import { useLabel, useT } from "@/lib/i18n";
 import { MODULE_FLAGS } from "@academorix/api";
-import { useCan } from "@academorix/tenancy";
 import { CircleInfo, ShieldExclamation } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { useState, type ReactNode } from "react";
 import { Link, useLocation } from "react-router";
 
 import { areaKey, areaWhat, useRoleCanOpen } from "@/lib/access";
-import { moduleOn } from "@/lib/config";
 import { isKioskPath } from "@/lib/desktop-env";
 import { canonicalPath } from "@/lib/legacy-routes";
 import { moduleForPath, pathEnabled } from "@/lib/modules";
@@ -15,7 +13,7 @@ import { moduleForPath, pathEnabled } from "@/lib/modules";
 import { StationRefusal } from "./front-desk/kiosk/station-refusal";
 import { currentNavItem } from "./nav";
 import { RaiseConcernDrawer } from "./safety/raise-concern-drawer";
-import { showRaiseConcern } from "./safety/raise-concern-access";
+import { useShowRaiseConcern } from "./safety/use-raise-concern";
 import { PageHeader } from "./ui";
 
 /*
@@ -95,9 +93,8 @@ function NoAccessPage({ pathname }: { pathname: string }) {
       : t("console.routeGate.thisPage").toLowerCase();
   const safeguarding = pathname.startsWith("/health/safeguarding");
   // The server's answer (the caller's grants), not a role table in the console.
-  const mayRaise = useCan("safeguarding.concern.raise", null);
-  const canRaise =
-    safeguarding && showRaiseConcern({ moduleOn: moduleOn("raiseConcern"), mayRaise });
+  const mayRaise = useShowRaiseConcern();
+  const canRaise = safeguarding && mayRaise;
   return (
     <div className="mx-auto max-w-2xl space-y-6" data-testid="no-access">
       <title>{t("console.routeTitle.withApp", { page: title })}</title>

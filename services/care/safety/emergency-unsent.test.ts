@@ -13,14 +13,16 @@ import { handoffHooks, onEmergencyHandoff } from "./emergency-handoff";
 import { emergencyHandoff } from "./events";
 import { BroadcastRow } from "./entities";
 import { getOrm } from "./orm";
-import { careWorld, code, type CareWorld } from "./test-world";
+import { sweepTenant } from "./emergency-sweeper";
+import { careWorld, code, settled, type CareWorld } from "./test-world";
 
 /*
- * An emergency alert that was stored but never handed to notifications is "Not sent": staff see
- * it (with Send again / Discard), coaches and families never do, it has no roll-call, it can't be
- * acknowledged or closed, and the audit says it wasn't sent. "Send again" delivers it once per
- * recipient and makes it visible; "Discard" closes it for good. A retry of the send with the same
- * key finds the stored broadcast even when the idempotency record is gone.
+ * An emergency alert whose hand-off never got anyone told (the sweeper gave up on it) is "Not sent":
+ * staff see it (with Send again / Discard), coaches and families never do, it has no roll-call, it
+ * can't be acknowledged or closed, and the audit says it wasn't sent. "Send again" delivers it once
+ * per recipient and makes it visible; "Discard" closes it for good. A retry of the send with the same
+ * key finds the stored broadcast even when the idempotency record is gone. The hand-off runs in a job
+ * after the request answers (ACA-2190), so tests wait for it with `settled`.
  */
 
 let w: CareWorld;
@@ -39,24 +41,30 @@ const alert = (eventId: string, title: string) => ({
   cancelSessions: false,
 });
 
-/** Send once with the hand-off failing: the call fails, the alert is stored as "Not sent". */
+/**
+ * Send once with the hand-off failing: the request answers at once ("Sending", nobody reached), the
+ * job fails, and the sweeper (no allowance for idle sweeps) gives up on it: the alert is "Not sent".
+ */
 async function sendFailing(req: ReturnType<typeof alert>, as: AuthData = w.owner) {
-  // Only this alert's first hand-off fails (other tests' jobs may still be running).
+  // Only this alert's hand-off fails (other tests' jobs may still be running).
   const through = intentsPort.emit;
-  let failed = false;
   const spy = vi.spyOn(intentsPort, "emit").mockImplementation(async (r, o) => {
-    if (!failed && r.intents[0]?.title === req.title) {
-      failed = true;
-      throw new Error("notifications unavailable");
-    }
+    if (r.intents[0]?.title === req.title) throw new Error("notifications unavailable");
     return through(r, o);
   });
   try {
-    const e = await safety.sendEmergencyBroadcast(req, { authData: as }).then(
-      () => null,
-      (x: unknown) => x,
+    const sent = await safety.sendEmergencyBroadcast(req, { authData: as });
+    expect(sent).toMatchObject({ notifiedAt: null, handedOff: 0, handoffGaveUpAt: null });
+    expect(sent.handoffRequestedAt).not.toBeNull();
+    await vi.waitFor(
+      async () => {
+        await sweepTenant(w.tenantId, { graceMs: 0, maxIdleSweeps: 0, onlyIds: [sent.id] });
+        expect(
+          (await safety.emergencyBroadcast({ id: sent.id }, { authData: w.owner })).handoffGaveUpAt,
+        ).not.toBeNull();
+      },
+      { timeout: 60_000, interval: 300 },
     );
-    expect(e).toMatchObject({ code: "unavailable", message: "The alert was not sent. Try again." });
   } finally {
     spy.mockRestore();
   }
@@ -82,6 +90,7 @@ describe("an alert that was stored but not sent", () => {
     const eventId = await soonSession(w, 30);
     const b = await sendFailing(alert(eventId, "Gate closed — unsent"));
     expect(b).toMatchObject({ notifiedAt: null, discardedAt: null, closedAt: null });
+    expect(b.handoffGaveUpAt).not.toBeNull();
     expect(b.rollCall).toMatchObject({ total: 0, acknowledged: 0 });
     expect(b.recipients.length).toBeGreaterThan(0);
 
@@ -120,13 +129,17 @@ describe("an alert that was stored but not sent", () => {
       { idempotencyKey: idem(), id: b.id },
       { authData: w.owner },
     );
-    expect(sent.notifiedAt).not.toBeNull();
-    expect(sent.rollCall.total).toBe(b.recipients.length);
+    // Send again clears the give-up and asks afresh; the job delivers.
+    expect(sent.handoffGaveUpAt).toBeNull();
+    const done = await settled(w, b.id);
+    expect(done.notifiedAt).not.toBeNull();
+    expect(done.rollCall.total).toBe(b.recipients.length);
     // A second press sends nobody anything twice.
     await safety.resendEmergencyBroadcast(
       { idempotencyKey: idem(), id: b.id },
       { authData: w.owner },
     );
+    await new Promise((r) => setTimeout(r, 1_500));
     expect(await guardianAlerts(b.id)).toHaveLength(1);
     expect(
       (await safety.myEmergencyAlerts({ authData: w.guardian })).alerts.map((x) => x.id),
@@ -193,7 +206,7 @@ describe("an alert that was stored but not sent", () => {
     });
     const again = await safety.sendEmergencyBroadcast(req, { authData: w.owner });
     expect(again.id).toBe(b.id);
-    expect(again.notifiedAt).not.toBeNull();
+    expect((await settled(w, b.id)).notifiedAt).not.toBeNull();
     expect(await broadcastsTitled(req.title)).toBe(1);
     expect(await guardianAlerts(b.id)).toHaveLength(1);
   });
@@ -203,7 +216,7 @@ describe("an alert that was stored but not sent", () => {
     const b = await safety.sendEmergencyBroadcast(alert(eventId, "Gate closed — read-only"), {
       authData: { ...w.owner, tenantReadOnly: true },
     });
-    expect(b.notifiedAt).not.toBeNull();
+    expect((await settled(w, b.id)).notifiedAt).not.toBeNull();
     expect(await guardianAlerts(b.id)).toHaveLength(1);
   });
 });
@@ -230,41 +243,43 @@ describe("the hand-off and Discard never cross (review B2)", () => {
     let release!: () => void;
     const gate = new Promise<void>((r) => (release = r));
     const spy = vi.spyOn(intentsPort, "emit").mockImplementation(async (r, o) => {
-      await gate;
+      if (r.intents[0]?.title === req.title) await gate;
       return through(r, o);
     });
     try {
-      const sending = safety.sendEmergencyBroadcast(req, { authData: w.owner });
-      // Wait until the attempt has claimed the alert, then try to discard it.
-      let id = "";
+      // The request answers at once; the job claims the alert and waits inside its first chunk.
+      const sent = await safety.sendEmergencyBroadcast(req, { authData: w.owner });
+      const id = sent.id;
       await vi.waitFor(
         async () => {
-          const b = (await safety.emergencyBroadcasts({ authData: w.owner })).broadcasts.find(
-            (x) => x.title === req.title,
+          const [row] = await withTenant(await getOrm(), w.owner, (em) =>
+            em.execute<{ running: number }[]>(
+              "SELECT handoff_running AS running FROM emergency_broadcasts WHERE id = ?",
+              [fromPublicId("emergencyBroadcast", id)],
+            ),
           );
-          expect(b).toBeDefined();
-          id = b!.id;
-          const e = await safety
-            .discardEmergencyBroadcast({ idempotencyKey: idem(), id }, { authData: w.owner })
-            .then(
-              () => null,
-              (x: unknown) => x,
-            );
-          expect(fields(e)).toContainEqual({ field: "code", message: "safety_alert_sending" });
+          expect(row!.running).toBe(1);
         },
-        { timeout: 10_000, interval: 100 },
+        { timeout: 30_000, interval: 100 },
       );
-      release();
-      const b = await sending;
-      expect(b.discardedAt).toBeNull();
-      expect(b.notifiedAt).not.toBeNull();
       const e = await safety
         .discardEmergencyBroadcast({ idempotencyKey: idem(), id }, { authData: w.owner })
         .then(
           () => null,
           (x: unknown) => x,
         );
-      expect(fields(e)).toContainEqual({ field: "code", message: "safety_alert_was_sent" });
+      expect(fields(e)).toContainEqual({ field: "code", message: "safety_alert_sending" });
+      release();
+      const b = await settled(w, id);
+      expect(b.discardedAt).toBeNull();
+      expect(b.notifiedAt).not.toBeNull();
+      const e2 = await safety
+        .discardEmergencyBroadcast({ idempotencyKey: idem(), id }, { authData: w.owner })
+        .then(
+          () => null,
+          (x: unknown) => x,
+        );
+      expect(fields(e2)).toContainEqual({ field: "code", message: "safety_alert_was_sent" });
     } finally {
       release();
       spy.mockRestore();
@@ -306,11 +321,14 @@ describe("a hand-off that fails part-way (review B3)", () => {
     });
     try {
       const b = await safety.sendEmergencyBroadcast(req, { authData: w.owner });
-      expect(b.notifiedAt).not.toBeNull();
-      expect(b.handoffCompletedAt).toBeNull();
-      expect(
-        (await safety.myEmergencyAlerts({ authData: w.guardian })).alerts.map((x) => x.id),
-      ).toContain(b.id);
+      // Anyone told makes the alert live for staff at once, whatever the failed chunk did next.
+      await vi.waitFor(
+        async () =>
+          expect(
+            (await safety.emergencyBroadcast({ id: b.id }, { authData: w.owner })).notifiedAt,
+          ).not.toBeNull(),
+        { timeout: 30_000, interval: 200 },
+      );
       expect(
         await code(
           safety.discardEmergencyBroadcast(
@@ -319,14 +337,15 @@ describe("a hand-off that fails part-way (review B3)", () => {
           ),
         ),
       ).toBe("failed_precondition");
+      // The job's retry confirms the chunk: the family sees it from their own notified_at.
       await vi.waitFor(
         async () =>
           expect(
-            (await safety.emergencyBroadcast({ id: b.id }, { authData: w.owner }))
-              .handoffCompletedAt,
-          ).not.toBeNull(),
-        { timeout: 30_000, interval: 500 },
+            (await safety.myEmergencyAlerts({ authData: w.guardian })).alerts.map((x) => x.id),
+          ).toContain(b.id),
+        { timeout: 40_000, interval: 500 },
       );
+      await settled(w, b.id, 40_000);
       expect(await guardianAlerts(b.id)).toHaveLength(1);
     } finally {
       spy.mockRestore();
@@ -351,10 +370,18 @@ describe("Send again, concurrently and with sessions (review B4, M1, M2)", () =>
           { authData: w.owner },
         ),
       ]);
-      expect(spy.mock.calls.filter((c) => c[0].eventId === later)).toHaveLength(1);
-      const now = await safety.emergencyBroadcast({ id: b.id }, { authData: w.owner });
-      expect(now.sessionsCancelled).toBe(1);
       expect([x.id, y.id]).toEqual([b.id, b.id]);
+      await settled(w, b.id);
+      // The job runs the cancel step once the first chunk is confirmed.
+      await vi.waitFor(
+        async () =>
+          expect(
+            (await safety.emergencyBroadcast({ id: b.id }, { authData: w.owner }))
+              .sessionsCancelled,
+          ).toBe(1),
+        { timeout: 30_000, interval: 250 },
+      );
+      expect(spy.mock.calls.filter((c) => c[0].eventId === later)).toHaveLength(1);
       expect(await guardianAlerts(b.id)).toHaveLength(1);
     } finally {
       spy.mockRestore();
@@ -367,6 +394,7 @@ describe("Send again, concurrently and with sessions (review B4, M1, M2)", () =>
       { idempotencyKey: idem(), id: b.id },
       { authData: w.owner },
     );
+    await settled(w, b.id);
     expect(sent.sessionsCancelled).toBe(0);
     expect(sent.notCancelled).toEqual([]);
   });
@@ -378,6 +406,7 @@ describe("Send again, concurrently and with sessions (review B4, M1, M2)", () =>
       safety.sendEmergencyBroadcast(req, { authData: w.owner }),
     ]);
     expect(x.id).toBe(y.id);
+    await settled(w, x.id);
     expect(await broadcastsTitled(req.title)).toBe(1);
     expect(await guardianAlerts(x.id)).toHaveLength(1);
   });

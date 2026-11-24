@@ -68,9 +68,8 @@ import { runCancelIfDue } from "./emergency-cancel";
 import {
   anyoneTold,
   markLiveForVisibility,
-  runHandOff,
+  requestHandOff,
   STALE_ATTEMPT_MS,
-  stageHandOff,
 } from "./emergency-handoff";
 import { notifyRtp } from "./rtp-notices";
 import {
@@ -1245,19 +1244,18 @@ async function requireAlertInScope(
 }
 
 /**
- * Hand an alert off from a request (send, Send again): the first chunk now (the alert is live at
- * once), the "cancel sessions" step with the caller's own authority once a delivery is confirmed
- * (claimed once across every path: `runCancelIfDue`; the stored `cancel_sessions` decides), and
- * the rest staged as the `emergency-handoff` job. Answers the alert as it stands (Sending, n of N).
+ * Ask for an alert's hand-off from a request (send, Send again) and answer at once: the job (and the
+ * sweeper behind it) delivers, chunk by chunk, so the request never waits for a fan-out that can
+ * outlast the gateway's limit (ACA-2190). The "cancel sessions" step runs with the caller's own
+ * authority when an earlier delivery already made it due (claimed once across every path:
+ * `runCancelIfDue`; the stored `cancel_sessions` decides), and from the job once the first chunk is
+ * confirmed. The answer is the alert as it stands ("Sending to N": `handedOff` of the recipients);
+ * if the job can't be staged (after a few tries) staff are told and the sweeper still carries on.
  */
 async function deliverFromRequest(a: Caller, id: string): Promise<SentEmergencyBroadcastWire> {
-  const r = await runHandOff(a, id, 1);
-  // The cancel step, once, after a confirmed delivery (this call's or an earlier one's).
   await runCancelIfDue(a, id);
-  // The rest goes to the job; if it can't be staged (after a few tries) staff are told, and the
-  // alert keeps reading "Sending: n of N" with "Send to the rest".
-  const restQueued = r.complete ? true : await stageHandOff(a.tenantID, id);
-  return { ...(await freshView(a, id)), restQueued };
+  const r = await requestHandOff(a, id);
+  return { ...(await freshView(a, id)), restQueued: r.queued };
 }
 
 export const sendEmergencyBroadcast = api(
@@ -1337,6 +1335,12 @@ export const sendEmergencyBroadcast = api(
             cancelClaimedAt: null,
             cancelResult: null,
             discardedAt: null,
+            // Asked for with the alert: a process that dies before staging the job leaves a row
+            // the sweeper finds.
+            handoffRequestedAt: new Date(),
+            handoffLease: null,
+            handoffSweeps: 0,
+            handoffGaveUpAt: null,
           });
           for (const r of recipients)
             em.create(RecipientRow, {
@@ -1349,6 +1353,7 @@ export const sendEmergencyBroadcast = api(
               ackAt: null,
               ackStatus: null,
               ackNote: null,
+              notifiedAt: null,
             });
           await em.flush();
           return broadcastView(em, b);

@@ -86,7 +86,7 @@ describe("the medical card", () => {
     const locked = await medical.medicalCard({ athleteId: adam }, { authData: w.headCoach });
     expect(locked.access.allowed).toBe(false);
     expect(locked.card).toBeNull();
-    const eventId = await soonSession(w, 20);
+    const eventId = await soonSession(w, 20, { coachStaffIds: [w.staff.head] });
     const open = await medical.medicalCard({ athleteId: adam, eventId }, { authData: w.headCoach });
     expect(open.access).toMatchObject({ allowed: true, basis: "on_duty", eventId });
     // D6: no Medical sharing decision yet (opt-in), so emergency information only.
@@ -99,8 +99,57 @@ describe("the medical card", () => {
     );
   });
 
+  // ACA-2202 (threat model F-06): on duty means ASSIGNED to the session, not merely a coach of the
+  // team. `staff.head` and `staff.assistant` both coach U10; each test assigns one of them.
+  describe("on duty means assigned to the session", () => {
+    it("a coach of the team who is NOT assigned to the session is not on duty: status only, no card", async () => {
+      const eventId = await soonSession(w, 20, { coachStaffIds: [w.staff.assistant] });
+      const v = await medical.medicalCard({ athleteId: adam, eventId }, { authData: w.headCoach });
+      expect(v.access.allowed).toBe(false);
+      expect(v.card).toBeNull();
+    });
+
+    it("the coach assigned to it is on duty for that session", async () => {
+      const eventId = await soonSession(w, 20, { coachStaffIds: [w.staff.head] });
+      const v = await medical.medicalCard({ athleteId: adam, eventId }, { authData: w.headCoach });
+      expect(v.access).toMatchObject({ allowed: true, basis: "on_duty", eventId });
+    });
+
+    it("a head coach assigned to ANOTHER session of the team is not on duty for this one", async () => {
+      const mine = await soonSession(w, 20, { coachStaffIds: [w.staff.head] });
+      const theirs = await soonSession(w, 140, { coachStaffIds: [w.staff.assistant] });
+      const own = await medical.medicalCard(
+        { athleteId: adam, eventId: mine },
+        { authData: w.headCoach },
+      );
+      expect(own.access.allowed).toBe(true);
+      const other = await medical.medicalCard(
+        { athleteId: adam, eventId: theirs },
+        { authData: w.headCoach },
+      );
+      expect(other.access.allowed).toBe(false);
+      expect(other.card).toBeNull();
+    });
+
+    it("an assigned coach is on duty only inside the window, 30 minutes either side", async () => {
+      const later = await soonSession(w, 300, { coachStaffIds: [w.staff.head] });
+      const notYet = await medical.medicalCard(
+        { athleteId: adam, eventId: later },
+        { authData: w.headCoach },
+      );
+      expect(notYet.access.allowed).toBe(false);
+      expect(notYet.card).toBeNull();
+      // 20 minutes before the start is inside the 30-minute window.
+      const soon = await soonSession(w, 20, { coachStaffIds: [w.staff.head] });
+      expect(
+        (await medical.medicalCard({ athleteId: adam, eventId: soon }, { authData: w.headCoach }))
+          .access.allowed,
+      ).toBe(true);
+    });
+  });
+
   it("D6: the on-duty coach sees emergency information always, the rest only with Medical sharing", async () => {
-    const eventId = await soonSession(w, 20);
+    const eventId = await soonSession(w, 20, { coachStaffIds: [w.staff.head] });
     const setSharing = (granted: boolean) =>
       safety.setConsent(
         { idempotencyKey: idem(), athleteId: adam, kind: "medical_sharing", granted },

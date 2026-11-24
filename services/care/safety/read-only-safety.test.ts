@@ -595,7 +595,7 @@ describe("a suspended academy, end to end (L4, L6)", () => {
   });
 
   it("the medical card reads on duty, not off duty", async () => {
-    const eventId = await soonSession(w, 20);
+    const eventId = await soonSession(w, 20, { coachStaffIds: [w.staff.head] });
     const on = await medical.medicalCard({ athleteId: adam, eventId }, sus(w.headCoach));
     expect(on.access.allowed).toBe(true);
     // A coach of another team is never on duty for this child: no card.
@@ -606,7 +606,7 @@ describe("a suspended academy, end to end (L4, L6)", () => {
     );
     expect(off).toBe("refused");
     // The same head coach, for a session of their own team outside its duty window: no card.
-    const later = await soonSession(w, 300);
+    const later = await soonSession(w, 300, { coachStaffIds: [w.staff.head] });
     const notYet = await medical
       .medicalCard({ athleteId: adam, eventId: later }, sus(w.headCoach))
       .then(

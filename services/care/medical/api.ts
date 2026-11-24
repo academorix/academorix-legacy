@@ -143,11 +143,17 @@ async function decide(
       to: to.toISOString(),
       teamIds: [...teamIds],
     });
+    // On duty means ASSIGNED to the session (ACA-2202, threat model F-06): a coach of the team who
+    // is not one of the session's coaches has no medical access for it. The caller's staff record
+    // is safety's own read of who they are; nothing comes from the request.
+    const myStaffId = (await safety.relations()).staffId;
     sessions = r.sessions
       .filter(
         (s) =>
           s.event.status === "scheduled" &&
           teamIds.has(s.team.id) &&
+          myStaffId !== null &&
+          s.coachStaffIds.includes(myStaffId) &&
           s.roster.some((m) => m.athleteId === x.id) &&
           (!q.eventId || s.event.id === q.eventId),
       )

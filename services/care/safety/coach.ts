@@ -225,6 +225,9 @@ async function sessionView(
   const roster = (await rosterViews(em, [s])).get(s.event.id)!;
   const now = new Date();
   const day = today();
+  // A coach of the team who is not one of this session's coaches is not on duty for it.
+  const me = coach ? await staffOfUser(em, a.userID) : null;
+  const assignedCoach = !!me && s.coachStaffIds.includes(me.id as string);
   const staffById = new Map(staff.map((x) => [x.id as string, x]));
   // An alert that was never handed off ("Not sent") isn't active for anyone but console staff.
   const alerts = await em.find(BroadcastRow, { closedAt: null, notifiedAt: { $ne: null } });
@@ -257,7 +260,8 @@ async function sessionView(
           eventId: s.event.id as never,
           startsAt: s.event.startsAt,
           endsAt: s.event.endsAt,
-          onDutyUserIds: coach ? [a.userID] : [],
+          // On duty means ASSIGNED to this session, not merely a coach of its team (ACA-2202).
+          onDutyUserIds: assignedCoach ? [a.userID] : [],
           athleteIds: ids,
         },
       ],

@@ -35,8 +35,9 @@ describe("the on-duty medical card in a busy academy", () => {
       },
       { authData: w.guardian },
     );
-    const onDuty = await soonSession(w, 20);
-    const later = await soonSession(w, 300);
+    // The head coach is ASSIGNED to both (on duty means assigned to the session, ACA-2202).
+    const onDuty = await soonSession(w, 20, { coachStaffIds: [w.staff.head] });
+    const later = await soonSession(w, 300, { coachStaffIds: [w.staff.head] });
     const start = new Date(
       (await scheduling.sessionInfo({ eventId: onDuty }, { authData: w.owner })).event.startsAt,
     );

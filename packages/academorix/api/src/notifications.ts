@@ -246,9 +246,13 @@ export interface AnnouncementInput {
 
 export interface AnnouncementSendResult {
   announcementId: Id<"announcement">;
-  status: "sent" | "scheduled";
+  /**
+   * `sending`: recorded, fanning out in the background (ACA-2120; progress on `announcements()`);
+   * `scheduled`: released at `sendAt`; `sent`: nobody to send to.
+   */
+  status: "sending" | "sent" | "scheduled";
   recipients: number;
-  /** Deliveries queued (all channels, after each recipient's preferences). */
+  /** Always 0: the fan-out runs in the background (kept for older clients). */
   deliveries: number;
   sendAt: Iso;
 }
@@ -268,6 +272,7 @@ export interface DeliveryLogRow extends DeliveryRecord {
   title: string;
   category: NotificationCategory;
   kind: string;
+  /** The server decides: false for anything but a failed delivery, and for a recipient an announcement never reached. */
   canRetry: boolean;
 }
 
@@ -345,6 +350,6 @@ export interface NotificationsApi {
   previewAudience(audience: AnnouncementAudience): Promise<AudiencePreview>;
   sendAnnouncement(input: Idempotent & AnnouncementInput): Promise<AnnouncementSendResult>;
   adminDeliveryLog(query?: DeliveryLogQuery): Promise<DeliveryLogPage>;
-  /** Re-queues a `failed` delivery; `failed_precondition` for bounced / delivered / exhausted. */
+  /** Re-queues a `failed` delivery; `failed_precondition` for bounced / delivered / exhausted, and for a recipient an announcement never reached (send it to them again). */
   retryDelivery(input: Idempotent & { deliveryId: string }): Promise<DeliveryLogRow>;
 }

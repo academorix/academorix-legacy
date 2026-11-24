@@ -1641,9 +1641,14 @@ export function toNotification(intent: NotificationIntent, id: string): Notifica
 
 // ───────────────────────────── delivery log & retries ─────────────────────────────
 
-/** `skipped`: the channel was not set up or the address cannot receive (the server records why). */
+/**
+ * `sending`: claimed by a dispatcher, the provider is being called (a crash leaves it there until
+ * the reaper hands it to a person). `skipped`: the channel was not set up or the address cannot
+ * receive (the server records why).
+ */
 export const DELIVERY_STATUSES = [
   "queued",
+  "sending",
   "sent",
   "delivered",
   "skipped",
@@ -1653,11 +1658,12 @@ export const DELIVERY_STATUSES = [
 export type DeliveryStatus = (typeof DELIVERY_STATUSES)[number];
 
 const TRANSITIONS: Record<DeliveryStatus, DeliveryStatus[]> = {
-  queued: ["sent", "skipped", "failed", "bounced"],
+  queued: ["sending", "sent", "skipped", "failed", "bounced"],
+  sending: ["sent", "skipped", "failed", "bounced"], // the outcome of the claimed send
   sent: ["delivered", "failed", "bounced"],
   delivered: [],
   skipped: [], // terminal: the channel was not set up or cannot receive; the server writes why
-  failed: ["queued"], // a retry re-queues
+  failed: ["queued", "sending"], // a retry re-queues, or a dispatcher claims it directly
   bounced: [], // terminal: the address/device is bad
 };
 

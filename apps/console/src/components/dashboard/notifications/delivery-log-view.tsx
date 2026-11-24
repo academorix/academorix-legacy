@@ -11,6 +11,7 @@ import {
 import { ArrowRotateRight } from "@gravity-ui/icons";
 import { useCan } from "@refinedev/core";
 import { useMemo, useState } from "react";
+import { useSearchParams } from "react-router";
 
 import { useT } from "@/lib/i18n";
 
@@ -43,9 +44,18 @@ export function DeliveryLogView() {
   const t = useT();
   const labels = useNotificationLabels();
   const offered = useCategoryOffered();
-  const [status, setStatus] = useState<string>(ALL);
+  // A link (the announcements list's "sends failed") opens the log already filtered:
+  // ?status=failed&category=announcements. Only known values count.
+  const [params] = useSearchParams();
+  const fromLink = (key: string, allowed: readonly string[]) => {
+    const v = params.get(key);
+    return v && allowed.includes(v) ? v : ALL;
+  };
+  const [status, setStatus] = useState<string>(() => fromLink("status", DELIVERY_STATUSES));
   const [channel, setChannel] = useState<string>(ALL);
-  const [category, setCategory] = useState<string>(ALL);
+  const [category, setCategory] = useState<string>(() =>
+    fromLink("category", NOTIFICATION_CATEGORIES),
+  );
   const q = useAdminDeliveryLog({
     limit: 100,
     ...(status !== ALL ? { status: status as DeliveryStatus } : {}),

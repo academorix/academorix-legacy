@@ -145,4 +145,27 @@ export interface Announcement {
   audience: string;
   author: string;
   pinned: boolean;
+  /**
+   * `sending` while it fans out in the background (ACA-2120), then `sent`; or
+   * `sent_with_failures` when some recipients could not be reached (listed in the delivery log).
+   */
+  status?: "sending" | "sent" | "sent_with_failures";
+  /** Delivery progress: staff who may send only (null / absent for everyone else). */
+  progress?: AnnouncementProgress | null;
+}
+
+/** An announcement's delivery progress, read from the inbox rows and the delivery log. */
+export interface AnnouncementProgress {
+  /** Recipients resolved when it was sent. */
+  recipients: number;
+  /** Recipients handled so far. */
+  handled: number;
+  /** Channel sends delivered (inbox, push, email …). */
+  delivered: number;
+  /** Channel sends still queued (quiet hours, digest, retry). */
+  pending: number;
+  /** Channel sends that failed or bounced: each one is in the delivery log. */
+  failed: number;
+  /** Channels a recipient's preferences or the academy's set-up left out. */
+  skipped: number;
 }

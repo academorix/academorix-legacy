@@ -177970,7 +177970,7 @@
      "announcements"
     ]
    },
-   "source": "services/platform/notifications/api.ts:1505"
+   "source": "services/platform/notifications/api.ts:1498"
   },
   {
    "service": "notifications",
@@ -178292,7 +178292,7 @@
      "digests"
     ]
    },
-   "source": "services/platform/notifications/api.ts:1550"
+   "source": "services/platform/notifications/api.ts:1522"
   },
   {
    "service": "notifications",
@@ -178539,7 +178539,7 @@
      "delivered"
     ]
    },
-   "source": "services/platform/notifications/api.ts:1489"
+   "source": "services/platform/notifications/api.ts:1482"
   },
   {
    "service": "notifications",
@@ -178655,7 +178655,7 @@
      "duplicates"
     ]
    },
-   "source": "services/platform/notifications/api.ts:1452"
+   "source": "services/platform/notifications/api.ts:1445"
   },
   {
    "service": "notifications",
@@ -179425,7 +179425,7 @@
     ],
     "name": "NotificationsEngagementWire"
    },
-   "source": "services/platform/notifications/engagement.ts:100"
+   "source": "services/platform/notifications/engagement.ts:101"
   },
   {
    "service": "notifications",
@@ -180368,7 +180368,7 @@
     ],
     "name": "NotificationWire"
    },
-   "source": "services/platform/notifications/api.ts:360"
+   "source": "services/platform/notifications/api.ts:368"
   },
   {
    "service": "notifications",
@@ -180530,7 +180530,7 @@
      "sendAt"
     ]
    },
-   "source": "services/platform/notifications/api.ts:1094"
+   "source": "services/platform/notifications/api.ts:1064"
   },
   {
    "service": "notifications",
@@ -180636,7 +180636,7 @@
     ],
     "name": "AudienceOptionsWire"
    },
-   "source": "services/platform/notifications/api.ts:940"
+   "source": "services/platform/notifications/api.ts:948"
   },
   {
    "service": "notifications",
@@ -180719,7 +180719,7 @@
      "sample"
     ]
    },
-   "source": "services/platform/notifications/api.ts:1017"
+   "source": "services/platform/notifications/api.ts:1025"
   },
   {
    "service": "notifications",
@@ -180850,7 +180850,7 @@
     ],
     "name": "DeliveryLogRowWire"
    },
-   "source": "services/platform/notifications/api.ts:1391"
+   "source": "services/platform/notifications/api.ts:1384"
   },
   {
    "service": "notifications",
@@ -181038,7 +181038,7 @@
      "totals"
     ]
    },
-   "source": "services/platform/notifications/api.ts:1315"
+   "source": "services/platform/notifications/api.ts:1308"
   },
   {
    "service": "notifications",
@@ -182083,7 +182083,7 @@
     ],
     "name": "AdminSettingsWire"
    },
-   "source": "services/platform/notifications/api.ts:779"
+   "source": "services/platform/notifications/api.ts:787"
   },
   {
    "service": "notifications",
@@ -182442,7 +182442,7 @@
     ],
     "name": "AdminSettingsWire"
    },
-   "source": "services/platform/notifications/api.ts:801"
+   "source": "services/platform/notifications/api.ts:809"
   },
   {
    "service": "notifications",
@@ -183022,6 +183022,47 @@
         },
         "pinned": {
          "type": "boolean"
+        },
+        "status": {
+         "type": "string",
+         "enum": [
+          "sending",
+          "sent",
+          "sent_with_failures"
+         ]
+        },
+        "progress": {
+         "type": "object",
+         "properties": {
+          "recipients": {
+           "type": "number"
+          },
+          "handled": {
+           "type": "number"
+          },
+          "delivered": {
+           "type": "number"
+          },
+          "pending": {
+           "type": "number"
+          },
+          "failed": {
+           "type": "number"
+          },
+          "skipped": {
+           "type": "number"
+          }
+         },
+         "required": [
+          "recipients",
+          "handled",
+          "delivered",
+          "pending",
+          "failed",
+          "skipped"
+         ],
+         "name": "AnnouncementProgress",
+         "nullable": true
         }
        },
        "required": [
@@ -183031,7 +183072,9 @@
         "publishedAt",
         "audience",
         "author",
-        "pinned"
+        "pinned",
+        "status",
+        "progress"
        ],
        "name": "AnnouncementWire"
       }
@@ -183041,7 +183084,7 @@
      "items"
     ]
    },
-   "source": "services/platform/notifications/api.ts:1229"
+   "source": "services/platform/notifications/api.ts:1208"
   },
   {
    "service": "notifications",
@@ -183087,7 +183130,7 @@
     ],
     "name": "NotificationCountsWire"
    },
-   "source": "services/platform/notifications/api.ts:272"
+   "source": "services/platform/notifications/api.ts:280"
   },
   {
    "service": "notifications",
@@ -183392,7 +183435,7 @@
      "updated"
     ]
    },
-   "source": "services/platform/notifications/api.ts:290"
+   "source": "services/platform/notifications/api.ts:298"
   },
   {
    "service": "notifications",
@@ -183582,7 +183625,7 @@
     ],
     "name": "PreferencesViewWire"
    },
-   "source": "services/platform/notifications/api.ts:482"
+   "source": "services/platform/notifications/api.ts:490"
   },
   {
    "service": "notifications",
@@ -183855,7 +183898,7 @@
     ],
     "name": "PreferencesViewWire"
    },
-   "source": "services/platform/notifications/api.ts:544"
+   "source": "services/platform/notifications/api.ts:552"
   },
   {
    "service": "notifications",
@@ -183897,7 +183940,7 @@
      "devices"
     ]
    },
-   "source": "services/platform/notifications/api.ts:662"
+   "source": "services/platform/notifications/api.ts:670"
   },
   {
    "service": "notifications",
@@ -183960,7 +184003,7 @@
      "devices"
     ]
    },
-   "source": "services/platform/notifications/api.ts:602"
+   "source": "services/platform/notifications/api.ts:610"
   },
   {
    "service": "notifications",
@@ -184819,7 +184862,7 @@
      "counts"
     ]
    },
-   "source": "services/platform/notifications/api.ts:221"
+   "source": "services/platform/notifications/api.ts:229"
   },
   {
    "service": "ocr",

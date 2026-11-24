@@ -42,35 +42,30 @@ const alert = (eventId: string, title: string) => ({
 });
 
 /**
- * Send once with the hand-off failing: the request answers at once ("Sending", nobody reached), the
- * job fails, and the sweeper (no allowance for idle sweeps) gives up on it: the alert is "Not sent".
+ * Send once with the job lost (nothing is staged, as after a crash before the publish): the request
+ * answers at once ("Sending", nobody reached), no attempt ever runs, and the sweeper (no allowance
+ * for idle sweeps) gives up on the idle alert: it is "Not sent". Nothing keeps retrying in the
+ * background, so the tests that follow control every attempt themselves.
  */
 async function sendFailing(req: ReturnType<typeof alert>, as: AuthData = w.owner) {
-  // Only this alert's hand-off fails (other tests' jobs may still be running).
-  const through = intentsPort.emit;
-  const spy = vi.spyOn(intentsPort, "emit").mockImplementation(async (r, o) => {
-    if (r.intents[0]?.title === req.title) throw new Error("notifications unavailable");
-    return through(r, o);
-  });
+  const lost = vi.spyOn(emergencyHandoff, "publish").mockResolvedValue("" as never);
   try {
     const sent = await safety.sendEmergencyBroadcast(req, { authData: as });
     expect(sent).toMatchObject({ notifiedAt: null, handedOff: 0, handoffGaveUpAt: null });
     expect(sent.handoffRequestedAt).not.toBeNull();
-    await vi.waitFor(
-      async () => {
-        await sweepTenant(w.tenantId, { graceMs: 0, maxIdleSweeps: 0, onlyIds: [sent.id] });
-        expect(
-          (await safety.emergencyBroadcast({ id: sent.id }, { authData: w.owner })).handoffGaveUpAt,
-        ).not.toBeNull();
-      },
-      { timeout: 60_000, interval: 300 },
-    );
+    expect(
+      await sweepTenant(w.tenantId, { graceMs: 0, maxIdleSweeps: 0, onlyIds: [sent.id] }),
+    ).toEqual({
+      resumed: 0,
+      gaveUp: 1,
+    });
   } finally {
-    spy.mockRestore();
+    lost.mockRestore();
   }
   const list = await safety.emergencyBroadcasts({ authData: w.owner });
   const b = list.broadcasts.find((x) => x.title === req.title);
   expect(b).toBeDefined();
+  expect(b!.handoffGaveUpAt).not.toBeNull();
   return b!;
 }
 
@@ -676,9 +671,10 @@ describe("review of 29f73639a: the cancel step and Discard's checks", () => {
   const assumedLive = async (title: string, eventId: string) => {
     const b = await sendFailing({ ...alert(eventId, title), cancelSessions: true });
     await withTenant(await getOrm(), w.owner, (em) =>
-      em.execute(`UPDATE emergency_broadcasts SET notified_at = now() WHERE id = ?`, [
-        fromPublicId("emergencyBroadcast", b.id),
-      ]),
+      em.execute(
+        `UPDATE emergency_broadcasts SET notified_at = now(), handoff_gave_up_at = NULL WHERE id = ?`,
+        [fromPublicId("emergencyBroadcast", b.id)],
+      ),
     );
     return b;
   };
@@ -806,10 +802,8 @@ describe("review of 23fc2ae83: the cancel step is never silent and never stuck",
 
   it("M-A: scheduling can't be read: each session is listed as not cancelled and the console says so", async () => {
     const later = await soonSession(w, 280);
-    const b = await sendFailing({
-      ...alert(later, "Gate closed — schedule down"),
-      cancelSessions: true,
-    });
+    // A confirmed delivery with the cancel step due: the step runs with the caller's authority.
+    const b = await confirmed("Gate closed — schedule down", later);
     const through = scheduling.sessionInfo.bind(scheduling);
     const down = vi.spyOn(scheduling, "sessionInfo").mockImplementation((async (
       req: { eventId: string },
@@ -818,15 +812,12 @@ describe("review of 23fc2ae83: the cancel step is never silent and never stuck",
       if (req.eventId === later) throw new Error("scheduling unavailable");
       return through(req, opts as never);
     }) as never);
-    let sent: Awaited<ReturnType<typeof safety.resendEmergencyBroadcast>>;
     try {
-      sent = await safety.resendEmergencyBroadcast(
-        { idempotencyKey: idem(), id: b.id },
-        { authData: w.owner },
-      );
+      expect(await runCancelIfDue(owner(), b.id)).toBe(true);
     } finally {
       down.mockRestore();
     }
+    const sent = await view(b.id);
     expect(sent.notifiedAt).not.toBeNull();
     expect(sent.sessionsCancelled).toBe(0);
     expect(sent.notCancelled).toEqual([
@@ -873,6 +864,9 @@ describe("review of 23fc2ae83: the cancel step is never silent and never stuck",
       { authData: w.owner },
     );
     expect(pressed).toMatchObject({ cancelPending: true, cancelRunning: true });
+    // The press also asks for the hand-off: let that job finish before the lease is played with.
+    await settled(w, b.id);
+    await new Promise((r) => setTimeout(r, 1_000));
     // Inside the lease nobody takes it (that run may still be going).
     expect(await runCancelIfDue(owner(), b.id)).toBe(false);
     expect(await status(later)).toBe("scheduled");
@@ -974,7 +968,7 @@ describe("review of 23fc2ae83: the cancel step is never silent and never stuck",
         sender,
       );
       // Live for visibility, so the job delivers it and confirms the delivery itself.
-      await setRow(plain.id, "notified_at = now()");
+      await setRow(plain.id, "notified_at = now(), handoff_gave_up_at = NULL");
       await onEmergencyHandoff(jobFor(plain.id));
       expect((await view(plain.id)).handoffCompletedAt).not.toBeNull();
       expect(resolve.mock.calls.filter((c) => c[0].userID === sender.userID)).toEqual([]);
@@ -993,7 +987,10 @@ describe("review of 23fc2ae83: the cancel step is never silent and never stuck",
       },
       w.owner,
     );
-    await setRow(b.id, `notified_at = now(), sent_by = '${fromPublicId("user", sender.userID)}'`);
+    await setRow(
+      b.id,
+      `notified_at = now(), handoff_gave_up_at = NULL, sent_by = '${fromPublicId("user", sender.userID)}'`,
+    );
     const expired = { ...grant("branch_manager", w.u12.path), expiresAt: "2020-01-01T00:00:00Z" };
     const iamSpy = vi.spyOn(iam, "resolve").mockImplementation((async (req: { userID: string }) =>
       req.userID === sender.userID

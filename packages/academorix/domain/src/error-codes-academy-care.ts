@@ -498,6 +498,7 @@ export const ACADEMY_CARE_ERROR_CODES = [
   "scheduling_scope_is_this_following_all",
   "scheduling_season_must_end_after_it",
   "scheduling_session_cannot_be_booked",
+  "scheduling_session_needs_a_coach",
   "scheduling_session_not_found",
   "scheduling_session_that_has_happened_can",
   "scheduling_session_that_has_started_can",

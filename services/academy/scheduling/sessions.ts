@@ -592,3 +592,67 @@ export async function draftEngine(em: EntityManager, tenantId: string, now: Date
 }
 
 export { seriesOf };
+
+// --- session coaches (ACA-2202) -------------------------------------------------------------------
+
+/** No session is saved without a coach: on duty means assigned to the session (ACA-2202). */
+export const NO_COACH_MESSAGE = "Assign at least one coach to the session";
+
+export function requireACoach(coachStaffIds: readonly string[] | undefined): void {
+  if (!coachStaffIds?.length)
+    throw coded.invalidArgument("scheduling_session_needs_a_coach", NO_COACH_MESSAGE);
+}
+
+/** A session's coach list after the team's coaches went from `before` to `after`. */
+export function followedCoaches(
+  current: readonly string[],
+  before: readonly string[],
+  after: readonly string[],
+): string[] {
+  const removed = new Set(before.filter((id) => !after.includes(id)));
+  const added = after.filter((id) => !before.includes(id));
+  const kept = current.filter((id) => !removed.has(id));
+  const next = [...kept, ...added.filter((id) => !kept.includes(id))];
+  // Never leave a session with nobody on it while the team has coaches.
+  return next.length ? next : [...after];
+}
+
+/**
+ * A change to a team's coaches reaches the team's FUTURE sessions (and the series that make
+ * more of them): a coach who left is taken off, a new coach is put on (ACA-2202). Sessions that
+ * have started are history and keep their coaches; a late cover is `assignSessionCoach`.
+ * Returns the sessions it changed.
+ */
+export async function followTeamCoaches(
+  em: EntityManager,
+  teamId: string,
+  before: readonly string[],
+  after: readonly string[],
+  now: Date,
+): Promise<Event[]> {
+  const same = before.length === after.length && before.every((id) => after.includes(id));
+  if (same) return [];
+  const changed: Event[] = [];
+  const future = await em.find(EventRow, {
+    teamId: teamId as never,
+    status: "scheduled",
+    startsAt: { $gt: now },
+  });
+  for (const e of future) {
+    const next = followedCoaches(e.coachStaffIds, before, after);
+    if (next.length === e.coachStaffIds.length && next.every((id, i) => e.coachStaffIds[i] === id))
+      continue;
+    e.coachStaffIds = next;
+    bump(e);
+    changed.push(e);
+  }
+  for (const s of await em.find(SeriesRow, { teamId: teamId as never })) {
+    const next = followedCoaches(s.coachStaffIds, before, after);
+    if (next.length === s.coachStaffIds.length && next.every((id, i) => s.coachStaffIds[i] === id))
+      continue;
+    s.coachStaffIds = next;
+    s.version += 1;
+    s.updatedAt = now;
+  }
+  return changed;
+}

@@ -1501,6 +1501,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
   // scheduling + attendance (agent-be-ops)
   "session.created": a("Session scheduled", "scheduling", "session", "create"),
   "session.moved": a("Session moved / resized", "scheduling", "session", "update"),
+  "session.coach_assigned": a("Coach added to a session", "scheduling", "session", "update"),
   "session.cancelled": a("Session cancelled", "scheduling", "session", "transition"),
   "session.no_show": a("Private session marked no-show", "scheduling", "session", "transition"),
   "session.requested": a("Private session requested", "scheduling", "session", "create"),

@@ -25,13 +25,16 @@ import { EventRow, PersonLinkRow, RosterRow, RsvpRow, TeamRow, type Event } from
 import { rosterChanged } from "./events";
 import { getOrm } from "./orm";
 import { publishSessionChanges } from "./publish";
-import { addEvent } from "./sessions";
+import { addEvent, followTeamCoaches } from "./sessions";
 import { retryOnConflict } from "@academorix/backend-kit/retry";
+import { announce, recordChange } from "../../lib/realtime/changes";
+import { recordChanged } from "../../platform/live/events";
 
 /*
  * scheduling follows its owners' events (every handler an idempotent upsert):
  *
- *   tenancy.team-changed       → teams (name, sport, branch, coaches, level; by revision)
+ *   tenancy.team-changed       → teams (name, sport, branch, coaches, level; by revision); a
+ *                                coach change reaches the team's future sessions (ACA-2202)
  *   tenancy.staff-changed      → person links (user ↔ staff)
  *   people.enrollment-changed  → roster (+ pending RSVPs for upcoming sessions) → roster-changed
  *   people.athlete-registered  → guardian person links
@@ -86,9 +89,18 @@ export async function onTeamChanged(msg: TeamChangedV1): Promise<void> {
         structureRevision: msg.revision,
         updatedAt: new Date(),
       };
+      const before = row ? [...row.coachStaffIds] : null;
       if (row) em.assign(row, data);
       else em.create(TeamRow, { id: t.teamId as never, tenantId: msg.tenantId as never, ...data });
+      // The team's future sessions follow its coaches (ACA-2202); started ones keep theirs.
+      const followed = before
+        ? await followTeamCoaches(em, t.teamId, before, data.coachStaffIds, new Date())
+        : [];
       await em.flush();
+      for (const e of followed)
+        await announce(
+          recordChanged.publish(recordChange(msg.tenantId, e.scopePath, "event", e.id, "update")),
+        );
     }),
   );
 }

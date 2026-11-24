@@ -1,12 +1,12 @@
 import { fromPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
-import { files, medical, safety } from "~encore/clients";
+import { files, medical, safety, scheduling } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem } from "../../lib/testing";
 import { careFiles } from "../../platform/files/bucket";
 import { onFileUploaded } from "../../platform/files/scan";
-import { soonSession } from "../../academy/scheduling/test-world";
+import { setSessionTimes, soonSession } from "../../academy/scheduling/test-world";
 import { careWorld, dutyCoach, code, type CareWorld } from "../safety/test-world";
 import { ClinicalRow } from "./entities";
 import { getOrm } from "./orm";
@@ -149,6 +149,51 @@ describe("the medical card", () => {
         (await medical.medicalCard({ athleteId: adam, eventId: soon }, { authData: c.auth })).access
           .allowed,
       ).toBe(true);
+    });
+
+    it("an assigned coach is still on duty up to 30 minutes after the end, not later", async () => {
+      const MIN = 60_000;
+      const justEnded = await dutyCoach(w, "Coach of the one just ended");
+      const longEnded = await dutyCoach(w, "Coach of the one ended long ago");
+      const a = await soonSession(w, 20, { coachStaffIds: [justEnded.staffId] });
+      const b = await soonSession(w, 20, { coachStaffIds: [longEnded.staffId] });
+      // Ended 20 minutes ago: inside the after-window. Ended 40 minutes ago: outside it.
+      await setSessionTimes(w, a, new Date(Date.now() - 80 * MIN), new Date(Date.now() - 20 * MIN));
+      await setSessionTimes(
+        w,
+        b,
+        new Date(Date.now() - 100 * MIN),
+        new Date(Date.now() - 40 * MIN),
+      );
+      expect(
+        (await medical.medicalCard({ athleteId: adam, eventId: a }, { authData: justEnded.auth }))
+          .access.allowed,
+      ).toBe(true);
+      refused(
+        await medical.medicalCard({ athleteId: adam, eventId: b }, { authData: longEnded.auth }),
+      );
+    });
+
+    it("a cover coach added after kick-off (audited late assignment) is on duty from then on", async () => {
+      const MIN = 60_000;
+      const listed = await dutyCoach(w, "Listed Coach");
+      const cover = await dutyCoach(w, "Cover Coach");
+      const eventId = await soonSession(w, 20, { coachStaffIds: [listed.staffId] });
+      await setSessionTimes(
+        w,
+        eventId,
+        new Date(Date.now() - 10 * MIN),
+        new Date(Date.now() + 50 * MIN),
+      );
+      // The listed coach is ill; the cover runs the session but is not on it yet.
+      refused(await medical.medicalCard({ athleteId: adam, eventId }, { authData: cover.auth }));
+      await scheduling.assignSessionCoach(
+        { idempotencyKey: idem(), eventId, staffId: cover.staffId },
+        { authData: w.admin },
+      );
+      const ok = await medical.medicalCard({ athleteId: adam, eventId }, { authData: cover.auth });
+      expect(ok.access).toMatchObject({ allowed: true, basis: "on_duty", eventId });
+      expect(ok.card?.allergies[0]?.name).toBe("Peanuts");
     });
 
     it("a coach assigned in ANOTHER academy gets nothing here", async () => {

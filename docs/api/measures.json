@@ -4,15 +4,15 @@
  "totals": {
   "services": 45,
   "sourceFiles": 1538,
-  "sourceLines": 318941,
-  "testFiles": 831,
-  "testLines": 165078,
-  "endpoints": 1979
+  "sourceLines": 319173,
+  "testFiles": 832,
+  "testLines": 165481,
+  "endpoints": 1980
  },
  "casts": {
   "services": {
    "asAny": 2,
-   "asNever": 3292,
+   "asNever": 3294,
    "asUnknownAs": 83
   },
   "workspaces": {
@@ -176,19 +176,19 @@
  "ceremony": {
   "apiError": 345,
   "can": 360,
-  "coded": 3297,
+  "coded": 3300,
   "defineEndpoint": 0,
-  "fromPublicId": 1389,
-  "guard": 1681,
-  "idempotent": 484,
-  "recordAudit": 456,
+  "fromPublicId": 1391,
+  "guard": 1682,
+  "idempotent": 485,
+  "recordAudit": 457,
   "recordSystemAudit": 50,
-  "requirePermission": 283,
-  "tenantCaller": 909,
-  "withTenant": 1395
+  "requirePermission": 284,
+  "tenantCaller": 910,
+  "withTenant": 1397
  },
  "handlers": {
-  "endpoints": 1979,
+  "endpoints": 1980,
   "unmeasured": 0,
   "median": 32,
   "p90": 88,
@@ -237,7 +237,7 @@
    {
     "key": "safety.verifyPickup",
     "lines": 222,
-    "source": "services/care/safety/coach.ts:611"
+    "source": "services/care/safety/coach.ts:615"
    },
    {
     "key": "community.createPost",
@@ -919,8 +919,8 @@
    }
   },
   "medical": {
-   "sourceLines": 2712,
-   "testLines": 1569,
+   "sourceLines": 2720,
+   "testLines": 1684,
    "casts": {
     "asAny": 0,
     "asNever": 69,
@@ -1180,8 +1180,8 @@
    }
   },
   "safety": {
-   "sourceLines": 9659,
-   "testLines": 5927,
+   "sourceLines": 9684,
+   "testLines": 5928,
    "casts": {
     "asAny": 0,
     "asNever": 248,
@@ -1209,29 +1209,29 @@
    }
   },
   "scheduling": {
-   "sourceLines": 10987,
-   "testLines": 5060,
+   "sourceLines": 11186,
+   "testLines": 5347,
    "casts": {
     "asAny": 0,
-    "asNever": 194,
+    "asNever": 196,
     "asUnknownAs": 0
    },
    "ceremony": {
     "apiError": 1,
     "can": 19,
-    "coded": 161,
+    "coded": 164,
     "defineEndpoint": 0,
-    "fromPublicId": 41,
-    "guard": 66,
-    "idempotent": 23,
-    "recordAudit": 26,
+    "fromPublicId": 43,
+    "guard": 67,
+    "idempotent": 24,
+    "recordAudit": 27,
     "recordSystemAudit": 0,
-    "requirePermission": 11,
-    "tenantCaller": 62,
-    "withTenant": 81
+    "requirePermission": 12,
+    "tenantCaller": 63,
+    "withTenant": 83
    },
    "handlers": {
-    "endpoints": 77,
+    "endpoints": 78,
     "median": 43,
     "p90": 104,
     "max": 189

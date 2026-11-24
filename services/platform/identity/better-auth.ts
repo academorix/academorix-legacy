@@ -6,14 +6,23 @@ import { betterAuth } from "better-auth";
 import { APIError as AuthAPIError, getSessionFromCtx } from "better-auth/api";
 import { bearer, genericOAuth, jwt, magicLink, phoneNumber, twoFactor } from "better-auth/plugins";
 import { info } from "encore.dev/log";
+import type { IntKeyspace } from "encore.dev/storage/cache";
 import pg from "pg";
 
 import { ALL_SITE_APEXES, envConfig } from "../../lib/env-config";
 import { lazyRequire } from "../../lib/lazy-require";
+import type { RateLimitKey } from "../../lib/rate-limit";
 import { isSiteHost } from "../../lib/site-hosts";
 import { fakeProviders } from "../../lib/provider-mode";
-import { authRateLimitStorage, CLIENT_IP_HEADER, emailRateLimitPlugin } from "./auth-rate-limit";
-import { signupAttempts } from "./cache";
+import {
+  authRateLimitStorage,
+  CLIENT_IP_HEADER,
+  emailRateLimitPlugin,
+  PHONE_PASSWORD_RESET_PATHS,
+  capPhoneSend,
+  type PhoneSendUserLimits,
+} from "./auth-rate-limit";
+import { phoneSendUserAttempts, signupAttempts } from "./cache";
 import { SIGNUP_CLOSED_MESSAGE, accountExists, signupAllowed } from "./signup-gate";
 import { db } from "./db";
 import { activatePendingMemberships } from "./membership-store";
@@ -236,7 +245,31 @@ export function enabledSocialProviders(): ("google" | "apple" | "microsoft" | "u
   return out;
 }
 
-function create() {
+/** Twilio Verify as the phone plugin uses it (phone-verify.ts); a test passes its own. */
+export interface PhoneCodes {
+  start(to: string): Promise<void>;
+  check(to: string, code: string): Promise<boolean>;
+}
+
+const TWILIO_PHONE_CODES: PhoneCodes = {
+  start: (to) => startPhoneCode(to),
+  check: (to, code) => checkPhoneCode(to, code),
+};
+
+/**
+ * `limits`: Better Auth's per-network limiter, the per-address limits, the per-user send-otp caps and the per-account lockout. On everywhere but
+ * local and test; a test passes `true` to run requests through the limits exactly as deployed (createAuthForTest).
+ */
+/** Tests only: the per-user send-otp cap on another counter (a failing cache) or other limits (ACA-2221). */
+export interface PhoneSendCapOverride {
+  counter?: IntKeyspace<RateLimitKey>;
+  limits?: PhoneSendUserLimits;
+}
+
+function create(
+  opts: { limits?: boolean; phoneCodes?: PhoneCodes; phoneSend?: PhoneSendCapOverride } = {},
+) {
+  const limits = opts.limits ?? !isLocal();
   const dashKey = dashApiKey();
   const plan = ACADEMORIX_AUTH_SERVER;
   const baseURL = envConfig().apiBaseUrl;
@@ -247,6 +280,8 @@ function create() {
     secret: authSecret(),
     database: new pg.Pool({ connectionString: db.connectionString, max: 5 }),
     trustedOrigins: authTrustedOrigins(),
+    // ACA-2197: the phone-number password reset is off (no client uses it; reset is by email, password-reset.ts).
+    disabledPaths: [...PHONE_PASSWORD_RESET_PATHS],
     emailAndPassword: {
       enabled: plan.emailAndPassword.enabled,
       // The Platform Minimum's length bounds; the rest of the rule (common list, breach check,
@@ -393,7 +428,7 @@ function create() {
     // Counted in the shared cache, per client address (auth-rate-limit.ts): Better Auth's
     // default memory store is per instance and would key every caller into one bucket.
     rateLimit: {
-      enabled: !isLocal(),
+      enabled: limits,
       window: plan.rateLimit.window,
       max: plan.rateLimit.max,
       customStorage: authRateLimitStorage(signupAttempts),
@@ -414,12 +449,13 @@ function create() {
     plugins: [
       // ADR-0021 §4: an academy website is never an Origin or a callback of sign-in.
       siteOriginGuardPlugin(),
+      // L.6: per-address limits on the email and phone routes (`rateLimit` above is the per-network one). Before the
+      // password policy, so a refused request costs no breach lookup (ACA-2197).
+      emailRateLimitPlugin(signupAttempts, limits),
       // Spec 044: the layered password rule on every route that sets a password.
       passwordPolicyPlugin(),
-      // L.6: per-address limits on the email routes (`rateLimit` above is the per-network one).
-      emailRateLimitPlugin(signupAttempts, !isLocal()),
       // 7.13: per-account lockout after repeated wrong passwords (magic link / passkey still work).
-      signInLockoutPlugin(signupAttempts, !isLocal()),
+      signInLockoutPlugin(signupAttempts, limits),
       bearer(),
       // Row 4.39: the mobile app's one-time "Open in console" token → a console cookie session.
       consoleHandoffPlugin(),
@@ -427,7 +463,7 @@ function create() {
       operatorSignInPlugin({
         opsOrigin,
         counter: signupAttempts,
-        limits: !isLocal(),
+        limits,
         clientIp: (headers) => headers?.get(CLIENT_IP_HEADER)?.trim() || "unknown",
       }),
       ssoRedeemPlugin(),
@@ -477,23 +513,42 @@ function create() {
       // first, and a signed-in user attaches a number with `updatePhoneNumber`. Staff keep
       // password/passkey + TOTP: a phone sign-in records no second factor (second-factor.ts).
       // A preview's fake Verify (phone-verify.ts, row 14.25) mounts it without the secrets.
-      ...(twilioVerify() || fakeProviders()
+      // A test passes `phoneCodes` (createAuthForTest) to mount it with a recording Verify instead.
+      ...(twilioVerify() || fakeProviders() || opts.phoneCodes
         ? [
             phoneNumber({
               phoneNumberValidator: isE164,
               // Unknown number and no session: nothing to sign in or attach to, so don't pay for
               // a code (verify would 500) and still answer "sent", leaking nothing about accounts.
+              // ACA-2221: a session may ask for a code to any number (attaching or changing its own), so a signed-in
+              // caller is capped per user (5 codes an hour, 10 numbers a day; auth-rate-limit.ts `capPhoneSend`),
+              // counted here before the paid send, on top of the per-number and per-network caps everyone keeps.
               sendOTP: async ({ phoneNumber: to }, ctx) => {
                 if (ctx) {
-                  const known = await ctx.context.adapter.findOne({
-                    model: "user",
-                    where: [{ field: "phoneNumber", value: to }],
-                  });
-                  if (!known && !(await getSessionFromCtx(ctx))) return;
+                  const session = await getSessionFromCtx(ctx);
+                  if (session) {
+                    await capPhoneSend(
+                      opts.phoneSend?.counter ?? phoneSendUserAttempts,
+                      {
+                        enabled: limits,
+                        fromHttp: Boolean(ctx.request),
+                        userId: session.user.id,
+                        number: to,
+                      },
+                      opts.phoneSend?.limits,
+                    );
+                  } else {
+                    const known = await ctx.context.adapter.findOne({
+                      model: "user",
+                      where: [{ field: "phoneNumber", value: to }],
+                    });
+                    if (!known) return;
+                  }
                 }
-                await startPhoneCode(to);
+                await (opts.phoneCodes ?? TWILIO_PHONE_CODES).start(to);
               },
-              verifyOTP: async ({ phoneNumber: to, code }) => checkPhoneCode(to, code),
+              verifyOTP: async ({ phoneNumber: to, code }) =>
+                (opts.phoneCodes ?? TWILIO_PHONE_CODES).check(to, code),
             }),
           ]
         : []),
@@ -524,4 +579,17 @@ let instance: Auth | null = null;
 export function getAuth(): Auth {
   instance ??= create();
   return instance;
+}
+
+/**
+ * Tests only: a second instance with the deployed limits on (`getAuth()` has them off under test), and with
+ * `phoneCodes` the phone plugin mounted on a recording Verify (no Twilio secret is set under test); `phoneSend`
+ * swaps the per-user send-otp cap's counter or limits.
+ */
+export function createAuthForTest(opts: {
+  limits: boolean;
+  phoneCodes?: PhoneCodes;
+  phoneSend?: PhoneSendCapOverride;
+}): Auth {
+  return create(opts);
 }

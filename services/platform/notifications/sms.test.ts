@@ -1,5 +1,5 @@
 import { keyringFrom } from "@academorix/backend-kit/token-crypto";
-import { newPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { marketing, notifications, people, settings } from "~encore/clients";
@@ -18,6 +18,7 @@ import { unifonic, unifonicSignature } from "./providers/unifonic";
 import { handleSmsWebhook } from "./webhooks";
 import { smsCredentialsKey } from "./settings-definitions";
 import { readSecret } from "./sms-config";
+import { onAccountErased } from "./member-erasure";
 
 /*
  * The SMS port (spec 048): adapters, the academy's provider config with write-only encrypted
@@ -723,6 +724,72 @@ describe("delivery through the port (Property 1, 9; 6.4, 7.7, 7.8)", () => {
     // Kind-only words: the notice's own text never reaches the SMS (FOLLOWUP-G).
     const text = new URLSearchParams(calls.filter((c) => c.method === "POST")[0]!.body).get("Body");
     expect(text).not.toContain("Training moved to 6pm");
+  });
+
+  it("ACA-1681: erasing one of two guardians who share a number with a STOP keeps the STOP; the other isn't texted", async () => {
+    fake();
+    answer = twilioOk;
+    const inbound = async (word: string, sidIn: string) => {
+      const b = new URLSearchParams({
+        MessageSid: sidIn,
+        SmsStatus: "received",
+        From: "+971501112222",
+        Body: word,
+      }).toString();
+      const r = await handleSmsWebhook("twilio", W.tenantId, {
+        url: WEBHOOK_URL,
+        headers: {
+          "x-twilio-signature": twilioSignature(TOKEN, WEBHOOK_URL, new URLSearchParams(b)),
+        },
+        rawBody: b,
+      });
+      expect(r.status).toBe(200);
+    };
+    await inbound("STOP", "SMin1681a");
+    // The STOP-skipped delivery still records the number's hash (core.ts attemptSms).
+    const skipped = await seedWhatsApp("sms");
+    await dispatchDue(W.tenantId, { deliveryId: skipped });
+    const sk = await rowOf(skipped);
+    expect(sk).toMatchObject({ status: "skipped", lastError: "recipient replied STOP by SMS" });
+    expect(sk.toHash).toHaveLength(64);
+    const hash = sk.toHash!;
+    const sql = async (q: string, p: unknown[] = []) =>
+      withTenant(await getOrm(), { tenantID: W.tenantId }, (em) => em.execute(q, p));
+    // Guardian A shares the number and was texted at it; guardian B's deliveries carry no hash
+    // (the shape before the hash moved ahead of the STOP check), so the delivery log alone
+    // doesn't show the number as shared.
+    const a = newPublicId("user");
+    const t = fromPublicId("tenant", W.tenantId);
+    const ntf = fromPublicId("notification", newPublicId("notification"));
+    await sql(
+      `INSERT INTO notifications (id, tenant_id, recipient_user_id, category, kind, title, body, data, actions, mandatory, in_inbox, dedupe_key, created_at)
+       VALUES (?::uuid, ?::uuid, ?::uuid, 'general', 'x', 'Title', 'Body', '{}', '[]', false, true, ?, now())`,
+      [ntf, t, fromPublicId("user", a), `aca-1681:${ntf}`],
+    );
+    await sql(
+      `INSERT INTO deliveries (id, tenant_id, notification_id, recipient_user_id, channel, mode, status, attempts, send_at, created_at, updated_at, to_hash)
+       VALUES (?::uuid, ?::uuid, ?::uuid, ?::uuid, 'sms', 'instant', 'sent', '[]', now(), now(), now(), ?)`,
+      [fromPublicId("delivery", newPublicId("delivery")), t, ntf, fromPublicId("user", a), hash],
+    );
+    await sql(`UPDATE deliveries SET to_hash = NULL WHERE recipient_user_id = ?::uuid`, [
+      fromPublicId("user", guardian),
+    ]);
+    // Guardian A is erased.
+    expect((await onAccountErased({ version: 1, userId: a })).hashes).toBe(1);
+    const stop = (await sql(
+      `SELECT count(*)::int AS n FROM sms_contacts WHERE to_hash = ? AND opted_out_at IS NOT NULL`,
+      [hash],
+    )) as { n: number }[];
+    expect(stop[0]!.n).toBe(1);
+    // Guardian B is not texted.
+    const after = await seedWhatsApp("sms");
+    await dispatchDue(W.tenantId, { deliveryId: after });
+    expect(await rowOf(after)).toMatchObject({
+      status: "skipped",
+      lastError: "recipient replied STOP by SMS",
+    });
+    expect(calls.filter((c) => c.method === "POST")).toHaveLength(0);
+    await inbound("START", "SMin1681b");
   });
 
   it("a BYO authentication failure pauses SMS (7.7)", async () => {

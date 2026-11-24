@@ -1,5 +1,9 @@
 /**
  * Russian: the legal documents (English prevails; shown with a pending-legal-review notice). See `./index.ts` for the voice and the rules.
+ *
+ * Terms, privacy and DPA v1.0 (ACA-2108) have no Russian translation yet: the entries of the old
+ * drafts whose English changed were removed, so those sentences show the English v1.0 text, and
+ * the pages stay `translationPending` + noindex (`translationFinal` lists Arabic only).
  */
 export const STRINGS: Record<string, string> = {
   Contents: "Содержание",
@@ -12,16 +16,12 @@ export const STRINGS: Record<string, string> = {
   "The short version": "Кратко",
   "A plain summary to help you read the rest. It is not a substitute for the full text.":
     "Простое резюме, которое поможет прочитать остальной текст. Оно не заменяет полный текст.",
-  "These terms are a contract between your academy and Figentra Technologies LLC, which operates Academorix.":
-    "Настоящие условия — договор между вашей академией и Figentra Technologies LLC, компанией, которая управляет Academorix.",
   "Your academy owns its data. We process athlete, family and staff data only to run the service for you.":
     "Данные принадлежат вашей академии. Мы обрабатываем данные спортсменов, семей и сотрудников только для того, чтобы предоставлять вам сервис.",
   "Families and athletes use the apps free of charge. The academy pays for its plan.":
     "Семьи и спортсмены пользуются приложениями бесплатно. За тариф платит академия.",
   "A new academy gets a 15-day free trial. If no plan is chosen by then, its account becomes read-only and nothing is deleted.":
     "Новая академия получает 15-дневный бесплатный пробный период. Если к его окончанию тариф не выбран, аккаунт переходит в режим только для чтения, и ничего не удаляется.",
-  "Families pay your academy through Stripe. Your academy is the merchant and sets its own refund policy.":
-    "Семьи платят вашей академии через Stripe. Продавцом выступает ваша академия, и она сама устанавливает правила возврата.",
   "Plans are billed monthly or yearly in advance. Prices exclude VAT, and monthly plans can be cancelled at the end of any billing month.":
     "Тарифы оплачиваются ежемесячно или ежегодно авансом. Цены указаны без НДС; месячный тариф можно отменить с окончанием любого расчётного месяца.",
   "Use the service lawfully and safely, especially where children are involved.":
@@ -29,8 +29,6 @@ export const STRINGS: Record<string, string> = {
   "The laws of the UAE, as applied in Ras Al Khaimah, govern these terms.":
     "Настоящие условия регулируются законодательством ОАЭ в том виде, в каком оно применяется в эмирате Рас-эль-Хайма.",
   "1. About these terms": "1. Об этих условиях",
-  "These terms of service (the “Terms”) govern access to and use of Academorix. Academorix is a brand of Figentra Technologies LLC, a limited liability company in the United Arab Emirates. In these Terms, “Figentra”, “we”, “us” and “our” mean Figentra Technologies LLC.":
-    "Настоящие условия обслуживания (далее — «Условия») регулируют доступ к Academorix и его использование. Academorix — бренд компании Figentra Technologies LLC, компании с ограниченной ответственностью в Объединённых Арабских Эмиратах. В настоящих Условиях слова «Figentra», «мы», «нас» и «наш» означают Figentra Technologies LLC.",
   "The Terms form a contract between us and the organisation that opens an Academorix account or signs an order form with us (the “Academy” or “you”). The person who accepts them confirms that they are authorised to bind the Academy.":
     "Условия образуют договор между нами и организацией, которая открывает аккаунт Academorix или подписывает с нами форму заказа (далее — «Академия» или «вы»). Лицо, принимающее Условия, подтверждает, что уполномочено принимать обязательства от имени Академии.",
   "In these Terms:": "В настоящих Условиях:",
@@ -51,8 +49,6 @@ export const STRINGS: Record<string, string> = {
     "Сервис предназначен для компаний и организаций, проводящих спортивные программы, — таких как академии, клубы, школы и центры досуга. Он не предлагается потребителям для личного использования. Лицо, открывающее аккаунт Академии, должно быть не моложе 18 лет.",
   "You must give us accurate account and billing details and keep them up to date.":
     "Вы обязаны предоставлять нам точные данные аккаунта и платёжные данные и поддерживать их в актуальном состоянии.",
-  "You are responsible for your Authorised Users and for what they do in the Service. Keep sign-in details confidential, require multi-factor sign-in for administrators, and tell us promptly at the address in section 21 if you suspect unauthorised access.":
-    "Вы несёте ответственность за своих Уполномоченных пользователей и их действия в Сервисе. Храните данные для входа в тайне, требуйте многофакторной аутентификации для администраторов и незамедлительно сообщайте нам по адресу, указанному в разделе 21, если подозреваете несанкционированный доступ.",
   "Guardian and athlete accounts are created only by invitation from the Academy. The Academy decides who is invited and what each person can see, within the controls the Service provides.":
     "Учётные записи родителей (законных представителей) и спортсменов создаются только по приглашению Академии. Академия решает, кого пригласить и что может видеть каждый человек, в пределах средств управления, которые предоставляет Сервис.",
   "3. The Service and plans": "3. Сервис и тарифы",
@@ -75,8 +71,6 @@ export const STRINGS: Record<string, string> = {
     "Годовые тарифы оплачиваются раз в год по более низкой цене в пересчёте на месяц. Месячный тариф можно отменить в любое время; отмена вступает в силу по окончании текущего расчётного месяца. Годовой тариф можно отменить с окончанием его срока. Уже уплаченные суммы не возвращаются, за исключением случаев, предусмотренных настоящими Условиями или законом.",
   "On Starter, Pro and Business, each active athlete above your plan's allowance is billed monthly at your plan's extra-athlete rate. An active athlete is one with an active membership in that month.":
     "На тарифах Starter, Pro и Business за каждого активного спортсмена сверх лимита вашего тарифа ежемесячно взимается плата по ставке вашего тарифа за дополнительного спортсмена. Активным считается спортсмен, у которого в данном месяце есть действующее членство.",
-  "Prices exclude VAT and other taxes. Figentra Technologies LLC is not currently registered for VAT. If it registers, VAT will be added to fees where applicable and we will issue tax invoices. If the law requires you to withhold tax from a payment to us, you will pay the extra amount needed for us to receive the full fee, unless your Order Form says otherwise.":
-    "Цены указаны без НДС и других налогов. Figentra Technologies LLC в настоящее время не зарегистрирована в качестве плательщика НДС. В случае регистрации НДС будет добавляться к стоимости, где это применимо, и мы будем выставлять налоговые счета-фактуры. Если закон обязывает вас удерживать налог с платежа в нашу пользу, вы доплачиваете сумму, необходимую для того, чтобы мы получили полную сумму оплаты, если в вашей Форме заказа не указано иное.",
   "Card and other online payments for plan fees are processed by Stripe. Enterprise plans can be invoiced on an annual contract, payable within 30 days of the invoice date unless the Order Form says otherwise.":
     "Платежи картой и другие онлайн-платежи за тариф обрабатываются Stripe. По тарифу Enterprise возможно выставление счетов по годовому договору с оплатой в течение 30 дней с даты счёта, если в Форме заказа не указано иное.",
   "If a payment is overdue, we will tell you. If it is still unpaid 14 days after that notice, we may suspend paid features under section 13.":
@@ -102,8 +96,6 @@ export const STRINGS: Record<string, string> = {
     "возвраты фиксируются в журнале операций Академии, и впоследствии их нельзя изменить или удалить;",
   "chargebacks, disputes and the fees Stripe charges for them are the Academy's responsibility;":
     "ответственность за возвратные платежи (чарджбэки), споры и взимаемые за них комиссии Stripe несёт Академия;",
-  "whether the Academorix payment fee is returned when a payment is refunded is [to be confirmed].":
-    "возвращается ли платёжная комиссия Academorix при возврате платежа — [будет подтверждено].",
   "Nothing in these Terms limits the rights families have against the Academy under consumer protection law, including the UAE Federal Law No. 15 of 2020 on Consumer Protection where it applies.":
     "Ничто в настоящих Условиях не ограничивает права семей в отношении Академии, предусмотренные законодательством о защите прав потребителей, включая Федеральный закон ОАЭ № 15 от 2020 года «О защите прав потребителей», если он применим.",
   "6. Acceptable use": "6. Допустимое использование",
@@ -161,12 +153,9 @@ export const STRINGS: Record<string, string> = {
     "Вы можете экспортировать Данные Клиента в любое время, пока действует ваша подписка, и в течение 30 дней после её окончания.",
   "You are responsible for the lawfulness and accuracy of Customer Data, for the privacy notices you give families and staff, and for obtaining the consents you need.":
     "Вы несёте ответственность за законность и точность Данных Клиента, за уведомления о конфиденциальности, которые вы предоставляете семьям и сотрудникам, и за получение необходимых вам согласий.",
-  "9. AI features (when available)": "9. Функции ИИ (когда будут доступны)",
   "9. AI features": "9. Функции ИИ",
   "Some features use artificial intelligence (Academorix AI). These principles apply to every one of them:":
     "Некоторые функции используют искусственный интеллект (Academorix AI). Эти принципы применяются ко всем ним:",
-  "Some features that use artificial intelligence are coming soon. When we make one available, we will describe it before you can switch it on, and these principles will apply:":
-    "Некоторые функции на основе искусственного интеллекта скоро появятся. Когда мы сделаем такую функцию доступной, мы опишем её до того, как вы сможете её включить, и будут действовать следующие принципы:",
   "AI features are optional and stay off until an Academy administrator turns them on;":
     "функции ИИ необязательны и остаются выключенными, пока администратор Академии их не включит;",
   "we do not allow third-party AI providers to train their models on Customer Data, and we do not train general-purpose models on it;":
@@ -179,8 +168,6 @@ export const STRINGS: Record<string, string> = {
     "функция ИИ действует с правами использующего её человека и никогда не превышает их;",
   "every AI provider we use is listed as a sub-processor.":
     "каждый поставщик ИИ, которого мы используем, указан как субобработчик.",
-  "any AI provider we use will be listed as a sub-processor before the feature launches.":
-    "любой используемый нами поставщик ИИ будет указан в качестве субобработчика до запуска функции.",
   "AI output can be wrong. You are responsible for reviewing it before you rely on it.":
     "Результаты ИИ могут быть ошибочными. Вы несёте ответственность за их проверку, прежде чем на них полагаться.",
   "10. Intellectual property and third-party services":
@@ -199,8 +186,6 @@ export const STRINGS: Record<string, string> = {
   "12. Security and data location": "12. Безопасность и местонахождение данных",
   "We maintain appropriate technical and organisational security measures, described in the DPA and our Trust Center. We do not currently hold security certifications such as ISO/IEC 27001 or SOC 2. Our Trust Center shows the ones we plan to pursue.":
     "Мы поддерживаем надлежащие технические и организационные меры безопасности, описанные в DPA и в нашем Центре доверия. В настоящее время у нас нет сертификатов безопасности, таких как ISO/IEC 27001 или SOC 2. В нашем Центре доверия указаны сертификаты, которые мы планируем получить.",
-  "Customer Data is hosted in the United Arab Emirates (Amazon Web Services, UAE region), as disclosed in our Trust Center. Enterprise customers can discuss other data locations with us.":
-    "Данные Клиента размещаются в Объединённых Арабских Эмиратах (Amazon Web Services, регион ОАЭ), как указано в нашем Центре доверия. Клиенты на тарифе Enterprise могут обсудить с нами другие места размещения данных.",
   "We will notify you of a personal data breach affecting Customer Data as the DPA sets out.":
     "Мы уведомим вас об утечке персональных данных, затрагивающей Данные Клиента, в порядке, установленном DPA.",
   "13. Suspension": "13. Приостановление",
@@ -238,10 +223,6 @@ export const STRINGS: Record<string, string> = {
     "Ничто в настоящих Условиях не ограничивает ответственность, которая не может быть ограничена в силу закона, включая ответственность за мошенничество, умышленные неправомерные действия, а также за смерть или причинение вреда здоровью вследствие небрежности.",
   "Neither party is liable for loss of profit, revenue, goodwill or anticipated savings, or for any indirect or consequential loss.":
     "Ни одна из сторон не несёт ответственности за упущенную выгоду, потерю выручки, деловой репутации или ожидаемой экономии, а также за любые косвенные или опосредованные убытки.",
-  "Each party's total liability arising out of or in connection with these Terms in any 12-month period is limited to the fees paid and payable by the Academy for the Service in the 12 months before the event giving rise to the claim. For an Academy in its free trial, or read-only after it, the limit is [USD 100 — for counsel to confirm].":
-    "Совокупная ответственность каждой из сторон, возникающая из настоящих Условий или в связи с ними, за любой 12-месячный период ограничивается суммой платежей, уплаченных и подлежащих уплате Академией за Услугу за 12 месяцев, предшествующих событию, послужившему основанием для требования. Для Академии в период бесплатного пробного периода или в режиме только для чтения после его окончания лимит составляет [USD 100 — подлежит подтверждению юристом].",
-  "[For counsel to confirm: a higher cap for breaches of the DPA, and whether the payment of fees and the indemnities in section 17 sit outside the cap.]":
-    "[Подлежит подтверждению юристом: более высокий лимит за нарушения DPA, а также распространяется ли лимит на оплату и возмещения по разделу 17.]",
   "17. Indemnities": "17. Возмещение убытков",
   "We will defend the Academy against any third-party claim that the Service infringes that third party's intellectual property rights, and pay the damages and costs finally awarded. If that happens, we may modify the Service, obtain a licence, or end the affected subscription and refund prepaid fees for the unused period. This does not apply to claims caused by Customer Data, third-party services or use of the Service in breach of these Terms.":
     "Мы будем защищать Академию от любых требований третьих лиц о том, что Услуга нарушает права интеллектуальной собственности такого третьего лица, и возместим убытки и расходы, окончательно присуждённые по таким требованиям. В этом случае мы вправе изменить Услугу, получить лицензию или прекратить затронутую подписку и вернуть предоплату за неиспользованный период. Это не распространяется на требования, вызванные Данными клиента, сторонними сервисами или использованием Услуги в нарушение настоящих Условий.",
@@ -272,30 +253,16 @@ export const STRINGS: Record<string, string> = {
     "Настоящие Условия и любые споры, возникающие из них или в связи с ними, регулируются законодательством Объединённых Арабских Эмиратов в том виде, в каком оно применяется в эмирате Рас-эль-Хайма.",
   "The parties will first try to resolve a dispute in good faith by negotiation between senior representatives for 30 days.":
     "Стороны сначала попытаются урегулировать спор добросовестно путём переговоров между старшими представителями в течение 30 дней.",
-  "If the dispute is not resolved, the courts of the Emirate of Ras Al Khaimah have exclusive jurisdiction. [For counsel to confirm.]":
-    "Если спор не урегулирован, исключительной юрисдикцией обладают суды эмирата Рас-эль-Хайма. [Подлежит подтверждению юристом.]",
   "Either party may ask a competent court for urgent interim relief.":
     "Любая из сторон может обратиться в компетентный суд за срочными обеспечительными мерами.",
   "21. Contact": "21. Контакты",
-  "Figentra Technologies LLC, United Arab Emirates.":
-    "Figentra Technologies LLC, Объединённые Арабские Эмираты.",
-  "Legal notices and privacy requests: legal@academorix.com.":
-    "Юридические уведомления и запросы о конфиденциальности: legal@academorix.com.",
-  "Figentra Technologies LLC runs Academorix. For our website and for Academorix accounts, we decide how personal data is used: we are the controller.":
-    "Academorix управляет компания Figentra Technologies LLC. В отношении нашего сайта и аккаунтов Academorix мы решаем, как используются персональные данные: мы являемся контролёром.",
   "For athletes, families and staff inside an academy, the academy decides, and we process that data on its behalf. Ask your academy first.":
     "В отношении спортсменов, семей и сотрудников академии решения принимает сама академия, а мы обрабатываем эти данные от её имени. Сначала обратитесь в свою академию.",
   "We collect what running an academy needs. Children's data never goes to analytics or advertising.":
     "Мы собираем только то, что нужно для работы академии. Данные детей никогда не попадают в аналитику или рекламу.",
   "Medical and safeguarding records are kept apart, restricted, and never used for analytics or AI.":
     "Медицинские записи и записи о защите детей хранятся отдельно, доступ к ним ограничен, и они никогда не используются для аналитики или ИИ.",
-  "Analytics and session replay run only if you say yes.":
-    "Аналитика и запись сеансов работают только с вашего согласия.",
-  "You can access, correct, export or delete your data. Write to legal@academorix.com.":
-    "Вы можете получить доступ к своим данным, исправить, экспортировать или удалить их. Пишите на legal@academorix.com.",
   "1. Who we are and what this policy covers": "1. Кто мы и на что распространяется эта политика",
-  "Academorix is a brand of Figentra Technologies LLC, a limited liability company in the United Arab Emirates. In this policy, “we”, “us” and “our” mean Figentra Technologies LLC.":
-    "Academorix — бренд компании Figentra Technologies LLC, компании с ограниченной ответственностью в Объединённых Арабских Эмиратах. В настоящей политике «мы», «нас» и «наш» означают Figentra Technologies LLC.",
   "This policy explains how we handle personal data about visitors to academorix.com, people who contact us or book a demo, the people who hold Academorix accounts, and the athletes, families and staff whose records academies keep in Academorix.":
     "Эта политика объясняет, как мы обращаемся с персональными данными посетителей academorix.com, людей, которые связываются с нами или записываются на демонстрацию, владельцев аккаунтов Academorix, а также спортсменов, семей и сотрудников, чьи записи академии ведут в Academorix.",
   "We follow the UAE Federal Decree-Law No. 45 of 2021 on the Protection of Personal Data (the UAE PDPL) and, for academies and users in Saudi Arabia, the Saudi Personal Data Protection Law issued by Royal Decree No. M/19 of 1443H, as amended, and its implementing regulations (the Saudi PDPL), as well as other data protection laws that apply.":
@@ -323,8 +290,6 @@ export const STRINGS: Record<string, string> = {
     "платёжные данные: юридическое наименование академии, адрес, номер плательщика НДС, контакт по вопросам оплаты, тариф и счета. Данные карт собирает и хранит Stripe, а не мы;",
   "support data: your messages, call notes and anything you attach;":
     "данные поддержки: ваши сообщения, заметки о звонках и любые приложенные файлы;",
-  "usage data: events in our apps, such as which feature was used, sent with opaque ids and only if you consent to analytics, and security logs, which we always keep.":
-    "данные об использовании: события в наших приложениях, например какая функция использовалась, — передаются с непрозрачными идентификаторами и только при вашем согласии на аналитику, а также журналы безопасности, которые мы храним всегда.",
   "4. Personal data we process for academies":
     "4. Персональные данные, которые мы обрабатываем для академий",
   "On an academy's behalf, and only as it instructs, we process:":
@@ -396,17 +361,9 @@ export const STRINGS: Record<string, string> = {
   "a buyer or successor of our business, with notice to you.":
     "покупателю или правопреемнику нашего бизнеса — с уведомлением вас.",
   "Our sub-processors are:": "Наши субобработчики:",
-  "Stripe — payment processing and payouts for academies (Stripe Connect).":
-    "Stripe — обработка платежей и выплаты академиям (Stripe Connect).",
   "Resend — delivery of transactional email.": "Resend — доставка транзакционных писем.",
   "Sanity — content management for our website. No academy data.":
     "Sanity — управление контентом нашего сайта. Без данных академий.",
-  "Cloudflare — website hosting, content delivery and protection against attacks; and, only when an academy turns on video in its community, storage and delivery of video clips and live streams (Cloudflare Stream).":
-    "Cloudflare — хостинг сайта, доставка контента и защита от атак; а также, только если академия включила видео в своём сообществе, хранение и доставка видеоклипов и прямых трансляций (Cloudflare Stream).",
-  "Amazon Web Services — application hosting, databases, file storage and backups, in its UAE region.":
-    "Amazon Web Services — хостинг приложения, базы данных, хранение файлов и резервные копии в регионе ОАЭ.",
-  "Encore Cloud — provisions and deploys the application in our Amazon Web Services account and receives tracing metadata. It stores no academy data.":
-    "Encore Cloud — подготавливает инфраструктуру и развёртывает приложение в нашем аккаунте Amazon Web Services и получает метаданные трассировки. Данные академий не хранит.",
   "PostHog — product analytics and masked session replay, only with consent. Hosted in the EU.":
     "PostHog — продуктовая аналитика и запись сеансов с маскированием, только с согласия. Размещается в ЕС.",
   "Google Analytics 4 — website analytics on academorix.com only, only with consent. No academy data.":
@@ -422,22 +379,10 @@ export const STRINGS: Record<string, string> = {
   // 2026-11-11: the Claude API in the US is the AI sub-processor (owner's native read approved).
   "Anthropic — Academorix AI (the Claude API), only when an academy turns it on. Processed in the United States; not used to train AI models.":
     "Anthropic — Academorix AI (Claude API), только когда академия включает его. Обработка в США; данные не используются для обучения моделей ИИ.",
-  "Amazon Web Services (Amazon Textract) — reading scanned documents an academy imports. Processed in the EU (Ireland).":
-    "Amazon Web Services (Amazon Textract) — чтение отсканированных документов, которые импортирует академия. Обработка в ЕС (Ирландия).",
-  "This list will be confirmed before general availability. The current list, including where each provider processes data, is published in our Trust Center.":
-    "Этот список будет подтверждён до общего запуска. Актуальный список, включая место обработки данных каждым поставщиком, опубликован в нашем Центре доверия.",
   "If Academorix later lets a family link a child's record between two academies, it will share only the fields the guardian approves, and never medical or safeguarding records.":
     "Если Academorix в будущем позволит семье связать запись ребёнка в двух академиях, будут переданы только поля, одобренные родителем, и никогда — медицинские записи или записи о защите детей.",
   "9. Cookies and analytics": "9. Файлы cookie и аналитика",
-  "We use strictly necessary cookies and similar storage to run our website and apps. Analytics (Google Analytics 4 on the website, PostHog on the website and console) and session replay run only after you say yes, and you can change your choice at any time with “Privacy choices” in the footer. Our cookie policy lists every cookie and storage key.":
-    "Мы используем строго необходимые файлы cookie и аналогичные хранилища для работы нашего сайта и приложений. Аналитика (Google Analytics 4 на сайте, PostHog на сайте и в панели управления) и запись сеансов запускаются только после вашего согласия, и вы можете изменить свой выбор в любой момент через «Настройки конфиденциальности» в нижней части страницы. В нашей политике в отношении файлов cookie перечислены все файлы cookie и ключи хранилища.",
   "10. International transfers": "10. Международная передача данных",
-  "Academy data is hosted in the United Arab Emirates (Amazon Web Services, UAE region), as disclosed in our Trust Center.":
-    "Данные академий размещаются в Объединённых Арабских Эмиратах (Amazon Web Services, регион ОАЭ), как указано в нашем Центре доверия.",
-  "Some sub-processors process limited data in other countries. For example, PostHog processes analytics events in the EU, and Stripe, Cloudflare, Resend and Expo operate international networks.":
-    "Некоторые субобработчики обрабатывают ограниченный объём данных в других странах. Например, PostHog обрабатывает события аналитики в ЕС, а Stripe, Cloudflare, Resend и Expo используют международные сети.",
-  "We transfer personal data out of the UAE or Saudi Arabia only as the UAE PDPL and the Saudi PDPL allow: to a country with an adequate level of protection, with appropriate safeguards such as contractual clauses, or under another exception the law provides. We will tell academies before moving their data to another hosting region.":
-    "Мы передаём персональные данные за пределы ОАЭ или Саудовской Аравии только в случаях, допускаемых UAE PDPL и Saudi PDPL: в страну с надлежащим уровнем защиты, при наличии соответствующих гарантий, например договорных положений, или на основании иного исключения, предусмотренного законом. Мы уведомим академии до переноса их данных в другой регион хостинга.",
   "11. How long we keep data": "11. Сколько мы храним данные",
   "We keep personal data only as long as we need it:":
     "Мы храним персональные данные только столько, сколько они нам нужны:",
@@ -451,8 +396,6 @@ export const STRINGS: Record<string, string> = {
     "запросы на демонстрацию и обращения: до 24 месяцев после последнего контакта, если вы не станете клиентом;",
   "security logs: up to 12 months. Audit-log entries: for the retention period set for each kind of record;":
     "журналы безопасности: до 12 месяцев. Записи журнала аудита: в течение срока хранения, установленного для каждого вида записей;",
-  "analytics data: [retention period — to be confirmed in each provider's settings];":
-    "данные аналитики: [срок хранения — подлежит подтверждению в настройках каждого поставщика];",
   "consent records: while the consent is in effect, and afterwards for as long as we need to show it was given.":
     "записи о согласиях: пока согласие действует, а после — столько, сколько нам нужно, чтобы подтвердить, что оно было дано.",
   "Backups are overwritten on their normal cycle and are protected until then.":
@@ -463,8 +406,6 @@ export const STRINGS: Record<string, string> = {
   "We do not currently hold ISO/IEC 27001 or SOC 2 certification. Our Trust Center shows the certifications we plan to pursue.":
     "В настоящее время у нас нет сертификации ISO/IEC 27001 или SOC 2. В нашем Центре доверия указаны сертификации, которые мы планируем получить.",
   "13. Personal data breaches": "13. Утечки персональных данных",
-  "If a breach affects academy data, we notify the academy without undue delay, as our DPA sets out, and help it meet its own duties.":
-    "Если утечка затрагивает данные академии, мы без неоправданной задержки уведомляем академию, как предусмотрено нашим DPA, и помогаем ей выполнить собственные обязанности.",
   "If a breach affects data we control, we notify the UAE Data Office, the Saudi Data & AI Authority (SDAIA) and the people affected when and as the law requires. Under the Saudi PDPL's implementing regulations, the regulator must be notified within 72 hours of becoming aware of a qualifying breach.":
     "Если утечка затрагивает данные, контролёром которых мы являемся, мы уведомляем Управление по данным ОАЭ (UAE Data Office), Саудовское управление по данным и искусственному интеллекту (SDAIA) и затронутых лиц в случаях и порядке, предусмотренных законом. Согласно подзаконным актам Saudi PDPL, регулятор должен быть уведомлён в течение 72 часов с момента, когда стало известно о подлежащей уведомлению утечке.",
   "14. Your rights and how to use them": "14. Ваши права и как ими воспользоваться",
@@ -482,8 +423,6 @@ export const STRINGS: Record<string, string> = {
   "object to decisions made solely by automated processing that significantly affect you;":
     "возражать против решений, принятых исключительно на основе автоматизированной обработки и существенно затрагивающих вас;",
   "withdraw consent at any time.": "отозвать согласие в любой момент.",
-  "To use a right, write to legal@academorix.com. For data an academy holds about you or your child, contact the academy first; guardians can also manage consents in the family app. We may ask you to confirm your identity. A guardian may act for their child.":
-    "Чтобы воспользоваться правом, напишите на legal@academorix.com. По вопросам данных о вас или вашем ребёнке, которые хранит академия, сначала обратитесь в академию; родители также могут управлять согласиями в приложении для семей. Мы можем попросить вас подтвердить личность. Родитель может действовать от имени своего ребёнка.",
   "We respond within 30 days, or within the time the applicable law sets. If we need longer, we will tell you why. Requests are free, unless they are manifestly unfounded or excessive.":
     "Мы отвечаем в течение 30 дней или в срок, установленный применимым законодательством. Если нам потребуется больше времени, мы сообщим причину. Запросы бесплатны, если только они не являются явно необоснованными или чрезмерными.",
   "You can complain to the UAE Data Office or, in Saudi Arabia, to SDAIA. We would welcome the chance to help first.":
@@ -496,31 +435,21 @@ export const STRINGS: Record<string, string> = {
   "16. Automated decisions and AI": "16. Автоматизированные решения и ИИ",
   "We do not make decisions with legal or similarly significant effects about anyone solely by automated processing.":
     "Мы не принимаем решений, влекущих юридические или аналогичные по значимости последствия для кого-либо, исключительно на основе автоматизированной обработки.",
-  "AI features are coming soon. When they are available, they will be optional, a person will approve their output before it is used, medical and safeguarding records will be excluded, and no third-party AI provider will be allowed to train its models on academy data.":
-    "Функции ИИ скоро появятся. Когда они станут доступны, их использование будет необязательным, результат их работы будет утверждать человек до применения, медицинские записи и записи о защите детей будут исключены, а сторонним поставщикам ИИ не будет разрешено обучать свои модели на данных академий.",
   "AI features are optional and stay off until the academy turns them on. A person approves their output before it is used, medical and safeguarding records are excluded, and no third-party AI provider may train its models on academy data.":
     "Функции ИИ необязательны и остаются выключенными, пока академия их не включит. Человек утверждает результат их работы до применения, медицинские записи и записи о защите детей исключены, и сторонние поставщики ИИ не могут обучать свои модели на данных академии.",
   "17. Contact": "17. Контакты",
-  "Send privacy questions and requests to legal@academorix.com. We have not appointed a data protection officer; this address reaches the team responsible for data protection.":
-    "Вопросы и запросы, касающиеся конфиденциальности, направляйте на legal@academorix.com. Мы не назначали ответственного за защиту данных (DPO); этот адрес ведёт к команде, отвечающей за защиту данных.",
   "18. Changes to this policy": "18. Изменения настоящей политики",
   "We will update this policy when our practices or the law change, and show the date of the latest version at the top. We will tell academies and account holders about material changes in advance, by email or in the console.":
     "Мы будем обновлять настоящую политику при изменении нашей практики или законодательства и указывать дату последней редакции вверху страницы. О существенных изменениях мы заранее сообщим академиям и владельцам учётных записей по электронной почте или в панели управления.",
-  "Your academy is the controller of its data. Figentra Technologies LLC is the processor.":
-    "Ваша академия является контролёром своих данных. Figentra Technologies LLC — обработчик.",
   "We process personal data only on your documented instructions: the Terms, this DPA and your use of the Service.":
     "Мы обрабатываем персональные данные только по вашим документально оформленным указаниям: Условиям, настоящему DPA и вашему использованию Сервиса.",
   "Our sub-processors are listed. You get 30 days' notice before a change, and you can object.":
     "Список наших субобработчиков опубликован. О любом изменении вы узнаёте за 30 дней и можете возразить.",
-  "We notify you of a personal data breach without undue delay.":
-    "Об утечке персональных данных мы уведомляем вас без неоправданной задержки.",
   "Children's, medical and safeguarding data get extra protection and are never used for analytics or AI.":
     "Данные детей, медицинские данные и данные о защите детей защищены дополнительно и никогда не используются для аналитики или ИИ.",
   "When the contract ends, you can export your data for 30 days. Then we delete it.":
     "После окончания договора вы можете экспортировать свои данные в течение 30 дней. Затем мы их удаляем.",
   "1. Parties and scope": "1. Стороны и сфера применения",
-  "This Data Processing Agreement (“DPA”) forms part of the Terms of service between the Academy and Figentra Technologies LLC (“Figentra”, “we”). Academorix is a brand of Figentra Technologies LLC, a limited liability company in the United Arab Emirates.":
-    "Настоящее Соглашение об обработке данных («DPA») является частью Условий обслуживания между Академией и Figentra Technologies LLC («Figentra», «мы»). Academorix — бренд компании Figentra Technologies LLC, компании с ограниченной ответственностью в Объединённых Арабских Эмиратах.",
   "It applies whenever we process personal data on the Academy's behalf in providing the Service (“Customer Personal Data”).":
     "Оно применяется во всех случаях, когда мы обрабатываем персональные данные от имени Академии при предоставлении Сервиса («Персональные данные Клиента»).",
   "“Data Protection Law” means the UAE Federal Decree-Law No. 45 of 2021 on the Protection of Personal Data, the Saudi Personal Data Protection Law and its implementing regulations, and any other data protection law that applies to Customer Personal Data. Terms such as controller, processor, personal data, sensitive personal data and personal data breach have the meanings given in Data Protection Law. Capitalised terms not defined here have the meanings given in the Terms.":
@@ -565,8 +494,6 @@ export const STRINGS: Record<string, string> = {
     "Мы уведомим не менее чем за 30 дней о новом или заменяющем субобработчике по электронной почте и в нашем Центре доверия. Академия может возразить в течение этого срока по обоснованным причинам, связанным с защитой данных. Если мы не сможем урегулировать возражение, Академия может прекратить использование затронутой части Сервиса, и мы вернём предоплаченные платежи за период после её прекращения.",
   "8. Data location and international transfers":
     "8. Местонахождение данных и международная передача",
-  "Customer Personal Data is hosted in the United Arab Emirates (Amazon Web Services, UAE region), as disclosed in our Trust Center. We will tell the Academy before moving its data to another hosting region.":
-    "Персональные данные Клиента размещаются в Объединённых Арабских Эмиратах (Amazon Web Services, регион ОАЭ), как указано в нашем Центре доверия. Мы сообщим Академии до переноса её данных в другой регион размещения.",
   "Where a sub-processor processes Customer Personal Data outside the country where it is hosted, we make sure the transfer is permitted by Data Protection Law: to a country with an adequate level of protection, with appropriate safeguards such as contractual clauses, or under another lawful basis. This includes, where they apply, the Saudi regulations on transferring personal data outside the Kingdom.":
     "Если субобработчик обрабатывает Персональные данные Клиента за пределами страны их размещения, мы обеспечиваем, чтобы такая передача была разрешена Законодательством о защите данных: в страну с адекватным уровнем защиты, с надлежащими гарантиями, такими как договорные положения, или на ином законном основании. Это включает, когда они применимы, положения Саудовской Аравии о передаче персональных данных за пределы Королевства.",
   "9. Assisting the Academy": "9. Содействие Академии",
@@ -575,8 +502,6 @@ export const STRINGS: Record<string, string> = {
   "We will give the Academy reasonable help with data protection impact assessments, consultations with regulators, and records of processing, taking into account the nature of the processing and the information available to us.":
     "Мы окажем Академии разумное содействие в проведении оценок воздействия на защиту данных, консультаций с регуляторами и ведении учёта операций обработки с учётом характера обработки и доступной нам информации.",
   "10. Personal data breaches": "10. Утечки персональных данных",
-  "We will notify the Academy of a personal data breach affecting Customer Personal Data without undue delay, and in any event within [48 hours — for counsel to confirm] of becoming aware of it.":
-    "Мы уведомим Академию об утечке персональных данных, затрагивающей Персональные данные Клиента, без неоправданной задержки и в любом случае в течение [48 часов — подлежит подтверждению юристом] с момента, когда нам стало о ней известно.",
   "The notice will describe, as far as we know at the time, the nature of the breach, the categories and approximate number of people and records affected, the likely consequences, the measures taken or proposed, and a contact point. We will update it as we learn more.":
     "В уведомлении будут описаны, насколько это известно нам на тот момент, характер утечки, категории и приблизительное число затронутых лиц и записей, вероятные последствия, принятые или предлагаемые меры, а также контактное лицо. Мы будем дополнять уведомление по мере получения новых сведений.",
   "The Academy decides whether to notify regulators, such as the UAE Data Office or SDAIA, and the people affected. We will help it do so, bearing in mind that the Saudi PDPL's implementing regulations require notice to the regulator within 72 hours. Our notice is not an admission of fault.":
@@ -595,8 +520,6 @@ export const STRINGS: Record<string, string> = {
   "If a public authority asks us for Customer Personal Data, we will direct it to the Academy where possible, tell the Academy unless the law prohibits it, and disclose only what we are legally required to disclose.":
     "Если государственный орган запросит у нас Персональные данные Клиента, мы по возможности перенаправим его к Академии, сообщим Академии, если закон этого не запрещает, и раскроем только то, что обязаны раскрыть по закону.",
   "14. Term, liability and precedence": "14. Срок действия, ответственность и приоритет",
-  "This DPA applies for as long as we process Customer Personal Data. Each party's liability under this DPA is subject to the limitations in the Terms [— for counsel to confirm]. If this DPA conflicts with the Terms on anything about personal data, this DPA prevails.":
-    "Настоящее DPA действует, пока мы обрабатываем Персональные данные Клиента. Ответственность каждой стороны по настоящему DPA подлежит ограничениям, установленным Условиями [— подлежит подтверждению юристом]. Если настоящее DPA противоречит Условиям в каком-либо вопросе, касающемся персональных данных, преимущественную силу имеет настоящее DPA.",
   "15. Annex A — Details of the processing": "15. Приложение A — Сведения об обработке",
   "Subject matter and nature: hosting and processing Customer Personal Data to provide the Service, including storage, retrieval, display, transmission, analysis within the Service, and deletion.":
     "Предмет и характер: размещение и обработка Персональных данных Клиента для предоставления Сервиса, включая хранение, извлечение, отображение, передачу, анализ в рамках Сервиса и удаление.",
@@ -639,8 +562,6 @@ export const STRINGS: Record<string, string> = {
     "многофакторный вход, который академии могут сделать обязательным для каждого администратора;",
   "a tamper-evident audit log of access to athlete records;":
     "защищённый от подделки журнал аудита доступа к записям спортсменов;",
-  "automated backups, with restores rehearsed;":
-    "автоматическое резервное копирование с отработанным восстановлением;",
   "secrets held in a managed secret store, never in code;":
     "хранение секретов в управляемом хранилище секретов, никогда — в коде;",
   "consent-gated, masked analytics that never receive children's personal data;":
@@ -651,8 +572,6 @@ export const STRINGS: Record<string, string> = {
   "Sanity and Google Analytics 4 serve our website only and do not receive Customer Personal Data. The sub-processors are:":
     "Sanity и Google Analytics 4 обслуживают только наш сайт и не получают Персональные данные Клиента. Субобработчики:",
   "18. Contact": "18. Контакты",
-  "Legal and data protection: legal@academorix.com. We have not appointed a data protection officer.":
-    "По юридическим вопросам и вопросам защиты данных: legal@academorix.com. Мы не назначали ответственного за защиту данных (DPO).",
   "We use a few strictly necessary cookies and similar storage to run the website and the console and to remember your choices.":
     "Мы используем несколько строго необходимых файлов cookie и аналогичных хранилищ, чтобы обеспечивать работу сайта и панели управления и запоминать ваш выбор.",
   "Analytics (Google Analytics 4 on the website, PostHog on the website and console) load only after you say yes.":
@@ -662,8 +581,8 @@ export const STRINGS: Record<string, string> = {
   "We use no advertising cookies. Change your choice at any time with “Privacy choices” in the footer.":
     "Мы не используем рекламные файлы cookie. Изменить свой выбор можно в любой момент через «Настройки конфиденциальности» в нижней части страницы.",
   "1. What this policy covers": "1. На что распространяется эта политика",
-  "This policy covers academorix.com and the Academorix console, the web app academies sign in to. Academorix is a brand of Figentra Technologies LLC, a limited liability company in the United Arab Emirates.":
-    "Эта политика распространяется на academorix.com и панель управления Academorix — веб-приложение, в которое входят академии. Academorix — бренд компании Figentra Technologies LLC, компании с ограниченной ответственностью в Объединённых Арабских Эмиратах.",
+  "This policy covers academorix.com and the Academorix console, the web app academies sign in to. Academorix is a brand of Figentra Technologies FZ-LLC, a limited liability company in the United Arab Emirates.":
+    "Эта политика распространяется на academorix.com и панель управления Academorix — веб-приложение, в которое входят академии. Academorix — бренд компании Figentra Technologies FZ-LLC, компании с ограниченной ответственностью в Объединённых Арабских Эмиратах.",
   "Cookies are small files a website stores in your browser. Local storage and session storage are similar browser features that keep data on your device; session storage is cleared when you close the tab. This policy calls all of them “cookies”.":
     "Файлы cookie — это небольшие файлы, которые сайт сохраняет в вашем браузере. Локальное хранилище (local storage) и хранилище сеанса (session storage) — похожие функции браузера, сохраняющие данные на вашем устройстве; хранилище сеанса очищается при закрытии вкладки. В этой политике все они называются «файлами cookie».",
   "2. Categories and your choices": "2. Категории и ваш выбор",
@@ -731,8 +650,8 @@ export const STRINGS: Record<string, string> = {
   "9. Changes and contact": "9. Изменения и контакты",
   "We will update this policy when the cookies we use change, and show the date of the latest version at the top.":
     "Мы будем обновлять эту политику при изменении используемых файлов cookie и указывать дату последней редакции вверху страницы.",
-  "Questions: legal@academorix.com. Figentra Technologies LLC, United Arab Emirates.":
-    "Вопросы: legal@academorix.com. Figentra Technologies LLC, United Arab Emirates.",
+  "Questions: legal@academorix.com. Figentra Technologies FZ-LLC, United Arab Emirates.":
+    "Вопросы: legal@academorix.com. Figentra Technologies FZ-LLC, United Arab Emirates.",
   // delete-account
   "Delete your account": "Удаление аккаунта",
   "How to delete your Academorix account, in the app or by email, what we delete and what is kept.":

@@ -534,7 +534,7 @@ const OVERSIGHT_PAGE: PageDoc = {
           "Three offices and a swimming federation. We want licences and inspections in one place.",
         consent: "Academorix may contact me about this request. No newsletters unless I ask.",
         submit: "Send the request",
-        note: "Your request is stored in the UAE.",
+        note: "Your request is hosted on Google Cloud in Doha, Qatar.",
         successTitle: "Request sent",
         successBody:
           "Thank you. A person from our team reads it and replies to {email} to set up the briefing.",

@@ -717,7 +717,7 @@ const PRODUCT: PageDoc = {
             `Prices in ${andList(PLAN_CURRENCIES)}`,
             "UAE PASS sign-in",
             "WPS file for UAE payroll",
-            "Data stored in the UAE",
+            "Data hosted in Doha, Qatar",
             "Saudi and EU regions to come",
           ],
         },

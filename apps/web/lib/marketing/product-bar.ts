@@ -1772,7 +1772,7 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
       },
     ],
     active: "Product",
-    brief: "Your data kept in the UAE",
+    brief: "Your data kept in one hosting region",
     topicsProposed: true,
   },
   {

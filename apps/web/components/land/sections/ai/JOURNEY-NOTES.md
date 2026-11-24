@@ -202,8 +202,8 @@ JavaScript every word is on the page and the stage shows the first picture.
 **Copy outline.** Plain, specific, sentence case, no hype words, no em dashes, no exclamation marks;
 English first, then Arabic (Modern Standard, written first-hand) and Russian through the area's
 dictionaries. Numbers from code: credits and video hours from `@academorix/domain`; nothing typed by
-hand. Data residency in the site's words: personal data is stored in the UAE; AI processing in the EU
-or US is the one exception.
+hand. Data residency in the site's words (DPA v1.0, ACA-2108): personal data is hosted on Google Cloud in
+Doha, Qatar, with a planned move to AWS in the UAE; AI processing in the EU or US is the one exception.
 
 **Content model.** Two new section types in the "ai" area: `aiJourneyHero` (eyebrow, title + mark,
 lede, chips, two actions, a library photo, the moment caption) and `aiJourney` (rail labels and
@@ -284,7 +284,7 @@ cinematic. What changed (`scroll-journey.tsx`, `field.ts` `scrub()`):
 - The cases player (`case-player.tsx`, `stage.tsx`) is removed; the hero carousel stays.
 - **The map (owner, 15 Nov):** step 6.1 ("Where data lives") draws a dot map of the world from the
   bars: land from Natural Earth 1:110m (public domain) on a 7.5° grid (`WORLD` in `formations.ts`),
-  no borders. The UAE is lit lime with a pin to "Stored in the UAE"; two streams run to the EU and
+  no borders. Doha, Qatar is lit lime with a pin to "Hosted in Doha, Qatar"; two streams run to the EU and
   the US (requests out, drafts back). It is the only map on the page, it shows no cities, sites,
   academies or people, and it says no more than the residency sentence. Geography does not mirror:
   in Arabic the canvas map is drawn pre-mirrored (`FormationInput.mirror`) and its labels sit at

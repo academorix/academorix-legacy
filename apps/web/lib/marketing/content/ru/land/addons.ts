@@ -694,8 +694,8 @@ export const STRINGS: Record<string, string> = {
   "A refusal holds your app only. Families keep using the Academorix app meanwhile. We answer in your academy's name and send the build again.":
     "Отказ задерживает только ваше приложение. Семьи тем временем пользуются приложением Academorix. Мы отвечаем от имени вашей академии и отправляем сборку снова.",
   "Do families have to start over?": "Придётся ли семьям начинать заново?",
-  "No. They sign in with the same account. Nothing moves, and the data stays where it is, in the UAE.":
-    "Нет. Они входят с тем же аккаунтом. Ничего не переносится, данные остаются там, где были, в ОАЭ.",
+  "No. They sign in with the same account. Nothing moves, and the data stays where it is.":
+    "Нет. Они входят с тем же аккаунтом. Ничего не переносится, данные остаются там, где были.",
   "How do updates arrive?": "Как приходят обновления?",
   "Fixes and words reach your app the same day as the Academorix app, without a store review. A new icon or permission needs a new release and a new review.":
     "Исправления и тексты попадают в ваше приложение в тот же день, что и в приложение Academorix, без проверки магазином. Новый значок или разрешение требуют нового релиза и новой проверки.",

@@ -267,12 +267,8 @@ export const STRINGS: Record<string, string> = {
   "Only for a child whose guardian said yes, never for athletes under 18":
     "Только для ребёнка, чей родитель сказал да, и никогда для спортсменов младше 18 лет",
   "Where your data lives": "Где хранятся ваши данные",
-  "Your academy's data stays in the UAE. AI processing in the US and EU, not used to train models.":
-    "Данные вашей академии хранятся в ОАЭ. ИИ обрабатывает запросы в США и ЕС и не использует их для обучения моделей.",
   "AI processing only": "Только обработка ИИ",
   "Visit the Trust centre map": "Открыть карту Центра доверия",
-  "Map: your academy's data is stored in the UAE; AI requests go to the United States and the EU and are not stored there":
-    "Карта: данные вашей академии хранятся в ОАЭ; запросы к ИИ уходят в США и ЕС и там не хранятся",
   "Spreadsheets and WhatsApp": "Таблицы и WhatsApp",
   "Based on typical setups. Individual products vary; ask us to compare against yours in a demo.":
     "По типичным настройкам. Отдельные продукты различаются; попросите сравнить с вашим на демо.",
@@ -336,8 +332,8 @@ export const STRINGS: Record<string, string> = {
   "No VAT charged on Academorix prices": "НДС на цены Academorix не начисляется",
   "The operating system for sports academies: scheduling, attendance, player development, safeguarding and payments in one platform. A mobile app for coaches, families and athletes, and a web console for owners and admins.":
     "Операционная система для спортивных академий: расписание, посещаемость, развитие игроков, защита детей и платежи на одной платформе. Мобильное приложение для тренеров, семей и спортсменов и веб-панель для владельцев и администраторов.",
-  "Access is scoped to each person's role, medical details are shown only to the right staff, families can see who viewed their child's data, and child data stays out of product analytics. Personal data is stored in the UAE; AI processing in the EU or US is the one exception. The Trust centre has the detail.":
-    "Доступ ограничен ролью каждого человека, медицинские данные видят только нужные сотрудники, семьи могут узнать, кто просматривал данные их ребёнка, а данные детей не попадают в аналитику продукта. Персональные данные хранятся в ОАЭ; единственное исключение: обработка ИИ в ЕС или США. Подробности в Центре доверия.",
+  "Access is scoped to each person's role, medical details are shown only to the right staff, families can see who viewed their child's data, and child data stays out of product analytics. Personal data is hosted on Google Cloud in Doha, Qatar, with a planned move to the UAE; AI processing in the EU or US is the one exception. The Trust centre has the detail.":
+    "Доступ ограничен ролью каждого человека, медицинские данные видят только нужные сотрудники, семьи могут узнать, кто просматривал данные их ребёнка, а данные детей не попадают в аналитику продукта. Персональные данные размещены в Google Cloud в Дохе (Катар), перенос в ОАЭ запланирован; единственное исключение: обработка ИИ в ЕС или США. Подробности в Центре доверия.",
   "Set up in a day": "Запуск за день",
   "Start a 15-day free trial with no card, or see Academorix with your own sports, branches and squads in a 30-minute demo.":
     "Начните 15-дневный бесплатный период без карты или посмотрите Academorix со своими видами спорта, филиалами и группами на 30-минутном демо.",

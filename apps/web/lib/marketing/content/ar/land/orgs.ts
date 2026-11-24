@@ -6,8 +6,8 @@
 export const STRINGS: Record<string, string> = {
   // Hero
   "Academorix for academy groups and authorities": "Academorix لمجموعات الأكاديميات والهيئات",
-  "One organization above every academy and branch you run. Figures add up across them, each academy keeps its own records, and every record stays in the UAE.":
-    "منظمة واحدة فوق كل أكاديمية وفرع تديره. الأرقام تُجمع عبرها، وتحتفظ كل أكاديمية بسجلاتها، وكل سجل يبقى في الإمارات.",
+  "One organization above every academy and branch you run. Figures add up across them, each academy keeps its own records, and every record stays in our hosting region.":
+    "منظمة واحدة فوق كل أكاديمية وفرع تديره. الأرقام تُجمع عبرها، وتحتفظ كل أكاديمية بسجلاتها، وكل سجل يبقى في منطقة الاستضافة لدينا.",
   "Academorix for Enterprise": "Academorix لخطة Enterprise",
   "Groups, federations and authorities": "المجموعات والاتحادات والهيئات",
   "Security and residency": "الأمان وموقع البيانات",
@@ -128,11 +128,11 @@ export const STRINGS: Record<string, string> = {
     "مالك أو إداري أو مشاهد، يصل إلى كل الأكاديميات أو إلى أكاديميات محددة. ما هو خارج النطاق غير موجود: لا صف ولا إجمالي ولا تلميح.",
   "The organization's members: Khalid Al Mansoori, owner of every academy; Mariam Saleh, admin of every academy and new ones; Omar Haddad, viewer of the Abu Dhabi academy":
     "أعضاء المنظمة: خالد المنصوري، مالك كل الأكاديميات؛ مريم صالح، إدارية لكل الأكاديميات والجديدة منها؛ عمر حداد، مشاهد لأكاديمية أبوظبي",
-  "Data in the UAE": "البيانات في الإمارات",
-  "Stored on Amazon Web Services in me-central-1. Each academy can see where each kind of its data is kept, checked every day.":
-    "تُخزَّن على Amazon Web Services في me-central-1. تستطيع كل أكاديمية أن ترى أين يُحفظ كل نوع من بياناتها، ويُتحقَّق من ذلك يومياً.",
-  "Where your data is kept, checked today: records, files and video, backups and website form entries in the UAE; the Assistant, when on, in the US or EU":
-    "أين تُحفظ بياناتك، تم التحقق اليوم: السجلات والملفات والفيديو والنسخ الاحتياطية وإدخالات نماذج الموقع في الإمارات؛ والمساعد، عند تشغيله، في الولايات المتحدة أو الاتحاد الأوروبي",
+  "Data in Doha, Qatar": "البيانات في الدوحة، قطر",
+  "Hosted on Google Cloud in Doha, Qatar (region me-central1). We intend to move it to Amazon Web Services in the UAE (region me-central-1), with at least 14 days' written notice.":
+    "تُستضاف على Google Cloud في الدوحة، قطر (المنطقة me-central1). ونعتزم نقلها إلى Amazon Web Services في الإمارات (المنطقة me-central-1)، مع إشعار كتابي قبل 14 يوماً على الأقل.",
+  "Where your data is kept, checked today: records, files and video, backups and website form entries in the hosting region; the Assistant, when on, in the US or EU":
+    "أين تُحفظ بياناتك، تم التحقق اليوم: السجلات والملفات والفيديو والنسخ الاحتياطية وإدخالات نماذج الموقع في منطقة الاستضافة؛ والمساعد، عند تشغيله، في الولايات المتحدة أو الاتحاد الأوروبي",
   Audit: "التدقيق",
   "Every change is written with who and when. Personal and special-category values stay hidden; a reveal needs a reason and is logged too.":
     "كل تغيير يُسجَّل مع من فعله ومتى. القيم الشخصية والحساسة تبقى مخفية، وكشفها يتطلب سبباً ويُسجَّل أيضاً.",
@@ -147,7 +147,7 @@ export const STRINGS: Record<string, string> = {
     "أسطر التدقيق تُسجَّل اليوم، وشاشة الكشف قادمة. تسجيل الدخول الموحّد متاح للهيئات في المرحلة التجريبية.",
 
   // Security
-  "Kept in the UAE, opened on the record": "محفوظة في الإمارات، وتُفتح بسجل",
+  "Kept in one hosting region, opened on the record": "محفوظة في منطقة استضافة واحدة، وتُفتح بسجل",
   "Academies trust you with children's records, and you trust us with them. Here is where they live and who can open them.":
     "تأتمنك الأكاديميات على سجلات الأطفال، وتأتمننا أنت عليها. هنا ترى أين تُحفظ ومن يستطيع فتحها.",
   "Each academy isolated in the application, and again by the database":
@@ -163,14 +163,14 @@ export const STRINGS: Record<string, string> = {
   "Academy records, files, video and backups": "سجلات الأكاديمية وملفاتها والفيديو والنسخ الاحتياطية",
   "For every academy in the group, in one region with its own databases, files and backups.":
     "لكل أكاديمية في المجموعة، في منطقة واحدة بقواعد بياناتها وملفاتها ونسخها الاحتياطية.",
-  "AWS me-central-1": "AWS me-central-1",
+  "Google Cloud me-central1": "Google Cloud me-central1",
   "The Assistant, when an academy turns it on": "المساعد، عندما تشغّله الأكاديمية",
   "The facts a request needs, with contact details removed. Switch it off and that processing stops; everything else keeps working.":
     "الوقائع التي يحتاجها الطلب فقط، بعد حذف بيانات التواصل. أوقفه فتتوقف هذه المعالجة، ويستمر كل شيء آخر.",
   "Processed in the US or EU": "تُعالَج في الولايات المتحدة أو الاتحاد الأوروبي",
   "Website forms": "نماذج الموقع",
-  "Entries pass through the edge on the way and are stored only in the UAE.":
-    "تمرّ الإدخالات عبر الحافة في طريقها، ولا تُخزَّن إلا في الإمارات.",
+  "Entries pass through the edge on the way and are stored only in our hosting region.":
+    "تمرّ الإدخالات عبر الحافة في طريقها، ولا تُخزَّن إلا في منطقة الاستضافة لدينا.",
   "Passes through the edge": "تمرّ عبر الحافة",
   "Academorix support": "دعم Academorix",
   "Sees an academy only after the academy allows it, for a set time, and every request is recorded.":
@@ -262,7 +262,8 @@ export const STRINGS: Record<string, string> = {
   "Academorix may contact me about this request. No newsletters unless I ask.":
     "يجوز لـ Academorix التواصل معي بشأن هذا الطلب. لا نشرات بريدية إلا إذا طلبتها.",
   "Send to our team": "أرسل إلى فريقنا",
-  "Your message is stored in the UAE.": "رسالتك محفوظة في الإمارات.",
+  "Your message is hosted on Google Cloud in Doha, Qatar.":
+    "تُستضاف رسالتك على Google Cloud في الدوحة، قطر.",
   "Thank you, your message is with our team": "شكراً لك، رسالتك وصلت إلى فريقنا",
   "A person from our team reads it and replies to {email}.":
     "يقرأها شخص من فريقنا ويردّ على {email}.",

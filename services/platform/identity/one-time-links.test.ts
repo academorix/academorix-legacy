@@ -403,3 +403,67 @@ describe("the page's own form, as a real browser sends it", () => {
     expect(opaqueJson.req.method).toBe("POST");
   });
 });
+
+describe("the rewrite works on Encore's own raw request", () => {
+  // encore.dev's RawRequest has getter-only `method` and `headers` (and a `url` setter). Assigning them throws,
+  // which was a 500 on every confirm under `encore run` while plain-object fakes passed.
+  class ReadOnlyRequest {
+    private readonly h: Record<string, string>;
+    private u: string;
+    constructor(
+      private readonly m: string,
+      url: string,
+      headers: Record<string, string>,
+      private readonly body: string,
+    ) {
+      this.u = url;
+      this.h = Object.freeze({ host: "api.test", ...headers }) as Record<string, string>;
+    }
+    get method() {
+      return this.m;
+    }
+    get headers() {
+      return this.h;
+    }
+    get url() {
+      return this.u;
+    }
+    set url(v: string) {
+      this.u = v;
+    }
+    get rawHeaders() {
+      return Object.entries(this.headers).flat();
+    }
+    async *[Symbol.asyncIterator]() {
+      yield Buffer.from(this.body);
+    }
+  }
+
+  it.each(KINDS)(
+    "%s: the confirm becomes the verify GET without assigning to a getter",
+    async (kind, route) => {
+      const nonce = "r".repeat(32);
+      const req = new ReadOnlyRequest(
+        "POST",
+        CONFIRM_ROUTE,
+        {
+          "content-type": "application/x-www-form-urlencoded",
+          cookie: `${NONCE_COOKIE}=${nonce}`,
+          origin: "null",
+          referer: "https://api.test/x",
+        },
+        new URLSearchParams({ kind, token: TOKEN, nonce }).toString(),
+      ) as unknown as IncomingMessage;
+      const { resp } = fake({ method: "GET", url: "/" });
+      expect(await handleOneTimeLink(req, resp, trust)).toBe(false);
+      expect(req.method).toBe("GET");
+      expect(req.url).toBe(`${route}?token=${TOKEN}`);
+      expect(req.headers.origin).toBeUndefined();
+      expect(req.headers.referer).toBeUndefined();
+      expect(req.headers["content-type"]).toBeUndefined();
+      expect(req.headers.cookie).toBe(`${NONCE_COOKIE}=${nonce}`);
+      // RawRequest derives rawHeaders from `this.headers`: it sees the rewritten set too.
+      expect((req as unknown as { rawHeaders: string[] }).rawHeaders).not.toContain("origin");
+    },
+  );
+});

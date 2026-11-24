@@ -237,6 +237,25 @@ const json = (resp: ServerResponse, status: number, body: unknown) => {
 };
 
 /**
+ * Turn the request into another one in place. Encore's raw request (`encore.dev/api/node_http.ts` RawRequest)
+ * exposes `method` and `headers` as getters with no setter, so assigning them throws (a 500 on every confirm).
+ * Own properties shadow those getters for everything that reads the request afterwards (the checks in api.ts,
+ * Better Auth's node handler, and RawRequest's own `rawHeaders` / `headersDistinct`, which read `this.headers`).
+ */
+export function replaceRequest(
+  req: IncomingMessage,
+  next: { method: string; url: string; headers: IncomingMessage["headers"] },
+): void {
+  for (const [key, value] of Object.entries(next))
+    Object.defineProperty(req, key, {
+      value,
+      writable: true,
+      configurable: true,
+      enumerable: true,
+    });
+}
+
+/**
  * The raw `/auth/*` handler's first step. true = answered here (a page, a refusal): stop. false = carry on
  * with Better Auth; a confirmed POST has been rewritten into the original verify GET.
  */
@@ -289,12 +308,9 @@ export async function handleOneTimeLink(
     // Replayed as the top-level GET the emailed link was: no body headers, and no Origin or Referer (a link
     // opened from an email carries neither; the page's opaque `Origin: null` would otherwise read as "a page
     // hiding its origin" to the checks after this one).
-    req.method = "GET";
-    req.url = verifyUrlFor(input);
-    delete req.headers["content-type"];
-    delete req.headers["content-length"];
-    delete req.headers.origin;
-    delete req.headers.referer;
+    const headers = { ...req.headers };
+    for (const h of ["content-type", "content-length", "origin", "referer"]) delete headers[h];
+    replaceRequest(req, { method: "GET", url: verifyUrlFor(input), headers });
     return false;
   }
 

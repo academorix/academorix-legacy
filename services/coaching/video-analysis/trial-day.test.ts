@@ -3,7 +3,7 @@ import { TRIAL_VIDEO_CONSENT_TEXT_VERSION, type HighlightJobSpecV1 } from "@acad
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { people, video_analysis } from "~encore/clients";
 
-import { TrialSlotRow } from "../../academy/people/entities";
+import { TrialCandidateRow, TrialSlotRow } from "../../academy/people/entities";
 import { getOrm as peopleOrm } from "../../academy/people/orm";
 import { buildTestWorld, letters, type TestWorld } from "../../academy/people/testing";
 import { idem } from "../../lib/testing";
@@ -31,6 +31,8 @@ import { setTenantFlag } from "./test-world";
  * - consent: only a trialist with a valid video consent on the trial registration can be linked,
  *   measured or clipped; their clip keeps only them visible (a result that left anyone else
  *   visible is refused whole); without consent they get nothing;
+ * - a consent text change (ACA-2125) only asks again: the trialist is hidden but nothing is
+ *   deleted, by the daily purge or anything else; an explicit withdrawal still deletes;
  * - a withdrawal deletes the trialist's clips (files too), stats and link;
  * - retention: a trial closed without joining keeps clips and stats for the academy's retention
  *   (default 30 days, changeable by the owner), then the daily purge deletes them.
@@ -318,6 +320,46 @@ describe("with video.trialDay on", () => {
     expect(none.trialist).toMatchObject({ consent: "missing", clips: [], stats: [] });
   });
 
+  it("a consent text bump asks again: hidden, but the daily purge deletes nothing (ACA-2125)", async () => {
+    const setTextVersion = async (v: string) =>
+      withTenant(await peopleOrm(), { tenantID: A.tenantId }, async (em) => {
+        const c = await em.findOneOrFail(
+          TrialCandidateRow,
+          { id: kid as never },
+          { filters: { scope: false } },
+        );
+        c.videoConsent = { ...c.videoConsent!, textVersion: v };
+        await em.flush();
+      });
+    const before = await rows();
+    const x = before.assessments.find((a) => a.candidateId === kid && a.status === "ready")!;
+    expect(x).toBeTruthy();
+    const files = (await clipFiles([x.id])).length;
+    expect(files).toBeGreaterThan(0);
+    // The kid's yes was given against an older consent text (as after a wording bump).
+    await setTextVersion("trial-video-v1");
+    try {
+      const o = await people.trialVideoOutcomes({ candidateIds: [kid] }, desk());
+      expect(o.outcomes[0]).toMatchObject({ consentValid: false, consentState: "ask_again" });
+      // Hidden: no clips, no stats, no link shown.
+      const one = await video_analysis.trialistVideo({ candidateId: kid }, desk());
+      expect(one.trialist).toMatchObject({ consent: "missing", clips: [], stats: [] });
+      // The daily purge keeps everything (the retention date is far off).
+      await runTrialRetention(new Date());
+      const after = await rows();
+      expect(after.assessments.find((a) => a.id === x.id)).toBeTruthy();
+      expect(await clipFiles([x.id])).toHaveLength(files);
+      expect(await trackOf(kid)).not.toBeNull();
+      expect(after.metrics.length).toBe(before.metrics.length);
+    } finally {
+      await setTextVersion(TRIAL_VIDEO_CONSENT_TEXT_VERSION);
+    }
+    // Answered again (the current text): visible again, as it was.
+    const back = await video_analysis.trialistVideo({ candidateId: kid }, desk());
+    expect(back.trialist.consent).toBe("valid");
+    expect(back.trialist.clips.length).toBeGreaterThan(0);
+  });
+
   it("a withdrawal deletes the trialist's clips, files, stats and link", async () => {
     const before = await rows();
     const x = before.assessments.find((a) => a.candidateId === adult && a.status === "ready")!;
@@ -333,6 +375,9 @@ describe("with video.trialDay on", () => {
     });
     expect(r.assessments).toBeGreaterThan(0);
     expect(await clipFiles([x.id])).toHaveLength(0);
+    // people says so too: an explicit withdrawal is `refused`, the one state that deletes.
+    const o = await people.trialVideoOutcomes({ candidateIds: [adult] }, desk());
+    expect(o.outcomes[0]).toMatchObject({ consentValid: false, consentState: "refused" });
     const after = await rows();
     expect(after.assessments.some((a) => a.candidateId === adult)).toBe(false);
     expect(after.metrics.some((m) => m.trackId === "t4")).toBe(false);

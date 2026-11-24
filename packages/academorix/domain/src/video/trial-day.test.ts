@@ -8,6 +8,8 @@ import {
   trialKeepTracks,
   trialVideoOutcome,
   trialVideoConsentGiverError,
+  trialVideoConsentPurges,
+  trialVideoConsentState,
   trialVideoConsentValid,
   trialVideoPurgeAt,
   trialVideoRetentionDays,
@@ -50,6 +52,27 @@ describe("trialVideoConsentValid", () => {
     expect(trialVideoConsentGiverError("trialist", 9)).toMatch(/guardian/);
     expect(trialVideoConsentGiverError("guardian", 20)).toMatch(/own/);
     expect(trialVideoConsentGiverError("coach", 9)).toMatch(/Say who/);
+  });
+});
+
+describe("trialVideoConsentState: ask again is not a refusal (ACA-2125)", () => {
+  it("separates a stale text and a wrong giver (ask again) from a refusal or withdrawal", () => {
+    expect(trialVideoConsentState(consent(), 9)).toBe("valid");
+    expect(trialVideoConsentState(null, 9)).toBe("missing");
+    expect(trialVideoConsentState(consent({ granted: false }), 9)).toBe("refused");
+    expect(trialVideoConsentState(consent({ textVersion: "trial-video-v1" }), 9)).toBe("ask_again");
+    expect(trialVideoConsentState(consent({ givenBy: "guardian" }), 19)).toBe("ask_again");
+  });
+  it("a consent text bump never deletes; only an explicit refusal or withdrawal does", () => {
+    const v1 = trialVideoConsentState(consent({ textVersion: "trial-video-v1" }), 9);
+    expect(trialVideoConsentValid(consent({ textVersion: "trial-video-v1" }), 9)).toBe(false);
+    expect(trialVideoConsentPurges(v1)).toBe(false);
+    expect(trialVideoConsentPurges("missing")).toBe(false);
+    expect(trialVideoConsentPurges("valid")).toBe(false);
+    expect(trialVideoConsentPurges(undefined)).toBe(false);
+    expect(trialVideoConsentPurges(trialVideoConsentState(consent({ granted: false }), 9))).toBe(
+      true,
+    );
   });
 });
 

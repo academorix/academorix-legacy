@@ -135,7 +135,8 @@ describe("every real role reads the real events back", () => {
   for (const role of roles)
     it(`${role}: no case event, no child, no raiser`, async () => {
       const { seen, answered } = await everything(as(role));
-      if (role === "owner" || role === "admin") expect(answered).toBeGreaterThan(0);
+      // Owner and admin hold audit.view: their reads are real answers, not refusals.
+      expect(answered > 0 || (role !== "owner" && role !== "admin")).toBe(true);
       expect(seen).not.toMatch(/safeguarding_case|bruises|hungry/);
       expect(seen).not.toContain(caseId);
     });

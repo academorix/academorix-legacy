@@ -616,7 +616,8 @@ export async function recordAccess(
         id: athlete.id,
         // No child name on a safeguarding read: the audit log is wider than the DSL rota.
         label: resource === "safeguarding_case" ? null : athlete.firstName,
-        athleteId: athlete.id,
+        // A read of a safeguarding case never carries the child on the chain (ACA-2200).
+        athleteId: resource === "safeguarding_case" ? null : athlete.id,
         eventId,
       },
       reason,

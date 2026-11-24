@@ -26,7 +26,13 @@ import { chainStatus, verifyTenantChain } from "./chain";
 import { AuditEventRow } from "./entities";
 import { auditRecorded } from "./events";
 import { getOrm } from "./orm";
-import { isSafeguardingEvent, notSafeguardingSql, redactSafeguardingView } from "./safeguarding";
+import {
+  isSafeguardingEvent,
+  notReporterSql,
+  notSafeguardingSql,
+  redactSafeguardingView,
+  withholdReporter,
+} from "./safeguarding";
 import type {
   AuditChainStatusWire,
   AuditEventViewWire,
@@ -47,7 +53,7 @@ function revealGrant(a: AuthData): RevealGrant {
 const canReadCases = (a: AuthData): boolean => can(a, "safeguarding.cases.read", null);
 
 function view(e: AuditEvent, grant: RevealGrant): AuditEventViewWire {
-  return redactSafeguardingView(redactEvent(e, grant) as AuditEventViewWire);
+  return withholdReporter(redactSafeguardingView(redactEvent(e, grant) as AuditEventViewWire));
 }
 
 interface AuditLogRequest {
@@ -116,6 +122,9 @@ export const auditLog = api(
         if (scopePath) and.push({ [raw((al) => `${al}.scope_path <@ ?::ltree`, [scopePath])]: [] });
         // No safeguarding case event for a caller who may not read cases (ACA-2200).
         if (!cases) and.push({ [raw((al) => notSafeguardingSql(al), [])]: [] });
+        // A filter by actor or by name never matches a reporter's event (it would name them).
+        if (req.actorUserId || req.q?.trim())
+          and.push({ [raw((al) => notReporterSql(al), [])]: [] });
         if (req.q?.trim()) {
           const like = `%${req.q.trim().replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
           and.push({
@@ -138,7 +147,8 @@ export const auditLog = api(
         const visible = cases ? "TRUE" : notSafeguardingSql("audit_events");
         const actors = await em.execute<{ userId: string; name: string }[]>(
           `SELECT DISTINCT actor_user_id AS "userId", event->'actor'->>'name' AS name
-             FROM audit_events WHERE tenant_id = ?::uuid AND actor_user_id IS NOT NULL AND ${visible} AND ${pred.sql.replace(/\$\d+/g, "?")}
+             FROM audit_events WHERE tenant_id = ?::uuid AND actor_user_id IS NOT NULL AND ${visible}
+               AND ${notReporterSql("audit_events")} AND ${pred.sql.replace(/\$\d+/g, "?")}
              ORDER BY name LIMIT 200`,
           [tenantUuid, ...pred.params],
         );
@@ -198,11 +208,14 @@ export const recordHistory = api(
           },
         ];
         if (req.targetType === "athlete") or.push({ athleteId: req.targetId });
-        const rows = await em.find(
-          AuditEventRow,
-          { $or: or },
-          { orderBy: { seq: "desc" }, limit: 500 },
-        );
+        // Filtered BEFORE the limit of 500: a hidden case event can never push a visible one out of
+        // the page, nor is the count of hidden events ever shown.
+        const where: Record<string, unknown> = { $or: or };
+        if (!cases) where.$and = [{ [raw((al) => notSafeguardingSql(al), [])]: [] }];
+        const rows = await em.find(AuditEventRow, where, {
+          orderBy: { seq: "desc" },
+          limit: 500,
+        });
         return {
           targetType: req.targetType,
           targetId: req.targetId,
@@ -261,7 +274,8 @@ export const revealAuditEvent = api(
               type: e.target.type,
               id: e.target.id,
               label: e.target.label,
-              athleteId: e.target.athleteId ?? null,
+              // A reveal of a case event never carries the child, even for an old event that does.
+              athleteId: isSafeguardingEvent(e) ? null : (e.target.athleteId ?? null),
               eventId: null,
               parent: null,
             },

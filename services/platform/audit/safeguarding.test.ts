@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { isSafeguardingEvent, notSafeguardingSql, redactSafeguardingView } from "./safeguarding";
+import {
+  isReporterEvent,
+  isSafeguardingEvent,
+  notReporterSql,
+  notSafeguardingSql,
+  redactSafeguardingView,
+  withholdReporter,
+} from "./safeguarding";
 import type { AuditEventViewWire } from "./wire";
 
 const view = (over: Partial<AuditEventViewWire> = {}): AuditEventViewWire => ({
@@ -64,8 +71,8 @@ describe("isSafeguardingEvent", () => {
 describe("redactSafeguardingView", () => {
   it("drops the child, the reporter, the summary and the reason from a raised case", () => {
     const out = redactSafeguardingView(view());
-    expect(out.target.athleteId).toBeNull();
-    expect(out.target.parent).toBeNull();
+    expect(out.target.athleteId ?? null).toBeNull();
+    expect(out.target.parent ?? null).toBeNull();
     expect(out.target.label).toBe("SG-2026-001"); // the case reference stays
     expect(out.actor).toMatchObject({ userId: null, personId: null, role: "system" });
     expect(out.actor.name).not.toContain("Sam");
@@ -82,7 +89,7 @@ describe("redactSafeguardingView", () => {
       }),
     );
     expect(out.actor.name).toBe("Dana DSL");
-    expect(out.target.athleteId).toBeNull();
+    expect(out.target.athleteId ?? null).toBeNull();
     expect(out.changes.map((c) => c.field)).toEqual(["category", "severity"]);
   });
 
@@ -100,5 +107,68 @@ describe("notSafeguardingSql", () => {
     expect(notSafeguardingSql("a")).toBe(
       "NOT (a.target_type = 'safeguarding_case' OR a.action LIKE 'safeguarding_case.%')",
     );
+  });
+});
+
+describe("redactSafeguardingView is an allow-list", () => {
+  it("keeps only named fields: a field added to the event later stays out", () => {
+    const out = redactSafeguardingView({ ...view(), extra: "secret child note" } as never);
+    expect(Object.keys(out).sort()).toEqual(
+      [
+        "action",
+        "changes",
+        "contentDigest",
+        "hash",
+        "id",
+        "idempotencyKey",
+        "ipHash",
+        "occurredAt",
+        "prevHash",
+        "reason",
+        "reasonMasked",
+        "redacted",
+        "requestId",
+        "retainUntil",
+        "retention",
+        "revealable",
+        "scopePath",
+        "seq",
+        "target",
+        "tenantId",
+        "uaHash",
+        "actor",
+      ].sort(),
+    );
+    expect(JSON.stringify(out)).not.toContain("secret child note");
+    expect(Object.keys(out.target).sort()).toEqual(["id", "label", "type"]);
+  });
+});
+
+describe("reporter events (message, community and evidence uploads)", () => {
+  const reported = (action: string, label: string | null = null) =>
+    view({ action, target: { type: "message", id: "msg_1", label } });
+
+  it("names the three kinds of event whose actor is a reporter", () => {
+    expect(isReporterEvent(reported("message.reported"))).toBe(true);
+    expect(isReporterEvent(reported("community_content.reported"))).toBe(true);
+    expect(isReporterEvent(reported("file.uploaded", "safeguarding_evidence"))).toBe(true);
+    expect(isReporterEvent(reported("file.uploaded", "avatar"))).toBe(false);
+    expect(isReporterEvent(reported("message.sent"))).toBe(false);
+  });
+
+  it("withholds the reporter and leaves everything else of the event", () => {
+    const out = withholdReporter(reported("message.reported"));
+    expect(out.actor).toMatchObject({ userId: null, personId: null, role: "system" });
+    expect(out.actor.name).not.toContain("Sam");
+    expect(out.action).toBe("message.reported");
+    const plain = reported("message.sent");
+    expect(withholdReporter(plain)).toBe(plain);
+  });
+
+  it("has a SQL guard for filters and lists", () => {
+    const sql = notReporterSql("a");
+    expect(sql).toContain("message.reported");
+    expect(sql).toContain("community_content.reported");
+    expect(sql).toContain("safeguarding_evidence");
   });
 });

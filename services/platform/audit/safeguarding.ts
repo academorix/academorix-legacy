@@ -39,21 +39,69 @@ const KEPT_FIELDS: ReadonlySet<string> = new Set(["category", "severity", "statu
 /** The reporter of a case is the actor of its `raised` event. */
 const REPORTER_ACTION = `${TARGET}.raised`;
 
+const WITHHELD_ACTOR: AuditEventViewWire["actor"] = {
+  userId: null,
+  personId: null,
+  name: "Reporter withheld",
+  role: "system",
+};
+
 /**
- * The view a reader who may read cases gets of a case event: no child, no reporter, no summary,
- * no reason. Other events pass through unchanged.
+ * The view a reader who may read cases gets of a case event, built from an ALLOW-LIST of fields
+ * (never a copy with a few fields removed, so a field added to the event later stays out until it
+ * is named here): no child, no reporter, no summary, no reason, no request id. Other events pass
+ * through unchanged.
  */
 export function redactSafeguardingView(v: AuditEventViewWire): AuditEventViewWire {
   if (!isSafeguardingEvent(v)) return v;
   return {
-    ...v,
-    actor:
-      v.action === REPORTER_ACTION
-        ? { userId: null, personId: null, name: "Reporter withheld", role: "system" }
-        : v.actor,
-    target: { ...v.target, athleteId: null, parent: null },
+    id: v.id,
+    seq: v.seq,
+    tenantId: v.tenantId,
+    scopePath: v.scopePath,
+    actor: v.action === REPORTER_ACTION ? WITHHELD_ACTOR : v.actor,
+    action: v.action,
+    target: { type: v.target.type, id: v.target.id, label: v.target.label },
     changes: v.changes.filter((c) => KEPT_FIELDS.has(c.field)),
     reason: null,
     reasonMasked: false,
+    redacted: v.redacted,
+    revealable: v.revealable,
+    requestId: "",
+    idempotencyKey: null,
+    ipHash: null,
+    uaHash: null,
+    occurredAt: v.occurredAt,
+    retention: v.retention,
+    retainUntil: v.retainUntil,
+    contentDigest: v.contentDigest,
+    prevHash: v.prevHash,
+    hash: v.hash,
   };
+}
+
+/**
+ * Events whose actor is a REPORTER, who must never be named to the people who read the log: a
+ * message reported to the safeguarding lead, a community post or comment reported, and a file
+ * uploaded as safeguarding evidence. The event stays visible (that a report happened, and when);
+ * who made it does not.
+ */
+export function isReporterEvent(e: {
+  action: string;
+  target: { type: string; label: string | null };
+}): boolean {
+  return (
+    e.action === "message.reported" ||
+    e.action === "community_content.reported" ||
+    (e.action === "file.uploaded" && e.target.label === "safeguarding_evidence")
+  );
+}
+
+/** SQL for "this row is not a reporter event" (used where a filter or a list would name the actor). */
+export const notReporterSql = (alias: string): string =>
+  `NOT (${alias}.action IN ('message.reported', 'community_content.reported') OR (${alias}.action = 'file.uploaded' AND ${alias}.event->'target'->>'label' = 'safeguarding_evidence'))`;
+
+/** The view with a reporter's identity withheld (every other event passes through). */
+export function withholdReporter(v: AuditEventViewWire): AuditEventViewWire {
+  return isReporterEvent(v) ? { ...v, actor: WITHHELD_ACTOR } : v;
 }

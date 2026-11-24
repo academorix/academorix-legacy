@@ -278,6 +278,21 @@ export const CONSOLE_AREAS: readonly ConsoleArea[] = [
     paths: ["/finance"],
     anyOf: ["finance.manage", "reports.finance"],
   },
+  // The front desk and a branch manager take a payment at the desk (`payments.record_desk`): the
+  // invoice list opens for them, one payer at a time (the server lists only with a payer id).
+  // Issuing an invoice and the opening-balances import stay with finance.manage.
+  {
+    id: "finance-invoices",
+    what: "invoices",
+    paths: ["/finance/invoices"],
+    anyOf: ["finance.manage", "reports.finance", "payments.record_desk"],
+  },
+  {
+    id: "finance-invoices-issue",
+    what: "issuing invoices",
+    paths: ["/finance/invoices/new", "/finance/invoices/import"],
+    anyOf: ["finance.manage", "reports.finance"],
+  },
   {
     id: "expenses",
     what: "expenses",

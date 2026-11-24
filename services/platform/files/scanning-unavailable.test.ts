@@ -8,7 +8,13 @@ import { opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
 import { careFiles } from "./bucket";
 import { FileRow } from "./entities";
 import { getOrm } from "./orm";
-import { refuseStuckScans, scanAvailable, scannerConfiguredFor, simulateNoScanner } from "./scan";
+import {
+  overrideScanProvider,
+  refuseStuckScans,
+  scanAvailable,
+  scannerConfiguredFor,
+  simulateNoScanner,
+} from "./scan";
 import { storeUpload } from "./upload";
 
 /*
@@ -35,7 +41,10 @@ let w: OpsWorld;
 beforeAll(async () => {
   w = await opsWorld("fsu");
 });
-afterEach(() => simulateNoScanner(false));
+afterEach(() => {
+  simulateNoScanner(false);
+  overrideScanProvider(null);
+});
 
 const pdf = Buffer.from("%PDF-1.4 scanning unavailable");
 
@@ -66,8 +75,17 @@ async function objectsUnderTenant(): Promise<number> {
   return n;
 }
 
-/** A completed upload: `scanning`, queued (encore test delivers no Pub/Sub, so no verdict lands). */
+/**
+ * A completed upload that never gets a verdict, as on an environment whose scanner is missing:
+ * the provider throws (like `GCP_NOT_CONFIGURED`), so the file stays `scanning` and queued.
+ */
 async function stuckUpload() {
+  overrideScanProvider({
+    name: "fake",
+    scan: async () => {
+      throw new Error("virus scan not configured (test)");
+    },
+  });
   const r = await request();
   const token = r.uploadUrl!.split("/").pop()!;
   expect((await storeUpload(token, "application/pdf", pdf)).status).toBe(200);

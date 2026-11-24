@@ -1,7 +1,7 @@
 import { asArray, asString, dig, expectOk, apiAs, type LiveApi } from "../support/live/api";
 import { ELITE, staff } from "../support/live/personas";
 import { expect, test } from "../support/live/test";
-import { fillDate, openConsole, pick, toastWith } from "../support/live/ui";
+import { commitFlow, fillDate, openConsole, pick, toastWith } from "../support/live/ui";
 
 /*
  * J10 — the owner sets up a fee plan and then bills at the desk (ACA-2015, the Oryx pilot path):
@@ -70,17 +70,17 @@ test("create a fee plan → it is offered by the API → raise a desk invoice fo
       await flow.getByRole("textbox", { name: /Amount/ }).fill(String(priceMajor));
       await fillDate(flow.getByRole("group", { name: /Due on/ }), due);
       await flow.getByRole("button", { name: "Continue" }).click();
-      const hint = flow.getByText(/Nothing is saved until you press/);
-      await expect(hint).toBeVisible();
-      const label = /press “(.+?)”/.exec((await hint.textContent()) ?? "")?.[1];
-      await flow.getByRole("button", { name: label ?? "", exact: true }).click();
+      await commitFlow(flow);
       await expect(flow).toBeHidden();
       await expect(toastWith(page, /issued/)).toBeVisible();
     });
 
     const invoice = await invoiceByDescription(owner.api, name);
     expect(invoice, "the desk invoice is in the ledger").toBeTruthy();
-    expect(dig(invoice, "total", "amountMinor")).toBe(priceMajor * 100);
+    // The total is the plan's price, plus VAT when the academy's tax policy is exclusive (at most 20%).
+    const total = Number(dig(invoice, "total", "amountMinor"));
+    expect(total).toBeGreaterThanOrEqual(priceMajor * 100);
+    expect(total).toBeLessThanOrEqual(Math.round(priceMajor * 100 * 1.2));
     expect(asString(dig(invoice, "status"))).not.toBe("paid");
   } finally {
     await owner.dispose();

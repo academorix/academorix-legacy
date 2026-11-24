@@ -12,7 +12,7 @@ import { useAcademyDefaults } from "@/lib/use-academy-defaults";
 
 import { ResourcePageHeader, ResourceTable, useResource, type ResourceColumn } from "../crud";
 import { CreateFlow, defineCreateFlow } from "../flows";
-import { NoAccess, Pill, useCommerceCan } from "./kit";
+import { NoAccess, Pill, useCommerceCan, useCommerceToasts } from "./kit";
 
 type Translate = ReturnType<typeof useT>;
 
@@ -76,6 +76,7 @@ export function FeePlansView() {
   const list = useAdminPlans();
   const plans = useResource<FeePlan>({ noun: "plan", plural: "plans", module: "M7", list });
   const upsert = useUpsertPlan();
+  const { toastError } = useCommerceToasts();
 
   const toggle = async (p: FeePlan) => {
     try {
@@ -90,9 +91,7 @@ export function FeePlansView() {
       });
       notify.success(t("console.commerce.feePlans.toast.saved", { name: p.name }));
     } catch (e) {
-      notify.danger(t("console.commerce.feePlans.toast.couldntSave"), {
-        description: e instanceof Error ? e.message : undefined,
-      });
+      toastError(e, t("console.commerce.feePlans.toast.couldntSave"));
     }
   };
 
@@ -251,7 +250,9 @@ function buildFlow(t: Translate, server: ServerErrors, edit: boolean) {
             label: t("console.commerce.feePlans.field.currency"),
             kind: "select",
             required: true,
-            options: [...new Set([d.currency, ...CURRENCIES])].map((c) => ({ id: c, label: c })),
+            options: [
+              ...new Set([d.existing?.price.currency ?? d.currency, d.currency, ...CURRENCIES]),
+            ].map((c) => ({ id: c, label: c })),
           },
           {
             name: "priceMinor",
@@ -297,7 +298,7 @@ function FeePlanFlowRoute({ existing }: { existing: FeePlan | null | undefined }
       data={data}
       flow={flow}
       subtitle={existing ? existing.name : undefined}
-      onSubmit={async (v) => {
+      onSubmit={async (v, { idempotencyKey }) => {
         try {
           const p = await upsert.mutateAsync({
             ...(existing ? { id: existing.id } : {}),
@@ -307,6 +308,8 @@ function FeePlanFlowRoute({ existing }: { existing: FeePlan | null | undefined }
             teamId: existing?.teamId ?? null,
             description: v.description.trim(),
             active: v.active,
+            // One key per intent (the flow keeps it across retries): a lost response can not make a second plan.
+            idempotencyKey,
           });
           notify.success(
             existing

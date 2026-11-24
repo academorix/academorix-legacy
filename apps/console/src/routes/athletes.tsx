@@ -56,7 +56,9 @@ export function RegisterAthleteRoute() {
       data={data}
       flow={flow}
       onSubmit={async (v) => {
-        const draft = toDraft(v);
+        // A restored draft may name a plan that was switched off since: it is not enrolled on it.
+        const offered = plans.data?.some((p) => p.active && p.id === v.planId) ?? false;
+        const draft = toDraft(offered ? v : { ...v, planId: null });
         try {
           const r = await create.mutateAsync({
             ...draft,

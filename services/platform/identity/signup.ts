@@ -180,14 +180,14 @@ async function remindExisting(email: string, callbackURL: string): Promise<void>
 }
 
 export interface SignupAvailabilityResponse {
-  /** false: sign-up is invite-only (staging, production). */
+  /** false: sign-up is by invitation only (the Ops setting `signup.inviteOnly` is on). */
   open: boolean;
 }
 
 export const signupAvailability = api(
   // Public on purpose: the sign-up screens show the invite-only message when closed.
   { expose: true, auth: false, method: "GET", path: "/signup/availability" },
-  async (): Promise<SignupAvailabilityResponse> => ({ open: signupAllowed() }),
+  async (): Promise<SignupAvailabilityResponse> => ({ open: await signupAllowed() }),
 );
 
 export const registerAccount = api(
@@ -212,7 +212,7 @@ export const registerAccount = api(
       await limitSignup(signupIp(), email);
       // Invite-only: the same refusal for every address (known or not), so it leaks nothing.
       // Invited people already have an account (created by the invite) and sign in with a link.
-      if (!signupAllowed())
+      if (!(await signupAllowed()))
         throw coded.failedPrecondition("identity_signup_closed_message", SIGNUP_CLOSED_MESSAGE);
       // The password rule (Platform Minimum + breach check) runs BEFORE the existing-account
       // branch below: refusing a password only for new addresses would tell an attacker which

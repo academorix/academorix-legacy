@@ -3,16 +3,16 @@
  "version": 1,
  "totals": {
   "services": 45,
-  "sourceFiles": 1538,
-  "sourceLines": 318941,
-  "testFiles": 831,
-  "testLines": 165078,
-  "endpoints": 1979
+  "sourceFiles": 1541,
+  "sourceLines": 320040,
+  "testFiles": 834,
+  "testLines": 166186,
+  "endpoints": 1984
  },
  "casts": {
   "services": {
    "asAny": 2,
-   "asNever": 3292,
+   "asNever": 3293,
    "asUnknownAs": 83
   },
   "workspaces": {
@@ -176,24 +176,29 @@
  "ceremony": {
   "apiError": 345,
   "can": 360,
-  "coded": 3297,
+  "coded": 3302,
   "defineEndpoint": 0,
   "fromPublicId": 1389,
-  "guard": 1681,
-  "idempotent": 484,
+  "guard": 1686,
+  "idempotent": 485,
   "recordAudit": 456,
   "recordSystemAudit": 50,
   "requirePermission": 283,
   "tenantCaller": 909,
-  "withTenant": 1395
+  "withTenant": 1399
  },
  "handlers": {
-  "endpoints": 1979,
+  "endpoints": 1984,
   "unmeasured": 0,
   "median": 32,
   "p90": 88,
-  "max": 343,
+  "max": 351,
   "largest": [
+   {
+    "key": "tenancy.subscribeAcademyPlan",
+    "lines": 351,
+    "source": "services/platform/tenancy/billing.ts:268"
+   },
    {
     "key": "community.decideModeration",
     "lines": 343,
@@ -203,11 +208,6 @@
     "key": "people.decideRegistration",
     "lines": 302,
     "source": "services/academy/people/crm/registrations.ts:647"
-   },
-   {
-    "key": "tenancy.subscribeAcademyPlan",
-    "lines": 299,
-    "source": "services/platform/tenancy/billing.ts:258"
    },
    {
     "key": "tenancy.seedSampleTenant",
@@ -291,8 +291,8 @@
   },
   "migrations.test.ts": {
    "files": 41,
-   "lines": 1949,
-   "sharedLines": 555,
+   "lines": 1966,
+   "sharedLines": 556,
    "sharedShare": 36
   },
   "orm.ts": {
@@ -832,8 +832,8 @@
    }
   },
   "identity": {
-   "sourceLines": 14544,
-   "testLines": 8970,
+   "sourceLines": 14643,
+   "testLines": 9084,
    "casts": {
     "asAny": 0,
     "asNever": 12,
@@ -845,7 +845,7 @@
     "coded": 153,
     "defineEndpoint": 0,
     "fromPublicId": 52,
-    "guard": 84,
+    "guard": 85,
     "idempotent": 11,
     "recordAudit": 5,
     "recordSystemAudit": 0,
@@ -854,7 +854,7 @@
     "withTenant": 7
    },
    "handlers": {
-    "endpoints": 102,
+    "endpoints": 103,
     "median": 20,
     "p90": 60,
     "max": 106
@@ -977,8 +977,8 @@
    }
   },
   "notifications": {
-   "sourceLines": 15761,
-   "testLines": 9078,
+   "sourceLines": 15768,
+   "testLines": 9110,
    "casts": {
     "asAny": 0,
     "asNever": 45,
@@ -1383,8 +1383,8 @@
    }
   },
   "support": {
-   "sourceLines": 8693,
-   "testLines": 3516,
+   "sourceLines": 8819,
+   "testLines": 3950,
    "casts": {
     "asAny": 0,
     "asNever": 104,
@@ -1393,11 +1393,11 @@
    "ceremony": {
     "apiError": 1,
     "can": 1,
-    "coded": 75,
+    "coded": 77,
     "defineEndpoint": 0,
     "fromPublicId": 5,
-    "guard": 83,
-    "idempotent": 23,
+    "guard": 85,
+    "idempotent": 24,
     "recordAudit": 12,
     "recordSystemAudit": 1,
     "requirePermission": 0,
@@ -1405,39 +1405,39 @@
     "withTenant": 15
    },
    "handlers": {
-    "endpoints": 82,
+    "endpoints": 84,
     "median": 29,
-    "p90": 65,
+    "p90": 66,
     "max": 158
    }
   },
   "tenancy": {
-   "sourceLines": 36626,
-   "testLines": 16750,
+   "sourceLines": 37425,
+   "testLines": 17253,
    "casts": {
     "asAny": 0,
-    "asNever": 131,
+    "asNever": 132,
     "asUnknownAs": 3
    },
    "ceremony": {
     "apiError": 34,
     "can": 29,
-    "coded": 386,
+    "coded": 389,
     "defineEndpoint": 0,
     "fromPublicId": 203,
-    "guard": 205,
+    "guard": 207,
     "idempotent": 70,
     "recordAudit": 62,
     "recordSystemAudit": 1,
     "requirePermission": 68,
     "tenantCaller": 125,
-    "withTenant": 200
+    "withTenant": 204
    },
    "handlers": {
-    "endpoints": 226,
+    "endpoints": 228,
     "median": 32,
-    "p90": 78,
-    "max": 299
+    "p90": 81,
+    "max": 351
    }
   },
   "verification": {
@@ -1586,8 +1586,8 @@
    }
   },
   "website": {
-   "sourceLines": 9872,
-   "testLines": 4398,
+   "sourceLines": 9939,
+   "testLines": 4423,
    "casts": {
     "asAny": 0,
     "asNever": 29,
@@ -1646,7 +1646,7 @@
    }
   },
   "@lib": {
-   "sourceLines": 9931,
+   "sourceLines": 9932,
    "testLines": 4694,
    "casts": {
     "asAny": 0,

@@ -4,7 +4,7 @@
  "totals": {
   "topics": 121,
   "subscriptions": 261,
-  "cronJobs": 87,
+  "cronJobs": 88,
   "services": 45
  },
  "topics": [
@@ -3510,6 +3510,13 @@
   },
   {
    "name": "tenancy-erasure-sweep",
+   "service": "tenancy",
+   "schedule": null,
+   "every": "1h",
+   "source": "services/platform/tenancy/jobs.ts"
+  },
+  {
+   "name": "tenancy-founding-notice-sweep",
    "service": "tenancy",
    "schedule": null,
    "every": "1h",

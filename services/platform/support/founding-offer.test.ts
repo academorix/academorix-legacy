@@ -1,5 +1,5 @@
 import { withGlobal } from "@academorix/db";
-import { FOUNDING_OFFERS } from "@academorix/domain";
+import { errorCodeOf, FOUNDING_OFFER_DEFAULTS } from "@academorix/domain";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { support, tenancy } from "~encore/clients";
 
@@ -9,15 +9,23 @@ import { OperatorTenantLogRow } from "./entities";
 import { getOrm } from "./orm";
 import { supportWorld, type SupportWorld } from "./test-world";
 
-import { overrideOfferClock } from "../tenancy/founding-grants";
+import { db as tenancyDb } from "../tenancy/db";
+import { overrideOfferClock, recordGrant, withOfferLock } from "../tenancy/founding-grants";
+import { overrideFoundingTerms } from "../tenancy/founding-terms";
 
 /*
- * The grant rules (cap, deadline) are judged on the offer clock, fixed inside the offer window here
- * (L13 re-review): these tests run the same before and after 31 December 2026, never skip.
+ * The offer clock is fixed here, and the terms pinned to the settings' defaults (12 months free on
+ * Pro, 10 places; ACA-2135) so a concurrent settings test never changes them.
  */
 const IN_OFFER_WINDOW = new Date("2026-11-20T09:00:00Z");
-beforeAll(() => overrideOfferClock(() => IN_OFFER_WINDOW));
-afterAll(() => overrideOfferClock(null));
+beforeAll(() => {
+  overrideOfferClock(() => IN_OFFER_WINDOW);
+  overrideFoundingTerms(FOUNDING_OFFER_DEFAULTS);
+});
+afterAll(() => {
+  overrideOfferClock(null);
+  overrideFoundingTerms(null);
+});
 
 /*
  * The founding offer in the ops console (L13 review, findings 3 and 5, item 7): an offer invite is
@@ -118,14 +126,14 @@ describe("founding offer in the ops console", () => {
     expect((await support.operatorTenant({ id: tenantId }, as)).offer).toBeNull();
     const publish = vi.spyOn(auditRecorded, "publish");
     const set = await support.setTenantFoundingOffer(input(KEY), as);
-    // L13 confirming read: the set records the monthly amount for the academy's market.
+    // L13 confirming read: the set records the monthly amount during the offer: 0, free.
     const msg = publish.mock.calls
       .map(([m]) => m)
       .find((m) => m.tenantId === tenantId && m.action === "plan.changed");
     expect(msg?.changes).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ field: "offer", after: KEY }),
-        expect.objectContaining({ field: "amountMinor", after: 24_900 }),
+        expect.objectContaining({ field: "amountMinor", after: 0 }),
         expect.objectContaining({ field: "currency", after: "AED" }),
       ]),
     );
@@ -137,7 +145,8 @@ describe("founding offer in the ops console", () => {
         applies: true,
         notApplicable: null,
         lockedUntil: expect.any(String),
-        monthly: { amountMinor: 24_900, currency: "AED" },
+        monthly: { amountMinor: 0, currency: "AED" },
+        firstChargeAt: set.offer!.lockedUntil,
         firstCheckoutDone: false,
       },
     });
@@ -152,5 +161,71 @@ describe("founding offer in the ops console", () => {
     const d2 = await support.operatorTenant({ id: tenantId }, as);
     expect(d2.offer).toBeNull();
     expect(d2.log.filter((e) => e.action === "plan.changed")).toHaveLength(2);
+  });
+
+  it("ACA-2135: places used / total; a grant past the places is refused, coded and in the trail", async () => {
+    const as = { authData: W.operator };
+    const freeAll = async () => {
+      await tenancyDb.exec`UPDATE founding_offer_grants SET cleared_at = now() WHERE cleared_at IS NULL`;
+      await tenancyDb.exec`
+        UPDATE academy_invites SET revoked_at = now()
+         WHERE offer IS NOT NULL AND redeemed_at IS NULL AND revoked_at IS NULL`;
+    };
+    await freeAll();
+    try {
+      await expect(support.operatorFoundingPlaces({ authData: W.owner })).rejects.toMatchObject({
+        code: "not_found",
+      });
+      expect(await support.operatorFoundingPlaces(as)).toEqual({
+        key: KEY,
+        used: 0,
+        total: 10,
+        full: false,
+        plan: "pro",
+        freeMonths: 12,
+        monthlyPriceMinor: 0,
+        noticeDays: 30,
+      });
+      await withOfferLock(KEY, async (tx) => {
+        for (let i = 0; i < 10; i++)
+          await recordGrant(tx, {
+            key: KEY,
+            by: "usr_op",
+            tenantId: `ten_fill_${testSlug(`p${i}`)}`,
+          });
+      });
+      expect(await support.operatorFoundingPlaces(as)).toMatchObject({
+        used: 10,
+        total: 10,
+        full: true,
+      });
+      const reason = "Eleventh academy asked to join the founders";
+      const refused = await support
+        .setTenantFoundingOffer({ id: tenantId, idempotencyKey: idem(), reason, offer: KEY }, as)
+        .catch((e: unknown) => e);
+      expect(refused).toMatchObject({ code: "failed_precondition" });
+      expect(errorCodeOf((refused as { details?: unknown }).details)).toBe(
+        "tenancy_founding_offer_places_full",
+      );
+      const rows = await withGlobal(await getOrm(), (em) =>
+        em.find(OperatorTenantLogRow, {
+          tenantId: tenantId as never,
+          action: "founding_offer.refused",
+        }),
+      );
+      expect(rows).toHaveLength(1);
+      expect(rows[0]!.body).toContain("All 10 founding academy places are taken");
+      expect(rows[0]!.body).toContain(reason);
+      // An offer invite past the places: refused and recorded too.
+      await expect(
+        support.issueAcademyInvite({ email: `${testSlug("fofull")}@example.test`, offer: KEY }, as),
+      ).rejects.toMatchObject({ code: "failed_precondition" });
+      const inviteRows = await withGlobal(await getOrm(), (em) =>
+        em.find(OperatorTenantLogRow, { tenantId: null, action: "founding_offer.refused" }),
+      );
+      expect(inviteRows.length).toBeGreaterThanOrEqual(1);
+    } finally {
+      await freeAll();
+    }
   });
 });

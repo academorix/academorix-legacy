@@ -1,8 +1,9 @@
 /*
- * The founding offer on the academy page (backlog L13, review finding 5 and item 7). The server
- * decides everything: whether the offer applies, why not, the price for the academy's market, how
- * long it is held, and whether it may still be set or cleared. This only picks the words for its
- * answer and keeps an operator from sending a form it will refuse. It never computes a price.
+ * The founding offer on the academy page (backlog L13, review finding 5 and item 7; ACA-2135). The
+ * server decides everything: whether the offer applies, why not, when the free months end and the
+ * first charge falls, the places used and in total, and whether it may still be set or cleared.
+ * This only picks the words for its answer and keeps an operator from sending a form it will
+ * refuse. It never computes a price.
  */
 
 import { reasonOk } from "./go-live.ts";
@@ -14,6 +15,8 @@ export interface OfferStatusInput {
   notApplicable: "no_price_for_market" | "lock_ended" | null;
   lockedUntil: string | null;
   monthly: { amountMinor: number; currency: string } | null;
+  /** When the first charge at list price falls (ISO), or null (absent on older answers). */
+  firstChargeAt?: string | null;
   firstCheckoutDone: boolean;
 }
 
@@ -86,6 +89,43 @@ export function offerStatus(
  */
 export function canChangeOffer(offer: Pick<OfferStatusInput, "firstCheckoutDone"> | null): boolean {
   return offer?.firstCheckoutDone !== true;
+}
+
+/** The operator wire's places (`OperatorFoundingPlaces` in `@academorix/api`), as this reads them. */
+export interface PlacesInput {
+  used: number;
+  total: number;
+  full: boolean;
+  plan: string;
+  freeMonths: number;
+  monthlyPriceMinor: number;
+}
+
+/**
+ * ACA-2135: the offer keys a grant may pick now. None while the server says every place is taken
+ * (the grant would be refused); unknown places (still loading, or the call failed) leave the keys,
+ * because the server checks again and its refusal is shown as it comes.
+ */
+export function grantableKeys(
+  keys: readonly string[],
+  places: Pick<PlacesInput, "full"> | null | undefined,
+): string[] {
+  return places?.full ? [] : [...keys];
+}
+
+/** The words for the places line, or null while they are unknown. */
+export function placesLine(
+  places: Pick<PlacesInput, "used" | "total" | "full"> | null | undefined,
+):
+  | { key: "ops.offer.places"; used: number; total: number }
+  | { key: "ops.offer.placesFull"; used: number; total: number }
+  | null {
+  if (!places) return null;
+  return {
+    key: places.full ? "ops.offer.placesFull" : "ops.offer.places",
+    used: places.used,
+    total: places.total,
+  };
 }
 
 /** The "clear the offer" choice in the dialog (never a catalogue key). */

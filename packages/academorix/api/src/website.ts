@@ -298,12 +298,23 @@ export interface PublicCatalogue {
     plan: string;
     monthly: AmountsWire | null;
     list: AmountsWire | null;
+    /** Months free from the start date (`foundingOffer.freeMonths`). */
     lockMonths: number;
+    /** Places (`foundingOffer.places`). */
     maxGrants: number;
-    grantableUntil: string;
+    /** Days of notice before the first charge (`foundingOffer.noticeDays`). */
+    noticeDays: number;
+    /** True when nothing is charged during the offer's months. */
+    free: boolean;
     /** Only a number the founding count returned; null = show none. */
     placesLeft: number | null;
   }[];
+  /**
+   * ACA-2135: the sign-up policy in force. `inviteOnly` (the Ops setting `signup.inviteOnly`, off by
+   * default): while true, every "Start free trial" call to action reads "Book a demo". Absent from
+   * an older backend: treat as false.
+   */
+  signup?: { inviteOnly: boolean };
   cacheControl: string;
 }
 

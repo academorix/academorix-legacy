@@ -113,8 +113,9 @@ export interface EnvConfig {
   /** The cross-academy person registry (blocked on the data-residency decision). */
   readonly personRegistryEnabled: boolean;
   /**
-   * Is public sign-up open? false (invite-only) in staging and production: no new account without
-   * an invitation, no academy without an operator-issued invite. Open locally and in tests.
+   * The sandbox override of the sign-up policy (ACA-2135): true locally and in tests, where sign-up
+   * is always open. false in staging and production, where the Ops-global setting
+   * `signup.inviteOnly` (off by default) decides (identity/signup-policy.ts `signupInviteOnly`).
    */
   readonly signupOpen: boolean;
   /**

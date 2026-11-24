@@ -32,7 +32,7 @@ import {
   type AcademyPlanId,
   type BillingInterval,
 } from "./academy-plans";
-import { FOUNDING_OFFERS, type FoundingOffer } from "./founding-offers";
+import { FOUNDING_OFFER_DEFAULTS, FOUNDING_OFFER_KEY, type FoundingOffer } from "./founding-offers";
 
 /** The catalogue version this seed is. */
 export const PRICING_CATALOGUE_VERSION = 1;
@@ -1158,7 +1158,8 @@ export const CODE_CATALOGUE_BOOK: CatalogueBook = {
   packs: PACKS,
   meters: METERS,
   trial: TRIAL_CATALOGUE,
-  foundingOffers: FOUNDING_OFFERS,
+  // The founding offer's terms are Ops-global settings (ACA-2135); the code book shows their defaults.
+  foundingOffers: { [FOUNDING_OFFER_KEY]: FOUNDING_OFFER_DEFAULTS },
 };
 
 // ── Governance (§4.1) ───────────────────────────────────────────────────────────────────────

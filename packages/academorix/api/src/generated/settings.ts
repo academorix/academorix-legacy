@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "k0isca";
+export const SETTINGS_REGISTRY_FINGERPRINT = "1f2loq1";
 
 export type SettingKey =
   | "ai.academy.features"
@@ -107,6 +107,11 @@ export type SettingKey =
   | "finance.expenses.receiptRequiredOverMinor"
   | "finance.payroll.wpsEmployerId"
   | "finance.payroll.wpsEmployerRoutingCode"
+  | "foundingOffer.freeMonths"
+  | "foundingOffer.monthlyPriceMinor"
+  | "foundingOffer.noticeDays"
+  | "foundingOffer.places"
+  | "foundingOffer.plan"
   | "frontDesk.defaultBranch"
   | "frontDesk.kiosk.autoSignOutMinutes"
   | "frontDesk.pickup.lateAlertMinutes"
@@ -287,6 +292,7 @@ export type SettingKey =
   | "security.password.minLength"
   | "security.session.maxAgeHours"
   | "security.staff.requireVerifiedIdentity"
+  | "signup.inviteOnly"
   | "skills.clips.retentionDays"
   | "skills.leaderboard.showNames"
   | "staff.officialPhoto.missing"
@@ -419,6 +425,11 @@ export interface SettingValues {
   "finance.expenses.receiptRequiredOverMinor": number;
   "finance.payroll.wpsEmployerId": string;
   "finance.payroll.wpsEmployerRoutingCode": string;
+  "foundingOffer.freeMonths": number;
+  "foundingOffer.monthlyPriceMinor": number;
+  "foundingOffer.noticeDays": number;
+  "foundingOffer.places": number;
+  "foundingOffer.plan": "starter" | "pro" | "business" | "enterprise";
   "frontDesk.defaultBranch": string;
   "frontDesk.kiosk.autoSignOutMinutes": number;
   "frontDesk.pickup.lateAlertMinutes": number;
@@ -599,6 +610,7 @@ export interface SettingValues {
   "security.password.minLength": number;
   "security.session.maxAgeHours": number;
   "security.staff.requireVerifiedIdentity": boolean;
+  "signup.inviteOnly": boolean;
   "skills.clips.retentionDays": number;
   "skills.leaderboard.showNames": boolean;
   "staff.officialPhoto.missing": "warn" | "block";
@@ -4407,6 +4419,191 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "control": "custom",
     "customPage": "finance",
     "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "foundingOffer.freeMonths": {
+    "key": "foundingOffer.freeMonths",
+    "module": "tenancy",
+    "type": "integer",
+    "default": 12,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.foundingOffer.freeMonths",
+    "description": "setting.foundingOffer.freeMonths.description",
+    "keywords": [
+      "founding",
+      "free",
+      "months"
+    ],
+    "page": "platform",
+    "group": "foundingOffer",
+    "order": 2,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 1,
+    "max": 24,
+    "unit": "setting.unit.months",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "foundingOffer.monthlyPriceMinor": {
+    "key": "foundingOffer.monthlyPriceMinor",
+    "module": "tenancy",
+    "type": "integer",
+    "default": 0,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.foundingOffer.monthlyPriceMinor",
+    "description": "setting.foundingOffer.monthlyPriceMinor.description",
+    "keywords": [
+      "founding",
+      "price"
+    ],
+    "page": "platform",
+    "group": "foundingOffer",
+    "order": 3,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 0,
+    "max": 0,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "foundingOffer.noticeDays": {
+    "key": "foundingOffer.noticeDays",
+    "module": "tenancy",
+    "type": "integer",
+    "default": 30,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.foundingOffer.noticeDays",
+    "description": "setting.foundingOffer.noticeDays.description",
+    "keywords": [
+      "founding",
+      "notice",
+      "first charge"
+    ],
+    "page": "platform",
+    "group": "foundingOffer",
+    "order": 5,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 7,
+    "max": 90,
+    "unit": "setting.unit.days",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "foundingOffer.places": {
+    "key": "foundingOffer.places",
+    "module": "tenancy",
+    "type": "integer",
+    "default": 10,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.foundingOffer.places",
+    "description": "setting.foundingOffer.places.description",
+    "keywords": [
+      "founding",
+      "places",
+      "invitation"
+    ],
+    "page": "platform",
+    "group": "foundingOffer",
+    "order": 1,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 1,
+    "max": 100,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "foundingOffer.plan": {
+    "key": "foundingOffer.plan",
+    "module": "tenancy",
+    "type": "enum",
+    "default": "pro",
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.foundingOffer.plan",
+    "description": "setting.foundingOffer.plan.description",
+    "keywords": [
+      "founding",
+      "plan"
+    ],
+    "page": "platform",
+    "group": "foundingOffer",
+    "order": 4,
+    "control": "select",
+    "customPage": null,
+    "options": [
+      {
+        "id": "starter",
+        "i18n": "setting.option.foundingOffer.plan.starter"
+      },
+      {
+        "id": "pro",
+        "i18n": "setting.option.foundingOffer.plan.pro"
+      },
+      {
+        "id": "business",
+        "i18n": "setting.option.foundingOffer.plan.business"
+      },
+      {
+        "id": "enterprise",
+        "i18n": "setting.option.foundingOffer.plan.enterprise"
+      }
+    ],
     "min": null,
     "max": null,
     "unit": null,
@@ -11284,6 +11481,43 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "signup.inviteOnly": {
+    "key": "signup.inviteOnly",
+    "module": "identity",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.signup.inviteOnly",
+    "description": "setting.signup.inviteOnly.description",
+    "keywords": [
+      "sign-up",
+      "signup",
+      "invitation",
+      "invite only",
+      "trial",
+      "book a demo"
+    ],
+    "page": "platform",
+    "group": "signup",
+    "order": 1,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
   "skills.clips.retentionDays": {
     "key": "skills.clips.retentionDays",
     "module": "video-analysis",
@@ -13185,6 +13419,16 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         ]
       },
       {
+        "id": "foundingOffer",
+        "keys": [
+          "foundingOffer.places",
+          "foundingOffer.freeMonths",
+          "foundingOffer.monthlyPriceMinor",
+          "foundingOffer.plan",
+          "foundingOffer.noticeDays"
+        ]
+      },
+      {
         "id": "policies",
         "keys": [
           "policies.starterTemplates"
@@ -13202,6 +13446,12 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
           "platform.legacySettings.delete.enabled",
           "retention.purge.enabled",
           "studio.eventMaps.purge.enabled"
+        ]
+      },
+      {
+        "id": "signup",
+        "keys": [
+          "signup.inviteOnly"
         ]
       },
       {
@@ -13648,6 +13898,16 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.finance.payroll.wpsEmployerId.description",
   "setting.finance.payroll.wpsEmployerRoutingCode",
   "setting.finance.payroll.wpsEmployerRoutingCode.description",
+  "setting.foundingOffer.freeMonths",
+  "setting.foundingOffer.freeMonths.description",
+  "setting.foundingOffer.monthlyPriceMinor",
+  "setting.foundingOffer.monthlyPriceMinor.description",
+  "setting.foundingOffer.noticeDays",
+  "setting.foundingOffer.noticeDays.description",
+  "setting.foundingOffer.places",
+  "setting.foundingOffer.places.description",
+  "setting.foundingOffer.plan",
+  "setting.foundingOffer.plan.description",
   "setting.frontDesk.defaultBranch",
   "setting.frontDesk.defaultBranch.description",
   "setting.frontDesk.kiosk.autoSignOutMinutes",
@@ -13860,6 +14120,10 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.extrasMode.preauthorized",
   "setting.option.extrasMode.review",
   "setting.option.extrasMode.strict",
+  "setting.option.foundingOffer.plan.business",
+  "setting.option.foundingOffer.plan.enterprise",
+  "setting.option.foundingOffer.plan.pro",
+  "setting.option.foundingOffer.plan.starter",
   "setting.option.intercomRegion.au",
   "setting.option.intercomRegion.eu",
   "setting.option.intercomRegion.us",
@@ -14065,6 +14329,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.security.session.maxAgeHours.description",
   "setting.security.staff.requireVerifiedIdentity",
   "setting.security.staff.requireVerifiedIdentity.description",
+  "setting.signup.inviteOnly",
+  "setting.signup.inviteOnly.description",
   "setting.skills.clips.retentionDays",
   "setting.skills.clips.retentionDays.description",
   "setting.skills.leaderboard.showNames",

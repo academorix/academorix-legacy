@@ -233,6 +233,14 @@ const CHANGE_SETS: Readonly<Record<string, readonly string[]>> = {
     "navigation-en",
     "siteSettings-en",
   ],
+  // 2026-11-23 (ACA-2135, owner "Founding offer as an Ops setting", and the scope of that
+  // afternoon): the founding offer is now {months} months free on Pro for the first {places}
+  // academies to sign up, automatic and with no card, then the list price with a card asked for
+  // {noticeDays} days before the first charge; no founding price, no closing date, not
+  // invite-only (that is an Ops setting of its own). /founding (hero card fields
+  // `free` / `after` replace `perMonth` / `listPrice`, the `closed.ended` state is gone: deploy the
+  // Studio schema first), the /pricing founding section and the /founding brief in the navigation.
+  "change-founding-v1.ndjson": ["page-founding", "page-pricing", "navigation-en"],
 };
 
 /** The Arabic twin's id: `siteSettings-en` → `siteSettings-ar`, `page-home` → `page-home-ar`. */

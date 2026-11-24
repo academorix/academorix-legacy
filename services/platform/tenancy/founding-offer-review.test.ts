@@ -1,5 +1,5 @@
 import { withTenant } from "@academorix/db";
-import { FOUNDING_OFFERS } from "@academorix/domain";
+import { FOUNDING_OFFER_DEFAULTS, priceQuote, quotedPeriodMinor } from "@academorix/domain";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { tenancy } from "~encore/clients";
 
@@ -14,27 +14,37 @@ import { OFFER_LOCKED_BY_CHECKOUT_MESSAGE } from "./founding-offer-ops";
 import { getOrm } from "./orm";
 
 import { overrideOfferClock } from "./founding-grants";
+import { overrideFoundingTerms } from "./founding-terms";
 
 /*
- * The grant rules (cap, deadline) are judged on the offer clock, fixed inside the offer window here
- * (L13 re-review): these tests run the same before and after 31 December 2026, never skip.
+ * The offer clock is fixed here, and the terms pinned to the settings' defaults (12 months free on
+ * Pro; ACA-2135) so a concurrent settings test never changes them.
  */
 const IN_OFFER_WINDOW = new Date("2026-11-20T09:00:00Z");
-beforeAll(() => overrideOfferClock(() => IN_OFFER_WINDOW));
-afterAll(() => overrideOfferClock(null));
+beforeAll(() => {
+  overrideOfferClock(() => IN_OFFER_WINDOW);
+  overrideFoundingTerms(FOUNDING_OFFER_DEFAULTS);
+});
+afterAll(() => {
+  overrideOfferClock(null);
+  overrideFoundingTerms(null);
+});
+
+/** The Pro monthly list price in a billing country's book today (what a free offer charges after). */
+const listPro = (country: string | null) =>
+  quotedPeriodMinor(priceQuote(country, new Date()), "pro", "month");
 
 /*
  * The second money review of L13 (both reviewers BLOCK on the checkout audit) and its should-fix
  * findings: the checkout itself is audited with the offer and amount; set / clear is refused from
- * the first checkout OPENED, not only paid; clearing and re-setting never restarts the lock; an
- * offer invite never outlives the offer; a released invite gives its place back under the lock;
- * members without billing rights do not see the offer; the operator re-quote keeps the founding
- * price of the target book. Needs the Encore runtime (`encore test`).
+ * the first checkout OPENED, not only paid; clearing and re-setting never restarts the free months;
+ * an offer invite keeps its normal expiry; a released invite gives its place back under the lock;
+ * members without billing rights do not see the offer; the operator re-quote and the country guard
+ * move to the target book's list price (ACA-2135: the offer is free months, not a price). Needs the
+ * Encore runtime (`encore test`).
  */
 
 const KEY = "founding_2026";
-const OFFER = FOUNDING_OFFERS[KEY];
-const DEADLINE = Date.parse(OFFER.grantableUntil);
 const urls = {
   successUrl: "https://app.academorix.test/settings/billing?checkout=done",
   cancelUrl: "https://app.academorix.test/settings/billing?checkout=cancelled",
@@ -108,7 +118,9 @@ describe("L13 second review", () => {
         expect.objectContaining({ field: "plan", after: "pro" }),
         expect.objectContaining({ field: "interval", after: "month" }),
         expect.objectContaining({ field: "offer", after: KEY }),
-        expect.objectContaining({ field: "amountMinor", after: 24_900 }),
+        expect.objectContaining({ field: "offerFirstChargeAt" }),
+        // The free offer sets no price: the list price, first charged after the free months.
+        expect.objectContaining({ field: "amountMinor", after: listPro("AE") }),
         expect.objectContaining({ field: "currency", after: "AED" }),
         expect.objectContaining({ field: "priceBook", after: "high" }),
       ]),
@@ -207,7 +219,7 @@ describe("L13 second review", () => {
     expect((await tenancy.academyPlan({ authData: A.coach })).offer).toBeNull();
   });
 
-  it("the operator re-quote to another book keeps that book's founding price", async () => {
+  it("the operator re-quote to another book moves to that book's list price (the trial runs on)", async () => {
     const A = await academy("rreq");
     await set(A.tenantId, KEY);
     billing = fakeStripeBilling();
@@ -215,8 +227,12 @@ describe("L13 second review", () => {
       { idempotencyKey: idem(), plan: "pro", interval: "month", ...urls },
       { authData: A.owner },
     );
-    expect(billing.calls("price")[0]).toMatchObject({ amountMinor: 24_900, currency: "AED" });
-    // Pakistan bills on the low book in USD: the founding price there is USD 25, not list 45.
+    expect(billing.calls("price")[0]).toMatchObject({
+      amountMinor: listPro("AE"),
+      currency: "AED",
+    });
+    // Pakistan bills on the low book in USD: its list price, still nothing charged before the first
+    // charge after the free months (Stripe's trial is not touched by a price change).
     await tenancy.opsResolveCountryReview({
       id: A.tenantId,
       action: "set_country",
@@ -231,15 +247,15 @@ describe("L13 second review", () => {
       key: idem(),
     });
     const priced = billing.calls("price").at(-1);
-    expect(priced).toMatchObject({ book: "low", currency: "USD", amountMinor: 2_500 });
+    expect(priced).toMatchObject({ book: "low", currency: "USD", amountMinor: listPro("PK") });
   });
   it.each([
-    ["BH", "BHD", 26_000],
-    ["OM", "OMR", 26_000],
-    ["EG", "EGP", 124_900],
+    ["BH", "BHD"],
+    ["OM", "OMR"],
+    ["EG", "EGP"],
   ] as const)(
-    "a %s academy's checkout charges its %s founding price",
-    async (country, currency, amount) => {
+    "a %s academy's checkout is its %s list price with the free months as the trial",
+    async (country, currency) => {
       const A = await academy(`rck${country.toLowerCase()}`, country);
       await set(A.tenantId, KEY);
       billing = fakeStripeBilling();
@@ -247,7 +263,10 @@ describe("L13 second review", () => {
         { idempotencyKey: idem(), plan: "pro", interval: "month", ...urls },
         { authData: A.owner },
       );
-      expect(billing.calls("price")[0]).toMatchObject({ currency, amountMinor: amount });
+      expect(billing.calls("price")[0]).toMatchObject({ currency, amountMinor: listPro(country) });
+      expect(billing.calls("checkout")[0]!.trialEnd!.getTime()).toBeGreaterThan(
+        Date.now() + 360 * 86_400_000,
+      );
     },
   );
 
@@ -333,7 +352,7 @@ describe("L13 second review", () => {
     });
   });
 
-  it("the country guard moving a founding academy to a dearer book keeps that book's founding price", async () => {
+  it("the country guard moving a founding academy to a dearer book moves it to that book's list price", async () => {
     const A = await academy("rcg", "EG");
     await set(A.tenantId, KEY);
     billing = fakeStripeBilling();
@@ -341,13 +360,16 @@ describe("L13 second review", () => {
       { idempotencyKey: idem(), plan: "pro", interval: "month", ...urls },
       { authData: A.owner },
     );
-    expect(billing.calls("price")[0]).toMatchObject({ currency: "EGP", amountMinor: 124_900 });
+    expect(billing.calls("price")[0]).toMatchObject({
+      currency: "EGP",
+      amountMinor: listPro("EG"),
+    });
     const sub = (
       await withTenant(await getOrm(), { tenantID: A.tenantId }, (em) =>
         em.execute<{ customer_ref: string }[]>(`SELECT customer_ref FROM tenant_subscriptions`),
       )
     )[0]!;
-    // The payer's card is Emirati: the academy moves to the high book, at its founding price.
+    // The payer's card is Emirati: the academy moves to the high book, at its list price.
     const outcome = await applyCountryGuard(billing.impl, {
       tenantId: A.tenantId,
       customerRef: sub.customer_ref,
@@ -358,7 +380,7 @@ describe("L13 second review", () => {
     expect(billing.calls("price").at(-1)).toMatchObject({
       book: "high",
       currency: "AED",
-      amountMinor: 24_900,
+      amountMinor: listPro("AE"),
     });
   });
 });

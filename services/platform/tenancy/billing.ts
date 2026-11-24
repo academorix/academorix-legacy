@@ -13,6 +13,9 @@ import {
   foundingOffer,
   offeredPeriodMinor,
   offerActive,
+  offerFirstChargeAt,
+  offerIsFree,
+  offerNoticeDue,
   type FoundingOffer,
 } from "@academorix/domain";
 import { fromPublicId, withTenant } from "@academorix/db";
@@ -41,6 +44,8 @@ import {
 import { recordAudit } from "./audit-publish";
 import { publishAccountNotice } from "./account-notices";
 import { applyCountryGuard } from "./country-guard";
+import { sendFoundingNotice } from "./founding-notice";
+import { foundingTerms } from "./founding-terms";
 import {
   billingProvider,
   billingWebhookSecret,
@@ -212,7 +217,10 @@ async function applySubscription(
         SET subscription_ref = ?, item_ref = COALESCE(?, item_ref), status = ?,
             plan = COALESCE(?, plan), billing_interval = COALESCE(?, billing_interval),
             current_period_end = ?, cancel_at_period_end = ?, trial_end = ?,
-            provider_event_at = COALESCE(?, provider_event_at), updated_at = now()
+            provider_event_at = COALESCE(?, provider_event_at),
+            coupon_applied_at = CASE WHEN coupon_ref IS NOT NULL AND coupon_applied_at IS NULL AND ?
+                                     THEN now() ELSE coupon_applied_at END,
+            updated_at = now()
       WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid`,
     [
       sub.id,
@@ -224,6 +232,8 @@ async function applySubscription(
       sub.cancelAtPeriodEnd,
       iso(sub.trialEnd),
       iso(meta.eventAt),
+      // ACA-2135: an operator's coupon waiting for the first checkout reached the subscription.
+      LIVE.has(sub.status),
     ],
   );
   const next = planStatusForSubscription(sub.status);
@@ -293,13 +303,17 @@ export const subscribeAcademyPlan = api(
         },
         async () => {
           const orm = await getOrm();
+          // ACA-2135: the founding offer's terms are Ops-global settings, read once per request.
+          const terms = await foundingTerms();
           const {
             row,
-            trialEnd,
+            trialEnd: standardTrialEnd,
             academyName,
             quote: pinnedQuote,
             offer,
             heldOffer,
+            offerGrantedAt,
+            offerNoticeSentAt,
           } = await withTenant(orm, a, async (em) => {
             const r = await subscriptionRow(em);
             const planRow = await em.findOne(TenantPlanRow, {});
@@ -319,13 +333,15 @@ export const subscribeAcademyPlan = api(
               // finding 1). After the lock a new checkout, re-subscribe or plan switch is list
               // price; a subscription started inside the lock keeps its Stripe price.
               offer: ((): { key: string; offer: FoundingOffer } | null => {
-                const o = foundingOffer(planRow?.offer);
+                const o = foundingOffer(planRow?.offer, terms);
                 return o && offerActive(o, planRow?.offerGrantedAt ?? null, new Date())
                   ? { key: planRow!.offer!, offer: o }
                   : null;
               })(),
               // The key the academy holds, active or not (for the audit when it falls to list).
               heldOffer: planRow?.offer ?? null,
+              offerGrantedAt: planRow?.offerGrantedAt ?? null,
+              offerNoticeSentAt: planRow?.offerNoticeSentAt ?? null,
             };
           });
           // D1 / M6 (2026-11-15): a live subscription keeps its pinned price for the plan it is on;
@@ -351,9 +367,29 @@ export const subscribeAcademyPlan = api(
               ),
             );
           };
-          // The offer's price for its plan in the academy's market (book and currency); else the
-          // price book. The amount is part of the Stripe price's lookup key, so it gets its own price.
+          // A paid offer's price for its plan; else the price book. The amount is part of the Stripe
+          // price's lookup key, so it gets its own price. A FREE offer (the default, ACA-2135) sets
+          // no price: the period is the plan's list price and Stripe's trial runs to the first
+          // charge date, so no invoice is paid inside the free months.
           const offered = offer ? offeredPeriodMinor(offer.offer, plan, interval, quote) : null;
+          const freeOffer =
+            offer && offerIsFree(offer.offer) && offer.offer.plan === plan && offerGrantedAt
+              ? { key: offer.key, offer: offer.offer, grantedAt: offerGrantedAt }
+              : null;
+          const checkedAt = new Date();
+          // The first charge after the free months: never sooner than the notice period after the
+          // notice (sent now, below, when it is already due and has not gone out).
+          const firstChargeAt = freeOffer
+            ? offerFirstChargeAt(freeOffer.offer, freeOffer.grantedAt, {
+                noticeSentAt: offerNoticeSentAt,
+                now: checkedAt,
+              })
+            : null;
+          const trialEnd =
+            firstChargeAt &&
+            (!standardTrialEnd || firstChargeAt.getTime() > standardTrialEnd.getTime())
+              ? firstChargeAt
+              : standardTrialEnd;
           const amountMinor = offered ?? quotedPeriodMinor(quote, plan, interval);
           if (amountMinor === null)
             throw coded.failedPrecondition(
@@ -374,21 +410,30 @@ export const subscribeAcademyPlan = api(
           // longer in the catalogue, the lock ended, another plan, or no founding price for its
           // market), so a fall to list price is never silent. Shared by every audit below.
           const offerChanges = [
-            ...(offered !== null && offer
+            ...((offered !== null || freeOffer) && offer
               ? [{ field: "offer", after: offer.key, class: "public" as const }]
               : []),
-            ...(heldOffer && offered === null
+            ...(freeOffer && firstChargeAt
+              ? [
+                  {
+                    field: "offerFirstChargeAt",
+                    after: firstChargeAt.toISOString(),
+                    class: "public" as const,
+                  },
+                ]
+              : []),
+            ...(heldOffer && offered === null && !freeOffer
               ? [
                   {
                     field: "offerNotApplied",
                     after: `${heldOffer}: ${
-                      !foundingOffer(heldOffer)
+                      !foundingOffer(heldOffer, terms)
                         ? "not_in_catalogue"
                         : !offer
                           ? "lock_ended"
                           : offer.offer.plan !== plan
                             ? "other_plan"
-                            : "no_price_for_market"
+                            : "no_grant_time"
                     }`,
                     class: "public" as const,
                   },
@@ -464,7 +509,7 @@ export const subscribeAcademyPlan = api(
               const rows = await em.execute<
                 { offer: string | null; granted: Date | string | null }[]
               >(`SELECT offer, offer_granted_at AS granted FROM tenant_plans FOR SHARE`);
-              const o = foundingOffer(rows[0]?.offer ?? null);
+              const o = foundingOffer(rows[0]?.offer ?? null, terms);
               // Raw SQL hands timestamptz back as text: make it a Date before the lock rule reads it.
               const granted = rows[0]?.granted ? new Date(rows[0].granted) : null;
               return o && offerActive(o, granted, new Date()) ? rows[0]!.offer : null;
@@ -484,6 +529,21 @@ export const subscribeAcademyPlan = api(
                   WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid`,
               ),
             );
+            // ACA-2135: the first-charge notice is already due (the academy subscribes inside the
+            // notice period) and has not gone out: send it now, so the trial end above is at least
+            // `noticeDays` after it.
+            if (
+              freeOffer &&
+              firstChargeAt &&
+              offerNoticeDue(freeOffer.offer, firstChargeAt, offerNoticeSentAt, checkedAt)
+            )
+              await sendFoundingNotice(a.tenantID, {
+                firstChargeAt,
+                plan,
+                interval,
+                amountMinor,
+                currency: quote.currency,
+              });
             const out = await p.checkout({
               customerRef,
               priceRef,
@@ -493,6 +553,8 @@ export const subscribeAcademyPlan = api(
               priceBook: quote.book,
               billingCountry: quote.billingCountry,
               trialEnd,
+              // ACA-2135: an operator's coupon that has not reached a subscription yet.
+              couponRef: row?.coupon_ref && !row.coupon_applied_at ? row.coupon_ref : null,
               // D19: a monthly plan without a trial renews on the 1st (UTC), first period
               // prorated; yearly plans start today (the form decides from interval and trial).
               anchorOnFirst: true,

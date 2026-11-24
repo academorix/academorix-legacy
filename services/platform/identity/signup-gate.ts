@@ -2,14 +2,15 @@ import { AsyncLocalStorage } from "node:async_hooks";
 
 import { normalizeEmail } from "@academorix/identity";
 
-import { envConfig } from "../../lib/env-config";
+import { signupInviteOnly } from "./signup-policy";
 import { db } from "./db";
 
 /*
- * Invite-only sign-up. `envConfig().signupOpen` is false in staging and production: an account
- * is created only by an invitation (staff / guardian invites create the user server-side through
- * `POST /internal/identity/users`, which runs under `withSignupAllowed`), never by a visitor.
- * Sign-in for an existing account is unaffected.
+ * Invite-only sign-up (ACA-2135): the Ops-global setting `signup.inviteOnly` (./settings.ts), OFF by
+ * default, so a visitor may create an account. While it is ON (outside a local / test sandbox, see
+ * ./signup-policy.ts) an account is created only by an invitation (staff / guardian invites
+ * create the user server-side through `POST /internal/identity/users`, which runs under
+ * `withSignupAllowed`), never by a visitor. Sign-in for an existing account is unaffected.
  */
 
 export const SIGNUP_CLOSED_MESSAGE =
@@ -17,9 +18,10 @@ export const SIGNUP_CLOSED_MESSAGE =
 
 const allowed = new AsyncLocalStorage<true>();
 
-/** Is a new account allowed right now? Open (local / test), or inside `withSignupAllowed`. */
-export function signupAllowed(): boolean {
-  return envConfig().signupOpen || allowed.getStore() === true;
+/** Is a new account allowed right now? Sign-up open (the setting off), or inside `withSignupAllowed`. */
+export async function signupAllowed(): Promise<boolean> {
+  if (allowed.getStore() === true) return true;
+  return !(await signupInviteOnly());
 }
 
 /**

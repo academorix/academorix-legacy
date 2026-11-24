@@ -7,6 +7,7 @@ import {
   EMPTY_SHARED_TABLE_VIEWS,
   EMPTY_TABLE_LAYOUTS,
   EMPTY_TOURS,
+  SIGNUP_INVITE_ONLY_SETTING_KEY,
   validateDashboardLayouts,
   validateDismissals,
   validateSharedTableViews,
@@ -54,6 +55,28 @@ export const appearanceRules = {
 export const PLATFORM_MAX_SESSION_HOURS = 24 * 30;
 
 export default defineSettings("identity", {
+  // ACA-2135 (owner, 23 Nov 2026): "Sign-up by invitation only". Ops-global, operators only, OFF by
+  // default: a visitor may create an account and found an academy (founding while places remain,
+  // else the standard trial). On, an account and an academy need an operator-issued invitation and
+  // the landing's "Start free trial" reads "Book a demo". Read through lib/signup-policy.ts; a local
+  // or test sandbox (`envConfig().signupOpen`) stays open whatever it says.
+  [SIGNUP_INVITE_ONLY_SETTING_KEY]: {
+    type: "boolean",
+    default: false,
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    sensitivity: "public",
+    i18n: {
+      label: "setting.signup.inviteOnly",
+      description: "setting.signup.inviteOnly.description",
+    },
+    keywords: ["sign-up", "signup", "invitation", "invite only", "trial", "book a demo"],
+    page: "platform",
+    group: "signup",
+    order: 1,
+    surfaces: ["console"],
+  },
   "security.password.minLength": {
     type: "integer",
     default: 8,

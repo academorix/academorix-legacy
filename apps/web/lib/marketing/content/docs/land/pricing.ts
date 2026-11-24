@@ -31,9 +31,9 @@ import {
   ANNUAL_MONTHS_CHARGED,
   cappedMonth,
   currencyExponent,
-  FOUNDING_OFFERS,
+  FOUNDING_OFFER_DEFAULTS,
+  FOUNDING_OFFER_KEY,
   MOST_POPULAR_PLAN,
-  offerPriceFor,
   PLAN_CATALOGUE,
   TRIAL_DAYS,
   TRIAL_PLAN,
@@ -399,18 +399,18 @@ const EXAMPLE_ROWS = [
 
 /* ------------------------------------------------------------------- the founding offer */
 
-/** The founding offer (`FOUNDING_OFFERS.founding_2026`): its plan, price, lock, places, closing. */
-const OFFER = FOUNDING_OFFERS.founding_2026;
-/** The founding offer's price tokens (its monthly price and the plan's list price). */
-const OFFER_PRICE = tok("founding.founding_2026.month");
-const OFFER_LIST = tok("founding.founding_2026.list");
+/**
+ * The founding offer (owner, 23 Nov 2026, ACA-2135): free months on its plan for the first
+ * academies to sign up, with no card, then the plan's list price with a card asked for before the
+ * first charge; no founding price and no closing date. Its terms are Ops settings, so the words carry the founding
+ * `{tokens}` (`{months}`, `{places}`, `{noticeDays}`, `{trialDays}`, `{plan}`) the section fills
+ * from the live catalogue (`components/land/sections/founding/offer.ts`); the plan's limits come
+ * from the code's default plan.
+ */
+const OFFER = FOUNDING_OFFER_DEFAULTS;
+/** The plan's list price after the free months (a price token: the visitor's currency). */
+const OFFER_LIST = tok(`founding.${FOUNDING_OFFER_KEY}.list`);
 const OFFER_PLAN = ACADEMY_PLANS[OFFER.plan];
-const OFFER_CLOSES = new Intl.DateTimeFormat("en-GB", {
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-  timeZone: "Asia/Dubai",
-}).format(new Date(OFFER.grantableUntil));
 
 /* -------------------------------------------------------------------------------- document */
 
@@ -1270,25 +1270,25 @@ const PRICING: PageDoc = {
       anchor: "founding-offer",
       tone: "muted",
       eyebrow: "Founding offer",
-      title: `${OFFER_PLAN.name} at ${OFFER_PRICE} for your first year`,
-      body: `The first ${word(OFFER.maxGrants)} academies join by invitation, on ${OFFER_PLAN.name} at a founding price that stays the same for ${n(OFFER.lockMonths)} months, then the list price of ${OFFER_LIST} with 30 days' notice. No VAT charged.`,
+      title: "{months} months free on {plan} for founding academies",
+      body: `The first {places} academies to sign up are founding academies, with {months} months of {plan} free and no card. Then the list price of ${OFFER_LIST} a month: we ask for a card {noticeDays} days before the first charge. No VAT charged.`,
       points: [
-        `Locked for ${n(OFFER.lockMonths)} months from the day you create your academy`,
-        `Monthly billing, with the ${TRIAL_DAYS}-day free trial first`,
-        `Invitations close on ${OFFER_CLOSES}, UAE time`,
+        "Free for {months} months from the day you create your academy",
+        "No card to start, and none until the first charge",
+        "Automatic while places remain, with no closing date",
       ],
-      apply: { label: "Apply to be a founding academy", href: "/founding#apply" },
+      apply: { label: "Start as a founding academy", href: START_TRIAL_HREF },
       terms: { label: "Read the plain terms", href: "/founding#terms" },
       card: {
         plan: OFFER_PLAN.name,
-        chip: "Founding price",
-        price: OFFER_PRICE,
-        perMonth: "a month",
-        note: `List price ${OFFER_LIST}. Locked for ${n(OFFER.lockMonths)} months, no VAT charged.`,
+        chip: "Founding offer",
+        price: "{months}",
+        perMonth: "months free",
+        note: `Then ${OFFER_LIST} a month, with {noticeDays} days' notice. No VAT charged.`,
         rows: [
           { label: "Athletes", value: n(OFFER_PLAN.limits.athletes ?? 0) },
           { label: "Branches", value: n(OFFER_PLAN.limits.branches ?? 0) },
-          { label: "Joining", value: "By invitation" },
+          { label: "Joining", value: "Sign up, no card" },
         ],
       },
     },

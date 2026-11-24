@@ -58,7 +58,12 @@ export function operatorActionIntent(input: {
   recipientUserId: string;
   /** `<action>:<operator-log id or key>`: one notice per action. */
   dedupeKey: string;
-  action: "trial_extended" | "plan_changed" | "credit_applied" | "went_live";
+  action:
+    | "trial_extended"
+    | "plan_changed"
+    | "credit_applied"
+    | "went_live"
+    | "founding_first_charge";
   plan?: string;
   trialEndsAt?: Iso;
   amountMinor?: number;
@@ -88,6 +93,19 @@ export function operatorActionIntent(input: {
     went_live: {
       title: "Your academy is live",
       body: "Families now receive your notifications by push and email.",
+    },
+    // ACA-2135: a founding academy's free months end; `trialEndsAt` is that day (the first charge
+    // when a card is on file). It asks for a card: without one nothing is charged and the academy
+    // turns read-only on that day until a plan is paid.
+    founding_first_charge: {
+      title: "Add a card before your founding free months end",
+      body: input.trialEndsAt
+        ? `Your free months end on ${input.trialEndsAt.slice(0, 10)}. To keep your plan, add a card in billing before then: the first charge at its list price${
+            input.amountMinor && input.currency
+              ? ` (${formatMoney({ amountMinor: input.amountMinor, currency: input.currency })})`
+              : ""
+          } is taken that day. Nothing is charged before it, and without a card nothing is charged at all: the academy turns read-only until you choose a plan.`
+        : "Your founding free months end soon. Add a card in billing to keep your plan; without one nothing is charged and the academy turns read-only.",
     },
   }[input.action];
   return notificationIntent("account", "operator_action", {

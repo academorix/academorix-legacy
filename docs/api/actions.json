@@ -44709,9 +44709,9 @@
     "default": false
    },
    "input": {
-    "type": "{ kind: BackgroundJobKind; idempotencyKey: string; }",
-    "fields": 2,
-    "hash": "55aca9c12330"
+    "type": "{ kind: BackgroundJobKind; idempotencyKey: string; /** The request's content key: a job that holds the same idempotency key for a different one is a conflict. */ dedupeKey?: string | null; }",
+    "fields": 3,
+    "hash": "7937e42feb28"
    },
    "output": {
     "type": null,

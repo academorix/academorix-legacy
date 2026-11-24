@@ -178697,6 +178697,16 @@
      "schema": {
       "type": "string"
      }
+    },
+    {
+     "name": "dedupeKey",
+     "wireName": "dedupeKey",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "string",
+      "nullable": true
+     }
     }
    ],
    "response": {
@@ -178711,7 +178721,7 @@
      "jobId"
     ]
    },
-   "source": "services/platform/notifications/jobs.ts:319"
+   "source": "services/platform/notifications/jobs.ts:327"
   },
   {
    "service": "notifications",
@@ -178743,7 +178753,7 @@
      "failed"
     ]
    },
-   "source": "services/platform/notifications/jobs.ts:535"
+   "source": "services/platform/notifications/jobs.ts:551"
   },
   {
    "service": "notifications",
@@ -178953,7 +178963,7 @@
     ],
     "name": "BackgroundJob"
    },
-   "source": "services/platform/notifications/jobs.ts:373"
+   "source": "services/platform/notifications/jobs.ts:389"
   },
   {
    "service": "notifications",
@@ -180015,7 +180025,7 @@
      "handled"
     ]
    },
-   "source": "services/platform/notifications/jobs.ts:629"
+   "source": "services/platform/notifications/jobs.ts:645"
   },
   {
    "service": "notifications",
@@ -183284,7 +183294,7 @@
     ],
     "name": "BackgroundJob"
    },
-   "source": "services/platform/notifications/jobs.ts:448"
+   "source": "services/platform/notifications/jobs.ts:464"
   },
   {
    "service": "notifications",
@@ -184399,7 +184409,7 @@
     ],
     "name": "WorkflowRunDetailWire"
    },
-   "source": "services/platform/notifications/jobs.ts:697"
+   "source": "services/platform/notifications/jobs.ts:713"
   },
   {
    "service": "notifications",
@@ -184535,7 +184545,7 @@
     ],
     "name": "WorkflowRunDetailWire"
    },
-   "source": "services/platform/notifications/jobs.ts:676"
+   "source": "services/platform/notifications/jobs.ts:692"
   },
   {
    "service": "notifications",
@@ -184639,7 +184649,7 @@
     ],
     "name": "WorkflowRunsWire"
    },
-   "source": "services/platform/notifications/jobs.ts:651"
+   "source": "services/platform/notifications/jobs.ts:667"
   },
   {
    "service": "notifications",
@@ -191475,7 +191485,7 @@
     ],
     "name": "ArchiveResultWire"
    },
-   "source": "services/academy/people/athletes.ts:1567"
+   "source": "services/academy/people/athletes.ts:1578"
   },
   {
    "service": "people",

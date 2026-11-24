@@ -53,13 +53,22 @@ export interface SweepResult {
 /** One academy: stage the job for every idle unfinished alert, give up on the ones past their limits. */
 export async function sweepTenant(
   tenantId: string,
-  opts: { graceMs?: number; giveUpAfterMs?: number; maxIdleSweeps?: number } = {},
+  opts: {
+    graceMs?: number;
+    giveUpAfterMs?: number;
+    maxIdleSweeps?: number;
+    /** TESTS ONLY: sweep just these alerts (a shared test academy has other tests' alerts in flight). */
+    onlyIds?: readonly string[];
+  } = {},
 ): Promise<SweepResult> {
   const grace = (opts.graceMs ?? SWEEP_GRACE_MS) / 1000;
   const giveUpAfter = (opts.giveUpAfterMs ?? GIVE_UP_AFTER_MS) / 1000;
   const maxIdle = opts.maxIdleSweeps ?? MAX_IDLE_SWEEPS;
   const a = authAs({ tenantID: tenantId, name: "Emergency alert" });
   const orm = await getOrm();
+  const only = opts.onlyIds
+    ? `{${opts.onlyIds.map((i) => fromPublicId("emergencyBroadcast", i)).join(",")}}`
+    : null;
   const due = await withTenant(orm, a, async (em) => {
     const rows = await em.execute<
       {
@@ -80,9 +89,10 @@ export async function sweepTenant(
           AND b.handoff_requested_at < now() - make_interval(secs => ?)
           AND NOT (b.handoff_running > 0
                    AND b.handoff_started_at > now() - make_interval(secs => ?))
+          AND (?::uuid[] IS NULL OR b.id = ANY(?::uuid[]))
         ORDER BY b.handoff_requested_at
         LIMIT 50`,
-      [giveUpAfter, grace, STALE_ATTEMPT_MS / 1000],
+      [giveUpAfter, grace, STALE_ATTEMPT_MS / 1000, only, only],
     );
     return rows.map((r): Due => ({
       id: toPublicId("emergencyBroadcast", r.id),

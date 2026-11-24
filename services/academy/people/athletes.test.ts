@@ -1221,12 +1221,57 @@ describe("athlete's own login (self)", () => {
       { authData: S.frontDesk },
     );
     expect(edited.medicalNotes).toBeNull();
-    // Medical staff and the child's guardian read them; the staff read is logged, the family's is not.
-    expect(await notesIn(S.medical)).toEqual({ detail: NOTE, profile: NOTE });
-    expect(JSON.stringify(viewed.mock.calls)).toContain("record.viewed");
+    // The create answer withholds them from the desk too.
+    expect(r.athlete.medicalNotes).toBeNull();
+    expect(
+      (
+        await people.setAthleteStatus(
+          { idempotencyKey: idem(), id, action: "suspend", reason: "Kit misuse" },
+          { authData: S.owner },
+        )
+      ).medicalNotes,
+    ).toBeNull();
+    await people.setAthleteStatus(
+      { idempotencyKey: idem(), id, action: "reactivate" },
+      { authData: S.owner },
+    );
+    // Naming the notes needs the card's edit permission: the desk (which cannot read them) cannot
+    // overwrite them, and neither can the owner; a caller holding both can.
+    for (const as of [S.frontDesk, S.owner, S.admin])
+      expect(
+        await code(
+          people.updateAthlete(
+            { idempotencyKey: idem(), id, patch: { medicalNotes: "Replaced" } } as never,
+            { authData: as },
+          ),
+        ),
+      ).toBe("permission_denied");
+    const NEW_NOTE = "Updated: carries two pens and an inhaler";
+    const changed = await people.updateAthlete(
+      { idempotencyKey: idem(), id, patch: { medicalNotes: NEW_NOTE } } as never,
+      { authData: S.medicalEditor },
+    );
+    expect(changed.medicalNotes).toBe(NEW_NOTE);
+    // The audit of that change says the field changed, never the text, old or new.
+    const auditText = JSON.stringify(viewed.mock.calls);
+    expect(auditText).toContain("medicalNotes");
+    expect(auditText).not.toContain(NEW_NOTE);
+    expect(auditText).not.toContain(NOTE);
+    viewed.mockClear();
+    // Medical staff and the child's guardian read them; every staff read is logged, on the detail
+    // and on the mobile profile alike, and reaches the family's access log.
+    expect(await notesIn(S.medical)).toEqual({ detail: NEW_NOTE, profile: NEW_NOTE });
+    const logged = viewed.mock.calls.filter((c) =>
+      JSON.stringify(c[0]).includes("record.viewed"),
+    ).length;
+    expect(logged).toBe(2);
     const guardian = S.guardianAuth(r.guardians[0]!.userId);
     const family = await people.athleteProfile({ id }, { authData: guardian });
-    expect([family.viewer, family.athlete.medicalNotes]).toEqual(["guardian", NOTE]);
+    expect([family.viewer, family.athlete.medicalNotes]).toEqual(["guardian", NEW_NOTE]);
+    // The family's own read is not a staff read: no further log line.
+    expect(
+      viewed.mock.calls.filter((c) => JSON.stringify(c[0]).includes("record.viewed")).length,
+    ).toBe(logged);
   });
 
   it("a coach's view of a child is unchanged: custody note, contacts, documents, no medical notes", async () => {

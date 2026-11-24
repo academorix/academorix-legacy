@@ -27,6 +27,7 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { activity } from "~encore/clients";
 
+import { medicalAccessed } from "../../care/medical/events";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { coded, guard, logInternal, rowFailureReason, withCode } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
@@ -235,6 +236,33 @@ const byName = (x: AdminAthleteRowWire, y: AdminAthleteRowWire) =>
   x.athlete.firstName.localeCompare(y.athlete.firstName) ||
   x.athlete.id.localeCompare(y.athlete.id);
 
+/**
+ * Medical staff reading an athlete's free-text notes: the audit chain gets `record.viewed` and the
+ * family's "who viewed my child's data" log gets its line (safety subscribes to `medicalAccessed`,
+ * as for the card). Nothing is written when the caller may not read the notes or there are none.
+ */
+async function logMedicalNotesRead(a: Caller, athlete: Athlete): Promise<void> {
+  if (!athlete.medicalNotes || !staffMayReadMedicalNotes(a, athlete)) return;
+  await recordAudit(a, a.tenantID, {
+    action: "record.viewed",
+    scopePath: athlete.scopePath,
+    target: { type: "athlete", id: athlete.id, label: athlete.firstName, athleteId: athlete.id },
+    reason: "Medical staff (athlete medical notes)",
+  });
+  await medicalAccessed.publish({
+    version: 1,
+    dedupeKey: newPublicId("event"),
+    tenantId: a.tenantID,
+    athleteId: athlete.id,
+    actorUserId: a.userID,
+    actorName: a.displayName,
+    actorRole: a.grants.find((g) => g.role)?.role ?? "staff",
+    reason: "Medical staff (athlete medical notes)",
+    eventId: null,
+    occurredAt: new Date().toISOString(),
+  });
+}
+
 /** `adminAthlete` — the console athlete page. Staff with `athletes.view` on the athlete. */
 export const getAthlete = api(
   { expose: true, auth: true, method: "GET", path: "/people/athletes/:id" },
@@ -256,19 +284,7 @@ export const getAthlete = api(
         );
         const p = athlete.scopePath;
         const write = can(a, "athletes.edit", p);
-        // Medical staff reading the notes: every read of special-category text is logged.
-        if (athlete.medicalNotes && staffMayReadMedicalNotes(a, athlete))
-          await recordAudit(a, a.tenantID, {
-            action: "record.viewed",
-            scopePath: p,
-            target: {
-              type: "athlete",
-              id: athlete.id,
-              label: athlete.firstName,
-              athleteId: athlete.id,
-            },
-            reason: "Medical staff (athlete medical notes)",
-          });
+        await logMedicalNotesRead(a, athlete);
         return {
           athlete: athleteWireForStaff(a, athlete),
           age: ageOn(athlete.dateOfBirth, new Date()),
@@ -341,6 +357,7 @@ export const athleteProfile = api(
         // What this viewer may read of the record is decided once, in `viewerParts` (the account
         // data export reuses it).
         const parts = viewerParts(b, athlete.id, kind, v, new Date());
+        if (kind === "staff") await logMedicalNotesRead(a, athlete);
         return {
           athlete: parts.athlete,
           age: ageOn(athlete.dateOfBirth, new Date()),
@@ -831,6 +848,16 @@ export const updateAthlete = api(
                 "people_your_role_cannot_edit_athletes",
                 "your role can't edit athletes",
               );
+            // Naming the notes replaces what medical staff wrote: only a holder of the card's
+            // edit permission may (a desk user who cannot read the note must not overwrite it).
+            if (
+              req.patch.medicalNotes !== undefined &&
+              !can(a, "medical.profile.edit", athlete.scopePath)
+            )
+              throw coded.permissionDenied(
+                "people_medical_notes_need_medical_staff",
+                "medical notes can only be changed by medical staff",
+              );
             const before = athleteWire(athlete);
             if (req.expectedVersion !== undefined && req.expectedVersion !== before.version)
               throw coded.aborted(
@@ -888,8 +915,9 @@ export const updateAthlete = api(
             },
             changes: PROFILE_FIELDS.filter((f) => before[f] !== after[f]).map((f) => ({
               field: f,
-              before: before[f],
-              after: after[f],
+              // Special-category text: the audit records that it changed, never the text.
+              before: f === "medicalNotes" ? null : before[f],
+              after: f === "medicalNotes" ? "changed" : after[f],
               class: f === "medicalNotes" ? "special" : "pii",
             })),
             idempotencyKey: req.idempotencyKey,
@@ -900,6 +928,7 @@ export const updateAthlete = api(
               recordChange(a.tenantID, athlete.scopePath, "athlete", athlete.id, "update"),
             ),
           );
+          await logMedicalNotesRead(a, athlete);
           return athleteWireForStaff(a, athlete);
         },
       );
@@ -1044,6 +1073,7 @@ export const setAthleteStatus = api(
           });
           await afterStatus(a, r.athlete, r.from, r.ended, req.reason, req.idempotencyKey);
           await publishAthleteUpdated(a.tenantID, r.athlete.id);
+          await logMedicalNotesRead(a, r.athlete);
           return athleteWireForStaff(a, r.athlete);
         },
       );

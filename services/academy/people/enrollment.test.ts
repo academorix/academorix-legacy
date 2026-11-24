@@ -315,6 +315,62 @@ describe("registrations", () => {
     );
   });
 
+  it("the registration's medical note goes back to its guardian and never to the desk (ACA-2208)", async () => {
+    const NOTE = "Severe nut allergy: two pens in the bag";
+    const f = await family();
+    const reg = await people.submitRegistration(
+      request({
+        preferredTeamId: W.teams.u10.id,
+        child: {
+          firstName: "Lina",
+          lastName: `Note${letters(4)}`,
+          dateOfBirth: "2017-02-02",
+          gender: "female",
+          medicalNotes: NOTE,
+        },
+      }) as never,
+      { authData: f.auth },
+    );
+    // The guardian who typed it gets it back, on the submit answer and on their own list.
+    expect(reg.child.medicalNotes).toBe(NOTE);
+    const own = (await people.familyEnrollment({ authData: f.auth })).registrations.find(
+      (x) => x.id === reg.id,
+    );
+    expect(own?.child.medicalNotes).toBe(NOTE);
+    // Everyone who reviews registrations or manages leads without medical.profile.read: null on
+    // the list, the detail and the lead.
+    for (const [role, as] of [
+      ["front desk", W.frontDesk],
+      ["branch manager", W.branchManager],
+      ["admin", W.admin],
+      ["owner", W.owner],
+    ] as const) {
+      const listed = (await people.listRegistrations({}, { authData: as })).registrations.find(
+        (x) => x.id === reg.id,
+      );
+      expect([role, "list", listed?.child.medicalNotes ?? null]).toEqual([role, "list", null]);
+      const detail = (await people.getRegistration({ id: reg.id }, { authData: as })).registration;
+      expect([role, "detail", detail.child.medicalNotes ?? null]).toEqual([role, "detail", null]);
+    }
+    const leadId = (await people.getRegistration({ id: reg.id }, { authData: W.owner }))
+      .registration.leadId;
+    if (leadId) {
+      const d = await people.getLead({ id: leadId }, { authData: W.frontDesk });
+      expect(d.registration?.child.medicalNotes ?? null).toBeNull();
+    }
+    // The note still reaches the athlete's record when the desk accepts (nothing was dropped).
+    const accepted = await people.decideRegistration(
+      { idempotencyKey: idem(), id: reg.id, decision: "accept", teamId: W.teams.u10.id },
+      { authData: W.frontDesk },
+    );
+    expect(accepted.child.medicalNotes ?? null).toBeNull();
+    const profile = await people.athleteProfile(
+      { id: accepted.result!.athleteId! },
+      { authData: W.medical },
+    );
+    expect(profile.athlete.medicalNotes).toBe(NOTE);
+  });
+
   it("a full team refuses acceptance but takes the child on its waitlist", async () => {
     const { team } = await queue(0);
     await people.createAthlete(draft(team.id) as never, { authData: W.frontDesk }); // now 2/2

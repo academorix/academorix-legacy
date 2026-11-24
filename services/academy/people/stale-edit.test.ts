@@ -29,7 +29,7 @@ const create = async () => {
 describe("athlete profile edit from a stale form", () => {
   it("the second editor is refused instead of reverting the first editor's medical note", async () => {
     const opened = await create();
-    // Both forms opened here. The admin records a medical note.
+    // Both forms opened here. Medical staff record a medical note.
     const a = await people.updateAthlete(
       {
         idempotencyKey: idem(),
@@ -37,7 +37,7 @@ describe("athlete profile edit from a stale form", () => {
         patch: { medicalNotes: "Carries an inhaler" },
         expectedVersion: opened.version,
       },
-      { authData: W.admin },
+      { authData: W.medicalEditor },
     );
     // The owner's form still shows the athlete as opened and sends everything it shows.
     expect(
@@ -77,7 +77,7 @@ describe("athlete profile edit from a stale form", () => {
         patch: { medicalNotes: "Nut allergy" },
         expectedVersion: opened.version,
       },
-      { authData: W.admin },
+      { authData: W.medicalEditor },
     );
     const renamed = await people.updateAthlete(
       {

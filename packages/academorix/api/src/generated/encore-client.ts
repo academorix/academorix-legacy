@@ -11628,6 +11628,17 @@ export namespace safety {
         granted: boolean
         at: string | null
         byName: string | null
+        /**
+         * The wording version the latest decision was given against (null: none recorded).
+         */
+        textVersion?: string | null
+
+        /**
+         * ACA-2125: the latest decision is a yes to an older wording (ai, video_analysis,
+         * skills_challenges). The feature is paused for the athlete until it is answered again; the app
+         * asks again. Nothing is deleted.
+         */
+        askAgain?: boolean
     }
 
     export interface CredentialBoardWire {
@@ -36901,6 +36912,38 @@ export namespace notifications {
         idempotencyKey: string
     }
 
+    export interface AnnouncementProgress {
+        /**
+         * Recipients resolved when it was sent / scheduled.
+         */
+        recipients: number
+
+        /**
+         * Recipients handled so far (their inbox row exists).
+         */
+        handled: number
+
+        /**
+         * Channel sends out to a provider or in the inbox (sent / delivered / opened …).
+         */
+        delivered: number
+
+        /**
+         * Channel sends still queued (deferred by quiet hours, digest, retry).
+         */
+        pending: number
+
+        /**
+         * Channel sends that failed or bounced: each one is in the delivery log.
+         */
+        failed: number
+
+        /**
+         * Channels a recipient's preferences or the academy's set-up left out.
+         */
+        skipped: number
+    }
+
     export interface AnnouncementWire {
         id: string
         title: string
@@ -36909,6 +36952,15 @@ export namespace notifications {
         audience: string
         author: string
         pinned: boolean
+        /**
+         * `sending` while the background fan-out runs, then `sent` (or `sent_with_failures`).
+         */
+        status: "sending" | "sent" | "sent_with_failures"
+
+        /**
+         * Delivery progress (ACA-2120): staff who may send only; null for everyone else.
+         */
+        progress: AnnouncementProgress | null
     }
 
     export interface AudienceOptionsWire {
@@ -37424,7 +37476,7 @@ export namespace notifications {
         /**
          * `GET /notifications/announcements` — the announcements feed: sent announcements the caller
          * received (staff who may send see every sent one), pinned first, newest first, at most 50.
-         * Scheduled ones appear once the deliveries cron releases them.
+         * Scheduled ones appear once the deliveries cron releases them; `sending` ones while they fan out.
          */
         public async announcements(): Promise<{
     items: AnnouncementWire[]
@@ -37770,9 +37822,17 @@ export namespace notifications {
          */
         public async sendAnnouncement(params: AnnouncementInputWire): Promise<{
     announcementId: string
+    /**
+     * `sending` (the fan-out runs in the background), `scheduled`, or `sent` (nobody to send to).
+     */
     status: string
+
     recipients: number
+    /**
+     * Always 0 now: the fan-out runs in the background; progress is on the announcements feed.
+     */
     deliveries: number
+
     sendAt: string
 }> {
             // Convert our params into the objects we need for the request
@@ -37795,9 +37855,17 @@ export namespace notifications {
             const resp = await this.baseClient.callTypedAPI("POST", `/notifications/admin/announcements`, JSON.stringify(body), {headers})
             return await resp.json() as {
     announcementId: string
+    /**
+     * `sending` (the fan-out runs in the background), `scheduled`, or `sent` (nobody to send to).
+     */
     status: string
+
     recipients: number
+    /**
+     * Always 0 now: the fan-out runs in the background; progress is on the announcements feed.
+     */
     deliveries: number
+
     sendAt: string
 }
         }

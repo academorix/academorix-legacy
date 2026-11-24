@@ -7,7 +7,7 @@ import { error, info } from "encore.dev/log";
 
 import { envConfig, type EnvConfig } from "../../lib/env-config";
 import { assertFakesAllowed, fakeProviders } from "../../lib/provider-mode";
-import { EMAIL_FROM, fromWithName, type EmailInput, type SendOutcome } from "./providers/email";
+import { fromWithName, type EmailInput, type SendOutcome } from "./providers/email";
 import { resendEmail } from "./providers/resend";
 import { sesEmail } from "./providers/ses";
 import { pushRecipient } from "./providers/preview";
@@ -46,7 +46,7 @@ const sesSecretAccessKey = secret("SesSecretAccessKey");
 const isTest = () => appMeta().environment.type === "test";
 
 export type { EmailInput, SendOutcome } from "./providers/email";
-export { EMAIL_FROM, fromWithName };
+export { fromWithName };
 
 const redact = (s: string) => `…${createHash("sha256").update(s).digest("hex").slice(0, 8)}`;
 
@@ -77,6 +77,7 @@ async function recordEmail(input: EmailInput): Promise<SendOutcome> {
       metadata: {
         subject: input.subject,
         fromName: input.fromName ?? null,
+        sender: input.sender ?? null,
         idempotencyKey: input.idempotencyKey,
         attachments: input.attachments?.length ?? 0,
       },
@@ -199,7 +200,7 @@ async function sendToMailpit(input: {
       headers: { "content-type": "application/json" },
       signal: AbortSignal.timeout(3000),
       body: JSON.stringify({
-        From: { Email: "notifications@academorix.com", Name: "Academorix" },
+        From: { Email: envConfig().email.from.account, Name: "Academorix" },
         To: [{ Email: input.to }],
         Subject: input.subject,
         HTML: input.html,
@@ -305,7 +306,7 @@ async function sendBrowserPush(input: PushInput): Promise<PushOutcome> {
       continue;
     }
     try {
-      const r = await sendWebPush(sub, payload, key, "mailto:notifications@academorix.com");
+      const r = await sendWebPush(sub, payload, key, `mailto:${envConfig().email.from.account}`);
       if (r.result === "sent") sent += 1;
       else if (r.result === "gone") dead.push(token);
       else lastError = `webpush:http_${r.status}`;

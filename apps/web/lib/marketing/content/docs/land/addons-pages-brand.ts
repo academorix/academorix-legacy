@@ -300,7 +300,7 @@ function emailSender(base: AoHeroWords): Section[] {
         top: {
           name: "Elite Sports Academy",
           via: "Elite Sports Academy via Academorix",
-          viaAddress: "notifications@academorix.com",
+          viaAddress: "notifications@mail.academorix.com",
           address: "hello@elitesports.ae",
           subject: "Term 2 timetable",
           preview: "Training times for term 2 are ready. Open it to see each group's days.",
@@ -330,7 +330,7 @@ function emailSender(base: AoHeroWords): Section[] {
           },
         ],
       },
-      alt: "An inbox in a mail app. The top email, Term 2 timetable, shows its sender change from Elite Sports Academy via Academorix, notifications@academorix.com, to Elite Sports Academy with a verified tick and hello@elitesports.ae.",
+      alt: "An inbox in a mail app. The top email, Term 2 timetable, shows its sender change from Elite Sports Academy via Academorix, notifications@mail.academorix.com, to Elite Sports Academy with a verified tick and hello@elitesports.ae.",
     },
     {
       _type: "aoEmailProof",
@@ -400,8 +400,8 @@ function emailSender(base: AoHeroWords): Section[] {
         title: "Mail goes back to the Academorix address",
         text: "Nothing is held back, and owners are told.",
         name: "Elite Sports Academy via Academorix",
-        address: "notifications@academorix.com",
-        alt: "The sender while a record is broken: Elite Sports Academy via Academorix, notifications@academorix.com",
+        address: "notifications@mail.academorix.com",
+        alt: "The sender while a record is broken: Elite Sports Academy via Academorix, notifications@mail.academorix.com",
       },
     },
   ];

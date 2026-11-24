@@ -306,7 +306,7 @@ export const STRINGS: Record<string, string> = {
   Sent: "Отправленные",
   Drafts: "Черновики",
   Archive: "Архив",
-  "notifications@academorix.com": "notifications@academorix.com",
+  "notifications@mail.academorix.com": "notifications@mail.academorix.com",
   "hello@elitesports.ae": "hello@elitesports.ae",
   "Training times for term 2 are ready. Open it to see each group's days.":
     "Время тренировок на 2-й семестр готово. Откройте письмо, чтобы увидеть дни своей группы.",
@@ -325,8 +325,8 @@ export const STRINGS: Record<string, string> = {
   "Riverside Library": "Городская библиотека",
   "Two books are due on Sunday": "Две книги нужно вернуть в воскресенье",
   "Return them at the desk or renew them online.": "Верните их на стойке или продлите онлайн.",
-  "An inbox in a mail app. The top email, Term 2 timetable, shows its sender change from Elite Sports Academy via Academorix, notifications@academorix.com, to Elite Sports Academy with a verified tick and hello@elitesports.ae.":
-    "Папка «Входящие» в почтовом приложении. Верхнее письмо «Расписание на 2-й семестр» меняет отправителя с Elite Sports Academy через Academorix, notifications@academorix.com, на Elite Sports Academy с галочкой подтверждения и hello@elitesports.ae.",
+  "An inbox in a mail app. The top email, Term 2 timetable, shows its sender change from Elite Sports Academy via Academorix, notifications@mail.academorix.com, to Elite Sports Academy with a verified tick and hello@elitesports.ae.":
+    "Папка «Входящие» в почтовом приложении. Верхнее письмо «Расписание на 2-й семестр» меняет отправителя с Elite Sports Academy через Academorix, notifications@mail.academorix.com, на Elite Sports Academy с галочкой подтверждения и hello@elitesports.ae.",
   "Open any email. See the proof.": "Откройте любое письмо. И увидите подтверждение.",
   "Every mail app can show who an email is from, who signed it and who sent it. With your own sender, all three are your domain.":
     "Любое почтовое приложение показывает, от кого письмо, кто его подписал и кто отправил. С собственным отправителем во всех трёх случаях стоит ваш домен.",
@@ -375,8 +375,8 @@ export const STRINGS: Record<string, string> = {
   "Mail goes back to the Academorix address": "Почта возвращается на адрес Academorix",
   "Nothing is held back, and owners are told.":
     "Ничего не задерживается, а владельцы получают уведомление.",
-  "The sender while a record is broken: Elite Sports Academy via Academorix, notifications@academorix.com":
-    "Отправитель, пока запись сломана: Elite Sports Academy через Academorix, notifications@academorix.com",
+  "The sender while a record is broken: Elite Sports Academy via Academorix, notifications@mail.academorix.com":
+    "Отправитель, пока запись сломана: Elite Sports Academy через Academorix, notifications@mail.academorix.com",
   "{{price:addon.email_sender.starter}} a month on Starter and Pro. Included on Business and Enterprise. Needs any plan.":
     "{{price:addon.email_sender.starter}} в месяц на Starter и Pro. Входит в Business и Enterprise. Подходит для любого тарифа.",
   "Switch it on in Apps. The price for your plan shows there. Where your plan includes it, it is already switched on.":

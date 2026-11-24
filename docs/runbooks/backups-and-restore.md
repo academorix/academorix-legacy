@@ -1,102 +1,168 @@
-# Backups, PITR and the restore drill
+# Backups and restore: production (Google Cloud, Doha)
 
-Backlog 1.1 (P0 launch blocker); owner decision 2026-10-18 "Verify PITR + test a restore". Names only; no
-values. Owner steps are marked **You**.
+Draft for ACA-2193 (pilot gate). Written 24 Nov 2026 from `origin/main` at commit `5a3dbc29f6` and from read-only checks the owner ran on 24 Nov 2026. It replaces the Neon-era `docs/runbooks/backups-and-restore.md`, which no longer describes production.
 
-## 0. What is backed up (checked 2026-10-18 with the Encore Cloud MCP, app `academorix-xt52`)
+**Three rules before anything else.**
+1. Never restore over the live instance. Every restore here goes into a NEW instance.
+2. Only the owner runs production commands. Agents hold no cloud credentials. Nobody restores by hand without the owner.
+3. Every command carries `--project academorix-prod`. Staging is a different project. If the project or instance name is not the one in this file, stop.
 
-| Thing | staging | prod | Backup mechanism |
+| Thing | Value |
+| --- | --- |
+| Encore environment | `production-gcp` (interim; the planned exit is AWS UAE) |
+| Google Cloud project | `academorix-prod` |
+| Cloud SQL instance (production) | `academorix-xt52-f43f4bee` |
+| Region | `me-central1` (Doha) |
+| Staging, do not confuse | own project, instance `academorix-xt52-fdeb0d0c`, EU backups, fictional data only |
+
+## 1. What is backed up
+
+| What | Where | How often | How long |
 | --- | --- | --- | --- |
-| Postgres | Neon branch `staging-710782fb`, 33 databases | Neon branch `prod-dd41902f`, 33 databases | Neon history retention (WAL): restore to any second inside the window |
-| Object storage `care-files` | Encore bucket, private, **versioned: false** | same | **none**: an overwritten or deleted file is gone |
-| Cache, pub/sub | Encore-managed | Encore-managed | not backed up; both are rebuildable (cache) or at-least-once and drained (pub/sub) |
+| Postgres (all service databases in the instance) | Cloud SQL automated backups, tier STANDARD, location `me-central1` | Daily, window starts 04:00 UTC | 30 backups, kept by count |
+| Postgres changes between backups | Point-in-time recovery (PITR), transaction logs | Continuous | 7 days |
 
-- Both environments are `cloud_type: encore` (Encore Cloud hosting), so the Neon project lives in **Encore's**
-  Neon account, not ours: there is no Neon console login for it today.
-- `main` declares 38 databases (`services/**/db.ts`); the last deploys (14 Oct) have 33. `forms`, `ocr`,
-  `verification`, `wallet` and `webhooks` appear on the next deploy. Until then `restore-check.mjs snapshot`
-  prints `database … does not exist` for those five and exits 1; the snapshot file is still written and `verify`
-  skips them. `medical` is its own database like every other service; the drill covers it the same way.
-- Neon history retention defaults to **1 day** and can be raised to 30 days depending on the Neon plan
-  (Encore docs, "Use Neon Postgres" → Neon project). The current value is not exposed through the MCP or SQL:
-  read it in the dashboard (section 1).
-- Encore's own disaster-recovery objectives for its platform are RTO 8 h / RPO 24 h (Encore docs, Security &
-  Compliance). They are Encore's, not a promise about our data; ours are below.
+Source: owner's check, 24 Nov. The repo declares one database per service (`services/**/db.ts`, for example `tenancy`, `people`, `medical`, `commerce`, `identity`).
 
-### Targets
+Known item: two backups exist. One is 23 Nov 04:00Z in `me-central1`. The other is 22 Nov 18:12Z in `eu`, taken before the location was set. It predates any real data and rolls off with retention. If one daily backup is taken per day, the 30-backup limit removes it around 22 Dec (our arithmetic, not observed). Do not restore from it.
 
-| | Target | How it is met |
-| --- | --- | --- |
-| RPO (data loss) | ≤ 5 minutes | Neon restores to a point in time from WAL; only writes after the chosen point are lost |
-| RTO (time to restored service) | ≤ 4 hours | measured by the drill (section 2); revise after the first measured run |
-| Restore window | prod ≥ 7 days, staging ≥ 1 day | Neon history retention (section 1) |
-| Files | no target until versioning exists | gap, see section 1 |
+Not backed up here: see section 8.
 
-## 1. Configure (once per environment)
+## 2. How to check backups are healthy
 
-| Step | Where | Target | Who |
-| --- | --- | --- | --- |
-| Read the history retention and note it in section 4 | app.encore.dev → `academorix-xt52` → Environments → `staging` / `prod` → Infrastructure → Neon project | — | You |
-| Raise prod history retention | same page (edit Neon project). If the field is disabled or capped at 1 day, ask Encore support to set 7 days on `prod-dd41902f` (plan limits apply) | prod **7 days**, staging ≥ 1 day | You |
-| Ask Encore support whether they can create a branch of `staging-710782fb` **at a past time** for the drill, and how long it takes | Encore support (dashboard chat or email) | answer recorded in section 4 | You |
-| Daily logical backup kept outside the PITR window (optional until GA) | `pg_dump -Fc` per database to a private bucket, 30-day lifecycle | decide before GA | You (decision) |
-| `care-files` versioning | not settable on Encore Cloud buckets; revisit with the AWS `me-central-1` move | gap accepted for the pilot, or decide otherwise | You (decision) |
+Run both. They are read-only.
 
-The PITR window bounds how far back a restore can go. Tenant erasure (`docs/policies/tenant-erasure.md`) lets
-backups roll off on their normal cycle, so a longer window also lengthens how long erased data survives: keep
-prod at 7 days unless the DPA says otherwise.
+```
+gcloud sql instances describe academorix-xt52-f43f4bee --project academorix-prod --format="yaml(region,settings.backupConfiguration)"
+```
+```
+gcloud sql backups list --instance academorix-xt52-f43f4bee --project academorix-prod --format="table(id,windowStartTime,status,location)"
+```
 
-## 2. Restore drill (staging, at least once before launch, then quarterly)
+A good answer:
+- Region `me-central1`. Backups enabled. Location `me-central1`. Start time 04:00. Point-in-time recovery enabled. Log retention 7 days. 30 backups retained.
+- The newest backup has status `SUCCESSFUL`, location `me-central1`, and is under about 26 hours old (suggested threshold, ours).
 
-Nothing here touches the staging branch itself: the restore goes to a **new** branch, which is checked and then
-deleted.
+Use the instance's own Backups page in the Cloud Console (SQL, then the instance, then Backups; menu names unverified). **Do not use the project-level "Backups" page.** On 24 Nov it said "No backups found" while backups existed.
 
-1. **You:** export the staging connection URL into your shell as `RESTORE_CHECK_URL` (from the Neon or Encore
-   console; never paste it into a file or chat).
-2. Snapshot the row counts and migration versions, and note the time:
-   `node tools/scripts/restore-check.mjs snapshot > /tmp/restore-snap.json`
-   The file holds only table names, numbers and `takenAt`. Count reads come from the catalog after `ANALYZE`,
-   so FORCE RLS and the restrictive medical / safeguarding policies are respected; no row is read.
-3. Wait at least 5 minutes, so the restore point is in the past and not "now".
-4. **You:** get a branch of `staging-710782fb` **at `takenAt`**, named `restore-drill-<date>`, and record the
-   start time. On Encore Cloud there is no Neon console of ours, so either use the dashboard if it offers a
-   past-point branch / restore on the environment's Infrastructure page, or ask Encore support for it (that
-   request's turnaround is part of the RTO). Fallback when neither works before launch: create a temporary
-   environment `restore-drill` with Database → "Branch from Encore environment" → `staging`; this proves a
-   branch copy restores and passes `verify`, but not that a past point can be chosen, so record it as
-   "branch copy, PITR unverified".
-5. **You:** export that branch's URL as `RESTORE_CHECK_URL`, then:
-   `node tools/scripts/restore-check.mjs verify /tmp/restore-snap.json`
-   Expect `restore matches snapshot … 33 databases, … tables` (more once the next deploy adds databases). A mismatch on a table that was written between
-   the snapshot and `takenAt` (seed jobs, cron) is expected; any other mismatch, a missing table or a migration
-   difference fails the drill.
-6. Record the elapsed time from step 4 to a passing step 5 (this is the measured RTO) in section 4.
-7. **You:** delete the `restore-drill-<date>` branch (or the `restore-drill` environment) and
-   `/tmp/restore-snap.json`.
+**After every production deploy** (Encore Cloud manages the instance and a deploy could reset these settings):
+- [ ] The deploy run finished green and the owner approved it (`docs/runbooks/ci.md`, "Production approval").
+- [ ] Ran the `describe` command. All values above still match.
+- [ ] Ran the `backups list` command. Newest backup is recent and `SUCCESSFUL`.
+- [ ] Wrote the date and result in ACA-2193 (the caller posts it).
+- [ ] Any value changed? Stop. Tell the owner. Do not deploy again until it is understood.
 
-`RESTORE_CHECK_DBS=iam,medical` limits a run to named databases (use it if Encore names databases differently on
-the branch).
+## 3. Targets
 
-## 3. Real restore (incident)
+**Recovery point (how much data we can lose).** With PITR and 7 days of logs, you can restore to a chosen moment inside the last 7 days. You lose the writes after that moment. Restoring from a daily backup instead can lose up to a day. Cloud SQL normally keeps the log continuous, so the newest restorable moment should be close to "now". We have not measured that on this instance.
 
-Last resort after a rollback (`incident.md` §3) cannot fix the data.
+**Recovery time (how long until service is back).** `[to fill after the restore test: measured time]`. No restore has ever been tested on `production-gcp`. Do not promise a time until section 6 is done.
 
-1. Declare the incident; stop writes if possible (Encore Cloud → env → scale down, or maintenance banner).
-2. Pick the restore time just before the bad write (Encore traces / audit log give the timestamp).
-3. Create a branch at that time (as in §2 step 4) and run `verify` against a snapshot if one exists, otherwise
-   spot-check counts with the same script's `snapshot` on both branches.
-4. Point the environment at the restored branch. The Neon project is Encore-managed, so open an urgent ticket
-   with Encore support naming the environment, the branch (`prod-dd41902f`) and the exact UTC restore time;
-   Neon's restore keeps the pre-restore state as a backup branch.
-5. Writes made after the restore time are lost unless replayed: list them from the audit log and decide per case.
-   Payments are reconciled against Stripe, which stays the source of truth for charges.
+**Targets stated in the repo.** `docs/runbooks/backups-and-restore.md` (the old Neon version): RPO 5 minutes or less; RTO 4 hours or less; restore window for prod 7 days or more.
+- Window: met (7 days).
+- RPO 5 minutes: not shown. Plausible, not measured. Written for Neon, so the owner should confirm it still stands.
+- RTO 4 hours: unknown. It has never been measured, so we cannot say it is met.
+The same file quotes Encore's platform objectives (RTO 8 h, RPO 24 h). Those are Encore's, not a promise about our data.
 
-## 4. Record
+## 4. Who can restore and who decides
 
-| Environment | Neon branch (owner) | History retention | Last drill | Method | RTO measured | Result |
-| --- | --- | --- | --- | --- | --- | --- |
-| staging | `staging-710782fb` (Encore-managed) | _you fill_ | — | — | — | not run yet |
-| prod | `prod-dd41902f` (Encore-managed) | _you fill_ (target 7 days) | n/a (drill on staging) | — | — | — |
+- The owner decides to restore, and the owner runs every production command.
+- Qossai is a second decider only when the breach procedure applies (DPA section 10: notice to the Academy within 48 hours; `docs/runbooks/incident.md` step 4).
+- Write the restore time, the reason and the decision in the incident issue.
 
-Drill not run by an agent: creating a past-point branch needs the Encore dashboard or Encore support, which no
-agent tool can do. Fill this table after the first run, and again each quarter.
+## 5. Restore procedures
+
+Pick the restore moment first: just before the bad write. Use UTC, form `2026-11-24T09:30:00Z`.
+
+### 5a. Point-in-time restore into a new instance (default)
+
+1. Decide the moment and the new name, `academorix-restore-YYYYMMDD` (use the date; Google Cloud does not allow a deleted name to be reused straight away, unverified). Owner approves.
+2. Create the clone:
+```
+gcloud sql instances clone academorix-xt52-f43f4bee academorix-restore-YYYYMMDD --project academorix-prod --point-in-time "2026-11-24T09:30:00Z"
+```
+(unverified: check `gcloud sql ... --help` before running)
+3. Verify it exists, is running and is in Doha:
+```
+gcloud sql instances list --project academorix-prod --format="table(name,region,state)"
+```
+(unverified: check `gcloud sql ... --help` before running)
+Expect the new name, `me-central1`, `RUNNABLE`. A region other than `me-central1` breaks DPA section 8: stop and delete it.
+4. Check data (section 6, "What to check").
+5. **Stop and ask.** The live instance has not been touched. To abandon, delete only the new instance (section 6, step 5).
+
+### 5b. Restore from a specific backup into a new instance
+
+1. List backups (the section 2 command). Pick an `id` with status `SUCCESSFUL` and location `me-central1`.
+2. Read the live instance's version and size, so the new one matches:
+```
+gcloud sql instances describe academorix-xt52-f43f4bee --project academorix-prod --format="value(databaseVersion,settings.tier)"
+```
+(unverified: check `gcloud sql ... --help` before running)
+3. Create an EMPTY new instance in `me-central1`:
+```
+gcloud sql instances create academorix-restore-YYYYMMDD --project academorix-prod --region me-central1 --database-version <from step 2> --tier <from step 2>
+```
+(unverified: check `gcloud sql ... --help` before running)
+4. Restore into the NEW instance. This overwrites the target, so the target must never be `academorix-xt52-f43f4bee`:
+```
+gcloud sql backups restore <BACKUP_ID> --restore-instance academorix-restore-YYYYMMDD --backup-instance academorix-xt52-f43f4bee --project academorix-prod
+```
+(unverified: check `gcloud sql ... --help` before running)
+5. Verify as in 5a steps 3 and 4. **Stop and ask** the owner before anything else.
+
+### 5c. Switching the application to the restored instance
+
+Not yet designed: needs Encore Cloud's supported path, to be confirmed. The repo does not document it. The old runbook said to open an urgent ticket with Encore support, but that was for Neon. Do not repoint anything by hand. Until this is designed, a restore proves the data exists; it does not bring the service back.
+
+## 6. Restore test plan (pilot gate)
+
+Purpose: measure the recovery time and prove a restore works. Owner runs it. No real sign-in against the copy is needed.
+
+1. Note the start time. Run 5a into `academorix-restore-test-YYYYMMDD`, same project and region, moment = about 1 hour ago.
+2. When it is `RUNNABLE`, note the time.
+3. What to check. Compare approximate row counts with the live instance for `tenants` (database `tenancy`), `athletes` (`people`), `cards` (`medical`), `ledger_transactions` (`commerce`) and `"user"` (`identity`). Table names are from each service's first migration; confirm they still exist. Do not use `count(*)`: tables use forced row-level security, so a plain count can return 0. `tools/scripts/restore-check.mjs` reads counts from the catalogue after `ANALYZE` for this reason. It needs `psql` and a connection URL in `RESTORE_CHECK_URL` (never paste it into a file or chat); run with `RESTORE_CHECK_DBS=tenancy,people,medical,commerce,identity`. It was written for Neon and has not been run against Cloud SQL. How to connect to the scratch instance is to be confirmed. The restored counts should be equal to, or a little below, the live counts.
+4. Note the time the check passed. Elapsed time from step 1 is the measured recovery time.
+5. Delete the scratch instance. It holds a copy of real data once the pilot is live:
+```
+gcloud sql instances delete academorix-restore-test-YYYYMMDD --project academorix-prod
+```
+(unverified: check `gcloud sql ... --help` before running)
+Read the name twice. It must not be `academorix-xt52-f43f4bee`.
+6. Confirm with `gcloud sql instances list` that only the live instance remains.
+
+Cost: a second instance is billed while it exists. Delete it the same day.
+
+| Run date | Method (5a / 5b) | Moment restored | Start | Ready | Check passed | Measured time | Tables checked and result | Deleted at | Who |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| | | | | | | | | | |
+
+After the first run, fill the blank in section 3 and tell the owner whether RTO 4 hours holds.
+
+## 7. What can go wrong
+
+- **The `eu` backup.** Do not choose it. It exists only until retention removes it. If it is still listed in January, tell the owner.
+- **Encore resets the settings.** Check after every deploy (section 2). If PITR or the location changes silently, restores shrink or backups leave Doha.
+- **Wrong project.** Always `--project academorix-prod`. A restore into staging, or a restore that sends data outside `me-central1`, breaks DPA section 8 ("including backups, is hosted ... in Doha, Qatar (region me-central1)").
+- **Staging and production confused.** The instance names differ only in the last 8 characters: `...-f43f4bee` is production, `...-fdeb0d0c` is staging. Read the full name aloud.
+- **The empty console page.** The project-level "Backups" page shows "No backups found". Ignore it. Use the instance page and the `backups list` command.
+- **Restoring over the live instance.** Never first. It destroys the evidence and the only good copy.
+- **Deleting the instance.** Google Cloud normally removes automated backups with the instance (general behaviour, not checked here). Nobody deletes `academorix-xt52-f43f4bee`.
+- **A promise we make.** DPA section 16 (Annex B) says "automated backups, kept in the same hosting region, with restores rehearsed". No restore has been rehearsed yet. Section 6 closes that gap.
+
+## 8. What this runbook doesn't cover
+
+- Object storage and files (`care-files`). The old runbook said the bucket was unversioned, so a deleted file was gone. Today's state is unchecked.
+- Secrets and keys.
+- The move to AWS UAE. Its backups differ (see `docs/adr/0044-platform-infrastructure-self-hosted-ops.md` for the ops stack). This file needs a rewrite after the move.
+- Switching the app to a restored instance (5c).
+- Tenant erasure: backups roll off on their normal cycle (`docs/policies/tenant-erasure.md`; DPA section 11).
+
+## Unverified
+
+- Every command marked "(unverified)" above.
+- The Cloud Console menu names.
+- That the new instance keeps backups and PITR settings by default (check it with the section 2 `describe` command on the new instance).
+- That table names in step 3 of section 6 still exist after later migrations.
+- That `restore-check.mjs` works against Cloud SQL.
+- The "26 hours" and "22 Dec" figures: our reasoning.

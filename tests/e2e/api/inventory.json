@@ -177970,7 +177970,7 @@
      "announcements"
     ]
    },
-   "source": "services/platform/notifications/api.ts:1505"
+   "source": "services/platform/notifications/api.ts:1509"
   },
   {
    "service": "notifications",
@@ -178292,7 +178292,7 @@
      "digests"
     ]
    },
-   "source": "services/platform/notifications/api.ts:1550"
+   "source": "services/platform/notifications/api.ts:1533"
   },
   {
    "service": "notifications",
@@ -178372,6 +178372,18 @@
      "schema": {
       "type": "string"
      }
+    },
+    {
+     "name": "sender",
+     "wireName": "sender",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "string",
+      "enum": [
+       "academy"
+      ]
+     }
     }
    ],
    "response": {
@@ -178392,7 +178404,7 @@
     ],
     "name": "TransactionalEmailResult"
    },
-   "source": "services/platform/notifications/transactional.ts:65"
+   "source": "services/platform/notifications/transactional.ts:71"
   },
   {
    "service": "notifications",
@@ -178539,7 +178551,7 @@
      "delivered"
     ]
    },
-   "source": "services/platform/notifications/api.ts:1489"
+   "source": "services/platform/notifications/api.ts:1493"
   },
   {
    "service": "notifications",
@@ -178655,7 +178667,7 @@
      "duplicates"
     ]
    },
-   "source": "services/platform/notifications/api.ts:1452"
+   "source": "services/platform/notifications/api.ts:1456"
   },
   {
    "service": "notifications",
@@ -179425,7 +179437,7 @@
     ],
     "name": "NotificationsEngagementWire"
    },
-   "source": "services/platform/notifications/engagement.ts:100"
+   "source": "services/platform/notifications/engagement.ts:101"
   },
   {
    "service": "notifications",
@@ -179861,6 +179873,18 @@
      "schema": {
       "type": "string"
      }
+    },
+    {
+     "name": "sender",
+     "wireName": "sender",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "string",
+      "enum": [
+       "academy"
+      ]
+     }
     }
    ],
    "response": {
@@ -179881,7 +179905,7 @@
     ],
     "name": "TransactionalEmailResult"
    },
-   "source": "services/platform/notifications/transactional.ts:33"
+   "source": "services/platform/notifications/transactional.ts:39"
   },
   {
    "service": "notifications",
@@ -180368,7 +180392,7 @@
     ],
     "name": "NotificationWire"
    },
-   "source": "services/platform/notifications/api.ts:360"
+   "source": "services/platform/notifications/api.ts:367"
   },
   {
    "service": "notifications",
@@ -180530,7 +180554,7 @@
      "sendAt"
     ]
    },
-   "source": "services/platform/notifications/api.ts:1094"
+   "source": "services/platform/notifications/api.ts:1063"
   },
   {
    "service": "notifications",
@@ -180636,7 +180660,7 @@
     ],
     "name": "AudienceOptionsWire"
    },
-   "source": "services/platform/notifications/api.ts:940"
+   "source": "services/platform/notifications/api.ts:947"
   },
   {
    "service": "notifications",
@@ -180719,7 +180743,7 @@
      "sample"
     ]
    },
-   "source": "services/platform/notifications/api.ts:1017"
+   "source": "services/platform/notifications/api.ts:1024"
   },
   {
    "service": "notifications",
@@ -180850,7 +180874,7 @@
     ],
     "name": "DeliveryLogRowWire"
    },
-   "source": "services/platform/notifications/api.ts:1391"
+   "source": "services/platform/notifications/api.ts:1385"
   },
   {
    "service": "notifications",
@@ -181038,7 +181062,7 @@
      "totals"
     ]
    },
-   "source": "services/platform/notifications/api.ts:1315"
+   "source": "services/platform/notifications/api.ts:1308"
   },
   {
    "service": "notifications",
@@ -182083,7 +182107,7 @@
     ],
     "name": "AdminSettingsWire"
    },
-   "source": "services/platform/notifications/api.ts:779"
+   "source": "services/platform/notifications/api.ts:786"
   },
   {
    "service": "notifications",
@@ -182442,7 +182466,7 @@
     ],
     "name": "AdminSettingsWire"
    },
-   "source": "services/platform/notifications/api.ts:801"
+   "source": "services/platform/notifications/api.ts:808"
   },
   {
    "service": "notifications",
@@ -183022,6 +183046,47 @@
         },
         "pinned": {
          "type": "boolean"
+        },
+        "status": {
+         "type": "string",
+         "enum": [
+          "sending",
+          "sent",
+          "sent_with_failures"
+         ]
+        },
+        "progress": {
+         "type": "object",
+         "properties": {
+          "recipients": {
+           "type": "number"
+          },
+          "handled": {
+           "type": "number"
+          },
+          "delivered": {
+           "type": "number"
+          },
+          "pending": {
+           "type": "number"
+          },
+          "failed": {
+           "type": "number"
+          },
+          "skipped": {
+           "type": "number"
+          }
+         },
+         "required": [
+          "recipients",
+          "handled",
+          "delivered",
+          "pending",
+          "failed",
+          "skipped"
+         ],
+         "name": "AnnouncementProgress",
+         "nullable": true
         }
        },
        "required": [
@@ -183031,7 +183096,9 @@
         "publishedAt",
         "audience",
         "author",
-        "pinned"
+        "pinned",
+        "status",
+        "progress"
        ],
        "name": "AnnouncementWire"
       }
@@ -183041,7 +183108,7 @@
      "items"
     ]
    },
-   "source": "services/platform/notifications/api.ts:1229"
+   "source": "services/platform/notifications/api.ts:1207"
   },
   {
    "service": "notifications",
@@ -183087,7 +183154,7 @@
     ],
     "name": "NotificationCountsWire"
    },
-   "source": "services/platform/notifications/api.ts:272"
+   "source": "services/platform/notifications/api.ts:279"
   },
   {
    "service": "notifications",
@@ -183392,7 +183459,7 @@
      "updated"
     ]
    },
-   "source": "services/platform/notifications/api.ts:290"
+   "source": "services/platform/notifications/api.ts:297"
   },
   {
    "service": "notifications",
@@ -183582,7 +183649,7 @@
     ],
     "name": "PreferencesViewWire"
    },
-   "source": "services/platform/notifications/api.ts:482"
+   "source": "services/platform/notifications/api.ts:489"
   },
   {
    "service": "notifications",
@@ -183855,7 +183922,7 @@
     ],
     "name": "PreferencesViewWire"
    },
-   "source": "services/platform/notifications/api.ts:544"
+   "source": "services/platform/notifications/api.ts:551"
   },
   {
    "service": "notifications",
@@ -183897,7 +183964,7 @@
      "devices"
     ]
    },
-   "source": "services/platform/notifications/api.ts:662"
+   "source": "services/platform/notifications/api.ts:669"
   },
   {
    "service": "notifications",
@@ -183960,7 +184027,7 @@
      "devices"
     ]
    },
-   "source": "services/platform/notifications/api.ts:602"
+   "source": "services/platform/notifications/api.ts:609"
   },
   {
    "service": "notifications",
@@ -184819,7 +184886,7 @@
      "counts"
     ]
    },
-   "source": "services/platform/notifications/api.ts:221"
+   "source": "services/platform/notifications/api.ts:228"
   },
   {
    "service": "ocr",
@@ -191108,6 +191175,15 @@
         },
         "consentValid": {
          "type": "boolean"
+        },
+        "consentState": {
+         "type": "string",
+         "enum": [
+          "ask_again",
+          "missing",
+          "refused",
+          "valid"
+         ]
         }
        },
        "required": [
@@ -191121,7 +191197,8 @@
         "registrationStatus",
         "outcome",
         "closedAt",
-        "consentValid"
+        "consentValid",
+        "consentState"
        ],
        "name": "TrialVideoCandidateWire"
       }
@@ -191139,7 +191216,7 @@
     ],
     "name": "TrialVideoContextWire"
    },
-   "source": "services/academy/people/trials/trial-video.ts:285"
+   "source": "services/academy/people/trials/trial-video.ts:296"
   },
   {
    "service": "people",
@@ -191197,6 +191274,15 @@
         },
         "consentValid": {
          "type": "boolean"
+        },
+        "consentState": {
+         "type": "string",
+         "enum": [
+          "ask_again",
+          "missing",
+          "refused",
+          "valid"
+         ]
         }
        },
        "required": [
@@ -191204,7 +191290,8 @@
         "outcome",
         "closedAt",
         "sessionAt",
-        "consentValid"
+        "consentValid",
+        "consentState"
        ]
       }
      },
@@ -191220,7 +191307,7 @@
      "missing"
     ]
    },
-   "source": "services/academy/people/trials/trial-video.ts:328"
+   "source": "services/academy/people/trials/trial-video.ts:339"
   },
   {
    "service": "people",
@@ -191854,7 +191941,7 @@
      "linkStatus"
     ]
    },
-   "source": "services/academy/people/invites.ts:1444"
+   "source": "services/academy/people/invites.ts:1448"
   },
   {
    "service": "people",
@@ -191922,7 +192009,7 @@
      "linkStatus"
     ]
    },
-   "source": "services/academy/people/invites.ts:1432"
+   "source": "services/academy/people/invites.ts:1436"
   },
   {
    "service": "people",
@@ -192420,7 +192507,7 @@
      "guardians"
     ]
    },
-   "source": "services/academy/people/invites.ts:844"
+   "source": "services/academy/people/invites.ts:848"
   },
   {
    "service": "people",
@@ -201382,7 +201469,7 @@
     ],
     "name": "InviteAcceptedWire"
    },
-   "source": "services/academy/people/invites.ts:558"
+   "source": "services/academy/people/invites.ts:562"
   },
   {
    "service": "people",
@@ -201431,7 +201518,7 @@
      "declined"
     ]
    },
-   "source": "services/academy/people/invites.ts:732"
+   "source": "services/academy/people/invites.ts:736"
   },
   {
    "service": "people",
@@ -201568,7 +201655,7 @@
     ],
     "name": "FamilyInviteWire"
    },
-   "source": "services/academy/people/invites.ts:1155"
+   "source": "services/academy/people/invites.ts:1159"
   },
   {
    "service": "people",
@@ -201687,7 +201774,7 @@
     ],
     "name": "FamilyInviteWire"
    },
-   "source": "services/academy/people/invites.ts:1276"
+   "source": "services/academy/people/invites.ts:1280"
   },
   {
    "service": "people",
@@ -201797,7 +201884,7 @@
     ],
     "name": "FamilyInviteWire"
    },
-   "source": "services/academy/people/invites.ts:932"
+   "source": "services/academy/people/invites.ts:936"
   },
   {
    "service": "people",
@@ -201907,7 +201994,7 @@
     ],
     "name": "FamilyInviteWire"
    },
-   "source": "services/academy/people/invites.ts:1098"
+   "source": "services/academy/people/invites.ts:1102"
   },
   {
    "service": "people",
@@ -202013,7 +202100,7 @@
      "invites"
     ]
    },
-   "source": "services/academy/people/invites.ts:510"
+   "source": "services/academy/people/invites.ts:514"
   },
   {
    "service": "people",
@@ -202075,7 +202162,7 @@
     ],
     "name": "InvitePreviewWire"
    },
-   "source": "services/academy/people/invites.ts:470"
+   "source": "services/academy/people/invites.ts:474"
   },
   {
    "service": "people",
@@ -202130,7 +202217,7 @@
     ],
     "name": "SendHeldInvitesResultWire"
    },
-   "source": "services/academy/people/invites.ts:1011"
+   "source": "services/academy/people/invites.ts:1015"
   },
   {
    "service": "people",
@@ -202230,7 +202317,7 @@
      "invites"
     ]
    },
-   "source": "services/academy/people/invites.ts:894"
+   "source": "services/academy/people/invites.ts:898"
   },
   {
    "service": "people",
@@ -212281,7 +212368,7 @@
     ],
     "name": "TrialCandidateViewWire"
    },
-   "source": "services/academy/people/trials/trial-video.ts:77"
+   "source": "services/academy/people/trials/trial-video.ts:82"
   },
   {
    "service": "people",
@@ -223941,7 +224028,7 @@
      "written"
     ]
    },
-   "source": "services/care/safety/internal.ts:603"
+   "source": "services/care/safety/internal.ts:607"
   },
   {
    "service": "safety",
@@ -223985,7 +224072,7 @@
      "allowed"
     ]
    },
-   "source": "services/care/safety/internal.ts:570"
+   "source": "services/care/safety/internal.ts:572"
   },
   {
    "service": "safety",
@@ -224153,7 +224240,7 @@
      "id"
     ]
    },
-   "source": "services/care/safety/internal.ts:295"
+   "source": "services/care/safety/internal.ts:296"
   },
   {
    "service": "safety",
@@ -224371,7 +224458,7 @@
     ],
     "name": "CareContextWire"
    },
-   "source": "services/care/safety/internal.ts:460"
+   "source": "services/care/safety/internal.ts:461"
   },
   {
    "service": "safety",
@@ -224473,7 +224560,7 @@
      "blocked"
     ]
    },
-   "source": "services/care/safety/internal.ts:1129"
+   "source": "services/care/safety/internal.ts:1133"
   },
   {
    "service": "safety",
@@ -224519,7 +224606,7 @@
      "blocked"
     ]
    },
-   "source": "services/care/safety/internal.ts:1107"
+   "source": "services/care/safety/internal.ts:1111"
   },
   {
    "service": "safety",
@@ -224724,7 +224811,7 @@
      "userIds"
     ]
    },
-   "source": "services/care/safety/internal.ts:383"
+   "source": "services/care/safety/internal.ts:384"
   },
   {
    "service": "safety",
@@ -224777,7 +224864,7 @@
      "members"
     ]
    },
-   "source": "services/care/safety/internal.ts:395"
+   "source": "services/care/safety/internal.ts:396"
   },
   {
    "service": "safety",
@@ -224887,7 +224974,7 @@
      "allowed"
     ]
    },
-   "source": "services/care/safety/internal.ts:719"
+   "source": "services/care/safety/internal.ts:723"
   },
   {
    "service": "safety",
@@ -224982,7 +225069,7 @@
      "decisions"
     ]
    },
-   "source": "services/care/safety/internal.ts:777"
+   "source": "services/care/safety/internal.ts:781"
   },
   {
    "service": "safety",
@@ -225197,7 +225284,7 @@
      "ok"
     ]
    },
-   "source": "services/care/safety/internal.ts:359"
+   "source": "services/care/safety/internal.ts:360"
   },
   {
    "service": "safety",
@@ -225241,7 +225328,7 @@
      "allowed"
     ]
    },
-   "source": "services/care/safety/internal.ts:662"
+   "source": "services/care/safety/internal.ts:666"
   },
   {
    "service": "safety",
@@ -225322,7 +225409,7 @@
     ],
     "name": "RatioCheckResult"
    },
-   "source": "services/care/safety/internal.ts:827"
+   "source": "services/care/safety/internal.ts:831"
   },
   {
    "service": "safety",
@@ -225370,7 +225457,7 @@
      "coachedTeamIds"
     ]
    },
-   "source": "services/care/safety/internal.ts:790"
+   "source": "services/care/safety/internal.ts:794"
   },
   {
    "service": "safety",
@@ -225640,7 +225727,7 @@
      "allowed"
     ]
    },
-   "source": "services/care/safety/internal.ts:745"
+   "source": "services/care/safety/internal.ts:749"
   },
   {
    "service": "safety",
@@ -225701,7 +225788,7 @@
      "staff"
     ]
    },
-   "source": "services/care/safety/internal.ts:866"
+   "source": "services/care/safety/internal.ts:870"
   },
   {
    "service": "safety",
@@ -225788,7 +225875,7 @@
      "id"
     ]
    },
-   "source": "services/care/safety/internal.ts:347"
+   "source": "services/care/safety/internal.ts:348"
   },
   {
    "service": "safety",
@@ -225832,7 +225919,7 @@
      "allowed"
     ]
    },
-   "source": "services/care/safety/internal.ts:688"
+   "source": "services/care/safety/internal.ts:692"
   },
   {
    "service": "safety",
@@ -226135,6 +226222,13 @@
             "byName": {
              "type": "string",
              "nullable": true
+            },
+            "textVersion": {
+             "type": "string",
+             "nullable": true
+            },
+            "askAgain": {
+             "type": "boolean"
             }
            },
            "required": [
@@ -226157,6 +226251,13 @@
             "byName": {
              "type": "string",
              "nullable": true
+            },
+            "textVersion": {
+             "type": "string",
+             "nullable": true
+            },
+            "askAgain": {
+             "type": "boolean"
             }
            },
            "required": [
@@ -226179,6 +226280,13 @@
             "byName": {
              "type": "string",
              "nullable": true
+            },
+            "textVersion": {
+             "type": "string",
+             "nullable": true
+            },
+            "askAgain": {
+             "type": "boolean"
             }
            },
            "required": [
@@ -226201,6 +226309,13 @@
             "byName": {
              "type": "string",
              "nullable": true
+            },
+            "textVersion": {
+             "type": "string",
+             "nullable": true
+            },
+            "askAgain": {
+             "type": "boolean"
             }
            },
            "required": [
@@ -226223,6 +226338,13 @@
             "byName": {
              "type": "string",
              "nullable": true
+            },
+            "textVersion": {
+             "type": "string",
+             "nullable": true
+            },
+            "askAgain": {
+             "type": "boolean"
             }
            },
            "required": [
@@ -226245,6 +226367,13 @@
             "byName": {
              "type": "string",
              "nullable": true
+            },
+            "textVersion": {
+             "type": "string",
+             "nullable": true
+            },
+            "askAgain": {
+             "type": "boolean"
             }
            },
            "required": [
@@ -226267,6 +226396,13 @@
             "byName": {
              "type": "string",
              "nullable": true
+            },
+            "textVersion": {
+             "type": "string",
+             "nullable": true
+            },
+            "askAgain": {
+             "type": "boolean"
             }
            },
            "required": [
@@ -226289,6 +226425,13 @@
             "byName": {
              "type": "string",
              "nullable": true
+            },
+            "textVersion": {
+             "type": "string",
+             "nullable": true
+            },
+            "askAgain": {
+             "type": "boolean"
             }
            },
            "required": [
@@ -226311,6 +226454,13 @@
             "byName": {
              "type": "string",
              "nullable": true
+            },
+            "textVersion": {
+             "type": "string",
+             "nullable": true
+            },
+            "askAgain": {
+             "type": "boolean"
             }
            },
            "required": [
@@ -227333,6 +227483,13 @@
          "byName": {
           "type": "string",
           "nullable": true
+         },
+         "textVersion": {
+          "type": "string",
+          "nullable": true
+         },
+         "askAgain": {
+          "type": "boolean"
          }
         },
         "required": [
@@ -227355,6 +227512,13 @@
          "byName": {
           "type": "string",
           "nullable": true
+         },
+         "textVersion": {
+          "type": "string",
+          "nullable": true
+         },
+         "askAgain": {
+          "type": "boolean"
          }
         },
         "required": [
@@ -227377,6 +227541,13 @@
          "byName": {
           "type": "string",
           "nullable": true
+         },
+         "textVersion": {
+          "type": "string",
+          "nullable": true
+         },
+         "askAgain": {
+          "type": "boolean"
          }
         },
         "required": [
@@ -227399,6 +227570,13 @@
          "byName": {
           "type": "string",
           "nullable": true
+         },
+         "textVersion": {
+          "type": "string",
+          "nullable": true
+         },
+         "askAgain": {
+          "type": "boolean"
          }
         },
         "required": [
@@ -227421,6 +227599,13 @@
          "byName": {
           "type": "string",
           "nullable": true
+         },
+         "textVersion": {
+          "type": "string",
+          "nullable": true
+         },
+         "askAgain": {
+          "type": "boolean"
          }
         },
         "required": [
@@ -227443,6 +227628,13 @@
          "byName": {
           "type": "string",
           "nullable": true
+         },
+         "textVersion": {
+          "type": "string",
+          "nullable": true
+         },
+         "askAgain": {
+          "type": "boolean"
          }
         },
         "required": [
@@ -227465,6 +227657,13 @@
          "byName": {
           "type": "string",
           "nullable": true
+         },
+         "textVersion": {
+          "type": "string",
+          "nullable": true
+         },
+         "askAgain": {
+          "type": "boolean"
          }
         },
         "required": [
@@ -227487,6 +227686,13 @@
          "byName": {
           "type": "string",
           "nullable": true
+         },
+         "textVersion": {
+          "type": "string",
+          "nullable": true
+         },
+         "askAgain": {
+          "type": "boolean"
          }
         },
         "required": [
@@ -227509,6 +227715,13 @@
          "byName": {
           "type": "string",
           "nullable": true
+         },
+         "textVersion": {
+          "type": "string",
+          "nullable": true
+         },
+         "askAgain": {
+          "type": "boolean"
          }
         },
         "required": [
@@ -227683,6 +227896,13 @@
          "byName": {
           "type": "string",
           "nullable": true
+         },
+         "textVersion": {
+          "type": "string",
+          "nullable": true
+         },
+         "askAgain": {
+          "type": "boolean"
          }
         },
         "required": [
@@ -227705,6 +227925,13 @@
          "byName": {
           "type": "string",
           "nullable": true
+         },
+         "textVersion": {
+          "type": "string",
+          "nullable": true
+         },
+         "askAgain": {
+          "type": "boolean"
          }
         },
         "required": [
@@ -227727,6 +227954,13 @@
          "byName": {
           "type": "string",
           "nullable": true
+         },
+         "textVersion": {
+          "type": "string",
+          "nullable": true
+         },
+         "askAgain": {
+          "type": "boolean"
          }
         },
         "required": [
@@ -227749,6 +227983,13 @@
          "byName": {
           "type": "string",
           "nullable": true
+         },
+         "textVersion": {
+          "type": "string",
+          "nullable": true
+         },
+         "askAgain": {
+          "type": "boolean"
          }
         },
         "required": [
@@ -227771,6 +228012,13 @@
          "byName": {
           "type": "string",
           "nullable": true
+         },
+         "textVersion": {
+          "type": "string",
+          "nullable": true
+         },
+         "askAgain": {
+          "type": "boolean"
          }
         },
         "required": [
@@ -227793,6 +228041,13 @@
          "byName": {
           "type": "string",
           "nullable": true
+         },
+         "textVersion": {
+          "type": "string",
+          "nullable": true
+         },
+         "askAgain": {
+          "type": "boolean"
          }
         },
         "required": [
@@ -227815,6 +228070,13 @@
          "byName": {
           "type": "string",
           "nullable": true
+         },
+         "textVersion": {
+          "type": "string",
+          "nullable": true
+         },
+         "askAgain": {
+          "type": "boolean"
          }
         },
         "required": [
@@ -227837,6 +228099,13 @@
          "byName": {
           "type": "string",
           "nullable": true
+         },
+         "textVersion": {
+          "type": "string",
+          "nullable": true
+         },
+         "askAgain": {
+          "type": "boolean"
          }
         },
         "required": [
@@ -227859,6 +228128,13 @@
          "byName": {
           "type": "string",
           "nullable": true
+         },
+         "textVersion": {
+          "type": "string",
+          "nullable": true
+         },
+         "askAgain": {
+          "type": "boolean"
          }
         },
         "required": [
@@ -237110,7 +237386,7 @@
      "chased"
     ]
    },
-   "source": "services/academy/scheduling/api.ts:1186"
+   "source": "services/academy/scheduling/api.ts:1185"
   },
   {
    "service": "scheduling",
@@ -237223,7 +237499,7 @@
     ],
     "name": "RsvpWire"
    },
-   "source": "services/academy/scheduling/api.ts:1074"
+   "source": "services/academy/scheduling/api.ts:1073"
   },
   {
    "service": "scheduling",
@@ -237886,7 +238162,7 @@
     ],
     "name": "EventDetailWire"
    },
-   "source": "services/academy/scheduling/api.ts:996"
+   "source": "services/academy/scheduling/api.ts:995"
   },
   {
    "service": "scheduling",
@@ -238260,7 +238536,7 @@
      "items"
     ]
    },
-   "source": "services/academy/scheduling/api.ts:875"
+   "source": "services/academy/scheduling/api.ts:874"
   },
   {
    "service": "scheduling",
@@ -244904,7 +245180,7 @@
      "season"
     ]
    },
-   "source": "services/academy/scheduling/api.ts:1401"
+   "source": "services/academy/scheduling/api.ts:1400"
   },
   {
    "service": "scheduling",
@@ -245089,7 +245365,7 @@
      "season"
     ]
    },
-   "source": "services/academy/scheduling/api.ts:1412"
+   "source": "services/academy/scheduling/api.ts:1411"
   },
   {
    "service": "scheduling",
@@ -245284,7 +245560,7 @@
      "free"
     ]
    },
-   "source": "services/academy/scheduling/api.ts:1480"
+   "source": "services/academy/scheduling/api.ts:1479"
   },
   {
    "service": "scheduling",
@@ -245707,7 +245983,7 @@
      "items"
     ]
    },
-   "source": "services/academy/scheduling/api.ts:1234"
+   "source": "services/academy/scheduling/api.ts:1233"
   },
   {
    "service": "scheduling",
@@ -245901,7 +246177,7 @@
     ],
     "name": "ResourceWire"
    },
-   "source": "services/academy/scheduling/api.ts:1269"
+   "source": "services/academy/scheduling/api.ts:1268"
   },
   {
    "service": "scheduling",

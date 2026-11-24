@@ -1,12 +1,13 @@
 import {
   dataRegion,
+  dataRegionHosting,
   dataRegionName,
   dataRegionShortName,
   type DataRegion,
 } from "@academorix/domain";
 import { Chip } from "@heroui/react";
 import { clsx } from "clsx";
-import { AE, BH, SA } from "country-flag-icons/react/3x2";
+import { AE, BH, QA, SA } from "country-flag-icons/react/3x2";
 
 import { useI18n } from "@/lib/i18n";
 
@@ -21,10 +22,19 @@ import { useI18n } from "@/lib/i18n";
  *   DataRegionLabel  flag + full name, for a settings value or a choice
  */
 
-const FLAGS: Record<string, typeof AE> = { AE, BH, SA };
+const FLAGS: Record<string, typeof AE> = { AE, BH, QA, SA };
 
-export function DataRegionFlag({ region, className }: { region: DataRegion; className?: string }) {
-  const Art = FLAGS[region.country];
+export function DataRegionFlag({
+  region,
+  country,
+  className,
+}: {
+  region: DataRegion;
+  /** Draw this country's flag instead of the region's (the hosting country, ACA-2125). */
+  country?: string;
+  className?: string;
+}) {
+  const Art = FLAGS[country ?? region.country];
   return (
     <span
       aria-hidden
@@ -62,6 +72,23 @@ export function DataRegionChip({
       <DataRegionFlag region={region} />
       <Chip.Label>{dataRegionShortName(region, locale)}</Chip.Label>
     </Chip>
+  );
+}
+
+/**
+ * Where the region's data is hosted today (ACA-2125): the hosting country's flag + the DPA's
+ * words ("Google Cloud in Doha, Qatar (me-central1)"). Falls back to the region's name for a
+ * region with no hosting text.
+ */
+export function DataRegionHostingLabel({ region }: { region: DataRegion }) {
+  const { locale } = useI18n();
+  const hosting = dataRegionHosting(region, locale);
+  if (!hosting) return <DataRegionLabel region={region} />;
+  return (
+    <span className="inline-flex items-center gap-2">
+      <DataRegionFlag region={region} country={hosting.country} />
+      <span>{hosting.name}</span>
+    </span>
   );
 }
 

@@ -1,4 +1,9 @@
-import { ageOn, trialVideoConsentValid } from "@academorix/domain";
+import {
+  ageOn,
+  trialVideoConsentState,
+  trialVideoConsentValid,
+  type TrialVideoConsentState,
+} from "@academorix/domain";
 
 import { can } from "../../../lib/authz";
 import type { Caller } from "../access";
@@ -21,6 +26,15 @@ export function recordsVideoConsent(a: Caller, t: Pick<TeamRef, "scopePath">): b
 /** Whether this trialist's footage may be used today (their age on `now`). */
 export function trialistConsentValid(c: TrialCandidateEntity, now: Date): boolean {
   return trialVideoConsentValid(c.videoConsent ?? null, ageOn(c.child.dateOfBirth, now));
+}
+
+/**
+ * Where this trialist's consent stands today (ACA-2125): valid, ask again (an older consent text
+ * or a giver who no longer fits: blur, keep), refused (an explicit no or a withdrawal: the only
+ * state that deletes) or missing.
+ */
+export function trialistConsentState(c: TrialCandidateEntity, now: Date): TrialVideoConsentState {
+  return trialVideoConsentState(c.videoConsent ?? null, ageOn(c.child.dateOfBirth, now));
 }
 
 export function trialVideoConsentWire(

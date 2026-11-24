@@ -5,8 +5,8 @@ import { billingLoaded, choosePlan, openConsole } from "../support/live/ui";
 
 /*
  * J5 — the 15-day Pro trial and what follows (owner decision 2026-10-03: no Free plan;
- * Starter AED 249 / Pro 449 / Business 799 / Enterprise from 2,500; read-only after expiry
- * until a plan is chosen; nothing is ever deleted).
+ * Starter AED 249 / Pro 449 / Business 1,099 / Enterprise from 3,299 (price book version 4,
+ * 2026-11-15); read-only after expiry until a plan is chosen; nothing is ever deleted).
  *
  *   • plan page + choosing a plan during the trial — runs against any local backend.
  *   • expiry → read-only → refused writes → choose a plan → writes work — moves the new
@@ -39,7 +39,7 @@ test("the plan page offers the four paid plans (no Free) and choosing one ends t
   await billing;
   await expect(page.getByText(/15-day free trial/).first()).toBeVisible();
   await expect(page.getByText(/\bFree\b plan/i)).toHaveCount(0);
-  for (const price of ["249", "449", "799", "2,500"])
+  for (const price of ["249", "449", "1,099", "3,299"])
     await expect(page.getByText(price).first(), `AED ${price} is on the plan page`).toBeVisible();
 
   const outcome = await choosePlan(page, "Starter");

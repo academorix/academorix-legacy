@@ -7,6 +7,7 @@ import {
   batchDigests,
   canTransition,
   DEEP_LINKS,
+  DELIVERY_STATUSES,
   deepLinkFor,
   defaultMatrix,
   defaultPreference,
@@ -360,6 +361,20 @@ describe("delivery log", () => {
     expect(canTransition("delivered", "failed")).toBe(false);
     expect(canTransition("bounced", "queued")).toBe(false);
     expect(() => recordDelivery({ ...base, status: "delivered" }, "sent", now)).toThrow();
+  });
+
+  it("knows the sending state a dispatcher claims a row in", () => {
+    expect(DELIVERY_STATUSES).toContain("sending");
+    expect(canTransition("queued", "sending")).toBe(true);
+    expect(canTransition("failed", "sending")).toBe(true);
+    for (const to of ["sent", "skipped", "failed", "bounced"] as const)
+      expect(canTransition("sending", to)).toBe(true);
+    expect(canTransition("sending", "delivered")).toBe(false);
+    expect(canTransition("sent", "sending")).toBe(false);
+    expect(canTransition("delivered", "sending")).toBe(false);
+    // The outcome of a claimed send is recorded straight from `sending`.
+    const done = recordDelivery({ ...base, status: "sending" }, "sent", now, { providerRef: "p" });
+    expect(done.status).toBe("sent");
   });
 
   it("retries failures with backoff until exhausted; bounces are terminal", () => {

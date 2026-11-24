@@ -182,6 +182,8 @@ describe("branding.email.replyTo", () => {
     expect(sanitiseReplyTo("Lions <office@lions.example>")).toBeNull();
     expect(sanitiseReplyTo("a@lions.example, b@lions.example")).toBeNull();
     expect(sanitiseReplyTo("support@academorix.com")).toBeNull();
+    // ACA-2163: the sending subdomain is an Academorix domain too, never an academy reply-to.
+    expect(sanitiseReplyTo("reply@mail.academorix.com")).toBeNull();
     expect(sanitiseReplyTo("x@mail.figentra.com")).toBeNull();
     expect(sanitiseReplyTo(`${"a".repeat(250)}@b.example`)).toBeNull();
   });

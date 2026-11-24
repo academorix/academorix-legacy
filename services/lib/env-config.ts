@@ -209,6 +209,14 @@ export interface EnvConfig {
    */
   readonly email: {
     readonly provider: EmailProviderId;
+    /**
+     * The bare From addresses (no display name), the only place a sender address is written
+     * (`EMAIL_ACADEMY_DOMAIN` below; guard test `lib/mail-sender-guard.test.ts`).
+     *  - `account`: Academorix's own mail (sign-in, verification, founder, billing to an academy), on the root domain.
+     *  - `academy`: mail sent for an academy (notifications, digests, campaigns, lead and family mail),
+     *    on the sending subdomain, so a spam complaint can't reach root-domain mail (ACA-2163).
+     */
+    readonly from: { readonly account: string; readonly academy: string };
     readonly ses: {
       /** The AWS region of the SES identity (`email.ses.region`). Nothing assumes SES exists there. */
       readonly region: string;
@@ -245,6 +253,25 @@ const EMAIL_PROVIDER: Record<EmailEnvKey, EmailProviderId> = {
   production: "resend",
   stagingAws: "resend",
   prodAws: "resend",
+};
+/** The local part of every From address. */
+const EMAIL_FROM_LOCAL = "notifications";
+/** The root domain: account mail (sign-in, verification, billing to an academy) always sends from it. */
+const EMAIL_ACCOUNT_DOMAIN = "academorix.com";
+/** The sending subdomain for academy mail (verified in Resend, eu-west-1, 23 Nov 2026). */
+const EMAIL_SENDING_DOMAIN = "mail.academorix.com";
+/**
+ * `email.from.academy`: the domain academy mail sends from, per environment (ACA-2163). Every
+ * environment is on the sending subdomain, so a spam complaint cannot reach root-domain mail.
+ * ROLLBACK, one line per environment: set it to `EMAIL_ACCOUNT_DOMAIN` (the root) and deploy.
+ * (docs/runbooks/email-sending-domain.md.) `stagingAws` / `prodAws` use Resend too (`EMAIL_PROVIDER`);
+ * moving one of them to SES needs an SES sender identity for the subdomain first.
+ */
+const EMAIL_ACADEMY_DOMAIN: Record<EmailEnvKey, string> = {
+  staging: EMAIL_SENDING_DOMAIN,
+  production: EMAIL_SENDING_DOMAIN,
+  stagingAws: EMAIL_SENDING_DOMAIN,
+  prodAws: EMAIL_SENDING_DOMAIN,
 };
 /** `email.ses.region`. Whether SES is offered in this region is for the owner to confirm in the SES console. */
 const EMAIL_SES_REGION = "me-central-1";
@@ -756,6 +783,11 @@ export function configFor(
     kybPartySources: sandbox || KYB_PARTY_SOURCES[name === "production" ? "production" : "staging"],
     email: {
       provider: sandbox ? "resend" : EMAIL_PROVIDER[emailKey],
+      from: {
+        account: `${EMAIL_FROM_LOCAL}@${EMAIL_ACCOUNT_DOMAIN}`,
+        // Local and test keep the root: nothing reaches a provider there.
+        academy: `${EMAIL_FROM_LOCAL}@${sandbox ? EMAIL_ACCOUNT_DOMAIN : EMAIL_ACADEMY_DOMAIN[emailKey]}`,
+      },
       ses: {
         region: EMAIL_SES_REGION,
         configurationSet: sandbox ? "" : EMAIL_SES_CONFIGURATION_SET[emailKey],

@@ -4,7 +4,7 @@ import { fromPublicId } from "@academorix/db";
 import { ASSISTANT_MAX_PROMPT, isId } from "@academorix/domain";
 import { appMeta } from "encore.dev";
 import { APIError } from "encore.dev/api";
-import { warn as logWarn } from "encore.dev/log";
+import { info as logInfo, warn as logWarn } from "encore.dev/log";
 import { ai, config } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
@@ -22,6 +22,7 @@ import { videoAskOn } from "./agent/tools/video-ask";
 import { toolsFor } from "./agent/tools";
 import { anchorCatalogue, GUIDE_TOOL, guideTool } from "./agent/tools/guide";
 import { uiToolsFor } from "./agent/tools/ui";
+import { PRODUCT_TOOL_BUDGET, reportDropped, selectForRequest } from "./agent/tool-cap";
 import {
   CLASSIFY_CAPABILITY,
   CLASSIFY_SYSTEM,
@@ -129,6 +130,8 @@ interface TurnMeta {
   questionId?: string | null;
   /** The public help corpus goes with every step of this question (item 7, `ai.helpDocs`). */
   help?: boolean;
+  /** The page the question was asked on (a route path), only to choose its tools (ACA-2131). */
+  route?: string | null;
 }
 
 interface Saved {
@@ -555,13 +558,23 @@ export function agentSession(
         last = { id: d.id, model: d.model };
       },
     });
+    // ACA-2131: the engine refuses a request with too many tools. What the caller may use is
+    // decided above; this only removes, page tools first, then the core set (agent/tool-cap.ts).
+    const offeredTools = [
+      ...toolsFor(a, profile, writes, { studio, video, videoAsk, allowed, personas }),
+      ...ui,
+      ...guide,
+    ];
+    const picked = selectForRequest(
+      offeredTools,
+      { kind: meta.kind, route: meta.route ?? null },
+      PRODUCT_TOOL_BUDGET,
+    );
+    // Names only: never the question, a record id, the route or the person.
+    reportDropped(picked, logInfo);
     const d: TurnDeps = {
       model,
-      tools: [
-        ...toolsFor(a, profile, writes, { studio, video, videoAsk, allowed, personas }),
-        ...ui,
-        ...guide,
-      ],
+      tools: picked.kept,
       send,
       signal,
       issueConfirmation: (b) => issueConfirmation(a, b),
@@ -923,6 +936,7 @@ export function agentSession(
           newThreadQuestion: open && created ? question : null,
           questionId: open ? questionId : null,
           ...(help ? { help: true } : {}),
+          route: f.context?.route?.trim() || null,
         };
         const x = await deps(s, meta, signal);
         const o = await advance(x.d, s);

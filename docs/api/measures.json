@@ -3,10 +3,10 @@
  "version": 1,
  "totals": {
   "services": 45,
-  "sourceFiles": 1538,
-  "sourceLines": 318941,
-  "testFiles": 831,
-  "testLines": 165078,
+  "sourceFiles": 1539,
+  "sourceLines": 319213,
+  "testFiles": 832,
+  "testLines": 165517,
   "endpoints": 1979
  },
  "casts": {
@@ -368,8 +368,8 @@
    }
   },
   "assistant": {
-   "sourceLines": 18182,
-   "testLines": 10951,
+   "sourceLines": 18405,
+   "testLines": 11256,
    "casts": {
     "asAny": 0,
     "asNever": 50,
@@ -1064,7 +1064,7 @@
    }
   },
   "people": {
-   "sourceLines": 19372,
+   "sourceLines": 19400,
    "testLines": 8611,
    "casts": {
     "asAny": 0,
@@ -1180,8 +1180,8 @@
    }
   },
   "safety": {
-   "sourceLines": 9659,
-   "testLines": 5927,
+   "sourceLines": 9671,
+   "testLines": 6011,
    "casts": {
     "asAny": 0,
     "asNever": 248,
@@ -1470,8 +1470,8 @@
    }
   },
   "video-analysis": {
-   "sourceLines": 8812,
-   "testLines": 4704,
+   "sourceLines": 8821,
+   "testLines": 4754,
    "casts": {
     "asAny": 0,
     "asNever": 240,

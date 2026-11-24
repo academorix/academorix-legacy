@@ -1,3 +1,5 @@
+24 NOV 15:50 UTC: PASS-check-4 (read-only, workflows not run): ACA-1565 cbea90622, ACA-1567 3cc4cdd25. Left: check-8 ci 482 6664e281d (e2e.yml 171 lines + identity better-auth), 1574 6166335d3, 1625 c480bc1ad, then 1757, 1544, 1870, 1161, 1157, ACA-736 22. Poll check-claim first.
+
 24 NOV 15:30 UTC: ACA-1945 9b6e8a4a8 PASS-check-4 (unused import, gates green). Left: check-8 ci pieces (482/1565/1567/1574/1625), 1757, 1544, 1870, 1161, 1157, ACA-736 22. Poll check-claim first; no worktree open.
 
 24 NOV 15:10 UTC: ACA-688 6a82ad706 PASS-check-4 (regen commit, all generated checks green), planner nudged. Left: 1945, check-8 ci pieces (482/1565/1567/1574/1625), 1757, 1544, 1870, 1161, 1157, ACA-736 22. Poll check-claim first; no worktree open.

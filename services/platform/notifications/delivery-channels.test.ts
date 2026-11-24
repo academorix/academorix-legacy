@@ -1,4 +1,5 @@
 import { newPublicId, withTenant } from "@academorix/db";
+import { sha256Hex } from "@academorix/backend-kit/token-crypto";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { notifications, people } from "~encore/clients";
 
@@ -394,6 +395,61 @@ describe("WhatsApp Cloud API port (S.70)", () => {
     expect(
       (await handleWhatsAppWebhook({ headers: {}, rawBody: inbound("1", "STOP").rawBody })).status,
     ).toBe(401);
+  });
+
+  it("a STOP holds after the academy's contact row was deleted (upsert, like the SMS STOP); START lifts it; a stranger's STOP leaves no row", async () => {
+    setWhatsAppForTests(WA);
+    fakeMeta();
+    const id = await seedDelivery("whatsapp");
+    await dispatchDue(W.tenantId, { deliveryId: id });
+    const { toHash } = await deliveryRow(id);
+    expect(toHash).toHaveLength(64);
+    const contact = async () =>
+      withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
+        em.execute<{ opted_out_at: Date | null; last_outbound_at: Date | null }[]>(
+          `SELECT opted_out_at, last_outbound_at FROM whatsapp_contacts
+            WHERE to_hash = ? AND tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid`,
+          [toHash],
+        ),
+      );
+    expect(await contact()).toHaveLength(1);
+    // The row is gone (a purge, a restore, a manual clean-up): the delivery still names the number.
+    await withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
+      em.execute(
+        `DELETE FROM whatsapp_contacts
+          WHERE to_hash = ? AND tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid`,
+        [toHash],
+      ),
+    );
+    expect(await contact()).toHaveLength(0);
+    const before = calls.length;
+    expect((await handleWhatsAppWebhook(inbound("971501112222", "STOP"))).status).toBe(200);
+    const [stopped] = await contact();
+    expect(stopped?.opted_out_at).not.toBeNull();
+    expect(calls.length).toBe(before + 1); // the one confirmation, in the academy's name
+    const again = await withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
+      sendWhatsApp(em, {
+        to: "+971501112222",
+        text: "Training at 6",
+        academyName: "Elite",
+        locale: "en",
+        callbackData: W.tenantId,
+      }),
+    );
+    expect(again.outcome.status).toBe("skipped");
+    expect(calls.length).toBe(before + 1);
+    await handleWhatsAppWebhook(inbound("971501112222", "START"));
+    expect((await contact())[0]?.opted_out_at).toBeNull();
+    // A number this academy never messaged: nothing is written for it.
+    await handleWhatsAppWebhook(inbound("971509990000", "STOP"));
+    const stranger = await withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
+      em.execute<{ n: number }[]>(
+        `SELECT count(*)::int AS n FROM whatsapp_contacts
+          WHERE to_hash = ? AND tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid`,
+        [sha256Hex("+971509990000")],
+      ),
+    );
+    expect(stranger[0]!.n).toBe(0);
   });
 
   it("delivers a queued WhatsApp notification and applies signed status callbacks", async () => {

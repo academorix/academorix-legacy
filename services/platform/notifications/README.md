@@ -103,6 +103,9 @@ unavailable everywhere (`channelAvailability`) and a send fails `not configured:
 - Consent as for SMS: preferences, the marketing second layer, the CRM contact blocker for lead
   messages, and STOP / إيقاف from the number stops every WhatsApp message from that academy
   (confirmed once) until START. `whatsapp_contacts` keeps the window and opt-out per SHA-256.
+  A STOP is an upsert, as the SMS STOP is: it holds even if the academy's row was deleted, for
+  every academy that holds the number (a contact row or a WhatsApp delivery to its hash); an
+  academy that never messaged the number gets no row (`delivery-channels.test.ts`, deleted-row test).
 - Webhook: callback `https://<api host>/notifications/webhooks/whatsapp`, verify token =
   `WhatsAppWebhookVerifyToken`, subscribe to `messages`. Statuses `delivered` / `read` / `failed`
   update the delivery and publish `delivery-updated` (read → opened).

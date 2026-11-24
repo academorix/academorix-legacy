@@ -2,7 +2,7 @@ import { notificationIntent } from "@academorix/domain";
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { APIError } from "encore.dev/api";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { iam, identity, notifications } from "~encore/clients";
 
 import { makeWorld, type World } from "../../money/commerce/test-world";
@@ -74,6 +74,16 @@ beforeAll(async () => {
       { authData: W.owner },
     );
   }
+  // Quiet hours are 22:00-07:00 in the academy's zone by default, and an announcement's email is
+  // deferred inside them (queued for 07:00). The tests below read what the email send did, so they
+  // must not depend on the hour they run at: this academy has quiet hours off.
+  await notifications.updateNotificationDefaults(
+    {
+      idempotencyKey: idem(),
+      quietHours: { enabled: false, start: "22:00", end: "07:00" },
+    },
+    { authData: W.owner },
+  );
 }, 120_000);
 
 const inTenant = async <T>(tenantId: string, fn: (em: EntityManager) => Promise<T>) =>
@@ -668,6 +678,18 @@ describe("the deliveries cron isolates its steps (ACA-2120 reader 2)", () => {
 });
 
 describe("dispatchDue commits each row alone and marks it sending first (ACA-2120 rework)", () => {
+  // `dispatchDue(tenant)` sends every email row that is due in the academy. The earlier tests leave
+  // some (a failed send is due again a minute later, a deferred one at 07:00), so each test here
+  // starts from a clean slate and counts only its own rows.
+  beforeEach(async () => {
+    await inTenant(W.tenantId, (em) =>
+      em.execute(
+        `UPDATE deliveries SET status = 'skipped', next_retry_at = NULL, last_error = 'test: parked'
+          WHERE channel = 'email' AND status IN ('queued', 'sending', 'failed')`,
+      ),
+    );
+  });
+
   /** Three queued email deliveries to the parent, each on its own notification. */
   async function queueThree(): Promise<string[]> {
     const ids: string[] = [];

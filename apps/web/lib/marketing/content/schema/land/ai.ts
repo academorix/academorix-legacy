@@ -186,7 +186,7 @@ export interface AiAllowanceSection extends SectionBase {
 /** Where one part of Academorix AI runs. */
 export interface AiRegion {
   /** The country or region drawn as a flag. */
-  flag: "ae" | "us" | "eu";
+  flag: "qa" | "ae" | "us" | "eu";
   name: string;
   body: string;
   /** `stored` (a tick) or `processed` (a bolt). */

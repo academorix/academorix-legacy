@@ -61,7 +61,7 @@ export function conflictingEntries(): string[] {
 
 /** The Arabic draft of an English document (see `draftDoc`). */
 export function arabicDoc<D extends AnyDoc>(en: D): TranslateResult<D> {
-  return draftDoc(en, AR);
+  return draftDoc(en, AR, "ar");
 }
 
 export function arabicNavigation(en: NavigationDoc): TranslateResult<NavigationDoc> {

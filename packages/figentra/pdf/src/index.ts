@@ -1,18 +1,8 @@
-import { Font, renderToBuffer } from "@react-pdf/renderer";
 import type { ReactElement } from "react";
 
-export {
-  Document,
-  G,
-  Image,
-  Page,
-  Path,
-  Polygon,
-  StyleSheet,
-  Svg,
-  Text,
-  View,
-} from "@react-pdf/renderer";
+import { reactPdf } from "./primitives";
+
+export { Document, G, Image, Page, Path, Polygon, StyleSheet, Svg, Text, View } from "./primitives";
 export { PdfTable, type PdfColumn } from "./table";
 
 /** One font face. `data` is the raw font file (woff / ttf / otf); `family` is the name styles refer to. */
@@ -28,6 +18,7 @@ const registered = new Set<string>();
 
 /** Makes the faces available to `fontFamily` in styles. Fonts are always passed in, never bundled here. */
 export function registerFonts(faces: readonly FontFace[]): void {
+  const { Font } = reactPdf();
   for (const f of faces) {
     const key = `${f.family}/${f.weight ?? 400}/${f.style ?? "normal"}`;
     if (registered.has(key)) continue;
@@ -47,7 +38,7 @@ export function registerFonts(faces: readonly FontFace[]): void {
 /** Renders a `<Document>` element to PDF bytes. */
 export async function renderPdf(document: ReactElement): Promise<Uint8Array> {
   // `renderToBuffer` is typed for a Document element; callers pass exactly that.
-  return new Uint8Array(await renderToBuffer(document as never));
+  return new Uint8Array(await reactPdf().renderToBuffer(document as never));
 }
 
 /**

@@ -1,4 +1,6 @@
 import { createHash } from "node:crypto";
+import { errorCodeOf, type ErrorCode } from "@academorix/domain";
+import { APIError } from "encore.dev/api";
 import {
   activity,
   commerce,
@@ -19,6 +21,7 @@ import {
   type DemoDocumentKind,
 } from "../../lib/seed/demo-pdf";
 import { DEMO_ELIGIBILITY_GAPS } from "../../lib/seed/demo-world";
+import { DEMO_RPC_LIMIT, mapLimit } from "../../lib/seed/map-limit";
 import { castOf, portraitSlug, readBrandPlaceholder, readPortrait } from "../../lib/seed/portraits";
 import type { AdminAthleteRowWire } from "../../academy/people/wire";
 import { blockRunner, type DemoAreaSeed, type DemoSeedContext } from "./demo-world-context";
@@ -104,14 +107,40 @@ async function upload(
   return r.file.id;
 }
 
-/** Waits (up to a minute) for the virus scan to mark an uploaded file clean; readers refuse it before. */
+/**
+ * Waits for the virus scan to mark an uploaded file clean; readers refuse it before. Locally the
+ * scanner answers at once; in the cloud GuardDuty's verdict is read by the files sweeper, which
+ * can take a few minutes (the download path allows three), so this waits up to five.
+ */
 async function waitClean(as: Caller, fileId: string, what: string): Promise<void> {
+  const deadline = Date.now() + 5 * 60_000;
   let status = "";
-  for (let i = 0; i < 30 && status !== "clean"; i++) {
+  for (;;) {
     status = (await files.fileInfo({ fileIds: [fileId] }, as)).files[0]?.status ?? "";
-    if (status !== "clean") await new Promise((r) => setTimeout(r, 2_000));
+    if (status === "clean") return;
+    // A verdict other than clean will not change by waiting.
+    if (status === "infected" || status === "unscannable") break;
+    if (Date.now() >= deadline) break;
+    await new Promise((r) => setTimeout(r, 3_000));
   }
-  if (status !== "clean") throw new Error(`${what} is still ${status}`);
+  throw new Error(`${what} is still ${status || "unknown"}`);
+}
+
+/**
+ * Retries `run` while it answers `code` (a "not ready yet" precondition, e.g. a photo whose
+ * thumbnail is made just after the scan passes), for up to two minutes.
+ */
+async function retryWhile<T>(code: ErrorCode, run: () => Promise<T>): Promise<T> {
+  const deadline = Date.now() + 2 * 60_000;
+  for (;;) {
+    try {
+      return await run();
+    } catch (e) {
+      const notReady = e instanceof APIError && errorCodeOf(e.details) === code;
+      if (!notReady || Date.now() >= deadline) throw e;
+      await new Promise((r) => setTimeout(r, 3_000));
+    }
+  }
 }
 
 export const seedRecords: DemoAreaSeed = async (ctx) => {
@@ -267,13 +296,18 @@ export const seedRecords: DemoAreaSeed = async (ctx) => {
       queue = (await documents.documentQueue({ state: "all" }, hessa)).rows;
     }
     const byId = new Map(rows.map((r) => [r.athlete.id, r]));
-    let attached = 0;
-    for (const q of queue) {
-      if (q.file) continue;
-      const r = byId.get(q.athleteId);
+    const todo = queue.filter(
+      (q) =>
+        !q.file &&
+        byId.has(q.athleteId) &&
+        ["passport", "national_id", "birth_certificate", "medical_form"].includes(q.type),
+    );
+    // One at a time, 83 PDFs took 94 s of the block's 120 s and timed out under load (ACA-2089):
+    // bounded like every other fan-out of the seed (2 wide on a serving instance, DEMO_RPC_LIMIT
+    // on a test box). Each document has its own idempotency keys, so order does not matter.
+    await mapLimit(todo, DEMO_RPC_LIMIT, async (q) => {
+      const r = byId.get(q.athleteId)!;
       const kind = q.type as DemoDocumentKind;
-      if (!r || !["passport", "national_id", "birth_certificate", "medical_form"].includes(kind))
-        continue;
       const bytes = renderDemoDocumentPdf({
         kind,
         athleteName: nameOf(r),
@@ -300,8 +334,8 @@ export const seedRecords: DemoAreaSeed = async (ctx) => {
         { idempotencyKey: ctx.key("rec-attach", q.id), documentId: q.id, fileId },
         hessa,
       );
-      attached++;
-    }
+    });
+    const attached = todo.length;
     return attached ? `${attached} PDFs uploaded and attached` : null;
   });
 
@@ -873,9 +907,12 @@ export const seedRecords: DemoAreaSeed = async (ctx) => {
       });
       // The owner's own upload is approved at once, which needs the scan to have passed.
       await waitClean(owner, fileId, `the staff photo for ${c.staff.id}`);
-      await tenancy.setStaffPhoto(
-        { idempotencyKey: ctx.key("rec-staff-photo", c.staff.id), staffId: c.staff.id, fileId },
-        owner,
+      // Approving also needs the 256 px variant, made just after the scan; retry until it is.
+      await retryWhile("tenancy_staff_photo_still_checking", () =>
+        tenancy.setStaffPhoto(
+          { idempotencyKey: ctx.key("rec-staff-photo", c.staff.id), staffId: c.staff.id, fileId },
+          owner,
+        ),
       );
     }
     return `${coaches.length} staff official photos`;

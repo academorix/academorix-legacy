@@ -6,8 +6,8 @@
 export const STRINGS: Record<string, string> = {
   // Hero
   "Academorix for academy groups and authorities": "Academorix для групп академий и ведомств",
-  "One organization above every academy and branch you run. Figures add up across them, each academy keeps its own records, and every record stays in the UAE.":
-    "Одна организация над каждой академией и филиалом. Цифры складываются по всем, каждая академия хранит свои записи, и каждая запись остаётся в ОАЭ.",
+  "One organization above every academy and branch you run. Figures add up across them, each academy keeps its own records, and every record stays in our hosting region.":
+    "Одна организация над каждой академией и филиалом. Цифры складываются по всем, каждая академия хранит свои записи, и каждая запись остаётся в нашем регионе размещения.",
   "Academorix for Enterprise": "Academorix для тарифа Enterprise",
   "Groups, federations and authorities": "Группы, федерации и ведомства",
   "Security and residency": "Безопасность и место хранения данных",
@@ -132,11 +132,11 @@ export const STRINGS: Record<string, string> = {
     "Владелец, администратор или наблюдатель, с доступом ко всем академиям или к выбранным. Что вне охвата, того нет: ни строки, ни итога, ни намёка.",
   "The organization's members: Khalid Al Mansoori, owner of every academy; Mariam Saleh, admin of every academy and new ones; Omar Haddad, viewer of the Abu Dhabi academy":
     "Участники организации: Халид Аль-Мансури, владелец всех академий; Мариам Салех, администратор всех академий, в том числе новых; Омар Хаддад, наблюдатель академии в Абу-Даби",
-  "Data in the UAE": "Данные в ОАЭ",
-  "Stored on Amazon Web Services in me-central-1. Each academy can see where each kind of its data is kept, checked every day.":
-    "Хранятся в Amazon Web Services, регион me-central-1. Каждая академия видит, где хранится каждый вид её данных; это проверяется ежедневно.",
-  "Where your data is kept, checked today: records, files and video, backups and website form entries in the UAE; the Assistant, when on, in the US or EU":
-    "Где хранятся ваши данные, проверено сегодня: записи, файлы, видео, резервные копии и заявки с форм сайта в ОАЭ; Ассистент, если включён, в США или ЕС",
+  "Data in Doha, Qatar": "Данные в Дохе (Катар)",
+  "Hosted on Google Cloud in Doha, Qatar (region me-central1). We intend to move it to Amazon Web Services in the UAE (region me-central-1), with at least 14 days' written notice.":
+    "Размещены в Google Cloud в Дохе (Катар), регион me-central1. Мы планируем перенос в Amazon Web Services в ОАЭ (регион me-central-1) с письменным уведомлением не менее чем за 14 дней.",
+  "Where your data is kept, checked today: records, files and video, backups and website form entries in the hosting region; the Assistant, when on, in the US or EU":
+    "Где хранятся ваши данные, проверено сегодня: записи, файлы, видео, резервные копии и заявки с форм сайта в регионе размещения; Ассистент, если включён, в США или ЕС",
   Audit: "Аудит",
   "Every change is written with who and when. Personal and special-category values stay hidden; a reveal needs a reason and is logged too.":
     "Каждое изменение записывается с указанием, кто и когда его сделал. Персональные и особо чувствительные значения скрыты; чтобы их показать, нужна причина, и это тоже записывается.",
@@ -151,7 +151,8 @@ export const STRINGS: Record<string, string> = {
     "Строки аудита записываются уже сегодня, экран раскрытия скоро появится. Единый вход предлагается ведомствам в бете.",
 
   // Security
-  "Kept in the UAE, opened on the record": "Хранятся в ОАЭ, открываются под запись",
+  "Kept in one hosting region, opened on the record":
+    "Хранятся в одном регионе размещения, открываются под запись",
   "Academies trust you with children's records, and you trust us with them. Here is where they live and who can open them.":
     "Академии доверяют вам записи о детях, а вы доверяете их нам. Вот где они хранятся и кто может их открыть.",
   "Each academy isolated in the application, and again by the database":
@@ -168,14 +169,14 @@ export const STRINGS: Record<string, string> = {
   "Academy records, files, video and backups": "Записи академии, файлы, видео и резервные копии",
   "For every academy in the group, in one region with its own databases, files and backups.":
     "Для каждой академии группы, в одном регионе, со своими базами данных, файлами и резервными копиями.",
-  "AWS me-central-1": "AWS me-central-1",
+  "Google Cloud me-central1": "Google Cloud me-central1",
   "The Assistant, when an academy turns it on": "Ассистент, если академия его включила",
   "The facts a request needs, with contact details removed. Switch it off and that processing stops; everything else keeps working.":
     "Только факты, нужные для запроса, без контактных данных. Выключите его, и эта обработка прекратится, а всё остальное продолжит работать.",
   "Processed in the US or EU": "Обрабатываются в США или ЕС",
   "Website forms": "Формы сайта",
-  "Entries pass through the edge on the way and are stored only in the UAE.":
-    "По пути заявки проходят через периферийную сеть, а хранятся только в ОАЭ.",
+  "Entries pass through the edge on the way and are stored only in our hosting region.":
+    "По пути заявки проходят через периферийную сеть, а хранятся только в нашем регионе размещения.",
   "Passes through the edge": "Проходят через периферийную сеть",
   "Academorix support": "Поддержка Academorix",
   "Sees an academy only after the academy allows it, for a set time, and every request is recorded.":
@@ -270,7 +271,8 @@ export const STRINGS: Record<string, string> = {
   "Academorix may contact me about this request. No newsletters unless I ask.":
     "Academorix может связаться со мной по этому запросу. Без рассылок, пока я сам не попрошу.",
   "Send to our team": "Отправить нашей команде",
-  "Your message is stored in the UAE.": "Ваше сообщение хранится в ОАЭ.",
+  "Your message is hosted on Google Cloud in Doha, Qatar.":
+    "Ваше сообщение размещается в Google Cloud в Дохе (Катар).",
   "Thank you, your message is with our team": "Спасибо, ваше сообщение у нашей команды",
   "A person from our team reads it and replies to {email}.":
     "Его читает человек из нашей команды и отвечает на {email}.",

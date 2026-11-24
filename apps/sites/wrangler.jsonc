@@ -49,8 +49,12 @@
       // wrangler does not inherit bindings: the staging page cache (off, see above).
       // "kv_namespaces": [{ "binding": "NEXT_INC_CACHE_KV" }],
       // "d1_databases": [{ "binding": "NEXT_TAG_CACHE_D1", "database_name": "academorix-sites-staging-tags" }],
-      // Staging slug hosts: `<slug>.sites-staging.academorix.com` (same zone, own wildcard).
-      "routes": [{ "pattern": "*.sites-staging.academorix.com/*", "zone_name": "academorix.com" }],
+      // Staging slug hosts `<slug>.sites-staging.academorix.com` are served through the edge Worker
+      // (ACA-2088, apps/edge): its route `*.sites-staging.academorix.com/*` reaches this Worker by
+      // service binding, so this Worker declares no route of its own (a deploy that declared it would
+      // fail: the route belongs to the edge). Rollback: docs/runbooks/edge.md.
+      "workers_dev": false,
+      "routes": [],
       "vars": {
         "ACADEMORIX_APP_ENV": "staging",
         "ACADEMORIX_API_URL": "https://staging.api.academorix.com",

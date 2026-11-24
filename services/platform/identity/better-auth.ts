@@ -1,4 +1,4 @@
-import { dash } from "@better-auth/infra";
+import type * as BetterAuthInfra from "@better-auth/infra";
 import { passkey } from "@better-auth/passkey";
 import { ACADEMORIX_AUTH_SERVER } from "@academorix/identity/server";
 import { toPublicId, uuidv7 } from "@academorix/db";
@@ -9,6 +9,7 @@ import { info } from "encore.dev/log";
 import pg from "pg";
 
 import { ALL_SITE_APEXES, envConfig } from "../../lib/env-config";
+import { lazyRequire } from "../../lib/lazy-require";
 import { isSiteHost } from "../../lib/site-hosts";
 import { fakeProviders } from "../../lib/provider-mode";
 import { authRateLimitStorage, CLIENT_IP_HEADER, emailRateLimitPlugin } from "./auth-rate-limit";
@@ -68,6 +69,9 @@ const LOCAL_ORIGINS = [
   "http://localhost:3300", // ops console dev server (apps/operator, ADR-0015)
   "http://localhost:8081",
 ];
+
+// The dashboard plugin is only built where BetterAuthApiKey is set, so its package loads then (ACA-2096).
+const loadInfra = lazyRequire<typeof BetterAuthInfra>("@better-auth/infra");
 
 /** Origins allowed to use the cookie session and to be a callbackURL (console, workspace hosts). */
 export function authTrustedOrigins(): string[] {
@@ -507,7 +511,7 @@ function create() {
       })(),
       // Better Auth dashboard (users, sessions, activity at dash.better-auth.com) — only where
       // the BetterAuthApiKey secret is set; it shares auth data with Better Auth Infrastructure.
-      ...(dashKey ? [dash({ apiKey: dashKey })] : []),
+      ...(dashKey ? [loadInfra().dash({ apiKey: dashKey })] : []),
     ],
   });
 }

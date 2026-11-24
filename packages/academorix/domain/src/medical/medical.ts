@@ -20,10 +20,12 @@ import { notificationIntent, staffIntents, type NotificationIntent } from "../no
 import type { Id, Iso, IsoDate } from "../ids";
 import type { Role } from "../people";
 import {
+  cardForScope,
   medicalAccess,
   type DutySession,
   type MedicalAccessDecision,
   type MedicalCard,
+  type MedicalCardScope,
 } from "../safety/medical";
 
 // --- profile -----------------------------------------------------------------------------
@@ -420,6 +422,17 @@ export interface MedicalProfileAccess extends MedicalAccessDecision {
   clinical: boolean;
 }
 
+/** The server-side profile decision: also how much of the card it shows (D6, ACA-2107). */
+export interface MedicalProfileDecision extends MedicalProfileAccess {
+  /**
+   * D6 (ACA-2107): how much of the card the profile shows. Full for medical staff, guardians and
+   * adult athletes; for the on-duty coach the whole card only with the guardian's Medical sharing
+   * consent, otherwise the emergency information (allergies, emergency contacts; the emergency
+   * plan always).
+   */
+  cardScope: MedicalCardScope;
+}
+
 export function medicalProfileAccess(input: {
   viewerUserId: string;
   viewerRoles: readonly Role[];
@@ -433,7 +446,9 @@ export function medicalProfileAccess(input: {
   athleteId: string;
   now: Date;
   sessions: readonly DutySession[];
-}): MedicalProfileAccess {
+  /** The guardian's Medical sharing consent is granted (opt-in; D6). */
+  medicalSharing: boolean;
+}): MedicalProfileDecision {
   if (input.canReadProfile)
     return {
       allowed: true,
@@ -443,6 +458,7 @@ export function medicalProfileAccess(input: {
       window: null,
       scope: "full",
       clinical: true,
+      cardScope: "full",
     };
   if (input.isGuardian || input.isSelfAdult)
     return {
@@ -453,6 +469,7 @@ export function medicalProfileAccess(input: {
       window: null,
       scope: "full",
       clinical: false,
+      cardScope: "full",
     };
   // Safety's card policy decides the on-duty window. Its `medical` role basis is not used
   // here: the profile needs the restricted permission, never a role name.
@@ -463,6 +480,7 @@ export function medicalProfileAccess(input: {
     athleteId: input.athleteId,
     now: input.now,
     sessions: input.sessions,
+    medicalSharing: input.medicalSharing,
   });
   if (duty.allowed) return { ...duty, scope: "emergency", clinical: false };
   return {
@@ -470,18 +488,20 @@ export function medicalProfileAccess(input: {
     allowed: false,
     scope: input.canReadStatus ? "status" : "none",
     clinical: false,
+    cardScope: "none",
   };
 }
 
 /** Strip a full profile down to what a scope may see (server-side, before it leaves). */
 export function profileForScope(
   p: MedicalProfile,
-  access: Pick<MedicalProfileAccess, "scope" | "clinical">,
+  access: Pick<MedicalProfileDecision, "scope" | "clinical" | "cardScope">,
 ): MedicalProfile | null {
   if (access.scope === "full") return access.clinical ? p : { ...p, clinicalNotes: "" };
   if (access.scope === "emergency")
     return {
-      card: p.card,
+      // D6: the emergency plan always; the rest of the card only with Medical sharing.
+      card: cardForScope(p.card, access.cardScope === "full" ? "full" : "emergency")!,
       emergencyPlan: p.emergencyPlan,
       immunisations: [],
       clinicalNotes: "",

@@ -130,8 +130,8 @@ const SAMPLES = [
     "the refund approval default of the product (a domain default, not a price)",
   ],
   [
-    /^legal:terms\.sections\[1\]\.blocks\[\d+\]\.paragraphs/,
-    'the liability cap placeholder "[USD 100 — for counsel to confirm]" in the terms',
+    /^legal:(terms|dpa)\.sections\[1\]\.blocks\[\d+\]\.paragraphs/,
+    "the liability caps of the v1.0 terms (section 16) and DPA (section 14), AED 10,000 and AED 50,000: contract amounts, not prices",
   ],
   [/^settings\.labels\.charts\./, "the labels of a sample chart"],
 ];

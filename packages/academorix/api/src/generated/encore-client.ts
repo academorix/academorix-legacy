@@ -10987,6 +10987,13 @@ export namespace medical {
          */
         card: MedicalCardWire | null
 
+        /**
+         * D6 (ACA-2107): how much of the card this answer holds. "emergency" = the on-duty coach
+         * without the guardian's Medical sharing consent: allergies and emergency contacts only; the
+         * empty conditions, medication and blood type are HELD BACK, not "none recorded".
+         */
+        cardScope: "full" | "emergency" | "none"
+
         canEdit: boolean
     }
 
@@ -11021,6 +11028,13 @@ export namespace medical {
         athleteName: string
         access: MedicalProfileAccessWire
         profile: MedicalProfileWire | null
+        /**
+         * D6 (ACA-2107): how much of the card this answer holds. "emergency" = the on-duty coach
+         * without the guardian's Medical sharing consent: allergies and emergency contacts only; the
+         * empty conditions, medication and blood type are HELD BACK, not "none recorded".
+         */
+        cardScope: "full" | "emergency" | "none"
+
         status: StatusWire
         clearance: string
         clearances: ClearanceViewWire[]
@@ -11575,6 +11589,17 @@ export namespace safety {
         granted: boolean
         at: string | null
         byName: string | null
+        /**
+         * The wording version the latest decision was given against (null: none recorded).
+         */
+        textVersion?: string | null
+
+        /**
+         * ACA-2125: the latest decision is a yes to an older wording (ai, video_analysis,
+         * skills_challenges). The feature is paused for the athlete until it is answered again; the app
+         * asks again. Nothing is deleted.
+         */
+        askAgain?: boolean
     }
 
     export interface CredentialBoardWire {

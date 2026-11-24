@@ -159,9 +159,9 @@ jobs:
         env:
           VERSION: ${{ steps.ver.outputs.version }}
         run: |
+          # Node, not sed: macOS's BSD sed rejects the empty-RE range form ("first RE may not be empty").
           node -e "const f='apps/console/src-tauri/tauri.conf.json',j=require('./'+f);j.version=process.env.VERSION;require('fs').writeFileSync(f,JSON.stringify(j,null,2))"
-          sed -i.bak "1,/^version = .*/s//version = \"$VERSION\"/" apps/console/src-tauri/Cargo.toml
-          rm apps/console/src-tauri/Cargo.toml.bak
+          node -e "const fs=require('fs'),f='apps/console/src-tauri/Cargo.toml',s=fs.readFileSync(f,'utf8'),r=/^version = .*$/m;if(!r.test(s))throw new Error('no version line in '+f);fs.writeFileSync(f,s.replace(r,'version = \"'+process.env.VERSION+'\"'))"
       - if: steps.guard.outputs.ok == 'true' && matrix.os == 'ubuntu-22.04'
         run: |
           sudo apt-get update

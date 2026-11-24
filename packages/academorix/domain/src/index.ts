@@ -75,6 +75,7 @@ export * from "./addons";
 export * from "./pricing-catalogue";
 export * from "./resident-pricing";
 export * from "./signup";
+export * from "./trademarks";
 export * from "./organizations";
 export * from "./signin-realm";
 export * from "./assistant";

@@ -63,6 +63,7 @@ import {
 import { exportFiles, jobs } from "./job-ports";
 import { jobInputs } from "./cache";
 import { financeJobRequested } from "./events";
+import { expensesCaller } from "./gate";
 import { requireEnrolledSecondFactor } from "../../lib/step-up";
 import {
   CategoryRow,
@@ -263,7 +264,7 @@ export const categories = api(
   { expose: true, auth: true, method: "GET", path: "/finance/categories" },
   async (): Promise<{ categories: ExpenseCategoryWire[] }> =>
     guard(async () => {
-      const a = me();
+      const a = await expensesCaller();
       requirePermission(a, "expenses.submit", null);
       return read(a, async (em) => ({
         categories: (await em.find(CategoryRow, {}, { orderBy: { name: "asc" } })).map(
@@ -286,7 +287,7 @@ export const saveCategory = api(
     },
   ): Promise<ExpenseCategoryWire> =>
     guard(async () => {
-      const a = me();
+      const a = await expensesCaller();
       requirePermission(a, "expenses.manage", null);
       if (!EXPENSE_CATEGORY_CODE.test(req.code))
         throw coded.invalidArgument(
@@ -359,7 +360,7 @@ export const vendors = api(
   { expose: true, auth: true, method: "GET", path: "/finance/vendors" },
   async (): Promise<{ vendors: VendorViewWire[] }> =>
     guard(async () => {
-      const a = me();
+      const a = await expensesCaller();
       requirePermission(a, "expenses.submit", null);
       const d = await loadDirectory();
       return read(a, async (em) => {
@@ -388,7 +389,7 @@ export const saveVendor = api(
     },
   ): Promise<VendorViewWire> =>
     guard(async () => {
-      const a = me();
+      const a = await expensesCaller();
       requirePermission(a, "expenses.manage", null);
       if (req.name.trim().length < 2)
         throw coded.invalidArgument("finance_name_vendor", "Name the vendor");
@@ -467,7 +468,7 @@ export const expenses = api(
     branchId?: Query<"branchId">;
   }): Promise<{ expenses: ExpenseViewWire[] }> =>
     guard(async () => {
-      const a = me();
+      const a = await expensesCaller();
       const all = can(a, "expenses.view", null);
       if (!all && !can(a, "expenses.submit", null))
         throw coded.permissionDenied(
@@ -501,7 +502,7 @@ export const expense = api(
   { expose: true, auth: true, method: "GET", path: "/finance/expenses/:id" },
   async ({ id }: { id: string }): Promise<ExpenseViewWire> =>
     guard(async () => {
-      const a = me();
+      const a = await expensesCaller();
       const all = can(a, "expenses.view", null);
       if (!all && !can(a, "expenses.submit", null))
         throw coded.permissionDenied(
@@ -538,7 +539,7 @@ export const submitExpense = api(
   { expose: true, auth: true, method: "POST", path: "/finance/expenses" },
   async (req: SubmitExpenseRequest): Promise<ExpenseViewWire> =>
     guard(async () => {
-      const a = me();
+      const a = await expensesCaller();
       fromPublicId("scope", req.branchScopeId);
       const scope = await tenancy.resolveScope({ scopeId: req.branchScopeId });
       requirePermission(a, "expenses.submit", scope.path);
@@ -744,7 +745,7 @@ export const decideExpenses = api(
     req: Idem & { ids: string[]; approve: boolean; note?: string | null },
   ): Promise<BulkResultWire> =>
     guard(async () => {
-      const a = me();
+      const a = await expensesCaller();
       requirePermission(a, "expenses.approve", null);
       const out = await bulk(req.ids, (id) =>
         writeOp(
@@ -821,7 +822,7 @@ export const payExpenses = api(
   { expose: true, auth: true, method: "POST", path: "/finance/expenses/pay", tags: ["financial"] },
   async (req: Idem & { ids: string[] }): Promise<BulkResultWire> =>
     guard(async () => {
-      const a = me();
+      const a = await expensesCaller();
       requirePermission(a, "expenses.pay", null);
       const out = await bulk(req.ids, (id) =>
         writeOp(

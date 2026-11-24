@@ -382,7 +382,7 @@ export const takeTillPayment = api(
             );
           // Read before taking money: unreadable settings refuse the payment, not just the receipt.
           const prefix = await receiptPrefix();
-          const before = await commerce.adminOrder({ id: req.orderId });
+          const before = await commerce.deskOrder({ id: req.orderId });
           // Cash without a slip number: the order number is the commerce reference.
           const reference = req.reference.trim() || before.number;
           const after = await commerce.recordDeskPayment({

@@ -168928,7 +168928,7 @@
      "athletes"
     ]
    },
-   "source": "services/care/medical/api.ts:1233"
+   "source": "services/care/medical/api.ts:1256"
   },
   {
    "service": "medical",
@@ -169257,7 +169257,7 @@
     ],
     "name": "MedicalCardViewWire"
    },
-   "source": "services/care/medical/api.ts:431"
+   "source": "services/care/medical/api.ts:452"
   },
   {
    "service": "medical",
@@ -169587,7 +169587,7 @@
     ],
     "name": "MedicalCardViewWire"
    },
-   "source": "services/care/medical/api.ts:574"
+   "source": "services/care/medical/api.ts:597"
   },
   {
    "service": "medical",
@@ -170127,7 +170127,7 @@
     ],
     "name": "MedicalProfileViewWire"
    },
-   "source": "services/care/medical/api.ts:852"
+   "source": "services/care/medical/api.ts:875"
   },
   {
    "service": "medical",
@@ -170639,7 +170639,7 @@
     ],
     "name": "MedicalProfileViewWire"
    },
-   "source": "services/care/medical/api.ts:1010"
+   "source": "services/care/medical/api.ts:1033"
   },
   {
    "service": "medical",
@@ -171140,7 +171140,7 @@
     ],
     "name": "MedicalProfileViewWire"
    },
-   "source": "services/care/medical/api.ts:943"
+   "source": "services/care/medical/api.ts:966"
   },
   {
    "service": "medical",
@@ -171624,7 +171624,7 @@
     ],
     "name": "MedicalProfileViewWire"
    },
-   "source": "services/care/medical/api.ts:707"
+   "source": "services/care/medical/api.ts:730"
   },
   {
    "service": "medical",
@@ -172279,7 +172279,7 @@
     ],
     "name": "MedicalProfileViewWire"
    },
-   "source": "services/care/medical/api.ts:731"
+   "source": "services/care/medical/api.ts:754"
   },
   {
    "service": "medical",
@@ -172419,7 +172419,7 @@
     ],
     "name": "MedicalRosterWire"
    },
-   "source": "services/care/medical/api.ts:1097"
+   "source": "services/care/medical/api.ts:1120"
   },
   {
    "service": "medical",
@@ -172499,7 +172499,7 @@
      "athletes"
     ]
    },
-   "source": "services/care/medical/api.ts:1187"
+   "source": "services/care/medical/api.ts:1210"
   },
   {
    "service": "messaging",
@@ -224524,7 +224524,7 @@
      "reference"
     ]
    },
-   "source": "services/care/safety/coach.ts:1197"
+   "source": "services/care/safety/coach.ts:1219"
   },
   {
    "service": "safety",
@@ -225683,7 +225683,7 @@
      "rosters"
     ]
    },
-   "source": "services/care/safety/coach.ts:298"
+   "source": "services/care/safety/coach.ts:319"
   },
   {
    "service": "safety",
@@ -227326,7 +227326,7 @@
      "teamName"
     ]
    },
-   "source": "services/care/safety/coach.ts:332"
+   "source": "services/care/safety/coach.ts:354"
   },
   {
    "service": "safety",
@@ -227427,7 +227427,7 @@
     ],
     "name": "ConcernReceiptWire"
    },
-   "source": "services/care/safety/coach.ts:1069"
+   "source": "services/care/safety/coach.ts:1091"
   },
   {
    "service": "safety",
@@ -229761,7 +229761,7 @@
     ],
     "name": "EmergencyBroadcastWire"
    },
-   "source": "services/care/safety/coach.ts:1299"
+   "source": "services/care/safety/coach.ts:1321"
   },
   {
    "service": "safety",
@@ -231521,7 +231521,7 @@
     ],
     "name": "IncidentWire"
    },
-   "source": "services/care/safety/coach.ts:1007"
+   "source": "services/care/safety/coach.ts:1029"
   },
   {
    "service": "safety",
@@ -232413,7 +232413,7 @@
     ],
     "name": "IncidentWire"
    },
-   "source": "services/care/safety/coach.ts:856"
+   "source": "services/care/safety/coach.ts:878"
   },
   {
    "service": "safety",
@@ -233382,7 +233382,7 @@
     ],
     "name": "VerifyPickupResultWire"
    },
-   "source": "services/care/safety/coach.ts:615"
+   "source": "services/care/safety/coach.ts:637"
   },
   {
    "service": "safety",
@@ -234036,7 +234036,7 @@
      "expiresAt"
     ]
    },
-   "source": "services/care/safety/coach.ts:381"
+   "source": "services/care/safety/coach.ts:403"
   },
   {
    "service": "safety",
@@ -234460,7 +234460,7 @@
     ],
     "name": "SessionSafetyWire"
    },
-   "source": "services/care/safety/coach.ts:476"
+   "source": "services/care/safety/coach.ts:498"
   },
   {
    "service": "safety",
@@ -234836,7 +234836,7 @@
     ],
     "name": "SessionSafetyWire"
    },
-   "source": "services/care/safety/coach.ts:275"
+   "source": "services/care/safety/coach.ts:295"
   },
   {
    "service": "safety",

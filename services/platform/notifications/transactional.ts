@@ -4,6 +4,7 @@ import { warn } from "encore.dev/log";
 import { tenancy } from "~encore/clients";
 
 import { sendEmail } from "./channels";
+import { academyOf } from "./core";
 import { getOrm } from "./orm";
 import { emailSuppressed } from "./suppressions";
 
@@ -24,6 +25,11 @@ interface TransactionalEmailRequest {
   idempotencyKey: string;
   /** Reply-To (marketing's website leads: the visitor who filled the form). */
   replyTo?: string;
+  /**
+   * `academy`: mail sent for an academy (a family invite): From the sending subdomain, ACA-2163.
+   * Absent: account mail (sign-in, staff invites, founder), from the root.
+   */
+  sender?: "academy";
 }
 
 interface TransactionalEmailResult {
@@ -79,7 +85,15 @@ export const sendFamilyEmail = api(
       emailSuppressed(em, mail.to, "registration"),
     );
     if (reason) return { status: "skipped" };
-    const r = await sendEmail(mail);
+    // Mail for an academy's family: the academy sender class (sending subdomain), not sign-in mail.
+    // Replies go to the academy's verified reply-to (spec 057, the same branding read every
+    // academy mail takes); none: the sender class falls back to notifications@<root>.
+    const academy = await academyOf(tenantId);
+    const r = await sendEmail({
+      ...mail,
+      replyTo: mail.replyTo ?? academy.replyTo ?? undefined,
+      sender: "academy",
+    });
     if (r.status !== "sent") warn("family email not sent", { status: r.status, error: r.error });
     return { status: r.status };
   },

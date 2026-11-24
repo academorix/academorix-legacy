@@ -120,6 +120,8 @@ export const ALWAYS = [
   "lib/env-config.test.ts",
   "lib/error-codes-coverage.test.ts",
   "lib/error-codes-platform.test.ts",
+  // Scans services, apps and workers for a hard-coded Academorix sender (ACA-2163).
+  "lib/mail-sender-guard.test.ts",
   // Scan every service's sources (the principal guard on each encore.service.ts; read-only tags).
   "lib/principal-guard.test.ts",
   "lib/provider-mode.test.ts",
@@ -131,6 +133,8 @@ export const ALWAYS = [
   "platform/config/catalog-coverage.test.ts",
   "platform/config/sentinel.test.ts",
   "platform/iam/catalog-coverage.test.ts",
+  // Pins the sender class at every send call site, including the family invite in academy/people.
+  "platform/notifications/sender-class.test.ts",
   "platform/support/ops-jobs.test.ts",
   "platform/tenancy/domain-connect.test.ts",
   // Scans every service's sources for tenant-erasure receipts.
@@ -155,6 +159,7 @@ export const READS = {
   // follows: any change under the folder runs it.
   "insights/assistant/public-help-corpus.test.ts": ["apps/web/lib/marketing/"],
   "lib/error-codes-platform.test.ts": ["packages/figentra/i18n/locales/"],
+  "lib/mail-sender-guard.test.ts": ["apps/", "workers/", "packages/academorix/emails/"],
   "lib/provider-mode.test.ts": ["tests/e2e/preview/support/"],
   "platform/config/catalog-coverage.test.ts": ["apps/", "packages/"],
   "platform/iam/catalog-coverage.test.ts": ["apps/console/src/", "apps/mobile/", "packages/"],

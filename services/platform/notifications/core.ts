@@ -1489,7 +1489,17 @@ async function attemptOn(
           : `${n.category}.${n.kind}` === "account.trial_reminder"
             ? null
             : (academy.fromName ?? null),
-      replyTo: n.category === "marketing" ? str(d.replyTo) : null,
+      // Sender class (ACA-2163): academy mail leaves from the sending subdomain; Academorix's own
+      // `account` notices (trial, subscription, operator) stay on the root domain.
+      sender: n.category === "account" ? "account" : "academy",
+      // The academy's verified reply-to (spec 057); marketing carries its own. None: the sender
+      // class falls back to notifications@<root> (providers/email.ts `replyToFor`).
+      replyTo:
+        n.category === "marketing"
+          ? str(d.replyTo)
+          : n.category === "account"
+            ? null
+            : (academy.replyTo ?? null),
       // RFC 8058 one-click unsubscribe on every marketing email (6.2).
       headers: unsubscribe
         ? {
@@ -2076,6 +2086,8 @@ export async function sendDigests(tenantId: string, now = new Date()): Promise<n
             ...mail,
             idempotencyKey: `digest:${batch.recipientUserId}:${batch.sendAt}`,
             fromName: academy.fromName ?? null,
+            sender: "academy",
+            replyTo: academy.replyTo ?? null,
           });
         }
       } else if (batch.channel === "push") {

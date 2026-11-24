@@ -977,8 +977,8 @@
    }
   },
   "notifications": {
-   "sourceLines": 15761,
-   "testLines": 9078,
+   "sourceLines": 15875,
+   "testLines": 9481,
    "casts": {
     "asAny": 0,
     "asNever": 45,
@@ -1000,7 +1000,7 @@
    },
    "handlers": {
     "endpoints": 72,
-    "median": 23,
+    "median": 25,
     "p90": 69,
     "max": 119
    }
@@ -1413,7 +1413,7 @@
   },
   "tenancy": {
    "sourceLines": 36626,
-   "testLines": 16750,
+   "testLines": 16752,
    "casts": {
     "asAny": 0,
     "asNever": 131,
@@ -1646,8 +1646,8 @@
    }
   },
   "@lib": {
-   "sourceLines": 9931,
-   "testLines": 4694,
+   "sourceLines": 10004,
+   "testLines": 4843,
    "casts": {
     "asAny": 0,
     "asNever": 0,

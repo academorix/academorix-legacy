@@ -46178,8 +46178,8 @@
    },
    "input": {
     "type": "FamilyEmailRequest",
-    "fields": 7,
-    "hash": "4bf56fefb429"
+    "fields": 8,
+    "hash": "d874f9e53ed2"
    },
    "output": {
     "type": "TransactionalEmailResult",
@@ -46266,8 +46266,8 @@
    },
    "input": {
     "type": "TransactionalEmailRequest",
-    "fields": 6,
-    "hash": "ec059c4a219c"
+    "fields": 7,
+    "hash": "3d9eb8d1ad02"
    },
    "output": {
     "type": "TransactionalEmailResult",

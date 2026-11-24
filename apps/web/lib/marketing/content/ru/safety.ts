@@ -434,7 +434,6 @@ export const STRINGS: Record<string, string> = {
     "Адрес электронной почты, если вы подписались на обновления",
   "Website hosting and delivery": "Хостинг и доставка сайта",
   "Website traffic, no academy data": "Трафик сайта, без данных академий",
-  "Global network": "Глобальная сеть",
   "No academy data": "Без данных академий",
   "Website analytics (with consent)": "Аналитика сайта (с согласия)",
   "Website usage, no academy data": "Использование сайта, без данных академий",

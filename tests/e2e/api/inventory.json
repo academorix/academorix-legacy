@@ -178372,6 +178372,18 @@
      "schema": {
       "type": "string"
      }
+    },
+    {
+     "name": "sender",
+     "wireName": "sender",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "string",
+      "enum": [
+       "academy"
+      ]
+     }
     }
    ],
    "response": {
@@ -178392,7 +178404,7 @@
     ],
     "name": "TransactionalEmailResult"
    },
-   "source": "services/platform/notifications/transactional.ts:65"
+   "source": "services/platform/notifications/transactional.ts:71"
   },
   {
    "service": "notifications",
@@ -179861,6 +179873,18 @@
      "schema": {
       "type": "string"
      }
+    },
+    {
+     "name": "sender",
+     "wireName": "sender",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "string",
+      "enum": [
+       "academy"
+      ]
+     }
     }
    ],
    "response": {
@@ -179881,7 +179905,7 @@
     ],
     "name": "TransactionalEmailResult"
    },
-   "source": "services/platform/notifications/transactional.ts:33"
+   "source": "services/platform/notifications/transactional.ts:39"
   },
   {
    "service": "notifications",
@@ -191917,7 +191941,7 @@
      "linkStatus"
     ]
    },
-   "source": "services/academy/people/invites.ts:1444"
+   "source": "services/academy/people/invites.ts:1448"
   },
   {
    "service": "people",
@@ -191985,7 +192009,7 @@
      "linkStatus"
     ]
    },
-   "source": "services/academy/people/invites.ts:1432"
+   "source": "services/academy/people/invites.ts:1436"
   },
   {
    "service": "people",
@@ -192483,7 +192507,7 @@
      "guardians"
     ]
    },
-   "source": "services/academy/people/invites.ts:844"
+   "source": "services/academy/people/invites.ts:848"
   },
   {
    "service": "people",
@@ -201445,7 +201469,7 @@
     ],
     "name": "InviteAcceptedWire"
    },
-   "source": "services/academy/people/invites.ts:558"
+   "source": "services/academy/people/invites.ts:562"
   },
   {
    "service": "people",
@@ -201494,7 +201518,7 @@
      "declined"
     ]
    },
-   "source": "services/academy/people/invites.ts:732"
+   "source": "services/academy/people/invites.ts:736"
   },
   {
    "service": "people",
@@ -201631,7 +201655,7 @@
     ],
     "name": "FamilyInviteWire"
    },
-   "source": "services/academy/people/invites.ts:1155"
+   "source": "services/academy/people/invites.ts:1159"
   },
   {
    "service": "people",
@@ -201750,7 +201774,7 @@
     ],
     "name": "FamilyInviteWire"
    },
-   "source": "services/academy/people/invites.ts:1276"
+   "source": "services/academy/people/invites.ts:1280"
   },
   {
    "service": "people",
@@ -201860,7 +201884,7 @@
     ],
     "name": "FamilyInviteWire"
    },
-   "source": "services/academy/people/invites.ts:932"
+   "source": "services/academy/people/invites.ts:936"
   },
   {
    "service": "people",
@@ -201970,7 +201994,7 @@
     ],
     "name": "FamilyInviteWire"
    },
-   "source": "services/academy/people/invites.ts:1098"
+   "source": "services/academy/people/invites.ts:1102"
   },
   {
    "service": "people",
@@ -202076,7 +202100,7 @@
      "invites"
     ]
    },
-   "source": "services/academy/people/invites.ts:510"
+   "source": "services/academy/people/invites.ts:514"
   },
   {
    "service": "people",
@@ -202138,7 +202162,7 @@
     ],
     "name": "InvitePreviewWire"
    },
-   "source": "services/academy/people/invites.ts:470"
+   "source": "services/academy/people/invites.ts:474"
   },
   {
    "service": "people",
@@ -202193,7 +202217,7 @@
     ],
     "name": "SendHeldInvitesResultWire"
    },
-   "source": "services/academy/people/invites.ts:1011"
+   "source": "services/academy/people/invites.ts:1015"
   },
   {
    "service": "people",
@@ -202293,7 +202317,7 @@
      "invites"
     ]
    },
-   "source": "services/academy/people/invites.ts:894"
+   "source": "services/academy/people/invites.ts:898"
   },
   {
    "service": "people",

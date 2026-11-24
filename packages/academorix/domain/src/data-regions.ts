@@ -8,7 +8,11 @@
  * groups branches commercially). This file is about hosting and residency only.
  *
  * Phase 0 (this registry): the app is region-aware with exactly one live region, the UAE
- * (AWS me-central-1). KSA is the one region shown as "coming soon" (sign-up shows it disabled);
+ * (AWS me-central-1 is the planned home; the logic fields below still describe it). WHERE THE DATA
+ * IS HOSTED TODAY is the display-only `hosting` text (ACA-2125): Google Cloud in Doha, Qatar
+ * (me-central1) until the move to AWS in the UAE, with at least 14 days' written notice (DPA
+ * §8, Privacy §10, v1.0 effective 1 Dec 2026). Screens that say where data is stored show
+ * `hosting`, never the region's name. KSA is the one region shown as "coming soon" (sign-up shows it disabled);
  * Bahrain is `planned` and shown nowhere. A region is a property of an academy — never a
  * switcher level and never a host of its own (no `uae.` / `ksa.` app hosts). Opening a
  * region later means flipping its status and filling its environments, origins and processor
@@ -101,6 +105,17 @@ export interface DataRegion {
   readonly cloudRegion: string | null;
   /** Every Encore environment that serves this region. Empty for a region not open yet. */
   readonly environments: readonly DataRegionEnvironment[];
+  /**
+   * Where the region's data is hosted TODAY, for display only (ACA-2125): the words every screen
+   * shows for "Data hosted in", and the notice line. Null for a region that is not open. The
+   * wording follows the DPA (v1.0 §8); change it only with the legal text.
+   */
+  readonly hosting: {
+    /** ISO 3166-1 alpha-2 of the hosting country: the flag drawn beside the words. */
+    readonly country: string;
+    readonly name: { readonly en: string; readonly ar: string; readonly ru: string };
+    readonly note: { readonly en: string; readonly ar: string; readonly ru: string };
+  } | null;
   /** The public API origin per stage (no trailing slash); null = none yet. */
   readonly apiOrigin: { readonly staging: string | null; readonly production: string | null };
   readonly processors: { readonly [K in ProcessorKey]: ProcessorPolicy };
@@ -131,6 +146,19 @@ export const DATA_REGION_REGISTRY: readonly DataRegion[] = [
       { name: "staging", stage: "staging", role: "demo" },
       { name: "prod", stage: "production", role: "legacy" },
     ],
+    hosting: {
+      country: "QA",
+      name: {
+        en: "Google Cloud in Doha, Qatar (me-central1)",
+        ar: "Google Cloud في الدوحة، قطر (me-central1)",
+        ru: "Google Cloud в Дохе, Катар (me-central1)",
+      },
+      note: {
+        en: "We intend to move it to Amazon Web Services in the United Arab Emirates (me-central-1), with at least 14 days' written notice.",
+        ar: "ونعتزم نقلها إلى Amazon Web Services في الإمارات العربية المتحدة (me-central-1)، مع إشعار كتابي قبل 14 يوماً على الأقل.",
+        ru: "Мы планируем перенести их в Amazon Web Services в ОАЭ (me-central-1) с письменным уведомлением не менее чем за 14 дней.",
+      },
+    },
     // The origins of the primary environments: `staging-aws` lives on academorix.online; the
     // demo environment `staging` keeps `staging.api.academorix.com` (services/lib/env-config.ts).
     apiOrigin: {
@@ -200,6 +228,7 @@ export const DATA_REGION_REGISTRY: readonly DataRegion[] = [
     // confirm the code (and Encore's support for it) at launch, then fill it in (ADR 0046).
     cloudRegion: null,
     environments: [],
+    hosting: null,
     // Regional API hosts are `api.<region>.academorix.com`; today's `api.academorix.com` is the UAE.
     apiOrigin: { staging: null, production: "https://api.ksa.academorix.com" },
     processors: {
@@ -228,6 +257,7 @@ export const DATA_REGION_REGISTRY: readonly DataRegion[] = [
     cloud: "aws",
     cloudRegion: "me-south-1",
     environments: [],
+    hosting: null,
     apiOrigin: { staging: null, production: "https://api.bhr.academorix.com" },
     processors: {
       stripe: OFF("Not open."),
@@ -249,8 +279,11 @@ export const DATA_REGION_REGISTRY: readonly DataRegion[] = [
 /** Every region id, in display order. */
 export const DATA_REGION_IDS: readonly DataRegionId[] = DATA_REGION_REGISTRY.map((r) => r.id);
 
-/** The help-centre article on where academy data is stored. */
-export const DATA_REGION_HELP_URL = "https://help.academorix.com/privacy/where-your-data-is-stored";
+/**
+ * Where academy data is hosted, in full: the privacy policy's "International transfers" clause
+ * (v1.0 §10). Not the help centre (ACA-2124: help.academorix.com is not served yet).
+ */
+export const DATA_REGION_HELP_URL = "https://academorix.com/legal/privacy#transfers";
 
 export const isDataRegionId = (v: unknown): v is DataRegionId =>
   typeof v === "string" && (DATA_REGION_IDS as readonly string[]).includes(v);
@@ -300,6 +333,22 @@ export function regionForEncoreEnv(
 /** A region's display name in a catalogue locale (English for any other). */
 export function dataRegionName(region: DataRegion, locale: string): string {
   return pick(region.name, locale);
+}
+
+/**
+ * Where a region's data is hosted today, in a catalogue locale (English for any other): the words
+ * and the notice line every "Data hosted in" screen shows (ACA-2125). Null for a region not open.
+ */
+export function dataRegionHosting(
+  region: DataRegion,
+  locale: string,
+): { country: string; name: string; note: string } | null {
+  if (!region.hosting) return null;
+  return {
+    country: region.hosting.country,
+    name: pick(region.hosting.name, locale),
+    note: pick(region.hosting.note, locale),
+  };
 }
 
 /** A region's short name ("UAE") for a chip, in a catalogue locale (English for any other). */

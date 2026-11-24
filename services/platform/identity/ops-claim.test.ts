@@ -10,7 +10,7 @@ import { getAuth } from "./better-auth";
 import { db } from "./db";
 import { forgetSupportCaches } from "./impersonation";
 import { forgetOperatorSession } from "./operator-session";
-import { opsAccessGranted, opsClaimForTest, verifyOpsClaim } from "./ops-claim";
+import { opsAccessGranted, opsClaimForTest, opsClaimRequiredIn, verifyOpsClaim } from "./ops-claim";
 
 /*
  * ACA-2141: operator authority needs the Ops Worker's signed claim for the session's own user. Unit tests of the
@@ -188,5 +188,34 @@ describe("operator authority through the real authHandler (claim required)", () 
     expect(a.operatorSession).toMatchObject({ state: "active" });
     opsClaimForTest({ required: true, secrets: [] });
     expect((await call(nowClaim())).operator).toBe(false);
+  });
+});
+
+describe("where the claim is required (read-4, ACA-2141)", () => {
+  const env = (name: string, type: string, cloud: string) => ({ name, type, cloud });
+
+  it("is required in staging, production and anything unknown, never exempt by type", () => {
+    for (const e of [
+      env("staging", "production", "aws"),
+      env("staging", "development", "aws"),
+      env("staging-aws", "production", "aws"),
+      env("production", "production", "aws"),
+      env("prod", "development", "aws"),
+      env("production", "development", "gcp"),
+      env("something-new", "production", "aws"),
+      env("something-new", "unknown", "aws"),
+    ])
+      expect(opsClaimRequiredIn(e), JSON.stringify(e)).toBe(true);
+  });
+
+  it("is not required where no Ops Worker can stand in front: local, tests, the development environment, PR previews", () => {
+    for (const e of [
+      env("local", "development", "local"),
+      env("test", "test", "local"),
+      env("dev", "development", "aws"),
+      env("pr123", "ephemeral", "aws"),
+      env("pr456", "ephemeral", "gcp"),
+    ])
+      expect(opsClaimRequiredIn(e), JSON.stringify(e)).toBe(false);
   });
 });

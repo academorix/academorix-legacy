@@ -55,6 +55,8 @@ const b64url = (s: string): Uint8Array => {
   return Uint8Array.from(bin, (c) => c.charCodeAt(0));
 };
 const json = (s: string): unknown => JSON.parse(new TextDecoder().decode(b64url(s)));
+const isObject = (v: unknown): v is Record<string, unknown> =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
 
 async function loadKeys(
   team: string,
@@ -122,6 +124,9 @@ export async function checkAccess(
   } catch {
     return { ok: false, status: 403, reason: "malformed token" };
   }
+  // A token whose JSON is `null`, a number or an array is malformed, not an error page.
+  if (!isObject(header) || !isObject(claims))
+    return { ok: false, status: 403, reason: "malformed token" };
   if (header.alg !== "RS256" || !header.kid)
     return { ok: false, status: 403, reason: "unsupported token" };
 

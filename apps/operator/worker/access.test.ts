@@ -100,6 +100,20 @@ test("no token, a malformed token and a wrong algorithm are refused", async () =
   assert.equal((await checkAccess(req(hs), env, certs, NOW)).ok, false);
 });
 
+test("a token whose header or claims are JSON null, a number or an array answers 403, never an error", async () => {
+  const bad = [
+    `${enc("null")}.${enc(good())}.AAAA`,
+    `${enc({ alg: "RS256", kid: "k1" })}.${enc("null")}.AAAA`,
+    `${enc("7")}.${enc(good())}.AAAA`,
+    `${enc({ alg: "RS256", kid: "k1" })}.${enc("[1]")}.AAAA`,
+  ];
+  for (const t of bad) {
+    const d = await checkAccess(req(t), env, certs, NOW);
+    assert.equal(d.ok, false);
+    if (!d.ok) assert.equal(d.status, 403);
+  }
+});
+
 test("a token signed by another key, with another issuer, audience or time is refused", async () => {
   const reason = async (t: string) => {
     const d = await checkAccess(req(t), env, certs, NOW);

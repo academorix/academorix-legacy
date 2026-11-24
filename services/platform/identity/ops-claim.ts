@@ -1,8 +1,14 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 
 import { secret } from "encore.dev/config";
+import { appMeta } from "encore.dev";
 
-import { isLocal } from "./secrets";
+import {
+  isPreview,
+  isProduction,
+  isStagingFamily,
+  type SeedEnvironment,
+} from "../../lib/seed/policy";
 import { readAppSecret } from "../../lib/secrets";
 
 /*
@@ -13,8 +19,9 @@ import { readAppSecret } from "../../lib/secrets";
  * roster member's console session, a request that skipped the Worker, or a forged header is never an Ops session.
  *
  * `OpsClaimSecret` holds one secret, or two separated by a comma while one is rotated (either verifies). Where the claim
- * is required (staging, production) and the secret is missing, nobody is an operator: it fails closed. Locally and in
- * tests it is not required (no Worker stands in front).
+ * is required (staging, production, any environment this file does not know) and the secret is missing, nobody is an
+ * operator: it fails closed. Locally, in tests, in the Encore development environment and in PR previews it is not
+ * required: no Ops Worker stands in front there, and the preview's own operator account reads the recorded inbox.
  */
 
 const opsClaimSecret = secret("OpsClaimSecret");
@@ -90,8 +97,19 @@ export function opsClaimForTest(
   testDeps = deps;
 }
 
-/** Whether operator authority needs a valid claim here (staging and production; not local, not tests). */
-export const opsClaimRequired = (): boolean => !isLocal();
+/**
+ * Whether operator authority needs a valid claim in this environment. Not required only where no Ops Worker can stand
+ * in front: a local run or test, the Encore development environment, and a PR preview (type ephemeral, cloud not
+ * local). Everything else, staging and production and any environment we do not recognise, requires it (fails closed).
+ */
+export function opsClaimRequiredIn(env: SeedEnvironment): boolean {
+  if (env.cloud === "local" || env.type === "test") return false;
+  // A staging or production environment is never exempt, whatever type Encore gives it.
+  if (isStagingFamily(env) || isProduction(env)) return true;
+  return !(env.type === "development" || isPreview(env));
+}
+
+export const opsClaimRequired = (): boolean => opsClaimRequiredIn(appMeta().environment);
 
 /**
  * Does this request's claim allow operator authority for the session's user? Not required (local, tests): yes.

@@ -173,8 +173,8 @@ the other settings, never in the repository.
 
    `OPS_CLAIM_SECRET` (ACA-2141) is the one real secret here: the key the Ops Worker signs the "this request passed
    Access" claim with. You generate it once (`openssl rand -base64 32`), save it in Infisical `/apps/operator` in each
-   environment, and give the API the same value as the Encore secret `OpsClaimSecret` (the API step lands with ACA-2141's
-   second part). Never type it anywhere else. Each prints `set  CF_ACCESS_AUD_OPS  ->  worker academorix-operator...` and the same for
+   environment, and give the API the same value as the Encore secret `OpsClaimSecret` (set it in Infisical
+   `/services/backend`, sync it, as in `integrations-and-secrets.md`). Never type it anywhere else. Each prints `set  CF_ACCESS_AUD_OPS  ->  worker academorix-operator...` and the same for
    `CF_ACCESS_TEAM_DOMAIN`; a `missing` line for `CF_ACCESS_AUD_OPS_ONLINE` is fine unless step 3.2 needed
    a second application.
 
@@ -183,6 +183,16 @@ the other settings, never in the repository.
    `503 Ops is unavailable.`; a request without a valid Access token answers `403 Forbidden.`. Nothing is let
    through "until it is configured". Only the dev Worker (no public address) has the check off
    (`ACCESS_MODE` in `apps/operator/wrangler.jsonc`).
+
+   **Order of the secrets and the deploys (do not swap it).** `OpsClaimSecret` must be set on the API (Encore) AND
+   `OPS_CLAIM_SECRET` on the Worker, with the same value, in an environment BEFORE the API version that checks the
+   claim is deployed there. From that API deploy on, staging and production grant operator authority only to a
+   request carrying a valid claim; a missing or different `OpsClaimSecret` means nobody is an operator in that
+   environment (it fails closed: every Ops screen answers as if the person were not an operator), and the Worker
+   without `OPS_CLAIM_SECRET` forwards no claim. So: (1) generate the value and save it in Infisical for the API
+   and for the Worker; (2) sync it to the API's Encore secret and to the Worker (the commands above); (3) deploy the
+   Worker; (4) deploy the API; (5) run step 5. Encore PR previews and the development environment do not need it.
+   To rotate, set `OpsClaimSecret` to `new,old`, change the Worker's `OPS_CLAIM_SECRET` to `new`, then drop `old`.
 
 ## Step 5. Verify
 

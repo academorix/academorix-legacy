@@ -561,7 +561,27 @@ export function createBetterAuthClient(opts: BetterAuthIdentityOptions): BetterA
         : { credentials: "include" as const }),
     },
   });
-  return client as unknown as BetterAuthClientLike;
+  // ACA-2199: a one-time link is never consumed by a GET. Better Auth's own `magicLink.verify` is a GET, so the
+  // app confirms through the server's POST (`/links/confirm`, services/platform/identity/one-time-links.ts);
+  // the response, and the bearer token the success hook keeps, are the same as the GET's were.
+  type Raw = Record<string, unknown> & {
+    magicLink: Record<string, unknown>;
+    $fetch: (path: string, init: Record<string, unknown>) => Promise<unknown>;
+  };
+  return new Proxy(client as unknown as Raw, {
+    get(target, prop) {
+      if (prop === "magicLink")
+        return {
+          ...target.magicLink,
+          verify: ({ query }: { query: { token: string } }) =>
+            target.$fetch("/links/confirm", {
+              method: "POST",
+              body: { kind: "magic-link", token: query.token },
+            }),
+        };
+      return target[prop as string];
+    },
+  }) as unknown as BetterAuthClientLike;
 }
 
 /** `IdentityClient` over Better Auth. Pass `bearer` for native, omit it for web cookies. */

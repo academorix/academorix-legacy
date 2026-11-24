@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import type { IncomingHttpHeaders, ServerResponse } from "node:http";
 
 import { betterAuth } from "better-auth";
@@ -8,18 +9,22 @@ import { describe, expect, it } from "vitest";
 import { identity } from "~encore/clients";
 
 import { hit, RATE_LIMITED, WORKER_EGRESS_FACTOR, type RateLimitKey } from "../../lib/rate-limit";
+import { testSlug } from "../../lib/testing";
 import {
   AUTH_EMAIL_LIMITS,
   authRateLimitStorage,
   CLIENT_IP_HEADER,
+  consumePhoneSend,
+  PHONE_PAIR_ADMITTED,
   emailRateLimitPlugin,
   emailRuleFor,
   mirrorRetryAfter,
   PHONE_PASSWORD_RESET_PATHS,
+  PHONE_SEND_USER_LIMITS,
   stampClientIp,
 } from "./auth-rate-limit";
-import { createAuthForTest } from "./better-auth";
-import { signupAttempts } from "./cache";
+import { createAuthForTest, getAuth } from "./better-auth";
+import { phoneSendUserAttempts, signupAttempts } from "./cache";
 import { isE164 } from "./phone-verify";
 import { LOOKUP_LIMITS } from "./api";
 import { PASSWORD_POLICY_LIMIT } from "./password-policy";
@@ -37,6 +42,9 @@ function memoryCounter() {
       const n = (store.get(id(k)) ?? 0) + by;
       store.set(id(k), n);
       return n;
+    },
+    async delete(...keys: RateLimitKey[]) {
+      return keys.filter((k) => store.delete(id(k))).length;
     },
   } as unknown as IntKeyspace<RateLimitKey>;
 }
@@ -493,6 +501,312 @@ describe("Better Auth per-address limits (L.6)", () => {
       "Retry-After": "12",
       "X-Retry-After": "12",
       "content-type": "application/json",
+    });
+  });
+});
+
+describe("per-user caps on /phone-number/send-otp (ACA-2221)", () => {
+  /** A random E.164 UAE mobile number, so runs never share a per-number bucket. */
+  const anyNumber = () => `+97155${String(Math.floor(Math.random() * 1e7)).padStart(7, "0")}`;
+  const net = () =>
+    `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}`;
+
+  it("5 codes an hour per user, whatever the number; another user and the next hour are unaffected", async () => {
+    const counter = memoryCounter();
+    const now = Date.UTC(2026, 10, 24, 10, 15);
+    const { codes } = PHONE_SEND_USER_LIMITS;
+    expect(codes.max).toBe(5);
+    for (let i = 0; i < codes.max; i++)
+      expect(await consumePhoneSend(counter, "u1", anyNumber(), undefined, now)).toEqual({
+        allowed: true,
+      });
+    const refused = await consumePhoneSend(counter, "u1", anyNumber(), undefined, now);
+    expect(refused).toMatchObject({ allowed: false, cap: "codes" });
+    // 45 minutes left in the clock hour.
+    expect(refused.allowed === false && refused.retryAfter).toBe(45 * 60);
+    expect((await consumePhoneSend(counter, "u2", anyNumber(), undefined, now)).allowed).toBe(true);
+    expect(
+      (await consumePhoneSend(counter, "u1", anyNumber(), undefined, now + 60 * 60_000)).allowed,
+    ).toBe(true);
+  });
+
+  it("10 distinct numbers a day per user; a number already counted today is not counted again, a refused one stays refused", async () => {
+    const counter = memoryCounter();
+    // The hourly cap out of the way, to reach the daily one.
+    const limits = {
+      ...PHONE_SEND_USER_LIMITS,
+      codes: { ...PHONE_SEND_USER_LIMITS.codes, max: 1000 },
+    };
+    expect(PHONE_SEND_USER_LIMITS.numbers.max).toBe(10);
+    const now = Date.UTC(2026, 10, 24, 10, 0);
+    const numbers = Array.from({ length: 10 }, anyNumber);
+    for (const n of numbers)
+      expect((await consumePhoneSend(counter, "u1", n, limits, now)).allowed).toBe(true);
+    // Asking again for numbers already counted today is fine (a resend).
+    for (const n of numbers.slice(0, 3))
+      expect((await consumePhoneSend(counter, "u1", n, limits, now)).allowed).toBe(true);
+    const eleventh = anyNumber();
+    expect(await consumePhoneSend(counter, "u1", eleventh, limits, now)).toMatchObject({
+      allowed: false,
+      cap: "numbers",
+    });
+    // Refused once, refused again: the refusal did not mark it as counted.
+    expect(await consumePhoneSend(counter, "u1", eleventh, limits, now)).toMatchObject({
+      allowed: false,
+      cap: "numbers",
+    });
+    expect((await consumePhoneSend(counter, "u1", numbers[0]!, limits, now)).allowed).toBe(true);
+    expect((await consumePhoneSend(counter, "u2", eleventh, limits, now)).allowed).toBe(true);
+    expect(
+      (await consumePhoneSend(counter, "u1", eleventh, limits, now + 24 * 60 * 60_000)).allowed,
+    ).toBe(true);
+  });
+
+  /** A counter whose increments fail for the given buckets (all of them when none are given): a cache outage. */
+  function failingCounter(buckets?: string[]) {
+    const ok = memoryCounter();
+    return {
+      async increment(k: RateLimitKey, by: number) {
+        if (!buckets || buckets.includes(k.bucket)) throw new Error("cache unavailable");
+        return ok.increment(k, by);
+      },
+      async delete(...keys: RateLimitKey[]) {
+        return ok.delete(...keys);
+      },
+    } as unknown as IntKeyspace<RateLimitKey>;
+  }
+
+  it("fails closed: a cache error refuses the send, whichever count it hits", async () => {
+    for (const buckets of [
+      undefined,
+      [PHONE_SEND_USER_LIMITS.codes.bucket],
+      [PHONE_SEND_USER_LIMITS.seen.bucket],
+      [PHONE_SEND_USER_LIMITS.numbers.bucket],
+    ]) {
+      const d = await consumePhoneSend(failingCounter(buckets), "u1", anyNumber());
+      expect(d.allowed, String(buckets)).toBe(false);
+      expect(d.allowed === false && d.retryAfter, String(buckets)).toBeGreaterThan(0);
+    }
+  });
+
+  it("parallel sends to a new number at the daily cap: none passes (memory counter that interleaves, and the real cache)", async () => {
+    const limits = {
+      ...PHONE_SEND_USER_LIMITS,
+      codes: { ...PHONE_SEND_USER_LIMITS.codes, max: 1000 },
+    };
+    // Every increment yields first, so parallel requests interleave between their reads and writes.
+    const inner = memoryCounter();
+    const interleaving = {
+      async increment(k: RateLimitKey, by: number) {
+        await new Promise((r) => setTimeout(r, Math.random() * 5));
+        return inner.increment(k, by);
+      },
+      async delete(...keys: RateLimitKey[]) {
+        return inner.delete(...keys);
+      },
+    } as unknown as IntKeyspace<RateLimitKey>;
+    for (const counter of [interleaving, phoneSendUserAttempts]) {
+      const user = `par-${Date.now()}-${Math.floor(Math.random() * 1e9)}`;
+      const numbers = Array.from({ length: limits.numbers.max }, anyNumber);
+      for (const n of numbers)
+        expect((await consumePhoneSend(counter, user, n, limits)).allowed).toBe(true);
+      const fresh = anyNumber();
+      const tries = await Promise.all(
+        [1, 2, 3].map(() => consumePhoneSend(counter, user, fresh, limits)),
+      );
+      expect(tries.filter((t) => t.allowed)).toHaveLength(0);
+      // Parallel resends of an admitted number all pass, and a refused number stays refused.
+      const resends = await Promise.all(
+        [1, 2, 3].map(() => consumePhoneSend(counter, user, numbers[0]!, limits)),
+      );
+      expect(resends.every((t) => t.allowed)).toBe(true);
+      expect((await consumePhoneSend(counter, user, fresh, limits)).allowed).toBe(false);
+    }
+    expect(PHONE_PAIR_ADMITTED).toBeGreaterThan(24 * PHONE_SEND_USER_LIMITS.codes.max);
+  });
+
+  describe("through identity's own Better Auth (deployed limits on, the phone plugin on a recording Verify)", () => {
+    const sent: string[] = [];
+    const auth = createAuthForTest({
+      limits: true,
+      phoneCodes: {
+        start: async (to) => {
+          sent.push(to);
+        },
+        check: async (_to, code) => code === "424242",
+      },
+    });
+    const base = `${auth.options.baseURL}${auth.options.basePath}`;
+    // A new network for every request unless one is given: only the cap under test applies.
+    const post = (
+      path: string,
+      body: Record<string, unknown>,
+      opts: { token?: string; ip?: string; via?: typeof auth } = {},
+    ) =>
+      (opts.via ?? auth).handler(
+        new Request(`${base}${path}`, {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            [CLIENT_IP_HEADER]: opts.ip ?? net(),
+            ...(opts.token ? { authorization: `Bearer ${opts.token}` } : {}),
+          },
+          body: JSON.stringify(body),
+        }),
+      );
+    const codeOf = async (res: Response) =>
+      (
+        (await res
+          .clone()
+          .json()
+          .catch(() => null)) as { code?: string } | null
+      )?.code;
+    const expectCapped = async (res: Response) => {
+      expect(res.status).toBe(429);
+      expect(await codeOf(res)).toBe("resource_exhausted");
+      expect(Number(res.headers.get("retry-after"))).toBeGreaterThan(0);
+    };
+
+    // A throwaway credential minted per run — never a fixed value in a file.
+    const password = randomBytes(18).toString("base64url");
+    /** A new member, signed in; answers the session token the app sends as its bearer. */
+    async function member(tag: string): Promise<string> {
+      const email = `${testSlug(tag)}@example.test`;
+      await identity.createUser({
+        email,
+        name: "Phone Member",
+        password,
+        givenName: "Phone",
+        familyName: "Member",
+      });
+      return (await getAuth().api.signInEmail({ body: { email, password } })).token;
+    }
+
+    it("a signed-in user gets 5 codes an hour, to any numbers; the 6th is 429 resource_exhausted with Retry-After and sends nothing", async () => {
+      const token = await member("otpcap");
+      const before = sent.length;
+      for (let i = 0; i < PHONE_SEND_USER_LIMITS.codes.max; i++) {
+        const res = await post("/phone-number/send-otp", { phoneNumber: anyNumber() }, { token });
+        expect(res.status, `send ${i}`).toBe(200);
+      }
+      expect(sent.length - before).toBe(PHONE_SEND_USER_LIMITS.codes.max);
+      await expectCapped(
+        await post("/phone-number/send-otp", { phoneNumber: anyNumber() }, { token }),
+      );
+      expect(sent.length - before).toBe(PHONE_SEND_USER_LIMITS.codes.max);
+      // Another member is unaffected.
+      const other = await member("otpcap2");
+      expect(
+        (await post("/phone-number/send-otp", { phoneNumber: anyNumber() }, { token: other }))
+          .status,
+      ).toBe(200);
+    });
+
+    it("changing your own number goes through send-otp and is capped the same; /update-user cannot set a number or send a code", async () => {
+      const token = await member("otpchange");
+      const before = sent.length;
+      // Attach a number: send-otp, then verify with updatePhoneNumber (the app's attachPhone).
+      const first = anyNumber();
+      expect((await post("/phone-number/send-otp", { phoneNumber: first }, { token })).status).toBe(
+        200,
+      );
+      const attached = await post(
+        "/phone-number/verify",
+        { phoneNumber: first, code: "424242", updatePhoneNumber: true },
+        { token },
+      );
+      expect(attached.status).toBe(200);
+      // Change it, again and again: each change asks for a code to the new number, on the same per-user count.
+      for (let i = 1; i < PHONE_SEND_USER_LIMITS.codes.max; i++)
+        expect(
+          (await post("/phone-number/send-otp", { phoneNumber: anyNumber() }, { token })).status,
+          `change ${i}`,
+        ).toBe(200);
+      await expectCapped(
+        await post("/phone-number/send-otp", { phoneNumber: anyNumber() }, { token }),
+      );
+      expect(sent.length - before).toBe(PHONE_SEND_USER_LIMITS.codes.max);
+      // The other way to write a number is refused by Better Auth, and sends nothing.
+      const direct = await post("/update-user", { phoneNumber: anyNumber() }, { token });
+      expect(direct.status).toBe(400);
+      expect(sent.length - before).toBe(PHONE_SEND_USER_LIMITS.codes.max);
+    });
+
+    it("a cache outage refuses a signed-in send with 429 resource_exhausted and sends nothing (fails closed)", async () => {
+      const down = createAuthForTest({
+        limits: true,
+        phoneCodes: {
+          start: async (to) => {
+            sent.push(to);
+          },
+          check: async () => false,
+        },
+        phoneSend: { counter: failingCounter() },
+      });
+      const token = await member("otpdown");
+      const before = sent.length;
+      await expectCapped(
+        await post("/phone-number/send-otp", { phoneNumber: anyNumber() }, { token, via: down }),
+      );
+      expect(sent.length).toBe(before);
+    });
+
+    it("three parallel sends to a new number at the daily cap: none is sent", async () => {
+      // The hourly cap out of the way, to reach the daily one through the real handler.
+      const wide = createAuthForTest({
+        limits: true,
+        phoneCodes: {
+          start: async (to) => {
+            sent.push(to);
+          },
+          check: async () => false,
+        },
+        phoneSend: {
+          limits: {
+            ...PHONE_SEND_USER_LIMITS,
+            codes: { ...PHONE_SEND_USER_LIMITS.codes, max: 1000 },
+          },
+        },
+      });
+      const token = await member("otppar");
+      for (let i = 0; i < PHONE_SEND_USER_LIMITS.numbers.max; i++)
+        expect(
+          (await post("/phone-number/send-otp", { phoneNumber: anyNumber() }, { token, via: wide }))
+            .status,
+          `number ${i}`,
+        ).toBe(200);
+      const before = sent.length;
+      const fresh = anyNumber();
+      const tries = await Promise.all(
+        [1, 2, 3].map(() =>
+          post("/phone-number/send-otp", { phoneNumber: fresh }, { token, via: wide }),
+        ),
+      );
+      for (const res of tries) await expectCapped(res);
+      expect(sent.length).toBe(before);
+    });
+
+    it("unauthenticated send-otp keeps its per-number cap (5 per 15 minutes)", async () => {
+      const number = anyNumber();
+      const rule = AUTH_EMAIL_LIMITS["/phone-number/send-otp"]!;
+      for (let i = 0; i < rule.max; i++)
+        expect(
+          (await post("/phone-number/send-otp", { phoneNumber: number })).status,
+          `send ${i}`,
+        ).toBe(200);
+      await expectCapped(await post("/phone-number/send-otp", { phoneNumber: number }));
+    });
+
+    it("unauthenticated send-otp keeps its per-network cap (10 a minute)", async () => {
+      const ip = net();
+      for (let i = 0; i < 10; i++)
+        expect(
+          (await post("/phone-number/send-otp", { phoneNumber: anyNumber() }, { ip })).status,
+          `send ${i}`,
+        ).toBe(200);
+      const res = await post("/phone-number/send-otp", { phoneNumber: anyNumber() }, { ip });
+      expect(res.status).toBe(429);
+      expect(Number(res.headers.get("x-retry-after"))).toBeGreaterThan(0);
     });
   });
 });

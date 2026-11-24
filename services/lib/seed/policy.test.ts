@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  demoAddressesSuppressed,
   isProduction,
   PRODUCTION_ENVIRONMENTS,
   STAGING_SEED_ENVIRONMENTS,
@@ -205,5 +206,27 @@ describe("the staging family is never production, whatever Encore types it", () 
     expect(answers(named, "demo")).toEqual(all(named, true));
     expect(answers(others, "demo")).toEqual(all(others, false));
     expect(resets(others)).toEqual(all(others, false));
+  });
+});
+
+describe("demo-world addresses are never mailed for real on any staging name (ACA-2016)", () => {
+  it("suppressed on every staging name, the demo-world environments and production's review academy", () => {
+    const yes = [
+      env("staging-gcp", "production", "gcp"),
+      env("staging-aws", "production", "aws"),
+      env("staging", "development", "encore"), // the old environment: not seedable, still never mailed
+      env("staging-eu", "production", "gcp"),
+      env("local", "development", "local"),
+      env("pr-9", "ephemeral", "encore"),
+      env("production-gcp", "production", "gcp"),
+      env("prod-aws", "production", "aws"),
+    ];
+    expect(yes.map((e) => ({ ...e, suppressed: demoAddressesSuppressed(e) }))).toEqual(
+      yes.map((e) => ({ ...e, suppressed: true })),
+    );
+  });
+
+  it("an unknown environment is not covered", () => {
+    expect(demoAddressesSuppressed(env("ci", "test", "aws"))).toBe(false);
   });
 });

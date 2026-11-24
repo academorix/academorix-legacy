@@ -140,3 +140,14 @@ export function resetConfirmed(env: SeedEnvironment, confirm: string | undefined
 export function reviewSeedAllowed(env: SeedEnvironment): boolean {
   return seedAllowed(env, "demo") || isProduction(env);
 }
+
+/**
+ * Whether an email to a demo-world address (fictional, `isDemoWorldAddress`) must be skipped
+ * instead of handed to the real provider (ACA-2016): wherever the demo world may live, production
+ * (the App Store review academy's people), and EVERY staging name, the old `staging` and any
+ * `staging-*` included, whatever its seed rights, so no staging environment ever sends real mail
+ * to a made-up address.
+ */
+export function demoAddressesSuppressed(env: SeedEnvironment): boolean {
+  return reviewSeedAllowed(env) || isStagingFamily(env);
+}

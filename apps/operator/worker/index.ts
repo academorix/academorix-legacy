@@ -3,7 +3,9 @@
 // under that prefix on the way down; on the way up ONLY those are forwarded (prefix removed), so an
 // academy cookie scoped to academorix.com never reaches the API through `ops.`. The session token
 // header is dropped: the page never holds a token.
-interface Env {
+import { accessRefusal, checkAccess, type AccessEnv } from "./access.ts";
+
+interface Env extends AccessEnv {
   ASSETS: { fetch(req: Request): Promise<Response> };
   /** The Encore API origin, e.g. https://api.academorix.com (wrangler.jsonc `vars`). */
   API_ORIGIN: string;
@@ -75,6 +77,9 @@ export function noReferrer(res: Response): Response {
 
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
+    // ACA-2141: the Cloudflare Access token is checked before anything else, on every request.
+    const access = await checkAccess(req, env);
+    if (!access.ok) return accessRefusal(access);
     const { pathname } = new URL(req.url);
     if (pathname === "/api" || pathname.startsWith("/api/")) return proxy(req, env.API_ORIGIN);
     return noReferrer(await env.ASSETS.fetch(req));

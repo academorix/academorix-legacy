@@ -23,6 +23,8 @@ import {
   endpointsDeclared,
   foundationReason,
   FULL_SHARDS,
+  HOSTED_RUNNER,
+  HOSTED_SHARDS,
   MAX_CALL_HOPS,
   OWN_SERVICE_READERS,
   READS,
@@ -30,6 +32,8 @@ import {
   scanRepo,
   SEPARATE,
   selectEncoreTests,
+  SELF_HOSTED_SHARDS,
+  shardMatrix,
   shardPlan,
   SHARD_TARGET_MS,
   SMOKE_TEST,
@@ -245,7 +249,7 @@ test("backend code no test reaches still runs one small test: the app must build
   assert.equal(shardPlan(s, {}).shards, 1);
 });
 
-test("shards: one per SHARD_TARGET_MS of measured time, at least one, at most the file count and 24", () => {
+test("shards: one per SHARD_TARGET_MS of measured time, at least one, at most the file count and FULL_SHARDS", () => {
   const min = 60_000;
   const plan = (files, weights) => shardPlan({ mode: "affected", files }, weights);
   assert.equal(plan(["a", "b"], { a: 1 * min, b: 1 * min }).shards, 1);
@@ -317,7 +321,7 @@ test("the CLI writes the step outputs backend.yml reads, as heredoc blocks", () 
   const changed = join(dir, "changed.txt");
   writeFileSync(out, "");
   writeFileSync(changed, "services/academy/people/core.ts\n");
-  const env = { GITHUB_OUTPUT: out, GITHUB_STEP_SUMMARY: summary };
+  const env = { GITHUB_OUTPUT: out, GITHUB_STEP_SUMMARY: summary, ENCORE_SELF_RUNNER: "" };
   cli(["--changed-from", changed, "--github-output"], env);
   const outputs = readOutputs(out);
   assert.equal(outputs.mode, "affected");
@@ -326,18 +330,43 @@ test("the CLI writes the step outputs backend.yml reads, as heredoc blocks", () 
     "academy/people/athletes.test.ts money/commerce/cart-unit.test.ts money/commerce/cart.test.ts",
   );
   assert.equal(outputs.shards, "1");
-  assert.deepEqual(JSON.parse(outputs.matrix), [1]);
+  assert.deepEqual(JSON.parse(outputs.matrix), { include: [{ shard: 1, runner: HOSTED_RUNNER }] });
   assert.match(readFileSync(summary, "utf8"), /3 affected files/);
 
   writeFileSync(out, "");
-  cli(["--full", "pull request into main", "--github-output"], env);
+  cli(["--full", "pull request into main", "--github-output"], {
+    ...env,
+    ENCORE_SELF_RUNNER: "academorix-ci",
+  });
   const full = readOutputs(out);
   assert.equal(full.mode, "full");
   assert.equal(full.files, "");
+  assert.equal(full.shards, String(FULL_SHARDS));
   assert.deepEqual(
-    JSON.parse(full.matrix),
+    JSON.parse(full.matrix).include.map((r) => r.shard),
     Array.from({ length: FULL_SHARDS }, (_, i) => i + 1),
   );
+});
+
+test("ACA-2112: the full suite is one wave on our 7 runners plus 2 shards on GitHub-hosted ubuntu-latest", () => {
+  assert.equal(SELF_HOSTED_SHARDS, 7);
+  assert.equal(HOSTED_SHARDS, 2);
+  assert.equal(FULL_SHARDS, 9);
+  assert.equal(HOSTED_RUNNER, "ubuntu-latest");
+  const { include } = shardMatrix(FULL_SHARDS, "academorix-ci");
+  assert.deepEqual(
+    include.map((r) => r.runner),
+    [...Array(7).fill("academorix-ci"), "ubuntu-latest", "ubuntu-latest"],
+  );
+  // An affected run of few shards stays on our runners; past 7 the rest go hosted.
+  assert.deepEqual(shardMatrix(2, "academorix-ci").include, [
+    { shard: 1, runner: "academorix-ci" },
+    { shard: 2, runner: "academorix-ci" },
+  ]);
+  // No runner variable: everything hosted (as backend.yml's own fallback).
+  assert.ok(shardMatrix(FULL_SHARDS, "").include.every((r) => r.runner === "ubuntu-latest"));
+  assert.ok(shardMatrix(3, undefined).include.every((r) => r.runner === "ubuntu-latest"));
+  assert.deepEqual(shardMatrix(0, "academorix-ci"), { include: [] });
 });
 
 test("a pull request into main runs the full suite for anything but notes (H1)", () => {

@@ -848,6 +848,12 @@ export const updateAthlete = api(
                 "people_your_role_cannot_edit_athletes",
                 "your role can't edit athletes",
               );
+            const before = athleteWire(athlete);
+            if (req.expectedVersion !== undefined && req.expectedVersion !== before.version)
+              throw coded.aborted(
+                "people_someone_else_changed_this_athlete_reload_and",
+                "someone else changed this athlete — reload and try again",
+              );
             // Naming the notes replaces what medical staff wrote: only a holder of the card's
             // edit permission may (a desk user who cannot read the note must not overwrite it).
             if (
@@ -857,12 +863,6 @@ export const updateAthlete = api(
               throw coded.permissionDenied(
                 "people_medical_notes_need_medical_staff",
                 "medical notes can only be changed by medical staff",
-              );
-            const before = athleteWire(athlete);
-            if (req.expectedVersion !== undefined && req.expectedVersion !== before.version)
-              throw coded.aborted(
-                "people_someone_else_changed_this_athlete_reload_and",
-                "someone else changed this athlete — reload and try again",
               );
             const named = PROFILE_FIELDS.filter((f) => req.patch[f] !== undefined);
             const next = { ...before, ...req.patch };

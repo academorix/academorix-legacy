@@ -1,9 +1,11 @@
 import { ERROR_CODE_FIELD, errorCodeOf, JOB_CONFLICT_FIELD } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
+import { coded } from "./errors";
 import { authAs } from "./testing";
 import {
   contentKey,
+  EXPORT_SCANNING_UNAVAILABLE,
   failOnRunProblems,
   jobConflictError,
   JobFailure,
@@ -284,6 +286,60 @@ describe("V2: a lost worker resumes from its checkpoint", () => {
     wake();
     await first; // the old attempt's finish is fenced off
     expect(rows.get(jobId)).toMatchObject({ status: "done", fileId: "fil_1" });
+  });
+
+  it("an export where no virus scanner is configured fails in its own words, with no file and no retry (ACA-2223)", async () => {
+    const { port, rows } = fakeJobs();
+    const { store } = fakeStore();
+    let calls = 0;
+    const files: ExportFilesPort = {
+      async storeGenerated() {
+        calls++;
+        throw coded.failedPrecondition(
+          "files_scanning_unavailable",
+          "Uploads aren't available yet. You can carry on without one.",
+        );
+      },
+      async fileInfo() {
+        throw new Error("never asked: nothing was stored");
+      },
+    };
+    const jobId = await queueJob({
+      jobs: port,
+      store,
+      actor,
+      kind: "export",
+      label: "Report export",
+      total: null,
+      link: null,
+      service: "reports",
+      op: "exportReport",
+      input: {},
+      publish: async () => undefined,
+    });
+    await runQueuedJob({
+      jobs: port,
+      store,
+      actor,
+      jobId,
+      handlers: {
+        exportReport: async (_b: string, progress: JobProgress) => ({
+          fileId: await storeExportFile(
+            files,
+            jobId,
+            { filename: "r.csv", contentType: "text/csv", content: "a,b\n" },
+            progress,
+          ),
+        }),
+      },
+    });
+    expect(calls).toBe(1);
+    expect(rows.get(jobId)).toMatchObject({
+      status: "failed",
+      fileId: null,
+      error: EXPORT_SCANNING_UNAVAILABLE,
+    });
+    expect(EXPORT_SCANNING_UNAVAILABLE).not.toMatch(/upload/i);
   });
 
   it("an input that is gone fails the resume without a retry", async () => {

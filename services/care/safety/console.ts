@@ -1430,13 +1430,14 @@ export const discardEmergencyBroadcast = api(
       fromPublicId("emergencyBroadcast", req.id);
       const marker = async () =>
         withTenant(await getOrm(), a, (em) => em.findOne(BroadcastRow, { id: req.id as never }));
-      // Any attempt ever started and nobody is recorded as told: ask notifications first (an
-      // attempt can fail part-way, or crash). Someone has it: it is live, refuse. Can't tell:
-      // refuse and ask to try again (never discard an alert someone may have).
+      // A hand-off was ever requested (or an attempt started) and nobody is recorded as told: ask
+      // notifications first (an attempt can fail part-way, or crash; a job lost before it claimed
+      // the alert is covered too). Someone has it: it is live, refuse. Can't tell: refuse and ask
+      // to try again (never discard an alert someone may have).
       const before = await marker();
       if (!before) throw coded.notFound("safety_alert_not_found", "alert not found");
       await requireAlertInScope(a, before, { goneSessionsOk: true });
-      if (!before.notifiedAt && before.handoffStartedAt) {
+      if (!before.notifiedAt && (before.handoffRequestedAt || before.handoffStartedAt)) {
         const told = await anyoneTold(a, req.id);
         if (told === "unknown")
           throw withCode(

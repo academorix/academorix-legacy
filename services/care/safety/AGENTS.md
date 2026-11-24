@@ -87,8 +87,8 @@
   is a 5-minute lease: a claim that never wrote `cancel_result` (a crash) is taken again after it,
   and `cancelPending` is "asked, delivered, no result yet". A session whose state scheduling
   can't give (anything but not_found) is listed `cancel_failed`, never skipped. While read-only
-  or suspended nothing is cancelled (`academy_read_only` / `academy_suspended`). Discard asks notifications whenever an
-  attempt ever started and nobody is recorded as told; an unreadable answer refuses with
+  or suspended nothing is cancelled (`academy_read_only` / `academy_suspended`). Discard asks notifications whenever a
+  hand-off was requested (or an attempt started) and nobody is recorded as told; an unreadable answer refuses with
   `safety_alert_check_failed` (try again). `GET /safety/athletes/:athleteId/name` (safety-read):
   first name, last initial and team for a concern / incident screen opened for one child, only for
   the child's coaches (any time, as "Concerned" is), owners, admins and any other role with

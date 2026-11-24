@@ -516,6 +516,8 @@ describe("tenant isolation: the tag never reaches another academy", () => {
       },
       { authData: w.owner },
     );
+    // The guardian sees the alert from their own `notified_at`, set by the hand-off job.
+    await settled(w, b.id);
     const concern = await safety.raiseConcern(
       {
         idempotencyKey: idem(),

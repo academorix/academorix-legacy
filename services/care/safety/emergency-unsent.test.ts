@@ -69,6 +69,14 @@ async function sendFailing(req: ReturnType<typeof alert>, as: AuthData = w.owner
   return b!;
 }
 
+/** iam answering the job with the sender's grants (test-world members live in AuthData only). */
+const senderGrants = (who: AuthData) =>
+  vi.spyOn(iam, "resolve").mockResolvedValue({
+    grants: who.grants,
+    grantedPaths: who.grantedPaths,
+    version: 1,
+  } as never);
+
 const fields = (e: unknown) =>
   (e as { details?: { fields?: { field: string; message: string }[] } }).details?.fields ?? [];
 
@@ -354,6 +362,8 @@ describe("Send again, concurrently and with sessions (review B4, M1, M2)", () =>
     const req = { ...alert(later, "Gate closed — concurrent"), cancelSessions: true };
     const b = await sendFailing(req);
     const spy = vi.spyOn(scheduling, "cancelSession");
+    // The job acts for the sender through iam, which doesn't know the test world's members.
+    const iamSpy = senderGrants(w.owner);
     try {
       const [x, y] = await Promise.all([
         safety.resendEmergencyBroadcast(
@@ -379,6 +389,7 @@ describe("Send again, concurrently and with sessions (review B4, M1, M2)", () =>
       expect(spy.mock.calls.filter((c) => c[0].eventId === later)).toHaveLength(1);
       expect(await guardianAlerts(b.id)).toHaveLength(1);
     } finally {
+      iamSpy.mockRestore();
       spy.mockRestore();
     }
   });
@@ -651,14 +662,6 @@ describe("review of de33507fa: running markers, confirm and crashed attempts", (
 });
 
 describe("review of 29f73639a: the cancel step and Discard's checks", () => {
-  /** iam answering the job with the sender's grants (test-world members live in AuthData only). */
-  const senderGrants = (who: AuthData) =>
-    vi.spyOn(iam, "resolve").mockResolvedValue({
-      grants: who.grants,
-      grantedPaths: who.grantedPaths,
-      version: 1,
-    } as never);
-
   /** The job's message for an alert, as the topic would deliver it. */
   const jobFor = (id: string) => ({
     version: 1 as const,

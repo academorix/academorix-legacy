@@ -8,6 +8,9 @@ import { usePageWrite } from "./page-write";
 
 /** Past sessions (owner only): refreshes the schedule. */
 export const useImportSessionHistory = () => usePageWrite("importSessionHistory", ["schedule"]);
+/** Past matches (managers): refreshes the competitions and the matches lists. */
+export const useImportPastMatches = () =>
+  usePageWrite("importPastMatches", ["competitions", "matches", "schedule"]);
 /** Marks of imported sessions (owner only): refreshes registers and attendance. */
 export const useImportAttendanceHistory = () =>
   usePageWrite("importAttendanceHistory", ["schedule", "attendance", "registers"]);

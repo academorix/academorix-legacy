@@ -167,7 +167,10 @@ export function NavTree({ rail = false }: { rail?: boolean }) {
         aria-label={t("console.shell.consoleSections")}
         expandedKeys={expanded}
         showGuideLines="hover"
-        onExpandedChange={(keys) => setExpanded((s) => accordionFromKeys(s, [...keys].map(String)))}
+        // ACA-2128: a header press fires onAction AND onExpandedChange; both read the set this
+        // tree was rendered with (not the latest state), so they agree in any order and the
+        // second cannot reopen the group the first just closed.
+        onExpandedChange={(keys) => setExpanded(accordionFromKeys(expanded, [...keys].map(String)))}
       >
         {entries.map((e) => {
           if (e.kind === "link") return leaf(e);
@@ -203,7 +206,7 @@ export function NavTree({ rail = false }: { rail?: boolean }) {
               key={e.id}
               id={e.id}
               textValue={text}
-              onAction={() => setExpanded((s) => toggleGroup(s, e.id))}
+              onAction={() => setExpanded(toggleGroup(expanded, e.id))}
             >
               <Sidebar.MenuIcon className={marked ? "text-foreground" : undefined}>
                 <Pictogram name={e.pictogram} size={ICON} />

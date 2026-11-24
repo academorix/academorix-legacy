@@ -51,5 +51,19 @@ test("the nav tree never navigates from a group header", () => {
   );
   assert.ok(!/useNavigate|navigate\(/.test(src), "NavTree must not call navigate()");
   // Pages navigate through their `href`; groups have no href.
-  assert.ok(/onAction=\{\(\) => setExpanded\(\(s\) => toggleGroup\(s, e\.id\)\)\}/.test(src));
+  assert.ok(/onAction=\{\(\) => setExpanded\(toggleGroup\(expanded, e\.id\)\)\}/.test(src));
+  // ACA-2128: both handlers read the rendered set, never the latest state.
+  assert.ok(/setExpanded\(accordionFromKeys\(expanded, /.test(src));
+});
+
+test("ACA-2128: a header press and the tree report agree, so another group opens after a page in the first", () => {
+  // The group of the current page is open; the person presses another group header. Both
+  // handlers fire, each from the rendered set: they must reach the same answer in any order.
+  const rendered = set("people");
+  const fromPress = toggleGroup(rendered, "teams");
+  const fromTree = accordionFromKeys(rendered, ["people", "teams"]);
+  assert.deepEqual([...fromPress], ["teams"]);
+  assert.deepEqual([...fromTree], ["teams"]);
+  // The old bug: the tree report read the state the press had just set, and reopened people.
+  assert.deepEqual([...accordionFromKeys(fromPress, ["people", "teams"])], ["people"]);
 });

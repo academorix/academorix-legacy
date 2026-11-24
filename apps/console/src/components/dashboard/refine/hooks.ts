@@ -52,12 +52,18 @@ const view = <T>(
 });
 
 /** A whole list (no paging — the console tables page client-side). */
-export function useConsoleList<T extends BaseRecord>(resource: string, filters: CrudFilter[] = []) {
+export function useConsoleList<T extends BaseRecord>(
+  resource: string,
+  filters: CrudFilter[] = [],
+  /** `false` for a caller the server would refuse (no request is made). */
+  enabled = true,
+) {
   const { query, result } = useList<T, HttpError>({
     resource,
     filters,
     pagination: { mode: "off" },
     errorNotification: false,
+    queryOptions: { enabled },
   });
   return {
     ...view<T[]>(query, query.data ? result.data : undefined),

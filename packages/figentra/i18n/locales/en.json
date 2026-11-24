@@ -6136,6 +6136,7 @@
   "console.finance.invoices.detail.total": "Total",
   "console.finance.invoices.filter.allStatuses": "All statuses",
   "console.finance.invoices.filter.clearPayer": "Show all payers",
+  "console.finance.invoices.pickPayer": "Open a family from Families or the front desk to see its invoices and record a payment.",
   "console.finance.invoices.filter.open": "Open (due or overdue)",
   "console.finance.invoices.filter.payer": "Payer: {name}",
   "console.finance.invoices.filter.status": "Status",

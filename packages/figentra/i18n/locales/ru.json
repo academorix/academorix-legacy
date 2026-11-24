@@ -6136,6 +6136,7 @@
   "console.finance.invoices.detail.total": "Итого",
   "console.finance.invoices.filter.allStatuses": "Все статусы",
   "console.finance.invoices.filter.clearPayer": "Показать всех плательщиков",
+  "console.finance.invoices.pickPayer": "Откройте семью в разделе «Семьи» или на стойке регистрации, чтобы увидеть её счета и записать платёж.",
   "console.finance.invoices.filter.open": "Открытые (к оплате или просроченные)",
   "console.finance.invoices.filter.payer": "Плательщик: {name}",
   "console.finance.invoices.filter.status": "Статус",

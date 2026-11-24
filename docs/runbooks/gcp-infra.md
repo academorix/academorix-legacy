@@ -142,9 +142,10 @@ Set in `envs/<env>.tfvars` by a one-line PR each (CI skips an environment with a
 
 ## 5a. Hard conditions of an apply (ACA-2149)
 
-`infra/gcp-app/scripts/ci.sh ready-apply <env>` runs before every apply (production: the `ready` step
-of `apply-production`) and refuses with every reason at once. Plans and drift checks keep the plain
-`ready` check, so a pull request still shows its plan while an apply is held.
+`infra/gcp-app/scripts/ci.sh ready-apply <env>` runs before the production apply (the `ready` step of
+`apply-production`) and refuses with every reason at once. Staging applies, plans and drift checks keep
+the plain `ready` check, so a pull request still shows its plan while a production apply is held; the
+two "Both" rows are repeated for staging by Terraform's variable validation, not by the shell.
 
 | Condition | Both | Production only |
 | --- | --- | --- |

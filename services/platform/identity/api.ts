@@ -17,7 +17,8 @@ import {
 } from "./legacy-session-cookie";
 import { mirrorRetryAfter, stampClientIp } from "./auth-rate-limit";
 import { authDataFor } from "./auth";
-import { enabledSocialProviders, getAuth } from "./better-auth";
+import { enabledSocialProviders, getAuth, isTrustedCallbackURL } from "./better-auth";
+import { handleOneTimeLink } from "./one-time-links";
 import { idempotencyStore, signupAttempts } from "./cache";
 import { CREDENTIAL_REFUSAL, isCredentialRoute, isImpersonatedRequest } from "./impersonation";
 import { db } from "./db";
@@ -38,6 +39,8 @@ import {
 export const betterAuth = api.raw(
   { expose: true, auth: false, method: "*", path: "/auth/*path", sensitive: true },
   async (req, resp) => {
+    // ACA-2199: a one-time link is never consumed by a GET: the page's button (POST) is the only way.
+    if (await handleOneTimeLink(req, resp, { isTrustedOrigin: isTrustedCallbackURL })) return;
     // Support access (spec 046): an Impersonation Session never changes a credential.
     if (isCredentialRoute(req.url ?? "") && (await isImpersonatedRequest(req.headers))) {
       resp.writeHead(412, { "content-type": "application/json" });

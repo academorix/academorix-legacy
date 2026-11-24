@@ -287,7 +287,8 @@ function ActivityPing({ tenantId }: { tenantId: string | null }) {
 
 /**
  * The onboarding journeys (spec 045): signed in like the console, but full screen — no shell,
- * no tenancy chrome — so the first run reads as one focused flow.
+ * no tenancy chrome — so the first run reads as one focused flow. The session's tenancy is still
+ * provided (ACA-2143), and may be empty for a member whose academy is not active yet.
  */
 export function OnboardingGate() {
   const { pathname, search } = useLocation();
@@ -310,9 +311,17 @@ export function OnboardingGate() {
       <MemberConfigSync key={me?.activeTenantId ?? "none"} tenantId={me?.activeTenantId ?? null} />
       {/* A choice previewed in a step is saved by that step's Continue, not by the preview. */}
       <ThemeSync persist={false} />
-      <Suspense fallback={<FullScreenSpinner />}>
-        <Outlet />
-      </Suspense>
+      {/*
+        ACA-2143: the journeys get the session's tenancy like the console (no switcher or other
+        chrome), so a step may read the academy's scopes. A member invited a moment ago may have
+        no active academy yet: the provider then holds no snapshot and its hooks answer "All",
+        never a tenant picked here (AGENTS.md rule 10).
+      */}
+      <ConsoleTenancy>
+        <Suspense fallback={<FullScreenSpinner />}>
+          <Outlet />
+        </Suspense>
+      </ConsoleTenancy>
     </>
   );
 }

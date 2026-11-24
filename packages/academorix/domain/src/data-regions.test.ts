@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  DATA_REGION_HELP_URL,
   DATA_REGION_IDS,
   DATA_REGION_REGISTRY,
   dataRegion,
+  dataRegionHosting,
   dataRegionName,
   dataRegionShortName,
   dataRegionRegistryProblems,
@@ -74,6 +76,18 @@ describe("data-region registry", () => {
         expect(policy.use).toBe("off");
   });
 
+  it("records Resend: data stored in the US, mail sent from Ireland eu-west-1 (ACA-2163)", () => {
+    // Resend's regions doc: the region sets where mail is SENT FROM; account data, email metadata,
+    // logs and API records are stored in the United States whatever the region. Owner, 23 Nov 2026:
+    // academorix.com and mail.academorix.com are eu-west-1 domains. The trust pages say both
+    // ("sent from Ireland", stored in the United States); change this and them together.
+    expect(dataRegion("uae")!.processors.resend).toMatchObject({
+      use: "transfer_basis",
+      location: "us",
+      sendsFrom: "eu-west-1",
+    });
+  });
+
   it("finds the problems of a broken registry", () => {
     const uae = dataRegion("uae")!;
     const twoDefaults: DataRegion[] = [uae, { ...dataRegion("ksa")!, default: true }];
@@ -112,5 +126,36 @@ describe("data-region registry", () => {
     ]);
     expect(dataRegion("bhr")).toMatchObject({ status: "planned", cloudRegion: "me-south-1" });
     expect(dataRegion("ksa")!.apiOrigin.production).toBe("https://api.ksa.academorix.com");
+  });
+});
+
+describe("where the data is hosted today (ACA-2125)", () => {
+  it("the UAE region shows the DPA wording: Google Cloud in Doha, Qatar, in every catalogue language", () => {
+    const uae = dataRegion("uae")!;
+    expect(uae.hosting?.country).toBe("QA");
+    for (const locale of ["en", "ar", "ru"]) {
+      const h = dataRegionHosting(uae, locale)!;
+      expect(h.name).toContain("me-central1");
+      expect(h.note).toContain("me-central-1");
+      expect(h.note).toContain("14");
+    }
+    expect(dataRegionHosting(uae, "en")!.name).toBe("Google Cloud in Doha, Qatar (me-central1)");
+  });
+
+  it("the logic fields are unchanged", () => {
+    const uae = dataRegion("uae")!;
+    expect(uae.country).toBe("AE");
+    expect(uae.cloudRegion).toBe("me-central-1");
+    expect(dataRegionRegistryProblems(DATA_REGION_REGISTRY)).toEqual([]);
+  });
+
+  it("regions not open have no hosting text", () => {
+    expect(dataRegion("ksa")!.hosting).toBeNull();
+    expect(dataRegionHosting(dataRegion("bhr")!, "en")).toBeNull();
+  });
+
+  it("the help link goes to the privacy policy, never the help centre (ACA-2124)", () => {
+    expect(DATA_REGION_HELP_URL).toBe("https://academorix.com/legal/privacy#transfers");
+    expect(DATA_REGION_HELP_URL).not.toContain("help.academorix.com");
   });
 });

@@ -38,6 +38,7 @@ import {
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { appMeta } from "encore.dev";
+import { APIError } from "encore.dev/api";
 import { error, warn } from "encore.dev/log";
 import { assistant, commerce, iam, identity, people, settings, tenancy } from "~encore/clients";
 
@@ -379,21 +380,28 @@ export async function deliverIntent(
       action: d.action,
       reason: d.reason,
     }));
-    if (inserted.length === 0) return { notificationId: null, duplicate: true, decisions };
+    if (inserted.length === 0)
+      return { notificationId: null, duplicate: true, decisions, due: false };
+    // Whether any row written here is for sending now (not the inbox, not a digest, not deferred):
+    // only then is there anything for `dispatchDue` to look for.
+    let due = false;
     for (const d of plan.decisions) {
       if (d.action === "skip") continue;
       const inbox = d.channel === "in_app";
+      const mode = d.action === "digest" ? "digest" : d.action === "defer" ? "deferred" : "instant";
+      const sendAt = d.sendAt ? new Date(d.sendAt) : now;
+      if (!inbox && mode !== "digest" && sendAt.getTime() <= now.getTime()) due = true;
       em.create(DeliveryRow, {
         id: newPublicId("delivery"),
         tenantId: tenantId as never,
         notificationId: n.id as never,
         recipientUserId: n.recipientUserId as never,
         channel: d.channel,
-        mode: d.action === "digest" ? "digest" : d.action === "defer" ? "deferred" : "instant",
+        mode,
         status: inbox ? "delivered" : "queued",
         attempts: inbox ? [{ at: now.toISOString(), status: "delivered" }] : [],
         providerRef: inbox ? n.id : null,
-        sendAt: d.sendAt ? new Date(d.sendAt) : now,
+        sendAt,
         nextRetryAt: null,
         lastError: null,
         createdAt: now,
@@ -401,7 +409,7 @@ export async function deliverIntent(
       });
     }
     await em.flush();
-    return { notificationId: n.id, duplicate: false, decisions };
+    return { notificationId: n.id, duplicate: false, decisions, due };
   });
   // Their open console and app refetch the inbox and the badge at once: the recipient's own
   // connections only, an id and nothing else (live/events.ts, `userId`). Best effort.
@@ -411,8 +419,9 @@ export async function deliverIntent(
         memberChange(tenantId, intent.recipientUserId, "notification", r.notificationId, "create"),
       ),
     );
-  if (r.notificationId) await dispatchDue(tenantId, { notificationId: r.notificationId, now });
-  return r;
+  if (r.notificationId && r.due)
+    await dispatchDue(tenantId, { notificationId: r.notificationId, now });
+  return { notificationId: r.notificationId, duplicate: r.duplicate, decisions: r.decisions };
 }
 
 /**
@@ -1480,7 +1489,17 @@ async function attemptOn(
           : `${n.category}.${n.kind}` === "account.trial_reminder"
             ? null
             : (academy.fromName ?? null),
-      replyTo: n.category === "marketing" ? str(d.replyTo) : null,
+      // Sender class (ACA-2163): academy mail leaves from the sending subdomain; Academorix's own
+      // `account` notices (trial, subscription, operator) stay on the root domain.
+      sender: n.category === "account" ? "account" : "academy",
+      // The academy's verified reply-to (spec 057); marketing carries its own. None: the sender
+      // class falls back to notifications@<root> (providers/email.ts `replyToFor`).
+      replyTo:
+        n.category === "marketing"
+          ? str(d.replyTo)
+          : n.category === "account"
+            ? null
+            : (academy.replyTo ?? null),
       // RFC 8058 one-click unsubscribe on every marketing email (6.2).
       headers: unsubscribe
         ? {
@@ -1800,9 +1819,92 @@ export function applyOutcome(dl: DeliveryE, out: SendOutcome, now: Date) {
   dl.updatedAt = now;
 }
 
+/** What a thrown error is recorded as: its name only, never the (ORM / provider) message text. */
+const errName = (e: unknown) => (e instanceof Error ? e.name || "Error" : "error");
+
+/** What a log line names an error by: an API error's code, else its name; never the message. */
+export const errLabel = (e: unknown) =>
+  e instanceof APIError ? e.code : e instanceof Error ? e.name || "Error" : "error";
+
+/**
+ * The placeholder an announcement leaves for a recipient it never reached (a lost one): hidden
+ * from the inbox, empty body, with a failed delivery row for the log. Its content is not the
+ * announcement's, so it must never be sent or retried as if it were.
+ */
+export const isLostPlaceholder = (n: Pick<NotificationE, "category" | "kind">) =>
+  n.category === "announcements" && n.kind === "announcement_lost";
+
+/** A delivery the claim took: its id and the status it was claimed from. */
+interface Claimed {
+  id: string;
+  prior: "queued" | "failed";
+}
+
+/**
+ * The claim: ONE statement in one short transaction takes up to `limit` due rows
+ * (FOR UPDATE SKIP LOCKED, oldest first) and marks them `sending`, so no other dispatcher can
+ * take them, and returns what it took. A row another dispatcher holds is skipped, never waited
+ * for. `deliveryId` names one row to retry whatever its schedule; otherwise a row is due when it
+ * is queued (not a digest) and its time has come, or failed and its retry is due.
+ */
+async function claimDue(
+  tenantId: string,
+  opts: { notificationId?: string; deliveryId?: string },
+  now: Date,
+  seen: readonly string[],
+  limit: number,
+): Promise<Claimed[]> {
+  const at = now.toISOString();
+  const params: unknown[] = [fromPublicId("tenant", tenantId)];
+  let due: string;
+  if (opts.deliveryId) {
+    due = "id = ?::uuid AND status IN ('queued', 'failed')";
+    params.push(fromPublicId("delivery", opts.deliveryId));
+  } else {
+    due = `((status = 'queued' AND mode <> 'digest' AND send_at <= ?::timestamptz)
+            OR (status = 'failed' AND next_retry_at <= ?::timestamptz))`;
+    params.push(at, at);
+    if (seen.length) {
+      due += " AND id <> ALL(?::uuid[])";
+      params.push(`{${seen.map((id) => fromPublicId("delivery", id)).join(",")}}`);
+    }
+  }
+  if (opts.notificationId) {
+    due += " AND notification_id = ?::uuid";
+    params.push(fromPublicId("notification", opts.notificationId));
+  }
+  params.push(limit, at);
+  const rows = await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
+    em.execute<{ id: string; prior: string; send_at: Date }[]>(
+      `WITH due AS (
+         SELECT id, status, send_at FROM deliveries
+          WHERE tenant_id = ?::uuid AND ${due}
+          ORDER BY send_at ASC LIMIT ? FOR UPDATE SKIP LOCKED)
+       UPDATE deliveries d SET status = 'sending', updated_at = ?::timestamptz
+         FROM due WHERE d.id = due.id
+       RETURNING d.id::text AS id, due.status AS prior, due.send_at AS send_at`,
+      params,
+    ),
+  );
+  return rows
+    .sort((x, y) => new Date(x.send_at).getTime() - new Date(y.send_at).getTime())
+    .map((r) => ({ id: toPublicId("delivery", r.id), prior: r.prior as Claimed["prior"] }));
+}
+
 /**
  * Send what is due for a tenant: queued instant / deferred deliveries whose time has come, and
  * failed ones whose retry is due (failed → queued → attempt). Digest rows are left to the digest cron.
+ *
+ * Claim, then send, each in its own short transaction (ACA-2120): the claim takes rows with
+ * FOR UPDATE SKIP LOCKED and marks them `sending` before the provider is called, and each row's
+ * outcome is committed on its own. A row another dispatcher holds is left to it, and a failure
+ * after a successful send can only leave the row `sending` (never back to `queued`, which would
+ * send it twice); `reapInterruptedDeliveries` turns those into `failed` for a person to retry.
+ *
+ * Scoped to one notification or one delivery, the claim takes every due row of it at once (one
+ * per channel) and that is all there is to look for, so a send is two transactions, not one claim
+ * and one probe per row. An unscoped run (the cron) claims one row at a time so a slow provider
+ * never holds a batch of rows hostage.
  */
 export async function dispatchDue(
   tenantId: string,
@@ -1811,56 +1913,91 @@ export async function dispatchDue(
   const now = opts.now ?? new Date();
   const orm = await getOrm();
   const fallbacks: string[] = [];
-  const sent = await withTenant(orm, { tenantID: tenantId }, async (em) => {
-    const where: Record<string, unknown> = opts.deliveryId
-      ? { id: opts.deliveryId }
-      : {
-          $or: [
-            { status: "queued", mode: { $ne: "digest" }, sendAt: { $lte: now } },
-            { status: "failed", nextRetryAt: { $lte: now } },
-          ],
-        };
-    if (opts.notificationId) where.notificationId = opts.notificationId;
-    const due = await em.find(DeliveryRow, where, { limit: 100, orderBy: { sendAt: "asc" } });
-    let n = 0;
-    for (const dl of due) {
-      if (dl.status === "failed") {
-        if (!dl.nextRetryAt && !opts.deliveryId) continue;
-        dl.status = "queued"; // failed → queued is the domain's retry transition
-      }
-      if (dl.status !== "queued") continue;
-      const note = await em.findOne(NotificationRow, { id: dl.notificationId as never });
-      if (!note) continue;
-      let out: SendOutcome;
+  const scoped = Boolean(opts.deliveryId || opts.notificationId);
+  const seen: string[] = [];
+  let n = 0;
+  for (let i = 0; i < (scoped ? 1 : 200) && n < (opts.deliveryId ? 1 : 100); i++) {
+    const claimed = await claimDue(tenantId, opts, now, seen, scoped ? 50 : 1);
+    if (!claimed.length) break;
+    for (const { id, prior } of claimed) {
+      seen.push(id);
       try {
-        out = await attempt(em, tenantId, dl, note, now);
+        const sent = await withTenant(orm, { tenantID: tenantId }, async (em) => {
+          const dl = await em.findOne(DeliveryRow, { id: id as never });
+          if (!dl) return false;
+          const note = await em.findOne(NotificationRow, { id: dl.notificationId as never });
+          if (!note || isLostPlaceholder(note)) {
+            // Nothing to send (or a lost-recipient placeholder, whose empty body must never go
+            // out on any channel): give the row back unchanged.
+            dl.status = prior;
+            await em.flush();
+            return false;
+          }
+          let out: SendOutcome; // `sending` → the outcome is the domain's transition
+          try {
+            out = await attempt(em, tenantId, dl, note, now);
+          } catch (e) {
+            out = { status: "failed", error: errName(e) };
+          }
+          applyOutcome(dl, out, now);
+          // BL 14.15: a transactional WhatsApp send waits for its receipt in a durable run
+          // (10 min; SMS / email only on a `failed` receipt) — started in this transaction, so
+          // it exists iff the send is recorded.
+          if (out.status === "sent" && dl.channel === "whatsapp" && note.category !== "marketing") {
+            await startFallbackIn(em, tenantId, dl.id);
+            fallbacks.push(dl.id);
+          }
+          await publishDelivery(
+            tenantId,
+            dl,
+            note,
+            out.status,
+            out.status === "sent" ? null : out.error,
+            now,
+          );
+          await em.flush();
+          return true;
+        });
+        if (sent) n++;
       } catch (e) {
-        out = { status: "failed", error: e instanceof Error ? e.message.slice(0, 120) : "error" };
+        // The outcome could not be committed: the row stays `sending` (not re-sent); the reaper
+        // hands it to a person. Never the message text (it can echo SQL).
+        warn("delivery outcome not recorded; left sending", { deliveryId: id, error: errName(e) });
       }
-      applyOutcome(dl, out, now);
-      // BL 14.15: a transactional WhatsApp send waits for its receipt in a durable run (10 min;
-      // SMS / email only on a `failed` receipt) — started in this transaction, so it exists iff
-      // the send is recorded.
-      if (out.status === "sent" && dl.channel === "whatsapp" && note.category !== "marketing") {
-        await startFallbackIn(em, tenantId, dl.id);
-        fallbacks.push(dl.id);
-      }
-      await publishDelivery(
-        tenantId,
-        dl,
-        note,
-        out.status,
-        out.status === "sent" ? null : out.error,
-        now,
-      );
-      n++;
     }
-    await em.flush();
-    return n;
-  });
+  }
   // Park each new run on its receipt now, so the 10 minutes count from the send.
   if (fallbacks.length) await driveFallbacks(fallbacks);
-  return sent;
+  return n;
+}
+
+/** A delivery left `sending` this long (a crash after the claim) is given to a person to retry. */
+const INTERRUPTED_AFTER_MS = 15 * 60_000;
+
+/**
+ * `sending` rows older than 15 minutes (the process died between the claim and the outcome) become
+ * `failed`, without an automatic retry: the provider may have sent it, so a person checks the
+ * delivery log and retries. Returns how many.
+ */
+export async function reapInterruptedDeliveries(
+  tenantId: string,
+  now = new Date(),
+): Promise<number> {
+  const rows = await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
+    em.execute<{ id: string }[]>(
+      `UPDATE deliveries
+          SET status = 'failed', next_retry_at = NULL, updated_at = ?::timestamptz,
+              last_error = 'interrupted: not retried automatically; check the provider, then retry'
+        WHERE tenant_id = ?::uuid AND status = 'sending' AND updated_at < ?::timestamptz
+        RETURNING id::text AS id`,
+      [
+        now.toISOString(),
+        fromPublicId("tenant", tenantId),
+        new Date(now.getTime() - INTERRUPTED_AFTER_MS).toISOString(),
+      ],
+    ),
+  );
+  return rows.length;
 }
 
 /**
@@ -1949,6 +2086,8 @@ export async function sendDigests(tenantId: string, now = new Date()): Promise<n
             ...mail,
             idempotencyKey: `digest:${batch.recipientUserId}:${batch.sendAt}`,
             fromName: academy.fromName ?? null,
+            sender: "academy",
+            replyTo: academy.replyTo ?? null,
           });
         }
       } else if (batch.channel === "push") {
@@ -2016,10 +2155,8 @@ export async function forEachTenant(
     try {
       n += await fn(t);
     } catch (e) {
-      error(`${name} failed for a tenant`, {
-        tenant: t,
-        error: e instanceof Error ? e.message : "unknown",
-      });
+      // The code or name only: a message can echo SQL, a recipient or a provider reply.
+      error(`${name} failed for a tenant`, { tenant: t, error: errLabel(e) });
     }
   return n;
 }

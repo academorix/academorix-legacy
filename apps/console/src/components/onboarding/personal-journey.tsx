@@ -24,7 +24,7 @@ import { Alert, Chip, Label, Radio, RadioGroup, Switch } from "@heroui/react";
 import { clsx } from "clsx";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
-import { useActiveScope } from "@academorix/tenancy";
+import { useOptionalActiveScope } from "@academorix/tenancy";
 
 import { ChoiceCards, ModePreview } from "@/components/platform/choice-cards";
 import { ClockField } from "@/components/platform/clock-field";
@@ -110,10 +110,15 @@ const bool = (a: Answers | null, k: string): boolean | null =>
  * The welcome tour as the journey's last step: the three header controls, read here and pointed
  * at by the floating tour (`WelcomeTour`) for a member whose run has no finished tour step.
  * Continue records `shown: true`; Skip is the runner's own skip.
+ *
+ * ACA-2143: the journey runs under the onboarding gate, where a member invited a moment ago may
+ * have no active academy yet. The scope switcher is counted only when the tenancy snapshot has
+ * loaded (`useOptionalActiveScope`); with none, the tour leaves its scope stop out instead of
+ * throwing "Tenancy hooks must be used inside <TenantProvider>".
  */
-function TourStep({ ctx }: { ctx: StepContext }) {
+export function TourStep({ ctx }: { ctx: StepContext }) {
   const t = useT();
-  const { options } = useActiveScope();
+  const { options } = useOptionalActiveScope();
   const steps = tourSteps({ hasScopeSwitcher: options.length >= 2 });
   return (
     <StepShell
@@ -635,7 +640,7 @@ function PreferencesStep({ ctx }: { ctx: StepContext }) {
 
 // --- security ---------------------------------------------------------------------------------
 
-function SecurityStep({ ctx }: { ctx: StepContext }) {
+export function SecurityStep({ ctx }: { ctx: StepContext }) {
   const { t, locale } = useI18n();
   const status = useMySecurity().data;
   const required = status?.requirement === "required";

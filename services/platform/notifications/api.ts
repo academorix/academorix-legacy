@@ -8,7 +8,6 @@ import {
   NOTIFICATION_CATEGORY_MODULES,
   NOTIFICATION_CHANNELS,
   notificationCategoryOffered,
-  notificationIntent,
   parseClock,
   parseIsoDateTime,
   type AnnouncementPersona,
@@ -32,6 +31,13 @@ import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { readOnlyError, suspendedError } from "../../lib/read-only";
 import { recordAudit } from "./audit-publish";
 import { heartbeats, idempotencyStore } from "./cache";
+import {
+  announcementProgress,
+  recordAnnouncement,
+  runDeliveryCycle,
+  startFanOut,
+  type AnnouncementProgress,
+} from "./announcement-fanout";
 import { recordAnnouncementReads } from "./engagement";
 import {
   academyOf,
@@ -41,6 +47,7 @@ import {
   deliverIntent,
   dispatchDue,
   forEachTenant,
+  isLostPlaceholder,
   loadDefaults,
   preferenceOf,
   recipientLocale,
@@ -1052,44 +1059,6 @@ interface AnnouncementInputWire extends Idem {
   sendAt: string | null;
 }
 
-async function fanOut(
-  tenantId: string,
-  ann: {
-    id: string;
-    title: string;
-    body: string;
-    translations: Record<string, { title: string; body: string }>;
-    channels: string[];
-    createdAt: Date;
-  },
-  userIds: string[],
-) {
-  const translated = Object.keys(ann.translations).length > 0;
-  const academy = translated ? await academyOf(tenantId) : null;
-  let deliveries = 0;
-  for (const userId of userIds) {
-    // Each recipient gets their language's translation when there is one.
-    const translation = academy
-      ? ann.translations[await recipientLocale(tenantId, userId, academy)]
-      : undefined;
-    const title = translation?.title ?? ann.title;
-    const body = translation?.body ?? ann.body;
-
-    const intent = notificationIntent("announcements", "announcement", {
-      dedupeKey: `announcement:${ann.id}:${userId}`,
-      recipientUserId: userId,
-      title,
-      body,
-      createdAt: ann.createdAt.toISOString(),
-      channels: ann.channels as NotificationChannel[],
-      data: { announcementId: ann.id },
-    });
-    const r = await deliverIntent(tenantId, intent);
-    deliveries += r.decisions.filter((d) => d.action !== "skip").length;
-  }
-  return deliveries;
-}
-
 /** `POST /notifications/admin/announcements` — send now or schedule (announcements.send). */
 export const sendAnnouncement = api(
   { expose: true, auth: true, method: "POST", path: "/notifications/admin/announcements" },
@@ -1097,8 +1066,10 @@ export const sendAnnouncement = api(
     req: AnnouncementInputWire,
   ): Promise<{
     announcementId: string;
+    /** `sending` (the fan-out runs in the background), `scheduled`, or `sent` (nobody to send to). */
     status: string;
     recipients: number;
+    /** Always 0 now: the fan-out runs in the background; progress is on the announcements feed. */
     deliveries: number;
     sendAt: string;
   }> =>
@@ -1138,10 +1109,11 @@ export const sendAnnouncement = api(
           translations[locale] = { title: t.title.trim(), body: t.body.trim() };
         }
       }
-      for (const c of req.channels)
+      const channels = [...new Set(req.channels)];
+      for (const c of channels)
         if (!(NOTIFICATION_CHANNELS as readonly string[]).includes(c))
           throw coded.invalidArgument("notifications_unknown_channel", `unknown channel ${c}`);
-      if (!req.channels.length)
+      if (!channels.length)
         throw coded.invalidArgument(
           "notifications_pick_at_least_one_channel",
           "Pick at least one channel",
@@ -1163,48 +1135,50 @@ export const sendAnnouncement = api(
           const now = new Date();
           const sendAt = req.sendAt ? new Date(parseIsoDateTime(req.sendAt, "sendAt")) : now;
           const scheduled = sendAt.getTime() > now.getTime() + 60_000;
-          const ann = await read(a, async (em) => {
+          // ACA-2120: record it once per Idempotency-Key (unique index, in this request's own
+          // transaction), hand the fan-out to the background only if this request created the
+          // row, and answer at once.
+          const rec = await read(a, async (em) => {
             await rememberTenant(em, a.tenantID);
-            const row = em.create(AnnouncementRow, {
-              id: newPublicId("announcement"),
-              tenantId: a.tenantID as never,
+            return recordAnnouncement(em, a.tenantID, {
               audience: req.audience,
-              channels: req.channels,
+              channels,
               title: req.title.trim(),
               body: req.body.trim(),
               translations,
               pinned: req.pinned ?? false,
               sendAt,
-              status: scheduled ? "scheduled" : "sent",
-              recipients: userIds.length,
-              recipientIds: userIds.map((u) => fromPublicId("user", u)),
+              userIds,
               audienceLabel,
-              createdBy: a.userID as never,
-              createdAt: now,
+              createdBy: a.userID,
+              idempotencyKey: req.idempotencyKey,
+              now,
             });
-            await em.flush();
-            return row;
           });
-          const deliveries = scheduled
-            ? 0
-            : await fanOut(a.tenantID, { ...ann, channels: [...ann.channels] }, userIds);
-          await recordAudit(a, a.tenantID, {
-            action: "announcement.sent",
-            scopePath: rootOf(a),
-            target: { type: "announcement", id: ann.id, label: ann.title },
-            changes: [
-              { field: "recipients", after: userIds.length, class: "public" },
-              { field: "channels", after: req.channels, class: "public" },
-              { field: "sendAt", after: sendAt.toISOString(), class: "public" },
-            ],
-            idempotencyKey: req.idempotencyKey,
-          });
+          let status = rec.status;
+          if (rec.created) {
+            if (!scheduled && userIds.length > 0)
+              // null: the cron claimed it first, so it is fanning out already.
+              status = (await startFanOut(a.tenantID, rec.id, userIds.length)) ?? "sending";
+            await recordAudit(a, a.tenantID, {
+              action: "announcement.sent",
+              scopePath: rootOf(a),
+              // The id only: the title is the sender's free text and stays out of the audit log.
+              target: { type: "announcement", id: rec.id, label: rec.id },
+              changes: [
+                { field: "recipients", after: userIds.length, class: "public" },
+                { field: "channels", after: channels, class: "public" },
+                { field: "sendAt", after: sendAt.toISOString(), class: "public" },
+              ],
+              idempotencyKey: req.idempotencyKey,
+            });
+          }
           return {
-            announcementId: ann.id,
-            status: ann.status,
-            recipients: userIds.length,
-            deliveries,
-            sendAt: sendAt.toISOString(),
+            announcementId: rec.id,
+            status,
+            recipients: rec.recipients,
+            deliveries: 0,
+            sendAt: rec.sendAt.toISOString(),
           };
         },
       );
@@ -1219,12 +1193,16 @@ export interface AnnouncementWire {
   audience: string;
   author: string;
   pinned: boolean;
+  /** `sending` while the background fan-out runs, then `sent` (or `sent_with_failures`). */
+  status: "sending" | "sent" | "sent_with_failures";
+  /** Delivery progress (ACA-2120): staff who may send only; null for everyone else. */
+  progress: AnnouncementProgress | null;
 }
 
 /**
  * `GET /notifications/announcements` — the announcements feed: sent announcements the caller
  * received (staff who may send see every sent one), pinned first, newest first, at most 50.
- * Scheduled ones appear once the deliveries cron releases them.
+ * Scheduled ones appear once the deliveries cron releases them; `sending` ones while they fan out.
  */
 export const announcements = api(
   { expose: true, auth: true, method: "GET", path: "/notifications/announcements" },
@@ -1236,15 +1214,27 @@ export const announcements = api(
         em.find(
           AnnouncementRow,
           all
-            ? { status: "sent", sendAt: { $lte: new Date() } }
+            ? {
+                status: { $in: ["sending", "sent", "sent_with_failures"] },
+                sendAt: { $lte: new Date() },
+              }
             : {
-                status: "sent",
+                status: { $in: ["sending", "sent", "sent_with_failures"] },
                 sendAt: { $lte: new Date() },
                 recipientIds: { $contains: [fromPublicId("user", a.userID)] } as never,
               },
           { orderBy: { pinned: "desc", sendAt: "desc" }, limit: 50 },
         ),
       );
+      const progress = all
+        ? await read(a, (em) =>
+            announcementProgress(
+              em,
+              a.tenantID,
+              rows.map((r) => ({ id: r.id, recipients: r.recipients, channels: r.channels })),
+            ),
+          )
+        : null;
       const authors = await namesOf(rows.map((r) => r.createdBy as string));
       // The caller reads each announcement in their own language when it was translated.
       const locale = rows.length
@@ -1261,6 +1251,8 @@ export const announcements = api(
             audience: r.audienceLabel ?? describeAudience(r.audience as never),
             author: authors.get(r.createdBy as string) ?? "Academy",
             pinned: r.pinned,
+            status: r.status === "sending" || r.status === "sent_with_failures" ? r.status : "sent",
+            progress: progress?.get(r.id) ?? null,
           };
         }),
       };
@@ -1307,7 +1299,8 @@ const logRow = (
   title: n?.title ?? "",
   category: n?.category ?? "",
   kind: n?.kind ?? "",
-  canRetry: d.status === "failed",
+  // Only a failed delivery with the real content: a lost-recipient placeholder has none.
+  canRetry: d.status === "failed" && !(n && isLostPlaceholder(n)),
   recipientName,
 });
 
@@ -1359,6 +1352,7 @@ export const adminDeliveryLog = api(
         );
         const totals: Record<string, number> = {
           queued: 0,
+          sending: 0,
           sent: 0,
           delivered: 0,
           failed: 0,
@@ -1410,6 +1404,16 @@ export const retryDelivery = api(
             throw coded.failedPrecondition(
               "notifications_only_failed_delivery_can_be_retried",
               "Only a failed delivery can be retried",
+            );
+          // A recipient the announcement never reached has a placeholder, not the announcement:
+          // retrying it would send an empty body (push / email / SMS) or report a false "sent".
+          const note = await read(a, (em) =>
+            em.findOne(NotificationRow, { id: d0.notificationId as never }),
+          );
+          if (note && isLostPlaceholder(note))
+            throw coded.failedPrecondition(
+              "notifications_lost_recipient_cannot_be_retried",
+              "This recipient was never reached. Send the announcement to them again.",
             );
           await dispatchDue(a.tenantID, { deliveryId: d0.id });
           const name = (await namesOf([d0.recipientUserId as string])).get(
@@ -1507,31 +1511,10 @@ export const runDeliveries = api(
   async (): Promise<{ attempted: number; announcements: number }> => {
     let announcements = 0;
     const attempted = await forEachTenant("deliveries", async (t) => {
-      const due = await withTenant(await getOrm(), { tenantID: t }, async (em) => {
-        const rows = await em.find(AnnouncementRow, {
-          status: "scheduled",
-          sendAt: { $lte: new Date() },
-        });
-        for (const r of rows) r.status = "sent";
-        await em.flush();
-        return rows;
-      });
-      for (const ann of due) {
-        await fanOut(
-          t,
-          {
-            id: ann.id,
-            title: ann.title,
-            body: ann.body,
-            translations: ann.translations ?? {},
-            channels: [...ann.channels],
-            createdAt: ann.createdAt,
-          },
-          ann.recipientIds.map((u) => toPublicId("user", u)),
-        );
-        announcements++;
-      }
-      return dispatchDue(t);
+      // Release, sweep, reap and dispatch are isolated: one failing never stops the others.
+      const r = await runDeliveryCycle(t);
+      announcements += r.announcements;
+      return r.attempted;
     });
     // Heartbeat for GET /health/deep: best effort, never fails the run.
     await heartbeats.set({ name: "deliveries" }, Date.now()).catch(() => undefined);

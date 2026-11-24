@@ -25,6 +25,7 @@ import { useI18n } from "@/lib/i18n";
 import { CASE_CATEGORY_KEY } from "@/lib/link-case-labels";
 import { discardLocal, isLocalUri } from "@/lib/media";
 import { uploadSourceFromUri } from "@/lib/upload-source";
+import { optionalUpload } from "@/lib/uploads-unavailable";
 import type { AcademorixMessageKey } from "@/lib/message";
 
 const OUTCOME: Record<NonNullable<CaseView["outcome"]>["kind"], AcademorixMessageKey> = {
@@ -74,7 +75,19 @@ function CaseBody({ c, onRefresh }: { c: CaseView; onRefresh: () => Promise<unkn
       if (isLocalUri(fileId)) {
         setUploading(true);
         try {
-          fileId = (await upload.upload(await uploadSourceFromUri(fileId, "request-photo"))).id;
+          const local = fileId;
+          // No scanner here (ACA-2192): the reply still goes, without the photo; say why.
+          fileId =
+            (
+              await optionalUpload(
+                async () => upload.upload(await uploadSourceFromUri(local, "request-photo")),
+                () =>
+                  toast.show({
+                    variant: "warning",
+                    label: t("error.code.files_scanning_unavailable"),
+                  }),
+              )
+            )?.id ?? null;
           // A retry after a failed send reuses the upload.
           discardLocal(photo);
           setPhoto(fileId);

@@ -24266,6 +24266,7 @@
   "error.code.files_this_file_could_not_be_checked": "تعذّر فحص هذا الملف بحثاً عن الفيروسات. ارفعه مرة أخرى.",
   "error.code.files_this_file_is_not_ready": "هذا الملف ليس جاهزاً بعد. حاول مجدداً بعد قليل.",
   "error.code.files_finish_uploading_file_first": "أكمل رفع الملف أولاً.",
+  "error.code.files_scanning_unavailable": "رفع الملفات غير متاح بعد. يمكنك المتابعة من دونه.",
   "error.code.files_file_not_found": "لم يتم العثور على الملف.",
   "error.code.iam_no_valid_rows_to_import": "لا توجد صفوف صالحة للاستيراد. صحّح الملف وحاول مجدداً.",
   "error.code.people_no_valid_rows_to_import": "لا توجد صفوف صالحة للاستيراد. صحّح الملف وحاول مجدداً.",

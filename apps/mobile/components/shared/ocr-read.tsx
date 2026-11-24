@@ -18,6 +18,7 @@ import { Pill, type Tone } from "@/components/ui/pill";
 import { useI18n } from "@/lib/i18n";
 import { useToast } from "@/lib/toast";
 import { uploadSourceFromUri } from "@/lib/upload-source";
+import { uploadsUnavailableText } from "@/lib/uploads-unavailable";
 
 /*
  * Read the details from a picked photo (row 12.13): the photo is uploaded (virus-scanned,
@@ -61,6 +62,9 @@ export function OcrRead({
 
   const fail = (e: unknown) => {
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+    // No scanner here (ACA-2192): the reading needs an upload, so say plainly it isn't available.
+    const unavailable = uploadsUnavailableText(t, e);
+    if (unavailable) return void toast.show({ variant: "warning", label: unavailable });
     toast.show({
       variant: "danger",
       label: isApiError(e) ? e.message : t("console.ocr.failed.engine_error"),

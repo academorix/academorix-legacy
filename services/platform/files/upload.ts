@@ -9,6 +9,7 @@ import { careFiles } from "./bucket";
 import { FileRow } from "./entities";
 import { getOrm } from "./orm";
 import { uploadSlots, type UploadSlot } from "./cache";
+import { SCANNING_UNAVAILABLE_MESSAGE, scanAvailable } from "./scan";
 import { svgRenders } from "./svg-raster";
 import { sanitizeSvg, SVG_MIME, SVG_REFUSAL_MESSAGE } from "./svg-sanitize";
 
@@ -33,6 +34,8 @@ export async function issueUploadUrl(slot: UploadSlot): Promise<string> {
 export interface UploadResult {
   status: number;
   message?: string;
+  /** A stable code the client maps to its own words (`files_scanning_unavailable`). */
+  code?: string;
 }
 
 /** The core of `PUT /file-uploads/:token` (exported for tests). */
@@ -44,6 +47,13 @@ export async function storeUpload(
   const slot = TOKEN.test(token) ? await uploadSlots.get({ token }) : undefined;
   const expired = { status: 404, message: "This upload link has expired — try again" };
   if (!slot) return expired;
+  // No scanner here (ACA-2192): a link issued before stores nothing (`requestUpload` refuses first).
+  if (!scanAvailable())
+    return {
+      status: 503,
+      message: SCANNING_UNAVAILABLE_MESSAGE,
+      code: "files_scanning_unavailable",
+    };
   if (slot.fileId && slot.tenantId) {
     // The row must still be waiting for its bytes. A completed (or removed, or foreign) file
     // answers exactly like an unknown token: nothing says whether the file exists.
@@ -111,6 +121,12 @@ export const uploadContent = api.raw(
     }
     resp.statusCode = out.status;
     resp.setHeader("content-type", "application/json");
-    resp.end(JSON.stringify(out.message ? { message: out.message } : { ok: true }));
+    resp.end(
+      JSON.stringify(
+        out.message
+          ? { message: out.message, ...(out.code ? { code: out.code } : {}) }
+          : { ok: true },
+      ),
+    );
   },
 );

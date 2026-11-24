@@ -10,6 +10,7 @@ import {
 import * as Haptics from "@/lib/haptics";
 import { discardLocal, isLocalUri } from "@/lib/media";
 import { uploadSourceFromUri } from "@/lib/upload-source";
+import { optionalUpload } from "@/lib/uploads-unavailable";
 import { router, useLocalSearchParams } from "expo-router";
 import { Button, FieldError, TextField } from "heroui-native";
 import { useEffect, useMemo, useState } from "react";
@@ -111,11 +112,20 @@ export default function PickupPersonSheet() {
           // The face photo is uploaded privately; the server attaches it for the gate.
           setUploading(true);
           try {
-            photoRef = (await upload.upload(await uploadSourceFromUri(photoRef, "pickup-photo")))
-              .id;
+            const local = photoRef;
+            // No scanner here (ACA-2192): save without the new photo, keep the one on file, say why.
+            const ref = await optionalUpload(
+              async () => upload.upload(await uploadSourceFromUri(local, "pickup-photo")),
+              () =>
+                toast.show({
+                  variant: "warning",
+                  label: t("error.code.files_scanning_unavailable"),
+                }),
+            );
+            photoRef = ref ? ref.id : (existing?.photoRef ?? null);
             // A retry after a failed save reuses the upload.
             discardLocal(photo);
-            setPhoto(photoRef);
+            setPhoto(ref ? ref.id : undefined);
           } finally {
             setUploading(false);
           }

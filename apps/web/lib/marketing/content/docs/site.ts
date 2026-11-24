@@ -18,8 +18,12 @@ export const SITE_SETTINGS: SiteSettingsDoc = {
       "Schedules, squads, attendance, progress, safeguarding and payments for sports academies — one app for coaches, families and athletes and a console for owners.",
   },
   contact: { email: "hello@academorix.com" },
-  // The company facts (`@academorix/domain` COMPANY_FACTS, read through `site.ts`).
-  legalEntity: { ...LEGAL_ENTITY },
+  // The seat's country; the legal NAME is not stored here (ACA-2173: it comes from
+  // `@academorix/domain` COMPANY_FACTS in code, read through `site.ts`, never from Sanity).
+  legalEntity: {
+    ...(LEGAL_ENTITY.addressLocality ? { addressLocality: LEGAL_ENTITY.addressLocality } : {}),
+    addressCountry: LEGAL_ENTITY.addressCountry,
+  },
   social: [],
   footer: {
     tagline:

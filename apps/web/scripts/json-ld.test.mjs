@@ -27,7 +27,10 @@ const { FORBIDDEN } = await import("./company-name-rule.mjs");
 /** The former seat, spelled out here only as a planted value the site must drop. */
 const FORMER_SEAT = ["Ras", "Al", "Khaimah"].join(" ");
 /** A registered address, as the facts will hold it once the new licence is issued. */
-const WITH_ADDRESS = { address: { streetAddress: "Unit 1", addressLocality: "Dubai" } };
+const WITH_ADDRESS = {
+  legalName: "Figentra Technologies LLC",
+  address: { streetAddress: "Unit 1", addressLocality: "Dubai" },
+};
 
 test("breadcrumb positions are 1-based and ordered", () => {
   const ld = breadcrumbLd([
@@ -149,35 +152,49 @@ test("the site's organization node uses the price-book countries and configured 
   );
 });
 
-test("the legal entity comes from the site settings, field by field, with the code value as fallback", () => {
+test("the legal NAME comes from the company facts only, a Sanity name is ignored (ACA-2173)", () => {
   assert.equal(LEGAL_ENTITY.legalName, "Figentra Technologies LLC");
   // An older dataset has no object (GROQ answers null) or an unset field.
   assert.deepEqual(legalEntityOf(undefined), LEGAL_ENTITY);
   assert.deepEqual(legalEntityOf(null), LEGAL_ENTITY);
   assert.deepEqual(legalEntityOf({ legalName: undefined, addressLocality: "  " }), LEGAL_ENTITY);
-  // A city in Sanity is published only once the facts hold a registered address.
+  // Whatever Sanity holds as the name, typed by hand or left over from before, never wins.
+  for (const stale of [
+    "Example Holdings LLC",
+    " Example Holdings LLC ",
+    "Former Name Trading",
+    "",
+    null,
+  ])
+    assert.deepEqual(
+      legalEntityOf({ legalName: stale, addressCountry: "AE" }),
+      LEGAL_ENTITY,
+      String(stale),
+    );
+  // Also when the facts hold an address: the name is still the facts', the city may come from Sanity.
   assert.deepEqual(
     legalEntityOf(
-      { legalName: " Example Holdings LLC ", addressLocality: "Dubai", addressCountry: "AE" },
+      { legalName: "Example Holdings LLC", addressLocality: "Dubai", addressCountry: "AE" },
       WITH_ADDRESS,
     ),
-    { legalName: "Example Holdings LLC", addressLocality: "Dubai", addressCountry: "AE" },
+    { legalName: WITH_ADDRESS.legalName, addressLocality: "Dubai", addressCountry: "AE" },
   );
-  assert.deepEqual(legalEntityOf({ legalName: "Example Holdings LLC" }, WITH_ADDRESS), {
-    legalName: "Example Holdings LLC",
-    addressLocality: "Dubai",
-    addressCountry: "AE",
-  });
-  assert.deepEqual(legalEntityOf({ legalName: "Example Holdings LLC", addressLocality: "Dubai" }), {
-    legalName: "Example Holdings LLC",
-    addressCountry: "AE",
-  });
-  assert.deepEqual(legalEntityOf({ legalName: "Example Holdings LLC" }), {
+  // The country is still read from Sanity first, then the code value.
+  assert.deepEqual(legalEntityOf({ addressCountry: "SA" }), {
     ...LEGAL_ENTITY,
-    legalName: "Example Holdings LLC",
+    addressCountry: "SA",
   });
   // The company is "Figentra Technologies LLC" with no city until the new licence (ACA-2113).
   assert.deepEqual(LEGAL_ENTITY, { legalName: "Figentra Technologies LLC", addressCountry: "AE" });
+});
+
+test("the JSON-LD never reads the name from Sanity (ACA-2173)", () => {
+  const seo = readFileSync(new URL("../lib/marketing/seo.ts", import.meta.url), "utf8");
+  assert.equal(/settings\.legalEntity\?\.legalName/.test(seo), false);
+  assert.match(seo, /legalName: entity\.legalName/);
+  assert.match(seo, /parent: \{ name: entity\.legalName/);
+  const site = readFileSync(new URL("../lib/marketing/site.ts", import.meta.url), "utf8");
+  assert.match(site, /legalName: facts\.legalName/);
 });
 
 test("while the company facts hold no address, a Sanity city never reaches the JSON-LD (ACA-2113)", () => {

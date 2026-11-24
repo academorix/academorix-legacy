@@ -1,10 +1,18 @@
-import { useImportAttendanceHistory, useImportSessionHistory } from "@academorix/api/react";
+import {
+  useImportAttendanceHistory,
+  useImportPastMatches,
+  useImportSessionHistory,
+} from "@academorix/api/react";
 import {
   ATTENDANCE_HISTORY_COLUMNS,
   ATTENDANCE_HISTORY_TEMPLATE_CSV,
   MAX_ATTENDANCE_HISTORY_ROWS,
+  MAX_PAST_MATCH_ROWS,
   MAX_SESSION_HISTORY_ROWS,
+  PAST_MATCH_COLUMNS,
+  PAST_MATCH_TEMPLATE_CSV,
   REQUIRED_ATTENDANCE_HISTORY_COLUMNS,
+  REQUIRED_PAST_MATCH_COLUMNS,
   REQUIRED_SESSION_HISTORY_COLUMNS,
   SESSION_HISTORY_COLUMNS,
   SESSION_HISTORY_TEMPLATE_CSV,
@@ -82,6 +90,68 @@ export function ImportSessionHistoryRoute() {
       maxRows={MAX_SESSION_HISTORY_ROWS}
       template={{ filename: "session-history-template", csv: SESSION_HISTORY_TEMPLATE_CSV }}
       title={t("console.schedule.history.sessions.title")}
+    />
+  );
+}
+
+/*
+ * /schedule/calendar/import-matches (Oryx import, MS-1d) — the results of a migrating academy's
+ * past matches, one row per match with the final score. They are filed in an "Imported matches"
+ * competition, so no live table changes; nobody is notified.
+ */
+export function ImportPastMatchesRoute() {
+  const t = useT();
+  const { mutateAsync } = useImportPastMatches();
+
+  const fields = useMemo(
+    () =>
+      PAST_MATCH_COLUMNS.map((key) => ({
+        key,
+        label: t(`console.schedule.pastMatches.field.${key}`),
+        required: REQUIRED_PAST_MATCH_COLUMNS.includes(key),
+      })),
+    [t],
+  );
+
+  return (
+    <ImportDrawer
+      allOrNothing
+      check={async (csv): Promise<ImportCheck> => {
+        const r = await mutateAsync({ csv, dryRun: true });
+        return {
+          total: r.total,
+          valid: r.valid,
+          invalid: r.invalid,
+          fileErrors: r.fileErrors,
+          ignoredColumns: r.ignoredColumns,
+          rows: r.rows.map((row) => ({
+            line: row.line,
+            label: [row.raw.team, row.raw.opponent].filter(Boolean).join(" vs "),
+            detail:
+              [row.raw.start, [row.raw.our_score, row.raw.their_score].filter(Boolean).join("-")]
+                .filter(Boolean)
+                .join(" · ") || undefined,
+            errors: row.errors,
+            warnings: row.exists ? [t("console.schedule.history.exists")] : [],
+          })),
+        };
+      }}
+      commit={async (csv, idempotencyKey) => {
+        const r = await mutateAsync({ csv, dryRun: false, idempotencyKey });
+        return { created: r.created.length, skipped: r.existing };
+      }}
+      copy={{
+        willCreate: (count) => t("console.schedule.pastMatches.willCreate", { count }),
+        willSkip: (count) => t("console.schedule.history.willSkip", { count }),
+        imported: (count) => t("console.schedule.pastMatches.imported", { count }),
+        confirmNote: t("console.schedule.pastMatches.confirmNote"),
+      }}
+      description={t("console.schedule.pastMatches.description")}
+      next={t("console.schedule.pastMatches.next")}
+      fields={fields}
+      maxRows={MAX_PAST_MATCH_ROWS}
+      template={{ filename: "past-matches-template", csv: PAST_MATCH_TEMPLATE_CSV }}
+      title={t("console.schedule.pastMatches.title")}
     />
   );
 }

@@ -158,7 +158,17 @@ Repository variables (Settings → Secrets and variables → Actions → Variabl
 | Variable | Unset means | Set it to |
 | --- | --- | --- |
 | `DEV_ENCORE_ENV` | dev deploys and the dev seed are **skipped** with a notice | `dev`, once the Encore environment `dev` exists (§4.2 step 1). `staging`, `staging-aws` and production names are refused |
-| `STAGING_ENCORE_ENV` | `main` keeps deploying to the Encore environment `staging` and the `academorix-<app>-staging` Workers, exactly as today | `staging-aws`, at the cutover only (§4.7) |
+| `STAGING_ENCORE_ENV` | `main` keeps deploying to the Encore environment `staging` and the `academorix-<app>-staging` Workers, exactly as today | `staging-aws`, at the cutover only (§4.7); `staging-gcp` once staging moves to Google Cloud |
+| `SEED_API_URL` (in the `staging` GitHub Environment) | the seed uses the environment's known address (`staging`, `staging-aws`); `staging-gcp` has none yet, so the seed refuses | the staging-gcp API's address, e.g. its `https://…` Cloud Run or custom-domain URL |
+
+**Seeding staging from CI (ACA-2016).** Nobody seeds a cloud environment by hand: Actions → **seed-staging** →
+Run workflow. It runs in the `staging` GitHub Environment, uses its `SEED_KEY` secret (the Encore
+environment's `SeedKey`, set by a human) and targets the Encore environment named by `STAGING_ENCORE_ENV`,
+which can only be `staging`, `staging-aws` or `staging-gcp` (the guard step refuses every other name, and the
+server's seed policy, `services/lib/seed/policy.ts`, refuses production again). A plain run seeds the demo world
+(idempotent). **Reset** is off by default: it wipes every row of every app table, real sign-ups included, and
+needs the environment's name typed in `confirm`. The run takes about half an hour and prints the coverage.
+Test: `ci/scripts/seed-staging.test.mjs`.
 
 ### 4.5 Providers that must know the academorix.online hosts (before the cutover)
 

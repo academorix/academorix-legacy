@@ -1,3 +1,5 @@
+24 NOV 13:45 UTC: written PASS-check-4: ACA-736 dc2d32913 (23), ACA-733 3d613fba0 (21), ACA-736 8566eb06c (30). Not done: 18095ecdc (22 client regen), 885 ecb890a42, 1157 f14ce7402 (545-file merge, skip unless claimed), 1161 1095fb256 (stack part 2). Poll check-claim first. No worktree open.
+
 24 NOV 13:20 UTC: answered platform-foundations 130500 (ACA-687 6f2048ec1) PASS. Also written earlier: 1211 PASS. DRAFT only (not yet written as verdict files): land-2 ACA-736 dc2d32913b (messaging role line: code read ok, messaging 64/64, generated stale WARN) and ACA-733 3d613fba0b (consent withdrawal never refused: code read ok, safety.test run killed by memory, rerun alone). NEXT: write those two, then 885 ecb890a42, 1157 f14ce7402, 8566eb06c/18095ecdc (medical tests / client regen), 1161.
 
 24 NOV 12:50 UTC: ACA-1211 fc3ff7d1f PASS written. NEXT: 687 b44448032, 885 ecb890a42, 1161 1095fb256, land-2 medical 22/30/23/21, 1157 f14ce7402; poll check-claim first; no worktree open.

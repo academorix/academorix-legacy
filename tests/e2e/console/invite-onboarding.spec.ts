@@ -6,6 +6,7 @@ import { API_URL } from "../api/support/env";
 import { signInAs } from "../api/support/personas";
 import { mailpitAnswers } from "../support/console-auth";
 import { expect, test } from "../support/console-test";
+import { confirmOneTimeLink } from "../support/one-time-link";
 import { personas } from "../support/personas";
 
 /*
@@ -130,6 +131,7 @@ test.describe("staff invite: a new member's personal onboarding (real API)", () 
     await expect(page.getByTestId("magic-sent")).toContainText(email);
     const signInLink = await mailedLink(page, email, linkSince, /^(?!.*\/invite\/accept).*token=/);
     await page.goto(signInLink);
+    await confirmOneTimeLink(page, "magic-link"); // ACA-2199: the page's button signs in, never the GET
 
     // 3. Back on the invite (the link's way back), signed in: accept.
     await page.waitForURL((u) => !/token=/.test(u.search) || /\/invite\/accept/.test(u.pathname), {

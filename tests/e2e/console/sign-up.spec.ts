@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 
 import { API_URL } from "../api/support/env";
 import { expect, test } from "../support/console-test";
+import { confirmOneTimeLink } from "../support/one-time-link";
 import { choose } from "../support/ui";
 
 /*
@@ -64,6 +65,8 @@ test.describe("self-serve sign-up (15-day trial)", () => {
       await expect(page.getByRole("heading", { name: "Check your inbox" })).toBeVisible();
       await expect(page.getByText(email)).toBeVisible();
       await page.getByRole("button", { name: "Open the verification link (demo)" }).click();
+      // ACA-2199: the link opens a page with one button; pressing it verifies and signs in.
+      await confirmOneTimeLink(page, "email-verification");
     });
 
     await test.step("3 · academy details with the live slug check", async () => {

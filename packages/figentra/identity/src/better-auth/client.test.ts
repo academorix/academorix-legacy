@@ -2,7 +2,11 @@ import { describe, expect, it, vi } from "vitest";
 
 import { memoryTokenStore } from "../core/client";
 import { isIdentityError } from "../core/errors";
-import { fromBetterAuthClient, type BetterAuthClientLike } from "./client";
+import {
+  createBetterAuthIdentityClient,
+  fromBetterAuthClient,
+  type BetterAuthClientLike,
+} from "./client";
 
 /** A fake Better Auth client: only what each test needs, the rest rejects loudly. */
 function fake(over: Partial<{ [K in keyof BetterAuthClientLike]: unknown }>): BetterAuthClientLike {
@@ -450,5 +454,105 @@ describe("Better Auth adapter", () => {
     answer = async () => new Response(JSON.stringify({ code: "unauthenticated" }), { status: 401 });
     await id.signOutDesktop();
     expect(await bearer.get()).toBeNull();
+  });
+});
+
+describe("the magic link is confirmed by a POST, never a GET (ACA-2199)", () => {
+  it("verifyMagicLink posts the token to /links/confirm as JSON, keeps the bearer token, and sends no GET of the link", async () => {
+    const seen: { url: string; method: string; body: string | null }[] = [];
+    const fetchMock = vi.fn(async (input: Request | string | URL, init?: RequestInit) => {
+      const req = input instanceof Request ? input : new Request(String(input), init);
+      seen.push({
+        url: req.url,
+        method: req.method,
+        body: req.method === "GET" ? null : await req.text(),
+      });
+      if (req.url.endsWith("/get-session"))
+        return Response.json({ session: { id: "s1", activeTenantId: null }, user: { id: "u1" } });
+      return new Response(
+        JSON.stringify({ token: "tok-new", user: { id: "u1", emailVerified: true } }),
+        {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        },
+      );
+    });
+    const bearer = memoryTokenStore();
+    const id = createBetterAuthIdentityClient({
+      baseURL: "https://api.test/auth",
+      fetch: fetchMock as unknown as typeof fetch,
+      bearer,
+    });
+    await id.verifyMagicLink({ token: "magic-123" });
+    // The only request that carries the token is the one POST (the session read after it carries none).
+    const confirm = seen.filter((r) => r.url.includes("/links/confirm"));
+    expect(confirm).toHaveLength(1);
+    expect(seen.filter((r) => r.url.includes("magic-123"))).toHaveLength(0);
+    expect(confirm[0]!.method).toBe("POST");
+    expect(confirm[0]!.url).toBe("https://api.test/auth/links/confirm");
+    expect(JSON.parse(confirm[0]!.body!)).toEqual({ kind: "magic-link", token: "magic-123" });
+    expect(
+      seen.filter((r) => r.method === "GET").every((r) => r.url.endsWith("/get-session")),
+    ).toBe(true);
+    expect(seen.some((r) => r.url.includes("/magic-link/verify"))).toBe(false);
+    // The adapter keeps the response's token as the bearer, exactly as it did for the GET.
+    expect(await bearer.get()).toBe("tok-new");
+  });
+
+  /** A client whose confirm POST answers `status`; records every request. */
+  function withConfirmStatus(status: number) {
+    const seen: { url: string; method: string }[] = [];
+    const fetchMock = vi.fn(async (input: Request | string | URL, init?: RequestInit) => {
+      const req = input instanceof Request ? input : new Request(String(input), init);
+      seen.push({ url: req.url, method: req.method });
+      if (req.url.endsWith("/get-session"))
+        return Response.json({ session: { id: "s1", activeTenantId: null }, user: { id: "u1" } });
+      if (req.url.includes("/links/confirm") && status !== 200)
+        return Response.json({ code: "x", message: "x" }, { status });
+      return Response.json({ token: "tok-new", user: { id: "u1", emailVerified: true } });
+    });
+    const id = createBetterAuthIdentityClient({
+      baseURL: "https://api.test/auth",
+      fetch: fetchMock as unknown as typeof fetch,
+      bearer: memoryTokenStore(),
+    });
+    return { id, seen };
+  }
+  const oldGets = (seen: { url: string; method: string }[]) =>
+    seen.filter((r) => r.method === "GET" && r.url.includes("/magic-link/verify"));
+
+  it("an API without the confirm route (404) gets exactly one GET of the old verify URL (ACA-2234 removes it)", async () => {
+    const { id, seen } = withConfirmStatus(404);
+    await id.verifyMagicLink({ token: "magic-404" }).catch(() => undefined);
+    expect(seen.filter((r) => r.url.includes("/links/confirm"))).toHaveLength(1);
+    const gets = oldGets(seen);
+    expect(gets).toHaveLength(1);
+    expect(gets[0]!.url).toBe("https://api.test/auth/magic-link/verify?token=magic-404");
+  });
+
+  it.each([200, 400, 401, 403, 405, 500])(
+    "a confirm answering %i never falls back to a GET",
+    async (status) => {
+      const { id, seen } = withConfirmStatus(status);
+      await id.verifyMagicLink({ token: "magic-x" }).catch(() => undefined);
+      expect(seen.filter((r) => r.url.includes("/links/confirm"))).toHaveLength(1);
+      expect(oldGets(seen)).toHaveLength(0);
+    },
+  );
+
+  it("a network error on the confirm never falls back to a GET", async () => {
+    const seen: string[] = [];
+    const fetchMock = vi.fn(async (input: Request | string | URL, init?: RequestInit) => {
+      const req = input instanceof Request ? input : new Request(String(input), init);
+      seen.push(`${req.method} ${req.url}`);
+      throw new TypeError("network down");
+    });
+    const id = createBetterAuthIdentityClient({
+      baseURL: "https://api.test/auth",
+      fetch: fetchMock as unknown as typeof fetch,
+      bearer: memoryTokenStore(),
+    });
+    await id.verifyMagicLink({ token: "magic-net" }).catch(() => undefined);
+    expect(seen.filter((r) => r.includes("/magic-link/verify"))).toHaveLength(0);
   });
 });

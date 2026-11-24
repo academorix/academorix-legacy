@@ -1,5 +1,5 @@
 import { ResourceKpis } from "@/components/platform";
-import { ApiError, isApiError, newIdempotencyKey, type FeePlan } from "@academorix/api";
+import { ApiError, isApiError, type FeePlan } from "@academorix/api";
 import { useAdminPlans, useCommerceSettings, useUpsertPlan } from "@academorix/api/react";
 import { formatMoney, type Cadence } from "@academorix/domain";
 import { CircleCheck, CircleXmark } from "@gravity-ui/icons";
@@ -185,7 +185,6 @@ interface PlanValues {
   priceMinor: number | null;
   description: string;
   active: boolean;
-  idempotencyKey: string;
 }
 
 interface PlanData {
@@ -195,7 +194,7 @@ interface PlanData {
 
 type ServerErrors = { current: { sig: string; errors: Record<string, string> } };
 
-const sigOf = (v: PlanValues) => JSON.stringify({ ...v, idempotencyKey: "" });
+const sigOf = (v: PlanValues) => JSON.stringify(v);
 
 /** API field names that differ from this form's fields; every other name is the same. */
 const FIELD_MAP: Record<string, string> = { price: "priceMinor" };
@@ -223,7 +222,6 @@ function buildFlow(t: Translate, server: ServerErrors, edit: boolean) {
       priceMinor: p?.price.amountMinor ?? null,
       description: p?.description ?? "",
       active: p?.active ?? true,
-      idempotencyKey: newIdempotencyKey(),
     }),
     steps: [
       {
@@ -309,7 +307,6 @@ function FeePlanFlowRoute({ existing }: { existing: FeePlan | null | undefined }
             teamId: existing?.teamId ?? null,
             description: v.description.trim(),
             active: v.active,
-            idempotencyKey: v.idempotencyKey,
           });
           notify.success(
             existing

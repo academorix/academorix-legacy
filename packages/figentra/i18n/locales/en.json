@@ -22438,6 +22438,8 @@
   "console.settings.domains.connect.action": "Set up at my DNS provider",
   "setting.domains.connect.providers": "One-click DNS providers",
   "setting.domains.connect.providers.description": "DNS providers (the host in their _domainconnect record) that accepted the Academorix Domain Connect template. Empty means no one-click setup is offered and academies add the records by hand.",
+  "setting.platform.trademarks": "Trade mark filings",
+  "setting.platform.trademarks.description": "Where each trade mark stands, one record per mark, type, country and class. Every mark we claim shows the trade mark sign until a record has a certificate date and number; only then that mark in that country shows the registered sign. A person checks the certificate first.",
   "settingGroup.domains": "Domains",
   "settingGroup.avatars": "Avatars",
   "console.settings.policies.description": "Your academy's own terms, refund and privacy texts. Write a draft, publish it, and keep every version.",

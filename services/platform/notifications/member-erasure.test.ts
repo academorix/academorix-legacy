@@ -6,10 +6,14 @@ import { getOrm } from "./orm";
 
 /*
  * Account erased: the member's push device tokens and marketing-consent read model are deleted,
- * the SMS / WhatsApp contact rows (STOP, window) of the numbers only they were texted at are
- * deleted, and the number hash on their deliveries is cleared, in every academy; the delivery
- * rows, the inbox, other users' rows and a number shared with another member stay; a redelivery
- * changes nothing.
+ * the SMS / WhatsApp contact rows without a STOP (an SMS row after START, a WhatsApp window) of
+ * the numbers only they were texted at are deleted, and the number hash on their deliveries is
+ * cleared, in every academy; every STOP, the delivery rows, the inbox, other users' rows and a
+ * number shared with another member stay; a redelivery changes nothing.
+ *
+ * ACA-1681: a STOP on a number shared with a member whose deliveries carry no hash (the STOP
+ * skipped them before the hash was recorded, or they were never texted) is not the erased
+ * member's alone and must survive, or that member is texted after STOP.
  */
 // The audit each academy's erasure publishes is captured (and still published).
 const audits: { action: string; dedupeKey?: string; target: unknown; changes?: unknown[] }[] = [];
@@ -75,10 +79,16 @@ async function seed(tenant: string) {
     );
   }
   // The erased member's own numbers: one texted by SMS, one by WhatsApp; the other member's own.
-  const own: [string, string, string][] = [
+  // Then the ACA-1681 shape: a number both members share, with a STOP (SMS, and one on WhatsApp),
+  // where only the erased member's delivery carries the hash and the other's carries none.
+  const own: [string, string, string | null][] = [
     [erased, "sms", "e-sms"],
     [erased, "whatsapp", "e-wa"],
     [other, "sms", "o-sms"],
+    [erased, "sms", "shared-stop"],
+    [other, "sms", null],
+    [erased, "whatsapp", "shared-wa-stop"],
+    [other, "whatsapp", null],
   ];
   for (const [id, channel, hash] of own) {
     const ntf = fromPublicId("notification", newPublicId("notification"));
@@ -86,7 +96,7 @@ async function seed(tenant: string) {
       tenant,
       `INSERT INTO notifications (id, tenant_id, recipient_user_id, category, kind, title, body, data, actions, mandatory, in_inbox, dedupe_key, created_at)
        VALUES (?::uuid, ?::uuid, ?::uuid, 'general', 'x', 'Title', 'Body', '{}', '[]', false, true, ?, now())`,
-      [ntf, t, u(id), `d-${tag}-${id}-${channel}`],
+      [ntf, t, u(id), `d-${tag}-${id}-${channel}-${hash ?? "none"}`],
     );
     await q(
       tenant,
@@ -95,20 +105,39 @@ async function seed(tenant: string) {
       [fromPublicId("delivery", newPublicId("delivery")), t, ntf, u(id), channel, hash],
     );
   }
-  // STOP rows: the erased member's two numbers (an SMS STOP from the WhatsApp number too), the
-  // number both members were texted at, the other member's own, and one tied to no delivery.
-  for (const hash of ["e-sms", "e-wa", "a1b2c3", "o-sms", "nobody"])
+  // SMS rows: the erased member's SMS number after a START (no STOP: goes); STOPs on the erased
+  // member's WhatsApp number, the number both were texted at, the other member's own, one tied to
+  // no delivery and the shared number only the erased member's delivery shows (all stay).
+  const smsRows: [string, boolean][] = [
+    ["e-sms", false],
+    ["e-wa", true],
+    ["a1b2c3", true],
+    ["o-sms", true],
+    ["nobody", true],
+    ["shared-stop", true],
+  ];
+  for (const [hash, stop] of smsRows)
     await q(
       tenant,
-      `INSERT INTO sms_contacts (tenant_id, to_hash, opted_out_at) VALUES (?::uuid, ?, now())`,
-      [t, hash],
+      `INSERT INTO sms_contacts (tenant_id, to_hash, opted_out_at)
+       VALUES (?::uuid, ?, CASE WHEN ?::boolean THEN now() END)`,
+      [t, hash, stop],
     );
-  for (const hash of ["e-wa", "a1b2c3"])
+  // WhatsApp rows: the erased member's window (goes), the shared number's window (stays: the
+  // other member was texted at it), a STOP on the erased member's own SMS number and on the
+  // shared number only the erased member's delivery shows (both stay).
+  const waRows: [string, boolean][] = [
+    ["e-wa", false],
+    ["a1b2c3", false],
+    ["e-sms", true],
+    ["shared-wa-stop", true],
+  ];
+  for (const [hash, stop] of waRows)
     await q(
       tenant,
       `INSERT INTO whatsapp_contacts (tenant_id, to_hash, last_outbound_at, opted_out_at)
-       VALUES (?::uuid, ?, now(), now())`,
-      [t, hash],
+       VALUES (?::uuid, ?, now(), CASE WHEN ?::boolean THEN now() END)`,
+      [t, hash, stop],
     );
 }
 
@@ -155,19 +184,19 @@ describe("notifications: account erased", () => {
     expect(await state(tA)).toEqual({
       devices: 1,
       consents: 1,
-      hashed: 3,
-      deliveries: 3,
-      inbox: 3,
+      hashed: 5,
+      deliveries: 5,
+      inbox: 5,
     });
     expect(await contactRows(tA)).toEqual({
-      sms: ["a1b2c3", "e-sms", "e-wa", "nobody", "o-sms"],
-      whatsapp: ["a1b2c3", "e-wa"],
+      sms: ["a1b2c3", "e-sms", "e-wa", "nobody", "o-sms", "shared-stop"],
+      whatsapp: ["a1b2c3", "e-sms", "e-wa", "shared-wa-stop"],
     });
     expect(await onAccountErased({ version: 1, userId: erased })).toEqual({
       devices: 2,
       consents: 2,
-      hashes: 6,
-      smsContacts: 4,
+      hashes: 10,
+      smsContacts: 2,
       whatsappContacts: 2,
     });
     for (const t of [tA, tB]) {
@@ -175,13 +204,15 @@ describe("notifications: account erased", () => {
         devices: 0,
         consents: 0,
         hashed: 0,
-        deliveries: 3,
-        inbox: 3,
+        deliveries: 5,
+        inbox: 5,
       });
-      // Only the erased member's own numbers go; the shared one and the others stay.
+      // Only the erased member's own rows without a STOP go; every STOP, the shared window and
+      // the others stay (ACA-1681: "shared-stop" / "shared-wa-stop" survive although only the
+      // erased member's delivery carries their hash).
       expect(await contactRows(t)).toEqual({
-        sms: ["a1b2c3", "nobody", "o-sms"],
-        whatsapp: ["a1b2c3"],
+        sms: ["a1b2c3", "e-wa", "nobody", "o-sms", "shared-stop"],
+        whatsapp: ["a1b2c3", "e-sms", "shared-wa-stop"],
       });
     }
     expect({ A: await otherState(tA), B: await otherState(tB) }).toEqual(otherBefore);
@@ -209,11 +240,11 @@ describe("notifications: account erased", () => {
       expect(a.changes).toEqual([
         { field: "pushDevicesDeleted", after: 1, class: "internal" },
         { field: "marketingConsentCopiesDeleted", after: 1, class: "internal" },
-        { field: "deliveryHashesCleared", after: 3, class: "internal" },
-        { field: "smsContactsDeleted", after: 2, class: "internal" },
+        { field: "deliveryHashesCleared", after: 5, class: "internal" },
+        { field: "smsContactsDeleted", after: 1, class: "internal" },
         { field: "whatsappContactsDeleted", after: 1, class: "internal" },
       ]);
-      expect(JSON.stringify(a)).not.toMatch(/sentinel|Exponent|a1b2c3|e-sms|e-wa/);
+      expect(JSON.stringify(a)).not.toMatch(/sentinel|Exponent|a1b2c3|e-sms|e-wa|shared-/);
     }
   });
 });

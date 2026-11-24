@@ -1639,12 +1639,14 @@ async function attemptSms(
   const to = await phoneOf(tenantId, dl.recipientUserId);
   if (!to)
     return { status: "bounced", error: "no mobile number for the recipient in this academy" };
-  if (await smsStopped(em, sha256Hex(to)))
+  // The hash is recorded before the STOP check: a STOP-skipped delivery still links its member to
+  // the number, so an erasure sees a number shared with this member (member-erasure.ts).
+  dl.toHash = sha256Hex(to);
+  if (await smsStopped(em, dl.toHash))
     return { status: "skipped", error: "recipient replied STOP by SMS" };
   const provider = smsProvider(cfg.provider);
   dl.provider = cfg.provider;
   dl.accountModel = cfg.accountModel;
-  dl.toHash = sha256Hex(to);
   try {
     const r = await provider.send(
       {

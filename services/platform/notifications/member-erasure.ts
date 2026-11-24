@@ -13,18 +13,19 @@ import { getOrm } from "./orm";
  *            the read-model copy of their marketing consents (`marketing_consents`; the ledger of
  *            decisions is marketing's own append-only record and stays);
  *            the per-number contact rows of the numbers their SMS / WhatsApp went to
- *            (`sms_contacts`: the SMS STOP; `whatsapp_contacts`: the 24-hour window and STOP),
- *            found through their deliveries' `to_hash` before it is cleared. The rows are keyed by
- *            the number's SHA-256 alone, which anyone holding (or enumerating) the number can match,
- *            so a STOP is not kept for an erased member: their number is cleared everywhere else
- *            too, and sending to it again needs someone to enter it again. A row whose hash is also
- *            on another member's delivery in that academy stays (a shared number: its STOP and
- *            window belong to that member as well, and dropping them would text someone who said
- *            STOP);
+ *            (`sms_contacts` after a START; `whatsapp_contacts`: the 24-hour window), found
+ *            through their deliveries' `to_hash` before it is cleared, unless the row carries a
+ *            STOP or the hash is also on another member's delivery in that academy (a shared
+ *            number: its window belongs to that member as well);
+ *   KEPT     every STOP (`opted_out_at` set, SMS or WhatsApp). A number can be shared with a
+ *            member who has no delivery carrying its hash yet (never texted, or added later), so
+ *            the delivery log cannot prove a STOP was the erased member's alone, and dropping it
+ *            would text someone who said STOP (ACA-1681). Whether erasure may ever drop a STOP
+ *            waits for a privacy ruling; and the inbox and the delivery log rows (titles may
+ *            name a child; the delivery log is the academy's record): reported for a decision,
+ *            not changed here;
  *   CLEARED  the SHA-256 of the number or address a message went to (`deliveries.to_hash`) on
  *            their deliveries — the delivery rows themselves stay (the academy's delivery log).
- *   KEPT     the inbox and the delivery log rows (titles may name a child; the delivery log is
- *            the academy's record): reported for a decision, not changed here.
  * Idempotent: a redelivery changes nothing. Counts only are logged on failure, never values.
  * Where something changed, one `notifications_member.erased` audit event (ids and counts only) is
  * published inside the academy's transaction, before it commits, with a stable dedupeKey: a failed
@@ -65,6 +66,7 @@ export async function onAccountErased(msg: AccountErasedV1): Promise<{
           n(
             `DELETE FROM ${table} c
               WHERE c.tenant_id = ?::uuid
+                AND c.opted_out_at IS NULL
                 AND c.to_hash IN (
                   SELECT d.to_hash FROM deliveries d
                    WHERE d.tenant_id = c.tenant_id AND d.recipient_user_id = ?::uuid

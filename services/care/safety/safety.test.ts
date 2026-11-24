@@ -9,7 +9,7 @@ import { safety } from "~encore/clients";
 
 import { authAs, grant, idem } from "../../lib/testing";
 import { ADULT_DECIDES_AI } from "./core";
-import { soonSession } from "../../academy/scheduling/test-world";
+import { sessionLaterToday, soonSession } from "../../academy/scheduling/test-world";
 import { CaseRow, CodeRow, ConsentRow, CredentialRow, StaffRow } from "./entities";
 import { onMedicalAccessed, runCredentialsFor } from "./internal";
 import { getOrm } from "./orm";
@@ -58,7 +58,9 @@ describe("safe pickup", () => {
     expect(ov.codes[0]!.code).toBe(`••••${issued.code.slice(-2)}`);
     expect(ov.people.map((p) => p.name)).toContain("Sara Parent"); // the guardian's own row
 
-    const eventId = await soonSession(w);
+    // Later today, not "in 20 minutes": in the last 20 minutes of the academy day that is tomorrow,
+    // and the tracker below only reads today's sessions.
+    const eventId = await sessionLaterToday(w);
     const coach = { authData: w.headCoach };
     // The desk records the arrival (the coach isn't verified yet in this world).
     await safety.advanceSession(

@@ -6360,7 +6360,8 @@
    "permissionSource": "literal",
    "permissionChecks": [
     "audit.reveal_pii",
-    "audit.reveal_special"
+    "audit.reveal_special",
+    "safeguarding.cases.read"
    ],
    "guards": [
     "assertLtreePath"
@@ -6407,7 +6408,9 @@
     "audit.view"
    ],
    "permissionSource": "literal",
-   "permissionChecks": [],
+   "permissionChecks": [
+    "safeguarding.cases.read"
+   ],
    "guards": [],
    "risk": "L1",
    "idempotency": "none",
@@ -6626,7 +6629,8 @@
    "permissionSource": "literal",
    "permissionChecks": [
     "audit.reveal_pii",
-    "audit.reveal_special"
+    "audit.reveal_special",
+    "safeguarding.cases.read"
    ],
    "guards": [],
    "risk": "L1",
@@ -6715,7 +6719,8 @@
    "permissionSource": "literal",
    "permissionChecks": [
     "audit.reveal_pii",
-    "audit.reveal_special"
+    "audit.reveal_special",
+    "safeguarding.cases.read"
    ],
    "guards": [],
    "risk": "L1",

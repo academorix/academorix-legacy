@@ -1,11 +1,11 @@
 import { newPublicId } from "@academorix/db";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { audit, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
 import { appendAuditEvent } from "./chain";
-import type { AuditRecordedV1 } from "./events";
+import { auditRecorded, type AuditRecordedV1 } from "./events";
 
 /*
  * A safeguarding case on the audit chain (ACA-2200, threat model F-02). The event the writer used
@@ -15,6 +15,7 @@ import type { AuditRecordedV1 } from "./events";
  */
 
 const reporter = { userId: newPublicId("user"), name: "Coach Sam Reporter" };
+const ASSIGNEE = newPublicId("user");
 let tenantId = "";
 let rootPath = "";
 let owner: AuthData;
@@ -114,6 +115,52 @@ beforeAll(async () => {
   };
   await appendAuditEvent(raised);
   await appendAuditEvent(ordinary);
+  // Events ALREADY on the chain before ACA-2200, as the old writers wrote them: a case read
+  // (record.viewed: the child's id as the target, the case reference in the reason) and an update
+  // (the child, the assignee and the lead's free-text note).
+  const dslActor = {
+    userId: newPublicId("user"),
+    personId: null,
+    name: "Dana Lead",
+    role: "dsl",
+    onBehalfOf: null,
+  };
+  await appendAuditEvent({
+    ...base,
+    dedupeKey: newPublicId("event"),
+    requestId: newPublicId("event"),
+    actor: dslActor,
+    action: "record.viewed",
+    target: {
+      type: "safeguarding_case",
+      id: "ath_adam",
+      label: "Adam",
+      athleteId: "ath_adam",
+      eventId: null,
+      parent: null,
+    },
+    reason: "Case SG-2026-001",
+  });
+  await appendAuditEvent({
+    ...base,
+    dedupeKey: newPublicId("event"),
+    requestId: newPublicId("event"),
+    actor: dslActor,
+    action: "safeguarding_case.updated",
+    target: {
+      type: "safeguarding_case",
+      id: "sgc_case1",
+      label: "SG-2026-001",
+      athleteId: "ath_adam",
+      eventId: null,
+      parent: null,
+    },
+    changes: [
+      { field: "status", before: "new", after: "triage", class: "special" },
+      { field: "assignedTo", before: null, after: ASSIGNEE, class: "special" },
+    ],
+    reason: "Adam told me something at pickup",
+  });
   // Reports whose actor is a reporter: a message, a community post and an evidence upload.
   const reported = (action: string, target: AuditRecordedV1["target"]): AuditRecordedV1 => ({
     ...base,
@@ -205,8 +252,68 @@ describe("safeguarding case events in the audit log", () => {
       { targetType: "safeguarding_case", targetId: "sgc_case1" },
       { authData: lead },
     );
-    expect(history.items).toHaveLength(1);
-    expect(history.items[0]!.target.athleteId ?? null).toBeNull();
+    expect(history.items.length).toBeGreaterThanOrEqual(1);
+    expect(JSON.stringify(history.items)).not.toMatch(/ath_adam|Adam|Sam Reporter/);
+  });
+
+  it("events written before the fix: the lead sees no child, assignee or note, on read and on reveal", async () => {
+    const log = await audit.auditLog({ limit: 100 }, { authData: lead });
+    const ev = log.items.filter((x) => x.target.type === "safeguarding_case");
+    expect(ev.map((x) => x.action)).toEqual(
+      expect.arrayContaining([
+        "safeguarding_case.raised",
+        "record.viewed",
+        "safeguarding_case.updated",
+      ]),
+    );
+    const text = JSON.stringify(ev);
+    expect(text).not.toMatch(/ath_adam|Adam|Sam Reporter|at pickup/);
+    expect(text).not.toContain(ASSIGNEE);
+    expect(text).not.toContain(reporter.userId);
+    // No query ties the child to a case, for the lead either.
+    for (const r of [
+      await audit.auditLog({ athleteId: "ath_adam" }, { authData: lead }),
+      await audit.auditLog({ targetId: "ath_adam" }, { authData: lead }),
+      await audit.recordHistory(
+        { targetType: "athlete", targetId: "ath_adam" },
+        { authData: lead },
+      ),
+      await audit.recordHistory(
+        { targetType: "safeguarding_case", targetId: "ath_adam" },
+        { authData: lead },
+      ),
+    ])
+      expect(r.items.filter((x) => x.target.type === "safeguarding_case")).toEqual([]);
+    // Revealing the old read: the answer and the reveal's own event carry no child and no text.
+    const oldRead = ev.find((x) => x.action === "record.viewed")!;
+    const spy = vi.spyOn(auditRecorded, "publish");
+    try {
+      const out = await audit.revealAuditEvent(
+        { idempotencyKey: idem(), eventId: oldRead.id, reason: "Adam's case review" },
+        { authData: lead },
+      );
+      expect(JSON.stringify(out)).not.toMatch(/ath_adam|Adam/);
+      const written = spy.mock.calls.map(([m]) => m).filter((m) => m.action === "record.viewed");
+      expect(written).toHaveLength(1);
+      expect(written[0]!.target).toMatchObject({
+        type: "safeguarding_case",
+        id: "",
+        label: null,
+        athleteId: null,
+      });
+      expect(JSON.stringify(written[0])).not.toMatch(/ath_adam|Adam/);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it("the lead cannot find the raiser either: not by id, not by name, not in the actor list", async () => {
+    const byId = await audit.auditLog({ actorUserId: reporter.userId }, { authData: lead });
+    expect(byId.items).toEqual([]);
+    const byName = await audit.auditLog({ q: "Sam Reporter" }, { authData: lead });
+    expect(byName.items).toEqual([]);
+    const log = await audit.auditLog({ limit: 100 }, { authData: lead });
+    expect(JSON.stringify(log.actors)).not.toContain(reporter.userId);
   });
 
   it("the totals count a case event only for a caller who may read cases", async () => {
@@ -220,10 +327,13 @@ describe("safeguarding case events in the audit log", () => {
   it("revealing one by id is not_found for an owner", async () => {
     const log = await audit.auditLog({ action: "safeguarding_case.raised" }, { authData: lead });
     const id = log.items.find((x) => x.target.id === "sgc_case1")!.id;
-    // An owner holds no reveal permission, so use a caller who does and still may not read cases.
+    // A caller who holds the restricted reveal permission but not safeguarding.cases.read.
     const revealer = authAs({
       tenantID: tenantId,
-      grants: [grant("owner", rootPath)],
+      grants: [
+        grant("owner", rootPath),
+        { ...grant("owner", rootPath), role: null, permission: "audit.reveal_special" },
+      ],
       name: "Reem Revealer",
     });
     const status = await code(
@@ -232,7 +342,7 @@ describe("safeguarding case events in the audit log", () => {
         { authData: revealer },
       ),
     );
-    expect(["not_found", "permission_denied"]).toContain(status);
+    expect(status).toBe("not_found");
   });
 });
 
@@ -255,12 +365,22 @@ describe("every real role: no case event, no reporter, whatever the route", () =
       () => audit.auditLog({ limit: 100 }, { authData: who }),
       () => audit.auditLog({ q: "Sam" }, { authData: who }),
       () => audit.auditLog({ actorUserId: reporter.userId }, { authData: who }),
-      () => audit.recordHistory({ targetType: "athlete", targetId: "ath_adam" }, { authData: who }),
-      () =>
-        audit.recordHistory(
-          { targetType: "safeguarding_case", targetId: "sgc_case1" },
-          { authData: who },
-        ),
+      async () =>
+        // The items only: the answer echoes the type and id asked for.
+        (
+          await audit.recordHistory(
+            { targetType: "athlete", targetId: "ath_adam" },
+            { authData: who },
+          )
+        ).items,
+      async () =>
+        // The items only: the answer echoes the type and id asked for.
+        (
+          await audit.recordHistory(
+            { targetType: "safeguarding_case", targetId: "sgc_case1" },
+            { authData: who },
+          )
+        ).items,
       () => audit.auditSummary({ authData: who }),
     ]) {
       try {
@@ -321,13 +441,33 @@ describe("every real role: no case event, no reporter, whatever the route", () =
   it("a caller who may reveal but not read cases is told not_found for a case event", async () => {
     const found = await audit.auditLog({ action: "safeguarding_case.raised" }, { authData: lead });
     const id = found.items.find((x) => x.target.id === "sgc_case1")!.id;
-    // The owner role does not hold audit.reveal_*: refused either way, existence never told.
+    // An owner granted the restricted reveal permissions directly, but not safeguarding.cases.read.
+    const revealer = authAs({
+      tenantID: tenantId,
+      grants: [
+        grant("owner", rootPath),
+        { ...grant("owner", rootPath), role: null, permission: "audit.reveal_pii" },
+        { ...grant("owner", rootPath), role: null, permission: "audit.reveal_special" },
+      ],
+      name: "Rita Revealer",
+    });
     const status = await code(
       audit.revealAuditEvent(
         { idempotencyKey: idem(), eventId: id, reason: "curious" },
-        { authData: owner },
+        { authData: revealer },
       ),
     );
-    expect(["not_found", "permission_denied"]).toContain(status);
+    expect(status).toBe("not_found");
+    // ... while an ordinary event is revealed for the same caller (the permission is real).
+    const plain = (await audit.auditLog({ action: "athlete.updated" }, { authData: revealer }))
+      .items[0]!;
+    expect(
+      await code(
+        audit.revealAuditEvent(
+          { idempotencyKey: idem(), eventId: plain.id, reason: "check" },
+          { authData: revealer },
+        ),
+      ),
+    ).toBe("ok");
   });
 });

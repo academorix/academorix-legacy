@@ -252,6 +252,7 @@ export const safeguardingCase = api(
             `Case ${c.reference}`,
             null,
             a,
+            { id: c.id as string, reference: c.reference },
           );
         return caseReporter(em, a, c, await detail(em, c));
       });
@@ -318,6 +319,7 @@ export const caseEvidenceUrl = api(
             `Case ${c.reference} evidence`,
             null,
             a,
+            { id: c.id as string, reference: c.reference },
           );
       });
       return files.ownedFileUrl({ fileId, ownerId: caseId, purpose: "safeguarding_evidence" });

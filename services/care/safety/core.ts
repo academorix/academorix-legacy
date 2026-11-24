@@ -586,6 +586,8 @@ export async function recordAccess(
   reason: string,
   eventId: string | null,
   audit: AuthData | null,
+  /** For a safeguarding case read: the case, which the audit event names instead of the child. */
+  caseRef?: { id: string; reference: string },
 ): Promise<void> {
   const recent = await em.findOne(AccessRow, {
     actorUserId: actor.userId as never,
@@ -607,21 +609,31 @@ export async function recordAccess(
     reason,
     eventId: (eventId ?? null) as never,
   });
-  if (audit)
-    await recordAudit(audit, tenantId, {
-      action: "record.viewed",
-      scopePath: athlete.scopePath,
-      target: {
-        type: TARGET_BY_RESOURCE[resource],
-        id: athlete.id,
-        // No child name on a safeguarding read: the audit log is wider than the DSL rota.
-        label: resource === "safeguarding_case" ? null : athlete.firstName,
-        // A read of a safeguarding case never carries the child on the chain (ACA-2200).
-        athleteId: resource === "safeguarding_case" ? null : athlete.id,
-        eventId,
-      },
-      reason,
-    });
+  if (!audit) return;
+  if (resource === "safeguarding_case") {
+    // A read of a safeguarding case names the CASE on the chain, never the child (ACA-2200): no
+    // athlete id, no name, no free text. Without the case it writes nothing (fails closed).
+    if (caseRef)
+      await recordAudit(audit, tenantId, {
+        action: "record.viewed",
+        scopePath: athlete.scopePath,
+        target: { type: "safeguarding_case", id: caseRef.id, label: caseRef.reference },
+        reason: null,
+      });
+    return;
+  }
+  await recordAudit(audit, tenantId, {
+    action: "record.viewed",
+    scopePath: athlete.scopePath,
+    target: {
+      type: TARGET_BY_RESOURCE[resource],
+      id: athlete.id,
+      label: athlete.firstName,
+      athleteId: athlete.id,
+      eventId,
+    },
+    reason,
+  });
 }
 
 /**

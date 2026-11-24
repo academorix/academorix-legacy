@@ -39,6 +39,36 @@ const KEPT_FIELDS: ReadonlySet<string> = new Set(["category", "severity", "statu
 /** The reporter of a case is the actor of its `raised` event. */
 const REPORTER_ACTION = `${TARGET}.raised`;
 
+/** A case's public id prefix (`sgc_`): the only target id a case event may show. */
+const CASE_ID_PREFIX = "sgc_";
+
+/**
+ * The target id a case event may show: the case's own id, never anything else. Events written
+ * before ACA-2200 (a case read by `recordAccess`) carry the CHILD's id as `target.id`; that is
+ * withheld on read and on reveal, whenever it was written.
+ */
+export function caseTargetId(id: string | null | undefined): string {
+  return id && id.startsWith(CASE_ID_PREFIX) ? id : "";
+}
+
+/** A case event's target as a reader may see it: the case id and its reference, or neither. */
+export function caseTarget(t: { type: string; id: string; label: string | null }): {
+  type: string;
+  id: string;
+  label: string | null;
+} {
+  const id = caseTargetId(t.id);
+  return { type: t.type, id, label: id ? t.label : null };
+}
+
+/**
+ * True when a lookup is keyed by something that is not a case id (an athlete's history, an
+ * `athleteId` filter, another record's id): it never returns a case event, even to a holder of
+ * `safeguarding.cases.read`, so no query ties a child to a case (ACA-2200).
+ */
+export const notCaseKey = (targetId: string | null | undefined): boolean =>
+  !targetId || !targetId.startsWith(CASE_ID_PREFIX);
+
 const WITHHELD_ACTOR: AuditEventViewWire["actor"] = {
   userId: null,
   personId: null,
@@ -61,7 +91,8 @@ export function redactSafeguardingView(v: AuditEventViewWire): AuditEventViewWir
     scopePath: v.scopePath,
     actor: v.action === REPORTER_ACTION ? WITHHELD_ACTOR : v.actor,
     action: v.action,
-    target: { type: v.target.type, id: v.target.id, label: v.target.label },
+    // The case's id and reference only: an old case read named the child (id and first name).
+    target: caseTarget(v.target),
     changes: v.changes.filter((c) => KEPT_FIELDS.has(c.field)),
     reason: null,
     reasonMasked: false,
@@ -82,15 +113,18 @@ export function redactSafeguardingView(v: AuditEventViewWire): AuditEventViewWir
 
 /**
  * Events whose actor is a REPORTER, who must never be named to the people who read the log: a
- * message reported to the safeguarding lead, a community post or comment reported, and a file
- * uploaded as safeguarding evidence. The event stays visible (that a report happened, and when);
- * who made it does not.
+ * concern raised (`safeguarding_case.raised`: its actor is the raiser), a message reported to the
+ * safeguarding lead, a community post or comment reported, and a file uploaded as safeguarding
+ * evidence. The event stays visible to whoever may see it (that a report happened, and when); who
+ * made it does not, and no actor filter, name search or actor list finds it by the reporter,
+ * whoever reads (the safeguarding lead too).
  */
 export function isReporterEvent(e: {
   action: string;
   target: { type: string; label: string | null };
 }): boolean {
   return (
+    e.action === REPORTER_ACTION ||
     e.action === "message.reported" ||
     e.action === "community_content.reported" ||
     (e.action === "file.uploaded" && e.target.label === "safeguarding_evidence")
@@ -99,7 +133,7 @@ export function isReporterEvent(e: {
 
 /** SQL for "this row is not a reporter event" (used where a filter or a list would name the actor). */
 export const notReporterSql = (alias: string): string =>
-  `NOT (${alias}.action IN ('message.reported', 'community_content.reported') OR (${alias}.action = 'file.uploaded' AND ${alias}.event->'target'->>'label' = 'safeguarding_evidence'))`;
+  `NOT (${alias}.action IN ('${REPORTER_ACTION}', 'message.reported', 'community_content.reported') OR (${alias}.action = 'file.uploaded' AND ${alias}.event->'target'->>'label' = 'safeguarding_evidence'))`;
 
 /** The view with a reporter's identity withheld (every other event passes through). */
 export function withholdReporter(v: AuditEventViewWire): AuditEventViewWire {

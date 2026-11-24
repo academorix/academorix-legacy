@@ -28,6 +28,8 @@ import { auditRecorded } from "./events";
 import { getOrm } from "./orm";
 import {
   isSafeguardingEvent,
+  caseTarget,
+  notCaseKey,
   notReporterSql,
   notSafeguardingSql,
   redactSafeguardingView,
@@ -120,8 +122,10 @@ export const auditLog = api(
         if (before !== null) where.seq = { $lt: before };
         const and: Record<string, unknown>[] = [];
         if (scopePath) and.push({ [raw((al) => `${al}.scope_path <@ ?::ltree`, [scopePath])]: [] });
-        // No safeguarding case event for a caller who may not read cases (ACA-2200).
-        if (!cases) and.push({ [raw((al) => notSafeguardingSql(al), [])]: [] });
+        // No safeguarding case event for a caller who may not read cases (ACA-2200), and none for
+        // anyone through a child (athleteId) or a non-case id: no query ties a child to a case.
+        if (!cases || req.athleteId || (req.targetId && notCaseKey(req.targetId)))
+          and.push({ [raw((al) => notSafeguardingSql(al), [])]: [] });
         // A filter by actor or by name never matches a reporter's event (it would name them).
         if (req.actorUserId || req.q?.trim())
           and.push({ [raw((al) => notReporterSql(al), [])]: [] });
@@ -211,7 +215,9 @@ export const recordHistory = api(
         // Filtered BEFORE the limit of 500: a hidden case event can never push a visible one out of
         // the page, nor is the count of hidden events ever shown.
         const where: Record<string, unknown> = { $or: or };
-        if (!cases) where.$and = [{ [raw((al) => notSafeguardingSql(al), [])]: [] }];
+        // ... and never through a child or a non-case id, even for a holder (ACA-2200).
+        const hideCases = !cases || req.targetType === "athlete" || notCaseKey(req.targetId);
+        if (hideCases) where.$and = [{ [raw((al) => notSafeguardingSql(al), [])]: [] }];
         const rows = await em.find(AuditEventRow, where, {
           orderBy: { seq: "desc" },
           limit: 500,
@@ -222,7 +228,7 @@ export const recordHistory = api(
           // A safeguarding case event is part of the history only for a caller who may read cases
           // (an athlete's history reaches the case through `athleteId`, a case's through its id).
           items: rows
-            .filter((r) => cases || !isSafeguardingEvent(r.event as AuditEvent))
+            .filter((r) => !hideCases || !isSafeguardingEvent(r.event as AuditEvent))
             .map((r) => view(r.event as AuditEvent, grant)),
           canReveal: grant,
           chain: await chainStatus(em),
@@ -271,16 +277,19 @@ export const revealAuditEvent = api(
             actor: actorOf(a),
             action: "record.viewed",
             target: {
-              type: e.target.type,
-              id: e.target.id,
-              label: e.target.label,
+              // A case event shows the case's id and reference only: an old case read carries the
+              // child's id and first name.
+              ...(isSafeguardingEvent(e)
+                ? caseTarget(e.target)
+                : { type: e.target.type, id: e.target.id, label: e.target.label }),
               // A reveal of a case event never carries the child, even for an old event that does.
               athleteId: isSafeguardingEvent(e) ? null : (e.target.athleteId ?? null),
               eventId: null,
               parent: null,
             },
             changes: [],
-            reason: `Audit reveal: ${reason}`,
+            // No free text on a case event's reveal: the reason is asked for, not written there.
+            reason: isSafeguardingEvent(e) ? "Audit reveal" : `Audit reveal: ${reason}`,
             requestId: newPublicId("event"),
             idempotencyKey: req.idempotencyKey,
             ipHash: null,

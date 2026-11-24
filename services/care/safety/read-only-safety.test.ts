@@ -7,7 +7,7 @@ import { coded } from "../../lib/errors";
 import { authAs, grant, idem } from "../../lib/testing";
 import { sessionLaterToday, soonSession } from "../../academy/scheduling/test-world";
 import { intentsPort } from "./core";
-import { careWorld, code, type CareWorld } from "./test-world";
+import { careWorld, code, dutyCoach, type CareWorld } from "./test-world";
 
 /*
  * Owner rule (November 2026): child safety is never locked by a plan or by billing. While an
@@ -595,8 +595,9 @@ describe("a suspended academy, end to end (L4, L6)", () => {
   });
 
   it("the medical card reads on duty, not off duty", async () => {
-    const eventId = await soonSession(w, 20, { coachStaffIds: [w.staff.head] });
-    const on = await medical.medicalCard({ athleteId: adam, eventId }, sus(w.headCoach));
+    const duty = await dutyCoach(w);
+    const eventId = await soonSession(w, 20, { coachStaffIds: [duty.staffId] });
+    const on = await medical.medicalCard({ athleteId: adam, eventId }, sus(duty.auth));
     expect(on.access.allowed).toBe(true);
     // A coach of another team is never on duty for this child: no card.
     const otherCoach = authAs({ tenantID: w.tenantId, grants: [grant("coach", w.u12.path)] });
@@ -606,9 +607,9 @@ describe("a suspended academy, end to end (L4, L6)", () => {
     );
     expect(off).toBe("refused");
     // The same head coach, for a session of their own team outside its duty window: no card.
-    const later = await soonSession(w, 300, { coachStaffIds: [w.staff.head] });
+    const later = await soonSession(w, 300, { coachStaffIds: [duty.staffId] });
     const notYet = await medical
-      .medicalCard({ athleteId: adam, eventId: later }, sus(w.headCoach))
+      .medicalCard({ athleteId: adam, eventId: later }, sus(duty.auth))
       .then(
         (v) => (v.access.allowed ? "allowed" : "refused"),
         () => "refused",

@@ -1,3 +1,5 @@
+24 NOV 15:10 UTC: ACA-688 6a82ad706 PASS-check-4 (regen commit, all generated checks green), planner nudged. Left: 1945, check-8 ci pieces (482/1565/1567/1574/1625), 1757, 1544, 1870, 1161, 1157, ACA-736 22. Poll check-claim first; no worktree open.
+
 24 NOV 14:40 UTC: ACA-908 3d698c1d9 PASS-check-4 with condition (migration 9 clash: main 9_erased_login, 908 9_emergency_not_reached, ACA-736 30 9_athlete_avatar), lanes nudged; reads still owed (reader=0). Left: 688, 1945, check-8 ci pieces (482/1565/1567/1574/1625), 1757, 1544, 1870, 1161, 1157, ACA-736 22. Poll check-claim first; no worktree open.
 
 24 NOV 14:15 UTC: PASS written: ACA-885 ecb890a42 (WARN), 1976 310549a53, 1986 c1ac6aa01, 1036 9b51d76b1. Left: 908 3d698c1d9 (safety recipients not reached, 8 files), 688 6a82ad706 (planner import undo, regen), 1945 9b6e8a4a8 (web import), 482/1565/1567/1574/1625 check-8 ci pieces, 1757, 1544, 1870, 1161, 1157, 22 client regen. Poll check-claim first; no worktree open.

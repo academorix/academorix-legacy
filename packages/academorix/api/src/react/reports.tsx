@@ -20,6 +20,8 @@ import { useFollowJobs } from "./notifications";
  */
 
 export const reportKeys = {
+  /** Every reports read: invalidated after a money write (ACA-1917, reports-refresh.ts). */
+  all: () => ["reports"] as const,
   catalog: () => ["reports", "catalog"] as const,
   attendance: (q: AttendanceAnalyticsQuery) => ["reports", "attendance", q] as const,
   athlete: (id: string, q: ReportFilters) => ["reports", "athlete", id, q] as const,

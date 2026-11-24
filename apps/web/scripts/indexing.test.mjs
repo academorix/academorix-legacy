@@ -34,6 +34,18 @@ test("L3: a translated legal document is noindex in code, whatever its CMS field
   assert.equal(docIndexing(legal(), "en").noIndex, false);
 });
 
+test("L3: a legal translation approved as final (translationFinal) is indexed in that locale only", () => {
+  const v1 = legal({ translationFinal: ["ar"] });
+  assert.equal(docIndexing(v1, "ar").noIndex, false);
+  assert.equal(docIndexing(v1, "ru").noIndex, true);
+  assert.equal(docIndexing(v1, "fr").noIndex, true);
+  assert.equal(
+    docIndexing(legal({ translationFinal: ["ar"], englishFallback: true }), "ar").noIndex,
+    true,
+  );
+  assert.deepEqual(indexableLocales({ en: v1, ar: v1, ru: v1 }, LOCALES), ["en", "ar"]);
+});
+
 test("a document's own noindex still holds in every locale", () => {
   for (const l of LOCALES)
     assert.equal(docIndexing(page({ seo: { noIndex: true } }), l).noIndex, true);
@@ -97,12 +109,13 @@ test("the sitemap and the metadata use the rules; the sitemap never stamps 'now'
   const seo = readFileSync(new URL("../lib/marketing/seo.ts", import.meta.url), "utf8");
   assert.match(seo, /docIndexing\(opts\.doc, locale\)/);
   assert.match(seo, /canonicalLocale: indexing\.canonicalLocale/);
-  // The loader marks an English stand-in in all three places it creates one.
+  // The loader marks an English stand-in in all four places it creates one (the fourth: an Arabic or
+  // Russian dictionary that cannot be read, ACA-2031).
   const loader = readFileSync(
     new URL("../lib/marketing/content/index.ts", import.meta.url),
     "utf8",
   );
-  assert.equal(loader.match(/englishFallback: true/g)?.length, 3);
+  assert.equal(loader.match(/englishFallback: true/g)?.length, 4);
   assert.equal(
     loader.match(/translationPending: true/g)?.length,
     loader.match(/englishFallback: true/g)?.length,

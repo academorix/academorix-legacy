@@ -27,6 +27,8 @@ export const AthleteRow = defineEntity({
     photoUrl: p.text().nullable(),
     status: p.text(),
     athleteUserId: publicIdRef("user").nullable(),
+    /** The erased member whose own login this row had (account erasure); read by medical's erasure. */
+    erasedLoginUserId: publicIdRef("user").nullable(),
     medicalAlert: p.boolean().default(false),
     /** The people snapshot seq last applied (athlete-updated `sourceSeq`); null = none yet. */
     sourceSeq: p.bigint("number").nullable(),

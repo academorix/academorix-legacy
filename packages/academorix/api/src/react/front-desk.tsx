@@ -13,6 +13,7 @@ import { useMemo, useState } from "react";
 import type { AcademorixClient } from "../client";
 import { newIdempotencyKey } from "../idempotency";
 import { useApi } from "./api-context";
+import { refreshReportsAfterMoney } from "./reports-refresh";
 import { useEffectiveSettings, useSaveSetting } from "./settings-fw";
 
 /*
@@ -50,6 +51,10 @@ function useDeskWrite<K extends keyof AcademorixClient>(
   extra: readonly string[] = [],
   /** 0 = the mutation (and what it answered) is dropped as soon as it settles. */
   gcTime?: number,
+  options: {
+    /** A write that moves money: the reports (collected, KPI tiles) are looked at again as the projection catches up (ACA-1917). */
+    money?: boolean;
+  } = {},
 ) {
   const api = useApi();
   const qc = useQueryClient();
@@ -66,10 +71,12 @@ function useDeskWrite<K extends keyof AcademorixClient>(
         ) => Promise<Awaited<ReturnType<Extract<AcademorixClient[K], (...a: never[]) => unknown>>>>
       )(full);
     },
-    onSettled: () =>
-      Promise.all(
+    onSettled: () => {
+      if (options.money) refreshReportsAfterMoney(qc);
+      return Promise.all(
         ["frontDesk", "audit", ...extra].map((r) => qc.invalidateQueries({ queryKey: [r] })),
-      ),
+      );
+    },
   });
 }
 
@@ -278,7 +285,12 @@ export const useOpenTill = () => useDeskWrite("openTill");
 export const useRecordTillMovement = () => useDeskWrite("recordTillMovement");
 /** Settles an order on the caller's open till — commerce's order + invoice reads change too. */
 export const useTakeTillPayment = () =>
-  useDeskWrite("takeTillPayment", ["admin", "commerce", "invoices", "invoice", "finance"]);
+  useDeskWrite(
+    "takeTillPayment",
+    ["admin", "commerce", "invoices", "invoice", "finance"],
+    undefined,
+    { money: true },
+  );
 export const useCloseTill = () => useDeskWrite("closeTill");
 export const useReviewTill = () => useDeskWrite("reviewTill");
 /** Decisions land in the owning modules: refresh their reads too. */

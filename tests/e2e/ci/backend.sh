@@ -12,7 +12,8 @@
 # Why: every row seeded the same demo world itself, 15-30 minutes before its first test. The seed job
 # runs `start`, `seed` and `dump` once; a row runs `start` and `restore`.
 #
-# Environment: API_URL (the API origin; its port is passed to `encore run --port`), E2E_ENCORE_NAMESPACE
+# Environment: API_URL (the API origin; its port is passed to `encore run --port`) OR E2E_API_PORT=auto (the demo-world
+# job: `start` picks a FREE port of its own, so two jobs on one machine never meet on a fixed one, ACA-1931), E2E_ENCORE_NAMESPACE
 # (required: this job's own Encore namespace; its Postgres cluster is found by it and by nothing else, so
 # a command never touches another job's container), ACADEMORIX_DEMO_PASSWORD (the seed's password),
 # RUNNER_TEMP (logs and pid files; default /tmp).
@@ -24,6 +25,48 @@ LOG="$TMP/encore-run.log"
 NAMESPACE="${E2E_ENCORE_NAMESPACE:?E2E_ENCORE_NAMESPACE is not set (the own Encore namespace of this job)}"
 PORT="$(printf '%s' "$API_URL" | sed -n -E 's|^https?://[^/:]+:([0-9]+).*|\1|p')"
 PORT="${PORT:-4000}"
+
+# A job that asks for E2E_API_PORT=auto gets its own free port at `start`, written to a file in the job's temp folder; every
+# later command of the job (seed, dump, restore, cleanup) reads it from there. Claims are one folder per port in a
+# machine-wide registry, made atomically (mkdir), so two jobs that start at the same moment never take the same port.
+PORT_FILE="$TMP/encore-run.port"
+PORT_CLAIMS="${E2E_PORT_CLAIMS:-/tmp/academorix-e2e-ports}"
+PORT_RANGE_START="${E2E_PORT_RANGE_START:-21000}" # below Linux's ephemeral range (32768+), above the fixed rows 4001-4008
+PORT_RANGE_SIZE="${E2E_PORT_RANGE_SIZE:-1000}"
+# A claim older than this belongs to a run that died without cleaning up (a job is at most 90 minutes).
+PORT_CLAIM_MAX_AGE_MIN="${E2E_PORT_CLAIM_MAX_AGE_MIN:-300}"
+if [ -s "$PORT_FILE" ]; then
+  PORT="$(cat "$PORT_FILE")"
+  API_URL="http://localhost:$PORT"
+fi
+
+port_in_use() { ss -ltnH "sport = :$1" 2>/dev/null | grep -q .; }
+
+# Take a free port of the range: start where this job's namespace hashes to (two jobs rarely start at the same place),
+# walk on; a port counts as free when nothing listens on it and its claim can be made (a stale claim is cleared first).
+pick_port() {
+  mkdir -p "$PORT_CLAIMS"
+  local start i p
+  start=$(( $(printf '%s' "$NAMESPACE" | cksum | cut -d' ' -f1) % PORT_RANGE_SIZE ))
+  for i in $(seq 0 $((PORT_RANGE_SIZE - 1))); do
+    p=$(( PORT_RANGE_START + (start + i) % PORT_RANGE_SIZE ))
+    find "$PORT_CLAIMS/$p" -maxdepth 0 -mmin "+$PORT_CLAIM_MAX_AGE_MIN" -exec rm -rf {} + 2>/dev/null || true
+    port_in_use "$p" && continue
+    if mkdir "$PORT_CLAIMS/$p" 2>/dev/null; then
+      printf '%s' "$NAMESPACE" > "$PORT_CLAIMS/$p/owner"
+      printf '%s' "$p"
+      return 0
+    fi
+  done
+  return 1
+}
+
+# Give the claim back (only a claim this job's namespace owns).
+release_port() {
+  local p="${1:-}"
+  [ -n "$p" ] || return 0
+  if [ "$(cat "$PORT_CLAIMS/$p/owner" 2>/dev/null || true)" = "$NAMESPACE" ]; then rm -rf "$PORT_CLAIMS/$p"; fi
+}
 
 # The Postgres container of this job's namespace: Encore names a cluster's container
 # sqldb-<app>-<type>-<namespace>-<id>. Only a name that carries the namespace counts; no other
@@ -73,6 +116,14 @@ ensure_namespace() {
 cmd_start() {
   # A linked app fetches its secrets from Encore Cloud; unlink it for the run.
   sed -i -E 's/"id":[[:space:]]*"[^"]*"/"id": ""/' services/encore.app
+
+  # E2E_API_PORT=auto: a free port of this job's own (see above); a second `start` in the job keeps the first one's.
+  if [ "${E2E_API_PORT:-}" = auto ] && [ ! -s "$PORT_FILE" ]; then
+    PORT="$(pick_port)" || { echo "::error::no free port in $PORT_RANGE_START-$((PORT_RANGE_START + PORT_RANGE_SIZE - 1))"; return 1; }
+    printf '%s' "$PORT" > "$PORT_FILE"
+    API_URL="http://localhost:$PORT"
+    echo "API port $PORT (claimed for $NAMESPACE)"
+  fi
 
   # The API port is this job's own: something already listening there is not ours, and a 200 from it
   # would be taken for our backend.
@@ -143,7 +194,9 @@ cmd_cleanup() {
   # Inside services/ (the app's folder), and a failure is reported, not hidden (it never fails the job).
   (cd services && encore namespace delete "$NAMESPACE" < /dev/null 2>&1) \
     || echo "::warning::cleanup: could not delete namespace $NAMESPACE (its containers are removed above)"
-  echo "cleanup: app stopped, namespace $NAMESPACE removed${pg:+ with $pg}"
+  # The port: its claim goes back to the registry and the job's port file goes away.
+  if [ -s "$PORT_FILE" ]; then release_port "$(cat "$PORT_FILE")"; rm -f "$PORT_FILE"; fi
+  echo "cleanup: app stopped, port ${PORT} freed, namespace $NAMESPACE removed${pg:+ with $pg}"
 }
 
 cmd_seed() {
@@ -157,8 +210,11 @@ cmd_seed() {
   out="$TMP/seed-world.json"
   started=$SECONDS
   set +e
-  code="$(curl -sS -o "$out" -w '%{http_code}' --max-time 2700 -X POST "$API_URL/dev/seed-world" \
-    -H 'content-type: application/json' -d "$body")"
+  # The JSON (it holds the demo password) goes to curl on STDIN (`--data-binary @-`), never as a command argument:
+  # an argument is visible to every user of the runner in `ps` and /proc/<pid>/cmdline. `printf` is a shell
+  # builtin, so the value is not on any process's command line either.
+  code="$(printf '%s' "$body" | curl -sS -o "$out" -w '%{http_code}' --max-time 2700 -X POST "$API_URL/dev/seed-world" \
+    -H 'content-type: application/json' --data-binary @-)"
   rc=$?
   set -e
   took=$(((SECONDS - started) / 60))
@@ -206,15 +262,35 @@ cmd_dump() {
 }
 
 # Ends the backend `start` began: the app stops, its Postgres container stays.
+# Every process under `pid` (children, grandchildren), by parent pid: never by name or pattern.
+descendants() {
+  local c
+  for c in $(pgrep -P "$1" 2>/dev/null || true); do
+    echo "$c"
+    descendants "$c"
+  done
+}
+
+# Stops the backend THIS job started, by the pid `start` wrote, and everything under it (the app process Encore starts),
+# then waits for the port to be free. Nothing else is touched: no pattern, no other job's process.
 cmd_stop() {
-  local pid
+  local pid tree p
   pid="$(cat "$TMP/encore-run.pid" 2>/dev/null || true)"
   [ -n "$pid" ] || return 0
   rm -f "$TMP/encore-run.pid"
+  tree="$pid $(descendants "$pid" | tr '\n' ' ')"
   # TERM, not INT: a background job of a script starts with SIGINT ignored.
-  kill -TERM "$pid" 2>/dev/null || true
-  for _ in $(seq 1 30); do kill -0 "$pid" 2>/dev/null || return 0; sleep 1; done
-  kill -9 "$pid" 2>/dev/null || true
+  for p in $tree; do kill -TERM "$p" 2>/dev/null || true; done
+  for _ in $(seq 1 30); do
+    local alive=0
+    for p in $tree; do kill -0 "$p" 2>/dev/null && alive=1; done
+    [ "$alive" = 0 ] && break
+    sleep 1
+  done
+  for p in $tree; do kill -9 "$p" 2>/dev/null || true; done
+  # The port is free again (a socket in TIME_WAIT does not listen); if something else still holds it, say so.
+  for _ in $(seq 1 10); do port_listening || return 0; sleep 1; done
+  echo "::warning::port $PORT is still in use after stopping this job's backend (pid $pid); it is not ours to kill"
 }
 
 # Replaces the rows of ONE database (in $PG, this job's own throw-away container) with its dump: every table is truncated, then

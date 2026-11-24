@@ -6,6 +6,8 @@ import {
   INJURY_ENTRY_KINDS,
   injuryStatus,
   injuryTimeline,
+  cardForScope,
+  MEDICAL_SHARING_HELD,
   medicalProfileAccess,
   profileForScope,
   validateClearance,
@@ -20,7 +22,7 @@ import {
   type InjuryEntry,
   type InjuryEntryKind,
   type MedicalProfile,
-  type MedicalProfileAccess,
+  type MedicalProfileDecision,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
@@ -127,7 +129,7 @@ async function decide(
   a: Caller,
   x: CareAthlete,
   q: { eventId?: string | null },
-): Promise<MedicalProfileAccess> {
+): Promise<MedicalProfileDecision> {
   const coached = x.teams.filter((t) => allowedOn(a, "medical.card.read", teamObj(t)));
   let sessions: DutySession[] = [];
   if (coached.length && !can(a, "medical.profile.read", x.scopePath)) {
@@ -167,6 +169,8 @@ async function decide(
     athleteId: x.id,
     now: new Date(),
     sessions,
+    // D6 (ACA-2107): the on-duty coach sees the whole card only with this consent (opt-in).
+    medicalSharing: x.medicalSharing === true,
   });
 }
 
@@ -357,7 +361,7 @@ async function tellAvailability(
 async function auditRead(
   a: Caller,
   x: CareAthlete,
-  access: MedicalProfileAccess,
+  access: MedicalProfileDecision,
   target: "medical_profile" | "medical_card",
   reason: string | undefined,
 ): Promise<void> {
@@ -396,10 +400,20 @@ async function auditRead(
     });
 }
 
-const accessWire = (d: MedicalProfileAccess) => ({
+/** D6: how much of the card an answer holds (the client says "held back", never "none recorded"). */
+const shownScope = (d: MedicalProfileDecision): "full" | "emergency" | "none" =>
+  d.scope === "full" || d.scope === "emergency"
+    ? d.cardScope === "full"
+      ? "full"
+      : "emergency"
+    : "none";
+
+const accessWire = (d: MedicalProfileDecision) => ({
   allowed: d.allowed,
   basis: d.basis,
-  reason: d.reason,
+  // D6: say why part of the card is held back.
+  reason:
+    d.allowed && d.cardScope === "emergency" ? `${d.reason}. ${MEDICAL_SHARING_HELD}` : d.reason,
   eventId: d.eventId,
   window: d.window ? { ...d.window } : null,
 });
@@ -446,12 +460,17 @@ export const medicalCard = api(
           access.scope === "full" || access.scope === "emergency"
             ? {
                 athleteId: x.id,
-                ...cardFields(card),
+                // D6: the on-duty coach without Medical sharing gets the emergency information only.
+                ...cardForScope(
+                  cardFields(card),
+                  access.cardScope === "full" ? "full" : "emergency",
+                )!,
                 updatedAt: iso(card?.updatedAt) ?? new Date(0).toISOString(),
                 updatedBy: card?.updatedBy ?? "",
                 version: card?.version ?? 0,
               }
             : null,
+        cardScope: shownScope(access),
         canEdit: guardian,
       };
     }),
@@ -605,7 +624,7 @@ export const updateMedicalCard = api(
 async function profileView(
   a: Caller,
   x: CareAthlete,
-  access: MedicalProfileAccess,
+  access: MedicalProfileDecision,
 ): Promise<MedicalProfileViewWire> {
   return withTenant(await getOrm(), a, async (em) => {
     const rec = (await load(em, [x.id])).get(x.id)!;
@@ -644,6 +663,7 @@ async function profileView(
       athleteId: x.id,
       athleteName: nameOf(x),
       access: { ...accessWire(access), scope: access.scope, clinical: access.clinical },
+      cardScope: profile ? shownScope(access) : "none",
       profile: profile
         ? {
             card: profile.card as never,

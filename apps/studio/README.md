@@ -168,6 +168,15 @@ npx sanity dataset import seed/case-studies-drafts.ndjson production --missing
 npx sanity documents delete resource-status resource-status-ar translation-metadata-resource-status
 ```
 
+**Import order: `change-legal-v1` before `change-founding-v1`.** Both change sets replace
+`page-pricing` (and its fourteen twins): `change-legal-v1.ndjson` (ACA-2108) for the company's name
+and the hosting wording, `change-founding-v1.ndjson` (ACA-2135) for the founding offer, each built
+from its own branch. Import **`change-legal-v1.ndjson` first, then `change-founding-v1.ndjson`**, so
+the founding copy is the one left standing; or, once ACA-2108 has landed, regenerate
+`change-founding-v1.ndjson` with `pnpm seed` on top of it, which carries both changes. Importing
+them the other way round puts the pre-founding pricing page back. Import the metadata file again
+afterwards, as above.
+
 To refresh one new language later and keep it in step with English, replace only the documents that
 changed (the seed does not do it for you); `--missing` never touches an existing document.
 

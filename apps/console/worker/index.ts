@@ -14,6 +14,8 @@ import {
   slugMoveRedirect,
   slugMoveUrl,
   stripeConnectReturn,
+  reservedHost,
+  shareImageUrl,
   workspaceLabel,
 } from "./hosts.ts";
 import { sameOriginApi, sameOriginApiOn } from "./same-origin-api.ts";
@@ -68,12 +70,24 @@ export function metaFor(pathname: string): PublicMeta | undefined {
 function secured(res: Response): Response {
   const out = new Response(res.body, res);
   for (const [k, v] of Object.entries(SECURITY_HEADERS)) out.headers.set(k, v);
+  // Marks every answer of this Worker, so the deploy's host check (tools/scripts/cf-host-routes.mjs)
+  // can tell when another app's host is caught by the console's catch-all routes (ACA-2032).
+  out.headers.set("X-Academorix-App", "console");
   return out;
 }
 
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
+    // A reserved host whose own app is not attached yet (help., oversight-demo., …) is not an
+    // academy: answer 404 instead of the sign-in page (ACA-2032).
+    if (reservedHost(url, (env.APEX ?? APEX).toLowerCase()))
+      return secured(
+        new Response("Not found", {
+          status: 404,
+          headers: { "Content-Type": "text/plain", "Cache-Control": "public, max-age=300" },
+        }),
+      );
     if (sameOriginApiOn(env.API_PROXY)) {
       const proxied = await sameOriginApi(req, url, env.API_ORIGIN, env.EDGE_WORKER_SHARED_SECRET);
       // A WebSocket upgrade can't be re-wrapped; it passes through untouched.
@@ -138,13 +152,21 @@ function withCachePolicy(pathname: string, res: Response): Response {
   return out;
 }
 
-/** The asset, with the public routes' head meta rewritten. */
+/**
+ * The asset. Every HTML page gets an absolute share image on this host; the public routes also
+ * get their own title and description.
+ */
 async function page(req: Request, env: Env, url: URL): Promise<Response> {
   const res = withCachePolicy(url.pathname, await env.ASSETS.fetch(req));
-  const meta = metaFor(url.pathname);
-  if (!meta || !res.headers.get("content-type")?.includes("text/html")) return res;
+  if (!res.headers.get("content-type")?.includes("text/html")) return res;
   const content = (v: string) => ({ element: (e: Element) => void e.setAttribute("content", v) });
-  return new HTMLRewriter()
+  const image = shareImageUrl(url);
+  const rewriter = new HTMLRewriter()
+    .on('meta[property="og:image"]', content(image))
+    .on('meta[name="twitter:image"]', content(image));
+  const meta = metaFor(url.pathname);
+  if (!meta) return rewriter.transform(res);
+  return rewriter
     .on("title", { element: (e) => void e.setInnerContent(meta.title) })
     .on('meta[name="description"]', content(meta.description))
     .on('meta[property="og:title"]', content(meta.title))

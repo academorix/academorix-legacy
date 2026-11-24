@@ -546,6 +546,7 @@ export const SERVICE_ERROR_CODES = [
   "messaging_message_not_found",
   "messaging_missing_permission_messages_broadcast",
   "messaging_missing_permission_messages_oversee",
+  "messaging_module_off",
   "messaging_nobody_on_this_team_can_receive_messages",
   "messaging_person_not_found",
   "messaging_private_replies_are_for_announcement_recipients",

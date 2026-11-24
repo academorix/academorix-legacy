@@ -138,7 +138,8 @@ if ((${#missing[@]})); then
 fi
 
 # Ship exactly what is committed.
-[[ -z "$(git status --porcelain --untracked-files=no)" ]] || { echo "working tree has changes — use a clean checkout" >&2; exit 1; }
+dirty="$(git status --porcelain --untracked-files=no)"
+[[ -z "$dirty" ]] || { echo "working tree has changes — use a clean checkout. Changed:" >&2; printf '  %s\n' "$dirty" | head -40 >&2; exit 1; }
 sha="$(git rev-parse --short HEAD)"
 echo "deploying $target to $env_name from $sha ($(git log -1 --format=%s))"
 # In CI the GitHub Environment `production` (main only) is the gate instead of the typed commit.
@@ -204,8 +205,14 @@ deploy_web() {
   NEXT_PUBLIC_APP_ENV="$app_env" NEXT_PUBLIC_APP_VERSION="web-$sha" \
   ACADEMORIX_API_URL="$api" ACADEMORIX_APP_ENV="$app_env" \
     vault pnpm --filter @academorix/web build:cf
+  # next build rewrites the committed apps/web/next-env.d.ts (a type reference only). Put it back, so a
+  # later step in the same checkout (the academy sites) still finds a clean tree (ACA-2030).
+  git -C "$root" checkout --quiet -- apps/web/next-env.d.ts
   # A bundle can build and still answer 500 on every page (Next 16.4.1 + OpenNext 1.20.11 did):
   # run it under local workerd first. No network, nothing deployed. SKIP_WORKER_SMOKE=1 skips.
+  # Cloudflare refuses a Worker over 64 MiB uncompressed (its only size limit): stop here, before the
+  # smoke and the upload, while there is still a margin (ACA-2031).
+  node tools/scripts/check-worker-size.mjs apps/web || { echo "== landing: STOPPED — the Worker is over its size budget." >&2; return 1; }
   echo "== landing: smoke run under workerd"
   pnpm --filter @academorix/web smoke:cf || { echo "== landing: STOPPED — the built Worker does not serve." >&2; return 1; }
   # Dev and preview: the page cache's KV namespace + D1 database are found or created and their
@@ -249,6 +256,9 @@ deploy_docs() {
     vault pnpm --filter @academorix/docs build:cf
   # The built Worker must serve under local workerd (English, Arabic RTL, search index, robots,
   # sitemap, 404) before it is uploaded. No network, nothing deployed. SKIP_WORKER_SMOKE=1 skips.
+  # Cloudflare refuses a Worker over 64 MiB uncompressed (its only size limit): stop here, before the
+  # smoke and the upload, while there is still a margin (ACA-2031).
+  node tools/scripts/check-worker-size.mjs apps/docs || { echo "== help centre: STOPPED — the Worker is over its size budget." >&2; return 1; }
   echo "== help centre: smoke run under workerd"
   pnpm --filter @academorix/docs smoke:cf || { echo "== help centre: STOPPED — the built Worker does not serve." >&2; return 1; }
   echo "== help centre: deploy"
@@ -284,6 +294,9 @@ deploy_sites() {
     vault pnpm --filter @academorix/sites build:cf
     # The built Worker must render a site, drop nothing it shouldn't, and fill a 404, under
     # local workerd with a stand-in API. No network, nothing deployed. SKIP_WORKER_SMOKE=1 skips.
+    # Cloudflare refuses a Worker over 64 MiB uncompressed (its only size limit): stop here, before the
+    # smoke and the upload, while there is still a margin (ACA-2031).
+    node tools/scripts/check-worker-size.mjs apps/sites || { echo "== sites: STOPPED — the Worker is over its size budget." >&2; exit 1; }
     echo "== sites: smoke run under workerd"
     pnpm --filter @academorix/sites smoke:cf || { echo "== sites: STOPPED — the built Worker does not serve." >&2; exit 1; }
     echo "== sites: deploy"
@@ -313,6 +326,11 @@ case "$target" in
     deploy_web || status=1
     [[ $env_name == preview ]] || deploy_docs || status=1 ;;
   *) echo "target must be console, web, docs, operator, sites or all" >&2; exit 1 ;;
+esac
+# Every app host answers with its own app, not the console's catch-all zone routes: ensure each
+# non-console Custom Domain has its no-Worker exclusion route, then check the hosts (ACA-2032).
+case "$env_name" in
+  staging | prod) vault node tools/scripts/cf-host-routes.mjs academorix.com || status=1 ;;
 esac
 echo "done ($env_name, $sha)"
 exit "$status"

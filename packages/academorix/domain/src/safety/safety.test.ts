@@ -29,6 +29,7 @@ import {
   isClearedToPlay,
   isOverdue,
   issuePickupCode,
+  cardForScope,
   medicalAccess,
   mediaBlurList,
   latePickupIntents,
@@ -320,7 +321,13 @@ describe("consent center", () => {
     const c = currentConsents(log, "ath_adam");
     expect(c.photo.granted).toBe(false);
     expect(c.video.granted).toBe(true);
-    expect(c.data_sharing).toEqual({ granted: false, at: null, byName: null });
+    expect(c.data_sharing).toEqual({
+      granted: false,
+      at: null,
+      byName: null,
+      textVersion: null,
+      askAgain: false,
+    });
     expect(consentHistory(log, "ath_adam", "photo").map((x) => x.granted)).toEqual([false, true]);
   });
 
@@ -560,6 +567,58 @@ describe("medical card access", () => {
       medicalAccess({ ...base, viewerUserId: "usr_sara", isGuardian: true, now: new Date(iso(3)) })
         .basis,
     ).toBe("guardian");
+  });
+
+  it("D6: the on-duty coach sees emergency information always, the rest only with Medical sharing", () => {
+    const inWindow = { ...base, viewerUserId: "usr_omar", now: new Date(iso(15, 45)) };
+    const refused = medicalAccess(inWindow);
+    expect(refused).toMatchObject({ allowed: true, basis: "on_duty", cardScope: "emergency" });
+    expect(medicalAccess({ ...inWindow, medicalSharing: false }).cardScope).toBe("emergency");
+    expect(medicalAccess({ ...inWindow, medicalSharing: true })).toMatchObject({
+      allowed: true,
+      cardScope: "full",
+      reason: "On duty for this session",
+    });
+    // Consent never opens the card outside the window, nor for someone not on duty.
+    expect(
+      medicalAccess({
+        ...base,
+        viewerUserId: "usr_omar",
+        now: new Date(iso(14)),
+        medicalSharing: true,
+      }).cardScope,
+    ).toBe("none");
+    expect(
+      medicalAccess({
+        ...base,
+        viewerUserId: "usr_lina",
+        now: new Date(iso(16, 10)),
+        medicalSharing: true,
+      }).cardScope,
+    ).toBe("none");
+    // Guardians always see the whole card.
+    expect(
+      medicalAccess({ ...base, viewerUserId: "usr_sara", isGuardian: true, now: new Date(iso(3)) })
+        .cardScope,
+    ).toBe("full");
+  });
+
+  it("D6: cardForScope keeps allergies and emergency contacts, drops the rest", () => {
+    const card = {
+      allergies: [{ name: "Peanuts", severity: "anaphylaxis" as const, action: "Pen" }],
+      conditions: [{ name: "Asthma", notes: "" }],
+      medications: ["Salbutamol"],
+      emergencyContacts: [{ name: "Sara", relationship: "Mother", phone: "+97150111222" }],
+      bloodType: "O+",
+    };
+    expect(cardForScope(card, "full")).toEqual(card);
+    expect(cardForScope(card, "emergency")).toEqual({
+      ...card,
+      conditions: [],
+      medications: [],
+      bloodType: null,
+    });
+    expect(cardForScope(card, "none")).toBeNull();
   });
   it("validates the card", () => {
     expect(validateMedicalCard({ allergies: [], conditions: [], emergencyContacts: [] })).toMatch(

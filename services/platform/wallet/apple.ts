@@ -1,13 +1,18 @@
-import forge from "node-forge";
+import type forgeType from "node-forge";
 
+import { lazyRequire } from "../../lib/lazy-require";
 import { applePassFiles, manifestOf, zipStore, type PassFace } from "./domain";
 import type { AppleWalletConfig } from "./secrets";
+
+// node-forge loads when the first pass is signed, not at startup (ACA-2096).
+const loadForge = lazyRequire<typeof forgeType>("node-forge");
 
 /**
  * Build a signed .pkpass: pass files + manifest.json + `signature` (detached PKCS#7 over the
  * manifest, signed with the Pass Type ID certificate, carrying Apple's WWDR intermediate).
  */
 export function buildPkpass(face: PassFace, cfg: AppleWalletConfig): Buffer {
+  const forge = loadForge();
   const files = applePassFiles(face, cfg);
   const manifest = manifestOf(files);
   const p7 = forge.pkcs7.createSignedData();

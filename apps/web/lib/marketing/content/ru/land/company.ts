@@ -4,7 +4,7 @@
  * translations.
  */
 export const STRINGS: Record<string, string> = {
-  "Stored in the UAE": "Хранятся в ОАЭ",
+  "Hosted in Doha, Qatar": "Размещены в Дохе (Катар)",
   "Our mission, and the Academorix team by role": "Наша миссия и команда Academorix по ролям",
   "Our mission": "Наша миссия",
   Founder: "Основатель",
@@ -45,10 +45,10 @@ export const STRINGS: Record<string, string> = {
     "Создаёт панель управления, приложения и проверки безопасности, которые за ними стоят.",
   "Imports your families and sets up your first branch with you.":
     "Переносит ваши семьи и вместе с вами настраивает первый филиал.",
-  "Academorix is a brand of Figentra Technologies LLC, a software company licensed in a free zone in the United Arab Emirates.":
-    "Academorix — бренд компании Figentra Technologies LLC, программной компании, лицензированной в свободной зоне ОАЭ.",
-  "Academies in the United Arab Emirates, Saudi Arabia and across the Gulf. Personal data is stored in the UAE.":
-    "Академии в ОАЭ, Саудовской Аравии и по всему Заливу. Персональные данные хранятся в ОАЭ.",
+  "Academorix is a brand of Figentra Technologies FZ-LLC, a software company licensed in a free zone in the United Arab Emirates.":
+    "Academorix — бренд компании Figentra Technologies FZ-LLC, программной компании, лицензированной в свободной зоне ОАЭ.",
+  "Academies in the United Arab Emirates, Saudi Arabia and across the Gulf. Personal data is hosted on Google Cloud in Doha, Qatar.":
+    "Академии в ОАЭ, Саудовской Аравии и по всему Заливу. Персональные данные размещены в Google Cloud в Дохе (Катар).",
   Russian: "Русский",
   Places: "Регионы",
   "Questions about Academorix, a partnership or your data: write to us and a person replies.":
@@ -83,8 +83,8 @@ export const STRINGS: Record<string, string> = {
   "Choose what you are asking about.": "Выберите, о чём ваш вопрос.",
   "Write a few words so we know how to help.":
     "Напишите несколько слов, чтобы мы поняли, чем помочь.",
-  "Figentra Technologies LLC. Visits by appointment, replies Sunday to Thursday.":
-    "Figentra Technologies LLC. Визиты по записи, ответы с воскресенья по четверг.",
+  "Figentra Technologies FZ-LLC. Visits by appointment, replies Sunday to Thursday.":
+    "Figentra Technologies FZ-LLC. Визиты по записи, ответы с воскресенья по четверг.",
   "Ways to reach us": "Как с нами связаться",
   "Single academies, multi-branch groups, schools and Enterprise plans. We show you the product with your own sports.":
     "Отдельные академии, группы с несколькими филиалами, школы и тарифы Enterprise. Покажем продукт на ваших видах спорта.",
@@ -112,10 +112,10 @@ export const STRINGS: Record<string, string> = {
   "Where we work": "Где мы работаем",
   "Academies in the United Arab Emirates, Saudi Arabia and across the Gulf, in English, Arabic and Russian.":
     "Академии в ОАЭ, Саудовской Аравии и по всему Заливу, на английском, арабском и русском.",
-  "Personal data is stored in the UAE. AI processing in the EU or US is the one exception.":
-    "Персональные данные хранятся в ОАЭ. Единственное исключение: обработка ИИ в ЕС или США.",
-  "Academorix is a brand of Figentra Technologies LLC, Ras Al Khaimah, United Arab Emirates.":
-    "Academorix — бренд компании Figentra Technologies LLC, Рас-эль-Хайма, ОАЭ.",
+  "Personal data is hosted on Google Cloud in Doha, Qatar, with a planned move to the UAE. AI processing in the EU or US is the one exception.":
+    "Персональные данные размещены в Google Cloud в Дохе (Катар), перенос в ОАЭ запланирован. Единственное исключение: обработка ИИ в ЕС или США.",
+  "Academorix is a brand of Figentra Technologies FZ-LLC, Ras Al Khaimah, United Arab Emirates.":
+    "Academorix — бренд компании Figentra Technologies FZ-LLC, Рас-эль-Хайма, ОАЭ.",
   "About us": "О нас",
   "We care about craft, accessibility and getting the details right for families. Small team, one product, in English, Arabic and Russian.":
     "Нам важны мастерство, доступность и точность в деталях для семей. Небольшая команда, один продукт, на английском, арабском и русском.",
@@ -245,16 +245,16 @@ export const STRINGS: Record<string, string> = {
   "Academorix in short": "Academorix коротко",
   "Academorix, software that runs sports academies":
     "Academorix — программа для управления спортивными академиями",
-  "Figentra Technologies LLC, United Arab Emirates": "Figentra Technologies LLC, ОАЭ",
+  "Figentra Technologies FZ-LLC, United Arab Emirates": "Figentra Technologies FZ-LLC, ОАЭ",
   "Sports built in": "Встроенные виды спорта",
   "10, from football and swimming to karate and padel":
     "10, от футбола и плавания до карате и падела",
   "Web console, Mac and Windows, iPhone and Android":
     "Веб-панель управления, Mac и Windows, iPhone и Android",
-  "Where data is kept": "Где хранятся данные",
+  "Where data is hosted": "Где размещены данные",
   "About Academorix, {count} words": "Об Academorix, слов: {count}",
-  "Academorix is the operating system for sports academies. Owners, coaches, front desks and families share one place for schedules, attendance, player progress, guardian safety and payments, in English, Arabic and Russian. Built in the United Arab Emirates, it keeps every academy's personal data in the UAE, with AI processing in the EU or US as the one exception, and works for any sport, from football and swimming to karate and padel.":
-    "Academorix — операционная система для спортивных академий. Владельцы, тренеры, администраторы и семьи работают в одном месте: расписание, посещаемость, прогресс игроков, безопасность детей и платежи, на английском, арабском и русском. Продукт создан в ОАЭ, хранит персональные данные каждой академии в ОАЭ (единственное исключение: обработка ИИ в ЕС или США) и подходит для любого вида спорта, от футбола и плавания до карате и падела.",
+  "Academorix is the operating system for sports academies. Owners, coaches, front desks and families share one place for schedules, attendance, player progress, guardian safety and payments, in English, Arabic and Russian. Built in the United Arab Emirates, it hosts every academy's personal data on Google Cloud in Doha, Qatar, with AI processing in the EU or US as the one exception, and works for any sport, from football and swimming to karate and padel.":
+    "Academorix — операционная система для спортивных академий. Владельцы, тренеры, администраторы и семьи работают в одном месте: расписание, посещаемость, прогресс игроков, безопасность детей и платежи, на английском, арабском и русском. Продукт создан в ОАЭ, размещает персональные данные каждой академии в Google Cloud в Дохе (Катар) (единственное исключение: обработка ИИ в ЕС или США) и подходит для любого вида спорта, от футбола и плавания до карате и падела.",
   "Copy text": "Скопировать текст",
   Copied: "Скопировано",
   "Press contact": "Контакт для прессы",

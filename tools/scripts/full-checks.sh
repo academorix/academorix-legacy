@@ -84,7 +84,9 @@ tools_tests() {
 secret_scan() {
   # The whole history, as the config says (.gitleaks.toml); findings are redacted. A shallow clone
   # scans only what it has: CI fetches the full history.
-  run "gitleaks" gitleaks git --config .gitleaks.toml --redact --no-banner .
+  # -v prints each finding (file, line, rule, commit) so a red run says what to fix; --redact keeps
+  # the matched value out of the log.
+  run "gitleaks" gitleaks git --config .gitleaks.toml --redact -v --no-banner .
 }
 
 pilot_specs() {

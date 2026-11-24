@@ -21,6 +21,8 @@ import { useT } from "@/lib/i18n";
 import { ErrorNote, FormSkeleton } from "../ui";
 import { AiAllowancesCard } from "./ai-allowances-card";
 import { AiCreditsCards } from "./ai-credits-card";
+import { readAiSettings } from "./ai-settings-model";
+import { AiSkewGuard, AiSkewNote } from "./ai-skew-note";
 import { ReadOnlyNote, SettingsPage } from "./kit";
 
 /*
@@ -40,27 +42,46 @@ import { ReadOnlyNote, SettingsPage } from "./kit";
 export function AiSettingsPage() {
   const t = useT();
   const q = useAiSettings();
+  // The server's answer is read through `readAiSettings`: an older or newer API can leave a field
+  // out, and the page shows a "reload" note for an answer it can't read instead of crashing (ACA-2087).
+  const read = q.data ? readAiSettings(q.data) : null;
+  const settings = read?.kind === "ok" ? read.settings : null;
   return (
     <SettingsPage title={t("settings.item.ai")} description={t("settings.item.ai.description")}>
       {q.isPending ? (
         <FormSkeleton label={t("console.settings.loading")} rows={4} />
       ) : q.isError ? (
         <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
-      ) : q.data.canManage ? (
-        <AiSettingsCard key={`${q.data.providerChoice}:${q.data.monthlyCap}`} settings={q.data} />
+      ) : !settings ? (
+        <AiSkewNote />
+      ) : settings.canManage ? (
+        <AiSettingsCard
+          key={`${settings.providerChoice}:${settings.monthlyCap}`}
+          settings={settings}
+        />
       ) : (
         <ReadOnlyNote>
-          {q.data.enabled
+          {settings.enabled
             ? t("console.assistant.settings.title")
-            : q.data.noticeOutdated
+            : settings.noticeOutdated
               ? t("console.assistant.settings.noticeChanged")
               : `${t("console.assistant.settings.off")}. ${t("console.assistant.error.askAdmin")}`}
         </ReadOnlyNote>
       )}
-      {q.data?.enabled ? <AiCreditsCards canManage={q.data.canManage} /> : null}
+      {/* The cards below read their own queries; a card that meets an answer it can't read shows the
+          same note instead of taking the page down. */}
+      {settings?.enabled ? (
+        <AiSkewGuard>
+          <AiCreditsCards canManage={settings.canManage} />
+        </AiSkewGuard>
+      ) : null}
       {/* The two allowances (Sidekick, Video Analytics): owners / admins, whatever the AI switch
           says (Video Analytics runs on our own models, not the AI provider). */}
-      {q.data?.canManage ? <AiAllowancesCard /> : null}
+      {settings?.canManage ? (
+        <AiSkewGuard>
+          <AiAllowancesCard />
+        </AiSkewGuard>
+      ) : null}
     </SettingsPage>
   );
 }

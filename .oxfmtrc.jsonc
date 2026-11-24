@@ -33,6 +33,8 @@
     "apps/pitch/public/**",
     "apps/console/index.html",
     "apps/operator/index.html",
+    // byte-for-byte snapshots the sites Worker smoke compares with (scripts/classic-snapshot.mjs)
+    "apps/sites/scripts/fixtures/classic-*.html",
     "**/*.generated.ts",
     "packages/figentra/theming/css/roles.css",
     "**/*.generated.json",

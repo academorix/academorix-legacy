@@ -1,4 +1,4 @@
-import { Button, Heading, Link, Section, Text } from "@react-email/components";
+import { Button, Heading, Link, Section, Text } from "../react-email";
 import type { ReactNode } from "react";
 
 import { frameCopy, type EmailLocale } from "../i18n";

@@ -31,7 +31,11 @@ export const ASSISTANT_MAX_PROMPT = 2000;
  * Turning AI on without accepting this version is refused; the acceptance (who, when, version)
  * is recorded in the `ai_settings.changed` audit event. Bump it when the notice text changes.
  */
-export const AI_NOTICE_VERSION = "2026-11-13.1"; // stored in the UAE; Claude API (US) or Bedrock (EU)
+export const AI_NOTICE_VERSION = "2026-11-23.1"; // hosted in Doha, Qatar; Claude API (US) or Bedrock (EU)
+// 2026-11-23.1 (ACA-2125, DPA v1.0 section 8): the data is hosted on Google Cloud in Doha, Qatar,
+// not stored in the UAE; processed outside Qatar by the same two sub-processors. Bedrock stays
+// allowed (BEDROCK_NOTICE_FROM 2026-11-13.1 is older). An academy that accepted 2026-11-13.1 reads
+// as off until an owner or admin accepts this one (addendum decision D3).
 // 2026-11-13.1 (docs/policies/ai-consent-texts.md A9): the data is stored in the UAE and processed
 // outside it by one of two sub-processors, Anthropic's Claude API in the United States or Amazon
 // Bedrock (GLM-5) in the EU (Sweden) if Academorix switches to it. An academy that accepted

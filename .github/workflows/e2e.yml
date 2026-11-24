@@ -25,19 +25,28 @@
 # every job finds its Postgres container by its own Encore namespace only, and removes the app, the
 # container and the namespace at its end (`if: always()`, so also after a cancel).
 #
+# Runners (ACA-2112, CTO ruling 23 Nov): every job here runs on a GitHub-hosted `ubuntu-latest`, a fresh VM per
+# job with Docker and passwordless sudo. On train 20i the console shards waited 32-61 minutes for one of our
+# self-hosted runners and then ran for 8-12; the backend rows also ran one at a time, because rows sharing a
+# machine shared the console's :3200 / :4200 (the only local origins the API accepts) and the Encore daemon's
+# fixed ports. One VM per row shares nothing, so all seven backend rows now start together (no `max-parallel`).
+# No job here holds a deploy credential (ci/scripts/prod-jobs-hosted.mjs); the only secrets are the HeroUI /
+# Uniwind Pro licence tokens, as ci.yml's hosted-production-path passes them. ci/scripts/e2e-hosted.test.mjs pins
+# this shape. Hosted minutes of a run: `node ci/scripts/hosted-minutes.mjs --run <id>` (docs/runbooks/ci.md).
+#
 # Ports: a row without a backend gets its own console / landing port (E2E_CONSOLE_PORT, E2E_LANDING_PORT),
 # a backend row its own API port (`encore run --port`) and Encore namespace (its own Postgres cluster);
-# the backend refuses to start on a port something already listens on.
-# The seven backend rows still run ONE AT A TIME: the console of a backend row stays on :3200 / :4200, the
-# only local origins the API accepts (services/platform/identity/better-auth.ts, services/encore.app), so
-# rows that share a machine would still share those two ports; hence `max-parallel` below.
+# the backend refuses to start on a port something already listens on. On one VM per job these never clash;
+# they stay so that tests/e2e/ci/backend.sh behaves the same on a developer's machine.
 name: e2e
 
 on:
   pull_request:
     branches: [main, "integrate/**"]
   push:
-    branches: ["integrate/**"]
+    # Not integrate/train-*: a train always has an open pull request, whose run tests the same commit and reports
+    # the required checks. A push run as well ran every suite twice per train commit (ACA-2029).
+    branches: ["integrate/**", "!integrate/train-*"]
   workflow_dispatch:
 
 concurrency:
@@ -51,7 +60,7 @@ permissions:
 jobs:
   e2e:
     name: e2e ${{ matrix.name }}
-    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest
     # The rows without a backend (a11y, landing), each on its own ports. The backend rows run in `e2e-backend`.
     timeout-minutes: 45
     strategy:
@@ -74,20 +83,8 @@ jobs:
           heroui-token: ${{ secrets.HEROUI_AUTH_TOKEN }}
           uniwind-token: ${{ secrets.UNIWIND_AUTH_TOKEN }}
       - name: Chromium
-        shell: bash
-        # Self-hosted runners share one machine: parallel jobs fought over apt's lock ("Could not get lock
-        # /var/lib/apt/lists/lock", exit 100) and over the shared browser folder. There the system libraries
-        # install under one machine-wide lock and the browser goes into this runner's own temp folder.
-        # GitHub-hosted runners keep the plain install.
-        run: |
-          if [ "${{ runner.environment }}" = "self-hosted" ]; then
-            echo "PLAYWRIGHT_BROWSERS_PATH=${{ runner.temp }}/ms-playwright" >> "$GITHUB_ENV"
-            export PLAYWRIGHT_BROWSERS_PATH="${{ runner.temp }}/ms-playwright"
-            flock -w 900 /tmp/academorix-ci-apt.lock pnpm --filter @academorix/e2e exec playwright install-deps chromium
-            pnpm --filter @academorix/e2e exec playwright install chromium
-          else
-            pnpm --filter @academorix/e2e exec playwright install --with-deps chromium
-          fi
+        # A hosted VM is this job's alone and has passwordless sudo: the browser and its system libraries in one go.
+        run: pnpm --filter @academorix/e2e exec playwright install --with-deps chromium
       - name: Playwright ${{ matrix.name }}
         # The config starts the console / landing server itself where the project needs one
         # (webServer, keyed on E2E_ONLY), and retries twice in CI.
@@ -105,16 +102,18 @@ jobs:
   # The demo world, loaded once: its databases' rows are the artifact the backend rows restore.
   e2e-world:
     name: e2e demo world
-    # The owner's decision (18 Nov): this job and the pilot job of full-checks.yml run on a GitHub-hosted 4-core larger
-    # runner. The repository variable RUN_JOBS_RUNNER holds its label (the owner creates the runner, the lead sends the
-    # label); empty falls back to today's machines, so switching back is one variable, not a commit. No other job reads it.
-    runs-on: ${{ vars.RUN_JOBS_RUNNER || vars.CI_RUNNER || 'ubuntu-latest' }}
+    # GitHub-hosted (ACA-2112). The owner's 18 Nov decision put this job on a 4-core larger runner through the variable
+    # RUN_JOBS_RUNNER, which today names our own machines (academorix-ci), so this job no longer reads it; full-checks.yml's
+    # pilot still does. Once a hosted larger runner exists, its label replaces `ubuntu-latest` here (one line).
+    runs-on: ubuntu-latest
     # Setup + start (~10 min) + the seed (≤ 45 min) + the dump.
     timeout-minutes: 90
     env:
       CI: "1"
       TURBO_TELEMETRY_DISABLED: 1
-      API_URL: http://localhost:4008
+      # A free port of this job's own, picked by `backend.sh start` (ACA-1931: the fixed 4008 clashed with another demo-world job on
+      # the same machine, run 44709588128) and read from the job's temp folder by every later command.
+      E2E_API_PORT: auto
       # This job's own Encore namespace: backend.sh finds its Postgres container by it and by nothing else
       # (never another job's), and removes it at the end.
       E2E_ENCORE_NAMESPACE: e2e-world-${{ github.run_id }}-${{ github.run_attempt }}
@@ -152,6 +151,10 @@ jobs:
         # A real Postgres with the real audit migrations, 3 seconds: the restore function passes and a plain DELETE / UPDATE /
         # TRUNCATE of audit_events is still refused afterwards (red item 41). One throw-away container, removed at the end.
         run: bash tests/e2e/ci/restore-append-only.test.sh
+      - name: Port proof (two demo-world jobs on one machine, ACA-1931)
+        # Two backend.sh `start`s at the same moment against stub programs: each gets a free port of its own, each cleanup frees
+        # only its own port and process tree, nothing is killed by pattern. About 10 seconds, no Encore, no Docker.
+        run: bash tests/e2e/ci/backend-port.test.sh
       - name: Start the backend, seed the demo world, dump it
         run: |
           tests/e2e/ci/backend.sh start
@@ -179,18 +182,14 @@ jobs:
   e2e-backend:
     name: e2e ${{ matrix.name }}
     needs: e2e-world
-    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest
     # Setup + start + restore (~15 min) + the shard's tests; the 45-minute seed is in `e2e-world`.
     timeout-minutes: 80
     strategy:
       fail-fast: false
-      # One backend row at a time. The console of a backend row is on :3200 or :4200, the only local origins the API
-      # accepts, and the Encore daemon holds fixed ports (9400, 9500) per machine, so rows that ran together on the
-      # shared CI machine collided ("encore run exited before /health answered", 17 Nov: console 3/4 and 4/4,
-      # journeys 1/2 and 2/2, mobile-contract). A row that has not started holds no runner, which a lock inside the job
-      # would. The API port and the Encore namespace are per row already (api_port): with one runner machine per row,
-      # or once the API accepts a console origin per row, this number can go up to the rows (7).
-      max-parallel: 1
+      # All seven rows at once: each row is its own hosted VM, so the console's :3200 / :4200 and the Encore daemon's
+      # fixed ports (9400, 9500) are never shared. On our shared machines they collided ("encore run exited before
+      # /health answered", 17 Nov), which is why these rows ran one at a time (max-parallel: 1) until ACA-2112.
       matrix:
         include:
           - { name: "journeys (1/2)", id: journeys-1, only: journeys, projects: "--project=journeys", shard: "1/2", console_dev: true, browser: true, api_port: 4001 }
@@ -221,17 +220,8 @@ jobs:
           uniwind-token: ${{ secrets.UNIWIND_AUTH_TOKEN }}
       - name: Chromium
         if: matrix.browser
-        shell: bash
-        # Same as in `e2e` above: apt under one machine-wide lock on self-hosted runners.
-        run: |
-          if [ "${{ runner.environment }}" = "self-hosted" ]; then
-            echo "PLAYWRIGHT_BROWSERS_PATH=${{ runner.temp }}/ms-playwright" >> "$GITHUB_ENV"
-            export PLAYWRIGHT_BROWSERS_PATH="${{ runner.temp }}/ms-playwright"
-            flock -w 900 /tmp/academorix-ci-apt.lock pnpm --filter @academorix/e2e exec playwright install-deps chromium
-            pnpm --filter @academorix/e2e exec playwright install chromium
-          else
-            pnpm --filter @academorix/e2e exec playwright install --with-deps chromium
-          fi
+        # As in `e2e` above: the VM is this job's alone, with passwordless sudo.
+        run: pnpm --filter @academorix/e2e exec playwright install --with-deps chromium
       - name: Encore CLI
         # Pinned to the lockfile's encore.dev version and cached per version (shared action).
         uses: ./.github/actions/encore-cli

@@ -10,8 +10,9 @@
  * links to the anchors pickup, medical, incidents, safeguarding and access-log; the earlier "On this
  * page" strip is gone.
  *
- * Hosting (owner, 2026-11): personal data is stored in the UAE; AI processing in the United States
- * or the European Union is the one exception, and it is not used to train models.
+ * Hosting (DPA v1.0 §8, ACA-2108): personal data is hosted on Google Cloud in Doha, Qatar, with a
+ * planned move to AWS in the UAE; AI processing in the United States or the European Union is the
+ * one exception, and it is not used to train models.
  *
  * Children appear by first name only; staff are the sample cast.
  */
@@ -165,7 +166,7 @@ const SAFETY: PageDoc = {
   seo: {
     title: "Guardian safety: the safest place your child trains",
     description:
-      "Pickup by one-time code, photo consent checked before sharing, verified coaches, ratio guard and an access log families read. Personal data is stored in the UAE.",
+      "Pickup by one-time code, photo consent checked before sharing, verified coaches, ratio guard and an access log families read. Personal data is hosted in Doha, Qatar.",
   },
   sections: [
     {
@@ -515,7 +516,7 @@ const SAFETY: PageDoc = {
       eyebrow: "Data protection",
       title: "Less data, kept closer, never sold",
       titleMark: "never",
-      lede: "A child's record holds what the academy needs to run a session safely, and nothing it doesn't. Personal data is stored in the UAE, it never feeds analytics, and families can take it or erase it.",
+      lede: "A child's record holds what the academy needs to run a session safely, and nothing it doesn't. Personal data is hosted on Google Cloud in Doha, Qatar, it never feeds analytics, and families can take it or erase it.",
       keptLabel: "Kept",
       neverLabel: "Never",
       record: [
@@ -536,8 +537,8 @@ const SAFETY: PageDoc = {
         },
         {
           icon: "pin",
-          title: "Stored in the UAE",
-          body: "Records, files and backups are stored in the UAE. If an academy turns Academorix AI on, requests are processed in the United States or the European Union and are not used to train models.",
+          title: "Hosted in Doha, Qatar",
+          body: "Records, files and backups are hosted on Google Cloud in Doha, Qatar. We plan to move them to the UAE and will tell academies at least 14 days before we do. If an academy turns Academorix AI on, requests are processed in the United States or the European Union and are not used to train models.",
         },
         {
           icon: "eyeOff",
@@ -590,7 +591,7 @@ const SAFETY: PageDoc = {
         },
         {
           q: "Where is my child's data stored?",
-          a: "In the UAE. If your academy turns Academorix AI on, requests are processed in the United States or the European Union and are not used to train models. Child data is never sent to analytics tools.",
+          a: "On Google Cloud in Doha, Qatar, for now; we plan to move it to the UAE and will tell academies at least 14 days before we do. If your academy turns Academorix AI on, requests are processed in the United States or the European Union and are not used to train models. Child data is never sent to analytics tools.",
         },
         {
           q: "Can I get a copy of my data, or have it deleted?",

@@ -10,7 +10,16 @@ import {
   sport,
 } from "@academorix/domain";
 import { BOARD_SHAPE, Y, docFromJson, toBase64 } from "@academorix/collaboration";
-import { development, people, scheduling, studio, tenancy, wearables } from "~encore/clients";
+import {
+  assistant,
+  competition,
+  development,
+  people,
+  scheduling,
+  studio,
+  tenancy,
+  wearables,
+} from "~encore/clients";
 
 import { blockRunner, type DemoAreaSeed, type DemoSeedContext } from "./demo-world-context";
 import { rondoDiagram } from "./demo-world-diagram";
@@ -1261,6 +1270,30 @@ export const seedDevelopment: DemoAreaSeed = async (ctx) => {
       made = made ? `${made}, 1 EPTS quote` : "1 EPTS quote";
     }
     return made || null;
+  });
+
+  // --- Match Day (ACA-1919): the played league fixture's event log (competition), the players'
+  // match and season numbers and milestones (development), the coach's report and a full-time
+  // story draft (assistant). Fictional only: the squad is the demo world's athletes, no child is
+  // named in the report or the story, the opponent is never named. Each writer checks its own rows.
+  await block("match day", async () => {
+    const md = await competition.seedDemoMatchDay(ctx.owner);
+    if (!md.fixtureId) return null;
+    const made: string[] = [];
+    if (!md.alreadySeeded) made.push(`${md.events} match events`);
+    const stats = await development.seedDemoMatchStats({
+      tenantId: ctx.tenantId,
+      fixtureId: md.fixtureId,
+    });
+    if (!md.alreadySeeded)
+      made.push(`${stats.athletes} player rows, ${stats.milestones} milestones`);
+    const ai = await assistant.seedDemoMatchDayAssistant(
+      { fixtureId: md.fixtureId, match: md.match },
+      ctx.owner,
+    );
+    const parts = Object.entries(ai).filter(([, v]) => v);
+    if (parts.length) made.push(parts.map(([k]) => k).join(", "));
+    return made.length ? made.join("; ") : null;
   });
 
   if (failures.length) throw new Error(failures.join("; "));

@@ -501,7 +501,7 @@ export const WORDS: readonly AddOnWords[] = [
       },
       {
         q: "Do families have to start over?",
-        a: "No. They sign in with the same account. Nothing moves, and the data stays where it is, in the UAE.",
+        a: "No. They sign in with the same account. Nothing moves, and the data stays where it is.",
       },
       {
         q: "How do updates arrive?",

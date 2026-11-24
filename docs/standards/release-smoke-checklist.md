@@ -19,7 +19,13 @@ Run before every production release (staging first, then prod). Moved from the r
 or CI secrets (names only, never commit values): `SMOKE_WEB_URL`, `SMOKE_CONSOLE_URL`,
 `SMOKE_API_URL`, `SMOKE_USER_EMAIL`, `SMOKE_USER_PASSWORD`, `SMOKE_COACH_EMAIL`,
 `SMOKE_COACH_PASSWORD`. A missing one fails the run at once and names it. Optional: `SMOKE_ACADEMY`
-(academy picker name, default "Smoke").
+(academy picker name, default "Smoke"); `SMOKE_DOCS_URL` (the help centre, for example
+`https://help.academorix.com`) and `SMOKE_SITES_URL` (a published academy site page): with them the
+link-preview checks (`og-images.spec.ts`) cover those apps too, without them those tests skip. Those
+checks read the served HTML like a scraper: every app's `og:image` must be an absolute address that
+answers 200 as an image; the console's and the help centre's must be the 1200 x 630 PNG card with
+its size, alt text and `summary_large_image` (a relative or missing one shows a blank file icon in
+X, WhatsApp and Slack).
 
 - Staging, read-only: `pnpm --filter @academorix/e2e smoke:staging`
 - Staging with writes (dedicated smoke tenant only): `SMOKE_ALLOW_WRITES=1 pnpm --filter @academorix/e2e smoke:staging`

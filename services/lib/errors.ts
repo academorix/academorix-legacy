@@ -3,6 +3,11 @@ import { InvalidIdError, NoTenantError } from "@academorix/db";
 import { APIError } from "encore.dev/api";
 import { error as logError } from "encore.dev/log";
 
+import { applyRuntimeMemoryPolicy } from "./runtime-memory";
+
+// Every service imports this module: the one place the process-wide memory policy is applied.
+applyRuntimeMemoryPolicy();
+
 /** Adds a stable machine-readable code (the shared catalogue) to an error; message and status stay. */
 export function withCode(e: APIError, code: ErrorCode): APIError {
   const prev = (e.details ?? {}) as { fields?: unknown[] };

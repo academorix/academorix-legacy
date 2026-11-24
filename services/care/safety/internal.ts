@@ -3,6 +3,7 @@ import {
   assignmentBlockedMessage,
   checkRatio,
   checkStaffAssignment,
+  consentGrantCurrent,
   leaderboardNameGranted,
   photoBlockedMessage,
   skillsChallengesGranted,
@@ -36,6 +37,7 @@ import { AI_ACCESS_MAX, aiAccessLine, aiAccessTargets, isAiAccessSource } from "
 import {
   ageOf,
   athletesById,
+  ERASED_NAME,
   childIdsOf,
   MIN,
   primaryRole,
@@ -228,7 +230,9 @@ async function linkGuardian(
     guardianUserId: userId as never,
   });
   if (row) {
-    row.revokedAt = null;
+    // An erased member's own row stays revoked (account erasure, ACA-2018): a later sync of the
+    // kept guardian link must not make the erased person an authorised pickup again.
+    if (dir?.name !== ERASED_NAME) row.revokedAt = null;
     if (dir) row.name = dir.name;
   } else
     em.create(AuthorisationRow, {
@@ -246,7 +250,7 @@ async function linkGuardian(
       days: null,
       addedBy: userId as never,
       addedAt: new Date(),
-      revokedAt: null,
+      revokedAt: dir?.name === ERASED_NAME ? new Date() : null,
     });
 }
 
@@ -561,7 +565,8 @@ export const careContext = api(
 
 /**
  * C9: of these athletes in the caller's academy, the ones whose current Consent Centre decision
- * allows Academorix AI (opt-in: no decision = not allowed; from 18, only the athlete's own). The assistant asks before sending
+ * allows Academorix AI (opt-in: no decision = not allowed; from 18, only the athlete's own; a yes
+ * to an older AI consent text is "ask again", not allowed, ACA-2125). The assistant asks before sending
  * any child's data; ids in, ids out, nothing else.
  */
 export const aiConsents = api(
@@ -579,10 +584,12 @@ export const aiConsents = api(
       return withTenant(await getOrm(), a, async (em) => {
         const [entries, kids] = await Promise.all([consentEntries(em, ids), athletesById(em, ids)]);
         // From 18 only the athlete's own decision counts (review R2): a guardian's "yes" lapses.
+        // A yes to an older AI consent text is "ask again" (ACA-2125): not allowed until answered
+        // again; nothing is deleted.
         return {
           allowed: ids.filter((id) => {
             const x = kids.get(id);
-            return !!x && consentSet(entries, id, x).ai.granted;
+            return !!x && consentGrantCurrent("ai", consentSet(entries, id, x).ai);
           }),
         };
       });

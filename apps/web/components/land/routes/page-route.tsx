@@ -16,24 +16,21 @@ import {
 import { breadcrumbLd } from "@/lib/marketing/ld";
 import { docMetadata } from "@/lib/marketing/seo";
 import { SITE_NAME, absoluteUrl } from "@/lib/marketing/site";
+import { noticeKind } from "@/lib/marketing/translation-notice";
 
 import { DocPage } from "../doc-page";
 import { JsonLd } from "../util/json-ld";
 
 /**
- * A document in a locale. A pending translation shows a notice: for legal documents the
- * "draft translation — English prevails" one, otherwise "translation pending".
+ * A document in a locale. A pending translation shows a notice (`noticeKind`): an approved legal
+ * document not final in the locale "Translation pending. The English version prevails.", any other
+ * legal document "Pending legal review", otherwise "Translation pending".
  */
 export function LocalizedDocPage({ doc, locale }: { doc: AnyDoc; locale: Locale }) {
   const notice = locale !== DEFAULT_LOCALE && doc.translationPending;
   return (
     <>
-      {notice ? (
-        <TranslationNotice
-          kind={doc._type === "legal" ? "legalDraft" : "pending"}
-          locale={locale}
-        />
-      ) : null}
+      {notice ? <TranslationNotice kind={noticeKind(doc)} locale={locale} /> : null}
       <DocPage doc={doc} locale={locale} />
       {doc._type === "page" ? null : <DocBreadcrumbLd doc={doc} locale={locale} />}
     </>

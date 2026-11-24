@@ -31,6 +31,15 @@
   never import `medical` or `messaging`, and `safety` only for AI consent. A tool's `model` output
   names records by handle, never by id. Never put a token, a record id or untrusted text from a
   client into the system text.
+- Tools per request (ACA-2131, `agent/tool-cap.ts`): the engine refuses a step with more than 12
+  tools (`ai.step`, `platform/ai/step-call.ts`, the same for Anthropic and Bedrock). A request
+  carries at most `REQUEST_TOOL_CAP` (10, one cap per engine in `TOOL_CAP_BY_ENGINE`), and
+  `ask_user` / `show_blocks` count, so the product tools get `PRODUCT_TOOL_BUDGET` (8). The chat
+  agent offers the caller's permitted tools, then `selectForRequest` only removes: the page's own
+  tools first (`PAGE_TOOLS_BY_KIND` / `PAGE_TOOLS_BY_SECTION` plus the screen's UI actions, at most
+  5), then the core set (`CORE_TOOLS`), then the rest in catalogue order. Dropped tools are logged
+  once per request by name only (`reportDropped`). A new tool goes in a page map or the core set
+  when it should survive; `agent/tool-cap.test.ts` walks every page and fails above the cap.
 - Scheduled workflows (`workflows/`): every workflow has its own `ai.workflows.*` flag (on in staging; production waits for the owner's signature on the AI addendum) and
   runs only for an opted-in member, as that member (`identity.memberAuthData`, which a request
   carrying AuthData can never call; what it issues is read-only everywhere: never write with it).

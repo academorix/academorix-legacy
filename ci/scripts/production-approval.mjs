@@ -21,7 +21,8 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 
 export const LABEL = "production-approval";
-export const MAX_TIMEOUT_MINUTES = 1440; // 5 wait legs × 295 minutes cover it (GitHub-hosted jobs stop at 6 h)
+// ACA-2115 (CTO ruling, 23 Nov): one wait job of at most 60 minutes, whose poll stops at 55.
+export const MAX_TIMEOUT_MINUTES = 55;
 const MARK = "production-approval";
 const GITHUB_LOGIN = /^[a-z\d](?:[a-z\d]|-(?=[a-z\d])){0,38}$/i;
 
@@ -102,7 +103,7 @@ export async function decide(comments, approvers, getPermission, deadline = Infi
   return { decision: null, ignored };
 }
 
-/** Minutes to wait, clamped to 1…MAX_TIMEOUT_MINUTES; anything unreadable is the 24 h default. */
+/** Minutes to wait, clamped to 1…MAX_TIMEOUT_MINUTES; anything unreadable is the default (the maximum). */
 export function clampTimeout(raw) {
   const minutes = Math.floor(Number(raw));
   if (!Number.isFinite(minutes) || minutes <= 0) return MAX_TIMEOUT_MINUTES;
@@ -473,7 +474,7 @@ async function wait() {
     await close(
       ctx,
       issue,
-      `${marker("timeout", { sha: ctx.sha, run: ctx.runId })}\nNo answer by the deadline, so nothing was deployed. Re-run the workflow to ask again.`,
+      `${marker("timeout", { sha: ctx.sha, run: ctx.runId })}\nExpired after 60 minutes without /approve; start the deploy again. Nothing was deployed.`,
       "not_planned",
     ).catch((error) => console.log(`::warning::could not close ${issueUrl}: ${error.message}`));
     console.log(`::error::No approval by the deadline (${issueUrl}); production was not changed.`);

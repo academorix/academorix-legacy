@@ -4,8 +4,9 @@ import type { ModuleKey } from "@academorix/api";
  * Mobile routes → module flags (`MODULE_FLAGS` in @academorix/api). The first matching prefix
  * wins, so list the more specific paths first. A path with no entry is always available.
  *
- * Every module is on in production from launch (owner decision 2026-11-14) except `community`
- * (waits for the owner's signature), `globalIds` and `wearables` (not usable at launch). A module
+ * Every module is on in production except the ones in `PILOT_OFF_MODULES`: `community` (waits for
+ * the owner's signature), `globalIds` and `wearables` (not usable at launch) and, for the Oryx
+ * pilot, the modules decision D2 (ACA-2011, 21 Nov 2026) cut back. A module
  * with `pilot: false` in `MODULE_FLAGS`, or one an operator turned off for an academy, starts
  * hidden; a route reached anyway is replaced by the Coming soon screen.
  */

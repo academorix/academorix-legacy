@@ -42,6 +42,8 @@ await smokeMain("help centre", {
     { path: "/ru/troubleshooting/signing-in", expect: withEdge(answers(200, 'lang="ru"')) },
     { path: "/api/search", expect: withEdge(answers(200, '"i18n":true')) },
     { path: "/robots.txt", expect: withEdge(answers(200, "User-Agent")) },
+    // A console service worker installed here before ACA-2032 is replaced by one that removes itself.
+    { path: "/sw.js", expect: answers(200, "registration.unregister") },
     { path: "/sitemap.xml", expect: withEdge(answers(200, "<urlset")) },
     {
       path: "/en/articles/two-factor",

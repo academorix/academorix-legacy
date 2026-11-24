@@ -1,0 +1,11 @@
+-- safety: remember WHOSE own login an athlete row had, once the member's account is erased.
+--
+-- `identity.account-erased` makes safety unlink `athletes.athlete_user_id` (the athlete's own
+-- login mirror). Medical's handler for the same event must still tell the athlete themself from
+-- a guardian (an adult athlete's medical card is erased, a guardian's child's card is kept), and
+-- the two handlers run in no fixed order. This column keeps the erased user's id (an id only; the
+-- identity row is already anonymised) next to the unlinked athlete, set in the same statement
+-- that clears `athlete_user_id`. Read only by `POST /internal/safety/member-erasure-links`.
+--
+-- RLS: athletes keeps ENABLE + FORCE and its tenant policies; one nullable column.
+ALTER TABLE athletes ADD COLUMN erased_login_user_id uuid NULL;

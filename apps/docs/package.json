@@ -15,6 +15,7 @@
     "build:cf": "node scripts/check-worker-entry.mjs && opennextjs-cloudflare build",
     "smoke:cf": "node scripts/worker-smoke.mjs",
     "preview:cf": "node scripts/check-worker-entry.mjs && opennextjs-cloudflare build && opennextjs-cloudflare preview",
+    "og:cards": "node --experimental-transform-types --no-warnings --import ../../tools/scripts/ts-resolve.mjs scripts/og-cards.mjs",
     "test": "node --test scripts/*.test.mjs"
   },
   "dependencies": {

@@ -13,8 +13,9 @@
     "verify:fast": "turbo run typecheck test",
     "verify:affected": "turbo run lint format:check typecheck test build --affected",
     "boundaries": "turbo boundaries",
+    "backend:rss": "node tools/scripts/check-backend-rss.mjs",
     "budget:console": "node ci/scripts/console-bundle-budget.mjs",
-    "ci:scripts:test": "node --test ci/scripts/*.test.mjs tools/scripts/__tests__/oryx-import-rehearsal.test.mjs tools/scripts/__tests__/oryx-prepare-athletes.test.mjs",
+    "ci:scripts:test": "node --test ci/scripts/*.test.mjs tools/scripts/__tests__/oryx-import-rehearsal.test.mjs tools/scripts/__tests__/oryx-prepare-athletes.test.mjs tools/scripts/check-lazy-imports.test.mjs",
     "illustrations:check": "node ci/scripts/check-illustrations.mjs packages/academorix/*/src packages/figentra/*/src",
     "migrations:check": "node ci/scripts/check-migration-numbers.mjs",
     "ci:local": "node tools/ci/ci-local.mjs",
@@ -109,7 +110,7 @@
     "yaml": "catalog:"
   },
   "engines": {
-    "node": ">=24.0.0",
+    "node": ">=22.18.0",
     "pnpm": ">=12.0.0"
   },
   "packageManager": "pnpm@12.16.1",
@@ -121,7 +122,7 @@
         "REMAINING-TASKS.md": "the product's task list that AGENTS.md tells every agent to read first",
         "ci": "this repository's CI helper scripts and their tests (ci/scripts), run by the workflows",
         "figentra.yaml": "Figentra platform gate member declaration",
-        "infra": "AWS CDK code for everything outside Encore (infra/platform, infra/video-analysis)",
+        "infra": "infrastructure outside Encore: AWS CDK (infra/platform, infra/video-analysis) and Google Cloud Terraform (infra/gcp-app, infra/gcp-modules, infra/gcp-bootstrap.sh)",
         "policy": "platform policy files read by the Figentra gate",
         "policy.yaml": "platform policy entry read by the Figentra gate",
         "tests": "cross-app Playwright journeys and API e2e (tests/e2e); unit tests sit beside their code",

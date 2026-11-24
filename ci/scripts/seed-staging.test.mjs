@@ -65,27 +65,20 @@ function run(env) {
   }
 }
 
-test("the guard accepts exactly staging, staging-aws and staging-gcp (unset means staging)", () => {
+test("the guard accepts exactly staging-gcp and staging-aws (no default, CTO 24 Nov)", () => {
   const url = { SEED_API_URL: "https://api.staging.example.test" };
-  for (const [value, name] of [
-    [undefined, "staging"],
-    ["", "staging"],
-    ["staging", "staging"],
-    ["staging-aws", "staging-aws"],
-    ["staging-gcp", "staging-gcp"],
-  ]) {
-    const r = run({
-      ...url,
-      ...(value === undefined ? {} : { STAGING_ENCORE_ENV: value }),
-      RESET: "false",
-    });
-    assert.equal(r.status, 0, `value ${JSON.stringify(value)} must pass: ${r.stdout}${r.stderr}`);
+  for (const name of ["staging-gcp", "staging-aws"]) {
+    const r = run({ ...url, STAGING_ENCORE_ENV: name, RESET: "false" });
+    assert.equal(r.status, 0, `${name} must pass: ${r.stdout}${r.stderr}`);
     assert.equal(r.written.trim(), `name=${name}`);
   }
 });
 
-test("the guard refuses production, look-alikes and anything else", () => {
+test("the guard refuses plain staging, an unset variable, production and look-alikes", () => {
   for (const value of [
+    undefined,
+    "",
+    "staging",
     "prod",
     "prod-aws",
     "production",
@@ -94,13 +87,13 @@ test("the guard refuses production, look-alikes and anything else", () => {
     "staging-gcp-2",
     "staging-eu",
     "staging-prod",
-    "Staging",
-    " staging",
-    "staging ",
+    "Staging-GCP",
+    " staging-gcp",
+    "staging-gcp ",
     "pr42",
   ]) {
     const r = run({
-      STAGING_ENCORE_ENV: value,
+      ...(value === undefined ? {} : { STAGING_ENCORE_ENV: value }),
       SEED_API_URL: "https://x.example.test",
       RESET: "false",
     });
@@ -137,7 +130,7 @@ test("the seed step never puts the key on a command line or echoes it", () => {
   assert.doesNotMatch(step.run, /(echo|printf)[^\n]*\$\{?SEED_KEY\b|set -x|--seed-key|X-Seed-Key/);
 });
 
-test("seed-env.sh knows the three staging names and refuses every production name", () => {
+test("seed-env.sh knows the two staging names, refuses plain staging and every production name", () => {
   const script = join(repo, "tools", "scripts", "seed-env.sh");
   for (const name of ["prod", "prod-aws", "production", "production-gcp"]) {
     const r = spawnSync(bash, [script, name], {
@@ -147,6 +140,12 @@ test("seed-env.sh knows the three staging names and refuses every production nam
     assert.equal(r.status, 1, `${name} must be refused`);
     assert.match(r.stderr, /production is never seeded or wiped/);
   }
+  const plain = spawnSync(bash, [script, "staging"], {
+    encoding: "utf8",
+    env: { PATH: process.env.PATH },
+  });
+  assert.equal(plain.status, 1);
+  assert.match(plain.stderr, /plain staging is not seeded any more/);
   // staging-gcp without an address stops before any network call.
   const gcp = spawnSync(bash, [script, "staging-gcp"], {
     encoding: "utf8",

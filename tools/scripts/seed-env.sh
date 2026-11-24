@@ -3,7 +3,7 @@
 # dev, preview and staging all hold the same full demo world. Production is refused in code
 # (services/lib/seed/policy.ts); this script refuses it too.
 #
-#   bash tools/scripts/seed-env.sh <local|dev|preview|staging|staging-aws|staging-gcp> [--reset] [--pr <n>] [--no-wait]
+#   bash tools/scripts/seed-env.sh <local|dev|preview|staging-gcp|staging-aws> [--reset] [--pr <n>] [--no-wait]
 #
 #   (no flag)   seed: idempotent, a rerun creates no duplicates
 #   --reset     FULL wipe first: EVERY row of EVERY app table in every service — real sign-ups
@@ -15,7 +15,7 @@
 #               one at a time, so a run already in flight is answered instead of doubled
 #
 # Environments (docs/runbooks/review-loop.md):
-#   staging       Encore `staging`, https://staging.api.academorix.com (unchanged)
+#   staging       REFUSED (CTO 24 Nov): Encore Cloud's old environment, awaiting deletion
 #   staging-aws   Encore `staging-aws` (UAE), https://api.academorix.online
 #   staging-gcp   Encore `staging-gcp` (academorix-staging, europe-west1); no fixed address yet:
 #                 set SEED_API_URL (the staging-gcp GitHub Environment's variable in CI)
@@ -37,7 +37,7 @@
 set -euo pipefail
 set +x
 
-usage() { echo "usage: $0 <local|dev|preview|staging|staging-aws|staging-gcp> [--reset] [--pr <n>]" >&2; exit 2; }
+usage() { echo "usage: $0 <local|dev|preview|staging-gcp|staging-aws> [--reset] [--pr <n>]" >&2; exit 2; }
 env_name="${1:-}"; shift || true
 reset=0; pr=""; wait_run=1
 while (($#)); do
@@ -51,7 +51,8 @@ while (($#)); do
 done
 
 case "$env_name" in
-  local|dev|preview|staging|staging-aws|staging-gcp) ;;
+  local|dev|preview|staging-aws|staging-gcp) ;;
+  staging) echo "plain staging is not seeded any more (old environment, awaiting deletion): use staging-gcp or staging-aws." >&2; exit 1 ;;
   prod|prod-aws|production|production-gcp) echo "production is never seeded or wiped." >&2; exit 1 ;;
   *) usage ;;
 esac
@@ -87,7 +88,6 @@ fi
 # --- cloud: dev, preview, staging ------------------------------------------------------------------
 app_id="academorix-xt52"
 case "$env_name" in
-  staging) infisical_env="staging"; encore_env="staging"; default_url="https://staging.api.academorix.com" ;;
   staging-aws) infisical_env="staging"; encore_env="staging-aws"; default_url="https://api.academorix.online" ;;
   staging-gcp)
     infisical_env="staging"; encore_env="staging-gcp"; default_url=""

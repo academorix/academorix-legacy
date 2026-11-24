@@ -3,10 +3,10 @@
 # A person starts this workflow (Actions > seed-staging > Run workflow); nothing starts it by itself. It
 # runs in the GitHub Environment `staging`, which holds the SEED_KEY secret (the Encore environment's
 # `SeedKey`, set by a human; this file only names it). Which Encore environment that is comes from the
-# staging Environment's variable STAGING_ENCORE_ENV (`staging`, `staging-aws` or `staging-gcp`, the same
+# staging Environment's variable STAGING_ENCORE_ENV (`staging-gcp` or `staging-aws`; plain `staging`, the old environment awaiting deletion, is refused; the same
 # variable backend.yml deploys to), never from an input: there is no way to point it elsewhere. The guard
 # step below refuses every other name, production included, and the server refuses again
-# (services/lib/seed/policy.ts: the exact names staging, staging-aws and staging-gcp, never production),
+# (services/lib/seed/policy.ts: the exact names staging-gcp and staging-aws, never production),
 # so a wrong variable or a copy of this file on a branch still cannot seed or wipe production.
 #
 #   reset    off by default. On: a FULL wipe first (every row of every app table in every service, real
@@ -27,7 +27,7 @@ on:
         type: boolean
         default: false
       confirm:
-        description: "Only with reset: type the staging environment's name (staging, staging-aws or staging-gcp)"
+        description: "Only with reset: type the staging environment's name (staging-gcp or staging-aws)"
         type: string
         default: ""
 
@@ -55,11 +55,11 @@ jobs:
           RESET: ${{ inputs.reset }}
           CONFIRM: ${{ inputs.confirm }}
         run: |
-          # The Encore environment this run targets: the staging Environment's own variable, `staging` when unset.
-          name="${STAGING_ENCORE_ENV:-staging}"
+          # The Encore environment this run targets: the staging Environment's own variable, no default.
+          name="${STAGING_ENCORE_ENV:-}"
           case "$name" in
-            staging|staging-aws|staging-gcp) ;;
-            *) echo "::error::STAGING_ENCORE_ENV=$name: seed-staging runs on staging, staging-aws or staging-gcp only, never production."; exit 1 ;;
+            staging-gcp|staging-aws) ;;
+            *) echo "::error::STAGING_ENCORE_ENV=$name: seed-staging runs on staging-gcp or staging-aws only (set the variable in the staging GitHub Environment), never production."; exit 1 ;;
           esac
           if [ "$RESET" = true ] && [ "$CONFIRM" != "$name" ]; then
             echo "::error::reset needs confirm to equal the environment name ($name); nothing was done."; exit 1

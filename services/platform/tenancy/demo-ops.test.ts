@@ -42,6 +42,11 @@ describe("production refuses the trigger, always", () => {
     { name: "production", type: "production", cloud: "aws" },
     { name: "prod", type: "production", cloud: "encore" },
     { name: "prod", type: "development", cloud: "encore" },
+    // ACA-2016: the regional production names, whatever type they declare.
+    { name: "prod-aws", type: "production", cloud: "aws" },
+    { name: "prod-aws", type: "development", cloud: "aws" },
+    { name: "production-gcp", type: "production", cloud: "gcp" },
+    { name: "production-gcp", type: "development", cloud: "gcp" },
   ];
   it("seed and reset are refused in production even with the valid key", () => {
     for (const env of production) {
@@ -60,6 +65,17 @@ describe("production refuses the trigger, always", () => {
       expect(opsAllowed(env, "reset")).toBe(false);
     }
   });
+  it("plain staging (awaiting deletion) and look-alike staging names refuse seed and reset (ACA-2016)", () => {
+    for (const env of [
+      { name: "staging", type: "development", cloud: "encore" },
+      { name: "staging", type: "production", cloud: "aws" },
+      { name: "staging-gcp-2", type: "production", cloud: "gcp" },
+      { name: "staging-eu", type: "production", cloud: "gcp" },
+    ]) {
+      expect(opsAdmitted(env, "seed", key, key)).toBe(false);
+      expect(opsAdmitted(env, "reset", key, key)).toBe(false);
+    }
+  });
   it("an unknown environment refuses every mode, review included", () => {
     const unknown = { name: "ci", type: "test", cloud: "aws" };
     for (const m of ["seed", "reset", "review", "status"] as const)
@@ -72,9 +88,10 @@ describe("production refuses the trigger, always", () => {
     expect(seedModeOf("reset")).toBeNull();
     expect(seedModeOf("REVIEW")).toBeNull();
   });
-  it("staging, dev and previews admit only the valid key", () => {
+  it("staging-gcp, staging-aws, dev and previews admit only the valid key", () => {
     for (const env of [
-      { name: "staging", type: "production", cloud: "aws" },
+      { name: "staging-gcp", type: "production", cloud: "gcp" },
+      { name: "staging-aws", type: "production", cloud: "aws" },
       { name: "dev", type: "development", cloud: "encore" },
       { name: "pr-12", type: "ephemeral", cloud: "encore" },
     ]) {
@@ -85,9 +102,10 @@ describe("production refuses the trigger, always", () => {
     }
   });
   it("a reset must be confirmed with the environment's own name", () => {
-    const staging = { name: "staging", type: "production", cloud: "aws" };
-    expect(resetConfirmed(staging, "staging")).toBe(true);
-    expect(resetConfirmed(staging, " Staging ")).toBe(true);
+    const staging = { name: "staging-gcp", type: "production", cloud: "gcp" };
+    expect(resetConfirmed(staging, "staging-gcp")).toBe(true);
+    expect(resetConfirmed(staging, " Staging-GCP ")).toBe(true);
+    expect(resetConfirmed(staging, "staging")).toBe(false);
     expect(resetConfirmed(staging, "production")).toBe(false);
     expect(resetConfirmed(staging, "")).toBe(false);
     expect(resetConfirmed(staging, undefined)).toBe(false);

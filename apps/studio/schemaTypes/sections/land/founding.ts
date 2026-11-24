@@ -144,7 +144,9 @@ export const foundingBenefits = defineSection(
         iconField(),
         str("title", { required: true }),
         text("body", { required: true, rows: 2, description: TOKENS }),
-        bool("uae", { description: "Show the UAE flag before the title." }),
+        bool("hostingFlag", {
+          description: "Show the flag of the hosting country (Qatar) before the title.",
+        }),
       ],
       { required: true, preview: { select: { title: "title", subtitle: "body" } } },
     ),

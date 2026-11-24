@@ -286,6 +286,15 @@ export const legal = pageBuilderDoc(
   [
     text("summary", { required: true }),
     defineField({ name: "updated", type: "date", validation: (r) => r.required() }),
+    defineField({
+      name: "translationFinal",
+      title: "Final in these languages",
+      type: "array",
+      of: [{ type: "string" }],
+      options: { layout: "tags" },
+      description:
+        "Languages whose translation of this legal document is approved and final (e.g. ar): there the page has no “translation pending” notice and is indexed. Set on the English document; every other language stays a draft (English prevails).",
+    }),
   ],
   (d) => `/legal/${String(d.slug ?? "")}`,
 );

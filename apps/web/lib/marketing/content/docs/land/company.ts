@@ -27,7 +27,7 @@
  *   facts keep hello@, Mac and Windows, and no size.
  *
  * The "Who we are" wording stays in step with the legal pages and the footer's legal notice
- * (Figentra Technologies LLC, Ras Al Khaimah, UAE). No price or count is typed here.
+ * (Figentra Technologies FZ-LLC, Ras Al Khaimah, UAE). No price or count is typed here.
  */
 import { TRIAL_DAYS } from "@academorix/domain";
 
@@ -130,7 +130,7 @@ const ABOUT: PageDoc = {
           icon: "card",
         },
         {
-          title: "Personal data stored in the UAE",
+          title: "Personal data hosted in Doha, Qatar",
           body: "Records, files and backups. AI processing in the EU or US is the one exception.",
           flags: ["AE"],
           link: { label: "Trust centre", href: "/trust#data-residency" },
@@ -203,22 +203,22 @@ const ABOUT: PageDoc = {
       company: {
         heading: "Who we are",
         paragraphs: [
-          "Academorix is a brand of Figentra Technologies LLC, a software company licensed in a free zone in the United Arab Emirates.",
+          "Academorix is a brand of Figentra Technologies FZ-LLC, a software company licensed in a free zone in the United Arab Emirates.",
         ],
         details: [
-          { label: "Company", value: "Figentra Technologies LLC" },
+          { label: "Company", value: "Figentra Technologies FZ-LLC" },
           { label: "Registered in", value: "Ras Al Khaimah, United Arab Emirates" },
         ],
       },
       regions: {
         heading: "Where we operate",
-        body: "Academies in the United Arab Emirates, Saudi Arabia and across the Gulf. Personal data is stored in the UAE.",
+        body: "Academies in the United Arab Emirates, Saudi Arabia and across the Gulf. Personal data is hosted on Google Cloud in Doha, Qatar.",
         places: ["United Arab Emirates", "Saudi Arabia", "Across the Gulf"],
         languages: ["English", "Arabic", "Russian"],
         details: [
           { label: "Places", value: "United Arab Emirates, Saudi Arabia, across the Gulf" },
           { label: "Languages", value: "English, Arabic, Russian" },
-          { label: "Data", value: "Stored in the UAE", flag: "AE" },
+          { label: "Data", value: "Hosted in Doha, Qatar", flag: "QA" },
         ],
       },
       contact: {
@@ -332,7 +332,7 @@ const CONTACT: PageDoc = {
         },
         place: {
           title: "Ras Al Khaimah, United Arab Emirates",
-          body: "Figentra Technologies LLC. Visits by appointment, replies Sunday to Thursday.",
+          body: "Figentra Technologies FZ-LLC. Visits by appointment, replies Sunday to Thursday.",
         },
       },
     },
@@ -417,14 +417,14 @@ const CONTACT: PageDoc = {
         },
         {
           title: "Where your data lives",
-          body: "Personal data is stored in the UAE. AI processing in the EU or US is the one exception.",
+          body: "Personal data is hosted on Google Cloud in Doha, Qatar, with a planned move to the UAE. AI processing in the EU or US is the one exception.",
           flags: ["AE"],
           icon: "database",
           link: { label: "Data residency", href: "/trust#data-residency" },
         },
         {
           title: "Who we are",
-          body: "Academorix is a brand of Figentra Technologies LLC, Ras Al Khaimah, United Arab Emirates.",
+          body: "Academorix is a brand of Figentra Technologies FZ-LLC, Ras Al Khaimah, United Arab Emirates.",
           icon: "pin",
           link: { label: "About us", href: "/about" },
         },
@@ -563,7 +563,7 @@ const CAREERS: PageDoc = {
 
 /** The boilerplate paragraph of the press kit (its word count is counted on the page). */
 const ABOUT_PARAGRAPH =
-  "Academorix is the operating system for sports academies. Owners, coaches, front desks and families share one place for schedules, attendance, player progress, guardian safety and payments, in English, Arabic and Russian. Built in the United Arab Emirates, it keeps every academy's personal data in the UAE, with AI processing in the EU or US as the one exception, and works for any sport, from football and swimming to karate and padel.";
+  "Academorix is the operating system for sports academies. Owners, coaches, front desks and families share one place for schedules, attendance, player progress, guardian safety and payments, in English, Arabic and Russian. Built in the United Arab Emirates, it hosts every academy's personal data on Google Cloud in Doha, Qatar, with AI processing in the EU or US as the one exception, and works for any sport, from football and swimming to karate and padel.";
 
 /** The press kit's files (public/press), their sizes as built on 15 Nov 2026. */
 const KIT = {
@@ -766,14 +766,14 @@ const PRESS: PageDoc = {
       title: "Academorix in short",
       facts: [
         { label: "Product", value: "Academorix, software that runs sports academies" },
-        { label: "Company", value: "Figentra Technologies LLC, United Arab Emirates" },
+        { label: "Company", value: "Figentra Technologies FZ-LLC, United Arab Emirates" },
         {
           label: "Sports built in",
           value: `${REGISTRY_SPORT_COUNT}, from football and swimming to karate and padel`,
         },
         { label: "Languages", value: "English, Arabic and Russian" },
         { label: "Apps", value: "Web console, Mac and Windows, iPhone and Android" },
-        { label: "Where data is kept", value: "United Arab Emirates", flag: "AE" },
+        { label: "Where data is hosted", value: "Doha, Qatar", flag: "QA" },
       ],
       boilerplate: {
         heading: "About Academorix, {count} words",

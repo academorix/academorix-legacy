@@ -6,6 +6,7 @@
 import { CircleInfo } from "@gravity-ui/icons";
 
 import type { FoundingApplySection, FoundingHeroSection } from "@/lib/marketing/content";
+import { hostingFlagLabel } from "@/lib/marketing/hosting-flag";
 
 import { Eyebrow, More, Title } from "../../kit/base";
 import type { SectionProps } from "../types";
@@ -85,7 +86,7 @@ export async function FoundingApply({ section, site, doc }: SectionProps<Foundin
           plan={OFFER.plan}
           sports={sports}
           success={success}
-          uaeFlag={site.settings.land.uaeFlag}
+          hostingFlag={hostingFlagLabel(site.settings.land, site.locale)}
         />
       </div>
     </section>

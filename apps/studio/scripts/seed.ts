@@ -8,7 +8,8 @@
  * - `seed/landing-en-replace.ndjson` — the English documents changed since the first import
  *   (`REPLACE_EN`; import with `--replace`);
  * - one file per entry of `CHANGE_SETS` (`seed/change-*.ndjson`, `seed/cutover-*.ndjson`) — a change set: named
- *   English documents with their Arabic twins and metadata, to import one change alone;
+ *   English documents with their twin in every language (Arabic, Russian and the twelve) and their
+ *   complete translation metadata, to import one change alone;
  * - `seed/landing-ar-full.ndjson` — the Arabic draft of **every** English document (built from the
  *   dictionaries in `content/ar/*`; `<type>-<slug>-ar`, `navigation-ar`, `siteSettings-ar`) plus a
  *   `translation.metadata` document per page-builder document linking EN ↔ AR, in the
@@ -66,7 +67,9 @@ import {
 } from "../../web/lib/marketing/content/local";
 import type { AnyDoc } from "../../web/lib/marketing/content/schema";
 import {
+  dictionaryFor,
   draftDoc,
+  isLegalDraft,
   isTechnical,
   translate,
   type Dictionary,
@@ -144,7 +147,7 @@ const REPLACE_EN = new Set([
   "solution-gyms-and-activity-centres",
   "solution-schools",
   "solution-swim-schools",
-  // 2026-09-29: legal drafts for counsel review (Figentra Technologies LLC), each with the
+  // 2026-09-29: legal drafts for counsel review (Figentra Technologies FZ-LLC), each with the
   // "Pending legal review — English prevails" notice; About gained "Who we are".
   "legal-terms",
   "legal-privacy",
@@ -166,9 +169,11 @@ const REPLACE_EN = new Set([
 ]);
 
 /**
- * Small change sets, each written to its own file: the English documents named here, their
- * Arabic twins (`arabicIdOf`) and their `translation.metadata`. Import one with `--replace` to ship
- * that change alone; `landing-en-replace.ndjson` and `landing-ar-full.ndjson` carry far more
+ * Small change sets, each written to its own file: the English documents named here, their twin
+ * in every language the seed builds (`twinIdOf`: Arabic, Russian and the twelve, exactly as in the
+ * full-locale files) and their COMPLETE `translation.metadata` (EN plus every language, the same
+ * document as in `landing-translation-metadata.ndjson`, so a `--replace` import never drops a
+ * language link). Import one with `--replace` to ship that change alone; `landing-en-replace.ndjson` and `landing-ar-full.ndjson` carry far more
  * (safety, trust, legal, AI, pricing, site settings) and must not be imported for a small change.
  */
 const CHANGE_SETS: Readonly<Record<string, readonly string[]>> = {
@@ -178,23 +183,55 @@ const CHANGE_SETS: Readonly<Record<string, readonly string[]>> = {
   // residency, hosting or legal text. Diff the live page-home / page-home-ar first: `--replace`
   // discards Studio edits made since the last import.
   "change-2026-11-14-home.ndjson": ["page-home"],
-  // NOT BEFORE PRODUCTION RUNS IN me-central-1 (owner rule: personal data stays in the UAE;
-  // docs/HANDOVER.md 5.1: production is on Encore Cloud until the cutover). Hosting stated as the
-  // UAE (AWS me-central-1) on /safety, /trust (residency, backups, sub-processors: AWS, Encore
-  // Cloud for deployment and tracing only, Amazon Bedrock), the residency labels in site settings
-  // and the legal drafts (terms, privacy, DPA: counsel review first); /ai as in the repo (stored
-  // in the UAE; AI processed by the Claude API in the US, or Amazon Bedrock in the EU). On the
-  // same day: regenerate and deploy the public help corpus (it is built from these pages); the
-  // flag `ai.publicHelp` stays off until production runs in me-central-1; and send academies the
-  // sub-processor change notice the DPA promises before the change.
-  "cutover-uae-residency.ndjson": [
-    "page-safety",
-    "page-trust",
-    "siteSettings-en",
+  // ACA-2108 (owner-approved 23 Nov 2026): terms, privacy and DPA v1.0, effective 1 December 2026
+  // (docs/legal/v1.0; final in Arabic, `translationFinal: ["ar"]`, indexed), and every page, menu
+  // and setting that stated hosting or the company, now as the DPA says: Google Cloud in Doha,
+  // Qatar (me-central1), a planned move to AWS UAE (me-central-1) with at least 14 days' written
+  // notice; the Trust centre's sub-processors as DPA Annex C; the company's name as
+  // "Figentra Technologies FZ-LLC". Like every change set it carries each document's twin in
+  // every language and the complete metadata (`changeSet`): Arabic is the approved v1.0; Russian
+  // and the twelve show the three documents in full English v1.0 (`dictionaryFor`), with the
+  // notice and noindex. It supersedes the former `cutover-uae-residency.ndjson`, whose UAE
+  // wording is no longer true.
+  "change-legal-v1.ndjson": [
     "legal-terms",
     "legal-privacy",
     "legal-dpa",
+    // the company's name only (Figentra Technologies FZ-LLC); both stay drafts
+    "legal-cookies",
+    "legal-delete-account",
+    "page-legal",
+    "page-trust",
+    "page-security",
+    "page-data-residency",
+    "page-safety",
     "page-ai",
+    "page-home",
+    "page-about",
+    "page-contact",
+    "page-press",
+    "page-status",
+    "page-demo",
+    "page-founding",
+    "page-enterprise",
+    "page-oversight",
+    "page-product",
+    "page-product-branches",
+    "page-product-setup",
+    "page-add-on-store-app",
+    "page-integration-quickbooks",
+    "page-integration-xero",
+    "page-integration-odoo",
+    // "outside the hosting region" (was "outside the UAE"), the company's name on pricing
+    "page-integrations",
+    "page-product-apps",
+    "page-product-finance",
+    "page-pricing",
+    "solution-families",
+    "solution-medical-staff",
+    "solution-schools",
+    "navigation-en",
+    "siteSettings-en",
   ],
   // 2026-11-23 (ACA-2135, owner "Founding offer as an Ops setting", and the scope of that
   // afternoon): the founding offer is now {months} months free on Pro for the first {places}
@@ -207,7 +244,11 @@ const CHANGE_SETS: Readonly<Record<string, readonly string[]>> = {
 };
 
 /** The Arabic twin's id: `siteSettings-en` → `siteSettings-ar`, `page-home` → `page-home-ar`. */
-const arabicIdOf = (id: string) => (id.endsWith("-en") ? `${id.slice(0, -3)}-ar` : `${id}-ar`);
+const arabicIdOf = (id: string) => twinIdOf(id, "ar");
+/** A language's twin id: `siteSettings-en` → `siteSettings-ru`, `page-home` → `page-home-ru`. */
+function twinIdOf(id: string, language: string): string {
+  return id.endsWith("-en") ? `${id.slice(0, -3)}-${language}` : `${id}-${language}`;
+}
 /**
  * Documents that were imported before and no longer exist in the snapshot. A human deletes
  * them after the imports (the seed prints the command); an import never deletes anything.
@@ -463,14 +504,14 @@ const EMPTY: Dictionary = { strings: {}, marks: {} };
 
 /** The draft of an English document in a language (see `draftDoc`; `silent` per `LangSpec`). */
 function draftFor<D extends AnyDoc>(spec: LangSpec, en: D) {
-  if (!spec.silent) return draftDoc(en, spec.dict);
-  const { value, missing } = translate(en, spec.dict);
-  const isLegal = en._type === "legal";
+  if (!spec.silent) return draftDoc(en, spec.dict, spec.id);
+  const { value, missing } = translate(en, dictionaryFor(en, spec.dict, spec.id));
+  const legalDraft = isLegalDraft(en, spec.id);
   return {
     value: {
       ...value,
-      translationPending: isLegal,
-      seo: isLegal ? { ...value.seo, noIndex: true } : value.seo,
+      translationPending: legalDraft,
+      seo: legalDraft ? { ...value.seo, noIndex: true } : value.seo,
     } as D,
     missing,
   };
@@ -795,13 +836,76 @@ if (failures.length) {
 
 const ndjson = (docs: Json[]) => `${docs.map((d) => JSON.stringify(d)).join("\n")}\n`;
 
-/** The documents of one change set: English, Arabic twins, translation metadata. */
+/**
+ * The documents of one change set: English, the twin in every language (in the order of the
+ * full-locale files: Arabic, Russian, then the twelve), and the complete translation metadata.
+ */
 function changeSet(ids: readonly string[]): Json[] {
+  const twinsOf = (lang: string) =>
+    (twins.get(lang) ?? [])
+      .filter((b) => ids.some((id) => b.doc._id === twinIdOf(id, lang)))
+      .map((b) => b.doc);
   return [
     ...english.filter((b) => ids.includes(b.doc._id)).map((b) => b.doc),
-    ...arabic.filter((b) => ids.some((id) => b.doc._id === arabicIdOf(id))).map((b) => b.doc),
-    ...metadata.filter((m) => ids.some((id) => idOf(m) === `translation-metadata-${id}`)),
+    ...SPECS.flatMap((s) => twinsOf(s.id)),
+    ...combinedMetadata.filter((m) => ids.some((id) => idOf(m) === `translation-metadata-${id}`)),
   ];
+}
+
+// Every change set carries each document's twin in every language and the complete metadata (the
+// same document as the combined metadata file), so importing it never leaves a language behind.
+const csErrors: string[] = [];
+for (const [file, ids] of Object.entries(CHANGE_SETS)) {
+  const docs = changeSet(ids) as { _id: string; _type: string }[];
+  const have = new Set(docs.map((d) => d._id));
+  for (const id of ids)
+    for (const s of SPECS)
+      if (!have.has(twinIdOf(id, s.id)))
+        csErrors.push(`${file}: no ${s.id} twin ${twinIdOf(id, s.id)}`);
+  for (const m of combinedMetadata) {
+    const id = idOf(m).replace(/^translation-metadata-/, "");
+    if (!ids.includes(id)) continue;
+    const got = docs.find((d) => d._id === idOf(m));
+    if (JSON.stringify(got) !== JSON.stringify(m))
+      csErrors.push(`${file}: ${idOf(m)} differs from landing-translation-metadata.ndjson`);
+  }
+  if (docs.some((d) => d._type === "translation.metadata" && !combinedMetadata.includes(d as Json)))
+    csErrors.push(`${file}: a metadata document that is not the combined one`);
+  // A versioned legal document (v1.0) in a language it is not final in: the full English text,
+  // with the notice and noindex, never a mix of an older translation and the new English.
+  for (const en of english) {
+    const final = (en.source as { translationFinal?: readonly string[] }).translationFinal;
+    if (en.doc._type !== "legal" || !final || !ids.includes(en.doc._id)) continue;
+    for (const s of SPECS) {
+      if (final.includes(s.id)) continue;
+      const twin = docs.find((d) => d._id === twinIdOf(en.doc._id, s.id)) as Doc | undefined;
+      // `_key`s hash the document id, so they differ by language: compared without them.
+      const bodyOf = (d: Doc | undefined) =>
+        JSON.stringify({ title: d?.title, sections: d?.sections, summary: d?.summary }, (k, v) =>
+          k === "_key" ? undefined : v,
+        );
+      if (bodyOf(twin) !== bodyOf(en.doc))
+        csErrors.push(`${file}: ${twinIdOf(en.doc._id, s.id)} is not the full English v1.0 text`);
+      if (
+        twin?.translationPending !== true ||
+        (twin?.seo as { noIndex?: boolean })?.noIndex !== true
+      )
+        csErrors.push(`${file}: ${twinIdOf(en.doc._id, s.id)} lacks the notice or noindex`);
+    }
+  }
+}
+// The registered company is "Figentra Technologies FZ-LLC" (RAKEZ; legal text v1.0): no document
+// of any file names it another way.
+for (const b of [
+  ...all.map((x) => x.doc),
+  ...Object.values(CHANGE_SETS).flatMap((ids) => changeSet(ids)),
+])
+  if (/Figentra Technologies(?! FZ-LLC)/.test(JSON.stringify(b)))
+    csErrors.push(`${idOf(b)}: names the company other than "Figentra Technologies FZ-LLC"`);
+if (csErrors.length) {
+  console.error(`Seed failed — ${csErrors.length} problem(s):`);
+  for (const e of csErrors) console.error(`  - ${e}`);
+  process.exit(1);
 }
 const count = (type: string) => arabic.filter((b) => b.doc._type === type).length;
 const summary = `${arabic.length} Arabic documents (${["page", "sport", "solution", "resource", "legal", "navigation", "siteSettings"].map((t) => `${count(t)} ${t}`).join(", ")}) + ${metadata.length} translation.metadata`;
@@ -853,7 +957,9 @@ if (CHECK_ONLY) {
   for (const [file, ids] of Object.entries(CHANGE_SETS)) {
     const docs = changeSet(ids);
     writeFileSync(resolve(SEED_DIR, file), ndjson(docs));
-    console.log(`Wrote change set ${file}: ${docs.length} documents (${ids.join(", ")} + Arabic)`);
+    console.log(
+      `Wrote change set ${file}: ${docs.length} documents (${ids.join(", ")} + ${SPECS.length} languages + metadata)`,
+    );
   }
   rmSync(OLD_AR, { force: true });
   console.log(`Wrote ${english.length} documents to ${OUT} (${kb(OUT)})`);

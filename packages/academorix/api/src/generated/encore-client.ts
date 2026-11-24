@@ -10987,6 +10987,13 @@ export namespace medical {
          */
         card: MedicalCardWire | null
 
+        /**
+         * D6 (ACA-2107): how much of the card this answer holds. "emergency" = the on-duty coach
+         * without the guardian's Medical sharing consent: allergies and emergency contacts only; the
+         * empty conditions, medication and blood type are HELD BACK, not "none recorded".
+         */
+        cardScope: "full" | "emergency" | "none"
+
         canEdit: boolean
     }
 
@@ -11021,6 +11028,13 @@ export namespace medical {
         athleteName: string
         access: MedicalProfileAccessWire
         profile: MedicalProfileWire | null
+        /**
+         * D6 (ACA-2107): how much of the card this answer holds. "emergency" = the on-duty coach
+         * without the guardian's Medical sharing consent: allergies and emergency contacts only; the
+         * empty conditions, medication and blood type are HELD BACK, not "none recorded".
+         */
+        cardScope: "full" | "emergency" | "none"
+
         status: StatusWire
         clearance: string
         clearances: ClearanceViewWire[]

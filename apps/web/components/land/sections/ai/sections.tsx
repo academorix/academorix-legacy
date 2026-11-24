@@ -5,7 +5,7 @@
  * every figure the price book's (built by the document).
  */
 import { Thunderbolt, Xmark } from "@gravity-ui/icons";
-import { AE, EU, US } from "country-flag-icons/react/3x2";
+import { AE, EU, QA, US } from "country-flag-icons/react/3x2";
 
 import type {
   AiChecksSection,
@@ -142,7 +142,7 @@ export function AiAllowance({ section, site }: SectionProps<AiAllowanceSection>)
 
 /* ----------------------------------------------------------------------------- consent */
 
-const FLAGS = { ae: AE, us: US, eu: EU } as const;
+const FLAGS = { qa: QA, ae: AE, us: US, eu: EU } as const;
 
 function Region({ r }: { r: AiRegion }) {
   const Flag = FLAGS[r.flag];

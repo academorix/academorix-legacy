@@ -16678,7 +16678,7 @@ export type SiteSettings = {
       system: string;
     };
     dataResidency: string;
-    uaeFlag: string;
+    hostingFlag: string;
     menu: {
       panel: string;
       clipLength: string;
@@ -32502,7 +32502,7 @@ export type SITE_SETTINGS_QUERY_RESULT = {
       system: string;
     };
     dataResidency: string;
-    uaeFlag: string;
+    hostingFlag: string;
     menu: {
       panel: string;
       clipLength: string;

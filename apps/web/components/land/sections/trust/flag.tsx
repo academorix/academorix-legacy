@@ -3,14 +3,14 @@
  * a flag is a country, always beside its name, never alone). Decorative: the name says it.
  */
 import { cn } from "@heroui/styles";
-import { AE, EU, SA, US } from "country-flag-icons/react/3x2";
+import { AE, EU, QA, SA, US } from "country-flag-icons/react/3x2";
 
 import type { FlagCode } from "./geo";
 
-const FLAGS = { AE, EU, SA, US } as const;
+const FLAGS = { AE, EU, QA, SA, US } as const;
 
 export function isFlagCode(v: string | undefined): v is FlagCode {
-  return v === "AE" || v === "EU" || v === "SA" || v === "US";
+  return v === "AE" || v === "EU" || v === "SA" || v === "US" || v === "QA";
 }
 
 export function Flag({ code, className }: { code: FlagCode; className?: string }) {

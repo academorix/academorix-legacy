@@ -174,7 +174,7 @@ const FACTS: HomeFactsSection = {
     },
   ],
   built: "Built with academies in the UAE",
-  residency: "Personal data stored in the UAE",
+  residency: "Personal data hosted in Doha, Qatar",
   pilot: "Piloting with an academy in the UAE",
 };
 
@@ -1305,7 +1305,7 @@ const SECTIONS: Section[] = [
       },
       {
         q: "How is children's data protected?",
-        a: "Access is scoped to each person's role, medical details are shown only to the right staff, families can see who viewed their child's data, and child data stays out of product analytics. Personal data is stored in the UAE; AI processing in the EU or US is the one exception. The Trust centre has the detail.",
+        a: "Access is scoped to each person's role, medical details are shown only to the right staff, families can see who viewed their child's data, and child data stays out of product analytics. Personal data is hosted on Google Cloud in Doha, Qatar, with a planned move to the UAE; AI processing in the EU or US is the one exception. The Trust centre has the detail.",
       },
       {
         q: "Can we move over from spreadsheets?",

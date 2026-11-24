@@ -65,7 +65,7 @@ export const aboutCompany = defineSection("aboutCompany", "About: company, regio
         [
           str("label", { required: true }),
           str("value", { required: true }),
-          str("flag", { list: ["AE", "SA"], description: "A flag drawn before the value." }),
+          str("flag", { list: ["AE", "SA", "QA"], description: "A flag drawn before the value." }),
         ],
         {
           description: "Label/value facts drawn instead of the chips (2026-11 design).",

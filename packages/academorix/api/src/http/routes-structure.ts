@@ -1,6 +1,6 @@
 import type { EventSummary } from "../client";
 import type Client from "../generated/encore-client";
-import type { RegisterRow, RegisterStatus } from "../registers";
+import { zoneDay, zoneDayStart, type RegisterRow, type RegisterStatus } from "../registers";
 import type { HttpRoutes, RouteContext } from "./routes";
 
 /*
@@ -536,18 +536,30 @@ export const STRUCTURE_ROUTES: HttpRoutes = {
     service: "attendance",
     endpoint: "GET /events + GET /attendance/registers",
     impl: (c) => async (q) => {
+      // The days are the academy's when a zone is given (a UTC day turns four hours before a
+      // Dubai one, which hid today's sessions late in the evening), else UTC as before.
+      const zone = q.zone;
+      const dayAfter = (d: string) =>
+        new Date(Date.parse(`${d}T00:00:00.000Z`) + 86_400_000).toISOString().slice(0, 10);
+      const fromIso = zone
+        ? new Date(zoneDayStart(q.from, zone)).toISOString()
+        : `${q.from}T00:00:00.000Z`;
+      const toIso = zone
+        ? new Date(zoneDayStart(dayAfter(q.to), zone) - 1).toISOString()
+        : `${q.to}T23:59:59.999Z`;
       const r = await c.enc.scheduling.events({
         view: "coach",
-        from: `${q.from}T00:00:00.000Z`,
-        to: `${q.to}T23:59:59.999Z`,
+        from: fromIso,
+        to: toIso,
         ...(q.teamId ? { teamId: q.teamId } : {}),
       });
       const nowIso = new Date(c.now()).toISOString();
-      const today = nowIso.slice(0, 10);
+      const dayOf = (iso: string) => (zone ? zoneDay(Date.parse(iso), zone) : iso.slice(0, 10));
+      const today = dayOf(nowIso);
       const sessions = r.items.filter(
         (s) =>
           s.event.status !== "cancelled" &&
-          (s.event.startsAt <= nowIso || s.event.startsAt.slice(0, 10) === today),
+          (s.event.startsAt <= nowIso || dayOf(s.event.startsAt) === today),
       );
       const ids = sessions.map((s) => s.event.id);
       const regs = new Map<

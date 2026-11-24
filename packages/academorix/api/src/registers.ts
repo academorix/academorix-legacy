@@ -32,10 +32,55 @@ export interface RegisterRow {
 }
 
 export interface RegisterQuery {
+  /** First calendar day, in `zone` (UTC when no zone is given). */
   from: IsoDate;
+  /** Last calendar day, inclusive, in `zone`. */
   to: IsoDate;
+  /**
+   * The academy's IANA time zone. The days above, and "today" (a session of today is listed even
+   * before it starts), are the academy's: a UTC day turns four hours before a Dubai one does.
+   */
+  zone?: string;
   teamId?: Id<"team">;
   status?: RegisterStatus;
+}
+
+/** The calendar day (`YYYY-MM-DD`) that the instant `at` falls on in an IANA zone. */
+export function zoneDay(at: number, zone: string): IsoDate {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: zone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date(at)) as IsoDate;
+}
+
+/** The zone's offset from UTC at `at`, in ms (positive east of Greenwich). */
+function zoneOffsetMs(at: number, zone: string): number {
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat("en-US", {
+      timeZone: zone,
+      hourCycle: "h23",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+    })
+      .formatToParts(new Date(at))
+      .map((x) => [x.type, x.value]),
+  ) as Record<string, string>;
+  const wall = Date.UTC(+p.year!, +p.month! - 1, +p.day!, +p.hour!, +p.minute!, +p.second!);
+  return wall - Math.floor(at / 1000) * 1000;
+}
+
+/** The instant (ms) the calendar day `day` starts in an IANA zone. */
+export function zoneDayStart(day: string, zone: string): number {
+  const utcMidnight = Date.parse(`${day}T00:00:00.000Z`);
+  // The offset at that moment, corrected once for a daylight-saving step inside the day.
+  const first = utcMidnight - zoneOffsetMs(utcMidnight, zone);
+  return utcMidnight - zoneOffsetMs(first, zone);
 }
 
 export interface RegistersApi {

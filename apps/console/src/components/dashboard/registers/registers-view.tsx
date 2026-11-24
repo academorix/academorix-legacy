@@ -1,4 +1,4 @@
-import { type EventSummary, type RegisterRow, type RegisterStatus } from "@academorix/api";
+import { zoneDay, type EventSummary, type RegisterRow, type RegisterStatus } from "@academorix/api";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { useAttendanceRegisters } from "@academorix/api/react";
 import { CircleCheck, CircleInfo, Clock, TriangleExclamation } from "@gravity-ui/icons";
@@ -9,6 +9,7 @@ import { EmptyState } from "@/components/platform/empty-state";
 import { FocusModeButton, FocusModeShell, registerFocus } from "@/components/platform/focus-mode";
 import { useIsTeamScoped } from "@/lib/access";
 import { useT } from "@/lib/i18n";
+import { useAcademyDefaults } from "@/lib/use-academy-defaults";
 
 import { ResourcePageHeader, ResourceTable, useResource, type ResourceColumn } from "../crud";
 import { formatShortDate, formatTimeRange } from "../format";
@@ -48,8 +49,6 @@ const STATUS_KEY = {
   confirmed: "console.registers.status.confirmed",
 } as const satisfies Record<RegisterStatus, AcademorixMessageKey>;
 
-const isoDay = (d: Date) => d.toISOString().slice(0, 10);
-
 export function RegistersView() {
   const teamScoped = useIsTeamScoped();
   const t = useT();
@@ -61,10 +60,17 @@ export function RegistersView() {
     "week",
   );
   const days = RANGES.find((r) => r.id === range)?.days ?? 6;
+  // The academy's calendar days, not UTC's: late in the evening a UTC "today" is already
+  // yesterday for a Dubai academy and its sessions fell out of the window.
+  const { timezone: zone } = useAcademyDefaults();
   const query = useMemo(() => {
-    const to = new Date();
-    return { from: isoDay(new Date(to.getTime() - days * 86_400_000)), to: isoDay(to) };
-  }, [days]);
+    const now = Date.now();
+    return {
+      from: zoneDay(now - days * 86_400_000, zone),
+      to: zoneDay(now, zone),
+      zone,
+    };
+  }, [days, zone]);
   const registers = useAttendanceRegisters(query);
   const [open, setOpen] = useState<EventSummary | null>(null);
   const [status, setStatus] = useState<string>(ALL);
@@ -320,7 +326,11 @@ function RegistersFocus({
   onClose: () => void;
 }) {
   const t = useT();
-  const f = useMemo(() => registerFocus(rows, isoDay(new Date())), [rows]);
+  const { timezone: zone } = useAcademyDefaults();
+  const f = useMemo(
+    () => registerFocus(rows, zoneDay(Date.now(), zone), (iso) => zoneDay(Date.parse(iso), zone)),
+    [rows, zone],
+  );
   return (
     <FocusModeShell
       empty={

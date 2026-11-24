@@ -62,4 +62,14 @@ describe("adminPayers by ids", () => {
       commerce.adminPayers({ ids: "not-an-id" }, { authData: W.owner }),
     ).rejects.toMatchObject({ code: "invalid_argument" });
   });
+
+  it("a caller without orders.manage gets the permission refusal, not an id error, even with a bad id", async () => {
+    const asFamily = { authData: W.family };
+    await expect(commerce.adminPayers({ ids: "not-an-id" }, asFamily)).rejects.toMatchObject({
+      code: "permission_denied",
+    });
+    await expect(commerce.adminPayers({ ids: W.family.userID }, asFamily)).rejects.toMatchObject({
+      code: "permission_denied",
+    });
+  });
 });

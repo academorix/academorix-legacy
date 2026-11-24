@@ -1441,7 +1441,10 @@ export const adminPayers = api(
     ids?: Query<string, "ids">;
   }): Promise<{ payers: PayerOptionWire[] }> =>
     guard(async () => {
+      const a = me();
+      staff(a, "orders.manage");
       const needle = (req.q ?? "").trim().toLowerCase();
+      // After the permission check: a caller without `orders.manage` gets the refusal, never an id error.
       const only = req.ids
         ? new Set(
             req.ids
@@ -1453,8 +1456,6 @@ export const adminPayers = api(
         : null;
       for (const id of only ?? []) fromPublicId("user", id);
       const limit = Math.min(Math.max(Math.trunc(Number(req.limit ?? 500)) || 500, 1), 500);
-      const a = me();
-      staff(a, "orders.manage");
       const got = await read(a, async (em) => {
         const s = await loadSettings(em);
         const tenantUuid = fromPublicId("tenant", a.tenantID);

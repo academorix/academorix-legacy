@@ -685,7 +685,7 @@ describe("a suspended academy, end to end (L4, L6)", () => {
   it("untagged calls stay refused", async () => {
     // Each refusal is caught as soon as the call starts (both run at once; a refusal that lands
     // before its turn in the loop must not count as unhandled).
-    const settled = [
+    const refusals = [
       safety.saveRatioRules({ idempotencyKey: idem(), rules: [] }, sus(w.owner)),
       safety.safetySettings(sus(w.owner)),
     ].map((p) =>

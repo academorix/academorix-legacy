@@ -94,6 +94,8 @@ import {
   adminRow,
   athleteEligibility,
   athleteWire,
+  athleteWireForStaff,
+  staffMayReadMedicalNotes,
   consentSummary,
   documentViews,
   eligibilityFor,
@@ -254,8 +256,21 @@ export const getAthlete = api(
         );
         const p = athlete.scopePath;
         const write = can(a, "athletes.edit", p);
+        // Medical staff reading the notes: every read of special-category text is logged.
+        if (athlete.medicalNotes && staffMayReadMedicalNotes(a, athlete))
+          await recordAudit(a, a.tenantID, {
+            action: "record.viewed",
+            scopePath: p,
+            target: {
+              type: "athlete",
+              id: athlete.id,
+              label: athlete.firstName,
+              athleteId: athlete.id,
+            },
+            reason: "Medical staff (athlete medical notes)",
+          });
         return {
-          athlete: athleteWire(athlete),
+          athlete: athleteWireForStaff(a, athlete),
           age: ageOn(athlete.dateOfBirth, new Date()),
           lastStatusChange: last
             ? {
@@ -668,7 +683,7 @@ export async function createAthleteFlow(
     const v = await loadViewer(em, a);
     const b = await loadBundle(em, [athlete.id]);
     return {
-      athlete: athleteWire(b.athletes.get(athlete.id)!),
+      athlete: athleteWireForStaff(a, b.athletes.get(athlete.id)!),
       guardians: guardianViews(b, athlete.id),
       documents: documentViews(b, athlete.id, v),
       enrollment: enrollment ? enrollmentWire(enrollment) : null,
@@ -885,7 +900,7 @@ export const updateAthlete = api(
               recordChange(a.tenantID, athlete.scopePath, "athlete", athlete.id, "update"),
             ),
           );
-          return after;
+          return athleteWireForStaff(a, athlete);
         },
       );
     }),
@@ -1029,7 +1044,7 @@ export const setAthleteStatus = api(
           });
           await afterStatus(a, r.athlete, r.from, r.ended, req.reason, req.idempotencyKey);
           await publishAthleteUpdated(a.tenantID, r.athlete.id);
-          return athleteWire(r.athlete);
+          return athleteWireForStaff(a, r.athlete);
         },
       );
     }),

@@ -1027,7 +1027,8 @@ describe("athlete's own login (self)", () => {
     expect(staff.guardians.map((g) => g.user.email).every((e) => e !== "")).toBe(true);
     expect(staff.guardians[0]!.communication.channels.length).toBeGreaterThan(0);
     expect(Object.keys(staff.guardians[0]!.consentLog).length).toBeGreaterThan(0);
-    expect(staff.athlete.medicalNotes).toBe("Asthma: inhaler in bag");
+    // Medical notes are not part of "staff": athletes.view (and the owner's "*") never reach them.
+    expect(staff.athlete.medicalNotes).toBeNull();
     expect(staff.documents.length).toBeGreaterThan(0);
   });
 
@@ -1172,6 +1173,60 @@ describe("athlete's own login (self)", () => {
     const full = JSON.stringify(timelineOf(b, "ath_x"));
     for (const w of ["Parents separated", "Private pending reason", "Private status"])
       expect(full).toContain(w);
+  });
+
+  it("athlete medical notes reach medical staff and the family only (ACA-2208), and a read is logged", async () => {
+    const r = await createS({
+      athlete: {
+        firstName: "Rashid",
+        lastName: `Notes${letters()}`,
+        dateOfBirth: "2017-03-02",
+        gender: "male",
+        medicalNotes: "Severe nut allergy: two pens in the bag",
+      },
+    });
+    const id = r.athlete.id;
+    const NOTE = "Severe nut allergy: two pens in the bag";
+    const viewed = vi.spyOn(auditRecorded, "publish");
+    const notesIn = async (as: typeof S.owner) => ({
+      detail: (await people.getAthlete({ id }, { authData: as })).athlete.medicalNotes,
+      profile: (await people.athleteProfile({ id }, { authData: as })).athlete.medicalNotes,
+    });
+    // Everyone who reads the athlete without medical.profile.read: no notes, on either page.
+    for (const [role, as] of [
+      ["front desk", S.frontDesk],
+      ["finance", S.finance],
+      ["branch manager", S.branchManager],
+      ["admin", S.admin],
+      ["owner", S.owner],
+    ] as const) {
+      expect([role, await notesIn(as)]).toEqual([role, { detail: null, profile: null }]);
+    }
+    expect(JSON.stringify(viewed.mock.calls)).not.toContain("record.viewed");
+    // A coach of the team (on duty or not: the on-duty window belongs to the medical card, never
+    // to this free text) reads status words, not the notes.
+    const coach = await people.athleteProfile({ id }, { authData: S.coach });
+    expect([coach.viewer, coach.athlete.medicalNotes]).toEqual(["coach", null]);
+    expect(
+      (await people.getAthlete({ id }, { authData: S.coach })).athlete.medicalNotes,
+    ).toBeNull();
+    // Writing as the desk does not echo the stored notes back.
+    const edited = await people.updateAthlete(
+      {
+        idempotencyKey: idem(),
+        id,
+        patch: { firstName: "Rashed" },
+        expectedVersion: r.athlete.version,
+      } as never,
+      { authData: S.frontDesk },
+    );
+    expect(edited.medicalNotes).toBeNull();
+    // Medical staff and the child's guardian read them; the staff read is logged, the family's is not.
+    expect(await notesIn(S.medical)).toEqual({ detail: NOTE, profile: NOTE });
+    expect(JSON.stringify(viewed.mock.calls)).toContain("record.viewed");
+    const guardian = S.guardianAuth(r.guardians[0]!.userId);
+    const family = await people.athleteProfile({ id }, { authData: guardian });
+    expect([family.viewer, family.athlete.medicalNotes]).toEqual(["guardian", NOTE]);
   });
 
   it("a coach's view of a child is unchanged: custody note, contacts, documents, no medical notes", async () => {

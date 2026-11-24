@@ -12,7 +12,7 @@
  "casts": {
   "services": {
    "asAny": 2,
-   "asNever": 3292,
+   "asNever": 3297,
    "asUnknownAs": 83
   },
   "workspaces": {
@@ -176,16 +176,16 @@
  "ceremony": {
   "apiError": 345,
   "can": 360,
-  "coded": 3297,
+  "coded": 3298,
   "defineEndpoint": 0,
-  "fromPublicId": 1389,
+  "fromPublicId": 1397,
   "guard": 1681,
   "idempotent": 484,
   "recordAudit": 456,
   "recordSystemAudit": 50,
   "requirePermission": 283,
   "tenantCaller": 909,
-  "withTenant": 1395
+  "withTenant": 1404
  },
  "handlers": {
   "endpoints": 1979,
@@ -255,9 +255,9 @@
   },
   "cache.ts": {
    "files": 45,
-   "lines": 1055,
-   "sharedLines": 177,
-   "sharedShare": 39
+   "lines": 1068,
+   "sharedLines": 179,
+   "sharedShare": 38
   },
   "db.ts": {
    "files": 41,
@@ -981,28 +981,28 @@
    "testLines": 9481,
    "casts": {
     "asAny": 0,
-    "asNever": 45,
+    "asNever": 50,
     "asUnknownAs": 5
    },
    "ceremony": {
     "apiError": 1,
     "can": 9,
-    "coded": 70,
+    "coded": 71,
     "defineEndpoint": 0,
-    "fromPublicId": 53,
+    "fromPublicId": 61,
     "guard": 50,
     "idempotent": 17,
     "recordAudit": 7,
     "recordSystemAudit": 1,
     "requirePermission": 17,
     "tenantCaller": 22,
-    "withTenant": 41
+    "withTenant": 50
    },
    "handlers": {
     "endpoints": 72,
     "median": 25,
     "p90": 69,
-    "max": 119
+    "max": 124
    }
   },
   "ocr": {

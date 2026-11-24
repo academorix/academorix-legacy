@@ -171,7 +171,10 @@ the other settings, never in the repository.
    bash tools/scripts/secrets/sync-to-worker.sh staging staging-aws operator  # ops.academorix.online
    ```
 
-   Each prints `set  CF_ACCESS_AUD_OPS  ->  worker academorix-operator...` and the same for
+   `OPS_CLAIM_SECRET` (ACA-2141) is the one real secret here: the key the Ops Worker signs the "this request passed
+   Access" claim with. You generate it once (`openssl rand -base64 32`), save it in Infisical `/apps/operator` in each
+   environment, and give the API the same value as the Encore secret `OpsClaimSecret` (the API step lands with ACA-2141's
+   second part). Never type it anywhere else. Each prints `set  CF_ACCESS_AUD_OPS  ->  worker academorix-operator...` and the same for
    `CF_ACCESS_TEAM_DOMAIN`; a `missing` line for `CF_ACCESS_AUD_OPS_ONLINE` is fine unless step 3.2 needed
    a second application.
 

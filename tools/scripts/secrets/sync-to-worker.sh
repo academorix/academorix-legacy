@@ -24,8 +24,10 @@ case "$app" in
     # The Cloudflare Access application's AUD tag and team domain (docs/runbooks/ops-access.md, step 4). Not
     # passwords, but kept as Worker secrets so no value is in the repository. CF_ACCESS_AUD_OPS_ONLINE exists
     # only when academorix.online is in another Cloudflare account (skipped with "missing" when not set).
+    # OPS_CLAIM_SECRET (ACA-2141) IS a secret: the key the Worker signs the Ops claim with; the API holds the same value
+    # as the Encore secret OpsClaimSecret. A human generates it (openssl rand -base64 32) and puts it in Infisical.
     vault_path="/apps/operator"
-    names=(CF_ACCESS_AUD_OPS CF_ACCESS_TEAM_DOMAIN CF_ACCESS_AUD_OPS_ONLINE)
+    names=(CF_ACCESS_AUD_OPS CF_ACCESS_TEAM_DOMAIN CF_ACCESS_AUD_OPS_ONLINE OPS_CLAIM_SECRET)
     worker="academorix-operator"
     ;;
   *)

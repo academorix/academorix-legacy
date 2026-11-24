@@ -210,3 +210,37 @@ test("the Worker refuses before it serves a page or touches the API", async () =
     globalThis.fetch = realFetch;
   }
 });
+
+test("a request that passed Access reaches the API with a signed claim for that person (ACA-2141)", async () => {
+  const seen: string[] = [];
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = (async (url: string | URL, init?: RequestInit) => {
+    if (String(url).endsWith("/cdn-cgi/access/certs")) return certs(url);
+    seen.push(new Headers(init?.headers).get("x-academorix-ops-claim") ?? "");
+    return new Response("{}");
+  }) as typeof fetch;
+  try {
+    const t = await sign(good({ exp: Math.floor(Date.now() / 1000) + 600 }));
+    const res = await worker.fetch(
+      new Request("https://ops.academorix.com/api/support/session", {
+        headers: { "cf-access-jwt-assertion": t, "x-academorix-ops-claim": "v1.forged.forged" },
+      }),
+      {
+        ...env,
+        API_ORIGIN: "https://api.example.test",
+        ASSETS: { fetch: async () => new Response("") },
+        OPS_CLAIM_SECRET: "s3cret",
+      },
+    );
+    assert.equal(res.status, 200);
+    assert.equal(seen.length, 1);
+    const [v, payload] = seen[0]!.split(".");
+    assert.equal(v, "v1");
+    assert.notEqual(seen[0], "v1.forged.forged");
+    const claim = JSON.parse(Buffer.from(payload!, "base64url").toString());
+    assert.equal(claim.email, "ops@example.test");
+    assert.equal(claim.host, "ops.academorix.com");
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});

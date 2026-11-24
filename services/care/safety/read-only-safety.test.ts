@@ -694,7 +694,7 @@ describe("a suspended academy, end to end (L4, L6)", () => {
         (x: unknown) => x,
       ),
     );
-    for (const e of await Promise.all(settled)) {
+    for (const e of await Promise.all(refusals)) {
       expect(e).toMatchObject({ code: "failed_precondition" });
       expect(fields(e)).toEqual(expect.arrayContaining(suspendedFields));
     }

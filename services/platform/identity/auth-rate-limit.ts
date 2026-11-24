@@ -2,6 +2,7 @@ import type { IncomingHttpHeaders, ServerResponse } from "node:http";
 
 import { normalizeEmail } from "@academorix/identity";
 import type { BetterAuthPlugin, BetterAuthRateLimitOptions } from "better-auth";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import type { IntKeyspace } from "encore.dev/storage/cache";
 
 import {
@@ -12,6 +13,7 @@ import {
   type RateLimitKey,
   type RateLimitRule,
 } from "../../lib/rate-limit";
+import { isE164 } from "./phone-verify";
 
 /*
  * Better Auth's own limiter (`/auth/*`: sign-in, magic link, 2FA, passkeys, social) on the
@@ -63,7 +65,12 @@ const FIFTEEN_MIN = 15 * 60_000;
  * credential-stuffing run spread over many networks still stops at one address's allowance.
  * Counted for every address alike, known or not, so a refusal says nothing about an account.
  */
-export const AUTH_EMAIL_LIMITS: Record<string, RateLimitRule> = {
+export type AddressRule = RateLimitRule & {
+  /** The body field this route's address comes from; email unless said otherwise. */
+  field?: "phoneNumber";
+};
+
+export const AUTH_EMAIL_LIMITS: Record<string, AddressRule> = {
   "/sign-in/email": { bucket: "auth-signin-email", max: 10, windowMs: FIFTEEN_MIN },
   "/sign-in/magic-link": { bucket: "auth-magic-email", max: 5, windowMs: FIFTEEN_MIN },
   "/sign-up/email": { bucket: "auth-signup-email", max: 5, windowMs: FIFTEEN_MIN },
@@ -72,54 +79,122 @@ export const AUTH_EMAIL_LIMITS: Record<string, RateLimitRule> = {
   "/send-verification-email": { bucket: "auth-verify-email", max: 5, windowMs: FIFTEEN_MIN },
   // Twilio Verify rate-limits too; this stops us paying for a flood of sends to one number.
   // Password sign-in by number: the per-address cap on /sign-in/email must not be bypassable.
-  "/sign-in/phone-number": { bucket: "auth-signin-phone", max: 10, windowMs: FIFTEEN_MIN },
-  "/phone-number/send-otp": { bucket: "auth-phone-send", max: 5, windowMs: FIFTEEN_MIN },
-  "/phone-number/verify": { bucket: "auth-phone-verify", max: 10, windowMs: FIFTEEN_MIN },
+  "/sign-in/phone-number": {
+    bucket: "auth-signin-phone",
+    max: 10,
+    windowMs: FIFTEEN_MIN,
+    field: "phoneNumber",
+  },
+  "/phone-number/send-otp": {
+    bucket: "auth-phone-send",
+    max: 5,
+    windowMs: FIFTEEN_MIN,
+    field: "phoneNumber",
+  },
+  "/phone-number/verify": {
+    bucket: "auth-phone-verify",
+    max: 10,
+    windowMs: FIFTEEN_MIN,
+    field: "phoneNumber",
+  },
 };
 
-/** The rule for a Better Auth request path (`/auth/sign-in/email` → sign-in), if any. */
-export function emailRuleFor(pathname: string): RateLimitRule | null {
+/** The rule for a Better Auth route (`/sign-in/email`), or a request path ending in one, if any. */
+export function emailRuleFor(pathname: string): AddressRule | null {
   const route = Object.keys(AUTH_EMAIL_LIMITS).find((r) => pathname.endsWith(r));
   return route ? AUTH_EMAIL_LIMITS[route]! : null;
 }
 
-/** 429 + Retry-After with the backend's stable error body. */
-export const tooManyResponse = (retryAfter: number) =>
-  new Response(
-    JSON.stringify({
-      code: "resource_exhausted",
-      message: RATE_LIMITED,
-      details: RATE_LIMITED_DETAILS,
-    }),
-    {
-      status: 429,
-      headers: { "content-type": "application/json", "retry-after": String(retryAfter) },
-    },
-  );
+/**
+ * Better Auth's phone-number password reset. No client calls it (the console, the app and the website reset by email:
+ * password-reset.ts), it checks a Twilio code for a caller-named number and then sets a password with no per-number cap
+ * and outside the password policy, so it is switched off: `disabledPaths` in better-auth.ts, and refused here too in
+ * case a URL form ever reaches the endpoint past that list (ACA-2197).
+ */
+export const PHONE_PASSWORD_RESET_PATHS = [
+  "/phone-number/request-password-reset",
+  "/phone-number/reset-password",
+] as const;
 
-/** Better Auth plugin: the per-address limits above (POST bodies carrying an `email` or a `phoneNumber`). */
+/** Better Auth's own answer to a number that is not E.164 (`phoneNumberValidator`). */
+export const INVALID_PHONE_NUMBER = {
+  code: "INVALID_PHONE_NUMBER",
+  message: "Invalid phone number",
+};
+
+/**
+ * The bucket key of a request: taken ONLY from the field the route itself reads (an email route reads
+ * `email`, a phone route `phoneNumber`). An extra field of the other kind never changes the bucket:
+ * adding a `phoneNumber` to /sign-in/email must not move the caller out of that email's cap (ACA-2197).
+ * A phone key is the E.164 value exactly as sent, so one number is one bucket; anything else is refused
+ * by `emailRateLimitPlugin` before the route runs (it never opens a bucket of its own).
+ * Empty = no key (Better Auth rejects such a body itself and its per-network limiter still counts it).
+ */
+export function addressKeyFor(rule: AddressRule, body: Record<string, unknown>): string {
+  if (rule.field === "phoneNumber")
+    return typeof body.phoneNumber === "string" && isE164(body.phoneNumber) ? body.phoneNumber : "";
+  return typeof body.email === "string" ? normalizeEmail(body.email) : "";
+}
+
+/** The backend's stable 429 body (answered with `Retry-After`). */
+const tooManyBody = () => ({
+  code: "resource_exhausted",
+  message: RATE_LIMITED,
+  details: RATE_LIMITED_DETAILS,
+});
+
+/**
+ * Better Auth plugin: the per-address limits above, and the phone password reset switched off.
+ *
+ * Counted in a `before` hook from `ctx.body`, the body Better Auth itself parsed and hands the route: whatever the
+ * Content-Type (JSON, or the form encoding /sign-in/email and /sign-up/email also accept), the key is read from the
+ * very value the route then checks, so no encoding, duplicate field or decoy body can skip or move the count
+ * (ACA-2197: the former `onRequest` read the raw body as JSON and let anything else through uncounted). Only HTTP
+ * requests are counted (`ctx.request`); our own `auth.api.*` wrappers keep their own limits, as before. It runs
+ * after Better Auth's per-network limiter and before the password check, the hash and any send.
+ */
 export function emailRateLimitPlugin(
   counter: IntKeyspace<RateLimitKey>,
   enabled: boolean,
 ): BetterAuthPlugin {
+  const disabled = new Set<string>(PHONE_PASSWORD_RESET_PATHS);
   return {
     id: "academorix-email-rate-limit",
-    async onRequest(request) {
-      if (!enabled || request.method !== "POST") return;
-      const rule = emailRuleFor(new URL(request.url).pathname);
-      if (!rule) return;
-      let body: { email?: unknown; phoneNumber?: unknown };
-      try {
-        body = (await request.clone().json()) as typeof body;
-      } catch {
-        return; // not JSON: Better Auth answers it
-      }
-      const phone = typeof body.phoneNumber === "string" ? body.phoneNumber.trim() : "";
-      const email = typeof body.email === "string" ? normalizeEmail(body.email) : "";
-      const key = phone || email;
-      if (!key) return;
-      const d = await consume(counter, rule, key);
-      if (!d.allowed) return { response: tooManyResponse(d.retryAfter) };
+    hooks: {
+      before: [
+        {
+          matcher: (ctx) => Boolean(ctx.path && disabled.has(ctx.path)),
+          handler: createAuthMiddleware(async () => {
+            throw new APIError("NOT_FOUND");
+          }),
+        },
+        {
+          matcher: (ctx) => enabled && Boolean(ctx.path && AUTH_EMAIL_LIMITS[ctx.path]),
+          handler: createAuthMiddleware(async (ctx) => {
+            if (!ctx.request) return;
+            const rule = AUTH_EMAIL_LIMITS[ctx.path]!;
+            const body = ctx.body;
+            if (!body || typeof body !== "object" || Array.isArray(body)) return;
+            const fields = body as Record<string, unknown>;
+            // A phone route keys only on an E.164 number: refuse anything else here, so `00971…`, a stray space or an
+            // invisible character can neither open a bucket of its own nor reach Twilio uncounted (/phone-number/verify
+            // has no validator of its own). Better Auth answers the same for sign-in and send-otp.
+            if (
+              rule.field === "phoneNumber" &&
+              typeof fields.phoneNumber === "string" &&
+              !isE164(fields.phoneNumber)
+            )
+              throw new APIError("BAD_REQUEST", INVALID_PHONE_NUMBER);
+            const key = addressKeyFor(rule, fields);
+            if (!key) return;
+            const d = await consume(counter, rule, key);
+            if (!d.allowed)
+              throw new APIError("TOO_MANY_REQUESTS", tooManyBody(), {
+                "retry-after": String(d.retryAfter),
+              });
+          }),
+        },
+      ],
     },
   };
 }

@@ -17,7 +17,7 @@ switch off first and find the cause after.
 | Platform Operator (operator app, second factor) | Sets flag overrides, runs the model check |
 | Owner | Decides on keys, provider billing, model or provider changes, switching back on after a harmful-output or data incident, and what academies are told |
 | Academy owner or admin | Turns AI off or on for their academy and sets its monthly cap (Settings → AI) |
-| Privacy contact (with the owner) | Data exposure: the 72-hour notice to the academy, the DPIA, the regulator question |
+| Owner or Qossai, with the privacy drafter (AI) | Data exposure: the owner or Qossai decides and sends the 48-hour notice to the academy under the breach procedure; the privacy drafter drafts it, the DPIA update and the facts the academy needs for regulators |
 
 ## 2. The switches
 
@@ -82,8 +82,8 @@ without AI consent, an under-18 athlete, or any safeguarding, medical or message
 - **Noticed by:** a report; a held draft with a leak; an isolation or eval test failing; the audit.
   Planned: any leak classifier hit pages on-call and switches the capability off.
 - **Switch:** `ai.engine` off at once, platform-wide. Do not wait for the cause.
-- **Who decides:** the owner with the privacy contact. AI stays off until the owner agrees the fix.
-- **Telling people:** the affected academy without undue delay and within 72 hours (pilot agreement 6.4).
+- **Who decides:** the owner or Qossai, under the breach procedure. AI stays off until the owner agrees the fix.
+- **Telling people:** the affected academy without undue delay and within 48 hours of becoming aware (DPA section 10, pilot agreement 6.4), following the breach procedure (`docs/runbooks/breach-procedure.md`).
   The academy decides how to tell families; we help with the text. The legal steps follow `docs/legal/` and
   `incident.md` §2.4. Update the status page if AI is off platform-wide.
 - **Recorded:** who saw what, when and on which surface (record ids, never the data itself); the

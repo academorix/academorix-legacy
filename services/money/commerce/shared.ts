@@ -4,11 +4,26 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import type { AuthData } from "../../lib/auth-data";
+import { moneyGate } from "./gate";
 import { getOrm } from "./orm";
 
 export type Caller = AuthData & { tenantID: string };
 
 export const me = (): Caller => tenantCaller();
+
+/** The caller of an orders / refunds / returns endpoint, after the `payments` module gate (ACA-2235). */
+export async function paymentsCaller(): Promise<Caller> {
+  const a = me();
+  await moneyGate.requireModule("payments", a.tenantID);
+  return a;
+}
+
+/** The same for the two order reads the Desk tab takes payments on: a cashier with mobile payments on is let through. */
+export async function deskOrdersCaller(): Promise<Caller> {
+  const a = me();
+  await moneyGate.requirePaymentsOrDesk(a.tenantID);
+  return a;
+}
 
 /** Staff gate: the permission anywhere in the caller's grants (the row's scope is checked too). */
 export function staff(

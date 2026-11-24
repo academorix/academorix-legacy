@@ -1,9 +1,12 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
+import { commerce, settings } from "~encore/clients";
 
+import { idem } from "../../lib/testing";
 import { raiseRefusal, RAISE_WHILE_PAUSED_KEY } from "./raise-while-paused";
+import { makeWorld, type World } from "./test-world";
 
 /*
  * ACA-1100: the rule for a staff invoice while the academy is paused. Off (the default) it is
@@ -16,21 +19,47 @@ const code = (e: Error | null) =>
 describe("raiseRefusal", () => {
   it("an active academy may always raise", () => {
     for (const allowedWhilePaused of [false, true])
-      expect(raiseRefusal({ suspended: false, readOnly: false, allowedWhilePaused })).toBeNull();
+      for (const beingErased of [false, true])
+        expect(
+          raiseRefusal({ suspended: false, readOnly: false, allowedWhilePaused, beingErased }),
+        ).toBeNull();
   });
 
   it("a read-only academy is refused unless it turned the setting on", () => {
-    const off = raiseRefusal({ suspended: false, readOnly: true, allowedWhilePaused: false });
+    const off = raiseRefusal({
+      suspended: false,
+      readOnly: true,
+      allowedWhilePaused: false,
+      beingErased: false,
+    });
     expect(code(off)).toContain("academy_read_only");
-    expect(raiseRefusal({ suspended: false, readOnly: true, allowedWhilePaused: true })).toBeNull();
+    expect(
+      raiseRefusal({
+        suspended: false,
+        readOnly: true,
+        allowedWhilePaused: true,
+        beingErased: false,
+      }),
+    ).toBeNull();
+  });
+
+  it("a read-only academy that is erasing or erased is refused even with the setting on", () => {
+    const e = raiseRefusal({
+      suspended: false,
+      readOnly: true,
+      allowedWhilePaused: true,
+      beingErased: true,
+    });
+    expect(code(e)).toContain("academy_read_only");
   });
 
   it("a suspended academy is refused whatever the setting", () => {
     for (const allowedWhilePaused of [false, true])
       for (const readOnly of [false, true])
-        expect(code(raiseRefusal({ suspended: true, readOnly, allowedWhilePaused }))).toContain(
-          "academy_suspended",
-        );
+        for (const beingErased of [false, true])
+          expect(
+            code(raiseRefusal({ suspended: true, readOnly, allowedWhilePaused, beingErased })),
+          ).toContain("academy_suspended");
   });
 });
 
@@ -59,5 +88,84 @@ describe("the setting and the endpoint", () => {
     expect(body.indexOf("assertMayRaiseInvoice(a)")).toBeGreaterThan(
       body.indexOf('staff(a, "finance.manage")'),
     );
+  });
+});
+
+describe("how the rule reads its inputs", () => {
+  const src = readFileSync(join(__dirname, "raise-while-paused.ts"), "utf8");
+
+  it("reads the setting straight from the Settings Service, never the cached copy", () => {
+    expect(src).toContain("settings.tenantValuesInternal(");
+    expect(src).not.toContain("tenantValues(a.");
+    expect(src).not.toMatch(/from "\.\/settings-read"/);
+  });
+
+  it("reads the academy's status through tenancy's summary and fails closed", () => {
+    expect(src).toContain("tenancy.tenantSummaries(");
+    expect(src).toContain('"erasing", "erased"');
+    expect(src).toMatch(/status === undefined \|\| ERASURE_STATUSES\.includes\(status\)/);
+    expect(src).toMatch(/catch \{\s*return true;/);
+  });
+});
+
+describe("POST /commerce/admin/invoices while the academy is paused", () => {
+  let W: World;
+  const due = new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10);
+
+  beforeAll(async () => {
+    W = await makeWorld("raisep");
+  });
+
+  const put = (value: boolean) =>
+    settings.putValue(
+      { idempotencyKey: idem(), scope: "tenant", key: RAISE_WHILE_PAUSED_KEY, value },
+      { authData: W.owner },
+    );
+
+  const raise = (patch: { tenantReadOnly?: boolean; tenantStatus?: "suspended" }) =>
+    commerce.issueOneOffInvoice(
+      {
+        idempotencyKey: idem(),
+        athleteId: W.athleteId,
+        description: "Private session",
+        amountMinor: 10_000,
+        dueOn: due,
+      },
+      { authData: { ...W.finance, ...patch } },
+    );
+
+  const refusedWith = async (p: Promise<unknown>) => {
+    const e = (await p.then(
+      () => null,
+      (err: unknown) => err,
+    )) as { code?: string; message?: string; details?: unknown } | null;
+    expect(e?.code).toBe("failed_precondition");
+    return JSON.stringify([e?.message, e?.details]);
+  };
+
+  it("an active academy raises an invoice, whatever the setting", async () => {
+    await put(false);
+    expect(await raise({})).toMatchObject({ status: "issued" });
+  });
+
+  it("a read-only academy is refused while the setting is off (the default)", async () => {
+    await put(false);
+    expect(await refusedWith(raise({ tenantReadOnly: true }))).toContain("read_only");
+  });
+
+  it("a read-only academy raises one once the setting is on, and is refused again when it is turned off", async () => {
+    await put(true);
+    expect(await raise({ tenantReadOnly: true })).toMatchObject({ status: "issued" });
+    await put(false);
+    expect(await refusedWith(raise({ tenantReadOnly: true }))).toContain("read_only");
+  });
+
+  it("a suspended academy is refused whatever the setting", async () => {
+    await put(true);
+    expect(await refusedWith(raise({ tenantStatus: "suspended" }))).toContain("suspended");
+    expect(await refusedWith(raise({ tenantReadOnly: true, tenantStatus: "suspended" }))).toContain(
+      "suspended",
+    );
+    await put(false);
   });
 });

@@ -6,6 +6,8 @@ import { useState, type ReactNode } from "react";
 import { Pictogram } from "@/components/dashboard/pictogram";
 import { useI18n } from "@/lib/i18n";
 
+import { helpButtonNames } from "./inline-help-model";
+
 /*
  * InlineHelp — the one "label + help" primitive (docs/standards/ui.md "Inline help"). A 16px
  * muted ⓘ button that sits right after the label text of the field or section it explains
@@ -30,6 +32,7 @@ export interface InlineHelpContent {
 
 export function InlineHelp({
   label,
+  buttonName,
   className,
   testId = "inline-help-button",
   whatItIs,
@@ -40,16 +43,26 @@ export function InlineHelp({
 }: InlineHelpContent & {
   /** The field's or section's visible label — names the button and titles the card. */
   label: string;
+  /**
+   * A name for the button that does not repeat the label. A field's ⓘ sits next to the field's own
+   * control, and a name that carries the label ("About Repeats") also matches a query for the
+   * control ("Repeats"), so two buttons answered to one name (ACA-2000). With it the button is
+   * named by this text and the label goes in its description, so it is still announced as
+   * belonging to the field.
+   */
+  buttonName?: string;
   className?: string;
   testId?: string;
 }) {
   const { t } = useI18n();
   const [isOpen, setOpen] = useState(false);
+  const names = helpButtonNames({ label, about: t("platform.help.about", { label }), buttonName });
   return (
     <Popover isOpen={isOpen} onOpenChange={setOpen}>
       <Button
         isIconOnly
-        aria-label={t("platform.help.about", { label })}
+        aria-description={names.description}
+        aria-label={names.name}
         className={clsx(
           "inline-flex size-5 min-h-0 min-w-5 shrink-0 rounded-full p-0 align-middle text-muted",
           className,

@@ -3,6 +3,7 @@ import type { IncomingHttpHeaders, ServerResponse } from "node:http";
 import { normalizeEmail } from "@academorix/identity";
 import type { BetterAuthPlugin, BetterAuthRateLimitOptions } from "better-auth";
 import { APIError, createAuthMiddleware } from "better-auth/api";
+import { warn } from "encore.dev/log";
 import type { IntKeyspace } from "encore.dev/storage/cache";
 
 import {
@@ -10,6 +11,7 @@ import {
   consume,
   RATE_LIMITED,
   RATE_LIMITED_DETAILS,
+  rateLimitKey,
   type RateLimitKey,
   type RateLimitRule,
 } from "../../lib/rate-limit";
@@ -197,6 +199,94 @@ export function emailRateLimitPlugin(
       ],
     },
   };
+}
+
+const HOUR = 60 * 60_000;
+const DAY = 24 * HOUR;
+
+/**
+ * Per-user caps on `/phone-number/send-otp` for a signed-in caller (ACA-2221). A session may ask for a code to ANY
+ * number (that is how a member attaches or changes their own number: send-otp, then verify with `updatePhoneNumber`),
+ * and each one is a paid Twilio Verify send, so with open sign-up one account could otherwise make us pay for codes to
+ * many numbers. Counted per user id on top of the per-number cap (`AUTH_EMAIL_LIMITS`) and the per-network limiter,
+ * which every caller keeps; a caller with no session has nothing to count here (and `sendOTP` sends it nothing for an
+ * unknown number).
+ *
+ *   - `codes`: codes asked for per user per clock hour, whatever the number.
+ *   - `numbers`: distinct numbers per user per UTC day. `seen` marks a (user, number) pair inside that day, so asking
+ *     again for a number already counted today does not count it twice.
+ */
+export const PHONE_SEND_USER_LIMITS = {
+  codes: { bucket: "auth-phone-send-user", max: 5, windowMs: HOUR },
+  numbers: { bucket: "auth-phone-send-user-numbers", max: 10, windowMs: DAY },
+  seen: { bucket: "auth-phone-send-user-seen", max: 1, windowMs: DAY },
+} satisfies Record<string, RateLimitRule>;
+
+export type PhoneSendUserLimits = typeof PHONE_SEND_USER_LIMITS;
+
+/** Which per-user cap refused a send (the log line carries this and the user id, never the number). */
+export type PhoneSendCap = "codes" | "numbers";
+
+/** The log message a per-user send-otp refusal writes (warn level): the alert matches on it. */
+export const PHONE_CODE_CAP_REACHED = "phone code cap reached";
+
+/**
+ * Count one send-otp for `userId` to `number` and decide (pure over the counter, so a test can drive it). The hourly
+ * count goes first: a request it refuses never marks a new number. A new number that the daily cap refuses is
+ * unmarked again, so asking for it once more is still refused instead of passing as "already counted today". Fails
+ * open on a cache error, as every limit in lib/rate-limit.ts does (logged there).
+ */
+export async function consumePhoneSend(
+  counter: IntKeyspace<RateLimitKey>,
+  userId: string,
+  number: string,
+  limits: PhoneSendUserLimits = PHONE_SEND_USER_LIMITS,
+  now = Date.now(),
+): Promise<{ allowed: true } | { allowed: false; cap: PhoneSendCap; retryAfter: number }> {
+  const codes = await consume(counter, limits.codes, userId, now);
+  if (!codes.allowed) return { allowed: false, cap: "codes", retryAfter: codes.retryAfter };
+  const seenKey = rateLimitKey(limits.seen, `${userId}|${number}`, now);
+  let seen: number;
+  try {
+    seen = await counter.increment(seenKey, 1);
+  } catch (err) {
+    warn("rate limit: cache unavailable, request let through", {
+      bucket: limits.seen.bucket,
+      error: err instanceof Error ? err.message : String(err),
+    });
+    return { allowed: true };
+  }
+  if (seen > 1) return { allowed: true };
+  const numbers = await consume(counter, limits.numbers, userId, now);
+  if (numbers.allowed) return { allowed: true };
+  await counter.delete(seenKey).catch(() => 0);
+  return { allowed: false, cap: "numbers", retryAfter: numbers.retryAfter };
+}
+
+/**
+ * The per-user send-otp caps, applied by the phone plugin's `sendOTP` (better-auth.ts) for a caller with a session,
+ * right before the paid send: throws the backend's standard 429 (`resource_exhausted`, `Retry-After`) when a cap is
+ * reached, and writes one `warn` line, `PHONE_CODE_CAP_REACHED`, carrying the cap and the user id, never the number:
+ * the line the alert matches. Only HTTP requests are counted (`fromHttp`), like every limit in this file.
+ *
+ * Why in `sendOTP` and not a `before` hook like the per-number cap: every before hook sees the request's headers as
+ * they arrived, and `bearer()` hands its session cookie to the route only after the hooks have run, so a hook would
+ * see no session for the app (which signs in with a bearer token) and never count it. `sendOTP` reads the very session
+ * the route resolved, and the number the route sends to: E.164 only, since the per-number hook and Better Auth's
+ * validator have refused anything else before it.
+ */
+export async function capPhoneSend(
+  counter: IntKeyspace<RateLimitKey>,
+  opts: { enabled: boolean; fromHttp: boolean; userId: string; number: string },
+  limits: PhoneSendUserLimits = PHONE_SEND_USER_LIMITS,
+): Promise<void> {
+  if (!opts.enabled || !opts.fromHttp || !isE164(opts.number)) return;
+  const d = await consumePhoneSend(counter, opts.userId, opts.number, limits);
+  if (d.allowed) return;
+  warn(PHONE_CODE_CAP_REACHED, { cap: d.cap, userId: opts.userId });
+  throw new APIError("TOO_MANY_REQUESTS", tooManyBody(), {
+    "retry-after": String(d.retryAfter),
+  });
 }
 
 /**

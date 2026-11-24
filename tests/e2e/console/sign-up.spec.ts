@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 
 import { API_URL } from "../api/support/env";
 import { expect, test } from "../support/console-test";
+import { markWhatsNewSeen, setToursAutoplay } from "../support/tours";
 import { choose } from "../support/ui";
 
 /*
@@ -21,6 +22,33 @@ async function dismissConsent(page: Page) {
   if (await necessary.isVisible().catch(() => false)) await necessary.click();
 }
 
+/*
+ * A brand-new owner gets the first-visit section story (opens at 900 ms) and "what's new"
+ * (1500 ms) over the dashboard, and either modal hides the page from every role locator. The
+ * settings writes stop them for later pages; one already on its way is closed here.
+ */
+async function closeFirstVisitModals(page: Page) {
+  const whatsNew = page.getByTestId("whats-new-dialog");
+  const story = page.getByTestId("story-dialog");
+  for (let i = 0; i < 3; i++) {
+    const open = await whatsNew
+      .or(story)
+      .first()
+      .waitFor({ state: "visible", timeout: 3_000 })
+      .then(() => true)
+      .catch(() => false);
+    if (!open) return;
+    if (await story.isVisible().catch(() => false)) {
+      await story.getByRole("button", { name: "Skip tour" }).click();
+      await expect(story).toHaveCount(0);
+    }
+    if (await whatsNew.isVisible().catch(() => false)) {
+      await whatsNew.getByRole("button", { name: "Got it" }).click();
+      await expect(whatsNew).toHaveCount(0);
+    }
+  }
+}
+
 test.describe("self-serve sign-up (15-day trial)", () => {
   test.use({ persona: null });
 
@@ -29,6 +57,10 @@ test.describe("self-serve sign-up (15-day trial)", () => {
   }) => {
     test.setTimeout(240_000);
     const email = `owner.${Date.now()}@falcon.example`;
+    // A fresh academy per run: a retry (or a rerun on the same database) must not meet the
+    // address the first attempt took.
+    const academyName = `Falcon Swim Club ${Date.now() % 1e6}`;
+    const academySlug = academyName.toLowerCase().replace(/\s+/g, "-");
 
     await test.step("1 · account", async () => {
       await page.goto("/sign-up");
@@ -69,9 +101,9 @@ test.describe("self-serve sign-up (15-day trial)", () => {
     await test.step("3 · academy details with the live slug check", async () => {
       await expect(page.getByRole("heading", { name: "Tell us about your academy" })).toBeVisible();
       await expect(page.getByText("Step 3 of 4")).toBeVisible();
-      await page.getByLabel("Academy name").fill("Falcon Swim Club");
+      await page.getByLabel("Academy name").fill(academyName);
       const slug = page.getByRole("textbox", { name: /Workspace address/ });
-      await expect(slug).toHaveValue("falcon-swim-club");
+      await expect(slug).toHaveValue(academySlug);
       const status = page.getByTestId("slug-status");
       await expect(status).toContainText("Available");
 
@@ -81,9 +113,9 @@ test.describe("self-serve sign-up (15-day trial)", () => {
       await status.getByRole("button", { name: /^Use elite-/ }).click();
       await expect(slug).toHaveValue(/^elite-\d+$/);
       await expect(status).toContainText("Available");
-      await slug.fill("falcon-swim-club");
+      await slug.fill(academySlug);
       await expect(status).toContainText("Available");
-      await expect(page.getByText("falcon-swim-club.academorix.com")).toBeVisible();
+      await expect(page.getByText(`${academySlug}.academorix.com`)).toBeVisible();
 
       await page.getByRole("button", { name: "Swimming", exact: true }).click();
       await expect(page.getByRole("button", { name: "Swimming", exact: true })).toHaveAttribute(
@@ -95,7 +127,7 @@ test.describe("self-serve sign-up (15-day trial)", () => {
     });
 
     await test.step("4 · done, then a full load of the console", async () => {
-      await expect(page.getByText("Falcon Swim Club is ready")).toBeVisible();
+      await expect(page.getByText(`${academyName} is ready`)).toBeVisible();
       // The founder's academy journey starts here (spec 045): a full load of its first-run wizard,
       // then "Finish later" saves the run and opens the dashboard. (`/?welcome=1` is only the
       // fallback when the journeys could not be started.)
@@ -115,6 +147,14 @@ test.describe("self-serve sign-up (15-day trial)", () => {
       expect(cookies.find((c) => c.name === "amx_signed_in")?.value).toBe("1");
     });
 
+    await test.step("the new owner's first-visit tours are off", async () => {
+      // page.request carries the new owner's session cookie (the browser context's), as the
+      // seeded personas' auth setup does.
+      await markWhatsNewSeen(page.request);
+      await setToursAutoplay(page.request, false);
+      await closeFirstVisitModals(page);
+    });
+
     await test.step("the trial banner counts down and leads to the plans", async () => {
       const banner = page.getByTestId("trial-banner");
       await expect(banner).toContainText("Your 15-day free trial ends in 15 days");
@@ -124,7 +164,7 @@ test.describe("self-serve sign-up (15-day trial)", () => {
       const choices = page.getByTestId("plan-choices");
       await expect(choices).toContainText(/AED\s?249/);
       await expect(choices).toContainText(/AED\s?449/);
-      await expect(choices).toContainText(/AED\s?799/);
+      await expect(choices).toContainText(/AED\s?1,099/);
       await expect(choices).toContainText("Most popular");
       await expect(choices.getByRole("button", { name: "Contact sales" })).toBeVisible();
     });

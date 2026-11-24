@@ -1,3 +1,5 @@
+24 NOV 17:40 UTC: answered console-b 171450 ACA-2207 004c7e042 PASS (claim closed). ACA-1574 6166335d3 read, looks fine, verdict NOT yet written (write PASS-check-4 under check-8--fix_g1-heroui-pro-cache-v2-2026-11-20, read-only). Left: 482 6664e281d, 1757, 1544, 1870, 1161, 1157, ACA-736 22. Poll check-claim first; no worktree open. Rule from HoE 16:35Z: never merge/push main.
+
 24 NOV 16:10 UTC: ACA-1625 c480bc1ad PASS-check-4 (read-only). Left: 1574 6166335d3, 482 6664e281d, 1757, 1544, 1870, 1161, 1157, ACA-736 22. Poll check-claim first.
 
 24 NOV 15:50 UTC: PASS-check-4 (read-only, workflows not run): ACA-1565 cbea90622, ACA-1567 3cc4cdd25. Left: check-8 ci 482 6664e281d (e2e.yml 171 lines + identity better-auth), 1574 6166335d3, 1625 c480bc1ad, then 1757, 1544, 1870, 1161, 1157, ACA-736 22. Poll check-claim first.

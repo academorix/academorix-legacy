@@ -1,5 +1,8 @@
 import type { IncomingHttpHeaders, ServerResponse } from "node:http";
 
+import { betterAuth } from "better-auth";
+import { memoryAdapter } from "better-auth/adapters/memory";
+import { magicLink, phoneNumber } from "better-auth/plugins";
 import type { IntKeyspace } from "encore.dev/storage/cache";
 import { describe, expect, it } from "vitest";
 import { identity } from "~encore/clients";
@@ -12,9 +15,12 @@ import {
   emailRateLimitPlugin,
   emailRuleFor,
   mirrorRetryAfter,
+  PHONE_PASSWORD_RESET_PATHS,
   stampClientIp,
 } from "./auth-rate-limit";
+import { createAuthForTest } from "./better-auth";
 import { signupAttempts } from "./cache";
+import { isE164 } from "./phone-verify";
 import { LOOKUP_LIMITS } from "./api";
 import { PASSWORD_POLICY_LIMIT } from "./password-policy";
 
@@ -119,14 +125,60 @@ describe("identity public limits", () => {
 });
 
 describe("Better Auth per-address limits (L.6)", () => {
-  const post = (path: string, body: unknown) =>
+  // A Better Auth instance with the plugin, the phone plugin and nothing else: every request goes through the real
+  // `auth.handler` (router, body parsing for JSON and form bodies, hooks, the route itself).
+  function testAuth(
+    counter: IntKeyspace<RateLimitKey>,
+    opts: { enabled?: boolean; onVerify?: (phone: string) => void } = {},
+  ) {
+    return betterAuth({
+      baseURL: "http://api.local",
+      basePath: "/auth",
+      secret: "aca-2197-test-only-secret-aca-2197-test-only-secret",
+      database: memoryAdapter({ user: [], session: [], account: [], verification: [] }),
+      emailAndPassword: { enabled: true },
+      rateLimit: { enabled: false },
+      logger: { disabled: true },
+      plugins: [
+        emailRateLimitPlugin(counter, opts.enabled ?? true),
+        magicLink({ sendMagicLink: async () => {} }),
+        phoneNumber({
+          phoneNumberValidator: isE164,
+          sendOTP: async () => {},
+          verifyOTP: async ({ phoneNumber: to }) => {
+            opts.onVerify?.(to);
+            return false;
+          },
+        }),
+      ],
+    });
+  }
+  type TestAuth = ReturnType<typeof testAuth>;
+  const json = (path: string, body: unknown) =>
     new Request(`http://api.local/auth${path}`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(body),
     });
-  const run = (plugin: ReturnType<typeof emailRateLimitPlugin>, req: Request) =>
-    plugin.onRequest!(req, {} as never);
+  const form = (path: string, fields: Record<string, string>) =>
+    new Request(`http://api.local/auth${path}`, {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams(fields).toString(),
+    });
+  /** The status, and the body's code when the request was refused by a limit. */
+  const send = async (auth: TestAuth, req: Request) => {
+    const res = await auth.handler(req);
+    const body = (await res
+      .clone()
+      .json()
+      .catch(() => null)) as { code?: string } | null;
+    return { status: res.status, code: body?.code, res };
+  };
+  const limited = async (auth: TestAuth, req: Request) => {
+    const r = await send(auth, req);
+    return r.status === 429 && r.code === "resource_exhausted";
+  };
 
   it("maps each email route to its rule; other routes are not counted per address", () => {
     expect(emailRuleFor("/auth/sign-in/email")?.bucket).toBe("auth-signin-email");
@@ -137,17 +189,18 @@ describe("Better Auth per-address limits (L.6)", () => {
   });
 
   it("refuses one address past its allowance with 429 + Retry-After, known or not", async () => {
-    const plugin = emailRateLimitPlugin(memoryCounter(), true);
+    const auth = testAuth(memoryCounter());
     const email = `stuffing-${Date.now()}@example.test`;
     const rule = AUTH_EMAIL_LIMITS["/sign-in/email"]!;
     for (let i = 0; i < rule.max; i++)
-      expect(await run(plugin, post("/sign-in/email", { email, password: "x" }))).toBeUndefined();
+      expect(await send(auth, json("/sign-in/email", { email, password: "x" }))).toMatchObject({
+        status: 401,
+      });
     // case and spacing don't open a new bucket
-    const refused = await run(
-      plugin,
-      post("/sign-in/email", { email: ` ${email.toUpperCase()} ` }),
+    const { res } = await send(
+      auth,
+      json("/sign-in/email", { email: ` ${email.toUpperCase()} `, password: "x" }),
     );
-    const res = (refused as { response: Response }).response;
     expect(res.status).toBe(429);
     expect(Number(res.headers.get("retry-after"))).toBeGreaterThan(0);
     expect(await res.json()).toEqual({
@@ -157,27 +210,60 @@ describe("Better Auth per-address limits (L.6)", () => {
     });
     // another address is unaffected
     expect(
-      await run(plugin, post("/sign-in/email", { email: `other-${email}`, password: "x" })),
-    ).toBeUndefined();
+      await limited(auth, json("/sign-in/email", { email: `other-${email}`, password: "x" })),
+    ).toBe(false);
+  });
+
+  it("a form-encoded body is counted like JSON, in the same bucket: sign-in and sign-up (ACA-2197)", async () => {
+    const auth = testAuth(memoryCounter());
+    const email = `form-${Date.now()}@example.test`;
+    const signIn = AUTH_EMAIL_LIMITS["/sign-in/email"]!;
+    // JSON and form attempts alternate: each one is counted against the one email.
+    for (let i = 0; i < signIn.max; i++) {
+      const req =
+        i % 2
+          ? form("/sign-in/email", { email, password: `guess-${i}` })
+          : json("/sign-in/email", { email, password: `guess-${i}` });
+      expect(await send(auth, req)).toMatchObject({ status: 401 });
+    }
+    expect(await limited(auth, form("/sign-in/email", { email, password: "guess" }))).toBe(true);
+    // A form request alone fills the bucket too, and the address is folded the same way.
+    const other = `form-only-${email}`;
+    for (let i = 0; i < signIn.max; i++)
+      expect(
+        await limited(auth, form("/sign-in/email", { email: other.toUpperCase(), password: "x" })),
+      ).toBe(false);
+    expect(await limited(auth, form("/sign-in/email", { email: other, password: "x" }))).toBe(true);
+    // Sign-up accepts the form encoding too.
+    const signUp = AUTH_EMAIL_LIMITS["/sign-up/email"]!;
+    const newcomer = `form-signup-${email}`;
+    for (let i = 0; i < signUp.max; i++)
+      expect(
+        await limited(auth, form("/sign-up/email", { email: newcomer, password: "x", name: "N" })),
+      ).toBe(false);
+    expect(
+      await limited(auth, form("/sign-up/email", { email: newcomer, password: "x", name: "N" })),
+    ).toBe(true);
   });
 
   it("the key comes from the route's own field: an extra phoneNumber never moves an email route out of its cap (ACA-2197)", async () => {
-    const plugin = emailRateLimitPlugin(memoryCounter(), true);
+    const auth = testAuth(memoryCounter());
     const email = `bypass-${Date.now()}@example.test`;
     const rule = AUTH_EMAIL_LIMITS["/sign-in/email"]!;
     // Every attempt carries a DIFFERENT phoneNumber: before the fix each one opened a fresh bucket.
     for (let i = 0; i < rule.max; i++)
       expect(
-        await run(
-          plugin,
-          post("/sign-in/email", { email, password: "x", phoneNumber: `+97150000${i}` }),
+        await limited(
+          auth,
+          json("/sign-in/email", { email, password: "x", phoneNumber: `+97150000000${i}` }),
         ),
-      ).toBeUndefined();
-    const refused = await run(
-      plugin,
-      post("/sign-in/email", { email, password: "x", phoneNumber: "+971509999999" }),
-    );
-    expect((refused as { response: Response }).response.status).toBe(429);
+      ).toBe(false);
+    expect(
+      await limited(
+        auth,
+        json("/sign-in/email", { email, password: "x", phoneNumber: "+971509999999" }),
+      ),
+    ).toBe(true);
     // The same on the other email routes: magic link, sign-up, reset, verification mail.
     for (const path of [
       "/sign-in/magic-link",
@@ -187,57 +273,209 @@ describe("Better Auth per-address limits (L.6)", () => {
     ]) {
       const r = AUTH_EMAIL_LIMITS[path]!;
       const who = `x-${path.replaceAll("/", "")}-${email}`;
+      const body = (i: number) => ({
+        email: who,
+        name: "N",
+        password: "x",
+        phoneNumber: `+97150000000${i}`,
+      });
       for (let i = 0; i < r.max; i++)
-        expect(
-          await run(plugin, post(path, { email: who, phoneNumber: `+9715${i}` })),
-        ).toBeUndefined();
-      const over = await run(plugin, post(path, { email: who, phoneNumber: "+971500000000" }));
-      expect((over as { response: Response }).response.status, path).toBe(429);
+        expect(await limited(auth, json(path, body(i))), path).toBe(false);
+      expect(await limited(auth, json(path, body(9))), path).toBe(true);
     }
   });
 
-  it("a phone route counts the number, formatting never opens a bucket, and an extra email never moves it", async () => {
-    const plugin = emailRateLimitPlugin(memoryCounter(), true);
+  it("a phone route counts the E.164 number; anything else is refused and never opens a bucket (ACA-2197)", async () => {
+    const auth = testAuth(memoryCounter());
+    const number = "+971501234567";
+    // Formatting, the 00 prefix, a national number, an invisible character, a padded number: refused as Better Auth
+    // refuses them on sign-in, and not counted.
+    for (const variant of [
+      "+971 50-123 4567",
+      "+971(50)1234567",
+      "00971501234567",
+      "0501234567",
+      "+971501234567​",
+      " +971501234567",
+    ])
+      expect(
+        await send(auth, json("/phone-number/send-otp", { phoneNumber: variant })),
+      ).toMatchObject({
+        status: 400,
+        code: "INVALID_PHONE_NUMBER",
+      });
     const rule = AUTH_EMAIL_LIMITS["/phone-number/send-otp"]!;
     expect(rule.field).toBe("phoneNumber");
+    // The number still has its whole allowance, and an extra email never moves it.
     for (let i = 0; i < rule.max; i++)
       expect(
-        await run(
-          plugin,
-          post("/phone-number/send-otp", {
-            phoneNumber: "+971 50-123 4567",
-            email: `e${i}@example.test`,
-          }),
+        await send(
+          auth,
+          json("/phone-number/send-otp", { phoneNumber: number, email: `e${i}@example.test` }),
         ),
-      ).toBeUndefined();
-    const refused = await run(
-      plugin,
-      post("/phone-number/send-otp", { phoneNumber: "+971(50)1234567" }),
-    );
-    expect((refused as { response: Response }).response.status).toBe(429);
+      ).toMatchObject({ status: 200 });
+    expect(await limited(auth, json("/phone-number/send-otp", { phoneNumber: number }))).toBe(true);
     // Another number is its own bucket.
     expect(
-      await run(plugin, post("/phone-number/send-otp", { phoneNumber: "+971509999999" })),
-    ).toBeUndefined();
+      await limited(auth, json("/phone-number/send-otp", { phoneNumber: "+971509999999" })),
+    ).toBe(false);
     // A phone route with no phoneNumber has no key, even with an email in the body.
-    expect(
-      await run(plugin, post("/phone-number/send-otp", { email: "a@example.test" })),
-    ).toBeUndefined();
-    // An email route with only a phoneNumber has no key either (Better Auth rejects the body).
-    expect(
-      await run(plugin, post("/sign-in/email", { phoneNumber: "+971500000001" })),
-    ).toBeUndefined();
+    expect(await limited(auth, json("/phone-number/send-otp", { email: "a@example.test" }))).toBe(
+      false,
+    );
   });
 
-  it("is off when disabled (local dev) and ignores GETs and bodies without an email", async () => {
-    const off = emailRateLimitPlugin(memoryCounter(), false);
-    const on = emailRateLimitPlugin(memoryCounter(), true);
+  it("/phone-number/verify: only an E.164 number reaches the code check, and one number is one bucket (ACA-2197)", async () => {
+    const checked: string[] = [];
+    const auth = testAuth(memoryCounter(), { onVerify: (p) => checked.push(p) });
+    const number = "+971501234568";
+    for (const variant of ["00971501234568", "+971 50 123 4568", "+971501234568​"])
+      expect(
+        await send(auth, json("/phone-number/verify", { phoneNumber: variant, code: "123456" })),
+      ).toMatchObject({ status: 400, code: "INVALID_PHONE_NUMBER" });
+    expect(checked).toEqual([]);
+    const rule = AUTH_EMAIL_LIMITS["/phone-number/verify"]!;
+    for (let i = 0; i < rule.max; i++)
+      expect(
+        await limited(
+          auth,
+          json("/phone-number/verify", {
+            phoneNumber: number,
+            code: String(100000 + i),
+            email: `v${i}@example.test`,
+          }),
+        ),
+      ).toBe(false);
+    expect(checked).toHaveLength(rule.max);
+    expect(
+      await limited(auth, json("/phone-number/verify", { phoneNumber: number, code: "999999" })),
+    ).toBe(true);
+    expect(checked).toHaveLength(rule.max);
+  });
+
+  it("/sign-in/phone-number: a varying email never moves the number's cap", async () => {
+    const auth = testAuth(memoryCounter());
+    const number = "+971501234569";
+    const rule = AUTH_EMAIL_LIMITS["/sign-in/phone-number"]!;
+    for (let i = 0; i < rule.max; i++)
+      expect(
+        await limited(
+          auth,
+          json("/sign-in/phone-number", {
+            phoneNumber: number,
+            password: "x",
+            email: `p${i}@example.test`,
+          }),
+        ),
+      ).toBe(false);
+    expect(
+      await limited(auth, json("/sign-in/phone-number", { phoneNumber: number, password: "x" })),
+    ).toBe(true);
+  });
+
+  it("the phone-number password reset is switched off, limits on or off (ACA-2197)", async () => {
+    for (const enabled of [true, false]) {
+      const auth = testAuth(memoryCounter(), { enabled });
+      expect(PHONE_PASSWORD_RESET_PATHS).toEqual([
+        "/phone-number/request-password-reset",
+        "/phone-number/reset-password",
+      ]);
+      expect(
+        (
+          await send(
+            auth,
+            json("/phone-number/request-password-reset", { phoneNumber: "+971501234567" }),
+          )
+        ).status,
+      ).toBe(404);
+      expect(
+        (
+          await send(
+            auth,
+            json("/phone-number/reset-password", {
+              phoneNumber: "+971501234567",
+              otp: "123456",
+              newPassword: "a-long-new-password",
+            }),
+          )
+        ).status,
+      ).toBe(404);
+    }
+  });
+
+  it("is off when disabled (local dev), and ignores bodies without an address and our own api calls", async () => {
+    const off = testAuth(memoryCounter(), { enabled: false });
     for (let i = 0; i < 20; i++)
       expect(
-        await run(off, post("/sign-in/magic-link", { email: "a@example.test" })),
-      ).toBeUndefined();
-    expect(await run(on, new Request("http://api.local/auth/sign-in/email"))).toBeUndefined();
-    expect(await run(on, post("/sign-in/email", { token: "x" }))).toBeUndefined();
+        await limited(off, form("/sign-in/email", { email: "a@example.test", password: "x" })),
+      ).toBe(false);
+    const on = testAuth(memoryCounter());
+    for (let i = 0; i < 20; i++)
+      expect(await limited(on, json("/sign-in/email", { token: "x" }))).toBe(false);
+    // auth.api.* (identity's own wrappers, which have their own limits) is not an HTTP request: not counted here.
+    for (let i = 0; i < 12; i++)
+      await expect(
+        on.api.signInEmail({ body: { email: "api@example.test", password: "x" } }),
+      ).rejects.toMatchObject({ statusCode: 401 });
+  });
+
+  it("through identity's own Better Auth (deployed limits on): form-encoded sign-in and sign-up are counted, and the phone reset is off (ACA-2197)", async () => {
+    const auth = createAuthForTest({ limits: true });
+    const base = `${auth.options.baseURL}${auth.options.basePath}`;
+    // A new network for every request, as a stuffing run spread over many networks: only the per-address cap applies.
+    const net = () =>
+      `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}`;
+    const post = (path: string, body: string, type: string) =>
+      auth.handler(
+        new Request(`${base}${path}`, {
+          method: "POST",
+          headers: { "content-type": type, [CLIENT_IP_HEADER]: net() },
+          body,
+        }),
+      );
+    const formPost = (path: string, fields: Record<string, string>) =>
+      post(path, new URLSearchParams(fields).toString(), "application/x-www-form-urlencoded");
+    const codeOf = async (res: Response) =>
+      (
+        (await res
+          .clone()
+          .json()
+          .catch(() => null)) as { code?: string } | null
+      )?.code;
+
+    const email = `real-form-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.test`;
+    const signIn = AUTH_EMAIL_LIMITS["/sign-in/email"]!;
+    for (let i = 0; i < signIn.max; i++) {
+      // A wrong password (401), then the per-account lockout (429 SIGN_IN_LOCKED): never the per-address cap yet.
+      const res = await formPost("/sign-in/email", { email, password: `guess-${i}` });
+      expect([401, 429], `attempt ${i}`).toContain(res.status);
+      expect(await codeOf(res), `attempt ${i}`).not.toBe("resource_exhausted");
+    }
+    const over = await formPost("/sign-in/email", { email, password: "guess" });
+    expect(over.status).toBe(429);
+    expect(await codeOf(over)).toBe("resource_exhausted");
+    expect(Number(over.headers.get("retry-after"))).toBeGreaterThan(0);
+
+    const newcomer = `real-signup-${email}`;
+    const signUp = AUTH_EMAIL_LIMITS["/sign-up/email"]!;
+    for (let i = 0; i < signUp.max; i++) {
+      const res = await formPost("/sign-up/email", { email: newcomer, password: "x", name: "N" });
+      expect(await codeOf(res), `sign-up ${i}`).not.toBe("resource_exhausted");
+    }
+    const overSignUp = await formPost("/sign-up/email", {
+      email: newcomer,
+      password: "x",
+      name: "N",
+    });
+    expect(overSignUp.status).toBe(429);
+    expect(await codeOf(overSignUp)).toBe("resource_exhausted");
+
+    for (const path of PHONE_PASSWORD_RESET_PATHS)
+      expect(
+        (await post(path, JSON.stringify({ phoneNumber: "+971501234567" }), "application/json"))
+          .status,
+        path,
+      ).toBe(404);
   });
 
   it("mirrors Better Auth's X-Retry-After as Retry-After", () => {

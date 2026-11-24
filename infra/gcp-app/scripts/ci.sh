@@ -51,20 +51,26 @@ case "$cmd" in
   ready-apply)
     # The hard conditions of an APPLY (ACA-2149), each one a reason a human can act on. All are checked
     # and all reasons are printed, so one run shows everything that is missing.
-    "$0" ready "$env_name" || exit 1
     why=()
+    # An unset value is reported by the plain readiness check; the shape checks below run only on set
+    # values, so the other reasons (the hold included) still show in the same run.
+    if ! ready_out="$("$0" ready "$env_name")"; then why+=("$ready_out"); fi
     bucket="$(tfvar care_files_bucket)"
-    case "$bucket" in
-      *care-files*) ;;
-      *) why+=("care_files_bucket \"$bucket\" is not an Encore-managed care-files bucket (its name contains care-files)") ;;
-    esac
-    [ "$bucket" != "example-bucket" ] || why+=("care_files_bucket is the dry-run placeholder")
+    if [ -n "$bucket" ]; then
+      case "$bucket" in
+        *care-files*) ;;
+        *) why+=("care_files_bucket \"$bucket\" is not an Encore-managed care-files bucket (its name contains care-files)") ;;
+      esac
+      [ "$bucket" != "example-bucket" ] || why+=("care_files_bucket is the dry-run placeholder")
+    fi
     sa="$(tfvar encore_service_account)"
     project="$(tfvar project)"
-    case "$sa" in
-      *"@${project}.iam.gserviceaccount.com") ;;
-      *) why+=("encore_service_account is not a service account of ${project}") ;;
-    esac
+    if [ -n "$sa" ]; then
+      case "$sa" in
+        *"@${project}.iam.gserviceaccount.com") ;;
+        *) why+=("encore_service_account is not a service account of ${project}") ;;
+      esac
+    fi
     if [ "$env_name" = production ]; then
       [ "$project" = academorix-prod ] || why+=("production project must be academorix-prod, not ${project}")
       [ "$(tfvar region)" = me-central1 ] || why+=("production region must be me-central1 (Doha), not $(tfvar region)")

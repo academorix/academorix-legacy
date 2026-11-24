@@ -69,15 +69,18 @@ test("the hold: unset, empty or anything but 'true' refuses, and says who lifts 
   }
 });
 
-test("a missing bucket is refused by the plain readiness check first", () => {
-  const r = run(
-    "ready-apply",
-    "production",
-    GOOD.production.replace(/care_files_bucket.*\n/, ""),
-    OK,
-  );
+test("a missing bucket is reported by the plain readiness check, and the hold still shows in the same run", () => {
+  const noBucket = GOOD.production.replace(/care_files_bucket.*\n/, "");
+  const r = run("ready-apply", "production", noBucket);
   assert.equal(r.status, 1);
   assert.match(r.out, /does not set: care_files_bucket/);
+  assert.match(r.out, /held \(ACA-2149\)/);
+  assert.doesNotMatch(
+    r.out,
+    /is not an Encore-managed care-files bucket/,
+    "no noise about an unset bucket",
+  );
+  assert.equal(run("ready-apply", "production", noBucket, OK).status, 1);
 });
 
 test("the bucket must be an Encore care-files bucket, never the dry-run placeholder", () => {

@@ -142,12 +142,14 @@ export const code = async (p: Promise<unknown>) => {
 export async function dutyCoach(
   w: CareWorld,
   name = "Duty Coach",
+  /** The team they coach (their grant and staff record): U10 unless another is given. */
+  team: { id: string; path: string } = w.u10,
 ): Promise<{ auth: AuthData; staffId: string }> {
   const staffId = newPublicId("staff");
-  const auth = authAs({ tenantID: w.tenantId, grants: [grant("coach", w.u10.path)], name });
+  const auth = authAs({ tenantID: w.tenantId, grants: [grant("coach", team.path)], name });
   const o = { authData: w.owner };
   await safety.syncStaff(
-    { staffId, userId: auth.userID, name, title: "coach", teamIds: [w.u10.id] },
+    { staffId, userId: auth.userID, name, title: "coach", teamIds: [team.id] },
     o,
   );
   await clearStaff([staffId], o);

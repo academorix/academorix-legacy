@@ -1,14 +1,17 @@
 import { fromPublicId, withTenant } from "@academorix/db";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { files, medical, safety, scheduling } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem } from "../../lib/testing";
+import { auditRecorded } from "../../platform/audit/events";
 import { careFiles } from "../../platform/files/bucket";
 import { onFileUploaded } from "../../platform/files/scan";
 import { setSessionTimes, soonSession } from "../../academy/scheduling/test-world";
+import { onMedicalAccessed } from "../safety/internal";
 import { careWorld, dutyCoach, code, type CareWorld } from "../safety/test-world";
 import { ClinicalRow } from "./entities";
+import { medicalAccessed } from "./events";
 import { getOrm } from "./orm";
 
 /* Ported from the retired fixture adapter's medical tests (+ safety's medical-card cases). */
@@ -174,10 +177,11 @@ describe("the medical card", () => {
       );
     });
 
-    it("a cover coach added after kick-off (audited late assignment) is on duty from then on", async () => {
+    it("a cover coach OF THE TEAM (a U10 coach not on the session) added after kick-off (audited late assignment) is on duty from then on", async () => {
       const MIN = 60_000;
       const listed = await dutyCoach(w, "Listed Coach");
-      const cover = await dutyCoach(w, "Cover Coach");
+      // A coach of the athlete's own team (U10), not one of this session's coaches.
+      const cover = await dutyCoach(w, "Cover Coach", w.u10);
       const eventId = await soonSession(w, 20, { coachStaffIds: [listed.staffId] });
       await setSessionTimes(
         w,
@@ -194,6 +198,118 @@ describe("the medical card", () => {
       const ok = await medical.medicalCard({ athleteId: adam, eventId }, { authData: cover.auth });
       expect(ok.access).toMatchObject({ allowed: true, basis: "on_duty", eventId });
       expect(ok.card?.allergies[0]?.name).toBe("Peanuts");
+    });
+
+    it("ACA-2202: a cover coach of ANOTHER team (U12, no grant on U10) assigned to the athlete's session is on duty inside the window only; the read is audited and in the family's access log", async () => {
+      const MIN = 60_000;
+      const listed = await dutyCoach(w, "Listed U10 Coach");
+      const outside = await dutyCoach(w, "Outside Cover Coach", w.u12);
+      const eventId = await soonSession(w, 20, { coachStaffIds: [listed.staffId] });
+      await setSessionTimes(
+        w,
+        eventId,
+        new Date(Date.now() - 10 * MIN),
+        new Date(Date.now() + 50 * MIN),
+      );
+      // Before the assignment they have no basis at all: not found, no existence leak.
+      expect(
+        await code(medical.medicalCard({ athleteId: adam, eventId }, { authData: outside.auth })),
+      ).toBe("not_found");
+      await scheduling.assignSessionCoach(
+        { idempotencyKey: idem(), eventId, staffId: outside.staffId },
+        { authData: w.admin },
+      );
+
+      const audits = vi.spyOn(auditRecorded, "publish");
+      const accessed = vi.spyOn(medicalAccessed, "publish");
+      try {
+        const ok = await medical.medicalCard(
+          { athleteId: adam, eventId },
+          { authData: outside.auth },
+        );
+        expect(ok.access).toMatchObject({ allowed: true, basis: "on_duty", eventId });
+        expect(ok.card?.allergies[0]?.name).toBe("Peanuts");
+        // The profile path answers the same (emergency scope, inside the window).
+        const profile = await medical.medicalProfile(
+          { athleteId: adam, eventId },
+          { authData: outside.auth },
+        );
+        expect(profile.access.scope).toBe("emergency");
+
+        // Audited as record.viewed, on duty, for this session.
+        const viewed = audits.mock.calls
+          .map(([m]) => m)
+          .filter(
+            (m) =>
+              m.action === "record.viewed" &&
+              m.actor.userId === outside.auth.userID &&
+              m.target.type === "medical_card",
+          );
+        expect(viewed).toHaveLength(1);
+        expect(viewed[0]).toMatchObject({
+          target: { id: adam, athleteId: adam, eventId },
+          reason: "On duty for this session (emergency)",
+        });
+
+        // Handed to the family's access log; the guardian sees who read it, and for which session.
+        const msgs = accessed.mock.calls
+          .map(([m]) => m)
+          .filter((m) => m.actorUserId === outside.auth.userID);
+        expect(msgs.length).toBeGreaterThanOrEqual(1);
+        expect(msgs[0]).toMatchObject({ athleteId: adam, eventId, tenantId: w.tenantId });
+        await onMedicalAccessed(msgs[0]!);
+        const log = await safety.accessLog({ athleteId: adam }, { authData: w.guardian });
+        expect(
+          log.entries.some(
+            (e) =>
+              e.resource === "medical_card" &&
+              e.actorUserId === outside.auth.userID &&
+              e.actorName === "Outside Cover Coach" &&
+              e.eventId === eventId,
+          ),
+        ).toBe(true);
+      } finally {
+        audits.mockRestore();
+        accessed.mockRestore();
+      }
+
+      // Outside the window (ended 40 minutes ago): still assigned, so told "not now", but refused.
+      await setSessionTimes(
+        w,
+        eventId,
+        new Date(Date.now() - 100 * MIN),
+        new Date(Date.now() - 40 * MIN),
+      );
+      refused(await medical.medicalCard({ athleteId: adam, eventId }, { authData: outside.auth }));
+      expect(
+        await code(
+          medical.medicalProfile({ athleteId: adam, eventId }, { authData: outside.auth }),
+        ),
+      ).toBe("not_found");
+    });
+
+    it("ACA-2202: the same kind of outside coach (U12), NOT assigned to the athlete's session, is refused", async () => {
+      const listed = await dutyCoach(w, "Listed U10 Coach");
+      const outside = await dutyCoach(w, "Outside Coach not on it", w.u12);
+      const eventId = await soonSession(w, 20, { coachStaffIds: [listed.staffId] });
+      // Their own U12 session at the same time is no basis for a U10 athlete's card.
+      await soonSession(w, 20, { teamId: w.u12.id, coachStaffIds: [outside.staffId] });
+      expect(
+        await code(medical.medicalCard({ athleteId: adam, eventId }, { authData: outside.auth })),
+      ).toBe("not_found");
+      expect(await code(medical.medicalCard({ athleteId: adam }, { authData: outside.auth }))).toBe(
+        "not_found",
+      );
+      expect(
+        await code(
+          medical.medicalProfile({ athleteId: adam, eventId }, { authData: outside.auth }),
+        ),
+      ).toBe("not_found");
+      // The assigned coach of the same session reads it, so the refusal is the assignment.
+      expect(
+        (await medical.medicalCard({ athleteId: adam, eventId }, { authData: listed.auth })).access
+          .allowed,
+      ).toBe(true);
     });
 
     it("a coach assigned in ANOTHER academy gets nothing here", async () => {

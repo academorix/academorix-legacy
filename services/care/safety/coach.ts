@@ -28,7 +28,7 @@ import { files } from "~encore/clients";
 import { api, type Header } from "encore.dev/api";
 
 import type { AuthData } from "../../lib/auth-data";
-import { can, tenantCaller } from "../../lib/authz";
+import { can, holdsAsStaff, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { NO_LEAD_ROUTED_TO, tellOwnersNoLead } from "./no-lead";
@@ -114,8 +114,10 @@ import type {
 /*
  * Coach (and front-desk) endpoints: the session safety view, stage marks, the pickup decision at
  * the gate, incident reports, return-to-play progress, "I'm concerned", emergency roll-calls.
- * A session is reachable by a coach of its team (own-teams) or a desk with `reception.checkin`
- * on its node; anyone else gets not_found.
+ * A session is reachable by a coach of its team (own-teams), a coach ASSIGNED to it (its
+ * `coachStaffIds`, whichever team they coach; ACA-2202) or a desk with `reception.checkin` on its
+ * node; anyone else gets not_found. On duty for the medical card means assigned, never merely a
+ * coach of the team: the same rule as `services/care/medical` (`decide`).
  */
 
 const write = <T>(a: Caller, op: string, key: string | undefined, fn: (em: Em) => Promise<T>) =>
@@ -129,15 +131,32 @@ const write = <T>(a: Caller, op: string, key: string | undefined, fn: (em: Em) =
       }),
   );
 
-function sessionAccess(a: AuthData, s: Session) {
-  const coach = coachesTeam(a, s.team.id, s.scopePath);
-  const desk = can(a, "reception.checkin", s.scopePath);
-  return { coach, desk, any: coach || desk };
+/** The caller's staff record in this academy, from safety's own records (never the request). */
+async function myStaffId(a: Caller): Promise<string | null> {
+  return withTenant(await getOrm(), a, async (em) => {
+    const me = await staffOfUser(em, a.userID);
+    return me ? (me.id as string) : null;
+  });
 }
 
-export async function coachSession(a: AuthData, eventId: string) {
+/**
+ * Who the caller is for this session. `assigned`: their staff id is one of its coaches (ACA-2202;
+ * put there by scheduling: events.manage, the vetting gate, audited). An assigned coach of
+ * ANOTHER team is the session's coach too, as long as they are staff who take registers at all
+ * (`holdsAsStaff`, the permission a team coach is checked on); a coach of the team who is not
+ * assigned keeps their team's reach but is not on duty (`sessionView`).
+ */
+function sessionAccess(a: AuthData, s: Session, staffId: string | null) {
+  const assigned = staffId !== null && s.coachStaffIds.includes(staffId);
+  const coach =
+    coachesTeam(a, s.team.id, s.scopePath) || (assigned && holdsAsStaff(a, "attendance.take"));
+  const desk = can(a, "reception.checkin", s.scopePath);
+  return { coach, desk, assigned, any: coach || desk };
+}
+
+export async function coachSession(a: Caller, eventId: string) {
   const s = await sessionOr404(eventId);
-  const acc = sessionAccess(a, s);
+  const acc = sessionAccess(a, s, await myStaffId(a));
   if (!acc.any) throw coded.notFound("safety_session_not_found", "session not found");
   return { s, acc };
 }
@@ -217,7 +236,7 @@ async function sessionView(
   em: Em,
   a: Caller,
   s: Session,
-  coach: boolean,
+  acc: { assigned: boolean },
 ): Promise<SessionSafetyWire> {
   const settings = await loadSettings(em, a.tenantID);
   const { ratio, staff, creds } = await ratioFor(em, s, settings);
@@ -225,9 +244,10 @@ async function sessionView(
   const roster = (await rosterViews(em, [s])).get(s.event.id)!;
   const now = new Date();
   const day = today();
-  // A coach of the team who is not one of this session's coaches is not on duty for it.
-  const me = coach ? await staffOfUser(em, a.userID) : null;
-  const assignedCoach = !!me && s.coachStaffIds.includes(me.id as string);
+  // On duty (ACA-2202) = ASSIGNED to this session (whichever team they coach) and staff who may
+  // hold the medical card at all, as `services/care/medical` decides it. A coach of the team who
+  // is not one of this session's coaches is not on duty for it.
+  const assignedCoach = acc.assigned && holdsAsStaff(a, "medical.card.read");
   const staffById = new Map(staff.map((x) => [x.id as string, x]));
   // An alert that was never handed off ("Not sent") isn't active for anyone but console staff.
   const alerts = await em.find(BroadcastRow, { closedAt: null, notifiedAt: { $ne: null } });
@@ -260,7 +280,7 @@ async function sessionView(
           eventId: s.event.id as never,
           startsAt: s.event.startsAt,
           endsAt: s.event.endsAt,
-          // On duty means ASSIGNED to this session, not merely a coach of its team (ACA-2202).
+          // On duty means ASSIGNED to this session, not team membership (ACA-2202).
           onDutyUserIds: assignedCoach ? [a.userID] : [],
           athleteIds: ids,
         },
@@ -284,16 +304,17 @@ export const sessionSafety = api(
     guard(async () => {
       const a = tenantCaller();
       const { s, acc } = await coachSession(a, eventId);
-      return withTenant(await getOrm(), a, (em) => sessionView(em, a, s, acc.coach));
+      return withTenant(await getOrm(), a, (em) => sessionView(em, a, s, acc));
     }),
 );
 
 /**
  * Safety's rosters for up to 300 sessions at once (the desk board and the check-in station): the
  * `roster` part of `sessionSafety` for each session the caller may open there (a coach of its
- * team, or `reception.checkin` on its node). A session the caller may not open, an unknown id or
- * another academy's is left out, as `sessionSafety` answers not_found for it. One scheduling read
- * and one batched read per table, whatever the number of sessions. More than 300 is refused.
+ * team, a coach assigned to it, or `reception.checkin` on its node). A session the caller may not
+ * open, an unknown id or another academy's is left out, as `sessionSafety` answers not_found for
+ * it. One scheduling read and one batched read per table, whatever the number of sessions. More
+ * than 300 is refused.
  */
 export const sessionRosters = api(
   { expose: false, auth: true, method: "POST", path: "/internal/safety/session-rosters" },
@@ -308,7 +329,8 @@ export const sessionRosters = api(
           "safety_300_sessions_per_call_at_most",
           "300 sessions per call at most",
         );
-      const sessions = (await sessionsByIds(ids)).filter((s) => sessionAccess(a, s).any);
+      const staffId = await myStaffId(a);
+      const sessions = (await sessionsByIds(ids)).filter((s) => sessionAccess(a, s, staffId).any);
       if (!sessions.length) return { rosters: [] };
       return withTenant(await getOrm(), a, async (em) => {
         const rosters = await rosterViews(em, sessions);
@@ -594,7 +616,7 @@ export const advanceSession = api(
             );
         }
         await em.flush();
-        return sessionView(em, a, s, acc.coach);
+        return sessionView(em, a, s, acc);
       });
       await notify(intents);
       return result;

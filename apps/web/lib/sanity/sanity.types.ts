@@ -16088,7 +16088,7 @@ export type SiteSettings = {
     address?: string;
   };
   legalEntity?: {
-    legalName: string;
+    legalName?: string;
     addressLocality?: string;
     addressCountry: string;
   };
@@ -31913,7 +31913,7 @@ export type SITE_SETTINGS_QUERY_RESULT = {
     address?: string;
   };
   legalEntity?: {
-    legalName: string;
+    legalName?: string;
     addressLocality?: string;
     addressCountry: string;
   };

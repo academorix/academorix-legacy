@@ -50,8 +50,11 @@ export interface SeoDefaults {
 
 /** The registered company behind the brand (Organization JSON-LD `legalName`, seat and parent). */
 export interface LegalEntityCopy {
-  /** The company's legal name (`COMPANY_FACTS.legalName`, "Figentra Technologies LLC"). */
-  legalName: string;
+  /**
+   * Not read (ACA-2173): the legal name comes from `COMPANY_FACTS.legalName` in code only. An older
+   * dataset may still carry a value here; it is ignored everywhere.
+   */
+  legalName?: string;
   /** City of the seat; left out while the registered address is not known (ACA-2113). */
   addressLocality?: string;
   /** ISO 3166-1 alpha-2 code of the seat's country, e.g. "AE". */

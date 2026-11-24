@@ -192,7 +192,7 @@ export function pathMetadata(
  */
 export function organizationLd(settings: SiteSettingsDoc, areaServed: readonly string[] = []) {
   const entity = legalEntityOf({
-    legalName: stegaClean(settings.legalEntity?.legalName),
+    // The name is not passed on: `legalEntityOf` takes it from the company facts only (ACA-2173).
     addressLocality: stegaClean(settings.legalEntity?.addressLocality),
     addressCountry: stegaClean(settings.legalEntity?.addressCountry),
   });

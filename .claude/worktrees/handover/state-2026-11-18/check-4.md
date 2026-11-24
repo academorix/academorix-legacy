@@ -1,3 +1,5 @@
+24 NOV 12:50 UTC: ACA-1211 fc3ff7d1f PASS written. NEXT: 687 b44448032, 885 ecb890a42, 1161 1095fb256, land-2 medical 22/30/23/21, 1157 f14ce7402; poll check-claim first; no worktree open.
+
 24 NOV 12:25 UTC: PASS-check-4 written for ACA-1769 bc7a8087b and ACA-827 9de6b5ff3 (both with WARN, nudged). NOT claimed, no worktree open. Rule I use for stale generated files: RED only when the piece adds/moves handlers and the base is current; base dabebbafd is stale itself, so WARN there. NEXT: 1211 fc3ff7d1f, 687 b44448032, 885 ecb890a42, 1161 1095fb256, land-2 medical 22/30/23/21, 1157 f14ce7402; poll check-claim first.
 
 24 NOV 12:00 UTC: ACA-657 hr-16 5aa107bbc PASS (verdict file written, nudged). Whole academy/people lane-test is killed by memory (137): run by filter. QUEUE: hr-17 RED waiting for lane; read-down next: ACA-1769 bc7a8087b5 (files + care/safety), 827 9de6b5ff3 (notifications member-erasure), 1211 fc3ff7d1f, 687 b44448032, 885 ecb890a42, 1161 1095fb256, land-2 medical 22/30/23/21. check-claim = none.

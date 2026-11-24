@@ -22359,6 +22359,8 @@
   "console.settings.domains.connect.action": "الإعداد عند مزود DNS",
   "setting.domains.connect.providers": "مزودو DNS بنقرة واحدة",
   "setting.domains.connect.providers.description": "مزودو DNS (المضيف في سجل _domainconnect الخاص بهم) الذين قبلوا قالب Domain Connect الخاص بـ Academorix. القائمة الفارغة تعني عدم عرض الإعداد بنقرة واحدة، وتضيف الأكاديميات السجلات يدويًا.",
+  "setting.platform.trademarks": "طلبات العلامات التجارية",
+  "setting.platform.trademarks.description": "وضع كل علامة تجارية، بسجل واحد لكل علامة ونوع وبلد وفئة. تظهر كل علامة نطالب بها برمز العلامة التجارية إلى أن يحمل سجلها تاريخ الشهادة ورقمها، وعندها فقط تظهر تلك العلامة في ذلك البلد برمز العلامة المسجلة. يتحقق شخص من الشهادة أولًا.",
   "settingGroup.domains": "النطاقات",
   "settingGroup.avatars": "الصور الرمزية",
   "console.settings.policies.description": "شروط أكاديميتك وسياسة الاسترداد وسياسة الخصوصية. اكتب مسودة وانشرها واحتفظ بكل نسخة.",

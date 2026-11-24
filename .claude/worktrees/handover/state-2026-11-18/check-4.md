@@ -1,3 +1,5 @@
+24 NOV 13:20 UTC: answered platform-foundations 130500 (ACA-687 6f2048ec1) PASS. Also written earlier: 1211 PASS. DRAFT only (not yet written as verdict files): land-2 ACA-736 dc2d32913b (messaging role line: code read ok, messaging 64/64, generated stale WARN) and ACA-733 3d613fba0b (consent withdrawal never refused: code read ok, safety.test run killed by memory, rerun alone). NEXT: write those two, then 885 ecb890a42, 1157 f14ce7402, 8566eb06c/18095ecdc (medical tests / client regen), 1161.
+
 24 NOV 12:50 UTC: ACA-1211 fc3ff7d1f PASS written. NEXT: 687 b44448032, 885 ecb890a42, 1161 1095fb256, land-2 medical 22/30/23/21, 1157 f14ce7402; poll check-claim first; no worktree open.
 
 24 NOV 12:25 UTC: PASS-check-4 written for ACA-1769 bc7a8087b and ACA-827 9de6b5ff3 (both with WARN, nudged). NOT claimed, no worktree open. Rule I use for stale generated files: RED only when the piece adds/moves handlers and the base is current; base dabebbafd is stale itself, so WARN there. NEXT: 1211 fc3ff7d1f, 687 b44448032, 885 ecb890a42, 1161 1095fb256, land-2 medical 22/30/23/21, 1157 f14ce7402; poll check-claim first.

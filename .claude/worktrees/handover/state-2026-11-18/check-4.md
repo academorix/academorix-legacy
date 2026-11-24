@@ -1,3 +1,5 @@
+24 NOV 23:05 UTC: ACA-2209 verdict updated: delivery-channels fails on tip (status callback test), green on base; deploy-units nudged; worktree chk4-2209 removed. NEXT: poll check-claim; ACA-1100 tip db2a92b315 (oversight-8d); 2207 frontend-sweep; ACA-1574 verdict, 482, 1757, 1544, 1870, 1161, 1157, ACA-736 22. No worktree open.
+
 24 NOV 22:15 UTC: ACA-2209 182c0508b RED small (regenerate), deploy-units nudged, claim closed. Detached test still waiting for a slot in worktree /work/worktrees/chk4-2209 (output /tmp/chk4-2209.test): when it ends, append result to the verdict file, then REMOVE that worktree. NEXT: poll check-claim; ACA-1100 tip db2a92b315 (oversight-8d); 2207 frontend-sweep; ACA-1574 verdict, 482, 1757, 1544, 1870, 1161, 1157, ACA-736 22.
 
 24 NOV 20:25 UTC: ACA-2208 v2 30130fd39 RED small (i18n duplicate key + stale generated), land-1 nudged, claim closed. NEXT: poll check-claim; ACA-1100 re-check tip db2a92b315 (oversight-8d); 2207 frontend-sweep; ACA-1574 verdict, 482, 1757, 1544, 1870, 1161, 1157, ACA-736 22. No worktree open.

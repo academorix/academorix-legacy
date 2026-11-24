@@ -83,7 +83,7 @@ without AI consent, an under-18 athlete, or any safeguarding, medical or message
   Planned: any leak classifier hit pages on-call and switches the capability off.
 - **Switch:** `ai.engine` off at once, platform-wide. Do not wait for the cause.
 - **Who decides:** the owner or Qossai, under the breach procedure. AI stays off until the owner agrees the fix.
-- **Telling people:** the affected academy without undue delay and within 48 hours of becoming aware (DPA section 10, pilot agreement 6.4), following the breach procedure (`docs/runbooks/breach-procedure.md`).
+- **Telling people:** the affected academy without undue delay and within 48 hours of becoming aware (DPA section 10; pilot agreement v1.5 clause 6.5), following the breach procedure (`docs/runbooks/breach-procedure.md`).
   The academy decides how to tell families; we help with the text. The legal steps follow `docs/legal/` and
   `incident.md` §2.4. Update the status page if AI is off platform-wide.
 - **Recorded:** who saw what, when and on which surface (record ids, never the data itself); the

@@ -1,6 +1,7 @@
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { AI_NOTICE_VERSION, aiCreditAllowance } from "@academorix/domain";
 import type { EntityManager } from "@mikro-orm/postgresql";
+import { appMeta } from "encore.dev";
 import { api, APIError, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { config, tenancy } from "~encore/clients";
@@ -9,6 +10,7 @@ import {
   capabilityExceptions,
   choiceOf,
   defaultProviderFrom,
+  environmentDefaultProvider,
   flagOnFromStore,
   noticeNamesBedrock,
   resolveProvider,
@@ -146,7 +148,10 @@ async function providerFlags(): Promise<{
   ]);
   return {
     bedrockAllowed: true,
-    platformDefault: defaultProviderFrom(d.value),
+    platformDefault: defaultProviderFrom(
+      d.value,
+      environmentDefaultProvider(appMeta().environment.name),
+    ),
     byCapability: byCapabilityFrom(c.value),
   };
 }

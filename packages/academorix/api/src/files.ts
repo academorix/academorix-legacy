@@ -30,7 +30,7 @@ import {
   type Iso,
 } from "@academorix/domain";
 
-import { ApiError, isApiError } from "./errors";
+import { ApiError, isApiError, stableErrorCode } from "./errors";
 import { newIdempotencyKey, type Idempotent } from "./idempotency";
 
 /** What a file is for — the service rejects any other value (`services/platform/files/api.ts` PURPOSES). */
@@ -236,6 +236,27 @@ export class UploadAbortedError extends Error {
 export const isUploadAborted = (e: unknown): boolean =>
   e instanceof UploadAbortedError || (e instanceof Error && e.name === "AbortError");
 
+/**
+ * ACA-2192: the environment has no virus scanner, so the files service refuses an upload before
+ * any link is issued and stores nothing. Screens show `error.code.files_scanning_unavailable`
+ * ("Uploads aren't available yet. You can carry on without one.") and keep the field optional
+ * where it was; retrying doesn't help until a scanner exists.
+ */
+export const UPLOADS_UNAVAILABLE_CODE = "files_scanning_unavailable";
+
+/** The refusal from the upload link itself (a link issued before the scanner went away). */
+export class UploadsUnavailableError extends ApiError {
+  readonly errorCode = UPLOADS_UNAVAILABLE_CODE;
+  constructor(message = "Uploads aren't available yet. You can carry on without one.") {
+    super("failed_precondition", message);
+    this.name = "UploadsUnavailableError";
+  }
+}
+
+/** True when an upload was refused because this environment can't scan files (ACA-2192). */
+export const isUploadsUnavailable = (e: unknown): boolean =>
+  e instanceof UploadsUnavailableError || stableErrorCode(e) === UPLOADS_UNAVAILABLE_CODE;
+
 /** Hex SHA-256 of a blob (Web Crypto). Null where `crypto.subtle` is missing (insecure origin). */
 export async function sha256Hex(blob: Blob): Promise<string | null> {
   const subtle = (
@@ -299,6 +320,8 @@ export const putWithProgress: PutBytes = (url, body, mime, { onProgress, signal 
         signal?.removeEventListener("abort", onAbort);
         onProgress?.(1);
         resolve();
+      } else if (refusalCode(xhr.responseText) === UPLOADS_UNAVAILABLE_CODE) {
+        fail(new UploadsUnavailableError(refusalMessage(xhr.responseText)));
       } else if (xhr.status === 415 || xhr.status === 422) {
         // The service refused the content itself (an SVG it cannot make safe): say why.
         fail(new ApiError("invalid_argument", refusalMessage(xhr.responseText)));
@@ -311,6 +334,16 @@ export const putWithProgress: PutBytes = (url, body, mime, { onProgress, signal 
     signal?.addEventListener("abort", onAbort, { once: true });
     xhr.send(body);
   });
+
+/** The stable `code` of a refused upload's JSON body, if any. */
+function refusalCode(body: string): string | null {
+  try {
+    const c = (JSON.parse(body) as { code?: unknown }).code;
+    return typeof c === "string" ? c : null;
+  } catch {
+    return null;
+  }
+}
 
 /** The `message` of a refused upload's JSON body, or a plain fallback. */
 function refusalMessage(body: string): string {

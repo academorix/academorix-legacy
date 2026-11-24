@@ -28489,6 +28489,50 @@
    "source": "services/platform/files/video-job-files.ts"
   },
   {
+   "key": "files.refuseStuckScanFiles",
+   "service": "files",
+   "name": "refuseStuckScanFiles",
+   "endpoint": {
+    "method": "POST",
+    "path": "/internal/files/scan-refuse-stuck",
+    "kind": "typed",
+    "expose": false,
+    "auth": false
+   },
+   "write": true,
+   "actors": [
+    "service"
+   ],
+   "permission": [],
+   "permissionSource": "none",
+   "permissionChecks": [],
+   "guards": [],
+   "risk": null,
+   "idempotency": "none",
+   "audit": [
+    "file.quarantined"
+   ],
+   "resource": null,
+   "invalidates": [],
+   "app": null,
+   "live": false,
+   "sensitive": false,
+   "tool": {
+    "name": "files_refuse_stuck_scan_files",
+    "default": false
+   },
+   "input": {
+    "type": "{ /** false refuses them; anything else only lists. */ dryRun?: boolean; /** One academy only (`ten_…`); every academy when absent. */ tenantId?: string; }",
+    "fields": 2,
+    "hash": "cfa300cda32d"
+   },
+   "output": {
+    "type": null,
+    "hash": "8fa8daa2f306"
+   },
+   "source": "services/platform/files/scan.ts"
+  },
+  {
    "key": "files.removeOwnedFiles",
    "service": "files",
    "name": "removeOwnedFiles",

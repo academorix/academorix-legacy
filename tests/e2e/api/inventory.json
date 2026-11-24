@@ -15,7 +15,7 @@
   "development": 97,
   "documents": 20,
   "facilities": 37,
-  "files": 35,
+  "files": 36,
   "finance": 43,
   "forms": 9,
   "frontdesk": 33,
@@ -104850,7 +104850,7 @@
    "idempotencyKey": false,
    "fields": [],
    "response": null,
-   "source": "services/platform/files/upload.ts:101"
+   "source": "services/platform/files/upload.ts:111"
   },
   {
    "service": "files",
@@ -104948,7 +104948,7 @@
     ],
     "name": "StoredFileWire"
    },
-   "source": "services/platform/files/api.ts:460"
+   "source": "services/platform/files/api.ts:464"
   },
   {
    "service": "files",
@@ -105060,7 +105060,7 @@
      "file"
     ]
    },
-   "source": "services/platform/files/api.ts:615"
+   "source": "services/platform/files/api.ts:627"
   },
   {
    "service": "files",
@@ -105149,7 +105149,7 @@
     ],
     "name": "StoredFileWire"
    },
-   "source": "services/platform/files/api.ts:666"
+   "source": "services/platform/files/api.ts:678"
   },
   {
    "service": "files",
@@ -105446,7 +105446,7 @@
      "files"
     ]
    },
-   "source": "services/platform/files/api.ts:709"
+   "source": "services/platform/files/api.ts:721"
   },
   {
    "service": "files",
@@ -105497,7 +105497,7 @@
      "base64"
     ]
    },
-   "source": "services/platform/files/api.ts:899"
+   "source": "services/platform/files/api.ts:911"
   },
   {
    "service": "files",
@@ -105971,7 +105971,7 @@
      "file"
     ]
    },
-   "source": "services/platform/files/api.ts:950"
+   "source": "services/platform/files/api.ts:962"
   },
   {
    "service": "files",
@@ -106070,7 +106070,7 @@
      "files"
     ]
    },
-   "source": "services/platform/files/api.ts:855"
+   "source": "services/platform/files/api.ts:867"
   },
   {
    "service": "files",
@@ -106139,7 +106139,7 @@
      "expiresAt"
     ]
    },
-   "source": "services/platform/files/api.ts:1041"
+   "source": "services/platform/files/api.ts:1053"
   },
   {
    "service": "files",
@@ -106229,7 +106229,7 @@
      "urls"
     ]
    },
-   "source": "services/platform/files/api.ts:1097"
+   "source": "services/platform/files/api.ts:1109"
   },
   {
    "service": "files",
@@ -106286,7 +106286,7 @@
      "owners"
     ]
    },
-   "source": "services/platform/files/api.ts:873"
+   "source": "services/platform/files/api.ts:885"
   },
   {
    "service": "files",
@@ -106384,7 +106384,7 @@
      "files"
     ]
    },
-   "source": "services/platform/files/api.ts:787"
+   "source": "services/platform/files/api.ts:799"
   },
   {
    "service": "files",
@@ -106445,7 +106445,7 @@
      "removed"
     ]
    },
-   "source": "services/platform/files/api.ts:806"
+   "source": "services/platform/files/api.ts:818"
   },
   {
    "service": "files",
@@ -106532,6 +106532,89 @@
   },
   {
    "service": "files",
+   "endpoint": "refuseStuckScanFiles",
+   "kind": "typed",
+   "methods": [
+    "POST"
+   ],
+   "path": "/internal/files/scan-refuse-stuck",
+   "auth": false,
+   "expose": false,
+   "raw": false,
+   "tags": [],
+   "pathParams": [],
+   "idempotencyKey": false,
+   "fields": [
+    {
+     "name": "dryRun",
+     "wireName": "dryRun",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "boolean"
+     }
+    },
+    {
+     "name": "tenantId",
+     "wireName": "tenantId",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "response": {
+    "type": "object",
+    "properties": {
+     "files": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "tenantId": {
+         "type": "string"
+        },
+        "fileId": {
+         "type": "string"
+        },
+        "purpose": {
+         "type": "string"
+        },
+        "queuedAt": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "tenantId",
+        "fileId",
+        "purpose",
+        "queuedAt"
+       ],
+       "name": "StuckScan"
+      }
+     },
+     "refused": {
+      "type": "number"
+     },
+     "more": {
+      "type": "boolean"
+     },
+     "scannerConfigured": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "files",
+     "refused",
+     "more",
+     "scannerConfigured"
+    ]
+   },
+   "source": "services/platform/files/scan.ts:628"
+  },
+  {
+   "service": "files",
    "endpoint": "scanSweep",
    "kind": "typed",
    "methods": [
@@ -106560,7 +106643,7 @@
      "overdue"
     ]
    },
-   "source": "services/platform/files/scan.ts:506"
+   "source": "services/platform/files/scan.ts:546"
   },
   {
    "service": "files",

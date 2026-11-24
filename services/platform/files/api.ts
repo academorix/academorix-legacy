@@ -25,7 +25,7 @@ import { fileDerive, fileUploaded, type FileUploadedV1 } from "./events";
 import { EXPORT_PURPOSE, scheduleExportExpiry } from "./exports";
 import { getOrm } from "./orm";
 import { isReusable, reuseFingerprint, reuseSince, sha256Of } from "./reuse";
-import { dequeueScan, enqueueScan } from "./scan";
+import { dequeueScan, enqueueScan, SCANNING_UNAVAILABLE_MESSAGE, scanAvailable } from "./scan";
 import { isSanitizedSvg, MAX_SVG_BYTES, SVG_MIME } from "./svg-sanitize";
 import { issueUploadUrl } from "./upload";
 import { SKILL_CLIP_PURPOSE } from "./skill-clip-purpose";
@@ -364,6 +364,10 @@ export const requestUpload = api(
         { voice: req.purpose === "message", allowSvg },
       );
       if (why) throw coded.invalidArgument("files_invalid_argument", why);
+      // No scanner in this environment (ACA-2192): refuse before any row, link or object exists;
+      // an upload stored here would sit in `scanning` forever and never be served.
+      if (!scanAvailable())
+        throw coded.failedPrecondition("files_scanning_unavailable", SCANNING_UNAVAILABLE_MESSAGE);
       // The stored outcome carries no link (a replay would hand back an expired one): the upload
       // URL is signed after the helper returns, for the caller who is asking.
       const out = await idempotent(
@@ -482,6 +486,14 @@ export const completeUpload = api(
         if (!f || f.uploadedBy !== a.userID)
           throw coded.notFound("files_file_not_found", "file not found");
         if (f.status !== "pending") return fileWire(f);
+        // A link issued before the scanner went away (ACA-2192): nothing is kept to sit unscanned.
+        if (!scanAvailable()) {
+          await careFiles.remove(f.objectKey).catch(() => undefined);
+          throw coded.failedPrecondition(
+            "files_scanning_unavailable",
+            SCANNING_UNAVAILABLE_MESSAGE,
+          );
+        }
         if (!(await careFiles.exists(f.objectKey)))
           throw coded.failedPrecondition(
             "files_file_has_not_been_uploaded_yet",

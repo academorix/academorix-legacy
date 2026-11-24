@@ -15,6 +15,7 @@ import { shortDate } from "@/lib/format";
 import { forgetPendingUpload, pendingUploadFor } from "@/lib/media";
 import { useToast } from "@/lib/toast";
 import { uploadSourceFromUri } from "@/lib/upload-source";
+import { uploadsUnavailableText } from "@/lib/uploads-unavailable";
 
 import { DOCUMENT_STATUS, documentStatusLabel } from "./labels";
 import { Empty } from "@/components/ui/empty";
@@ -177,13 +178,19 @@ function RetryScan({ doc, title }: { doc: DocumentView; title: string }) {
       setUri(null);
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       toast.show({ variant: "success", label: t("mobile.athleteProfile.documents.retryScanDone") });
-    } catch {
+    } catch (e) {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      toast.show({
-        variant: "warning",
-        label: t("mobile.documents.new.scanFailed"),
-        description: t("mobile.documents.new.scanFailedDesc"),
-      });
+      // No scanner here (ACA-2192): the photo stays on the phone for a later retry; say why.
+      const unavailable = uploadsUnavailableText(t, e);
+      toast.show(
+        unavailable
+          ? { variant: "warning", label: unavailable }
+          : {
+              variant: "warning",
+              label: t("mobile.documents.new.scanFailed"),
+              description: t("mobile.documents.new.scanFailedDesc"),
+            },
+      );
     } finally {
       setBusy(false);
     }

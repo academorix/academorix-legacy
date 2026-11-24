@@ -12,7 +12,12 @@ import { ALL_SITE_APEXES, envConfig } from "../../lib/env-config";
 import { lazyRequire } from "../../lib/lazy-require";
 import { isSiteHost } from "../../lib/site-hosts";
 import { fakeProviders } from "../../lib/provider-mode";
-import { authRateLimitStorage, CLIENT_IP_HEADER, emailRateLimitPlugin } from "./auth-rate-limit";
+import {
+  authRateLimitStorage,
+  CLIENT_IP_HEADER,
+  emailRateLimitPlugin,
+  PHONE_PASSWORD_RESET_PATHS,
+} from "./auth-rate-limit";
 import { signupAttempts } from "./cache";
 import { SIGNUP_CLOSED_MESSAGE, accountExists, signupAllowed } from "./signup-gate";
 import { db } from "./db";
@@ -236,7 +241,12 @@ export function enabledSocialProviders(): ("google" | "apple" | "microsoft" | "u
   return out;
 }
 
-function create() {
+/**
+ * `limits`: Better Auth's per-network limiter, the per-address limits and the per-account lockout. On everywhere but
+ * local and test; a test passes `true` to run requests through the limits exactly as deployed (createAuthForTest).
+ */
+function create(opts: { limits?: boolean } = {}) {
+  const limits = opts.limits ?? !isLocal();
   const dashKey = dashApiKey();
   const plan = ACADEMORIX_AUTH_SERVER;
   const baseURL = envConfig().apiBaseUrl;
@@ -247,6 +257,8 @@ function create() {
     secret: authSecret(),
     database: new pg.Pool({ connectionString: db.connectionString, max: 5 }),
     trustedOrigins: authTrustedOrigins(),
+    // ACA-2197: the phone-number password reset is off (no client uses it; reset is by email, password-reset.ts).
+    disabledPaths: [...PHONE_PASSWORD_RESET_PATHS],
     emailAndPassword: {
       enabled: plan.emailAndPassword.enabled,
       // The Platform Minimum's length bounds; the rest of the rule (common list, breach check,
@@ -393,7 +405,7 @@ function create() {
     // Counted in the shared cache, per client address (auth-rate-limit.ts): Better Auth's
     // default memory store is per instance and would key every caller into one bucket.
     rateLimit: {
-      enabled: !isLocal(),
+      enabled: limits,
       window: plan.rateLimit.window,
       max: plan.rateLimit.max,
       customStorage: authRateLimitStorage(signupAttempts),
@@ -414,12 +426,13 @@ function create() {
     plugins: [
       // ADR-0021 §4: an academy website is never an Origin or a callback of sign-in.
       siteOriginGuardPlugin(),
+      // L.6: per-address limits on the email and phone routes (`rateLimit` above is the per-network one). Before the
+      // password policy, so a refused request costs no breach lookup (ACA-2197).
+      emailRateLimitPlugin(signupAttempts, limits),
       // Spec 044: the layered password rule on every route that sets a password.
       passwordPolicyPlugin(),
-      // L.6: per-address limits on the email routes (`rateLimit` above is the per-network one).
-      emailRateLimitPlugin(signupAttempts, !isLocal()),
       // 7.13: per-account lockout after repeated wrong passwords (magic link / passkey still work).
-      signInLockoutPlugin(signupAttempts, !isLocal()),
+      signInLockoutPlugin(signupAttempts, limits),
       bearer(),
       // Row 4.39: the mobile app's one-time "Open in console" token → a console cookie session.
       consoleHandoffPlugin(),
@@ -427,7 +440,7 @@ function create() {
       operatorSignInPlugin({
         opsOrigin,
         counter: signupAttempts,
-        limits: !isLocal(),
+        limits,
         clientIp: (headers) => headers?.get(CLIENT_IP_HEADER)?.trim() || "unknown",
       }),
       ssoRedeemPlugin(),
@@ -524,4 +537,9 @@ let instance: Auth | null = null;
 export function getAuth(): Auth {
   instance ??= create();
   return instance;
+}
+
+/** Tests only: a second instance with the deployed limits on (`getAuth()` has them off under test). */
+export function createAuthForTest(opts: { limits: boolean }): Auth {
+  return create(opts);
 }

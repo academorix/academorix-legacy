@@ -4,9 +4,9 @@
  "totals": {
   "services": 45,
   "sourceFiles": 1542,
-  "sourceLines": 320386,
+  "sourceLines": 320434,
   "testFiles": 839,
-  "testLines": 167749,
+  "testLines": 167890,
   "endpoints": 1979
  },
  "casts": {
@@ -426,8 +426,8 @@
    }
   },
   "audit": {
-   "sourceLines": 1189,
-   "testLines": 1563,
+   "sourceLines": 1233,
+   "testLines": 1704,
    "casts": {
     "asAny": 0,
     "asNever": 3,
@@ -451,7 +451,7 @@
     "endpoints": 10,
     "median": 10,
     "p90": 57,
-    "max": 97
+    "max": 98
    }
   },
   "calendar-sync": {
@@ -687,7 +687,7 @@
    }
   },
   "files": {
-   "sourceLines": 4450,
+   "sourceLines": 4454,
    "testLines": 3669,
    "casts": {
     "asAny": 0,

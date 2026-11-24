@@ -15299,7 +15299,7 @@
     ],
     "name": "RecordHistoryWire"
    },
-   "source": "services/platform/audit/api.ts:182"
+   "source": "services/platform/audit/api.ts:184"
   },
   {
    "service": "audit",
@@ -15766,7 +15766,7 @@
     ],
     "name": "AuditLogPageWire"
    },
-   "source": "services/platform/audit/api.ts:78"
+   "source": "services/platform/audit/api.ts:79"
   },
   {
    "service": "audit",
@@ -16019,7 +16019,7 @@
     ],
     "name": "AuditEventViewWire"
    },
-   "source": "services/platform/audit/api.ts:247"
+   "source": "services/platform/audit/api.ts:249"
   },
   {
    "service": "audit",
@@ -16064,7 +16064,7 @@
     ],
     "name": "AuditSummaryWire"
    },
-   "source": "services/platform/audit/api.ts:311"
+   "source": "services/platform/audit/api.ts:313"
   },
   {
    "service": "audit",
@@ -16132,7 +16132,7 @@
     ],
     "name": "AuditChainStatusWire"
    },
-   "source": "services/platform/audit/api.ts:352"
+   "source": "services/platform/audit/api.ts:354"
   },
   {
    "service": "audit",
@@ -102095,7 +102095,7 @@
     ],
     "name": "StoredFileWire"
    },
-   "source": "services/platform/files/api.ts:460"
+   "source": "services/platform/files/api.ts:464"
   },
   {
    "service": "files",
@@ -102207,7 +102207,7 @@
      "file"
     ]
    },
-   "source": "services/platform/files/api.ts:615"
+   "source": "services/platform/files/api.ts:619"
   },
   {
    "service": "files",
@@ -102296,7 +102296,7 @@
     ],
     "name": "StoredFileWire"
    },
-   "source": "services/platform/files/api.ts:666"
+   "source": "services/platform/files/api.ts:670"
   },
   {
    "service": "files",
@@ -102459,7 +102459,7 @@
      "expiresAt"
     ]
    },
-   "source": "services/platform/files/api.ts:323"
+   "source": "services/platform/files/api.ts:327"
   },
   {
    "service": "files",
@@ -102593,7 +102593,7 @@
      "files"
     ]
    },
-   "source": "services/platform/files/api.ts:709"
+   "source": "services/platform/files/api.ts:713"
   },
   {
    "service": "files",
@@ -102644,7 +102644,7 @@
      "base64"
     ]
    },
-   "source": "services/platform/files/api.ts:899"
+   "source": "services/platform/files/api.ts:903"
   },
   {
    "service": "files",
@@ -103118,7 +103118,7 @@
      "file"
     ]
    },
-   "source": "services/platform/files/api.ts:950"
+   "source": "services/platform/files/api.ts:954"
   },
   {
    "service": "files",
@@ -103217,7 +103217,7 @@
      "files"
     ]
    },
-   "source": "services/platform/files/api.ts:855"
+   "source": "services/platform/files/api.ts:859"
   },
   {
    "service": "files",
@@ -103286,7 +103286,7 @@
      "expiresAt"
     ]
    },
-   "source": "services/platform/files/api.ts:1041"
+   "source": "services/platform/files/api.ts:1045"
   },
   {
    "service": "files",
@@ -103376,7 +103376,7 @@
      "urls"
     ]
    },
-   "source": "services/platform/files/api.ts:1097"
+   "source": "services/platform/files/api.ts:1101"
   },
   {
    "service": "files",
@@ -103433,7 +103433,7 @@
      "owners"
     ]
    },
-   "source": "services/platform/files/api.ts:873"
+   "source": "services/platform/files/api.ts:877"
   },
   {
    "service": "files",
@@ -103531,7 +103531,7 @@
      "files"
     ]
    },
-   "source": "services/platform/files/api.ts:787"
+   "source": "services/platform/files/api.ts:791"
   },
   {
    "service": "files",
@@ -103592,7 +103592,7 @@
      "removed"
     ]
    },
-   "source": "services/platform/files/api.ts:806"
+   "source": "services/platform/files/api.ts:810"
   },
   {
    "service": "files",

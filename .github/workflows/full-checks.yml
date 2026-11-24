@@ -239,8 +239,10 @@ jobs:
           # stands; a namespace left behind holds only this run's throw-away demo data).
           pkill -f -- "--namespace $PILOT_NAMESPACE" ||
             echo "::notice::no encore run of $PILOT_NAMESPACE was still running"
-          (cd services && encore namespace delete "$PILOT_NAMESPACE") ||
-            echo "::warning::encore namespace delete $PILOT_NAMESPACE failed (see above): delete it by hand"
+          # This job's OWN SQL container too (ACA-2176): a namespace delete does not always take it with it, and a
+          # container left on the machine is what the next job's start collides with. own-namespace.sh removes only
+          # the containers of this app AND this namespace's id, then deletes the namespace; it never fails.
+          bash .github/actions/encore-cli/own-namespace.sh stop services "$PILOT_NAMESPACE"
           lock=/tmp/academorix-full-checks-pilot.lock
           if [ "$(cat "$lock/run" 2>/dev/null)" = "$GITHUB_RUN_ID" ]; then rm -rf "$lock"; fi
           exit 0

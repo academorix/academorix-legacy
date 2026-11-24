@@ -3,11 +3,13 @@
 # dev, preview and staging all hold the same full demo world. Production is refused in code
 # (services/lib/seed/policy.ts); this script refuses it too.
 #
-#   bash tools/scripts/seed-env.sh <local|dev|preview|staging|staging-aws> [--reset] [--pr <n>] [--no-wait]
+#   bash tools/scripts/seed-env.sh <local|dev|preview|staging|staging-aws|staging-gcp> [--reset] [--pr <n>] [--no-wait]
 #
 #   (no flag)   seed: idempotent, a rerun creates no duplicates
 #   --reset     FULL wipe first: EVERY row of EVERY app table in every service — real sign-ups
-#               included — then the demo world. You are asked to type the environment's name.
+#               included — then the demo world. You are asked to type the environment's name;
+#               with no terminal (CI: .github/workflows/seed-staging.yml) the typed name comes from
+#               SEED_RESET_CONFIRM and must equal it, else nothing is done.
 #   --pr <n>    preview only: the pull request number (or set SEED_API_URL)
 #   --no-wait   queue the run and stop (CI after every dev deploy: backend.yml); the server runs
 #               one at a time, so a run already in flight is answered instead of doubled
@@ -15,6 +17,8 @@
 # Environments (docs/runbooks/review-loop.md):
 #   staging       Encore `staging`, https://staging.api.academorix.com (unchanged)
 #   staging-aws   Encore `staging-aws` (UAE), https://api.academorix.online
+#   staging-gcp   Encore `staging-gcp` (academorix-staging, europe-west1); no fixed address yet:
+#                 set SEED_API_URL (the staging-gcp GitHub Environment's variable in CI)
 #   dev           the Encore env that tracks integrate/launch: DEV_ENCORE_ENV (default `dev`; never
 #                 `staging`), https://<DEV_ENCORE_ENV>-academorix-xt52.encr.app
 #   preview       Encore `pr<N>`, https://pr<N>-academorix-xt52.encr.app (it also seeds itself at start)
@@ -33,7 +37,7 @@
 set -euo pipefail
 set +x
 
-usage() { echo "usage: $0 <local|dev|preview|staging|staging-aws> [--reset] [--pr <n>]" >&2; exit 2; }
+usage() { echo "usage: $0 <local|dev|preview|staging|staging-aws|staging-gcp> [--reset] [--pr <n>]" >&2; exit 2; }
 env_name="${1:-}"; shift || true
 reset=0; pr=""; wait_run=1
 while (($#)); do
@@ -47,8 +51,8 @@ while (($#)); do
 done
 
 case "$env_name" in
-  local|dev|preview|staging|staging-aws) ;;
-  prod|production) echo "production is never seeded or wiped." >&2; exit 1 ;;
+  local|dev|preview|staging|staging-aws|staging-gcp) ;;
+  prod|prod-aws|production|production-gcp) echo "production is never seeded or wiped." >&2; exit 1 ;;
   *) usage ;;
 esac
 
@@ -58,7 +62,13 @@ confirm_reset() {
   local expect="$1"
   echo "--reset WIPES EVERY ROW of every app table in every service of '$expect'"
   echo "(real sign-ups included), then loads the demo world."
-  read -r -p "Type the environment name ($expect) to continue: " typed
+  if [[ -n "${SEED_RESET_CONFIRM:-}" ]]; then
+    typed="$SEED_RESET_CONFIRM"
+  elif [[ -t 0 ]]; then
+    read -r -p "Type the environment name ($expect) to continue: " typed
+  else
+    echo "no terminal and SEED_RESET_CONFIRM is not set; nothing done." >&2; exit 1
+  fi
   [[ "$typed" == "$expect" ]] || { echo "not confirmed; nothing done." >&2; exit 1; }
 }
 
@@ -79,9 +89,12 @@ app_id="academorix-xt52"
 case "$env_name" in
   staging) infisical_env="staging"; encore_env="staging"; default_url="https://staging.api.academorix.com" ;;
   staging-aws) infisical_env="staging"; encore_env="staging-aws"; default_url="https://api.academorix.online" ;;
+  staging-gcp)
+    infisical_env="staging"; encore_env="staging-gcp"; default_url=""
+    [[ -n "${SEED_API_URL:-}" ]] || { echo "staging-gcp has no fixed address yet: set SEED_API_URL." >&2; exit 2; } ;;
   dev)
     encore_env="${DEV_ENCORE_ENV:-dev}"
-    [[ "$encore_env" != staging && "$encore_env" != staging-aws && "$encore_env" != prod* ]] ||
+    [[ "$encore_env" != staging && "$encore_env" != staging-aws && "$encore_env" != staging-gcp && "$encore_env" != prod* ]] ||
       { echo "dev is never the Encore environment '$encore_env'." >&2; exit 1; }
     infisical_env="dev"; default_url="https://$encore_env-$app_id.encr.app" ;;
   preview)

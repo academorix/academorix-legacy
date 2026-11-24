@@ -1,0 +1,165 @@
+#!/usr/bin/env node
+/* ACA-2016: .github/workflows/seed-staging.yml seeds (or wipes, on request) staging only. Reads the
+   workflow, checks it can only be started by a person, runs in the staging GitHub Environment on a hosted
+   runner and holds no secret but SEED_KEY, then runs the guard step's own shell with each environment value.
+   tools/scripts/seed-env.sh gets the same names (and refuses every production name). */
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { parse } from "yaml";
+
+const repo = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const text = readFileSync(join(repo, ".github", "workflows", "seed-staging.yml"), "utf8");
+const wf = parse(text);
+const job = wf.jobs.seed;
+const guard = job.steps.find((s) => s.id === "guard");
+const bash = spawnSync("bash", ["-c", "command -v bash"], { encoding: "utf8" }).stdout.trim();
+
+test("only a person starts it, in the staging Environment, on a hosted runner", () => {
+  assert.deepEqual(Object.keys(wf.on), ["workflow_dispatch"]);
+  assert.equal(job.environment, "staging");
+  assert.equal(job["runs-on"], "ubuntu-latest");
+  assert.deepEqual(wf.permissions, { contents: "read" });
+  assert.equal(wf.concurrency["cancel-in-progress"], false);
+  assert.equal(wf.on.workflow_dispatch.inputs.reset.default, false, "a wipe is never the default");
+});
+
+test("the environment is the staging Environment's variable, never an input", () => {
+  assert.equal(job.env.STAGING_ENCORE_ENV, "${{ vars.STAGING_ENCORE_ENV }}");
+  assert.ok(!("environment" in wf.on.workflow_dispatch.inputs), "no free-text environment name");
+  assert.ok(!("env" in wf.on.workflow_dispatch.inputs), "no free-text environment name");
+});
+
+test("the only secret it reads is SEED_KEY", () => {
+  const secrets = [...text.matchAll(/secrets\.([A-Za-z0-9_]+)/g)].map((m) => m[1]);
+  assert.ok(secrets.length > 0);
+  assert.deepEqual([...new Set(secrets)], ["SEED_KEY"]);
+});
+
+test("no step, input or variable names a production environment (comments and the refusal aside)", () => {
+  // Comments explain the rule in words; the guard's own refusal message says "never production".
+  const code = text
+    .split("\n")
+    .filter((l) => !l.trim().startsWith("#") && !l.includes("never production"))
+    .join("\n");
+  assert.doesNotMatch(code, /\bprod(uction)?(-aws|-gcp)?\b/i);
+});
+
+/** Runs the guard step's shell; returns its exit status, output and what it wrote to GITHUB_OUTPUT. */
+function run(env) {
+  const dir = mkdtempSync(join(tmpdir(), "seed-staging-"));
+  const out = join(dir, "output");
+  writeFileSync(out, "");
+  try {
+    const r = spawnSync(bash, ["-e", "-c", guard.run], {
+      encoding: "utf8",
+      env: { PATH: process.env.PATH, GITHUB_OUTPUT: out, ...env },
+    });
+    return { ...r, written: readFileSync(out, "utf8") };
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+test("the guard accepts exactly staging, staging-aws and staging-gcp (unset means staging)", () => {
+  const url = { SEED_API_URL: "https://api.staging.example.test" };
+  for (const [value, name] of [
+    [undefined, "staging"],
+    ["", "staging"],
+    ["staging", "staging"],
+    ["staging-aws", "staging-aws"],
+    ["staging-gcp", "staging-gcp"],
+  ]) {
+    const r = run({
+      ...url,
+      ...(value === undefined ? {} : { STAGING_ENCORE_ENV: value }),
+      RESET: "false",
+    });
+    assert.equal(r.status, 0, `value ${JSON.stringify(value)} must pass: ${r.stdout}${r.stderr}`);
+    assert.equal(r.written.trim(), `name=${name}`);
+  }
+});
+
+test("the guard refuses production, look-alikes and anything else", () => {
+  for (const value of [
+    "prod",
+    "prod-aws",
+    "production",
+    "production-gcp",
+    "dev",
+    "staging-gcp-2",
+    "staging-eu",
+    "staging-prod",
+    "Staging",
+    " staging",
+    "staging ",
+    "pr42",
+  ]) {
+    const r = run({
+      STAGING_ENCORE_ENV: value,
+      SEED_API_URL: "https://x.example.test",
+      RESET: "false",
+    });
+    assert.equal(r.status, 1, `value ${JSON.stringify(value)} must refuse`);
+    assert.match(r.stdout, /::error::STAGING_ENCORE_ENV=.*never production/);
+    assert.equal(r.written, "", "nothing is handed to the next step");
+  }
+});
+
+test("a reset needs the environment's name typed, and a wipe is never implied", () => {
+  const base = { STAGING_ENCORE_ENV: "staging-aws", SEED_API_URL: "https://x.example.test" };
+  for (const confirm of ["", "staging", "staging-gcp", "STAGING-AWS", "staging-aws "]) {
+    const r = run({ ...base, RESET: "true", CONFIRM: confirm });
+    assert.equal(r.status, 1, `confirm ${JSON.stringify(confirm)} must refuse`);
+    assert.match(r.stdout, /reset needs confirm to equal the environment name \(staging-aws\)/);
+  }
+  const ok = run({ ...base, RESET: "true", CONFIRM: "staging-aws" });
+  assert.equal(ok.status, 0, ok.stdout);
+  // A plain seed ignores a stray confirm text.
+  assert.equal(run({ ...base, RESET: "false", CONFIRM: "whatever" }).status, 0);
+});
+
+test("staging-gcp needs the address the Environment gives (it has no fixed one)", () => {
+  const r = run({ STAGING_ENCORE_ENV: "staging-gcp", RESET: "false" });
+  assert.equal(r.status, 1);
+  assert.match(r.stdout, /set the variable SEED_API_URL/);
+  assert.equal(run({ STAGING_ENCORE_ENV: "staging-aws", RESET: "false" }).status, 0);
+});
+
+test("the seed step never puts the key on a command line or echoes it", () => {
+  const step = job.steps.find((s) => s.name === "Seed the demo world");
+  assert.equal(step.env.SEED_KEY, "${{ secrets.SEED_KEY }}");
+  // Naming the variable in an error message is fine; its value never reaches echo, printf or xtrace.
+  assert.doesNotMatch(step.run, /(echo|printf)[^\n]*\$\{?SEED_KEY\b|set -x|--seed-key|X-Seed-Key/);
+});
+
+test("seed-env.sh knows the three staging names and refuses every production name", () => {
+  const script = join(repo, "tools", "scripts", "seed-env.sh");
+  for (const name of ["prod", "prod-aws", "production", "production-gcp"]) {
+    const r = spawnSync(bash, [script, name], {
+      encoding: "utf8",
+      env: { PATH: process.env.PATH },
+    });
+    assert.equal(r.status, 1, `${name} must be refused`);
+    assert.match(r.stderr, /production is never seeded or wiped/);
+  }
+  // staging-gcp without an address stops before any network call.
+  const gcp = spawnSync(bash, [script, "staging-gcp"], {
+    encoding: "utf8",
+    env: { PATH: process.env.PATH },
+  });
+  assert.equal(gcp.status, 2);
+  assert.match(gcp.stderr, /set SEED_API_URL/);
+  // A reset with no terminal and no typed confirmation does nothing.
+  const reset = spawnSync(bash, [script, "staging-aws", "--reset"], {
+    encoding: "utf8",
+    env: { PATH: process.env.PATH, SEED_KEY: "x" },
+    input: "",
+  });
+  assert.equal(reset.status, 1);
+  assert.match(reset.stderr, /no terminal and SEED_RESET_CONFIRM is not set; nothing done/);
+});

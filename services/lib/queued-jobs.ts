@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 
 import {
+  errorCodeOf,
   importRowsSummary,
   JOB_CONFLICT_FIELD,
   JOB_HEARTBEAT_MS,
@@ -557,6 +558,9 @@ export async function resumeQueuedJob(o: {
 const EXPORT_MAX_BYTES = 50 * 1024 * 1024;
 const SCAN_POLL_MS = 2_000;
 const SCAN_WAIT_MS = 3 * 60_000;
+/** What a finished-too-early export reads when the environment has no virus scanner (ACA-2223). */
+export const EXPORT_SCANNING_UNAVAILABLE =
+  "Exports aren't available yet: files can't be checked for viruses here, so none is made.";
 
 /**
  * Store an export's file (purpose `export`: its uploader — the member who started the job — is
@@ -576,13 +580,21 @@ export async function storeExportFile(
   const bytes = Buffer.from(file.content, "utf8");
   if (bytes.length > EXPORT_MAX_BYTES)
     throw new JobFailure("The file is too large. Pick a shorter period or fewer rows.");
-  const stored = await files.storeGenerated({
-    purpose: "export",
-    ownerId: jobId,
-    name: file.filename,
-    mime: file.contentType,
-    base64: bytes.toString("base64"),
-  });
+  const stored = await files
+    .storeGenerated({
+      purpose: "export",
+      ownerId: jobId,
+      name: file.filename,
+      mime: file.contentType,
+      base64: bytes.toString("base64"),
+    })
+    .catch((e: unknown) => {
+      // ACA-2223: no virus scanner here, so nothing is stored. Say so in the job's own words, not
+      // the upload sentence ("Uploads aren't available yet"), and do not retry.
+      if (e instanceof APIError && errorCodeOf(e.details) === "files_scanning_unavailable")
+        throw new JobFailure(EXPORT_SCANNING_UNAVAILABLE);
+      throw e;
+    });
   const fileId = stored.file.id;
   let status = stored.file.status;
   const until = Date.now() + SCAN_WAIT_MS;

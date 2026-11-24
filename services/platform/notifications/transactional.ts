@@ -4,6 +4,7 @@ import { warn } from "encore.dev/log";
 import { tenancy } from "~encore/clients";
 
 import { sendEmail } from "./channels";
+import { academyOf } from "./core";
 import { getOrm } from "./orm";
 import { emailSuppressed } from "./suppressions";
 
@@ -85,7 +86,14 @@ export const sendFamilyEmail = api(
     );
     if (reason) return { status: "skipped" };
     // Mail for an academy's family: the academy sender class (sending subdomain), not sign-in mail.
-    const r = await sendEmail({ ...mail, sender: "academy" });
+    // Replies go to the academy's verified reply-to (spec 057, the same branding read every
+    // academy mail takes); none: the sender class falls back to notifications@<root>.
+    const academy = await academyOf(tenantId);
+    const r = await sendEmail({
+      ...mail,
+      replyTo: mail.replyTo ?? academy.replyTo ?? undefined,
+      sender: "academy",
+    });
     if (r.status !== "sent") warn("family email not sent", { status: r.status, error: r.error });
     return { status: r.status };
   },

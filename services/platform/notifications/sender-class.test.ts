@@ -1,5 +1,5 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join, relative, sep } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
@@ -51,7 +51,8 @@ const CASES: { file: string; calls: RegExp[]; name?: string }[] = [
   {
     file: "../../academy/people/invites.ts",
     name: "notifications\\.sendTransactionalEmail",
-    calls: [/sender:\s*"academy"/],
+    // The sender class and the academy's verified reply-to (the branding read above it).
+    calls: [/(?=[\s\S]*sender:\s*"academy")(?=[\s\S]*replyTo:\s*branding\?\.email\.replyTo)/],
   },
 ];
 
@@ -63,4 +64,65 @@ describe("sender class at every send path (ACA-2163)", () => {
       calls.forEach((re, i) => expect(found[i]).toMatch(re));
     });
   }
+});
+
+/*
+ * The account side of the pin. `sendTransactionalEmail` is the door for ACCOUNT mail (sign-in,
+ * verification, staff invites, founder, support, billing notices): from the root domain. Only the
+ * family invite (academy/people) is academy mail. A caller that set `sender: "academy"` anywhere
+ * else would move sign-in or security mail to the sending subdomain, whose reputation academy
+ * complaints own. This scans every non-test source that calls the door.
+ */
+const ACADEMY_CALLERS = new Set(["academy/people/invites.ts"].map((p) => p.split("/").join(sep)));
+const SERVICES = join(__dirname, "..", "..");
+
+function* sources(dir: string): Generator<string> {
+  for (const name of readdirSync(dir)) {
+    if (name === "node_modules" || name === "encore.gen" || name.startsWith(".")) continue;
+    const p = join(dir, name);
+    if (statSync(p).isDirectory()) yield* sources(p);
+    else if (name.endsWith(".ts") && !name.endsWith(".test.ts")) yield p;
+  }
+}
+
+describe("account mail stays on the root (ACA-2163)", () => {
+  const callers = [...sources(SERVICES)]
+    .map((f) => ({ rel: relative(SERVICES, f), src: readFileSync(f, "utf8") }))
+    .filter(({ src }) => /\bsendTransactionalEmail\b/.test(src));
+
+  it("finds the known callers (so the scan cannot go quiet)", () => {
+    const rels = callers.map((c) => c.rel.split(sep).join("/"));
+    for (const known of [
+      "platform/iam/invites.ts",
+      "platform/iam/invite-reminders.ts",
+      "platform/identity/mailer.ts",
+      "platform/support/notify.ts",
+      "platform/support/help.ts",
+      "platform/support/operator-console.ts",
+      "platform/support/academy-invites.ts",
+      "platform/tenancy/reply-to.ts",
+      "platform/tenancy/signup.ts",
+      "academy/people/invites.ts",
+    ])
+      expect(rels, known).toContain(known);
+  });
+
+  it("no caller but the family invite sets sender: academy", () => {
+    const offenders = callers
+      .filter(
+        ({ rel, src }) =>
+          !rel.endsWith(`platform${sep}notifications${sep}transactional.ts`) &&
+          !ACADEMY_CALLERS.has(rel) &&
+          /\bsender\s*:\s*["']academy["']/.test(src),
+      )
+      .map((c) => c.rel);
+    expect(offenders, "only academy/people/invites.ts may send academy-class mail here").toEqual(
+      [],
+    );
+  });
+
+  it("the one allowlisted caller really does (a rename cannot leave a stale exemption)", () => {
+    for (const rel of ACADEMY_CALLERS)
+      expect(callers.find((c) => c.rel === rel)?.src).toMatch(/sender\s*:\s*"academy"/);
+  });
 });

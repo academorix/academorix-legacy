@@ -161,6 +161,74 @@ describe("Better Auth per-address limits (L.6)", () => {
     ).toBeUndefined();
   });
 
+  it("the key comes from the route's own field: an extra phoneNumber never moves an email route out of its cap (ACA-2197)", async () => {
+    const plugin = emailRateLimitPlugin(memoryCounter(), true);
+    const email = `bypass-${Date.now()}@example.test`;
+    const rule = AUTH_EMAIL_LIMITS["/sign-in/email"]!;
+    // Every attempt carries a DIFFERENT phoneNumber: before the fix each one opened a fresh bucket.
+    for (let i = 0; i < rule.max; i++)
+      expect(
+        await run(
+          plugin,
+          post("/sign-in/email", { email, password: "x", phoneNumber: `+97150000${i}` }),
+        ),
+      ).toBeUndefined();
+    const refused = await run(
+      plugin,
+      post("/sign-in/email", { email, password: "x", phoneNumber: "+971509999999" }),
+    );
+    expect((refused as { response: Response }).response.status).toBe(429);
+    // The same on the other email routes: magic link, sign-up, reset, verification mail.
+    for (const path of [
+      "/sign-in/magic-link",
+      "/sign-up/email",
+      "/request-password-reset",
+      "/send-verification-email",
+    ]) {
+      const r = AUTH_EMAIL_LIMITS[path]!;
+      const who = `x-${path.replaceAll("/", "")}-${email}`;
+      for (let i = 0; i < r.max; i++)
+        expect(
+          await run(plugin, post(path, { email: who, phoneNumber: `+9715${i}` })),
+        ).toBeUndefined();
+      const over = await run(plugin, post(path, { email: who, phoneNumber: "+971500000000" }));
+      expect((over as { response: Response }).response.status, path).toBe(429);
+    }
+  });
+
+  it("a phone route counts the number, formatting never opens a bucket, and an extra email never moves it", async () => {
+    const plugin = emailRateLimitPlugin(memoryCounter(), true);
+    const rule = AUTH_EMAIL_LIMITS["/phone-number/send-otp"]!;
+    expect(rule.field).toBe("phoneNumber");
+    for (let i = 0; i < rule.max; i++)
+      expect(
+        await run(
+          plugin,
+          post("/phone-number/send-otp", {
+            phoneNumber: "+971 50-123 4567",
+            email: `e${i}@example.test`,
+          }),
+        ),
+      ).toBeUndefined();
+    const refused = await run(
+      plugin,
+      post("/phone-number/send-otp", { phoneNumber: "+971(50)1234567" }),
+    );
+    expect((refused as { response: Response }).response.status).toBe(429);
+    // Another number is its own bucket.
+    expect(
+      await run(plugin, post("/phone-number/send-otp", { phoneNumber: "+971509999999" })),
+    ).toBeUndefined();
+    // A phone route with no phoneNumber has no key, even with an email in the body.
+    expect(
+      await run(plugin, post("/phone-number/send-otp", { email: "a@example.test" })),
+    ).toBeUndefined();
+    // An email route with only a phoneNumber has no key either (Better Auth rejects the body).
+    expect(
+      await run(plugin, post("/sign-in/email", { phoneNumber: "+971500000001" })),
+    ).toBeUndefined();
+  });
+
   it("is off when disabled (local dev) and ignores GETs and bodies without an email", async () => {
     const off = emailRateLimitPlugin(memoryCounter(), false);
     const on = emailRateLimitPlugin(memoryCounter(), true);

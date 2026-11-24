@@ -63,7 +63,12 @@ const FIFTEEN_MIN = 15 * 60_000;
  * credential-stuffing run spread over many networks still stops at one address's allowance.
  * Counted for every address alike, known or not, so a refusal says nothing about an account.
  */
-export const AUTH_EMAIL_LIMITS: Record<string, RateLimitRule> = {
+export type AddressRule = RateLimitRule & {
+  /** The body field this route's address comes from; email unless said otherwise. */
+  field?: "phoneNumber";
+};
+
+export const AUTH_EMAIL_LIMITS: Record<string, AddressRule> = {
   "/sign-in/email": { bucket: "auth-signin-email", max: 10, windowMs: FIFTEEN_MIN },
   "/sign-in/magic-link": { bucket: "auth-magic-email", max: 5, windowMs: FIFTEEN_MIN },
   "/sign-up/email": { bucket: "auth-signup-email", max: 5, windowMs: FIFTEEN_MIN },
@@ -72,15 +77,45 @@ export const AUTH_EMAIL_LIMITS: Record<string, RateLimitRule> = {
   "/send-verification-email": { bucket: "auth-verify-email", max: 5, windowMs: FIFTEEN_MIN },
   // Twilio Verify rate-limits too; this stops us paying for a flood of sends to one number.
   // Password sign-in by number: the per-address cap on /sign-in/email must not be bypassable.
-  "/sign-in/phone-number": { bucket: "auth-signin-phone", max: 10, windowMs: FIFTEEN_MIN },
-  "/phone-number/send-otp": { bucket: "auth-phone-send", max: 5, windowMs: FIFTEEN_MIN },
-  "/phone-number/verify": { bucket: "auth-phone-verify", max: 10, windowMs: FIFTEEN_MIN },
+  "/sign-in/phone-number": {
+    bucket: "auth-signin-phone",
+    max: 10,
+    windowMs: FIFTEEN_MIN,
+    field: "phoneNumber",
+  },
+  "/phone-number/send-otp": {
+    bucket: "auth-phone-send",
+    max: 5,
+    windowMs: FIFTEEN_MIN,
+    field: "phoneNumber",
+  },
+  "/phone-number/verify": {
+    bucket: "auth-phone-verify",
+    max: 10,
+    windowMs: FIFTEEN_MIN,
+    field: "phoneNumber",
+  },
 };
 
 /** The rule for a Better Auth request path (`/auth/sign-in/email` → sign-in), if any. */
-export function emailRuleFor(pathname: string): RateLimitRule | null {
+export function emailRuleFor(pathname: string): AddressRule | null {
   const route = Object.keys(AUTH_EMAIL_LIMITS).find((r) => pathname.endsWith(r));
   return route ? AUTH_EMAIL_LIMITS[route]! : null;
+}
+
+/** A phone number as one bucket key: spaces, dashes, dots and brackets do not open a new bucket. */
+export const normalizePhone = (v: string): string => v.replace(/[\s\-.()]/g, "");
+
+/**
+ * The bucket key of a request: taken ONLY from the field the route itself reads (an email route reads
+ * `email`, a phone route `phoneNumber`). An extra field of the other kind never changes the bucket:
+ * adding a `phoneNumber` to /sign-in/email must not move the caller out of that email's cap (ACA-2197).
+ * Empty = no key (Better Auth rejects such a body itself and its per-network limiter still counts it).
+ */
+export function addressKeyFor(rule: AddressRule, body: Record<string, unknown>): string {
+  if (rule.field === "phoneNumber")
+    return typeof body.phoneNumber === "string" ? normalizePhone(body.phoneNumber.trim()) : "";
+  return typeof body.email === "string" ? normalizeEmail(body.email) : "";
 }
 
 /** 429 + Retry-After with the backend's stable error body. */
@@ -108,15 +143,15 @@ export function emailRateLimitPlugin(
       if (!enabled || request.method !== "POST") return;
       const rule = emailRuleFor(new URL(request.url).pathname);
       if (!rule) return;
-      let body: { email?: unknown; phoneNumber?: unknown };
+      let body: Record<string, unknown>;
       try {
-        body = (await request.clone().json()) as typeof body;
+        const parsed: unknown = await request.clone().json();
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return;
+        body = parsed as Record<string, unknown>;
       } catch {
         return; // not JSON: Better Auth answers it
       }
-      const phone = typeof body.phoneNumber === "string" ? body.phoneNumber.trim() : "";
-      const email = typeof body.email === "string" ? normalizeEmail(body.email) : "";
-      const key = phone || email;
+      const key = addressKeyFor(rule, body);
       if (!key) return;
       const d = await consume(counter, rule, key);
       if (!d.allowed) return { response: tooManyResponse(d.retryAfter) };

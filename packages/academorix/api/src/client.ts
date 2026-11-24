@@ -98,6 +98,7 @@ import type {
   SessionMovePreview,
   SessionMoveResult,
 } from "./scheduling";
+import type { FeePlan } from "./commerce";
 import type { Idempotent } from "./idempotency";
 
 /*
@@ -611,8 +612,11 @@ export interface CoreApi {
     toTeamId: Id<"team">;
     effectiveOn: IsoDate;
   }): Promise<TransferPreview>;
-  /** Membership plans the create flow can offer (full plan management is M7). */
-  adminPlans(): Promise<readonly MembershipPlan[]>;
+  /**
+   * The academy's membership (fee) plans: the create flow offers the active ones and the fee plans
+   * screen manages all of them (`upsertPlan`). Staff who manage plans see inactive plans too.
+   */
+  adminPlans(): Promise<readonly FeePlan[]>;
 
   /**
    * The whole create flow in one atomic write: athlete + guardians (+ consents,

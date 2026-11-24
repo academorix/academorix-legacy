@@ -1,3 +1,5 @@
+24 NOV 19:05 UTC: ACA-2204 c20606e52 RED small (regenerate; code+tests ok), land-3 nudged; claim closed. Queue still has: ACA-2208 v2 green-base (p1, claim next), 2207 console-b (already PASSed 004c7e042 - answer from my verdict), 2207 frontend-sweep. Heavy runs: nice -n 19 until ~19:00Z. Also owed: ACA-1574 verdict write, 482, 1757, 1544, 1870, 1161, 1157, ACA-736 22. Never merge/push main.
+
 24 NOV 17:40 UTC: answered console-b 171450 ACA-2207 004c7e042 PASS (claim closed). ACA-1574 6166335d3 read, looks fine, verdict NOT yet written (write PASS-check-4 under check-8--fix_g1-heroui-pro-cache-v2-2026-11-20, read-only). Left: 482 6664e281d, 1757, 1544, 1870, 1161, 1157, ACA-736 22. Poll check-claim first; no worktree open. Rule from HoE 16:35Z: never merge/push main.
 
 24 NOV 16:10 UTC: ACA-1625 c480bc1ad PASS-check-4 (read-only). Left: 1574 6166335d3, 482 6664e281d, 1757, 1544, 1870, 1161, 1157, ACA-736 22. Poll check-claim first.

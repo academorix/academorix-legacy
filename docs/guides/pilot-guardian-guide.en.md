@@ -9,7 +9,7 @@ This guide describes the phone app on 24 November 2026. Words in **bold** are th
 > You may look for these. You will not find them at the start of the pilot.
 >
 > - Replying to messages from the academy. You read them. You cannot reply in the app.
-> - Paying by card in the app, unless the academy has switched it on. If it has not, the screen says **Pay at the academy**.
+> - Paying by card in the app. The screen says **Pay at the academy**.
 > - The AI assistant.
 
 ---
@@ -26,7 +26,7 @@ This guide describes the phone app on 24 November 2026. Words in **bold** are th
 
 The invitation creates your account. You do not create an account and you do not need a password. Use the email address the academy invited. If you enter a different address, no email is sent and the app shows no error.
 
-**What you should see:** you may first see a few set-up steps. Then you see the **Home** tab, with your children (check on your screen; tell us if it differs).
+**What you should see:** you may first see a few set-up steps. Then you see the **Home** tab, with your children.
 
 **If it goes wrong:** "This invitation has expired or is no longer valid." Ask the academy for a new one.
 
@@ -132,9 +132,9 @@ At pickup, staff follow this rule: Guardians: choose them from the list and chec
 1. Open the **Family** tab. Under **Children**, tap your child for their profile.
 2. For the medical card, open **Safety** from **Home**, then choose **Medical card**. Choose **Edit medical card** to change it. Only a guardian can.
 3. Choose **Who viewed my child's data** to see each view by person, role and reason.
-4. Open the **Progress** tab. For each child it shows the team card, an attendance panel and recent sessions. It also has a link **Profile & documents**. If your child is not in a team yet, it shows a short empty message. Some cards on this tab belong to features that are off in the pilot (check on your screen; tell us if it differs).
+4. Open the **Progress** tab. For each child it shows the team card, an attendance panel and recent sessions. It also has a link **Profile & documents**. If your child is not in a team yet, it shows a short empty message. Some cards on this tab belong to features that are off in the pilot.
 
-**Who can see:** you and the child's guardians. A coach sees the medical card only while on duty for a session with your child. Families never see other children's details (check on your screen; tell us if it differs).
+**Who can see:** you and the child's guardians. A coach sees the medical card only while on duty for a session with your child. Families never see other children's details.
 
 **What you should see:** "Medical card saved" after an edit.
 

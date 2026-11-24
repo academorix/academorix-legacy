@@ -190,7 +190,7 @@ Nothing is charged automatically from attendance at the start. A pay-as-you-go s
 2. On the invoice choose **Record payment**.
 3. Choose **Cash** or **Bank transfer**. Enter **Amount received** and **Receipt number** (cash) or **Transfer reference** (transfer). A reference is required. Choose **Record payment**.
 
-**Refunds:** the academy handles refunds outside the system for now. There is no refund screen. If you give money back, do it the way your academy has agreed. Note the refund on the invoice. A paid invoice cannot be voided. For a refund question, ask `[Oryx to fill: your academy admin]`.
+**Refunds:** the academy handles refunds outside the system for now. There is no refund screen. If you give money back, do it the way your academy has agreed. Keep a record of each refund the way your academy agreed. A paid invoice cannot be voided. For a refund question, ask `[Oryx to fill: your academy admin]`.
 
 **Expense claims:** this screen is switched off in this pilot, so there are no steps.
 
@@ -206,7 +206,7 @@ Nothing is charged automatically from attendance at the start. A pay-as-you-go s
 
 **What it is for:** to protect children and act fast.
 
-**Medical card: where and who.** Owner, Admin, Branch manager and Medical staff can open **Health & safeguarding** > **Medical & clearances**. Full profiles are for Medical staff. Other roles have no medical page in the console. A coach does not see a child's card in the console. In the phone app, a coach sees it from the session's safety screen, only while on duty (30 minutes before to 30 minutes after a session). Guardians see their child's card. Every read is logged and guardians can see it (check on your screen; tell us if it differs).
+**Medical card: where and who.** Owner, Admin, Branch manager and Medical staff can open **Health & safeguarding** > **Medical & clearances**. Full profiles are for Medical staff. Other roles have no medical page in the console. A coach does not see a child's card in the console. In the phone app, a coach sees it from the session's safety screen, only while on duty for a session with that child (30 minutes before to 30 minutes after the session). Guardians see their child's card. Every read is logged and guardians can see it.
 
 **Raise a safeguarding concern**
 
@@ -219,7 +219,7 @@ Nothing is charged automatically from attendance at the start. A pay-as-you-go s
 
 From the next update, owners, admins and branch managers can also use **Raise a concern**.
 
-You will not see the case afterwards. That is by design (check on your screen; tell us if it differs). If a child is in immediate danger, call the emergency services first. Your safeguarding lead is `[Oryx to fill: name and contact of your designated safeguarding lead]`.
+You will not see the case afterwards. That is by design. If a child is in immediate danger, call the emergency services first. Your safeguarding lead is `[Oryx to fill: name and contact of your designated safeguarding lead]`.
 
 **Send an emergency alert (Owner, Admin, Branch manager)**
 

@@ -59,10 +59,37 @@ import { dirname, join, posix } from "node:path";
 import { fileURLToPath } from "node:url";
 import { changedFiles, isNote, isOddPath, writeGithubOutputs } from "./changed-files.mjs";
 
-/** The full suite's shard count (backend.yml's matrix when the whole suite runs). */
-export const FULL_SHARDS = 24;
-/** Minutes of measured test time per shard for a selection: the full run's ~115 min over 24. */
+/**
+ * The full suite's shard count (backend.yml's matrix when the whole suite runs): the SELF_HOSTED_SHARDS our
+ * online runners take in one wave, plus HOSTED_SHARDS on GitHub-hosted ubuntu-latest (ACA-2112).
+ */
+export const SELF_HOSTED_SHARDS = 7;
+/** Shards past SELF_HOSTED_SHARDS run on this GitHub-hosted label. */
+export const HOSTED_RUNNER = "ubuntu-latest";
+/**
+ * Train 20i (ACA-2112): 7 runners online (box 2: 3, the runner box: 4) took 24 shards in about four waves, and two
+ * shards ran past 15 minutes on a busy machine (2/24: 24.6 min, 22/24: 18.7 min). Those two go to hosted VMs.
+ */
+export const HOSTED_SHARDS = 2;
+export const FULL_SHARDS = SELF_HOSTED_SHARDS + HOSTED_SHARDS;
+/** Minutes of measured test time per shard for a selection (a full shard is ~115 min / FULL_SHARDS). */
 export const SHARD_TARGET_MS = 5 * 60_000;
+
+/**
+ * backend.yml's `test` matrix for `shards` shards: shard n (1-based) runs on `selfRunner` (vars.CI_TEST_RUNNER) while
+ * n <= SELF_HOSTED_SHARDS, else on HOSTED_RUNNER. Read as `strategy.matrix`, so `include` keeps the order.
+ * @param {number} shards
+ * @param {string} selfRunner
+ */
+export function shardMatrix(shards, selfRunner) {
+  const self = String(selfRunner ?? "").trim() || HOSTED_RUNNER;
+  return {
+    include: Array.from({ length: shards }, (_, i) => ({
+      shard: i + 1,
+      runner: i < SELF_HOSTED_SHARDS ? self : HOSTED_RUNNER,
+    })),
+  };
+}
 /**
  * How many service calls deep a change is followed: a test that calls (through ~encore/clients) an
  * endpoint whose code reaches the change is 1; a test calling an endpoint that calls such an endpoint
@@ -728,7 +755,8 @@ async function main() {
       reason: selection.reason,
       files: selection.files.join(" "),
       shards: plan.shards,
-      matrix: JSON.stringify(Array.from({ length: plan.shards }, (_, i) => i + 1)),
+      // ENCORE_SELF_RUNNER: backend.yml passes vars.CI_TEST_RUNNER (or its fallbacks).
+      matrix: JSON.stringify(shardMatrix(plan.shards, process.env.ENCORE_SELF_RUNNER)),
     });
   if (argv.includes("--github-output") && process.env.GITHUB_STEP_SUMMARY) {
     const lines = [

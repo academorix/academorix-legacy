@@ -375,6 +375,8 @@ NONE (18 Nov, box 1 never waits): I own no code, so no branch of mine needs a tr
 
 check-4 is a check lane: it builds nothing and owns no product branch. Its only branch is `check/work-check-4-2026-11-17` (no product commits; a checkpoint commit of this page and the hand-over is on it). Its work is the answers in `/work/state/checks/results/<request>.json|.md` (outside git, about 200 files) and the hand-over `.claude/worktrees/handover/check-4.md` (sections 3, 5, 9, 12). PR state of the branches below is the build lane's and is not known to me.
 
+## 25 Nov 20:40 UTC: land-header ACA-2380 0ad9eefd64 RED-check-4 (stale scripts/header-volt.test.mjs fails 5/5; delete + package.json entry; test-wiring is a base WARN). NEXT: check-claim; re-check land-header re-file; console-b 2207 and build-box 2356 re-files; ACA-2166 skip question open.
+
 ## 25 Nov 20:00 UTC: CLAIMED land-header feat/land-header-2026-11-25 0ad9eefd64 (20261125-172812-land-header). Doing it now.
 
 ## 25 Nov 19:30 UTC: ACA-1911 hr-17 v2 land/member-standard/hr-17-import-key-conflict-v2 7c7cc8f7d7 (regen for my earlier RED on 4a8b54326) is stacked on c90ac1d981 + 9683975bd5, both authored by check-4 (ACA-657 import-key fix). A verdict on that tip would partly grade my own lane's code, so I wrote NO verdict; another checker must take 7c7cc8f7d7 (the ACA-1911 delta itself, fa3aa66762 + 7c7cc8f7d7, is not mine). ACA-2016 p3: no new tip seen. NEXT: check-claim; ACA-2166 skip question open to HoE; ACA-482, ACA-736 22 and now ACA-1911 v2 are own-lane stacks.

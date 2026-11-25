@@ -72,21 +72,43 @@ async function topics(page: Page) {
     .evaluateAll((as) => as.map((a) => (a.getAttribute("href") ?? "").slice(1)).filter(Boolean));
 }
 
+/**
+ * The topics lit on screen: the bar's links on its one visible line, the More button (it is lit
+ * when the current topic has folded under it) and an open menu's items. A link folded onto the
+ * bar's hidden second line is offered under More, so it does not count on its own.
+ */
 function currentCount(page: Page) {
-  return page
-    .locator('[data-pbar] :is(.lk-pbar-t, .lk-pbar-mi)[aria-current]:not([aria-current="false"])')
-    .evaluateAll((els) => els.filter((e) => e.getClientRects().length > 0).length);
+  return page.evaluate(() => {
+    const bar = document.querySelector("[data-pbar]");
+    if (!bar) return 0;
+    const lit = (el: Element) => {
+      const v = el.getAttribute("aria-current");
+      return v !== null && v !== "false";
+    };
+    const list = bar.querySelector<HTMLElement>(".lk-pbar-topics");
+    const firstTop = (list?.firstElementChild as HTMLElement | null)?.offsetTop ?? 0;
+    let n = 0;
+    for (const a of bar.querySelectorAll(".lk-pbar-topics .lk-pbar-t")) {
+      const li = a.closest("li") as HTMLElement | null;
+      if (lit(a) && a.getClientRects().length && (li?.offsetTop ?? 0) <= firstTop) n++;
+    }
+    const more = bar.querySelector(".lk-pbar-more-wrap:not(.is-empty) > button");
+    if (more && lit(more)) n++;
+    for (const m of bar.querySelectorAll(".lk-pbar-menu:not([hidden]) .lk-pbar-mi"))
+      if (lit(m)) n++;
+    return n;
+  });
 }
 
-/** Press a topic: the visible link in the bar, or the same one under More where it has folded. */
+/** Press a topic as a visitor does: in the bar, or under More where it has folded. */
 async function press(page: Page, id: string) {
-  const link = page.locator(`[data-pbar] .lk-pbar-topics a[href="#${id}"]`);
-  if (await link.isVisible()) {
-    await link.click();
+  const folded = page.locator(`[data-pbar] .lk-pbar-more-wrap a[href="#${id}"]`);
+  if (await folded.count()) {
+    await page.locator("[data-pbar] .lk-pbar-more-wrap > button").click();
+    await folded.click();
     return;
   }
-  await page.locator("[data-pbar] .lk-pbar-more-wrap > button").click();
-  await page.locator(`[data-pbar] .lk-pbar-more-wrap a[href="#${id}"]`).click();
+  await page.locator(`[data-pbar] .lk-pbar-topics a[href="#${id}"]`).click();
 }
 
 for (const width of [1440, 768]) {
@@ -177,24 +199,40 @@ for (const width of [1440, 768]) {
           expect(await visibleBarActions(page)).toBe(1);
           expect(await currentCount(page)).toBe(1);
           await expect(
-            page.locator(`[data-pbar] .lk-pbar-topics a[href="#${earlier}"]`),
+            page
+              .locator(`[data-pbar] :is(.lk-pbar-topics, .lk-pbar-more-wrap) a[href="#${earlier}"]`)
+              .first(),
           ).toHaveAttribute("aria-current", "location");
 
           // A hovered topic never looks current: no tint, no lit edge, not the current one's colour.
-          const other = page.locator(
-            `[data-pbar] .lk-pbar-topics a.lk-pbar-t[href^="#"]:not([aria-current]):visible`,
-          );
-          const hovered = other.first();
+          // Overview is always on the bar's visible line; the lit one is the topic or, folded, More.
+          const hovered = page.locator('[data-pbar] .lk-pbar-topics a[href="#main"]');
           await hovered.hover();
-          const now = page.locator(`[data-pbar] .lk-pbar-topics a[href="#${earlier}"]`);
-          const look = async (l: typeof now) =>
-            l.evaluate((el) => {
+          const look = (sel: string) =>
+            page.evaluate((q) => {
+              const bar = document.querySelector("[data-pbar]")!;
+              const list = bar.querySelector<HTMLElement>(".lk-pbar-topics")!;
+              const firstTop = (list.firstElementChild as HTMLElement).offsetTop;
+              const el =
+                q === "lit"
+                  ? [
+                      ...bar.querySelectorAll<HTMLElement>(
+                        ".lk-pbar-topics .lk-pbar-t, .lk-pbar-more-wrap > button",
+                      ),
+                    ].find(
+                      (e) =>
+                        e.matches('[aria-current]:not([aria-current="false"])') &&
+                        (e.closest(".lk-pbar-more-wrap") ||
+                          (e.closest("li") as HTMLElement).offsetTop <= firstTop),
+                    )!
+                  : bar.querySelector<HTMLElement>(q)!;
               const cs = getComputedStyle(el);
               return { bg: cs.backgroundColor, ring: cs.boxShadow, weight: cs.fontWeight };
-            });
-          const [h, c] = [await look(hovered), await look(now)];
+            }, sel);
+          const [h, c] = [await look('.lk-pbar-topics a[href="#main"]'), await look("lit")];
           expect(h.bg).not.toBe(c.bg);
           expect(h.ring).toBe("none");
+          expect(c.ring).not.toBe("none");
           expect(Number(h.weight)).toBeLessThan(Number(c.weight));
           expect(await currentCount(page)).toBe(1);
           await page.mouse.move(2, 450);
@@ -221,11 +259,34 @@ for (const width of [1440, 768]) {
           expect(await visibleBarActions(page)).toBe(1);
           expect(await currentCount(page)).toBe(1);
 
-          // And on the way down again, at several places, still exactly one.
+          // And on the way down again: never two at any frame of the scroll, and exactly one at each
+          // place once the page has come to rest (while the header slides away, the bar's waits).
           for (const y of [60, 400, 1200, 2400]) {
+            const most = page.evaluate(
+              () =>
+                new Promise<number>((done) => {
+                  let max = 0;
+                  let frames = 0;
+                  const head = document.querySelector(".lk-head-cta");
+                  const bar = document.querySelector("[data-pbar] .lk-pbar-cta a");
+                  const on = (el: Element | null) => {
+                    if (!el || getComputedStyle(el).visibility !== "visible") return 0;
+                    const r = el.getBoundingClientRect();
+                    return r.width > 0 && r.bottom > 1 && r.top < window.innerHeight - 1 ? 1 : 0;
+                  };
+                  const tick = () => {
+                    max = Math.max(max, on(head) + on(bar));
+                    if (++frames < 60) requestAnimationFrame(tick);
+                    else done(max);
+                  };
+                  requestAnimationFrame(tick);
+                }),
+            );
             await page.mouse.wheel(0, y - (await page.evaluate(() => window.scrollY)));
-            await page.waitForTimeout(700);
-            expect(await visibleBarActions(page), `at ${y} px`).toBe(1);
+            expect(await most, `while scrolling to ${y} px`).toBeLessThanOrEqual(1);
+            await expect
+              .poll(() => visibleBarActions(page), { message: `at ${y} px`, timeout: 3000 })
+              .toBe(1);
             expect(await currentCount(page), `at ${y} px`).toBe(1);
           }
         });

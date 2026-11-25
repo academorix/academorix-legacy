@@ -80,7 +80,7 @@ import {
   sidekickAllowance,
   tokenPricedOn,
 } from "./ledger";
-import { costMicros, isPriced, modelNotConfigured } from "./prices";
+import { costMicros, isPriced, meteredTokens, modelNotConfigured } from "./prices";
 
 /*
  * The engine's surface:
@@ -729,7 +729,7 @@ export async function meterRow(
   const id = newPublicId("aiCall");
   const contextRecords = Math.max(0, Math.trunc(req.contextRecords ?? 0));
   const priced = isPriced(e.model, new Date(), x.region) ? e.model : x.model;
-  const cost = costMicros(priced, usage, {
+  const cost = costMicros(priced, meteredTokens(usage), {
     provider: x.provider,
     geo: x.inferenceGeo,
     region: x.region,

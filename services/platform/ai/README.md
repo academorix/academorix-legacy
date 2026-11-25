@@ -53,7 +53,9 @@ before the credit. `source` parts come back
 ## Credits ledger (ADR 0038)
 
 Each `ai_usage` row stores `cost_micros` (tokens × the model's list price in `prices.ts`, cache
-reads / writes and server tool uses included, × 1.1 for the Claude API with `inference_geo`
+reads / writes and server tool uses included, each cached token once at its cache price
+(`input_tokens` holds the whole prompt; `meteredTokens` prices its uncached part), Haiku 5.5's
+long-prompt price over 100,000 prompt tokens, × 1.1 for the Claude API with `inference_geo`
 "us"), `price_version`, `credits` (the row's share of its question's charge: `charge(cost so far) −
 charge(cost before)`, `charge(c) = max(1, round(c / 10,000))` once answered; error / aborted rows
 are 0), `conversation_id` and `source` (plan | top_up). The title step and other side tasks run

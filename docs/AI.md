@@ -1181,6 +1181,16 @@ multiplier). Source: <https://aws.amazon.com/bedrock/pricing/> (Z AI › GLM 5, 
 (Stockholm)"), read 2026-11-12. A model or Region missing from the table can't run while
 `ai.credits.tokenPriced` is on. The Claude prices are unchanged.
 
+Price version `2026-11-25.1`, from 25 November 2026: the Claude API list checked again
+(<https://platform.claude.com/docs/en/about-claude/pricing>, read 2026-11-25). Opus 5.5 and
+Sonnet 5.5 are unchanged (cache reads at 0.05x the input price). Haiku 5.5 now has its price for
+long prompts: a call whose prompt (every input token, cache reads and writes included) is over
+100,000 tokens pays **US$0.50 in / US$2.50 out** per million (cache US$0.05 read, US$0.625 write)
+for all its tokens. The Fable models stay unpriced, so they cannot run while token pricing is on.
+The same piece fixed the cost of cached tokens: the AI SDK counts cache reads and writes inside
+the input tokens, and they were also charged at their cache price; `meteredTokens` now prices the
+uncached part at the input price and each cached token once, at its cache price.
+
 ### 11.4 Safety parity
 
 The system prompts, the minors gate, the local answer to health / safeguarding questions (no model

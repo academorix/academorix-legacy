@@ -1,3 +1,5 @@
+> Archived 2026-11-17. Snapshot of Linear team ACA on 2026-10-19; replaced by `REMAINING-TASKS.md` and Linear.
+
 # v1.0 Launch (pilot) — worklist 2026-10-19
 
 **Source:** Linear team ACA, project "v1.0 Launch (pilot)" (P-ACA-41), fetched 2026-10-19.

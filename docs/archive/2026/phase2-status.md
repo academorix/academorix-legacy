@@ -1,3 +1,5 @@
+> Archived 2026-11-17. Status of the 2026-10-18 phase-2 test run; superseded by CI results and `docs/TESTING.md`.
+
 # Phase 2 — fix + test, status (2026-10-18)
 
 Phase 1 ("implement only") landed ~250 PRs that were typechecked and linted but never tested.

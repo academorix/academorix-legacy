@@ -1,3 +1,5 @@
+> Archived 2026-11-17. Snapshot of Linear team ACA on 2026-10-19; replaced by `REMAINING-TASKS.md` and Linear.
+
 # Worklist — v1.1 (2026-10-19)
 
 Verified live in Linear (team ACA, project v1.1): In Review 2 · In Progress 2 · Backlog 4 · Done 7 (15 issues total; the 2026-10-18 sync said In Review 1 — live is 2, ACA-456's PR #577 merged but the issue is still In Review).

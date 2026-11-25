@@ -3,10 +3,10 @@
 Status: **engine built 2026-10-11** — `services/platform/ai` (os tier) + capabilities in
 `services/insights/assistant`, see `docs/adr/0007-ai-engine.md` for what shipped and what of this plan is
 still open (citation verifier, check pass, per-athlete AI consent, drafts table, family batch).
-The rest of this document is the original plan, written 2026-09-29. Every AI surface in the product today is
-"coming soon": the console assistant panel records interest through `assistantInterest`
-(`packages/academorix/api/src/assistant.ts`), the mobile ✨ cards describe what they will do, and the
-landing's `/ai` page (`apps/web/lib/marketing/content/docs/ai.ts`) describes the engine in
+The rest of this document is the original plan, written 2026-09-29. As of that 2026-09-29 snapshot every AI
+surface in the product was "coming soon" (later built, see the status above and `docs/adr/0054`): the console assistant panel recorded interest through `assistantInterest`
+(`packages/academorix/api/src/assistant.ts`), the mobile ✨ cards described what they would do, and the
+landing's `/ai` page (`apps/web/lib/marketing/content/docs/ai.ts`) described the engine in
 eight phases. This document says how to build it, what it costs, how to price it, and what
 the owner has to decide first.
 
@@ -226,9 +226,9 @@ It owns:
 - `README.md` and `AGENTS.md` (PII table: drafts can name a child, so they are PII);
 - `isolation.test.ts`.
 
-The pure pipeline lives in a package, `packages/ai` (`@academorix/ai`): prompt templates, the
-filter, the citation verifier, the check rubric and eval fixtures. It is testable without
-Encore, and the service holds only the wiring.
+The plan put the pure pipeline in a package, `packages/ai` (`@academorix/ai`): prompt templates, the
+filter, the citation verifier, the check rubric and eval fixtures. That package was not built: the engine
+lives in `services/platform/ai` and the capabilities in `services/insights/assistant` (ADR 0007).
 
 ```text
 console / mobile ── stream ──► ai.generate (auth: true)
@@ -1005,7 +1005,7 @@ owners in parallel.
 | #   | Milestone                    | Scope                                                                                                                                                                                                                                              | Effort      | Depends on                                                                                                                   |
 | --- | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | M0  | Decisions + legal            | §8.4 answered; sub-processor listed; privacy/DPA clauses (§7) published; Bedrock In-Region confirmed or not                                                                                                                                        | 1 (+ legal) | owner                                                                                                                        |
-| M1  | Engine skeleton              | `services/platform/ai` + `packages/ai`; provider abstraction (Anthropic/Bedrock); filter + denylist; `ai_settings` + kill switch; `ai_drafts`/`ai_usage` + RLS + isolation test; audit events; metering check-and-reserve; streaming endpoint; eval harness | 4           | none                                                                                                                         |
+| M1  | Engine skeleton              | `services/platform/ai` (the planned `packages/ai` was not built as a package); provider abstraction (Anthropic/Bedrock); filter + denylist; `ai_settings` + kill switch; `ai_drafts`/`ai_usage` + RLS + isolation test; audit events; metering check-and-reserve; streaming endpoint; eval harness | 4           | none                                                                                                                         |
 | M2  | **Coach brief** (pilot → GA) | context builder; weighing; draft + checks; console session drawer + panel; mobile coach card (copy fixed); feedback buttons; eval ≥ bar; 3 pilot academies for 4 weeks                                                                             | 4           | attendance, scheduling, development, competition, wearables reads mapped over HTTP                                           |
 | M3  | Athlete progress             | builder; `proposeCardSuggestion` with `source: "ai"`; progress note drafts; approval UX                                                                                                                                                            | 3           | development endpoints (tests, goals, card) mapped                                                                            |
 | M4  | Family weekly summary        | batch cron + poller; coach approval queue; send via notifications; guardian opt-in + transparency; AR native review                                                                                                                                | 4           | consent type `ai_processing`; family-visible note flag; notifications live; **residency decision accepted for child output** |
@@ -1081,7 +1081,7 @@ That is **about 22 engineer-weeks** in total, with M2 reachable about 8 weeks af
 ## 10. Infrastructure decisions for AI and video (2026-11-12)
 
 Recorded from `docs/plans/ai-full-scope-2026-11-11.md` §18 (owner session, 2026-11-12). Each holds
-until a later ADR replaces it; the drafts in `docs/adr/0037`–`0042` (Proposed) carry the detail.
+until a later ADR replaces it; the drafts in `docs/adr/0037`–`0042` carry the detail (ADR 0054 accepts 0037 and 0038 as built, 0040 is Accepted, 0039, 0041 and 0042 are still Proposed).
 
 | Question | Decision | Why, and when to revisit |
 | --- | --- | --- |

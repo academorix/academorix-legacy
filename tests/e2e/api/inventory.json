@@ -130209,8 +130209,7 @@
         "type": "string"
        },
        "code": {
-        "type": "string",
-        "nullable": true
+        "type": "string"
        }
       },
       "required": [
@@ -130225,7 +130224,7 @@
     ],
     "name": "SignupOutboxResponse"
    },
-   "source": "services/platform/identity/signup.ts:355"
+   "source": "services/platform/identity/signup.ts:354"
   },
   {
    "service": "identity",
@@ -133459,7 +133458,7 @@
     ],
     "name": "AccountStatus"
    },
-   "source": "services/platform/identity/signup.ts:386"
+   "source": "services/platform/identity/signup.ts:385"
   },
   {
    "service": "identity",
@@ -134018,7 +134017,7 @@
      "erased"
     ]
    },
-   "source": "services/platform/identity/account-erase-job.ts:32"
+   "source": "services/platform/identity/account-erase-job.ts:31"
   },
   {
    "service": "identity",
@@ -137290,7 +137289,7 @@
     ],
     "name": "RegisterAccountResponse"
    },
-   "source": "services/platform/identity/signup.ts:194"
+   "source": "services/platform/identity/signup.ts:193"
   },
   {
    "service": "identity",
@@ -137319,7 +137318,7 @@
     ],
     "name": "SignupAvailabilityResponse"
    },
-   "source": "services/platform/identity/signup.ts:188"
+   "source": "services/platform/identity/signup.ts:187"
   },
   {
    "service": "identity",
@@ -137369,7 +137368,7 @@
      "status"
     ]
    },
-   "source": "services/platform/identity/signup.ts:326"
+   "source": "services/platform/identity/signup.ts:325"
   },
   {
    "service": "identity",
@@ -137409,7 +137408,7 @@
     ],
     "name": "SignupStatusResponse"
    },
-   "source": "services/platform/identity/signup.ts:309"
+   "source": "services/platform/identity/signup.ts:308"
   },
   {
    "service": "live",

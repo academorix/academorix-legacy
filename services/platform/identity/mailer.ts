@@ -17,7 +17,6 @@ import { envConfig } from "../../lib/env-config";
 import { db } from "./db";
 import { activeMembershipsOf } from "./membership-store";
 import { isLocal } from "./secrets";
-import { SIGN_IN_CODE_TTL_SECONDS } from "./sign-in-code-rule";
 
 /*
  * Account emails (verify your address, magic link, "you already have an account", reset your
@@ -25,10 +24,9 @@ import { SIGN_IN_CODE_TTL_SECONDS } from "./sign-in-code-rule";
  * (`@academorix/emails`, EN + AR) and delivered by the notifications service (Resend); without
  * `ResendApiKey` — local and `encore test` — delivery is skipped there, so:
  *
- *   LOCAL / TEST ONLY: a link (and the sign-in code that travels in the same mail) is also kept
- *   in an in-memory dev outbox, read back by `GET /dev/signup-outbox` (local only) so a
- *   developer — or a test — can open it. The link and the code are credentials: they are never
- *   logged, and the outbox does not exist outside local / test.
+ *   LOCAL / TEST ONLY: a link is also kept in an in-memory dev outbox, read back by
+ *   `GET /dev/signup-outbox` (local only) so a developer — or a test — can open it. The link
+ *   is a credential: it is never logged, and the outbox does not exist outside local / test.
  *
  * Never logs the address (only its domain), a link, or a body.
  */
@@ -49,15 +47,9 @@ export type AuthEmailKind =
 /** What each kind needs. `url` is always a credential or leads to one — never logged. */
 export type AuthEmail =
   | { kind: "verify_email"; to: string; url: string; firstName?: string | null }
+  | { kind: "magic_link"; to: string; url: string }
   | {
-      kind: "magic_link";
-      to: string;
-      url: string;
-      /** The six-digit sign-in code (sign-in-code.ts), for an existing account: one mail, both. */
-      code?: string;
-    }
-  | {
-      /** Passwordless Ops (operator-sign-in.ts, the base's design): a one-time link and a six-digit code. */
+      /** Passwordless Ops (operator-sign-in.ts): a one-time link and a six-digit code. */
       kind: "operator_sign_in";
       to: string;
       url: string;
@@ -128,8 +120,8 @@ function formatDevice(d: DeviceLabel, locale: EmailLocale): string {
 interface OutboxEntry {
   kind: AuthEmailKind;
   url: string;
-  /** The sign-in code that went in the same mail as `url` (magic link of an existing account). */
-  code: string | null;
+  /** The Ops sign-in email's code (local / test only, like the link). */
+  code?: string;
   at: number;
 }
 
@@ -332,16 +324,10 @@ export function renderAuthEmail(
         locale,
       });
     case "magic_link":
-      return renderEmail("magic-link", {
-        url: input.url,
-        code: input.code,
-        codeExpiresInMinutes: SIGN_IN_CODE_TTL_SECONDS / 60,
-        academy,
-        locale,
-      });
+      return renderEmail("magic-link", { url: input.url, academy, locale });
     case "operator_sign_in":
       return renderEmail("operator-sign-in", {
-        // R1-14: the Ops mail carries the code alone; the link stays the server's, never mailed.
+        url: input.url,
         code: input.code,
         expiresInMinutes: input.expiresInMinutes,
         locale,
@@ -411,14 +397,11 @@ export const RESET_PASSWORD_TTL_SECONDS = 60 * 60;
 export async function sendAuthEmail(input: AuthEmail & { locale?: string | null }): Promise<void> {
   const email = normalizeEmail(input.to);
   const url = "url" in input ? input.url : null;
-  if (isLocal() && (url || input.kind === "operator_sign_in"))
+  if (isLocal() && url)
     devOutbox.set(email, {
       kind: input.kind,
-      url: url ?? "",
-      code:
-        input.kind === "magic_link" || input.kind === "operator_sign_in"
-          ? (input.code ?? null)
-          : null,
+      url,
+      ...(input.kind === "operator_sign_in" ? { code: input.code } : {}),
       at: Date.now(),
     });
   try {

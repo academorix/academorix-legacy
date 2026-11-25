@@ -38533,7 +38533,7 @@
    },
    "output": {
     "type": "SignupOutboxResponse",
-    "hash": "15a76aea1a29"
+    "hash": "378b78c3d7b2"
    },
    "source": "services/platform/identity/signup.ts"
   },

@@ -10,6 +10,8 @@ import type { ComponentProps } from "react";
 import { COPY } from "@/lib/copy";
 import { isLang } from "@/lib/i18n";
 
+import { LANGUAGE_BUTTON } from "./switcher-style";
+
 /** The label for the language button: it starts with the visible language name (WCAG 2.5.3). */
 export function languageButtonLabel(current: string | undefined, choose: string): string {
   return current ? `${current}: ${choose}` : choose;
@@ -25,6 +27,7 @@ export function HelpLanguageSelect(props: ComponentProps<typeof LanguageSelect>)
   return (
     <LanguageSelect
       {...props}
+      className={`${props.className ?? ""} ${LANGUAGE_BUTTON}`}
       aria-label={languageButtonLabel(
         current,
         COPY[locale && isLang(locale) ? locale : "en"].chooseLanguage,

@@ -197,3 +197,30 @@ test("help home has a section heading and the language button names itself with 
   const layout = readFileSync(join(app, "app", "[lang]", "layout.tsx"), "utf8");
   assert.match(layout, /languageSelect: \{ root: HelpLanguageSelect/);
 });
+
+// ACA-2350: the language and theme switchers use the site's picker look (one shared style module).
+test("help switchers share the site's field look and are wired into the layout", () => {
+  const style = readFileSync(join(app, "components", "switcher-style.ts"), "utf8");
+  assert.match(
+    style,
+    /SWITCHER_HEIGHT = "h-11 min-h-11 md:h-9 md:min-h-9"/,
+    "the site's control height",
+  );
+  assert.match(style, /border-field-border bg-field-background/);
+  const picker = readFileSync(
+    join(root, "apps/web/components/land/util/preferences/picker.tsx"),
+    "utf8",
+  );
+  assert.ok(picker.includes("h-11 min-h-11"), "the site's picker still uses that height");
+  assert.match(
+    readFileSync(join(app, "components", "language-select.tsx"), "utf8"),
+    /LANGUAGE_BUTTON/,
+  );
+  assert.match(readFileSync(join(app, "components", "theme-switch.tsx"), "utf8"), /THEME_GROUP/);
+  const layout = readFileSync(join(app, "app", "[lang]", "layout.tsx"), "utf8");
+  assert.match(layout, /themeSwitch: HelpThemeSwitch/);
+  assert.match(
+    readFileSync(join(app, "styles", "globals.css"), "utf8"),
+    /--color-field-border: var\(--field-border\)/,
+  );
+});

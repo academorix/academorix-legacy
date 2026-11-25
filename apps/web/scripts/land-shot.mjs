@@ -85,9 +85,9 @@ const DEVICES = [
 const STAGES = ".fr-stage, .ld-shot > .ld-detail, .ld-detail";
 /** Hardware and chrome the site's own frames draw: left out of the picture. */
 const HIDE =
-  ".ld-corner,.fr-corner{visibility:hidden!important}" +
-  ".device>.ld-sbar{display:none!important}" +
-  ".fr-island,.fr-sbar,.fr-homeind,.fr-btns{visibility:hidden!important}";
+  ".ld-corner,.fr-corner{visibility:hidden!important}" + ".device>.ld-sbar{display:none!important}";
+/** A device's own hardware: the site draws it around a device frame, never inside a stage. */
+const HIDE_HARDWARE = ".fr-island,.fr-sbar,.fr-homeind,.fr-btns{visibility:hidden!important}";
 
 /**
  * The boards address pictures as `/_blob/<id>` (the canvas's own store). Locally they come from:
@@ -212,7 +212,7 @@ if (cmd === "list") {
   }
   const hide = opt("--hide", "");
   const drop = opt("--drop", "");
-  await page.addStyleTag({ content: HIDE });
+  await page.addStyleTag({ content: meta.kind === "stage" ? HIDE : HIDE + HIDE_HARDWARE });
   // --drop: parts left out of a deliberately framed panel, which closes up around them
   if (drop) await page.addStyleTag({ content: `${drop}{display:none!important}` });
   // Lifted cards and captions that overlap the frame without being part of it, and --hide.

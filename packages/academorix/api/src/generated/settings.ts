@@ -6408,7 +6408,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "control": "number",
     "customPage": null,
     "options": [],
-    "min": 8,
+    "min": 13,
     "max": 18,
     "unit": "setting.unit.years",
     "surfaces": [

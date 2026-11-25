@@ -19,7 +19,7 @@ import {
 import { recordAudit } from "./audit-publish";
 import { liveAthlete, publishAthleteUpdated } from "./core";
 import { getOrm } from "./orm";
-import { selfLoginOf } from "./self-access";
+import { OWN_LOGIN_MIN_AGE_FLOOR, ownLoginAgeReached, selfLoginOf } from "./self-access";
 
 /*
  * Internal endpoints (expose: false): callable only from other services of this app.
@@ -738,9 +738,15 @@ export const billingNames = api(
     }),
 );
 
-/** `minor.ownLogin.minAge` (spec 057 V.26): 8–18, default 13; anything else is the default. */
+/**
+ * `minor.ownLogin.minAge` (spec 057 V.26): 13–18, default 13. A stored value below 13 (written when
+ * the floor was 8) reads as 13 and one above 18 as 18 (G-1: clamped, never loosened); anything that
+ * is not a whole number is the default.
+ */
 export const ownLoginMinAge = (v: unknown): number =>
-  Number.isInteger(v) && (v as number) >= 8 && (v as number) <= 18 ? (v as number) : 13;
+  Number.isInteger(v)
+    ? Math.min(18, Math.max(OWN_LOGIN_MIN_AGE_FLOOR, v as number))
+    : OWN_LOGIN_MIN_AGE_FLOOR;
 
 /**
  * Link an athlete to their own login (older and adult athletes: `self` access — their own
@@ -779,7 +785,8 @@ export const linkAthleteLogin = api(
             "people_this_athlete_already_has_login",
             "this athlete already has a login",
           );
-        if (ageOn(athlete.dateOfBirth) < minAge)
+        // The academy's age, and never below 13 whatever it says (G-1); an unreadable date of birth is refused too.
+        if (!ownLoginAgeReached(athlete.dateOfBirth) || ageOn(athlete.dateOfBirth) < minAge)
           throw coded.failedPrecondition(
             "people_athletes_get_their_own_login",
             `Athletes get their own login from age ${minAge} at this academy`,

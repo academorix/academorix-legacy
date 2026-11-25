@@ -1758,8 +1758,8 @@ const STAFF: PageDoc = {
       shot: shot(
         "staff-case",
         1600,
-        1664,
-        "The coach picker for Saturday 16:00 with Omar Haddad cleared today and Sara Nasser greyed out because her first aid expired",
+        1661,
+        "The coach picker for Saturday 16:00: Omar Haddad and Mariam Saleh cleared today, Sara Nasser and Hamdan Nasser can't be assigned, Noor Kareem not a coach, and why Sara is greyed out",
       ),
     },
     {

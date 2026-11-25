@@ -76,6 +76,15 @@ export async function LiveShot({
   };
   const screen: CSSProperties = {
     ...shot.rootStyle,
+    // the fade layer covers the reach too (styles/land/enter.css)
+    ...(fit?.reach
+      ? {
+          "--ld-reach-t": `${top}px`,
+          "--ld-reach-r": `${right}px`,
+          "--ld-reach-b": `${bottom}px`,
+          "--ld-reach-l": `${left}px`,
+        }
+      : {}),
     width: `${shot.viewW}px`,
     height: `${shot.viewH}px`,
     position: "absolute",

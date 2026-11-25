@@ -34,7 +34,8 @@ export const LIVE_SHOT_FIT: Readonly<Record<string, LiveShotFit>> = {
   "tours-grow/reports-hero-phone": { reach: [0, 0, 30, 0] },
   "tours-grow/setup-hero": { reach: [0, 0, 0, 7] },
   "tours-grow/shop-hero-phone": { reach: [0, 6, 0, 0] },
-  "tours-grow/websites-hero": { reach: [0, 100, 24, 18] },
+  // the board cuts the site's window at its right edge: it fades there
+  "tours-grow/websites-hero": { reach: [0, 100, 24, 18], fade: ["r"] },
   "tours-grow/websites-hero-phone": { reach: [0, 0, 32, 5] },
   // crops the board draws: a console window under a centred hero, a phone or card the board cuts
   "modules/front-desk-hero": { fade: ["b"] },
@@ -43,5 +44,6 @@ export const LIVE_SHOT_FIT: Readonly<Record<string, LiveShotFit>> = {
   "tours-run/msg-hero": { fade: ["r"] },
   "modules/staff-expiry": { fade: ["b", "r"] },
   "modules/staff-case": { fade: ["r"] },
+  "tours-run/app-case": { fade: ["b"] },
   "tours-run/coach-case": { fade: ["b"] },
 };

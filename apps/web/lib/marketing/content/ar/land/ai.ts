@@ -129,10 +129,8 @@ export const STRINGS: Record<string, string> = {
   "Requests processed by Anthropic's Claude API, not used to train models":
     "الطلبات تعالجها واجهة Claude البرمجية من Anthropic، ولا تُستخدم لتدريب النماذج",
   Processed: "معالجة",
-  "Amazon Bedrock in Sweden, if Academorix switches to it":
-    "Amazon Bedrock في السويد، إذا انتقل إليه Academorix",
-  "Processing outside the hosting region is the one stated exception. Nothing sent is used to train AI models, and every use is in the audit log with counts, never the text.":
-    "المعالجة خارج منطقة الاستضافة هي الاستثناء الوحيد المعلن. ولا يُستخدم أي شيء يُرسل لتدريب نماذج الذكاء الاصطناعي، وكل استخدام مسجّل في سجل التدقيق بالأعداد لا بالنص.",
+  "Processing by Anthropic in the United States is the one stated exception to storage in the UAE. Nothing sent is used to train AI models, and every use is in the audit log with counts, never the text.":
+    "المعالجة لدى Anthropic في الولايات المتحدة هي الاستثناء الوحيد المعلن على التخزين في الإمارات. ولا يُستخدم أي شيء يُرسل لتدريب نماذج الذكاء الاصطناعي، وكل استخدام مسجّل في سجل التدقيق بالأعداد لا بالنص.",
   "What it never reads": "ما لا يقرؤه أبداً",
   "Medical records and the medical card": "السجلات الطبية والبطاقة الطبية",
   "Safeguarding cases and concerns": "قضايا حماية الأطفال والبلاغات",
@@ -145,8 +143,8 @@ export const STRINGS: Record<string, string> = {
     "فقط ما تسجّله أكاديميتك أصلاً، ومن قائمة ثابتة من المعلومات لكل نوع طلب: الحصص والحضور والتقييمات، وفي أسئلة الفواتير الأرصدة والفواتير. ولا يقرأ نص الرسائل ولا سجلات حماية الأطفال ولا السجلات الطبية أبداً.",
   "Only the person who asked. It uses the same permissions as the rest of Academorix, so a coach's brief covers their own teams.":
     "من سأل فقط. يعمل بالصلاحيات نفسها في بقية Academorix، فموجز المدرّب يغطي فرقه وحدها.",
-  "No. Your data is hosted on Google Cloud in Doha, Qatar. Requests are processed outside the hosting region by Anthropic's Claude API in the United States, or by Amazon Bedrock in the EU if Academorix switches to it. Contact details and ID numbers are removed first.":
-    "لا. بياناتك مستضافة على Google Cloud في الدوحة، قطر. وتُعالَج الطلبات خارج منطقة الاستضافة عبر واجهة Claude البرمجية من Anthropic في الولايات المتحدة، أو عبر Amazon Bedrock في الاتحاد الأوروبي إذا انتقل إليه Academorix. وتُزال بيانات التواصل وأرقام الهوية أولاً.",
+  "No. Your data is hosted on Google Cloud in Doha, Qatar. If your academy turns on AI features, the questions and the records needed to answer them are processed by Anthropic's Claude API in the United States. Contact details and ID numbers are removed first.":
+    "لا. بياناتك مستضافة على Google Cloud في الدوحة، قطر. وإذا فعّلت أكاديميتك ميزات الذكاء الاصطناعي، تعالج واجهة Claude البرمجية من Anthropic في الولايات المتحدة الأسئلة والسجلات اللازمة للإجابة عنها. وتُزال بيانات التواصل وأرقام الهوية أولاً.",
   "English, Arabic and Russian. Each person gets drafts in the language they use Academorix in.":
     "العربية والإنجليزية والروسية. يحصل كل شخص على المسودات باللغة التي يستخدم بها Academorix.",
   "We show you the Assistant on a practice academy set up with your sports, then answer your questions.":

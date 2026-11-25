@@ -13,8 +13,8 @@ export const STRINGS: Record<string, string> = {
   "Academies trust us with children's records. This page sets out how we protect them, where they live, who helps us run the service, and what we are working towards. Academorix is a brand of Figentra Technologies FZ-LLC.":
     "تأتمننا الأكاديميات على سجلات الأطفال. تشرح هذه الصفحة كيف نحميها، وأين تحفظ، ومن يساعدنا في تشغيل الخدمة، وما الذي نعمل عليه. Academorix علامة تابعة لشركة Figentra Technologies FZ-LLC.",
   "Isolated per academy": "معزولة لكل أكاديمية",
-  "A map of where data lives and who touches it: the academy's records are hosted on Google Cloud in Doha, Qatar; families, coaches, medical staff, academy staff and Academorix support read them within their role; Resend, Twilio and PostHog help run the service; Anthropic and Amazon Bedrock process Assistant questions only when it is on":
-    "خريطة توضح أين تعيش البيانات ومن يصل إليها: سجلات الأكاديمية مستضافة على Google Cloud في الدوحة، قطر؛ والعائلات والمدربون والطاقم الطبي وموظفو الأكاديمية ودعم Academorix يقرؤونها ضمن أدوارهم؛ وتساعد Resend وTwilio وPostHog في تشغيل الخدمة؛ وتعالج Anthropic وAmazon Bedrock أسئلة المساعد فقط حين يكون مفعلا",
+  "A map of where data lives and who touches it: the academy's records are hosted on Google Cloud in Doha, Qatar; families, coaches, medical staff, academy staff and Academorix support read them within their role; Resend, Twilio and PostHog help run the service; Anthropic (United States) processes Assistant questions only when it is on":
+    "خريطة توضح أين تعيش البيانات ومن يصل إليها: سجلات الأكاديمية مستضافة على Google Cloud في الدوحة، قطر؛ والعائلات والمدربون والطاقم الطبي وموظفو الأكاديمية ودعم Academorix يقرؤونها ضمن أدوارهم؛ وتساعد Resend وTwilio وPostHog في تشغيل الخدمة؛ وتعالج Anthropic (الولايات المتحدة) أسئلة المساعد فقط حين يكون مفعلا",
   "Who reads it": "من يقرؤها",
   "Who helps run it": "من يساعد في التشغيل",
   "Their own child's records, and who opened them": "سجلات طفلهم فقط، ومن فتحها",
@@ -40,7 +40,6 @@ export const STRINGS: Record<string, string> = {
   "Processed, not used to train models. Never medical or safeguarding records.":
     "تعالج ولا تستخدم لتدريب النماذج. لا تشمل السجلات الطبية ولا سجلات الحماية أبدا.",
   Anthropic: "Anthropic",
-  "Amazon Bedrock": "Amazon Bedrock",
   "Data is backed up automatically in the same hosting region, with point-in-time recovery, and restores are rehearsed rather than assumed.":
     "تنسخ البيانات احتياطيا تلقائيا داخل منطقة الاستضافة نفسها مع استعادة إلى أي لحظة، ونتدرب على الاستعادة بدل أن نفترض نجاحها.",
   "Accounts support two-step sign-in and passkeys, and academies can require two-step sign-in for every admin.":
@@ -64,8 +63,8 @@ export const STRINGS: Record<string, string> = {
     "ما تدخله يُستضاف على Google Cloud في الدوحة، قطر",
   "Assistant questions leave the hosting region only if your academy turns the Assistant on":
     "أسئلة المساعد لا تغادر منطقة الاستضافة إلا إذا فعلت أكاديميتك المساعد",
-  "Switch the Assistant off at any time: all AI processing outside the hosting region stops and everything else keeps working":
-    "أوقف المساعد في أي وقت: تتوقف كل معالجة الذكاء الاصطناعي خارج منطقة الاستضافة ويستمر كل شيء آخر بالعمل",
+  "Switch the Assistant off at any time: all AI processing by Anthropic in the United States stops and everything else keeps working":
+    "أوقف المساعد في أي وقت: تتوقف كل معالجة Anthropic للذكاء الاصطناعي في الولايات المتحدة ويستمر كل شيء آخر بالعمل",
   "Stored here": "مخزنة هنا",
   UAE: "الإمارات",
   "Encrypted in transit and at rest": "مشفرة أثناء النقل وعند التخزين",
@@ -88,19 +87,14 @@ export const STRINGS: Record<string, string> = {
   "A child's data only with their family's AI consent":
     "بيانات الطفل فقط بموافقة عائلته على الذكاء الاصطناعي",
   "Not used to train models by the provider": "لا يستخدمها المزود لتدريب النماذج",
-  "The answer comes back. Your academy's records stay in the hosting region. Turning the Assistant off stops all AI processing outside it.":
-    "تعود الإجابة. وتبقى سجلات أكاديميتك في منطقة الاستضافة. وإيقاف المساعد يوقف كل معالجة الذكاء الاصطناعي خارجها.",
+  "The answer comes back. Your academy's records stay stored in the hosting region. Turning the Assistant off stops all AI processing in the United States.":
+    "تعود الإجابة. وتبقى سجلات أكاديميتك مخزنة في منطقة الاستضافة. وإيقاف المساعد يوقف كل معالجة الذكاء الاصطناعي في الولايات المتحدة.",
   "Only when an academy turns the Assistant on": "فقط حين تفعل الأكاديمية المساعد",
   "Contact details removed; never medical or safeguarding records":
     "تحذف بيانات التواصل؛ ولا ترسل السجلات الطبية ولا سجلات الحماية أبدا",
-  "Sweden, EU": "السويد، الاتحاد الأوروبي",
   Sweden: "السويد",
-  "AI processing: Amazon Bedrock in Stockholm, used for the Z.ai GLM-5 model":
-    "معالجة الذكاء الاصطناعي: Amazon Bedrock في ستوكهولم، لنموذج Z.ai GLM-5",
   "Same rules as the US: contact details removed, never medical or safeguarding records":
     "القواعد نفسها كما في الولايات المتحدة: تحذف بيانات التواصل، ولا ترسل السجلات الطبية ولا سجلات الحماية أبدا",
-  "AI processing: Amazon Bedrock in Stockholm, for the Z.ai GLM-5 model":
-    "معالجة الذكاء الاصطناعي: Amazon Bedrock في ستوكهولم، لنموذج Z.ai GLM-5",
   "PostHog: product analytics, with consent. Opaque ids and usage events, never children's personal data":
     "PostHog: تحليلات المنتج، بموافقة. معرفات مبهمة وأحداث استخدام، ولا بيانات شخصية للأطفال أبدا",
   "PostHog: product analytics with consent, opaque ids only":
@@ -420,7 +414,6 @@ export const STRINGS: Record<string, string> = {
   "Google Cloud me-central1. Records, files, video and backups.":
     "Google Cloud me-central1. السجلات والملفات والفيديو والنسخ الاحتياطية.",
   "Its own cell. Target: December 2026.": "خلية خاصة بها. الموعد المستهدف: ديسمبر 2026.",
-  "EU, Stockholm": "الاتحاد الأوروبي، ستوكهولم",
   "The Assistant only, when it is on.": "للمساعد فقط، حين يكون مفعلا.",
   "The Assistant only, when it is on. Not used to train models.":
     "للمساعد فقط، حين يكون مفعلا. لا يستخدم لتدريب النماذج.",
@@ -466,7 +459,6 @@ export const STRINGS: Record<string, string> = {
     "كل شيء آخر يبقى في الخلية. هذه هي الخدمات التي تحتاج قطعة من البيانات لتؤدي عملها، وما يتلقاه كل منها.",
   "A question with contact details and ID numbers removed. Never medical or safeguarding records, and a child's data only with the family's AI consent. The answer comes back and nothing is stored there.":
     "سؤال بعد حذف بيانات التواصل وأرقام الهوية منه. لا سجلات طبية ولا سجلات حماية أبدا، وبيانات الطفل فقط بموافقة العائلة على الذكاء الاصطناعي. تعود الإجابة ولا يخزن هناك شيء.",
-  "United States or EU (Stockholm)": "الولايات المتحدة أو الاتحاد الأوروبي (ستوكهولم)",
   "Payments are made through Stripe, to the academy's own account.":
     "تتم المدفوعات عبر Stripe، إلى حساب الأكاديمية نفسها.",
   "Payment details, never stored by us": "بيانات الدفع، ولا نخزنها نحن أبدا",
@@ -517,8 +509,8 @@ export const STRINGS: Record<string, string> = {
   "Under-18 athletes never use the Assistant": "اللاعبون دون 18 سنة لا يستخدمون المساعد أبدا",
   "Not used to train models, by us or by the provider":
     "لا تستخدم لتدريب النماذج، لا منا ولا من المزود",
-  "Switch it off and all processing outside the hosting region stops":
-    "أوقفه فتتوقف كل معالجة خارج منطقة الاستضافة",
+  "Switch it off and all processing by Anthropic in the United States stops":
+    "أوقفه فتتوقف كل معالجة Anthropic في الولايات المتحدة",
   "Your data, your tools": "بياناتك وأدواتك",
   "Take it, check it, or close it": "خذها، أو تحقق منها، أو أغلقها",
   "After an academy closes, records are kept only for the periods the law and good practice ask: money records five years, safeguarding seven years, the audit log seven years.":
@@ -542,8 +534,8 @@ export const STRINGS: Record<string, string> = {
   "The region is chosen at sign-up by the owner. Moving later is a migration we do with you, and we tell you before any data moves.":
     "يختار المالك المنطقة عند التسجيل. والانتقال لاحقا نقل نجريه معك، ونبلغك قبل أن تتحرك أي بيانات.",
   "What if we switch the Assistant off?": "ماذا لو أوقفنا المساعد؟",
-  "Nothing is processed outside the hosting region. One switch in your settings turns it off, and it is not used to train models.":
-    "لا شيء يعالج خارج منطقة الاستضافة. مفتاح واحد في إعداداتك يوقفه، ولا تستخدم بياناتك لتدريب النماذج.",
+  "Your academy's data is stored in the UAE. If your academy turns on AI features, the questions and the records needed to answer them are processed by Anthropic in the United States. One switch in your settings turns it off, and it is not used to train models.":
+    "بيانات أكاديميتك مخزنة في الإمارات. وإذا فعّلت أكاديميتك ميزات الذكاء الاصطناعي، تعالج Anthropic في الولايات المتحدة الأسئلة والسجلات اللازمة للإجابة عنها. مفتاح واحد في إعداداتك يوقفه، ولا تستخدم بياناتك لتدريب النماذج.",
   "Do you sign a data processing agreement?": "هل توقعون اتفاقية معالجة بيانات؟",
   "Yes, on request during onboarding. We also answer residency questionnaires, and if your authority has its own rules we show how we meet them.":
     "نعم، عند الطلب أثناء الانضمام. ونجيب أيضا عن استبيانات الإقامة، وإن كانت لدى جهتك قواعدها الخاصة فنبين كيف نلتزم بها.",
@@ -558,7 +550,6 @@ export const STRINGS: Record<string, string> = {
   "Processed only, not kept: the question is answered and the records stay in the hosting region.":
     "تُعالَج فقط ولا يُحتفظ بها: يُجاب عن السؤال وتبقى السجلات في منطقة الاستضافة.",
   "Anthropic, through its API, United States": "Anthropic، عبر واجهتها البرمجية، الولايات المتحدة",
-  "Amazon Bedrock, Stockholm": "Amazon Bedrock، ستوكهولم",
   "Processed only for this one job: product analytics, with consent and opaque ids.":
     "تُعالَج لمهمة واحدة فقط: تحليلات المنتج، بموافقة ومعرّفات مبهمة.",
   "PostHog, European Union": "PostHog، الاتحاد الأوروبي",
@@ -568,8 +559,6 @@ export const STRINGS: Record<string, string> = {
     "مركز البيانات: Google Cloud في الدوحة، قطر (المنطقة me-central1).",
   "Athlete, family and staff records, files, photos and media, video and video analysis, backups, activity logs.":
     "سجلات اللاعبين والعائلات والموظفين، والملفات والصور والوسائط، والفيديو وتحليل الفيديو، والنسخ الاحتياطية، وسجلات النشاط.",
-  "AI processing: Amazon Bedrock in Stockholm, used for the Z.ai GLM-5 model.":
-    "معالجة الذكاء الاصطناعي: Amazon Bedrock في ستوكهولم، لنموذج Z.ai GLM-5.",
   "AI processing: Anthropic, through its API.":
     "معالجة الذكاء الاصطناعي: Anthropic، عبر واجهتها البرمجية.",
   "Error reports": "تقارير الأخطاء",
@@ -627,8 +616,6 @@ export const STRINGS: Record<string, string> = {
   "Our status page (status.academorix.com)": "صفحة الحالة الخاصة بنا (status.academorix.com)",
   "Academorix AI (the Claude API), only when an academy turns it on. Not used to train AI models":
     "Academorix AI (واجهة Claude البرمجية)، فقط عندما تفعّله الأكاديمية. ولا يُستخدم لتدريب نماذج الذكاء الاصطناعي",
-  "Academorix AI, only when an academy turns it on and only if Academorix switches to it from the Claude API":
-    "Academorix AI، فقط عندما تفعّله الأكاديمية، وفقط إذا انتقلت Academorix إليه بدلاً من واجهة Claude البرمجية",
   "Where is your children's data? In Doha, Qatar, for now.":
     "أين بيانات أطفالكم؟ في الدوحة، قطر، حالياً.",
   "Hosting region": "منطقة الاستضافة",
@@ -642,8 +629,8 @@ export const STRINGS: Record<string, string> = {
   // ACA-2108: hosting on Google Cloud in Doha, Qatar; sub-processors as DPA v1.0 Annex C
   "Data is backed up automatically in the same hosting region.":
     "تُنسخ البيانات احتياطياً تلقائياً في منطقة الاستضافة نفسها.",
-  "Academy records, files and backups are hosted on Google Cloud in Doha, Qatar (region me-central1). We intend to move them to Amazon Web Services in the UAE (region me-central-1), with at least 14 days' written notice. If an academy turns AI on, AI requests are processed outside the hosting region: by Anthropic's Claude API in the United States, or by Amazon Bedrock in the EU (Sweden) if Academorix switches to it. Enterprise customers can discuss other data locations with us.":
-    "تُستضاف سجلات الأكاديمية وملفاتها ونسخها الاحتياطية على Google Cloud في الدوحة، قطر (المنطقة me-central1). ونعتزم نقلها إلى Amazon Web Services في الإمارات (المنطقة me-central-1)، مع إشعار كتابي قبل 14 يوماً على الأقل. وإذا فعّلت الأكاديمية الذكاء الاصطناعي، تُعالَج طلباته خارج منطقة الاستضافة: لدى واجهة Claude البرمجية من Anthropic في الولايات المتحدة، أو لدى Amazon Bedrock في الاتحاد الأوروبي (السويد) إذا انتقلت إليه Academorix. ويمكن لعملاء Enterprise مناقشة مواقع أخرى للبيانات معنا.",
+  "Academy records, files and backups are hosted on Google Cloud in Doha, Qatar (region me-central1). We intend to move them to Amazon Web Services in the UAE (region me-central-1), with at least 14 days' written notice. If an academy turns AI on, the questions and the records needed to answer them are processed by Anthropic's Claude API in the United States. Enterprise customers can discuss other data locations with us.":
+    "تُستضاف سجلات الأكاديمية وملفاتها ونسخها الاحتياطية على Google Cloud في الدوحة، قطر (المنطقة me-central1). ونعتزم نقلها إلى Amazon Web Services في الإمارات (المنطقة me-central-1)، مع إشعار كتابي قبل 14 يوماً على الأقل. وإذا فعّلت الأكاديمية الذكاء الاصطناعي، تعالج واجهة Claude البرمجية من Anthropic في الولايات المتحدة الأسئلة والسجلات اللازمة للإجابة عنها. ويمكن لعملاء Enterprise مناقشة مواقع أخرى للبيانات معنا.",
   "Doha, Qatar (me-central1)": "الدوحة، قطر (me-central1)",
   "Planned hosting, after at least 14 days' written notice":
     "استضافة مخطّط لها، بعد إشعار كتابي قبل 14 يوماً على الأقل",

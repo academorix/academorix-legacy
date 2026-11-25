@@ -76,7 +76,14 @@ import {
   type Thread,
 } from "./entities";
 import { getOrm } from "./orm";
-import { lapsedAthleteMembers, myMember, myMembers, reachedMembers } from "./own-member";
+import {
+  asAcademy,
+  lapsedAthleteMembers,
+  lapsedLogins,
+  myMember,
+  myMembers,
+  reachedMembers,
+} from "./own-member";
 import { reportNotices } from "./report-notices";
 import { sendIntents } from "../../lib/notify-intents";
 import { editWindowMinutes, linkPreviews, pushPreviews } from "./settings-read";
@@ -515,7 +522,13 @@ async function markDeliveredIn(
       },
       { orderBy: { sentAt: "desc" }, limit: 50 },
     );
-    const recipients = [...new Set(fresh.map((m) => m.senderUserId as string))];
+    const senders = [...new Set(fresh.map((m) => m.senderUserId as string))];
+    // G-1: a stored athlete login under 13 hears nothing of the thread, not even "delivered".
+    const rows = senders.length
+      ? await em.find(MemberRow, { threadId: t.id as never, userId: { $in: senders as never[] } })
+      : [];
+    const gone = await lapsedAthleteMembers(rows);
+    const recipients = senders.filter((u) => !gone.has(u));
     if (recipients.length) out.push({ threadId: t.id, recipients });
   }
   return out;
@@ -1623,7 +1636,7 @@ export const markThreadRead = api(
         await announceThreadEvent(a.tenantID, {
           kind: "read",
           threadId,
-          recipientUserIds: members.map((m) => m.userId as string),
+          recipientUserIds: await reachedMembers(members),
           at: new Date().toISOString(),
         });
         return { unread: 0 };
@@ -2274,20 +2287,27 @@ export const unreadCountsInternal = api(
   async (req: { tenantId: string }): Promise<{ counts: { userId: string; unread: number }[] }> =>
     guard(async () => {
       const tenant = fromPublicId("tenant", req.tenantId);
-      const rows = await withTenant(await getOrm(), { tenantID: req.tenantId }, (em) =>
-        em.execute<{ user_id: string; n: number }[]>(
+      const rows = await withTenant(await getOrm(), { tenantID: req.tenantId }, async (em) => {
+        // G-1: a stored athlete login under 13 counts nothing (asked as the academy).
+        const minors = await em.find(MemberRow, { kind: "athlete", minor: true });
+        const lapsed = await lapsedLogins(
+          minors.map((m) => m.userId as string),
+          asAcademy(req.tenantId),
+        );
+        return em.execute<{ user_id: string; n: number }[]>(
           `SELECT tm.user_id::text AS user_id, count(*)::int AS n
              FROM thread_members tm
              JOIN messages m ON m.thread_id = tm.thread_id AND m.tenant_id = tm.tenant_id
             WHERE tm.tenant_id = ? AND tm.archived_at IS NULL
               AND m.sender_user_id <> tm.user_id
               AND (tm.last_read_at IS NULL OR m.sent_at > tm.last_read_at)
+              AND NOT (tm.kind = 'athlete' AND tm.user_id = ANY(?::uuid[]))
               AND NOT EXISTS (SELECT 1 FROM message_hidden h
                                WHERE h.message_id = m.id AND h.user_id = tm.user_id)
             GROUP BY tm.user_id`,
-          [tenant],
-        ),
-      );
+          [tenant, `{${[...lapsed].map((u) => fromPublicId("user", u)).join(",")}}`],
+        );
+      });
       return {
         counts: rows.map((r) => ({ userId: toPublicId("user", r.user_id), unread: r.n })),
       };

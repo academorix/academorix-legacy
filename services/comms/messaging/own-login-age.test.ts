@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { fromPublicId, newPublicId } from "@academorix/db";
 import { files, messaging, notifications, safety } from "~encore/clients";
 
@@ -7,6 +7,9 @@ import { authAs, grant, idem } from "../../lib/testing";
 import { careWorld, code, type CareWorld } from "../../care/safety/test-world";
 import { careFiles } from "../../platform/files/bucket";
 import { onFileUploaded } from "../../platform/files/scan";
+import { hub } from "./fanout";
+import type { ThreadEvent } from "./hub";
+import { unfurlMessage, type UnfurlNetwork } from "./unfurl";
 import { onWhatsappInbound } from "./whatsapp-inbound";
 
 /*
@@ -241,10 +244,9 @@ describe("own login under 13 (messaging)", () => {
     expect(await inboxCount(young)).toBe(youngBefore);
   });
 
-  it("a WhatsApp reply from the login is dropped; the copied guardian's goes in", async () => {
-    const count = async () =>
-      (await messaging.messageThread({ threadId: youngThread }, { authData: w.headCoach })).messages
-        .length;
+  it("a WhatsApp reply from the login is dropped; the guardian's and the teen's go in", async () => {
+    const count = async (threadId = youngThread) =>
+      (await messaging.messageThread({ threadId }, { authData: w.headCoach })).messages.length;
     const reply = (senderUserId: string) =>
       onWhatsappInbound({
         version: 1,
@@ -259,6 +261,85 @@ describe("own login under 13 (messaging)", () => {
     expect(await count()).toBe(before);
     await reply(youngParent);
     expect(await count()).toBe(before + 1);
+    // Asked as the academy, so an athlete of 13 to 17 still answers by WhatsApp.
+    const teenBefore = await count(teenThread);
+    await reply(w.teen.userID);
+    expect(await count(teenThread)).toBe(teenBefore + 1);
+  });
+
+  it("frames: read, delivered and reaction frames leave the login out", async () => {
+    await age(13);
+    await messaging.sendMessage(
+      { idempotencyKey: idem(), threadId: youngThread, body: "Got it" },
+      { authData: young },
+    );
+    await age(11);
+    const events: ThreadEvent[] = [];
+    const spy = vi.spyOn(hub, "publish").mockImplementation(async (_t, e) => {
+      events.push(e);
+    });
+    await messaging.markDelivered({ threadId: youngThread }, { authData: w.headCoach });
+    await messaging.markThreadRead({ threadId: youngThread }, { authData: w.headCoach });
+    const m = (await messaging.messageThread({ threadId: youngThread }, { authData: w.headCoach }))
+      .messages[0]!;
+    await messaging.reactToMessage(
+      { idempotencyKey: idem(), messageId: m.id, emoji: "👍", on: true },
+      { authData: w.headCoach },
+    );
+    spy.mockRestore();
+    const mine = events.filter((e) => e.threadId === youngThread);
+    expect(mine.map((e) => e.kind)).toEqual(expect.arrayContaining(["read", "update"]));
+    for (const e of mine) expect(e.recipientUserIds).not.toContain(young.userID);
+  });
+
+  it("link previews: the image is not granted to the login, nor is the frame sent", async () => {
+    const png = Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), Buffer.alloc(64)]);
+    const net = (host: string): UnfurlNetwork => ({
+      async get(url) {
+        if (url.endsWith(".png")) return { url, contentType: "image/png", body: png };
+        const html = `<html><head><title>Drill</title><meta property="og:title" content="Drill"><meta property="og:image" content="https://${host}/pic.png"></head></html>`;
+        return { url, contentType: "text/html", body: Buffer.from(html) };
+      },
+    });
+    const preview = async (threadId: string, host: string) => {
+      const sent = await messaging.sendMessage(
+        { idempotencyKey: idem(), threadId, body: `Watch https://${host}/drill` },
+        { authData: w.headCoach },
+      );
+      const events: ThreadEvent[] = [];
+      const spy = vi.spyOn(hub, "publish").mockImplementation(async (_t, e) => {
+        events.push(e);
+      });
+      await unfurlMessage({ tenantId: w.tenantId, threadId, messageId: sent.id }, net(host));
+      spy.mockRestore();
+      const d = await messaging.messageThread({ threadId }, { authData: w.headCoach });
+      const image = d.messages.find((x) => x.id === sent.id)!.links[0]!.imageFileId!;
+      return { image, recipients: events.flatMap((e) => e.recipientUserIds) };
+    };
+    const teen = await preview(teenThread, "teen.example.org");
+    const kid = await preview(youngThread, "young.example.org");
+    expect(await code(files.fileStatus({ fileId: teen.image }, { authData: w.teen }))).toBe("ok");
+    expect(teen.recipients).toContain(w.teen.userID);
+    expect(await code(files.fileStatus({ fileId: kid.image }, { authData: young }))).toBe(
+      "not_found",
+    );
+    expect(kid.recipients).not.toContain(young.userID);
+  });
+
+  it("the account export and the digest's unread counts leave the threads out", async () => {
+    const exported = async (a: AuthData) =>
+      (
+        await messaging.accountExportInternal({
+          tenantId: w.tenantId,
+          userId: a.userID,
+          exportId: idem(),
+        })
+      ).threads.map((t) => t.id);
+    expect(await exported(w.teen)).toContain(teenThread);
+    expect(await exported(young)).not.toContain(youngThread);
+    const counts = (await messaging.unreadCountsInternal({ tenantId: w.tenantId })).counts;
+    expect(counts.find((c) => c.userId === w.teen.userID)?.unread ?? 0).toBeGreaterThan(0);
+    expect(counts.find((c) => c.userId === young.userID)).toBeUndefined();
   });
 
   it("from the 13th birthday the stored row counts again", async () => {

@@ -15,7 +15,7 @@ import { recordSystemAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { messagingOnForAcademy } from "./gate";
 import { MemberRow, MessageRow, ThreadRow } from "./entities";
-import { minorAthlete } from "./own-member";
+import { asAcademy, lapsedAthleteMembers } from "./own-member";
 import { getOrm } from "./orm";
 
 /*
@@ -34,10 +34,11 @@ export async function onWhatsappInbound(msg: WhatsAppInboundV1): Promise<void> {
   // Best-effort dedupe for at-least-once delivery (the cache can evict; a repeat is harmless).
   if (await idempotencyStore.get(key).catch(() => undefined)) return;
   const intents = await withTenant(await getOrm(), { tenantID: msg.tenantId }, async (em) => {
-    // G-1: a minor athlete's stored login is not asked about here (no caller), so it fails closed.
-    const mine = (await em.find(MemberRow, { userId: msg.senderUserId as never })).filter(
-      (m) => !minorAthlete(m),
-    );
+    // G-1: a stored athlete login under 13 is no member (asked as the academy: no caller here).
+    const as = asAcademy(msg.tenantId);
+    const rows = await em.find(MemberRow, { userId: msg.senderUserId as never });
+    const lapsed = (await lapsedAthleteMembers(rows, as)).has(msg.senderUserId);
+    const mine = lapsed ? rows.filter((m) => m.kind !== "athlete") : rows;
     if (mine.length === 0) return null;
     const t = await em.findOne(
       ThreadRow,
@@ -62,6 +63,7 @@ export async function onWhatsappInbound(msg: WhatsAppInboundV1): Promise<void> {
     t.lastMessageAt = at;
     me.lastReadAt = at;
     const members = await em.find(MemberRow, { threadId: t.id as never });
+    const gone = await lapsedAthleteMembers(members, as);
     await em.flush();
     // Content is not copied into the audit chain: the message store is the evidence.
     await recordSystemAudit(msg.tenantId, "whatsapp-inbound", {
@@ -84,7 +86,7 @@ export async function onWhatsappInbound(msg: WhatsAppInboundV1): Promise<void> {
         id: t.id as never,
         subject: t.subject,
         members: members
-          .filter((x) => !minorAthlete(x))
+          .filter((x) => !gone.has(x.userId as string))
           .map((x) => ({
             userId: x.userId as never,
             kind: x.kind as ParticipantKind,

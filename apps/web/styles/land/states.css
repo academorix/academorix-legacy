@@ -483,18 +483,36 @@
       padding-block: 8px;
       font-size: 12.5px;
     }
+    /* ACA-2362: one compact row at 13px: the sentence wraps (nothing cut), the arrow follows the
+       text (not floating at the row's far end), and tag, text and arrow share one centre line. */
     .ld-annc-in .ld-annc-more {
-      flex: 1 1 0;
+      flex: 0 1 auto;
+      align-items: center;
+      gap: 6px;
       min-width: 0;
       min-height: 0;
+      font-size: 13px;
       line-height: 1.35;
       white-space: normal;
     }
     .ld-annc-l-d {
       display: none;
     }
+    .ld-annc-in .ld-annc-more {
+      display: inline;
+    }
     .ld-annc-l-p {
       display: inline;
+    }
+    .ld-annc-more svg {
+      display: inline;
+      vertical-align: -0.15em;
+      margin-inline-start: 4px;
+    }
+    .ld-annc-tag {
+      height: 20px;
+      padding: 0 6px;
+      font-size: 11px;
     }
   }
 

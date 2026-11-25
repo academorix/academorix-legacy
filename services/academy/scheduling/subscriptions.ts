@@ -359,6 +359,9 @@ export async function onFixtureChanged(msg: FixtureChangedV1): Promise<void> {
     if (!e) {
       if (msg.kind === "cancelled" || msg.status === "cancelled")
         return { team, e: null, change, previous };
+      // A team with no coach gets no match event yet: `addEvent` refuses it
+      // (`scheduling_session_needs_a_coach`, ACA-2202) and the delivery is retried, so the event
+      // lands once team-changed gives the team a coach.
       e = await addEvent(em, msg.tenantId, {
         team,
         kind: "match",

@@ -438,10 +438,11 @@ export const moveSession = api(
             await lockCalendar(em, a.tenantID);
             const { e, team, series } = await loadForEdit(em, a, req.eventId);
             requirePermission(a, "events.manage", e.scopePath);
-            if (req.coachStaffIds) {
-              requireACoach(req.coachStaffIds);
+            // The moved session keeps (or is given) a coach, also one saved before the rule
+            // (ACA-2202): refused here with the coded error, before the conflict check.
+            requireACoach(req.coachStaffIds ?? e.coachStaffIds);
+            if (req.coachStaffIds)
               await requireSessionCoachesCleared(a, team, req.coachStaffIds, e.coachStaffIds);
-            }
             if (req.expectedVersion !== undefined && req.expectedVersion !== e.version)
               throw coded.aborted(
                 "scheduling_someone_else_changed_this_session_reload",

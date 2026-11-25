@@ -73,8 +73,15 @@ export interface NewEvent {
   homeAway?: "home" | "away" | null;
 }
 
-/** Inserts a session and a pending invitation for everyone on the team's roster. */
+/**
+ * Inserts a session and a pending invitation for everyone on the team's roster. Every session
+ * this service makes comes through here (a one-off, a series' occurrences, a series edit's new
+ * occurrences, a fixture's match, the demo writer), so a session with no coach is refused here
+ * (`scheduling_session_needs_a_coach`, ACA-2202). The history import writes past records itself
+ * (`history-import.ts`).
+ */
 export async function addEvent(em: EntityManager, tenantId: string, n: NewEvent): Promise<Event> {
+  requireACoach(n.coachStaffIds);
   const now = new Date();
   const e = em.create(EventRow, {
     id: newPublicId("event"),
@@ -276,6 +283,11 @@ async function rematerialize(
   removedReason: string,
   eng: EngineContext,
   now: Date,
+  /**
+   * The series an edit changes (the new half of a split, or the whole series): each of its
+   * scheduled occurrences must keep a coach (ACA-2202). Null for a cancel, which never needs one.
+   */
+  edited: SessionSeries | null = null,
 ): Promise<ChangeSet> {
   const out: ChangeSet = { changed: [], created: [], cancelled: [] };
   const splitKey = created ? addLocalMinutes(created.startLocal, -delta) : null;
@@ -306,6 +318,7 @@ async function rematerialize(
     await saveSeries(em, tenantId, s, team);
     for (const o of expandSeries(s, range)) {
       if (Date.parse(o.start) <= now.getTime()) continue;
+      if (edited && s.id === edited.id && o.status === "scheduled") requireACoach(o.coachStaffIds);
       const k = `${s.id}|${o.key}`;
       const e = pending.get(k);
       pending.delete(k);
@@ -362,6 +375,8 @@ export async function applyMove(
   const durationMinutes = Math.round((Date.parse(p.end) - Date.parse(p.start)) / MINUTE);
   const scope = input.scope ?? "this";
   const direct = (): { appliedScope: EditScope } & ChangeSet => {
+    // A moved session keeps (or is given) a coach, also one saved before the rule (ACA-2202).
+    requireACoach(input.coachStaffIds ?? e.coachStaffIds);
     e.startsAt = new Date(p.start);
     e.endsAt = new Date(p.end);
     e.resourceIds = [...p.resourceIds];
@@ -402,6 +417,7 @@ export async function applyMove(
     "Removed from the series",
     eng,
     now,
+    r.created ?? r.updated,
   );
   return { appliedScope: r.appliedScope, ...res };
 }

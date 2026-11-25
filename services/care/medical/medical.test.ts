@@ -1,4 +1,4 @@
-import { fromPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { files, medical, safety, scheduling } from "~encore/clients";
 
@@ -9,6 +9,7 @@ import { careFiles } from "../../platform/files/bucket";
 import { onFileUploaded } from "../../platform/files/scan";
 import { setSessionTimes, soonSession } from "../../academy/scheduling/test-world";
 import { onMedicalAccessed } from "../safety/internal";
+import { clearStaff } from "../safety/testing";
 import { careWorld, dutyCoach, code, type CareWorld } from "../safety/test-world";
 import { ClinicalRow } from "./entities";
 import { medicalAccessed } from "./events";
@@ -331,6 +332,63 @@ describe("the medical card", () => {
           medical.medicalCard({ athleteId: adam, eventId: theirSession }, { authData: away.auth }),
         ),
       ).toBe("not_found");
+    });
+
+    // ACA-2202 (read-4): assignment is the relation, never the permission. Owner and admin
+    // reach "attendance.take" through "*" (so they open the session's safety view, intended) but
+    // never the restricted medical.card.read; a front-desk grant holds neither. Assigned to the
+    // session as its coach through the real path, none of them is on duty for the card.
+    it("an owner, an admin and a front-desk grant holder assigned as the session's coach are never on duty for the card", async () => {
+      const listed = await dutyCoach(w, "Listed U10 Coach");
+      const eventId = await soonSession(w, 20, { coachStaffIds: [listed.staffId] });
+      const o = { authData: w.owner };
+      for (const role of ["owner", "admin", "front_desk"] as const) {
+        const name = `Assigned ${role}`;
+        const auth = authAs({ tenantID: w.tenantId, grants: [grant(role, w.rootPath)], name });
+        const staffId = newPublicId("staff");
+        await safety.syncStaff(
+          { staffId, userId: auth.userID, name, title: role, teamIds: [w.u10.id] },
+          o,
+        );
+        await clearStaff([staffId], o);
+        const added = await scheduling.assignSessionCoach(
+          { idempotencyKey: idem(), eventId, staffId },
+          { authData: w.admin },
+        );
+        expect(added.coachStaffIds).toContain(staffId);
+
+        // The medical card: no card, ever. Front desk has no basis at all (not found); owner and
+        // admin hold medical.status.read (console staff, unrestricted), so they get the status
+        // words and nothing of the card.
+        const cardRead = medical.medicalCard({ athleteId: adam, eventId }, { authData: auth });
+        const profileRead = medical.medicalProfile(
+          { athleteId: adam, eventId },
+          { authData: auth },
+        );
+        if (role === "front_desk") {
+          expect(await code(cardRead)).toBe("not_found");
+          expect(await code(profileRead)).toBe("not_found");
+        } else {
+          const c = await cardRead;
+          expect(c.access.allowed).toBe(false);
+          expect(c.card).toBeNull();
+          expect(c.cardScope).toBe("none");
+          const p = await profileRead;
+          expect(p.access.allowed).toBe(false);
+          expect(p.access.scope).toBe("status");
+          expect(p.profile).toBeNull();
+          expect(p.cardScope).toBe("none");
+        }
+
+        // The session's safety view: they may open it (desk / "*"), but are not on duty.
+        const v = await safety.sessionSafety({ eventId }, { authData: auth });
+        expect(v.medical.allowed).toBe(false);
+      }
+      // The listed coach of the same session is on duty, so the refusals are the role, not the session.
+      expect(
+        (await medical.medicalCard({ athleteId: adam, eventId }, { authData: listed.auth })).access
+          .allowed,
+      ).toBe(true);
     });
   });
 

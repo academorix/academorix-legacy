@@ -1,12 +1,21 @@
-import { fromPublicId, newPublicId, toPublicId } from "@academorix/db";
+import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { scheduling } from "~encore/clients";
 
 import { authAs, grant, idem } from "../../lib/testing";
 import { auditRecorded } from "../../platform/audit/events";
 import type { TeamChangedV1 } from "../../platform/tenancy/events";
+import { EventRow, SeriesRow } from "./entities";
+import { getOrm } from "./orm";
 import { onTeamChanged } from "./subscriptions";
-import { dayFromNow, opsWorld, setSessionTimes, soonSession, type OpsWorld } from "./test-world";
+import {
+  dayFromNow,
+  opsWorld,
+  setSessionTimes,
+  soonSession,
+  weekdayOf,
+  type OpsWorld,
+} from "./test-world";
 
 /*
  * ACA-2202 (threat model F-06): on duty for a child's medical card means ASSIGNED to the
@@ -292,5 +301,225 @@ describe("a change to a team's coaches reaches its future sessions, not past one
     // Redelivery is a no-op.
     await onTeamChanged(msg);
     expect(await read(future)).toEqual([t.staff.head, newcomer]);
+  });
+});
+
+// ACA-2202 (read-4 follow-up 3): every path that makes or changes a session keeps a coach, with
+// the same coded refusal. A session saved before the rule (no coach) is the "legacy" case below.
+describe("every path that makes or changes a session keeps a coach", () => {
+  let t: OpsWorld;
+  const NO_COACH = /Assign at least one coach to the session/;
+  const refusal = async (p: Promise<unknown>) => {
+    try {
+      await p;
+      return "ok";
+    } catch (e) {
+      const x = e as { code?: string; message?: string };
+      return `${x.code ?? "?"}: ${x.message ?? String(e)}`;
+    }
+  };
+  const rsvp = {
+    required: true,
+    opensDaysBefore: 7,
+    closesHoursBefore: 2,
+    reminderHoursBefore: 24,
+  };
+  const series = (coachStaffIds: string[], days: number) => ({
+    idempotencyKey: idem(),
+    teamId: t.u10.id,
+    kind: "training" as const,
+    title: "Early mornings",
+    startLocal: `${dayFromNow(days)}T05:00`,
+    durationMinutes: 45,
+    resourceIds: [],
+    coachStaffIds,
+    recurrence: {
+      frequency: "weekly" as const,
+      interval: 1,
+      weekdays: [weekdayOf(days)],
+      until: null,
+      count: 3,
+    },
+    skipBreaks: false,
+    rsvp,
+    acknowledgeWarnings: true,
+  });
+  /** Empties the coaches of a series and its sessions, as rows saved before the rule were. */
+  const makeLegacy = async (eventIds: string[], seriesId: string | null) =>
+    withTenant(await getOrm(), t.owner, async (em) => {
+      for (const e of await em.find(EventRow, { id: { $in: eventIds as never[] } }))
+        e.coachStaffIds = [];
+      if (seriesId) {
+        const s = await em.findOneOrFail(SeriesRow, { id: seriesId as never });
+        s.coachStaffIds = [];
+      }
+      await em.flush();
+    });
+  const info = async (id: string) =>
+    (await scheduling.sessionsInfo({ eventIds: [id] }, { authData: t.owner })).sessions[0]!;
+
+  beforeAll(async () => {
+    t = await opsWorld("sescoach4");
+  });
+
+  it("a new series with no coach is refused, and none of its sessions is made", async () => {
+    const r = await refusal(
+      scheduling.createSessions(
+        { ...series([], 2), title: "Coachless series" },
+        { authData: t.owner },
+      ),
+    );
+    expect(r).toMatch(/^invalid_argument/);
+    expect(r).toMatch(NO_COACH);
+    const made = await withTenant(await getOrm(), t.owner, (em) =>
+      em.count(EventRow, { title: "Coachless series" }),
+    );
+    expect(made).toBe(0);
+  });
+
+  it("a series edit ('all') of a series saved with no coach is refused until it names one", async () => {
+    const made = await scheduling.createSessions(series([t.staff.head], 3), { authData: t.owner });
+    expect(made.eventIds).toHaveLength(3);
+    await makeLegacy(made.eventIds, made.seriesId);
+    const first = await info(made.eventIds[0]!);
+    const shift = 30 * MIN;
+    const move = (extra: { coachStaffIds?: string[] }) =>
+      scheduling.moveSession(
+        {
+          idempotencyKey: idem(),
+          eventId: first.event.id,
+          start: new Date(Date.parse(first.event.startsAt) + shift).toISOString(),
+          end: new Date(Date.parse(first.event.endsAt) + shift).toISOString(),
+          scope: "all",
+          acknowledgeWarnings: true,
+          ...extra,
+        },
+        { authData: t.owner },
+      );
+    const r = await refusal(move({}));
+    expect(r).toMatch(/^invalid_argument/);
+    expect(r).toMatch(NO_COACH);
+    // Nothing moved.
+    expect((await info(first.event.id)).event.startsAt).toBe(first.event.startsAt);
+    // Naming a coach moves the series, and every upcoming occurrence has the coach.
+    const ok = await move({ coachStaffIds: [t.staff.head] });
+    expect(ok.appliedScope).toBe("all");
+    for (const id of made.eventIds) expect((await info(id)).coachStaffIds).toEqual([t.staff.head]);
+  });
+
+  it("a series edit ('following') that empties the coaches is refused", async () => {
+    const made = await scheduling.createSessions(series([t.staff.assistant], 4), {
+      authData: t.owner,
+    });
+    const second = await info(made.eventIds[1]!);
+    const r = await refusal(
+      scheduling.moveSession(
+        {
+          idempotencyKey: idem(),
+          eventId: second.event.id,
+          start: second.event.startsAt,
+          end: second.event.endsAt,
+          scope: "following",
+          coachStaffIds: [],
+          acknowledgeWarnings: true,
+        },
+        { authData: t.owner },
+      ),
+    );
+    expect(r).toMatch(/^invalid_argument/);
+    for (const id of made.eventIds)
+      expect((await info(id)).coachStaffIds).toEqual([t.staff.assistant]);
+  });
+
+  it("a one-off session saved with no coach is not moved until it names one; it can still be cancelled", async () => {
+    const draft = {
+      idempotencyKey: idem(),
+      teamId: t.u10.id,
+      kind: "training" as const,
+      title: "Legacy one-off",
+      startLocal: `${dayFromNow(11)}T05:00`,
+      durationMinutes: 45,
+      resourceIds: [],
+      coachStaffIds: [t.staff.head],
+      recurrence: null,
+      skipBreaks: false,
+      rsvp,
+      acknowledgeWarnings: true,
+    };
+    const [id] = (await scheduling.createSessions(draft, { authData: t.owner })).eventIds;
+    await makeLegacy([id!], null);
+    const s = await info(id!);
+    const later = (iso: string) => new Date(Date.parse(iso) + 60 * MIN).toISOString();
+    const r = await refusal(
+      scheduling.moveSession(
+        {
+          idempotencyKey: idem(),
+          eventId: id!,
+          start: later(s.event.startsAt),
+          end: later(s.event.endsAt),
+          acknowledgeWarnings: true,
+        },
+        { authData: t.owner },
+      ),
+    );
+    expect(r).toMatch(/^invalid_argument/);
+    expect(r).toMatch(NO_COACH);
+    await scheduling.moveSession(
+      {
+        idempotencyKey: idem(),
+        eventId: id!,
+        start: later(s.event.startsAt),
+        end: later(s.event.endsAt),
+        coachStaffIds: [t.staff.head],
+        acknowledgeWarnings: true,
+      },
+      { authData: t.owner },
+    );
+    expect((await info(id!)).coachStaffIds).toEqual([t.staff.head]);
+
+    // A cancel never needs a coach.
+    const [other] = (
+      await scheduling.createSessions(
+        { ...draft, idempotencyKey: idem(), startLocal: `${dayFromNow(12)}T05:00` },
+        { authData: t.owner },
+      )
+    ).eventIds;
+    await makeLegacy([other!], null);
+    await scheduling.cancelSession(
+      { idempotencyKey: idem(), eventId: other!, scope: "this", reason: "Pitch closed" },
+      { authData: t.owner },
+    );
+    expect((await info(other!)).event.status).toBe("cancelled");
+  });
+
+  it("the demo writer refuses a past session with no coach (and writes none of the batch)", async () => {
+    const startsAt = new Date(Date.now() - 3 * 86_400_000).toISOString();
+    const one = (coachStaffIds: string[], title: string) => ({
+      teamId: t.u10.id,
+      kind: "training",
+      title,
+      startsAt,
+      durationMinutes: 60,
+      coachStaffIds,
+      venue: "Downtown Sports Park",
+      notes: null,
+    });
+    const r = await refusal(
+      scheduling.seedDemoPastSessions({
+        tenantId: t.tenantId,
+        sessions: [one([t.staff.head], "Demo with coach"), one([], "Demo without coach")],
+      }),
+    );
+    expect(r).toMatch(/^invalid_argument/);
+    expect(r).toMatch(NO_COACH);
+    const written = await withTenant(await getOrm(), t.owner, (em) =>
+      em.count(EventRow, { title: { $in: ["Demo with coach", "Demo without coach"] } }),
+    );
+    expect(written).toBe(0);
+    const ok = await scheduling.seedDemoPastSessions({
+      tenantId: t.tenantId,
+      sessions: [one([t.staff.head], "Demo with coach")],
+    });
+    expect(ok.created).toBe(1);
   });
 });

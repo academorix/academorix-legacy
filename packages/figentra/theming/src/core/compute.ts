@@ -2,7 +2,8 @@
  * computeTheme: Tenant Theme Input + Appearance Preference → Theme Output. Pure.
  *
  * Layer order (design): baseline → tenant (accent family, academy accent, tinted neutrals,
- * radius, font) → user preset (surfaces | fields | default | accent | focus | link only) →
+ * radius, font) → chart accent (the academy's accent, kept) → user preset (accent | focus | link
+ * only, ACA-2372) →
  * locked semantics → contrast gate. Mode is resolved by the renderer from the output's
  * `light` / `dark` maps and `mode`.
  */
@@ -102,29 +103,19 @@ function setFamily(t: TokenMap, prefix: "accent" | "academy-accent", f: AccentFa
 }
 
 /**
- * A Colour Preset is a pair of palettes drawn for a white page and a dark page, and some (Cobalt)
- * ship a dark accent no brighter than their light one: a 3:1 UI colour on paper is a 2.4:1 smudge on
- * the dark ground (buttons, active edges, rings, chart lines). Two repairs, applied after the
- * preset's own groups, before the gate:
- * 1. dark mode: an accent under 3:1 on the page is lifted like an academy colour (`accentFamily`).
- * 2. no academy colour set (the Academorix baseline): the second colour (`academy-*`, `mark`, `keyline`)
- *    follows the preset, so the Academorix lime does not leak into keys, active states and charts.
- *    An academy's own second colour is tenant-owned and stays (8.3).
+ * A Colour Preset is a pair of palettes drawn for its own white and dark pages, but it now lands on
+ * the academy's pages (ACA-2372), and some (Cobalt) ship a dark accent no brighter than their light
+ * one: a 3:1 UI colour on paper is a 2.4:1 smudge on the dark ground (switches, buttons, rings).
+ * In either mode an accent under 3:1 on the page is lifted like an academy colour (`accentFamily`),
+ * before the gate, which then holds the text on it. The academy's second colour (`academy-*`,
+ * `mark`, `keyline`), the chart accent and the status colours are never the preset's: a person's
+ * colour recolours their accent surfaces only.
  */
-function fitPresetToGrounds(out: Record<ColorMode, TokenMap>, baselineInput: boolean): void {
-  const dark = out.dark;
-  const page = toOklch(dark.background);
-  if (contrastRatio(toOklch(dark.accent), page) < 3)
-    setFamily(dark, "accent", accentFamily(toOklch(dark.accent), "dark"));
-  if (!baselineInput) return;
+function fitPresetToGrounds(out: Record<ColorMode, TokenMap>): void {
   for (const mode of MODES) {
     const t = out[mode];
-    t["academy-accent"] = t.accent;
-    t["academy-accent-foreground"] = t["accent-foreground"];
-    t["academy-accent-soft"] = t["accent-soft"];
-    t["academy-accent-soft-foreground"] = t["accent-soft-foreground"];
-    t.mark = formatOklch(linkFor(toOklch(t.accent), mode));
-    t.keyline = t.accent;
+    if (contrastRatio(toOklch(t.accent), toOklch(t.background)) < 3)
+      setFamily(t, "accent", accentFamily(toOklch(t.accent), mode));
   }
 }
 
@@ -199,6 +190,9 @@ export function computeTheme(
     }
   }
 
+  // Chart series follow the academy's accent (or the baseline's), never a person's preset (ACA-2372).
+  for (const mode of MODES) out[mode]["chart-accent"] = out[mode].accent;
+
   // User preset: colours only, its own groups only (8.3); `academy` is the identity (8.4).
   const presetId = appearance?.preset ?? "academy";
   const preset = presetId === "academy" ? undefined : defs.presets.byId.get(presetId);
@@ -209,7 +203,7 @@ export function computeTheme(
           const v = preset[mode][n];
           if (v !== undefined) out[mode][n] = v;
         }
-    fitPresetToGrounds(out, baselineInput);
+    fitPresetToGrounds(out);
   }
 
   // Locked semantics, always the baseline's (2.3), a distinct field fill and a real edge, then the gate

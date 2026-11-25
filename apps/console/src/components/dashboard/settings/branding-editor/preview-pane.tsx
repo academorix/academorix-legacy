@@ -10,7 +10,7 @@ import { ViewSegment } from "../../layout/view-segment";
 import { ConsoleSample } from "./console-sample";
 import { EmailSample } from "./email-sample";
 import { CoachSample, ParentSample } from "./phone-samples";
-import type { PreviewMode } from "./preview-frame";
+import { academyAccentVars, type PreviewMode } from "./preview-frame";
 import { useSampleWords } from "./sample-words";
 
 type PreviewTab = "console" | "parent" | "coach" | "email";
@@ -31,7 +31,13 @@ export function PreviewPane({ output, academyName }: { output: ThemeOutput; acad
   const name = academyName || t("console.onb.branding.yourAcademy");
 
   return (
-    <section aria-labelledby={headingId} className="space-y-3" data-testid="branding-preview">
+    <section
+      aria-labelledby={headingId}
+      className="space-y-3"
+      data-testid="branding-preview"
+      // The preview's own tabs and switch wear the academy's accent, never a personal colour.
+      style={academyAccentVars(output, resolvedTheme === "dark" ? "dark" : "light")}
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-semibold" id={headingId}>
           {t("theming.branding.preview.title")}

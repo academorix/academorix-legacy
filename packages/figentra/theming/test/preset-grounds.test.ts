@@ -1,50 +1,82 @@
 import { describe, expect, it } from "vitest";
-import { computeTheme, contrastRatio, EMPTY_TENANT_THEME, toOklch, VENDORED_PRESETS } from "../src";
+import {
+  computeTheme,
+  contrastRatio,
+  EMPTY_TENANT_THEME,
+  TOKEN_GROUPS,
+  toOklch,
+  VENDORED_PRESETS,
+} from "../src";
 import { defs } from "./fixtures";
 
-const LIME_HUE = /oklch\(\S+ \S+ 13\d(\.\d+)?\)/;
-const SECOND_COLOUR = [
-  "academy-accent",
-  "academy-accent-foreground",
-  "academy-accent-soft",
-  "academy-accent-soft-foreground",
-  "mark",
-  "keyline",
+const MODES = ["light", "dark"] as const;
+const PRESETS = VENDORED_PRESETS.map((p) => p.id);
+/** What a person's colour may never move (ACA-2372). */
+const ACADEMY_OWNED = [
+  ...TOKEN_GROUPS.surfaces,
+  ...TOKEN_GROUPS.fields,
+  ...TOKEN_GROUPS.default,
+  ...TOKEN_GROUPS.academy,
+  ...TOKEN_GROUPS.chart,
+  ...TOKEN_GROUPS.semantic,
 ] as const;
+const BRANDED = { ...EMPTY(), primary: "#1b5e20", accent: "#ff6f00" };
 
-describe("a colour preset on the Academorix baseline (ACA-2129)", () => {
-  it("Cobalt in dark: the accent holds 3:1 on the page, so keys, rings and chart lines read", () => {
-    const t = computeTheme(null, { preset: "cobalt", textSize: "md" } as never, defs);
-    for (const n of ["accent", "mark", "keyline", "focus"] as const)
-      expect(
-        contrastRatio(toOklch(t.dark[n]), toOklch(t.dark.background)),
-        n,
-      ).toBeGreaterThanOrEqual(3);
-  });
-
-  it.each(VENDORED_PRESETS.filter((p) => p.id !== "ink").map((p) => p.id))(
-    "%s: no Academorix lime in the accent, mark, keyline or academy family, in either mode",
+describe("a person's colour preset recolours their accent surfaces only (ACA-2372)", () => {
+  it.each(PRESETS)(
+    "%s: pages, fields, the academy's second colour, chart series and status colours stay the academy's",
     (id) => {
-      const t = computeTheme(null, { preset: id, textSize: "md" } as never, defs);
-      for (const mode of ["light", "dark"] as const)
-        for (const n of SECOND_COLOUR)
-          expect(t[mode][n], `${id} ${mode} ${n}`).not.toMatch(LIME_HUE);
+      const moved: string[] = [];
+      for (const input of [null, BRANDED]) {
+        const academy = computeTheme(input as never, null, defs);
+        const t = computeTheme(input as never, { preset: id, textSize: "md" } as never, defs);
+        // A token the contrast gate had to adjust is the gate's, not the preset's.
+        const gated = (n: string) => t.findings.some((f) => f.subject.startsWith(`token:${n}/`));
+        for (const mode of MODES)
+          for (const n of ACADEMY_OWNED)
+            if (!gated(n) && t[mode][n] !== academy[mode][n])
+              moved.push(`${input ? "branded" : "baseline"} ${mode} ${n}`);
+      }
+      expect(moved).toEqual([]);
     },
   );
 
-  it("an academy's own second colour is tenant-owned: a preset leaves it", () => {
-    const base = computeTheme(null, null, defs);
-    const t = computeTheme(
-      { ...EMPTY(), primary: "#1b5e20", accent: "#ff6f00" } as never,
-      { preset: "cobalt", textSize: "md" } as never,
-      defs,
-    );
-    expect(t.dark.keyline).not.toBe(base.dark.keyline);
-    expect(t.dark.keyline).toBe(
-      computeTheme({ ...EMPTY(), primary: "#1b5e20", accent: "#ff6f00" } as never, null, defs).dark
-        .keyline,
-    );
+  it.each(PRESETS)("%s: the chart accent is the academy's accent, whatever the preset", (id) => {
+    for (const input of [null, BRANDED]) {
+      const academy = computeTheme(input as never, null, defs);
+      const t = computeTheme(input as never, { preset: id, textSize: "md" } as never, defs);
+      for (const mode of MODES) {
+        expect(t[mode]["chart-accent"], `${id} ${mode}`).toBe(academy[mode].accent);
+        expect(academy[mode]["chart-accent"]).toBe(academy[mode].accent);
+      }
+    }
   });
+
+  it.each(PRESETS)(
+    "%s: readable in light and dark on the academy's pages (accent 3:1, its text 4.5:1, link 4.5:1, focus 3:1)",
+    (id) => {
+      for (const input of [null, BRANDED]) {
+        const t = computeTheme(input as never, { preset: id, textSize: "md" } as never, defs);
+        for (const mode of MODES) {
+          const page = toOklch(t[mode].background);
+          const accent = toOklch(t[mode].accent);
+          expect(contrastRatio(accent, page), `${id} ${mode} accent`).toBeGreaterThanOrEqual(3);
+          expect(
+            contrastRatio(toOklch(t[mode]["accent-foreground"]), accent, page),
+            `${id} ${mode} accent-foreground`,
+          ).toBeGreaterThanOrEqual(4.5);
+          expect(
+            contrastRatio(toOklch(t[mode].link), page),
+            `${id} ${mode} link`,
+          ).toBeGreaterThanOrEqual(4.5);
+          expect(
+            contrastRatio(toOklch(t[mode].focus), page),
+            `${id} ${mode} focus`,
+          ).toBeGreaterThanOrEqual(3);
+        }
+      }
+    },
+  );
 });
 
 function EMPTY() {

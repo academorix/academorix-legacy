@@ -200,11 +200,10 @@ describe("compute (requirements 2, 3, 8)", () => {
     }
   });
 
-  it("Property 5: a preset changes only its groups; academy is the identity", () => {
+  it("Property 5: a preset changes only its groups (the accent surfaces); academy is the identity", () => {
+    // ACA-2372: pages, fields, defaults, the academy's second colour and the chart accent stay.
     const owned = new Set<TokenName>(
-      (["surfaces", "fields", "default", "accent", "focus", "link"] as const).flatMap(
-        (g) => TOKEN_GROUPS[g],
-      ),
+      (["accent", "focus", "link"] as const).flatMap((g) => TOKEN_GROUPS[g]),
     );
     const r = rng(5);
     for (let i = 0; i < 60; i++) {

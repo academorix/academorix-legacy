@@ -69,6 +69,8 @@
 @import "./land/states-forms.css";
 /* Generated: the design canvas's console rules for the live product frames (scripts/land-live.mjs). */
 @import "./land/live-shots.css";
+/* Generated: the shots re-grabbed on the build box (land-live.mjs build --box), under .axl.axb. */
+@import "./land/live-shots-box.css";
 
 @source "../node_modules/@heroui-pro/react/dist";
 /* @academorix/analytics/web — the consent card (a workspace package: Tailwind's automatic

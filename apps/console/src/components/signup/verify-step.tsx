@@ -216,7 +216,11 @@ function useAutoContinue(
   return { state };
 }
 
-/** What the cross-device check found (nothing while still waiting). */
+/**
+ * What the cross-device check found (nothing while still waiting). A password is kept only when
+ * the link is opened in the browser that signed up (ACA-2170), so "needs_password" offers the same
+ * way on as a magic-link sign-up: a sign-in link by email (or a password reset from sign-in).
+ */
 function AutoContinueNotice({ state, email }: { state: AutoState; email: string }) {
   const { t } = useI18n();
   const [sent, setSent] = useState(false);
@@ -230,22 +234,13 @@ function AutoContinueNotice({ state, email }: { state: AutoState; email: string 
         {t("console.signup.verify.autoContinuing")}
       </p>
     );
-  if (state === "needs_password")
-    return (
-      <p
-        aria-live="polite"
-        className="type-small flex items-start gap-2 text-success"
-        role="status"
-      >
-        <CircleCheck aria-hidden className="mt-0.5 size-4 shrink-0" />
-        {t("console.signup.verify.autoSignInFailed")}
-      </p>
-    );
   return (
     <div aria-live="polite" className="space-y-3" role="status">
       <p className="type-small flex items-start gap-2 text-success">
         <CircleCheck aria-hidden className="mt-0.5 size-4 shrink-0" />
-        {t("console.signup.verify.magicElsewhere")}
+        {state === "needs_password"
+          ? t("console.signup.verify.autoSignInFailed")
+          : t("console.signup.verify.magicElsewhere")}
       </p>
       {sent ? (
         <p className="type-small text-success">{t("console.signup.verify.signInLinkSent")}</p>

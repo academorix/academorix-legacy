@@ -46,7 +46,9 @@
   verification link keeps no credential and no session from before the proof. Held in three places
   (`unproven-access.ts`): migration 33's trigger on `"user"."emailVerified"` (every false -> true
   write purges unless `markOwnVerification` wrote the user's one-time mark from
-  `beforeEmailVerification`), Better Auth's magic-link verify (`revokeUnprovenAccountAccess`, pinned by
+  `beforeEmailVerification`, and that only for a click carrying the nonce cookie that
+  `POST /signup/account` set in the browser that made the credential (migration 34; any other click,
+  on any device, purges and the person sets a password later), or for our own server code with no request), Better Auth's magic-link verify (`revokeUnprovenAccountAccess`, pinned by
   `unproven-access.test.ts`), and `purgeUnprovenAccess` where an unverified account is claimed (an invite
   in `createUser`, a second sign-up for it in `registerAccount`). Any new route that verifies an address
   needs a test in `unproven-access.test.ts`; never `UPDATE "user" SET "emailVerified"` without it.
@@ -73,6 +75,7 @@
 | Memberships (who belongs to which academy, personas) | `memberships`              | internal     | the user and the academy's staff                                    |
 | Sign-up / magic links (local dev outbox)             | memory (local / test only) | secret       | never logged; `GET /dev/signup-outbox` is `not_found` outside local |
 | Appearance preference (mode, colour preset, text size) — spec 043 | `user_preferences` | internal | global by design (per user, not per academy); read / written only by its own user (`/identity/me/appearance`); no personal data |
+| Sign-up nonces (user id, SHA-256 of a cookie nonce, expiry) | `signup_nonces` | internal | global by design; ties a verification click to the browser that made the password (cookie `academorix-signup-nonce`, httpOnly, SameSite=Lax, 24 h, single use); only the hash is stored; deleted with the user |
 | Own-verification marks (user id, expiry) | `email_verification_marks` | internal | global by design; written for two minutes by `beforeEmailVerification` and consumed by the `purge_unproven_access` trigger (migration 33); no personal data beyond the user id; deleted with the user |
 | Sign-up claims (SHA-256 of the claim, user id or email, times) | `signup_claims` | internal / pii (email) | global by design; the raw claim lives only in the signing-up tab; 30-min expiry, swept a day later; answers one bit via `POST /signup/status`, never exchanged for a session |
 | Breached-password re-checks (email, SHA-1 prefix, HMAC of the suffix) | `breach_rechecks` | pii (email) | spec 044: queued only when the k-anonymity lookup missed its 1.5 s deadline; the suffix is stored as an HMAC keyed with `BetterAuthSecret`, never in the clear; the row is deleted once the hourly re-check settles it |

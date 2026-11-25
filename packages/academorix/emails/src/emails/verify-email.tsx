@@ -21,7 +21,7 @@ const copy = bilingual({
     greeting: (n: string | null | undefined) => (n ? `Hi ${n},` : "Hi,"),
     body: "Confirm your email address to finish setting up your Academorix account. The link works once, for 24 hours.",
     cta: "Confirm my email",
-    note: "Didn't sign up? You can ignore this email — no account is created until the address is confirmed.",
+    note: "Didn't sign up? Ignore this email and nothing happens. If you confirm on a different device than the one you signed up on, your password isn't kept: sign in with a sign-in link or use “Forgot password?”.",
     reason: "You're getting this because someone signed up for Academorix with this address.",
   },
   ar: {
@@ -31,7 +31,7 @@ const copy = bilingual({
     greeting: (n: string | null | undefined) => (n ? `مرحباً ${n}،` : "مرحباً،"),
     body: "أكّد عنوان بريدك الإلكتروني لإكمال إعداد حسابك في Academorix. يعمل الرابط مرة واحدة خلال 24 ساعة.",
     cta: "تأكيد بريدي الإلكتروني",
-    note: "لم تنشئ حساباً؟ يمكنك تجاهل هذه الرسالة — لن يُنشأ أي حساب قبل تأكيد العنوان.",
+    note: "لم تنشئ حساباً؟ تجاهل هذه الرسالة ولن يحدث شيء. إذا أكّدت من جهاز غير الذي سجّلت منه فلن تُحفظ كلمة المرور: سجّل الدخول برابط تسجيل الدخول أو استخدم «نسيت كلمة المرور؟».",
     reason: "تصلك هذه الرسالة لأن أحدهم أنشأ حساباً في Academorix بهذا العنوان.",
   },
   ru: {
@@ -41,7 +41,7 @@ const copy = bilingual({
     greeting: (n: string | null | undefined) => (n ? `Привет, ${n}!` : "Привет!"),
     body: "Подтвердите адрес электронной почты для завершения настройки учётной записи Academorix. Ссылка действует один раз в течение 24 часов.",
     cta: "Подтвердить почту",
-    note: "Не регистрировались? Проигнорируйте это письмо — учётная запись не будет создана, пока адрес не подтверждён.",
+    note: "Не регистрировались? Проигнорируйте это письмо — ничего не произойдёт. Если вы подтвердите адрес на другом устройстве, а не на том, где регистрировались, пароль не сохранится: войдите по ссылке для входа или нажмите «Забыли пароль?».",
     reason:
       "Вы получили это письмо, потому что кто-то зарегистрировался в Academorix с этим адресом.",
   },

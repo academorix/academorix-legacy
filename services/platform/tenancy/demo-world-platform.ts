@@ -13,6 +13,7 @@ import {
 
 import { envConfig } from "../../lib/env-config";
 import { blockRunner, type DemoAreaSeed, type DemoSeedContext } from "./demo-world-context";
+import { SITE_TERMS_TEXT, seedWebsite } from "./demo-world-site";
 
 /*
  * Demo world — platform area (tenancy/demo-run.ts runs it for Elite first of the areas, after
@@ -103,6 +104,7 @@ export const seedPlatformExtras: DemoAreaSeed = async (ctx) => {
   await block("policies", () => seedPolicies(ctx));
   await block("announcement reads", () => seedAnnouncementReads(ctx));
   await block("app sessions", () => seedAppSessions(ctx));
+  await block("website", () => seedWebsite(ctx));
 
   if (failures.length) throw new Error(failures.join("; "));
   return done.join(", ") || "nothing new";
@@ -732,10 +734,8 @@ async function seedCustomRole(ctx: DemoSeedContext): Promise<string | null> {
 
 // --- tenancy: policy texts -----------------------------------------------------------------------
 
-const TERMS_TEXT =
-  "Elite Sports Academy terms of enrolment. Families pay each period in advance. A place is held " +
-  "until the first session of the period; missed sessions are not refunded but can be made up " +
-  "within the term when the coach agrees.";
+/** Shared with the demo website's terms page (demo-world-site.ts), so both say the same. */
+const TERMS_TEXT = SITE_TERMS_TEXT;
 const TERMS_NEXT =
   `${TERMS_TEXT} Families give 14 days' notice before leaving a squad, and the academy may ` +
   "move a child to a better-fitting squad after a conversation with the guardian.";

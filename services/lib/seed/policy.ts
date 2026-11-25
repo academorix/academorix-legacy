@@ -109,3 +109,15 @@ export function resetConfirmed(env: SeedEnvironment, confirm: string | undefined
 export function reviewSeedAllowed(env: SeedEnvironment): boolean {
   return seedAllowed(env, "demo") || isProduction(env);
 }
+
+/**
+ * Whether the demo world may PUBLISH a demo academy website (the Elite site at
+ * `elite.<sites apex>`, tenancy/demo-world-site.ts). Staging and the other non-production demo
+ * environments only: production never publishes a demo site, whatever the seed mode (the review
+ * academy included), the key or the policy answers above. `envName` is `envConfig().name` — a
+ * second, independent check, so a production-typed environment named oddly is still refused.
+ */
+export function demoSiteSeedAllowed(env: SeedEnvironment, envName: string): boolean {
+  if (norm(envName) === "production" || isProduction(env)) return false;
+  return seedAllowed(env, "demo");
+}

@@ -1,7 +1,7 @@
 {
   "version": "0.0.1",
-  "initialGzip": 1433600,
-  "totalGzip": 4300800,
+  "initialGzip": 1536000,
+  "totalGzip": 4626432,
   "largestChunkGzip": 524288,
   "history": [
     {
@@ -89,6 +89,13 @@
       "date": "2026-11-25",
       "totalGzip": 4300800,
       "note": "launch 25 Nov: production build 4031.4 KiB with analytics/Sentry on; owner directive 'ship all now'; CTO raised the temporary total to 4200 KiB, back to restore on 15 Dec. Initial unchanged (1357.6 of 1400 KiB); staging build measured 3883.7 KiB."
+    },
+    {
+      "version": "0.0.1",
+      "date": "2026-11-25",
+      "initialGzip": 1536000,
+      "totalGzip": 4626432,
+      "note": "launch 25 Nov night: console redesign (cs01–cs25-v5) merged under the owner's 'launch on the new UI' directive; CTO raised the temporary total to 4518 KiB, back to restore on 15 Dec. Production build measured total 4385.8 KiB and initial 1464.4 KiB (over 1400, under the 1500 KiB cap): initial raised to 1500 KiB under the same ruling, back to restore on 15 Dec."
     }
   ],
   "temporary": {

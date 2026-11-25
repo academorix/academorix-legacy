@@ -57,6 +57,7 @@ export function browserPeers(now: () => number = Date.now): SessionPeers {
   const ch = new BroadcastChannel(CHANNEL);
   let validAt = 0;
   ch.addEventListener("message", (e: MessageEvent<{ type?: string }>) => {
+    // oxlint-disable-next-line unicorn/require-post-message-target-origin -- a BroadcastChannel is same-origin and takes no target origin
     if (e.data?.type === "ask" && now() - validAt < FRESH_MS) ch.postMessage({ type: "valid" });
     if (e.data?.type === "valid") validAt = now();
   });
@@ -73,10 +74,12 @@ export function browserPeers(now: () => number = Date.now): SessionPeers {
         };
         const timer = setTimeout(() => done(null), waitMs);
         ch.addEventListener("message", onValid);
+        // oxlint-disable-next-line unicorn/require-post-message-target-origin -- a BroadcastChannel is same-origin and takes no target origin
         ch.postMessage({ type: "ask" });
       }),
     announce: () => {
       validAt = now();
+      // oxlint-disable-next-line unicorn/require-post-message-target-origin -- a BroadcastChannel is same-origin and takes no target origin
       ch.postMessage({ type: "valid" });
     },
   };

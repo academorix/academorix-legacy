@@ -6,10 +6,11 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "k0isca";
+export const SETTINGS_REGISTRY_FINGERPRINT = "1grigl2";
 
 export type SettingKey =
   | "ai.academy.features"
+  | "ai.consent.answeredAt"
   | "ai.credits.memberCap"
   | "ai.dictation"
   | "ai.enabled"
@@ -26,11 +27,16 @@ export type SettingKey =
   | "appearance.density"
   | "appearance.digits"
   | "appearance.haptics"
+  | "appearance.layout"
+  | "appearance.layout.roleDefaults"
   | "appearance.locale"
   | "appearance.mode"
+  | "appearance.navigation"
+  | "appearance.pinned"
   | "appearance.preset"
   | "appearance.recordOpen"
   | "appearance.reduceMotion"
+  | "appearance.settingsPictures"
   | "appearance.sidebar"
   | "appearance.textSize"
   | "attendance.absenceAlertAfter"
@@ -144,6 +150,7 @@ export type SettingKey =
   | "marketing.emailFromName"
   | "marketing.emailReplyTo"
   | "marketing.frequencyCap"
+  | "marketing.importConfirmDays"
   | "marketing.quietHours"
   | "marketing.referralQualify"
   | "marketing.referralRewardMonths"
@@ -282,6 +289,7 @@ export type SettingKey =
   | "safety.ratioRules"
   | "safety.region"
   | "security.factor.graceDays"
+  | "security.factor.passwordlessOperators"
   | "security.factor.requireFor"
   | "security.password.breachCheck"
   | "security.password.minLength"
@@ -322,6 +330,7 @@ export type SettingKey =
 
 export interface SettingValues {
   "ai.academy.features": unknown;
+  "ai.consent.answeredAt": string;
   "ai.credits.memberCap": number;
   "ai.dictation": boolean;
   "ai.enabled": boolean;
@@ -338,11 +347,16 @@ export interface SettingValues {
   "appearance.density": "comfortable" | "compact" | "dense";
   "appearance.digits": "latn" | "arab";
   "appearance.haptics": boolean;
+  "appearance.layout": unknown;
+  "appearance.layout.roleDefaults": unknown;
   "appearance.locale": "en" | "ar" | "ru";
   "appearance.mode": string;
+  "appearance.navigation": "grouped" | "two-level" | "workspace";
+  "appearance.pinned": unknown;
   "appearance.preset": string;
   "appearance.recordOpen": "panel" | "page";
   "appearance.reduceMotion": "system" | "reduce" | "full";
+  "appearance.settingsPictures": boolean;
   "appearance.sidebar": "auto" | "expanded" | "collapsed";
   "appearance.textSize": string;
   "attendance.absenceAlertAfter": number;
@@ -456,6 +470,7 @@ export interface SettingValues {
   "marketing.emailFromName": string;
   "marketing.emailReplyTo": string;
   "marketing.frequencyCap": number;
+  "marketing.importConfirmDays": number;
   "marketing.quietHours": unknown;
   "marketing.referralQualify": "first_payment" | "registration";
   "marketing.referralRewardMonths": number;
@@ -594,6 +609,7 @@ export interface SettingValues {
   "safety.ratioRules": unknown;
   "safety.region": string;
   "security.factor.graceDays": number;
+  "security.factor.passwordlessOperators": boolean;
   "security.factor.requireFor": ("owner" | "admin" | "branch_manager" | "front_desk" | "finance" | "medical" | "coach")[];
   "security.password.breachCheck": boolean;
   "security.password.minLength": number;
@@ -693,6 +709,41 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "assistant",
     "group": "academy",
     "order": 8,
+    "control": "custom",
+    "customPage": "sidekick",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "ai.consent.answeredAt": {
+    "key": "ai.consent.answeredAt",
+    "module": "assistant",
+    "type": "string",
+    "default": "",
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.ai.consent.answeredAt",
+    "description": "setting.ai.consent.answeredAt.description",
+    "keywords": [
+      "ai",
+      "consent",
+      "first open",
+      "choice"
+    ],
+    "page": "assistant",
+    "group": "preferences",
+    "order": 9,
     "control": "custom",
     "customPage": "sidekick",
     "options": [],
@@ -1366,6 +1417,76 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "appearance.layout": {
+    "key": "appearance.layout",
+    "module": "identity",
+    "type": "json",
+    "default": {
+      "v": 1,
+      "sections": [],
+      "pages": {},
+      "hidden": [],
+      "topbar": [],
+      "settings": []
+    },
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.appearance.layout",
+    "description": null,
+    "keywords": [],
+    "page": "appearance",
+    "group": "layout",
+    "order": 9,
+    "control": "custom",
+    "customPage": "arrange",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "appearance.layout.roleDefaults": {
+    "key": "appearance.layout.roleDefaults",
+    "module": "identity",
+    "type": "json",
+    "default": {
+      "v": 1,
+      "roles": {}
+    },
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.appearance.layout.roleDefaults",
+    "description": null,
+    "keywords": [],
+    "page": "appearance",
+    "group": "layout",
+    "order": 10,
+    "control": "custom",
+    "customPage": "arrange",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
   "appearance.locale": {
     "key": "appearance.locale",
     "module": "identity",
@@ -1443,6 +1564,88 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "surfaces": [
       "console",
       "mobile"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "appearance.navigation": {
+    "key": "appearance.navigation",
+    "module": "identity",
+    "type": "enum",
+    "default": "grouped",
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.appearance.navigation",
+    "description": "setting.appearance.navigation.description",
+    "keywords": [
+      "navigation",
+      "rail",
+      "sidebar",
+      "menu",
+      "layout"
+    ],
+    "page": "appearance",
+    "group": "layout",
+    "order": 5,
+    "control": "select",
+    "customPage": null,
+    "options": [
+      {
+        "id": "grouped",
+        "i18n": "setting.option.navigation.grouped"
+      },
+      {
+        "id": "two-level",
+        "i18n": "setting.option.navigation.twoLevel"
+      },
+      {
+        "id": "workspace",
+        "i18n": "setting.option.navigation.workspace"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "appearance.pinned": {
+    "key": "appearance.pinned",
+    "module": "identity",
+    "type": "json",
+    "default": {
+      "v": 1,
+      "ids": []
+    },
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.appearance.pinned",
+    "description": null,
+    "keywords": [],
+    "page": "appearance",
+    "group": "layout",
+    "order": 6,
+    "control": "custom",
+    "customPage": "rail",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
     ],
     "planGate": null,
     "lockable": false,
@@ -1571,6 +1774,41 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "unit": null,
     "surfaces": [
       "mobile"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "appearance.settingsPictures": {
+    "key": "appearance.settingsPictures",
+    "module": "identity",
+    "type": "boolean",
+    "default": true,
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.appearance.settingsPictures",
+    "description": "setting.appearance.settingsPictures.description",
+    "keywords": [
+      "banner",
+      "pictures",
+      "images",
+      "settings"
+    ],
+    "page": "appearance",
+    "group": "layout",
+    "order": 8,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
     ],
     "planGate": null,
     "lockable": false,
@@ -5878,6 +6116,36 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "stricterOnly": null,
     "perTenantUser": false,
     "operatorOnly": true
+  },
+  "marketing.importConfirmDays": {
+    "key": "marketing.importConfirmDays",
+    "module": "marketing",
+    "type": "integer",
+    "default": 14,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "marketing.settings.importConfirmDays",
+    "description": null,
+    "keywords": [],
+    "page": "marketing",
+    "group": "consent",
+    "order": 0,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 1,
+    "max": 30,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
   },
   "marketing.quietHours": {
     "key": "marketing.quietHours",
@@ -11075,6 +11343,42 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "security.factor.passwordlessOperators": {
+    "key": "security.factor.passwordlessOperators",
+    "module": "identity",
+    "type": "boolean",
+    "default": true,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.security.factor.passwordlessOperators",
+    "description": "setting.security.factor.passwordlessOperators.description",
+    "keywords": [
+      "2fa",
+      "authenticator",
+      "operator",
+      "ops",
+      "passwordless"
+    ],
+    "page": "security",
+    "group": "factor",
+    "order": 3,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
   "security.factor.requireFor": {
     "key": "security.factor.requireFor",
     "module": "identity",
@@ -12541,6 +12845,11 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
           "appearance.sidebar",
           "console.autoClose",
           "console.singleKeyShortcuts",
+          "appearance.navigation",
+          "appearance.pinned",
+          "appearance.settingsPictures",
+          "appearance.layout",
+          "appearance.layout.roleDefaults",
           "appearance.recordOpen"
         ]
       },
@@ -12594,7 +12903,8 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
           "ai.dictation",
           "ai.hints.suggest",
           "ai.hints.state",
-          "ai.permissions"
+          "ai.permissions",
+          "ai.consent.answeredAt"
         ]
       }
     ]
@@ -12922,7 +13232,8 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         "id": "consent",
         "keys": [
           "marketing.consentText",
-          "marketing.consentTextVersion"
+          "marketing.consentTextVersion",
+          "marketing.importConfirmDays"
         ]
       },
       {
@@ -13354,7 +13665,8 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         "id": "factor",
         "keys": [
           "security.factor.requireFor",
-          "security.factor.graceDays"
+          "security.factor.graceDays",
+          "security.factor.passwordlessOperators"
         ]
       },
       {
@@ -13455,10 +13767,13 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "marketing.settings.emailFromName",
   "marketing.settings.emailReplyTo",
   "marketing.settings.frequencyCap",
+  "marketing.settings.importConfirmDays",
   "marketing.settings.quietHours",
   "marketing.settings.timezone",
   "setting.ai.academy.features",
   "setting.ai.academy.features.description",
+  "setting.ai.consent.answeredAt",
+  "setting.ai.consent.answeredAt.description",
   "setting.ai.credits.memberCap",
   "setting.ai.credits.memberCap.description",
   "setting.ai.dictation",
@@ -13490,16 +13805,23 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.appearance.digits.description",
   "setting.appearance.haptics",
   "setting.appearance.haptics.description",
+  "setting.appearance.layout",
+  "setting.appearance.layout.roleDefaults",
   "setting.appearance.locale",
   "setting.appearance.locale.description",
   "setting.appearance.mode",
   "setting.appearance.mode.description",
+  "setting.appearance.navigation",
+  "setting.appearance.navigation.description",
+  "setting.appearance.pinned",
   "setting.appearance.preset",
   "setting.appearance.preset.description",
   "setting.appearance.recordOpen",
   "setting.appearance.recordOpen.description",
   "setting.appearance.reduceMotion",
   "setting.appearance.reduceMotion.description",
+  "setting.appearance.settingsPictures",
+  "setting.appearance.settingsPictures.description",
   "setting.appearance.sidebar",
   "setting.appearance.sidebar.description",
   "setting.appearance.textSize",
@@ -13873,6 +14195,9 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.membershipCancelEffective.periodEnd",
   "setting.option.membershipUpgradeEffective.immediate",
   "setting.option.membershipUpgradeEffective.nextPeriod",
+  "setting.option.navigation.grouped",
+  "setting.option.navigation.twoLevel",
+  "setting.option.navigation.workspace",
   "setting.option.noShowFee.full",
   "setting.option.noShowFee.none",
   "setting.option.notifications.delivery.digest",
@@ -14055,6 +14380,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.safety.region",
   "setting.security.factor.graceDays",
   "setting.security.factor.graceDays.description",
+  "setting.security.factor.passwordlessOperators",
+  "setting.security.factor.passwordlessOperators.description",
   "setting.security.factor.requireFor",
   "setting.security.factor.requireFor.description",
   "setting.security.password.breachCheck",

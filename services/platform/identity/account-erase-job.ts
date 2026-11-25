@@ -5,6 +5,7 @@ import { error } from "encore.dev/log";
 import { db } from "./db";
 import { sendDeletionMail, type DeletionContact } from "./account-deletion-mail";
 import { accountErased } from "./events";
+import { codeBrowserIdentifier, codeIdentifier } from "./sign-in-code-rule";
 import { UAE_PASS_PROVIDER_ID } from "./uae-pass";
 
 /** Days between a deletion request and the erasure (the grace period to change one's mind). */
@@ -75,6 +76,11 @@ export const eraseDeletedAccounts = api(
         await tx.exec`DELETE FROM "passkey" WHERE "userId" = ${id}`;
         await tx.exec`DELETE FROM "twoFactor" WHERE "userId" = ${id}`;
         await tx.exec`DELETE FROM "session" WHERE "userId" = ${id}`;
+        // The typed sign-in code's rows name the plain address in their identifier.
+        if (contact?.email)
+          await tx.exec`
+            DELETE FROM "verification"
+            WHERE identifier IN (${codeIdentifier(contact.email)}, ${codeBrowserIdentifier(contact.email)})`;
         await accountErased.publish({ version: 1, userId });
         await tx.commit();
         erased++;
@@ -84,6 +90,10 @@ export const eraseDeletedAccounts = api(
         error("failed to erase deleted account", { userId, error: String(e) });
       }
     }
+
+    // Housekeeping: a verification row (a code, a link, a browser binding) is useless a day after it
+    // expired, and a code's row holds the plain address in its identifier.
+    await db.exec`DELETE FROM "verification" WHERE "expiresAt" < now() - interval '1 day'`;
 
     return { erased };
   },

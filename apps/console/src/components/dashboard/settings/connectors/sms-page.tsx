@@ -22,7 +22,7 @@ import {
   RadioGroup,
   TextField,
 } from "@heroui/react";
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 
 import { useT } from "@/lib/i18n";
 import { notify } from "@/components/platform/notify";
@@ -32,6 +32,7 @@ import { ProviderStatusChip, useErrorText, useFormatDateTime } from "../../marke
 import { ErrorNote, FormSkeleton } from "../../ui";
 import { SettingsCard, SettingsPage } from "../kit";
 import { Notice } from "@/components/platform";
+import { SmsSenderIdCard } from "./senders-panels";
 
 /*
  * /settings/integrations/sms/settings (spec 048 7.1–7.4, plan §55): the academy's SMS provider —
@@ -56,7 +57,10 @@ export function SmsProviderSettingsPage() {
       ) : !sms.data ? (
         <FormSkeleton label={t("marketing.sms.loading")} rows={4} />
       ) : (
-        <SmsProviderCard view={sms.data} />
+        <>
+          <SmsProviderCard view={sms.data} />
+          <SmsSenderIdCard view={sms.data} />
+        </>
       )}
     </SettingsPage>
   );
@@ -77,11 +81,15 @@ function SmsProviderCard({ view }: { view: SmsProviderView }) {
   const [provider, setProvider] = useState<SmsProviderId>(view.provider ?? "unifonic");
   const [model, setModel] = useState<AccountModel>(view.accountModel);
   const [sender, setSender] = useState(view.sender ?? "");
-  useEffect(() => {
+  // New saved values replace the form (adjusted while rendering, not in an effect).
+  const savedKey = `${view.provider}|${view.accountModel}|${view.sender}`;
+  const [seenSaved, setSeenSaved] = useState(savedKey);
+  if (seenSaved !== savedKey) {
+    setSeenSaved(savedKey);
     setProvider(view.provider ?? "unifonic");
     setModel(view.accountModel);
     setSender(view.sender ?? "");
-  }, [view.provider, view.accountModel, view.sender]);
+  }
   const configDirty =
     provider !== view.provider || model !== view.accountModel || sender !== (view.sender ?? "");
 
@@ -234,7 +242,7 @@ function SmsProviderCard({ view }: { view: SmsProviderView }) {
         {model === "byo" ? (
           <section
             aria-label={t("marketing.sms.credentials")}
-            className="space-y-3 rounded-md border border-separator p-3"
+            className="space-y-3 rounded-surface border border-separator p-3"
           >
             <h3 className="flex items-center gap-1.5 font-semibold">
               <Key aria-hidden className="size-4" />
@@ -300,7 +308,7 @@ function SmsProviderCard({ view }: { view: SmsProviderView }) {
         {readOnly ? null : (
           <section
             aria-label={t("marketing.sms.verify")}
-            className="space-y-3 rounded-md border border-separator p-3"
+            className="space-y-3 rounded-surface border border-separator p-3"
           >
             <h3 className="font-semibold">{t("marketing.sms.verify")}</h3>
             <div className="flex flex-wrap items-end gap-3">

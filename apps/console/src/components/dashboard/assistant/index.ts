@@ -1,5 +1,6 @@
 /*
- * The Academorix Assistant — one panel for the whole console (⌘J / the ✨ header button),
+ * The Academorix Assistant — one panel for the whole console (⌘J / the header button), docked in
+ * the new shell's panel slot (`AssistantRegistrar`) or a drawer in the old shell,
  * context from `useAssistantContext`, "✨ Summarise" chips on records. No AI pages.
  */
 export {
@@ -10,5 +11,6 @@ export {
   useOptionalAssistant,
   type OpenAssistantOptions,
 } from "./assistant-context";
+export { AssistantRegistrar } from "./assistant-registrar";
 export { quickActions, suggestedPrompts } from "./prompts";
 export { SummariseChip } from "./summarise-chip";

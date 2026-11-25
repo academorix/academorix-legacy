@@ -176,3 +176,15 @@ The brand differs on purpose in five places:
 | The brand file stops declaring roles | R1-38, with the brand kit's owner |
 | The three gates of section 6 | R1-38 |
 | Mobile corners, keyline and medal colours brought to the same definition | with the next store release |
+
+**Where this stands (17 Nov 2026, branch `claude/console-revamp-5e9f89`, R1-38).** Done: the console's look rules
+on HeroUI and Pro parts live in the theme's component layer (`src/build/console-look.ts`, written into
+`css/roles.css`), so Ops gets them; the console stylesheet keeps one selector that reaches a part (the desktop
+app's no-select rule) and six `!important` (the reduced-motion rule). `--surface-selected`, `--surface-row-hover`,
+`--brand-mark`, `--certificate-*` and `--settings-accent-*` are theme variables (web and mobile); densities, fonts
+and the cursor block are declared once in `css/roles.css`; the console no longer redefines `--surface-hover`.
+The status soft fills have their hover partners. The run time no longer writes fonts inline: it sets
+`data-academy-font` on the root and `css/roles.css` maps each vetted font (Arabic rules keep winning); the
+pre-paint record is version 3. Gates: `test/heroui-contract.test.ts`, `apps/console/scripts/app-stylesheet-ratchet.test.mjs`,
+and the existing `test/dark-ladder.test.ts`. Open: part f (the brand file stops declaring roles) is the build
+lane's, after the owner's go; the findings table of section 2 describes the state before this work.

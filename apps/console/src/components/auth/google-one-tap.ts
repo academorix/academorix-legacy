@@ -35,11 +35,11 @@ function loadGsi(): Promise<void> {
     const s = document.createElement("script");
     s.src = SRC;
     s.async = true;
-    s.onload = () => resolve();
-    s.onerror = () => {
+    s.addEventListener("load", () => resolve());
+    s.addEventListener("error", () => {
       loading = null;
       reject(new Error("gsi"));
-    };
+    });
     document.head.appendChild(s);
   });
   return loading;

@@ -220,6 +220,57 @@ describe("templates", () => {
     }
   });
 
+  it("the sign-in mail carries the link and the typed code in one message (R1-07)", async () => {
+    const base = preview("magic-link");
+    const plain = await renderEmail("magic-link", base);
+    for (const locale of EMAIL_LOCALES) {
+      const out = await renderEmail("magic-link", { ...base, code: "417305", locale });
+      // The link stays; the code is Latin digits in two groups of three, in every language.
+      expect(out.html).toContain(base.url);
+      expect(out.text).toContain(base.url);
+      expect(out.html).toContain("417 305");
+      expect(out.text).toContain("417 305");
+      // How long it works: the code 10 minutes, the link 15.
+      expect(out.html).toContain("10");
+      expect(out.html).toContain("15");
+      // The code is not in the subject (subjects are kept in delivery logs).
+      expect(out.subject).not.toMatch(/\d{3}/);
+      // A different subject from the link-only mail.
+      expect(out.subject).not.toBe((await renderEmail("magic-link", { ...base, locale })).subject);
+    }
+    // Arabic keeps the digits left to right.
+    const ar = await renderEmail("magic-link", { ...base, code: "417305", locale: "ar" });
+    expect(ar.html).toContain('<span dir="ltr">417 305</span>');
+    // Without a code the mail is the link mail as before.
+    expect(plain.html).not.toMatch(/\d{3} \d{3}/);
+    expect(plain.subject).toBe("Your Academorix sign-in link");
+  });
+
+  it("the sign-in mail leaves out anything that is not exactly six digits", async () => {
+    for (const code of ["12345", "1234567", "12a456", "", "123 456"]) {
+      const out = await renderEmail("magic-link", { ...preview("magic-link"), code });
+      expect(out.subject).toBe("Your Academorix sign-in link");
+      expect(out.html).not.toContain(code || "\u0000");
+    }
+  });
+
+  it("the Ops sign-in mail carries the code alone: Latin digits in two groups, no link, not in the subject (R1-14)", async () => {
+    for (const locale of EMAIL_LOCALES) {
+      const out = await renderEmail("operator-sign-in", { code: "417305", locale });
+      expect(out.html).toContain("417 305");
+      expect(out.text).toContain("417 305");
+      expect(out.html).not.toMatch(/href="[^"]*(sign-in|token|magic|link)/i);
+      expect(out.subject).not.toMatch(/\d{3}/);
+    }
+    const ar = await renderEmail("operator-sign-in", { code: "417305", locale: "ar" });
+    expect(ar.html).toContain('<span dir="ltr">417 305</span>');
+  });
+
+  it("the Ops sign-in mail refuses to render without exactly six digits", async () => {
+    for (const code of ["12345", "1234567", "12a456", "", "123 456"])
+      await expect(renderEmail("operator-sign-in", { code })).rejects.toThrow();
+  });
+
   it("account links take the academy frame only when one is passed (spec 057 V.14)", async () => {
     for (const name of ["verify-email", "magic-link", "reset-password"] as const) {
       const plain = await renderEmail(name, preview(name));

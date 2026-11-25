@@ -898,6 +898,11 @@ export interface AdminStaffRow {
    * Draw the photo with `useStaffPhoto(staff.userId)`.
    */
   officialPhoto?: { status: StaffPhotoStatus; hasApproved: boolean };
+  /**
+   * Credential status words per kind (background check, licence, first aid, safeguarding
+   * training): words only, never a reference, issuer or date. Absent when safety didn't answer.
+   */
+  credentials?: readonly { kind: string; status: string }[];
   email: string;
   phone: string | null;
   teams: readonly (TeamRef & { role: CoachRole })[];

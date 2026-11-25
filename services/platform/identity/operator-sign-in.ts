@@ -12,10 +12,11 @@ import {
 import { setSessionCookie } from "better-auth/cookies";
 import { warn } from "encore.dev/log";
 import type { IntKeyspace } from "encore.dev/storage/cache";
-import { support } from "~encore/clients";
+import { settings, support } from "~encore/clients";
 import * as z from "zod";
 
 import { consume, RATE_LIMITED, type RateLimitKey, type RateLimitRule } from "../../lib/rate-limit";
+import { STEP_UP_MAX_AGE_MS } from "../../lib/step-up";
 import { db } from "./db";
 import { sendAuthEmail } from "./mailer";
 
@@ -246,6 +247,84 @@ async function factorsOf(userUuid: string): Promise<{ passkeys: number; totp: bo
   return { passkeys: row?.passkeys ?? 0, totp: row?.totp === true };
 }
 
+/**
+ * The Better Auth routes `allowPasswordless` opens to an account with no password (N8): the
+ * library asks a password of everyone who has one, and of nobody else.
+ */
+export const PASSWORDLESS_FACTOR_PATHS: readonly string[] = [
+  "/two-factor/enable",
+  "/two-factor/disable",
+  "/two-factor/get-totp-uri",
+  "/two-factor/generate-backup-codes",
+];
+
+/** The platform setting that lets roster members with no password manage their authenticator. */
+export const PASSWORDLESS_OPERATORS_KEY = "security.factor.passwordlessOperators";
+
+/** The routes that change or read an existing second factor (everything but a first enable). */
+const FACTOR_CHANGING_PATHS: readonly string[] = [
+  "/two-factor/disable",
+  "/two-factor/get-totp-uri",
+  "/two-factor/generate-backup-codes",
+];
+
+/**
+ * A fresh proof at least as strong as the factor itself: a passkey, or the current authenticator
+ * code, within the step-up window (lib/step-up.ts). A backup code or an emailed link is not one.
+ */
+export function freshStrongProof(
+  s: { secondFactor: string | null; secondFactorAt: Date | string | null },
+  nowMs: number,
+): boolean {
+  if (s.secondFactor !== "passkey" && s.secondFactor !== "totp") return false;
+  if (!s.secondFactorAt) return false;
+  const at = new Date(s.secondFactorAt).getTime();
+  return Number.isFinite(at) && nowMs - at >= 0 && nowMs - at <= STEP_UP_MAX_AGE_MS;
+}
+
+/**
+ * Pure: may this account use a PASSWORDLESS_FACTOR_PATHS route? One with a password: yes (the
+ * library asks for it). One with none (lead verdict N8, wave 9): only a roster member while the
+ * platform setting is on, AND, to change an existing factor (turn two-step off, read the
+ * authenticator secret, make backup codes, or enable when a factor already exists), only on a
+ * session with a fresh passkey or authenticator-code proof. A session backed only by an emailed
+ * link never changes a second factor. A first enrolment (no factor yet) needs no proof: there is
+ * nothing to prove with; the roster's enrolment window guards it (enrolmentDecisionFor).
+ */
+export function passwordlessFactorDecision(a: {
+  hasPassword: boolean;
+  operator: boolean;
+  allowed: boolean;
+  path?: string;
+  hasFactor?: boolean;
+  freshProof?: boolean;
+}): "allow" | "refuse" | "step_up" {
+  if (a.hasPassword) return "allow";
+  if (!a.operator || !a.allowed) return "refuse";
+  const changes =
+    FACTOR_CHANGING_PATHS.includes(a.path ?? "") ||
+    (a.path === "/two-factor/enable" && a.hasFactor === true);
+  if (changes && !a.freshProof) return "step_up";
+  return "allow";
+}
+
+async function hasPassword(userUuid: string): Promise<boolean> {
+  const row = await db.queryRow<{ n: number }>`
+    SELECT count(*)::int AS n FROM account
+    WHERE "userId" = ${userUuid} AND "providerId" = 'credential' AND password IS NOT NULL`;
+  return (row?.n ?? 0) > 0;
+}
+
+/** The setting, read fresh; a Settings Service that can't answer reads as off (fail closed). */
+async function passwordlessOperatorsAllowed(): Promise<boolean> {
+  try {
+    const r = await settings.platformValues({ keys: [PASSWORDLESS_OPERATORS_KEY] });
+    return r.values[PASSWORDLESS_OPERATORS_KEY] !== false;
+  } catch {
+    return false;
+  }
+}
+
 /** The decision for a session, read fresh from the roster and the account's factors. */
 export async function enrolmentDecisionFor(session: {
   userId: string;
@@ -313,7 +392,12 @@ const bearerToken = (c: GenericEndpointContext): string | null =>
     c.context.secret,
   );
 
-type SessionRow = { id: string; userId: string; secondFactor: string | null };
+type SessionRow = {
+  id: string;
+  userId: string;
+  secondFactor: string | null;
+  secondFactorAt: Date | string | null;
+};
 
 /**
  * The session the library itself verified for this request (a cookie, or a Bearer token its plugin turned into
@@ -324,7 +408,7 @@ async function verifiedSessionRow(c: GenericEndpointContext): Promise<SessionRow
   const s = await getSessionFromCtx(c).catch(() => null);
   if (!s) return null;
   return db.queryRow<SessionRow>`
-    SELECT id, "userId", "secondFactor" FROM session WHERE id = ${s.session.id}`;
+    SELECT id, "userId", "secondFactor", "secondFactorAt" FROM session WHERE id = ${s.session.id}`;
 }
 
 /** The session row a REFUSING guard judges: the verified session, else the one a Bearer header names correctly. */
@@ -334,7 +418,7 @@ async function sessionRow(c: GenericEndpointContext): Promise<SessionRow | null>
   const token = bearerToken(c);
   if (!token) return null;
   return db.queryRow<SessionRow>`
-    SELECT id, "userId", "secondFactor" FROM session
+    SELECT id, "userId", "secondFactor", "secondFactorAt" FROM session
     WHERE token = ${token} AND "expiresAt" > now()`;
 }
 
@@ -348,6 +432,10 @@ export const OPS_REFUSED_PATHS: readonly string[] = [
   "/sign-in/username",
   "/sign-in/phone-number",
   "/sign-in/magic-link",
+  // The academy console's typed code (sign-in-code.ts) is not an Ops way in: Ops has its own code
+  // route (/operator-sign-in/code, bound to the asking browser). Refused here whatever the
+  // identity.operatorSignIn flag says (lead ruling K4, replacing CR3).
+  "/sign-in/email-otp",
   "/sign-in/social",
   "/sign-up/email",
   "/request-password-reset",
@@ -522,6 +610,39 @@ export function operatorSignInPlugin(opts: {
               code: "OPERATOR_ENROLMENT_NOT_INVITED",
               message:
                 "ask an operator with roster access to invite you again before setting up a second factor",
+            });
+          }),
+        },
+        {
+          // N8 (lead, wave 9): `allowPasswordless` is kept for the roster only. An account with no
+          // password anywhere else (a magic-link or social member) is refused. A roster member with
+          // no password changes an existing factor (turns two-step off, reads the authenticator
+          // secret, makes backup codes, enables over an existing factor) only on a session with a
+          // fresh passkey or authenticator-code proof: never on an emailed-link session alone.
+          matcher: (ctx) => PASSWORDLESS_FACTOR_PATHS.includes(ctx.path ?? ""),
+          handler: createAuthMiddleware(async (ctx) => {
+            const s = await sessionRow(ctx);
+            if (!s) return; // Better Auth answers "no session" itself
+            if (await hasPassword(s.userId)) return;
+            const f = await factorsOf(s.userId);
+            const decision = passwordlessFactorDecision({
+              hasPassword: false,
+              operator: await onRoster(s.userId),
+              allowed: await passwordlessOperatorsAllowed(),
+              path: ctx.path ?? "",
+              hasFactor: f.passkeys > 0 || f.totp,
+              freshProof: freshStrongProof(s, Date.now()),
+            });
+            if (decision === "allow") return;
+            if (decision === "step_up")
+              throw new AuthAPIError("FORBIDDEN", {
+                code: "FACTOR_CHANGE_NEEDS_PROOF",
+                message:
+                  "confirm with your passkey or your authenticator code first, then change two-step verification",
+              });
+            throw new AuthAPIError("FORBIDDEN", {
+              code: "PASSWORD_REQUIRED_FOR_FACTOR",
+              message: "set a password on your account before changing two-step verification",
             });
           }),
         },

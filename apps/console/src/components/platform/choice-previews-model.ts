@@ -35,3 +35,17 @@ export function densityPreviewRows(density: PreviewDensity): { y: number; h: num
 export function sidebarPreviewWidth(mode: PreviewSidebar): number {
   return mode === "collapsed" ? 12 : 34;
 }
+
+export type PreviewNavigation = "grouped" | "two-level" | "workspace";
+
+/**
+ * The columns of a navigation preview, in viewBox units: Grouped is one rail, Two-level a narrow strip
+ * and a panel, Workspace a wider rail (it carries cards). The page starts after `strip + panel`.
+ */
+export function navigationPreviewColumns(style: PreviewNavigation): {
+  strip: number;
+  panel: number;
+} {
+  if (style === "two-level") return { strip: 12, panel: 28 };
+  return { strip: 0, panel: style === "workspace" ? 40 : 36 };
+}

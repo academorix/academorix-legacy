@@ -2,7 +2,7 @@ import type { Id } from "@academorix/domain";
 import { ArrowUpFromLine, Calendar, MapPin, Plus } from "@gravity-ui/icons";
 import { useAgenda, type AgendaView, type UseAgendaReturn } from "@heroui-pro/react/agenda";
 import { Button } from "@heroui/react";
-import { useEvent } from "@academorix/api/react";
+import { useEffectiveSettings, useEvent } from "@academorix/api/react";
 import {
   type CalendarDate,
   CalendarDateTime,
@@ -14,9 +14,11 @@ import {
   today,
 } from "@internationalized/date";
 import { useCallback, useEffect, useMemo, useRef, useState, type SetStateAction } from "react";
+import { I18nProvider as AriaI18nProvider } from "react-aria-components";
 import { useNavigate, useSearchParams } from "react-router";
 
-import { ToolbarToggle } from "@/components/platform";
+import { ToolbarToggle, usePreferences } from "@/components/platform";
+import { resolveWeekStart } from "@/components/platform/preferences-model";
 import { useI18n } from "@/lib/i18n";
 import { useAcademyDefaults } from "@/lib/use-academy-defaults";
 import { WORKSPACE_HINT } from "@/lib/workspace-hint";
@@ -46,6 +48,7 @@ import {
   wallToLocal,
 } from "./time";
 import { useAllOfLevel } from "@academorix/tenancy";
+import { WEEK_PAD_DAYS, WEEK_RANGE_DAYS, weekStartLocale } from "./week-model";
 
 /*
  * Schedule (M5) — HeroUI Pro Agenda (day / week / month) + a resource view (lanes per
@@ -80,7 +83,23 @@ const viewOptions = (
   views.map((v) => ({ id: v, label: t(VIEW_LABEL[v]), ...(v === "map" ? { icon: MapPin } : {}) }));
 
 /** `view` pins the opening view (Schedule › Training is the list view at /schedule/training). */
-export function SchedulePage({ view: pinned }: { view?: View } = {}) {
+export function SchedulePage(props: { view?: View } = {}) {
+  // The Pro agenda reads its first column from the locale it is rendered under: the person's
+  // week start (Your settings), else the academy's, else the language's own.
+  const { formatLocale } = useI18n();
+  const { prefs } = usePreferences();
+  const academyDay = useEffectiveSettings("user").data?.entries.find(
+    (e) => e.key === "locale.weekStart",
+  )?.inherited;
+  const locale = weekStartLocale(formatLocale, resolveWeekStart(prefs.weekStart, academyDay));
+  return (
+    <AriaI18nProvider locale={locale}>
+      <SchedulePageBody {...props} locale={locale} />
+    </AriaI18nProvider>
+  );
+}
+
+function SchedulePageBody({ view: pinned, locale }: { view?: View; locale: string }) {
   const { t, formatLocale } = useI18n();
   const allOf = useAllOfLevel();
   const navigate = useNavigate();
@@ -125,14 +144,22 @@ export function SchedulePage({ view: pinned }: { view?: View } = {}) {
   if (narrow && (view === "week" || view === "month")) setView("list");
 
   // --- range for the query ---------------------------------------------------------------
-  // Padded by a day each side so Sunday- and Monday-first weeks (the Agenda follows the
-  // viewer's locale) are both covered.
+  // Padded two days each side so a Saturday-, Sunday- or Monday-first week (the Agenda follows
+  // the week start above) is covered.
   const range = useMemo(() => {
     if (view === "day" || view === "resources") return dayBounds(date, tz, 1);
     if (view === "month")
-      return dayBounds(startOfWeek(date.set({ day: 1 }), "en-GB").subtract({ days: 1 }), tz, 44);
-    return dayBounds(startOfWeek(date, "en-GB").subtract({ days: 1 }), tz, 9);
-  }, [view, date, tz]);
+      return dayBounds(
+        startOfWeek(date.set({ day: 1 }), locale).subtract({ days: WEEK_PAD_DAYS }),
+        tz,
+        44 + WEEK_PAD_DAYS - 1,
+      );
+    return dayBounds(
+      startOfWeek(date, locale).subtract({ days: WEEK_PAD_DAYS }),
+      tz,
+      WEEK_RANGE_DAYS,
+    );
+  }, [view, date, tz, locale]);
 
   const board = useBoard({
     ...range,
@@ -489,6 +516,8 @@ export function SchedulePage({ view: pinned }: { view?: View } = {}) {
                   selectedId={selected}
                   sessions={sessions}
                   venueId={mapVenue}
+                  onCancel={(s) => setPending({ kind: "cancel", session: s })}
+                  onClose={closeSession}
                   onSelect={setSelected}
                   onVenue={setMapVenue}
                 />
@@ -518,7 +547,7 @@ export function SchedulePage({ view: pinned }: { view?: View } = {}) {
                   onSelect={setSelected}
                 />
               ) : (
-                <div className="h-full overflow-hidden rounded-xl border border-separator bg-surface">
+                <div className="h-full overflow-hidden rounded-surface border border-separator bg-surface">
                   <AgendaBoard
                     agenda={{ ...agenda, setDropPreview }}
                     board={data}
@@ -549,7 +578,7 @@ export function SchedulePage({ view: pinned }: { view?: View } = {}) {
           ) : null}
           <SessionDrawer
             board={data}
-            session={selectedSession}
+            session={view === "map" ? undefined : selectedSession}
             onCancel={(s) => setPending({ kind: "cancel", session: s })}
             onClose={closeSession}
           />

@@ -156,6 +156,7 @@ export function RegionEditRoute() {
 
   return (
     <RouteDrawer
+      kind="region"
       ariaLabel={row?.node.name ?? t("console.regions.regions.regionFallback")}
       size="lg"
     >

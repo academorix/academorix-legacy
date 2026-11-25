@@ -115,7 +115,7 @@ function JobSection({
       <h3 className="mb-2 type-caption font-semibold tracking-wide text-muted uppercase">
         {title}
       </h3>
-      <ul className="divide-y divide-separator/60 rounded-xl border border-separator/60 bg-surface">
+      <ul className="divide-y divide-separator/60 rounded-surface border border-separator/60 bg-surface">
         {jobs.map((j) => (
           <li key={j.id}>
             <JobRow focused={j.id === focus} job={j} onClose={onClose} />
@@ -126,7 +126,7 @@ function JobSection({
   );
 }
 
-function JobRow({
+export function JobRow({
   job,
   focused,
   onClose,
@@ -161,7 +161,7 @@ function JobRow({
       aria-current={focused ? "true" : undefined}
       className={clsx(
         "space-y-2 px-4 py-3 outline-none focus-visible:ring-2 focus-visible:ring-focus",
-        focused && "bg-surface-secondary",
+        focused && "bg-surface-selected",
       )}
       data-testid="job-row"
       tabIndex={focused ? -1 : undefined}

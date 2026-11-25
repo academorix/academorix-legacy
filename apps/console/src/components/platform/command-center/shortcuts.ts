@@ -8,7 +8,6 @@ import type { CommandShortcut } from "./registry";
  */
 export const SHORTCUTS = {
   palette: { mod: true, key: "K", whileTyping: true },
-  search: { mod: true, shift: true, key: "F", whileTyping: true },
   quickSearch: { key: "/" },
   create: { mod: true, key: "N" },
   assistant: { mod: true, key: "J", whileTyping: true },
@@ -53,7 +52,6 @@ export type DesktopShortcutId = keyof typeof DESKTOP_SHORTCUTS;
 /** Native menu item id (src-tauri/src/native.rs) -> the shortcut it carries. */
 export const MENU_SHORTCUTS: Readonly<Record<string, ShortcutId>> = {
   palette: "palette",
-  search: "search",
   "new-athlete": "create",
   assistant: "assistant",
   "toggle-sidebar": "sidebar",
@@ -82,7 +80,6 @@ export const DESKTOP_HANDLING: Readonly<
   Record<ShortcutId, "menu" | "page" | { unavailable: string }>
 > = {
   palette: "menu",
-  search: "menu",
   create: "menu",
   assistant: "menu",
   sidebar: "menu",
@@ -183,7 +180,7 @@ export function isTypingTarget(target: EventTarget | null): boolean {
   return role === "textbox" || role === "combobox" || role === "searchbox";
 }
 
-/** A Tauri accelerator (`CmdOrCtrl+Shift+F`); none for a plain key, a menu must not eat typing. */
+/** A Tauri accelerator (`CmdOrCtrl+Shift+N`); none for a plain key, a menu must not eat typing. */
 export function toAccelerator(s: CommandShortcut): string | undefined {
   if (!s.mod) return undefined;
   return ["CmdOrCtrl", s.shift ? "Shift" : null, s.key.toUpperCase()].filter(Boolean).join("+");
@@ -232,7 +229,7 @@ const KEY_NAMES: Readonly<Record<string, { mac: string; other: string }>> = {
 
 /**
  * The one formatter for a key hint, as the keys this platform prints: ⌃ ⌥ ⇧ ⌘ glyphs on
- * macOS (`["⇧", "⌘", "F"]`), words elsewhere (`["Ctrl", "Shift", "F"]`). Mod is ⌘ on macOS
+ * macOS (`["⇧", "⌘", "N"]`), words elsewhere (`["Ctrl", "Shift", "N"]`). Mod is ⌘ on macOS
  * and Ctrl elsewhere; the native menus show the same keys.
  */
 export function formatShortcut(
@@ -247,7 +244,7 @@ export function formatShortcut(
   return [...parts.filter((p): p is string => p !== null), key];
 }
 
-/** The hint as one string: `⇧⌘F` on macOS, `Ctrl+Shift+F` elsewhere. */
+/** The hint as one string: `⇧⌘N` on macOS, `Ctrl+Shift+N` elsewhere. */
 export const shortcutText = (
   s: CommandShortcut & { ctrl?: boolean; alt?: boolean },
   platform: "mac" | "other",
@@ -259,7 +256,7 @@ export function ariaKeyShortcuts(s: CommandShortcut): string {
   return s.mod ? `Meta+${base} Control+${base}` : base;
 }
 
-/** Ctrl-style label for Windows / Linux (`Ctrl+Shift+F`); macOS draws ⌘ ⇧ glyphs instead. */
+/** Ctrl-style label for Windows / Linux (`Ctrl+Shift+N`); macOS draws ⌘ ⇧ glyphs instead. */
 export const shortcutLabel = (s: CommandShortcut): string => shortcutText(s, "other");
 
 // The native menu and the page can both see one keystroke (WebView2 forwards accelerators):

@@ -1,4 +1,5 @@
 import {
+  CONTACT_CONFIRM_DAYS_DEFAULT,
   DEFAULT_CONSENT_TEXT_VERSION,
   MARKETING_DEFAULTS,
   validatePolicy,
@@ -31,6 +32,8 @@ export interface MarketingSettings extends MarketingPolicy {
   emailReplyTo: string | null;
   consentText: { en: string; ar: string };
   consentTextVersion: string;
+  /** Days a CSV import's double opt-in link works (row 2.75). */
+  importConfirmDays: number;
   /** Optimistic-concurrency version: the sum of the academy's stored `marketing.*` row versions. */
   version: number;
   updatedBy: string | null;
@@ -45,6 +48,7 @@ const FIELDS = [
   "frequencyCap",
   "approvalThreshold",
   "timezone",
+  "importConfirmDays",
 ] as const;
 type Field = (typeof FIELDS)[number];
 
@@ -53,6 +57,7 @@ const defaults = (): MarketingSettings => ({
   emailReplyTo: null,
   consentText: DEFAULT_CONSENT_TEXT,
   consentTextVersion: DEFAULT_CONSENT_TEXT_VERSION,
+  importConfirmDays: CONTACT_CONFIRM_DAYS_DEFAULT,
   ...MARKETING_DEFAULTS,
   version: 0,
   updatedBy: null,
@@ -111,6 +116,7 @@ export async function readSettings(em: EntityManager): Promise<MarketingSettings
     frequencyCap: v("frequencyCap"),
     approvalThreshold: v("approvalThreshold"),
     timezone: v("timezone"),
+    importConfirmDays: v("importConfirmDays"),
     version: entries.reduce((n, e) => n + e.rowVersion, 0),
     updatedBy: latest?.updatedBy ?? null,
   };

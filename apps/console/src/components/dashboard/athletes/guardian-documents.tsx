@@ -1,3 +1,4 @@
+import { PageState } from "@/components/platform/page-states";
 import type { AdminAthleteDetail, GuardianView, QueueDocument } from "@academorix/api";
 import { useDocumentQueue, useSignatureRequests } from "@academorix/api/react";
 import { Eye, FileText } from "@gravity-ui/icons";
@@ -12,7 +13,6 @@ import { useT } from "@/lib/i18n";
 import { formatWhen, ReviewPill, SignaturePill } from "../care/kit";
 import { DrawerSection } from "../drawer";
 import { formatDate } from "../format";
-import { ErrorNote, RowsSkeleton } from "../ui";
 import { DocumentStatusChip } from "./chips";
 import { expiryText, ScanPreview } from "./profile-documents";
 
@@ -60,74 +60,78 @@ export function GuardianDocuments({
           }
           title={t("console.people360.guardian.documents.added")}
         >
-          {queue.isError ? (
-            <ErrorNote error={queue.error} onRetry={() => void queue.refetch()} />
-          ) : !queue.data ? (
-            <RowsSkeleton label={t("console.people360.guardian.documents.loading")} rows={3} />
-          ) : added.length === 0 ? (
-            <EmptyState
-              pictogram="report"
-              title={t("console.people360.guardian.documents.noneAdded")}
-              why={t("console.people360.guardian.documents.noneAddedWhy")}
-            />
-          ) : (
-            <ul className="space-y-2">
-              {added.map((d) => (
-                <li
-                  key={d.id}
-                  className="flex flex-col gap-2 rounded-lg border border-separator px-4 py-3 sm:flex-row sm:items-start"
-                >
-                  <FileText
-                    aria-hidden
-                    className="mt-0.5 hidden size-5 shrink-0 text-muted sm:block"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <p className="font-medium">
-                      <Link
-                        className="text-link underline-offset-4 hover:underline"
-                        to={recordHref("document", d.id)}
-                      >
-                        {d.typeLabel}
-                      </Link>
-                      {d.label ? <span className="text-muted"> · {d.label}</span> : null}
-                    </p>
-                    <p className="type-small text-muted">
-                      {t("console.people360.guardian.documents.forChild", {
-                        name: d.athleteName,
-                      })}
-                      {" · "}
-                      {d.numberMasked ? (
-                        <span className="type-data">{d.numberMasked} · </span>
-                      ) : null}
-                      {expiryText(t, d)}
-                    </p>
-                    {d.state === "rejected" && d.rejection ? (
-                      <p className="type-small text-warning">
-                        {t("console.people360.guardian.documents.rejected", {
-                          reason: d.rejection.reason,
-                        })}
+          <PageState
+            error={queue.error}
+            isPending={!queue.data}
+            label={t("console.people360.guardian.documents.loading")}
+            onRetry={() => void queue.refetch()}
+            rows={3}
+          >
+            {added.length === 0 ? (
+              <EmptyState
+                pictogram="report"
+                title={t("console.people360.guardian.documents.noneAdded")}
+                why={t("console.people360.guardian.documents.noneAddedWhy")}
+              />
+            ) : (
+              <ul className="space-y-2">
+                {added.map((d) => (
+                  <li
+                    key={d.id}
+                    className="flex flex-col gap-2 rounded-surface border border-separator px-4 py-3 sm:flex-row sm:items-start"
+                  >
+                    <FileText
+                      aria-hidden
+                      className="mt-0.5 hidden size-5 shrink-0 text-muted sm:block"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="font-medium">
+                        <Link
+                          className="text-link underline-offset-4 hover:underline"
+                          to={recordHref("document", d.id)}
+                        >
+                          {d.typeLabel}
+                        </Link>
+                        {d.label ? <span className="text-muted"> · {d.label}</span> : null}
                       </p>
-                    ) : null}
-                  </div>
-                  <div className="flex shrink-0 flex-wrap items-center gap-1">
-                    <ReviewPill state={d.state} />
-                    <DocumentStatusChip status={d.status} />
-                    {d.file ? (
-                      <Button
-                        isIconOnly
-                        aria-label={t("console.athletes.documents.view", { type: d.typeLabel })}
-                        size="sm"
-                        variant="ghost"
-                        onPress={() => setPreviewing(d)}
-                      >
-                        <Eye aria-hidden className="size-4" />
-                      </Button>
-                    ) : null}
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
+                      <p className="type-small text-muted">
+                        {t("console.people360.guardian.documents.forChild", {
+                          name: d.athleteName,
+                        })}
+                        {" · "}
+                        {d.numberMasked ? (
+                          <span className="type-data">{d.numberMasked} · </span>
+                        ) : null}
+                        {expiryText(t, d)}
+                      </p>
+                      {d.state === "rejected" && d.rejection ? (
+                        <p className="type-small text-warning">
+                          {t("console.people360.guardian.documents.rejected", {
+                            reason: d.rejection.reason,
+                          })}
+                        </p>
+                      ) : null}
+                    </div>
+                    <div className="flex shrink-0 flex-wrap items-center gap-1">
+                      <ReviewPill state={d.state} />
+                      <DocumentStatusChip status={d.status} />
+                      {d.file ? (
+                        <Button
+                          isIconOnly
+                          aria-label={t("console.athletes.documents.view", { type: d.typeLabel })}
+                          size="sm"
+                          variant="ghost"
+                          onPress={() => setPreviewing(d)}
+                        >
+                          <Eye aria-hidden className="size-4" />
+                        </Button>
+                      ) : null}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </PageState>
         </DrawerSection>
       ) : null}
 
@@ -142,45 +146,52 @@ export function GuardianDocuments({
         }
         title={t("console.people360.guardian.documents.forms")}
       >
-        {forms.isError ? (
-          <ErrorNote error={forms.error} onRetry={() => void forms.refetch()} />
-        ) : !forms.data ? (
-          <RowsSkeleton label={t("console.people360.guardian.documents.loading")} rows={2} />
-        ) : requests.length === 0 ? (
-          <EmptyState
-            pictogram="report"
-            title={t("console.people360.guardian.documents.noForms")}
-            why={t("console.people360.guardian.documents.noFormsWhy")}
-          />
-        ) : (
-          <ul className="divide-y divide-separator rounded-lg border border-separator">
-            {requests.map((r) => (
-              <li key={r.id} className="flex flex-wrap items-start justify-between gap-2 px-4 py-3">
-                <div className="min-w-0">
-                  <p className="font-medium">{r.templateTitle}</p>
-                  <p className="type-small text-muted">
-                    {t("console.people360.guardian.documents.forChild", { name: r.athleteName })}
-                    {" · "}
-                    {r.signature
-                      ? t("console.people360.guardian.documents.signedOn", {
-                          name: r.signature.signerName,
-                          when: formatWhen(r.signature.signedAt),
-                        })
-                      : t("console.people360.guardian.documents.sentOn", {
-                          when: formatWhen(r.requestedAt),
-                        })}
-                    {r.dueOn && !r.signature
-                      ? ` · ${t("console.people360.guardian.documents.dueOn", {
-                          date: formatDate(r.dueOn),
-                        })}`
-                      : ""}
-                  </p>
-                </div>
-                <SignaturePill status={r.effectiveStatus} />
-              </li>
-            ))}
-          </ul>
-        )}
+        <PageState
+          error={forms.error}
+          isPending={!forms.data}
+          label={t("console.people360.guardian.documents.loading")}
+          onRetry={() => void forms.refetch()}
+          rows={2}
+        >
+          {requests.length === 0 ? (
+            <EmptyState
+              pictogram="report"
+              title={t("console.people360.guardian.documents.noForms")}
+              why={t("console.people360.guardian.documents.noFormsWhy")}
+            />
+          ) : (
+            <ul className="divide-y divide-separator rounded-surface border border-separator">
+              {requests.map((r) => (
+                <li
+                  key={r.id}
+                  className="flex flex-wrap items-start justify-between gap-2 px-4 py-3"
+                >
+                  <div className="min-w-0">
+                    <p className="font-medium">{r.templateTitle}</p>
+                    <p className="type-small text-muted">
+                      {t("console.people360.guardian.documents.forChild", { name: r.athleteName })}
+                      {" · "}
+                      {r.signature
+                        ? t("console.people360.guardian.documents.signedOn", {
+                            name: r.signature.signerName,
+                            when: formatWhen(r.signature.signedAt),
+                          })
+                        : t("console.people360.guardian.documents.sentOn", {
+                            when: formatWhen(r.requestedAt),
+                          })}
+                      {r.dueOn && !r.signature
+                        ? ` · ${t("console.people360.guardian.documents.dueOn", {
+                            date: formatDate(r.dueOn),
+                          })}`
+                        : ""}
+                    </p>
+                  </div>
+                  <SignaturePill status={r.effectiveStatus} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </PageState>
       </DrawerSection>
 
       {previewing?.file ? (

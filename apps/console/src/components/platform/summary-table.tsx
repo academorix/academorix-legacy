@@ -72,7 +72,7 @@ export function SummaryTable<T>({
             const firstCell = columns[0] ? columns[0].cell(r, i) : null;
             const restColumns = columns.slice(1);
             return (
-              <li key={id} className="rounded-lg border border-separator bg-surface p-3">
+              <li key={id} className="rounded-surface border border-separator bg-surface p-3">
                 <div className="type-label mb-2 font-semibold">{firstCell}</div>
                 {restColumns.length ? (
                   <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1.5">

@@ -27,8 +27,9 @@ import { useConsoleTours } from "@/walkthroughs/use-console-tours";
 
 import { OPEN_HELP_EVENT } from "./events";
 
-type StoryList = (typeof import("@/walkthroughs/stories"))["CONSOLE_STORIES"];
+type StoryList = typeof CONSOLE_STORIES;
 import type { StoryEnd } from "./story-dialog";
+import type { CONSOLE_STORIES } from "@/walkthroughs/stories";
 
 // Loaded on demand (spec 053 Req 10.2): the dialog is not in the shell chunk.
 const StoryDialog = lazy(() => import("./story-dialog").then((m) => ({ default: m.StoryDialog })));

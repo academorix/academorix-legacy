@@ -14,11 +14,11 @@ import { notify } from "@/components/platform";
 import { AiAction } from "@/components/platform/ai-action";
 import { AiDraftLabel } from "@/components/platform/ai-draft-label";
 import { EmptyState } from "@/components/platform/empty-state";
+import { PageState } from "@/components/platform/page-states";
 import { useI18n, useT } from "@/lib/i18n";
 
 import { formatDate } from "../format";
 import { PageShell } from "../layout";
-import { ErrorNote, RowsSkeleton } from "../ui";
 
 /*
  * Competition → Match reports (plan ai-full-scope §16, M2)
@@ -50,12 +50,23 @@ export function MatchReportsView() {
 }
 
 function Reports({ fixtureId }: { fixtureId: string | null }) {
-  const { t, locale } = useI18n();
   const q = useMatchReports(fixtureId);
+  return (
+    <PageState error={q.error} isPending={q.isPending} onRetry={() => void q.refetch()} rows={4}>
+      {q.data ? <ReportsBody fixtureId={fixtureId} r={q.data} /> : null}
+    </PageState>
+  );
+}
+
+function ReportsBody({
+  fixtureId,
+  r,
+}: {
+  fixtureId: string | null;
+  r: NonNullable<ReturnType<typeof useMatchReports>["data"]>;
+}) {
+  const { t, locale } = useI18n();
   const generate = useGenerateMatchReports();
-  if (q.isPending) return <RowsSkeleton rows={4} />;
-  if (q.isError) return <ErrorNote error={q.error} onRetry={() => void q.refetch()} />;
-  const r = q.data;
   return (
     <div className="flex flex-col gap-4">
       {fixtureId && r.canApprove ? (

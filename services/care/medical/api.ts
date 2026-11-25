@@ -1,5 +1,6 @@
 import {
   type CLEARANCE_KINDS,
+  clearanceExpired,
   defaultExpiry,
   eligibilityClearance,
   immunisationsDue,
@@ -36,6 +37,7 @@ import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { sendIntents } from "../../lib/notify-intents";
 import { allowedOn } from "../../lib/relations";
+import { latestDayAnywhere } from "../../lib/latest-day";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import {
@@ -97,6 +99,8 @@ type Em = EntityManager;
 type Caller = AuthData & { tenantID: string };
 type CareAthlete = Awaited<ReturnType<typeof safety.careContext>>["athletes"][number];
 
+// The academy's today must never read as "in the future" (X11(a)): date checks use the latest
+// day anywhere; status reckoning (expiry, immunisations) keeps the UTC day.
 const today = () => new Date().toISOString().slice(0, 10);
 const iso = (d: Date | null | undefined) => (d ? new Date(d).toISOString() : null);
 
@@ -658,7 +662,8 @@ async function profileView(
     const injuryEntries = injuryTimeline(entryRows.map(toEntry), access.clinical);
     const labels = new Map(rec.injuries.map((i) => [i.id as string, i.label]));
     const names = new Map(rec.clearanceRows.map((c) => [c.id as string, c.issuedByName]));
-    const s = statusOf(rec);
+    const day = today();
+    const s = statusOf(rec, day);
     return {
       athleteId: x.id,
       athleteName: nameOf(x),
@@ -685,12 +690,14 @@ async function profileView(
             reference: access.scope === "full" ? c.reference : null,
             issuedByName: names.get(c.id) ?? "",
             injuryLabel: c.injuryId ? (labels.get(c.injuryId) ?? null) : null,
+            expired: clearanceExpired(c, day),
           }))
         : [],
       injuries: showHistory ? rec.injuries.map((i) => ({ ...i })) : [],
       injuryEntries: injuryEntries.map((e) => ({ ...e })),
       canEditProfile: can(a, "medical.profile.edit", x.scopePath),
       canManageClearances: can(a, "medical.clearance.manage", x.scopePath),
+      clearanceExpiresOn: s.expiresOn,
     };
   });
 }
@@ -884,7 +891,7 @@ export const recordClearance = api(
             if (req.injuryId) fromPublicId("injury", req.injuryId);
             const why = validateClearance(
               req as never,
-              today(),
+              latestDayAnywhere(),
               open.map((i) => ({ id: i.id as never })),
             );
             if (why) throw coded.invalidArgument("medical_invalid_argument", why);
@@ -949,7 +956,7 @@ export const recordInjury = api(
           "medical_missing_permission_medical_clearance_manage",
           "missing permission medical.clearance.manage",
         );
-      const why = validateInjury(req, today());
+      const why = validateInjury(req, latestDayAnywhere());
       if (why) throw coded.invalidArgument("medical_invalid_argument", why);
       const before = await statusSnapshot(a.tenantID, x.id);
       let recorded: string | null = null;
@@ -1024,7 +1031,7 @@ export const addInjuryEntry = api(
       );
       if (!injury) throw coded.notFound("medical_injury_not_found", "injury not found");
       const x = await athleteOr404(injury.athleteId);
-      const why = validateInjuryEntry(req, today(), injury);
+      const why = validateInjuryEntry(req, latestDayAnywhere(), injury);
       if (why) throw coded.invalidArgument("medical_invalid_argument", why);
       const clinical = INJURY_ENTRY_KINDS[req.kind as InjuryEntryKind].clinical;
       const perm = clinical ? "medical.profile.edit" : "medical.clearance.manage";
@@ -1147,6 +1154,7 @@ export const medicalRoster = api(
                     (y) => y.severity === "severe" || y.severity === "anaphylaxis",
                   ) ?? false)
                 : null,
+              canManageClearances: can(a, "medical.clearance.manage", x.scopePath),
             };
           })
           .sort((x, y) => x.name.localeCompare(y.name));

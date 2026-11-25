@@ -37,6 +37,8 @@ export interface NotificationQuery {
   category?: NotificationCategory;
   /** Guardians: only notifications about this child. */
   athleteId?: Id<"athlete">;
+  /** Activity's tabs (R1-08): what waits for this person, or the news (kept 30 days). */
+  tab?: "needs-you" | "updates";
   cursor?: string;
   /** ≤ 100, default 30. */
   limit?: number;
@@ -48,6 +50,8 @@ export interface NotificationCounts {
   archived: number;
   /** Unread per category (for filter chips). */
   unreadByCategory: Record<NotificationCategory, number>;
+  /** Items that wait for this person and are not answered (R1-08): the only count on Activity's badge. Reading does not lower it. */
+  needsYou: number;
 }
 
 export interface NotificationPage {

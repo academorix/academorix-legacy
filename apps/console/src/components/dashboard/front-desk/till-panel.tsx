@@ -1,6 +1,7 @@
 import { EmptyState } from "@/components/platform/empty-state";
 import { notify } from "@/components/platform/notify";
 import { AttentionChip, LifecycleChip } from "@/components/platform";
+import { Notice } from "@/components/platform/notice";
 import { newIdempotencyKey, type TillSession, type TillState } from "@academorix/api";
 import {
   useCloseTill,
@@ -17,10 +18,18 @@ import { useState } from "react";
 
 import { KpiStrip, KpiStripSkeleton, MetricKpi } from "../analytics";
 import { Bound, errorText, fieldErrors } from "../commerce/kit";
+import { ConfirmDialog } from "../crud/confirm-dialog";
 import { OverlayForm, OverlaySheet, ResourceDrawer, useOverlayLayer } from "../drawer";
 import { ErrorNote, Panel } from "../ui";
 import { timeOf, useDeskCan } from "./kit";
-import { needsReview, tillPhase } from "./till-model";
+import {
+  closeNeedsConfirm,
+  closeVariance,
+  needsReview,
+  tillFormErrors,
+  tillPhase,
+  type TillAction,
+} from "./till-model";
 import { ReceiptSheet, ZReportPanel } from "./till-print";
 import { useT } from "@/lib/i18n";
 
@@ -31,7 +40,7 @@ import { useT } from "@/lib/i18n";
  * receipt numbers. Payments land here from "Take payment" on an order while the till is open.
  */
 
-type Action = "open" | "cash_in" | "cash_out" | "close";
+type Action = TillAction;
 
 export function TillPanel() {
   const t = useT();
@@ -68,26 +77,51 @@ export function TillPanel() {
             ) : (
               <LifecycleChip label={t("console.rest.till.status.closed")} status="inactive" />
             )}
-            <Button size="sm" variant="ghost" onPress={() => setZReport((v) => !v)}>
+            <Button
+              className="min-h-11 sm:min-h-0"
+              size="sm"
+              variant="ghost"
+              onPress={() => setZReport((v) => !v)}
+            >
               {t("console.rest.till.zReport")}
             </Button>
             {phase === "closed" && st.can.run ? (
-              <Button size="sm" variant="primary" onPress={() => setAction("open")}>
+              <Button
+                className="min-h-11 sm:min-h-0"
+                size="sm"
+                variant="primary"
+                onPress={() => setAction("open")}
+              >
                 <LockOpen aria-hidden className="size-4" />
                 {t("console.rest.till.open")}
               </Button>
             ) : null}
             {phase === "open" && mine ? (
               <>
-                <Button size="sm" variant="secondary" onPress={() => setAction("cash_in")}>
+                <Button
+                  className="min-h-11 sm:min-h-0"
+                  size="sm"
+                  variant="secondary"
+                  onPress={() => setAction("cash_in")}
+                >
                   <ArrowDownToLine aria-hidden className="size-4" />
                   {t("console.rest.till.cashIn")}
                 </Button>
-                <Button size="sm" variant="secondary" onPress={() => setAction("cash_out")}>
+                <Button
+                  className="min-h-11 sm:min-h-0"
+                  size="sm"
+                  variant="secondary"
+                  onPress={() => setAction("cash_out")}
+                >
                   <ArrowUpFromLine aria-hidden className="size-4" />
                   {t("console.rest.till.cashOut")}
                 </Button>
-                <Button size="sm" variant="primary" onPress={() => setAction("close")}>
+                <Button
+                  className="min-h-11 sm:min-h-0"
+                  size="sm"
+                  variant="primary"
+                  onPress={() => setAction("close")}
+                >
                   <Lock aria-hidden className="size-4" />
                   {t("console.rest.till.close")}
                 </Button>
@@ -124,7 +158,19 @@ function TillBody({ s }: { s: TillSession }) {
   const [receipt, setReceipt] = useState<string | null>(null);
   return (
     <div className="space-y-4">
-      <KpiStrip label={t("console.rest.till.title")}>
+      {s.status === "pending_review" && s.variance ? (
+        <Notice kind="warning" title={t("console.money.r169.pendingTitle")}>
+          {t("console.money.r169.pendingBody", { variance: formatMoney(s.variance) })}
+        </Notice>
+      ) : null}
+      {/* Who opened it and when is the panel's own description above; not said twice. */}
+      <KpiStrip
+        label={t(
+          s.status === "pending_review"
+            ? "console.money.r169.takingsClosed"
+            : "console.money.r169.takings",
+        )}
+      >
         <MetricKpi
           currency={c}
           kind="money"
@@ -151,6 +197,7 @@ function TillBody({ s }: { s: TillSession }) {
           value={s.totals.expectedCash.amountMinor}
         />
       </KpiStrip>
+      <p className="type-small text-muted">{t("console.money.r169.cardNotCounted")}</p>
       {s.variance ? (
         <p className="type-small text-muted">
           {t("console.rest.till.varianceLine", {
@@ -289,6 +336,14 @@ function ReviewBody({ s }: { s: TillSession }) {
         isDirty={note !== ""}
         onSubmit={() => undefined}
       >
+        <Notice
+          kind="warning"
+          title={t("console.money.r169.diffTitle", {
+            variance: s.variance ? formatMoney(s.variance) : "—",
+          })}
+        >
+          {t("console.money.r169.signOffBody", { name: s.cashierName })}
+        </Notice>
         <Bound
           error={error}
           field={{
@@ -339,21 +394,21 @@ function TillForm({ action, state }: { action: Action; state: TillState }) {
   const [note, setNote] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [key] = useState(newIdempotencyKey);
+  const [confirming, setConfirming] = useState(false);
   const currency = state.session?.currency ?? state.reviewThreshold.currency;
   const expected = state.session?.totals.expectedCash.amountMinor ?? 0;
-  const variance = action === "close" && amount !== null ? amount - expected : 0;
+  const variance = closeVariance(action, amount, expected);
   const pending = open.isPending || move.isPending || close.isPending;
 
-  const submit = async () => {
+  const submit = async (confirmed = false) => {
+    const found = tillFormErrors(action, amount, note, variance);
     const e: Record<string, string> = {};
-    if (amount === null || amount < 0 || (action !== "open" && action !== "close" && amount === 0))
-      e.amount = t("console.rest.till.error.amount");
-    if ((action === "cash_in" || action === "cash_out") && note.trim().length < 3)
-      e.note = t("console.rest.till.error.note");
-    if (action === "close" && variance !== 0 && note.trim().length < 3)
-      e.note = t("console.rest.till.error.reason");
+    if (found.amount) e.amount = t("console.rest.till.error.amount");
+    if (found.note) e.note = t(`console.rest.till.error.${found.note}`);
     setErrors(e);
     if (Object.keys(e).length || amount === null) return;
+    // Closing a till moves money on the books: name the count and the difference first.
+    if (closeNeedsConfirm(action, confirmed)) return setConfirming(true);
     try {
       if (action === "open") await open.mutateAsync({ idempotencyKey: key, floatMinor: amount });
       else if (action === "close")
@@ -388,6 +443,41 @@ function TillForm({ action, state }: { action: Action; state: TillState }) {
       }}
       title={t(`console.rest.till.sheet.${action}`)}
     >
+      <ConfirmDialog
+        isOpen={confirming}
+        spec={{
+          title: t("console.money.r169.confirmTitle", {
+            counted: formatMoney({ amountMinor: amount ?? 0, currency }),
+          }),
+          tone: "default",
+          confirmLabel: t("console.money.r169.confirmAction"),
+          body: (
+            <span className="block space-y-2">
+              <span className="block tabular-nums">
+                {t("console.money.r169.confirmLine", {
+                  counted: formatMoney({ amountMinor: amount ?? 0, currency }),
+                  expected: formatMoney({ amountMinor: expected, currency }),
+                })}
+              </span>
+              <span className="block">
+                {variance === 0
+                  ? t("console.money.r169.confirmMatch")
+                  : t(
+                      needsReview(variance, state.reviewThreshold.amountMinor)
+                        ? "console.money.r169.confirmReview"
+                        : "console.money.r169.confirmDiff",
+                      {
+                        variance: formatMoney({ amountMinor: variance, currency }),
+                        reason: note.trim(),
+                      },
+                    )}
+              </span>
+            </span>
+          ),
+        }}
+        onConfirm={() => submit(true)}
+        onOpenChange={setConfirming}
+      />
       <OverlayForm
         className="space-y-4"
         id="till-form"
@@ -419,14 +509,19 @@ function TillForm({ action, state }: { action: Action; state: TillState }) {
           onChange={(v) => setAmount(typeof v === "number" ? v : null)}
         />
         {action === "close" && variance !== 0 ? (
-          <p className="type-small text-muted" role="status">
+          <Notice
+            kind="warning"
+            title={t("console.money.r169.diffTitle", {
+              variance: formatMoney({ amountMinor: variance, currency }),
+            })}
+          >
             {t(
               needsReview(variance, state.reviewThreshold.amountMinor)
                 ? "console.rest.till.varianceReview"
                 : "console.rest.till.varianceSmall",
               { variance: formatMoney({ amountMinor: variance, currency }) },
             )}
-          </p>
+          </Notice>
         ) : null}
         {action !== "open" ? (
           <Bound

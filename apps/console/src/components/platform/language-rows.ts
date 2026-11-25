@@ -28,3 +28,6 @@ export function languageRows(
 export function filterLanguages(rows: readonly LanguageRow[], query: string): LanguageRow[] {
   return rows.filter((r) => matchesQuery(r, query));
 }
+
+/** Up to this many languages the control is a menu; above it, a searchable dialog. */
+export const LANGUAGE_MENU_MAX = 7;

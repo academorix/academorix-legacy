@@ -106,6 +106,7 @@ export function OpenInApp(): ReactNode {
       markShown();
       openApp(landing);
     }
+    // oxlint-disable-next-line react/set-state-in-effect -- decided with the side effects above (the tab's mark, opening the app), which render must not do
     setHandoff(due);
   }, [ready, handoff, always, usesApp, os, arrived, fromDesktop, landing]);
 
@@ -152,7 +153,7 @@ export function OpenInApp(): ReactNode {
   return (
     <aside
       aria-label={t("console.apps.open.label")}
-      className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-separator bg-surface-secondary py-1.5 ps-4 pe-2"
+      className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-separator bg-surface py-1.5 ps-4 pe-2"
       data-testid="open-in-app-bar"
     >
       <p className="min-w-0 flex-1 type-small">

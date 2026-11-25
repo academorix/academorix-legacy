@@ -36,7 +36,8 @@ import { CSS } from "@dnd-kit/utilities";
 import { Bars, Plus, TrashBin } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { clsx } from "clsx";
-import { useEffect, useMemo, useState } from "react";
+import { DRAG_HANDLE_DRAGGING, DRAG_HANDLE_STATES } from "@/components/platform/drag-handle";
+import { useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 
 import { notify } from "@/components/platform";
@@ -346,9 +347,8 @@ export function FormEditorPage() {
 
   const noDraft = isApiError(draft.error, "not_found");
   const source = draft.data?.document ?? (noDraft ? published.data?.document : undefined);
-  useEffect(() => {
-    if (!doc && source) setDoc(source);
-  }, [doc, source]);
+  // The editor takes the loaded document once (a guarded reset while rendering).
+  if (!doc && source) setDoc(source);
 
   // A published field's key is fixed: submissions made against it are stored under it.
   const lockedKeys = useMemo(
@@ -739,31 +739,43 @@ function FieldRow({
   onChange: (d: FormDocument) => void;
   onToggle: () => void;
 }) {
-  const s = useSortable({ id: f.key });
+  const {
+    attributes,
+    isDragging,
+    listeners,
+    setActivatorNodeRef,
+    setNodeRef,
+    transform,
+    transition,
+  } = useSortable({ id: f.key });
   const label = localize(f.label, locales) ?? f.key;
   return (
     <li
-      ref={s.setNodeRef}
+      ref={setNodeRef}
       className={clsx(
-        "rounded-lg border border-separator bg-surface",
-        s.isDragging && "relative z-10 shadow-overlay",
+        "rounded-surface border border-separator bg-surface",
+        isDragging && "relative z-10 shadow-overlay",
       )}
-      style={{ transform: CSS.Transform.toString(s.transform), transition: s.transition }}
+      style={{ transform: CSS.Transform.toString(transform), transition: transition }}
     >
       <div className="flex items-center gap-2 p-1.5">
         <button
-          ref={s.setActivatorNodeRef}
+          ref={setActivatorNodeRef}
           aria-label={t("console.settings.forms.dragField", { field: label })}
-          className="flex size-8 shrink-0 cursor-grab touch-none items-center justify-center rounded-sm text-muted outline-none focus-visible:ring-2 focus-visible:ring-focus"
+          className={clsx(
+            "flex size-8 shrink-0 items-center justify-center",
+            DRAG_HANDLE_STATES,
+            isDragging && DRAG_HANDLE_DRAGGING,
+          )}
           type="button"
-          {...s.attributes}
-          {...s.listeners}
+          {...attributes}
+          {...listeners}
         >
           <Bars aria-hidden className="size-4" />
         </button>
         <button
           aria-expanded={isOpen}
-          className="flex min-w-0 flex-1 flex-col items-start rounded-sm px-1 py-0.5 text-start outline-none focus-visible:ring-2 focus-visible:ring-focus"
+          className="flex min-w-0 flex-1 flex-col items-start rounded-control px-1 py-0.5 text-start outline-none focus-visible:ring-2 focus-visible:ring-focus"
           type="button"
           onClick={onToggle}
         >

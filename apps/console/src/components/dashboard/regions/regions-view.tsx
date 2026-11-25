@@ -529,6 +529,7 @@ export function RegionRoute() {
 
   return (
     <RouteDrawer
+      kind="region"
       ariaLabel={row?.node.name ?? t("console.regions.regions.regionFallback")}
       size="lg"
     >
@@ -612,7 +613,7 @@ export function RegionRoute() {
             ) : null}
             <DrawerSection title={t("console.plan.page.branches")}>
               {row.branches.length ? (
-                <ul className="divide-y divide-separator rounded-md border border-separator">
+                <ul className="divide-y divide-separator rounded-surface border border-separator">
                   {row.branches.map((b) => (
                     <li key={b.scopeId} className="flex flex-wrap items-center gap-3 p-3">
                       <span className="min-w-0 flex-1">

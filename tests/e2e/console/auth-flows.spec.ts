@@ -184,7 +184,7 @@ test.describe("console authentication flows (real API)", () => {
     await expect(page.getByTestId("magic-sent")).toContainText(email);
     // The shortcuts and the cooldown.
     await expect(page.getByRole("link", { name: "Open Gmail" })).toBeVisible();
-    await expect(page.getByRole("button", { name: /Send a new link|Resend in/ })).toBeDisabled();
+    await expect(page.getByRole("button", { name: /Send a new link/ })).toBeDisabled();
 
     let link = "";
     await expect(async () => {

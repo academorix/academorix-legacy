@@ -318,17 +318,17 @@ export function defaultAvatar(input: DefaultAvatarInput): DefaultAvatar {
 }
 
 /**
- * What an athlete's face is (AC-8, owner 15 Nov): until a guardian or the athlete has picked, the athlete shows
- * their initials on the kit tile. No character is chosen for them from their id, so no child is shown with a face
- * nobody chose. A stored pick (the builder's config, or a face id of the first avatar set) makes it the character as
- * `avatarCharacter` draws it. Every other role keeps its character. Pure; reads nothing but its input, never the seed
- * for an athlete. `avatarCharacter` itself is unchanged (the builder's live preview still needs a full character).
+ * What an athlete's face is (AC-8, owner 15 Nov, ruled again 20 Nov): the athlete shows their initials on the kit
+ * tile. The athlete avatar builder is removed, so a stored builder config or a face id of the first avatar set is
+ * IGNORED (kept in the database, never deleted, never drawn); no character is chosen for a child from their id. A
+ * character library pick (AC-1) will be the only thing that turns initials into a character, and it is added to this
+ * function when its ids exist. Every other role keeps its character. Pure; reads nothing but its input. `avatarCharacter`
+ * itself is unchanged (the other roles' builders and previews still need a full character).
  */
 export type AthleteFace = { kind: "initials" } | { kind: "character"; character: AvatarCharacter };
 
 export function athleteFace(input: DefaultAvatarInput): AthleteFace {
-  if (input.role === "athlete" && !storedAvatar(input.avatar, input.choice))
-    return { kind: "initials" };
+  if (input.role === "athlete") return { kind: "initials" };
   return { kind: "character", character: avatarCharacter(input) };
 }
 

@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { testSlug } from "../../lib/testing";
 import { ERASE_AFTER_DAYS, eraseDeletedAccounts } from "./account-erase-job";
 import { db } from "./db";
+import { codeBrowserIdentifier, codeIdentifier } from "./sign-in-code-rule";
 
 /*
  * S.64: the erase cron anonymises an account once, in one transaction, and never again — a past
@@ -76,5 +77,30 @@ describe("erase-deleted-accounts (S.64)", () => {
     const second = await eraseDeletedAccounts();
     expect(second.erased).toBe(0);
     expect((await row(due))!.erased_at).toEqual(erased!.erased_at);
+  });
+
+  it("clears the typed-code rows that hold the address, and sweeps old verification rows", async () => {
+    const due = await user(daysAgo(ERASE_AFTER_DAYS + 1));
+    const email = (await row(due))!.email;
+    const keep = `${testSlug("keep")}@example.test`;
+    const put = (identifier: string, expires: Date) =>
+      db.exec`INSERT INTO "verification" (id, identifier, value, "expiresAt")
+              VALUES (${uuidv7()}, ${identifier}, 'x', ${expires})`;
+    const soon = new Date(Date.now() + 600_000);
+    await put(codeIdentifier(email), soon);
+    await put(codeBrowserIdentifier(email), soon);
+    await put(codeIdentifier(keep), soon);
+    await put(`sweep-${testSlug("old")}`, daysAgo(3));
+    await eraseDeletedAccounts();
+    const left = async (identifier: string) =>
+      (await db.queryRow<{ n: number }>`
+        SELECT count(*)::int AS n FROM "verification" WHERE identifier = ${identifier}`)!.n;
+    expect(await left(codeIdentifier(email))).toBe(0);
+    expect(await left(codeBrowserIdentifier(email))).toBe(0);
+    expect(await left(codeIdentifier(keep))).toBe(1);
+    const old = await db.queryRow<{ n: number }>`
+      SELECT count(*)::int AS n FROM "verification" WHERE identifier LIKE 'sweep-%'
+        AND "expiresAt" < now() - interval '1 day'`;
+    expect(old!.n).toBe(0);
   });
 });

@@ -30,7 +30,7 @@ export function ImportYourData({ className }: { className?: string }) {
         {links.map((l) => (
           <li key={l.id}>
             <Link
-              className="type-small rounded-sm text-link underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-focus"
+              className="type-small rounded-control text-link underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-focus"
               to={l.href}
             >
               {t(l.titleKey)}

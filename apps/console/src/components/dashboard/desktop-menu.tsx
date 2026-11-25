@@ -3,6 +3,7 @@ import { useTenant } from "@academorix/tenancy";
 import { useEffect, useMemo, useRef } from "react";
 import { useNavigate } from "react-router";
 
+import { clearRecents } from "@/components/platform/command-center/recents";
 import { notify } from "@/components/platform/notify";
 import { useCanOpen } from "@/lib/access";
 import { APP_ENV } from "@/lib/config";
@@ -65,6 +66,7 @@ export function DesktopBridge() {
       preferences: dt("console.desktop.menu.preferences"),
       shortcuts: t("console.shortcuts.title"),
       "help-site": dt("console.desktop.menu.helpSite"),
+      "whats-new": dt("console.desktop.menu.whatsNew"),
       contact: dt("console.desktop.menu.contact"),
       "privacy-policy": dt("console.desktop.menu.privacy"),
       terms: dt("console.desktop.menu.terms"),
@@ -103,12 +105,14 @@ export function DesktopBridge() {
       "os-zoom": dt("console.desktop.menu.zoom"),
       "os-bring-all-to-front": dt("console.desktop.menu.bringAllToFront"),
     });
-    // `locale` is the trigger: `t` keeps its identity across some language changes.
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- `locale` is the trigger: `t` keeps its identity across some language changes
   }, [t, dt, locale]);
 
   // No ready session (loading, signed out, expired): nothing that needs one is offered.
   useEffect(() => {
     if (status !== "ready") {
+      // Recent (⌘K) is the person's own: it does not outlive the session.
+      if (status === "signed_out") clearRecents();
       setDesktopMenuState(SIGNED_OUT_MENU);
       setDesktopAttention(0, "");
     }

@@ -66,7 +66,7 @@ export function ConflictList({ conflicts }: { conflicts: readonly Conflict[] }) 
       {conflicts.map((c, i) => (
         <li
           key={`${c.kind}-${i}`}
-          className="flex items-start gap-2 rounded-md px-2 py-1.5 type-small"
+          className="flex items-start gap-2 rounded-surface px-2 py-1.5 type-small"
           data-severity={c.severity}
           style={{
             background:
@@ -244,8 +244,8 @@ function ChangeBody({
             <ErrorNote error={preview.error} onRetry={() => void preview.refetch()} />
           ) : !p ? (
             <div aria-label={t("console.ops.schedule.move.checking")} className="space-y-2">
-              <Skeleton className="h-8 w-full rounded-md" />
-              <Skeleton className="h-8 w-2/3 rounded-md" />
+              <Skeleton className="h-8 w-full" />
+              <Skeleton className="h-8 w-2/3" />
             </div>
           ) : p.conflicts.length ? (
             <ConflictList conflicts={p.conflicts} />

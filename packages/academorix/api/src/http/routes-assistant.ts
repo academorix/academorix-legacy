@@ -178,6 +178,45 @@ export const ASSISTANT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } 
         }),
       ),
   },
+  assistantTermDrafts: {
+    service: "assistant",
+    endpoint: "GET /assistant/term-drafts",
+    impl: (c) => (q) =>
+      wire(
+        c.enc.assistant.assistantTermDrafts({
+          ...(q?.athleteId !== undefined ? { athleteId: q.athleteId } : {}),
+          ...(q?.termKey !== undefined ? { termKey: q.termKey } : {}),
+        }),
+      ),
+  },
+  editAssistantTermDraft: {
+    service: "assistant",
+    endpoint: "PUT /assistant/term-drafts/:id/text",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.assistant.editAssistantTermDraft(i.id, {
+          idempotencyKey: i.idempotencyKey,
+          text: i.text,
+        }),
+      ),
+  },
+  setAssistantTermDraftStatus: {
+    service: "assistant",
+    endpoint: "PUT /assistant/term-drafts/:id/status",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.assistant.setAssistantTermDraftStatus(i.id, {
+          idempotencyKey: i.idempotencyKey,
+          status: i.status,
+        }),
+      ),
+  },
+  shareAssistantTermDraft: {
+    service: "assistant",
+    endpoint: "POST /assistant/term-drafts/:id/share",
+    impl: (c) => (i) =>
+      wire(c.enc.assistant.shareAssistantTermDraft(i.id, { idempotencyKey: i.idempotencyKey })),
+  },
   sidekickSettings: {
     service: "assistant",
     endpoint: "GET /assistant/sidekick",

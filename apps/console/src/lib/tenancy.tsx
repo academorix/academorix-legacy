@@ -82,6 +82,7 @@ export function ConsoleTenancy({ children }: { children: ReactNode }) {
   const tenantId = tenancy.data?.tenant.id;
   useEffect(() => {
     activeScope.set(null);
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- a new tenant is the trigger
   }, [tenantId]);
 
   return (

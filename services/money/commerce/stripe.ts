@@ -209,6 +209,120 @@ export interface ConnectAccountState {
   payoutsEnabled: boolean;
   detailsSubmitted: boolean;
   currentlyDue: string[];
+  /**
+   * The payout bank account and schedule, read from the same Account object on a status read
+   * (`retrieveAccount`). Display only: never stored (`saveAccountState` picks its own fields),
+   * never logged. Absent from webhook-built states.
+   */
+  payout?: PayoutDetails;
+}
+
+/** The connected account's payout bank account (last 4 and bank name only) and schedule. */
+export interface PayoutDetails {
+  bank: { last4: string; bankName: string | null } | null;
+  schedule: PayoutSchedule | null;
+}
+
+export interface PayoutSchedule {
+  interval: "manual" | "daily" | "weekly" | "monthly";
+  /** Working days between a payment and its payout (`delay_days`); null when manual. */
+  delayDays: number | null;
+  /** `monday` … `friday`, for a weekly schedule. */
+  weeklyAnchor: string | null;
+  /** 1 to 31, for a monthly schedule. */
+  monthlyAnchor: number | null;
+}
+
+/** Stripe's payout `failure_code` as a fixed set the console words; anything new is `other`. */
+export type PayoutFailureCode =
+  | "account_closed"
+  | "account_frozen"
+  | "bank_account_restricted"
+  | "bank_ownership_changed"
+  | "could_not_process"
+  | "debit_not_authorized"
+  | "declined"
+  | "incorrect_account_holder_address"
+  | "incorrect_account_holder_name"
+  | "incorrect_account_holder_tax_id"
+  | "insufficient_funds"
+  | "invalid_account_number"
+  | "invalid_currency"
+  | "no_account"
+  | "unsupported_card"
+  | "other";
+
+const PAYOUT_FAILURE_CODES: readonly string[] = [
+  "account_closed",
+  "account_frozen",
+  "bank_account_restricted",
+  "bank_ownership_changed",
+  "could_not_process",
+  "debit_not_authorized",
+  "declined",
+  "incorrect_account_holder_address",
+  "incorrect_account_holder_name",
+  "incorrect_account_holder_tax_id",
+  "insufficient_funds",
+  "invalid_account_number",
+  "invalid_currency",
+  "no_account",
+  "unsupported_card",
+  "other",
+];
+
+/** Stripe's code → the fixed union; null when the payout did not fail. */
+export function payoutFailureCode(raw: string | null | undefined): PayoutFailureCode | null {
+  if (!raw) return null;
+  return PAYOUT_FAILURE_CODES.includes(raw) ? (raw as PayoutFailureCode) : "other";
+}
+
+/** Stripe's Account object → the payout bank (last 4, bank name) and schedule. Nothing else is kept. */
+export function payoutDetailsOf(a: {
+  external_accounts?: {
+    data?: {
+      object?: string;
+      last4?: string;
+      bank_name?: string | null;
+      default_for_currency?: boolean;
+    }[];
+  } | null;
+  settings?: {
+    payouts?: {
+      schedule?: {
+        interval?: string;
+        delay_days?: number;
+        weekly_anchor?: string;
+        monthly_anchor?: number;
+      };
+    };
+  } | null;
+}): PayoutDetails {
+  const banks = (a.external_accounts?.data ?? []).filter(
+    (x) => (x.object ?? "bank_account") === "bank_account" && typeof x.last4 === "string",
+  );
+  const bank = banks.find((x) => x.default_for_currency) ?? banks[0];
+  const sc = a.settings?.payouts?.schedule;
+  const interval =
+    sc?.interval === "manual" ||
+    sc?.interval === "daily" ||
+    sc?.interval === "weekly" ||
+    sc?.interval === "monthly"
+      ? sc.interval
+      : null;
+  return {
+    bank: bank
+      ? { last4: bank.last4!.slice(-4), bankName: bank.bank_name?.slice(0, 80) ?? null }
+      : null,
+    schedule: interval
+      ? {
+          interval,
+          delayDays: interval === "manual" ? null : (sc?.delay_days ?? null),
+          weeklyAnchor: interval === "weekly" ? (sc?.weekly_anchor ?? null) : null,
+          monthlyAnchor: interval === "monthly" ? (sc?.monthly_anchor ?? null) : null,
+        }
+      : null,
+  };
 }
 
 export interface ConnectPayout {
@@ -218,6 +332,8 @@ export interface ConnectPayout {
   status: string;
   arrivalDate: string;
   createdAt: string;
+  /** Why the payout failed (Stripe's `failure_code`, as a fixed union); null otherwise. */
+  failureCode?: PayoutFailureCode | null;
 }
 
 export interface ConnectBalanceLine {
@@ -271,6 +387,8 @@ export const fakeStripeState = {
   /** A dashboard refund's settlement (refund ref → currency + rate); none = pending. */
   refundSettlements: new Map<string, { currency: string; exchangeRate: number | null }>(),
   payouts: new Map<string, ConnectPayout[]>(),
+  /** The payout bank and schedule per connected account (account ref → details). */
+  payoutDetails: new Map<string, PayoutDetails>(),
   /** Evidence fields each dispute was submitted with (dispute ref → fields). */
   disputes: new Map<string, Record<string, string>>(),
 };
@@ -330,6 +448,7 @@ export const fakeProvider: PaymentProvider = {
       payoutsEnabled: false,
       detailsSubmitted: false,
       currentlyDue: ["external_account", "business_profile.url"],
+      payout: fakeStripeState.payoutDetails.get(ref) ?? { bank: null, schedule: null },
     };
   },
   async listPayouts(accountRef) {
@@ -647,8 +766,10 @@ export function stripeProvider(key: string): PaymentProvider {
         payouts_enabled?: boolean;
         details_submitted?: boolean;
         requirements?: { currently_due?: string[] };
+        external_accounts?: Parameters<typeof payoutDetailsOf>[0]["external_accounts"];
+        settings?: Parameters<typeof payoutDetailsOf>[0]["settings"];
       }>(`accounts/${encodeURIComponent(ref)}`);
-      return accountState(a);
+      return { ...accountState(a), payout: payoutDetailsOf(a) };
     },
     async submitDisputeEvidence(p) {
       const d = await call<{ status: string }>(
@@ -699,6 +820,7 @@ export function stripeProvider(key: string): PaymentProvider {
           status: string;
           arrival_date: number;
           created: number;
+          failure_code?: string | null;
         }[];
       }>(`payouts?limit=${Math.min(100, Math.max(1, limit))}`, accountRef);
       return r.data.map((x) => ({
@@ -708,6 +830,7 @@ export function stripeProvider(key: string): PaymentProvider {
         status: x.status,
         arrivalDate: new Date(x.arrival_date * 1000).toISOString().slice(0, 10),
         createdAt: new Date(x.created * 1000).toISOString(),
+        failureCode: payoutFailureCode(x.failure_code),
       }));
     },
     async retrieveBalance(accountRef) {

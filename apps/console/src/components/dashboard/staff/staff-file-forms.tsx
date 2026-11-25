@@ -30,6 +30,7 @@ import { useAcademyDefaults } from "@/lib/use-academy-defaults";
 
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { useStaffLabels } from "./staff-labels";
+import { academyToday } from "../datetime";
 
 type Translate = ReturnType<typeof useT>;
 type Labels = ReturnType<typeof useStaffLabels>;
@@ -48,7 +49,7 @@ const SECTIONS: readonly StaffFileSection[] = [
   "benefits",
   "achievements",
 ];
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => academyToday();
 const last4 = /^[A-Za-z0-9]{4}$/;
 
 interface Ctx {

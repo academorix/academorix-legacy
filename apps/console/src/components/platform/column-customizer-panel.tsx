@@ -17,6 +17,7 @@ import { CSS } from "@dnd-kit/utilities";
 import { Bars, Pin, PinFill } from "@gravity-ui/icons";
 import { Button, Checkbox, Input } from "@heroui/react";
 import { clsx } from "clsx";
+import { DRAG_HANDLE_DRAGGING, DRAG_HANDLE_STATES } from "@/components/platform/drag-handle";
 
 import { useT } from "@/lib/i18n";
 import type { CustomizableColumn } from "./column-customizer";
@@ -107,23 +108,35 @@ function Row({
   onPin?: (id: string) => void;
 }) {
   const t = useT();
-  const s = useSortable({ id: c.id });
+  const {
+    attributes,
+    isDragging,
+    listeners,
+    setActivatorNodeRef,
+    setNodeRef,
+    transform,
+    transition,
+  } = useSortable({ id: c.id });
   return (
     <li
-      ref={s.setNodeRef}
+      ref={setNodeRef}
       className={clsx(
-        "flex items-center gap-2 rounded-md bg-surface px-1 py-1",
-        s.isDragging && "relative z-10 shadow-overlay",
+        "flex items-center gap-2 rounded-surface bg-surface px-1 py-1",
+        isDragging && "relative z-10 shadow-overlay",
       )}
-      style={{ transform: CSS.Transform.toString(s.transform), transition: s.transition }}
+      style={{ transform: CSS.Transform.toString(transform), transition: transition }}
     >
       <button
-        ref={s.setActivatorNodeRef}
+        ref={setActivatorNodeRef}
         aria-label={t("console.table.dragColumn", { column: c.label })}
-        className="flex size-8 shrink-0 cursor-grab touch-none items-center justify-center rounded-sm text-muted outline-none focus-visible:ring-2 focus-visible:ring-focus"
+        className={clsx(
+          "flex size-8 shrink-0 items-center justify-center",
+          DRAG_HANDLE_STATES,
+          isDragging && DRAG_HANDLE_DRAGGING,
+        )}
         type="button"
-        {...s.attributes}
-        {...s.listeners}
+        {...attributes}
+        {...listeners}
       >
         <Bars aria-hidden className="size-4" />
       </button>

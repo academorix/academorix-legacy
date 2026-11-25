@@ -19,6 +19,8 @@ export interface MySecurity {
   enrolmentDue: boolean;
   /** Factors that satisfy the requirement. */
   accepted: ("totp" | "passkey")[];
+  /** The account has a password. Two-step asks for it, so without one: add a passkey or set a password first (an operator-roster account is the exception, N8). */
+  hasPassword: boolean;
 }
 
 /** One of the member's own sign-ins (BL 12.10). */

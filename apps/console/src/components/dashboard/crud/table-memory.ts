@@ -285,3 +285,33 @@ export function sameState(a: TableViewState, b: TableViewState, allValue: string
 export function deleteView(views: readonly TableView[], id: string): TableView[] {
   return views.filter((v) => v.id !== id);
 }
+
+// --- the layout a person last chose (R1-34) ---------------------------------------------------
+/*
+ * Which layout (Table, Cards, Board, Calendar) a person picked for a list. Kept beside the table
+ * memory but under its own key: the server's `tables.layouts` shape (`validateTableLayouts`) does
+ * not know a `layout` field yet, so it stays on this device until that validator allows it.
+ */
+
+const layoutKey = (tableId: string) =>
+  scope ? `academorix.console.layout.${scope}.${tableId}` : null;
+
+export function readLayoutPref(tableId: string): string | null {
+  const key = layoutKey(tableId);
+  if (!key) return null;
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+export function writeLayoutPref(tableId: string, layout: string): void {
+  const key = layoutKey(tableId);
+  if (!key) return;
+  try {
+    window.localStorage.setItem(key, layout);
+  } catch {
+    /* storage blocked: the choice lasts for this tab */
+  }
+}

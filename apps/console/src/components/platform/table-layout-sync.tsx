@@ -10,6 +10,7 @@ import {
   subscribeMemory,
   writeMemory,
 } from "@/components/dashboard/crud/table-memory";
+import type { TableMemory } from "@/components/dashboard/crud/table-memory";
 
 /*
  * A person's table layouts (page size, columns, personal views) follow them across devices
@@ -40,6 +41,7 @@ export function TableLayoutSync({
   // A different person or academy starts clean: scope the memory, hydrate again.
   useEffect(() => {
     hydrated.current = false;
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- a different person or academy is the trigger
   }, [userId, tenantId]);
 
   // Hydrate from server once after sign-in
@@ -55,10 +57,7 @@ export function TableLayoutSync({
         ? (
             entry.value as {
               v: 1;
-              tables: Record<
-                string,
-                import("@/components/dashboard/crud/table-memory").TableMemory
-              >;
+              tables: Record<string, TableMemory>;
             }
           ).tables
         : {};

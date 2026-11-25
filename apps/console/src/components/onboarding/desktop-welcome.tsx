@@ -762,6 +762,7 @@ export default function DesktopWelcome() {
   // Each page starts at its heading, so a screen reader announces the new idea.
   useEffect(() => {
     if (!opening) heading.current?.focus();
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- a new page is the trigger: focus its heading
   }, [index, opening]);
   // What this computer already has (a reinstall may find the login item on).
   useEffect(() => {

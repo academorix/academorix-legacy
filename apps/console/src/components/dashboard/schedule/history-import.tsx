@@ -17,10 +17,15 @@ import {
   SESSION_HISTORY_COLUMNS,
   SESSION_HISTORY_TEMPLATE_CSV,
 } from "@academorix/domain";
-import { useMemo } from "react";
 
-import { ImportDrawer, type ImportCheck } from "@/components/platform/import-drawer";
-import { useT } from "@/lib/i18n";
+import {
+  ImportRoute,
+  type ImportResult,
+  type ImportSpec,
+} from "@/components/platform/import-route";
+import { checkHead } from "@/components/platform/import-route-model";
+
+import { historyCheckRow } from "./history-import-model";
 
 /*
  * /schedule/calendar/import-sessions and /import-attendance (backlog J2) — a migrating academy's
@@ -31,67 +36,45 @@ import { useT } from "@/lib/i18n";
  * are only hidden for everyone else.
  */
 
-type HistoryRows = readonly {
-  line: number;
-  raw: Readonly<Record<string, string>>;
-  errors: readonly { field: string; message: string }[];
-  exists: boolean;
-}[];
+const SESSIONS: ImportSpec<ImportResult<typeof useImportSessionHistory>> = {
+  base: "console.schedule.history.sessions",
+  willSkip: "console.schedule.history.willSkip",
+  allOrNothing: true,
+  stepInUrl: true,
+  columns: SESSION_HISTORY_COLUMNS,
+  required: REQUIRED_SESSION_HISTORY_COLUMNS,
+  maxRows: MAX_SESSION_HISTORY_ROWS,
+  template: { filename: "session-history-template", csv: SESSION_HISTORY_TEMPLATE_CSV },
+  check: (r, t) => ({
+    ...checkHead(r),
+    rows: r.rows.map((row) =>
+      historyCheckRow("sessions", row, t("console.schedule.history.exists")),
+    ),
+  }),
+  commit: (r) => ({ created: r.created.length, skipped: r.existing }),
+};
+
+const ATTENDANCE: ImportSpec<ImportResult<typeof useImportAttendanceHistory>> = {
+  base: "console.schedule.history.attendance",
+  willSkip: "console.schedule.history.willSkip",
+  allOrNothing: true,
+  stepInUrl: true,
+  columns: ATTENDANCE_HISTORY_COLUMNS,
+  required: REQUIRED_ATTENDANCE_HISTORY_COLUMNS,
+  maxRows: MAX_ATTENDANCE_HISTORY_ROWS,
+  template: { filename: "attendance-history-template", csv: ATTENDANCE_HISTORY_TEMPLATE_CSV },
+  check: (r, t) => ({
+    ...checkHead(r),
+    rows: r.rows.map((row) =>
+      historyCheckRow("attendance", row, t("console.schedule.history.exists")),
+    ),
+  }),
+  commit: (r) => ({ created: r.written, skipped: r.existing }),
+};
 
 export function ImportSessionHistoryRoute() {
-  const t = useT();
   const { mutateAsync } = useImportSessionHistory();
-
-  const fields = useMemo(
-    () =>
-      SESSION_HISTORY_COLUMNS.map((key) => ({
-        key,
-        label: t(`console.schedule.history.sessions.field.${key}`),
-        required: REQUIRED_SESSION_HISTORY_COLUMNS.includes(key),
-      })),
-    [t],
-  );
-  const rowsOf = (rows: HistoryRows) =>
-    rows.map((row) => ({
-      line: row.line,
-      label: row.raw.title ?? row.raw.external_id ?? "",
-      detail: [row.raw.team, row.raw.start].filter(Boolean).join(" · ") || undefined,
-      errors: row.errors,
-      warnings: row.exists ? [t("console.schedule.history.exists")] : [],
-    }));
-
-  return (
-    <ImportDrawer
-      allOrNothing
-      check={async (csv): Promise<ImportCheck> => {
-        const r = await mutateAsync({ csv, dryRun: true });
-        return {
-          total: r.total,
-          valid: r.valid,
-          invalid: r.invalid,
-          fileErrors: r.fileErrors,
-          ignoredColumns: r.ignoredColumns,
-          rows: rowsOf(r.rows),
-        };
-      }}
-      commit={async (csv, idempotencyKey) => {
-        const r = await mutateAsync({ csv, dryRun: false, idempotencyKey });
-        return { created: r.created.length, skipped: r.existing };
-      }}
-      copy={{
-        willCreate: (count) => t("console.schedule.history.sessions.willCreate", { count }),
-        willSkip: (count) => t("console.schedule.history.willSkip", { count }),
-        imported: (count) => t("console.schedule.history.sessions.imported", { count }),
-        confirmNote: t("console.schedule.history.sessions.confirmNote"),
-      }}
-      description={t("console.schedule.history.sessions.description")}
-      next={t("console.schedule.history.sessions.next")}
-      fields={fields}
-      maxRows={MAX_SESSION_HISTORY_ROWS}
-      template={{ filename: "session-history-template", csv: SESSION_HISTORY_TEMPLATE_CSV }}
-      title={t("console.schedule.history.sessions.title")}
-    />
-  );
+  return <ImportRoute spec={SESSIONS} write={mutateAsync} />;
 }
 
 /*
@@ -99,113 +82,36 @@ export function ImportSessionHistoryRoute() {
  * past matches, one row per match with the final score. They are filed in an "Imported matches"
  * competition, so no live table changes; nobody is notified.
  */
+const PAST_MATCHES: ImportSpec<ImportResult<typeof useImportPastMatches>> = {
+  base: "console.schedule.pastMatches",
+  willSkip: "console.schedule.history.willSkip",
+  allOrNothing: true,
+  columns: PAST_MATCH_COLUMNS,
+  required: REQUIRED_PAST_MATCH_COLUMNS,
+  maxRows: MAX_PAST_MATCH_ROWS,
+  template: { filename: "past-matches-template", csv: PAST_MATCH_TEMPLATE_CSV },
+  check: (r, t) => ({
+    ...checkHead(r),
+    rows: r.rows.map((row) => ({
+      line: row.line,
+      label: [row.raw.team, row.raw.opponent].filter(Boolean).join(" vs "),
+      detail:
+        [row.raw.start, [row.raw.our_score, row.raw.their_score].filter(Boolean).join("-")]
+          .filter(Boolean)
+          .join(" · ") || undefined,
+      errors: row.errors,
+      warnings: row.exists ? [t("console.schedule.history.exists")] : [],
+    })),
+  }),
+  commit: (r) => ({ created: r.created.length, skipped: r.existing }),
+};
+
 export function ImportPastMatchesRoute() {
-  const t = useT();
   const { mutateAsync } = useImportPastMatches();
-
-  const fields = useMemo(
-    () =>
-      PAST_MATCH_COLUMNS.map((key) => ({
-        key,
-        label: t(`console.schedule.pastMatches.field.${key}`),
-        required: REQUIRED_PAST_MATCH_COLUMNS.includes(key),
-      })),
-    [t],
-  );
-
-  return (
-    <ImportDrawer
-      allOrNothing
-      check={async (csv): Promise<ImportCheck> => {
-        const r = await mutateAsync({ csv, dryRun: true });
-        return {
-          total: r.total,
-          valid: r.valid,
-          invalid: r.invalid,
-          fileErrors: r.fileErrors,
-          ignoredColumns: r.ignoredColumns,
-          rows: r.rows.map((row) => ({
-            line: row.line,
-            label: [row.raw.team, row.raw.opponent].filter(Boolean).join(" vs "),
-            detail:
-              [row.raw.start, [row.raw.our_score, row.raw.their_score].filter(Boolean).join("-")]
-                .filter(Boolean)
-                .join(" · ") || undefined,
-            errors: row.errors,
-            warnings: row.exists ? [t("console.schedule.history.exists")] : [],
-          })),
-        };
-      }}
-      commit={async (csv, idempotencyKey) => {
-        const r = await mutateAsync({ csv, dryRun: false, idempotencyKey });
-        return { created: r.created.length, skipped: r.existing };
-      }}
-      copy={{
-        willCreate: (count) => t("console.schedule.pastMatches.willCreate", { count }),
-        willSkip: (count) => t("console.schedule.history.willSkip", { count }),
-        imported: (count) => t("console.schedule.pastMatches.imported", { count }),
-        confirmNote: t("console.schedule.pastMatches.confirmNote"),
-      }}
-      description={t("console.schedule.pastMatches.description")}
-      next={t("console.schedule.pastMatches.next")}
-      fields={fields}
-      maxRows={MAX_PAST_MATCH_ROWS}
-      template={{ filename: "past-matches-template", csv: PAST_MATCH_TEMPLATE_CSV }}
-      title={t("console.schedule.pastMatches.title")}
-    />
-  );
+  return <ImportRoute spec={PAST_MATCHES} write={mutateAsync} />;
 }
 
 export function ImportAttendanceHistoryRoute() {
-  const t = useT();
   const { mutateAsync } = useImportAttendanceHistory();
-
-  const fields = useMemo(
-    () =>
-      ATTENDANCE_HISTORY_COLUMNS.map((key) => ({
-        key,
-        label: t(`console.schedule.history.attendance.field.${key}`),
-        required: REQUIRED_ATTENDANCE_HISTORY_COLUMNS.includes(key),
-      })),
-    [t],
-  );
-
-  return (
-    <ImportDrawer
-      allOrNothing
-      check={async (csv): Promise<ImportCheck> => {
-        const r = await mutateAsync({ csv, dryRun: true });
-        return {
-          total: r.total,
-          valid: r.valid,
-          invalid: r.invalid,
-          fileErrors: r.fileErrors,
-          ignoredColumns: r.ignoredColumns,
-          rows: r.rows.map((row) => ({
-            line: row.line,
-            label: row.raw.athlete ?? "",
-            detail: [row.raw.external_id, row.raw.status].filter(Boolean).join(" · ") || undefined,
-            errors: row.errors,
-            warnings: row.exists ? [t("console.schedule.history.exists")] : [],
-          })),
-        };
-      }}
-      commit={async (csv, idempotencyKey) => {
-        const r = await mutateAsync({ csv, dryRun: false, idempotencyKey });
-        return { created: r.written, skipped: r.existing };
-      }}
-      copy={{
-        willCreate: (count) => t("console.schedule.history.attendance.willCreate", { count }),
-        willSkip: (count) => t("console.schedule.history.willSkip", { count }),
-        imported: (count) => t("console.schedule.history.attendance.imported", { count }),
-        confirmNote: t("console.schedule.history.attendance.confirmNote"),
-      }}
-      description={t("console.schedule.history.attendance.description")}
-      next={t("console.schedule.history.attendance.next")}
-      fields={fields}
-      maxRows={MAX_ATTENDANCE_HISTORY_ROWS}
-      template={{ filename: "attendance-history-template", csv: ATTENDANCE_HISTORY_TEMPLATE_CSV }}
-      title={t("console.schedule.history.attendance.title")}
-    />
-  );
+  return <ImportRoute spec={ATTENDANCE} write={mutateAsync} />;
 }

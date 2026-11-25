@@ -2,7 +2,16 @@ import { ChevronRight, CircleInfo } from "@gravity-ui/icons";
 import { Button, Card } from "@heroui/react";
 import { useOne, useUpdate, type HttpError } from "@refinedev/core";
 import { clsx } from "clsx";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 import { createPortal } from "react-dom";
 import { Link, useBlocker } from "react-router";
 
@@ -244,6 +253,12 @@ export function ReadOnlyNote({ children }: { children?: ReactNode }) {
 }
 
 /**
+ * Where the contextual save bar draws. Null (the default) is the top of the page; the settings window
+ * (R1-06) gives it a slot inside its dialog, so the bar stays above the scrim, over the window.
+ */
+export const SaveBarHostContext = createContext<HTMLElement | null>(null);
+
+/**
  * The contextual save bar: appears over the top bar while there are unsaved edits,
  * and asks before navigating away from them.
  */
@@ -260,6 +275,7 @@ export function ContextualSaveBar({
 }) {
   const t = useT();
   const discardSpec = useDiscardSpec();
+  const host = useContext(SaveBarHostContext);
   const proceeding = useRef(false);
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
@@ -297,7 +313,7 @@ export function ContextualSaveBar({
                 {t("console.settings.kit.save")}
               </Button>
             </div>,
-            document.body,
+            host ?? document.body,
           )
         : null}
       <ConfirmDialog
@@ -337,7 +353,11 @@ export function useSettingsDraft(key: string | null, defaults: SettingsValues) {
   const fe = useFieldErrors();
 
   // A different scope / page starts clean.
-  useEffect(() => setDraft({}), [key]);
+  const [seenKey, setSeenKey] = useState(key);
+  if (seenKey !== key) {
+    setSeenKey(key);
+    setDraft({});
+  }
 
   const defaultsKey = JSON.stringify(defaults);
   const baseline = useMemo<SettingsValues>(

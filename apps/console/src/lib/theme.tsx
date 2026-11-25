@@ -27,7 +27,7 @@ import {
 } from "react";
 
 import { THEME_DEFS, THEME_STORAGE_PREFIX } from "./theme-defs";
-import { BRAND_RESET_EVENT, mayStoreBrand, onAuthHost, resetAcademyBrand } from "./theme-reset";
+import { BRAND_RESET_EVENT, mayStoreBrand, resetAcademyBrand } from "./theme-reset";
 import { CONSOLE_APEX, currentCustomDomainHint, currentWorkspaceHint } from "./workspace-host";
 
 /*

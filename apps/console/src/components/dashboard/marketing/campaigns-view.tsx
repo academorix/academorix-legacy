@@ -24,7 +24,8 @@ import {
   type ResourceColumn,
 } from "../crud";
 import { PageHeader } from "../ui";
-import { ResourceKpis, type KpiSpec } from "@/components/platform";
+import { problemCount, resultsAttention } from "./campaigns-model";
+import { AttentionChip, ResourceKpis, type KpiSpec } from "@/components/platform";
 import {
   CampaignStateChip,
   useChannelList,
@@ -155,6 +156,40 @@ export function CampaignsView() {
               clicked: n(r.results.clicked),
             })
           : "—",
+    },
+    {
+      id: "problems",
+      header: t("marketing.campaign.problems"),
+      align: "end",
+      card: "field",
+      value: (r) => problemCount(r.results),
+      cell: (r) => {
+        const level = resultsAttention(r.results);
+        if (!level) return "—";
+        return (
+          <AttentionChip
+            label={t("marketing.campaign.problemsCount", {
+              failed: n(r.results.failed),
+              skipped: n(r.results.skipped),
+            })}
+            status={level}
+          />
+        );
+      },
+    },
+    {
+      id: "conversions",
+      header: t("marketing.results.conversions"),
+      align: "end",
+      value: (r) => r.results.conversions,
+      cell: (r) => n(r.results.conversions),
+    },
+    {
+      id: "unsubscribed",
+      header: t("marketing.results.unsubscribed"),
+      align: "end",
+      value: (r) => r.results.unsubscribed,
+      cell: (r) => n(r.results.unsubscribed),
     },
     {
       id: "when",

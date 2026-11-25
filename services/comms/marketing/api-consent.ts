@@ -1,4 +1,5 @@
 import {
+  CONSENT_SOURCES,
   effectiveConsent,
   isMarketingChannel,
   MARKETING_CHANNELS,
@@ -6,7 +7,7 @@ import {
 } from "@academorix/domain";
 import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { api, type Header } from "encore.dev/api";
+import { api, type Header, type Query } from "encore.dev/api";
 import { error } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 import { people } from "~encore/clients";
@@ -26,7 +27,13 @@ import { getOrm } from "./orm";
 import { readSettings } from "./settings";
 import { inTenant, me, namesOf, rootOf, type Caller } from "./shared";
 import { tid } from "./tenant-sql";
-import type { ConsentChannelStateWire, MyConsentWire, PersonConsentViewWire } from "./wire";
+import type {
+  ConsentChannelStateWire,
+  ConsentLedgerPageWire,
+  ConsentLedgerRowWire,
+  MyConsentWire,
+  PersonConsentViewWire,
+} from "./wire";
 
 /*
  * Consent (Requirement 6): staff capture (console household page / registration), the
@@ -98,6 +105,155 @@ const staffMayRead = (a: Caller) =>
   can(a, "marketing.view", null) || can(a, "registrations.review", null);
 const staffMayRecord = (a: Caller) =>
   can(a, "marketing.manage", null) || can(a, "registrations.review", null);
+
+const LEDGER_PAGE_MAX = 200;
+const LEDGER_BATCH = 200;
+const LEDGER_VALUES = ["opt_in", "opt_out", "pending_double_opt_in"];
+
+interface LedgerRowSql {
+  id: string;
+  user_id: string;
+  channel: string;
+  value: string;
+  source: string;
+  text_version: string | null;
+  actor_user_id: string | null;
+  at: Date;
+  at_cursor: string;
+}
+
+const CURSOR_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?Z$/;
+const CURSOR_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+interface ListConsentRequest {
+  channel?: Query<string>;
+  value?: Query<string>;
+  source?: Query<string>;
+  search?: Query<string>;
+  cursor?: Query<string>;
+  limit?: Query<number>;
+}
+
+/**
+ * `GET /marketing/consent` — the ledger across people, newest first (row R1-96). Recipients
+ * only: a record whose person is not a guardian / adult athlete here (a minor's own login)
+ * is dropped by people's recipient rule. No evidence text. Names are read per request.
+ */
+export const marketingConsentLedger = api(
+  { expose: true, auth: true, method: "GET", path: "/marketing/consent" },
+  async (req: ListConsentRequest): Promise<ConsentLedgerPageWire> =>
+    guard(async () => {
+      const a = me();
+      if (!staffMayRead(a))
+        throw coded.permissionDenied(
+          "marketing_missing_permission_marketing_view",
+          "missing permission marketing.view",
+        );
+      const limit = Math.min(Math.max(Number(req.limit) || 50, 1), LEDGER_PAGE_MAX);
+      if (req.channel && !isMarketingChannel(req.channel))
+        throw coded.invalidArgument("marketing_unknown_channel", "unknown channel");
+      if (req.value && !LEDGER_VALUES.includes(req.value))
+        throw coded.invalidArgument("marketing_unknown_status", "unknown value");
+      if (req.source && !(CONSENT_SOURCES as readonly string[]).includes(req.source))
+        throw coded.invalidArgument("marketing_unknown_status", "unknown source");
+      const search = (req.search ?? "").trim().toLowerCase();
+      let after: [string, string] | null = null;
+      if (req.cursor) {
+        const [at, id] = Buffer.from(req.cursor, "base64url").toString().split("|");
+        if (
+          !at ||
+          !id ||
+          !CURSOR_TIME.test(at) ||
+          Number.isNaN(Date.parse(at)) ||
+          !CURSOR_ID.test(id)
+        )
+          throw coded.invalidArgument("marketing_bad_cursor", "bad cursor");
+        after = [at, id];
+      }
+      return inTenant(a, async (em) => {
+        const t = tid(em);
+        const items: ConsentLedgerRowWire[] = [];
+        let exhausted = false;
+        // Scan in batches: rows of non-recipients (or not matching the name search) are skipped.
+        scan: for (let round = 0; round < 10; round++) {
+          const where: string[] = [];
+          const args: unknown[] = [t];
+          if (req.channel) {
+            where.push("channel = ?");
+            args.push(req.channel);
+          }
+          if (req.value) {
+            where.push("value = ?");
+            args.push(req.value);
+          }
+          if (req.source) {
+            where.push("source = ?");
+            args.push(req.source);
+          }
+          if (after) {
+            where.push("(at, id) < (?::timestamptz, ?::uuid)");
+            args.push(...after);
+          }
+          const rows = await em.execute<LedgerRowSql[]>(
+            `SELECT id::text AS id, user_id::text AS user_id, channel, value, source, text_version,
+                    actor_user_id::text AS actor_user_id, at,
+                    to_char(at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS at_cursor
+               FROM consent_records
+              WHERE tenant_id = ?::uuid ${where.map((w) => "AND " + w).join(" ")}
+              ORDER BY at DESC, id DESC LIMIT ?`,
+            [...args, LEDGER_BATCH],
+          );
+          const userIds = [...new Set(rows.map((r) => toPublicId("user", r.user_id)))];
+          const allowed = new Set<string>();
+          for (let i = 0; i < userIds.length; i += 500) {
+            const r = await people.marketingRecipients(
+              {
+                scopeIds: [],
+                teamIds: [],
+                sportKeys: [],
+                personas: [],
+                userIds: userIds.slice(i, i + 500),
+              },
+              { authData: a },
+            );
+            for (const x of r.recipients) allowed.add(x.userId);
+          }
+          const names = await namesOf([
+            ...userIds,
+            ...rows.map((r) => (r.actor_user_id ? toPublicId("user", r.actor_user_id) : null)),
+          ]);
+          for (const r of rows) {
+            if (items.length >= limit) break scan;
+            after = [r.at_cursor, r.id];
+            const userId = toPublicId("user", r.user_id);
+            if (!allowed.has(userId)) continue;
+            const name = names.get(userId) ?? "A family member";
+            if (search && !name.toLowerCase().includes(search)) continue;
+            items.push({
+              id: toPublicId("marketingConsent", r.id),
+              userId,
+              name,
+              channel: r.channel,
+              value: r.value,
+              source: r.source,
+              textVersion: r.text_version,
+              actorName: r.actor_user_id
+                ? (names.get(toPublicId("user", r.actor_user_id)) ?? "A member")
+                : null,
+              at: new Date(r.at).toISOString(),
+            });
+          }
+          if (rows.length < LEDGER_BATCH) {
+            exhausted = true;
+            break;
+          }
+        }
+        const nextCursor =
+          !exhausted && after ? Buffer.from(`${after[0]}|${after[1]}`).toString("base64url") : null;
+        return { items, nextCursor };
+      });
+    }),
+);
 
 /** `GET /marketing/consent/:userId` — a guardian / adult athlete's consent and history. */
 export const personMarketingConsent = api(

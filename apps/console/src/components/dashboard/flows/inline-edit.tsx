@@ -39,7 +39,7 @@ export function InlineEdit({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  if (!onSave || !can.data?.can) return <>{children}</>;
+  if (!onSave || !can.data?.can) return children;
 
   const save = async () => {
     const msg = validateField(field, { [field.name]: draft } as FormValues, t);

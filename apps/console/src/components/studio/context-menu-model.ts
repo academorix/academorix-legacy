@@ -69,7 +69,6 @@ export function menuItems(
       const token = content.tokens.find((t) => t.id === target.id);
       if (!token) return [];
 
-      const layer = content.layers.find((l) => l.id === token.layerId);
       const hasAthlete = token.athleteId !== null;
 
       if (hasAthlete) {

@@ -19,6 +19,7 @@ import {
 } from "@heroui/react";
 import { useState, type ReactNode } from "react";
 
+import { FitSegment } from "./components/fit-segment";
 import { PageActions } from "./components/page-actions";
 import { nextChoices } from "./lib/choice";
 import { useT } from "./lib/i18n";
@@ -127,7 +128,7 @@ export function Loading({ rows = 6 }: { rows?: number }) {
       role="status"
     >
       {Array.from({ length: rows }, (_, i) => (
-        <Skeleton key={i} className="h-9 w-full rounded-md" />
+        <Skeleton key={i} className="h-9 w-full" />
       ))}
     </div>
   );
@@ -280,7 +281,7 @@ export function Section({
   return (
     <section
       aria-label={title}
-      className="space-y-3 rounded-lg border border-separator bg-surface p-4"
+      className="space-y-3 rounded-surface border border-separator bg-surface p-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-heading text-lg font-bold uppercase">{title}</h2>
@@ -383,7 +384,10 @@ export function Facts({
   );
 }
 
-/** One choice out of a few: HeroUI ToggleButtonGroup (single), with a visible group label. */
+/**
+ * One choice out of a few: the library's Segment (L21), with a visible group label. At phone width
+ * the options stay equal parts while every label fits; when one would be cut it is a Select.
+ */
 export function Choice<T extends string>({
   label,
   value,
@@ -398,25 +402,14 @@ export function Choice<T extends string>({
   return (
     <div className="space-y-1">
       <p className="text-sm font-medium">{label}</p>
-      <ToggleButtonGroup
-        disallowEmptySelection
-        aria-label={label}
-        className="flex-wrap"
-        selectedKeys={value === null ? [] : [value]}
-        selectionMode="single"
-        size="sm"
-        onSelectionChange={(keys) => {
-          const [next] = [...keys] as T[];
-          if (next !== undefined && next !== value) onChange(next);
+      <FitSegment
+        ariaLabel={label}
+        options={options}
+        value={value}
+        onChange={(next) => {
+          if (next !== value) onChange(next);
         }}
-      >
-        {options.map((o, i) => (
-          <ToggleButton key={o.id} id={o.id}>
-            {i > 0 ? <ToggleButtonGroup.Separator /> : null}
-            {o.label}
-          </ToggleButton>
-        ))}
-      </ToggleButtonGroup>
+      />
     </div>
   );
 }

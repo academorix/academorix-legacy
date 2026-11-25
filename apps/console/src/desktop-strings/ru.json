@@ -96,6 +96,7 @@
   "console.desktop.welcome.login.taskbarBadge": "Число непрочитанных на кнопке панели задач",
   "console.desktop.welcome.login.failed": "Компьютер не разрешил это. Вы можете сами добавить Academorix в «Объекты входа» в его настройках.",
   "console.desktop.menu.helpSite": "Справка Academorix",
+  "console.desktop.menu.whatsNew": "Что нового",
   "console.desktop.menu.contact": "Связаться с поддержкой",
   "console.desktop.menu.privacy": "Политика конфиденциальности",
   "console.desktop.menu.terms": "Условия",

@@ -62,7 +62,7 @@ export interface SettingsItem {
   description: string;
   keywords?: readonly string[];
   /** Hidden while this plan capability (spec 042) is off. */
-  flag?: "academyBranding";
+  flag?: "academyBranding" | "moneyFolded";
   /** Where the section lives when it moved to its domain (spec 051 D1); default `/settings/<id>`. */
   href?: string;
 }
@@ -72,10 +72,10 @@ export const SETTINGS_ITEMS: readonly SettingsItem[] = [
   {
     id: "organization",
     group: "academy",
-    label: "Account", // i18n-ignore: English fallback, catalog key by id
+    label: "Organization", // i18n-ignore: English fallback, catalog key by id
     level: "tenant",
     icon: Briefcase,
-    description: "Account, business entities and academies.", // i18n-ignore: English fallback, catalog key by id
+    description: "Organization, legal entities and academies.", // i18n-ignore: English fallback, catalog key by id
     keywords: ["account", "entity", "legal", "vat", "company"],
   },
   {
@@ -92,7 +92,7 @@ export const SETTINGS_ITEMS: readonly SettingsItem[] = [
     id: "branding",
     group: "branding",
     flag: "academyBranding",
-    label: "Console and app", // i18n-ignore: English fallback, catalog key by id
+    label: "Branding", // i18n-ignore: English fallback, catalog key by id
     level: "tenant",
     icon: Palette,
     description: "Logo, colours, typeface and corners.", // i18n-ignore: English fallback, catalog key by id
@@ -114,7 +114,7 @@ export const SETTINGS_ITEMS: readonly SettingsItem[] = [
   {
     id: "users",
     group: "people",
-    label: "Staff & access", // i18n-ignore: English fallback, catalog key by id
+    label: "Roles and permissions", // i18n-ignore: English fallback, catalog key by id
     level: "tenant",
     icon: Persons,
     description: "Staff, roles and scoped grants.", // i18n-ignore: English fallback, catalog key by id
@@ -142,34 +142,44 @@ export const SETTINGS_ITEMS: readonly SettingsItem[] = [
   {
     id: "plan",
     group: "money",
-    label: "Plan & billing", // i18n-ignore: English fallback, catalog key by id
+    label: "Plan and billing", // i18n-ignore: English fallback, catalog key by id
     level: "tenant",
     icon: Star,
     description: "Your Academorix plan, usage, payment method and invoices.", // i18n-ignore: English fallback, catalog key by id
     keywords: ["subscription", "tier", "limits", "billing", "invoices", "card"],
   },
   {
+    id: "requirements",
+    group: "academy",
+    label: "Requirements", // i18n-ignore: English fallback, catalog key by id
+    level: "tenant",
+    icon: ListUl,
+    description: "What your academy still needs before it can go live.", // i18n-ignore: English fallback, catalog key by id
+    keywords: ["requirements", "checklist", "go live", "set-up", "setup", "compliance"],
+  },
+  {
     id: "domains",
     group: "academy",
-    label: "Web address & domains", // i18n-ignore: English fallback, catalog key by id
+    label: "Web address", // i18n-ignore: English fallback, catalog key by id
     level: "tenant",
     icon: Globe,
-    description: "Workspace address and custom domains.", // i18n-ignore: English fallback, catalog key by id
+    description: "Academorix address and your own domain.", // i18n-ignore: English fallback, catalog key by id
     keywords: ["subdomain", "domain", "url", "slug"],
   },
   {
     id: "security",
     group: "people",
-    label: "Security", // i18n-ignore: English fallback, catalog key by id
+    label: "Sign-in rules", // i18n-ignore: English fallback, catalog key by id
     level: "tenant",
     icon: ShieldCheck,
-    description: "SSO, passkeys, two-factor policy and sessions.", // i18n-ignore: English fallback, catalog key by id
+    description: "Password, two-step sign-in and session rules for staff.", // i18n-ignore: English fallback, catalog key by id
     keywords: ["sso", "2fa", "mfa", "passkey", "sessions"],
   },
   {
     id: "sales-billing",
     group: "money",
-    label: "Sales & invoicing", // i18n-ignore: English fallback, catalog key by id
+    flag: "moneyFolded",
+    label: "Invoices and tax", // i18n-ignore: English fallback, catalog key by id
     level: "tenant",
     icon: Receipt,
     description: "Numbering, late fees, tax, currency, payment methods, refunds and PDFs.", // i18n-ignore: English fallback, catalog key by id
@@ -187,7 +197,7 @@ export const SETTINGS_ITEMS: readonly SettingsItem[] = [
   {
     id: "privacy",
     group: "data",
-    label: "Data & privacy", // i18n-ignore: English fallback, catalog key by id
+    label: "Data and privacy", // i18n-ignore: English fallback, catalog key by id
     level: "tenant",
     icon: Lock,
     description: "Retention, exports and the consents policy.", // i18n-ignore: English fallback, catalog key by id
@@ -197,7 +207,7 @@ export const SETTINGS_ITEMS: readonly SettingsItem[] = [
     // Spec 057 V.29: the academy's default + lock for each member key.
     id: "member-defaults",
     group: "people",
-    label: "Member defaults", // i18n-ignore: English fallback, catalog key by id
+    label: "What members start with", // i18n-ignore: English fallback, catalog key by id
     level: "tenant",
     icon: PersonGear,
     description: "What members start with, and what they can't change.", // i18n-ignore: English fallback, catalog key by id
@@ -206,10 +216,10 @@ export const SETTINGS_ITEMS: readonly SettingsItem[] = [
   {
     id: "integrations",
     group: "data",
-    label: "Integrations & API", // i18n-ignore: English fallback, catalog key by id
+    label: "Integrations", // i18n-ignore: English fallback, catalog key by id
     level: "tenant",
     icon: Code,
-    description: "Connected apps, API keys and webhooks.", // i18n-ignore: English fallback, catalog key by id
+    description: "Services your academy connects, API keys and webhooks.", // i18n-ignore: English fallback, catalog key by id
     keywords: ["api", "webhooks", "xero", "keys", "connectors", "stripe", "footbar"],
   },
   {
@@ -225,16 +235,16 @@ export const SETTINGS_ITEMS: readonly SettingsItem[] = [
   {
     id: "appearance",
     group: "academy",
-    label: "Appearance & language", // i18n-ignore: English fallback, catalog key by id
+    label: "Language and formats", // i18n-ignore: English fallback, catalog key by id
     level: "scope",
     icon: Globe,
-    description: "Language and digits, for the academy and for you.", // i18n-ignore: English fallback, catalog key by id
+    description: "What new members start with: language, digits, formats.", // i18n-ignore: English fallback, catalog key by id
     keywords: ["language", "digits", "arabic", "numbers", "locale"],
   },
   {
     id: "general",
     group: "academy",
-    label: "General", // i18n-ignore: English fallback, catalog key by id
+    label: "Academy basics", // i18n-ignore: English fallback, catalog key by id
     level: "scope",
     icon: Gear,
     description: "Name, contact, address and region.", // i18n-ignore: English fallback, catalog key by id
@@ -243,7 +253,7 @@ export const SETTINGS_ITEMS: readonly SettingsItem[] = [
   {
     id: "sports",
     group: "programmes",
-    label: "Sports & terminology", // i18n-ignore: English fallback, catalog key by id
+    label: "Sports and terminology", // i18n-ignore: English fallback, catalog key by id
     level: "scope",
     icon: Flag,
     description: "Which sports run here and their words.", // i18n-ignore: English fallback, catalog key by id
@@ -252,7 +262,7 @@ export const SETTINGS_ITEMS: readonly SettingsItem[] = [
   {
     id: "seasons",
     group: "programmes",
-    label: "Seasons & registration", // i18n-ignore: English fallback, catalog key by id
+    label: "Seasons and registration", // i18n-ignore: English fallback, catalog key by id
     level: "scope",
     icon: Calendar,
     description: "Seasons, windows and age cut-offs.", // i18n-ignore: English fallback, catalog key by id
@@ -261,7 +271,7 @@ export const SETTINGS_ITEMS: readonly SettingsItem[] = [
   {
     id: "payments",
     group: "money",
-    label: "Payments", // i18n-ignore: English fallback, catalog key by id
+    label: "Taking payments", // i18n-ignore: English fallback, catalog key by id
     level: "scope",
     icon: CreditCard,
     description: "Payment methods, payout account, Stripe status.", // i18n-ignore: English fallback, catalog key by id
@@ -270,10 +280,10 @@ export const SETTINGS_ITEMS: readonly SettingsItem[] = [
   {
     id: "wallets",
     group: "money",
-    label: "Payer wallets", // i18n-ignore: English fallback, catalog key by id
+    label: "Family wallet", // i18n-ignore: English fallback, catalog key by id
     level: "scope",
     icon: Wallet,
-    description: "Payer wallet top-ups, minimums and low-balance alerts.", // i18n-ignore: English fallback, catalog key by id
+    description: "Family wallet top-ups, minimums and low-balance reminders.", // i18n-ignore: English fallback, catalog key by id
     keywords: ["wallet", "credit", "top-up", "balance"],
   },
   {
@@ -288,16 +298,16 @@ export const SETTINGS_ITEMS: readonly SettingsItem[] = [
   {
     id: "invoicing",
     group: "money",
-    label: "Invoicing & tax", // i18n-ignore: English fallback, catalog key by id
+    label: "Tax and currency", // i18n-ignore: English fallback, catalog key by id
     level: "scope",
     icon: Receipt,
-    description: "VAT, invoicing entity and e-invoicing (ZATCA).", // i18n-ignore: English fallback, catalog key by id
+    description: "VAT number, invoicing entity and e-invoicing (ZATCA).", // i18n-ignore: English fallback, catalog key by id
     keywords: ["vat", "tax", "zatca", "e-invoicing"],
   },
   {
     id: "memberships",
     group: "money",
-    label: "Membership defaults", // i18n-ignore: English fallback, catalog key by id
+    label: "Membership rules", // i18n-ignore: English fallback, catalog key by id
     level: "scope",
     icon: Ticket,
     description: "Sibling discounts, freezes, late payments and proration. Plans are in Finance.", // i18n-ignore: English fallback, catalog key by id
@@ -317,7 +327,7 @@ export const SETTINGS_ITEMS: readonly SettingsItem[] = [
   {
     id: "booking-policies",
     group: "money",
-    label: "Booking policies", // i18n-ignore: English fallback, catalog key by id
+    label: "Booking rules", // i18n-ignore: English fallback, catalog key by id
     level: "scope",
     icon: Ticket,
     description: "Cancellation, no-show, extras and funding rules, versioned.", // i18n-ignore: English fallback, catalog key by id
@@ -327,26 +337,26 @@ export const SETTINGS_ITEMS: readonly SettingsItem[] = [
   {
     id: "notifications",
     group: "operations",
-    label: "Notifications", // i18n-ignore: English fallback, catalog key by id
+    label: "Messages", // i18n-ignore: English fallback, catalog key by id
     level: "scope",
     icon: Bell,
-    description: "Templates and category defaults.", // i18n-ignore: English fallback, catalog key by id
+    description: "Notification defaults and templates for the academy. Yours are in Notifications.", // i18n-ignore: English fallback, catalog key by id
     keywords: ["email", "push", "sms", "templates"],
   },
   {
     id: "safeguarding",
     group: "operations",
-    label: "Ratios & pickup", // i18n-ignore: English fallback, catalog key by id
+    label: "Ratios and pickup rules", // i18n-ignore: English fallback, catalog key by id
     level: "scope",
     icon: Shield,
-    description: "Ratios, pickup policy and the DSL.", // i18n-ignore: English fallback, catalog key by id
+    description: "Ratios, pickup rules and the DSL.", // i18n-ignore: English fallback, catalog key by id
     keywords: ["dsl", "ratio", "pickup", "child protection"],
     href: "/health/pickup",
   },
   {
     id: "documents",
     group: "programmes",
-    label: "Documents & consents", // i18n-ignore: English fallback, catalog key by id
+    label: "Documents and consents", // i18n-ignore: English fallback, catalog key by id
     level: "scope",
     icon: FileText,
     description: "Required documents and consents per age group.", // i18n-ignore: English fallback, catalog key by id
@@ -355,7 +365,7 @@ export const SETTINGS_ITEMS: readonly SettingsItem[] = [
   {
     id: "locations",
     group: "operations",
-    label: "Venues & facilities", // i18n-ignore: English fallback, catalog key by id
+    label: "Venues and facilities", // i18n-ignore: English fallback, catalog key by id
     level: "scope",
     icon: MapPin,
     description: "Venues, facilities and capacity.", // i18n-ignore: English fallback, catalog key by id
@@ -373,7 +383,7 @@ export const SETTINGS_ITEMS: readonly SettingsItem[] = [
   {
     id: "languages",
     group: "academy",
-    label: "Languages", // i18n-ignore: English fallback, catalog key by id
+    label: "Languages offered", // i18n-ignore: English fallback, catalog key by id
     level: "scope",
     icon: Book,
     description: "Languages families and staff can use.", // i18n-ignore: English fallback, catalog key by id
@@ -390,11 +400,11 @@ export const SETTINGS_ITEMS: readonly SettingsItem[] = [
   },
   {
     id: "policies",
-    group: "money",
-    label: "Policies", // i18n-ignore: English fallback, catalog key by id
+    group: "data",
+    label: "Legal texts", // i18n-ignore: English fallback, catalog key by id
     level: "scope",
     icon: Folder,
-    description: "Terms, refund and privacy policies.", // i18n-ignore: English fallback, catalog key by id
+    description: "Terms, refund and privacy texts.", // i18n-ignore: English fallback, catalog key by id
     keywords: ["terms", "refund", "privacy"],
   },
 ];
@@ -402,7 +412,9 @@ export const SETTINGS_ITEMS: readonly SettingsItem[] = [
 /** The plan capabilities (spec 042) behind settings items: `(item) => shown`. */
 export function useSettingsFlags(): (item: SettingsItem) => boolean {
   const academyBranding = useFlag("academyBranding");
-  return (item) => !item.flag || { academyBranding }[item.flag];
+  // R1-19: under the new shell Sales & invoicing is the Invoicing tab of Money, not its own item.
+  const moneyFolded = !useFlag("console.shell.v2");
+  return (item) => !item.flag || { academyBranding, moneyFolded }[item.flag];
 }
 
 export const settingsItem = (id: string | undefined) => SETTINGS_ITEMS.find((i) => i.id === id);

@@ -10,7 +10,8 @@ import { useApi } from "./api-context";
  * Switching tenant changes every read, so it resets the whole cache (see `useSwitchTenant`).
  *
  * Generated (row 14.4): `useTenancy(enabled)` (fresh for 5 min), `useSaveScopeNode`, the academy
- * closure hooks and the regions page's `useSaveRegion` come from `generated/hooks/tenancy.ts`
+ * closure hooks, the staff branch assignments and transfers (M8) and the regions page's
+ * `useSaveRegion` come from `generated/hooks/tenancy.ts`
  * (`pnpm gen:hooks`). Closing the academy (docs/policies/tenant-erasure.md) is owner only: the
  * server checks `settings.ownership.transfer`; the console only hides the card from everyone else.
  * Two hooks stay here because a generated write cannot express them: the tenant switch (a reset,
@@ -21,7 +22,11 @@ export {
   useAcademyClosure,
   useCancelAcademyClosureMutation as useCancelAcademyClosure,
   useCloseAcademyMutation as useCloseAcademy,
+  useAssignStaffMutation as useAssignStaff,
+  useDecideStaffTransferMutation as useDecideStaffTransfer,
+  useRequestStaffTransferMutation as useRequestStaffTransfer,
   useSaveScopeNodeMutation as useSaveScopeNode,
+  useStaffAssignments,
   useTenancy,
 } from "../generated/hooks/tenancy";
 

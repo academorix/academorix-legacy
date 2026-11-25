@@ -55,6 +55,7 @@ import {
 import { LAST_VENUE_KEY, QUALITY_KEY, VIEW_KEY } from "./store";
 import { useOnline, useStored } from "./use-stored";
 import { useVenueCrumb } from "../use-venue-crumb";
+import "../venue-plan.css";
 
 /*
  * The live Venue page (Venue in 3D; VENUE-3D-REQUIREMENTS S1, G7, G8, L1 to L3): the venue as a plan or in

@@ -3,6 +3,7 @@ import type { ArrowType } from "@academorix/domain";
 import { MagnifierMinus, MagnifierPlus } from "@gravity-ui/icons";
 import { Button, Tooltip } from "@heroui/react";
 
+import { Mark } from "@/components/platform/mark";
 import { useT } from "@/lib/i18n";
 
 import { ARROW_PAINT, TOKEN_PAINT } from "../palette";
@@ -39,15 +40,14 @@ export function BoardOverlay({
     <>
       <div
         aria-label={t("console.studio.v2.legend")}
-        className="pointer-events-auto absolute bottom-4 start-4 z-10 hidden flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-surface/90 px-2.5 py-1.5 type-caption shadow-sm md:flex"
+        className="pointer-events-auto absolute bottom-4 start-4 z-10 hidden flex-wrap items-center gap-x-3 gap-y-1 rounded-surface bg-surface/90 px-2.5 py-1.5 type-caption shadow-sm md:flex"
         data-slot="studio-legend"
         role="group"
       >
         {TOKENS.map(([kind, label]) => (
           <span key={kind} className="inline-flex items-center gap-1">
-            <span
-              aria-hidden
-              className="size-3 rounded-full ring-1 ring-black/40"
+            <Mark
+              className="size-3 ring-1 ring-black/40"
               style={{ backgroundColor: TOKEN_PAINT[kind].fill }}
             />
             {t(label)}

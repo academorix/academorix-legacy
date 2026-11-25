@@ -198,31 +198,41 @@ test("help home has a section heading and the language button names itself with 
   assert.match(layout, /languageSelect: \{ root: HelpLanguageSelect/);
 });
 
-// ACA-2350: the language and theme switchers use the site's picker look (one shared style module).
-test("help switchers share the site's field look and are wired into the layout", () => {
+// ACA-2350: the sidebar switchers are quiet field controls of one height (40 px, 44 px on touch), and
+// the theme switch is our own labelled radio group in the sidebar foot, not Fumadocs' icon row.
+test("theme switch is a labelled radiogroup with words in en/ar/ru and no Fumadocs wrapper", () => {
+  const sw = readFileSync(join(app, "components", "theme-switch.tsx"), "utf8");
+  assert.match(sw, /role="radiogroup"/);
+  assert.match(sw, /aria-label=\{copy\.label\}/);
+  assert.match(sw, /role="radio"/);
+  assert.match(sw, /aria-checked=\{on\}/);
+  assert.match(sw, /\{copy\[id\]\}/, "a visible word on every choice");
+  assert.match(sw, /from "@gravity-ui\/icons"/, "the site's icons, not lucide");
+  assert.doesNotMatch(sw, /fumadocs-ui/, "not Fumadocs' ThemeSwitch");
+  const copy = readFileSync(join(app, "lib", "copy.ts"), "utf8");
+  const words = [
+    ...copy.matchAll(
+      /^\s+theme: \{ label: "([^"]+)", light: "([^"]+)", dark: "([^"]+)", system: "([^"]+)" \},$/gm,
+    ),
+  ];
+  assert.equal(words.length, 3, "theme words in en, ar and ru");
+  assert.equal(new Set(words.map((m) => m[2])).size, 3, "each language has its own words");
+  const layout = readFileSync(join(app, "app", "[lang]", "layout.tsx"), "utf8");
+  assert.match(layout, /themeSwitch: false/, "Fumadocs' bordered row stays empty and hidden");
+  assert.match(layout, /sidebar=\{\{ footer: <HelpThemeSwitch lang=\{lang\} \/> \}\}/);
   const style = readFileSync(join(app, "components", "switcher-style.ts"), "utf8");
-  assert.match(
-    style,
-    /SWITCHER_HEIGHT = "h-11 min-h-11 md:h-9 md:min-h-9"/,
-    "the site's control height",
-  );
-  assert.match(style, /border-field-border bg-field-background/);
-  const picker = readFileSync(
-    join(root, "apps/web/components/land/util/preferences/picker.tsx"),
-    "utf8",
-  );
-  assert.ok(picker.includes("h-11 min-h-11"), "the site's picker still uses that height");
+  assert.match(style, /CONTROL_HEIGHT = "h-11 md:h-10"/, "44 px touch, 40 px from md");
+  assert.match(style, /SEGMENT_GROUP = `\$\{CONTROL_HEIGHT\}/);
+  assert.match(style, /LANGUAGE_BUTTON = \[\n\s+CONTROL_HEIGHT,/);
+  assert.match(style, /shadow-\[inset_0_0_0_1px_var\(--help-segment-edge\)\]/, "chosen has its edge");
+  assert.match(style, /SEGMENT_ON =\s+"[^"]*font-semibold/, "chosen is bold, not colour alone");
   assert.match(
     readFileSync(join(app, "components", "language-select.tsx"), "utf8"),
     /LANGUAGE_BUTTON/,
   );
-  assert.match(readFileSync(join(app, "components", "theme-switch.tsx"), "utf8"), /THEME_GROUP/);
-  const layout = readFileSync(join(app, "app", "[lang]", "layout.tsx"), "utf8");
-  assert.match(layout, /themeSwitch: HelpThemeSwitch/);
-  assert.match(
-    readFileSync(join(app, "styles", "globals.css"), "utf8"),
-    /--color-field-border: var\(--field-border\)/,
-  );
+  const css = readFileSync(join(app, "styles", "globals.css"), "utf8");
+  assert.doesNotMatch(css, /\[data-theme-toggle\]/, "no unlayered rule outranks the utilities");
+  assert.match(css, /--help-segment-edge: var\(--segment-edge, oklch\(/);
 });
 
 // ACA-2351 (first piece): every home section card carries a guide frame; one is a video placeholder.

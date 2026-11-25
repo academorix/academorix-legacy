@@ -17,6 +17,8 @@ export interface HelpCopy {
   browseTitle: string;
   /** The language button's label, after the visible language name. */
   chooseLanguage: string;
+  /** The theme switch in the sidebar foot: the group's name and the word on each choice. */
+  theme: { label: string; light: string; dark: string; system: string };
   searchPlaceholder: string;
   searchTitle: string;
   searchEmpty: string;
@@ -38,6 +40,7 @@ export const COPY: Record<Lang, HelpCopy> = {
     heroTitle: "How can we help?",
     browseTitle: "Browse by topic",
     chooseLanguage: "Choose a language",
+    theme: { label: "Appearance", light: "Light", dark: "Dark", system: "System" },
     heroBody:
       "Guides for owners, staff, coaches and families. Search, or start with a section below.",
     searchPlaceholder: "Search the Help Centre",
@@ -59,6 +62,7 @@ export const COPY: Record<Lang, HelpCopy> = {
     heroTitle: "كيف يمكننا المساعدة؟",
     browseTitle: "تصفح حسب الموضوع",
     chooseLanguage: "اختر لغة",
+    theme: { label: "المظهر", light: "فاتح", dark: "داكن", system: "النظام" },
     heroBody: "أدلة للمالكين والطاقم والمدربين والعائلات. ابحث، أو ابدأ بأحد الأقسام أدناه.",
     searchPlaceholder: "البحث في مركز المساعدة",
     searchTitle: "بحث",
@@ -79,6 +83,7 @@ export const COPY: Record<Lang, HelpCopy> = {
     heroTitle: "Чем мы можем помочь?",
     browseTitle: "Разделы по темам",
     chooseLanguage: "Выберите язык",
+    theme: { label: "Оформление", light: "Светлая", dark: "Тёмная", system: "Системная" },
     heroBody:
       "Руководства для владельцев, сотрудников, тренеров и семей. Воспользуйтесь поиском или начните с раздела ниже.",
     searchPlaceholder: "Искать в Справочном центре",

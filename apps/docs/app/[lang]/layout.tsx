@@ -100,11 +100,13 @@ export default async function LangLayout({ children, params }: Props) {
               title: <Logo label={copy.title} lang={lang} />,
               url: langPath("/", lang),
             }}
+            // The theme switch is our own, at full width in the sidebar foot (desktop and drawer):
+            // Fumadocs' slot sits in a bordered icon-link row that stayed as an empty box (ACA-2350).
+            sidebar={{ footer: <HelpThemeSwitch lang={lang} /> }}
             slots={{
               languageSelect: { root: HelpLanguageSelect, text: HelpLanguageSelectText },
-              themeSwitch: HelpThemeSwitch,
+              themeSwitch: false,
             }}
-            themeSwitch={{ mode: "light-dark-system" }}
             tree={source.getPageTree(lang)}
           >
             {children}

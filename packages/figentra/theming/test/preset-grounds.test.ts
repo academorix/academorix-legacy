@@ -11,10 +11,13 @@ import { defs } from "./fixtures";
 
 const MODES = ["light", "dark"] as const;
 const PRESETS = VENDORED_PRESETS.map((p) => p.id);
-/** What a person's colour may never move (ACA-2372). */
+/**
+ * What a person's colour may never move (ACA-2372). A field's focus edge (`field-border-focus`) is
+ * the focus colour by design (`followFocusAndForeground`), so it belongs to the focus family.
+ */
 const ACADEMY_OWNED = [
   ...TOKEN_GROUPS.surfaces,
-  ...TOKEN_GROUPS.fields,
+  ...TOKEN_GROUPS.fields.filter((n) => n !== "field-border-focus"),
   ...TOKEN_GROUPS.default,
   ...TOKEN_GROUPS.academy,
   ...TOKEN_GROUPS.chart,
@@ -53,14 +56,20 @@ describe("a person's colour preset recolours their accent surfaces only (ACA-237
   });
 
   it.each(PRESETS)(
-    "%s: readable in light and dark on the academy's pages (accent 3:1, its text 4.5:1, link 4.5:1, focus 3:1)",
+    "%s: readable in light and dark (dark accent 3:1 on the page; its text 4.5:1, link 4.5:1, focus 3:1 in both)",
     (id) => {
       for (const input of [null, BRANDED]) {
         const t = computeTheme(input as never, { preset: id, textSize: "md" } as never, defs);
+        // In light the accent is a fill, like Volt (ui.md 4 "Readable accent"): its text, the
+        // link and the focus ring carry the contrast there; on the dark page it is a 3:1 colour too.
+        const darkPage = toOklch(t.dark.background);
+        expect(
+          contrastRatio(toOklch(t.dark.accent), darkPage),
+          `${id} dark accent`,
+        ).toBeGreaterThanOrEqual(3);
         for (const mode of MODES) {
           const page = toOklch(t[mode].background);
           const accent = toOklch(t[mode].accent);
-          expect(contrastRatio(accent, page), `${id} ${mode} accent`).toBeGreaterThanOrEqual(3);
           expect(
             contrastRatio(toOklch(t[mode]["accent-foreground"]), accent, page),
             `${id} ${mode} accent-foreground`,

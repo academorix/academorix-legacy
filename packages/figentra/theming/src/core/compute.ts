@@ -10,7 +10,7 @@
 
 import { contrastRatio, formatOklch, toOklch, type Oklch } from "./color";
 import { adjustStatusColours } from "./status";
-import { gate } from "./contrast";
+import { autoAdjust, gate } from "./contrast";
 import { BASELINE_DECLARED } from "./baseline";
 import {
   accentFamily,
@@ -103,19 +103,28 @@ function setFamily(t: TokenMap, prefix: "accent" | "academy-accent", f: AccentFa
 }
 
 /**
- * A Colour Preset is a pair of palettes drawn for its own white and dark pages, but it now lands on
- * the academy's pages (ACA-2372), and some (Cobalt) ship a dark accent no brighter than their light
- * one: a 3:1 UI colour on paper is a 2.4:1 smudge on the dark ground (switches, buttons, rings).
- * In either mode an accent under 3:1 on the page is lifted like an academy colour (`accentFamily`),
- * before the gate, which then holds the text on it. The academy's second colour (`academy-*`,
- * `mark`, `keyline`), the chart accent and the status colours are never the preset's: a person's
- * colour recolours their accent surfaces only.
+ * A Colour Preset is a pair of palettes drawn for a white page and a dark page; a person's preset
+ * recolours their accent surfaces only (ACA-2372): the academy's second colour (`academy-*`,
+ * `mark`, `keyline`), the chart accent and the status colours are never the preset's. Two repairs,
+ * before the gate:
+ * 1. dark mode: some presets (Cobalt) ship a dark accent no brighter than their light one, a 2.4:1
+ *    smudge on the dark ground (switches, buttons, rings); under 3:1 it is lifted like an academy
+ *    colour (`accentFamily`). In light the accent is a fill like Volt (ui.md 4 "Readable accent"):
+ *    text and edges use `mark` and `link`.
+ * 2. both modes: the text on the accent holds 4.5:1. When the preset's own text colour falls just
+ *    short (Indigo's white, 4.49:1), the accent moves the few steps needed, rather than the gate
+ *    putting back the baseline text (3.9:1).
  */
 function fitPresetToGrounds(out: Record<ColorMode, TokenMap>): void {
+  const dark = out.dark;
+  if (contrastRatio(toOklch(dark.accent), toOklch(dark.background)) < 3)
+    setFamily(dark, "accent", accentFamily(toOklch(dark.accent), "dark"));
   for (const mode of MODES) {
     const t = out[mode];
-    if (contrastRatio(toOklch(t.accent), toOklch(t.background)) < 3)
-      setFamily(t, "accent", accentFamily(toOklch(t.accent), mode));
+    const page = toOklch(t.background);
+    const text = toOklch(t["accent-foreground"]);
+    const fill = autoAdjust(toOklch(t.accent), text, 4.5, page);
+    if (fill.ok && fill.moved > 0) t.accent = formatOklch(fill.color);
   }
 }
 

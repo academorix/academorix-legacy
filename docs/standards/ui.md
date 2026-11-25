@@ -2233,10 +2233,12 @@ The floor is WCAG 2.2 AA on every surface (brand "Accessibility").
 - **MUST** A colour preset never changes the status colours, the Assistant's lime, keylines, corners or fonts.
   An academy never chooses corners (5e).
 - **MUST** A person's colour preset (Your settings, Appearance) recolours their accent surfaces only, through the
-  `accent`, `focus` and `link` tokens (ACA-2372). It never changes pages, fields, the academy's second colour
-  (`academy-*`, `mark`, `keyline`), chart series (`--chart-*` follow `chart-accent`, the academy's accent), the
-  Branding preview (its tabs and switch wear the academy's accent) or the status colours, and it is lifted to 3:1 on
-  the page in light and dark, with its text held at 4.5:1 by the gate.
+  `accent`, `focus` and `link` tokens (ACA-2372; a field's focus edge is the focus colour). It never changes pages,
+  fields, the academy's second colour (`academy-*`, `mark`, `keyline`), chart series (`--chart-*` follow
+  `chart-accent`, the academy's accent), the Branding preview (its tabs and switch wear the academy's accent) or the
+  status colours. On the dark page its accent is lifted to 3:1; in light it is a fill like Volt (section 4,
+  "Readable accent"); in both modes the text on it holds 4.5:1 (the accent moves, not the text), the link 4.5:1 and the
+  focus ring 3:1.
 - **MUST** AI visuals are the brand (section 4 "Academorix AI", 5f).
 - **SHOULD** New design work uses the approved "dark, lifted" surfaces (brand "Approved for 1.1") until the code
   carries them.

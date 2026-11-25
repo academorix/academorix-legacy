@@ -1761,6 +1761,12 @@ const STAFF: PageDoc = {
         1661,
         "The coach picker for Saturday 16:00: Omar Haddad and Mariam Saleh cleared today, Sara Nasser and Hamdan Nasser can't be assigned, Noor Kareem not a coach, and why Sara is greyed out",
       ),
+      phoneShot: shot(
+        "staff-case-phone",
+        1320,
+        2118,
+        "The coach picker for Saturday 16:00: Omar Haddad and Mariam Saleh cleared today, Sara Nasser and Hamdan Nasser can't be assigned, Noor Kareem not a coach, and why Sara is greyed out",
+      ),
     },
     {
       _type: "moduleSiblings",

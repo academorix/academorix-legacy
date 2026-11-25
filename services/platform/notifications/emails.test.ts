@@ -427,31 +427,34 @@ describe("CRM lead messages", () => {
 
   it("puts the signed unsubscribe link in marketing mail and its List-Unsubscribe header", async () => {
     const url = "https://api.example.test/people/leads/unsubscribe/ten_a.led_1.sig";
+    // The sender override is process-wide, and `encore test` delivers Pub/Sub: a lead message published by another
+    // test can reach this handler while the override is installed (ACA-2238). So the test reads only the mail
+    // sent to its own, unique address, never "the first mail sent" (the old `sent[0]`), and never clears the list.
+    const email = `huda-${newPublicId("event")}@example.test`;
     const sent: EmailInput[] = [];
     overrideEmailSender(async (i) => {
       sent.push(i);
       return { status: "sent", providerRef: "re_test" };
     });
+    const mine = (before: number) => sent.filter((i) => i.to === email).slice(before);
     try {
-      const recipient = {
-        leadId: "led_1",
-        name: "Huda Saleh",
-        email: "huda@example.test",
-        phone: null,
-      };
+      const recipient = { leadId: "led_1", name: "Huda Saleh", email, phone: null };
       await onLeadMessage(
         msg({ purpose: "marketing", recipients: [{ ...recipient, unsubscribeUrl: url }] }),
       );
+      const [marketing, ...extra] = mine(0);
+      expect(extra).toEqual([]);
       // Academy mail: the sending-subdomain class (ACA-2163); dropping it falls back to the root.
-      expect(sent[0]!.sender).toBe("academy");
-      expect(sent[0]!.headers?.["List-Unsubscribe"]).toBe(`<${url}>`);
-      expect(sent[0]!.html).toContain(url);
+      expect(marketing!.sender).toBe("academy");
+      expect(marketing!.headers?.["List-Unsubscribe"]).toBe(`<${url}>`);
+      expect(marketing!.html).toContain(url);
       // Service mail never carries it, even if a link was attached.
-      sent.length = 0;
       await onLeadMessage(msg({ recipients: [{ ...recipient, unsubscribeUrl: url }] }));
-      expect(sent[0]!.headers).toBeUndefined();
-      expect(sent[0]!.sender).toBe("academy");
-      expect(sent[0]!.html).not.toContain(url);
+      const [service, ...more] = mine(1);
+      expect(more).toEqual([]);
+      expect(service!.headers).toBeUndefined();
+      expect(service!.sender).toBe("academy");
+      expect(service!.html).not.toContain(url);
     } finally {
       overrideEmailSender(null);
     }

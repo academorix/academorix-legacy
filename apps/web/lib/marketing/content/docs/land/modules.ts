@@ -1454,13 +1454,13 @@ const STAFF: PageDoc = {
       shot: shot(
         "staff-hero",
         1600,
-        935,
+        880,
         "The credentials list in the console: each staff member with background check, coaching licence, first aid and safeguarding training, an official photo with the verified mark, and a Can't be assigned status where one has expired; beside it Omar Haddad's card, cleared today, and the opening checklist for Downtown Sports Park",
       ),
       phoneShot: shot(
         "staff-hero-phone",
         1050,
-        1833,
+        2280,
         "Omar Haddad, head coach: official photo with the verified mark, cleared today, with his credentials, and today's opening checklist",
       ),
     },

@@ -27413,5 +27413,10 @@
   "setting.appearance.navigation": "Navigation",
   "setting.appearance.navigation.description": "How the rail shows the console's sections: grouped under three labels, two levels, or a workspace with your pinned pages.",
   "setting.appearance.settingsPictures": "Pictures in settings",
-  "setting.appearance.settingsPictures.description": "Show a picture of what each settings page changes, at the top of the page."
+  "setting.appearance.settingsPictures.description": "Show a picture of what each settings page changes, at the top of the page.",
+  "console.settings.kit.changedNotSaved": "Changed, not saved yet",
+  "console.settings.kit.locked": "Locked",
+  "console.settings.kit.saveChanges": "Save changes",
+  "console.settings.kit.saveHelper": "Nothing is saved until you press Save.",
+  "console.settings.kit.unsavedCount": "{count, plural, one {# unsaved change} other {# unsaved changes}}"
 }

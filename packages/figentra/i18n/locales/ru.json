@@ -27413,5 +27413,10 @@
   "setting.appearance.navigation": "Навигация",
   "setting.appearance.navigation.description": "Как панель показывает разделы консоли: по трём группам, в два уровня или как рабочее пространство с закреплёнными страницами.",
   "setting.appearance.settingsPictures": "Картинки в настройках",
-  "setting.appearance.settingsPictures.description": "Показывать вверху каждой страницы настроек картинку того, что она меняет."
+  "setting.appearance.settingsPictures.description": "Показывать вверху каждой страницы настроек картинку того, что она меняет.",
+  "console.settings.kit.changedNotSaved": "Изменено, ещё не сохранено",
+  "console.settings.kit.locked": "Заблокировано",
+  "console.settings.kit.saveChanges": "Сохранить изменения",
+  "console.settings.kit.saveHelper": "Ничего не сохраняется, пока вы не нажмёте «Сохранить».",
+  "console.settings.kit.unsavedCount": "{count, plural, one {# несохранённое изменение} few {# несохранённых изменения} many {# несохранённых изменений} other {# несохранённого изменения}}"
 }

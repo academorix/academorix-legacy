@@ -21,6 +21,7 @@ import { ConfirmDialog } from "../../crud/confirm-dialog";
 import { Field } from "../../crud/resource-form";
 import { LabelAdornment } from "../../help/field-help";
 import type { FieldValue, FormField } from "../../crud/types";
+import { DirtyTick } from "../kit";
 import { biggerUnit, FieldInfo, rangeText } from "./field-info";
 import { canReset, kindOf, lowerScopes } from "./model";
 import { overrideMode } from "./override";
@@ -204,7 +205,9 @@ export function SettingField({
   });
 
   return (
-    <div className="space-y-2 py-3" id={`setting-${meta.key}`} tabIndex={-1}>
+    <div className="relative space-y-2 py-3.5" id={`setting-${meta.key}`} tabIndex={-1}>
+      {/* The board's `.setrow` tick: this setting was changed and is not saved yet. */}
+      {dirty && !held ? <DirtyTick className="absolute start-[-0.75rem] top-4" /> : null}
       {states.length ? (
         <div className="flex flex-wrap items-center gap-1.5">
           {states.map((st) => {

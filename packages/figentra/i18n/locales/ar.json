@@ -27413,5 +27413,10 @@
   "setting.appearance.navigation": "التنقل",
   "setting.appearance.navigation.description": "طريقة عرض أقسام لوحة التحكم في الشريط: مجمّعة تحت ثلاثة عناوين، أو على مستويين، أو مساحة عمل مع صفحاتك المثبّتة.",
   "setting.appearance.settingsPictures": "صور في الإعدادات",
-  "setting.appearance.settingsPictures.description": "اعرض في أعلى كل صفحة إعدادات صورة لما تغيّره."
+  "setting.appearance.settingsPictures.description": "اعرض في أعلى كل صفحة إعدادات صورة لما تغيّره.",
+  "console.settings.kit.changedNotSaved": "تم التغيير ولم يُحفظ بعد",
+  "console.settings.kit.locked": "مقفل",
+  "console.settings.kit.saveChanges": "حفظ التغييرات",
+  "console.settings.kit.saveHelper": "لا يُحفظ شيء حتى تضغط على «حفظ».",
+  "console.settings.kit.unsavedCount": "{count, plural, zero {لا تغييرات غير محفوظة} one {تغيير واحد غير محفوظ} two {تغييران غير محفوظين} few {# تغييرات غير محفوظة} many {# تغييرًا غير محفوظ} other {# تغيير غير محفوظ}}"
 }

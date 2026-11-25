@@ -7,7 +7,11 @@ import { SaveBarHostContext } from "@/components/dashboard/settings/kit";
 import { lastRoute } from "@/components/dashboard/settings/last-route";
 import { settingsHref } from "@/components/dashboard/settings/registry";
 import { SettingsScopeProvider } from "@/components/dashboard/settings/scope";
-import { settingsItemIdOf } from "@/components/dashboard/settings/settings-page-header";
+import {
+  SettingsHeaderHostContext,
+  settingsItemIdOf,
+  type SettingsHeaderHost,
+} from "@/components/dashboard/settings/settings-page-header";
 import {
   FRAMEWORK_PAGES,
   SALES_SECTIONS,
@@ -65,6 +69,12 @@ function Window({ backdrop }: { backdrop: ReactNode }) {
   const modulesVersion = useLiveModulesVersion();
   const [query, setQuery] = useState("");
   const [saveHost, setSaveHost] = useState<HTMLElement | null>(null);
+  const [titleHost, setTitleHost] = useState<HTMLElement | null>(null);
+  const [actionsHost, setActionsHost] = useState<HTMLElement | null>(null);
+  const headerHost = useMemo<SettingsHeaderHost>(
+    () => ({ title: titleHost, actions: actionsHost }),
+    [titleHost, actionsHost],
+  );
   const body = useRef<HTMLDivElement | null>(null);
   const found = useFoundRow(body);
 
@@ -148,13 +158,6 @@ function Window({ backdrop }: { backdrop: ReactNode }) {
             className="h-[min(48rem,92dvh)] max-w-6xl overflow-hidden p-0 max-sm:h-dvh max-sm:max-w-none max-sm:rounded-none"
             data-testid="settings-window"
           >
-            <Modal.CloseTrigger aria-label={t("settingsWindow.close")} />
-            {/* The save bar of an Academy page draws here, over the window, never under the scrim. */}
-            <div
-              ref={setSaveHost}
-              className="shrink-0 empty:hidden [&>[role=region]]:static!"
-              data-testid="settings-save-bar-host"
-            />
             <div className="flex min-h-0 flex-1 flex-col md:flex-row">
               <aside className="flex max-h-[45%] w-full shrink-0 flex-col gap-3 border-separator bg-surface p-3 max-md:border-b md:max-h-none md:w-72 md:border-e">
                 <h2 className="type-h3 px-1 pt-1">{t("settingsWindow.title")}</h2>
@@ -171,17 +174,50 @@ function Window({ backdrop }: { backdrop: ReactNode }) {
                 />
               </aside>
               <SaveBarHostContext.Provider value={saveHost}>
-                <div
-                  ref={body}
-                  className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto pb-6"
-                  data-testid="settings-window-body"
-                >
-                  {kind === "you" && address.window === "you" ? (
-                    <YouBody page={address.page} />
-                  ) : (
-                    <AcademyBody activeItem={activeItem} canOpen={canOpen} page={page} />
-                  )}
-                </div>
+                <SettingsHeaderHostContext.Provider value={headerHost}>
+                  <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+                    {/* One header row (the board): the crumb over the page's title and its "i", the page's
+                        actions, then the close button last. Pages hand their title and actions to the hosts. */}
+                    <div className="flex shrink-0 items-start gap-3 px-4 pt-5 pb-4 sm:px-7 sm:pt-6">
+                      <div className="flex min-w-0 flex-1 flex-col gap-1">
+                        <span className="type-small text-muted" data-testid="settings-crumb">
+                          {t(
+                            kind === "you"
+                              ? "settingsWindow.switch.you"
+                              : "settingsWindow.switch.academy",
+                          )}
+                        </span>
+                        <div ref={setTitleHost} className="min-w-0 empty:hidden" />
+                      </div>
+                      <div
+                        ref={setActionsHost}
+                        className="flex shrink-0 flex-wrap items-center gap-2 empty:hidden"
+                      />
+                      <Modal.CloseTrigger
+                        aria-label={t("settingsWindow.close")}
+                        className="static size-9 shrink-0 pointer-coarse:size-11"
+                      />
+                    </div>
+                    <div
+                      ref={body}
+                      className="flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pb-4 sm:px-7"
+                      data-testid="settings-window-body"
+                    >
+                      {kind === "you" && address.window === "you" ? (
+                        <YouBody page={address.page} />
+                      ) : (
+                        <AcademyBody activeItem={activeItem} canOpen={canOpen} page={page} />
+                      )}
+                      {/* The save bar of an Academy page floats here, at the foot of the body, never
+                          under the scrim and never pushing the layout. */}
+                      <div
+                        ref={setSaveHost}
+                        className="sticky bottom-4 z-10 mt-auto flex w-[min(38.75rem,100%)] shrink-0 flex-col self-center empty:hidden"
+                        data-testid="settings-save-bar-host"
+                      />
+                    </div>
+                  </div>
+                </SettingsHeaderHostContext.Provider>
               </SaveBarHostContext.Provider>
             </div>
             <p aria-live="polite" className="sr-only" role="status">

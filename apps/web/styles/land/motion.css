@@ -1165,3 +1165,53 @@
     clip-path: inset(-80px);
   }
 }
+
+/* ── 9 · Kit pieces (components/land/kit/motion-kit.tsx, ACA-2385): Typewriter, CountUp, Presence ──
+   The client pieces draw the moving copy over a hidden one that holds the final size, so nothing
+   beside them moves; the hidden copy stays in the accessibility tree (opacity, not visibility). */
+.mk-type,
+.mk-count {
+  display: inline-grid;
+}
+.mk-type > *,
+.mk-count > * {
+  grid-area: 1 / 1;
+}
+.mk-type-full,
+.mk-count-full {
+  opacity: 0;
+}
+.mk-count {
+  font-variant-numeric: tabular-nums;
+}
+/* the caret while a line types: a slim bar in the text colour, never a loop (it goes when done) */
+.mk-type-caret {
+  display: inline-block;
+  inline-size: 2px;
+  block-size: 1em;
+  margin-inline-start: 1px;
+  vertical-align: -0.12em;
+  background: currentColor;
+}
+/* Presence: in on snap + burst, out on quick (snap × exit-ratio) + drive; height through the grid
+   row (0fr → 1fr), the one layout move the kit allows, like the accordions (ACA-2329). */
+.mk-presence {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows var(--motion-quick) var(--ease-drive),
+    opacity var(--motion-quick) var(--ease-drive);
+}
+.mk-presence[data-phase="opening"],
+.mk-presence[data-phase="open"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transition:
+    grid-template-rows var(--motion-snap) var(--ease-burst),
+    opacity var(--motion-snap) var(--ease-burst);
+}
+.mk-presence-in {
+  min-block-size: 0;
+  overflow: clip;
+}

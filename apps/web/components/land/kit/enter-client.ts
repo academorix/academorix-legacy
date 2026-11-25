@@ -30,6 +30,7 @@
  * requestAnimationFrame (about 800 ms), cancelled and settled when the page tears down.
  */
 import { countAt, easeOutCubic, isKpiLike, parseCountable, type Countable } from "./enter-format";
+import { IN_VIEW_STEPS, meetsInView } from "./in-view";
 
 /** The screen of a live frame sits inside this box. */
 const FRAME = "[data-ld-frame]";
@@ -530,12 +531,11 @@ export function startEnter(): () => void {
     (entries) => {
       for (const entry of entries) {
         const el = entry.target as HTMLElement;
-        const vh = window.innerHeight;
         const passed = !entry.isIntersecting && entry.boundingClientRect.bottom <= 0;
+        // the one in-view rule (./in-view, ui.md 5g.11): 25 % of the element or 200 px of it
         const seenEnough =
           entry.isIntersecting &&
-          entry.intersectionRect.height >=
-            Math.min(entry.boundingClientRect.height * 0.2, vh * 0.28);
+          meetsInView(entry.intersectionRect.height, entry.boundingClientRect.height);
         if (!seenEnough && !passed) continue;
         if (el.matches(FRAME)) playFrame(el, passed);
         else if (counts.has(el)) playPageNumber(el, passed);
@@ -544,7 +544,7 @@ export function startEnter(): () => void {
         watched.delete(el);
       }
     },
-    { threshold: [0, 0.1, 0.25, 0.5] },
+    { threshold: [...IN_VIEW_STEPS] },
   );
   const ioPrep = new IntersectionObserver(
     (entries) => {

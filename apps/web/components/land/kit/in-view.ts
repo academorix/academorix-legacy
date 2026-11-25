@@ -47,7 +47,8 @@ export function meetsInView(visible: number, height: number): boolean {
 type Listener = (entry: IntersectionObserverEntry) => void;
 const listeners = new Map<Element, Listener>();
 let shared: IntersectionObserver | null = null;
-const STEPS = Array.from({ length: 51 }, (_, i) => i / 50);
+/** Thresholds fine enough that the 200 px line is met on a tall block too (every 2 %). */
+export const IN_VIEW_STEPS: readonly number[] = Array.from({ length: 51 }, (_, i) => i / 50);
 
 function observer(): IntersectionObserver {
   if (!shared) {
@@ -55,8 +56,7 @@ function observer(): IntersectionObserver {
       (entries) => {
         for (const e of entries) listeners.get(e.target)?.(e);
       },
-      // fine steps so the 200 px line is met on a tall block too
-      { threshold: STEPS },
+      { threshold: [...IN_VIEW_STEPS] },
     );
   }
   return shared;

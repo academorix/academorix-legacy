@@ -37,6 +37,7 @@
 import { useEffect } from "react";
 
 import { rectInFirstView, settleWhile, startEnter } from "./enter-client";
+import { IN_VIEW_STEPS, meetsInView } from "./in-view";
 
 const ENTRANCES = new Set([
   "wipe",
@@ -49,8 +50,6 @@ const ENTRANCES = new Set([
   "fan",
   "otp",
 ]);
-/** Part of a frame counted as "in view" (the lab's rule): 35 % of it, or 45 % of the window. */
-const IN_VIEW = 0.35;
 
 let users = 0;
 let stop: (() => void) | null = null;
@@ -239,10 +238,10 @@ function start(): () => void {
       for (const entry of entries) {
         const el = entry.target;
         const list = tokens(el);
+        // the one in-view rule (./in-view, ui.md 5g.11): 25 % of the element or 200 px of it
         const visible =
           entry.isIntersecting &&
-          (entry.intersectionRatio >= IN_VIEW ||
-            entry.intersectionRect.height >= window.innerHeight * 0.45);
+          meetsInView(entry.intersectionRect.height, entry.boundingClientRect.height);
         const passed = !entry.isIntersecting && entry.boundingClientRect.bottom <= 0;
         if (!el.hasAttribute("data-in") && list.some((t) => ENTRANCES.has(t))) {
           if (visible || passed) {
@@ -268,7 +267,7 @@ function start(): () => void {
       }
       if (liveChanged) pickLive();
     },
-    { threshold: [0, 0.2, IN_VIEW, 0.5, 0.65, 0.8, 1] },
+    { threshold: [...IN_VIEW_STEPS] },
   );
 
   /* The marker sweep for every highlighted word: the runtime gives its heading the `mark` token. */

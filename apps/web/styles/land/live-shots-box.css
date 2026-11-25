@@ -336,6 +336,9 @@
 .axl.axb .g8 {
   gap: 8px;
 }
+.axl.axb .g10 {
+  gap: 10px;
+}
 .axl.axb .g12 {
   gap: 12px;
 }
@@ -996,6 +999,10 @@
   width: 40px;
   height: 40px;
 }
+.axl.axb .av.s56 {
+  width: 56px;
+  height: 56px;
+}
 .axl.axb .avs {
   display: inline-flex;
 }
@@ -1105,7 +1112,18 @@
   padding: 0 6px;
   font-variant-numeric: tabular-nums;
 }
-.axl.axb .list > li {
+.axl.axb .pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  border-top: 1px solid var(--separator);
+  font-size: 13px;
+  color: var(--muted);
+}
+.axl.axb .list > li,
+.axl.axb .li {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -1876,6 +1894,18 @@
   background: var(--background);
   color: var(--foreground);
 }
+.axl.axb .fr-dots {
+  display: inline-flex;
+  gap: 6px;
+  flex: none;
+}
+.axl.axb .fr-dots i {
+  display: block;
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-full);
+  background: color-mix(in oklch, var(--muted) 40%, var(--surface-tertiary));
+}
 .axl.axb .fr-browser {
   position: relative;
   display: flex;
@@ -1889,6 +1919,43 @@
     0 0 0 1px color-mix(in oklch, var(--foreground) 9%, transparent),
     0 1px 3px 0 oklch(0.135 0.006 125 / 0.08),
     0 18px 40px -16px oklch(0.135 0.006 125 / 0.26);
+}
+.axl.axb .fr-browser-bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 12px;
+  background: var(--surface-secondary);
+  border-bottom: 1px solid var(--separator);
+  flex: none;
+}
+.axl.axb .fr-url {
+  position: absolute;
+  left: 50%;
+  top: 7px;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 22px;
+  min-width: 44%;
+  max-width: 70%;
+  padding: 0 12px;
+  border-radius: var(--radius-full);
+  background: var(--background);
+  font: 500 11.5px/1 var(--font-sans);
+  color: var(--muted);
+  white-space: nowrap;
+  direction: ltr;
+}
+.axl.axb .fr-url .ic,
+.axl.axb .fr-url svg {
+  width: 11px;
+  height: 11px;
+  stroke-width: 2.6;
+  flex: none;
 }
 .axl.axb .fr-window {
   position: relative;
@@ -2117,7 +2184,8 @@
   stroke-linecap: square;
   transform: translate(4%, -10%);
 }
-.axl.axb .sp-vm.l {
+.axl.axb .sp-vm.l,
+.axl.axb .sp-vm.vm-16 {
   --vm-s: 17px;
   --vm-w: 2px;
   inset-inline-end: -1px;
@@ -2437,6 +2505,14 @@
   color: var(--muted);
   flex: none;
 }
+.axl.axb .ld-coming {
+  background: var(--surface);
+  color: var(--foreground);
+  box-shadow: inset 0 0 0 1px var(--field-border);
+}
+.axl.axb .ld-coming .ic {
+  color: var(--muted);
+}
 .axl.axb.ld-phone .btn {
   height: 48px;
 }
@@ -2606,6 +2682,7 @@
     0 16px 32px -8px oklch(0.135 0.006 125 / 0.09),
     0 40px 80px -24px oklch(0.135 0.006 125 / 0.13);
 }
+.axl.axb .fr-browser.fr-tray,
 .axl.axb .fr-window.fr-tray {
   box-shadow:
     0 0 0 1px color-mix(in oklch, var(--foreground) 8%, transparent),
@@ -2614,6 +2691,17 @@
     0 0 0 11px color-mix(in oklch, var(--foreground) 7%, transparent),
     0 24px 48px -6px oklch(0.135 0.006 125 / 0.07),
     0 56px 96px -28px oklch(0.135 0.006 125 / 0.12);
+}
+.axl.axb .fr-browser-bar {
+  background: color-mix(in oklch, var(--surface) 70%, var(--surface-secondary));
+}
+.axl.axb .fr-browser-bar .fr-dots i {
+  width: 8px;
+  height: 8px;
+  background: color-mix(in oklch, var(--muted) 26%, var(--surface-tertiary));
+}
+.axl.axb .fr-browser.fr-bare .fr-browser-bar {
+  display: none;
 }
 .axl.axb .lk-lift {
   position: absolute;
@@ -2658,8 +2746,14 @@
 .axl.axb :is(.fr-browser, .fr-window, .su-crop, .br-crop, .en-crop).lk-flush-r {
   --fl-x: -6px;
 }
+.axl.axb .fr-dots {
+  display: none;
+}
 .axl.axb .ld-sec.stage {
   color: var(--foreground);
+}
+.axl.axb .fr-browser-bar .fr-dots {
+  display: inline-flex;
 }
 .axl.axb .lm-page {
   color: var(--foreground);
@@ -3813,7 +3907,7 @@
     animation-range: entry 28% entry 62%;
   }
 }
-.axl.axb:where(.lvb10) {
+.axl.axb:where(.lvb10, .lvb11, .lvb12) {
   --ink: oklch(0.135 0.006 125);
   --paper: oklch(0.985 0.008 120);
   --night: oklch(0.145 0.006 125);
@@ -3920,7 +4014,7 @@
   --series-3: oklch(0.44 0.09 130);
   color: var(--foreground);
 }
-.axl.axb:where(.lvb10)
+.axl.axb:where(.lvb10, .lvb11)
   :where(
     button,
     a,
@@ -3954,10 +4048,41 @@
     outline-color 140ms ease,
     text-decoration-color 140ms ease;
 }
-.axl.axb:where(.lvb10) .fr-window {
+.axl.axb:where(.lvb10, .lvb11)
+  :where(
+    a[href],
+    summary,
+    [role="button"],
+    [role="tab"],
+    [role="option"],
+    [role="menuitem"],
+    [role="menuitemradio"],
+    [role="menuitemcheckbox"],
+    [role="radio"],
+    [role="checkbox"],
+    [role="switch"],
+    [role="link"],
+    label.choice,
+    .chip,
+    .switch,
+    .cbx,
+    .radio,
+    .seg > *,
+    .tabs > *,
+    .tabbar > *,
+    .stepper > *,
+    .acard,
+    .ev,
+    .drop,
+    a.li,
+    button.li
+  ) {
+  cursor: pointer;
+}
+.axl.axb:where(.lvb10, .lvb11) .fr-window {
   color: var(--foreground);
 }
-.axl.axb:where(.lvb10) {
+.axl.axb:where(.lvb10, .lvb11, .lvb12) {
   --vm-c: var(--volt-700);
   --vm-ink: var(--white);
   --vm-band: var(--volt-900);
@@ -3970,7 +4095,7 @@
   --vm-band: var(--ink);
   --vm-ring: var(--background);
 }
-.axl.axb:where(.lvb10) .sp-vm {
+.axl.axb:where(.lvb10, .lvb11, .lvb12) .sp-vm {
   position: absolute;
   inset-inline-end: -3px;
   bottom: -3px;
@@ -3987,7 +4112,7 @@
   flex: none;
   z-index: 1;
 }
-.axl.axb:where(.lvb10) .sp-vm .ic {
+.axl.axb:where(.lvb10, .lvb11, .lvb12) .sp-vm .ic {
   position: relative;
   z-index: 1;
   width: calc(var(--vm-s, 13px) * 0.56);
@@ -3996,11 +4121,271 @@
   stroke-linecap: square;
   transform: translate(4%, -10%);
 }
-.axl.axb:where(.lvb10) :is(.sheet, .card, .kan-card, .acard) .sp-vm {
+.axl.axb:where(.lvb10, .lvb11) :is(.sheet, .card, .kan-card, .acard) .sp-vm {
   --vm-ring: var(--surface);
 }
-.axl.axb:where(.lvb10) .ld-page {
+.axl.axb:where(.lvb10, .lvb11, .lvb12) .ld-page {
   color: var(--foreground);
+}
+.axl.axb:where(.lvb10, .lvb11) .fr-browser.fr-tray {
+  box-shadow:
+    0 0 0 1px color-mix(in oklch, var(--foreground) 8%, transparent),
+    0 1px 2px 0 oklch(0.135 0.006 125 / 0.06),
+    0 0 0 10px color-mix(in oklch, var(--surface) 55%, var(--surface-secondary)),
+    0 0 0 11px color-mix(in oklch, var(--foreground) 7%, transparent),
+    0 24px 48px -6px oklch(0.135 0.006 125 / 0.07),
+    0 56px 96px -28px oklch(0.135 0.006 125 / 0.12);
+}
+.axl.axb:where(.lvb11)
+  .tabs
+  > :is(
+    .on,
+    .is-selected,
+    [aria-selected="true"],
+    [aria-current]:not([aria-current="false"]),
+    [aria-pressed="true"],
+    [aria-checked="true"]
+  ) {
+  color: var(--foreground);
+  font-weight: 600;
+  border-bottom-color: var(--mark);
+}
+.axl.axb:where(.lvb11) .fr-browser {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--background);
+  color: var(--foreground);
+  flex: none;
+  box-shadow:
+    0 0 0 1px color-mix(in oklch, var(--foreground) 9%, transparent),
+    0 1px 3px 0 oklch(0.135 0.006 125 / 0.08),
+    0 18px 40px -16px oklch(0.135 0.006 125 / 0.26);
+}
+.axl.axb:where(.lvb11, .lvb12) .sp-vm:is(.l, .vm-16) .ic {
+  stroke-width: 3.8;
+}
+.axl.axb:where(.lvb11)
+  :is(
+    a[href],
+    button,
+    select,
+    textarea,
+    input,
+    label,
+    summary,
+    [role="button"],
+    [role="checkbox"],
+    [role="switch"],
+    [role="radio"],
+    [role="tab"],
+    [role="option"],
+    [role="menuitem"],
+    [role="link"],
+    [tabindex="0"]
+  ) {
+  transition:
+    color 140ms ease,
+    background-color 140ms ease,
+    border-color 140ms ease,
+    box-shadow 140ms ease,
+    text-decoration-color 140ms ease;
+}
+.axl.axb:where(.rbdf77-1) .fr-browser {
+  border-radius: 14px;
+  box-shadow:
+    0 0 0 1px color-mix(in oklch, var(--foreground) 8%, transparent),
+    0 1px 1px 0 oklch(0.135 0.006 125 / 0.04),
+    0 4px 8px -2px oklch(0.135 0.006 125 / 0.05),
+    0 16px 32px -8px oklch(0.135 0.006 125 / 0.09),
+    0 40px 80px -24px oklch(0.135 0.006 125 / 0.13);
+}
+.axl.axb:where(.rbdf77-2) .hx-hero {
+  text-align: center;
+}
+.axl.axb:where(.rbdf77-2) .hx-hero::before {
+  pointer-events: none;
+}
+.axl.axb:where(.rbdf77-2) .hx-hero > * {
+  position: relative;
+  z-index: 1;
+}
+.axl.axb .hx-stage {
+  position: relative;
+  width: 1248px;
+  max-width: 100%;
+  height: var(--hx-h, 700px);
+  margin: 56px auto 0;
+  text-align: start;
+}
+.axl.axb .hx-it {
+  position: absolute;
+}
+.axl.axb:where(.rbdf77-2) .hx-card {
+  background: var(--surface);
+  color: var(--foreground);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  box-shadow:
+    0 0 0 1px color-mix(in oklch, var(--foreground) 9%, transparent),
+    0 2px 4px -1px color-mix(in oklch, var(--ink) 8%, transparent),
+    0 12px 24px -8px color-mix(in oklch, var(--ink) 14%, transparent),
+    0 40px 80px -24px color-mix(in oklch, var(--ink) 30%, transparent);
+}
+.axl.axb .hx-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: var(--radius-full);
+  background: var(--surface);
+  color: var(--foreground);
+  font: 600 13px/1 var(--font-sans);
+  white-space: nowrap;
+  box-shadow:
+    0 0 0 1px color-mix(in oklch, var(--foreground) 9%, transparent),
+    0 10px 24px -8px color-mix(in oklch, var(--ink) 25%, transparent);
+}
+.axl.axb .hx-chip .ic {
+  width: 16px;
+  height: 16px;
+  stroke-width: 2.2;
+}
+.axl.axb .hx-hd {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 20px;
+}
+.axl.axb .hx-hd .grow {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.axl.axb .hx-hd b {
+  display: block;
+  font: 600 18px/1.25 var(--font-sans);
+}
+.axl.axb .hx-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--separator);
+}
+.axl.axb .hx-row .grow {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.axl.axb .hx-row b {
+  display: block;
+  font: 600 14px/1.3 var(--font-sans);
+}
+.axl.axb .hx-row small {
+  display: block;
+  font: 400 12px/1.4 var(--font-sans);
+  color: var(--muted);
+}
+.axl.axb .ms-page {
+  color: var(--foreground);
+}
+.axl.axb .ms-av {
+  border-radius: var(--radius-full);
+  object-fit: cover;
+  background: var(--surface-tertiary);
+}
+.axl.axb .ms-nophoto {
+  display: inline-grid;
+  place-items: center;
+  border-radius: var(--radius-full);
+  background: var(--surface-tertiary);
+  color: var(--muted);
+  flex: none;
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+.axl.axb .ms-nophoto .ic {
+  width: 55%;
+  height: 55%;
+  stroke-width: 2;
+}
+.axl.axb .ms-scr {
+  position: relative;
+  background: var(--background);
+  color: var(--foreground);
+  overflow: hidden;
+}
+.axl.axb .ms-scr .app {
+  height: 100%;
+}
+.axl.axb .ms-sh {
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  color: var(--foreground);
+  font-size: 14px;
+}
+.axl.axb .ms-sh .li {
+  padding: 11px 16px;
+}
+.axl.axb .ms-ev {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font: 600 12px/1 var(--font-sans);
+  color: var(--muted);
+}
+.axl.axb .ms-ev .ic {
+  width: 13px;
+  height: 13px;
+}
+.axl.axb:where(.lvb12).ld-phone {
+  --ld-hero-size: 52px;
+  --ld-display-size: 44px;
+  --ld-h1-size: 40px;
+  --ld-h2-size: 32px;
+  --ld-h3-size: 19px;
+  --ld-h4-size: 17px;
+  --ld-lead-size: 18px;
+  --ld-body-size: 16px;
+  --ld-small-size: 15px;
+  --ld-stat-size: 44px;
+  --ld-sec: 56px;
+  --ld-sec-tight: 40px;
+  --ld-gutter: 20px;
+  --ld-wrap: 100%;
+  --ld-narrow: 100%;
+  --ld-prose: 100%;
+  --ld-col-gap: 32px;
+  --ld-head-gap: 32px;
+  --ld-header-h: 60px;
+}
+.axl.axb:where(.rb0e30-2) .hx-hero {
+  text-align: center;
+}
+.axl.axb:where(.rb0e30-2) .hx-hero::before {
+  pointer-events: none;
+}
+.axl.axb:where(.rb0e30-2) .hx-hero > * {
+  position: relative;
+  z-index: 1;
+}
+.axl.axb:where(.rb0e30-2) .hx-card {
+  background: var(--surface);
+  color: var(--foreground);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  box-shadow:
+    0 0 0 1px color-mix(in oklch, var(--foreground) 9%, transparent),
+    0 2px 4px -1px color-mix(in oklch, var(--ink) 8%, transparent),
+    0 12px 24px -8px color-mix(in oklch, var(--ink) 14%, transparent),
+    0 40px 80px -24px color-mix(in oklch, var(--ink) 30%, transparent);
+}
+.axl.axb.ld-phone .hx-stage {
+  width: 100%;
+  height: var(--hx-hp, 460px);
+  margin-top: 32px;
 }
 
 @keyframes axb-c-grow {

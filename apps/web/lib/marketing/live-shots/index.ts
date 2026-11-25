@@ -555,6 +555,7 @@ export const LIVE_SHOTS: Readonly<Record<string, () => Promise<{ default: LiveSh
   "tours-grow/setup-assistant": () => import("./generated/tours-grow/setup-assistant"),
   "tours-grow/setup-golive": () => import("./generated/tours-grow/setup-golive"),
   "tours-grow/setup-guided": () => import("./generated/tours-grow/setup-guided"),
+  "tours-grow/setup-guided-phone": () => import("./generated/tours-grow/setup-guided-phone"),
   "tours-grow/setup-hero": () => import("./generated/tours-grow/setup-hero"),
   "tours-grow/setup-hero-phone": () => import("./generated/tours-grow/setup-hero-phone"),
   "tours-grow/setup-history": () => import("./generated/tours-grow/setup-history"),

@@ -748,7 +748,9 @@ const DEVICES = [
 ];
 const STAGES = ".fr-stage, .ld-shot > .ld-detail, .ld-detail";
 /** Hardware the site's frames draw themselves: hidden as in the pictures. */
-const HIDE_VISIBILITY = ".ld-corner,.fr-corner,.fr-island,.fr-sbar,.fr-homeind,.fr-btns";
+const HIDE_VISIBILITY = ".ld-corner,.fr-corner";
+/** A device's own hardware: hidden in a device frame (the site draws it), kept in a stage (a phone drawn whole). */
+const HIDE_HARDWARE = ".fr-island,.fr-sbar,.fr-homeind,.fr-btns";
 const HIDE_DISPLAY = ".device>.ld-sbar";
 
 const browser = await chromium.launch();
@@ -833,7 +835,11 @@ for (const { canvas, board, shots: boardShots } of boardsOf.values()) {
       index: s.selector ? null : String(s.index),
       tests: testList,
       prefix,
-      hideVisibility: s.hide ? `${HIDE_VISIBILITY},${s.hide}` : HIDE_VISIBILITY,
+      hideVisibility: [
+        HIDE_VISIBILITY,
+        ...(s.kind === "stage" ? [] : [HIDE_HARDWARE]),
+        ...(s.hide ? [s.hide] : []),
+      ].join(","),
       hideDisplay: s.drop ? `${HIDE_DISPLAY},[data-lv-drop]` : HIDE_DISPLAY,
       inherited: [...INHERITED],
     });

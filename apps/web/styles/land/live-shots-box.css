@@ -593,6 +593,11 @@
   font-size: 14px;
   gap: 6px;
 }
+.axl.axb .btn-lg {
+  height: 48px;
+  padding: 0 20px;
+  font-size: 16px;
+}
 .axl.axb .btn-icon {
   width: 40px;
   padding: 0;
@@ -2296,6 +2301,9 @@
 .axl.axb .btn.btn-sm {
   --lg: 2px;
 }
+.axl.axb .btn.btn-lg {
+  --lg: 4px;
+}
 .axl.axb
   .btn:not(
     .btn-secondary,
@@ -3956,7 +3964,7 @@
     animation-range: entry 28% entry 62%;
   }
 }
-.axl.axb:where(.lvb10, .lvb11, .lvb12, .lvb13, .lvb14) {
+.axl.axb:where(.lvb10, .lvb11, .lvb12, .lvb13, .lvb14, .lvb15) {
   --ink: oklch(0.135 0.006 125);
   --paper: oklch(0.985 0.008 120);
   --night: oklch(0.145 0.006 125);
@@ -4103,7 +4111,7 @@
     outline-color 140ms ease,
     text-decoration-color 140ms ease;
 }
-.axl.axb:where(.lvb10, .lvb11, .lvb13, .lvb14)
+.axl.axb:where(.lvb10, .lvb11, .lvb13, .lvb14, .lvb15)
   :where(
     a[href],
     summary,
@@ -4134,7 +4142,7 @@
   ) {
   cursor: pointer;
 }
-.axl.axb:where(.lvb10, .lvb11, .lvb13, .lvb14)
+.axl.axb:where(.lvb10, .lvb11, .lvb13, .lvb14, .lvb15)
   .seg
   > :is(
     .on,
@@ -4162,7 +4170,7 @@
   color: var(--accent-soft-foreground);
   box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--mark) 55%, transparent);
 }
-.axl.axb:where(.lvb10, .lvb11, .lvb13, .lvb14) .fr-window {
+.axl.axb:where(.lvb10, .lvb11, .lvb13, .lvb14, .lvb15) .fr-window {
   position: relative;
   display: flex;
   flex-direction: column;
@@ -4176,7 +4184,7 @@
     0 1px 3px 0 oklch(0.135 0.006 125 / 0.08),
     0 22px 48px -18px oklch(0.135 0.006 125 / 0.3);
 }
-.axl.axb:where(.lvb10, .lvb11, .lvb12, .lvb13, .lvb14) {
+.axl.axb:where(.lvb10, .lvb11, .lvb12, .lvb13, .lvb14, .lvb15) {
   --vm-c: var(--volt-700);
   --vm-ink: var(--white);
   --vm-band: var(--volt-900);
@@ -4218,7 +4226,7 @@
 .axl.axb:where(.lvb10, .lvb11, .lvb13, .lvb14) :is(.sheet, .card, .kan-card, .acard) .sp-vm {
   --vm-ring: var(--surface);
 }
-.axl.axb:where(.lvb10, .lvb11, .lvb12, .lvb13, .lvb14) .ld-page {
+.axl.axb:where(.lvb10, .lvb11, .lvb12, .lvb13, .lvb14, .lvb15) .ld-page {
   color: var(--foreground);
 }
 .axl.axb:where(.lvb10, .lvb13, .lvb14)
@@ -4234,7 +4242,7 @@
   color: var(--accent-soft-foreground);
   box-shadow: inset 0 -2px 0 var(--mark);
 }
-.axl.axb:where(.lvb10, .lvb11, .lvb13, .lvb14)
+.axl.axb:where(.lvb10, .lvb11, .lvb13, .lvb14, .lvb15)
   :is(.seg > *):is(
     .on,
     .is-selected,
@@ -4603,6 +4611,156 @@
   border-radius: var(--radius);
   background-color: var(--surface-tertiary);
   color: var(--muted);
+}
+.axl.axb:where(.rbfa50-1) .fr-window {
+  border-radius: 14px;
+  box-shadow:
+    0 0 0 1px color-mix(in oklch, var(--foreground) 8%, transparent),
+    0 1px 1px 0 oklch(0.135 0.006 125 / 0.04),
+    0 4px 8px -2px oklch(0.135 0.006 125 / 0.05),
+    0 16px 32px -8px oklch(0.135 0.006 125 / 0.09),
+    0 40px 80px -24px oklch(0.135 0.006 125 / 0.13);
+}
+.axl.axb .pm-page {
+  color: var(--foreground);
+}
+.axl.axb .pm-crest {
+  width: 20px;
+  height: 22px;
+  flex: none;
+}
+.axl.axb .pm-fr {
+  position: relative;
+  height: var(--h, 340px);
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: var(--surface-secondary);
+  box-shadow:
+    0 0 0 1px var(--separator),
+    0 1px 2px color-mix(in oklch, var(--ink) 5%, transparent),
+    0 14px 28px -18px color-mix(in oklch, var(--ink) 22%, transparent);
+}
+.axl.axb .pm-sec.alt .pm-fr {
+  background: var(--background);
+}
+.axl.axb .pm-crop {
+  position: absolute;
+  inset-inline: 28px;
+  top: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.axl.axb .pm-crop.in {
+  inset-inline: 36px;
+  top: 32px;
+}
+.axl.axb .pm-pn {
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow:
+    0 0 0 1px var(--border),
+    0 1px 2px color-mix(in oklch, var(--ink) 6%, transparent),
+    0 10px 24px -14px color-mix(in oklch, var(--ink) 28%, transparent);
+  font-size: 13px;
+  overflow: hidden;
+  min-width: 0;
+}
+.axl.axb .pm-pn .card-h {
+  padding: 11px 14px;
+}
+.axl.axb .pm-row2 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+}
+.axl.axb .pm-lines {
+  display: flex;
+  flex-direction: column;
+}
+.axl.axb .pm-ln {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--separator);
+  font-size: 13px;
+}
+.axl.axb .pm-ln:last-child {
+  border-bottom: 0;
+}
+.axl.axb .pm-ln.tot {
+  font-weight: 700;
+  font-size: 14px;
+  border-top: 1px solid var(--border);
+  border-bottom: 0;
+}
+.axl.axb .pm-ln span.n {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.axl.axb .pm-paybtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 40px;
+  border-radius: var(--radius);
+  background: var(--ink);
+  color: var(--white);
+  font: 600 14px/1 var(--font-sans);
+}
+.axl.axb .pm-fld {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.axl.axb .pm-fld span.v {
+  display: flex;
+  align-items: center;
+  height: 38px;
+  padding: 0 12px;
+  border-radius: var(--radius);
+  background: var(--field-background);
+  box-shadow: inset 0 0 0 1px var(--field-border);
+  color: var(--foreground);
+  font-size: 13.5px;
+}
+.axl.axb:where(.rbfa50-2) .lg-tile {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 12px 0 8px;
+  border-radius: var(--radius);
+  background: var(--surface-secondary);
+  box-shadow: inset 0 0 0 1px var(--border);
+  color: var(--foreground);
+  font: 700 13px/1 var(--font-sans);
+  white-space: nowrap;
+}
+.axl.axb:where(.rbfa50-2) .lg-tile svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  fill: var(--lg-c, currentColor);
+}
+.axl.axb .pm-pn {
+  border-radius: 14px;
+  box-shadow:
+    0 0 0 1px color-mix(in oklch, var(--foreground) 8%, transparent),
+    0 1px 1px 0 oklch(0.135 0.006 125 / 0.04),
+    0 4px 8px -2px oklch(0.135 0.006 125 / 0.05),
+    0 16px 32px -8px oklch(0.135 0.006 125 / 0.09),
+    0 40px 80px -24px oklch(0.135 0.006 125 / 0.13);
+}
+.axl.axb:where(.rbfa50-2) .pm-fr .cap,
+.axl.axb:where(.rbfa50-2) .pm-fr .st {
+  font-size: 12px;
 }
 
 @keyframes axb-c-grow {

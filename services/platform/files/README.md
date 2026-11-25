@@ -31,6 +31,16 @@ Uploads / downloads for the care services through a **private Encore object-stor
   `virus-scan verdict overdue` (error, once per file) after 15 minutes.
 - Not configured (`ScanAwsAccessKeyId` / `ScanAwsSecretAccessKey` unset): nothing is marked clean; files
   stay `scanning`, the log names the two secrets, and the overdue alert fires.
+- No scanner configured for the environment (ACA-2192; `scanAvailable()`: no clamd URL on a GCP
+  environment, or no scan-staging bucket and secrets elsewhere): `requestUpload` refuses before any row,
+  link or object exists (`failed_precondition`, code `files_scanning_unavailable`), a link issued before
+  stores nothing (`PUT` answers 503 with that code) and `completeUpload` removes the bytes and refuses.
+  The apps show "Uploads aren't available yet. You can carry on without one." Nothing is marked clean.
+- Files stored before that refusal sit in `scanning` and are never served. `POST
+  /internal/files/scan-refuse-stuck` lists them (`dryRun` defaults to true; `tenantId` narrows to one
+  academy); with `dryRun: false` and no scanner configured it removes each object, marks the file
+  `unscannable`, drops its queue row and audits `file.quarantined` (scanner `none`). Never clean. Call it
+  again while `more` is true.
 
 **Voice notes** (row 2.70): `requestUpload` with `purpose: "message"` also admits audio (M4A / AAC /
 MP3 / WebM / Ogg) up to 5 MB with a declared `durationSeconds` of 1 to 300 (`files.duration_seconds`);
@@ -57,7 +67,7 @@ to the environment itself (`--env staging-aws` / `--env prod-aws`, never `--type
 upload the EICAR test file in the console on staging → the row shows "Failed the virus scan" within two
 minutes and an "An upload was blocked" notification arrives.
 
-Tests: `files.test.ts`, `scan.test.ts` (every scan state), `scan-region.test.ts` (bucket and region per environment, request host and signing region), `derive.test.ts` (variants, EXIF / GPS stripped), `isolation.test.ts`, `migrations.test.ts`.
+Tests: `files.test.ts`, `scan.test.ts` (every scan state), `scan-region.test.ts` (bucket and region per environment, request host and signing region), `scanning-unavailable.test.ts` (refusal without a scanner, stuck-file cleanup), `derive.test.ts` (variants, EXIF / GPS stripped), `isolation.test.ts`, `migrations.test.ts`.
 
 ## SVG logos (backlog V10)
 

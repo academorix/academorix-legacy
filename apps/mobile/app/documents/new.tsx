@@ -1,4 +1,10 @@
-import { isApiError, ocrDocumentFill, ocrKindForDocument, type FileRef } from "@academorix/api";
+import {
+  isApiError,
+  isUploadsUnavailable,
+  ocrDocumentFill,
+  ocrKindForDocument,
+  type FileRef,
+} from "@academorix/api";
 import {
   useAddDocument,
   useAthlete,
@@ -101,16 +107,22 @@ export default function NewDocument() {
   const showProblem = submitted ? (problem ?? serverError) : null;
   const firstName = athlete.data?.athlete.firstName ?? t("mobile.documents.new.childFallback");
 
-  /** Upload the photo and attach it to the saved record; false when either step failed. */
-  const attachScan = async (documentId: Id<"document">, uri: string): Promise<boolean> => {
+  /**
+   * Upload the photo and attach it to the saved record: "failed" when either step failed,
+   * "unavailable" when this environment can't scan uploads yet (ACA-2192).
+   */
+  const attachScan = async (
+    documentId: Id<"document">,
+    uri: string,
+  ): Promise<"ok" | "failed" | "unavailable"> => {
     setUploading(true);
     try {
       const file = uploaded ?? (await upload.upload(await uploadSourceFromUri(uri, type)));
       await attach.mutateAsync({ documentId, file });
       discardLocal(uri);
-      return true;
-    } catch {
-      return false;
+      return "ok";
+    } catch (e) {
+      return isUploadsUnavailable(e) ? "unavailable" : "failed";
     } finally {
       setUploading(false);
     }
@@ -127,15 +139,20 @@ export default function NewDocument() {
       const doc = replaces
         ? await replace.mutateAsync({ documentId: replaces, ...draft })
         : await add.mutateAsync({ athleteId, ...draft });
-      if (scan && !(await attachScan(doc.id, scan))) {
+      const attached = scan ? await attachScan(doc.id, scan) : "ok";
+      if (scan && attached !== "ok") {
         // The record is saved; keep the photo on the phone, indexed by its record, for a retry.
         rememberPendingUpload(`document:${doc.id}`, scan);
         void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-        toast.show({
-          variant: "warning",
-          label: t("mobile.documents.new.scanFailed"),
-          description: t("mobile.documents.new.scanFailedDesc"),
-        });
+        toast.show(
+          attached === "unavailable"
+            ? { variant: "warning", label: t("error.code.files_scanning_unavailable") }
+            : {
+                variant: "warning",
+                label: t("mobile.documents.new.scanFailed"),
+                description: t("mobile.documents.new.scanFailedDesc"),
+              },
+        );
         router.back();
         return;
       }

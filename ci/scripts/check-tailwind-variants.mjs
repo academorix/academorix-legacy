@@ -24,10 +24,12 @@
 // fails when that extension is missing, and when such a package still reaches tailwind-variants
 // through the hoist (node_modules/.pnpm/node_modules) instead of its own link.
 //
-// A bundler alias overrides all of that: apps/console/vite.config.ts sends every tailwind-variants
-// import to the copy next to @heroui/react (sharedTailwindVariants, ACA-1974), so HeroUI Pro loads
-// that copy in the built console. The check probes the alias target against the ranges of the
-// libraries that share it; an alias of another shape fails until the check is taught it.
+// A bundler alias overrides all of that: apps/console/vite.config.ts (sharedTailwindVariants,
+// ACA-1974) sends every tailwind-variants import to one copy, the console's own catalog copy since
+// ACA-2378 (before, the copy next to @heroui/react), so HeroUI Pro loads that copy in the built
+// console. The check probes the alias target against the ranges of the libraries that share it and
+// lists the libraries whose own pin the alias overrides; an alias of another shape fails until the
+// check is taught it.
 //
 // Exit 0 when every copy passes, 1 otherwise. Needs an installed workspace. Wired into `pnpm verify`
 // and the CI "Repository checks" step (pnpm tailwind-variants:check).
@@ -260,28 +262,40 @@ const VITE_CONFIGS = ["vite.config.ts", "vite.config.mts", "vite.config.js", "vi
  * A Vite config that aliases tailwind-variants decides the copy every library in the bundle gets.
  * The known shape (apps/console, ACA-1974) points it at the copy next to @heroui/react.
  */
-export async function checkViteAlias(root, dir, shared, rows, problems) {
+export async function checkViteAlias(root, dir, shared, rows, problems, pinned = []) {
   const file = VITE_CONFIGS.map((f) => join(root, dir, f)).find((f) => existsSync(f));
   if (!file) return;
   const text = readFileSync(file, "utf8");
   if (!/["']tailwind-variants["']\s*:/.test(text)) return;
   const name = relative(root, file);
-  if (!/sharedTailwindVariants/.test(text) || !/node_modules\/@heroui\/react/.test(text)) {
+  // The two shapes sharedTailwindVariants has had: the app's own copy, or the copy next to @heroui/react.
+  const own = /new URL\(\s*["']\.\/node_modules\/tailwind-variants["']/.test(text);
+  const nextToKit = /new URL\(\s*["']\.\/node_modules\/@heroui\/react["']/.test(text);
+  if (!/sharedTailwindVariants/.test(text) || own === nextToKit) {
     problems.push(
       `${name}: aliases tailwind-variants in a way this check does not know; teach ci/scripts/check-tailwind-variants.mjs which copy it picks`,
     );
     return;
   }
-  const kit = resolveFrom(join(root, dir, "package.json"), "@heroui/react");
-  if (!kit) return;
-  const kitVersion = readJson(kit.pkgJson).version;
-  const target = join(dirname(kit.pkgJson), "..", "..", "tailwind-variants");
-  if (!existsSync(join(target, "package.json"))) {
+  const pkgJsonPath = join(root, dir, "package.json");
+  let target;
+  let label;
+  if (own) {
+    const found = resolveFrom(pkgJsonPath, "tailwind-variants");
+    target = found ? dirname(found.pkgJson) : null;
+    label = "own copy";
+  } else {
+    const kit = resolveFrom(pkgJsonPath, "@heroui/react");
+    if (!kit) return;
+    target = join(dirname(kit.pkgJson), "..", "..", "tailwind-variants");
+    label = `next to @heroui/react@${readJson(kit.pkgJson).version}`;
+  }
+  if (!target || !existsSync(join(target, "package.json"))) {
     rows.push({
       dir,
-      via: "(vite alias: none)",
+      via: `(vite alias: ${label})`,
       version: "-",
-      range: "no copy next to @heroui/react",
+      range: "no copy there",
       ok: true,
     });
     return;
@@ -293,7 +307,7 @@ export async function checkViteAlias(root, dir, shared, rows, problems) {
     if (!satisfies(version, range)) {
       ok = false;
       problems.push(
-        `${name}: aliases tailwind-variants to ${version} (next to @heroui/react@${kitVersion}, ${where}), outside ${lib}'s ${range}`,
+        `${name}: aliases tailwind-variants to ${version} (${label}, ${where}), outside ${lib}'s ${range}`,
       );
     }
   if (shared.length > 0) {
@@ -302,15 +316,20 @@ export async function checkViteAlias(root, dir, shared, rows, problems) {
     if (error) {
       ok = false;
       problems.push(
-        `${name}: aliases tailwind-variants to ${version} (next to @heroui/react@${kitVersion}), which throws on a custom twMergeConfig: ${error}`,
+        `${name}: aliases tailwind-variants to ${version} (${label}), which throws on a custom twMergeConfig: ${error}`,
       );
     }
   }
+  // Libraries that pin a copy of their own get the alias target instead (one copy in the bundle).
+  const overridden = pinned.filter((p) => !satisfies(version, p.range));
   rows.push({
     dir,
-    via: `(vite alias → @heroui/react@${kitVersion})`,
+    via: `(vite alias → ${label})`,
     version,
-    range: shared.map((s) => `${s.lib} ${s.range}`).join(", ") || "no shared user",
+    range: [
+      shared.map((x) => `${x.lib} ${x.range}`).join(", ") || "no shared user",
+      ...overridden.map((x) => `overrides ${x.lib}'s pin ${x.range}`),
+    ].join("; "),
     ok,
   });
 }
@@ -350,6 +369,8 @@ export async function checkWorkspace(root) {
 
     /** Libraries that load the app's copy (a peer or packageExtensions range), for the alias check. */
     const shared = [];
+    /** Libraries that pin their own copy (the alias may override it). */
+    const pinned = [];
     for (const lib of libs) {
       const found = resolveFrom(pkgJsonPath, lib);
       if (!found) {
@@ -364,6 +385,7 @@ export async function checkWorkspace(root) {
         kind = "peer, packageExtensions";
       }
       if (range && kind !== "dependency") shared.push({ lib: `${lib}@${libPkg.version}`, range });
+      if (range && kind === "dependency") pinned.push({ lib: `${lib}@${libPkg.version}`, range });
       const tv = resolveFrom(found.pkgJson, "tailwind-variants");
       if (!tv) {
         if (range)
@@ -411,7 +433,7 @@ export async function checkWorkspace(root) {
         ok,
       });
     }
-    await checkViteAlias(root, dir, shared, rows, problems);
+    await checkViteAlias(root, dir, shared, rows, problems, pinned);
   }
   return { rows, problems };
 }

@@ -95,55 +95,87 @@ const proWorkspace = ({ linked }) => {
 };
 
 /**
- * The console's shape on HeroUI 3.2.8: @heroui/react pins its own tailwind-variants `kit`, Pro has
- * its own link to 3.3.1, and vite.config.ts aliases every import to the copy next to @heroui/react.
+ * The console on HeroUI 3.2.8, laid out like pnpm: @heroui/react lives in its own store folder with
+ * the 4.0.2 it pins beside it, the app has its own catalog copy (3.3.1), Pro links 3.3.1, and
+ * vite.config.ts aliases every tailwind-variants import to one copy: `shape` "kit" (the copy next to
+ * @heroui/react, before ACA-2378) or "own" (the app's own copy).
  */
-const aliasWorkspace = (kit) => {
+const aliasWorkspace = (shape) => {
   const root = workspace("3.3.1");
   const app = join(root, "apps/c");
   json(join(app, "package.json"), {
     name: "c",
-    dependencies: { "@heroui/react": "3.2.8", "@heroui-pro/react": "1.0.0-beta.10" },
+    dependencies: {
+      "@heroui/react": "3.2.8",
+      "@heroui-pro/react": "1.0.0-beta.10",
+      "tailwind-variants": "3.3.1",
+    },
   });
+  const from =
+    shape === "own" ? "./node_modules/tailwind-variants" : "./node_modules/@heroui/react";
   write(
     join(app, "vite.config.ts"),
     `function sharedTailwindVariants() {
-  return new URL("./node_modules/@heroui/react", import.meta.url);
+  return new URL("${from}", import.meta.url);
 }
 export default { resolve: { alias: { "tailwind-variants": sharedTailwindVariants() } } };
 `,
   );
-  json(join(app, "node_modules/@heroui/react/package.json"), {
+  const store = join(root, "node_modules/.pnpm/@heroui+react@3.2.8/node_modules");
+  json(join(store, "@heroui/react/package.json"), {
     name: "@heroui/react",
     version: "3.2.8",
-    dependencies: { "tailwind-variants": kit },
+    dependencies: { "tailwind-variants": "4.0.2" },
   });
-  fakeTv(join(app, "node_modules/tailwind-variants"), kit);
+  fakeTv(join(store, "tailwind-variants"), "4.0.2");
+  write(
+    join(store, "tailwind-variants/dist/index.js"),
+    "module.exports = require('../index.js');\n",
+  );
+  mkdirSync(join(app, "node_modules/@heroui"), { recursive: true });
+  symlinkSync(join(store, "@heroui/react"), join(app, "node_modules/@heroui/react"), "dir");
+  fakeTv(join(app, "node_modules/tailwind-variants"), "3.3.1");
+  write(
+    join(app, "node_modules/tailwind-variants/dist/index.js"),
+    "module.exports = require('../index.js');\n",
+  );
   json(join(app, "node_modules/@heroui-pro/react/package.json"), {
     name: "@heroui-pro/react",
     version: "1.0.0-beta.10",
     peerDependencies: { "tailwind-variants": ">=3.3.1" },
   });
   fakeTv(join(app, "node_modules/@heroui-pro/react/node_modules/tailwind-variants"), "3.3.1");
-  write(
-    join(app, "node_modules/tailwind-variants/dist/index.js"),
-    "module.exports = require('../index.js');\n",
-  );
   return root;
 };
 
-test("the Vite alias: Pro gets the copy next to @heroui/react, so a 4.x there fails", async () => {
-  const bad = await checkWorkspace(aliasWorkspace("4.0.2"));
-  // Pro's ">=3.3.1" admits 4.0.2; what breaks is its custom twMergeConfig on that copy.
-  // Without the alias this install passes: Pro's own link is 3.3.1, @heroui/react's pin is its own.
-  assert.equal(bad.problems.length, 1, bad.problems.join("\n"));
+test("the Vite alias to the copy next to @heroui/react 3.2.8 (4.0.2) fails: Pro gets it", async () => {
+  const { problems } = await checkWorkspace(aliasWorkspace("kit"));
+  // Pro's ">=3.3.1" admits 4.0.2; what breaks is its custom twMergeConfig on that copy. Without the
+  // alias this install passes: Pro's own link is 3.3.1, @heroui/react's pin is its own.
+  assert.equal(problems.length, 1, problems.join("\n"));
   assert.match(
-    bad.problems[0],
-    /vite\.config\.ts: aliases tailwind-variants to 4\.0\.2 .*twMergeConfig/,
+    problems[0],
+    /vite\.config\.ts: aliases tailwind-variants to 4\.0\.2 \(next to @heroui\/react@3\.2\.8\).*twMergeConfig/,
   );
-  const good = await checkWorkspace(aliasWorkspace("3.3.1"));
-  assert.deepEqual(good.problems, []);
-  assert.ok(good.rows.some((r) => r.via === "(vite alias → @heroui/react@3.2.8)" && r.ok));
+});
+
+test("the Vite alias to the app's own 3.3.1 passes and names the pin it overrides", async () => {
+  const { problems, rows } = await checkWorkspace(aliasWorkspace("own"));
+  assert.deepEqual(problems, []);
+  const row = rows.find((r) => r.via === "(vite alias → own copy)");
+  assert.ok(row?.ok);
+  assert.equal(row.version, "3.3.1");
+  assert.match(row.range, /overrides @heroui\/react@3\.2\.8's pin 4\.0\.2/);
+});
+
+test("a tailwind-variants alias of an unknown shape fails until the check is taught it", async () => {
+  const root = aliasWorkspace("own");
+  write(
+    join(root, "apps/c/vite.config.ts"),
+    'export default { resolve: { alias: { "tailwind-variants": "/somewhere/else.js" } } };\n',
+  );
+  const { problems } = await checkWorkspace(root);
+  assert.ok(problems.some((p) => /does not know/.test(p)));
 });
 
 test("satisfies: the ranges HeroUI and Stackra declare", () => {

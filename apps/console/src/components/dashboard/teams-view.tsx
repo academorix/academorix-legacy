@@ -17,7 +17,7 @@ import {
   PersonPlus,
   PencilToLine,
 } from "@gravity-ui/icons";
-import { Button } from "@heroui/react";
+import { Button, Tooltip } from "@heroui/react";
 import { FillMeter } from "@/components/platform/fill-meter";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
@@ -60,6 +60,21 @@ import {
 } from "@/components/platform";
 import { ShownOnWebsite } from "@/components/website/shown-on-website";
 import { useAllOfLevel } from "@academorix/tenancy";
+
+/**
+ * A name that ends in an ellipsis on one line, the full text on hover (ui.md: names truncate at
+ * their end with the full text available; the text itself stays in the page for screen readers).
+ */
+function Cut({ children, className }: { children: string; className?: string }) {
+  return (
+    <Tooltip delay={400}>
+      <Tooltip.Trigger className={`block min-w-0 truncate ${className ?? ""}`}>
+        <bdi dir="auto">{children}</bdi>
+      </Tooltip.Trigger>
+      <Tooltip.Content placement="top">{children}</Tooltip.Content>
+    </Tooltip>
+  );
+}
 
 /** Roster fill as a meter: count / capacity, "Full" in words when it is. */
 export function RosterMeter({
@@ -298,17 +313,16 @@ export function TeamsView() {
         header: t("console.assistant.kind.team"),
         isPrimary: true,
         sortable: true,
-        minWidth: 200,
+        minWidth: 176,
         value: (r) => r.team.name,
         cell: (r) => (
-          <span className="min-w-0">
-            <span className="block font-semibold">
-              <bdi dir="auto">{r.team.name}</bdi>
-            </span>
-            <span className="type-small block text-muted">
-              {r.team.ageGroup} · {t(LEVEL_KEY[r.team.level])}
-              {r.team.status === "archived" ? ` · ${t("console.labels.archivedSuffix")}` : ""}
-            </span>
+          <span className="block min-w-0">
+            <Cut className="font-semibold">{r.team.name}</Cut>
+            <Cut className="type-small text-muted">
+              {`${r.team.ageGroup} · ${t(LEVEL_KEY[r.team.level])}${
+                r.team.status === "archived" ? ` · ${t("console.labels.archivedSuffix")}` : ""
+              }`}
+            </Cut>
             <ShownOnWebsite className="mt-1" id={r.team.id} kind="team" />
           </span>
         ),
@@ -318,6 +332,8 @@ export function TeamsView() {
         header: t("console.athletes.list.sport"),
         card: "subtitle",
         sortable: true,
+        // The tag's own width plus the cell's 24 px of padding, so it never reaches the next cell.
+        minWidth: 124,
         value: (r) => sport(r.team.sportKey).name,
         cell: (r) => <SportTag sportKey={r.team.sportKey} />,
       },
@@ -326,13 +342,19 @@ export function TeamsView() {
         header: t("console.analytics.branches.branch"),
         sortable: true,
         card: "field",
+        minWidth: 120,
         value: (r) => r.branchName,
+        cell: (r) => <Cut>{r.branchName}</Cut>,
       },
       {
         id: "season",
         header: t("console.athletes.rosters.season"),
         sortable: true,
         card: "field",
+        minWidth: 112,
+        // The season has its own filter; the Columns popover turns the column on, so the row
+        // keeps room for the figures people scan.
+        defaultHidden: true,
         value: (r) => (r.team.seasonId && seasonName.get(r.team.seasonId)) || "",
         cell: (r) => {
           const name = r.team.seasonId && seasonName.get(r.team.seasonId);
@@ -344,9 +366,12 @@ export function TeamsView() {
         header: t("console.onb.staff.role.head_coach"),
         sortable: true,
         card: "field",
+        minWidth: 112,
         value: (r) => r.headCoach ?? "",
         cell: (r) =>
-          r.headCoach ?? (
+          r.headCoach ? (
+            <Cut>{r.headCoach}</Cut>
+          ) : (
             <span className="text-muted">{t("console.care.safety.safeguarding.unassigned")}</span>
           ),
       },
@@ -354,6 +379,7 @@ export function TeamsView() {
         id: "roster",
         header: t("console.athletes.rosters.roster"),
         sortable: true,
+        minWidth: 108,
         value: (r) => r.athleteCount,
         cell: (r) => (
           <RosterMeter capacity={r.team.capacity} count={r.athleteCount} label={r.team.name} />
@@ -365,6 +391,8 @@ export function TeamsView() {
         align: "end",
         sortable: true,
         card: "field",
+        // The header is one word of caps with the sort mark: wider than its figures.
+        minWidth: 116,
         value: (r) => r.attendanceRate,
         cell: (r) => percent(r.attendanceRate),
       },
@@ -372,14 +400,15 @@ export function TeamsView() {
         id: "next",
         header: t("console.teams.nextSession"),
         sortable: true,
+        minWidth: 156,
         value: (r) => r.nextEvent?.event.startsAt ?? "",
         cell: (r) =>
           r.nextEvent ? (
-            <span className="type-small">
-              <span className="block">
+            <span className="type-small block min-w-0">
+              <Cut>
                 {eventKindLabel(r.nextEvent.event.kind, r.nextEvent.event.sportKey, overlay, t)}
-              </span>
-              <span className="type-data type-small text-muted">
+              </Cut>
+              <span className="type-data type-small block whitespace-nowrap text-muted">
                 {formatShortDate(r.nextEvent.event.startsAt)} ·{" "}
                 {formatTimeRange(r.nextEvent.event.startsAt, r.nextEvent.event.endsAt)}
               </span>

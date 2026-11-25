@@ -1,4 +1,5 @@
 import { AppLayout } from "@heroui-pro/react/app-layout";
+import { Sheet } from "@heroui-pro/react/sheet";
 import { Sidebar } from "@heroui-pro/react/sidebar";
 import { useEffect, useState, type ReactNode } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
@@ -161,12 +162,16 @@ function Frame({ children }: { children: ReactNode }) {
                       mobile sheet, which only exists when rendered. A phone (under 640 px) has its
                       own bottom bar and sheet instead; from 640 to 767 px this sheet is the rail. */}
                   {phone ? null : (
-                    <Sidebar.Mobile
-                      aria-label={t("console.shell.consoleNavigation")}
-                      data-testid="rail-sheet"
-                      role="navigation"
-                    >
-                      <ShellRail />
+                    <Sidebar.Mobile data-testid="rail-sheet">
+                      {/* Sidebar.Mobile puts its props on a div inside the sheet's dialog, so the
+                          name goes on the dialog through a visually hidden title (React Aria wires
+                          it as the dialog's label), and the rail sits in a named navigation. */}
+                      <Sheet.Heading className="sr-only">
+                        {t("console.shell.consoleNavigation")}
+                      </Sheet.Heading>
+                      <nav aria-label={t("console.shell.consoleNavigation")} className="contents">
+                        <ShellRail />
+                      </nav>
                     </Sidebar.Mobile>
                   )}
                 </>

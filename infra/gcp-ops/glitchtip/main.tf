@@ -67,7 +67,9 @@ resource "google_sql_database_instance" "glitchtip" {
     edition           = "ENTERPRISE"
     availability_type = var.db_high_availability ? "REGIONAL" : "ZONAL"
     disk_autoresize   = true
-    user_labels       = local.labels
+    # the instance refuses a delete from the console too, not only a terraform destroy
+    deletion_protection_enabled = true
+    user_labels                 = local.labels
 
     ip_configuration {
       ipv4_enabled    = false
@@ -301,7 +303,7 @@ resource "google_cloud_run_v2_service" "glitchtip" {
       startup_probe {
         period_seconds    = 10
         timeout_seconds   = 5
-        failure_threshold = 30 # migrations run at first start
+        failure_threshold = 24 # 24 x 10 s = 240 s, the most Cloud Run accepts for a startup probe; migrations run at first start
         http_get {
           path = "/_health/"
         }

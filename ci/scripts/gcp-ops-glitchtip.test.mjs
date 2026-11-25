@@ -54,6 +54,19 @@ test("allUsers appears exactly once, in a resource that exists only when public_
   assert.match(grant, /member\s*=\s*"allUsers"/);
 });
 
+test("the service keeps invoker IAM on, the startup probe fits Cloud Run's 240 s ceiling, the database refuses a console delete", () => {
+  assert.match(main, /invoker_iam_disabled\s*=\s*false/);
+  assert.match(main, /ingress\s*=\s*"INGRESS_TRAFFIC_ALL"/);
+  const probe = main.slice(main.indexOf("startup_probe"));
+  const period = Number(probe.match(/period_seconds\s*=\s*(\d+)/)?.[1]);
+  const failures = Number(probe.match(/failure_threshold\s*=\s*(\d+)/)?.[1]);
+  assert.ok(
+    period * failures > 0 && period * failures <= 240,
+    `probe window ${period * failures} s`,
+  );
+  assert.match(main, /deletion_protection_enabled\s*=\s*true/);
+});
+
 test("public_ingestion, the image and the database size have no default: nothing is public or applied by accident", () => {
   for (const name of ["public_ingestion", "glitchtip_image", "db_tier", "db_high_availability"]) {
     const block = vars.slice(

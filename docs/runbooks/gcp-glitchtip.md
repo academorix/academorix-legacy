@@ -41,6 +41,14 @@ scanner is private), so GlitchTip declares its own service and keeps the grant b
   paths and Access on the admin paths (`/admin`, `/api/0/`). Cloud Run custom domains are not offered
   in every region: check `me-central1` before the domain step, otherwise a Cloud Run behind an
   external load balancer is the alternative and costs more;
+- the grant makes the **whole service** public on its generated `*.run.app` address (ingress is
+  `INGRESS_TRAFFIC_ALL`; with `public_ingestion = false` nobody can call it, because no one holds the
+  invoker role). Cloudflare Access and the rate limits on the custom domain are therefore bypassed by
+  anyone who calls the `run.app` address directly. Until the domain step closes that address
+  (`default_uri_disabled = true` on the service with the load balancer or the Cloud Run domain
+  mapping in front, or ingress `INTERNAL_AND_CLOUD_LOAD_BALANCING`), the application's own sign-in
+  (registration off) and the project keys in the DSNs are the only gate. The CTO's yes covers that
+  window, or the domain step comes before the first public DSN;
 - the DPA note stays as in ADR 0008: no user, IP, screenshots or replay are sent by the SDKs.
 
 ## 3. Open questions (each needs an answer before an apply)
@@ -53,14 +61,22 @@ scanner is private), so GlitchTip declares its own service and keeps the grant b
 3. Email: no SMTP is configured (GlitchTip then prints mails to its log). Alerts by email need an
    `EMAIL_URL` secret and a sender decision; out of this plan.
 4. Instance count: one instance is a single point of failure (a restart means a short gap, the SDKs
-   retry). Two instances need the worker split from the web role first.
+   retry). Two instances need the worker split from the web role first. A revision rollout also
+   starts the new revision before the old one drains, so for a moment two all-in-one processes (two
+   sets of periodic jobs) run: harmless for error tracking at this size.
+5. First start: migrations must fit the startup probe (24 checks 10 s apart = 240 s, Cloud Run's
+   ceiling); confirm on staging, and whether GlitchTip also needs `GS_PROJECT_ID`.
+6. Alerting: no Monitoring alert exists on the service or the database, and no `EMAIL_URL`; both are
+   needed before production use.
 
 ## 4. What the apply needs first (none of it exists yet)
 
 - The owner's bootstrap (`infra/gcp-bootstrap.sh`) creates the runtime account
   `academorix-glitchtip@<project>`, the `<project>-tfstate` prefix is already in use by gcp-app, and
   the deploy identity gets the roles for Cloud SQL, Compute networking, Secret Manager, the bucket
-  and Cloud Run in this root only (a follow-up to the script, reviewed like the scanner's).
+  and Cloud Run (a follow-up to the script, reviewed like the scanner's). Those roles are granted on
+  the whole project, not per state prefix, so this widens what the deploy identity can do in
+  `academorix-prod`; the review says so.
 - An Artifact Registry repository `academorix-glitchtip` and a digest-pinned copy of
   `glitchtip/glitchtip:6.2.6` pushed by CI (as the scanner image is).
 - A workflow like `infra-gcp.yml`: plan on pull requests with the read-only identity, apply on main

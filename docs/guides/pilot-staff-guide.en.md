@@ -175,7 +175,10 @@ Guardians add pickup people in the phone app and issue the one-time codes for an
 2. On the row of a plan, pack or rate, choose **Schedule a new price**. Set **Effective from** and **Price (before VAT)**.
 3. For a new pay-as-you-go price choose **Add a rate**, enter a **Name**, then schedule its price. A rate is a price on your list. It does not charge anyone by itself.
 
-You cannot create a new plan or pack in the console. The academy's plans and packs are set up for it at the start. You can change their prices with **Schedule a new price**.
+4. To add a membership plan, choose **New plan** on the **Membership plans** card. Enter a **Plan name**, how it is **Billed** (every month, term or year), the **Price (before VAT)** and a **Description**, then choose **New plan**. It joins your price list at once and can be chosen for a member.
+5. To add a session pack, choose **New pack** on the **Session packs** card. Enter a **Pack name**, the **Sessions in the pack**, the **Price (before VAT)** and a **Description**, then choose **New pack**. It goes on sale at that price.
+
+Owner, Admin and Finance can add plans and packs. To change the price of one later, use **Schedule a new price**. A pack's validity in days is set the same way, in its price version.
 
 **Steps: charge a pay-as-you-go session**
 

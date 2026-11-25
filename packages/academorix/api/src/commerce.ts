@@ -1,4 +1,5 @@
 import type {
+  Cadence,
   DeskPaymentMethod,
   ImportJobFields,
   BusinessEntity,
@@ -30,6 +31,7 @@ import type {
   LedgerTxnKind,
   ManualPaymentMethod,
   Membership,
+  MembershipPlan,
   Money,
   Order,
   OrderId,
@@ -1239,6 +1241,28 @@ export interface CommerceApi {
     payerUserId?: Id<"user">;
   }): Promise<readonly AdminOrderRow[]>;
   adminProducts(): Promise<readonly Product[]>;
+  /** A new membership plan on the academy's price list (discounts.manage); prices change by version. */
+  createMembershipPlan(
+    input: Idempotent & {
+      name: string;
+      cadence: Cadence;
+      priceMinor: number;
+      currency: string;
+      description: string;
+      active: boolean;
+    },
+  ): Promise<MembershipPlan>;
+  /** A new session pack: a catalogue product of kind `session_pack` with its credits (discounts.manage). */
+  createSessionPack(
+    input: Idempotent & {
+      name: string;
+      description: string;
+      priceMinor: number;
+      currency: string;
+      sessions: number;
+      active: boolean;
+    },
+  ): Promise<Product>;
   /** `q` matches payer name, email or a child's name; `limit` at most 500. */
   adminPayers(query?: { q?: string; limit?: number }): Promise<readonly PayerOption[]>;
   quoteOrder(draft: OrderDraft): Promise<OrderQuote>;

@@ -31,8 +31,17 @@
  *       over or beside the frame (the site draws its own); the ones inside the grabbed element stay.
  *   mise exec -- node apps/web/scripts/land-shot.mjs view <Board> [--scale 0.5] [--slice 1600] [--out dir]
  *       saves the whole board as PNG slices to look at (default: a temp folder, printed)
+ *   mise exec -- node apps/web/scripts/land-shot.mjs rebuild <Board> [<Board> …] [--force]
+ *   mise exec -- node apps/web/scripts/land-shot.mjs rebuild --missing [--areas modules,tours-run,…]
+ *       writes a board this machine does not have from the live shots generated from it, as
+ *       scripts/land-shots-src/boards/<Board>.dc.html (see land-board-rebuild.mjs): one `.ax` root
+ *       per shot, `#shot-<area>-<name>`, so `grab <Board> --box --selector "#shot-… .lm-fr" …`
+ *       re-frames it on the box
  *
  * <Board> is a file name in the canvas folder without `.dc.html` (LAND_CANVAS overrides the folder).
+ * A board that is not in that folder but was rebuilt into scripts/land-shots-src/boards is taken
+ * from there; the manifest then names the canvas by its repo-relative path, and the board's
+ * brand.css / land.css are served from LAND_SITE_CANVAS, else LAND_CANVAS, else the box's site canvas.
  * Run from the repository root. Needs the Playwright browsers the e2e tests use.
  */
 import { createRequire } from "node:module";
@@ -45,14 +54,38 @@ import {
   readdirSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { spawnSync } from "node:child_process";
+import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const REPO = resolve(WEB, "../..");
-const CANVAS =
+
+if (process.argv[2] === "rebuild") {
+  const run = spawnSync(
+    process.execPath,
+    [join(WEB, "scripts", "land-board-rebuild.mjs"), ...process.argv.slice(3)],
+    { stdio: "inherit" },
+  );
+  process.exit(run.status ?? 1);
+}
+
+/** Boards rebuilt from their generated shots (land-board-rebuild.mjs), kept in the repository. */
+const REBUILT = join(WEB, "scripts", "land-shots-src", "boards");
+/** A canvas folder named relative to the repository (as the manifest records the rebuilt boards). */
+const canvasPath = (c) => (isAbsolute(c) ? c : resolve(REPO, c));
+const SITE_CANVAS = [
+  process.env.LAND_SITE_CANVAS,
+  process.env.LAND_CANVAS,
+  "/work/reference/design/academorix-canvases/academorix-site-canvas/project",
+]
+  .filter(Boolean)
+  .map(canvasPath)
+  .find((c) => existsSync(join(c, "land.css")));
+let CANVAS = canvasPath(
   process.env.LAND_CANVAS ??
-  "/Users/akouta/Projects/figentra/academorix-landing-design/canvas-v21-4/project";
+    "/Users/akouta/Projects/figentra/academorix-landing-design/canvas-v21-4/project",
+);
 const require = createRequire(join(REPO, "tests/e2e/package.json"));
 const { chromium } = require("@playwright/test");
 // sharp comes with Next (its image optimiser), not as a dependency of this app.
@@ -65,6 +98,13 @@ if (!cmd || !boardArg) {
   process.exit(2);
 }
 const board = boardArg.replace(/\.dc\.html$/, "");
+if (
+  !existsSync(join(CANVAS, `${board}.dc.html`)) &&
+  existsSync(join(REBUILT, `${board}.dc.html`))
+) {
+  CANVAS = REBUILT;
+  console.error(`land-shot: ${board} is a rebuilt board (${relative(REPO, REBUILT)})`);
+}
 const opt = (k, d) => {
   const i = rest.indexOf(k);
   return i >= 0 ? rest[i + 1] : d;
@@ -101,6 +141,8 @@ const HIDE_HARDWARE = ".fr-island,.fr-sbar,.fr-homeind,.fr-btns{visibility:hidde
  * picture is never mistaken for a good one.
  */
 const BLOB_DIR = process.env.LAND_BLOBS ?? resolve(CANVAS, "..", "blobs");
+/** The site's own copies of the pictures (land-live.mjs writes them): the last place looked. */
+const SITE_BLOBS = join(WEB, "public", "shots", "_blob");
 const blobFile = new Map();
 for (const map of [
   join(WEB, "scripts", "land-shots-src", "photo-map.json"),
@@ -113,26 +155,45 @@ for (const map of [
   } catch {
     // no library map there: only LAND_BLOBS is used
   }
-if (existsSync(BLOB_DIR))
-  for (const name of readdirSync(BLOB_DIR))
-    blobFile.set(name.replace(/\.[a-z0-9]+$/i, ""), join(BLOB_DIR, name));
+for (const dir of [SITE_BLOBS, BLOB_DIR])
+  if (existsSync(dir))
+    for (const name of readdirSync(dir))
+      blobFile.set(name.replace(/\.[a-z0-9]+$/i, ""), join(dir, name));
 const missingBlobs = new Set();
-const serveBlobs = (page) =>
-  page.route(/\/_blob\/[a-f0-9]+/, (route) => {
+const serveBlobs = async (page) => {
+  await page.route(/\/_blob\/[a-f0-9]+/, (route) => {
     const id = route.request().url().split("/").pop();
     const file = blobFile.get(id);
     if (file && existsSync(file)) return route.fulfill({ path: file });
     missingBlobs.add(id);
     return route.abort();
   });
+  // a rebuilt board: the canvas stylesheets from the site canvas, photo library copies from the site
+  if (CANVAS === REBUILT) {
+    for (const sheet of ["brand.css", "land.css"])
+      if (SITE_CANVAS)
+        await page.route(`file://${REBUILT}/${sheet}`, (route) =>
+          route.fulfill({ path: join(SITE_CANVAS, sheet) }),
+        );
+    await page.route(/^file:\/\/\/photos\//, (route) =>
+      route.fulfill({ path: join(WEB, "public", new URL(route.request().url()).pathname) }),
+    );
+  }
+};
 
 const browser = await chromium.launch();
 const open = async (scale) => {
   const probe = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await serveBlobs(probe);
   await probe.goto(`file://${CANVAS}/${board}.dc.html`);
+  // the board's root; a rebuilt board has one per shot, stacked: the size of them all
   const size = await probe.evaluate(() => {
-    const b = document.querySelector(".ax").getBoundingClientRect();
-    return { w: Math.ceil(b.width), h: Math.ceil(b.height) };
+    const boxes = [...document.querySelectorAll(".ax")].map((e) => e.getBoundingClientRect());
+    const top = Math.min(...boxes.map((b) => b.top));
+    return {
+      w: Math.ceil(Math.max(...boxes.map((b) => b.width))),
+      h: Math.ceil(Math.max(...boxes.map((b) => b.bottom)) - top),
+    };
   });
   await probe.close();
   const page = await browser.newPage({
@@ -143,6 +204,12 @@ const open = async (scale) => {
   await page.goto(`file://${CANVAS}/${board}.dc.html`);
   await page.waitForLoadState("networkidle").catch(() => {});
   await page.evaluate(() => document.fonts.ready);
+  // the board as it settles: entrance animations (a rebuilt board keeps the site's wipes and pops,
+  // which start hidden) jump to their end; endless ones (pulses, marching lines) run on
+  await page.evaluate(() => {
+    for (const a of document.getAnimations())
+      if (Number.isFinite(a.effect?.getComputedTiming().endTime)) a.finish();
+  });
   return { page, size };
 };
 
@@ -274,7 +341,8 @@ if (cmd === "list") {
       JSON.stringify({
         target,
         board,
-        canvas: CANVAS,
+        // a canvas inside the repository (a rebuilt board) is named relative to it
+        canvas: CANVAS.startsWith(`${REPO}/`) ? relative(REPO, CANVAS) : CANVAS,
         index: positional[0] ?? null,
         selector,
         nth: opt("--nth", "0"),

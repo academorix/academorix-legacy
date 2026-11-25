@@ -360,25 +360,31 @@ describe("the medical card", () => {
         // The medical card: no card, ever. Front desk has no basis at all (not found); owner and
         // admin hold medical.status.read (console staff, unrestricted), so they get the status
         // words and nothing of the card.
-        const cardRead = medical.medicalCard({ athleteId: adam, eventId }, { authData: auth });
-        const profileRead = medical.medicalProfile(
-          { athleteId: adam, eventId },
-          { authData: auth },
-        );
-        if (role === "front_desk") {
-          expect(await code(cardRead)).toBe("not_found");
-          expect(await code(profileRead)).toBe("not_found");
-        } else {
-          const c = await cardRead;
-          expect(c.access.allowed).toBe(false);
-          expect(c.card).toBeNull();
-          expect(c.cardScope).toBe("none");
-          const p = await profileRead;
-          expect(p.access.allowed).toBe(false);
-          expect(p.access.scope).toBe("status");
-          expect(p.profile).toBeNull();
-          expect(p.cardScope).toBe("none");
-        }
+        const cardRead = await medical
+          .medicalCard({ athleteId: adam, eventId }, { authData: auth })
+          .then(
+            (c) => ({ allowed: c.access.allowed, card: c.card, cardScope: c.cardScope }),
+            (e: { code?: string }) => e.code,
+          );
+        const profileRead = await medical
+          .medicalProfile({ athleteId: adam, eventId }, { authData: auth })
+          .then(
+            (x) => ({
+              allowed: x.access.allowed,
+              scope: x.access.scope,
+              profile: x.profile,
+              cardScope: x.cardScope,
+            }),
+            (e: { code?: string }) => e.code,
+          );
+        const expected =
+          role === "front_desk"
+            ? { card: "not_found", profile: "not_found" }
+            : {
+                card: { allowed: false, card: null, cardScope: "none" },
+                profile: { allowed: false, scope: "status", profile: null, cardScope: "none" },
+              };
+        expect({ role, card: cardRead, profile: profileRead }).toEqual({ role, ...expected });
 
         // The session's safety view: they may open it (desk / "*"), but are not on duty.
         const v = await safety.sessionSafety({ eventId }, { authData: auth });

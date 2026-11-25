@@ -8,6 +8,9 @@
 @import "@academorix/theming/theme.css";
 /* The one control look (4 px controls, 6 px surfaces, one 1 px field edge): roles on top of the theme, as in the console. */
 @import "@academorix/theming/roles.css";
+/* The C look (owner, 17 Nov: the ledge on the main action, lit-and-flat choices, one press motion), as in the console. */
+@import "@academorix/theming/controls.css";
+@import "@academorix/theming/controls-rows.css";
 /* Brand-level patterns from the brand kit (lanes, programme field, slash field, tick rows). */
 @import "@academorix/brand/patterns.css";
 /* Illustration tokens (--illustration-*): docs/standards/ui.md, "Illustrations". */

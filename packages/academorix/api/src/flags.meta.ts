@@ -750,4 +750,10 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     expires: "2027-03-31",
     reason: "waits for a video provider that fits data residency",
   },
+  "console.shell.v2": {
+    owner: "build-lane",
+    expires: "2026-12-04",
+    reason:
+      "the new console shell, on everywhere; the console lead removes the flag with the old shell",
+  },
 };

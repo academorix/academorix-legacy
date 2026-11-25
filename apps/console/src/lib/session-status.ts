@@ -29,3 +29,13 @@ export function holdsConsoleSession(
 ): boolean {
   return Boolean(me?.consoleRole);
 }
+
+/**
+ * Whether the console asks the server to sign out when `me` answers 401. A tab that held a session
+ * (the start-up check saw one, or the person signed in here) ends it; a visit that never held one
+ * (the check was refused or unanswered, so the console only assumed one) has nothing to end, and a
+ * sign-out request from a visitor can only fail (ACA-2259).
+ */
+export function onUnauthenticated(held: boolean): { ended: "expired"; serverSignOut: boolean } {
+  return { ended: "expired", serverSignOut: held };
+}

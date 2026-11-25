@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { holdsConsoleSession, roleless, sessionStatus } from "../src/lib/session-status.ts";
+import {
+  holdsConsoleSession,
+  onUnauthenticated,
+  roleless,
+  sessionStatus,
+} from "../src/lib/session-status.ts";
 
 const base = { signedIn: true, hasMe: true, hasRole: false, meFailed: false };
 
@@ -36,5 +41,14 @@ describe("holdsConsoleSession", () => {
     assert.equal(holdsConsoleSession({ consoleRole: null }), false);
     assert.equal(holdsConsoleSession({ consoleRole: null, factorEnrolmentDue: true }), false);
     assert.equal(holdsConsoleSession(null), false);
+  });
+});
+
+describe("onUnauthenticated (ACA-2259)", () => {
+  it("a session this tab held is ended on the server too", () => {
+    assert.equal(onUnauthenticated(true).serverSignOut, true);
+  });
+  it("a visit that never held one sends no sign-out request", () => {
+    assert.equal(onUnauthenticated(false).serverSignOut, false);
   });
 });

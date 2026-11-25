@@ -14,7 +14,14 @@
  * with their own name (the country an accounting provider processes data in is named only where
  * the board names it).
  */
-import { ACADEMY_PLANS, ADD_ONS, TRIAL_DAYS, type AcademyPlanId } from "../../../plan-facts";
+import {
+  ACADEMY_PLANS,
+  ACADEMY_PLAN_CURRENCY,
+  ADD_ONS,
+  TRIAL_DAYS,
+  type AcademyPlanId,
+} from "../../../plan-facts";
+import { DEFAULT_REFUND_APPROVAL_THRESHOLD_MINOR } from "@academorix/domain";
 
 import {
   INTEGRATION_DIRECTORY,
@@ -28,9 +35,12 @@ import {
 } from "../../../../../components/land/sections/integrations/catalogue";
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../site";
 import { price } from "../../../prices/tokens";
+import { formatPrice } from "../../../prices/money";
+import { formatFeeBps } from "../../../prices/percent";
 import type {
   AnyDoc,
   IntegrationBodySection,
+  IntegrationGalleryCard,
   IntegrationHeroSection,
   IntegrationsCloseSection,
   IntegrationsWordsSection,
@@ -357,6 +367,11 @@ interface DetailWords {
   scene?: IntegrationHeroSection["scene"];
   sync?: IntegrationBodySection["sync"];
   shot?: ProductShot;
+  /** The console's "If you disconnect" words, for the Connectors page in the header. */
+  off?: { stops: string; keeps: string };
+  gallery?: IntegrationGalleryCard[];
+  pricing?: IntegrationBodySection["pricing"];
+  link?: { label: string; href: string };
 }
 
 /** The console's Connectors copy (`console.settings.connectors.*`), by connector. */
@@ -635,19 +650,137 @@ function accounting(e: IntegrationEntry): DetailWords {
   };
 }
 
+/** An amount of the sample screens, from integer minor units. */
+const aed = (minor: number) => formatPrice({ amountMinor: minor, currency: ACADEMY_PLAN_CURRENCY });
+const PAID_PLANS = ["starter", "pro", "business", "enterprise"] as const;
+const payFee = (id: AcademyPlanId) =>
+  formatFeeBps(ACADEMY_PLANS[id].payFeeBps, { atLeastOneDecimal: true });
+
+/**
+ * Stripe's page (ACA-2280): the console's Stripe and Connectors copy (`console.settings.connect.*`,
+ * `console.settings.connectors.stripe.*`), the Academorix Pay fee from the price book, and sample
+ * screens of the invented academy the Pay page shows (/product/payments).
+ */
+function stripe(): DetailWords {
+  return {
+    title: "Get paid by card, straight to your bank",
+    mark: "straight to your bank",
+    lead: "Connect your own Stripe account and families pay invoices and the shop by card, Apple Pay or Google Pay, with payouts to your bank account.",
+    paragraphs: [
+      {
+        text: "Families pay your academy directly through your own Stripe account: your academy appears on their card statements and handles VAT, refunds and disputes.",
+      },
+      {
+        text: "Every payment lands on its invoice in Academorix, every payout lists the payments and fees it carries, and the balance is checked against Stripe each night.",
+        muted: true,
+      },
+    ],
+    does: [...CONSOLE.stripe.does],
+    sees: [...CONSOLE.stripe.sees],
+    off: CONSOLE.stripe,
+    gallery: [
+      {
+        label: `A pay page: invoice INV-2026-1163 for the Al Zaabi family, ${aed(31_000)}, with Apple Pay and card`,
+        caption: "Families pay from the link on the invoice, by card, Apple Pay or Google Pay.",
+        head: "INV-2026-1163",
+        sub: "Zayd and Aisha Al Zaabi · November fees",
+        amount: aed(31_000),
+        buttons: ["Pay with Apple Pay", "Pay by card"],
+      },
+      {
+        label: `Balance and payouts: ${aed(318_000)} available today, one payout on the way and two paid`,
+        caption: "The balance is worked out from your books and checked against Stripe each night.",
+        head: "Balance and payouts",
+        sub: "Available today",
+        amount: aed(318_000),
+        rows: [
+          { label: "16 Nov · On the way", value: aed(942_000) },
+          { label: "6 Nov · Paid", value: aed(1_486_025) },
+          { label: "30 Oct · Paid", value: aed(891_550) },
+        ],
+        note: "Paid to AE07 •••• 3456. Payouts are automatic.",
+      },
+      {
+        label: `A refund of ${aed(60_000)} on a paid invoice, sent to a second person because it is over ${aed(DEFAULT_REFUND_APPROVAL_THRESHOLD_MINOR)}`,
+        caption: "Refunds and disputes are handled in the console, on the invoice itself.",
+        head: "Issue refund",
+        sub: "INV-2026-1013 · Swim Level 2, term 1",
+        chip: { label: "Paid", tone: "ok" },
+        rows: [
+          { label: "Paid by card ending 4242", value: aed(135_000) },
+          { label: "Amount to refund", value: aed(60_000) },
+        ],
+        note: `Over ${aed(DEFAULT_REFUND_APPROVAL_THRESHOLD_MINOR)}, a second person approves.`,
+        buttons: ["Send for approval"],
+      },
+    ],
+    shot: {
+      frame: "stage",
+      src: "/shots/tours-run/pay-case.webp",
+      width: 1600,
+      height: 1168,
+      alt: "The November invoice for the Al Zaabi family, sent, opened, part paid and with a reminder ready, and the payout that carries the payment with its fees",
+      caption: "From invoice to payout: one family's November at an invented academy, sample data.",
+    },
+    pricing: {
+      title: "Pricing",
+      lede: "Connecting Stripe is free on every plan and never metered. On each family card payment, Stripe takes its card processing fee and Academorix Pay keeps a small fee, lower on larger plans.",
+      plans: PAID_PLANS.map((id) => ({
+        label: PLAN(id),
+        value: payFee(id),
+        body: "of each family card payment",
+      })),
+      note: "Both fees appear on your payout statement, each on its own line. No VAT is charged on Academorix prices.",
+    },
+    steps: [
+      {
+        title: "Open Connectors and choose Stripe",
+        body: "Online card payments switch on once your Stripe account is connected.",
+      },
+      {
+        title: "Create an account or link yours",
+        body: "Create a new Stripe account (about ten minutes on Stripe's site) or link the one you already have.",
+      },
+      {
+        title: "Answer what Stripe asks",
+        body: "Stripe may need more details or review them first. The console says what it still needs.",
+      },
+      {
+        title: "Send invoices with a pay link",
+        body: "Families pay from their phone, and Stripe pays your balance out to your bank on its schedule.",
+      },
+    ],
+    faq: [
+      {
+        q: "Does it cost anything?",
+        a: "Connecting is free on every plan. Each card payment carries Stripe's processing fee and the Academorix Pay fee of your plan, shown above.",
+      },
+      {
+        q: "Who is the seller?",
+        a: "Your academy. Families pay you directly through your own Stripe account, and your academy handles VAT, refunds and disputes.",
+      },
+      {
+        q: "Where do I see payouts?",
+        a: "In the console, with the payments and fees of each payout. Bank details, disputes and Stripe statements are in your Stripe Dashboard.",
+      },
+      ...disconnect(CONSOLE.stripe),
+    ],
+    facts: [
+      { label: "Connects by", value: "Creating or linking your Stripe account on Stripe's site" },
+      { label: "Data sent", value: "Each payment's amount, currency and reference ids" },
+      { label: "Works with", value: "Invoices, the shop and Academorix Pay" },
+      { label: "Payouts", value: "To your bank, on Stripe's schedule" },
+    ],
+    link: { label: "How Academorix Pay works", href: "/product/payments" },
+  };
+}
+
 /** Words of the other providers: the card's line, the console's Connectors copy. */
 function detailWords(e: IntegrationEntry): DetailWords {
   if (e.category === "accounting") return accounting(e);
   switch (e.slug) {
     case "stripe":
-      return {
-        title: "Get paid by card, straight to your bank",
-        mark: "straight to your bank",
-        lead: "Connect your own Stripe account and families pay invoices and the shop by card, Apple Pay or Google Pay, with payouts to your bank account.",
-        does: [...CONSOLE.stripe.does],
-        sees: [...CONSOLE.stripe.sees],
-        faq: [costs(e.name), ...disconnect(CONSOLE.stripe)],
-      };
+      return stripe();
     case "unifonic":
       return {
         title: "Texts under your own sender name",
@@ -656,6 +789,7 @@ function detailWords(e: IntegrationEntry): DetailWords {
         does: [...CONSOLE.sms.does],
         sees: [...CONSOLE.sms.sees],
         faq: [costs(e.name), ...disconnect(CONSOLE.sms)],
+        off: CONSOLE.sms,
       };
     case "twilio":
       return {
@@ -665,6 +799,7 @@ function detailWords(e: IntegrationEntry): DetailWords {
         does: [...CONSOLE.sms.does],
         sees: [...CONSOLE.sms.sees],
         faq: [costs(e.name), ...disconnect(CONSOLE.sms)],
+        off: CONSOLE.sms,
       };
     case "whatsapp":
       return {
@@ -695,6 +830,7 @@ function detailWords(e: IntegrationEntry): DetailWords {
         does: [...CONSOLE.calendar.does],
         sees: [...CONSOLE.calendar.sees],
         faq: [costs("Google"), ...disconnect(CONSOLE.calendar)],
+        off: CONSOLE.calendar,
       };
     case "footbar":
       return {
@@ -704,6 +840,7 @@ function detailWords(e: IntegrationEntry): DetailWords {
         does: [...CONSOLE.footbar.does],
         sees: [...CONSOLE.footbar.sees],
         faq: disconnect(CONSOLE.footbar),
+        off: CONSOLE.footbar,
       };
     case "meta":
       return {
@@ -746,6 +883,7 @@ function detailWords(e: IntegrationEntry): DetailWords {
         does: [...CONSOLE.webhooks.does],
         sees: [...CONSOLE.webhooks.sees],
         faq: [costs(e.name), ...disconnect(CONSOLE.webhooks)],
+        off: CONSOLE.webhooks,
       };
     case "webhooks-api":
       return {
@@ -755,6 +893,7 @@ function detailWords(e: IntegrationEntry): DetailWords {
         does: [...CONSOLE.webhooks.does],
         sees: [...CONSOLE.webhooks.sees],
         faq: disconnect(CONSOLE.webhooks),
+        off: CONSOLE.webhooks,
       };
     default:
       return { title: e.name, mark: e.name, lead: blurb(e) };
@@ -774,6 +913,13 @@ function detailDoc(e: IntegrationEntry): PageDoc {
         ? "Every plan. Free to connect and never metered"
         : priceLine(e);
   const near = integrationNeighbours(e.slug);
+  const live = e.status === "live";
+  // The provider's Connectors page in the console: what it does and sees, what stops and stays.
+  const previewCards = [
+    { title: "What it does", items: w.does ?? [blurb(e)] },
+    ...(w.sees ? [{ title: "What it can access", items: w.sees }] : []),
+    ...(w.never && !w.sees ? [{ title: "What never leaves Academorix", items: w.never }] : []),
+  ];
   const sections: Section[] = [
     WORDS,
     {
@@ -790,12 +936,37 @@ function detailDoc(e: IntegrationEntry): PageDoc {
       // "Book a demo" is the page's one lime action; the trial is the outline button beside it.
       primary: { label: "Book a demo", href: DEMO_HREF },
       secondary: { label: TRIAL, href: START_TRIAL_HREF },
-      ...(w.scene ? { scene: w.scene } : {}),
+      ...(w.scene
+        ? { scene: w.scene }
+        : {
+            preview: {
+              label: "{name} in the console's Connectors: what it does and what it can access",
+              crumb: "Connectors",
+              state: live ? "Connected" : "Coming soon",
+              cards: previewCards,
+              ...(live && w.off
+                ? {
+                    foot: {
+                      title: "If you disconnect",
+                      rows: [
+                        { label: "What stops", value: w.off.stops },
+                        { label: "What is kept", value: w.off.keeps },
+                      ],
+                    },
+                  }
+                : {}),
+              ...(live ? {} : { note: "Coming soon. Nothing to set up yet." }),
+            },
+          }),
+      ...(w.gallery
+        ? { gallery: { label: "Sample screens · an invented academy", items: w.gallery } }
+        : {}),
     },
     {
       _type: "integrationBody",
       _key: "body",
       anchor: "details",
+      provider: e.slug,
       title: `${e.name} for Academorix`,
       paragraphs: w.paragraphs ?? [{ text: blurb(e) }],
       ...(w.sync ? { sync: w.sync } : {}),
@@ -813,9 +984,12 @@ function detailDoc(e: IntegrationEntry): PageDoc {
             },
           }
         : {}),
+      ...(w.pricing ? { pricing: w.pricing } : {}),
       ...(w.faq?.length ? { faq: { title: "Questions", items: w.faq } } : {}),
       side: {
         label: "About this integration",
+        price: priceLine(e),
+        ...(w.link ? { link: w.link } : {}),
         facts: [
           { label: "Built by", value: "Academorix" },
           { label: "Category", value: cat.name },

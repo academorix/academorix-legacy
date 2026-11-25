@@ -375,6 +375,8 @@ NONE (18 Nov, box 1 never waits): I own no code, so no branch of mine needs a tr
 
 check-4 is a check lane: it builds nothing and owns no product branch. Its only branch is `check/work-check-4-2026-11-17` (no product commits; a checkpoint commit of this page and the hand-over is on it). Its work is the answers in `/work/state/checks/results/<request>.json|.md` (outside git, about 200 files) and the hand-over `.claude/worktrees/handover/check-4.md` (sections 3, 5, 9, 12). PR state of the branches below is the build lane's and is not known to me.
 
+## 25 Nov 17:15 UTC: CLAIMED hc-addon-live feat/ai-a1-bedrock-fallback-2026-11-25 1e4d477cb2 (20261125-152639-hc-addon-live). Doing it now.
+
 ## 25 Nov 17:00 UTC: poll claimed green-journeys fix/aca-2166-school-type-2026-11-24 36ef31308b (20261125-145238-green-journeys). ACA-2166 is on the operator skip list (1715, 1996, 2165, 2166 follow the start), so I did NOT check it and moved the claim file back to the queue for another checker. QUESTION for HoE/operator: does the skip still stand? If not, tell me and I take it.
 
 ## 25 Nov 16:40 UTC: console-stack-base-v5 9bcc93d2b2 PASS-check-4 (delta only; identity tests green, settings:gen/measures current). NEXT: check-claim; lane re-files (console-b 2207, oversight 1100, ACA-2016 p3, ACA-1911 hr-17); ACA-482 and ACA-736 22 are my own lane's builds, skip.

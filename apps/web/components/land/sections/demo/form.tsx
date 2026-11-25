@@ -4,9 +4,10 @@
  * The demo request's fields, drawn as on the canvas v43 LandDemo board: the heading, the plan
  * notice, the error summary, two columns of fields (name, email, phone, academy, then role, size
  * and country as one-choice pickers), the sports, the message, the consent, the action and the
- * privacy line with the UAE flag. The board draws the sports as toggle chips; the UI standard's
- * picker rule ("several choices: the Picker in multiple mode") wins, so they stay the picker. Values, errors and submitting live in `./booking-client.tsx`
- * (they survive a failed request); this file only draws them.
+ * privacy line with the flag of the country the copy names (Qatar, beside the Doha line). The
+ * board draws the sports as toggle chips; the UI standard's picker rule ("several choices: the
+ * Picker in multiple mode") wins, so they stay the picker. Values, errors and submitting live in
+ * `./booking-client.tsx` (they survive a failed request); this file only draws them.
  *
  * Every field state: rest, hover, focus, invalid (danger edge, the message under it with its icon,
  * linked from the summary), disabled while the request is on its way, and submitting (the button's

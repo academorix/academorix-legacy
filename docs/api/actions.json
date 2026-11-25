@@ -13,7 +13,7 @@
    "none": 306
   },
   "exposedWritesWithPermission": 365,
-  "exposedWritesWithGuardOnly": 151,
+  "exposedWritesWithGuardOnly": 152,
   "exposedWritesWithAudit": 409,
   "exposedWritesIdempotent": 671,
   "withRisk": 597,
@@ -60255,7 +60255,9 @@
    "permissionChecks": [
     "events.manage"
    ],
-   "guards": [],
+   "guards": [
+    "requireACoach"
+   ],
    "risk": null,
    "idempotency": "required",
    "audit": [],
@@ -62137,7 +62139,8 @@
    "permissionSource": "none",
    "permissionChecks": [],
    "guards": [
-    "assertDemoSeedAllowedFor"
+    "assertDemoSeedAllowedFor",
+    "requireACoach"
    ],
    "risk": null,
    "idempotency": "none",

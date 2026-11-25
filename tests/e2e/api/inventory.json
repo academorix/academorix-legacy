@@ -237386,7 +237386,7 @@
      "chased"
     ]
    },
-   "source": "services/academy/scheduling/api.ts:1185"
+   "source": "services/academy/scheduling/api.ts:1186"
   },
   {
    "service": "scheduling",
@@ -237499,7 +237499,7 @@
     ],
     "name": "RsvpWire"
    },
-   "source": "services/academy/scheduling/api.ts:1073"
+   "source": "services/academy/scheduling/api.ts:1074"
   },
   {
    "service": "scheduling",
@@ -238162,7 +238162,7 @@
     ],
     "name": "EventDetailWire"
    },
-   "source": "services/academy/scheduling/api.ts:995"
+   "source": "services/academy/scheduling/api.ts:996"
   },
   {
    "service": "scheduling",
@@ -238536,7 +238536,7 @@
      "items"
     ]
    },
-   "source": "services/academy/scheduling/api.ts:874"
+   "source": "services/academy/scheduling/api.ts:875"
   },
   {
    "service": "scheduling",
@@ -245180,7 +245180,7 @@
      "season"
     ]
    },
-   "source": "services/academy/scheduling/api.ts:1400"
+   "source": "services/academy/scheduling/api.ts:1401"
   },
   {
    "service": "scheduling",
@@ -245365,7 +245365,7 @@
      "season"
     ]
    },
-   "source": "services/academy/scheduling/api.ts:1411"
+   "source": "services/academy/scheduling/api.ts:1412"
   },
   {
    "service": "scheduling",
@@ -245452,7 +245452,7 @@
     ],
     "name": "SessionMoveResultWire"
    },
-   "source": "services/academy/scheduling/api.ts:548"
+   "source": "services/academy/scheduling/api.ts:549"
   },
   {
    "service": "scheduling",
@@ -245560,7 +245560,7 @@
      "free"
     ]
    },
-   "source": "services/academy/scheduling/api.ts:1479"
+   "source": "services/academy/scheduling/api.ts:1480"
   },
   {
    "service": "scheduling",
@@ -245983,7 +245983,7 @@
      "items"
     ]
    },
-   "source": "services/academy/scheduling/api.ts:1233"
+   "source": "services/academy/scheduling/api.ts:1234"
   },
   {
    "service": "scheduling",
@@ -246177,7 +246177,7 @@
     ],
     "name": "ResourceWire"
    },
-   "source": "services/academy/scheduling/api.ts:1268"
+   "source": "services/academy/scheduling/api.ts:1269"
   },
   {
    "service": "scheduling",
@@ -246327,7 +246327,7 @@
     ],
     "name": "AssignSessionCoachResult"
    },
-   "source": "services/academy/scheduling/api.ts:781"
+   "source": "services/academy/scheduling/api.ts:782"
   },
   {
    "service": "scheduling",
@@ -246793,7 +246793,7 @@
     ],
     "name": "SessionDraftPreviewWire"
    },
-   "source": "services/academy/scheduling/api.ts:609"
+   "source": "services/academy/scheduling/api.ts:610"
   },
   {
    "service": "scheduling",
@@ -247032,7 +247032,7 @@
     ],
     "name": "SessionCreateResultWire"
    },
-   "source": "services/academy/scheduling/api.ts:648"
+   "source": "services/academy/scheduling/api.ts:649"
   },
   {
    "service": "scheduling",

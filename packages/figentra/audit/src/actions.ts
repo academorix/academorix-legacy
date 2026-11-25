@@ -1639,6 +1639,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "credential.expired": a("Staff credential expired", "safety", "credential", "transition"),
   "file.uploaded": a("File uploaded", "athletes", "file", "create"),
   "file.scanned": a("File scanned", "athletes", "file", "transition", "security"),
+  "file.quarantined": a("File quarantined", "athletes", "file", "transition", "security"),
   "message.purged": a(
     "Messages purged (retention)",
     "communication",

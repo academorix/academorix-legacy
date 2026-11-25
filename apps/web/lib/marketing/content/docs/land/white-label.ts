@@ -269,7 +269,7 @@ const WHITE_LABEL: PageDoc = {
             frame: "window",
             src: "/shots/white-label/email-sender.webp",
             width: 1600,
-            height: 1707,
+            height: 1627,
             theme: "light",
             tray: true,
             alt: "Own email sender in the console: mail.elitesports.example with two of four records found, and what families see before and after it is verified",

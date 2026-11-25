@@ -119,9 +119,10 @@ describe("own login minimum age", () => {
     });
     const as = (userID: string) =>
       authAs({ tenantID: W.tenantId, userID, grants: [], name: "Lina" });
-    // The control: the same kind of link for a 15-year-old reaches their own record.
-    expect(await code(people.getAthlete({ id: older }, { authData: as(olderLogin) }))).toBe("ok");
-    expect(await code(people.getAthlete({ id: young }, { authData: as(youngLogin) }))).toBe(
+    // The control: the same kind of link for a 15-year-old reaches their own record, as "self".
+    const own = await people.athleteProfile({ id: older }, { authData: as(olderLogin) });
+    expect(own.viewer).toBe("self");
+    expect(await code(people.athleteProfile({ id: young }, { authData: as(youngLogin) }))).toBe(
       "not_found",
     );
     // The academy's staff still see the child; only the child's own login is refused.

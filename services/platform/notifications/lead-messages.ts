@@ -128,6 +128,7 @@ export async function onLeadMessage(m: LeadMessageRequestedV1): Promise<LeadMess
         ...mail,
         idempotencyKey: createHash("sha256").update(`${m.dedupeKey}:${r.leadId}`).digest("hex"),
         fromName: academy.fromName ?? null,
+        sender: "academy",
         // A lead's reply reaches the academy, not the no-reply sender (spec 057 V.7).
         replyTo: academy.replyTo ?? null,
         // RFC 8058 one-click unsubscribe on marketing mail (11.15).

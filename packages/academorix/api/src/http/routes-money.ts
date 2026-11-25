@@ -417,6 +417,24 @@ export const MONEY_ROUTES: HttpRoutes = {
     endpoint: "GET /commerce/admin/products",
     impl: (c) => async () => wire((await c.enc.commerce.adminProducts()).products),
   },
+  createMembershipPlan: {
+    service: "commerce",
+    endpoint: "POST /commerce/admin/plans",
+    impl: (c) => (i) => wire(c.enc.commerce.upsertPlan(w(i) as never)),
+  },
+  createSessionPack: {
+    service: "commerce",
+    endpoint: "POST /commerce/admin/products",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.commerce.upsertProduct({
+          ...w(i),
+          kind: "session_pack",
+          returnWindowDays: null,
+          variants: [],
+        } as never),
+      ),
+  },
   quoteOrder: {
     service: "commerce",
     endpoint: "POST /commerce/admin/orders/quote",

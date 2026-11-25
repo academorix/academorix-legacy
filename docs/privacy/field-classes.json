@@ -12,7 +12,7 @@
   "services": 40,
   "servicesWithClasses": 4,
   "entities": 349,
-  "fields": 4001,
+  "fields": 4003,
   "classed": 304,
   "missing": 0,
   "unknown": 0,
@@ -689,7 +689,7 @@
   "platform/notifications": {
    "file": null,
    "entities": 5,
-   "fields": 79
+   "fields": 81
   },
   "platform/ocr": {
    "file": null,

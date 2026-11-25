@@ -424,7 +424,6 @@ export const STRINGS: Record<string, string> = {
   "Email address, if you subscribe to updates": "عنوان البريد الإلكتروني، إذا اشتركت في التحديثات",
   "Website hosting and delivery": "استضافة الموقع وتوصيله",
   "Website traffic, no academy data": "حركة زيارات الموقع، ولا بيانات للأكاديميات",
-  "Global network": "شبكة عالمية",
   "No academy data": "لا بيانات للأكاديميات",
   "Website analytics (with consent)": "تحليلات الموقع (بموافقة)",
   "Website usage, no academy data": "استخدام الموقع، ولا بيانات للأكاديميات",

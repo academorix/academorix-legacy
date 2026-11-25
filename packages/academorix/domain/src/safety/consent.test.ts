@@ -24,10 +24,10 @@ const AI_CONSENT_ITEMS = [
   "assessment results",
   "session balances",
   "invoice lines",
-  "outside the UAE",
+  "outside Qatar",
   "Claude API in the United States",
   "Amazon Bedrock in the EU (Sweden)",
-  "stays stored in the UAE",
+  "is hosted on Google Cloud in Doha, Qatar",
   "directly in the app",
 ] as const;
 

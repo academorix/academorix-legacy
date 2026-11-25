@@ -442,12 +442,15 @@ describe("CRM lead messages", () => {
       await onLeadMessage(
         msg({ purpose: "marketing", recipients: [{ ...recipient, unsubscribeUrl: url }] }),
       );
+      // Academy mail: the sending-subdomain class (ACA-2163); dropping it falls back to the root.
+      expect(sent[0]!.sender).toBe("academy");
       expect(sent[0]!.headers?.["List-Unsubscribe"]).toBe(`<${url}>`);
       expect(sent[0]!.html).toContain(url);
       // Service mail never carries it, even if a link was attached.
       sent.length = 0;
       await onLeadMessage(msg({ recipients: [{ ...recipient, unsubscribeUrl: url }] }));
       expect(sent[0]!.headers).toBeUndefined();
+      expect(sent[0]!.sender).toBe("academy");
       expect(sent[0]!.html).not.toContain(url);
     } finally {
       overrideEmailSender(null);

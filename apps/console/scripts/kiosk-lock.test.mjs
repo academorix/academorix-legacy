@@ -20,9 +20,9 @@ import {
   cooldownMs,
   clearPin,
   ENTRY_TTL_MS,
-  hasFreshStationEntry,
+  freshStationEntry,
+  judgeOpening,
   isWeakPin,
-  lockRecordMissing,
   markStationEntry,
   MAX_FAILURES,
   pinStorageKey,
@@ -44,6 +44,9 @@ const memory = () => {
 // Few iterations: the tests are about the lock's rules, not the cost of the hash.
 const ITER = 1000;
 const KEY = pinStorageKey("usr_1", "ten_1");
+// What a station mounting on this device decides, with no tab marker (a first mount): sign out?
+const lockRecordMissing = (storage, key, now) => judgeOpening(storage, null, key, now).orphaned;
+const hasFreshStationEntry = (storage, now) => freshStationEntry(storage, KEY, now) !== null;
 
 test("the key is per member and academy", () => {
   assert.notEqual(pinStorageKey("usr_1", "ten_1"), pinStorageKey("usr_2", "ten_1"));
@@ -225,7 +228,7 @@ test("L2: no PIN record and nobody opened the station on purpose means sign out"
   // Site data cleared, or a typed address: no record, no note.
   assert.equal(lockRecordMissing(s, KEY, now), true);
   // Pressing "Check-in station" in the console leaves a note: the first PIN may be set.
-  markStationEntry(s, now - 1000);
+  markStationEntry(s, KEY, now - 1000);
   assert.equal(lockRecordMissing(s, KEY, now), false);
   // The note is short-lived, and is spent when the PIN is saved.
   const marked = now - 1000;
@@ -242,7 +245,7 @@ test("L2: no PIN record and nobody opened the station on purpose means sign out"
 
 test("L2: a note from the future, or an unreadable one, is no note", () => {
   const s = memory();
-  markStationEntry(s, 9_000_000);
+  markStationEntry(s, KEY, 9_000_000);
   assert.equal(hasFreshStationEntry(s, 1_000_000), false);
   s.setItem("academorix.kiosk.entry.v1", "soon");
   assert.equal(hasFreshStationEntry(s, 1_000_000), false);

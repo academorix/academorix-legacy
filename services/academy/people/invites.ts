@@ -237,6 +237,10 @@ export async function deliver(
       ...mail,
       // A resend carries a new token, so it is a new message.
       idempotencyKey: `family-invite-${invite.id}-${hash(token).slice(0, 16)}`,
+      // Mail for an academy's family: the academy sender (sending subdomain), not account mail.
+      // Replies go to the academy's verified reply-to (the branding read above); none: the root.
+      sender: "academy",
+      replyTo: branding?.email.replyTo ?? undefined,
     });
     if (r.status !== "sent")
       log.warn("family invite email not sent", { status: r.status, invite: invite.id });

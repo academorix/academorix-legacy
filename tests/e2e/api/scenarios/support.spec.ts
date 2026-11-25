@@ -6,6 +6,7 @@ import { unique } from "../support/create";
 import { API_URL, isLocalApi } from "../support/env";
 import { record, type Severity } from "../support/findings";
 import { expect, test } from "../support/fixtures";
+import { confirmBody } from "../../support/one-time-link";
 
 /*
  * support: Support Access grants (the grantor's side), in-app help, tickets, the Intercom
@@ -555,7 +556,11 @@ test.describe("support session, operator and chat identity", () => {
     // Its own cookie jar: verification signs the user in, and any request carrying that session
     // would run the authHandler and cache "not an operator" before the roster change below.
     const verifier = await request.newContext({ baseURL: API_URL });
-    await verifier.get(`${verifyUrl.pathname}${verifyUrl.search}`, { maxRedirects: 0 });
+    // ACA-2199: a GET of the link only shows its page; the confirm POST (as the app sends it) verifies.
+    await verifier.post("/auth/links/confirm", {
+      data: confirmBody(verifyUrl.toString()),
+      maxRedirects: 0,
+    });
     await verifier.dispose();
 
     // Rostered before its first authenticated call (identity caches the Operator Flag a minute).

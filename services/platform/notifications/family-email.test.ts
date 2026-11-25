@@ -1,11 +1,14 @@
 import { withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
-import { notifications, tenancy } from "~encore/clients";
+import { notifications, settings, tenancy } from "~encore/clients";
 
 import { makeWorld, type World } from "../../money/commerce/test-world";
+import { verifyReplyTo } from "../../lib/reply-to-testing";
 import { testSlug } from "../../lib/testing";
 import { getOrm } from "./orm";
 import { fakeEmail } from "./providers/fake-email";
+import { replyToFor } from "./providers/email";
+import { envConfig } from "../../lib/env-config";
 import { emailHash } from "./suppressions";
 
 /*
@@ -37,6 +40,11 @@ describe("sendFamilyEmail", () => {
       });
       expect(r.status).toBe("sent");
       fake.assertSentCount(1);
+      // Mail for an academy's family is academy class (sending subdomain), ACA-2163.
+      expect(fake.sent()[0]!.sender).toBe("academy");
+      // No verified reply-to: none set here, the academy sender class falls back to the root.
+      expect(fake.sent()[0]!.replyTo).toBeUndefined();
+      expect(replyToFor(fake.sent()[0]!)).toBe(envConfig().email.from.account);
     } finally {
       fake.restore();
     }
@@ -67,6 +75,9 @@ describe("sendFamilyEmail", () => {
       const founder = await notifications.sendTransactionalEmail(mail("founder@example.test"));
       expect(founder.status).toBe("sent");
       fake.assertSentCount(1);
+      // The founder / staff door stays account class (root domain): no sender, no academy name.
+      expect(fake.sent()[0]!.sender).toBeUndefined();
+      expect(fake.sent()[0]!.fromName).toBeUndefined();
     } finally {
       fake.restore();
     }
@@ -89,6 +100,39 @@ describe("sendFamilyEmail", () => {
       });
       expect(r.status).toBe("skipped");
       fake.assertNothingSent();
+    } finally {
+      fake.restore();
+    }
+  });
+});
+
+describe("sendFamilyEmail: replies go to the academy's verified reply-to (ACA-2163)", () => {
+  it("uses the academy's verified reply-to, not the root address", async () => {
+    const A = await makeWorld("nfr");
+    await verifyReplyTo({ settings, tenancy }, A.owner, "office@lions.example");
+    const fake = fakeEmail();
+    try {
+      const r = await notifications.sendFamilyEmail({
+        ...mail("mum@example.test"),
+        tenantId: A.tenantId,
+      });
+      expect(r.status).toBe("sent");
+      expect(fake.sent()[0]!.replyTo).toBe("office@lions.example");
+      expect(replyToFor(fake.sent()[0]!)).toBe("office@lions.example");
+    } finally {
+      fake.restore();
+    }
+  });
+
+  it("a reply-to the caller names wins over the academy's", async () => {
+    const fake = fakeEmail();
+    try {
+      await notifications.sendFamilyEmail({
+        ...mail("mum@example.test"),
+        replyTo: "visitor@example.test",
+        tenantId: live.tenantId,
+      });
+      expect(fake.sent()[0]!.replyTo).toBe("visitor@example.test");
     } finally {
       fake.restore();
     }

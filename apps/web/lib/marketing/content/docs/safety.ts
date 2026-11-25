@@ -135,7 +135,7 @@ const TRUST: PageDoc = {
         {
           purpose: "Email delivery",
           data: "Recipient email address, message content",
-          region: "To be confirmed",
+          region: "Not stated in our DPA",
           vendor: "Resend",
         },
         {
@@ -183,7 +183,7 @@ const TRUST: PageDoc = {
         {
           purpose: "Website hosting and delivery",
           data: "Website traffic, no academy data",
-          region: "Global network",
+          region: "Not stated in our DPA",
           vendor: "Cloudflare",
         },
         {

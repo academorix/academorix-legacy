@@ -7,6 +7,7 @@ import { test as harness } from "../support/fixtures";
 import type { Severity } from "../support/findings";
 import { PERSONAS, sessionFor } from "../support/personas";
 import { expectThat, list, rec, str, want, type Ctx, type Match } from "./_foundation";
+import { confirmBody } from "../../support/one-time-link";
 
 /*
  * auth: sign-in, sessions and sign-out end to end (`/auth/*`, Better Auth's surface mounted by
@@ -86,6 +87,13 @@ const pathOf = (url: string): string => {
   const u = new URL(url);
   return `${u.pathname}${u.search}`;
 };
+/**
+ * ACA-2199: an emailed link is consumed only by `POST /auth/links/confirm` (a GET of it answers a page). This is
+ * the app's JSON confirm: Better Auth's own verify answer (redirect, cookie, `set-auth-token`) comes back as is.
+ */
+const confirmLink = (c: ApiClient, url: string): Promise<ApiResponse> =>
+  c.post("/auth/links/confirm", confirmBody(url), AUTH);
+
 /** The token part of a Better Auth session token as `set-auth-token` / a cookie carries it. */
 const tokenOf = (signed: string | undefined): string =>
   signed ? (decodeURIComponent(signed).split(".")[0] ?? "") : "";
@@ -177,7 +185,7 @@ class Kit {
       throw new Error(`throwaway sign-up failed: ${res.status} ${res.errorCode ?? res.code ?? ""}`);
     const url = await outboxUrl(c, email);
     if (!url) throw new Error("throwaway sign-up: no verification link in the local outbox");
-    const opened = await c.get(pathOf(url));
+    const opened = await confirmLink(c, url);
     if (opened.status >= 400 || /error=/i.test(opened.headers.location ?? ""))
       throw new Error(`throwaway verification link refused: ${opened.status}`);
     return { email, password };
@@ -291,7 +299,7 @@ async function linkSession(kit: Kit, email: string): Promise<ApiClient | null> {
   if (!asked.ok) return null;
   const url = await outboxUrl(p, email);
   if (!url) return null;
-  await p.get(pathOf(url), AUTH);
+  await confirmLink(p, url);
   return p;
 }
 
@@ -643,7 +651,17 @@ test.describe("5 email link", () => {
     const asked = want(await ask(link, who), 200, ctxOf("auth", "link"), "ask for a link");
     const url = await outboxUrl(link, who);
     expectThat(asked, !!url, ctxOf("signupOutbox", "link"), "the link reached the local outbox");
-    const first = await link.get(pathOf(url), AUTH);
+    // ACA-2199: opening the link (a mail scanner, a preview) answers its page and signs nobody in.
+    const opened = await link.get(pathOf(url), AUTH);
+    want(opened, 200, ctxOf("auth", "link"), "opening the link answers its page");
+    expectThat(
+      opened,
+      !opened.headers["set-auth-token"] && noSession(await session(link)),
+      ctxOf("auth", "link"),
+      "opening the link (GET) signs nobody in",
+      "isolation",
+    );
+    const first = await confirmLink(link, url);
     want(first, [200, 302], ctxOf("auth", "link"), "the link is accepted");
     expectThat(
       first,
@@ -659,7 +677,7 @@ test.describe("5 email link", () => {
       "the first use signed this browser in as the link's address",
     );
     const second = await kit.client(null, "link again");
-    const again = await second.get(pathOf(url), AUTH);
+    const again = await confirmLink(second, url);
     expectThat(
       again,
       refusedLink(again),
@@ -691,7 +709,7 @@ test.describe("5 email link", () => {
     const url = new URL(await outboxUrl(link, who));
     const token = url.searchParams.get("token") ?? "";
     url.searchParams.set("token", token.slice(0, -1) + (token.endsWith("a") ? "b" : "a"));
-    const res = await link.get(`${url.pathname}${url.search}`, AUTH);
+    const res = await confirmLink(link, url.toString());
     want(res, [200, 302, 400, 401, 403], ctxOf("auth", "link"), "a tampered link is answered");
     expectThat(
       res,

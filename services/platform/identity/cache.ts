@@ -26,6 +26,16 @@ export const signupAttempts = new IntKeyspace<RateLimitKey>(cluster, {
 });
 
 /**
+ * The per-user send-otp caps (ACA-2221, auth-rate-limit.ts `PHONE_SEND_USER_LIMITS`): hashed user id (and user id +
+ * number for the per-day "seen" mark), never a raw number. Its own keyspace because the longest window is a day:
+ * `signupAttempts` expires its keys after 2 hours, which would reset a daily count.
+ */
+export const phoneSendUserAttempts = new IntKeyspace<RateLimitKey>(cluster, {
+  keyPattern: "identity/phone-send-user/:bucket/:key/:window",
+  defaultExpiry: expireInHours(26),
+});
+
+/**
  * Previews only (row 14.25): the fake Twilio Verify's pending phone codes (phone-verify.ts).
  * Keyed by the SHA-256 of the number; holds the SHA-256 of number + code, never the code itself.
  */

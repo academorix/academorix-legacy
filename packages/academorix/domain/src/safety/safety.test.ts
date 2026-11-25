@@ -321,7 +321,13 @@ describe("consent center", () => {
     const c = currentConsents(log, "ath_adam");
     expect(c.photo.granted).toBe(false);
     expect(c.video.granted).toBe(true);
-    expect(c.data_sharing).toEqual({ granted: false, at: null, byName: null });
+    expect(c.data_sharing).toEqual({
+      granted: false,
+      at: null,
+      byName: null,
+      textVersion: null,
+      askAgain: false,
+    });
     expect(consentHistory(log, "ath_adam", "photo").map((x) => x.granted)).toEqual([false, true]);
   });
 

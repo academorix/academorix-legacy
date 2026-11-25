@@ -1,6 +1,5 @@
 import {
   checkUploadFile,
-  isApiError,
   isUploadAborted,
   mimeAccepted,
   mimeOf,
@@ -19,6 +18,7 @@ import {
   ArrowRotateLeft,
   CircleCheckFill,
   CircleExclamationFill,
+  CircleInfo,
   CloudArrowUpIn,
   ShieldExclamation,
 } from "@gravity-ui/icons";
@@ -28,6 +28,8 @@ import { clsx } from "clsx";
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { useI18n } from "@/lib/i18n";
+
+import { UPLOADS_UNAVAILABLE_KEY, uploadFailure } from "./upload-failure";
 
 /*
  * <FileDropzone> — the one upload field of the console (README.md next to this file).
@@ -42,7 +44,9 @@ type Phase =
   | "clean"
   | "infected"
   | "unscannable"
-  | "failed";
+  | "failed"
+  /** ACA-2192: this environment has no virus scanner, so nothing was stored; not an error. */
+  | "unavailable";
 /** Quarantined by the virus scan: never downloadable, dropped from the form. */
 const quarantined = (p: Phase) => p === "infected" || p === "unscannable";
 
@@ -134,7 +138,11 @@ const FORMAT_COLOR: Readonly<Record<string, "red" | "blue" | "green" | "purple" 
 
 const toPhase = (s: FileStatus): Phase => (s === "pending" ? "uploading" : s);
 const itemStatus = (p: Phase): "uploading" | "complete" | "failed" =>
-  p === "clean" ? "complete" : p === "failed" || quarantined(p) ? "failed" : "uploading";
+  p === "clean"
+    ? "complete"
+    : p === "failed" || p === "unavailable" || quarantined(p)
+      ? "failed"
+      : "uploading";
 
 let seq = 0;
 const nextKey = () => `u${++seq}`;
@@ -254,9 +262,11 @@ export function FileDropzone(props: FileDropzoneProps) {
         }
       } catch (e) {
         if (isUploadAborted(e)) return;
+        // No scanner here (ACA-2192): say so plainly; a retry can't help, the field stays optional.
+        const failure = uploadFailure(e);
         patch(u.key, {
-          phase: "failed",
-          error: isApiError(e) ? e.message : t("files.error.generic"),
+          phase: failure.phase,
+          error: failure.phase === "failed" ? (failure.error ?? t("files.error.generic")) : null,
         });
       } finally {
         controllers.current.delete(u.key);
@@ -534,7 +544,9 @@ function useRowView(fileRef: FileRef | null, upload: Upload | null, entityId?: B
               ? t("files.status.infected")
               : phase === "unscannable"
                 ? t("files.status.unscannable")
-                : (upload?.error ?? t("files.status.failed"));
+                : phase === "unavailable"
+                  ? t(UPLOADS_UNAVAILABLE_KEY)
+                  : (upload?.error ?? t("files.status.failed"));
   return { name, mime, size, phase, preview, statusText, openUrl };
 }
 
@@ -596,6 +608,7 @@ function FileRow({
               {phase === "clean" ? <CircleCheckFill aria-hidden className="size-3" /> : null}
               {quarantined(phase) ? <ShieldExclamation aria-hidden className="size-3" /> : null}
               {phase === "failed" ? <CircleExclamationFill aria-hidden className="size-3" /> : null}
+              {phase === "unavailable" ? <CircleInfo aria-hidden className="size-3" /> : null}
               {statusText}
             </span>
           </span>
@@ -713,7 +726,15 @@ function FileCard({
       </div>
       <Chip
         aria-live="polite"
-        color={phase === "clean" ? "success" : bad ? "danger" : "default"}
+        color={
+          phase === "clean"
+            ? "success"
+            : bad
+              ? "danger"
+              : phase === "unavailable"
+                ? "warning"
+                : "default"
+        }
         size="sm"
         variant="soft"
       >
@@ -721,6 +742,7 @@ function FileCard({
         {phase === "clean" ? <CircleCheckFill aria-hidden className="size-3" /> : null}
         {quarantined(phase) ? <ShieldExclamation aria-hidden className="size-3" /> : null}
         {phase === "failed" ? <CircleExclamationFill aria-hidden className="size-3" /> : null}
+        {phase === "unavailable" ? <CircleInfo aria-hidden className="size-3" /> : null}
         <Chip.Label>{statusText}</Chip.Label>
       </Chip>
       <div className="flex items-center gap-1">

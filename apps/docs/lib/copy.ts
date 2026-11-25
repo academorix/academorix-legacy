@@ -13,6 +13,10 @@ export interface HelpCopy {
   description: string;
   heroTitle: string;
   heroBody: string;
+  /** The home's section heading (read by screen readers) between the title and the section cards. */
+  browseTitle: string;
+  /** The language button's label, after the visible language name. */
+  chooseLanguage: string;
   searchPlaceholder: string;
   searchTitle: string;
   searchEmpty: string;
@@ -32,6 +36,8 @@ export const COPY: Record<Lang, HelpCopy> = {
     description:
       "Guides for Academorix: setting up your academy, people and families, schedules, payments, safety and the mobile app.",
     heroTitle: "How can we help?",
+    browseTitle: "Browse by topic",
+    chooseLanguage: "Choose a language",
     heroBody:
       "Guides for owners, staff, coaches and families. Search, or start with a section below.",
     searchPlaceholder: "Search the Help Centre",
@@ -51,6 +57,8 @@ export const COPY: Record<Lang, HelpCopy> = {
     description:
       "أدلة Academorix: إعداد أكاديميتك، والأشخاص والعائلات، والجداول، والمدفوعات، والسلامة، وتطبيق الجوال.",
     heroTitle: "كيف يمكننا المساعدة؟",
+    browseTitle: "تصفح حسب الموضوع",
+    chooseLanguage: "اختر لغة",
     heroBody: "أدلة للمالكين والطاقم والمدربين والعائلات. ابحث، أو ابدأ بأحد الأقسام أدناه.",
     searchPlaceholder: "البحث في مركز المساعدة",
     searchTitle: "بحث",
@@ -69,6 +77,8 @@ export const COPY: Record<Lang, HelpCopy> = {
     description:
       "Руководства Academorix: настройка академии, люди и семьи, расписание, платежи, безопасность и мобильное приложение.",
     heroTitle: "Чем мы можем помочь?",
+    browseTitle: "Разделы по темам",
+    chooseLanguage: "Выберите язык",
     heroBody:
       "Руководства для владельцев, сотрудников, тренеров и семей. Воспользуйтесь поиском или начните с раздела ниже.",
     searchPlaceholder: "Искать в Справочном центре",

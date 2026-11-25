@@ -972,7 +972,7 @@ const APP: PageDoc = {
           href: "/download",
           label: "Get the Academorix app for iPhone",
         },
-        { platform: "Android", store: "Google Play", status: "coming" },
+        { platform: "Android", store: "Google Play" },
       ],
       shot: shot(
         "app-hero",
@@ -1116,7 +1116,7 @@ const APP: PageDoc = {
       _key: "checklist",
       eyebrow: "Features",
       title: "Built for how you work",
-      lede: "One app for every role, in Arabic, English and Russian. The Android listing on Google Play follows the first release.",
+      lede: "One app for every role, in Arabic, English and Russian. The Android app on Google Play is in review.",
       layout: "rows",
       marker: "check",
       groups: [
@@ -1190,7 +1190,7 @@ const APP: PageDoc = {
       anchor: "download",
       eyebrow: "Download",
       title: "Get the app on your phone",
-      lede: "Families and coaches download the Academorix app and sign in to their academy. It is on the App Store now, and Android on Google Play is coming.",
+      lede: "Families and coaches download the Academorix app and sign in to their academy. It is on the App Store now, and Android on Google Play is in review.",
       stores: [
         {
           platform: "iPhone",
@@ -1198,7 +1198,7 @@ const APP: PageDoc = {
           href: "/download",
           label: "Get the Academorix app for iPhone",
         },
-        { platform: "Android", store: "Google Play", status: "coming" },
+        { platform: "Android", store: "Google Play" },
       ],
       items: [
         { text: "Arabic and English, laid out right to left where it should be" },

@@ -22,6 +22,7 @@ import type { DownloadHubSection, DownloadPlatform } from "@/lib/marketing/conte
 import { fill } from "@/lib/marketing/copy";
 import { getDownloadLinks, installerSize } from "@/lib/marketing/desktop-release";
 import { APP_LINKS, STORE_URLS } from "@/lib/marketing/site";
+import { inReviewWord } from "@/lib/marketing/status-words";
 
 import { Eyebrow, Head, Picto, Section, Status, Title } from "../../kit/base";
 import { Cta } from "../../kit/cta";
@@ -71,6 +72,7 @@ function CardHead({
 export async function DownloadHub({ section, site }: SectionProps<DownloadHubSection>) {
   const [links, release] = await Promise.all([getDownloadLinks(), getReleaseInfo()]);
   const store = site.settings.labels.store;
+  const inReview = inReviewWord(site.settings.land.status.review, site.locale);
   const newTab = site.settings.labels.library.opensInNewTab;
   const id = section.anchor ?? section._key;
   const devicesId = section.devices.anchor;
@@ -171,6 +173,7 @@ export async function DownloadHub({ section, site }: SectionProps<DownloadHubSec
               fallbackTitle={section.lead.fallbackTitle}
               others={section.lead.others}
               othersHref={`#${devicesId}`}
+              inReview={inReview}
               storeLabels={store}
               stores={stores}
             />
@@ -191,7 +194,7 @@ export async function DownloadHub({ section, site }: SectionProps<DownloadHubSec
                   />
                 </div>
               </div>
-              <StoreBadges labels={store} links={stores} />
+              <StoreBadges inReview={inReview} labels={store} links={stores} />
             </div>
           ) : null}
         </div>
@@ -277,7 +280,7 @@ export async function DownloadHub({ section, site }: SectionProps<DownloadHubSec
             <div className="flex w-full items-center gap-6">
               <div className="flex min-w-0 grow flex-col gap-3">
                 <Requires label={section.requirementsLabel} text={section.phone.requirements} />
-                <StoreBadges labels={store} links={stores} />
+                <StoreBadges inReview={inReview} labels={store} links={stores} />
                 <p className="ld-fine text-muted">{section.phone.free}</p>
               </div>
               <figure className="m-0 flex flex-col items-center gap-1.5 max-[767px]:hidden">

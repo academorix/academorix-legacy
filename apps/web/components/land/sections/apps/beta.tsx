@@ -6,6 +6,7 @@
 import type { AppBetaSection } from "@/lib/marketing/content";
 import { getDownloadLinks } from "@/lib/marketing/desktop-release";
 import { APP_LINKS, STORE_URLS } from "@/lib/marketing/site";
+import { inReviewWord } from "@/lib/marketing/status-words";
 
 import { Checks, Head, Section } from "../../kit/base";
 import type { SectionProps } from "../types";
@@ -17,7 +18,8 @@ export async function AppBeta({ section, site }: SectionProps<AppBetaSection>) {
   const links = await getDownloadLinks();
   // A desktop app you can already download needs no "email me" option.
   const hide = (["mac", "windows"] as const).filter((p) => links[p]);
-  const listed = APP_LINKS.appStore || APP_LINKS.googlePlay;
+  // The Android badge is never a link (its build is in review): the row shows with the iPhone listing.
+  const listed = APP_LINKS.appStore;
   return (
     <Section head={false} id={id}>
       <div className="grid items-start gap-12 min-[1100px]:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]">
@@ -33,6 +35,7 @@ export async function AppBeta({ section, site }: SectionProps<AppBetaSection>) {
           <Checks items={section.points} />
           {listed ? (
             <StoreBadges
+              inReview={inReviewWord(site.settings.land.status.review, site.locale)}
               labels={site.settings.labels.store}
               links={{
                 appStore: APP_LINKS.appStore,
@@ -40,7 +43,6 @@ export async function AppBeta({ section, site }: SectionProps<AppBetaSection>) {
                 appStoreListed: Boolean(STORE_URLS.appStore),
                 googlePlayListed: Boolean(STORE_URLS.googlePlay),
               }}
-              only={!APP_LINKS.appStore ? "android" : !APP_LINKS.googlePlay ? "ios" : undefined}
             />
           ) : null}
         </div>

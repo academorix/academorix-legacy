@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 
 import { isContentFree, type RoomId } from "@academorix/collaboration";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { RoomRelay, type RelayMessage } from "../../lib/realtime/relay";
 import { participants, relayLog, relaySeq, roomMembers } from "./cache";
@@ -240,16 +240,30 @@ describe("presence hub", () => {
     const conns = Array.from({ length: 52 }, (_, i) =>
       conn(T, `usr_${String(i).padStart(3, "0")}`, `P${String(i).padStart(3, "0")}`),
     );
-    for (const c of conns) {
+    const last = conns.at(-1)!;
+    // A participant key lives 30 s (PARTICIPANT_TTL_MS): on a loaded machine 52 joins one after
+    // another can outlast it and the last snapshot would count fewer. So after the joins every
+    // socket heartbeats (what a live client does), and the last snapshot is taken only once all 51
+    // are in the cache.
+    for (const c of conns.slice(0, -1)) {
       A.hub.open(c);
       await A.hub.handle(c.id, { t: "join", room: ROOM });
     }
-    const snap = of(conns.at(-1)!.frames, "snapshot")[0]!;
+    await Promise.all(conns.slice(0, -1).map((c) => A.hub.handle(c.id, { t: "heartbeat" })));
+    await vi.waitFor(
+      async () => expect(await roomMembers.items({ tenant: T, room: ROOM })).toHaveLength(51),
+      { timeout: 5_000 },
+    );
+    A.hub.open(last);
+    await A.hub.handle(last.id, { t: "join", room: ROOM });
+    // Wait for the hub's own state (the last socket's snapshot), not for a fixed time.
+    await vi.waitFor(() => expect(of(last.frames, "snapshot")).toHaveLength(1), { timeout: 5_000 });
+    const snap = of(last.frames, "snapshot")[0]!;
     expect(snap).toMatchObject({ truncated: true, total: 52 });
     expect(snap.participants).toHaveLength(5);
-    // State events keep flowing.
+    // State events keep flowing: wait until the last socket has the frame the hub delivers.
     await A.hub.handle(conns[0]!.id, { t: "state", room: ROOM, state: "editing" });
-    expect(of(conns.at(-1)!.frames, "state")).toHaveLength(1);
+    await vi.waitFor(() => expect(of(last.frames, "state")).toHaveLength(1), { timeout: 5_000 });
     for (const c of conns) await A.hub.close(c.id);
   });
 });

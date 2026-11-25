@@ -173,6 +173,9 @@ use at runtime (`rrule`, `zod`, …) must be listed in this package's `dependenc
 | `SettingsEnvelopeKey`           | settings      | outside local / test | keyring `<kid>:<base64 32 bytes>[,…]` that seals each academy's data key for `secret` settings (spec 049)                         |
 | `IntercomIdentitySecret`                  | support       | optional (chat)      | Intercom Messenger API secret: signs `intercom_user_jwt` (HS256, 1 h; spec 046); unset = no Messenger                            |
 | `SlackOpsWebhook` | support | optional (ops) | Slack incoming-webhook URL: tenant lifecycle posts (sign-up, plan change, suspension, dispute, failed payout; ids only, row 20.41); unset = no posts |
+| `BetterStackHeartbeatNotifications` | notifications | optional (production only) | Better Stack heartbeat URL, pinged every 5 min while the delivery path is healthy (notifications DB answers; no delivery or workflow-outbox row pending over 10 min); unset = no ping |
+| `BetterStackHeartbeatEmergency` | safety | optional (production only) | Better Stack heartbeat URL, pinged every 5 min while emergency alerts can fan out (safety DB answers; no stored alert unfinished after 2 min); unset = no ping |
+| `BetterStackHeartbeatScheduler` | config | optional (production only) | Better Stack heartbeat URL, pinged hourly: the cron scheduler is running; unset = no ping |
 | `DiditApiKey` | verification | before KYC goes live | Didit API key: creates verification sessions (row 17.4) |
 | `DiditWebhookSecret` | verification | before KYC goes live | verifies Didit's signed webhook; unset = every webhook answers 401 |
 | `DiditKycWorkflowId` | verification | before KYC goes live | the Didit workflow id that runs the KYC checks |

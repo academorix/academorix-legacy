@@ -203,6 +203,7 @@ Rule (owner's `secrets.md`): **setting, copying or reading a secret value is a h
   - DiditApiKey, DiditKycWorkflowId, DiditWebhookSecret;
   - GoogleWalletIssuerId, GoogleWalletPrivateKey, GoogleWalletServiceAccountEmail;
   - SlackOpsWebhook;
+  - BetterStackHeartbeatNotifications, BetterStackHeartbeatEmergency, BetterStackHeartbeatScheduler (heartbeat URLs; production only; the owner sets them);
   - TwilioApiKeySecret, TwilioApiKeySid;
   - UaePassClientId, UaePassClientSecret.
 - **Generated:** ShortLinkSigningKey, LeadUnsubscribeSigningKey, WebhookSecretKeyring (format `k1:<base64 32 bytes>`).

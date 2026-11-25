@@ -1,4 +1,5 @@
 import { AppLayout } from "@heroui-pro/react/app-layout";
+import { Sidebar } from "@heroui-pro/react/sidebar";
 import { useEffect, useState, type ReactNode } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 
@@ -144,14 +145,17 @@ function Frame({ children }: { children: ReactNode }) {
               }}
               navigate={(href: string) => void navigate(href)}
               scrollMode={canvas ? "content" : "page"}
+              // AppLayout renders `sidebar` as given, inside its SidebarProvider: the rail's parts need
+              // the Sidebar root (the 240 px column, header over content over footer). Without it the
+              // provider's flex row laid them out side by side across the page.
               sidebar={
-                <div
-                  className="contents"
+                <Sidebar
+                  aria-label={t("console.shell.consoleNavigation")}
                   onPointerEnter={rail.onPointerEnter}
                   onPointerLeave={rail.onPointerLeave}
                 >
                   <ShellRail />
-                </div>
+                </Sidebar>
               }
               toggleShortcut={false}
             >

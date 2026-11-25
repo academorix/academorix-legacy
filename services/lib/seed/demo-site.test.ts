@@ -1,7 +1,7 @@
-import { validateSite } from "@academorix/domain";
+import { SITE_LOCALES, validateSite, type SiteDocument } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
-import { eliteSiteDocument, sameDoc } from "./demo-site";
+import { eliteSiteDocument, onlyLocale, sameDoc } from "./demo-site";
 import { buildDemoWorld } from "./demo-world";
 import { demoSiteSeedAllowed, type SeedEnvironment } from "./policy";
 
@@ -12,7 +12,85 @@ import { demoSiteSeedAllowed, type SeedEnvironment } from "./policy";
  */
 
 const env = (name: string, type: string, cloud: string): SeedEnvironment => ({ name, type, cloud });
-const TERMS = "Elite Sports Academy terms of enrolment. Families pay each period in advance.";
+const TERMS_EN = "Elite Sports Academy terms of enrolment. Families pay each period in advance.";
+const TERMS = {
+  en: TERMS_EN,
+  ar: "شروط التسجيل في أكاديمية إيليت الرياضية. تدفع العائلات رسوم كل فترة مقدّمًا.",
+  ru: "Условия зачисления в Elite Sports Academy. Семьи оплачивают каждый период заранее.",
+};
+
+/** The English-only document this seed published before ACA-2262 (its output then, verbatim). */
+const ENGLISH_ONLY: SiteDocument = {
+  defaultLocale: "en",
+  menus: {
+    header: [{ label: { en: "Terms" }, href: "/terms" }],
+    footer: [{ label: { en: "Terms and conditions" }, href: "/terms" }],
+  },
+  pages: [
+    {
+      path: "/",
+      title: { en: "Home" },
+      sections: [
+        {
+          kind: "hero",
+          title: { en: "Elite Sports Academy" },
+          subtitle: { en: "Football, Swimming and Tennis in Dubai and Riyadh." },
+        },
+        {
+          kind: "features",
+          title: { en: "Where we train" },
+          items: [
+            {
+              title: { en: "Downtown Sports Park" },
+              body: {
+                en: "Al Wasl Rd, Pitch 2, Dubai. 3 floodlit 7-a-side pitches, 2 hard tennis courts, Changing rooms.",
+              },
+            },
+            {
+              title: { en: "Marina Aquatics Centre" },
+              body: {
+                en: "Marina Walk, 25m Pool, Dubai. 25m pool (6 lanes), Teaching pool, Dryland gym.",
+              },
+            },
+            {
+              title: { en: "Riyadh Aquatics Club" },
+              body: {
+                en: "King Fahd Rd, Al Olaya, Riyadh. 50m pool (8 lanes), Diving well, Family changing.",
+              },
+            },
+          ],
+        },
+      ],
+      seo: {
+        title: { en: "Elite Sports Academy" },
+        description: {
+          en: "Elite Sports Academy: Football, Swimming and Tennis in Dubai and Riyadh.",
+        },
+      },
+    },
+    {
+      path: "/terms",
+      title: { en: "Terms and conditions" },
+      sections: [{ kind: "text", title: { en: "Terms of enrolment" }, body: { en: TERMS_EN } }],
+    },
+  ],
+  seo: {
+    title: { en: "Elite Sports Academy" },
+    description: { en: "Elite Sports Academy: Football, Swimming and Tennis in Dubai and Riyadh." },
+  },
+};
+
+/** Every SiteText in a document (an object whose keys are all site languages). */
+function texts(v: unknown, out: Record<string, unknown>[] = []): Record<string, unknown>[] {
+  if (Array.isArray(v)) for (const x of v) texts(x, out);
+  else if (v && typeof v === "object") {
+    const keys = Object.keys(v);
+    if (keys.length && keys.every((k) => (SITE_LOCALES as readonly string[]).includes(k)))
+      out.push(v as Record<string, unknown>);
+    else for (const x of Object.values(v)) texts(x, out);
+  }
+  return out;
+}
 
 describe("the Elite demo website document", () => {
   const world = buildDemoWorld(new Date("2026-11-25T10:00:00Z"));
@@ -30,9 +108,63 @@ describe("the Elite demo website document", () => {
       expect(text).toContain(b.name);
       expect(text).toContain(b.address);
     }
-    expect(text).toContain(TERMS);
+    expect(text).toContain(TERMS_EN);
     // No contact detail, price or link out is invented.
     expect(text).not.toMatch(/https?:|@|\+\d|AED|\d{4}-\d{2}-\d{2}/);
+  });
+
+  it("writes every text in English, Arabic and Russian (ACA-2262)", () => {
+    const all = texts(doc);
+    expect(all.length).toBe(19);
+    for (const t of all)
+      for (const l of SITE_LOCALES)
+        expect(String(t[l] ?? "").trim(), `${l} of ${t.en}`).not.toBe("");
+  });
+
+  it("the Arabic is Arabic: no English branch, sport or menu word left in it", () => {
+    const english = [
+      ...world.branches.flatMap((b) => [b.name, b.address, b.city, ...b.facilities]),
+      "Football",
+      "Swimming",
+      "Tennis",
+      "Terms",
+      "Where we train",
+      "Home",
+    ];
+    for (const t of texts(doc)) {
+      const ar = String(t.ar);
+      expect(ar).toMatch(/\p{Script=Arabic}/u);
+      for (const w of english) expect(ar, ar).not.toContain(w);
+    }
+    expect(doc.menus.header[0]!.label).toEqual({ en: "Terms", ar: "الشروط", ru: "Условия" });
+    const hero = doc.pages[0]!.sections[0]!;
+    expect(hero).toMatchObject({
+      subtitle: {
+        ar: "كرة القدم والسباحة والتنس في دبي والرياض.",
+        ru: "Футбол, плавание и теннис в Дубае и Эр-Рияде.",
+      },
+    });
+  });
+
+  it("keeps the English exactly as before: cut to English it is the old document", () => {
+    expect(onlyLocale(doc, "en")).toEqual(ENGLISH_ONLY);
+    expect(sameDoc(onlyLocale(doc, "en"), ENGLISH_ONLY)).toBe(true);
+    expect(sameDoc(doc, ENGLISH_ONLY)).toBe(false);
+    // Pure: the document itself keeps its three languages.
+    expect(doc.menus.footer[0]!.label.ar).toBe("الشروط والأحكام");
+  });
+
+  it("throws on a sport, city or branch it has no words for, never falling back to English", () => {
+    const sportless = buildDemoWorld(new Date("2026-11-25T10:00:00Z"));
+    sportless.tenant.sports = [...sportless.tenant.sports, { sportKey: "rugby", enabled: true }];
+    expect(() => eliteSiteDocument(sportless, TERMS)).toThrow(/sport rugby/);
+    const branchless = buildDemoWorld(new Date("2026-11-25T10:00:00Z"));
+    branchless.branches = [{ ...branchless.branches[0]!, scopeId: "scp_new" as never }];
+    expect(() => eliteSiteDocument(branchless, TERMS)).toThrow(/branch scp_new/);
+    const cityless = buildDemoWorld(new Date("2026-11-25T10:00:00Z"));
+    cityless.branches = [{ ...cityless.branches[0]!, city: "Doha" }];
+    expect(() => eliteSiteDocument(cityless, TERMS)).toThrow(/city Doha/);
+    expect(() => eliteSiteDocument(world, { ...TERMS, ru: " " })).toThrow(/no ru copy/);
   });
 
   it("is the same document on every run (an idempotent seed compares it)", () => {

@@ -684,9 +684,8 @@ const PRODUCT: PageDoc = {
           items: [
             "Saudi Arabia data region",
             "EU data region",
-            "Branded store app on your own accounts",
             "ZATCA e-invoices for Saudi Arabia",
-            "Android production listing",
+            "Android app on Google Play, in review",
           ],
         },
       ],

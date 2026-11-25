@@ -302,14 +302,13 @@
     margin: 0;
     container-type: inline-size;
   }
-  /* the cut follows the windows' width (432 of every 376 px wide, as on the board at 1440) */
+  /* the three windows stand whole, staggered as on the board (owner, 25 Nov, ACA-2332: no common cut) */
   .wl-scene {
     --wl-col: calc((100cqw - 24px - 48px) / 3);
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 24px;
     align-items: start;
-    height: calc(var(--wl-col) * 1.149 + 8px);
     padding: 8px 12px 0;
   }
   .wl-scene > .wl-scene-item {

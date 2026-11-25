@@ -111,3 +111,312 @@
     min-inline-size: 0;
   }
 }
+
+@layer components {
+  /* ── 1 · hero: the words and an example academy card on a stage with the slash ─────────────── */
+  .vf-hero-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+    gap: clamp(32px, 5vw, 72px);
+    align-items: center;
+  }
+  .vf-hero-copy {
+    display: flex;
+    min-inline-size: 0;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 22px;
+  }
+  .vf-markrow {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 18px;
+    padding-block-start: 4px;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+  .vf-hero-stage {
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-inline-size: 0;
+    aspect-ratio: 5 / 4;
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    background: var(--surface-secondary);
+  }
+  .vf-slash {
+    position: absolute;
+    inset-block: -10%;
+    inset-inline-end: 14%;
+    inline-size: 22%;
+    background: var(--accent);
+    opacity: 0.9;
+    transform: skewX(var(--lean));
+  }
+  .vf-slash.two {
+    inset-inline-end: 40%;
+    inline-size: 6%;
+    opacity: 0.5;
+  }
+  .vf-acard {
+    --vf-ring: var(--surface);
+    position: relative;
+    z-index: 1;
+    display: grid;
+    gap: 16px;
+    inline-size: min(88%, 380px);
+    padding: 22px;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--overlay-shadow);
+  }
+  .vf-acard-top {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-inline-size: 0;
+  }
+  .vf-acard-name {
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+  .vf-crest {
+    flex: none;
+  }
+  .vf-crest-bg {
+    fill: var(--volt);
+  }
+  .vf-crest-fg {
+    fill: var(--ink);
+  }
+  .vf-bigmark {
+    --vf-ring: var(--surface-secondary);
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 16px;
+    border-radius: var(--radius);
+    background: var(--surface-secondary);
+  }
+  .vf-bigmark-shield {
+    display: inline-grid;
+  }
+  .vf-bigmark-name {
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+  .vf-date {
+    display: inline-flex;
+    transform-origin: left center; /* rtl-physical: flipped for right to left below */
+  }
+  [dir="rtl"] .vf-date {
+    transform-origin: right center; /* rtl-physical: the wipe starts at the reading start */
+  }
+  /* sample labels under drawn screens: small, mono, uppercase */
+  .vf-sample {
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 11px;
+    line-height: 1.2;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  /* plays once on load; at rest (and under reduced motion) it is the final frame */
+  @keyframes vf-land {
+    from {
+      opacity: 0.35;
+      transform: translateY(12px) scale(0.96);
+    }
+  }
+  @keyframes vf-wipe {
+    from {
+      opacity: 0.2;
+      transform: scaleX(0.2);
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .vf-hero-play {
+      animation: vf-land var(--motion-sweep) var(--ease-drive) both;
+    }
+    .vf-hero-play .vf-bigmark-shield {
+      animation: vf-land var(--motion-sprint) var(--ease-burst) 240ms both;
+    }
+    .vf-hero-play .vf-date {
+      animation: vf-wipe var(--motion-sprint) var(--ease-drive) 460ms both;
+    }
+  }
+
+  /* ── 2 · the four marks ──────────────────────────────────────────────────────────────────── */
+  .vf-marks {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .vf-mcard {
+    --vf-ring: var(--surface-secondary);
+    display: grid;
+    grid-template-rows: auto auto auto 1fr;
+    gap: 16px;
+    min-inline-size: 0;
+    padding: 22px;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--surface-shadow);
+  }
+  .vf-art {
+    position: relative;
+    display: grid;
+    place-items: center;
+    block-size: 112px;
+    overflow: hidden;
+    border-radius: var(--radius);
+    background: var(--surface-secondary);
+  }
+  .vf-art::after {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 10%;
+    inline-size: 10px;
+    background: var(--mark);
+    opacity: 0.18;
+    transform: skewX(var(--lean));
+  }
+  .vf-facts {
+    display: grid;
+    align-content: start;
+    gap: 12px;
+  }
+  .vf-facts > div {
+    display: grid;
+    gap: 2px;
+    padding-block-start: 10px;
+    border-block-start: 1px solid var(--separator);
+  }
+  .vf-facts dt,
+  .vf-label {
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  [lang="ar"] :is(.vf-facts dt, .vf-label) {
+    letter-spacing: 0;
+  }
+  .vf-facts dd {
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .vf-ticks {
+    display: grid;
+    gap: 4px;
+  }
+  .vf-ticks li {
+    display: flex;
+    gap: 8px;
+  }
+  .vf-ticks li::before {
+    content: "";
+    flex: none;
+    inline-size: 5px;
+    block-size: 11px;
+    margin-block-start: 5px;
+    background: var(--mark);
+    transform: skewX(var(--lean));
+  }
+  .vf-fit {
+    display: grid;
+    gap: 14px;
+    margin-block-start: 24px;
+    padding: 22px;
+    border-radius: var(--radius-lg);
+    background: var(--surface-secondary);
+  }
+  .vf-fit-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 56px minmax(0, 1.25fr);
+    gap: 12px;
+    align-items: center;
+  }
+  .vf-fit-in {
+    display: grid;
+    gap: 10px;
+  }
+  .vf-fit-pill,
+  .vf-fit-out {
+    --vf-ring: var(--surface);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: var(--radius);
+    background: var(--surface);
+    font-size: 14px;
+    line-height: 1.4;
+  }
+  .vf-fit-out {
+    gap: 14px;
+    padding: 16px;
+    box-shadow: inset 0 0 0 2px var(--mark);
+  }
+  :is(.vf-fit-pill, .vf-fit-out) b {
+    font-weight: 600;
+  }
+  .vf-fit-arrow {
+    position: relative;
+    block-size: 4px;
+    background: var(--mark);
+  }
+  .vf-fit-arrow::after {
+    content: "";
+    position: absolute;
+    inset-block-start: -6px;
+    inset-inline-end: -2px;
+    border: 8px solid transparent;
+    border-inline-start: 10px solid var(--mark);
+    border-inline-end: 0;
+  }
+
+  /* ── responsive ──────────────────────────────────────────────────────────────────────────── */
+  @media (max-width: 1080px) {
+    .vf-marks {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 899px) {
+    .vf-hero-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .vf-fit-row {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .vf-fit-arrow {
+      justify-self: center;
+      inline-size: 4px;
+      block-size: 28px;
+    }
+    .vf-fit-arrow::after {
+      inset-block-start: auto;
+      inset-block-end: -10px;
+      inset-inline-end: -6px;
+      border: 8px solid transparent;
+      border-block-start: 10px solid var(--mark);
+      border-block-end: 0;
+    }
+  }
+  @media (max-width: 600px) {
+    .vf-marks {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .vf-hero-stage {
+      aspect-ratio: auto;
+      padding-block: 28px;
+    }
+  }
+}

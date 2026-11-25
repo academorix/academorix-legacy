@@ -1,0 +1,20 @@
+/**
+ * Section components of "How academies are verified" (`/trust/how-academies-are-verified`,
+ * ACA-2323, design "Academy Verification Marks"): section `_type` → component. The registry
+ * (`../registry.tsx` via `../areas.ts`) spreads this map.
+ *
+ * The page's shared trust types (`trustQa`, `trustClosing`) stay in `../trust`; the verification
+ * mark (`./mark.tsx`) is drawn here and used by both.
+ */
+import type { ComponentType } from "react";
+
+import type { SectionProps } from "../types";
+import { VerifyHero } from "./hero";
+import { VerifyMarks } from "./marks";
+
+type Any = ComponentType<SectionProps<never>>;
+
+export const SECTIONS: Record<string, Any> = {
+  verifyHero: VerifyHero as Any,
+  verifyMarks: VerifyMarks as Any,
+};

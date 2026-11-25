@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import { expect, test, type Page } from "@playwright/test";
 
+import { confirmOneTimeLink } from "../one-time-link";
 import { markWhatsNewSeen, setToursAutoplay } from "../tours";
 import { API_URL } from "./env";
 import { declineConsent, pick, shell } from "./ui";
@@ -61,6 +62,7 @@ export async function signUpAcademy(page: Page, prefix = "Falcon Swim"): Promise
     expect(link, "the outbox holds the verification link").toMatch(/^https?:\/\//);
     const mail = await page.context().newPage();
     await mail.goto(link!);
+    await confirmOneTimeLink(mail, "email-verification"); // ACA-2199: the button verifies, never the GET
     await expect(page.getByRole("heading", { name: "Tell us about your academy" })).toBeVisible({
       timeout: 30_000,
     });

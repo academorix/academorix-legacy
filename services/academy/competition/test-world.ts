@@ -33,9 +33,10 @@ export interface World {
   coach: AuthData;
   otherCoach: AuthData;
   guardian: AuthData;
-  u10: { id: string; athletes: string[] };
-  u12: { id: string; athletes: string[] };
-  swim: { id: string; athletes: string[] };
+  /** `path`: the team's scope path, for grants held on one team only. */
+  u10: { id: string; path: string; athletes: string[] };
+  u12: { id: string; path: string; athletes: string[] };
+  swim: { id: string; path: string; athletes: string[] };
 }
 
 export async function world(label: string): Promise<World> {

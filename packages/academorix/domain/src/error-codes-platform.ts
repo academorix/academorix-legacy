@@ -109,6 +109,8 @@ export const PLATFORM_ERROR_CODES = [
   "files_finish_uploading_file_first",
   "files_generated_file_is_empty_or_too",
   "files_invalid_argument",
+  // no virus scanner in this environment: uploads are refused before a link is issued (ACA-2192)
+  "files_scanning_unavailable",
   "files_this_file_could_not_be_checked",
   "files_this_file_failed_virus_scan",
   "files_this_file_is_not_ready",
@@ -251,6 +253,7 @@ export const PLATFORM_ERROR_CODES = [
   "notifications_invalid_argument",
   "notifications_job_not_found",
   "notifications_job_not_retryable",
+  "notifications_lost_recipient_cannot_be_retried",
   "notifications_message_is_empty",
   "notifications_message_is_too_long",
   "notifications_missing_permission_marketing_view",

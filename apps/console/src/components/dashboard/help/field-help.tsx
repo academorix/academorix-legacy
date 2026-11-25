@@ -32,6 +32,7 @@ export function FieldHelp({
   const learnMore = help.learnMore && openPage ? help.learnMore : null;
   return (
     <InlineHelp
+      buttonName={t("platform.help.aboutField")}
       className={className}
       label={label}
       learnMore={learnMore ? { onPress: () => openPage!(learnMore) } : undefined}

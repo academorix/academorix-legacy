@@ -1,5 +1,5 @@
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { commerce, iam, identity, notifications, settings } from "~encore/clients";
 
 import { makeWorld, type World } from "../../money/commerce/test-world";
@@ -389,12 +389,18 @@ describe("announcements", () => {
       },
       { authData: W.owner },
     );
-    expect(r.status).toBe("sent");
-    const inbox = await notifications.notifications(
-      { category: "announcements" },
-      { authData: W.family },
+    // ACA-2120: it answers at once; the fan-out runs in the background.
+    expect(r.status).toBe("sending");
+    await vi.waitFor(
+      async () => {
+        const inbox = await notifications.notifications(
+          { category: "announcements" },
+          { authData: W.family },
+        );
+        expect(inbox.items.some((n) => n.title === "Pitch closed Friday")).toBe(true);
+      },
+      { timeout: 60_000, interval: 250 },
     );
-    expect(inbox.items.some((n) => n.title === "Pitch closed Friday")).toBe(true);
     const log = await notifications.adminDeliveryLog({}, { authData: W.owner });
     expect(log.items.length).toBeGreaterThan(0);
     expect(log.items.every((x) => typeof x.recipientName === "string")).toBe(true);
@@ -412,7 +418,7 @@ describe("announcements", () => {
     expect(mine!.audience).toMatch(/^Guardians in /);
     const staffFeed = await notifications.announcements({ authData: W.owner });
     expect(staffFeed.items.map((x) => x.id)).toContain(r.announcementId);
-  });
+  }, 90_000);
 
   it("a scheduled announcement stays out of the feed until the cron releases it", async () => {
     const r = await notifications.sendAnnouncement(

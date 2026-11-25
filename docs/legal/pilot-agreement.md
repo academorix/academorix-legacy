@@ -1,3 +1,5 @@
+Superseded. Not to be sent or signed. The current agreement is v1.5 (held under ACA-2118). Breach notice is within 48 hours of awareness (DPA v1.0 section 10; v1.5 clause 6.5).
+
 # Academorix Pilot Agreement — Founding Academy Programme
 
 Version 1.2 · adopted 4 October 2026, amended 17 October 2026 (clause 4.1 offer expiry) and 18 October 2026

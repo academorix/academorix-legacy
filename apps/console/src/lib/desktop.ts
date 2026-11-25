@@ -263,11 +263,14 @@ export type NavigateTo = (path: string, options?: { replace?: boolean }) => void
  * The browser page replaces the current history entry, so Back from the station can't land on
  * the console (review H2).
  */
-export async function openKiosk(navigate: NavigateTo): Promise<void> {
+export async function openKiosk(navigate: NavigateTo, owner: string | null): Promise<void> {
   // The press is what allows a first PIN to be set (lib/kiosk-lock.ts); the desktop window
-  // shares this device's storage, so the note is visible to it too.
+  // shares this device's storage, so the note is visible to it too. The note names the member and
+  // academy that pressed (`owner`, their `pinStorageKey`), so nobody else can use it. With nobody
+  // signed in there is no press to record, and the open is refused.
+  if (owner === null) throw new Error("no_member");
   try {
-    markStationEntry(window.localStorage, Date.now());
+    markStationEntry(window.localStorage, owner, Date.now());
   } catch {
     // Storage blocked: the station says so itself.
   }

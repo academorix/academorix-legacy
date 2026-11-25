@@ -26,6 +26,8 @@ import { optionsQueryState } from "@/components/ui/searchable-state";
 import { discardLocal, isLocalUri } from "@/lib/media";
 import { verticalScrollProps } from "@/lib/scroll";
 import { uploadSourceFromUri } from "@/lib/upload-source";
+import { useToast } from "@/lib/toast";
+import { optionalUpload } from "@/lib/uploads-unavailable";
 import { useI18n } from "@/lib/i18n";
 import type { AcademorixMessageKey } from "@/lib/message";
 
@@ -46,6 +48,7 @@ const CATEGORY_KEYS: Record<ConcernCategory, AcademorixMessageKey> = {
  */
 export default function ConcernSheet() {
   const { t } = useI18n();
+  const { toast } = useToast();
   const params = useLocalSearchParams<{ eventId?: Id<"event">; athleteId?: Id<"athlete"> }>();
   const eventId = params.eventId || null;
   const session = useSessionSafety(eventId);
@@ -86,7 +89,19 @@ export default function ConcernSheet() {
       if (isLocalUri(fileId)) {
         setUploading(true);
         try {
-          fileId = (await upload.upload(await uploadSourceFromUri(fileId, "concern-photo"))).id;
+          const local = fileId;
+          // No scanner here (ACA-2192): the concern still goes, without the photo; say why.
+          fileId =
+            (
+              await optionalUpload(
+                async () => upload.upload(await uploadSourceFromUri(local, "concern-photo")),
+                () =>
+                  toast.show({
+                    variant: "warning",
+                    label: t("error.code.files_scanning_unavailable"),
+                  }),
+              )
+            )?.id ?? null;
           // A retry after a failed send reuses the upload.
           discardLocal(photo);
           setPhoto(fileId);

@@ -5,6 +5,7 @@ import type { Page } from "@playwright/test";
 import { signInAs } from "../api/support/personas";
 import { mailpitAnswers } from "../support/console-auth";
 import { expect, test } from "../support/console-test";
+import { confirmOneTimeLink } from "../support/one-time-link";
 import { personas } from "../support/personas";
 
 /*
@@ -87,6 +88,7 @@ test.describe("staff invite: a brand-new invitee (real API)", () => {
     // 3. The verification link (carries the invite, so it works on any device).
     const verify = await mailedLink(page, email, verifySince, /verify-email|token=/);
     await page.goto(verify);
+    await confirmOneTimeLink(page); // ACA-2199: the page's button verifies, never the GET
 
     // 4. Back on the invite — not on "create your academy".
     await expect(page).toHaveURL(/\/invite\/accept\?token=/, { timeout: 30_000 });

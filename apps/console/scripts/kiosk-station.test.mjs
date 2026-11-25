@@ -100,7 +100,7 @@ test("H2: the console's two ways in open the station with a replace navigation",
   ])
     assert.match(
       source(file),
-      /openKiosk\(\(path, options\) => void navigate\(path, options\)\)/,
+      /openKiosk\(\(path, options\) => void navigate\(path, options\), owner\)/,
       file,
     );
 });
@@ -121,16 +121,16 @@ test("L1: locking the station (and ending its session) clears every toast", () =
 test("L2: a station whose lock record is gone signs out instead of offering a new PIN", () => {
   const view = source(`${dir}kiosk-view.tsx`);
   // Decided once, on mount, from the pure rule (lib/kiosk-lock `lockRecordMissing`).
-  assert.match(view, /lockRecordMissing\(storage, key, Date\.now\(\)\)/);
+  assert.match(view, /judgeOpening\(storage, tabStorage, key, Date\.now\(\)\)/);
   assert.match(view, /if \(orphaned\) void endSession\(\)/);
   // The "orphaned" screen replaces the lock screen, so "Set a PIN" is never rendered for it.
   assert.ok(view.indexOf("if (orphaned)") < view.indexOf("<LockScreen"));
-  // The first-run note is spent when the PIN is saved.
-  assert.match(view, /clearStationEntry\(storage\);\s*setRecord\(saved\)/);
-  // Opening the station from the console is what leaves the note.
+  // The first-run verdict (the note's, kept for this tab) is spent when the PIN is saved.
+  assert.match(view, /clearStationOpening\(tabStorage\);\s*setRecord\(saved\)/);
+  // Opening the station from the console is what leaves the note, naming who pressed.
   assert.match(
     source("src/lib/desktop.ts"),
-    /markStationEntry\(window\.localStorage, Date\.now\(\)\)/,
+    /markStationEntry\(window\.localStorage, owner, Date\.now\(\)\)/,
   );
 });
 
@@ -341,7 +341,12 @@ test("N5 + N9: the station check-in is limited to today's board sessions, marked
 
 test("N9: the station empties the query cache on mount, and a pickup / check-in answer is not kept", () => {
   const view = source(`${dir}kiosk-view.tsx`);
-  assert.match(view, /useEffect\(\(\) => \{\s*queryClient\.clear\(\);\s*\}, \[queryClient\]\)/);
+  // Everything but the session's own reads (`me`, tenancy, config: ACA-2239) goes on mount.
+  assert.match(
+    view,
+    /useEffect\(\(\) => \{\s*emptyStationCache\(queryClient\);\s*\}, \[queryClient\]\)/,
+  );
+  assert.doesNotMatch(view, /queryClient\.clear\(\)/);
   const hooks = source("../../packages/academorix/api/src/react/front-desk.tsx");
   assert.match(
     hooks,
@@ -355,10 +360,13 @@ test("N9: the station empties the query cache on mount, and a pickup / check-in 
 test("N6: the 'opened on purpose' note is spent when the station mounts", () => {
   const view = source(`${dir}kiosk-view.tsx`);
   // Decided from the note first (useState initialiser), then cleared by an effect on mount.
-  assert.ok(view.indexOf("lockRecordMissing(storage, key, Date.now())") < view.indexOf("N6"));
+  assert.ok(
+    view.indexOf("judgeOpening(storage, tabStorage, key, Date.now())") < view.indexOf("N6"),
+  );
+  // `settleOpening` clears the note (and keeps its verdict for this tab, ACA-2239).
   assert.match(
     view,
-    /useEffect\(\(\) => \{\s*if \(storage\) clearStationEntry\(storage\);\s*\}, \[storage\]\)/,
+    /useEffect\(\(\) => \{\s*if \(storage && key\) settleOpening\(storage, tabStorage, key, verdict\);\s*\}, \[storage, tabStorage, key, verdict\]\)/,
   );
 });
 
@@ -538,12 +546,16 @@ test("S2: a record with ten misses signs the station out on mount and never show
   };
   const key = lock.pinStorageKey("usr_1", "ten_1");
   await lock.savePin(storage, key, "4829", 2, 1000);
-  assert.equal(lock.lockRecordMissing(storage, key, Date.now()), false);
+  const orphaned = () => lock.judgeOpening(storage, null, key, Date.now()).orphaned;
+  assert.equal(orphaned(), false);
   for (let i = 0; i < lock.MAX_FAILURES; i++)
     await lock.verifyPin(storage, key, "0000", Date.now() + i * 600_000);
   // The view decides "orphaned" (sign out + "Try again", no pad) from exactly this.
-  assert.equal(lock.lockRecordMissing(storage, key, Date.now()), true);
-  assert.match(source(`${dir}kiosk-view.tsx`), /lockRecordMissing\(storage, key, Date\.now\(\)\)/);
+  assert.equal(orphaned(), true);
+  assert.match(
+    source(`${dir}kiosk-view.tsx`),
+    /judgeOpening\(storage, tabStorage, key, Date\.now\(\)\)/,
+  );
 });
 
 // --- S5 ------------------------------------------------------------------------------------------

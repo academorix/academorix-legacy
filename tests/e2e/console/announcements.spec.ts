@@ -8,7 +8,8 @@ import { choose, commitFlow, picker, pickMany, toast } from "../support/ui";
  * Announcements (owner/staff). /communication/announcements/new is the "Send announcement"
  * focus flow (`notifications/send-announcement.tsx`): Audience (who / where / teams, with a live
  * recipient count) → Channels → Content (title, message) → Schedule → Review. The audience
- * starts at Guardians; the review lists each step's answers.
+ * starts at Guardians; the review lists each step's answers. Sending answers at once ("Sending
+ * announcement") and the fan-out runs in the background; the list shows its progress.
  */
 
 const openFlow = async (page: Page) => {
@@ -19,12 +20,6 @@ const openFlow = async (page: Page) => {
 };
 
 const next = (flow: Locator) => flow.getByRole("button", { name: "Continue" }).click();
-
-/**
- * The send answers once it has fanned out to every recipient (notifications.sendAnnouncement:
- * 1–22 s on a busy machine), so its toast gets more than the default 10 s.
- */
-const SEND = { timeout: 45_000 };
 
 /** Content step: the required title and message. */
 async function compose(flow: Locator, title: string, body: string) {
@@ -69,7 +64,8 @@ test.describe("announcements (owner)", () => {
       await commitFlow(flow);
     });
 
-    await expect(toast(page, "Announcement sent")).toBeVisible(SEND);
+    // The send answers at once and fans out in the background (ACA-2120).
+    await expect(toast(page, "Sending announcement")).toBeVisible();
     await expect(flow).toBeHidden();
     // The announcements list shows it.
     await expect(
@@ -90,7 +86,7 @@ test.describe("announcements (owner)", () => {
     await expect(flow.getByRole("region", { name: "Audience" })).toContainText("U10 Boys");
     await commitFlow(flow);
 
-    await expect(toast(page, "Announcement sent")).toBeVisible(SEND);
+    await expect(toast(page, "Sending announcement")).toBeVisible();
   });
 
   test("schedule for later (demo mode sends immediately)", async ({ page }) => {
@@ -108,6 +104,6 @@ test.describe("announcements (owner)", () => {
     await next(flow);
 
     await commitFlow(flow);
-    await expect(toast(page, /sent|scheduled/)).toBeVisible(SEND);
+    await expect(toast(page, /Sending announcement|Announcement scheduled/)).toBeVisible();
   });
 });

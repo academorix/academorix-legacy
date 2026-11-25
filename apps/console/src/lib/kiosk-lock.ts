@@ -48,6 +48,11 @@ export interface PinRecord {
 export const pinStorageKey = (userId: string, tenantId: string) =>
   `academorix.kiosk.lock.v1:${userId}:${tenantId}`;
 
+/** The owner key of the signed-in member in their active academy, or null when there is neither. */
+export const stationOwner = (
+  me: { user: { id: string }; activeTenantId?: string | null } | null,
+): string | null => (me?.activeTenantId ? pinStorageKey(me.user.id, me.activeTenantId) : null);
+
 export const isIdleMinutes = (n: unknown): n is IdleMinutes =>
   (IDLE_CHOICES as readonly unknown[]).includes(n);
 
@@ -236,34 +241,123 @@ export async function changePin(
 
 /*
  * Setting a PIN is allowed only when the person opened the station on purpose, from the console
- * while signed in ("Check-in station"). That press leaves a short-lived note on the device. A
- * station that finds no PIN and no note (site data cleared, or a typed address) signs out
- * instead of offering "Set a PIN" to whoever is standing there (review L2).
+ * while signed in ("Check-in station"). That press leaves a short-lived note on the device, naming
+ * the member and academy that pressed (their `pinStorageKey`). A station that finds no PIN and no
+ * note (site data cleared, a typed address, another member signing in) signs out instead of
+ * offering "Set a PIN" to whoever is standing there (reviews L2, N6).
  */
 const ENTRY_KEY = "academorix.kiosk.entry.v1";
 export const ENTRY_TTL_MS = 10 * 60_000;
 
-export function markStationEntry(storage: LockStorage, now: number): void {
-  storage.setItem(ENTRY_KEY, String(now));
+/** A note or marker: who it belongs to and when the button was pressed (epoch ms). */
+interface OpeningNote {
+  owner: string;
+  at: number;
 }
 
-export function hasFreshStationEntry(storage: LockStorage, now: number): boolean {
-  const at = Number(storage.getItem(ENTRY_KEY));
-  return Number.isFinite(at) && at > 0 && at <= now && now - at <= ENTRY_TTL_MS;
+function parseNote(raw: string | null): OpeningNote | null {
+  if (!raw) return null;
+  try {
+    const n = JSON.parse(raw) as Partial<OpeningNote>;
+    if (typeof n.owner !== "string" || n.owner === "" || typeof n.at !== "number") return null;
+    return { owner: n.owner, at: n.at };
+  } catch {
+    return null;
+  }
+}
+
+/** The press time of `note` when it is `owner`'s and has not outlived `ENTRY_TTL_MS`, else null. */
+const freshFor = (note: OpeningNote | null, owner: string, now: number): number | null =>
+  note !== null &&
+  note.owner === owner &&
+  Number.isFinite(note.at) &&
+  note.at > 0 &&
+  note.at <= now &&
+  now - note.at <= ENTRY_TTL_MS
+    ? note.at
+    : null;
+
+/** The press: `owner` (the member's and academy's `pinStorageKey`) opened the station on purpose. */
+export function markStationEntry(storage: LockStorage, owner: string, now: number): void {
+  storage.setItem(ENTRY_KEY, JSON.stringify({ owner, at: now } satisfies OpeningNote));
+}
+
+/** When `owner` pressed the button, if that note is still fresh and is theirs; otherwise null. */
+export function freshStationEntry(storage: LockStorage, owner: string, now: number): number | null {
+  return freshFor(parseNote(storage.getItem(ENTRY_KEY)), owner, now);
 }
 
 export function clearStationEntry(storage: LockStorage): void {
   storage.removeItem(ENTRY_KEY);
 }
 
-/**
- * A station with no PIN record must be signed out, unless it was just opened on purpose. A record
- * that already made ten misses counts as gone too: it signs out and never shows the PIN pad (S2).
+/*
+ * The first-mount verdict has to outlive a remount. The station spends the note when it first
+ * mounts (review N6), but the console's route gate can unmount and remount the page while it
+ * waits for the session (ACA-2239); the remount would find no PIN and no note and sign the member
+ * out of a station they had just opened. So when the note is spent, a marker is kept in this tab's
+ * `sessionStorage` (never shared with another tab or window): "this station opening, in this tab,
+ * was opened on purpose by `owner`". It carries the original press time, so it never lives past
+ * `ENTRY_TTL_MS` from the press, and it is spent when a PIN is saved, when the station is left or
+ * signed out of, or when it expires. It decides nothing once a PIN record exists.
  */
-export function lockRecordMissing(storage: LockStorage, key: string, now: number): boolean {
-  const record = readPin(storage, key);
-  if (record !== null) return lockExhausted(record);
-  return !hasFreshStationEntry(storage, now);
+const OPENING_KEY = "academorix.kiosk.opening.v1";
+
+/** Keeps the verdict for this tab: `owner` pressed the button at `pressedAt`. */
+export function keepStationOpening(tab: LockStorage, owner: string, pressedAt: number): void {
+  tab.setItem(OPENING_KEY, JSON.stringify({ owner, at: pressedAt } satisfies OpeningNote));
+}
+
+/** True while this tab holds `owner`'s unexpired marker (someone else's, or an expired one, is not). */
+export const hasStationOpening = (tab: LockStorage, owner: string, now: number): boolean =>
+  freshFor(parseNote(tab.getItem(OPENING_KEY)), owner, now) !== null;
+
+export function clearStationOpening(tab: LockStorage): void {
+  tab.removeItem(OPENING_KEY);
+}
+
+export interface OpeningVerdict {
+  /** No PIN to unlock and nobody opened the station on purpose: sign out, never show the PIN pad. */
+  orphaned: boolean;
+  /** When the button was pressed, if this mount found and is to spend the note; otherwise null. */
+  pressedAt: number | null;
+}
+
+/**
+ * The verdict for a mounting station (reviews L2, S2, N6, ACA-2239). Reads only; `settleOpening`
+ * writes (it also drops a marker that is expired or another member's). A PIN record decides alone: one with ten misses signs out, never the PIN pad (S2). With
+ * no record the station stands only on `owner`'s fresh note (first mount) or this tab's marker
+ * (a remount of the same opening); anything else (cleared data, a typed address, a new tab, another
+ * member) signs out. A browser that refuses `tab` storage still keeps the note's first-mount verdict.
+ */
+export function judgeOpening(
+  device: LockStorage,
+  tab: LockStorage | null,
+  owner: string,
+  now: number,
+): OpeningVerdict {
+  const record = readPin(device, owner);
+  if (record !== null) return { orphaned: lockExhausted(record), pressedAt: null };
+  const pressedAt = freshStationEntry(device, owner, now);
+  if (pressedAt !== null) return { orphaned: false, pressedAt };
+  return { orphaned: !(tab !== null && hasStationOpening(tab, owner, now)), pressedAt: null };
+}
+
+/**
+ * Applies a verdict: the note is spent (N6) and, when it let the station stand without a PIN, its
+ * decision is kept for this tab. A mount that found a record or no way in keeps nothing.
+ */
+export function settleOpening(
+  device: LockStorage,
+  tab: LockStorage | null,
+  owner: string,
+  verdict: OpeningVerdict,
+): void {
+  clearStationEntry(device);
+  if (!tab) return;
+  if (!verdict.orphaned && verdict.pressedAt !== null)
+    keepStationOpening(tab, owner, verdict.pressedAt);
+  else if (verdict.orphaned || readPin(device, owner) !== null) clearStationOpening(tab);
 }
 
 /*

@@ -100,6 +100,7 @@ export const sendEmailBrandingTest = api(
             subject: `[Test] ${mail.subject}`,
             idempotencyKey: `brand-test:${newPublicId("event")}`,
             fromName: academy.fromName ?? academy.name,
+            sender: "academy",
             replyTo: academy.replyTo ?? null,
           });
           return out.status === "sent"

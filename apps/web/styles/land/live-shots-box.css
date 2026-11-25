@@ -1366,6 +1366,9 @@
 .axl.axb:where(.dark, .dark *):not(.light) .notice.warn > .ic {
   color: var(--warning);
 }
+.axl.axb:where(.dark, .dark *):not(.light) .notice.bad > .ic {
+  color: var(--danger);
+}
 .axl.axb:where(.dark, .dark *):not(.light) .notice.new > .ic {
   color: var(--mark);
 }
@@ -4095,7 +4098,7 @@
     animation-range: entry 28% entry 62%;
   }
 }
-.axl.axb:where(.lvb11, .lvb12, .lvb13, .lvb14, .lvb15, .lvb16, .lvb17) {
+.axl.axb:where(.lvb11, .lvb12, .lvb13, .lvb14, .lvb15, .lvb16, .lvb17, .lvb18, .lvb19) {
   --ink: oklch(0.135 0.006 125);
   --paper: oklch(0.985 0.008 120);
   --night: oklch(0.145 0.006 125);
@@ -4301,7 +4304,7 @@
   color: var(--accent-soft-foreground);
   box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--mark) 55%, transparent);
 }
-.axl.axb:where(.lvb11, .lvb12, .lvb14, .lvb15, .lvb16, .lvb17) .fr-window {
+.axl.axb:where(.lvb11, .lvb12, .lvb14, .lvb15, .lvb16, .lvb17, .lvb18, .lvb19) .fr-window {
   position: relative;
   display: flex;
   flex-direction: column;
@@ -4352,7 +4355,7 @@
   display: flex;
   flex-direction: column;
 }
-.axl.axb:where(.lvb11, .lvb12, .lvb13, .lvb14, .lvb15, .lvb16, .lvb17) {
+.axl.axb:where(.lvb11, .lvb12, .lvb13, .lvb14, .lvb15, .lvb16, .lvb17, .lvb18, .lvb19) {
   --vm-c: var(--volt-700);
   --vm-ink: var(--white);
   --vm-band: var(--volt-900);
@@ -4365,7 +4368,7 @@
   --vm-band: var(--ink);
   --vm-ring: var(--background);
 }
-.axl.axb:where(.lvb11, .lvb12, .lvb13, .lvb14, .lvb15) .sp-vm {
+.axl.axb:where(.lvb11, .lvb12, .lvb13, .lvb14, .lvb15, .lvb18) .sp-vm {
   position: absolute;
   inset-inline-end: -3px;
   bottom: -3px;
@@ -4382,7 +4385,7 @@
   flex: none;
   z-index: 1;
 }
-.axl.axb:where(.lvb11, .lvb12, .lvb13, .lvb14, .lvb15) .sp-vm .ic {
+.axl.axb:where(.lvb11, .lvb12, .lvb13, .lvb14, .lvb15, .lvb18) .sp-vm .ic {
   position: relative;
   z-index: 1;
   width: calc(var(--vm-s, 13px) * 0.56);
@@ -4391,10 +4394,12 @@
   stroke-linecap: square;
   transform: translate(4%, -10%);
 }
-.axl.axb:where(.lvb11, .lvb12, .lvb14, .lvb15) :is(.sheet, .card, .kan-card, .acard) .sp-vm {
+.axl.axb:where(.lvb11, .lvb12, .lvb14, .lvb15, .lvb18)
+  :is(.sheet, .card, .kan-card, .acard)
+  .sp-vm {
   --vm-ring: var(--surface);
 }
-.axl.axb:where(.lvb11, .lvb12, .lvb13, .lvb14, .lvb15, .lvb16, .lvb17) .ld-page {
+.axl.axb:where(.lvb11, .lvb12, .lvb13, .lvb14, .lvb15, .lvb16, .lvb17, .lvb18, .lvb19) .ld-page {
   color: var(--foreground);
 }
 .axl.axb:where(.lvb11, .lvb14, .lvb15)
@@ -4424,8 +4429,8 @@
   font-weight: 600;
   box-shadow: inset 0 -2px 0 var(--mark);
 }
-.axl.axb:where(.lvb11, .lvb12, .lvb14, .lvb15) .fr-browser.fr-tray,
-.axl.axb:where(.lvb11, .lvb12, .lvb14, .lvb15) .fr-window.fr-tray {
+.axl.axb:where(.lvb11, .lvb12, .lvb14, .lvb15, .lvb18, .lvb19) .fr-browser.fr-tray,
+.axl.axb:where(.lvb11, .lvb12, .lvb14, .lvb15, .lvb18, .lvb19) .fr-window.fr-tray {
   box-shadow:
     0 0 0 1px color-mix(in oklch, var(--foreground) 8%, transparent),
     0 1px 2px 0 oklch(0.135 0.006 125 / 0.06),
@@ -4472,7 +4477,7 @@
     0 1px 3px 0 oklch(0.135 0.006 125 / 0.08),
     0 18px 40px -16px oklch(0.135 0.006 125 / 0.26);
 }
-.axl.axb:where(.lvb12, .lvb13) .sp-vm:is(.l, .vm-16) .ic {
+.axl.axb:where(.lvb12, .lvb13, .lvb18) .sp-vm:is(.l, .vm-16) .ic {
   stroke-width: 3.8;
 }
 .axl.axb:where(.lvb12, .lvb14, .lvb15)
@@ -4518,7 +4523,8 @@
   ) {
   cursor: pointer;
 }
-.axl.axb:where(.rbdf77-1) .fr-browser {
+.axl.axb:where(.rbdf77-1) .fr-browser,
+.axl.axb:where(.rbdf77-1) .fr-window {
   border-radius: 14px;
   box-shadow:
     0 0 0 1px color-mix(in oklch, var(--foreground) 8%, transparent),
@@ -4635,6 +4641,33 @@
   height: 55%;
   stroke-width: 2;
 }
+.axl.axb .ms-mat {
+  position: relative;
+  overflow: hidden;
+  border-radius: 20px;
+  background: var(--surface-secondary);
+  box-shadow: inset 0 0 0 1px var(--separator);
+  padding: 20px 20px 0;
+}
+.axl.axb .ms-fr {
+  position: relative;
+  overflow: hidden;
+  border-radius: 12px 12px 0 0;
+  background: var(--background);
+  box-shadow:
+    0 0 0 1px color-mix(in oklch, var(--foreground) 9%, transparent),
+    0 2px 4px -1px oklch(0.135 0.006 125 / 0.08),
+    0 14px 28px -14px oklch(0.135 0.006 125 / 0.22),
+    0 36px 56px -26px oklch(0.135 0.006 125 / 0.28);
+}
+.axl.axb .ms-cv {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  background: var(--background);
+  color: var(--foreground);
+}
 .axl.axb .ms-scr {
   position: relative;
   background: var(--background);
@@ -4665,7 +4698,14 @@
   width: 13px;
   height: 13px;
 }
-.axl.axb:where(.lvb13, .lvb15, .lvb17).ld-phone {
+.axl.axb .ms-fr.fr-window {
+  display: block;
+}
+.axl.axb .ms-fr > .ms-cv {
+  flex: none;
+  transform-origin: 0 0;
+}
+.axl.axb:where(.lvb13, .lvb15, .lvb17, .lvb19).ld-phone {
   --ld-hero-size: 52px;
   --ld-display-size: 44px;
   --ld-h1-size: 40px;
@@ -4810,7 +4850,7 @@
   background-color: var(--surface-tertiary);
   color: var(--muted);
 }
-.axl.axb:where(.lvb15, .lvb17).ld-phone .btn {
+.axl.axb:where(.lvb15, .lvb17, .lvb19).ld-phone .btn {
   height: 48px;
 }
 .axl.axb:where(.rb1a95-1) .fr-window {
@@ -5168,6 +5208,43 @@
 }
 .axl.axb.ld-phone .pay-card i + i {
   display: none;
+}
+.axl.axb:where(.rbaff9-1) .fr-window {
+  border-radius: 14px;
+  box-shadow:
+    0 0 0 1px color-mix(in oklch, var(--foreground) 8%, transparent),
+    0 1px 1px 0 oklch(0.135 0.006 125 / 0.04),
+    0 4px 8px -2px oklch(0.135 0.006 125 / 0.05),
+    0 16px 32px -8px oklch(0.135 0.006 125 / 0.09),
+    0 40px 80px -24px oklch(0.135 0.006 125 / 0.13);
+}
+.axl.axb .ms-bleed {
+  position: relative;
+  height: 560px;
+  overflow: hidden;
+  border-radius: 24px 0 0 24px;
+  background: var(--surface-secondary);
+  box-shadow: inset 0 0 0 1px var(--separator);
+  margin-inline-end: calc(-1 * var(--ld-gutter));
+  padding: 36px 0 0 36px;
+}
+.axl.axb .ms-bleed .ms-fr {
+  border-radius: 14px 0 0 0;
+}
+.axl.axb:where(.rbddc5-1) .fr-window {
+  border-radius: 14px;
+  box-shadow:
+    0 0 0 1px color-mix(in oklch, var(--foreground) 8%, transparent),
+    0 1px 1px 0 oklch(0.135 0.006 125 / 0.04),
+    0 4px 8px -2px oklch(0.135 0.006 125 / 0.05),
+    0 16px 32px -8px oklch(0.135 0.006 125 / 0.09),
+    0 40px 80px -24px oklch(0.135 0.006 125 / 0.13);
+}
+.axl.axb.ld-phone .ms-bleed {
+  height: 420px;
+  margin-inline-end: -20px;
+  padding: 24px 0 0 20px;
+  border-radius: 20px 0 0 20px;
 }
 
 @keyframes axb-c-grow {

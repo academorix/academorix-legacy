@@ -2637,28 +2637,29 @@
   position: relative;
   grid-area: 1 / 1;
   min-width: 0;
+  overflow: hidden;
   background: var(--surface);
 }
+/* the next academy is wiped in from the start edge: the page slides in while its site slides the
+   other way, so the site itself stays put (transform only, ACA-2384; was a clip-path) */
 .h3w-pg[data-enter] {
-  animation: h3w-reveal 500ms var(--ease-sweep, cubic-bezier(0.83, 0, 0.17, 1)) both;
+  --h3w-from: 100%;
+  animation: h3w-reveal var(--motion-sweep) var(--ease-sweep) both;
+}
+.h3w-pg[data-enter] > .h3w-site {
+  animation: h3w-reveal-in var(--motion-sweep) var(--ease-sweep) both;
 }
 [dir="rtl"] .h3w-pg[data-enter] {
-  animation-name: h3w-reveal-rtl;
+  --h3w-from: -100%;
 }
 @keyframes h3w-reveal {
   from {
-    clip-path: inset(0 0 0 100%);
-  }
-  to {
-    clip-path: inset(0);
+    translate: var(--h3w-from) 0;
   }
 }
-@keyframes h3w-reveal-rtl {
+@keyframes h3w-reveal-in {
   from {
-    clip-path: inset(0 100% 0 0);
-  }
-  to {
-    clip-path: inset(0);
+    translate: calc(var(--h3w-from) * -1) 0;
   }
 }
 .h3w-site {
@@ -2959,7 +2960,8 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .h3w-pg[data-enter] {
+  .h3w-pg[data-enter],
+  .h3w-pg[data-enter] > .h3w-site {
     animation: none;
   }
 }

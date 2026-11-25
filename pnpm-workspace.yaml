@@ -77,7 +77,12 @@ catalog:
   "@shopify/flash-list": 2.3.3
   "@shopify/react-native-skia": 2.14.0
   "@size-limit/file": 14.3.0
-  "@stripe/stripe-react-native": 0.85.1
+  # Held on 0.77.0, the last release that installs the Stripe iOS SDK through CocoaPods. From 0.78.0 the
+  # podspec resolves stripe-ios through Swift Package Manager whenever React Native defines spm_dependency,
+  # and that needs dynamic frameworks (use_frameworks!). Our pods link statically, so pod install fails;
+  # 0.85 also drops the $StripeDisableSPM opt-out. Lift it only together with a move to dynamic frameworks.
+  # Android needs patches/@stripe__stripe-react-native@0.77.0.patch (see patchedDependencies below).
+  "@stripe/stripe-react-native": 0.77.0
   "@tailwindcss/postcss": 4.3.5
   "@tailwindcss/vite": 4.3.5
   "@tanstack/react-query": 5.107.1
@@ -376,3 +381,9 @@ allowBuilds:
   "@heroui-pro/react": false
   heroui-native-pro: false
   uniwind-pro: false
+# Two upstream stripe-react-native Android fixes, backported to the held 0.77.0: 0.82.0 excludes Google's
+# private play-services-tapandpay from the compileOnly push-provisioning dependency, which AGP 9 resolves
+# for release lint (lintVitalAnalyzeRelease); 0.78.0 adds `-dontwarn com.stripe.android.pushProvisioning.**`
+# so R8 accepts that absent compileOnly SDK (minifyReleaseWithR8). Drop the patch when the pin is lifted.
+patchedDependencies:
+  '@stripe/stripe-react-native@0.77.0': patches/@stripe__stripe-react-native@0.77.0.patch

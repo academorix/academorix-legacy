@@ -346,8 +346,8 @@ catalogs:
       specifier: 14.3.0
       version: 14.3.0
     '@stripe/stripe-react-native':
-      specifier: 0.85.1
-      version: 0.85.1
+      specifier: 0.77.0
+      version: 0.77.0
     '@tailwindcss/postcss':
       specifier: 4.3.5
       version: 4.3.5
@@ -775,6 +775,9 @@ overrides:
   node-forge@<1.4.1: ^1.4.1
   qs@>=6.7.0 <6.16.1: ^6.16.1
 
+patchedDependencies:
+  '@stripe/stripe-react-native@0.77.0': 25d2940ffa722ef87f74b33d9b28c96e6fc7d2f01717ab46bfd183c8eacb4189
+
 importers:
 
   .:
@@ -1191,7 +1194,7 @@ importers:
         version: 2.14.0(5b17f18801761cfc00c6390e439cfe9e)
       '@stripe/stripe-react-native':
         specifier: 'catalog:'
-        version: 0.85.1(expo@58.0.25)(react-native-webview@14.0.1(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.86.3(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.1)(supports-color@10.2.2))(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.86.3(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.1)(supports-color@10.2.2))(react@19.3.1)
+        version: 0.77.0(patch_hash=25d2940ffa722ef87f74b33d9b28c96e6fc7d2f01717ab46bfd183c8eacb4189)(expo@58.0.25)(react-native-webview@14.0.1(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.86.3(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.1)(supports-color@10.2.2))(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.86.3(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.1)(supports-color@10.2.2))(react@19.3.1)
       '@tanstack/react-query':
         specifier: 'catalog:'
         version: 5.107.1(@types/react@19.3.0)(react@19.3.1)
@@ -8530,12 +8533,12 @@ packages:
     resolution: {integrity: sha512-ZXfg7MT3AT9ZOq/hgzbqNc01zVPG+PFkr+kbB2OHlMcNrtvK10ZPkNgy38MqTErjNeajh4VG1sSSv5zIyjOXxg==}
     engines: {node: '>=22.18.0'}
 
-  '@stripe/stripe-react-native@0.85.1':
-    resolution: {integrity: sha512-5ucJjce45vccQ8cnt+lsZ1KW2GAcRfsW/nRuaI4HjbjWc/GNDwqOLwCwETkFW1L9Il4R2lkQUGKa4ExZVaU8Xw==}
+  '@stripe/stripe-react-native@0.77.0':
+    resolution: {integrity: sha512-+7J7BUmB0p1RQ445m3Nmv58Pj1seP1IJr5wcCfCcSW/3/VXgHdDLLDvuGxiUpt5CpYlBVAclSKWHCfNecMtjGw==}
     peerDependencies:
       expo: '>=46.0.9'
       react: '*'
-      react-native: '>=0.75.0'
+      react-native: '*'
       react-native-webview: '*'
     peerDependenciesMeta:
       expo:
@@ -24700,7 +24703,7 @@ snapshots:
 
   '@streetsidesoftware/unindent@1.0.1': {}
 
-  '@stripe/stripe-react-native@0.85.1(expo@58.0.25)(react-native-webview@14.0.1(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.86.3(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.1)(supports-color@10.2.2))(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.86.3(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.1)(supports-color@10.2.2))(react@19.3.1)':
+  '@stripe/stripe-react-native@0.77.0(patch_hash=25d2940ffa722ef87f74b33d9b28c96e6fc7d2f01717ab46bfd183c8eacb4189)(expo@58.0.25)(react-native-webview@14.0.1(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.86.3(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.1)(supports-color@10.2.2))(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.86.3(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.1)(supports-color@10.2.2))(react@19.3.1)':
     dependencies:
       react: 19.3.1
       react-native: 0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.86.3(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.1)(supports-color@10.2.2)

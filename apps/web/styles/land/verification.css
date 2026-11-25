@@ -1,0 +1,113 @@
+/* "How academies are verified" (ACA-2323, components/land/sections/verification): the verification
+   mark (board VerifiedMarks) and the page's own layouts, prefix `vf-`. Tokens only; logical
+   properties; motion durations from the tokens; everything at rest is the final frame.
+
+   The shield's colours per theme: grass green and a white check on light, lime and an ink check on
+   dark. Declared on the theme roots so a `.dark` card on a light page (or a `.light` stage on a dark
+   one) resolves its own. */
+:root,
+.light,
+[data-theme="light"] {
+  --vf-ink: var(--white);
+  --vf-band: var(--volt-900);
+}
+.dark,
+[data-theme="dark"] {
+  --vf-ink: var(--ink);
+  --vf-band: var(--ink);
+}
+
+@layer components {
+  /* ── the mark: one slanted shield, four meanings ─────────────────────────────────────────────
+     rtl-physical: the clip path is the brand's lean and never mirrors in right to left. */
+  .vf-vm {
+    --vf-s: 20px;
+    --vf-w: max(1.5px, calc(var(--vf-s) * 0.09));
+    --vf-shape: polygon(20% 0, 100% 0, 89% 56%, 42% 100%, 9% 56%);
+    position: relative;
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    inline-size: var(--vf-s);
+    block-size: var(--vf-s);
+    clip-path: var(--vf-shape);
+    background: var(--vf-ring, var(--surface));
+    color: var(--vf-ink);
+    vertical-align: middle;
+  }
+  .vf-vm::before {
+    content: "";
+    position: absolute;
+    inset: var(--vf-w);
+    clip-path: var(--vf-shape);
+    background: var(--mark);
+  }
+  .vf-vm svg {
+    position: relative;
+    z-index: 2;
+    inline-size: 56%;
+    block-size: 56%;
+    transform: translate(4%, -10%);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 4;
+    stroke-linecap: square;
+  }
+  .vf-vm.academy::before {
+    background: linear-gradient(to bottom, var(--vf-band) 0 24%, var(--mark) 24%);
+  }
+  .vf-vm.academy svg {
+    transform: translate(2%, 4%) scale(0.86);
+  }
+  .vf-vm.hollow::after {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    inset: calc(var(--vf-w) + max(1.5px, calc(var(--vf-s) * 0.07)));
+    clip-path: var(--vf-shape);
+    background: var(--vf-ring, var(--surface));
+  }
+  .vf-vm.hollow svg {
+    color: var(--mark);
+    stroke-width: 4.4;
+  }
+  .vf-vm.cert svg {
+    transform: translate(4%, -12%);
+    fill: currentColor;
+    stroke: none;
+  }
+  /* the certificate seal: the solid shield with two ribbon tails under it */
+  .vf-seal {
+    position: relative;
+    display: inline-grid;
+    flex: none;
+  }
+  .vf-seal::before,
+  .vf-seal::after {
+    content: "";
+    position: absolute;
+    inset-block-end: -12%;
+    inline-size: 28%;
+    block-size: 38%;
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 75%, 0 100%);
+    background: var(--mark);
+    transform: skewX(var(--lean));
+  }
+  .vf-seal::before {
+    left: 22%; /* rtl-physical: the seal never mirrors */
+  }
+  .vf-seal::after {
+    left: 48%; /* rtl-physical: the seal never mirrors */
+  }
+  .vf-seal > .vf-vm {
+    z-index: 1;
+  }
+
+  /* a mark with its name beside it */
+  .vf-mn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-inline-size: 0;
+  }
+}

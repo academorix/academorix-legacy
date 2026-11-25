@@ -1,6 +1,5 @@
 import { fromPublicId, withTenant } from "@academorix/db";
 import { api, APIError } from "encore.dev/api";
-import { config } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { coded, guard } from "../../lib/errors";
@@ -8,6 +7,7 @@ import { parseAllowedDomains } from "../../lib/ai/web-domains";
 import { admit, gate, logFailure, meterRow, rememberModel } from "./api";
 import { isTestEnv } from "./config";
 import { ModelRefusedError, stepModelFor, stepProviderOptions } from "./engine";
+import { flags, withFlagReads } from "./flag-reads";
 import { getOrm } from "./orm";
 import { supports } from "./provider-features";
 import { tierOf } from "./routing";
@@ -104,7 +104,7 @@ export interface StepFrame {
 
 /** Prompt caching (item 8): the operator's `ai.promptCaching` flag, global. */
 async function promptCaching(): Promise<boolean> {
-  return (await config.capabilityFlag({ key: "ai.promptCaching" })).on;
+  return (await flags.capabilityFlag({ key: "ai.promptCaching" })).on;
 }
 
 /**
@@ -112,16 +112,16 @@ async function promptCaching(): Promise<boolean> {
  * off for this academy (`ai.webSearch`, tenant-overridable) or the operator's list is empty.
  */
 async function webDomains(): Promise<string[] | null> {
-  if (!(await config.capabilityFlag({ key: "ai.webSearch" })).on) return null;
+  if (!(await flags.capabilityFlag({ key: "ai.webSearch" })).on) return null;
   const domains = parseAllowedDomains(
-    (await config.capabilityText({ key: "ai.webSearch.allowedDomains" })).value,
+    (await flags.capabilityText({ key: "ai.webSearch.allowedDomains" })).value,
   );
   return domains.length ? domains : null;
 }
 
 /** The question's token cap: the operator's `ai.agent.turnTokenCap` (default 60 000). */
 async function turnTokenCap(): Promise<number> {
-  return turnTokenCapFrom((await config.capabilityText({ key: "ai.agent.turnTokenCap" })).value);
+  return turnTokenCapFrom((await flags.capabilityText({ key: "ai.agent.turnTokenCap" })).value);
 }
 
 /**
@@ -307,7 +307,8 @@ export const step = api.streamInOut<StepRequestFrame, StepFrame>(
         }
         abort.abort();
       })();
-      await runStep(req, send, abort, () => closed);
+      // One flag-store read for the whole step (flag-reads.ts).
+      await withFlagReads(() => runStep(req, send, abort, () => closed));
     } finally {
       abort.abort();
       await s.close().catch(() => undefined);
@@ -339,14 +340,16 @@ export const stepOnce = api<StepRequestFrame, StepOnceResponse>(
     const abort = new AbortController();
     try {
       if (req.t !== "step") return { frames };
-      await runStep(
-        req,
-        async (f) => {
-          frames.push(f);
-          return true;
-        },
-        abort,
-        () => false,
+      await withFlagReads(() =>
+        runStep(
+          req,
+          async (f) => {
+            frames.push(f);
+            return true;
+          },
+          abort,
+          () => false,
+        ),
       );
       return { frames };
     } finally {

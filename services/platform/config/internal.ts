@@ -469,6 +469,54 @@ export const capabilityFlags = api(
 );
 
 /**
+ * Several capability flags of any type at once for the caller's own academy and user, from ONE
+ * flag-store read: a hot path (the AI engine, every model call) reads its dozen flags this way
+ * instead of one call each. Same layering and the same answers as `capabilityFlag`,
+ * `capabilityText` and `capabilityNumber` (a boolean is `=== true`, a string or "", a finite
+ * number or 0), plus the read's `source`: a kill switch trusts "store" only. Every key must be a
+ * capability flag (else invalid_argument), at most 40.
+ */
+export const capabilityValues = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/config/capability-values" },
+  async (req: {
+    keys: string[];
+  }): Promise<{
+    source: "store" | "defaults";
+    on: Record<string, boolean>;
+    text: Record<string, string>;
+    number: Record<string, number>;
+  }> =>
+    guard(async () => {
+      if (!Array.isArray(req.keys) || req.keys.length > 40)
+        throw coded.invalidArgument(
+          "config_keys_at_most_40_capability_flags",
+          "keys: at most 40 capability flags",
+        );
+      for (const k of req.keys)
+        if (FLAG_CATALOGUE[k as keyof typeof FLAG_CATALOGUE]?.kind !== "capability")
+          throw coded.invalidArgument(
+            "config_is_not_capability_flag",
+            `${k} is not a capability flag`,
+          );
+      const a = getAuthData() as AuthData | null;
+      if (!a) throw coded.unauthenticated("config_sign_in", "sign in");
+      const { source, values } = await effectiveFlags({ tenantID: a.tenantID, userID: a.userID });
+      const on: Record<string, boolean> = {};
+      const text: Record<string, string> = {};
+      const number: Record<string, number> = {};
+      for (const k of req.keys) {
+        const def = FLAG_CATALOGUE[k as keyof typeof FLAG_CATALOGUE];
+        const v = values[k as keyof typeof values];
+        if (def.type === "string") text[k] = typeof v === "string" ? v : "";
+        else if (def.type === "number")
+          number[k] = typeof v === "number" && Number.isFinite(v) ? v : 0;
+        else on[k] = v === true;
+      }
+      return { source, on, text, number };
+    }),
+);
+
+/**
  * The effective value of a string capability flag for the caller (e.g. the AI model id). Same
  * layering as `capabilityFlag`; a key that is not a string capability is invalid_argument.
  */

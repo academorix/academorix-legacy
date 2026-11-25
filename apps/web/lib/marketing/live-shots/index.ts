@@ -178,6 +178,7 @@ export const LIVE_SHOTS: Readonly<Record<string, () => Promise<{ default: LiveSh
   "modules/schedule-timetable-2": () => import("./generated/modules/schedule-timetable-2"),
   "modules/schedule-timetable-3": () => import("./generated/modules/schedule-timetable-3"),
   "modules/staff-case": () => import("./generated/modules/staff-case"),
+  "modules/staff-case-phone": () => import("./generated/modules/staff-case-phone"),
   "modules/staff-credentials-1": () => import("./generated/modules/staff-credentials-1"),
   "modules/staff-credentials-2": () => import("./generated/modules/staff-credentials-2"),
   "modules/staff-expiry": () => import("./generated/modules/staff-expiry"),

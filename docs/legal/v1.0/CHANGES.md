@@ -386,3 +386,21 @@ decides.
 16. **Sub-processor locations.** Stripe, Resend, Twilio, Unifonic, Expo, Cloudflare, Footbar and Better Stack have no
     stated processing location; the transfer disclosures may need them.
 17. **Arabic legal name and address** against the RAKEZ registration in Arabic.
+
+## 11. Company name change, 25 November 2026 (ACA-2113)
+
+Owner decision: the company is **Figentra Technologies LLC**, with no licence details until the new licence is issued.
+Everything in sections 1 to 10 above that names "Figentra Technologies FZ-LLC", the RAKEZ registration, licence number
+47034892 or the Al Hulaila registered address describes the text as first drafted and is kept as the record of that draft.
+The three documents now read as follows, in English and Arabic:
+
+- The name is **Figentra Technologies LLC** everywhere it appears (titles, summaries, short versions, clauses and the
+  Contact clause). The Arabic text uses the Latin name, as the site does, until the Arabic name is fixed with the new
+  licence.
+- "a free zone limited liability company registered in Ras Al Khaimah" is now "a limited liability company in the United
+  Arab Emirates" (Terms about, Privacy about, DPA about).
+- The Contact clause names the company only: "Figentra Technologies LLC, a limited liability company in the United Arab
+  Emirates." The RAKEZ line, the licence number and the registered address are removed, and are added back from
+  `COMPANY_FACTS` (`@academorix/domain`) when the new licence is issued.
+- **Not changed:** the governing law and courts (the Emirate of Ras Al Khaimah, Terms clause 20 and the short version).
+  That is a legal choice, not a company detail; counsel to confirm it still stands with the new licence (section 10).

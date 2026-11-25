@@ -469,7 +469,7 @@ const MARKETING: PageDoc = {
       phoneShot: shot(
         "marketing-hero-phone",
         1050,
-        1683,
+        1443,
         "The Autumn term offer campaign with its audience and consent count, and the email on a phone",
       ),
     },
@@ -486,9 +486,9 @@ const MARKETING: PageDoc = {
           body: "Teams, branches, ages and programmes in. People under 18 and anyone without a yes are never counted.",
           shot: shot(
             "marketing-campaigns-1",
-            1152,
-            900,
-            "The audience builder: five saved audiences with their rules, how many people match and which campaign uses each",
+            1600,
+            562,
+            "The audience builder: five saved audiences with their rules and how many people each one matches",
           ),
         },
         {
@@ -496,9 +496,9 @@ const MARKETING: PageDoc = {
           body: "Email, text and push in one place, with a preview and a test sent only to you.",
           shot: shot(
             "marketing-campaigns-2",
-            1152,
-            900,
-            "The campaign composer: an email, a text with its cost in message parts and a push, with a phone preview and a test to yourself",
+            1600,
+            1131,
+            "The text part of a campaign: the allowance left this month, the English text with its opt-out line, and the cost in message parts for each language",
           ),
         },
         {
@@ -506,9 +506,9 @@ const MARKETING: PageDoc = {
           body: "Reach by channel, then the registrations and payments that followed within 14 days.",
           shot: shot(
             "marketing-campaigns-3",
-            1152,
-            900,
-            "The results of a sent campaign: recipients, delivered, opened, clicked, unsubscribed and registrations that followed within 14 days",
+            1600,
+            673,
+            "From delivery to results for a sent campaign: delivered, opened, clicked, then the registrations and purchases that followed within 14 days",
           ),
         },
       ],
@@ -561,8 +561,8 @@ const MARKETING: PageDoc = {
           shot: shot(
             "marketing-journeys-1",
             1600,
-            982,
-            "Automations: a journey for trials not converted, with a trigger, a wait, the checks before every message and a push and email",
+            1214,
+            "Automations: the trial follow-up journey with its trigger, a two-day wait, the checks before every message and a push and email",
           ),
         },
         {
@@ -571,7 +571,7 @@ const MARKETING: PageDoc = {
           shot: shot(
             "marketing-journeys-2",
             1600,
-            982,
+            698,
             "Referrals and rewards: families who referred a friend and the rewards given",
           ),
         },
@@ -590,9 +590,9 @@ const MARKETING: PageDoc = {
           body: "Plan posts and see each channel next to your enquiries.",
           shot: shot(
             "marketing-next-1",
-            1152,
-            903,
-            "Social: Instagram, Facebook and other channels with followers, reach and engagement for the academy",
+            1563,
+            747,
+            "From a post to a trial: visits from social, trials booked and registrations, with visits for Instagram, Facebook and TikTok",
           ),
         },
         {
@@ -600,9 +600,9 @@ const MARKETING: PageDoc = {
           body: "Cookieless visit counts, from the first visit to a paid member.",
           shot: shot(
             "marketing-next-2",
-            1152,
-            903,
-            "Website analytics: visits, trial bookings, registrations and purchases from the academy website",
+            1600,
+            766,
+            "Website and sign-up totals: 4,820 visits, 16 trial bookings, 9 registrations and 7 purchases",
           ),
         },
         {
@@ -610,9 +610,9 @@ const MARKETING: PageDoc = {
           body: "Connect your ad accounts and see cost per registration, with only families who said yes to ads in an audience.",
           shot: shot(
             "marketing-next-3",
-            1152,
-            903,
-            "The Ads app: spend, trial bookings, registrations and cost per registration per ad platform",
+            1600,
+            649,
+            "The Ads audience: 214 guardians and adult athletes who said yes to ads, when it was last sent to Meta and Google, and the 104 left out",
           ),
         },
       ],

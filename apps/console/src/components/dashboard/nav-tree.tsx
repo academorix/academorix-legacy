@@ -13,7 +13,7 @@ import { guideAttrs } from "@/components/platform/guide-anchor";
 import { routeIdOfPath } from "@/components/platform/ui-tools/registry";
 
 import { NAV, currentNavItem, groupOf, type NavEntry, type NavGroup, type NavItem } from "./nav";
-import { accordionFromKeys, isGroupMarked, openForRoute, toggleGroup } from "./nav-model";
+import { accordionFromKeys, isGroupMarked, openForRoute } from "./nav-model";
 import { Pictogram } from "./pictogram";
 
 /*
@@ -199,12 +199,10 @@ export function NavTree({ rail = false }: { rail?: boolean }) {
               <Sidebar.MenuLabel>{text}</Sidebar.MenuLabel>
             </Sidebar.MenuItem>
           ) : (
-            <Sidebar.MenuItem
-              key={e.id}
-              id={e.id}
-              textValue={text}
-              onAction={() => setExpanded((s) => toggleGroup(s, e.id))}
-            >
+            // No onAction here (ACA-2128): a row with children and no action is toggled by the tree
+            // itself, through onExpandedChange. An onAction of our own ran first and the tree's
+            // toggle after it, so the second answer re-opened the group that was open before.
+            <Sidebar.MenuItem key={e.id} id={e.id} textValue={text}>
               <Sidebar.MenuIcon className={marked ? "text-foreground" : undefined}>
                 <Pictogram name={e.pictogram} size={ICON} />
               </Sidebar.MenuIcon>

@@ -42,7 +42,7 @@ export function WlHero({ section, site }: SectionProps<WlHeroSection>) {
         </div>
         {section.shots.length ? (
           <figure className="wl-hero-fig">
-            <div className="lk-crop wl-scene">
+            <div className="wl-scene">
               {section.shots.map((shot, i) => (
                 <Shot
                   key={shot.src}

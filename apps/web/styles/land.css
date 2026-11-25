@@ -2840,13 +2840,22 @@
     width: 1px;
     background: var(--separator);
   }
+  /* One Book a demo on screen (owner, 25 Nov, ACA-2380): the bar's action shows only while it is
+     pinned AND the header is hidden; it waits for the header to slide away (the header's slide,
+     --motion-sweep), and goes at once when the header comes back. */
   .lk-pbar-cta {
     display: inline-flex;
     flex: none;
     visibility: hidden;
   }
-  .lk-pbar.is-stuck .lk-pbar-cta {
+  html[data-head="hide"] .lk-pbar.is-stuck .lk-pbar-cta {
     visibility: visible;
+    transition: visibility 0s linear var(--motion-sweep);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html[data-head="hide"] .lk-pbar.is-stuck .lk-pbar-cta {
+      transition: none;
+    }
   }
   .lk-pbar-more-wrap {
     position: relative;

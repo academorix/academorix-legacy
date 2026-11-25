@@ -132,7 +132,7 @@ describe("app.json permission texts in every language", () => {
         expect(value.length, at).toBeGreaterThan(10);
         expect(value.length, at).toBeLessThan(90);
         expect(value, at).not.toMatch(/["\\\n]/);
-        if (SCRIPT[code]) expect(value, at).toMatch(SCRIPT[code]);
+        expect(value, at).toMatch(SCRIPT[code] ?? /\p{Script=Latin}/u);
       }
       expect(block.ios[MIC], code).not.toBe(block.ios[SPEECH]);
     });

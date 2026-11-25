@@ -445,6 +445,11 @@ export interface CoreApi {
     status?: InvoiceStatus;
     payerUserId?: Id<"user">;
   }): Promise<readonly AdminInvoiceRow[]>;
+  /**
+   * One invoice as the invoice list shows it (CN-21b): `finance.manage`, or the desk for an
+   * invoice under a scope where it may take a payment; `not_found` outside the caller's scopes.
+   */
+  adminInvoice(id: Id<"invoice">): Promise<AdminInvoiceRow>;
   adminEvents(query: {
     from: string;
     to: string;
@@ -887,6 +892,8 @@ export interface AdminInvoiceRow extends Invoice {
   athleteName: string;
   payerName: string;
   teamName: string | null;
+  /** The academy's walk-in payer's invoice (a front-desk sale): shown as a walk-in sale, not as a customer's. */
+  walkIn: boolean;
 }
 
 export interface AdminStaffRow {

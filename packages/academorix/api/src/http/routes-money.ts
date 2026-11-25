@@ -320,6 +320,11 @@ export const MONEY_ROUTES: HttpRoutes = {
           .invoices,
       ),
   },
+  adminInvoice: {
+    service: "commerce",
+    endpoint: "GET /commerce/admin/invoices/:id",
+    impl: (c) => async (id) => wire(await c.enc.commerce.adminInvoice(id)),
+  },
   issueInvoice: {
     service: "commerce",
     endpoint: "POST /commerce/admin/invoices",

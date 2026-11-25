@@ -102,6 +102,7 @@ export function createFixtureClient(
     adminExpenses: (...args) => run("adminExpenses", args),
     adminHouseholds: (...args) => run("adminHouseholds", args),
     adminIncidents: (...args) => run("adminIncidents", args),
+    adminInvoice: (...args) => run("adminInvoice", args),
     adminInvoices: (...args) => run("adminInvoices", args),
     adminLead: (...args) => run("adminLead", args),
     adminLeads: (...args) => run("adminLeads", args),

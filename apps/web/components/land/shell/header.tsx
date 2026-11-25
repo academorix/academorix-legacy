@@ -31,8 +31,8 @@ import { useSiteCopy } from "../util/site-copy";
 import { LanguageSwitch } from "../util/preferences";
 import { useAfterChange } from "../util/use-after-change";
 import { MobileMenu } from "./mobile-menu";
+import { HEAD_TOP_ZONE, NAV_SCROLL_END, navScrolling } from "./section-scroll";
 import { useStageTone } from "./stage-tone";
-import { useOtherVolt } from "./volt";
 
 const OPEN_DELAY = 80;
 const CLOSE_DELAY = 180;
@@ -44,25 +44,6 @@ const FOCUSABLE = 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1
 function menuActive(pathname: string, menu: NavMenu) {
   if (menu.href) return isActiveHref(pathname, menu.href);
   return menu.groups?.some((g) => g.items.some((i) => isActiveHref(pathname, i.href))) ?? false;
-}
-
-/**
- * The header's one lime action (LandNavMega: it stays lime while a menu is open) steps down to an
- * outline button while the page body's own lime action is on screen.
- */
-function useHeaderVolt(pathname: string) {
-  const others = useOtherVolt(pathname);
-  // a pinned product bar (html[data-pbar-stuck]) carries the page's lime action beside the header
-  const [barPinned, setBarPinned] = useState(false);
-  useEffect(() => {
-    const html = document.documentElement;
-    const read = () => setBarPinned(html.hasAttribute("data-pbar-stuck"));
-    read();
-    const mo = new MutationObserver(read);
-    mo.observe(html, { attributes: true, attributeFilter: ["data-pbar-stuck"] });
-    return () => mo.disconnect();
-  }, []);
-  return !others && !barPinned;
 }
 
 /**
@@ -92,11 +73,16 @@ function useScrolled() {
 }
 
 /** Scroll further than this before the header may hide (px): it never hides at the top of a page. */
-const HIDE_AFTER = 96;
+const HIDE_AFTER = HEAD_TOP_ZONE;
 
 /**
  * The headroom header (owner review 16 Nov, W3): the bar hides when the page scrolls down and
- * comes back on ANY upward scroll; at the top of the page it stays. It only sets `data-head` on
+ * comes back on an upward scroll; at the top of the page it stays. While a page's own bar is
+ * pinned (the product bar or an add-on page's navigation: `html[data-pbar-stuck]`) it comes back
+ * only once the visitor has scrolled up past that bar's start, never in the middle of the page,
+ * so the two bars never cover the content together (owner, 25 Nov, ACA-2380 and ACA-2352). A
+ * sub-nav press scrolls the page itself (`data-nav-scroll`, section-scroll.ts): the header holds
+ * still through it, even when it goes up to an earlier section. It only sets `data-head` on
  * `<html>` ("hide" / "show"); the CSS (land.css, section 4) slides the header with `translate` and
  * moves the pinned product bar with it (`.lk-pbar.is-stuck` sits under the header while it shows and
  * at the top while it is hidden). The header keeps its place in the flow, so nothing jumps.
@@ -129,8 +115,10 @@ function useHeadroom(headRef: RefObject<HTMLElement | null>, pathname: string) {
       if (y < 0 || y > max + 1) return;
       const dy = y - last;
       last = y;
+      // the page's own scroll to a section (a sub-nav press) is not the visitor's direction
+      if (navScrolling()) return;
       if (y <= HIDE_AFTER) set("show");
-      else if (dy < 0) set("show");
+      else if (dy < 0 && !html.hasAttribute("data-pbar-stuck")) set("show");
       else if (dy > 0 && !held()) set("hide");
     };
     const onScroll = () => {
@@ -147,13 +135,19 @@ function useHeadroom(headRef: RefObject<HTMLElement | null>, pathname: string) {
       set("show");
     };
     const onFocus = () => set("show");
+    // after a sub-nav scroll the next direction is read from where it arrived
+    const onNavEnd = () => {
+      last = window.scrollY;
+    };
     const head = headRef.current;
     window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener(NAV_SCROLL_END, onNavEnd);
     head?.addEventListener("focusin", onFocus);
     return () => {
       restart.current = null;
       if (frame) cancelAnimationFrame(frame);
       window.removeEventListener("scroll", onScroll);
+      window.removeEventListener(NAV_SCROLL_END, onNavEnd);
       head?.removeEventListener("focusin", onFocus);
       delete html.dataset.head;
     };
@@ -208,7 +202,6 @@ export function LandHeader({
   const panelRef = useRef<HTMLDivElement>(null);
   const base = useId();
   const { chrome, land } = useSiteCopy().settings;
-  const volt = useHeaderVolt(pathname);
   const href = (path: string) => localePath(path, locale);
   const page = pageAt(pages, pathname);
   const headRef = useRef<HTMLElement>(null);
@@ -437,13 +430,14 @@ export function LandHeader({
               {nav.ctas.signIn.label}
             </Cta>
           ) : null}
-          {/* Same size in both steps: only the colour changes (no layout shift). */}
+          {/* The brand's primary action, always (owner, 25 Nov, ACA-2380): never the outline step.
+              A pinned product bar's own action shows only while this header is hidden. */}
           <Cta
             className="lk-head-cta max-md:hidden"
             href={demo.href}
             size="sm"
             track={signedIn ? "cta.header.dashboard" : "cta.header.demo"}
-            variant={volt ? "primary" : "secondary"}
+            variant="primary"
             volt={false}
           >
             {demo.label}

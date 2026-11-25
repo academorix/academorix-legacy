@@ -2013,13 +2013,14 @@
   .lk-head .ld-header-in {
     gap: 24px;
   }
-  /* the header's lime action steps down to outline: same box in both steps (no layout shift) */
+  /* the header's action is the brand's primary (lime) key, always (owner, 25 Nov, ACA-2380); a page
+     that passes another variant gets the flat edge, in the same box (no layout shift) */
   .lk-head-cta {
     min-width: 7.5rem;
     border-width: 0;
     box-shadow: 0 0 0 1.5px var(--keyline);
   }
-  .lk-head-cta:not([data-volt]):where(:not(:hover)) {
+  .lk-head-cta:not(.button--primary):where(:not(:hover)) {
     box-shadow: inset 0 0 0 1px var(--border);
   }
   @media (max-width: 767px) {

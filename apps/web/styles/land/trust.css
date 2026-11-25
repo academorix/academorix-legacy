@@ -1320,6 +1320,16 @@
     outline: 2px solid var(--mark);
     outline-offset: -1px;
   }
+  /* the pointer's ring, also without the script (the script adds the lift and the line) */
+  .tr-hx-card:hover {
+    box-shadow:
+      0 0 0 2px var(--mark),
+      0 28px 56px -28px color-mix(in oklch, var(--ink) 30%, transparent);
+  }
+  .tr-hx-r.dash:hover {
+    box-shadow: none;
+    outline: 2px solid var(--mark);
+  }
   .tr-hx-scene[data-active] .tr-hx-card:not([data-on]) {
     opacity: 0.5;
   }

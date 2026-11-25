@@ -395,9 +395,10 @@ const ENTERPRISE_PAGE: PageDoc = {
           shot: part(
             "level-audit",
             "An audit line, pay profile updated by Mariam Saleh: the bank account shows its last four digits before and after, salary and routing code stay hidden",
-            1323,
-            627,
+            1032,
+            639,
           ),
+          crop: { width: 300, start: 24 },
         },
         {
           title: "Single sign-on, where offered",
@@ -406,10 +407,10 @@ const ENTERPRISE_PAGE: PageDoc = {
           shot: part(
             "level-sso",
             "Sign in to Oversight for an invented authority: continue with its own sign-in, or use a passkey; roles come from the authority, one per office",
-            963,
-            627,
+            897,
+            639,
           ),
-          crop: { width: 320, start: 50 },
+          crop: { width: 290, start: 30 },
         },
       ],
       caption:

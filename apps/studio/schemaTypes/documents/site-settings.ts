@@ -103,14 +103,17 @@ export const siteSettings = defineType({
     obj(
       "legalEntity",
       [
+        // ACA-2173: not used. The legal name comes from the company facts in code, never from
+        // here; a value an older dataset still holds is ignored (hidden so nobody edits it).
         str("legalName", {
-          required: true,
+          hidden: true,
+          readOnly: true,
           description:
-            "The registered company behind the brand, as the legal pages state it. Fixed fact: the same in every language.",
+            "Not used: the legal name comes from the company facts in code, whatever this holds.",
         }),
         str("addressLocality", {
-          required: true,
-          description: 'City of the seat, e.g. "Ras Al Khaimah".',
+          description:
+            "City of the seat, as the trade licence states it. Leave empty until the licence is issued: the site then states the country only.",
         }),
         str("addressCountry", {
           required: true,
@@ -120,7 +123,7 @@ export const siteSettings = defineType({
       {
         title: "Legal entity",
         description:
-          "Organization JSON-LD legal name, seat and parent company. The site falls back to its code value while this is empty.",
+          "The seat of the company behind the brand (country, and city once the licence is issued). The legal NAME is not set here: it comes from the company facts in code.",
         group: "general",
       },
     ),

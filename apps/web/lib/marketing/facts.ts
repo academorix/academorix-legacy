@@ -12,6 +12,7 @@ import {
   pathOf,
   type AnyDoc,
   type FactsSection,
+  type LinkGridSection,
   type PlatformGroupSection,
   type PriceTable,
   type PricingPlansSection,
@@ -32,9 +33,12 @@ import { SITE_NAME, SITE_URL, absoluteUrl } from "./site";
  *   countries         the pricing page's regions
  *   languages         the site's locales
  *   company, contact  siteSettings (footer legal notice, contact email)
+ *   legal             the legal documents, each summed up by its card on the /legal hub: the
+ *                     v1.0 documents' own summaries name the former company until legal v1.0.1
+ *                     (ACA-2113, ACA-2138), the hub's cards name none
  */
 export async function getSiteFacts(locale: Locale): Promise<SiteFacts> {
-  const [settings, home, platform, pricing, solutions, sports, resources, legal, pages] =
+  const [settings, home, platform, pricing, solutions, sports, resources, legal, pages, legalHub] =
     await Promise.all([
       getSiteSettings(locale),
       getPage("page", "home", locale),
@@ -45,6 +49,7 @@ export async function getSiteFacts(locale: Locale): Promise<SiteFacts> {
       getAll("resource", locale),
       getAll("legal", locale),
       getAll("page", locale),
+      getPage("page", "legal", locale),
     ]);
   const clean = (s: string | undefined) => stegaClean(s ?? "").trim();
   const url = (path: string) => absoluteUrl(localePath(path, locale));
@@ -55,6 +60,13 @@ export async function getSiteFacts(locale: Locale): Promise<SiteFacts> {
     summary: clean(summary ?? d.seo.description),
     url: url(pathOf(d)),
   });
+
+  // The /legal hub's card for a legal document (its href ends with the document's path).
+  const legalCards = (legalHub?.sections ?? [])
+    .filter((s): s is LinkGridSection => s._type === "linkGrid")
+    .flatMap((s) => s.items);
+  const legalCard = (d: AnyDoc) =>
+    clean(legalCards.find((c) => stegaClean(c.href).endsWith(pathOf(d)))?.body);
 
   const plansSection = pricing?.sections.find(
     (s): s is PricingPlansSection => s._type === "pricingPlans",
@@ -106,6 +118,6 @@ export async function getSiteFacts(locale: Locale): Promise<SiteFacts> {
     contactEmail: settings.contact.email,
     pages: pages.filter((d) => visible(d) && pathOf(d) !== "/").map((d) => docLink(d)),
     resources: resources.filter(visible).map((d) => docLink(d, d.summary)),
-    legal: legal.filter(visible).map((d) => docLink(d, d.summary)),
+    legal: legal.filter(visible).map((d) => docLink(d, legalCard(d))),
   };
 }

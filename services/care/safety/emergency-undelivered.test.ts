@@ -280,3 +280,29 @@ describe("closing an alert with people it could not reach (ACA-2251)", () => {
     expect((await close(b)).closedAt).not.toBeNull();
   }, 60_000);
 });
+
+describe("the family still sees a staff 'reached' alert as unanswered (ACA-2251 read-3)", () => {
+  it("counts in openAlerts and the banner until the guardian answers", async () => {
+    const before = (await safety.familySafety({ authData: w.guardian })).openAlerts;
+    const b = await alertTo([w.guardian.userID]);
+    expect((await safety.familySafety({ authData: w.guardian })).openAlerts).toBe(before + 1);
+    await markUndelivered({ ...report(b, w.guardian.userID), reason: "no_device" });
+    await reached(b, [w.guardian.userID]);
+    // Staff reached them another way: still the family's to answer.
+    expect((await safety.familySafety({ authData: w.guardian })).openAlerts).toBe(before + 1);
+    const mine = (await safety.myEmergencyAlerts({ authData: w.guardian })).alerts.find(
+      (x) => x.id === b,
+    );
+    expect(mine?.myAck).toBeNull();
+    // Their own answer clears it, and replaces the staff confirmation.
+    await safety.acknowledgeEmergency(
+      { idempotencyKey: idem(), broadcastId: b, status: "safe" },
+      { authData: w.guardian },
+    );
+    expect((await safety.familySafety({ authData: w.guardian })).openAlerts).toBe(before);
+    expect(await recipientOf(b, w.guardian.userID)).toMatchObject({
+      ack: { status: "safe", byName: null },
+    });
+    await close(b);
+  }, 60_000);
+});

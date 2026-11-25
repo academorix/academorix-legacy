@@ -240,7 +240,8 @@ const SCHEDULE: PageDoc = {
     {
       _type: "moduleOverview",
       _key: "spaces",
-      headLayout: "split",
+      headLayout: "center",
+      layout: "wideTwo",
       eyebrow: "Spaces, ratios and matches",
       title: "Pitches, cover and match days on one calendar",
       titleMark: "on one calendar",

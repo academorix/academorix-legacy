@@ -1445,17 +1445,21 @@ ${targets.map((t) => `  ${JSON.stringify(t)}: () => import(${JSON.stringify(`./g
 `,
 );
 
-// The generated modules follow the repository's formatting (a later `pnpm format` changes nothing).
+// The generated modules and the stylesheet follow the repository's formatting (a later `pnpm format` changes nothing).
 {
   const bin = join(REPO, "node_modules", ".bin", "oxfmt");
   const fmtConfig =
     [".oxfmtrc.jsonc", ".oxfmtrc.json"].map((f) => join(REPO, f)).find(existsSync) ??
     join(REPO, ".oxfmtrc.jsonc");
   const run = existsSync(bin)
-    ? spawnSync(bin, ["-c", fmtConfig, OUT_MODULES.replace(`${REPO}/`, "")], {
-        cwd: REPO,
-        encoding: "utf8",
-      })
+    ? spawnSync(
+        bin,
+        ["-c", fmtConfig, ...[OUT_MODULES, OUT_CSS].map((p) => p.replace(`${REPO}/`, ""))],
+        {
+          cwd: REPO,
+          encoding: "utf8",
+        },
+      )
     : null;
   if (!run || run.status !== 0)
     warn(`the generated modules were not formatted (${run?.stderr?.trim() || "no oxfmt"})`);

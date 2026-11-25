@@ -251,8 +251,8 @@ const SCHEDULE: PageDoc = {
           body: "A weekly hire, a closure and a training session share the same pitch map, checked as they are made.",
           shot: shot(
             "schedule-spaces-1",
-            1152,
-            993,
+            1600,
+            970,
             "The facility day board with Pitch 1, Pitch 2, Court 1 and Court 2 showing a hire, a closure for maintenance and a session",
           ),
         },
@@ -261,8 +261,8 @@ const SCHEDULE: PageDoc = {
           body: "When the coaches on a session fall short of the rule, the guard says so and the cover request goes out.",
           shot: shot(
             "schedule-spaces-2",
-            1152,
-            993,
+            1332,
+            1125,
             "The ratio guard for Karate Juniors showing one coach for 14 athletes and a cover request to Sara Nasser",
           ),
         },
@@ -271,8 +271,8 @@ const SCHEDULE: PageDoc = {
           body: "Going, awaiting and not going for a match, with the venue, meeting time and when replies close.",
           shot: shot(
             "schedule-spaces-3",
-            1152,
-            993,
+            1572,
+            1074,
             "The call-up for U14 Girls against Palm Coast Youth with nine going, three awaiting and two not going",
           ),
         },

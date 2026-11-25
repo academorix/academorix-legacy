@@ -173,16 +173,15 @@ const SITE: NonNullable<WlMock["site"]> = {
 
 /* ─── The page ──────────────────────────────────────────────────────────────────────────── */
 
-/** One family app in three academies' brands (board LandWhiteLabelP1, the hero). */
+/** One family app in three academies' brands (board LandWhiteLabelP1, the hero): whole windows. */
 const heroShot = (name: string, url: string, alt: string): ProductShot => ({
   frame: "window",
   src: `/shots/white-label/${name}.webp`,
   width: 1128,
-  height: 1563,
+  height: 1236,
   theme: "light",
   url,
   alt,
-  flush: ["b"],
 });
 
 const WHITE_LABEL: PageDoc = {

@@ -45,7 +45,8 @@
  *   its place (the same specificity as the tag), and the browser's own heading look (size, weight,
  *   margins) is restated for those divs at zero specificity, so the screen looks the same.
  * - Elements a grab hid with `--hide` (the manifest's `hide`) are hidden here too; the ones it
- *   dropped with `--drop` (`drop`) are left out of the markup and the measured size.
+ *   dropped with `--drop` (`drop`) are left out of the markup and the measured size; the inline
+ *   styles it set with `--set` (`set`: a window's zoom, offset or size) are written the same way.
  * - Keyframes are renamed `axl-<name>`. @font-face is left out: the site serves the same families
  *   (styles/fonts.css). Boards that ask Google Fonts get the site's own @fontsource files instead,
  *   so nothing is requested from outside while the boards are measured.
@@ -141,6 +142,7 @@ if (cmd === "add") {
     kind: opt("--frame", selector ? "stage" : null),
     ...(opt("--hide", "") ? { hide: opt("--hide", "") } : {}),
     ...(opt("--drop", "") ? { drop: opt("--drop", "") } : {}),
+    ...(opt("--set", "") ? { set: opt("--set", "") } : {}),
   };
   mkdirSync(SRC_DIR, { recursive: true });
   appendFileSync(MANIFEST, JSON.stringify(line) + "\n");
@@ -738,6 +740,33 @@ for (const m of readFileSync(join(WEB, "styles", "fonts.css"), "utf8").matchAll(
 }
 
 /* ── the boards ─────────────────────────────────────────────────────────────────────────── */
+/**
+ * A grab's `set` ("<selector>{prop:value;…}" blocks): declarations written on the matching
+ * elements as important inline styles, so the captured markup carries them; `undoSet` puts the
+ * board back for its next shot. Kept in step with land-shot.mjs.
+ */
+function applySet(text) {
+  window.__lvSet = [];
+  for (const [, sel, body] of text.matchAll(/([^{}]+)\{([^}]*)\}/g))
+    for (const e of document.querySelectorAll(sel.trim()))
+      for (const decl of body.split(";")) {
+        const i = decl.indexOf(":");
+        if (i < 0) continue;
+        const prop = decl.slice(0, i).trim();
+        window.__lvSet.push([
+          e,
+          prop,
+          e.style.getPropertyValue(prop),
+          e.style.getPropertyPriority(prop),
+        ]);
+        e.style.setProperty(prop, decl.slice(i + 1).trim(), "important");
+      }
+}
+function undoSet() {
+  for (const [e, prop, value, prio] of (window.__lvSet ?? []).reverse())
+    e.style.setProperty(prop, value, prio);
+  window.__lvSet = [];
+}
 /** Kept in step with land-shot.mjs (DEVICES, STAGES, frames()): the same index finds the same frame. */
 const DEVICES = [
   [".fr-browser .fr-view, .ld-browser .ld-screen", "browser"],
@@ -820,6 +849,8 @@ for (const { canvas, board, shots: boardShots } of boardsOf.values()) {
   );
   for (const s of boardShots) {
     const prefix = `lv-${s.target.replace("/", "-")}-`;
+    // `set`: the re-framing of a board window (its zoom, offset, size, or a colour), as inline styles
+    if (s.set) await page.evaluate(applySet, s.set);
     // `drop`: parts left out of a deliberately framed panel; the panel closes up around them
     // (display none while measured and captured, put back for the board's next shot)
     if (s.drop)
@@ -850,6 +881,7 @@ for (const { canvas, board, shots: boardShots } of boardsOf.values()) {
           delete e.dataset.lvDrop;
         }
       }, s.drop);
+    if (s.set) await page.evaluate(undoSet);
     if (res.error) {
       warn(`${s.target}: ${res.error}; left as a picture`);
       continue;

@@ -398,3 +398,118 @@
   overflow-x: clip;
   overflow-y: visible;
 }
+
+/* Shown whole, faded, never cut (owner, 25 Nov, ACA-2290) ──────────────────────────────────────────
+   "Pictures shown in full, with shadows and gradients that fade smoothly into the page, and no hard
+   edges." A hero scene's screen stands on the hero's own ground: its root paints no rectangle of its
+   own (the board's page colour drew a flat box over the hero's glow) and does not clip, and neither
+   does the scene or the frame: what a board draws past its frame (a chip on top, a card or a phone
+   hanging off the side or the foot) is given its room by the shot's `reach`
+   (kit/live-shot-fit.ts), so it is shown whole and its shadow runs out into the page. The page itself
+   still clips its sides (`.ld-page`, `.mod-hero`): nothing pushes the page wider. */
+:is(.mod-hero-scene, .tg-hero-scene),
+:is(.mod-hero-scene, .tg-hero-scene) [data-ld-frame] {
+  clip-path: none;
+}
+:is(.mod-hero-scene, .tg-hero-scene) [data-ld-frame] > .axl {
+  overflow: visible;
+  background: transparent;
+}
+/* any screen given a reach: its root lets the art out into the room the box keeps for it */
+[data-ld-frame][data-reach] > .axl {
+  overflow: visible;
+}
+
+/* A crop the board draws on purpose (a console window that runs on below the hero, a screen the
+   section cuts) fades out over its last stretch into the ground it stands on, instead of ending in a
+   straight line. On a live screen the fade is drawn inside the screen's root, so it fades into the
+   screen's own ground (`--background` in the screen's theme); `data-fade` names the edges
+   (kit/live-shot-fit.ts). The fade is a gradient of the ground token, never a fixed colour. */
+[data-ld-frame][data-fade] > .axl::after {
+  --ld-fade-to: var(--background);
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  background-image: var(--ld-fade-b, none), var(--ld-fade-r, none), var(--ld-fade-l, none);
+}
+[data-ld-frame][data-fade] > .axl {
+  --ld-fade-size: 12%;
+}
+[data-ld-frame][data-fade~="b"] > .axl::after {
+  --ld-fade-b: linear-gradient(
+    to top,
+    var(--ld-fade-to),
+    color-mix(in oklab, var(--ld-fade-to) 62%, transparent) calc(var(--ld-fade-size) * 0.4),
+    transparent var(--ld-fade-size)
+  );
+}
+[data-ld-frame][data-fade~="r"] > .axl::after {
+  --ld-fade-r: linear-gradient(
+    to left,
+    var(--ld-fade-to),
+    color-mix(in oklab, var(--ld-fade-to) 62%, transparent) calc(var(--ld-fade-size) * 0.4),
+    transparent var(--ld-fade-size)
+  );
+}
+[data-ld-frame][data-fade~="l"] > .axl::after {
+  --ld-fade-l: linear-gradient(
+    to right,
+    var(--ld-fade-to),
+    color-mix(in oklab, var(--ld-fade-to) 62%, transparent) calc(var(--ld-fade-size) * 0.4),
+    transparent var(--ld-fade-size)
+  );
+}
+/* in a hero the screen's root is open and has no ground of its own: the crop fades into the hero's */
+:is(.mod-hero-scene, .tg-hero-scene) [data-ld-frame][data-fade] > .axl {
+  --ld-fade-size: 22%;
+}
+:is(.mod-hero-scene, .tg-hero-scene) [data-ld-frame][data-fade] > .axl::after {
+  --ld-fade-to: var(--mod-hero-ground-end, var(--background));
+}
+
+/* a sample case's screen stands on the case pane, which the board draws in the secondary surface */
+.mod-case-s [data-ld-frame][data-fade] > .axl::after {
+  --ld-fade-to: var(--surface-secondary);
+}
+
+/* A browser frame the section cuts (`lk-flush-b` / `-r` / `-l`): the screen fades into its own ground
+   before the cut edge, so the frame ends on a soft edge instead of a sliced row. */
+.ld-browser:is(.lk-flush-b, .lk-flush-r, .lk-flush-l) > .ld-screen {
+  position: relative;
+}
+.ld-browser:is(.lk-flush-b, .lk-flush-r, .lk-flush-l) > .ld-screen::after {
+  --ld-fade-to: var(--background);
+  --ld-fade-size: 18%;
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  background-image: var(--ld-fade-b, none), var(--ld-fade-r, none), var(--ld-fade-l, none);
+}
+.ld-browser.lk-flush-b > .ld-screen::after {
+  --ld-fade-b: linear-gradient(
+    to top,
+    var(--ld-fade-to),
+    color-mix(in oklab, var(--ld-fade-to) 62%, transparent) calc(var(--ld-fade-size) * 0.4),
+    transparent var(--ld-fade-size)
+  );
+}
+.ld-browser.lk-flush-r > .ld-screen::after {
+  --ld-fade-r: linear-gradient(
+    to left,
+    var(--ld-fade-to),
+    color-mix(in oklab, var(--ld-fade-to) 62%, transparent) calc(var(--ld-fade-size) * 0.4),
+    transparent var(--ld-fade-size)
+  );
+}
+.ld-browser.lk-flush-l > .ld-screen::after {
+  --ld-fade-l: linear-gradient(
+    to right,
+    var(--ld-fade-to),
+    color-mix(in oklab, var(--ld-fade-to) 62%, transparent) calc(var(--ld-fade-size) * 0.4),
+    transparent var(--ld-fade-size)
+  );
+}

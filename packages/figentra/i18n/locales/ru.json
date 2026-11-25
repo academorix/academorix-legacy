@@ -24854,6 +24854,10 @@
   "console.care.sessionCard.bloodType": "Группа крови",
   "console.care.sessionCard.notRecorded": "Не указана",
   "console.care.sessionCard.lastUpdated": "Обновлено: {date}",
+  "console.care.sessionCard.windowClosed": "Время дежурства на этом занятии закончилось, поэтому карта ребёнка ({first}) снова закрыта.",
+  "console.care.sessionCard.notFilledTitle": "Медицинской карты пока нет",
+  "console.care.sessionCard.notFilledBody": "Родитель ребёнка ({first}) ещё не заполнил медицинскую карту. Это не значит, что аллергий или заболеваний нет: спросите родителя до занятия.",
+  "console.care.sessionCard.noContacts": "Контакт для экстренной связи не указан.",
   "console.ops.schedule.attendance.medicalCard.action": "Медкарта",
   "console.ops.schedule.attendance.medicalCard.open": "Открыть медкарту: {name}"
 }

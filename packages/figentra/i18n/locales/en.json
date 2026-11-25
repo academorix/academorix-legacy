@@ -24854,6 +24854,10 @@
   "console.care.sessionCard.bloodType": "Blood type",
   "console.care.sessionCard.notRecorded": "Not recorded",
   "console.care.sessionCard.lastUpdated": "Last updated {date}",
+  "console.care.sessionCard.windowClosed": "The on-duty window for this session has closed, so {first}'s card is locked again.",
+  "console.care.sessionCard.notFilledTitle": "No medical card yet",
+  "console.care.sessionCard.notFilledBody": "{first}'s guardian hasn't filled in the medical card. This doesn't mean there are no allergies or conditions: ask the guardian before the session.",
+  "console.care.sessionCard.noContacts": "No emergency contact recorded.",
   "console.ops.schedule.attendance.medicalCard.action": "Medical card",
   "console.ops.schedule.attendance.medicalCard.open": "Open {name}'s medical card"
 }

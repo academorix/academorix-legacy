@@ -48,7 +48,8 @@ import { YouBody } from "./you-body";
  *
  * The window has its own page-help drawer (ACA-2373): "Learn more" in a page header, a page's ⓘ
  * and a field's "Learn more" open it as an overlay OF this dialog. The console's drawer belongs to
- * the shell, outside the dialog, so the dialog's focus trap would take focus back from it.
+ * the shell, outside the dialog, so the dialog's focus trap would take focus back from it. The drawer's "Ask the
+ * assistant" footer is hidden here for the same reason: that panel is the shell's too.
  *
  * Under the old shell this file is never loaded: the router picks `SettingsLayout` with the flag off.
  */
@@ -153,7 +154,7 @@ function Window({ backdrop }: { backdrop: ReactNode }) {
             className="h-[min(48rem,92dvh)] max-w-6xl overflow-hidden p-0 max-sm:h-dvh max-sm:max-w-none max-sm:rounded-none"
             data-testid="settings-window"
           >
-            <PageHelpProvider>
+            <PageHelpProvider askAssistant={false}>
               <Modal.CloseTrigger aria-label={t("settingsWindow.close")} />
               {/* The save bar of an Academy page draws here, over the window, never under the scrim. */}
               <div

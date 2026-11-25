@@ -12,15 +12,18 @@
  * track, the pin and `--sp` outlive a sport change, so picking a sport swaps the surface and the
  * scroll position stays where it is. `rest` is what follows the pinned part (the phone's legend).
  *
- * Motion (PAGE-TYPES 8): the switch is a live moment. While the page's motion script marks it
- * `data-live` (it is the part most in view and the tab is visible) it steps to the next sport every
- * 4 s, so the stage plays through the surfaces one after another (each opens its stack as it
- * appears); the first press, key or touch from the visitor stops it for good (hover or focus pauses it). Under reduced motion
- * the script never marks it, so the picked sport simply stays.
+ * Motion (PAGE-TYPES 8, ui.md 5g.11 "In view", ACA-2385): the switch is a looped product demo on
+ * the kit's one in-view rule (`useDemoInView`, `useLoop`). While it is on screen and the tab is
+ * visible it steps to the next sport 1.2 s after it comes into view and then every 4 s, so the stage
+ * plays through the surfaces one after another (each opens its stack as it appears); hover or focus
+ * pauses it, coming back into view starts a new round, and the first press, key or touch from the
+ * visitor stops it for good. Under reduced motion it never steps, so the picked sport simply stays.
+ * `data-motion="live"` stays for the CSS of the pane that appears (`styles/land/coach-studio.css`).
  */
 import { Tabs } from "@heroui/react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
+import { useDemoInView, useLoop } from "../../kit/in-view";
 import { useScrollScrub } from "../../kit/scroll-scrub";
 import { SliderLocale } from "../../util/slider-locale";
 
@@ -57,30 +60,16 @@ export function SportSwitch({
     return () => window.cancelAnimationFrame(frame);
   }, []);
 
-  // The live moment: step through the sports while the box is `data-live`; stop when picked.
-  useEffect(() => {
-    const el = box.current;
-    if (!el) return;
-    const order = keys.split("|");
-    let timer = 0;
-    const sync = () => {
-      window.clearInterval(timer);
-      timer = 0;
-      if (picked.current || !el.hasAttribute("data-live")) return;
-      timer = window.setInterval(() => {
-        // Never while the visitor is pointing at it or has the keyboard in it.
-        if (el.matches(":hover, :focus-within")) return;
-        setOn((cur) => order[(order.indexOf(cur) + 1) % order.length] ?? cur);
-      }, 4000);
-    };
-    const watch = new MutationObserver(sync);
-    watch.observe(el, { attributes: true, attributeFilter: ["data-live"] });
-    sync();
-    return () => {
-      watch.disconnect();
-      window.clearInterval(timer);
-    };
-  }, [keys]);
+  // The looped demo: step through the sports while the switch is on screen; stop when picked.
+  const demo = useDemoInView(box);
+  useLoop(demo, {
+    every: 4000,
+    onStep: () => {
+      if (picked.current) return;
+      const order = keys.split("|");
+      setOn((cur) => order[(order.indexOf(cur) + 1) % order.length] ?? cur);
+    },
+  });
 
   const pick = (key: string) => {
     picked.current = true;

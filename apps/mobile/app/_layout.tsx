@@ -22,7 +22,7 @@ import { ToastProvider } from "heroui-native/toast";
 import { useEffect, useMemo, type ReactNode } from "react";
 import { Text, useColorScheme, View } from "react-native";
 
-import { AssistantProvider } from "@/components/ai/assistant";
+import { AssistantProvider, AssistantSheetHost } from "@/components/ai/assistant";
 import { KeyboardBarHost, KeyboardRoot } from "@/components/keyboard-format-bar";
 import {
   LimitedModeNotice,
@@ -1184,6 +1184,8 @@ function RootLayout() {
                                 >
                                   <MutationQueueProvider>
                                     <RootStack />
+                                    {/* The assistant sheet: inside ToastProvider (its chat uses toasts). */}
+                                    <AssistantSheetHost />
                                     {/* Formatting bar pinned above the keyboard (row 4.23). */}
                                     <KeyboardBarHost />
                                   </MutationQueueProvider>

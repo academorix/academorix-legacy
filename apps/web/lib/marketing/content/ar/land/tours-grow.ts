@@ -345,6 +345,12 @@ export const STRINGS: Record<string, string> = {
   "Reach by channel, then registrations and payments within 14 days":
     "الوصول حسب القناة، ثم التسجيلات والمدفوعات خلال 14 يوماً",
   "A child's name in a message, or a send without a yes": "اسم طفل في رسالة، أو إرسال بدون موافقة",
+  Recipients: "المستلمون",
+  "98% of 1,213 sent": "98% من 1,213 مرسلة",
+  Opened: "المفتوحة",
+  "35% of email and push": "35% من البريد والإشعارات",
+  Clicked: "المنقورة",
+  "9% of delivered": "9% من المُسلَّمة",
   "Sample results of the Autumn term offer campaign for Elite Sports Academy: recipients, delivered, opened, clicked and registrations":
     "نتائج نموذجية لحملة عرض الفصل الخريفي في Elite Sports Academy: المستلمون والمُسلَّم والمفتوح والمنقور والتسجيلات",
   "See it with your own academy": "شاهده مع أكاديميتك أنت",

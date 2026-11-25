@@ -146,6 +146,11 @@ export interface GrowCaseSection extends SectionBase {
   caseStyle?: "plain" | "display";
   body?: string;
   rows: { term: string; text: string }[];
+  /**
+   * Sample figures shown as whole cards above the screen (invented data: label, the figure, a
+   * quiet line). Optional: without it the card keeps the story beside the screen.
+   */
+  stats?: { label: string; value: string; note?: string }[];
   shot: ProductShot;
 }
 

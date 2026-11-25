@@ -30,6 +30,8 @@ import type {
   ShipStatus,
   SiteSettingsDoc,
 } from "@/lib/marketing/content";
+import { inReviewWord } from "@/lib/marketing/status-words";
+import type { Locale } from "@/lib/i18n/locale";
 
 import { Icon } from "../../brand/icon";
 import { Bars, Eyebrow, More, Section, Status } from "../../kit/base";
@@ -111,15 +113,33 @@ function Head({ section, after }: { section: SectionBase & PhoneWords; after?: R
 
 /* --------------------------------------------------------------------------------- stores */
 
-function StoreTile({ store, settings }: { store: RunStore; settings: SiteSettingsDoc }) {
+/**
+ * The Google Play tile is the Android app, which is in review (owner, 25 Nov 2026): whatever the
+ * document's chip says ("Coming" in the dataset until the next import), it reads "In review" and
+ * is never a link. Matched on the store's name in the page's words (`labels.store.googlePlay`).
+ */
+function StoreTile({
+  store,
+  settings,
+  locale,
+}: {
+  store: RunStore;
+  settings: SiteSettingsDoc;
+  locale: Locale;
+}) {
+  const review = store.store === settings.labels.store.googlePlay;
   const inner = (
     <>
       <small className="run-store-p">{store.platform}</small>
       <span className="run-store-n">{store.store}</span>
-      <Chip settings={settings} status={store.status} />
+      {review ? (
+        <Status kind="review">{inReviewWord(settings.land.status.review, locale)}</Status>
+      ) : (
+        <Chip settings={settings} status={store.status} />
+      )}
     </>
   );
-  if (!store.href) return <span className="run-store">{inner}</span>;
+  if (!store.href || review) return <span className="run-store">{inner}</span>;
   return (
     <SmartLink
       aria-label={store.label}
@@ -135,17 +155,19 @@ function StoreTile({ store, settings }: { store: RunStore; settings: SiteSetting
 function Stores({
   stores,
   settings,
+  locale,
   className,
 }: {
   stores?: RunStore[];
   settings: SiteSettingsDoc;
+  locale: Locale;
   className?: string;
 }) {
   if (!stores?.length) return null;
   return (
     <div className={cn("run-stores", className)} {...motion("stagger")}>
       {stores.map((s) => (
-        <StoreTile key={s.store} settings={settings} store={s} />
+        <StoreTile key={s.store} locale={locale} settings={settings} store={s} />
       ))}
     </div>
   );
@@ -239,6 +261,7 @@ export function RunHero({ section, site }: SectionProps<RunHeroSection>) {
           ) : null}
           <Stores
             className={split ? undefined : "justify-center"}
+            locale={site.locale}
             settings={site.settings}
             stores={section.stores}
           />
@@ -426,7 +449,12 @@ export function RunList({ section, site }: SectionProps<RunListSection>) {
   return (
     <Section {...BAND} label={section.eyebrow} section={section}>
       <Head section={section} />
-      <Stores className="run-stores-list" settings={site.settings} stores={section.stores} />
+      <Stores
+        className="run-stores-list"
+        locale={site.locale}
+        settings={site.settings}
+        stores={section.stores}
+      />
       <ul className="run-list" {...motion("stagger", "live")}>
         {section.items.map((it) => {
           const coming = it.status && it.status !== "shipped";

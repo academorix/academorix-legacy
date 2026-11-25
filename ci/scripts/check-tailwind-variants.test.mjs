@@ -94,6 +94,58 @@ const proWorkspace = ({ linked }) => {
   return root;
 };
 
+/**
+ * The console's shape on HeroUI 3.2.8: @heroui/react pins its own tailwind-variants `kit`, Pro has
+ * its own link to 3.3.1, and vite.config.ts aliases every import to the copy next to @heroui/react.
+ */
+const aliasWorkspace = (kit) => {
+  const root = workspace("3.3.1");
+  const app = join(root, "apps/c");
+  json(join(app, "package.json"), {
+    name: "c",
+    dependencies: { "@heroui/react": "3.2.8", "@heroui-pro/react": "1.0.0-beta.10" },
+  });
+  write(
+    join(app, "vite.config.ts"),
+    `function sharedTailwindVariants() {
+  return new URL("./node_modules/@heroui/react", import.meta.url);
+}
+export default { resolve: { alias: { "tailwind-variants": sharedTailwindVariants() } } };
+`,
+  );
+  json(join(app, "node_modules/@heroui/react/package.json"), {
+    name: "@heroui/react",
+    version: "3.2.8",
+    dependencies: { "tailwind-variants": kit },
+  });
+  fakeTv(join(app, "node_modules/tailwind-variants"), kit);
+  json(join(app, "node_modules/@heroui-pro/react/package.json"), {
+    name: "@heroui-pro/react",
+    version: "1.0.0-beta.10",
+    peerDependencies: { "tailwind-variants": ">=3.3.1" },
+  });
+  fakeTv(join(app, "node_modules/@heroui-pro/react/node_modules/tailwind-variants"), "3.3.1");
+  write(
+    join(app, "node_modules/tailwind-variants/dist/index.js"),
+    "module.exports = require('../index.js');\n",
+  );
+  return root;
+};
+
+test("the Vite alias: Pro gets the copy next to @heroui/react, so a 4.x there fails", async () => {
+  const bad = await checkWorkspace(aliasWorkspace("4.0.2"));
+  // Pro's ">=3.3.1" admits 4.0.2; what breaks is its custom twMergeConfig on that copy.
+  // Without the alias this install passes: Pro's own link is 3.3.1, @heroui/react's pin is its own.
+  assert.equal(bad.problems.length, 1, bad.problems.join("\n"));
+  assert.match(
+    bad.problems[0],
+    /vite\.config\.ts: aliases tailwind-variants to 4\.0\.2 .*twMergeConfig/,
+  );
+  const good = await checkWorkspace(aliasWorkspace("3.3.1"));
+  assert.deepEqual(good.problems, []);
+  assert.ok(good.rows.some((r) => r.via === "(vite alias → @heroui/react@3.2.8)" && r.ok));
+});
+
 test("satisfies: the ranges HeroUI and Stackra declare", () => {
   assert.ok(satisfies("3.3.1", "^3.2.2"));
   assert.ok(!satisfies("4.0.2", "^3.2.2"));

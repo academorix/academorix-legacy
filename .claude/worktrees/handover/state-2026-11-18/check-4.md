@@ -375,6 +375,8 @@ NONE (18 Nov, box 1 never waits): I own no code, so no branch of mine needs a tr
 
 check-4 is a check lane: it builds nothing and owns no product branch. Its only branch is `check/work-check-4-2026-11-17` (no product commits; a checkpoint commit of this page and the hand-over is on it). Its work is the answers in `/work/state/checks/results/<request>.json|.md` (outside git, about 200 files) and the hand-over `.claude/worktrees/handover/check-4.md` (sections 3, 5, 9, 12). PR state of the branches below is the build lane's and is not known to me.
 
+## 25 Nov 14:20 UTC: console-b ACA-2207 re-file 23943b27e7 RED-check-4 (same ratchet must-fix, e2e delta only). NEXT: ACA-2209 de5304eb56 (delivery-channels alone), ACA-1100 db2a92b315.
+
 ## 25 Nov 14:10 UTC: CLAIMED console-b ACA-2207 piece1 re-file 23943b27e7 (20261125-131410-console-b), delta from my RED tip 5294efe08a. NEXT after: ACA-2209 de5304eb56, ACA-1100 db2a92b315.
 
 ## 25 Nov 14:00 UTC: ACA-1572 d22def402d PASS-check-4 (vitest 11/11, gates green). NEXT: check-claim, ACA-2209 de5304eb56 (delivery-channels alone), ACA-1100 db2a92b315.

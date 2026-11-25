@@ -346,6 +346,10 @@ minimumReleaseAgeExclude:
   - workerd@1.20261116.1
   - wrangler@4.163.0
 catalogs:
+  # heroui-native 1.0.11 peers tailwind-variants ^3.2.2; 4.x throws on its twMergeConfig at import
+  # (iOS 1.1.0 (40) crashed on launch, 25 Nov). Mobile only; web and console keep the default 4.x.
+  heroui-native:
+    tailwind-variants: 3.3.1
   stackra:
     "@stackra/commitlint-config": 0.33.0
     "@stackra/cli": 0.33.1

@@ -110,7 +110,7 @@
     "react-native-webview": "catalog:",
     "react-native-worklets": "catalog:",
     "tailwind-merge": "catalog:",
-    "tailwind-variants": "catalog:",
+    "tailwind-variants": "catalog:heroui-native",
     "tailwindcss": "catalog:",
     "uniwind": "catalog:",
     "victory-native": "catalog:"

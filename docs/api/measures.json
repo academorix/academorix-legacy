@@ -4,9 +4,9 @@
  "totals": {
   "services": 45,
   "sourceFiles": 1557,
-  "sourceLines": 324551,
-  "testFiles": 856,
-  "testLines": 171640,
+  "sourceLines": 324552,
+  "testFiles": 857,
+  "testLines": 172248,
   "endpoints": 1998
  },
  "casts": {
@@ -59,7 +59,7 @@
    "apps/web": {
     "asAny": 3,
     "asNever": 4,
-    "asUnknownAs": 20
+    "asUnknownAs": 23
    },
    "packages/academorix/api": {
     "asAny": 0,
@@ -99,7 +99,7 @@
    "packages/figentra/analytics": {
     "asAny": 0,
     "asNever": 0,
-    "asUnknownAs": 0
+    "asUnknownAs": 1
    },
    "packages/figentra/audit": {
     "asAny": 0,
@@ -291,9 +291,9 @@
   },
   "migrations.test.ts": {
    "files": 41,
-   "lines": 1951,
-   "sharedLines": 555,
-   "sharedShare": 36
+   "lines": 2090,
+   "sharedLines": 562,
+   "sharedShare": 34
   },
   "orm.ts": {
    "files": 41,
@@ -571,7 +571,7 @@
    }
   },
   "config": {
-   "sourceLines": 2510,
+   "sourceLines": 2511,
    "testLines": 2194,
    "casts": {
     "asAny": 0,
@@ -891,7 +891,7 @@
   },
   "marketing": {
    "sourceLines": 11552,
-   "testLines": 6579,
+   "testLines": 7027,
    "casts": {
     "asAny": 1,
     "asNever": 4,
@@ -1587,7 +1587,7 @@
   },
   "website": {
    "sourceLines": 9872,
-   "testLines": 4398,
+   "testLines": 4558,
    "casts": {
     "asAny": 0,
     "asNever": 29,

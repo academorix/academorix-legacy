@@ -456,8 +456,8 @@ export const STRINGS: Record<string, string> = {
     "Неделя семьи на арабском рядом с тем же экраном на английском",
   "One app for every role, in Arabic, English and Russian. Items marked Coming follow the first release. The Android listing on Google Play follows too.":
     "Одно приложение для каждой роли, на арабском, английском и русском. Пункты с отметкой «Скоро» появятся после первого релиза. Android-версия в Google Play тоже появится позже.",
-  "One app for every role, in Arabic, English and Russian. The Android listing on Google Play follows the first release.":
-    "Одно приложение для каждой роли, на арабском, английском и русском. Android-версия в Google Play появится после первого релиза.",
+  "One app for every role, in Arabic, English and Russian. The Android app on Google Play is in review.":
+    "Одно приложение для каждой роли, на арабском, английском и русском. Приложение для Android в Google Play на проверке.",
   "Every child's week in one list": "Неделя каждого ребёнка в одном списке",
   "RSVP and absence report in two taps": "Ответ о посещении и сообщение о пропуске в два касания",
   "Calendar feeds for the whole family": "Календарные ленты для всей семьи",
@@ -495,8 +495,8 @@ export const STRINGS: Record<string, string> = {
   "The notification list on a family phone, with Layla's pass ready at the gate and a receipt for term 2 beside it":
     "Список уведомлений на телефоне семьи: пропуск Лейлы готов у входа, а рядом квитанция за семестр 2",
   "Get the app on your phone": "Установите приложение на телефон",
-  "Families and coaches download the Academorix app and sign in to their academy. It is on the App Store now, and Android on Google Play is coming.":
-    "Семьи и тренеры скачивают приложение Academorix и входят в свою академию. Оно уже в App Store, а версия для Android в Google Play скоро появится.",
+  "Families and coaches download the Academorix app and sign in to their academy. It is on the App Store now, and Android on Google Play is in review.":
+    "Семьи и тренеры скачивают приложение Academorix и входят в свою академию. Оно уже в App Store, а версия для Android в Google Play на проверке.",
   "Arabic and English, laid out right to left where it should be":
     "Арабский и английский, с макетом справа налево там, где нужно",
   "A membership pass for Apple Wallet, scanned at the gate":

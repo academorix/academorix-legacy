@@ -5,8 +5,9 @@
  * only (`styles/land/trust.css`); geography, so it never mirrors. Decorative: the places are
  * buttons with names, and the list under the map says everything again.
  */
-import { MAP_H, MAP_W, arcPath, type ResolvedPlace } from "./geo";
+import { MAP_H, MAP_W, arcPath, hasArc, type ResolvedPlace } from "./geo";
 import { DR_H, DR_LAND, DR_W } from "./dr-world";
+import { HOME_MS, PLACE_MS, arcArrive, arcStart, delay } from "./map-motion";
 import { WORLD_LAND } from "./world";
 
 export function MapDrawing({
@@ -20,10 +21,8 @@ export function MapDrawing({
   active?: string | null;
 }) {
   const arcs = places.flatMap((p) => {
-    const d = p.geo ? arcPath(p.geo) : null;
-    return d && (p.kind === "stored" || p.kind === "ai")
-      ? [{ key: p.key, d, ai: p.kind === "ai" }]
-      : [];
+    const d = p.geo && hasArc(p) ? arcPath(p.geo) : null;
+    return d ? [{ key: p.key, d, ai: p.kind === "ai" }] : [];
   });
   const pattern = `${id}-dots`;
   return (
@@ -41,9 +40,34 @@ export function MapDrawing({
       </defs>
       <path className="tm-landbg" d={WORLD_LAND} />
       <path d={WORLD_LAND} fill={`url(#${pattern})`} />
-      {arcs.map((a) => (
-        <g key={a.key} className="tm-arcg" data-on={active === a.key ? "" : undefined}>
-          <path className={a.ai ? "tm-arc ai" : "tm-arc st"} d={a.d} />
+      {/* the entrance draws each arc by a mask that reveals it along its length (map-motion.ts) */}
+      <defs>
+        {arcs.map((a, i) => (
+          <mask
+            key={a.key}
+            height={MAP_H * 3}
+            id={`${id}-reveal-${a.key}`}
+            maskUnits="userSpaceOnUse"
+            width={MAP_W * 3}
+            x={-MAP_W}
+            y={-MAP_H}
+          >
+            <path className="mp-reveal" d={a.d} pathLength={100} style={delay(arcStart(i))} />
+          </mask>
+        ))}
+      </defs>
+      {arcs.map((a, i) => (
+        <g
+          key={a.key}
+          className="tm-arcg"
+          data-on={active === a.key ? "" : undefined}
+          style={delay(arcStart(i))}
+        >
+          <path
+            className={a.ai ? "tm-arc ai" : "tm-arc st"}
+            d={a.d}
+            mask={`url(#${id}-reveal-${a.key})`}
+          />
           <path className="tm-arc-hi" d={a.d} />
           <path className={a.ai ? "tm-comet ai" : "tm-comet"} d={a.d} pathLength={100} />
         </g>
@@ -81,11 +105,14 @@ export function LegendKey({ kind }: { kind: "stored" | "ai" | "sub" | "future" }
  * processes. Points are in the 235 × 80 space of `dr-world.ts`; the labels sit over it in HTML.
  */
 export function ResidencyDots({
+  id,
   home,
   ring,
   pins,
   active,
 }: {
+  /** A unique prefix for the ids the drawing defines (one map per page is the norm). */
+  id: string;
   /** The live region (the UAE). */
   home: { x: number; y: number };
   /** A coming region (Saudi Arabia), drawn as a dashed ring. */
@@ -98,31 +125,70 @@ export function ResidencyDots({
   return (
     <svg
       aria-hidden="true"
-      className="dr-svg"
+      className="dr-svg mp-wipe"
       focusable="false"
       preserveAspectRatio="xMidYMid meet"
       viewBox={`0 0 ${DR_W} ${DR_H}`}
     >
       <path className="dr-land" d={DR_LAND} />
-      {pins.map((p) => (
-        <g
+      <defs>
+        {pins.map((p, i) => (
+          <mask
+            key={`${p.x}-${p.y}`}
+            height={DR_H * 3}
+            id={`${id}-reveal-${i}`}
+            maskUnits="userSpaceOnUse"
+            width={DR_W * 3}
+            x={-DR_W}
+            y={-DR_H}
+          >
+            <path
+              className="mp-reveal"
+              d={`M${home.x} ${home.y}Q${p.c[0]} ${p.c[1]} ${p.x} ${p.y}`}
+              pathLength={100}
+              style={delay(arcStart(i))}
+            />
+          </mask>
+        ))}
+      </defs>
+      {pins.map((p, i) => {
+        const d = `M${home.x} ${home.y}Q${p.c[0]} ${p.c[1]} ${p.x} ${p.y}`;
+        return (
+          <g
+            key={`${p.x}-${p.y}`}
+            className="dr-arcg"
+            data-on={active && active === p.key ? "" : undefined}
+            style={delay(arcStart(i))}
+          >
+            <path className="dr-arc" d={d} mask={`url(#${id}-reveal-${i})`} />
+            <path className="dr-arc-hi" d={d} />
+            <path className="dr-comet" d={d} pathLength={100} />
+          </g>
+        );
+      })}
+      {ring ? (
+        <circle
+          className="dr-ring mp-pop"
+          cx={ring.x}
+          cy={ring.y}
+          r="2.6"
+          style={delay(PLACE_MS)}
+        />
+      ) : null}
+      <g className="mp-pop" style={delay(HOME_MS)}>
+        <circle className="dr-halo" cx={home.x} cy={home.y} r="6" />
+        <circle className="dr-halo2" cx={home.x} cy={home.y} r="3.6" />
+        <circle className="dr-home" cx={home.x} cy={home.y} r="1.6" />
+      </g>
+      {pins.map((p, i) => (
+        <circle
           key={`${p.x}-${p.y}`}
-          className="dr-arcg"
-          data-on={active && active === p.key ? "" : undefined}
-        >
-          <path className="dr-arc" d={`M${home.x} ${home.y}Q${p.c[0]} ${p.c[1]} ${p.x} ${p.y}`} />
-          <path
-            className="dr-arc-hi"
-            d={`M${home.x} ${home.y}Q${p.c[0]} ${p.c[1]} ${p.x} ${p.y}`}
-          />
-        </g>
-      ))}
-      {ring ? <circle className="dr-ring" cx={ring.x} cy={ring.y} r="2.6" /> : null}
-      <circle className="dr-halo" cx={home.x} cy={home.y} r="6" />
-      <circle className="dr-halo2" cx={home.x} cy={home.y} r="3.6" />
-      <circle className="dr-home" cx={home.x} cy={home.y} r="1.6" />
-      {pins.map((p) => (
-        <circle key={`${p.x}-${p.y}`} className="dr-pin" cx={p.x} cy={p.y} r="1.1" />
+          className="dr-pin mp-pop"
+          cx={p.x}
+          cy={p.y}
+          r="1.1"
+          style={delay(arcArrive(i))}
+        />
       ))}
     </svg>
   );

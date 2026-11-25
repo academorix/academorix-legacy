@@ -18,6 +18,19 @@ export const HISTORY_IMPORT_ROUTES: HttpRoutes = {
         }),
       ),
   },
+  importPastMatches: {
+    service: "competition",
+    endpoint: "POST /competition/matches/past",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.competition.importPastMatches({
+          idempotencyKey: i.idempotencyKey,
+          dryRun: i.dryRun,
+          ...(i.csv !== undefined ? { csv: i.csv } : {}),
+          ...(i.rows ? { rows: i.rows.map((r) => ({ ...r })) } : {}),
+        }),
+      ),
+  },
   importAttendanceHistory: {
     service: "attendance",
     endpoint: "POST /attendance/history",

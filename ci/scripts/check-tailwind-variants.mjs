@@ -19,6 +19,11 @@
 // A copy the library pins as its own dependency is private to it; only its range is checked.
 // The workspace package's own tailwind-variants (if it lists one) gets the tv() check too.
 //
+// The licensed packages in PEER_EXTENSIONS import tailwind-variants but their registry stubs (what
+// pnpm resolves) declare no peer, so pnpm-workspace.yaml packageExtensions gives them one. The check
+// fails when that extension is missing, and when such a package still reaches tailwind-variants
+// through the hoist (node_modules/.pnpm/node_modules) instead of its own link.
+//
 // Exit 0 when every copy passes, 1 otherwise. Needs an installed workspace. Wired into `pnpm verify`
 // and the CI "Repository checks" step (pnpm tailwind-variants:check).
 
@@ -27,6 +32,8 @@ import { createRequire } from "node:module";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
+
+import { parse as parseYaml } from "yaml";
 
 /** Libraries whose tailwind-variants copy is checked. */
 export const LIBRARIES = [
@@ -39,13 +46,24 @@ export const LIBRARIES = [
 ];
 
 /**
- * Ranges the licensed packages declare once their payload is installed. Without HEROUI_AUTH_TOKEN
- * (or a macOS keyring) only the registry stub is on disk and its package.json names no
- * tailwind-variants; these stand in so the check still runs.
+ * Licensed packages that import tailwind-variants while their registry stub declares no peer (the
+ * real payload, written by tools/scripts/heroui-pro-install.mjs after pnpm resolved, is not what
+ * pnpm sees). Each needs `packageExtensions.<name>.peerDependencies.tailwind-variants` in
+ * pnpm-workspace.yaml so pnpm links the app's copy next to it instead of leaving it to the hoist.
  */
-export const LICENSED_RANGES = {
-  "@heroui-pro/react": ">=3.3.1",
-};
+export const PEER_EXTENSIONS = ["@heroui-pro/react", "heroui-native-pro"];
+
+/** The tailwind-variants peer ranges pnpm-workspace.yaml packageExtensions adds, by package name. */
+export function extensionRanges(root) {
+  const config = parseYaml(readFileSync(join(root, "pnpm-workspace.yaml"), "utf8")) ?? {};
+  const out = {};
+  for (const [selector, ext] of Object.entries(config.packageExtensions ?? {})) {
+    const range = ext?.peerDependencies?.["tailwind-variants"];
+    // A selector is a name, optionally with a version range ("@heroui-pro/react@1").
+    if (range) out[selector.replace(/(.)@[^@/]*$/, "$1")] = range;
+  }
+  return out;
+}
 
 const DEP_FIELDS = ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies"];
 
@@ -226,13 +244,21 @@ function resolveFrom(fromPkgJson, name) {
   } catch {
     entry = null;
   }
-  return { pkgJson: realpathSync(join(dir, "package.json")), entry };
+  // pnpm's hoist folder: what a package reaches when nothing is linked next to it.
+  const hoisted = /[\\/]node_modules[\\/]\.pnpm[\\/]node_modules[\\/]/.test(dir);
+  return { pkgJson: realpathSync(join(dir, "package.json")), entry, hoisted };
 }
 
 /** Checks every workspace package; returns { rows, problems } (rows describe what was resolved). */
 export async function checkWorkspace(root) {
   const rows = [];
   const problems = [];
+  const extensions = extensionRanges(root);
+  for (const name of PEER_EXTENSIONS)
+    if (!extensions[name])
+      problems.push(
+        `pnpm-workspace.yaml: packageExtensions must give ${name} a tailwind-variants peer (its stub declares none)`,
+      );
   for (const dir of workspacePackages(root)) {
     const pkgJsonPath = join(root, dir, "package.json");
     const pkg = readJson(pkgJsonPath);
@@ -265,9 +291,9 @@ export async function checkWorkspace(root) {
       }
       const libPkg = readJson(found.pkgJson);
       let { range, kind } = declaredRange(libPkg);
-      if (!range && LICENSED_RANGES[lib]) {
-        range = LICENSED_RANGES[lib];
-        kind = "peer, licensed payload not installed";
+      if (!range && extensions[lib]) {
+        range = extensions[lib];
+        kind = "peer, packageExtensions";
       }
       const tv = resolveFrom(found.pkgJson, "tailwind-variants");
       if (!tv) {
@@ -287,6 +313,12 @@ export async function checkWorkspace(root) {
       const version = versionAt(tv.pkgJson);
       const where = relative(root, dirname(tv.pkgJson));
       let ok = true;
+      if (PEER_EXTENSIONS.includes(lib) && tv.hoisted) {
+        ok = false;
+        problems.push(
+          `${dir}: ${lib}@${libPkg.version} reaches tailwind-variants ${version} through the hoist (${where}), not its own link: check its packageExtensions peer`,
+        );
+      }
       if (range && !satisfies(version, range)) {
         ok = false;
         problems.push(

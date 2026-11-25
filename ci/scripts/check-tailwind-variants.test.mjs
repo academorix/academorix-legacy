@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import {
   checkWorkspace,
   declaredRange,
+  extensionRanges,
   satisfies,
   workspacePackages,
 } from "./check-tailwind-variants.mjs";
@@ -38,11 +39,20 @@ exports.tv = (config, options) => {
 };
 
 /** A one-app workspace: apps/m depends on heroui-native (peer ^3.2.2) and gets tailwind-variants `version`. */
-const workspace = (version) => {
+const EXTENSIONS = `packageExtensions:
+  "@heroui-pro/react":
+    peerDependencies:
+      tailwind-variants: ^3.3.1
+  heroui-native-pro@1:
+    peerDependencies:
+      tailwind-variants: ^3.3.1
+`;
+
+const workspace = (version, extensions = EXTENSIONS) => {
   const root = mkdtempSync(join(tmpdir(), "tailwind-variants-"));
   write(
     join(root, "pnpm-workspace.yaml"),
-    'packages:\n  - "apps/*"\n\ncatalog:\n  react: 19.3.1\n',
+    `packages:\n  - "apps/*"\n\ncatalog:\n  react: 19.3.1\n${extensions}`,
   );
   json(join(root, "apps/m/package.json"), {
     name: "m",
@@ -56,6 +66,31 @@ const workspace = (version) => {
   });
   write(join(root, "apps/m/node_modules/heroui-native/index.js"), "module.exports = {};\n");
   fakeTv(join(root, "apps/m/node_modules/tailwind-variants"), version);
+  return root;
+};
+
+/**
+ * A pnpm-shaped install of the Pro stub in apps/c: the package lives in node_modules/.pnpm/<id>,
+ * tailwind-variants either linked next to it (`linked`) or only in the hoist folder.
+ */
+const proWorkspace = ({ linked }) => {
+  const root = workspace("3.3.1");
+  json(join(root, "apps/c/package.json"), {
+    name: "c",
+    dependencies: { "@heroui-pro/react": "1.0.0-beta.10" },
+  });
+  const store = join(root, "node_modules/.pnpm");
+  const pro = join(store, "@heroui-pro+react@1.0.0-beta.10/node_modules/@heroui-pro/react");
+  json(join(pro, "package.json"), { name: "@heroui-pro/react", version: "1.0.0-beta.10" });
+  const tv = join(store, "tailwind-variants@3.3.1/node_modules/tailwind-variants");
+  fakeTv(tv, "3.3.1");
+  const link = linked
+    ? join(store, "@heroui-pro+react@1.0.0-beta.10/node_modules/tailwind-variants")
+    : join(store, "node_modules/tailwind-variants");
+  mkdirSync(join(link, ".."), { recursive: true });
+  symlinkSync(tv, link, "dir");
+  mkdirSync(join(root, "apps/c/node_modules/@heroui-pro"), { recursive: true });
+  symlinkSync(pro, join(root, "apps/c/node_modules/@heroui-pro/react"), "dir");
   return root;
 };
 
@@ -89,6 +124,31 @@ test("declaredRange: a pinned dependency is private, a peer is shared", () => {
 test("workspacePackages: reads the package globs of pnpm-workspace.yaml", () => {
   const dirs = workspacePackages(repo);
   for (const dir of ["apps/console", "apps/mobile", "services"]) assert.ok(dirs.includes(dir), dir);
+});
+
+test("extensionRanges: reads the tailwind-variants peers packageExtensions adds", () => {
+  assert.deepEqual(extensionRanges(workspace("3.3.1")), {
+    "@heroui-pro/react": "^3.3.1",
+    "heroui-native-pro": "^3.3.1",
+  });
+});
+
+test("fails when packageExtensions drops the tailwind-variants peer of a licensed package", async () => {
+  const { problems } = await checkWorkspace(workspace("3.3.1", ""));
+  assert.ok(problems.some((p) => /packageExtensions must give @heroui-pro\/react/.test(p)));
+  assert.ok(problems.some((p) => /packageExtensions must give heroui-native-pro/.test(p)));
+});
+
+test("Pro passes through its own link and fails when it only reaches the hoist", async () => {
+  const linked = await checkWorkspace(proWorkspace({ linked: true }));
+  assert.deepEqual(linked.problems, []);
+  assert.ok(linked.rows.some((r) => r.range === "^3.3.1 (peer, packageExtensions)"));
+  const hoisted = await checkWorkspace(proWorkspace({ linked: false }));
+  assert.ok(
+    hoisted.problems.some((p) =>
+      /@heroui-pro\/react@1\.0\.0-beta\.10 reaches .* through the hoist/.test(p),
+    ),
+  );
 });
 
 test("passes on a workspace whose heroui-native gets tailwind-variants 3.3.1", async () => {

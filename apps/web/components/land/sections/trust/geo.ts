@@ -92,6 +92,11 @@ export function arcPath(geo: Geo): string | null {
   return `M${HOME.x} ${HOME.y}Q${geo.curve[0]} ${geo.curve[1]} ${geo.x} ${geo.y}`;
 }
 
+/** Whether a place has an arc from "Your academy" (the live region and the AI processing places). */
+export function hasArc(p: Pick<ResolvedPlace, "kind" | "geo">): boolean {
+  return !!p.geo?.curve && (p.kind === "stored" || p.kind === "ai");
+}
+
 /** Whether a point is outside the phone's crop (it then gets a chip at the edge). */
 export function offPhone(p: { x: number; y: number }): boolean {
   const { x0, y0, w, h } = PHONE_VIEW;

@@ -39,7 +39,11 @@ export interface InvoiceChangedV1 {
     | "reminder"
     | "overdue"
     | "voided";
-  /** `payment_received`: the amount this payment brought in (integer minor units). */
+  /**
+   * `payment_received` and `paid`: the amount this payment brought in (integer minor units), so a
+   * subscriber books it from the event itself and not from the drop between two events, which
+   * breaks when the events arrive out of order.
+   */
   paid?: MoneyV1;
   invoiceId: string;
   number: string;
@@ -59,7 +63,14 @@ export interface InvoiceChangedV1 {
    */
   payBy?: string;
   /** `total` and `amountDue` in the reporting currency at the rates frozen per movement. */
-  reporting?: (ReportingFxV1 & { totalMinor: number; amountDueMinor: number }) | null;
+  reporting?:
+    | (ReportingFxV1 & {
+        totalMinor: number;
+        amountDueMinor: number;
+        /** With `paid`: that payment's own frozen amount in the reporting currency. */
+        paidMinor?: number;
+      })
+    | null;
   occurredAt: string;
 }
 

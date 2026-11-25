@@ -85,6 +85,11 @@ describe("a part payment is announced", () => {
     rows = (await events(o.invoiceId!)).map((r) => r.payload);
     expect(rows.filter((r) => r.kind === "payment_received")).toHaveLength(1);
     expect(rows.filter((r) => r.kind === "paid")).toHaveLength(1);
+    // The last payment names its own amount too (ACA-2010), so the payments add up to the invoice
+    // whatever the order the consumers hear them in.
+    const last = rows.find((r) => r.kind === "paid")!;
+    expect(last.paid?.amountMinor).toBe(o.total.amountMinor - 5_000);
+    expect(rows.reduce((n, r) => n + (r.paid?.amountMinor ?? 0), 0)).toBe(o.total.amountMinor);
     // Distinct dedupe keys: the consumers count each payment once.
     expect(new Set(rows.map((r) => r.dedupeKey)).size).toBe(rows.length);
   });

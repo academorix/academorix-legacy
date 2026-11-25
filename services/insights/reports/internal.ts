@@ -269,12 +269,20 @@ export async function applyRegister(
 export async function applyInvoiceChanged(em: Em, m: InvoiceChangedV1) {
   const row = await em.findOne(RptInvoiceRow, { invoiceId: m.invoiceId as never });
   const previousDue = row?.amountDueMinor ?? m.total.amountMinor;
-  const due = m.amountDue.amountMinor;
+  // Events arrive at least once and unordered: a late one (an earlier part payment after the final
+  // one) never reopens what a later one settled. A due only falls, unless the total itself changed.
+  const stale =
+    !!row &&
+    m.kind !== "voided" &&
+    row.totalMinor === m.total.amountMinor &&
+    m.amountDue.amountMinor > previousDue;
+  const due = stale ? previousDue : m.amountDue.amountMinor;
   const fx = m.reporting ?? null;
   // A row stored before conversion existed has no reporting due: its collections stay unconverted.
   const previousReportingDue = row
     ? (row.reportingAmountDueMinor ?? null)
     : (fx?.totalMinor ?? null);
+  const reportingDue = stale ? previousReportingDue : (fx?.amountDueMinor ?? null);
   const status =
     m.kind === "voided"
       ? "void"
@@ -305,14 +313,19 @@ export async function applyInvoiceChanged(em: Em, m: InvoiceChangedV1) {
       updatedAt: new Date(),
       reportingCurrency: fx?.currency ?? null,
       reportingTotalMinor: fx?.totalMinor ?? null,
-      reportingAmountDueMinor: fx?.amountDueMinor ?? null,
+      reportingAmountDueMinor: reportingDue,
     },
   );
-  // What came in = the drop in the amount due (a payment, a credit); in the reporting currency
-  // the drop between the frozen dues — exactly the payment's own frozen amount.
+  // What came in: the payment's own amount when the event carries it (a part or final payment,
+  // dated by that payment), else the drop in the amount due (a credit, an older event); in the
+  // reporting currency the payment's own frozen amount, else the drop between the frozen dues.
+  const paid = m.kind !== "voided" ? (m.paid?.amountMinor ?? 0) : 0;
+  const amount = paid > 0 ? paid : m.kind !== "voided" ? previousDue - due : 0;
+  const reportingDrop =
+    fx && !stale && previousReportingDue !== null ? previousReportingDue - fx.amountDueMinor : null;
+  const reportingAmount = paid > 0 ? (fx?.paidMinor ?? reportingDrop) : reportingDrop;
   if (
-    m.kind !== "voided" &&
-    due < previousDue &&
+    amount > 0 &&
     !(await em.findOne(RptCollectionRow, { dedupeKey: `${m.tenantId}:${m.dedupeKey}` }))
   )
     em.create(RptCollectionRow, {
@@ -320,12 +333,11 @@ export async function applyInvoiceChanged(em: Em, m: InvoiceChangedV1) {
       dedupeKey: `${m.tenantId}:${m.dedupeKey}`,
       tenantId: m.tenantId as never,
       invoiceId: m.invoiceId as never,
-      amountMinor: previousDue - due,
+      amountMinor: amount,
       currency: m.amountDue.currency,
       at: new Date(m.occurredAt),
-      reportingCurrency: fx && previousReportingDue !== null ? fx.currency : null,
-      reportingAmountMinor:
-        fx && previousReportingDue !== null ? previousReportingDue - fx.amountDueMinor : null,
+      reportingCurrency: fx && reportingAmount !== null ? fx.currency : null,
+      reportingAmountMinor: fx && reportingAmount !== null ? reportingAmount : null,
     });
   await em.flush();
 }

@@ -1,0 +1,33 @@
+diff --git a/android/build.gradle b/android/build.gradle
+index 6df068ba3f793087ef015be567a14e40db661516..71d944ef88c7a5ef2eb05c7bdcae0b662b289491 100644
+--- a/android/build.gradle
++++ b/android/build.gradle
+@@ -174,7 +174,11 @@ dependencies {
+   testImplementation "com.google.android.gms:play-services-wallet:20.0.0"
+ 
+   // Users need to declare this dependency on their own, otherwise all methods are a no-op
+-  compileOnly "com.stripe:stripe-android-issuing-push-provisioning:1.3.0"
++  compileOnly("com.stripe:stripe-android-issuing-push-provisioning:1.3.0") {
++    // play-services-tapandpay is a private Google SDK that apps must provide. AGP 9
++    // resolves compileOnly dependencies for release lint, which fails without it.
++    exclude group: "com.google.android.gms", module: "play-services-tapandpay"
++  }
+ 
+   testImplementation "junit:junit:4.13"
+   testImplementation "org.mockito:mockito-core:3.+"
+diff --git a/android/proguard-rules.txt b/android/proguard-rules.txt
+index 4c37bf56074b50dc5f34f970bdbeb99689d0d9b0..c57e0dd5c2eb84b8f4919fd055485ba8c36a256e 100644
+--- a/android/proguard-rules.txt
++++ b/android/proguard-rules.txt
+@@ -9,6 +9,11 @@
+ # play-services-tapandpay is a private Google SDK that must be provided by the app.
+ # Suppress R8 warnings when it is absent (e.g. in the example app build).
+ -dontwarn com.google.android.gms.tapandpay.**
++
++# stripe-android-issuing-push-provisioning is a compileOnly dependency that apps add
++# only when they use push provisioning. Suppress R8 warnings when it is absent.
++-dontwarn com.stripe.android.pushProvisioning.**
++
+ -dontwarn com.samsung.android.sdk.samsungpay.**
+ -keep class com.samsung.android.sdk.** { *; }
+ -keep interface com.samsung.android.sdk.** { *; }

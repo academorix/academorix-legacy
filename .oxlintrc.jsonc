@@ -196,10 +196,8 @@
         "apps/web/components/land/sections/ai/autoplay.ts",
         "apps/web/components/land/sections/ai/hero-field.tsx",
         "apps/web/components/land/sections/ai/scroll-journey.tsx",
-        "apps/web/components/land/sections/home/day-scene.tsx",
         "apps/web/components/land/sections/home/languages-client.tsx",
         "apps/web/components/land/sections/home/sport-cards-client.tsx",
-        "apps/web/components/land/sections/home/thread-client.tsx",
         "apps/web/components/land/sections/home/websites-client.tsx",
         // not motion (ACA-2385 reviewed): scroll spies and sticky-bar watches, which read where the
         // page is rather than play anything, and a form's countdown against a fixed end time

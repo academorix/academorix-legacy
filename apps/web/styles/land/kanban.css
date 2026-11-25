@@ -345,9 +345,10 @@
   }
   .kb-card.is-landing {
     transform: none;
+    /* sweep × 2.5 (kanban-client.tsx TRAVEL_MS reads the same) */
     transition:
-      transform 1.1s cubic-bezier(0.3, 0.7, 0.2, 1),
-      box-shadow 1.1s ease;
+      transform calc(var(--motion-sweep) * 2.5) var(--ease-burst),
+      box-shadow calc(var(--motion-sweep) * 2.5) var(--ease-burst);
   }
 
   /* ── on a phone: one column at a time, the column tabs on top ──────────────────────────────── */

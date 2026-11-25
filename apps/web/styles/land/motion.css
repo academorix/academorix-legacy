@@ -19,6 +19,22 @@
    ════════════════════════════════════════════════════════════════════════════════════════════════════ */
 
 /* ── 0 · tokens ───────────────────────────────────────────────────────────────────────────────────── */
+/* One token source (ACA-2385, ui.md 5g.11): durations --motion-instant / quick / snap / sprint / sweep,
+   easings --ease-burst / drive / sweep / press, --press-scale and --exit-ratio are defined ONCE, by
+   @academorix/brand/tokens.css (with its reduced-motion block); no landing stylesheet defines them
+   again. The other kits' names are aliases of them on the landing, so anything written with them
+   moves on the same clock: the brand's --duration-fast / --duration-base, and Stackra UI's overlay
+   timings (an overlay arrives on snap with burst; it leaves on snap × exit-ratio, which is quick,
+   with drive). The JS mirror is components/land/kit/motion-tokens.ts (scripts/motion-tokens.test.mjs
+   keeps them equal). Piece A moves the source into @stackra/tokens. */
+:root {
+  --duration-fast: var(--motion-quick);
+  --duration-base: var(--motion-snap);
+  --duration-overlay-in: var(--motion-snap);
+  --duration-overlay-out: var(--motion-quick);
+  --ease-overlay-in: var(--ease-burst);
+  --ease-overlay-out: var(--ease-drive);
+}
 :root,
 [dir="ltr"] {
   --mo-dir: 1;

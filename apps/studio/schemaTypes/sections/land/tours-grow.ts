@@ -192,6 +192,11 @@ export const growCase = defineSection(
       required: true,
       preview: { select: { title: "term", subtitle: "text" } },
     }),
+    objList("stats", "growCaseStat", [str("label", req), str("value", req), str("note")], {
+      description:
+        "Optional sample figures shown as cards above the screen (invented data). Without them the card keeps the story beside the screen.",
+      preview: { select: { title: "label", subtitle: "value" } },
+    }),
     shot("shot", { required: true }),
   ],
   { description: "A card with the story beside a screen." },

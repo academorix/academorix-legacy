@@ -43,12 +43,11 @@ catalog:
   # Undoes the part of the 16 Nov upgrade (70d0e4e22) the code was never ported to.
   # Follow-up: port Sheet to beta.11, after the pilot.
   "@heroui-pro/react": 1.0.0-beta.10
-  # Held at 3.2.6 (react and styles move together): 3.2.7's stylesheet has corner selectors the theming radius map
-  # (packages/figentra/theming/src/build/radius-role-map.ts, a design role per corner) was never written for.
-  # Undoes the part of the 16 Nov upgrade (70d0e4e22) the code was never ported to.
-  # Follow-up: port the radius map to 3.2.7, after the pilot.
-  "@heroui/react": 3.2.6
-  "@heroui/styles": 3.2.6
+  # 3.2.8 (react and styles move together), the version @stackra/ui 0.33.1 is built on (ACA-2378). The theming
+  # radius map (packages/figentra/theming/src/build/radius-role-map.ts, a design role per corner) is ported to
+  # 3.2.8's corner selectors in the same change; its test reads the installed stylesheet.
+  "@heroui/react": 3.2.8
+  "@heroui/styles": 3.2.8
   "@intercom/intercom-react-native": 10.10.0
   "@internationalized/date": 3.12.4
   "@internationalized/number": 3.6.9
@@ -344,6 +343,9 @@ catalogs:
     "@stackra/cli": 0.33.1
     "@stackra/oxlint-config": 0.33.0
     "@stackra/typescript-config": 0.33.0
+    # The console's base components (ACA-2378, docs/standards/ui.md "Base components"): exact pins, moved together.
+    "@stackra/tokens": 0.33.1
+    "@stackra/ui": 0.33.1
   quality:
     oxfmt: 0.79.0
     oxlint: 1.94.0

@@ -90,6 +90,7 @@
     "ai-deps:check": "node ci/scripts/check-ai-deps.mjs",
     "ai-deps:test": "node --test ci/scripts/check-ai-deps.test.mjs",
     "hooks:test": "node --test tools/scripts/hooks-config.test.mjs",
+    "stackra-ui:test": "node --test tools/codemods/stackra-ui/*.test.mjs",
     "structure:inventory": "node tools/scripts/structure-inventory.mjs",
     "new:package": "node tools/scripts/new-package.mjs",
     "ci:gate": "bash tools/ci/gate-local.sh",

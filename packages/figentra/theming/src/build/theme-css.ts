@@ -181,7 +181,7 @@ export function renderWebRolesCss(): string {
     `  ${PADDED_FIELD_PARTS.join(",\n  ")} {\n    padding-block: calc(var(--spacing, 0.25rem) * 2 - var(--field-border-width));\n  }`,
   ];
   const layer = `@layer components {
-  /* HeroUI (@heroui/styles 3.2.6) */
+  /* HeroUI (@heroui/styles 3.2.8) */
 ${componentRules(HEROUI_RADIUS_RULES).join("\n")}
 
   /* HeroUI Pro (@heroui-pro/react 1.0.0-beta.10) */

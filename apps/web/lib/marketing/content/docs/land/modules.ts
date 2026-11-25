@@ -385,6 +385,7 @@ const SCHEDULE: PageDoc = {
       groups: [
         {
           title: "Timetable",
+          icon: "calendar",
           items: [
             { text: "Schedule builder with series, and move or cancel by scope" },
             { text: "Live clash checks for spaces, coaches and athletes" },
@@ -395,6 +396,7 @@ const SCHEDULE: PageDoc = {
         },
         {
           title: "Attendance",
+          icon: "checklist",
           items: [
             { text: "Registers at the desk and on the coach's phone" },
             { text: "Locked registers, with corrections kept on the record" },
@@ -405,6 +407,7 @@ const SCHEDULE: PageDoc = {
         },
         {
           title: "Spaces and matches",
+          icon: "pin",
           items: [
             { text: "Facility and resource bookings, hires and deposits" },
             { text: "Ratio rules with cover found and asked" },
@@ -756,6 +759,7 @@ const FRONT_DESK: PageDoc = {
       groups: [
         {
           title: "At the door",
+          icon: "qr",
           items: [
             { text: "Desk board and desk check-in" },
             { text: "Check-in station in the browser, PIN locked, with kiosk mode" },
@@ -767,6 +771,7 @@ const FRONT_DESK: PageDoc = {
         },
         {
           title: "At the till",
+          icon: "receipt",
           items: [
             { text: "Cashier till: open, close and Z-report" },
             { text: "Four-eyes review of the closing count" },
@@ -777,6 +782,7 @@ const FRONT_DESK: PageDoc = {
         },
         {
           title: "Decisions",
+          icon: "check",
           items: [
             { text: "Desk approvals inbox with eight request kinds" },
             { text: "Front desk books a guest: guardian, consent, session, pay" },
@@ -1319,6 +1325,7 @@ const ENROLMENT: PageDoc = {
       groups: [
         {
           title: "Leads and trials",
+          icon: "target",
           note: "From the first message to a verdict.",
           items: [
             { text: "Leads board, seven stages", plan: PRO_AND_UP },
@@ -1331,6 +1338,7 @@ const ENROLMENT: PageDoc = {
         },
         {
           title: "Registration",
+          icon: "file",
           note: "Requests from the app and your public link.",
           items: [
             { text: "Six states, five decisions" },
@@ -1343,6 +1351,7 @@ const ENROLMENT: PageDoc = {
         },
         {
           title: "Waitlist and offers",
+          icon: "clock",
           note: "Places that fill themselves.",
           items: [
             { text: "Queue order: siblings, returning, join day", plan: PRO_AND_UP },
@@ -1355,6 +1364,7 @@ const ENROLMENT: PageDoc = {
         },
         {
           title: "Families and people",
+          icon: "persons",
           note: "One record for each family.",
           items: [
             { text: "Guardians, households and family links" },
@@ -1677,6 +1687,7 @@ const STAFF: PageDoc = {
       groups: [
         {
           title: "Records and roles",
+          icon: "persons",
           note: "Who works here and what they can do.",
           items: [
             { text: "Staff records, invitations and first run" },
@@ -1689,6 +1700,7 @@ const STAFF: PageDoc = {
         },
         {
           title: "Credentials and photos",
+          icon: "shield",
           note: "Cleared today, shown plainly.",
           items: [
             { text: "Background check, licence, first aid, safeguarding" },
@@ -1701,6 +1713,7 @@ const STAFF: PageDoc = {
         },
         {
           title: "Verification",
+          icon: "fingerprint",
           note: "Beyond a certificate in a drawer.",
           items: [
             {
@@ -1715,6 +1728,7 @@ const STAFF: PageDoc = {
         },
         {
           title: "Workforce",
+          icon: "checklist",
           note: "The working day, signed off.",
           items: [
             { text: "Workforce tasks with evidence and sign-off" },
@@ -2091,6 +2105,7 @@ const BRANCHES: PageDoc = {
       groups: [
         {
           title: "Structure",
+          icon: "branches",
           note: "How the academy is laid out",
           items: [
             { text: "Academy, areas, branches and teams as a scope tree" },
@@ -2103,6 +2118,7 @@ const BRANCHES: PageDoc = {
         },
         {
           title: "Each branch",
+          icon: "pin",
           note: "Its own way of running",
           items: [
             { text: "Branch settings and venues on the map" },
@@ -2115,6 +2131,7 @@ const BRANCHES: PageDoc = {
         },
         {
           title: "Look across",
+          icon: "eye",
           note: "One view of all of it",
           items: [
             { text: "Owner overview with a branch switch" },
@@ -2127,6 +2144,7 @@ const BRANCHES: PageDoc = {
         },
         {
           title: "People",
+          icon: "persons",
           note: "Who sees what",
           items: [
             { text: "Roles given for one branch only" },

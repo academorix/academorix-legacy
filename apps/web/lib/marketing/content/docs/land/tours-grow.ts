@@ -330,6 +330,7 @@ const WEBSITES: PageDoc = {
       groups: [
         {
           title: "Made from your records",
+          icon: "database",
           items: [
             { text: "Programme cards with ages, times, place and fee" },
             { text: "Timetable read from Schedule" },
@@ -341,6 +342,7 @@ const WEBSITES: PageDoc = {
         },
         {
           title: "Looks and languages",
+          icon: "globe",
           items: [
             { text: "Four starter templates, three looks" },
             { text: "Your crest and colours, checked for contrast" },
@@ -352,6 +354,7 @@ const WEBSITES: PageDoc = {
         },
         {
           title: "Forms and widgets",
+          icon: "file",
           items: [
             { text: "Trial booking form on the site" },
             { text: "Registration form with your own questions" },
@@ -363,6 +366,7 @@ const WEBSITES: PageDoc = {
         },
         {
           title: "Safe for children",
+          icon: "shield",
           items: [
             { text: "No child identifiable without consent" },
             { text: "Scores hidden for under-9s" },
@@ -686,6 +690,7 @@ const MARKETING: PageDoc = {
       groups: [
         {
           title: "Send with consent",
+          icon: "check",
           items: [
             { text: "Every yes and no kept on the record" },
             { text: "Adults and guardians only, never a child" },
@@ -697,6 +702,7 @@ const MARKETING: PageDoc = {
         },
         {
           title: "Reach people where they are",
+          icon: "mail",
           items: [
             { text: "Email, push and text from one composer" },
             { text: "Preview and a test sent only to you" },
@@ -708,6 +714,7 @@ const MARKETING: PageDoc = {
         },
         {
           title: "Grow and measure",
+          icon: "chartLine",
           items: [
             { text: "Saved audiences you reuse" },
             { text: "Automations: trigger, wait, send" },
@@ -719,6 +726,7 @@ const MARKETING: PageDoc = {
         },
         {
           title: "Social, ads and reviews",
+          icon: "megaphone",
           items: [
             { text: "Posting to your social channels from Academorix" },
             { text: "The Ads app and hashed audiences" },
@@ -966,6 +974,7 @@ const REPORTS: PageDoc = {
       groups: [
         {
           title: "Dashboards",
+          icon: "chart",
           items: [
             { text: "A dashboard for each role, with defaults" },
             { text: "Owner overview with a branch switch and safety counts" },
@@ -977,6 +986,7 @@ const REPORTS: PageDoc = {
         },
         {
           title: "Reports",
+          icon: "file",
           items: [
             { text: "A reports index with filters and saved views" },
             { text: "Full reports", plan: PLUS("pro") },
@@ -988,6 +998,7 @@ const REPORTS: PageDoc = {
         },
         {
           title: "Read it your way",
+          icon: "eye",
           items: [
             { text: "A weekly digest for families, coaches and owners" },
             { text: "A term review for each athlete" },
@@ -999,6 +1010,7 @@ const REPORTS: PageDoc = {
         },
         {
           title: "Dashboards and budgets",
+          icon: "layers",
           items: [
             { text: "Enrolment dashboard" },
             { text: "Marketing dashboard" },
@@ -1738,6 +1750,7 @@ const SETUP: PageDoc = {
       groups: [
         {
           title: "Bring in",
+          icon: "database",
           note: "Lists you already keep",
           items: [
             { text: "Athletes, guardians, staff and teams from one workbook" },
@@ -1750,6 +1763,7 @@ const SETUP: PageDoc = {
         },
         {
           title: "Check first",
+          icon: "search",
           note: "Nothing is written yet",
           items: [
             { text: "A dry run that lists every problem per row" },
@@ -1764,6 +1778,7 @@ const SETUP: PageDoc = {
         },
         {
           title: "Stay quiet",
+          icon: "clock",
           note: "Until you go live",
           items: [
             { text: "Family invitations held, then sent at go live" },
@@ -1776,6 +1791,7 @@ const SETUP: PageDoc = {
         },
         {
           title: "Take it back",
+          icon: "key",
           note: "Your data stays yours",
           items: [
             { text: "Export any list to CSV, Excel or PDF" },
@@ -2399,6 +2415,7 @@ const SHOP: PageDoc = {
       groups: [
         {
           title: "Catalogue",
+          icon: "tag",
           items: [
             { text: "Items with photos, sizes and a code" },
             { text: "Kit sets for a team" },
@@ -2410,6 +2427,7 @@ const SHOP: PageDoc = {
         },
         {
           title: "Orders and pick-up",
+          icon: "qr",
           items: [
             { text: "Collect at the desk with a one-time code" },
             { text: "Handed out at training, with who collected" },
@@ -2421,6 +2439,7 @@ const SHOP: PageDoc = {
         },
         {
           title: "Money",
+          icon: "wallet",
           items: [
             { text: "Wallet credit first, then card" },
             { text: "Or added to the family's next invoice" },
@@ -2432,6 +2451,7 @@ const SHOP: PageDoc = {
         },
         {
           title: "Not in the first version",
+          icon: "clock",
           items: [{ text: "Delivery by courier" }, { text: "Outside sellers on your shop" }],
         },
       ],

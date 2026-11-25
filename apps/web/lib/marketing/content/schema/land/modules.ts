@@ -27,9 +27,9 @@
  * - `moduleSays`      three statements under hairlines (a big display title and a line each), with
  *                     a sample-data note above.
  * - `modulePlans`     plan cards (words written from the price book) and an `extra` add-on row.
- * - `moduleChecklist` the feature checklist: groups in columns (`layout: "columns"`, title column on
- *                     the start side) or in rows (`layout: "rows"`, group title and note on the
- *                     start side, its points in three columns); `marker` slash or check.
+ * - `moduleChecklist` the feature checklist: one card per group (an optional `icon` in its tile, the
+ *                     group's title and note, its points); `marker` slash or check, and a Coming
+ *                     point shows a dashed mark and its chip. `layout` is no longer read.
  * - `moduleCase`      a sample case: a card with the story (kicker, title, body, steps with an
  *                     optional time) beside a screen, and a sample-data footnote.
  * - `moduleFaq`       questions beside their head (native disclosure, no script).
@@ -306,9 +306,17 @@ export interface ModulePlansSection extends SectionBase {
 
 export interface ModuleChecklistSection extends SectionBase, ModulePhoneWords {
   _type: "moduleChecklist";
+  /**
+   * Kept so documents written for the old table still load: every checklist is now drawn as one
+   * card per group (ACA-2299), whatever the layout says.
+   */
   layout?: "columns" | "rows";
   marker?: "slash" | "check";
-  groups: { title: string; note?: string; items: ModuleCheck[] }[];
+  /**
+   * One card per group: the icon in its tile (optional; without one the card shows its number),
+   * the group's name, its one-line note and its points.
+   */
+  groups: { title: string; note?: string; icon?: IconKey; items: ModuleCheck[] }[];
   /** No longer drawn (PAGE-TYPES 17 and 20: no rule lines down a page); kept so old documents still load. */
   guides?: boolean;
   look?: ModuleLook;

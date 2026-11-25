@@ -31,11 +31,30 @@ export function holdsConsoleSession(
 }
 
 /**
- * Whether the console asks the server to sign out when `me` answers 401. A tab that held a session
- * (the start-up check saw one, or the person signed in here) ends it; a visit that never held one
- * (the check was refused or unanswered, so the console only assumed one) has nothing to end, and a
- * sign-out request from a visitor can only fail (ACA-2259).
+ * What the console does when `me` answers 401. A tab that held a session (the start-up check saw
+ * one, or the person signed in here) has an expired session: say so, and end it on the server too.
+ * A visit that never held one (the check was refused or unanswered, so the console only assumed
+ * one) has nothing to end: no "session ended" screen (ACA-2260) and no sign-out request, which
+ * from a visitor can only fail (ACA-2259).
  */
-export function onUnauthenticated(held: boolean): { ended: "expired"; serverSignOut: boolean } {
-  return { ended: "expired", serverSignOut: held };
+export function onUnauthenticated(held: boolean): {
+  ended: "expired" | null;
+  serverSignOut: boolean;
+} {
+  return { ended: held ? "expired" : null, serverSignOut: held };
+}
+
+/**
+ * Where a signed-out visitor goes, keeping the way back (spec 044 Requirement 9): an expired or
+ * revoked session to the expiry screen, a deliberate sign-out to the signed-out screen, and anyone
+ * else, including a visitor to a page that does not exist, to sign-in (never a "session ended").
+ */
+export function signedOutTarget(
+  ended: "expired" | "signed_out" | null,
+  pathname: string,
+  search: string,
+): string {
+  if (ended === "signed_out") return "/signed-out";
+  const next = encodeURIComponent(pathname + search);
+  return ended === "expired" ? `/session-expired?next=${next}` : `/sign-in?next=${next}`;
 }

@@ -6,6 +6,7 @@ import {
   onUnauthenticated,
   roleless,
   sessionStatus,
+  signedOutTarget,
 } from "../src/lib/session-status.ts";
 
 const base = { signedIn: true, hasMe: true, hasRole: false, meFailed: false };
@@ -44,11 +45,28 @@ describe("holdsConsoleSession", () => {
   });
 });
 
-describe("onUnauthenticated (ACA-2259)", () => {
-  it("a session this tab held is ended on the server too", () => {
-    assert.equal(onUnauthenticated(true).serverSignOut, true);
+describe("onUnauthenticated (ACA-2259, ACA-2260)", () => {
+  it("a session this tab held has expired and is ended on the server too", () => {
+    assert.deepEqual(onUnauthenticated(true), { ended: "expired", serverSignOut: true });
   });
-  it("a visit that never held one sends no sign-out request", () => {
-    assert.equal(onUnauthenticated(false).serverSignOut, false);
+  it("a visit that never held one has nothing to end: no expiry screen, no sign-out request", () => {
+    assert.deepEqual(onUnauthenticated(false), { ended: null, serverSignOut: false });
+  });
+});
+
+describe("signedOutTarget (ACA-2260)", () => {
+  it("sends a signed-out visitor to an unknown URL to sign-in, never to 'session ended'", () => {
+    assert.equal(signedOutTarget(null, "/no-such-page", ""), "/sign-in?next=%2Fno-such-page");
+    assert.equal(
+      signedOutTarget(null, "/front-desk/kiosk/unknown", ""),
+      "/sign-in?next=%2Ffront-desk%2Fkiosk%2Funknown",
+    );
+  });
+  it("keeps the way back, query included", () => {
+    assert.equal(signedOutTarget(null, "/people", "?q=a b"), "/sign-in?next=%2Fpeople%3Fq%3Da%20b");
+  });
+  it("still says 'session ended' for a session that really expired, and 'signed out' after a sign-out", () => {
+    assert.equal(signedOutTarget("expired", "/people", ""), "/session-expired?next=%2Fpeople");
+    assert.equal(signedOutTarget("signed_out", "/people", ""), "/signed-out");
   });
 });

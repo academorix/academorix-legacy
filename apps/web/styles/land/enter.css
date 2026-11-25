@@ -556,3 +556,12 @@
     height: 80px;
   }
 }
+
+/* A person's head in a product screen is one of the cast's characters (kit/live-shot-heads.ts), a
+   2 : 3 portrait, drawn in the screen's square avatar box: it keeps its own proportions and shows the
+   head and shoulders, instead of being squeezed to the box (owner, 25 Nov, ACA-2296: "most of all
+   avatars are stretched"). */
+.axl img.av[src^="/cast/char-"] {
+  object-fit: cover;
+  object-position: 50% 6%;
+}

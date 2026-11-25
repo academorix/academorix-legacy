@@ -1512,6 +1512,10 @@ goes to Activity. All of them are `Notice`.
 
 - Tips and news go in the page info card and "What's new", never on the page. Unfinished set-up is one
   "Setup" chip for owners and admins. A page that needs attention shows a count on its section, never a banner.
+- A page's "Get started" tips (its first three how-to steps and "Hide all tips") sit in the info card beside the
+  page title. Until the person opens that card on a page, its "i" carries a small `mark` dot and its name adds
+  "Get started" (colour is never the only signal); opening it counts as seen on every device. Nothing above or
+  under the title moves.
 - One sentence, then one action. Dismissed means dismissed for that person on every device. A blocking
   notice cannot be dismissed.
 

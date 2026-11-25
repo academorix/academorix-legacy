@@ -1657,3 +1657,13 @@
   max-inline-size: 560px;
   margin-inline: auto;
 }
+
+/* "Pitches, cover and match days" (ACA-2274): the facility board is a 780 px timetable with an
+   hour every 80 px, too small to read as one of three. It takes the whole first row and the
+   ratio guard and the call-up share the second, the group held to about the board's own size
+   (about 1.15x) so neither the board nor the two cards beside each other are zoomed past their
+   design. */
+.mod-figs.is-wideTwo:has(> .mod-figure > .mm-schedule-spaces-1) {
+  max-inline-size: 920px;
+  margin-inline: auto;
+}

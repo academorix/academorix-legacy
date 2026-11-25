@@ -239,7 +239,8 @@ Two routes exist. **EAS cloud** (workflows) is the designed path but EAS build c
 4. **Submit.**
    - iOS: `eas submit -p ios --profile production --path ./dist/academorix.ipa` (uses the ASC key in
      EAS). If it stalls, deliver the `.ipa` with Transporter.
-   - Android: `eas submit -p android --profile production --path ./dist/academorix.aab` (internal track, draft; needs the Play service account).
+   - Android: first pass the emulator launch smoke (section 4b) on the exact `.aab`, then
+     `eas submit -p android --profile production --path ./dist/academorix.aab` (internal track, draft; needs the Play service account).
 5. **TestFlight.** Wait 10 to 30 min for processing, resolve "Missing Compliance" if shown, add the build
    to `Academorix Internal`, install from the TestFlight app, smoke test (sign in, Face ID unlock,
    push, pickup code). Check crash reports with `testflight_crashes` / the Organizer if needed.
@@ -293,6 +294,68 @@ What the QA / release session does for the next store build:
 6. `apps/mobile/scripts/check-store-version.mjs` (mobile `lint`) fails if `app.json` and
    `store.config.json` disagree, so bump both together for any later native change.
 
+### 4b. Android emulator launch smoke (every Android build, before submit)
+
+Android 1.1.0 (36) passed every check and still died on open (ACA-2387: `Stack.Toolbar on Android
+requires '@expo/ui'`). Typecheck, tests and a green build do not prove the app opens, so every
+Android `.aab` is installed on an emulator and launched before it goes to Play. On the Mac this
+needs no Gradle build: bundletool turns the `.aab` into one universal APK signed with the local
+debug key.
+
+```bash
+# 1. A fresh folder with the .aab (from the build box: /work/state/builds/academorix-android-<UTC>.aab).
+export ANDROID_HOME="$HOME/Library/Android/sdk" PATH="$HOME/Library/Android/sdk/platform-tools:$PATH"
+mkdir -p ~/tmp/android-smoke-vcNN && cd ~/tmp/android-smoke-vcNN
+scp -o UserKnownHostsFile=~/.config/academorix-build-box/known_hosts_tailnet \
+  build@academorix-box1:/work/state/builds/academorix-android-<UTC>.aab app.aab
+
+# 2. Universal APK with bundletool (the jar and its dependencies come from the Gradle cache).
+G="$HOME/.gradle/caches/modules-2/files-2.1"
+# Pin guava and protobuf: the newest jars in the Gradle cache do not run bundletool 1.18.3.
+CP="$(ls "$G"/com.android.tools.build/bundletool/1.18.3/*/bundletool-1.18.3.jar):$(ls "$G"/com.google.guava/guava/33.4.0-jre/*/guava-33.4.0-jre.jar):$(ls "$G"/com.google.protobuf/protobuf-java/3.25.5/*/protobuf-java-3.25.5.jar)"
+for g in com.google.guava/failureaccess com.google.protobuf/protobuf-java-util com.android.tools.build/aapt2-proto com.google.dagger/dagger \
+  javax.inject/javax.inject jakarta.inject/jakarta.inject-api org.bitbucket.b_c/jose4j com.google.code.gson/gson \
+  com.google.auto.value/auto-value-annotations com.android.tools.build/apksig com.android.tools.build/apkzlib \
+  com.google.errorprone/error_prone_annotations org.slf4j/slf4j-api; do
+  j=$(ls -t "$G"/$g/*/*/*.jar 2>/dev/null | grep -v sources | head -1); [ -n "$j" ] && CP="$CP:$j"
+done
+# Run this block in bash (zsh splits nothing and fails with "command too long" if CP is put in a variable command).
+java -cp "$CP" com.android.tools.build.bundletool.BundleToolMain build-apks --bundle=app.aab \
+  --output=app.apks --mode=universal --ks="$HOME/.android/debug.keystore" --ks-pass=pass:android \
+  --ks-key-alias=androiddebugkey --key-pass=pass:android --aapt2="$ANDROID_HOME/build-tools/36.0.0/aapt2"
+unzip -o -q app.apks -d apk   # apk/universal.apk
+java -cp "$CP" com.android.tools.build.bundletool.BundleToolMain dump manifest --bundle=app.aab \
+  --xpath=/manifest/@android:versionCode   # must be the build number you meant to ship
+
+# 3. Boot the Pixel 8 AVD clean, install, launch, capture 30 s of logcat.
+"$ANDROID_HOME/emulator/emulator" -avd Pixel_8 -no-snapshot -no-audio -no-boot-anim > emulator.log 2>&1 &
+adb wait-for-device && until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; do sleep 2; done
+adb uninstall app.academorix.mobile >/dev/null 2>&1 || true   # a Play install has another signature
+adb install -r apk/universal.apk
+adb logcat -c
+# monkey can return without starting the app; start the launcher activity and wait for it.
+adb shell am start -W -n "$(adb shell cmd package resolve-activity --brief -c android.intent.category.LAUNCHER app.academorix.mobile | tail -1 | tr -d "\r")"
+adb shell pidof app.academorix.mobile   # after the 30 s below this must still print a pid
+sleep 30
+adb logcat -d -v threadtime > logcat.txt
+
+# 4. Gate: both greps print nothing, and the screenshot shows the sign-in screen.
+grep -n "FATAL EXCEPTION\|AndroidRuntime: FATAL\|Process: app.academorix.mobile" logcat.txt
+grep -n " E ReactNativeJS\|ReactNativeJS.*Error" logcat.txt
+adb exec-out screencap -p > launch.png && open launch.png
+
+# 5. Shut the emulator down.
+adb emu kill
+```
+
+**Pass** = no `FATAL` and no `ReactNativeJS` error in `logcat.txt`, the app still has a pid after 30 s, and `launch.png` shows the
+welcome or sign-in screen (vc37, 25 Nov: welcome "Take the register in seconds"). Any hit is a blocker: do not submit, attach `logcat.txt` to the Linear issue.
+
+**Then the owner signs in per persona** on the emulator (agents never type or look up a password):
+coach, family (guardian) and athlete, plus staff where the build ships it. Each persona's tab
+layout opens its header toolbar (assistant mark and avatar), so a toolbar or header crash shows
+up here and not at the sign-in screen. Open the profile switcher from the avatar once per persona.
+
 ## 5. Problems we hit and fixes
 
 | Problem | Cause | Fix |
@@ -313,6 +376,7 @@ What the QA / release session does for the next store build:
 | EAS credits exhausted (2026-10-04) | automatic per-PR/push builds | preview/staging workflows manual-only; local builds for releases |
 | Git pull conflict and a licensed-package stub during EAS setup | installs without tokens create stubs | tokens as EAS secrets; details lost, `TODO(verify)` |
 | Encore Cloud prod deploy failing on build-time `encore test` (not mobile) | seed coverage test timeout | opt-in `SEED_COVERAGE=1` (REMAINING-TASKS 0.1); mobile builds depend on prod API being up |
+| Android 1.1.0 (36) died on open: `Stack.Toolbar on Android requires @expo/ui` (ACA-2387) | expo-router draws header `Stack.Toolbar` on Android through `@expo/ui` (an optional peer), which was not installed | `@expo/ui` in the catalog and `apps/mobile`; guard test `lib/expo-ui-peer.test.ts`; emulator launch smoke (4b) before every Android submit |
 
 ## 6. Automation plan
 

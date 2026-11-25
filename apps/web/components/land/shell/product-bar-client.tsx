@@ -355,7 +355,8 @@ function Bar({
         return;
       }
       const items = Array.from(list.querySelectorAll<HTMLElement>(":scope > li[data-topic]"));
-      const first = items[0]?.offsetTop ?? 0;
+      // the list's own first line (Overview's): on a narrow bar even the first topic wraps under it
+      const first = list.querySelector<HTMLElement>(":scope > li")?.offsetTop ?? 0;
       const out = items.filter((li) => li.offsetTop > first).map((li) => li.dataset.topic ?? "");
       setFolded((f) => (f.join("|") === out.join("|") ? f : out));
     };

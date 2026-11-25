@@ -18,6 +18,10 @@
  *   … grab … --drop "<css>"
  *       leaves those elements out altogether (display none): the panel closes up around them, for a
  *       deliberately framed part of a panel (recorded in the manifest, as --hide)
+ *   … grab … --set "<css>"
+ *       re-frames a board window before the grab: "<selector>{prop:value;…}" blocks written as
+ *       important inline styles (a window's --fr-k zoom, its canvas offset, its size, a colour);
+ *       recorded in the manifest, so land-live.mjs writes the same markup
  *   … grab … --box
  *       records the shot in manifest-box.jsonl (a re-grab on the build box: land-live.mjs build --box)
  *   … grab … --hide "<css>"
@@ -212,6 +216,19 @@ if (cmd === "list") {
   }
   const hide = opt("--hide", "");
   const drop = opt("--drop", "");
+  const set = opt("--set", "");
+  // --set: re-frame a board window ("<selector>{prop:value;…}": zoom, offset, size, a colour),
+  // as important inline styles, as land-live.mjs writes them into the live markup
+  if (set)
+    await page.evaluate((text) => {
+      for (const [, sel, body] of text.matchAll(/([^{}]+)\{([^}]*)\}/g))
+        for (const e of document.querySelectorAll(sel.trim()))
+          for (const decl of body.split(";")) {
+            const i = decl.indexOf(":");
+            if (i >= 0)
+              e.style.setProperty(decl.slice(0, i).trim(), decl.slice(i + 1).trim(), "important");
+          }
+    }, set);
   await page.addStyleTag({ content: meta.kind === "stage" ? HIDE : HIDE + HIDE_HARDWARE });
   // --drop: parts left out of a deliberately framed panel, which closes up around them
   if (drop) await page.addStyleTag({ content: `${drop}{display:none!important}` });
@@ -264,6 +281,7 @@ if (cmd === "list") {
         kind: meta.kind,
         ...(hide ? { hide } : {}),
         ...(drop ? { drop } : {}),
+        ...(set ? { set } : {}),
       }) + "\n",
     );
   }

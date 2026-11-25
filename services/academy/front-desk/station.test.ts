@@ -1,8 +1,9 @@
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { frontdesk } from "~encore/clients";
 
 import { withTenant } from "@academorix/db";
 
+import { overrideRateLimitClock } from "../../lib/rate-limit";
 import { authAs, grant, idem } from "../../lib/testing";
 import { dayFromNow, laterToday, oneOff, opsWorld, type OpsWorld } from "../scheduling/test-world";
 import { ArrivalRow } from "./entities";
@@ -297,24 +298,23 @@ describe("station check-in: how the child was found (N4), which session (N5)", (
 });
 
 describe("station lookup rate limit (N9)", () => {
+  // The limit counts fixed one-minute windows (lib/rate-limit.ts `rateLimitKey`:
+  // Math.floor(now / windowMs)). Read from the wall clock, 31 searches on a slow runner can land in
+  // two windows and the 31st is let through (train 9, then main 95ea8f5ff: "expected
+  // resource_exhausted, got ok"); waiting for a window start and mocking `Date` did not hold. The
+  // handler counts at `rateLimitNow()`, so the test pins that clock: the window cannot move
+  // whatever the runner does (ACA-2172). The limit itself is untouched.
+  const WINDOW_START = Date.UTC(2026, 0, 1, 12, 0, 0); // an exact minute (and hour) boundary
+  let now = WINDOW_START;
+  beforeEach(() => {
+    now = WINDOW_START;
+    overrideRateLimitClock(() => now);
+  });
   afterEach(() => {
-    vi.useRealTimers();
+    overrideRateLimitClock(null);
   });
 
   it("a session may search 30 times a minute; the 31st is refused, and another session isn't affected", async () => {
-    // The limit counts fixed one-minute windows (lib/rate-limit.ts `rateLimitKey`:
-    // Math.floor(now / windowMs)), and 31 searches take ~15 s on CI: at the real clock they can
-    // straddle a minute boundary and the 31st lands in a fresh window (train 9: "expected
-    // resource_exhausted, got ok"). The handler reads its own `Date.now()`, so the test cannot hand it a
-    // fixed `now`, and holding the test's Date still did not reach it. So start at a window
-    // start: if less than 30 s (twice the longest run seen) are left in the current window, wait
-    // for the next one, on the REAL clock, before anything else.
-    const windowMs = 60_000;
-    const needMs = 30_000;
-    const leftMs = windowMs - (Date.now() % windowMs);
-    if (leftMs < needMs) await new Promise((resolve) => setTimeout(resolve, leftMs + 100));
-    vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(new Date());
     const busy = authAs({ tenantID: w.tenantId, grants: w.frontDesk.grants });
     for (let i = 0; i < 30; i++) await frontdesk.stationLookup({ q: "Adam H" }, { authData: busy });
     expect(await code(frontdesk.stationLookup({ q: "Adam H" }, { authData: busy }))).toBe(
@@ -322,6 +322,17 @@ describe("station lookup rate limit (N9)", () => {
     );
     const other = authAs({ tenantID: w.tenantId, grants: w.frontDesk.grants });
     expect(await code(frontdesk.stationLookup({ q: "Adam H" }, { authData: other }))).toBe("ok");
+  }, 120_000);
+
+  it("the count starts again in the next minute (the boundary, on a pinned clock)", async () => {
+    const busy = authAs({ tenantID: w.tenantId, grants: w.frontDesk.grants });
+    for (let i = 0; i < 30; i++) await frontdesk.stationLookup({ q: "Adam H" }, { authData: busy });
+    now = WINDOW_START + 59_999; // still the same window, however long the calls took
+    expect(await code(frontdesk.stationLookup({ q: "Adam H" }, { authData: busy }))).toBe(
+      "resource_exhausted",
+    );
+    now = WINDOW_START + 60_000; // the next window
+    expect(await code(frontdesk.stationLookup({ q: "Adam H" }, { authData: busy }))).toBe("ok");
   }, 120_000);
 });
 

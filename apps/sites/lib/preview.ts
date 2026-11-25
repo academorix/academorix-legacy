@@ -77,8 +77,10 @@ export function isConsoleOrigin(
   if (env === "development")
     return url.protocol === "http:" && url.hostname === "localhost" && url.port !== "";
   if (url.protocol !== "https:" || url.port !== "") return false;
-  if (env === "staging" && url.hostname === "staging.console.academorix.com") return true;
-  const apex = env === "staging" ? "academorix.online" : "academorix.com";
+  // Staging has one console host. academorix.online is the staging academy-website apex since
+  // 25 Nov, so nothing under it may frame a preview (staging-aws is retired).
+  if (env === "staging") return url.hostname === "staging.console.academorix.com";
+  const apex = "academorix.com";
   if (url.hostname === `app.${apex}` || url.hostname === `console.${apex}`) return true;
   if (!url.hostname.endsWith(`.${apex}`)) return false;
   const label = url.hostname.slice(0, -(apex.length + 1));

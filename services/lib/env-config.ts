@@ -494,9 +494,12 @@ const SITES = {
   // `https://<domainTarget>` once the fallback origin exists. "" = a publish shows within 60 s.
   // domainTarget "": website custom domains stay off (tenancy refuses them) until the zone
   // routes an academy's own domain to the sites Worker; today it would reach the console.
+  // 25 Nov launch (owner "migrate everything", CTO): staging sites moved off academorix.com to
+  // `<slug>.academorix.online` (one level, so the free wildcard certificate covers it); old hosts
+  // redirect permanently. The internal hosts there (360, design, brand, hub …) are reserved slugs.
   staging: {
-    apex: "sites-staging.academorix.com",
-    formerApexes: [],
+    apex: "academorix.online",
+    formerApexes: ["sites-staging.academorix.com"],
     domainTarget: "",
     purgeOrigin: "",
   },
@@ -508,9 +511,11 @@ const SITES = {
     domainTarget: "",
     purgeOrigin: "",
   },
+  // 25 Nov launch: production sites moved to the separate domain `<slug>.academorix.site` (ADR-0021
+  // §4 "moving to the separate domain"); `<slug>.sites.academorix.com` redirects permanently.
   production: {
-    apex: "sites.academorix.com",
-    formerApexes: [],
+    apex: "academorix.site",
+    formerApexes: ["sites.academorix.com"],
     domainTarget: "",
     purgeOrigin: "",
   },

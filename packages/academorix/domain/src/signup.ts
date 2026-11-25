@@ -50,8 +50,13 @@ export const RESERVED_WORKSPACE_SLUGS: ReadonlySet<string> = new Set([
   "oauth",
   "ops",
   // Internal sites behind Access on the staging apex (360.academorix.online, pitch.academorix.online).
+  // academorix.online is also the staging academy-website apex (25 Nov): its internal hosts are
+  // never an academy slug.
   "360",
   "pitch",
+  "design",
+  "brand",
+  "hub",
   // Self-hosted support, CRM and error tracking hosts (ADR 0044).
   "crm",
   "errors",

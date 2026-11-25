@@ -202,6 +202,7 @@ export function joinRoute(kind: OpenInAppKind = "join") {
             </div>
           ) : null}
           <FlowStoreBadges
+            inReview={settings.land.status.review}
             labels={settings.labels.store}
             locale={locale}
             newTabLabel={settings.labels.library.opensInNewTab}

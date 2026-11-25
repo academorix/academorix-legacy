@@ -4,11 +4,12 @@
  *
  *   ShopHero    paper stage. The headline, then a shelf in an invented academy's own green and gold
  *               (the training top, the kit bag, the water bottle), the price capsule tucked under it
- *               and "Paid in the app." beside the capsule. The signature motion plays once when the
- *               hero is in view and rests: the size picker slides from 6-7 to 10-11, each item lifts
+ *               and "Paid in the app." beside the capsule. The signature motion loops while the hero
+ *               is on screen (`LoopStage`, scoped to the hero so "Paid in the app." plays with it;
+ *               pauses on hover, focus, a hidden tab; restarts on return) and rests between plays: the size picker slides from 6-7 to 10-11, each item lifts
  *               and flies into the basket (1.7 s, 2.5 s, 3.3 s), its button changes to In basket, the
  *               basket bumps and its badge counts 1, 2, 3, and last "Paid in the app." rises in.
- *               No loop. Only transform, opacity and clip-path move.
+ *               Only transform, opacity and clip-path move.
  *   ShopOrders  the lime stage: an order travels Paid, Packed, Collected beside the coach's kit
  *               hand-out list. Does not move.
  *   ShopSizes   sizes with their stock, and what each collection desk has. Does not move.
@@ -30,6 +31,7 @@ import type {
 
 import { Icon } from "../../../brand/icon";
 import { Head, Status } from "../../../kit/base";
+import { LoopStage } from "../../../kit/loop-stage";
 import type { SectionProps } from "../../types";
 import { AddOnHeroShell } from "../shared/hero";
 import { AoMarked } from "../shared/marked";
@@ -49,7 +51,13 @@ export function ShopHero({ section: s, site }: SectionProps<AoShopHeroSection>) 
   const n = s.products.length;
   return (
     <AddOnHeroShell className="ao-sh-hero" section={s} site={site}>
-      <div aria-label={s.alt} className="ao-sh-acad" role="img">
+      <LoopStage
+        aria-label={s.alt}
+        className="ao-sh-acad"
+        every={7500}
+        role="img"
+        scope=".ao-sh-hero"
+      >
         <div aria-hidden="true" className="contents">
           <div className="ao-sh-bar">
             <span className="ao-sh-crest" />
@@ -121,7 +129,7 @@ export function ShopHero({ section: s, site }: SectionProps<AoShopHeroSection>) 
             <span className="ao-sh-plank" style={{ "--n": n } as Vars} />
           </div>
         </div>
-      </div>
+      </LoopStage>
       <div className="ao-sh-paid">
         <h2>
           <AoMarked mark={s.paid.mark} title={s.paid.title} />

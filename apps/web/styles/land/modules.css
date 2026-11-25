@@ -1711,3 +1711,24 @@
   position: static;
   inline-size: 100% !important; /* one shared edge for both cards */
 }
+
+/* "At the door" (ACA-2275): the desk list is a whole 520 px card and the visitor log a whole 880 px
+   table, so the log takes the wider column (5 to 7 instead of 7 to 5) and both show at about their
+   own size, neither cut nor zoomed past its design. Below 1280 px the two would shrink to half
+   size side by side, so they stack: the log across the row, the list held near its own width. */
+@media (min-width: 1280px) {
+  .mod-figs.is-two:has(> .mod-figure > .mm-front-desk-door-3) {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  }
+}
+@media (min-width: 768px) and (max-width: 1279px) {
+  .mod-figs.is-two:has(> .mod-figure > .mm-front-desk-door-3) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mod-figs.is-two > .mod-figure:has(> .mm-front-desk-door-1) {
+    max-inline-size: 560px;
+  }
+  .mod-figs.is-two > .mod-figure:has(> .mm-front-desk-door-3) {
+    max-inline-size: 960px;
+  }
+}

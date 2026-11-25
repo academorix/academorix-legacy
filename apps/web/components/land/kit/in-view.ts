@@ -13,7 +13,8 @@
  *   `running` is never true: the demo shows its settled frame.
  *
  * One shared IntersectionObserver for every demo on the page; one visibilitychange listener; one
- * media query. A component never makes its own observer or interval (`scripts/check-motion.mjs`).
+ * media query. A component never makes its own observer or interval (the oxlint guard in the
+ * repo's `.oxlintrc.jsonc`, override on `apps/web/components/**`).
  *
  * For the motion check (`scripts/motion-check.mjs`) the hook writes on the element:
  * `data-demo="idle|run|pause"`, and once per page view `data-demo-start` (ms since load when the

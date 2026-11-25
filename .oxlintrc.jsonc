@@ -124,6 +124,100 @@
       ],
       "rules": { "no-restricted-imports": "off" },
     },
+    {
+      // One motion system on the web (ACA-2385, docs/standards/ui.md 5g.11 "In view" and "Kit"):
+      // a component never makes its own IntersectionObserver or setInterval loop and never imports
+      // a motion library; it uses the land kit (components/land/kit/motion-kit.tsx: useDemoInView,
+      // useLoop, Reveal, LoopDemo, Typewriter, CountUp, Presence…), the only place allowed below.
+      "files": ["apps/web/components/**"],
+      "rules": {
+        "no-restricted-globals": [
+          "error",
+          {
+            "name": "IntersectionObserver",
+            "message": "Use useDemoInView / watchInView from components/land/kit/in-view (ui.md 5g.11, ACA-2385).",
+          },
+          {
+            "name": "setInterval",
+            "message": "Use useLoop from components/land/kit/in-view, or a kit primitive (ui.md 5g.11, ACA-2385).",
+          },
+        ],
+        "no-restricted-properties": [
+          "error",
+          {
+            "object": "window",
+            "property": "setInterval",
+            "message": "Use useLoop from components/land/kit/in-view, or a kit primitive (ui.md 5g.11, ACA-2385).",
+          },
+          {
+            "object": "globalThis",
+            "property": "setInterval",
+            "message": "Use useLoop from components/land/kit/in-view, or a kit primitive (ui.md 5g.11, ACA-2385).",
+          },
+          {
+            "object": "window",
+            "property": "IntersectionObserver",
+            "message": "Use useDemoInView / watchInView from components/land/kit/in-view (ui.md 5g.11, ACA-2385).",
+          },
+        ],
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "motion",
+                "message": "Motion goes through components/land/kit (ACA-2385).",
+              },
+              {
+                "name": "motion/react",
+                "message": "Motion goes through components/land/kit (ACA-2385).",
+              },
+              {
+                "name": "framer-motion",
+                "message": "Motion goes through components/land/kit (ACA-2385).",
+              },
+            ],
+            "patterns": [
+              {
+                "group": ["motion/*", "framer-motion/*"],
+                "message": "Motion goes through components/land/kit (ACA-2385).",
+              },
+            ],
+          },
+        ],
+      },
+    },
+    {
+      // The kit itself, and the allow-list of the guard above. Keep it short; remove a file the
+      // moment it no longer needs to be here.
+      "files": [
+        "apps/web/components/land/kit/**",
+        // migrating (ACA-2385): demos moving onto useDemoInView / useLoop right now
+        "apps/web/components/land/sections/ai/autoplay.ts",
+        "apps/web/components/land/sections/ai/hero-field.tsx",
+        "apps/web/components/land/sections/ai/scroll-journey.tsx",
+        "apps/web/components/land/sections/coach-studio/sport-switch.tsx",
+        "apps/web/components/land/sections/home/day-scene.tsx",
+        "apps/web/components/land/sections/home/languages-client.tsx",
+        "apps/web/components/land/sections/home/sport-cards-client.tsx",
+        "apps/web/components/land/sections/home/thread-client.tsx",
+        "apps/web/components/land/sections/home/websites-client.tsx",
+        // not motion (ACA-2385 reviewed): scroll spies and sticky-bar watches, which read where the
+        // page is rather than play anything, and a form's countdown against a fixed end time
+        "apps/web/components/land/sections/addons/shared/subnav.tsx",
+        "apps/web/components/land/sections/home/capability-strip.tsx",
+        "apps/web/components/land/sections/library/article-client.tsx",
+        "apps/web/components/land/sections/sticky-watch.ts",
+        "apps/web/components/land/shell/product-bar-client.tsx",
+        "apps/web/components/land/shell/volt.ts",
+        "apps/web/components/land/sections/flows/certificate-form.tsx",
+      ],
+      "rules": {
+        "no-restricted-globals": "off",
+        "no-restricted-properties": "off",
+        "no-restricted-imports": "off",
+      },
+    },
   ],
   "ignorePatterns": [
     "**/node_modules/**",

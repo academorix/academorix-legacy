@@ -134,8 +134,34 @@ function requireInbox(a: AuthData) {
     );
 }
 
+/*
+ * F-03: a refund is listed and decided at its own scope (its invoice's, else its order's, carried
+ * by `refund-changed`), never "held anywhere": a finance user of one branch does not see another
+ * branch's refunds. A refund row stored before the event carried a scope counts as academy-wide
+ * (the root), so only staff with a refund permission across the academy see it until its next event
+ * fills the scope in.
+ */
+
+/** The academy root's path, asked only when a refund row has no scope; unknown = such rows stay hidden. */
+async function rootForRefunds(rows: readonly Approval[]): Promise<string | null> {
+  if (!rows.some((r) => r.kind === "refund" && !r.scopePath)) return null;
+  try {
+    return (await tenancy.rootScope()).path;
+  } catch {
+    return null;
+  }
+}
+
+/** The scope a refund row is checked at (null = unknown: nobody). */
+const refundPath = (r: Approval, root: string | null): string | null => r.scopePath ?? root;
+
+/** The caller's refund reach at `path`: `refunds.request` or `invoices.refund` there. */
+const reachesRefund = (a: AuthData, path: string | null): boolean =>
+  path !== null && (can(a, "refunds.request", path) || can(a, "invoices.refund", path));
+
 /** A coach clash reaches staff of the other session's branch and of the requesting one. */
-function rowVisible(a: AuthData, r: Approval): boolean {
+function rowVisible(a: AuthData, r: Approval, root: string | null = null): boolean {
+  if (r.kind === "refund") return hasInbox(a) && reachesRefund(a, refundPath(r, root));
   if (r.kind !== "schedule_conflict") return hasInbox(a) && inGrants(a, r.scopePath ?? null);
   const requester = String(r.payload.requesterBranchPath ?? "");
   return (
@@ -153,12 +179,20 @@ function decidesClash(a: AuthData, sessionPath: string): boolean {
   );
 }
 
-function approvalView(a: AuthData, r: Approval, now: Date): ApprovalWire {
+function approvalView(
+  a: AuthData,
+  r: Approval,
+  now: Date,
+  root: string | null = null,
+): ApprovalWire {
   const kind = r.kind as ApprovalKind;
   const clash = kind === "schedule_conflict";
+  const refundAt = kind === "refund" ? refundPath(r, root) : null;
   const decide = clash
     ? decidesClash(a, r.scopePath ?? "")
-    : can(a, DECIDE[kind], r.scopePath ?? null);
+    : kind === "refund"
+      ? refundAt !== null && can(a, DECIDE.refund, refundAt)
+      : can(a, DECIDE[kind], r.scopePath ?? null);
   const seen = clash
     ? scheduleConflictView(
         {
@@ -190,13 +224,17 @@ function approvalView(a: AuthData, r: Approval, now: Date): ApprovalWire {
 
 async function visibleRows(em: EntityManager, a: AuthData) {
   const rows = await em.find(ApprovalRow, { status: "pending" }, { limit: 1000 });
-  return rows.filter((r) => seesKind(a, r.kind as ApprovalKind) && rowVisible(a, r));
+  const root = await rootForRefunds(rows);
+  return {
+    root,
+    rows: rows.filter((r) => seesKind(a, r.kind as ApprovalKind) && rowVisible(a, r, root)),
+  };
 }
 
 /** For the reception board's badge. */
 export async function pendingApprovalCount(a: AuthData & { tenantID: string }): Promise<number> {
   const orm = await getOrm();
-  return withTenant(orm, a, async (em) => (await visibleRows(em, a)).length);
+  return withTenant(orm, a, async (em) => (await visibleRows(em, a)).rows.length);
 }
 
 /** Everything waiting for a decision the caller can see. `approvals.view`. */
@@ -209,8 +247,9 @@ export const approvals = api(
       const orm = await getOrm();
       const now = new Date();
       return withTenant(orm, a, async (em) => {
+        const seen = await visibleRows(em, a);
         const rows = sortApprovals(
-          (await visibleRows(em, a)).map((r) => approvalView(a, r, now)) as (ApprovalWire & {
+          seen.rows.map((r) => approvalView(a, r, now, seen.root)) as (ApprovalWire & {
             priority: "high" | "normal";
           })[],
         );
@@ -495,16 +534,17 @@ async function decideOne(
   const parsed = parseApprovalId(id);
   if (!parsed) throw coded.invalidArgument("front_desk_unknown_approval", "unknown approval");
   const orm = await getOrm();
-  const row = await withTenant(orm, a, async (em) => {
+  const { row, root } = await withTenant(orm, a, async (em) => {
     const r = await em.findOne(ApprovalRow, { id, status: "pending" });
-    if (!r || !seesKind(a, parsed.kind) || !rowVisible(a, r))
+    const rootPath = r ? await rootForRefunds([r]) : null;
+    if (!r || !seesKind(a, parsed.kind) || !rowVisible(a, r, rootPath))
       throw coded.notFound(
         "front_desk_this_request_was_already_decided",
         "this request was already decided or withdrawn",
       );
-    return r;
+    return { row: r, root: rootPath };
   });
-  const view = approvalView(a, row, new Date());
+  const view = approvalView(a, row, new Date(), root);
   const why = checkApprovalDecision(view, approve, note);
   if (why)
     throw view.can.decide
@@ -831,7 +871,8 @@ export async function onRefundChanged(m: RefundChangedV1): Promise<void> {
       kind: "refund",
       sourceId: m.refundId,
       origin: "event",
-      scopePath: null,
+      // F-03: the refund's scope (absent on events published before it was carried).
+      scopePath: m.scopePath ?? null,
       title: `${failed ? "Card refund failed" : "Refund"} ${amount} · ${m.orderId ?? m.invoiceId ?? "payment"}`,
       summary: failed
         ? "The card couldn't take it back. Approve to credit the family's wallet instead, or decline to close it once settled another way."

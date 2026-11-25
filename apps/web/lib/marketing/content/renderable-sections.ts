@@ -7,6 +7,7 @@ import type { SectionType } from "./schema";
 
 export const RENDERABLE_SECTION_TYPE_LIST = [
   "aboutCompany",
+  "aboutProblem",
   "aboutStory",
   "aboutTeam",
   "academyCharts",

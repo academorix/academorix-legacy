@@ -32,10 +32,10 @@ export const WAVE_MS = 260;
 
 /** Scheduling only (nothing moves on screen): when the canvases may start. */
 export const START = {
-  /** The journey canvas waits for an idle moment, at most this long. */
-  journeyIdleMs: 1500,
-  /** Without `requestIdleCallback`, the journey canvas starts after this. */
+  /** Once the stage is first in view, the journey canvas waits for an idle moment, at most this long. */
+  journeyIdleMs: 800,
+  /** Without `requestIdleCallback`, the journey canvas starts this long after the stage is in view. */
   journeyFallbackMs: 400,
-  /** The hero's first photo waits for an idle moment, at most this long. */
+  /** Once the hero is first in view, its first photo waits for an idle moment, at most this long. */
   heroIdleMs: 1200,
 } as const;

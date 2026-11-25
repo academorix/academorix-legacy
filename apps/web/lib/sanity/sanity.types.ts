@@ -9488,6 +9488,7 @@ export type AiJourneyHero = {
     _type: "aiHeroSlide";
     _key: string;
   }>;
+  aiName?: string;
   carouselLabel: string;
   pauseLabel: string;
   playLabel: string;

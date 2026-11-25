@@ -214,10 +214,13 @@ body, `scene` key and `specs[]` of code + text). The FAQ and the closing band re
 
 **Tech.** No new dependency. Canvas 2D for the Field (one module, `field.ts`, framework-free), DOM
 for every scene's interface pieces (scaled with container query units so they keep their proportions
-from 320 px to 640 px), CSS transitions for the scene layers, `IntersectionObserver` for the active
-step, `history.replaceState` to keep the current chapter in the URL (so a language switch can keep it).
-The canvas starts on idle after load, pauses off screen and in hidden tabs, caps the pixel ratio at 2
-and never runs a frame loop under reduced motion. The hero photo is a `next/image` with `priority`
+from 320 px to 640 px), CSS transitions for the scene layers, the scroll position (a passive scroll
+listener) for the active step, `history.replaceState` to keep the current chapter in the URL (so a language switch can keep it).
+The canvas starts the first time its stage is in view (the landing's one in-view rule, `useDemoInView`
+in `components/land/kit/in-view.ts`, ACA-2385: 25 % of it or 200 px, then on an idle moment), pauses
+when no part of it is on screen and in hidden tabs, caps the pixel ratio at 2 and never runs a frame
+loop under reduced motion. No component on the page makes its own observer, visibility listener or
+reduced-motion query. The hero photo is a `next/image` with `priority`
 (the LCP element); the canvas only paints on top of it.
 
 **Checks planned.** `typecheck`, `lint` (RTL, cursors, illustrations), `test`, `build`, `build:cf` +
@@ -238,8 +241,11 @@ progress bar. What changed:
   exists (at most six, docs/standards/ui.md 5g.11 Carousels). Each slide pairs the photo with one real AI
   output for that sport (session notes, a family's weekly summary, assessment wording the coach
   decides on, a coach brief, a player summary) on a card. React Aria tabs name the sports (arrow
-  keys), carry a progress bar (a CSS animation whose end moves on, 6 s), pause on keyboard focus, off
-  screen, a hidden tab or the Pause button (a mouse resting over it does not stop it, owner 15 Nov); reduced motion shows the first sport with manual tabs.
+  keys), carry a progress bar (a CSS animation whose end moves on, 6 s), pause on keyboard focus, a
+  mouse resting over it (ui.md 5g.11, follow-up 49), off screen, a hidden tab or the Pause button; reduced motion shows the first sport with manual tabs.
+  The in-view rule is the kit's (`useDemoInView`, ACA-2385): it starts at 25 % of the hero or 200 px, a
+  return starts a new round (the current sport's wait and scan start again), and the scan never plays
+  before the hero was in view.
   The bars re-form from each new photo. The h1 stays the same on every slide. Only the slide shown
   and the next are loaded; the first is the largest paint.
 - **The journey becomes "Academorix AI at work": six cases** (`case-player.tsx`): the data engine,

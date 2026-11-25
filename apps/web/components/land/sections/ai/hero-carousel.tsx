@@ -23,6 +23,16 @@ import { HeroField, type SubjectBox } from "./hero-field";
 /** How long a sport holds before the carousel moves on by itself. */
 const HOLD_MS = 6000;
 
+/**
+ * The card's time stamp and scene, from the slide's moment ("Thursday, 07:10. Lina's morning session
+ * at the pool."): the words are the document's, only split in two. A moment with no clock time in
+ * its first sentence is shown whole as the scene.
+ */
+export function splitMoment(moment: string): { time?: string; scene: string } {
+  const m = /^(.{0,40}?\d{1,2}:\d{2})[.。]\s+(.+)$/su.exec(moment.trim());
+  return m ? { time: m[1]!, scene: m[2]! } : { scene: moment };
+}
+
 export interface HeroSlide {
   key: string;
   /** The sport's name in the page language. */
@@ -46,9 +56,12 @@ export function HeroCarousel({
   rtl,
   id,
   labelledBy,
+  aiName,
   children,
 }: {
   id: string;
+  /** The sender on each card ("Academorix AI"). */
+  aiName: string;
   labelledBy: string;
   /** Right to left: the dissolve sits on the photo's other side, so the crop mirrors. */
   rtl: boolean;
@@ -113,7 +126,15 @@ export function HeroCarousel({
               </div>
             ) : null,
           )}
-          <HeroField focus={crop(slide.focus)} index={index} subject={slide.subject} />
+          <HeroField
+            focus={crop(slide.focus)}
+            index={index}
+            live={auto.live}
+            reduced={auto.reduced}
+            round={auto.round}
+            subject={slide.subject}
+            onPlay={auto.markChange}
+          />
         </div>
         <div className="ld-wrap aj-hero-in">
           <div className="aj-hero-text">
@@ -126,6 +147,7 @@ export function HeroCarousel({
                       {s.name}
                       {auto.reduced || count < 2 ? null : (
                         <TabProgress
+                          key={auto.round}
                           holdMs={HOLD_MS}
                           run={running}
                           state={tabProgressState(i, index)}
@@ -152,24 +174,28 @@ export function HeroCarousel({
         </div>
         {/* After the tabs in the document (React Aria's order); placed over the photo. */}
         <div className="aj-hero-cards">
-          {slides.map((s) => (
-            <Tabs.Panel key={s.key} shouldForceMount className="aj-hero-card m-0 p-0" id={s.key}>
-              <p className="aj-hero-card-moment">
-                <span aria-hidden="true" className="aj-moment-bars">
-                  <i />
-                  <i />
-                  <i />
-                </span>
-                {s.moment}
-              </p>
-              <p className="aj-hero-card-title">
-                <AiMark className="aj-hero-card-mark" />
-                {s.aiTitle}
-              </p>
-              <p className="aj-hero-card-body">{s.aiBody}</p>
-              <p className="aj-hero-card-label">{s.aiLabel}</p>
-            </Tabs.Panel>
-          ))}
+          {slides.map((s) => {
+            const at = splitMoment(s.moment);
+            return (
+              <Tabs.Panel key={s.key} shouldForceMount className="aj-hero-card m-0" id={s.key}>
+                <div className="aj-hero-card-head">
+                  <span aria-hidden="true" className="aj-hero-card-avatar">
+                    <AiMark className="aj-hero-card-mark" />
+                  </span>
+                  <p className="aj-hero-card-from">
+                    <span className="aj-hero-card-name">{aiName}</span>
+                    {at.time ? <span className="aj-hero-card-time">{at.time}</span> : null}
+                  </p>
+                </div>
+                {at.scene ? <p className="aj-hero-card-moment">{at.scene}</p> : null}
+                <div className="aj-hero-card-msg">
+                  <p className="aj-hero-card-title">{s.aiTitle}</p>
+                  <p className="aj-hero-card-body">{s.aiBody}</p>
+                </div>
+                <p className="aj-hero-card-label">{s.aiLabel}</p>
+              </Tabs.Panel>
+            );
+          })}
         </div>
       </Tabs>
     </section>

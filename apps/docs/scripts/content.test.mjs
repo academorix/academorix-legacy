@@ -224,3 +224,15 @@ test("help switchers share the site's field look and are wired into the layout",
     /--color-field-border: var\(--field-border\)/,
   );
 });
+
+// ACA-2351 (first piece): every home section card carries a guide frame; one is a video placeholder.
+test("help home cards each carry a guide frame, with one video placeholder", () => {
+  const home = readFileSync(join(content, "index.mdx"), "utf8");
+  const cards = (home.match(/<Card\n/g) ?? []).length;
+  assert.equal((home.match(/<GuideFrame name="/g) ?? []).length, cards, "a frame in every card");
+  assert.equal((home.match(/<GuideFrame [^>]*\bvideo\b/g) ?? []).length, 1);
+  const frame = readFileSync(join(app, "components", "guide-frame.tsx"), "utf8");
+  assert.match(frame, /aspect-video/);
+  assert.doesNotMatch(frame, /<text/, "no words drawn in the picture");
+  assert.match(readFileSync(join(app, "components", "mdx.tsx"), "utf8"), /GuideFrame,/);
+});

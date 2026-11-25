@@ -1869,7 +1869,7 @@ const BRANCHES: PageDoc = {
       shot: shot(
         "branches-structure",
         1600,
-        1361,
+        1839,
         "A tree: Elite Sports Academy, with the area Dubai holding Downtown Sports Park and Marina Aquatics Centre, and the area Al Ain holding Al Ain Football Centre, above the structure settings with the words the academy uses for each level",
       ),
     },
@@ -1886,8 +1886,8 @@ const BRANCHES: PageDoc = {
           body: "The branch switch sits on the overview. All branches adds up the numbers; nothing is converted or hidden.",
           shot: shot(
             "branches-switch-1",
-            1152,
-            1023,
+            1080,
+            738,
             "The overview with all branches chosen: 412 athletes and attendance of 93%",
           ),
         },
@@ -1896,8 +1896,8 @@ const BRANCHES: PageDoc = {
           body: "Pick a branch and the dashboard narrows to it. The switch only filters what you may already see, and the server checks it again.",
           shot: shot(
             "branches-switch-2",
-            1152,
-            1023,
+            1080,
+            738,
             "The same overview narrowed to Marina: 131 athletes and attendance of 92%",
           ),
         },
@@ -1906,8 +1906,8 @@ const BRANCHES: PageDoc = {
           body: "A role can be given for one branch only. A branch manager sees their place; the owner sees all of them.",
           shot: shot(
             "branches-switch-3",
-            1152,
-            1023,
+            1080,
+            846,
             "Four staff with their role and their reach: two coaches and a front desk each tied to a branch, and an admin with all branches",
           ),
         },

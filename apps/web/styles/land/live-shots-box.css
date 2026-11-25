@@ -251,13 +251,16 @@
   box-sizing: border-box;
 }
 .axl.axb div:where([data-axl-h="h2"]),
+.axl.axb p,
 .axl.axb ul,
+.axl.axb ol,
 .axl.axb dl,
 .axl.axb dd {
   margin: 0;
   padding: 0;
 }
-.axl.axb ul {
+.axl.axb ul,
+.axl.axb ol {
   list-style: none;
 }
 .axl.axb img,
@@ -309,6 +312,9 @@
 }
 .axl.axb .sp {
   justify-content: space-between;
+}
+.axl.axb .top-a {
+  align-items: flex-start;
 }
 .axl.axb .wrap {
   flex-wrap: wrap;
@@ -408,6 +414,15 @@
   height: 16px;
   stroke-width: 2.25;
 }
+.axl.axb .ai {
+  width: 20px;
+  height: 20px;
+  fill: var(--mark);
+}
+.axl.axb .ai.s16 {
+  width: 16px;
+  height: 16px;
+}
 .axl.axb .sheet {
   background: var(--surface);
   color: var(--foreground);
@@ -443,6 +458,13 @@
   text-decoration: none;
   flex: none;
 }
+.axl.axb .btn-key {
+  box-shadow: 0 0 0 1.5px var(--keyline);
+}
+.axl.axb .btn-soft {
+  background: var(--accent-soft);
+  color: var(--accent-soft-foreground);
+}
 .axl.axb .btn-secondary {
   background: var(--default);
   color: var(--default-foreground);
@@ -458,6 +480,13 @@
   font-size: 14px;
   gap: 6px;
 }
+.axl.axb .btn-icon {
+  width: 40px;
+  padding: 0;
+}
+.axl.axb .btn-icon.btn-sm {
+  width: 32px;
+}
 .axl.axb .btn .ic {
   width: 18px;
   height: 18px;
@@ -466,6 +495,9 @@
   width: 16px;
   height: 16px;
   stroke-width: 2.25;
+}
+.axl.axb .btn[disabled] {
+  opacity: 0.45;
 }
 .axl.axb .iconbtn {
   display: inline-grid;
@@ -482,6 +514,13 @@
 .axl.axb .iconbtn.s {
   width: 28px;
   height: 28px;
+}
+.axl.axb .ph {
+  color: var(--field-placeholder);
+}
+.axl.axb .hint {
+  font-size: 12.5px;
+  color: var(--muted);
 }
 .axl.axb .tabs {
   display: flex;
@@ -654,6 +693,16 @@
   width: 28px;
   height: 28px;
 }
+.axl.axb .avs {
+  display: inline-flex;
+}
+.axl.axb .avs > * + * {
+  margin-inline-start: -8px;
+}
+.axl.axb .avs .av {
+  box-shadow: 0 0 0 2px var(--surface);
+  border-radius: 27%;
+}
 .axl.axb .who {
   display: flex;
   align-items: center;
@@ -687,6 +736,20 @@
 .axl.axb .tbl tr:last-child td {
   border-bottom: 0;
 }
+.axl.axb .or {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.axl.axb .or::before,
+.axl.axb .or::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--separator);
+}
 .axl.axb .notice {
   display: flex;
   align-items: flex-start;
@@ -708,8 +771,24 @@
   background: var(--warning-soft);
   color: var(--warning-soft-foreground);
 }
+.axl.axb .notice.new {
+  background: var(--accent-soft);
+  color: var(--accent-soft-foreground);
+}
 .axl.axb:where(.dark, .dark *):not(.light) .notice.warn > .ic {
   color: var(--warning);
+}
+.axl.axb:where(.dark, .dark *):not(.light) .notice.new > .ic {
+  color: var(--mark);
+}
+.axl.axb .composer {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 10px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--field-border);
+  background: var(--field-background);
 }
 .axl.axb .ev {
   position: absolute;
@@ -738,6 +817,11 @@
   outline: 1.5px dashed var(--border);
   outline-offset: -1px;
   border-radius: var(--radius-lg);
+}
+.axl.axb .spot {
+  outline: 2px solid var(--mark);
+  outline-offset: 3px;
+  border-radius: var(--radius);
 }
 .axl.axb .grid.g12 {
   gap: 12px;
@@ -828,8 +912,38 @@
   font-weight: 600;
   border-bottom-color: var(--mark);
 }
+.axl.axb
+  :is(
+    button,
+    a,
+    input,
+    select,
+    textarea,
+    summary,
+    [role],
+    .chip,
+    .switch,
+    .cbx,
+    .radio,
+    .choice,
+    .input,
+    .search-t,
+    .celled,
+    .stepper,
+    .li
+  ):is([disabled], [aria-disabled="true"], .is-off, .is-disabled),
+.axl.axb .btn[disabled] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.axl.axb :is([disabled], [aria-disabled="true"], .is-off, .is-disabled) * {
+  cursor: not-allowed;
+}
 .axl.axb .btn {
   --sp: var(--accent-foreground);
+}
+.axl.axb .btn-soft {
+  --sp: var(--accent-soft-foreground);
 }
 .axl.axb .btn-secondary {
   --sp: var(--default-foreground);
@@ -842,6 +956,12 @@
   --fr-safe-bottom: 34px;
   --fr-tabbar-h: 62px;
   --fr-tabbar-gap: 8px;
+}
+.axl.axb .fr-canvas {
+  color: var(--foreground);
+}
+.axl.axb .fr-browser {
+  color: var(--foreground);
 }
 .axl.axb .fr-window {
   position: relative;
@@ -856,6 +976,160 @@
     0 0 0 1px color-mix(in oklch, var(--foreground) 12%, transparent),
     0 1px 3px 0 oklch(0.135 0.006 125 / 0.08),
     0 22px 48px -18px oklch(0.135 0.006 125 / 0.3);
+}
+.axl.axb .fr-iphone {
+  --fr-ti: oklch(0.74 0.005 85);
+  --fr-ti-2: oklch(0.57 0.005 85);
+  --fr-bezel: oklch(0.16 0.004 90);
+  --fr-edge: oklch(0.34 0.004 90);
+  --fr-shadow:
+    0 2px 6px -1px oklch(0.135 0.006 125 / 0.14), 0 28px 56px -20px oklch(0.135 0.006 125 / 0.34);
+  position: relative;
+  flex: none;
+  width: calc(var(--fr-sw) * var(--fr-k) + 2 * var(--fr-bz));
+  height: calc(var(--fr-sh) * var(--fr-k) + 2 * var(--fr-bz));
+  border-radius: calc(var(--fr-r) * var(--fr-k) + var(--fr-bz));
+  background: var(--fr-bezel);
+  box-shadow:
+    inset 0 0 0 calc(var(--fr-bz) - 1px) var(--fr-bezel),
+    inset 0 0 0 var(--fr-bz) var(--fr-edge),
+    0 0 0 1.5px var(--fr-ti),
+    0 0 0 2.5px var(--fr-ti-2),
+    var(--fr-shadow);
+}
+.axl.axb .fr-iphone {
+  --fr-k: 0.62051;
+  --fr-sw: 390px;
+  --fr-sh: 844px;
+  --fr-r: 55px;
+  --fr-bz: calc(14px * var(--fr-k));
+  --fr-safe-top: 59px;
+  --fr-safe-bottom: 34px;
+  --fr-tabbar-h: 62px;
+  --fr-tabbar-gap: 8px;
+}
+.axl.axb:where(.dark, .dark *):not(.light) :is(.fr-iphone, .fr-android, .fr-ipad),
+.axl.axb .dark :is(.fr-iphone, .fr-android, .fr-ipad) {
+  --fr-ti: oklch(0.82 0.005 85);
+  --fr-ti-2: oklch(0.66 0.005 85);
+  --fr-bezel: oklch(0.13 0.004 90);
+  --fr-edge: oklch(0.4 0.004 90);
+  --fr-shadow: 0 2px 6px -1px oklch(0 0 0 / 0.4), 0 28px 56px -20px oklch(0 0 0 / 0.65);
+}
+.axl.axb .fr-screen {
+  position: absolute;
+  top: var(--fr-bz);
+  left: var(--fr-bz);
+  width: var(--fr-sw);
+  height: var(--fr-sh);
+  transform: scale(var(--fr-k));
+  transform-origin: 0 0;
+  border-radius: var(--fr-r);
+  overflow: hidden;
+  background: var(--background);
+  color: var(--foreground);
+  font-size: 17px;
+  line-height: 1.35;
+  display: flex;
+  flex-direction: column;
+}
+.axl.axb .fr-btns {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.axl.axb .fr-btns i {
+  position: absolute;
+  width: 3px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--fr-ti-2), var(--fr-ti) 60%, var(--fr-ti-2));
+}
+.axl.axb .fr-iphone .fr-btns i {
+  left: -4.5px;
+}
+.axl.axb .fr-iphone .fr-btns i:nth-child(1) {
+  top: calc(var(--fr-k) * 116px + var(--fr-bz));
+  height: calc(var(--fr-k) * 32px);
+}
+.axl.axb .fr-iphone .fr-btns i:nth-child(2) {
+  top: calc(var(--fr-k) * 178px + var(--fr-bz));
+  height: calc(var(--fr-k) * 62px);
+}
+.axl.axb .fr-iphone .fr-btns i:nth-child(3) {
+  top: calc(var(--fr-k) * 254px + var(--fr-bz));
+  height: calc(var(--fr-k) * 62px);
+}
+.axl.axb .fr-iphone .fr-btns i:nth-child(4) {
+  left: auto;
+  right: -4.5px;
+  top: calc(var(--fr-k) * 214px + var(--fr-bz));
+  height: calc(var(--fr-k) * 100px);
+}
+.axl.axb .fr-island {
+  position: absolute;
+  z-index: 30;
+  top: 11px;
+  left: 50%;
+  width: 126px;
+  height: 37px;
+  margin-left: -63px;
+  border-radius: var(--radius-full);
+  background: oklch(0.08 0.003 90);
+}
+.axl.axb .fr-homeind {
+  position: absolute;
+  z-index: 30;
+  bottom: 8px;
+  left: 50%;
+  width: 134px;
+  height: 5px;
+  margin-left: -67px;
+  border-radius: var(--radius-full);
+  background: var(--foreground);
+  pointer-events: none;
+}
+.axl.axb .fr-sbar {
+  position: absolute;
+  z-index: 20;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--fr-safe-top);
+  display: grid;
+  grid-template-columns: 1fr 126px 1fr;
+  align-items: center;
+  padding-top: 2px;
+  font: 600 17px/1 var(--font-sans);
+  letter-spacing: -0.01em;
+  color: var(--foreground);
+  pointer-events: none;
+}
+.axl.axb .fr-sbar > :first-child {
+  justify-self: center;
+  padding-inline-start: 6px;
+}
+.axl.axb .fr-sbar > :last-child {
+  justify-self: center;
+  padding-inline-end: 4px;
+}
+.axl.axb .fr-sbar > :last-child,
+.axl.axb .fr-sbar > .r {
+  grid-column: 3;
+}
+.axl.axb .fr-sbar .r {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.axl.axb .fr-sbar svg {
+  display: block;
+  fill: currentColor;
+}
+.axl.axb .fr-safe-top {
+  padding-top: var(--fr-safe-top);
+}
+.axl.axb .fr-safe-bottom {
+  padding-bottom: var(--fr-safe-bottom);
 }
 .axl.axb .sp-pv {
   position: relative;
@@ -919,6 +1193,12 @@
 .axl.axb :is(.sheet, .card, .kan-card, .acard) .sp-vm {
   --vm-ring: var(--surface);
 }
+.axl.axb .avs .sp-pv > img {
+  box-shadow: 0 0 0 2px var(--surface);
+}
+.axl.axb .avs > .sp-pv:first-child {
+  z-index: 2;
+}
 .axl.axb,
 .axl.axb .light {
   --c-key-go: var(--graphite);
@@ -939,8 +1219,37 @@
   --c-glow: oklch(0.3 0.012 130 / 0.55);
   --c-glow-2: oklch(0.34 0.016 130 / 0.75);
 }
+.axl.axb
+  .btn:not(
+    .btn-secondary,
+    .btn-ghost,
+    .btn-soft,
+    .btn-quiet,
+    .btn-danger,
+    .btn-danger-ghost,
+    .mk-halo,
+    .no-key
+  ) {
+  --lg: 3px;
+  box-shadow:
+    0 0 0 1.5px var(--c-key-go),
+    0 var(--lg) 0 1.5px var(--c-key-go) !important;
+}
 .axl.axb .btn.btn-sm {
   --lg: 2px;
+}
+.axl.axb
+  .btn:not(
+    .btn-secondary,
+    .btn-ghost,
+    .btn-soft,
+    .btn-quiet,
+    .btn-danger,
+    .btn-danger-ghost,
+    .mk-halo,
+    .no-key
+  ):is([disabled], .is-off, .is-disabled) {
+  box-shadow: 0 0 0 1.5px var(--border) !important;
 }
 .axl.axb .tabs {
   border-bottom-color: transparent !important;
@@ -958,6 +1267,27 @@
   > :is(.on, .is-selected, [aria-selected="true"], [aria-current]:not([aria-current="false"])) {
   background-color: var(--accent-soft) !important;
   color: var(--accent-soft-foreground) !important;
+}
+.axl.axb
+  :is(.fr-screen, .mb-scr)
+  .btn.btn:not(
+    .btn-secondary,
+    .btn-ghost,
+    .btn-soft,
+    .btn-quiet,
+    .btn-danger,
+    .btn-danger-ghost,
+    .mk-halo,
+    .no-key
+  ) {
+  box-shadow: 0 0 0 1.5px var(--c-key-go) !important;
+  transition:
+    transform 300ms ease-out,
+    filter 200ms ease,
+    box-shadow 140ms ease,
+    background-color 140ms ease,
+    color 140ms ease,
+    border-color 140ms ease;
 }
 .axl.axb .btn.btn {
   transition:
@@ -978,6 +1308,9 @@
   .axl.axb .btn,
   .axl.axb :is(.seg, .tabs) > * {
     transition: none !important;
+  }
+  .axl.axb :is(.input, .search-t, .composer) {
+    animation: none !important;
   }
 }
 .axl.axb .btn:is(.btn-secondary, .btn-ghost, .btn-soft):not(.no-key, :is(.lk-cta, .brand) .btn) {
@@ -1056,11 +1389,47 @@
   ) {
   cursor: pointer;
 }
+.axl.axb
+  :is(
+    button,
+    a,
+    input,
+    select,
+    textarea,
+    label,
+    .btn,
+    .iconbtn,
+    .chip,
+    .choice,
+    .input,
+    .cbx,
+    .radio,
+    .switch,
+    .seg > *,
+    .tabs > *,
+    .ld-menu > *,
+    .ld-mlink,
+    .menu-i,
+    .nav-i,
+    .ld-more,
+    .alink,
+    .ld-faq-q,
+    .stepper > *,
+    .dt-slot,
+    .dt-day
+  ):is([disabled], [aria-disabled="true"], .is-disabled) {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.axl.axb .btn[disabled] {
+  opacity: 0.5;
+}
 .axl.axb .btn {
   --st-spin: var(--accent-foreground);
 }
 .axl.axb .btn.btn-ghost,
-.axl.axb .btn.btn-secondary {
+.axl.axb .btn.btn-secondary,
+.axl.axb .btn.btn-soft {
   --st-spin: var(--foreground);
 }
 .axl.axb .fr-window {
@@ -1080,6 +1449,16 @@
     0 0 0 11px color-mix(in oklch, var(--foreground) 7%, transparent),
     0 24px 48px -6px oklch(0.135 0.006 125 / 0.07),
     0 56px 96px -28px oklch(0.135 0.006 125 / 0.12);
+}
+.axl.axb .lk-lift {
+  position: absolute;
+  z-index: 3;
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow:
+    0 0 0 1px color-mix(in oklch, var(--foreground) 8%, transparent),
+    0 8px 16px -4px oklch(0.135 0.006 125 / 0.1),
+    0 28px 56px -16px oklch(0.135 0.006 125 / 0.22);
 }
 .axl.axb .lk-flush-b {
   border-bottom-left-radius: 0 !important;
@@ -1236,14 +1615,14 @@
   --c: 2;
 }
 @media (prefers-reduced-motion: reduce) {
-  .axl.axb *,
-  .axl.axb *::before,
-  .axl.axb *::after {
+  .axl.axb:where(.lvb0) *,
+  .axl.axb:where(.lvb0) *::before,
+  .axl.axb:where(.lvb0) *::after {
     animation: none !important;
     transition: none !important;
   }
 }
-.axl.axb :is(.count, .kbd, .avs .n, .ag-now span, .sch-hours, .ag-t, .ag-adl) {
+.axl.axb:where(.lvb0) :is(.count, .kbd, .avs .n, .ag-now span, .sch-hours, .ag-t, .ag-adl) {
   font-size: 12px;
 }
 .axl.axb :is(.st-ok, .cbx.on, .hx-ck) .ic polyline {
@@ -1318,6 +1697,100 @@
     transform-origin: 50% 0;
   }
 }
+.axl.axb .msg-in {
+  padding: 6px 10px;
+  border-radius: var(--radius-lg);
+  box-shadow: inset 0 0 0 1px var(--border);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.axl.axb .msg-out {
+  padding: 6px 10px;
+  border-radius: var(--radius-lg);
+  background: var(--default);
+  color: var(--default-foreground);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.axl.axb .msg-in {
+  max-width: 100%;
+  padding: 8px 12px;
+  border-radius: var(--radius-lg);
+  box-shadow: inset 0 0 0 1px var(--border);
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+.axl.axb .msg-out {
+  max-width: 100%;
+  padding: 8px 12px;
+  border-radius: var(--radius-lg);
+  background: var(--default);
+  color: var(--default-foreground);
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+.axl.axb .mm-page {
+  color: var(--foreground);
+}
+.axl.axb .mm-fc {
+  position: relative;
+  height: var(--fh, 380px);
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: var(--surface-secondary);
+  box-shadow: inset 0 0 0 1px var(--separator);
+}
+.axl.axb .mm-fc > .mm-abs {
+  position: absolute;
+  inset-inline-start: 28px;
+  top: 28px;
+  box-shadow:
+    0 0 0 1px color-mix(in oklch, var(--foreground) 9%, transparent),
+    0 2px 4px color-mix(in oklch, var(--ink) 6%, transparent),
+    0 18px 36px -12px color-mix(in oklch, var(--ink) 22%, transparent);
+}
+.axl.axb .mm-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  font: 500 13px/1.4 var(--font-sans);
+  color: var(--foreground);
+  text-align: start;
+}
+.axl.axb .mm-note b {
+  display: block;
+  font-weight: 600;
+}
+.axl.axb .mm-note span {
+  display: block;
+  color: var(--muted);
+  font-weight: 400;
+}
+.axl.axb .mm-note .ic {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  margin-top: 1px;
+  color: var(--mark);
+}
+.axl.axb .mm-fc {
+  background: transparent;
+  box-shadow: none;
+  border-radius: 0;
+}
+.axl.axb .mm-fc > .mm-abs {
+  inset-inline-start: 24px;
+  top: 24px;
+}
+.axl.axb .mm-fc .mm-note {
+  inset-inline: 24px;
+  bottom: 24px;
+}
+.axl.axb .fr-iphone .cap {
+  font-size: 12.6px;
+}
+
 @keyframes axb-lm-rise {
   from {
     opacity: 0;

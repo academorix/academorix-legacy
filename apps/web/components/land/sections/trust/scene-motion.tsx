@@ -11,6 +11,11 @@
  *   (`aria-pressed`), a second press, Escape or a press outside the scene clears the pin. The card
  *   in focus gets `data-on` (it lifts and rings), its line lights, and the scene gets `data-active`
  *   (the rest step back). Every word stays visible at rest: focus never reveals trust copy.
+ * - Motion (ui.md 5g.11, the in-view rule of `kit/in-view.ts`): `data-in="wait"` once mounted with
+ *   motion allowed, `"play"` at the first entry: the hub's ring plays once, the lines draw outward
+ *   and their end dots pop (once, never again). `data-run` while the scene is in view, the tab is
+ *   visible and no pointer or focus is on it: only then do the comets (and the phone's spine dot)
+ *   flow from the hub outward. Reduced motion (and the server) leave both off: the drawn frame.
  */
 import {
   useCallback,
@@ -24,6 +29,7 @@ import {
   type ReactNode,
 } from "react";
 
+import { useDemoInView } from "../../kit/in-view";
 import { SceneLines, scenePath, type SceneLine } from "./map-drawing";
 
 interface Geometry {
@@ -76,13 +82,20 @@ function measure(grid: HTMLElement): Geometry | null {
 }
 
 export function TrustSceneFigure({ label, children }: { label: string; children: ReactNode }) {
-  const capId = `${useId().replace(/:/g, "")}-cap`;
+  const uid = useId().replace(/:/g, "");
+  const capId = `${uid}-cap`;
   const fig = useRef<HTMLElement>(null);
   const grid = useRef<HTMLDivElement>(null);
   const [geo, setGeo] = useState<Geometry | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [pinned, setPinned] = useState<string | null>(null);
   const active = preview ?? pinned;
+  const demo = useDemoInView(fig);
+  const { entered, markChange } = demo;
+  // the draw-in starts at the first entry: the motion check's first visible change
+  useEffect(() => {
+    if (entered) markChange();
+  }, [entered, markChange]);
 
   // The lines: measured once laid out, again whenever the scene or a card changes size.
   useEffect(() => {
@@ -165,6 +178,8 @@ export function TrustSceneFigure({ label, children }: { label: string; children:
       aria-labelledby={capId}
       className="tr-hx-scene"
       data-active={active ?? undefined}
+      data-in={demo.reduced ? undefined : entered ? "play" : "wait"}
+      data-run={demo.running ? "" : undefined}
       // the scene moves on its own terms: the page's generic card entrance leaves it alone
       data-ld-still=""
       onBlur={onBlur}
@@ -177,9 +192,12 @@ export function TrustSceneFigure({ label, children }: { label: string; children:
         {label}
       </figcaption>
       <div ref={grid} className="tr-hx-grid">
-        {geo ? <SceneLines active={active} h={geo.h} lines={geo.lines} w={geo.w} /> : null}
+        {geo ? <SceneLines active={active} h={geo.h} id={uid} lines={geo.lines} w={geo.w} /> : null}
+        {/* one column (phones): a dot runs down the spine, the comets' grammar on a vertical line */}
         <span aria-hidden="true" className="tr-hx-spine">
-          <i />
+          <svg focusable="false" preserveAspectRatio="none" viewBox="0 0 8 100">
+            <path d="M4 0V100" pathLength={100} />
+          </svg>
         </span>
         {children}
       </div>

@@ -222,15 +222,22 @@ export const scenePath = (x0: number, y0: number, x1: number, y1: number) => {
  * Assistant is on), each ending in a dot. Coordinates are the scene's own px, measured from the
  * cards in physical space, so the drawing follows the page's direction without mirroring.
  * Decorative: the cards say everything, and the figure's caption describes the whole scene.
+ *
+ * Motion parts (styles/land/trust.css, the residency map's grammar): each line is drawn through a
+ * mask whose stroke sweeps once (`mp-draw`, so a dashed line draws in too), a comet (`tm-flow`,
+ * the AI line's in ink and slower) and the end dot (`mp-pop`); `--i` orders them, readers first.
  */
 export function SceneLines({
   w,
   h,
+  id,
   lines,
   active,
 }: {
   w: number;
   h: number;
+  /** Unique per scene: the lines' mask ids. */
+  id: string;
   lines: readonly SceneLine[];
   /** The card in focus (hovered, focused or pinned): its line lights, the others step back. */
   active?: string | null;
@@ -251,8 +258,19 @@ export function SceneLines({
           data-on={active === l.k ? "" : undefined}
           style={{ "--i": i } as CSSProperties}
         >
-          <path className={l.dashed ? "tr-ln dash" : "tr-ln"} d={l.d} />
+          <mask
+            height={h + 40}
+            id={`${id}-m${i}`}
+            maskUnits="userSpaceOnUse"
+            width={w + 40}
+            x={-20}
+            y={-20}
+          >
+            <path className="tr-ln-rv" d={l.d} pathLength={100} />
+          </mask>
+          <path className={l.dashed ? "tr-ln dash" : "tr-ln"} d={l.d} mask={`url(#${id}-m${i})`} />
           <path className="tr-ln-hi" d={l.d} />
+          <path className={l.dashed ? "tr-comet ai" : "tr-comet"} d={l.d} pathLength={100} />
           <circle className="tr-ln-end" cx={l.x} cy={l.y} r="4" />
         </g>
       ))}

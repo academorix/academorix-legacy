@@ -1430,23 +1430,7 @@
       inset-block: 8px;
       inset-inline-start: 5px;
       width: 8px;
-      overflow: hidden;
       pointer-events: none;
-    }
-    .tr-hx-spine i {
-      position: absolute;
-      inset: 0;
-      opacity: 0;
-    }
-    .tr-hx-spine i::after {
-      content: "";
-      position: absolute;
-      inset-block-start: 0;
-      inset-inline-start: 0;
-      width: 8px;
-      height: 8px;
-      border-radius: 9999px;
-      background: var(--mark);
     }
     .tr-hx-hub {
       padding: 20px;
@@ -1470,6 +1454,106 @@
     .tr-ln-hi,
     .tr-ln-end {
       transition: none;
+    }
+  }
+
+  /* ── the scene's motion (ACA-2317; the residency map's grammar, ACA-2278) ─────────────────────
+     scene-motion.tsx sets `data-in="wait"` once mounted with motion allowed and `"play"` at the
+     first entry (kit/in-view.ts): the hub's ring widens and fades once, each line draws outward through its
+     mask (`mp-draw`, readers then helpers, `--i` a quick step apart) and its end dot pops
+     (`mp-pop`); once, never again. `data-run` (in view, tab visible, no pointer or focus on the
+     scene): only then do the comets flow from the hub outward (`tm-flow`; the AI line's comet in
+     ink and slower, on its dashes) and the phone's spine dot runs down. Paused, a comet holds its
+     place. Only transform, opacity and stroke-dashoffset move. Without the script, on the server
+     and under reduced motion there is no `data-in`: the drawn frame, no comet, no spine dot. */
+  .tr-ln-rv {
+    fill: none;
+    stroke: #fff; /* a mask: white reveals; not a painted colour */
+    stroke-width: 12;
+    stroke-linecap: round;
+    stroke-dasharray: 100 100;
+  }
+  .tr-comet {
+    fill: none;
+    stroke: var(--mark);
+    stroke-width: 5;
+    stroke-linecap: round;
+    stroke-dasharray: 5 95;
+    stroke-dashoffset: 100;
+    opacity: 0;
+    animation: tm-flow calc(var(--motion-sweep) * 7) linear infinite paused;
+    animation-delay: calc(var(--i, 0) * -370ms);
+  }
+  .tr-comet.ai {
+    stroke: var(--foreground);
+    stroke-width: 4;
+    stroke-dasharray: 3 97;
+    animation-duration: calc(var(--motion-sweep) * 12);
+  }
+  .tr-hx-spine svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .tr-hx-spine path {
+    fill: none;
+    stroke: var(--mark);
+    stroke-width: 8;
+    stroke-linecap: round;
+    stroke-dasharray: 0 100;
+    stroke-dashoffset: 100;
+    vector-effect: non-scaling-stroke;
+    opacity: 0;
+    animation: tm-flow calc(var(--motion-sweep) * 9) linear infinite paused;
+  }
+  .tr-hx-scene[data-in="wait"] .tr-ln-rv {
+    stroke-dashoffset: 100;
+  }
+  .tr-hx-scene[data-in="wait"] .tr-ln-end {
+    opacity: 0;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    /* the hub's ring: lit while waiting, it widens and fades once at the entry (a transition,
+       no keyframe of its own) */
+    .tr-hx-scene[data-in="wait"] .tr-hx-halo {
+      opacity: 1;
+    }
+    .tr-hx-scene[data-in="play"] .tr-hx-halo {
+      opacity: 0;
+      transform: scale(1.06);
+      transition:
+        opacity calc(var(--motion-sweep) * 3) var(--ease-sweep) var(--motion-snap),
+        transform calc(var(--motion-sweep) * 3) var(--ease-sweep) var(--motion-snap);
+    }
+    .tr-hx-scene[data-in="play"] .tr-ln-rv {
+      animation: mp-draw calc(var(--motion-sweep) * 2) var(--ease-sweep) backwards;
+      animation-delay: calc(var(--motion-sweep) + var(--i, 0) * var(--motion-quick));
+    }
+    .tr-hx-scene[data-in="play"] .tr-ln-end {
+      animation: mp-pop var(--motion-sweep) var(--ease-burst) backwards;
+      animation-delay: calc(var(--motion-sweep) * 2.6 + var(--i, 0) * var(--motion-quick));
+    }
+    /* the comets and the spine dot come once the lines are drawn */
+    .tr-hx-scene[data-in="play"] :is(.tr-comet, .tr-hx-spine path) {
+      opacity: 1;
+      transition: opacity var(--motion-sweep) ease-out calc(var(--motion-sweep) * 5);
+    }
+    .tr-hx-scene[data-in="play"][data-active] .tr-ln-g:not([data-on]) .tr-comet {
+      opacity: 0.3;
+      transition-delay: 0ms;
+    }
+    .tr-hx-scene[data-run] :is(.tr-comet, .tr-hx-spine path) {
+      animation-play-state: running;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .tr-hx-scene * {
+      animation: none !important;
+    }
+    .tr-comet,
+    .tr-hx-spine path {
+      display: none;
     }
   }
 

@@ -386,7 +386,9 @@ surface with an icon, never a colour of its own (owner decision 14 Nov, on recom
 HeroUI v3 `DateRangePicker` (from `@heroui/react`: the installed HeroUI Pro has neither; owner
 decision 2026-11-11), never a browser `<input type="time">` or two loose date fields; files → HeroUI Pro dropzone via
 `useFileUpload`; settings rows → the settings registry row components (title, description, control,
-inherited/override badge); visual choices (theme, density, layout, sidebar) → `ChoiceCards` with a
+inherited/override badge); an on / off setting (Your settings, the settings framework, "Override the
+default") → `SettingSwitch` (`components/platform/setting-switch`: the label and description at the start, one
+switch size at the end of the row; never a switch under its label or a small one beside it); visual choices (theme, density, layout, sidebar) → `ChoiceCards` with a
 token-drawn preview (`components/platform/choice-cards`), never a bare segmented control.
 Inviting people to the apps → `AppLinks` (store buttons with QR codes + the desktop download),
 `GetAppsCard` (dashboard, dismissed per person) and `AppBanner` (a phone's browser, 30 days) from

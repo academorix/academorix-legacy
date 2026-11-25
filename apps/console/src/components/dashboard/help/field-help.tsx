@@ -91,8 +91,13 @@ export function LabelAdornment({
     // own <label> in a visually hidden, fixed-position container, before its visible label (a
     // `<span>`); measuring that one put the ⓘ hundreds of pixels outside the row in RTL, and
     // the page scrolled sideways on a phone. Skip labels not laid out inside the field's box.
+    // A row that marks its label text (`data-field-label`) is measured by that text first: a
+    // settings switch row is itself one <label> as wide as the row (ACA-2371).
     const labelOf = (b: DOMRect) =>
-      [...box.querySelectorAll<HTMLElement>(LABELS)].find((x) => {
+      [
+        ...box.querySelectorAll<HTMLElement>("[data-field-label]"),
+        ...box.querySelectorAll<HTMLElement>(LABELS),
+      ].find((x) => {
         if (x.closest("[data-testid='hidden-select-container']")) return false;
         const r = x.getBoundingClientRect();
         return r.width > 0 && r.left >= b.left - 1 && r.right <= b.right + 1;

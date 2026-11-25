@@ -20865,6 +20865,7 @@
   "settings.fw.notFound": "This settings page doesn't exist.",
   "settings.fw.operatorOnly": "Set by Academorix",
   "settings.fw.override": "Override {source}'s value",
+  "settings.fw.overrideDefault": "Override the default",
   "settings.fw.plan": "Needs the {plan} plan — upgrade to change it",
   "settings.fw.reset": "Reset to inherited",
   "settings.fw.resetDone": "Setting reset",

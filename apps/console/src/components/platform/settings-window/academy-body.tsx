@@ -1,6 +1,6 @@
 import { ChevronRight } from "@gravity-ui/icons";
 import { clsx } from "clsx";
-import { Suspense } from "react";
+import { Suspense, useEffect, useRef } from "react";
 import { Link, Outlet } from "react-router";
 
 import { EnumCombobox } from "@/components/dashboard/pickers";
@@ -74,6 +74,14 @@ export function AcademyBody({
       : [];
   });
   const tabs = page?.items ?? [];
+  // The current section's tab is scrolled into view: a long row scrolls sideways (ACA-2371).
+  const tabList = useRef<HTMLUListElement>(null);
+  useEffect(() => {
+    if (!activeItem) return;
+    tabList.current
+      ?.querySelector<HTMLElement>(`[data-testid="settings-item-${activeItem}"]`)
+      ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [activeItem]);
 
   return (
     <>
@@ -82,9 +90,10 @@ export function AcademyBody({
           aria-label={t("settingsWindow.sections", {
             page: t.dynamic(`settingsWindow.page.${page?.page.id}`, page?.page.id ?? ""),
           })}
-          className="shrink-0 border-b border-separator px-4 pt-3"
+          className="shrink-0 border-b border-separator ps-4 pe-14 pt-3"
         >
-          <ul className="-mb-px flex gap-1 overflow-x-auto [scrollbar-width:none]">
+          {/* pe-14 keeps the row clear of the window's close button in the top corner. */}
+          <ul ref={tabList} className="-mb-px flex gap-1 overflow-x-auto [scrollbar-width:none]">
             {tabs.map((id) => {
               const item = settingsItem(id);
               if (!item) return null;

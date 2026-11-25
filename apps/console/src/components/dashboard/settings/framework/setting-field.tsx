@@ -9,11 +9,12 @@ import {
 import { useTrack } from "@academorix/analytics/react";
 import { useResetSetting, useSaveSetting } from "@academorix/api/react";
 import { CircleCheck, Eye, Lock, Pencil, Star } from "@gravity-ui/icons";
-import { Button, Checkbox, Chip, Label, Switch } from "@heroui/react";
+import { Button, Checkbox, Chip } from "@heroui/react";
 import { notify } from "@/components/platform/notify";
 import { lazy, Suspense, useState } from "react";
 
 import { PasswordField } from "@/components/password-field";
+import { SettingSwitch } from "@/components/platform/setting-switch";
 import { useShellV2 } from "@/components/platform/page-info/shell-v2";
 import { useI18n } from "@/lib/i18n";
 
@@ -280,14 +281,26 @@ export function SettingField({
           </div>
         ) : field && !meta.customPage ? (
           <fieldset disabled={!entry.editable || busy || held}>
-            <Field
-              field={field}
-              value={(draft ?? null) as FieldValue}
-              onBlur={() => undefined}
-              onChange={(v) =>
-                setDraft(meta.control === "number" && typeof v === "string" ? Number(v) : v)
-              }
-            />
+            {/* On / off: the one settings-row switch (ACA-2371), like Your settings. */}
+            {field.kind === "switch" ? (
+              <SettingSwitch
+                description={field.description}
+                isDisabled={!entry.editable || busy || held}
+                isSelected={draft === true}
+                label={field.label}
+                name={field.name}
+                onChange={(on) => setDraft(on)}
+              />
+            ) : (
+              <Field
+                field={field}
+                value={(draft ?? null) as FieldValue}
+                onBlur={() => undefined}
+                onChange={(v) =>
+                  setDraft(meta.control === "number" && typeof v === "string" ? Number(v) : v)
+                }
+              />
+            )}
             {bigger ? (
               <p className="type-small mt-1 text-muted">
                 {t.dynamic(bigger.key, bigger.key, { count: bigger.count })}
@@ -318,18 +331,19 @@ export function SettingField({
       {entry.editable && meta.sensitivity !== "secret" && !meta.customPage ? (
         <div className="flex flex-wrap items-center gap-3">
           {override !== "none" ? (
-            <Switch isDisabled={busy} isSelected={overriding} size="sm" onChange={toggleOverride}>
-              <Switch.Content>
-                <Switch.Control>
-                  <Switch.Thumb />
-                </Switch.Control>
-                <Label className="type-small">
-                  {t("settings.fw.override", {
-                    source: sourceLabel(entry.source, entry.sourceRef),
-                  })}
-                </Label>
-              </Switch.Content>
-            </Switch>
+            <SettingSwitch
+              className="basis-full"
+              isDisabled={busy}
+              isSelected={overriding}
+              label={
+                entry.source === "default" || entry.source === "plan"
+                  ? t("settings.fw.overrideDefault")
+                  : t("settings.fw.override", {
+                      source: sourceLabel(entry.source, entry.sourceRef),
+                    })
+              }
+              onChange={toggleOverride}
+            />
           ) : null}
           {lockable ? (
             <Checkbox isSelected={enforce} variant="secondary" onChange={setEnforce}>

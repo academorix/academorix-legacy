@@ -1271,8 +1271,8 @@ const MESSAGING: PageDoc = {
           body: "The rule adds her to the thread and says so, so the child, the coach and the family all know. Nobody at the academy can remove her.",
           shot: shot(
             "msg-threads-1",
-            1152,
-            1203,
+            1600,
+            1802,
             "Holiday training plan thread: a notice says the guardian is copied",
           ),
         },
@@ -1281,8 +1281,8 @@ const MESSAGING: PageDoc = {
           body: "Families can report a message. The safeguarding lead reads any thread, and every read is logged with a name, a time and a reason.",
           shot: shot(
             "msg-threads-2",
-            1152,
-            1203,
+            1600,
+            2265,
             "Safeguarding oversight on a thread: the read is logged with a name and a time",
           ),
         },
@@ -1292,7 +1292,7 @@ const MESSAGING: PageDoc = {
           shot: shot(
             "msg-threads-3",
             1152,
-            1203,
+            1803,
             "A staff thread with an athlete under 18 on a phone: the guardian is copied and a notice says so",
           ),
         },

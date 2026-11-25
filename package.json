@@ -9,7 +9,7 @@
     "lint": "turbo run lint",
     "format": "oxfmt .",
     "format:check": "oxfmt --check .",
-    "verify": "pnpm catalog:check && pnpm agents:check && pnpm format:check && pnpm migrations:check && turbo run lint typecheck test build",
+    "verify": "pnpm catalog:check && pnpm tailwind-variants:check && pnpm agents:check && pnpm format:check && pnpm migrations:check && turbo run lint typecheck test build",
     "verify:fast": "turbo run typecheck test",
     "verify:affected": "turbo run lint format:check typecheck test build --affected",
     "boundaries": "turbo boundaries",
@@ -95,6 +95,7 @@
     "ci:gate": "bash tools/ci/gate-local.sh",
     "catalog:fix": "node tools/scripts/catalogize.mjs",
     "catalog:check": "node tools/scripts/catalogize.mjs --check",
+    "tailwind-variants:check": "node ci/scripts/check-tailwind-variants.mjs",
     "i18n:check": "node packages/figentra/i18n/scripts/check.mjs",
     "check": "turbo run format:check lint typecheck"
   },

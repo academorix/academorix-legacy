@@ -1,0 +1,120 @@
+import assert from "node:assert/strict";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+
+import {
+  checkWorkspace,
+  declaredRange,
+  satisfies,
+  workspacePackages,
+} from "./check-tailwind-variants.mjs";
+
+const repo = fileURLToPath(new URL("../..", import.meta.url));
+
+const write = (path, text) => {
+  mkdirSync(join(path, ".."), { recursive: true });
+  writeFileSync(path, text);
+};
+const json = (path, value) => write(path, `${JSON.stringify(value, null, 2)}\n`);
+
+/** A tailwind-variants stand-in: 4.x throws on a custom merge config the way 4.0.2 does. */
+const fakeTv = (dir, version) => {
+  json(join(dir, "package.json"), { name: "tailwind-variants", version, main: "index.js" });
+  write(
+    join(dir, "index.js"),
+    `const strict = ${version.startsWith("4.")};
+exports.defaultConfig = { twMerge: true, twMergeConfig: {} };
+exports.tv = (config, options) => {
+  const merge = (options && options.twMergeConfig) || exports.defaultConfig.twMergeConfig;
+  if (strict && merge && Object.keys(merge).length > 0)
+    throw new TypeError("[tailwind-variants] \`twMergeConfig\` is only supported by the \`tailwind-variants/config\` entry.");
+  return () => config.base || "";
+};
+`,
+  );
+};
+
+/** A one-app workspace: apps/m depends on heroui-native (peer ^3.2.2) and gets tailwind-variants `version`. */
+const workspace = (version) => {
+  const root = mkdtempSync(join(tmpdir(), "tailwind-variants-"));
+  write(
+    join(root, "pnpm-workspace.yaml"),
+    'packages:\n  - "apps/*"\n\ncatalog:\n  react: 19.3.1\n',
+  );
+  json(join(root, "apps/m/package.json"), {
+    name: "m",
+    dependencies: { "heroui-native": "1.0.11", "tailwind-variants": version },
+  });
+  json(join(root, "apps/m/node_modules/heroui-native/package.json"), {
+    name: "heroui-native",
+    version: "1.0.11",
+    main: "index.js",
+    peerDependencies: { "tailwind-variants": "^3.2.2" },
+  });
+  write(join(root, "apps/m/node_modules/heroui-native/index.js"), "module.exports = {};\n");
+  fakeTv(join(root, "apps/m/node_modules/tailwind-variants"), version);
+  return root;
+};
+
+test("satisfies: the ranges HeroUI and Stackra declare", () => {
+  assert.ok(satisfies("3.3.1", "^3.2.2"));
+  assert.ok(!satisfies("4.0.2", "^3.2.2"));
+  assert.ok(satisfies("3.3.1", ">=3.3.1"));
+  assert.ok(!satisfies("3.2.2", ">=3.3.1"));
+  assert.ok(satisfies("4.0.2", "4.0.2"));
+  assert.ok(!satisfies("3.3.1", "4.0.2"));
+  assert.ok(satisfies("3.9.0", "~3.9.0 || ^4"));
+  assert.ok(satisfies("4.1.0", "~3.9.0 || ^4"));
+  assert.ok(!satisfies("3.10.0", "~3.9.0"));
+  assert.ok(satisfies("3.3.1", "3.x"));
+  assert.ok(satisfies("3.3.1", ">=3 <4"));
+  assert.ok(satisfies("0.2.5", "^0.2.1") && !satisfies("0.3.0", "^0.2.1"));
+});
+
+test("declaredRange: a pinned dependency is private, a peer is shared", () => {
+  assert.deepEqual(declaredRange({ dependencies: { "tailwind-variants": "4.0.2" } }), {
+    range: "4.0.2",
+    kind: "dependency",
+  });
+  assert.deepEqual(declaredRange({ peerDependencies: { "tailwind-variants": "^3.2.2" } }), {
+    range: "^3.2.2",
+    kind: "peer",
+  });
+  assert.deepEqual(declaredRange({}), { range: null, kind: "none" });
+});
+
+test("workspacePackages: reads the package globs of pnpm-workspace.yaml", () => {
+  const dirs = workspacePackages(repo);
+  for (const dir of ["apps/console", "apps/mobile", "services"]) assert.ok(dirs.includes(dir), dir);
+});
+
+test("passes on a workspace whose heroui-native gets tailwind-variants 3.3.1", async () => {
+  const { problems, rows } = await checkWorkspace(workspace("3.3.1"));
+  assert.deepEqual(problems, []);
+  assert.equal(rows.length, 2);
+});
+
+test("fails on tailwind-variants 4.0.2 under heroui-native (the iOS 1.1.0 launch crash)", async () => {
+  const { problems } = await checkWorkspace(workspace("4.0.2"));
+  assert.ok(
+    problems.some((p) =>
+      /declares tailwind-variants \^3\.2\.2 \(peer\) but resolves 4\.0\.2/.test(p),
+    ),
+  );
+  assert.ok(
+    problems.some((p) =>
+      /heroui-native@1\.0\.11 resolves tailwind-variants 4\.0\.2 .*twMergeConfig/.test(p),
+    ),
+  );
+  assert.ok(problems.some((p) => /its own tailwind-variants 4\.0\.2 throws/.test(p)));
+});
+
+test("passes on the repository: every HeroUI and Stackra user resolves a tailwind-variants it accepts", async () => {
+  const { problems, rows } = await checkWorkspace(repo);
+  assert.deepEqual(problems, []);
+  assert.ok(rows.some((r) => r.dir === "apps/mobile" && r.via.startsWith("heroui-native@")));
+  assert.ok(rows.some((r) => r.dir === "apps/console" && r.via.startsWith("@heroui-pro/react@")));
+});

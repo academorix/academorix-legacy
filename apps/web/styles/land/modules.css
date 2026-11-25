@@ -1667,3 +1667,17 @@
   max-inline-size: 920px;
   margin-inline: auto;
 }
+
+/* The phone composition of "Tell families once" (ACA-2293): the same stack as the wide one (one
+   edge, one gap, centred in its box) instead of two cards set 10 px apart by pixel. */
+.mod-split-s.is-plain .mm-schedule-families-phone .lm-split-s {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 16px;
+  min-height: 0;
+}
+.mod-split-s.is-plain .mm-schedule-families-phone .lm-split-s > .lm-sc {
+  position: static;
+  inline-size: 100% !important; /* one shared edge for both cards */
+}

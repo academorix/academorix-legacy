@@ -12,6 +12,7 @@
 import type { LinkRef, SectionBase } from "../core";
 import type { IconKey } from "../icons";
 import type { ProductShot, ShipStatus } from "../land";
+import type { PlayerCardData, PlayerCardLabels } from "./home";
 
 /** A country flag drawn beside a fact (always with the country named in the words). */
 export type CompanyFlag = "AE" | "SA" | "QA";
@@ -105,15 +106,21 @@ export interface CompanyHeroSection extends SectionBase {
   /** Hero bottom padding as the board draws it: `tight` (Contact) or `short` (48 px). */
   bottom?: "tight" | "short";
   mission?: {
-    /** What the card shows, for people who cannot see it. */
+    /** What the card shows, for people who cannot see it (with `index`: the nav's name). */
     label: string;
     eyebrow: string;
     quote: string;
     /**
      * The team by role. A portrait (`photo`, a library id) only once the person has agreed and an
      * official photo exists; until then the role's icon tile (never a sample academy's person).
+     * Not drawn when `index` is set (the team then shows in `aboutTeam` only).
      */
-    people: { role: string; icon?: CompanyIconKey; photo?: string }[];
+    people?: { role: string; icon?: CompanyIconKey; photo?: string }[];
+    /**
+     * The page's chapters as numbered anchor links (About story, ACA-2336): drawn instead of the
+     * team, and the card becomes a `nav` named by `label`.
+     */
+    index?: { label: string; href: string; icon?: CompanyIconKey }[];
     tags: string[];
   };
   values?: {
@@ -139,11 +146,13 @@ export interface CompanyHeroSection extends SectionBase {
 /**
  * `companyFacts` — short facts about the company: where it works, its languages, its prices,
  * where personal data is stored. `strip` draws them as the About page's ruled strip under a
- * section head; `columns` as the contact page's three columns, each with an icon on its tile.
+ * section head; `columns` as the contact page's three columns, each with an icon on its tile;
+ * `grid` as cards with the title in display type (About "Where Academorix stands today": a
+ * number in the title rolls once into place).
  */
 export interface CompanyFactsSection extends SectionBase {
   _type: "companyFacts";
-  layout?: "strip" | "columns";
+  layout?: "strip" | "columns" | "grid";
   items: {
     title: string;
     body: string;
@@ -354,7 +363,121 @@ export interface PressFactsSection extends SectionBase {
   contact: { heading: string; body: string; email: string };
 }
 
+/* ------------------------------------------------------------------ the About story (ACA-2336) */
+
+/** A status chip in a sample screen: always an icon and a word (`new` is the accent tone). */
+export interface AboutStatus {
+  kind: "ok" | "new" | "warn" | "neutral";
+  label: string;
+  /** Defaults by kind: check (ok), clock (warn), bell (new), lock (neutral). */
+  icon?: IconKey;
+}
+
+/** One row of a sample screen: a title, a quiet detail and its status. */
+export interface AboutRow {
+  title: string;
+  detail?: string;
+  status?: AboutStatus;
+}
+
+/**
+ * `aboutProblem` — the prologue: the patchwork an academy runs on (fragments from a group chat, a
+ * spreadsheet, a payment link, a paper form) beside the same day in one place. Sample words only;
+ * no child is named.
+ */
+export interface AboutProblemSection extends SectionBase {
+  _type: "aboutProblem";
+  before: {
+    /** "Before: five places to look". */
+    label: string;
+    /** `source` is where the line lives ("Group chat"); `warning` a short chip ("No receipt"). */
+    fragments: { source: string; line: string; warning?: string }[];
+  };
+  after: {
+    /** "With Academorix: one place". */
+    label: string;
+    /** The card's own line ("Today · Thursday"). */
+    title: string;
+    rows: AboutRow[];
+  };
+  /** Under the card: "Sample academy and data." */
+  caption: string;
+}
+
+/** What a chapter's proof draws: a sample screen made from the kit's parts. */
+export type AboutProofKind =
+  | "pickup"
+  | "register"
+  | "schedule"
+  | "invoices"
+  | "playerCard"
+  | "concern";
+
+/**
+ * A chapter's proof: where the answer shows in the product, as a small sample screen. Every word
+ * of the screen is here (so it is translated); amounts are integer minor units, formatted on the
+ * page. `alt` says the whole screen in words; `caption` sits under it and says it is a sample.
+ */
+export interface AboutProof {
+  kind: AboutProofKind;
+  alt: string;
+  caption: string;
+  /** The window's bar words ("Register", "console.academorix.com", "Invoices"). */
+  bar?: string;
+  title?: string;
+  /** Beside the title ("5:30 pm", "3 registers"). */
+  meta?: string;
+  rows?: AboutRow[];
+  /** A line under the rows: the register's count, the concern's lock line. */
+  note?: string;
+  /** pickup: the notification at the top of the phone. */
+  notice?: { title: string; detail: string };
+  /** pickup: the one-time code (`value` one character per cell; `label` read out). */
+  code?: { title: string; value: string; label: string; status: AboutStatus; expires: string };
+  /**
+   * invoices: `{amount}` in `line` is `overdue`, `{amount}` in `invoice` is `item`, both integer
+   * minor units of `currency`. `states` play once, in order, and rest on the last.
+   */
+  money?: { currency: string; overdue: number; item: number };
+  line?: string;
+  action?: string;
+  invoice?: string;
+  states?: AboutStatus[];
+  /** playerCard: the one player card (labels from the sport registry), turned over once. */
+  card?: PlayerCardData;
+  cardLabels?: PlayerCardLabels;
+}
+
+/**
+ * `aboutChapters` — one chapter per seat at the academy, in story order: the pain, what we built
+ * (claims the site already makes on the role, safety and home pages) and the proof. A sticky rail
+ * of the chapters shows from 1100 px.
+ */
+export interface AboutChaptersSection extends SectionBase {
+  _type: "aboutChapters";
+  /** The rail's name ("Chapters"). */
+  railLabel: string;
+  /** The chips' words: "The pain", "What we built". */
+  painLabel: string;
+  builtLabel: string;
+  items: {
+    /** The chapter's own anchor ("families"), linked from the hero's index. */
+    anchor: string;
+    icon?: CompanyIconKey;
+    /** Who the chapter is about ("Families and guardians"). */
+    segment: string;
+    /** The pain, as the chapter's heading. */
+    pain: string;
+    painBody: string;
+    built: string[];
+    link?: LinkRef;
+    proof: AboutProof;
+  }[];
+}
+
 export type LandCompanySection =
+  | AboutProblemSection
+  | AboutChaptersSection
   | CompanyHeroSection
   | CompanyFactsSection
   | AboutTeamSection

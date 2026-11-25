@@ -72,7 +72,7 @@ function MissionCard({
       <Eyebrow>{mission.eyebrow}</Eyebrow>
       <b className="co-hx-quote">{mission.quote}</b>
       <ul className="co-hx-faces">
-        {mission.people.map((p) => (
+        {(mission.people ?? []).map((p) => (
           <li key={p.role} className="flex min-w-0 flex-col items-start gap-2">
             {p.photo ? (
               <Photo

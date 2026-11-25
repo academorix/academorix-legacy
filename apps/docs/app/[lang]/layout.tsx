@@ -9,6 +9,7 @@ import "@/styles/globals.css";
 import { Logo } from "@/components/logo";
 import { HelpLanguageSelect, HelpLanguageSelectText } from "@/components/language-select";
 import HelpSearchDialog from "@/components/search-dialog";
+import { HelpThemeSwitch } from "@/components/theme-switch";
 import { COPY, UI_TRANSLATIONS } from "@/lib/copy";
 import { i18n, isLang, LANG_META, LANGS, langPath } from "@/lib/i18n";
 import { LANDING_URL, SITE_URL, STATUS_URL } from "@/lib/site";
@@ -99,7 +100,10 @@ export default async function LangLayout({ children, params }: Props) {
               title: <Logo label={copy.title} lang={lang} />,
               url: langPath("/", lang),
             }}
-            slots={{ languageSelect: { root: HelpLanguageSelect, text: HelpLanguageSelectText } }}
+            slots={{
+              languageSelect: { root: HelpLanguageSelect, text: HelpLanguageSelectText },
+              themeSwitch: HelpThemeSwitch,
+            }}
             themeSwitch={{ mode: "light-dark-system" }}
             tree={source.getPageTree(lang)}
           >

@@ -40,6 +40,15 @@
   --color-fd-accent: var(--accent-soft);
   --color-fd-accent-foreground: var(--accent-soft-foreground);
   --color-fd-ring: var(--focus);
+  /* The site's field tokens, so the switchers share the picker's border, fill and hover. */
+  --color-field-background: var(--field-background);
+  --color-field-border: var(--field-border);
+  --color-field-border-hover: var(--field-border-hover);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-soft-foreground: var(--accent-soft-foreground);
+  --color-surface: var(--surface);
+  --color-focus: var(--focus);
+  --color-foreground: var(--foreground);
   --color-fd-overlay: var(--backdrop);
   --color-fd-info: var(--link);
   --color-fd-warning: var(--warning);

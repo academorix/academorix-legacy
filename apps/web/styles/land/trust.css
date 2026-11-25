@@ -1674,4 +1674,114 @@
     padding: 0;
     list-style: none;
   }
+
+  /* ── ACA-2278: the residency map draws itself in once, when it first scrolls into view ──
+     `data-in="wait"` (set by the island only when motion is allowed) holds the start state;
+     `data-in="play"` runs it once. No attribute (no JavaScript, reduced motion) = the final state. */
+  .dr-arc-in {
+    fill: none;
+    stroke: var(--mark);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-dasharray: 100 100;
+    stroke-dashoffset: 0;
+    vector-effect: non-scaling-stroke;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .dr-home,
+  .dr-halo,
+  .dr-halo2,
+  .dr-ring,
+  .dr-pin {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .dr-map[data-in="wait"] :is(.dr-arc, .dr-pin, .dr-ring, .dr-home, .dr-halo, .dr-halo2) {
+      opacity: 0;
+    }
+  }
+  .dr-map[data-in="play"] {
+    --dr-step: var(--motion-sprint, 280ms);
+    --dr-draw: calc(var(--motion-sweep, 420ms) * 3);
+  }
+  .dr-map[data-in="play"] .dr-home {
+    animation: dr-pop var(--motion-sweep, 420ms) var(--ease-burst, cubic-bezier(0.2, 0.9, 0.25, 1))
+      both;
+  }
+  .dr-map[data-in="play"] :is(.dr-halo, .dr-halo2) {
+    animation: dr-halo-once calc(var(--motion-sweep, 420ms) * 3)
+      var(--ease-sweep, cubic-bezier(0.6, 0, 0.2, 1)) var(--motion-snap, 200ms) 1 both;
+  }
+  .dr-map[data-in="play"] .dr-halo2 {
+    animation-delay: var(--motion-sprint, 280ms);
+  }
+  .dr-map[data-in="play"] .dr-arc-in {
+    animation: dr-draw var(--dr-draw) var(--ease-sweep, cubic-bezier(0.6, 0, 0.2, 1))
+      calc(var(--motion-sweep, 420ms) + var(--dr-i, 0) * var(--dr-step)) 1 both;
+  }
+  .dr-map[data-in="play"] .dr-arc {
+    animation: dr-arc-fade var(--motion-sweep, 420ms) ease-out
+      calc(var(--motion-sweep, 420ms) + var(--dr-i, 0) * var(--dr-step) + var(--dr-draw) * 0.6) 1
+      backwards;
+  }
+  .dr-map[data-in="play"] .dr-pin {
+    animation: dr-pop var(--motion-sweep, 420ms) var(--ease-burst, cubic-bezier(0.2, 0.9, 0.25, 1))
+      calc(var(--motion-sweep, 420ms) + var(--dr-i, 0) * var(--dr-step) + var(--dr-draw) * 0.85) 1
+      backwards;
+  }
+  .dr-map[data-in="play"] .dr-ring {
+    animation: dr-fade var(--motion-sweep, 420ms) ease-out
+      calc(var(--motion-sweep, 420ms) * 2 + var(--dr-draw)) 1 backwards;
+  }
+  @keyframes dr-draw {
+    0% {
+      stroke-dashoffset: 100;
+      opacity: 1;
+    }
+    75% {
+      stroke-dashoffset: 0;
+      opacity: 1;
+    }
+    100% {
+      stroke-dashoffset: 0;
+      opacity: 0;
+    }
+  }
+  @keyframes dr-arc-fade {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes dr-fade {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes dr-pop {
+    from {
+      opacity: 0;
+      transform: scale(0.4);
+    }
+  }
+  @keyframes dr-halo-once {
+    0% {
+      opacity: 0;
+      transform: scale(0.5);
+    }
+    55% {
+      opacity: 1;
+      transform: scale(1.35);
+    }
+    100% {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .dr-map[data-in] :is(.dr-arc, .dr-arc-in, .dr-pin, .dr-ring, .dr-home, .dr-halo, .dr-halo2) {
+      animation: none;
+    }
+  }
 }

@@ -7,8 +7,15 @@
  * word for word; each case runs old and new on the same fake page and the same events and compares
  * what the visitor and the page can see. The new hooks' text is cut out of the source and run on
  * scripts/lib/hook-harness.mjs.
+ *
+ * The headroom has two rules of its own since (owner, 25 Nov, ACA-2380 and ACA-2352), pinned below
+ * the old-versus-new cases (which run on a page with no pinned bar and no sub-nav scroll, where the
+ * two hooks still behave the same): the page's own scroll to a section (`<html data-nav-scroll>`,
+ * shell/section-scroll.ts) never moves the header, and while a page bar is pinned
+ * (`<html data-pbar-stuck>`) an upward scroll brings the header back only in the top zone.
  */
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { beforeEach, describe, it } from "node:test";
 
 import { loadFunction, mount, react } from "./lib/hook-harness.mjs";
@@ -17,6 +24,14 @@ const useAfterChange = loadFunction("components/land/util/use-after-change.ts", 
   useRef: react.useRef,
   useEffect: react.useEffect,
 });
+
+/* The headroom's new inputs come from the real shell/section-scroll.ts, so the hook runs against them. */
+const NAV_SCROLL_END = readFileSync(
+  new URL("../components/land/shell/section-scroll.ts", import.meta.url),
+  "utf8",
+).match(/export const NAV_SCROLL_END = "([^"]+)"/)?.[1];
+assert.ok(NAV_SCROLL_END, "NAV_SCROLL_END not found in section-scroll.ts");
+const navScrolling = loadFunction("components/land/shell/section-scroll.ts", "navScrolling");
 
 /* ---------- the code that was there ---------- */
 const HIDE_AFTER = 80;
@@ -101,7 +116,14 @@ let trace;
 let page;
 function fakeHeadroomPage() {
   trace = [];
-  const state = { scrollY: 0, scrollHeight: 5000, frames: [], nextFrame: 1, listeners: [] };
+  const state = {
+    scrollY: 0,
+    scrollHeight: 5000,
+    frames: [],
+    nextFrame: 1,
+    listeners: [],
+    html: new Set(),
+  };
   const attrs = {};
   const dataset = new Proxy(attrs, {
     set(t, k, v) {
@@ -125,7 +147,13 @@ function fakeHeadroomPage() {
       state.listeners = state.listeners.filter(([t, f]) => !(t === type && f === fn));
     },
   };
-  globalThis.document = { documentElement: { dataset, scrollHeight: state.scrollHeight } };
+  globalThis.document = {
+    documentElement: {
+      dataset,
+      scrollHeight: state.scrollHeight,
+      hasAttribute: (n) => state.html.has(n),
+    },
+  };
   globalThis.requestAnimationFrame = (fn) => {
     const id = state.nextFrame++;
     state.frames.push([id, fn]);
@@ -171,6 +199,14 @@ function runHeadroom(hook, steps) {
     },
     focusIn: () => page.head.focusIn.forEach((f) => f()),
     unmount: () => root.unmount(),
+    // a page bar pins or lets go (product-bar-client.tsx, the add-on navigation)
+    pin: (on) => (on ? page.html.add("data-pbar-stuck") : page.html.delete("data-pbar-stuck")),
+    // a sub-nav press starts the page's own scroll, and it ends (section-scroll.ts)
+    navStart: () => page.html.add("data-nav-scroll"),
+    navEnd: () => {
+      page.html.delete("data-nav-scroll");
+      for (const [, fn] of page.listeners.filter(([type]) => type === NAV_SCROLL_END)) fn();
+    },
   };
   for (const step of steps) {
     step(env);
@@ -179,7 +215,9 @@ function runHeadroom(hook, steps) {
   return {
     seen,
     trace: [...trace],
-    listeners: page.listeners.length,
+    // the scroll listeners (the old hook's only ones) and the sub-nav end listener (the new hook's)
+    listeners: page.listeners.filter(([type]) => type === "scroll").length,
+    navEnd: page.listeners.filter(([type]) => type === NAV_SCROLL_END).length,
     focus: page.head.focusIn.length,
   };
 }
@@ -190,6 +228,8 @@ describe("useHeadroom", () => {
     useEffect: react.useEffect,
     useAfterChange,
     HIDE_AFTER,
+    NAV_SCROLL_END,
+    navScrolling,
   });
 
   const same = (name, steps) =>
@@ -253,7 +293,50 @@ describe("useHeadroom", () => {
       (e) => e.route("/d"),
     ]);
     assert.equal(now.listeners, 1);
+    assert.equal(now.navEnd, 1);
     assert.equal(now.focus, 1);
+  });
+
+  it("the page's own scroll to a section never moves the header, up or down", () => {
+    const now = runHeadroom(useHeadroom, [
+      down(800), // the visitor scrolled down: hidden
+      (e) => e.navStart(), // a press on an EARLIER topic: the page scrolls up by itself
+      down(500),
+      down(300),
+      (e) => e.navEnd(), // arrived: the next direction is read from here
+      down(320), // the visitor goes on down: still hidden
+      (e) => e.navStart(), // a press on a later topic
+      down(1600),
+      (e) => e.navEnd(),
+      down(1500), // the visitor's own scroll up, no bar pinned: the header comes back
+    ]);
+    assert.deepEqual(now.seen, [
+      "hide",
+      "hide",
+      "hide",
+      "hide",
+      "hide",
+      "hide",
+      "hide",
+      "hide",
+      "hide",
+      "show",
+    ]);
+    assert.equal(now.navEnd, 1);
+  });
+
+  it("while a page bar is pinned, scrolling up brings the header back only in the top zone", () => {
+    const now = runHeadroom(useHeadroom, [
+      (e) => e.pin(true),
+      down(900), // hidden
+      down(600), // up in the middle of the page: the bar stays alone
+      down(200), // still above the top zone (80 px here)
+      down(60), // past the bar's start: the header is back
+      down(400), // down again: hidden
+      (e) => e.pin(false), // the bar lets go (an add-on page's navigation above its action row)
+      down(300), // an upward scroll with no bar pinned: back at once
+    ]);
+    assert.deepEqual(now.seen, ["show", "hide", "hide", "hide", "show", "hide", "hide", "show"]);
   });
 });
 

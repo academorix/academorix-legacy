@@ -302,10 +302,10 @@ function ViewStrip({
     if (!el) return;
     // Scroll offsets are negative in a right-to-left strip: the distance is what matters.
     const from = Math.abs(el.scrollLeft);
-    const next = {
-      start: from > 1,
-      end: from + el.clientWidth < el.scrollWidth - 1,
-    };
+    // Room left before each edge (1px of slack for subpixel widths).
+    const before = from - 1;
+    const after = el.scrollWidth - el.clientWidth - from - 1;
+    const next = { start: before > 0, end: after > 0 };
     setCut((c) => (c.start === next.start && c.end === next.end ? c : next));
   }, []);
 

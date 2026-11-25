@@ -435,7 +435,7 @@
   background-image: var(--ld-fade-b, none), var(--ld-fade-r, none), var(--ld-fade-l, none);
 }
 [data-ld-frame][data-fade] > .axl {
-  --ld-fade-size: 22%;
+  --ld-fade-size: 12%;
 }
 [data-ld-frame][data-fade~="b"] > .axl::after {
   --ld-fade-b: linear-gradient(
@@ -462,8 +462,16 @@
   );
 }
 /* in a hero the screen's root is open and has no ground of its own: the crop fades into the hero's */
+:is(.mod-hero-scene, .tg-hero-scene) [data-ld-frame][data-fade] > .axl {
+  --ld-fade-size: 22%;
+}
 :is(.mod-hero-scene, .tg-hero-scene) [data-ld-frame][data-fade] > .axl::after {
   --ld-fade-to: var(--mod-hero-ground-end, var(--background));
+}
+
+/* a sample case's screen stands on the case pane, which the board draws in the secondary surface */
+.mod-case-s [data-ld-frame][data-fade] > .axl::after {
+  --ld-fade-to: var(--surface-secondary);
 }
 
 /* A browser frame the section cuts (`lk-flush-b` / `-r` / `-l`): the screen fades into its own ground

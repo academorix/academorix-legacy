@@ -21,6 +21,7 @@ export type LiveShotFit = {
 };
 
 export const LIVE_SHOT_FIT: Readonly<Record<string, LiveShotFit>> = {
+  // whole art past the frame
   // centred heroes keep the composition centred: the side reach is given on both sides
   "tours-run/app-hero": { reach: [0, 56, 136, 56] },
   "tours-run/app-hero-phone": { reach: [0, 0, 138, 0] },
@@ -35,4 +36,17 @@ export const LIVE_SHOT_FIT: Readonly<Record<string, LiveShotFit>> = {
   "tours-grow/shop-hero-phone": { reach: [0, 6, 0, 0] },
   "tours-grow/websites-hero": { reach: [0, 100, 24, 18] },
   "tours-grow/websites-hero-phone": { reach: [0, 0, 32, 5] },
+  // crops the board draws: a console window under a centred hero, a phone or card the board cuts
+  "modules/front-desk-hero": { fade: ["b"] },
+  "modules/schedule-hero": { fade: ["b"] },
+  "modules/staff-hero": { fade: ["b"] },
+  "tours-run/msg-hero": { fade: ["r"] },
+  "modules/staff-expiry": { fade: ["b", "r"] },
+  "modules/staff-case": { fade: ["r"] },
+  "tours-run/coach-case": { fade: ["b"] },
+  "tours-run/pay-billing-1": { fade: ["b"] },
+  "tours-run/pay-billing-2": { fade: ["b"] },
+  "tours-run/msg-threads-1": { fade: ["b", "r"] },
+  "tours-run/msg-threads-2": { fade: ["b", "r"] },
+  "tours-run/msg-threads-3": { fade: ["b", "r"] },
 };

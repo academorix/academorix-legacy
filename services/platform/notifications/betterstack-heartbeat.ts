@@ -25,7 +25,7 @@ import { getOrm } from "./orm";
  *   workflow_outbox   published_at IS NULL and created_at older than 10 min
  *
  * Unhealthy: no ping, one warning with counts only (never an id, recipient or tenant). The value
- * is `secret("BetterStackHeartbeatNotifications")`, set by a human in production only; unset =
+ * is the Encore secret `BetterStackHeartbeatNotifications`, set by a human in production only; unset =
  * the cron does nothing visible. Cross-academy counts use the policies' bypass clause, as
  * `ops-health.ts` does.
  */

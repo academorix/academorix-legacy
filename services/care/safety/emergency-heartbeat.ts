@@ -27,7 +27,7 @@ import { getOrm } from "./orm";
  * The queue itself (the `emergency-handoff` Pub/Sub topic) has no queryable depth; its backlog
  * shows as exactly this state, because the job only finishes a broadcast by setting
  * `handoff_completed_at`. Unhealthy: no ping, one warning with a count (never an alert id, title,
- * message or recipient). The value is `secret("BetterStackHeartbeatEmergency")`, set by a human
+ * message or recipient). The value is the Encore secret `BetterStackHeartbeatEmergency`, set by a human
  * in production only; unset = nothing visible. Cross-academy count via the policies' bypass clause.
  */
 const betterStackHeartbeatEmergency = secret("BetterStackHeartbeatEmergency");

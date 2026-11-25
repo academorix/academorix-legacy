@@ -9,7 +9,7 @@ import { readAppSecret } from "../../lib/secrets";
 /*
  * Better Stack heartbeat for the cron scheduler itself (launch item): hourly, it just pings. If
  * Encore's scheduler (or this service) stops, the pings stop and Better Stack alerts. The value is
- * `secret("BetterStackHeartbeatScheduler")`, set by a human in production only; unset = no ping.
+ * the Encore secret `BetterStackHeartbeatScheduler`, set by a human in production only; unset = no ping.
  */
 const betterStackHeartbeatScheduler = secret("BetterStackHeartbeatScheduler");
 

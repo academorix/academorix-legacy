@@ -404,3 +404,26 @@ The three documents now read as follows, in English and Arabic:
   `COMPANY_FACTS` (`@academorix/domain`) when the new licence is issued.
 - **Not changed:** the governing law and courts (the Emirate of Ras Al Khaimah, Terms clause 20 and the short version).
   That is a legal choice, not a company detail; counsel to confirm it still stands with the new licence (section 10).
+
+## 12. Sub-processor list completed against the store privacy answers, 25 November 2026 (ACA-2113)
+
+Head of Engineering order: the sub-processor list (Privacy section 8, DPA Annex C, the Trust page table) must match the
+processors named in the store privacy answers (`apps/mobile/store/APP-PRIVACY.md`, `PLAY-CONSOLE.md`). Added, in
+English and Arabic and in every translated dictionary:
+
+- **Sentry**: crash and error reports from the apps and websites, no names, email addresses or academy records; one Sentry
+  organisation in the EU (ADR 0008, amendment of 18 October 2026). Replaced by the self-hosted GlitchTip when the DSNs are
+  swapped (`docs/runbooks/glitchtip-errors.md`); the list is updated then.
+- **Google (Firebase Cloud Messaging)**: Android push through Expo; receives the device token and the notification text
+  (`PLAY-CONSOLE.md`: FCM token).
+- **Apple (Apple Push Notification service)**: iOS push through Expo; the APNs token is declared as a device identifier in
+  `APP-PRIVACY.md`.
+
+Already listed and unchanged: PostHog, Stripe, Twilio, Resend, Expo, Footbar, Cloudflare, Encore Cloud, Google Cloud.
+
+- **Intercom is not added.** The store privacy answers do not name it, the owner ruled it is never a sub-processor of ours
+  (`provider-catalogue.ts`) and ADR 0055 removes it in favour of the self-hosted Chatwoot. If the 1.1.0 production build
+  includes the Intercom Messenger (EAS variables `EXPO_PUBLIC_INTERCOM_*` set), then both the store labels and this list
+  are incomplete and must name it: open question for the owner.
+- The new processors' processing locations (Google, Apple) are not stated, as for the others in section 10, item 16.
+- Adding processors to DPA Annex C starts the 30-day notice to academies (DPA section 7): owner or ops to send.

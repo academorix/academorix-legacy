@@ -186,12 +186,15 @@ Sanity and Google Analytics 4 serve our website only and do not receive Customer
 - Twilio — delivery of SMS messages and sign-in verification codes.
 - Unifonic — delivery of SMS messages.
 - Expo — delivery of push notifications to the mobile apps.
+- Google (Firebase Cloud Messaging) — delivery of push notifications to Android devices, through Expo. It receives the device token and the notification text.
+- Apple (Apple Push Notification service) — delivery of push notifications to iPhones and iPads, through Expo. It receives the device token and the notification text.
 - Cloudflare — hosting and delivery of our websites, protection against attacks, and routing of traffic to the Service, including academies' own web addresses.
 - Sanity — content management for our website. No academy data.
 - PostHog — product analytics and masked session replay, only with consent. Hosted in the EU.
 - Google Analytics 4 — website analytics on academorix.com only, only with consent. No academy data.
 - Footbar — optional wearables integration, only when a guardian consents.
 - Better Stack — our status page (status.academorix.com).
+- Sentry — crash and error reports from our apps and websites, without names, email addresses or academy records. Hosted in the EU.
 - Anthropic — Academorix AI (the Claude API), only when an academy turns it on. Processed in the United States; not used to train AI models.
 - Amazon Web Services (Amazon Bedrock) — Academorix AI, only when an academy turns it on and only if Academorix switches to it from the Claude API. Processed in the EU (Sweden).
 

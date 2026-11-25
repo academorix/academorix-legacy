@@ -648,6 +648,13 @@ export const STRINGS: Record<string, string> = {
   "Optional wearables integration, only when a guardian consents":
     "Необязательная интеграция с носимыми устройствами, только с согласия опекуна",
   "Our status page (status.academorix.com)": "Наша страница статуса (status.academorix.com)",
+  "Delivery of push notifications to Android devices, through Expo":
+    "Доставка push-уведомлений на устройства Android через Expo",
+  "Delivery of push notifications to iPhones and iPads, through Expo":
+    "Доставка push-уведомлений на iPhone и iPad через Expo",
+  "Crash and error reports from our apps and websites, without names, email addresses or academy records":
+    "Отчёты о сбоях и ошибках из наших приложений и сайтов, без имён, адресов электронной почты и записей академий",
+  "Crash and error reports, no personal data": "Отчёты о сбоях и ошибках, без персональных данных",
   "Academorix AI (the Claude API), only when an academy turns it on. Not used to train AI models":
     "Academorix AI (Claude API), только когда академия его включает. Не используется для обучения моделей ИИ",
   "Academorix AI, only when an academy turns it on and only if Academorix switches to it from the Claude API":

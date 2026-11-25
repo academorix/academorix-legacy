@@ -49023,8 +49023,10 @@
    "audit": [
     "trial_booking.saved"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "enrollment",
+   "invalidates": [
+    "enrollment"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -49551,8 +49553,10 @@
     "athlete.created",
     "registration.decided"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "enrollment",
+   "invalidates": [
+    "enrollment"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -49964,8 +49968,10 @@
    "risk": "L2",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "enrollment",
+   "invalidates": [
+    "enrollment"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -50095,7 +50101,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "enrollment",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -50277,7 +50283,7 @@
    "risk": "L2",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "enrollment",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -50321,7 +50327,7 @@
    "risk": "L2",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "enrollment",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -50690,8 +50696,10 @@
    "audit": [
     "waitlist_entry.saved"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "enrollment",
+   "invalidates": [
+    "enrollment"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -50736,7 +50744,7 @@
    "risk": "L2",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "enrollment",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -50868,7 +50876,7 @@
    "risk": "L2",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "enrollment",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -50912,7 +50920,7 @@
    "risk": "L2",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "enrollment",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -51007,8 +51015,10 @@
    "audit": [
     "lead.updated"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "enrollment",
+   "invalidates": [
+    "enrollment"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -51137,8 +51147,10 @@
    "audit": [
     "lead.messaged"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "enrollment",
+   "invalidates": [
+    "enrollment"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -51185,8 +51197,10 @@
    "audit": [
     "lead.moved"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "enrollment",
+   "invalidates": [
+    "enrollment"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -51632,8 +51646,10 @@
    "audit": [
     "trial_booking.saved"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "enrollment",
+   "invalidates": [
+    "enrollment"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -51827,7 +51843,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "enrollment",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -52053,8 +52069,10 @@
    "audit": [
     "waitlist_entry.saved"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "enrollment",
+   "invalidates": [
+    "enrollment"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -52334,8 +52352,10 @@
    "audit": [
     "athlete.created"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "enrollment",
+   "invalidates": [
+    "enrollment"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -52481,8 +52501,10 @@
    "risk": "L2",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "enrollment",
+   "invalidates": [
+    "enrollment"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -52745,8 +52767,10 @@
    "risk": "L2",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "enrollment",
+   "invalidates": [
+    "enrollment"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -53064,8 +53088,10 @@
    "risk": "L1",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "enrollment",
+   "invalidates": [
+    "enrollment"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -53500,7 +53526,7 @@
    "risk": "L2",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "enrollment",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -53820,8 +53846,10 @@
    "audit": [
     "lead.updated"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "enrollment",
+   "invalidates": [
+    "enrollment"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -54008,7 +54036,7 @@
    "risk": "L2",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "enrollment",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -54094,8 +54122,10 @@
    "risk": "L2",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "enrollment",
+   "invalidates": [
+    "enrollment"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,

@@ -118,6 +118,111 @@
         "people.convertTrialCandidate": { "hooks": [{ "legacyInvalidates": ["enrollment"] }] }
       }
     },
+    "enrollment": {
+      "resources": ["enrollment"],
+      "legacyInvalidates": [
+        "admin",
+        "athlete",
+        "team",
+        "myTeams",
+        "family",
+        "invoices",
+        "invoice",
+        "commerce",
+        "audit"
+      ],
+      "endpoints": {
+        "people.leadBoard": {
+          "hooks": [
+            { "name": "useAdminLeads", "call": "adminLeads", "key": ["enrollment", "leads"] }
+          ]
+        },
+        "people.getLead": {
+          "hooks": [
+            {
+              "name": "useLeadDetail",
+              "call": "adminLead",
+              "key": ["enrollment", "lead"],
+              "nullable": true
+            }
+          ]
+        },
+        "people.trialSessions": {
+          "hooks": [
+            { "name": "useTrialSessions", "key": ["enrollment", "trialSessions"], "gate": true }
+          ]
+        },
+        "people.listRegistrations": {
+          "hooks": [
+            {
+              "name": "useAdminRegistrations",
+              "call": "adminRegistrations",
+              "key": ["enrollment", "registrations"]
+            }
+          ]
+        },
+        "people.getRegistration": {
+          "hooks": [
+            {
+              "name": "useRegistrationDetail",
+              "call": "adminRegistration",
+              "key": ["enrollment", "registration"],
+              "nullable": true
+            }
+          ]
+        },
+        "people.waitlistBoard": {
+          "hooks": [
+            {
+              "name": "useWaitlistBoard",
+              "call": "adminWaitlist",
+              "key": ["enrollment", "waitlist"],
+              "refetchInterval": 60000
+            }
+          ]
+        },
+        "people.listOffers": {
+          "hooks": [
+            {
+              "name": "useAdminOffers",
+              "call": "adminOffers",
+              "key": ["enrollment", "offers"],
+              "refetchInterval": 60000
+            }
+          ]
+        },
+        "people.familyEnrollment": {
+          "hooks": [
+            {
+              "name": "useFamilyEnrollment",
+              "key": ["enrollment", "family"],
+              "gate": true,
+              "refetchInterval": 60000
+            }
+          ]
+        },
+        "people.registrationOptions": {
+          "hooks": [
+            { "name": "useRegistrationOptions", "key": ["enrollment", "registrationOptions"] }
+          ]
+        },
+        "people.updateLead": { "hooks": [{}] },
+        "people.moveLead": { "hooks": [{}] },
+        "people.logLeadActivity": { "hooks": [{}] },
+        "people.messageLeads": { "hooks": [{}] },
+        "people.bookTrial": { "hooks": [{}] },
+        "people.recordTrial": { "hooks": [{}] },
+        "people.submitRegistration": { "hooks": [{}] },
+        "people.decideRegistration": { "hooks": [{}] },
+        "people.joinWaitlist": { "hooks": [{}] },
+        "people.removeFromWaitlist": { "hooks": [{}] },
+        "people.sendOffer": { "hooks": [{}] },
+        "people.runWaitlist": { "hooks": [{}] },
+        "people.withdrawOffer": { "hooks": [{}] },
+        "people.extendOffer": { "hooks": [{}] },
+        "people.respondOffer": { "hooks": [{}] }
+      }
+    },
     "registers": {
       "resources": ["registers"],
       "endpoints": {

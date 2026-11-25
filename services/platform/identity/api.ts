@@ -339,13 +339,14 @@ export const createUser = api(
         personId: string | null;
         emailVerified: boolean;
       }>`SELECT id, "personId", "emailVerified" FROM "user" WHERE email = ${email}`;
+      // An account that exists but was never verified may have been made by someone else with a
+      // password of their own (open sign-up, ACA-2170). An invite proves nothing about who made it,
+      // and the invitee confirms the address next (their own link, or by us), so nothing from before
+      // may survive: purged here, BEFORE the early return below, so an unverified account that
+      // already has a person is purged too.
+      if (found && !found.emailVerified) await purgeUnprovenAccess(found.id);
       if (found?.personId)
         return { userId: toPublicId("user", found.id), personId: found.personId };
-      // An account that exists but was never verified may have been made by someone else with a
-      // password of their own (open sign-up, ACA-2170). The invite proves nothing about who made
-      // it, and the invitee confirms the address by link next: nothing from before may survive.
-      // (Marking it verified below would purge too, through migration 33's trigger.)
-      if (found && !found.emailVerified) await purgeUnprovenAccess(found.id);
       let uuid = found?.id;
       // true only when THIS call made the account with this password (the caller's own, not an
       // earlier stranger's): marking it verified below must not purge it.

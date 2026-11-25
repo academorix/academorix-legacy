@@ -54,7 +54,11 @@ import { ssoRedeemPlugin } from "./sso-redeem";
 import { securityHooksPlugin } from "./security-hooks";
 import { recordSecurityEvent } from "./security-events-store";
 import { refuseDeletedAccount } from "./account-deleted-check";
-import { markOwnVerification } from "./unproven-access";
+import {
+  claimOwnVerification,
+  clearOwnVerification,
+  ownVerificationPlugin,
+} from "./unproven-access";
 
 /*
  * Better Auth — authentication only. Tenancy, IAM and audit are ours: the organization plugin
@@ -333,11 +337,16 @@ function create(
       sendOnSignUp: true,
       autoSignInAfterVerification: true,
       expiresIn: 24 * 60 * 60,
-      // This verification is the sign-up's own link: tell the database it is not a proof that
-      // should purge the password chosen at sign-up (identity/unproven-access.ts, migration 33).
-      // Every other route that verifies an address purges the credential and sessions before it.
-      beforeEmailVerification: async (user) => {
-        await markOwnVerification(user.id);
+      // Only a click from the browser that made the credential (its nonce cookie) keeps the
+      // password chosen at sign-up; any other click on a verification link, from another device or
+      // for a link a stranger's sign-up or an operator's resend caused to be mailed, verifies
+      // WITHOUT the password: the database purges it (identity/unproven-access.ts, migrations
+      // 33 + 34). The mark is cleared when the verification ends (here, and by the plugin below).
+      beforeEmailVerification: async (user, request) => {
+        await claimOwnVerification(user.id, request);
+      },
+      afterEmailVerification: async (user) => {
+        await clearOwnVerification(user.id);
       },
       sendVerificationEmail: async ({ user, url }) => {
         const firstName = user.name.trim().split(/\s+/)[0] || null;
@@ -482,6 +491,8 @@ function create(
       }),
       ssoRedeemPlugin(),
       securityHooksPlugin(),
+      // Clears the own-verification mark when a /verify-email request ends, even on a refusal.
+      ownVerificationPlugin(),
       jwt({
         jwt: {
           definePayload: ({ user, session }) => ({

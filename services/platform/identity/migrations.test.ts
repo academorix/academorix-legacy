@@ -51,6 +51,7 @@ describe("identity migrations", () => {
         "operator_sign_in_requests",
         "sign_in_events",
         "signup_claims",
+        "signup_nonces",
         "passkey",
         "persons",
         "session",

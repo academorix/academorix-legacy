@@ -61,6 +61,11 @@ export interface RegisterAccountResult {
    * is never exchanged for a session.
    */
   claim: string;
+  /**
+   * The `Set-Cookie` header of the response (a nonce cookie for the browser that created the
+   * password, or an expired no-op). The browser stores it; never read it, log it or keep it.
+   */
+  setCookie: string;
 }
 
 /** How long a sign-up claim answers (and how long the verify step polls). */

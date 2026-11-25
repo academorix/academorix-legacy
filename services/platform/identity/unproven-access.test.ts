@@ -1,11 +1,14 @@
 import { randomBytes } from "node:crypto";
 
 import { describe, expect, it } from "vitest";
+import { toPublicId } from "@academorix/db";
 import { identity } from "~encore/clients";
 
 import { testSlug } from "../../lib/testing";
 import { getAuth } from "./better-auth";
 import { db } from "./db";
+import { devOutboxEntry } from "./mailer";
+import { SIGNUP_NONCE_COOKIE } from "./unproven-access";
 
 /*
  * Pre-account takeover (ACA-2170). Sign-up is open in every environment, so an attacker can
@@ -71,11 +74,22 @@ const signsIn = async (address: string, password: string): Promise<boolean> =>
     .then(() => true)
     .catch(() => false);
 
-/** The attacker's move: the victim's address, the attacker's password. Unverified. */
-async function attackerRegisters(address: string, password: string): Promise<void> {
-  await register(address, password);
+/** The `name=value` pair of the nonce cookie a password sign-up set (what the browser stores). */
+const cookieOf = (r: { setCookie: string }): string => {
+  expect(r.setCookie.startsWith(`${SIGNUP_NONCE_COOKIE}=`)).toBe(true);
+  return r.setCookie.split(";")[0]!;
+};
+
+/** Did a sign-up set a nonce cookie? (Otherwise only the harmless expired one.) */
+const setsNonce = (r: { setCookie: string }): boolean =>
+  r.setCookie.startsWith(`${SIGNUP_NONCE_COOKIE}=`);
+
+/** The attacker's move: the victim's address, the attacker's password. Unverified. Returns the attacker's cookie. */
+async function attackerRegisters(address: string, password: string): Promise<string> {
+  const r = await register(address, password);
   expect((await userOf(address))?.emailVerified).toBe(false);
   expect(await credentialCount(address)).toBe(1);
+  return cookieOf(r);
 }
 
 /** The last link emailed to the address (the dev outbox), opened the way its kind says. */
@@ -86,6 +100,24 @@ async function openLastLink(address: string): Promise<void> {
     await getAuth().api.magicLinkVerify({ query: { token }, headers: new Headers() });
   else await getAuth().api.verifyEmail({ query: { token } });
 }
+
+/**
+ * A click on the last emailed verification link as a BROWSER makes it: over HTTP, with the cookie
+ * it holds (or none). Better Auth then has a request to read the nonce cookie from; a direct
+ * `auth.api` call has none (that is our own server code, never a click).
+ */
+async function clickLastLink(address: string, cookie?: string): Promise<Response> {
+  const entry = devOutboxEntry(address);
+  expect(entry?.kind).toBe("verify_email");
+  return getAuth().handler(new Request(entry!.url, { headers: cookie ? { cookie } : {} }));
+}
+
+const marksFor = async (address: string): Promise<number> =>
+  (
+    await db.queryRow<{ n: number }>`
+      SELECT count(*)::int AS n FROM email_verification_marks m JOIN "user" u ON u.id = m.user_id
+       WHERE u.email = ${address}`
+  )?.n ?? 0;
 
 describe("no credential is usable before the address is verified", () => {
   it("the attacker's password does not sign in while the address is unverified", async () => {
@@ -138,7 +170,7 @@ describe("the attack fails on every verification route", () => {
     expect(await hasSession(stale)).toBe(false);
 
     // The owner confirms the address with the verification link the invite sent.
-    await openLastLink(address);
+    await clickLastLink(address);
     expect((await userOf(address))?.emailVerified).toBe(true);
     expect(await signsIn(address, attacker)).toBe(false);
   });
@@ -215,10 +247,10 @@ describe("a legitimate sign-up still works", () => {
   it("password sign-up: its own verification link keeps the password", async () => {
     const address = email("legit");
     const password = throwaway("owner");
-    await register(address, password);
+    const cookie = cookieOf(await register(address, password));
     expect(await signsIn(address, password)).toBe(false);
 
-    await openLastLink(address);
+    await clickLastLink(address, cookie);
 
     expect((await userOf(address))?.emailVerified).toBe(true);
     expect(await credentialCount(address)).toBe(1);
@@ -228,8 +260,8 @@ describe("a legitimate sign-up still works", () => {
   it("a verified account that signs in by magic link keeps its password", async () => {
     const address = email("verified");
     const password = throwaway("owner");
-    await register(address, password);
-    await openLastLink(address);
+    const cookie = cookieOf(await register(address, password));
+    await clickLastLink(address, cookie);
 
     await getAuth().api.signInMagicLink({
       body: { email: address, callbackURL: CALLBACK },
@@ -258,10 +290,11 @@ describe("a legitimate sign-up still works", () => {
   it("signing up twice with the same password keeps it (a double submit)", async () => {
     const address = email("double");
     const password = throwaway("owner");
-    await register(address, password);
-    await register(address, password);
+    const cookie = cookieOf(await register(address, password));
+    // The second submit sets no new cookie (it created no credential); the first still works.
+    expect(setsNonce(await register(address, password))).toBe(false);
     expect(await credentialCount(address)).toBe(1);
-    await openLastLink(address);
+    await clickLastLink(address, cookie);
     expect(await signsIn(address, password)).toBe(true);
   });
 });
@@ -278,7 +311,7 @@ describe("signing up again for an unverified address", () => {
     await register(address, victim);
     expect(await credentialCount(address)).toBe(0);
 
-    await openLastLink(address);
+    await clickLastLink(address);
     expect((await userOf(address))?.emailVerified).toBe(true);
     expect(await signsIn(address, attacker)).toBe(false);
     expect(await signsIn(address, victim)).toBe(false);
@@ -294,5 +327,190 @@ describe("signing up again for an unverified address", () => {
 
     await openLastLink(address);
     expect(await signsIn(address, attacker)).toBe(false);
+  });
+});
+
+describe("only a click from the browser that made the credential keeps the password", () => {
+  it("the cookie is httpOnly + SameSite=Lax, holds a random nonce, and only its hash is stored", async () => {
+    const address = email("cookie");
+    const r = await register(address, throwaway("owner"));
+    const attrs = r.setCookie.split(";").map((p) => p.trim());
+    expect(attrs[0]).toMatch(new RegExp(`^${SIGNUP_NONCE_COOKIE}=[A-Za-z0-9_-]{43}$`));
+    expect(attrs).toEqual(expect.arrayContaining(["HttpOnly", "SameSite=Lax", "Path=/"]));
+    expect(attrs.some((a) => a.startsWith("Max-Age=86400"))).toBe(true);
+    const nonce = attrs[0]!.split("=")[1]!;
+    const row = await db.queryRow<{ nonce_hash: string }>`
+      SELECT n.nonce_hash FROM signup_nonces n JOIN "user" u ON u.id = n.user_id
+       WHERE u.email = ${address}`;
+    expect(row?.nonce_hash).toMatch(/^[0-9a-f]{64}$/);
+    expect(row?.nonce_hash).not.toContain(nonce);
+  });
+
+  it("an attacker's sign-up, then the victim's click with no cookie: password and sessions purged, the victim stays signed in", async () => {
+    const address = email("victim-click");
+    const attacker = throwaway("attacker");
+    await attackerRegisters(address, attacker);
+    const stale = await plantSession(address);
+
+    await clickLastLink(address); // the victim's browser holds no nonce
+
+    expect((await userOf(address))?.emailVerified).toBe(true);
+    expect(await credentialCount(address)).toBe(0);
+    expect(await hasSession(stale)).toBe(false);
+    expect(await signsIn(address, attacker)).toBe(false);
+    // autoSignInAfterVerification: the victim has their own session, and sets a password later.
+    expect(await sessionCount(address)).toBe(1);
+    expect(await marksFor(address)).toBe(0);
+  });
+
+  it("the same browser's own link keeps the password, uses the nonce once, and leaves no mark", async () => {
+    const address = email("own-browser");
+    const password = throwaway("owner");
+    const cookie = cookieOf(await register(address, password));
+
+    await clickLastLink(address, cookie);
+
+    expect(await signsIn(address, password)).toBe(true);
+    expect(await credentialCount(address)).toBe(1);
+    expect(await marksFor(address)).toBe(0);
+    const left = await db.queryRow`
+      SELECT 1 AS x FROM signup_nonces n JOIN "user" u ON u.id = n.user_id WHERE u.email = ${address}`;
+    expect(left).toBeNull();
+  });
+
+  it("a click from another device (the phone, no cookie) purges, even for the person who signed up", async () => {
+    const address = email("phone-click");
+    const password = throwaway("owner");
+    await register(address, password);
+
+    await clickLastLink(address); // opened on the phone: the laptop's cookie isn't there
+
+    expect((await userOf(address))?.emailVerified).toBe(true);
+    expect(await credentialCount(address)).toBe(0);
+    expect(await signsIn(address, password)).toBe(false);
+    expect(await sessionCount(address)).toBe(1); // signed in by the link, sets a password later
+  });
+
+  it("a click carrying someone else's nonce (or a forged one) purges", async () => {
+    const address = email("wrong-cookie");
+    const other = email("wrong-cookie-other");
+    const password = throwaway("owner");
+    await register(address, password);
+    const otherCookie = cookieOf(await register(other, throwaway("other")));
+
+    await clickLastLink(address, otherCookie);
+    expect(await credentialCount(address)).toBe(0);
+
+    const forged = email("forged-cookie");
+    await register(forged, password);
+    await clickLastLink(forged, `${SIGNUP_NONCE_COOKIE}=${"A".repeat(43)}`);
+    expect(await credentialCount(forged)).toBe(0);
+  });
+
+  it("a repeated sign-up (same password) then the victim's click purges: its new link carries no mark", async () => {
+    const address = email("repeat-click");
+    const attacker = throwaway("attacker");
+    await attackerRegisters(address, attacker);
+    // Signing up again with the same password mails a new link and sets no cookie.
+    expect(setsNonce(await register(address, attacker))).toBe(false);
+    expect(await credentialCount(address)).toBe(1);
+
+    await clickLastLink(address); // the victim
+
+    expect(await credentialCount(address)).toBe(0);
+    expect(await signsIn(address, attacker)).toBe(false);
+  });
+
+  it("an operator's resend then the owner's click purges", async () => {
+    const address = email("ops-resend");
+    const password = throwaway("attacker");
+    await attackerRegisters(address, password);
+    const u = await userOf(address);
+
+    expect(await identity.opsResendVerification({ userId: toPublicId("user", u!.id) })).toEqual({
+      sent: true,
+    });
+    await clickLastLink(address);
+
+    expect((await userOf(address))?.emailVerified).toBe(true);
+    expect(await credentialCount(address)).toBe(0);
+    expect(await signsIn(address, password)).toBe(false);
+  });
+
+  it("a refused click (a bad token) leaves no mark behind", async () => {
+    const address = email("refused-click");
+    const cookie = cookieOf(await register(address, throwaway("owner")));
+    const entry = devOutboxEntry(address)!;
+    const url = new URL(entry.url);
+    url.searchParams.set("token", "not-a-real-token");
+    await getAuth().handler(new Request(url, { headers: { cookie } }));
+    expect(await marksFor(address)).toBe(0);
+    expect((await userOf(address))?.emailVerified).toBe(false);
+  });
+});
+
+describe("after the purge the person sets a password themselves", () => {
+  it("Better Auth's reset-password creates a credential on an account that has none", async () => {
+    const address = email("reset-after-purge");
+    await attackerRegisters(address, throwaway("attacker"));
+    await clickLastLink(address); // the victim; the credential is purged
+    expect(await credentialCount(address)).toBe(0);
+
+    expect(await identity.forgotPassword({ email: address })).toEqual({ status: "reset_sent" });
+    const entry = devOutboxEntry(address);
+    expect(entry?.kind).toBe("reset_password");
+    const token = new URL(entry!.url).searchParams.get("token")!;
+    const chosen = throwaway("victim");
+    expect(await identity.resetPassword({ token, newPassword: chosen })).toEqual({
+      status: "password_reset",
+    });
+
+    expect(await credentialCount(address)).toBe(1);
+    expect(await signsIn(address, chosen)).toBe(true);
+  });
+});
+
+describe("an invite purges an unverified account even when it already has a person", () => {
+  it("createUser's early return for an existing person does not skip the purge", async () => {
+    const address = email("person-purge");
+    const attacker = throwaway("attacker");
+    await attackerRegisters(address, attacker);
+    // The first invite creates the person (and purges).
+    await identity.createUser({
+      email: address,
+      name: "Layla Haddad",
+      password: null,
+      givenName: "Layla",
+      familyName: "Haddad",
+      verified: false,
+    });
+    // The attacker's credential reappears (a path we did not foresee): the next invite finds an
+    // unverified account WITH a person, which used to return before any purge.
+    const ctx = await getAuth().$context;
+    const u = await userOf(address);
+    await ctx.internalAdapter.createAccount({
+      userId: u!.id,
+      providerId: "credential",
+      accountId: u!.id,
+      password: await ctx.password.hash(attacker),
+    });
+    expect(await credentialCount(address)).toBe(1);
+    expect(
+      (
+        await db.queryRow<{ personId: string | null }>`
+        SELECT "personId" FROM "user" WHERE email = ${address}`
+      )?.personId,
+    ).toBeTruthy();
+
+    await identity.createUser({
+      email: address,
+      name: "Layla Haddad",
+      password: null,
+      givenName: "Layla",
+      familyName: "Haddad",
+      verified: false,
+    });
+
+    expect(await credentialCount(address)).toBe(0);
   });
 });

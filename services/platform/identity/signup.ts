@@ -3,10 +3,11 @@ import { createHash, randomBytes } from "node:crypto";
 import { normalizeEmail } from "@academorix/identity";
 import { fromPublicId, newPublicId } from "@academorix/db";
 import { appMeta } from "encore.dev";
-import { api, APIError, type Query } from "encore.dev/api";
+import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 
 import { caller } from "../../lib/authz";
+import { envConfig } from "../../lib/env-config";
 import { coded, guard, withCode } from "../../lib/errors";
 import { clientIp, hit, type RateLimitRule } from "../../lib/rate-limit";
 import { getAuth, isTrustedCallbackURL } from "./better-auth";
@@ -18,7 +19,8 @@ import { passwordMessage, passwordRefusal } from "./password-policy";
 import { devOutboxEntry, rememberLocale, sendAuthEmail } from "./mailer";
 import { getOrm } from "./orm";
 import { SIGNUP_CLOSED_MESSAGE, signupAllowed } from "./signup-gate";
-import { purgeUnprovenAccess } from "./unproven-access";
+import { isLocal } from "./secrets";
+import { issueSignupNonce, NO_NONCE_COOKIE, purgeUnprovenAccess } from "./unproven-access";
 
 /*
  * Self-serve sign-up — the account half (tenancy's `POST /signup/academy` is the academy half).
@@ -123,6 +125,14 @@ export interface RegisterAccountResponse {
    * sessionStorage) — never in a URL, a log or analytics.
    */
   claim: string;
+  /**
+   * When this call created a password credential: an httpOnly cookie holding a random nonce, so
+   * that only a verification click from THIS browser keeps the password (ACA-2170,
+   * identity/unproven-access.ts). Otherwise a harmless already-expired cookie (`NO_NONCE_COOKIE`):
+   * the header is always present, because the generated client of a non-browser caller refuses a
+   * response without it. The browser stores it; the client never reads it.
+   */
+  setCookie: Header<"Set-Cookie">;
 }
 
 /** A claim answers for 30 minutes (the console stops polling then too). */
@@ -260,9 +270,10 @@ export const registerAccount = api(
         // An unverified address signing up again may follow its new link; a verified one never
         // answers true (the claim is unbound) — the same response either way.
         const claim = await issueClaim(existing.emailVerified ? null : { userId: existing.id });
-        return { status: "verification_sent", email, method, claim };
+        return { status: "verification_sent", email, method, claim, setCookie: NO_NONCE_COOKIE };
       }
       let binding: ClaimBinding = null;
+      let setCookie: string | undefined;
       try {
         if (req.password === null) {
           await getAuth().api.signInMagicLink({
@@ -277,6 +288,12 @@ export const registerAccount = api(
           const created = await db.queryRow<{ id: string; emailVerified: boolean }>`
             SELECT id, "emailVerified" FROM "user" WHERE email = ${email}`;
           binding = created && !created.emailVerified ? { userId: created.id } : null;
+          // This browser made the credential: only its click on the emailed link keeps the password.
+          if (created && !created.emailVerified)
+            setCookie = await issueSignupNonce(created.id, {
+              secure: !isLocal(),
+              domain: envConfig().sessionCookieDomain,
+            });
         }
       } catch (e) {
         const code = errorCode(e);
@@ -289,7 +306,13 @@ export const registerAccount = api(
           throw APIError.unavailable("sign-up is unavailable; try again");
         }
       }
-      return { status: "verification_sent", email, method, claim: await issueClaim(binding) };
+      return {
+        status: "verification_sent",
+        email,
+        method,
+        claim: await issueClaim(binding),
+        setCookie: setCookie ?? NO_NONCE_COOKIE,
+      };
     }),
 );
 

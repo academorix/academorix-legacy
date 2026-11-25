@@ -70,6 +70,7 @@ export default async function HelpPage({ params }: Props) {
           <DocsDescription {...english}>{page.data.description}</DocsDescription>
         </>
       )}
+      {home && <h2 className="sr-only">{copy.browseTitle}</h2>}
       {fallback && <Callout type="info">{copy.fallbackNotice}</Callout>}
       <DocsBody data-fallback={fallback || undefined} {...english}>
         <MDX components={getMDXComponents(lang)} />

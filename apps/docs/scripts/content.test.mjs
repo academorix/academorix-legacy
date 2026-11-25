@@ -175,3 +175,25 @@ test("the assistant's help corpus is current with these articles", () => {
   );
   assert.equal(r.status, 0, `${r.stderr}${r.stdout}`);
 });
+
+// ACA-2265: the home steps down one heading level at a time, and the language button's accessible
+// name starts with its visible text.
+test("help home has a section heading and the language button names itself with its visible text", () => {
+  const copy = readFileSync(join(app, "lib", "copy.ts"), "utf8");
+  assert.equal(
+    (copy.match(/^\s+browseTitle: "[^"]+",$/gm) ?? []).length,
+    3,
+    "browseTitle in en, ar and ru",
+  );
+  assert.equal(
+    (copy.match(/^\s+chooseLanguage: "[^"]+",$/gm) ?? []).length,
+    3,
+    "chooseLanguage in en, ar and ru",
+  );
+  const page = readFileSync(join(app, "app", "[lang]", "[[...slug]]", "page.tsx"), "utf8");
+  assert.match(page, /\{home && <h2 className="sr-only">\{copy\.browseTitle\}<\/h2>\}/);
+  const select = readFileSync(join(app, "components", "language-select.tsx"), "utf8");
+  assert.match(select, /`\$\{current\}: \$\{choose\}`/, "label = visible name first");
+  const layout = readFileSync(join(app, "app", "[lang]", "layout.tsx"), "utf8");
+  assert.match(layout, /languageSelect: \{ root: HelpLanguageSelect/);
+});

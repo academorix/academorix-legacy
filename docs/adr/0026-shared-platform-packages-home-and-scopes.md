@@ -1,6 +1,6 @@
 # 0026 — Shared platform packages: one home, three scopes, npm
 
-- Status: Proposed. Owner decided D1–D4 on 2026-10-17 (home figentra/os, `@stackra` public, rename `@figentra-os` now, no DI-framework adoption yet), D5 (Legal + Retail first, Academorix last) and D6 (read-only npm token per product, set by a human)
+- Status: Superseded by ADR 0052. Owner decided D1–D4 on 2026-10-17 (home figentra/os, `@stackra` public, rename `@figentra-os` now, no DI-framework adoption yet), D5 (Legal + Retail first, Academorix last) and D6 (read-only npm token per product, set by a human)
 - Superseded by: ADR 0052, 2026-11-16
 - Date: 2026-10-17
 - Deciders: the owner; architecture-guardian review

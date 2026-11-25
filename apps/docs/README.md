@@ -49,7 +49,7 @@ The in-app assistant answers how-to questions from a help corpus
 (`services/insights/assistant/generated/help-corpus.ts`). That corpus is built from two public
 sources: the console's in-product help (`help.page.*` / `help.field.*` in the i18n catalogs, which
 the Help panel shows) and **these MDX articles**. `services/scripts/help-articles.ts` reads them
-in the Help Centre's order; `help-corpus-build.ts` turns each into a plain-text section with its
+in the Help Centre's order; `services/insights/assistant/help-corpus-build.ts` turns each into a plain-text section with its
 public URL, leaving out special-category lines exactly as it does for the catalogs. An Arabic or
 Russian article joins its language's corpus only once it is translated.
 

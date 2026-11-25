@@ -1,9 +1,9 @@
-# 0051 — Landing languages: fifteen, three prerendered, twelve served from static dictionaries
+# 0068 — Landing languages: fifteen, three prerendered, twelve served from static dictionaries
 
-- Status: Proposed. The number may need adjusting at merge (integrate holds 0047 to 0049; this branch adds 0050 to 0053).
+- Status: Proposed. Renumbered on 2026-11-18 from 0051 (a duplicate of the path A ADR 0051, service and package structure) by owner decision; the landing set is now 0067 to 0070.
 - Date: 2026-11-16
 - Deciders: the owner (15 Nov 2026 night: "translate 15 lang … most common ones"; 16 Nov 2026: fifteen languages at launch, marked Beta on every screen, the rest of the language job deferred until everything else is finished); Claude (design)
-- Builds on: ADR 0050; `.claude/worktrees/LANGUAGES-15.md` (the design lane's plan: which fifteen, type per script)
+- Builds on: ADR 0067; `.claude/worktrees/LANGUAGES-15.md` (the design lane's plan: which fifteen, type per script)
 - Related: `PAGE-TYPES.md` sections 24 and 25, `docs/standards/ui.md` 5g.9
 
 ## Context
@@ -66,7 +66,7 @@ consistency review, frame dictionaries and native readers are the deferred langu
   static assets per deploy.
 - A missing translation is invisible to a visitor (English), so quality is tracked by the assembler's report and
   `scripts/land-i18n.mjs`, not by errors. Translations are about 90 percent complete per language at the time of writing.
-- Product frames (ADR 0052) show the text of the canvas board they were captured from (three are right-to-left
+- Product frames (ADR 0069) show the text of the canvas board they were captured from (three are right-to-left
   captures); they are not translated per language until frame dictionaries exist, which `PAGE-TYPES.md` section 25 requires
   for Arabic and the deferred language job covers for the rest.
 - Adding a language is a table row in two files, a script group, an asset and a Beta flag.
@@ -85,5 +85,5 @@ What changed on the second branch. Facts only; the decision above stands and the
 
 - **The twelve dictionaries are at 100 percent.** `public/i18n/<code>.json` holds 10,496 strings each (about 19 MB for the twelve, up from about 90 percent complete), translated and given a consistency pass per language (unified terms, register, a spot read of high-stakes text). The checker reports 0 errors. What stays open is unchanged: native readers (the Beta flags stay), frame dictionaries (frames show the board's English text) and the Sanity imports. A changed English string falls back to English until a translation delta is merged.
 - **Studio seed per language.** `apps/studio/env.ts` `LANGUAGES` lists all fifteen (Russian and the eleven others marked `beta`; the desk shows English, Arabic and Russian first and the rest under "More languages (Beta)"). `pnpm --filter @academorix/studio seed` writes one `landing-<code>-full.ndjson` for each of the thirteen non-English languages from the same dictionaries the site renders, then `landing-translation-metadata.ndjson` (imported last with `--replace`). The seed prints coverage per language and fails only on a broken placeholder or price token in a Beta language. The owner still runs the imports.
-- **Ops and the website service cover all fifteen** for page-level status (see ADR 0053). The list is kept equal in `LOCALE_META`, `next.config.mjs`, `WEBSITE_LOCALES`, `SITE_LOCALES`, the Studio `LANGUAGES` and the Ops `site-languages.ts` (parity tests in `scripts/locale-table.test.mjs`, `services/platform/website/locales.test.ts`, `apps/operator/src/lib/website/site-languages.test.ts`).
+- **Ops and the website service cover all fifteen** for page-level status (see ADR 0070). The list is kept equal in `LOCALE_META`, `next.config.mjs`, `WEBSITE_LOCALES`, `SITE_LOCALES`, the Studio `LANGUAGES` and the Ops `site-languages.ts` (parity tests in `scripts/locale-table.test.mjs`, `services/platform/website/locales.test.ts`, `apps/operator/src/lib/website/site-languages.test.ts`).
 - Fonts for Devanagari, Bengali, Malayalam, Han and the Urdu and Persian Arabic faces are still not self-hosted (build lane ask); those pages use the device's own face.

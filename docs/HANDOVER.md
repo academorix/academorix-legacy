@@ -253,31 +253,8 @@ Rule (owner's `secrets.md`): **setting, copying or reading a secret value is a h
 | Machine load | `/tmp/figentra-resources.log` |
 | Coordination | Slack #claude-coord (C0C9WPEK0TX). Marketing: #acx-marketing. Blockers: #acx-blockers |
 | Release record | `docs/releases/v1.0.0.md` |
-| Owner decisions | `docs/runbooks/owner-decisions-2026-10-18.md` (plus the memory file `owner-decisions-2026-10-18.md`) |
+| Owner decisions (pricing, access and money flows, product; the only copy) | `docs/runbooks/owner-decisions-2026-10-18.md` (plus the memory file `owner-decisions-2026-10-18.md`) |
 | Phases and plan | Linear projects v1.0, v1.1, v1.2, Later; `REMAINING-TASKS.md`; sync report `docs/archive/2026/sync-report-2026-10-18.md` |
 | Mobile publishing | `docs/blueprints/mobile-app-publishing.md`, `apps/mobile/store/PLAY-CONSOLE.md`, `apps/mobile/store/APP-PRIVACY.md` |
 | Settings audit | `docs/plans/settings-magento-audit-2026-10-18.md` |
 | Bots (figbot) | `docs/runbooks/bots.md`. The apps aren't created yet; that's the owner's click-through |
-
----
-
-## 9. Decisions made today (details in the owner-decisions runbook)
-- **Pricing:**
-  - the Gulf price list (v2) is confirmed;
-  - price book v3 adds Egypt in EGP (1,249 / 2,249 / 3,999 / 12,499) and MA, TN, DZ, IQ, PK in USD (25 / 45 / 79 / 249);
-  - VAT-inclusive display is the default (confirmed by the accountant);
-  - a country mismatch moves the subscription to the higher price automatically;
-  - resident pricing is per academy and needs a verified Emirates ID, GCC ID, national ID or passport.
-- **Access and money flows:**
-  - households: editors plus branch managers (`households.view`); finance and medical are excluded;
-  - a cancelled order voids its unpaid invoice automatically; paid ones go to the refund flow;
-  - 2FA for owner, admin and finance with 14 days' grace;
-  - founding offer until 2026-12-31; a referral gives one free month to each side.
-- **Product:**
-  - presence ships in v1.0; Live Boards in v1.1;
-  - GuardDuty S3 malware scanning;
-  - legal: the pilot runs on drafts plus a signed pilot agreement;
-  - Sentry: EU org, free plan;
-  - the console bundle was split (no budget raise);
-  - Expo Insights is in; Expo Observe was rejected (children's data);
-  - Play target age: 13+ is recommended (the owner confirms in the console).

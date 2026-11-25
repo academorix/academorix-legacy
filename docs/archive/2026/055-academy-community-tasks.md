@@ -1,3 +1,5 @@
+> Archived 2026-11-19. The finished slice plan and task-to-requirement map of spec 055 (every box ticked); the design is `docs/specs/055-academy-community/design.md`, open work is in `REMAINING-TASKS.md`.
+
 # Implementation Plan — Spec 055 Academy community
 
 Design: `design.md`. Decisions: `decisions.md`. Each task names the requirement it serves. A box is

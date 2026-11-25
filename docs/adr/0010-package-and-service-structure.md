@@ -1,6 +1,6 @@
 # 0010 — Package and service structure: one vocabulary, script-driven moves
 
-- Status: Accepted
+- Status: Accepted; decisions 2, 3, 6 and the 2026-10-14 amendment superseded by ADR 0051
 - Superseded by: ADR 0051 (decisions 2, 3, 6 and the 2026-10-14 amendment), 2026-11-16
 - Date: 2026-10-14
 - Deciders: the owner

@@ -218,7 +218,7 @@
         "expo-camera",
         {
           "cameraPermission": "Academorix uses the camera to scan pickup and check-in codes at the academy desk, and to take photos of the people collecting your child.",
-          "microphonePermission": false,
+          "microphonePermission": "Used when you choose to record audio.",
           "recordAudioAndroid": false,
           "barcodeScannerEnabled": true
         }
@@ -228,7 +228,7 @@
         {
           "photosPermission": "Academorix opens your photos so you can add a picture of a pickup person or attach a document.",
           "cameraPermission": "Academorix uses the camera to scan pickup and check-in codes at the academy desk, and to take photos of the people collecting your child.",
-          "microphonePermission": false
+          "microphonePermission": "Used when you choose to record audio."
         }
       ],
       [

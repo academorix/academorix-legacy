@@ -991,6 +991,10 @@
   width: 20px;
   height: 20px;
 }
+.axl.axb .av.s24 {
+  width: 24px;
+  height: 24px;
+}
 .axl.axb .av.s28 {
   width: 28px;
   height: 28px;
@@ -1192,6 +1196,19 @@
   justify-content: space-between;
   gap: 16px;
   flex: none;
+}
+.axl.axb .search-t {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  width: 260px;
+  padding: 0 10px;
+  border-radius: var(--radius);
+  border: 1px solid var(--field-border);
+  background: var(--field-background);
+  color: var(--field-placeholder);
+  font-size: 13.5px;
 }
 .axl.axb .or {
   display: flex;
@@ -2216,6 +2233,30 @@
 .axl.axb .avs > .sp-pv:not(:first-child) > .sp-vm {
   display: none;
 }
+.axl.axb .fpa-danielm {
+  background-image: url("/shots/_blob/d-798a037fd5256514.svg");
+  background-size: cover;
+  background-position: center;
+  color: transparent;
+}
+.axl.axb .fpa-rashida {
+  background-image: url("/shots/_blob/d-4381d2d149f36bc3.svg");
+  background-size: cover;
+  background-position: center;
+  color: transparent;
+}
+.axl.axb .fpa-sana {
+  background-image: url("/shots/_blob/d-a212ec844c38f64a.svg");
+  background-size: cover;
+  background-position: center;
+  color: transparent;
+}
+.axl.axb .fpa-yousefk {
+  background-image: url("/shots/_blob/d-bf8a784e97d78e1c.svg");
+  background-size: cover;
+  background-position: center;
+  color: transparent;
+}
 .axl.axb,
 .axl.axb .light {
   --c-key-go: var(--graphite);
@@ -2755,7 +2796,7 @@
 .axl.axb .fr-browser-bar .fr-dots {
   display: inline-flex;
 }
-.axl.axb .lm-page {
+.axl.axb:where(.lvb0) .lm-page {
   color: var(--foreground);
 }
 .axl.axb .lm-sc {
@@ -2873,7 +2914,7 @@
   display: flex;
   flex-direction: column;
 }
-.axl.axb .lm-sc > .fr-window > :is(.sheet, .inverted, .lm-card, aside, section) {
+.axl.axb:where(.lvb0) .lm-sc > .fr-window > :is(.sheet, .inverted, .lm-card, aside, section) {
   box-shadow: none;
   border-radius: 0;
   flex: 1 1 auto;
@@ -2904,24 +2945,32 @@
 .axl.axb:where(.lvb0) .speed i {
   transform-origin: 0 50%;
 }
-.axl.axb .lm-fr .lm-sc > .fr-window.lk-flush-r {
+.axl.axb:where(.lvb0) .lm-fr .lm-sc > .fr-window.lk-flush-r {
   width: calc(100% + 4px);
 }
 @supports (animation-timeline: view()) {
-  .axl.axb .lm-sc:not(.lm-money) :is(.list > li, .sch-occ, .sch-mrow, .lm-row, tbody tr, .hx-r) {
+  .axl.axb:where(.lvb0)
+    .lm-sc:not(.lm-money)
+    :is(.list > li, .sch-occ, .sch-mrow, .lm-row, tbody tr, .hx-r) {
     animation: axb-lm-rise 360ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
     animation-timeline: --fbf;
     animation-duration: 1s;
     animation-delay: 0s !important;
     animation-range: entry calc(12% + var(--n, 0) * 4%) entry calc(42% + var(--n, 0) * 4%);
   }
-  .axl.axb .lm-sc :is(.list > li, .sch-occ, .sch-mrow, .lm-row, tbody tr, .hx-r):nth-child(2) {
+  .axl.axb:where(.lvb0)
+    .lm-sc
+    :is(.list > li, .sch-occ, .sch-mrow, .lm-row, tbody tr, .hx-r):nth-child(2) {
     --n: 1;
   }
-  .axl.axb .lm-sc :is(.list > li, .sch-occ, .sch-mrow, .lm-row, tbody tr, .hx-r):nth-child(3) {
+  .axl.axb:where(.lvb0)
+    .lm-sc
+    :is(.list > li, .sch-occ, .sch-mrow, .lm-row, tbody tr, .hx-r):nth-child(3) {
     --n: 2;
   }
-  .axl.axb .lm-sc :is(.list > li, .sch-occ, .sch-mrow, .lm-row, tbody tr, .hx-r):nth-child(4) {
+  .axl.axb:where(.lvb0)
+    .lm-sc
+    :is(.list > li, .sch-occ, .sch-mrow, .lm-row, tbody tr, .hx-r):nth-child(4) {
     --n: 3;
   }
   .axl.axb .lm-sc :is(.list > li, .sch-occ, .sch-mrow, .lm-row, tbody tr, .hx-r):nth-child(5) {
@@ -2934,14 +2983,14 @@
     animation-delay: 0s !important;
     animation-range: entry 40% entry 70%;
   }
-  .axl.axb .lm-sc .st {
+  .axl.axb:where(.lvb0) .lm-sc .st {
     animation: axb-lm-pop 320ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
     animation-timeline: --fbf;
     animation-duration: 1s;
     animation-delay: 0s !important;
     animation-range: entry 36% entry 62%;
   }
-  .axl.axb .lm-sc :is(.st-ok, .cbx.on, .hx-ck) .ic polyline {
+  .axl.axb:where(.lvb0) .lm-sc :is(.st-ok, .cbx.on, .hx-ck) .ic polyline {
     animation: axb-fb-draw 420ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
     animation-timeline: --fbf;
     animation-duration: 1s;
@@ -3907,7 +3956,7 @@
     animation-range: entry 28% entry 62%;
   }
 }
-.axl.axb:where(.lvb10, .lvb11, .lvb12) {
+.axl.axb:where(.lvb10, .lvb11, .lvb12, .lvb13, .lvb14) {
   --ink: oklch(0.135 0.006 125);
   --paper: oklch(0.985 0.008 120);
   --night: oklch(0.145 0.006 125);
@@ -4014,7 +4063,13 @@
   --series-3: oklch(0.44 0.09 130);
   color: var(--foreground);
 }
-.axl.axb:where(.lvb10, .lvb11)
+.axl.axb:where(.lvb10, .lvb11, .lvb13, .lvb14) div:where([data-axl-h="h2"]),
+.axl.axb:where(.lvb10, .lvb11, .lvb13, .lvb14) p,
+.axl.axb:where(.lvb10, .lvb11, .lvb13, .lvb14) ul {
+  margin: 0;
+  padding: 0;
+}
+.axl.axb:where(.lvb10, .lvb11, .lvb13, .lvb14)
   :where(
     button,
     a,
@@ -4048,7 +4103,7 @@
     outline-color 140ms ease,
     text-decoration-color 140ms ease;
 }
-.axl.axb:where(.lvb10, .lvb11)
+.axl.axb:where(.lvb10, .lvb11, .lvb13, .lvb14)
   :where(
     a[href],
     summary,
@@ -4079,10 +4134,49 @@
   ) {
   cursor: pointer;
 }
-.axl.axb:where(.lvb10, .lvb11) .fr-window {
-  color: var(--foreground);
+.axl.axb:where(.lvb10, .lvb11, .lvb13, .lvb14)
+  .seg
+  > :is(
+    .on,
+    .is-selected,
+    [aria-selected="true"],
+    [aria-current]:not([aria-current="false"]),
+    [aria-pressed="true"],
+    [aria-checked="true"]
+  ) {
+  background-color: var(--accent-soft);
+  color: var(--accent-soft-foreground);
+  font-weight: 600;
+  box-shadow: inset 0 -2px 0 var(--mark);
 }
-.axl.axb:where(.lvb10, .lvb11, .lvb12) {
+.axl.axb:where(.lvb10, .lvb13, .lvb14)
+  .iconbtn:is(
+    .on,
+    .is-selected,
+    [aria-selected="true"],
+    [aria-current]:not([aria-current="false"]),
+    [aria-pressed="true"],
+    [aria-checked="true"]
+  ) {
+  background-color: var(--accent-soft);
+  color: var(--accent-soft-foreground);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--mark) 55%, transparent);
+}
+.axl.axb:where(.lvb10, .lvb11, .lvb13, .lvb14) .fr-window {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--background);
+  color: var(--foreground);
+  flex: none;
+  box-shadow:
+    0 0 0 1px color-mix(in oklch, var(--foreground) 12%, transparent),
+    0 1px 3px 0 oklch(0.135 0.006 125 / 0.08),
+    0 22px 48px -18px oklch(0.135 0.006 125 / 0.3);
+}
+.axl.axb:where(.lvb10, .lvb11, .lvb12, .lvb13, .lvb14) {
   --vm-c: var(--volt-700);
   --vm-ink: var(--white);
   --vm-band: var(--volt-900);
@@ -4095,7 +4189,7 @@
   --vm-band: var(--ink);
   --vm-ring: var(--background);
 }
-.axl.axb:where(.lvb10, .lvb11, .lvb12) .sp-vm {
+.axl.axb:where(.lvb10, .lvb11, .lvb12, .lvb13, .lvb14) .sp-vm {
   position: absolute;
   inset-inline-end: -3px;
   bottom: -3px;
@@ -4112,7 +4206,7 @@
   flex: none;
   z-index: 1;
 }
-.axl.axb:where(.lvb10, .lvb11, .lvb12) .sp-vm .ic {
+.axl.axb:where(.lvb10, .lvb11, .lvb12, .lvb13, .lvb14) .sp-vm .ic {
   position: relative;
   z-index: 1;
   width: calc(var(--vm-s, 13px) * 0.56);
@@ -4121,13 +4215,41 @@
   stroke-linecap: square;
   transform: translate(4%, -10%);
 }
-.axl.axb:where(.lvb10, .lvb11) :is(.sheet, .card, .kan-card, .acard) .sp-vm {
+.axl.axb:where(.lvb10, .lvb11, .lvb13, .lvb14) :is(.sheet, .card, .kan-card, .acard) .sp-vm {
   --vm-ring: var(--surface);
 }
-.axl.axb:where(.lvb10, .lvb11, .lvb12) .ld-page {
+.axl.axb:where(.lvb10, .lvb11, .lvb12, .lvb13, .lvb14) .ld-page {
   color: var(--foreground);
 }
-.axl.axb:where(.lvb10, .lvb11) .fr-browser.fr-tray {
+.axl.axb:where(.lvb10, .lvb13, .lvb14)
+  :is(.iconbtn, .ld-burger):is(
+    .on,
+    .is-selected,
+    [aria-selected="true"],
+    [aria-current]:not([aria-current="false"]),
+    [aria-pressed="true"],
+    [aria-checked="true"]
+  ) {
+  background-color: var(--accent-soft);
+  color: var(--accent-soft-foreground);
+  box-shadow: inset 0 -2px 0 var(--mark);
+}
+.axl.axb:where(.lvb10, .lvb11, .lvb13, .lvb14)
+  :is(.seg > *):is(
+    .on,
+    .is-selected,
+    [aria-selected="true"],
+    [aria-current]:not([aria-current="false"]),
+    [aria-pressed="true"],
+    [aria-checked="true"]
+  ) {
+  background-color: var(--accent-soft);
+  color: var(--accent-soft-foreground);
+  font-weight: 600;
+  box-shadow: inset 0 -2px 0 var(--mark);
+}
+.axl.axb:where(.lvb10, .lvb11, .lvb13, .lvb14) .fr-browser.fr-tray,
+.axl.axb:where(.lvb10, .lvb11, .lvb13, .lvb14) .fr-window.fr-tray {
   box-shadow:
     0 0 0 1px color-mix(in oklch, var(--foreground) 8%, transparent),
     0 1px 2px 0 oklch(0.135 0.006 125 / 0.06),
@@ -4150,7 +4272,7 @@
   font-weight: 600;
   border-bottom-color: var(--mark);
 }
-.axl.axb:where(.lvb11) .fr-browser {
+.axl.axb:where(.lvb11, .lvb13) .fr-browser {
   position: relative;
   display: flex;
   flex-direction: column;
@@ -4167,7 +4289,7 @@
 .axl.axb:where(.lvb11, .lvb12) .sp-vm:is(.l, .vm-16) .ic {
   stroke-width: 3.8;
 }
-.axl.axb:where(.lvb11)
+.axl.axb:where(.lvb11, .lvb13, .lvb14)
   :is(
     a[href],
     button,
@@ -4192,6 +4314,23 @@
     border-color 140ms ease,
     box-shadow 140ms ease,
     text-decoration-color 140ms ease;
+}
+.axl.axb:where(.lvb11, .lvb13, .lvb14)
+  :is(
+    a[href],
+    button,
+    summary,
+    select,
+    label:has(input),
+    [role="button"],
+    [role="checkbox"],
+    [role="switch"],
+    [role="radio"],
+    [role="tab"],
+    [role="option"],
+    [role="menuitem"]
+  ) {
+  cursor: pointer;
 }
 .axl.axb:where(.rbdf77-1) .fr-browser {
   border-radius: 14px;
@@ -4340,7 +4479,7 @@
   width: 13px;
   height: 13px;
 }
-.axl.axb:where(.lvb12).ld-phone {
+.axl.axb:where(.lvb12, .lvb14).ld-phone {
   --ld-hero-size: 52px;
   --ld-display-size: 44px;
   --ld-h1-size: 40px;
@@ -4386,6 +4525,84 @@
   width: 100%;
   height: var(--hx-hp, 460px);
   margin-top: 32px;
+}
+.axl.axb:where(.lvb13, .lvb14) button {
+  font: inherit;
+  color: inherit;
+}
+.axl.axb:where(.rbb9bd-3, .rbb9bd-1) .fr-window {
+  border-radius: 14px;
+  box-shadow:
+    0 0 0 1px color-mix(in oklch, var(--foreground) 8%, transparent),
+    0 1px 1px 0 oklch(0.135 0.006 125 / 0.04),
+    0 4px 8px -2px oklch(0.135 0.006 125 / 0.05),
+    0 16px 32px -8px oklch(0.135 0.006 125 / 0.09),
+    0 40px 80px -24px oklch(0.135 0.006 125 / 0.13);
+}
+.axl.axb:where(.lvb13, .lvb14) .lm-page {
+  color: var(--foreground);
+}
+.axl.axb:where(.lvb13, .lvb14)
+  .lm-sc
+  > .fr-window
+  > :is(.sheet, .inverted, .lm-card, aside, section) {
+  box-shadow: none;
+  border-radius: 0;
+  flex: 1 1 auto;
+}
+@media (prefers-reduced-motion: reduce) {
+  .axl.axb:where(.rbb9bd-2) *,
+  .axl.axb:where(.rbb9bd-2) *::before,
+  .axl.axb:where(.rbb9bd-2) *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+.axl.axb:where(.rbb9bd-2) :is(.count, .kbd, .avs .n, .ag-now span, .sch-hours, .ag-t, .ag-adl) {
+  font-size: 12px;
+}
+.axl.axb:where(.rbb9bd-2) .att-face {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: var(--radius);
+  background-color: var(--surface-tertiary);
+  color: var(--muted);
+}
+.axl.axb:where(.lvb14).ld-phone .btn {
+  height: 48px;
+}
+.axl.axb:where(.rb1a95-1) .fr-window {
+  border-radius: 14px;
+  box-shadow:
+    0 0 0 1px color-mix(in oklch, var(--foreground) 8%, transparent),
+    0 1px 1px 0 oklch(0.135 0.006 125 / 0.04),
+    0 4px 8px -2px oklch(0.135 0.006 125 / 0.05),
+    0 16px 32px -8px oklch(0.135 0.006 125 / 0.09),
+    0 40px 80px -24px oklch(0.135 0.006 125 / 0.13);
+}
+@media (prefers-reduced-motion: reduce) {
+  .axl.axb:where(.rb1a95-2) *,
+  .axl.axb:where(.rb1a95-2) *::before,
+  .axl.axb:where(.rb1a95-2) *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+.axl.axb:where(.rb1a95-2) :is(.count, .kbd, .avs .n, .ag-now span, .sch-hours, .ag-t, .ag-adl) {
+  font-size: 12px;
+}
+.axl.axb:where(.rb1a95-2) .att-face {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: var(--radius);
+  background-color: var(--surface-tertiary);
+  color: var(--muted);
 }
 
 @keyframes axb-c-grow {

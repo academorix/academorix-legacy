@@ -425,7 +425,7 @@ export type Regions = {
   details?: Array<{
     label: string;
     value: string;
-    flag?: "AE" | "SA";
+    flag?: "AE" | "SA" | "QA";
     _type: "aboutRegionDetail";
     _key: string;
   }>;
@@ -780,6 +780,7 @@ export type Form = {
   privacyNote: string;
   privacy: LinkRef;
   close: string;
+  noMatches: string;
 };
 
 export type Success = {
@@ -1486,7 +1487,7 @@ export type ResidencyHeroMap = {
     name: string;
     body: string;
     chip?: string;
-    flag?: "AE" | "SA" | "US" | "EU";
+    flag?: "AE" | "QA" | "SA" | "US" | "EU";
     happens?: string;
     providerRegion?: string;
     facts?: Array<string>;
@@ -1498,7 +1499,7 @@ export type ResidencyHeroMap = {
   legend: Array<{
     key?: string;
     name: string;
-    flag?: "AE" | "SA" | "US" | "EU";
+    flag?: "AE" | "QA" | "SA" | "US" | "EU";
     chip?: string;
     body?: string;
     _type: "residencyLegendLine";
@@ -1642,6 +1643,29 @@ export type WlAppsTable = {
   }>;
 };
 
+export type Before = {
+  label: string;
+  fragments: Array<{
+    source: string;
+    line: string;
+    warning?: string;
+    _type: "aboutFragment";
+    _key: string;
+  }>;
+};
+
+export type After = {
+  label: string;
+  title: string;
+  rows: Array<{
+    title: string;
+    detail?: string;
+    status?: AboutRowStatus;
+    _type: "aboutRow";
+    _key: string;
+  }>;
+};
+
 export type Mission = {
   label: string;
   eyebrow: string;
@@ -1715,6 +1739,77 @@ export type Mission = {
       | "download";
     photo?: string;
     _type: "companyHeroPerson";
+    _key: string;
+  }>;
+  index?: Array<{
+    label: string;
+    href: string;
+    icon?:
+      | "bell"
+      | "calendar"
+      | "chart"
+      | "chartLine"
+      | "check"
+      | "card"
+      | "globe"
+      | "heartPulse"
+      | "layers"
+      | "megaphone"
+      | "personsLock"
+      | "qr"
+      | "shield"
+      | "shieldAlert"
+      | "stopwatch"
+      | "receipt"
+      | "medal"
+      | "branches"
+      | "persons"
+      | "person"
+      | "console"
+      | "eye"
+      | "eyeOff"
+      | "lock"
+      | "server"
+      | "database"
+      | "clock"
+      | "warning"
+      | "alert"
+      | "search"
+      | "sparkles"
+      | "mic"
+      | "comments"
+      | "mail"
+      | "file"
+      | "book"
+      | "video"
+      | "phone"
+      | "flag"
+      | "bolt"
+      | "key"
+      | "fingerprint"
+      | "cloud"
+      | "briefcase"
+      | "home"
+      | "pin"
+      | "graduation"
+      | "checklist"
+      | "gear"
+      | "wallet"
+      | "code"
+      | "target"
+      | "rocket"
+      | "bulb"
+      | "tag"
+      | "pulse"
+      | "heart"
+      | "question"
+      | "pencil"
+      | "picture"
+      | "display"
+      | "list"
+      | "accessible"
+      | "download";
+    _type: "companyHeroIndexItem";
     _key: string;
   }>;
   tags?: Array<string>;
@@ -3222,7 +3317,7 @@ export type AoBgHeroCard = {
   statusLabel: string;
   referenceLabel: string;
   front: Front;
-  back: CardBack;
+  back: AoBgHeroCardBack;
 };
 
 export type AoBgCredentialsColumns = {
@@ -4918,6 +5013,360 @@ export type Site = {
   powered: string;
 };
 
+export type AboutRowStatus = {
+  kind: "ok" | "new" | "warn" | "neutral";
+  label: string;
+  icon?:
+    | "bell"
+    | "calendar"
+    | "chart"
+    | "chartLine"
+    | "check"
+    | "card"
+    | "globe"
+    | "heartPulse"
+    | "layers"
+    | "megaphone"
+    | "personsLock"
+    | "qr"
+    | "shield"
+    | "shieldAlert"
+    | "stopwatch"
+    | "receipt"
+    | "medal"
+    | "branches"
+    | "persons"
+    | "person"
+    | "console"
+    | "eye"
+    | "eyeOff"
+    | "lock"
+    | "server"
+    | "database"
+    | "clock"
+    | "warning"
+    | "alert"
+    | "search"
+    | "sparkles"
+    | "mic"
+    | "comments"
+    | "mail"
+    | "file"
+    | "book"
+    | "video"
+    | "phone"
+    | "flag"
+    | "bolt"
+    | "key"
+    | "fingerprint"
+    | "cloud"
+    | "briefcase"
+    | "home"
+    | "pin"
+    | "graduation"
+    | "checklist"
+    | "gear"
+    | "wallet"
+    | "code"
+    | "target"
+    | "rocket"
+    | "bulb"
+    | "tag"
+    | "pulse"
+    | "heart";
+};
+
+export type Proof = {
+  kind: "pickup" | "register" | "schedule" | "invoices" | "playerCard" | "concern";
+  alt: string;
+  caption: string;
+  bar?: string;
+  title?: string;
+  meta?: string;
+  rows?: Array<{
+    title: string;
+    detail?: string;
+    status?: AboutProofRowStatus;
+    _type: "aboutProofRow";
+    _key: string;
+  }>;
+  note?: string;
+  notice?: Notice;
+  code?: Code;
+  money?: Money;
+  line?: string;
+  action?: string;
+  invoice?: string;
+  states?: Array<{
+    kind: "ok" | "new" | "warn" | "neutral";
+    label: string;
+    icon?:
+      | "bell"
+      | "calendar"
+      | "chart"
+      | "chartLine"
+      | "check"
+      | "card"
+      | "globe"
+      | "heartPulse"
+      | "layers"
+      | "megaphone"
+      | "personsLock"
+      | "qr"
+      | "shield"
+      | "shieldAlert"
+      | "stopwatch"
+      | "receipt"
+      | "medal"
+      | "branches"
+      | "persons"
+      | "person"
+      | "console"
+      | "eye"
+      | "eyeOff"
+      | "lock"
+      | "server"
+      | "database"
+      | "clock"
+      | "warning"
+      | "alert"
+      | "search"
+      | "sparkles"
+      | "mic"
+      | "comments"
+      | "mail"
+      | "file"
+      | "book"
+      | "video"
+      | "phone"
+      | "flag"
+      | "bolt"
+      | "key"
+      | "fingerprint"
+      | "cloud"
+      | "briefcase"
+      | "home"
+      | "pin"
+      | "graduation"
+      | "checklist"
+      | "gear"
+      | "wallet"
+      | "code"
+      | "target"
+      | "rocket"
+      | "bulb"
+      | "tag"
+      | "pulse"
+      | "heart";
+    _type: "aboutProofState";
+    _key: string;
+  }>;
+  card?: ProofCard;
+  cardLabels?: ProofCardLabels;
+};
+
+export type AboutProofRowStatus = {
+  kind: "ok" | "new" | "warn" | "neutral";
+  label: string;
+  icon?:
+    | "bell"
+    | "calendar"
+    | "chart"
+    | "chartLine"
+    | "check"
+    | "card"
+    | "globe"
+    | "heartPulse"
+    | "layers"
+    | "megaphone"
+    | "personsLock"
+    | "qr"
+    | "shield"
+    | "shieldAlert"
+    | "stopwatch"
+    | "receipt"
+    | "medal"
+    | "branches"
+    | "persons"
+    | "person"
+    | "console"
+    | "eye"
+    | "eyeOff"
+    | "lock"
+    | "server"
+    | "database"
+    | "clock"
+    | "warning"
+    | "alert"
+    | "search"
+    | "sparkles"
+    | "mic"
+    | "comments"
+    | "mail"
+    | "file"
+    | "book"
+    | "video"
+    | "phone"
+    | "flag"
+    | "bolt"
+    | "key"
+    | "fingerprint"
+    | "cloud"
+    | "briefcase"
+    | "home"
+    | "pin"
+    | "graduation"
+    | "checklist"
+    | "gear"
+    | "wallet"
+    | "code"
+    | "target"
+    | "rocket"
+    | "bulb"
+    | "tag"
+    | "pulse"
+    | "heart";
+};
+
+export type Notice = {
+  title: string;
+  detail: string;
+};
+
+export type Code = {
+  title: string;
+  value: string;
+  label: string;
+  status: CodeStatus;
+  expires: string;
+};
+
+export type CodeStatus = {
+  kind: "ok" | "new" | "warn" | "neutral";
+  label: string;
+  icon?:
+    | "bell"
+    | "calendar"
+    | "chart"
+    | "chartLine"
+    | "check"
+    | "card"
+    | "globe"
+    | "heartPulse"
+    | "layers"
+    | "megaphone"
+    | "personsLock"
+    | "qr"
+    | "shield"
+    | "shieldAlert"
+    | "stopwatch"
+    | "receipt"
+    | "medal"
+    | "branches"
+    | "persons"
+    | "person"
+    | "console"
+    | "eye"
+    | "eyeOff"
+    | "lock"
+    | "server"
+    | "database"
+    | "clock"
+    | "warning"
+    | "alert"
+    | "search"
+    | "sparkles"
+    | "mic"
+    | "comments"
+    | "mail"
+    | "file"
+    | "book"
+    | "video"
+    | "phone"
+    | "flag"
+    | "bolt"
+    | "key"
+    | "fingerprint"
+    | "cloud"
+    | "briefcase"
+    | "home"
+    | "pin"
+    | "graduation"
+    | "checklist"
+    | "gear"
+    | "wallet"
+    | "code"
+    | "target"
+    | "rocket"
+    | "bulb"
+    | "tag"
+    | "pulse"
+    | "heart";
+};
+
+export type Money = {
+  currency: string;
+  overdue: number;
+  item: number;
+};
+
+export type ProofCard = {
+  key: string;
+  sport: string;
+  name: string;
+  photo?: string;
+  character?: string;
+  sub: string;
+  tag: string;
+  figure?: string;
+  level?: number;
+  belt?: string;
+  values: Array<{
+    key: string;
+    value?: number;
+    text?: string;
+    _type: "playerCardValue";
+    _key: string;
+  }>;
+  line?: Array<{
+    key: string;
+    value?: number;
+    text?: string;
+    _type: "playerCardLineValue";
+    _key: string;
+  }>;
+  group: string;
+  academy: string;
+  back: CardBack;
+};
+
+export type CardBack = {
+  bests: Array<{
+    label: string;
+    value: string;
+    _type: "playerCardBest";
+    _key: string;
+  }>;
+  next: string;
+  by: string;
+  done: number;
+  of: number;
+};
+
+export type ProofCardLabels = {
+  turn: string;
+  bestTimes: string;
+  level: string;
+  belt: string;
+  bests: string;
+  next: string;
+  sessions: string;
+  approved: string;
+  srRating: string;
+  srPlain: string;
+  srBack: string;
+};
+
 export type ContactForm = {
   title: string;
   reply: string;
@@ -5294,7 +5743,7 @@ export type Front = {
   reference: string;
 };
 
-export type CardBack = {
+export type AoBgHeroCardBack = {
   status: string;
   valid: string;
   reference: string;
@@ -8439,7 +8888,7 @@ export type PressFacts = {
   facts: Array<{
     label: string;
     value: string;
-    flag?: "AE" | "SA";
+    flag?: "AE" | "SA" | "QA";
     _type: "pressFact";
     _key: string;
   }>;
@@ -8885,7 +9334,7 @@ export type CompanyFacts = {
   lede?: string;
   anchor?: string;
   tone?: "default" | "muted" | "night";
-  layout?: "strip" | "columns";
+  layout?: "strip" | "columns" | "grid";
   items: Array<{
     title: string;
     body: string;
@@ -9049,6 +9498,108 @@ export type CompanyHero = {
   values?: Values;
   contact?: CompanyHeroContact;
   kit?: Kit;
+};
+
+export type AboutChapters = {
+  _type: "aboutChapters";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  railLabel: string;
+  painLabel: string;
+  builtLabel: string;
+  items: Array<{
+    anchor: string;
+    icon?:
+      | "bell"
+      | "calendar"
+      | "chart"
+      | "chartLine"
+      | "check"
+      | "card"
+      | "globe"
+      | "heartPulse"
+      | "layers"
+      | "megaphone"
+      | "personsLock"
+      | "qr"
+      | "shield"
+      | "shieldAlert"
+      | "stopwatch"
+      | "receipt"
+      | "medal"
+      | "branches"
+      | "persons"
+      | "person"
+      | "console"
+      | "eye"
+      | "eyeOff"
+      | "lock"
+      | "server"
+      | "database"
+      | "clock"
+      | "warning"
+      | "alert"
+      | "search"
+      | "sparkles"
+      | "mic"
+      | "comments"
+      | "mail"
+      | "file"
+      | "book"
+      | "video"
+      | "phone"
+      | "flag"
+      | "bolt"
+      | "key"
+      | "fingerprint"
+      | "cloud"
+      | "briefcase"
+      | "home"
+      | "pin"
+      | "graduation"
+      | "checklist"
+      | "gear"
+      | "wallet"
+      | "code"
+      | "target"
+      | "rocket"
+      | "bulb"
+      | "tag"
+      | "pulse"
+      | "heart"
+      | "question"
+      | "pencil"
+      | "picture"
+      | "display"
+      | "list"
+      | "accessible"
+      | "download";
+    segment: string;
+    pain: string;
+    painBody: string;
+    built: Array<string>;
+    link?: LinkRef;
+    proof: Proof;
+    _type: "aboutChapter";
+    _key: string;
+  }>;
+};
+
+export type AboutProblem = {
+  _type: "aboutProblem";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  before: Before;
+  after: After;
+  caption: string;
 };
 
 export type WlNext = {
@@ -9266,7 +9817,7 @@ export type AiConsent = {
   }>;
   whereLabel: string;
   regions: Array<{
-    flag: "ae" | "us" | "eu";
+    flag: "qa" | "ae" | "us" | "eu";
     name: string;
     body: string;
     kind: "stored" | "processed";
@@ -9507,7 +10058,7 @@ export type RegionCells = {
     name: string;
     chip: string;
     status?: "live" | "coming";
-    flag?: "AE" | "SA" | "US" | "EU";
+    flag?: "AE" | "QA" | "SA" | "US" | "EU";
     body: string;
     points: Array<string>;
     _type: "regionCell";
@@ -9720,7 +10271,7 @@ export type SubProcessorTable = {
       purpose: string;
       data: string;
       location: string;
-      country?: "AE" | "SA" | "US" | "EU";
+      country?: "AE" | "QA" | "SA" | "US" | "EU";
       provider: string;
       _type: "subProcessorRow";
       _key: string;
@@ -12231,7 +12782,7 @@ export type FoundingBenefits = {
       | "heart";
     title: string;
     body: string;
-    uae?: boolean;
+    hostingFlag?: boolean;
     _type: "foundingBenefit";
     _key: string;
   }>;
@@ -17039,6 +17590,7 @@ export type Legal = {
   slug: Slug;
   summary: string;
   updated: string;
+  translationFinal?: Array<string>;
   seo: Seo;
   translationPending?: boolean;
   sections: Array<
@@ -17597,6 +18149,12 @@ export type Legal = {
     | ({
         _key: string;
       } & WlNext)
+    | ({
+        _key: string;
+      } & AboutProblem)
+    | ({
+        _key: string;
+      } & AboutChapters)
     | ({
         _key: string;
       } & CompanyHero)
@@ -18496,6 +19054,12 @@ export type Resource = {
     | ({
         _key: string;
       } & WlNext)
+    | ({
+        _key: string;
+      } & AboutProblem)
+    | ({
+        _key: string;
+      } & AboutChapters)
     | ({
         _key: string;
       } & CompanyHero)
@@ -19430,6 +19994,12 @@ export type Solution = {
     | ({
         _key: string;
       } & WlNext)
+    | ({
+        _key: string;
+      } & AboutProblem)
+    | ({
+        _key: string;
+      } & AboutChapters)
     | ({
         _key: string;
       } & CompanyHero)
@@ -20369,6 +20939,12 @@ export type Sport = {
       } & WlNext)
     | ({
         _key: string;
+      } & AboutProblem)
+    | ({
+        _key: string;
+      } & AboutChapters)
+    | ({
+        _key: string;
       } & CompanyHero)
     | ({
         _key: string;
@@ -21267,6 +21843,12 @@ export type Page = {
       } & WlNext)
     | ({
         _key: string;
+      } & AboutProblem)
+    | ({
+        _key: string;
+      } & AboutChapters)
+    | ({
+        _key: string;
       } & CompanyHero)
     | ({
         _key: string;
@@ -21801,6 +22383,8 @@ export type AllSanitySchemaTypes =
   | Mock
   | WlRemoveTable
   | WlAppsTable
+  | Before
+  | After
   | Mission
   | Values
   | CompanyHeroContact
@@ -22055,6 +22639,16 @@ export type AllSanitySchemaTypes =
   | WlPlaceRowCard
   | WlPlaceRowLift
   | Site
+  | AboutRowStatus
+  | Proof
+  | AboutProofRowStatus
+  | Notice
+  | Code
+  | CodeStatus
+  | Money
+  | ProofCard
+  | CardBack
+  | ProofCardLabels
   | ContactForm
   | FormErrors
   | FormStates
@@ -22091,7 +22685,7 @@ export type AllSanitySchemaTypes =
   | AoDxReqAnswer
   | Views
   | Front
-  | CardBack
+  | AoBgHeroCardBack
   | AoBgRowCheck
   | Licence
   | FirstAid
@@ -22228,6 +22822,8 @@ export type AllSanitySchemaTypes =
   | AboutTeam
   | CompanyFacts
   | CompanyHero
+  | AboutChapters
+  | AboutProblem
   | WlNext
   | WlApps
   | WlRemove
@@ -22480,6 +23076,7 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
         slug: string;
         summary: string;
         updated: string;
+        translationFinal?: Array<string>;
         seo: Seo;
         translationPending?: boolean;
         sections: Array<
@@ -22488,7 +23085,13 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & AboutBeliefs)
           | ({
               _key: string;
+            } & AboutChapters)
+          | ({
+              _key: string;
             } & AboutCompany)
+          | ({
+              _key: string;
+            } & AboutProblem)
           | ({
               _key: string;
             } & AboutStory)
@@ -23385,7 +23988,13 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & AboutBeliefs)
           | ({
               _key: string;
+            } & AboutChapters)
+          | ({
+              _key: string;
             } & AboutCompany)
+          | ({
+              _key: string;
+            } & AboutProblem)
           | ({
               _key: string;
             } & AboutStory)
@@ -24283,7 +24892,13 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & AboutBeliefs)
           | ({
               _key: string;
+            } & AboutChapters)
+          | ({
+              _key: string;
             } & AboutCompany)
+          | ({
+              _key: string;
+            } & AboutProblem)
           | ({
               _key: string;
             } & AboutStory)
@@ -25216,7 +25831,13 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & AboutBeliefs)
           | ({
               _key: string;
+            } & AboutChapters)
+          | ({
+              _key: string;
             } & AboutCompany)
+          | ({
+              _key: string;
+            } & AboutProblem)
           | ({
               _key: string;
             } & AboutStory)
@@ -26152,7 +26773,13 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & AboutBeliefs)
           | ({
               _key: string;
+            } & AboutChapters)
+          | ({
+              _key: string;
             } & AboutCompany)
+          | ({
+              _key: string;
+            } & AboutProblem)
           | ({
               _key: string;
             } & AboutStory)
@@ -27052,6 +27679,7 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
         slug: string;
         summary: string;
         updated: string;
+        translationFinal?: Array<string>;
         seo: Seo;
         translationPending?: boolean;
         sections: Array<
@@ -27060,7 +27688,13 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & AboutBeliefs)
           | ({
               _key: string;
+            } & AboutChapters)
+          | ({
+              _key: string;
             } & AboutCompany)
+          | ({
+              _key: string;
+            } & AboutProblem)
           | ({
               _key: string;
             } & AboutStory)
@@ -27957,7 +28591,13 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & AboutBeliefs)
           | ({
               _key: string;
+            } & AboutChapters)
+          | ({
+              _key: string;
             } & AboutCompany)
+          | ({
+              _key: string;
+            } & AboutProblem)
           | ({
               _key: string;
             } & AboutStory)
@@ -28855,7 +29495,13 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & AboutBeliefs)
           | ({
               _key: string;
+            } & AboutChapters)
+          | ({
+              _key: string;
             } & AboutCompany)
+          | ({
+              _key: string;
+            } & AboutProblem)
           | ({
               _key: string;
             } & AboutStory)
@@ -29788,7 +30434,13 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & AboutBeliefs)
           | ({
               _key: string;
+            } & AboutChapters)
+          | ({
+              _key: string;
             } & AboutCompany)
+          | ({
+              _key: string;
+            } & AboutProblem)
           | ({
               _key: string;
             } & AboutStory)
@@ -30724,7 +31376,13 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & AboutBeliefs)
           | ({
               _key: string;
+            } & AboutChapters)
+          | ({
+              _key: string;
             } & AboutCompany)
+          | ({
+              _key: string;
+            } & AboutProblem)
           | ({
               _key: string;
             } & AboutStory)

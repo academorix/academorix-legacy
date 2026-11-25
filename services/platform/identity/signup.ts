@@ -18,6 +18,7 @@ import { passwordMessage, passwordRefusal } from "./password-policy";
 import { devOutboxEntry, rememberLocale, sendAuthEmail } from "./mailer";
 import { getOrm } from "./orm";
 import { SIGNUP_CLOSED_MESSAGE, signupAllowed } from "./signup-gate";
+import { purgeUnprovenAccess } from "./unproven-access";
 
 /*
  * Self-serve sign-up — the account half (tenancy's `POST /signup/academy` is the academy half).
@@ -179,13 +180,26 @@ async function remindExisting(email: string, callbackURL: string): Promise<void>
   await sendAuthEmail({ to: email, kind: "account_exists", url: signIn });
 }
 
+/**
+ * Is there a password credential on this account that `password` is not? `password` null (the
+ * caller asked for a sign-in link) counts as different from any credential. No credential: false.
+ */
+async function credentialDiffers(userUuid: string, password: string | null): Promise<boolean> {
+  const row = await db.queryRow<{ password: string | null }>`
+    SELECT password FROM "account" WHERE "userId" = ${userUuid} AND "providerId" = 'credential'`;
+  if (!row?.password) return false;
+  if (password === null) return true;
+  const ctx = await getAuth().$context;
+  return !(await ctx.password.verify({ hash: row.password, password }));
+}
+
 export interface SignupAvailabilityResponse {
-  /** false: sign-up is invite-only (staging, production). */
+  /** false: sign-up is closed (invite-only). True in every environment since ACA-2170. */
   open: boolean;
 }
 
 export const signupAvailability = api(
-  // Public on purpose: the sign-up screens show the invite-only message when closed.
+  // Public on purpose: the sign-up screens show the invite-only message when closed (never, today).
   { expose: true, auth: false, method: "GET", path: "/signup/availability" },
   async (): Promise<SignupAvailabilityResponse> => ({ open: signupAllowed() }),
 );
@@ -210,8 +224,9 @@ export const registerAccount = api(
         );
       const callbackURL = checkCallback(req.callbackURL);
       await limitSignup(signupIp(), email);
-      // Invite-only: the same refusal for every address (known or not), so it leaks nothing.
-      // Invited people already have an account (created by the invite) and sign in with a link.
+      // Closed (invite-only; every environment is open since ACA-2170): the same refusal for every
+      // address (known or not), so it leaks nothing. Invited people already have an account
+      // (created by the invite) and sign in with a link, open or closed.
       if (!signupAllowed())
         throw coded.failedPrecondition("identity_signup_closed_message", SIGNUP_CLOSED_MESSAGE);
       // The password rule (Platform Minimum + breach check) runs BEFORE the existing-account
@@ -232,6 +247,15 @@ export const registerAccount = api(
         emailVerified: boolean;
       }>`SELECT id, "emailVerified" FROM "user" WHERE email = ${email}`;
       if (existing) {
+        // An address that is still unverified and signs up AGAIN, asking for a link or for a
+        // password other than the one on file, shows that two different people want it. Whoever
+        // made the first credential is unknown (ACA-2170: possibly an attacker, with this very
+        // address as the target), so it is dropped before the link goes out: the account is
+        // verified with no password, and the owner sets one with "forgot password" or signs in
+        // by link. The same password again (a double submit) keeps it. Verified accounts are
+        // never touched, and the answer is identical in every case (no enumeration).
+        if (!existing.emailVerified && (await credentialDiffers(existing.id, req.password)))
+          await purgeUnprovenAccess(existing.id);
         await remindExisting(email, callbackURL);
         // An unverified address signing up again may follow its new link; a verified one never
         // answers true (the claim is unbound) — the same response either way.

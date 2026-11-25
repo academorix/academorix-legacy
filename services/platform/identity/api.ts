@@ -28,6 +28,7 @@ import { demoAccountAllowed } from "./demo-accounts";
 import { consolePage } from "./mailer";
 import { getOrm } from "./orm";
 import { withSignupAllowed } from "./signup-gate";
+import { markOwnVerification, purgeUnprovenAccess } from "./unproven-access";
 import {
   queryFields,
   SITE_CALLBACK_REFUSAL,
@@ -333,11 +334,22 @@ export const createUser = api(
   async (req: CreateUserRequest): Promise<{ userId: string; personId: string }> =>
     guard(async () => {
       const email = normalizeEmail(req.email);
-      const found = await db.queryRow<{ id: string; personId: string | null }>`
-        SELECT id, "personId" FROM "user" WHERE email = ${email}`;
+      const found = await db.queryRow<{
+        id: string;
+        personId: string | null;
+        emailVerified: boolean;
+      }>`SELECT id, "personId", "emailVerified" FROM "user" WHERE email = ${email}`;
       if (found?.personId)
         return { userId: toPublicId("user", found.id), personId: found.personId };
+      // An account that exists but was never verified may have been made by someone else with a
+      // password of their own (open sign-up, ACA-2170). The invite proves nothing about who made
+      // it, and the invitee confirms the address by link next: nothing from before may survive.
+      // (Marking it verified below would purge too, through migration 33's trigger.)
+      if (found && !found.emailVerified) await purgeUnprovenAccess(found.id);
       let uuid = found?.id;
+      // true only when THIS call made the account with this password (the caller's own, not an
+      // earlier stranger's): marking it verified below must not purge it.
+      let madeWithPassword = false;
       if (!uuid && req.password) {
         // Internal (invites, dev seed): an invitation is the one way in while sign-up is closed.
         const password = req.password; // narrowed here; the closure below would lose it
@@ -345,6 +357,7 @@ export const createUser = api(
           getAuth().api.signUpEmail({ body: { email, name: req.name, password } }),
         );
         uuid = r.user.id;
+        madeWithPassword = true;
       } else if (!uuid) {
         // Passwordless: the account signs in with a magic link or a passkey.
         uuid = uuidv7();
@@ -371,6 +384,9 @@ export const createUser = api(
             .api.sendVerificationEmail({ body: { email, callbackURL: consolePage("/") } })
             .catch(() => undefined);
       } else {
+        // The account this call just made with its own password is its own proof; anything older
+        // is purged by the trigger on the write below (unproven-access.ts).
+        if (madeWithPassword) await markOwnVerification(uuid);
         await db.exec`UPDATE "user" SET "emailVerified" = true, "personId" = ${person.id} WHERE id = ${uuid}`;
       }
       return { userId: toPublicId("user", uuid), personId: person.id };

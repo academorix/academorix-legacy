@@ -39,6 +39,18 @@
   `authority_members` / `authority_invitations` are global by design; every read filters on the
   caller's own user id or on the authority of the caller's principal.
 
+- **No takeover of an address by a pre-registered credential** (ACA-2170: sign-up is open in every
+  environment). Anyone can register someone else's address with a password of their own; it can't
+  sign in (`requireEmailVerification`), but it must never come alive when the real owner proves the
+  address another way. Rule: an address that becomes verified by anything other than its own
+  verification link keeps no credential and no session from before the proof. Held in three places
+  (`unproven-access.ts`): migration 33's trigger on `"user"."emailVerified"` (every false -> true
+  write purges unless `markOwnVerification` wrote the user's one-time mark from
+  `beforeEmailVerification`), Better Auth's magic-link verify (`revokeUnprovenAccountAccess`, pinned by
+  `unproven-access.test.ts`), and `purgeUnprovenAccess` where an unverified account is claimed (an invite
+  in `createUser`, a second sign-up for it in `registerAccount`). Any new route that verifies an address
+  needs a test in `unproven-access.test.ts`; never `UPDATE "user" SET "emailVerified"` without it.
+
 ## PII
 
 | Data                                                 | Table                      | Class        | Notes                                                               |
@@ -61,6 +73,7 @@
 | Memberships (who belongs to which academy, personas) | `memberships`              | internal     | the user and the academy's staff                                    |
 | Sign-up / magic links (local dev outbox)             | memory (local / test only) | secret       | never logged; `GET /dev/signup-outbox` is `not_found` outside local |
 | Appearance preference (mode, colour preset, text size) — spec 043 | `user_preferences` | internal | global by design (per user, not per academy); read / written only by its own user (`/identity/me/appearance`); no personal data |
+| Own-verification marks (user id, expiry) | `email_verification_marks` | internal | global by design; written for two minutes by `beforeEmailVerification` and consumed by the `purge_unproven_access` trigger (migration 33); no personal data beyond the user id; deleted with the user |
 | Sign-up claims (SHA-256 of the claim, user id or email, times) | `signup_claims` | internal / pii (email) | global by design; the raw claim lives only in the signing-up tab; 30-min expiry, swept a day later; answers one bit via `POST /signup/status`, never exchanged for a session |
 | Breached-password re-checks (email, SHA-1 prefix, HMAC of the suffix) | `breach_rechecks` | pii (email) | spec 044: queued only when the k-anonymity lookup missed its 1.5 s deadline; the suffix is stored as an HMAC keyed with `BetterAuthSecret`, never in the clear; the row is deleted once the hourly re-check settles it |
 | Password-range lookups | Have I Been Pwned range API (external) | none | only the first 5 hex characters of the password's SHA-1 leave the service (`Add-Padding: true`); no key, no account data |

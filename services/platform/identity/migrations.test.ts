@@ -44,6 +44,7 @@ describe("identity migrations", () => {
         "breach_rechecks",
         "console_handoff_tokens",
         "custom_host_codes",
+        "email_verification_marks",
         "desktop_sign_in_codes",
         "jwks",
         "known_devices",

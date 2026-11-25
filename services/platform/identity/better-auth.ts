@@ -54,6 +54,7 @@ import { ssoRedeemPlugin } from "./sso-redeem";
 import { securityHooksPlugin } from "./security-hooks";
 import { recordSecurityEvent } from "./security-events-store";
 import { refuseDeletedAccount } from "./account-deleted-check";
+import { markOwnVerification } from "./unproven-access";
 
 /*
  * Better Auth — authentication only. Tenancy, IAM and audit are ours: the organization plugin
@@ -332,6 +333,12 @@ function create(
       sendOnSignUp: true,
       autoSignInAfterVerification: true,
       expiresIn: 24 * 60 * 60,
+      // This verification is the sign-up's own link: tell the database it is not a proof that
+      // should purge the password chosen at sign-up (identity/unproven-access.ts, migration 33).
+      // Every other route that verifies an address purges the credential and sessions before it.
+      beforeEmailVerification: async (user) => {
+        await markOwnVerification(user.id);
+      },
       sendVerificationEmail: async ({ user, url }) => {
         const firstName = user.name.trim().split(/\s+/)[0] || null;
         await sendAuthEmail({ to: user.email, kind: "verify_email", url, firstName });
@@ -342,14 +349,17 @@ function create(
       user: {
         create: {
           before: async (user) => {
-            // Invite-only (identity/signup-gate.ts): no new account from any route (email
-            // sign-up, magic link, social, UAE PASS) while sign-up is closed.
+            // The sign-up gate (identity/signup-gate.ts): while sign-up is closed (invite-only; no
+            // environment sets that since ACA-2170) no new account from any route (email sign-up,
+            // magic link, social, UAE PASS). Open, anyone may; an invite works either way.
             if (!signupAllowed())
               throw new AuthAPIError("FORBIDDEN", { message: SIGNUP_CLOSED_MESSAGE });
             return { data: { ...user, locale: pendingLocaleOf(user.email) } };
           },
         },
         // The address was proven (verification link, magic link): release the invites held back.
+        // The credential and sessions from before an OTHER-route proof are purged by the
+        // database (migration 33's trigger), not here: this hook never sees the old value.
         update: {
           after: async (user) => {
             if (user?.emailVerified) await activatePendingMemberships(toPublicId("user", user.id));
@@ -424,7 +434,11 @@ function create(
     socialProviders: socialProviders(),
     // Explicit linking from a signed-in session (Settings → Security, ADR 0011 §5) may carry a
     // different email: a UAE PASS profile often has a personal one. Sign-in never uses this.
-    account: { accountLinking: { allowDifferentEmails: true } },
+    // `requireLocalEmailVerified` is Better Auth's default, pinned: a provider never links to (and
+    // so never verifies) an account whose address was not proven (ACA-2170, unproven-access.ts).
+    account: {
+      accountLinking: { allowDifferentEmails: true, requireLocalEmailVerified: true },
+    },
     // Counted in the shared cache, per client address (auth-rate-limit.ts): Better Auth's
     // default memory store is per instance and would key every caller into one bucket.
     rateLimit: {
@@ -497,8 +511,9 @@ function create(
           // Delivered by notifications (Resend); never logged — the link is a credential. A
           // magic link for a new address also creates the account, already verified.
           info("magic link requested", { emailDomain: email.split("@")[1] ?? "" });
-          // Invite-only: an unknown address gets no link (and no account); the caller still sees
-          // the neutral "sent" answer, so nothing says whether the address has an account.
+          // Only while sign-up is closed (invite-only; every environment is open since ACA-2170):
+          // an unknown address gets no link (and no account); the caller still sees the neutral
+          // "sent" answer, so nothing says whether the address has an account.
           if (!signupAllowed() && !(await accountExists(email))) return;
           await sendAuthEmail({
             to: email,

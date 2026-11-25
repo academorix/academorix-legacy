@@ -38,6 +38,7 @@ export const DECLARED_SECRET_NAMES: readonly string[] = [
   "DiditKybWorkflowId",
   "DiditWebhookSecret",
   "EdgeWorkerSharedSecret",
+  "EsriApiKey",
   "ExpoAccessToken",
   "FootbarClientSecret",
   "FootbarTokenEncryptionKey",

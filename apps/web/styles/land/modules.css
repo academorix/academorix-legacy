@@ -1667,3 +1667,23 @@
   top: 648px !important;
   left: 240px !important; /* rtl-physical: product mockup annotation placed against the picture, not reading order */
 }
+
+/* "Tell families once" (ACA-2293): the screen's cards were placed by pixel in a 700 x 740 box, so
+   the gaps between them ran far wider than the cards. Here they stack as one group: content-sized
+   heights, one gap, one shared width and edge, the group centred beside the words. (The drawer's
+   overlapping pair is meant to overlap and keeps its own placement.) */
+.mod-split-s.is-plain .mm-schedule-families .lm-split-s {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: stretch;
+  gap: 16px;
+  min-height: 0;
+  padding-inline: 24px;
+}
+.mod-split-s.is-plain .mm-schedule-families .lm-split-s > .lm-sc {
+  position: static;
+  inline-size: 100% !important; /* the shot's own inline width per card */
+  max-inline-size: 560px;
+  margin-inline: auto;
+}

@@ -383,6 +383,176 @@
     border-inline-end: 0;
   }
 
+  /* ── 3 · what is checked, beside the console's steps ─────────────────────────────────────── */
+  .vf-split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: clamp(28px, 5vw, 64px);
+    align-items: start;
+  }
+  .vf-checks {
+    margin-block-start: 8px;
+  }
+  .vf-checks li {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 14px;
+    padding-block: 16px;
+    border-block-end: 1px solid var(--separator);
+  }
+  .vf-checks .ld-picto svg {
+    inline-size: 22px;
+    block-size: 22px;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .vf-check-t {
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+  .vf-never {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-block-start: 4px;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.3;
+    color: var(--muted);
+  }
+  .vf-never svg {
+    flex: none;
+    inline-size: 14px;
+    block-size: 14px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+  }
+  .vf-console-wrap {
+    display: flex;
+    min-inline-size: 0;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .vf-console {
+    inline-size: 100%;
+  }
+  @media (min-width: 900px) {
+    .vf-console-wrap {
+      position: sticky;
+      inset-block-start: calc(var(--ld-header-h, 64px) + 24px);
+    }
+  }
+  .vf-console-body {
+    --vf-ring: var(--surface);
+    display: grid;
+    gap: 14px;
+    padding: 20px;
+    text-align: start;
+  }
+  .vf-steps-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .vf-progress {
+    display: block;
+    block-size: 6px;
+    overflow: hidden;
+    border-radius: 9999px;
+    background: var(--surface-tertiary);
+  }
+  .vf-progress i {
+    display: block;
+    block-size: 100%;
+    background: var(--mark);
+    transform: scaleX(var(--vf-p, 1));
+    transform-origin: left center; /* rtl-physical: flipped for right to left below */
+    transition: transform var(--motion-snap) var(--ease-burst);
+  }
+  [dir="rtl"] .vf-progress i {
+    transform-origin: right center; /* rtl-physical: the bar fills from the reading start */
+  }
+  .vf-srows {
+    display: grid;
+    gap: 8px;
+  }
+  .vf-srow {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: var(--radius);
+    background: var(--surface-secondary);
+    font-size: 14px;
+    transition: opacity var(--motion-snap) linear;
+  }
+  .vf-tick {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: 22px;
+    block-size: 22px;
+    border-radius: 50%;
+    background: var(--mark);
+    color: var(--vf-ink);
+    transition:
+      transform var(--motion-snap) var(--ease-burst),
+      opacity var(--motion-snap) linear;
+  }
+  .vf-tick svg {
+    inline-size: 13px;
+    block-size: 13px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 3.2;
+  }
+  .vf-st {
+    padding: 5px 8px;
+    border-radius: 9999px;
+    background: var(--accent-soft);
+    color: var(--accent-soft-foreground);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+    transition: opacity var(--motion-snap) linear;
+  }
+  .vf-srow.is-wait {
+    opacity: 0.55;
+  }
+  .vf-srow.is-wait .vf-tick {
+    opacity: 0.25;
+    transform: scale(0.4);
+  }
+  .vf-srow.is-wait .vf-st,
+  .vf-fade.is-off {
+    opacity: 0;
+  }
+  .vf-fade {
+    transition: opacity var(--motion-snap) linear;
+  }
+  .vf-markon {
+    --vf-ring: var(--surface);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px;
+    border-radius: var(--radius);
+    box-shadow: inset 0 0 0 2px var(--mark);
+    transition:
+      opacity var(--motion-sprint) linear,
+      transform var(--motion-sprint) var(--ease-burst);
+  }
+  .vf-markon.is-off {
+    opacity: 0;
+    transform: translateY(12px) scale(0.96);
+  }
+
   /* ── responsive ──────────────────────────────────────────────────────────────────────────── */
   @media (max-width: 1080px) {
     .vf-marks {
@@ -390,7 +560,8 @@
     }
   }
   @media (max-width: 899px) {
-    .vf-hero-grid {
+    .vf-hero-grid,
+    .vf-split {
       grid-template-columns: minmax(0, 1fr);
     }
     .vf-fit-row {

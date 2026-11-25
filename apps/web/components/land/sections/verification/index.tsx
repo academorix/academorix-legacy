@@ -9,6 +9,7 @@
 import type { ComponentType } from "react";
 
 import type { SectionProps } from "../types";
+import { VerifyChecks } from "./checks";
 import { VerifyHero } from "./hero";
 import { VerifyMarks } from "./marks";
 
@@ -17,4 +18,5 @@ type Any = ComponentType<SectionProps<never>>;
 export const SECTIONS: Record<string, Any> = {
   verifyHero: VerifyHero as Any,
   verifyMarks: VerifyMarks as Any,
+  verifyChecks: VerifyChecks as Any,
 };

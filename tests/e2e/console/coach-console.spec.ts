@@ -85,14 +85,15 @@ test.describe("coach console (Daniel)", () => {
       .click();
     const card = page.getByRole("dialog", { name: "Medical card" });
     await expect(card).toBeVisible();
-    // Never a blank sheet or an error: the card (allergies first, and the notice that the view is
-    // logged), or the locked answer with the next window. The server decides which.
-    await expect(
-      card
-        .getByRole("heading", { name: "Allergies" })
-        .or(card.getByText("Locked", { exact: true })),
-    ).toBeVisible({ timeout: 15_000 });
-    if (await card.getByRole("heading", { name: "Allergies" }).isVisible())
+    // Never a blank sheet or an error: the card (allergies first), the "not filled in yet" warning
+    // for a child with no card, or the locked answer with the next window. The server decides.
+    const allergies = card.getByRole("heading", { name: "Allergies" });
+    const notFilled = card.getByText("No medical card yet", { exact: true });
+    await expect(allergies.or(notFilled).or(card.getByText("Locked", { exact: true }))).toBeVisible(
+      { timeout: 15_000 },
+    );
+    // Open (filled or not): the view is logged.
+    if ((await allergies.isVisible()) || (await notFilled.isVisible()))
       await expect(card.getByText("This view is logged")).toBeVisible();
     await card.getByRole("button", { name: "Close" }).click();
     await expect(card).toBeHidden();

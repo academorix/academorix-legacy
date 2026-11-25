@@ -55,8 +55,8 @@ function whenIdle(fn: () => void): () => void {
 
 /**
  * One large card on the stage. Memoised, so a switch only re-renders the two wrappers whose `shown`
- * changes; a card stays mounted once it has been on the stage (or was the next one), so a later
- * switch back to it is a class change, never a remount (ACA-2382).
+ * changes; a card stays mounted once it has been on the stage, was the next one or was mounted
+ * ahead while the browser was idle, so a switch is a class change, never a mount (ACA-2382).
  */
 const StageCard = memo(function StageCard({ shown, node }: { shown: boolean; node: ReactNode }) {
   return (
@@ -132,7 +132,8 @@ export function SportStage({
   const [back, setBack] = useState(false);
   const [on, setOn] = useState(true);
   const [wipe, setWipe] = useState<PlayerCardStage["wipe"]>(null);
-  // the stage cards mounted so far: the first, every one shown since, and the next one
+  // the stage cards mounted so far: the first, every one shown since, the next one, and (once the
+  // stage has been in view) the rest, one per idle moment
   const [mounted, setMounted] = useState<ReadonlySet<number>>(() => new Set([0]));
   const box = useRef<HTMLDivElement>(null);
   const onRef = useRef(on);
@@ -182,6 +183,15 @@ export function SportStage({
       for (const src of new Set(photos)) warm(src);
     });
   }, [entered, photos]);
+
+  // ...and the stage cards not mounted yet are mounted, hidden, one per idle moment, so the first
+  // pick of any card is a class change, never a mount on the click (ACA-2382).
+  useEffect(() => {
+    if (!entered) return;
+    const next = keys.findIndex((_, i) => !mounted.has(i));
+    if (next < 0) return;
+    return whenIdle(() => setMounted((m) => new Set([...m, next])));
+  }, [entered, keys, mounted]);
 
   // The loop: each step starts the wipe out of the card on the stage; the wipe's two halves follow.
   useLoop(

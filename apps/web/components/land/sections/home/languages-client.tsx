@@ -150,8 +150,9 @@ type Chat = "type" | "send" | "dots" | "reply";
 
 /** One step of the chat's clock (the loop helper's `every`); a fast round types one character a step. */
 const TICK = 20;
-/** The wait between entering the view and the first character (ACA-2383: typing within ~200 ms). */
-const LEAD = 150;
+/** The wait between entering the view and the first character (ACA-2383: typing within ~200 ms;
+ * 100 ms leaves room for a slow phone). */
+const LEAD = 100;
 
 interface Pace {
   /** ms per character */
@@ -163,9 +164,14 @@ interface Pace {
   /** the typing dots, before the replies land */
   dots: number;
 }
-/** The first round after the picture comes into view (and a language switch): the replies land in
- * about 1.9 s. */
-const FAST: Pace = { char: TICK, hold: 120, send: 180, dots: 450 };
+/** The first round after the picture comes into view (and a language switch): 20 ms a character
+ * at most, the whole notice in 1 s at most, so the replies land within about 2 s. */
+const fast = (chars: number): Pace => ({
+  char: Math.min(TICK, 1000 / Math.max(1, chars)),
+  hold: 100,
+  send: 160,
+  dots: 420,
+});
 /** Later rounds: calmer, as the board's. */
 const calm = (chars: number): Pace => ({
   char: Math.min(46, Math.max(24, 1700 / Math.max(1, chars))),
@@ -178,7 +184,7 @@ const REST = 5600;
 
 /**
  * Plays the notice being written and answered (owner, 16 Nov, H2; ACA-2383), on the landing's one
- * in-view rule and loop (kit/in-view.ts): ~150 ms after the picture comes into view the console types
+ * in-view rule and loop (kit/in-view.ts): ~100 ms after the picture comes into view the console types
  * the notice (a caret), "Send" is pressed, each phone shows typing dots above the reply it already
  * holds, and the new reply lands; it rests, then calmly goes round again while the picture is on
  * screen. It pauses on hover, focus and a hidden tab, and starts a new (fast) round when the picture
@@ -209,8 +215,8 @@ function useChat(text: string, box: React.RefObject<HTMLElement | null>) {
     onStep: (n) => {
       const c = cycle.current;
       const now = performance.now();
-      // a step comes every TICK ms, later on a busy page; a gap longer than a few steps is a pause
-      c.clock = n === 1 ? 0 : c.clock + Math.min(now - c.last, TICK * 4);
+      // a step comes every TICK ms, later on a busy page; a gap longer than ten steps is a pause
+      c.clock = n === 1 ? 0 : c.clock + Math.min(now - c.last, TICK * 10);
       c.last = now;
       const t = c.clock;
       if (n === 1 || c.text !== words.current) {
@@ -219,7 +225,7 @@ function useChat(text: string, box: React.RefObject<HTMLElement | null>) {
         c.text = words.current;
       }
       const chars = Array.from(c.text).length;
-      let pace = c.fast ? FAST : calm(chars);
+      let pace = c.fast ? fast(chars) : calm(chars);
       let at = t - c.start;
       const total = chars * pace.char + pace.hold + pace.send + pace.dots + REST;
       if (at >= total) {

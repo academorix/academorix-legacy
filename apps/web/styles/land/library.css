@@ -301,6 +301,24 @@
     width: var(--fw, 560px);
     margin: 0;
   }
+  /* a whole screen at its own proportions, centred on a pad that fits it (FitShot, ACA-2346):
+     never wider than captured (--fw), smaller only to fit; a pad given a height (--ch: cards in a
+     row) also fits the screen to that height through its aspect ratio (--far) */
+  .rs-fit {
+    --pad: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--pad);
+    border-radius: 14px;
+    background: var(--surface-secondary);
+    box-shadow: inset 0 0 0 1px var(--separator);
+  }
+  .rs-fit > .ld-shot {
+    flex: none;
+    width: min(var(--fw), 100%);
+    margin: 0;
+  }
   .rs-cap {
     display: flex;
     flex-direction: column;
@@ -544,6 +562,13 @@
   .rs-rels .rs-cut,
   .rs-rels .rs-cov {
     height: 250px;
+  }
+  .rs-rels .rs-fit {
+    --ch: 250px;
+    height: var(--ch);
+  }
+  .rs-rels .rs-fit > .ld-shot {
+    width: min(var(--fw), 100%, calc((var(--ch) - 2 * var(--pad)) * var(--far)));
   }
   /* a hidden anchor the redirects of a type below six items land on */
   .rs-anchor {
@@ -1727,11 +1752,16 @@
     line-height: 1.5;
     color: var(--muted);
   }
-  .rs-latest .rs-cut,
   .rs-latest .rs-cov {
     height: 330px;
+  }
+  .rs-latest .rs-cov,
+  .rs-latest .rs-fit {
     border-radius: 0;
     box-shadow: inset 0 1px 0 var(--separator);
+  }
+  .rs-latest .rs-fit {
+    --pad: 32px;
   }
   .rs-cfilter {
     display: flex;
@@ -1772,6 +1802,13 @@
   .rs-ent-d small {
     font-size: 13.5px;
     color: var(--muted);
+  }
+  .rs-ent-k {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 4px;
   }
   .rs-ent-n {
     position: relative;
@@ -1825,7 +1862,6 @@
     line-height: 1.6;
     color: var(--muted);
   }
-  .rs-ent .rs-cut,
   .rs-ent .rs-cov {
     height: 300px;
   }
@@ -2216,9 +2252,12 @@
     .rs-latest-h h2 {
       font-size: 22px;
     }
-    .rs-latest .rs-cut,
     .rs-latest .rs-cov {
       height: 260px;
+    }
+    .rs-latest .rs-fit,
+    .rs-ent .rs-fit {
+      --pad: 16px;
     }
     .rs-cfilter {
       flex-direction: column;
@@ -2240,6 +2279,9 @@
       align-items: center;
       gap: 8px;
     }
+    .rs-ent-k {
+      margin-top: 0;
+    }
     .rs-ent-n {
       grid-column: 1;
       grid-row: 1;
@@ -2253,7 +2295,6 @@
     .rs-ent-t h3 {
       font-size: 21px;
     }
-    .rs-ent .rs-cut,
     .rs-ent .rs-cov {
       height: 260px;
     }

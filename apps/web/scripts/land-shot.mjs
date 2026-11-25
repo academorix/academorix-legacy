@@ -324,6 +324,13 @@ if (cmd === "list") {
       document.body.style.setProperty("visibility", "hidden", "important");
       frame.style.setProperty("visibility", "visible", "important");
     });
+  // The picture is the screen at rest: entrance animations that run once (a pickup code's digits
+  // arriving one by one) are finished first, so the fallback never shows them half drawn; loops
+  // are left as they are.
+  await page.evaluate(() => {
+    for (const a of document.getAnimations())
+      if (a.effect?.getComputedTiming().iterations !== Infinity) a.finish();
+  });
   const png = await el.screenshot({ type: "png" });
   const out = join(WEB, "public", "shots", `${target}.webp`);
   mkdirSync(dirname(out), { recursive: true });

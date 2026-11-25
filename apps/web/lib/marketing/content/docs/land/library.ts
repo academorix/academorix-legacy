@@ -106,35 +106,35 @@ const REL_FAMILY = shot(
   "rel-family-account",
   "browser",
   1600,
-  946,
+  920,
   "A family account with one Term 2 invoice for two children",
 );
 const REL_PHOTOS = shot(
   "rel-official-photos",
   "browser",
   1600,
-  981,
+  1156,
   "Staff official photos: three approved with the verified mark, one waiting for approval",
 );
 const REL_CLASH = shot(
   "rel-clash-free-space",
   "browser",
   1600,
-  981,
+  945,
   "A clash in Hall A with Hall B offered as free",
 );
 const CL_FEES = shot(
   "cl-fees",
   "browser",
   1600,
-  828,
+  943,
   "Fees for Term 2 with memberships, packs and pay as you go",
 );
 const CL_PICKUP = shot(
   "cl-pickup-code",
   "browser",
-  1560,
-  993,
+  816,
+  564,
   "A pickup code for Layla: four digits that work once and end shortly after the session",
 );
 

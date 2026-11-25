@@ -18,6 +18,7 @@ import type {
 
 import { Icon } from "../../brand/icon";
 import { Checks, More, Picto, Section, Status } from "../../kit/base";
+import { shotForLocale } from "../../kit/live-shot-variants";
 import { motion, Roll } from "../../kit/motion";
 import { Rail } from "../../kit/rail";
 import type { SectionProps } from "../types";
@@ -92,7 +93,10 @@ export function GrowCase({ section, site }: SectionProps<GrowCaseSection>) {
             </dl>
           ) : null}
           <div className={stats ? "tg-case-pic" : undefined}>
-            <LivePic shot={section.shot} sizes="(max-width: 767px) 94vw, 700px" />
+            <LivePic
+              shot={shotForLocale(section.shot, site.locale)}
+              sizes="(max-width: 767px) 94vw, 700px"
+            />
           </div>
         </div>
       </article>

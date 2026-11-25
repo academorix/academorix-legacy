@@ -1029,3 +1029,106 @@
 .axl .hx-bars > i:nth-child(n + 7) {
   --bi: 6;
 }
+
+/* ── Sites: the academy site's windows and phones shown whole (ACA-2305, ACA-2308) ────────────────
+   The Websites boards draw the site's browser window flush with the frame's right and bottom edges
+   and the phone running off them (`lk-flush-r` / `lk-flush-b`), so the page showed a window with no
+   right edge, its address and headline cut, and half a phone. On the page every window keeps its four
+   corners and its whole address bar, the site inside is scaled to show its own width, and the phone
+   stands whole, scaled down, inside the frame with room for its shadow. Board px; the screen keeps its
+   own direction (left to right), so these are physical on purpose. */
+[data-shot^="tours-grow/websites-"] .axl .fr-browser.lk-flush-r,
+[data-shot^="tours-grow/websites-"] .axl .lh-win {
+  border-radius: 12px !important;
+}
+[data-shot^="tours-grow/websites-"] .axl .lk-flush-b {
+  border-bottom-left-radius: 12px !important;
+  border-bottom-right-radius: 12px !important;
+}
+/* the sample case: the site's window and the same site on a phone beside it */
+[data-shot="tours-grow/websites-case"] .axl .mw-cp > .fr-browser {
+  width: 560px !important;
+  inset-inline-start: 36px !important;
+  top: 36px !important;
+}
+[data-shot="tours-grow/websites-case"] .axl .mw-cp > .fr-browser .fr-view {
+  height: 396px !important;
+}
+[data-shot="tours-grow/websites-case"] .axl .mw-cp > .fr-browser .fr-canvas {
+  --fr-k: 0.72 !important;
+}
+[data-shot="tours-grow/websites-case"] .axl .mw-cp > .mw-abs {
+  inset-inline-start: 452px !important;
+  top: 34px !important;
+}
+[data-shot="tours-grow/websites-case"] .axl .mw-abs .fr-iphone {
+  --fr-k: 0.5 !important;
+}
+/* the screen stands on the case pane's own ground, so the pane shows no second band under it */
+[data-shot="tours-grow/websites-case"] > .axl,
+[data-shot="tours-grow/websites-case"] .axl .mw-cp {
+  background: transparent;
+}
+/* on the Arabic page the phone's trial button lifts out over the phone's foot, never over the
+   site's headline (the lift is right to left: its start side is cleared, it is placed by its left) */
+[data-shot="tours-grow/websites-case"] .axl .mw-lift {
+  inset-inline-start: auto !important;
+  inset-inline-end: auto !important;
+  /* rtl-physical: the captured screen is laid out left to right on every page */
+  left: 432px !important;
+  top: 404px !important;
+  width: 248px !important;
+}
+/* own domain: the setup in a whole window, the site on a phone beside it */
+[data-shot="tours-grow/websites-domain"] .axl .mw-sr > .fr-browser {
+  width: 540px !important;
+  inset-inline-start: 40px !important;
+  top: 40px !important;
+}
+[data-shot="tours-grow/websites-domain"] .axl .mw-sr > .fr-browser .fr-view {
+  height: 400px !important;
+}
+[data-shot="tours-grow/websites-domain"] .axl .mw-sr > .fr-browser .fr-canvas {
+  --fr-k: 0.7105 !important;
+}
+[data-shot="tours-grow/websites-domain"] .axl .mw-sr > .mw-abs {
+  inset-inline-start: 588px !important;
+  top: 40px !important;
+}
+[data-shot="tours-grow/websites-domain"] .axl .mw-abs .fr-iphone {
+  --fr-k: 0.5 !important;
+}
+[data-shot="tours-grow/websites-domain"] .axl .mw-lift {
+  inset-inline-start: auto !important;
+  inset-inline-end: auto !important;
+  /* rtl-physical: the captured screen is laid out left to right on every page */
+  left: 340px !important;
+  top: 372px !important;
+}
+/* the hero on a phone: the site's phone stands whole across the card (the board draws it wider than
+   the card, cut at the right) */
+[data-shot="tours-grow/websites-hero-phone"] .axl .mw-phcard > div {
+  /* rtl-physical: undoes the board's own physical offset on a left-to-right screen */
+  margin-left: 0 !important;
+  translate: -50% 0;
+}
+[data-shot="tours-grow/websites-hero-phone"] .axl .mw-phcard .fr-iphone {
+  --fr-k: 0.8 !important;
+}
+/* own domain on a phone: the setup's window stands whole in the frame, its page laid out at a
+   narrower width so the steps and their status words keep their full length */
+[data-shot="tours-grow/websites-domain-phone"] .axl .mw-sr > .fr-browser {
+  width: 318px !important;
+}
+[data-shot="tours-grow/websites-domain-phone"] .axl .mw-sr > .fr-browser .fr-view {
+  height: 340px !important;
+}
+[data-shot="tours-grow/websites-domain-phone"] .axl .mw-sr > .fr-browser .fr-canvas {
+  width: 520px !important;
+  height: 556px !important;
+  --fr-k: 0.6115 !important;
+}
+[data-shot="tours-grow/websites-domain-phone"] .axl .mw-sr .mm-sx {
+  width: 520px !important;
+  height: 556px !important;
+}

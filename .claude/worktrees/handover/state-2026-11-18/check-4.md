@@ -375,6 +375,8 @@ NONE (18 Nov, box 1 never waits): I own no code, so no branch of mine needs a tr
 
 check-4 is a check lane: it builds nothing and owns no product branch. Its only branch is `check/work-check-4-2026-11-17` (no product commits; a checkpoint commit of this page and the hand-over is on it). Its work is the answers in `/work/state/checks/results/<request>.json|.md` (outside git, about 200 files) and the hand-over `.claude/worktrees/handover/check-4.md` (sections 3, 5, 9, 12). PR state of the branches below is the build lane's and is not known to me.
 
+## 25 Nov 18:55 UTC: CLAIMED deploy-units ACA-2209 re-file 6ee5c2cea8 (20261125-154511-deploy-units); my PASS was on de5304eb56. Doing the delta.
+
 ## 25 Nov 18:40 UTC: build-box ACA-2356 Mergify 7f561e4ef4 RED-check-4 (box-green in merge_conditions never seen on the draft PR; keep it in queue_conditions only; warn 10 minutes). DONE.log line added. NEXT: check-claim; re-check of build-box re-file; ACA-2016 p3, ACA-1911 hr-17; ACA-2166 skip question open.
 
 ## 25 Nov 18:10 UTC: ACA-1100 8b266b5eb7 PASS-check-4 (12/12, 33/33). console-b ACA-2207 7f745d6840 RED-check-4 again (same two rounded-lg, only ar.json changed). Open: ACA-2166 skip question to HoE; ACA-482 and ACA-736 22 are own-lane builds. NEXT: check-claim; ACA-2016 p3 / ACA-1911 hr-17 re-files when they come.

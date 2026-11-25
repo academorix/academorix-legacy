@@ -107,13 +107,46 @@ const ENGLISH: Readonly<Record<string, string>> = {
 };
 
 /**
- * The shot in the page's language: the board's own on the Arabic page, else its English version.
- * The English description drops "in Arabic" with it (the source text stays as it is: it keys the
- * dictionaries, and the Arabic page still shows the Arabic phone; other languages keep their
- * translation until the dictionaries are re-keyed).
+ * Each language's words for "in Arabic" in the two descriptions that name the Arabic phone, and what
+ * they read once the phone is in the site's English. The descriptions arrive translated, keyed by
+ * the English source text, which stays as it is: the Arabic page still shows the Arabic phone and
+ * says so. Fragments are taken from each language's own translation (content/ru, public/i18n).
+ */
+const NOT_ARABIC: Readonly<
+  Partial<Record<Locale, readonly (readonly [from: string, to: string])[]>>
+> = {
+  en: [[" in Arabic on a phone", " on a phone"]],
+  ru: [[" на арабском на телефоне", " на телефоне"]],
+  hi: [[" अरबी में", ""]],
+  ur: [[" عربی میں", ""]],
+  bn: [[" আরবিতে", ""]],
+  ml: [
+    ["ഫോണിൽ അറബിക്കിലും", "ഫോണിലും"],
+    [" അറബിക്കിൽ", ""],
+  ],
+  fil: [[" sa Arabic", ""]],
+  fa: [[" به عربی", ""]],
+  "zh-hans": [
+    ["阿拉伯语学院网站", "学院网站"],
+    ["阿拉伯语版", "同一网站"],
+  ],
+  fr: [[" en arabe", ""]],
+  es: [[" en árabe", ""]],
+  "pt-br": [[" em árabe", ""]],
+  de: [[" auf Arabisch", ""]],
+  tr: [
+    ["Arapça sitesi", "sitesi"],
+    ["telefonda Arapça hali", "telefondaki hali"],
+  ],
+};
+
+/**
+ * The shot in the page's language: the board's own on the Arabic page, else its English version,
+ * whose description no longer says the phone is in Arabic.
  */
 export function shotForLocale<S extends ProductShot | undefined>(shot: S, locale: Locale): S {
   if (!shot || locale === "ar" || !Object.hasOwn(ENGLISH, shot.src)) return shot;
-  const alt = shot.alt?.replace(" in Arabic on a phone", " on a phone");
+  let alt = shot.alt;
+  for (const [from, to] of NOT_ARABIC[locale] ?? []) alt = alt?.replace(from, to);
   return { ...shot, src: ENGLISH[shot.src], alt };
 }

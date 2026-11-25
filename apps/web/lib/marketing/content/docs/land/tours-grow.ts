@@ -1693,9 +1693,9 @@ const SETUP: PageDoc = {
           body: "Your column on the left, our field on the right. Names that agree match by themselves, and dates are read day first or month first, as you say.",
           shot: shot(
             "setup-import-1",
-            1152,
-            1323,
-            "Import step 2 of 5: your columns on the left, our fields on the right, each marked Matched, Check or Left out, with a day-first or month-first question",
+            1600,
+            1839,
+            "Import step 2 of 5: six columns of the athletes workbook, each with its sample, our field and Matched, Check or Left out, a day-first or month-first question, and Back or Check the rows",
           ),
         },
         {
@@ -1703,9 +1703,9 @@ const SETUP: PageDoc = {
           body: "Every row is checked and nothing is written. Fix a row in place, or download the rows to fix. An athlete under 18 needs a guardian.",
           shot: shot(
             "setup-import-2",
-            1152,
-            1323,
-            "Import step 3 of 5: the problems found, such as a birth date in the future, athletes under 18 with no guardian and an unknown team, with a button to add 145 athletes and a progress bar",
+            1600,
+            1245,
+            "Import step 3 of 5: four problems found (a birth date in the future, athletes under 18 with no guardian, an unknown team and likely duplicates), each with its fix, the rows to fix to download, a button to add 145 athletes and its progress bar",
           ),
         },
         {
@@ -1713,9 +1713,9 @@ const SETUP: PageDoc = {
           body: "Export to CSV, Excel or PDF, or print the same view. The file says it holds personal data, so you keep it somewhere safe.",
           shot: shot(
             "setup-import-3",
-            1152,
-            1323,
-            "The export dialog: this view, the selected rows or everything; as shown or all you may see; CSV, Excel or PDF",
+            1452,
+            1284,
+            "The export dialog: this view, the selected rows or everything; as shown or all you may see; CSV, Excel or PDF; a note that the file holds personal data, and Start export",
           ),
         },
       ],

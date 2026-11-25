@@ -375,6 +375,8 @@ NONE (18 Nov, box 1 never waits): I own no code, so no branch of mine needs a tr
 
 check-4 is a check lane: it builds nothing and owns no product branch. Its only branch is `check/work-check-4-2026-11-17` (no product commits; a checkpoint commit of this page and the hand-over is on it). Its work is the answers in `/work/state/checks/results/<request>.json|.md` (outside git, about 200 files) and the hand-over `.claude/worktrees/handover/check-4.md` (sections 3, 5, 9, 12). PR state of the branches below is the build lane's and is not known to me.
 
+## 25 Nov 15:40 UTC: ACA-1574 6166335d3 PASS-check-4 written (read-only, YAML ok). QUEUE-4DEC (02:10Z) is stale: 2205, 2141, 2177, 2204b, 2176, 2002, 2208 green-base already have other checkers' verdicts; 2202 PASS by check-2, cash-in-till RED by check-7. NEXT: check-claim; ACA-482 6664e281d, ACA-736 22 18095ecdc, ACA-1757/1544/1870/1161 if claimed; recheck of lane re-files (ACA-2016 p3, ACA-1911 hr-17, console-b 2207, oversight 1100).
+
 ## 25 Nov 15:20 UTC: ACA-1100 db2a92b315 RED-check-4 (2 endpoint tests: athlete not found, need plan+membership in beforeAll like fx.test; product read OK). NEXT: check-claim, QUEUE-4DEC unchecked (ACA-2208 green-base re-check, ACA-2141 check, 2205, 2177 light), ACA-1574 verdict.
 
 ## 25 Nov 14:40 UTC: ACA-2209 de5304eb56 PASS-check-4 (delivery-channels 13/13, generated files current). NEXT: check-claim, ACA-1100 db2a92b315 (raise-while-paused, financial-tags lane-tests, tsc, inventory, catalogue).

@@ -3,6 +3,7 @@ import type { CSSProperties } from "react";
 
 import { LIVE_SHOTS } from "@/lib/marketing/live-shots";
 
+import { LIVE_SHOT_FIT } from "./live-shot-fit";
 import { characterHeads } from "./live-shot-heads";
 import { inertAnchors } from "./live-shot-html";
 
@@ -16,7 +17,9 @@ const SAFE_HTML = new Map<string, string>();
  *
  * Pure CSS, no client JavaScript, no layout shift: the box reserves the screen's aspect ratio, and
  * the screen inside, drawn at its board size (`viewW` x `viewH` px), is scaled by
- * container width / viewW (`tan(atan2(100cqw, viewW px))` is that ratio as a number).
+ * container width / viewW (`tan(atan2(100cqw, viewW px))` is that ratio as a number). Where the art
+ * runs past the board's frame (`LIVE_SHOT_FIT`, ./live-shot-fit) the box reserves that reach too and
+ * the screen moves in by it, so the art is shown whole; a crop the board draws on purpose can fade.
  *
  * The screen is decoration for assistive technology (`aria-hidden`, `inert`: nothing inside can
  * be focused or pressed); pass `alt` to give the box `role="img"` and its description. Its anchors
@@ -62,8 +65,13 @@ export async function LiveShot({
   // The screen keeps its own direction (the console is left to right even on Arabic pages); the
   // box takes it too so the start corner of the box and the scale origin are the same corner.
   const origin = shot.dir === "rtl" ? "100% 0" : "0 0";
+  const fit = Object.hasOwn(LIVE_SHOT_FIT, name) ? LIVE_SHOT_FIT[name] : undefined;
+  const [top, right, bottom, left] = fit?.reach ?? [0, 0, 0, 0];
+  const boxW = shot.viewW + left + right;
+  // the screen keeps its own direction: it moves in from the corner its scale starts at
+  const shift = fit?.reach ? ` translate(${shot.dir === "rtl" ? -right : left}px, ${top}px)` : "";
   const box: CSSProperties = {
-    aspectRatio: `${shot.viewW} / ${shot.viewH}`,
+    aspectRatio: `${boxW} / ${shot.viewH + top + bottom}`,
     containerType: "inline-size",
   };
   const screen: CSSProperties = {
@@ -75,13 +83,15 @@ export async function LiveShot({
     insetInlineStart: 0,
     margin: 0,
     transformOrigin: origin,
-    transform: `scale(tan(atan2(100cqw, ${shot.viewW}px)))`,
+    transform: `scale(tan(atan2(100cqw, ${boxW}px)))${shift}`,
   };
   return (
     <div
       aria-label={alt || undefined}
       className={cn("relative block w-full overflow-clip", className)}
+      data-fade={fit?.fade?.join(" ") || undefined}
       data-ld-frame=""
+      data-reach={fit?.reach ? "" : undefined}
       data-shot={name}
       dir={shot.dir}
       role={alt ? "img" : undefined}

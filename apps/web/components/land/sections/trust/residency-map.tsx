@@ -15,9 +15,10 @@
  *
  * Motion (`map-motion.ts`): the map plays once when it comes into view (the land wipes in, "Your
  * academy" pops, the arcs draw from it one after another and each place pops as its line arrives);
- * then, only while it is in view and the tab is visible (the kit's `live`), the AI arcs march, a
- * comet runs along each arc and the live region's ring pulses. All of it shows settled under
- * reduced motion, and the pause button stops the loops (the arcs stay drawn). The map is geography (`dir="ltr"`, never mirrored); its card,
+ * then, only while `useDemoInView().running` (in view, tab visible, no pointer or focus on the map;
+ * `data-run`), the AI arcs march, a comet runs along each arc and the live region's ring pulses; a
+ * pause holds their place. All of it shows settled under reduced motion, and the pause button stops
+ * the loops (the arcs stay drawn). The map is geography (`dir="ltr"`, never mirrored); its card,
  * legend and labels' words follow the page's language.
  */
 import {
@@ -36,6 +37,7 @@ import { useCallback, useEffect, useId, useRef, useState, type CSSProperties } f
 
 import type { TrustResidencyMap } from "@/lib/marketing/content";
 
+import { useDemoInView } from "../../kit/in-view";
 import { Flag } from "./flag";
 import { LegendKey, MapDrawing } from "./map-drawing";
 import { PointPopover } from "./map-popover";
@@ -114,6 +116,7 @@ export function ResidencyMap({
   const leaving = useRef(0);
   const restoring = useRef(false);
 
+  const { running } = useDemoInView(wrap);
   usePhonePin(first, PHONE, setPinned);
 
   const togglePause = () => setPaused((v) => !v);
@@ -188,7 +191,12 @@ export function ResidencyMap({
 
   return (
     <div className="flex flex-col gap-6">
-      <div ref={wrap} className="relative" data-motion="rise live">
+      <div
+        ref={wrap}
+        className="mp-loop relative"
+        data-motion="rise"
+        data-run={running ? "" : undefined}
+      >
         <div
           aria-describedby={hintId}
           aria-label={map.label}

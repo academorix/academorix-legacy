@@ -148,14 +148,14 @@
       [
         "expo-speech-recognition",
         {
-          "microphonePermission": "Academorix uses the microphone only while you record a voice message in a conversation or dictate a question to Academorix AI. Dictation is turned into text on this device.",
-          "speechRecognitionPermission": "Academorix turns your dictation into text on this device for Academorix AI. Only the text is sent."
+          "microphonePermission": "Used when you choose to record audio.",
+          "speechRecognitionPermission": "Used when you choose to turn speech into text."
         }
       ],
       [
         "expo-audio",
         {
-          "microphonePermission": "Academorix uses the microphone only while you record a voice message in a conversation or dictate a question to Academorix AI. Dictation is turned into text on this device.",
+          "microphonePermission": "Used when you choose to record audio.",
           "recordAudioAndroid": true
         }
       ],

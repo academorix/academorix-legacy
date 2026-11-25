@@ -65,6 +65,13 @@
  *
  *   mise exec -- node apps/web/scripts/land-live.mjs build --box
  *
+ * Rebuilt boards (25 Nov): a board the box does not have can be rebuilt from its generated shots
+ * into `scripts/land-shots-src/boards/<Board>.dc.html` (`land-shot.mjs rebuild <Board>`); a grab
+ * from it records that folder repo-relative as its canvas. Such a folder has no brand.css /
+ * land.css: they are read (and served to the board page) from LAND_SITE_CANVAS, else LAND_CANVAS,
+ * else the box's site canvas. Pictures are also looked up in public/shots/_blob, and the full build
+ * keeps the files a rebuilt board names.
+ *
  * Run from the repository root. Needs the Playwright browsers the e2e tests use.
  */
 import { spawnSync } from "node:child_process";
@@ -81,7 +88,7 @@ import {
   statSync,
   writeFileSync,
 } from "node:fs";
-import { dirname, extname, join, resolve } from "node:path";
+import { dirname, extname, isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 
@@ -100,6 +107,19 @@ const OUT_GENERATED = join(OUT_MODULES, "generated");
 const OUT_CSS_MAIN = join(WEB, "styles", "land", "live-shots.css");
 const OUT_CSS_BOX = join(WEB, "styles", "land", "live-shots-box.css");
 const OUT_BLOBS = join(WEB, "public", "shots", "_blob");
+/** Boards rebuilt from their generated shots (land-board-rebuild.mjs). */
+const REBUILT = join(SRC_DIR, "boards");
+/** A canvas folder named relative to the repository (a rebuilt board's) or absolute. */
+const canvasPath = (c) => (isAbsolute(c) ? c : resolve(REPO, c));
+/** Where a canvas folder with no brand.css / land.css of its own (the rebuilt boards) takes them. */
+const SITE_CANVAS = [
+  process.env.LAND_SITE_CANVAS,
+  process.env.LAND_CANVAS,
+  "/work/reference/design/academorix-canvases/academorix-site-canvas/project",
+]
+  .filter(Boolean)
+  .map(canvasPath)
+  .find((c) => existsSync(join(c, "land.css")));
 
 const [cmd = "build", ...rest] = process.argv.slice(2);
 const BOX = rest.includes("--box");
@@ -192,6 +212,7 @@ const warn = (msg) => {
 };
 const shots = [];
 for (const e of entries.values()) {
+  e.canvas = canvasPath(e.canvas);
   let file = join(e.canvas, `${e.board}.dc.html`);
   if (!existsSync(file)) {
     // A capture made from a temporary copy of the canvas (since deleted): take the same board from
@@ -660,18 +681,31 @@ for (const s of shots) {
   if (!boardsOf.has(k)) boardsOf.set(k, { canvas: s.canvas, board: s.board, shots: [] });
   boardsOf.get(k).shots.push(s);
 }
+/** A canvas's own brand.css / land.css, else the site canvas's (a rebuilt board's folder has none). */
+const sheetPath = (canvas, file) => {
+  const own = join(canvas, file);
+  if (existsSync(own)) return own;
+  return SITE_CANVAS && existsSync(join(SITE_CANVAS, file)) ? join(SITE_CANVAS, file) : own;
+};
 const sheetId = (canvas, file) => {
-  const p = join(canvas, file);
+  const p = sheetPath(canvas, file);
   return existsSync(p) ? `${file}#${readFileSync(p, "utf8").length.toString(36)}` : null;
 };
+const sheetsRead = new Set();
 for (const file of ["brand.css", "land.css"])
   for (const c of canvases) {
-    const p = join(c, file);
+    const p = sheetPath(c, file);
+    if (sheetsRead.has(p)) continue;
+    sheetsRead.add(p);
     if (existsSync(p)) addSheet(readFileSync(p, "utf8"), sheetId(c, file));
     else warn(`${c} has no ${file}`);
   }
 for (const { canvas, board } of boardsOf.values()) {
-  const html = readFileSync(join(canvas, `${board}.dc.html`), "utf8");
+  // comments left out: a rebuilt board's header names its style element in words
+  const html = readFileSync(join(canvas, `${board}.dc.html`), "utf8").replace(
+    /<!--[\s\S]*?-->/g,
+    "",
+  );
   const blocks = [...html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)].map((m) => m[1]);
   addSheet(blocks.join("\n"), `${canvas}/${board}`);
 }
@@ -699,6 +733,8 @@ const blobDirs = [
   ...(process.env.LAND_BLOBS ?? "").split(":").filter(Boolean),
   ...canvases.map((c) => resolve(c, "..", "blobs")),
   ...siblings("blobs"),
+  // the site's own copies, last: a rebuilt board names its pictures by the ids they were copied under
+  OUT_BLOBS,
 ];
 const blobFile = new Map();
 const libraryBlob = new Map(); // id -> site path of the photo library copy
@@ -790,9 +826,15 @@ for (const { canvas, board, shots: boardShots } of boardsOf.values()) {
   const probe = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   await probe.route(/^https?:/, (r) => r.abort());
   await probe.goto(url);
+  // the board's root; a rebuilt board has one per shot, stacked: the size of them all
   const size = await probe.evaluate(() => {
-    const b = document.querySelector(".ax")?.getBoundingClientRect();
-    return b ? { w: Math.ceil(b.width), h: Math.ceil(b.height) } : null;
+    const boxes = [...document.querySelectorAll(".ax")].map((e) => e.getBoundingClientRect());
+    if (!boxes.length) return null;
+    const top = Math.min(...boxes.map((b) => b.top));
+    return {
+      w: Math.ceil(Math.max(...boxes.map((b) => b.width))),
+      h: Math.ceil(Math.max(...boxes.map((b) => b.bottom)) - top),
+    };
   });
   await probe.close();
   if (!size) {
@@ -803,6 +845,16 @@ for (const { canvas, board, shots: boardShots } of boardsOf.values()) {
     viewport: { width: size.w, height: Math.min(size.h, 1200) },
   });
   const missing = new Set();
+  // a rebuilt board: the canvas stylesheets from the site canvas, photo library copies from the site
+  if (canvas === REBUILT) {
+    for (const sheet of ["brand.css", "land.css"])
+      await page.route(`file://${REBUILT}/${sheet}`, (route) =>
+        route.fulfill({ path: sheetPath(canvas, sheet) }),
+      );
+    await page.route(/^file:\/\/\/photos\//, (route) =>
+      route.fulfill({ path: join(WEB, "public", new URL(route.request().url()).pathname) }),
+    );
+  }
   await page.route(/^https?:|\/_blob\//, (route) => {
     const u = route.request().url();
     if (u.startsWith("https://fonts.googleapis.com/"))
@@ -1273,7 +1325,10 @@ for (const id of blobsUsed.keys()) {
   const raster = [".png", ".jpg", ".jpeg", ".webp", ".avif", ".gif"].includes(ext);
   const big = statSync(src).size > 100_000;
   let name;
-  if (raster && big) {
+  if (resolve(dirname(src)) === OUT_BLOBS) {
+    // already the site's copy (a rebuilt board's picture): kept as it is
+    name = src.slice(OUT_BLOBS.length + 1);
+  } else if (raster && big) {
     name = `${id}.webp`;
     await sharp(src)
       .resize({ width: 1600, withoutEnlargement: true })
@@ -1298,6 +1353,16 @@ if (!BOX) {
   if (existsSync(OUT_CSS_BOX))
     for (const m of readFileSync(OUT_CSS_BOX, "utf8").matchAll(/\/shots\/_blob\/([\w.-]+)/g))
       keepBlobFiles.add(m[1]);
+  // the pictures of the rebuilt boards (named `/_blob/<id>`, the file is `<id>.<ext>`)
+  if (existsSync(REBUILT)) {
+    const ids = new Set();
+    for (const f of readdirSync(REBUILT))
+      if (f.endsWith(".dc.html"))
+        for (const m of readFileSync(join(REBUILT, f), "utf8").matchAll(/\/_blob\/([a-f0-9]+)/g))
+          ids.add(m[1]);
+    for (const f of readdirSync(OUT_BLOBS))
+      if (ids.has(f.replace(/\.[a-z0-9]+$/i, ""))) keepBlobFiles.add(f);
+  }
   for (const f of readdirSync(OUT_BLOBS)) if (!keepBlobFiles.has(f)) rmSync(join(OUT_BLOBS, f));
 }
 /** Large inline pictures (data: URIs of 1 KB or more) become files too: the stylesheet loads on every page. */

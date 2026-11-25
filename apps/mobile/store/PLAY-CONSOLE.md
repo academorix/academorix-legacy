@@ -31,6 +31,8 @@ declared Android permissions.
 - Other information: the review notes from `store.config.json` (`apple.review.notes`), shortened:
   no public sign-up; accounts are created by the academy; email + password only; the account is a
   guardian in a test academy with fictional children.
+  From 1.1.0 add the community paragraph (report, block, who moderates, response time) from the
+  same notes, unchanged.
 
 ## 4. Content rating (IARC questionnaire)
 

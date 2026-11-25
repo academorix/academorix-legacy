@@ -3,6 +3,7 @@ import type { CSSProperties } from "react";
 
 import { LIVE_SHOTS } from "@/lib/marketing/live-shots";
 
+import { characterHeads } from "./live-shot-heads";
 import { inertAnchors } from "./live-shot-html";
 
 /** Each shot's markup with its anchors drawn as spans, done once per shot per process. */
@@ -55,7 +56,7 @@ export async function LiveShot({
   const mode = theme ?? shot.theme;
   let html = SAFE_HTML.get(name);
   if (html === undefined) {
-    html = inertAnchors(shot.html);
+    html = characterHeads(inertAnchors(shot.html));
     SAFE_HTML.set(name, html);
   }
   // The screen keeps its own direction (the console is left to right even on Arabic pages); the

@@ -8,6 +8,7 @@ import type { ComponentType } from "react";
 
 import type { SectionProps } from "../types";
 import { AboutCompany, AboutStory, AboutTeam } from "./about";
+import { AboutChapters } from "./about-chapters";
 import { AboutProblem } from "./about-problem";
 import { CareersBand, CareersHiring, CareersRoles } from "./careers";
 import { ContactRoutes, HelpChatBand } from "./contact";
@@ -19,6 +20,7 @@ export const SECTIONS: Record<string, ComponentType<SectionProps<never>>> = {
   companyHero: CompanyHero as ComponentType<SectionProps<never>>,
   aboutStory: AboutStory as ComponentType<SectionProps<never>>,
   aboutProblem: AboutProblem as ComponentType<SectionProps<never>>,
+  aboutChapters: AboutChapters as ComponentType<SectionProps<never>>,
   aboutCompany: AboutCompany as ComponentType<SectionProps<never>>,
   aboutTeam: AboutTeam as ComponentType<SectionProps<never>>,
   companyFacts: CompanyFacts as ComponentType<SectionProps<never>>,

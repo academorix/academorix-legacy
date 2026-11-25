@@ -510,6 +510,185 @@
     box-shadow: inset 0 0 0 1px var(--border);
   }
 
+  /* ── the chapters: the rail beside them from 1100 px ───────────────────────────────────────── */
+  .co-ab-chapters {
+    display: grid;
+    gap: 32px;
+  }
+  .co-ab-chapters > * {
+    min-width: 0;
+  }
+  .co-ab-rail {
+    display: none;
+  }
+  @media (min-width: 1100px) {
+    .co-ab-chapters {
+      grid-template-columns: 200px minmax(0, 1fr);
+      gap: 56px;
+    }
+    .co-ab-rail {
+      position: sticky;
+      top: calc(var(--ld-header-h) + 24px);
+      display: block;
+      align-self: start;
+    }
+  }
+  .co-ab-rail ol {
+    display: grid;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-inline-start: 1px solid var(--border);
+  }
+  .co-ab-rail .co-ab-link {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 40px;
+    padding: 9px 14px;
+    color: var(--muted);
+    font-size: 15px;
+    text-decoration: none;
+  }
+  .co-ab-rail .co-ab-link:hover {
+    color: var(--foreground);
+  }
+  .co-ab-rail .co-ab-link:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: -2px;
+  }
+  /* the current chapter: weight, colour and the leaning marker (never colour alone) */
+  .co-ab-rail .co-ab-link[aria-current] {
+    color: var(--foreground);
+    font-weight: 600;
+  }
+  .co-ab-rail .co-ab-link[aria-current]::before {
+    content: "";
+    position: absolute;
+    inset-block: 9px;
+    inset-inline-start: -4px;
+    width: 7px;
+    background: var(--mark);
+    transform: skewX(var(--lean));
+  }
+  [dir="rtl"] .co-ab-rail .co-ab-link[aria-current]::before {
+    transform: skewX(12deg);
+  }
+  .co-ab-chapter {
+    display: grid;
+    gap: 24px;
+    padding-block: clamp(36px, 4.5vw, 64px);
+    border-top: 1px solid var(--separator);
+    scroll-margin-top: calc(var(--ld-header-h) + 16px);
+  }
+  .co-ab-chapter:first-child {
+    padding-top: 0;
+    border-top: 0;
+  }
+  .co-ab-chapter:last-child {
+    padding-bottom: 0;
+  }
+  .co-ab-who {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin: 0;
+  }
+  .co-ab-num {
+    font: italic 800 44px / 0.8 var(--font-display);
+    color: transparent;
+    -webkit-text-stroke: 1.5px var(--foreground);
+  }
+  .co-ab-ic {
+    display: inline-grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: var(--radius-lg);
+    background: var(--accent-soft);
+    color: var(--accent-soft-foreground);
+  }
+  .co-ab-ic svg {
+    width: 20px;
+    height: 20px;
+  }
+  .co-ab-body {
+    display: grid;
+    gap: clamp(24px, 3vw, 44px);
+  }
+  .co-ab-body > * {
+    min-width: 0;
+  }
+  @media (min-width: 900px) {
+    .co-ab-body {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      align-items: start;
+    }
+  }
+  .co-ab-words {
+    display: grid;
+    gap: 22px;
+  }
+  .co-ab-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 28px;
+    padding: 0 10px 0 8px;
+    border-radius: 9999px;
+    font: 600 12.5px / 1 var(--font-sans);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  [lang="ar"] .co-ab-tag,
+  [lang="ru"] .co-ab-tag {
+    letter-spacing: 0;
+  }
+  [lang="ar"] .co-ab-tag {
+    font-family: var(--font-arabic);
+    font-size: 13.5px;
+    text-transform: none;
+  }
+  .co-ab-tag svg {
+    width: 14px;
+    height: 14px;
+    flex: none;
+  }
+  .co-ab-tag.pain {
+    background: var(--warning-soft);
+    color: var(--warning-soft-foreground);
+  }
+  .co-ab-tag.built {
+    background: var(--accent-soft);
+    color: var(--accent-soft-foreground);
+  }
+  .co-ab-pain {
+    max-width: 20ch;
+    text-wrap: balance;
+  }
+  [lang="ar"] .co-ab-pain {
+    max-width: 24ch;
+  }
+  .co-ab-proof {
+    display: grid;
+    gap: 10px;
+    min-width: 0;
+    margin: 0;
+  }
+  .co-ab-stage {
+    display: grid;
+    place-items: center;
+    min-height: 340px;
+    padding: clamp(18px, 3vw, 36px);
+  }
+  /* the chapters sit on the muted band, so their stage is the page ground */
+  .alt .co-ab-stage {
+    background: var(--background);
+  }
+
   /* ── where Academorix stands today: cards with the title in display type ───────────────────── */
   .co-ab-facts {
     display: grid;

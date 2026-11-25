@@ -61,7 +61,6 @@
     stroke: var(--foreground);
     stroke-dasharray: 7 7;
     opacity: 0.7;
-    animation: tm-march 1.4s linear infinite;
   }
   .tm-comet {
     fill: none;
@@ -70,13 +69,13 @@
     stroke-linecap: round;
     stroke-dasharray: 5 95;
     vector-effect: non-scaling-stroke;
-    animation: tm-flow 3s linear infinite;
+    /* a travelling dot: only while the map is the live one (see "map motion" at the end) */
+    opacity: 0;
   }
   .tm-comet.ai {
     stroke: var(--foreground);
     stroke-width: 4;
     stroke-dasharray: 3 97;
-    animation-duration: 5s;
   }
   @keyframes tm-march {
     to {
@@ -150,7 +149,7 @@
     inset: 9px;
     border-radius: 9999px;
     border: 2px solid var(--volt);
-    animation: tm-pulse 2.8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+    opacity: 0;
   }
   .tm-aip {
     width: 14px;
@@ -512,7 +511,7 @@
     height: 16px;
     color: var(--muted);
     flex: none;
-    transition: transform 160ms ease-out;
+    transition: transform var(--motion-snap, 200ms) var(--ease-press, cubic-bezier(0.3, 0, 0.2, 1));
   }
   .tm-acc details[open] .tm-chev {
     transform: rotate(180deg);
@@ -1630,5 +1629,190 @@
     margin: 0;
     padding: 0;
     list-style: none;
+  }
+  /* ── map motion (ACA-2278; boards LandTrustMap, LandDataResidency) ──────────────────────────────
+     The map (its wrapper; never the clipped box itself, an observer would not see it) is `data-motion="rise live"`: the kit's runtime sets `data-in` once it is in view (the
+     entrance plays once; what is in the first window enters settled) and `data-live` on the one
+     live element in view with the tab visible. Order and delays: `map-motion.ts` (`--ed` is each
+     part's delay; `--mp-draw` is its `ARC_MS`). Land wipes in, "Your academy" pops, the arcs draw
+     from it one after another, each place pops as its line arrives and its label rises. Then,
+     while live only: the AI arcs march, a comet runs along each arc, the live region pulses. Only
+     transform, opacity, clip-path and stroke-dashoffset move; boxes are reserved, so no layout
+     shift. The hidden start states exist only under `data-motion-ready` (never under reduced
+     motion, never without the script); reduced motion and no script show the settled map. */
+  [data-motion~="rise"] {
+    --mp-draw: 900ms;
+  }
+  .mp-reveal {
+    fill: none;
+    stroke: #fff; /* a mask: white reveals; not a painted colour */
+    stroke-width: 36;
+    stroke-dasharray: 100 100;
+  }
+  .dr-map .mp-reveal {
+    stroke-width: 12;
+  }
+  .dr-comet {
+    fill: none;
+    stroke: var(--mark);
+    stroke-width: 4;
+    stroke-linecap: round;
+    stroke-dasharray: 3 97;
+    vector-effect: non-scaling-stroke;
+    opacity: 0;
+  }
+  .dr-halo,
+  .dr-halo2,
+  .dr-home,
+  .dr-pin,
+  .dr-ring {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .mp-pop {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  /* these two are centred on their point by a transform: pop around that point, not their middle */
+  .tm-home.mp-pop,
+  .tm-pill.mp-pop {
+    transform-origin: 0 0;
+  }
+
+  /* hidden start states (until the runtime marks the map in view) */
+  :root[data-motion-ready] [data-motion~="rise"]:not([data-in]) .mp-pop {
+    opacity: 0;
+    scale: 0.6;
+  }
+  :root[data-motion-ready] [data-motion~="rise"]:not([data-in]) .mp-rise {
+    opacity: 0;
+    translate: 0 12px;
+  }
+  :root[data-motion-ready] [data-motion~="rise"]:not([data-in]) .mp-reveal {
+    stroke-dashoffset: 100;
+  }
+  :root[data-motion-ready] [data-motion~="rise"]:not([data-in]) .mp-wipe {
+    clip-path: inset(
+      -60px 100% -60px -60px
+    ); /* rtl-physical: geography, the land wipes west to east */
+  }
+
+  /* the entrance: from the first paint until the script is ready (what is in the first window
+     plays from the page load, as a hero's entrances do), and then the same rules under `data-in`,
+     so a map that was below the fold plays once when it comes into view and a running entrance
+     carries on instead of restarting (never under reduced motion: the block is not there) */
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not([data-motion-ready]) [data-motion~="rise"] .mp-pop,
+    [data-motion~="rise"][data-in] .mp-pop {
+      animation: mp-pop var(--motion-sweep) var(--ease-burst) backwards;
+      animation-delay: var(--ed, 0ms);
+    }
+    :root:not([data-motion-ready]) [data-motion~="rise"] .mp-rise,
+    [data-motion~="rise"][data-in] .mp-rise {
+      animation: mp-rise calc(var(--motion-sweep) * 1.2) var(--ease-burst) backwards;
+      animation-delay: var(--ed, 0ms);
+    }
+    :root:not([data-motion-ready]) [data-motion~="rise"] .mp-reveal,
+    [data-motion~="rise"][data-in] .mp-reveal {
+      animation: mp-draw var(--mp-draw) var(--ease-sweep) backwards;
+      animation-delay: var(--ed, 0ms);
+    }
+    :root:not([data-motion-ready]) [data-motion~="rise"] .mp-wipe,
+    [data-motion~="rise"][data-in] .mp-wipe {
+      animation: mp-wipe calc(var(--motion-sweep) * 1.4) var(--ease-sweep) backwards;
+    }
+  }
+  @keyframes mp-pop {
+    from {
+      opacity: 0;
+      scale: 0.6;
+    }
+  }
+  @keyframes mp-rise {
+    from {
+      opacity: 0;
+      translate: 0 12px;
+    }
+  }
+  @keyframes mp-draw {
+    from {
+      stroke-dashoffset: 100;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+  @keyframes mp-wipe {
+    from {
+      clip-path: inset(-60px 100% -60px -60px);
+    }
+    to {
+      clip-path: inset(-60px -60px -60px -60px);
+    }
+  }
+  @keyframes mp-fade {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes dr-march {
+    to {
+      stroke-dashoffset: -6;
+    }
+  }
+  /* the live region's halo breathes once in a while */
+  @keyframes mp-halo {
+    0%,
+    100% {
+      scale: 1;
+      opacity: 1;
+    }
+    45% {
+      scale: 1.35;
+      opacity: 0.2;
+    }
+  }
+
+  /* the loops: only for the one live map (in view, tab visible), and not while paused */
+  [data-motion~="live"][data-live] .tm-arc.ai {
+    animation: tm-march 1.4s linear infinite;
+  }
+  [data-motion~="live"][data-live] .tm-comet {
+    opacity: 1;
+    animation:
+      tm-flow 3s linear infinite,
+      mp-fade 400ms var(--ease-burst) calc(var(--ed, 0ms) + var(--mp-draw)) backwards;
+  }
+  [data-motion~="live"][data-live] .tm-comet.ai {
+    animation:
+      tm-flow 5s linear infinite,
+      mp-fade 400ms var(--ease-burst) calc(var(--ed, 0ms) + var(--mp-draw)) backwards;
+  }
+  [data-motion~="live"][data-live] .dr-comet {
+    opacity: 1;
+    animation:
+      tm-flow 3.6s linear infinite,
+      mp-fade 400ms var(--ease-burst) calc(var(--ed, 0ms) + var(--mp-draw)) backwards;
+  }
+  [data-motion~="live"][data-live] .tm-ring {
+    animation: tm-pulse 2.8s var(--ease-burst) infinite;
+  }
+  [data-motion~="live"][data-live] .dr-halo {
+    animation: mp-halo 3.4s var(--ease-burst) infinite;
+  }
+  /* the arc to a hovered or open point marches (the board's hover state) */
+  @media (prefers-reduced-motion: no-preference) {
+    .dr-arcg[data-on] .dr-arc {
+      animation: dr-march 1.4s linear infinite;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .dr-comet,
+    .dr-halo {
+      animation: none !important;
+    }
+    .dr-comet {
+      display: none;
+    }
   }
 }

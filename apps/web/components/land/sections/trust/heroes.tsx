@@ -26,6 +26,7 @@ import { Shot } from "../../kit/shot";
 import type { SectionProps } from "../types";
 import { Flag, isFlagCode } from "./flag";
 import { ResidencyHeroMap } from "./hero-map";
+import { HOME_MS, LATE_MS, PLACE_MS, arcArrive, delay } from "./map-motion";
 import { SceneLines } from "./map-drawing";
 import { ProviderName } from "./provider-name";
 
@@ -227,6 +228,15 @@ export function ResidencyHero({ section, site }: SectionProps<ResidencyHeroSecti
   });
   const home = pins.find((p) => p.status === "live")?.geo ?? PIN_GEO.uae;
   const ring = pins.find((p) => p.status === "coming" && p.geo.ring)?.geo;
+  // when each label rises: with its point (the live region, the ring) or as its arc arrives
+  const rise = pins.map((p, i) =>
+    p.geo.c
+      ? arcArrive(pins.slice(0, i).filter((q) => q.geo.c).length)
+      : p.status === "live"
+        ? HOME_MS + 80
+        : PLACE_MS + 80,
+  );
+
   return (
     <section aria-labelledby={`${id}-heading`} className="tr-hero tr-guides pb" id={id}>
       <Bars className="abs end-34 top-10 max-[899px]:hidden" size="sm" />
@@ -262,17 +272,18 @@ export function ResidencyHero({ section, site }: SectionProps<ResidencyHeroSecti
           }))}
           ring={ring}
         >
-          {pins.map((p) => (
+          {pins.map((p, i) => (
             <div
               key={p.key}
               aria-hidden="true"
-              className={cn("dr-lbl", p.status === "live" ? "live" : "soon")}
+              className={cn("dr-lbl mp-rise", p.status === "live" ? "live" : "soon")}
               dir={dir}
               style={
                 {
                   insetInlineStart: `${p.geo.left}%`,
                   top: `${p.geo.top}%`,
                   width: `${p.geo.w}px`,
+                  ...delay(rise[i] ?? PLACE_MS),
                 } as CSSProperties
               }
             >
@@ -286,7 +297,7 @@ export function ResidencyHero({ section, site }: SectionProps<ResidencyHeroSecti
               <span className="ld-fine text-muted">{p.body}</span>
             </div>
           ))}
-          <Lift className="dr-lift">
+          <Lift className="dr-lift mp-rise" style={delay(LATE_MS)}>
             <span className="ld-label" dir={dir}>
               {section.map.lift.label}
             </span>

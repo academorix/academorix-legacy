@@ -749,6 +749,12 @@ const MARKETING: PageDoc = {
         },
         { term: "Never", text: "A child's name in a message, or a send without a yes" },
       ],
+      stats: [
+        { label: "Recipients", value: "655", note: "people" },
+        { label: "Delivered", value: "1,194", note: "98% of 1,213 sent" },
+        { label: "Opened", value: "342", note: "35% of email and push" },
+        { label: "Clicked", value: "112", note: "9% of delivered" },
+      ],
       shot: shot(
         "marketing-case",
         1600,

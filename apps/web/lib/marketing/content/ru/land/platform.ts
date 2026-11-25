@@ -252,7 +252,7 @@ export const STRINGS: Record<string, string> = {
   "Apps marketplace with meters and caps": "Маркетплейс приложений со счётчиками и лимитами",
   "Branded store app on your own accounts": "Фирменное приложение в магазинах на ваших аккаунтах",
   "ZATCA e-invoices for Saudi Arabia": "Электронные счета ZATCA для Саудовской Аравии",
-  "Android production listing": "Публикация в Android",
+  "Android app on Google Play, in review": "Приложение для Android в Google Play, на проверке",
   "Built in everywhere": "Встроено везде",
   "Made for sport, the region and children": "Создано для спорта, региона и детей",
   "Made for every sport": "Для любого вида спорта",

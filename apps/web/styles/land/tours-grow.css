@@ -329,6 +329,52 @@
     font-weight: 500;
   }
 
+  /* ── a sample case as a report (the card has `stats`): the figures as whole cards above the
+     screen. The screen's own figure row is a captured crop (its frame runs past the picture), so
+     it is moved out of sight and our cards say it. ── */
+  .tg-case-stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin: 0;
+    padding: 24px 24px 20px;
+  }
+  .tg-case-stats > div {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 14px 16px;
+    border-radius: 14px;
+    background: var(--surface);
+    box-shadow: 0 0 0 1px var(--border);
+  }
+  .tg-case-stats dt {
+    font: 500 13px/1.3 var(--font-sans);
+    color: var(--muted);
+  }
+  .tg-case-stats dd {
+    margin: 0;
+  }
+  .tg-case-stat-v {
+    font: italic 900 32px/1 var(--font-display);
+    font-variant-numeric: tabular-nums;
+  }
+  [lang="ar"] .tg-case-stat-v {
+    font-family: var(--font-arabic-display);
+    font-style: normal;
+  }
+  .tg-case-stat-n {
+    font: 400 13px/1.35 var(--font-sans);
+    color: var(--muted);
+  }
+  /* the picture's first ~27% is its figure row; the clip shows what follows */
+  .tg-case-pic {
+    overflow: hidden;
+  }
+  .tg-case-pic > * {
+    margin-block-start: -27.5%;
+  }
+
   /* ── numbered steps in a row ─────────────────────────────────────────────────────────────── */
   .tg-flow {
     display: grid;
@@ -621,6 +667,17 @@
     }
     .tg-case-dl > div {
       grid-template-columns: 96px minmax(0, 1fr);
+    }
+    .tg-case-stats {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      padding: 16px 16px 12px;
+    }
+    .tg-case-stats > div {
+      padding: 12px 14px;
+    }
+    .tg-case-stat-v {
+      font-size: 28px;
     }
     .tg-ww-row {
       gap: 10px;

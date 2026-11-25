@@ -353,6 +353,12 @@ export const STRINGS: Record<string, string> = {
     "Охват по каналам, затем регистрации и платежи в течение 14 дней",
   "A child's name in a message, or a send without a yes":
     "Имя ребёнка в сообщении или отправка без «да»",
+  Recipients: "Получатели",
+  "98% of 1,213 sent": "98% от 1 213 отправленных",
+  Opened: "Открыто",
+  "35% of email and push": "35% писем и push",
+  Clicked: "Переходы",
+  "9% of delivered": "9% от доставленных",
   "Sample results of the Autumn term offer campaign for Elite Sports Academy: recipients, delivered, opened, clicked and registrations":
     "Пример итогов кампании «Предложение осеннего сезона» для Elite Sports Academy: получатели, доставлено, открыто, переходы и регистрации",
   "See it with your own academy": "Посмотрите на своей академии",

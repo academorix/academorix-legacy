@@ -191,7 +191,9 @@ function Bar({
   /** The phone sibling sheet (a bottom Drawer). */
   const [sheetOpen, setSheetOpen] = useState(false);
   const [stuck, setStuck] = useState(false);
-  const tone = useStageTone(navRef, stuck);
+  // Read at rest too: resting over the hero's top padding, the bar lies on the hero's own stage (a
+  // Night hero on /safety), so it takes that ground, never a light film over a dark stage (ACA-2301).
+  const tone = useStageTone(navRef, true);
   const [open, setOpen] = useState<"siblings" | "more" | null>(null);
   const [current, setCurrent] = useState<string | null>(null);
   const [folded, setFolded] = useState<string[]>([]);

@@ -243,6 +243,13 @@ const PAYMENTS: PageDoc = {
             1469,
             "The family invoice for Fatima Al Zaabi with both children, the sibling rule, the VAT line, a part payment and the amount still to pay",
           ),
+          // phones: the card alone with a narrow margin, so it reads larger in one column
+          phoneShot: shot(
+            "pay-billing-1-phone",
+            1600,
+            1600,
+            "The family invoice for Fatima Al Zaabi with both children, the sibling rule, the VAT line, a part payment and the amount still to pay",
+          ),
         },
         {
           title: "A pay page that needs no login",
@@ -251,6 +258,13 @@ const PAYMENTS: PageDoc = {
             "pay-billing-2",
             1600,
             2057,
+            "The secure pay page for the invoice with Apple Pay and a card form",
+          ),
+          // phones: the card alone with a narrow margin, so it reads larger in one column
+          phoneShot: shot(
+            "pay-billing-2-phone",
+            1600,
+            2800,
             "The secure pay page for the invoice with Apple Pay and a card form",
           ),
         },

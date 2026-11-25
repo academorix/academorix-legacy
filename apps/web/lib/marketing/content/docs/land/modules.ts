@@ -689,9 +689,9 @@ const FRONT_DESK: PageDoc = {
           body: "Refunds, transfers, documents, leave and extra sessions, each decided here or opened where it lives.",
           shot: shot(
             "front-desk-approvals-1",
-            1152,
-            1023,
-            "The approvals inbox with refund, transfer, document, leave, extra session and coach clash requests",
+            1440,
+            1293,
+            "The approvals inbox, oldest first, with refund, transfer, document, leave, extra session and coach clash requests, each with its priority and a Decide button",
           ),
         },
         {
@@ -699,9 +699,9 @@ const FRONT_DESK: PageDoc = {
           body: "Guardian, child and consent, then the session and the price before any money is taken.",
           shot: shot(
             "front-desk-approvals-2",
-            1152,
-            1023,
-            "The first step of booking a guest family at the desk",
+            1320,
+            1278,
+            "The first step of booking a guest family at the desk: the child's name, date of birth, guest until, three consents and the button to the session step",
           ),
         },
         {
@@ -709,9 +709,9 @@ const FRONT_DESK: PageDoc = {
           body: "Card payments on the phone, and a desktop app that prints badges and receipts, are on the way.",
           shot: shot(
             "front-desk-approvals-3",
-            1152,
-            1023,
-            "Tap to Pay on iPhone, the desktop app with printing and the reception display, all marked coming",
+            1320,
+            735,
+            "Tap to Pay on iPhone, the desktop app with printing and the reception display, each with its status",
           ),
         },
       ],

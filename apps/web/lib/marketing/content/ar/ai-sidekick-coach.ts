@@ -22,6 +22,7 @@ export const aiSidekickCoachAr: AiSidekickCoachCopy = {
     title: "اليوم",
     meta: "{date} · {count} حصص",
     squad: "تحت {age}",
+    sessionName: "{squad} · {focus}",
     focus: { technical: "المهارات", pressing: "الضغط", matchPrep: "التحضير لل{event}" },
     sessionMeta: "{venue} · {count} لاعباً",
     status: { done: "انتهت", next: "التالية", later: "لاحقاً" },

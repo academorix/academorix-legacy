@@ -10,7 +10,7 @@ export const COACH_SPORT = "football";
 
 type Named = { en: string; ar: string };
 
-export const COACH_ACADEMY = "Desert Falcons Academy";
+export const COACH_ACADEMY: Named = { en: "Desert Falcons Academy", ar: "أكاديمية صقور الصحراء" };
 export const COACH_BRANCH: Named = { en: "Mirdif", ar: "مردف" };
 /** The coach's initials on the avatar. */
 export const COACH_INITIALS = "AR";

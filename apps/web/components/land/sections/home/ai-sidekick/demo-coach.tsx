@@ -277,7 +277,7 @@ export function CoachDemo({
       <div className="aisc-top">
         <Wordmark className="aisc-logo" locale={loc} title="Academorix" />
         <span aria-hidden="true" className="aisc-sep" />
-        <span className="aisc-academy">{COACH_ACADEMY}</span>
+        <span className="aisc-academy">{COACH_ACADEMY[rtl ? "ar" : "en"]}</span>
         <span className="aisc-scope">
           {fill(copy.console.scope, { branch: COACH_BRANCH[rtl ? "ar" : "en"] })}
         </span>
@@ -334,7 +334,10 @@ export function CoachDemo({
                 <span className="aisc-mono aisc-sess-t">{s.time}</span>
                 <div className="aisc-sess-n">
                   <b>
-                    {squad(s.age)} {fill(copy.console.focus[s.focus], { event: terms.event })}
+                    {fill(copy.console.sessionName, {
+                      squad: squad(s.age),
+                      focus: fill(copy.console.focus[s.focus], { event: terms.event }),
+                    })}
                   </b>
                   <small>
                     {fill(copy.console.sessionMeta, {

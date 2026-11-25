@@ -19,6 +19,8 @@ export interface AiSidekickCoachCopy {
     meta: string;
     /** An age group: "U12". */
     squad: string;
+    /** A session's name: "U12 Pressing" ({squad}, {focus}). */
+    sessionName: string;
     /** Session names by focus; {event} is the sport's word for a match. */
     focus: { technical: string; pressing: string; matchPrep: string };
     /** "Pitch 2 · 18 athletes" */
@@ -99,6 +101,7 @@ export const aiSidekickCoach: AiSidekickCoachCopy = {
     title: "Today",
     meta: "{date} · {count} sessions",
     squad: "U{age}",
+    sessionName: "{squad} {focus}",
     focus: { technical: "Technical", pressing: "Pressing", matchPrep: "{event} prep" },
     sessionMeta: "{venue} · {count} athletes",
     status: { done: "Done", next: "Next", later: "Later" },

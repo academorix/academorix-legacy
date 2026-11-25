@@ -1,3 +1,5 @@
+25 NOV 04:10 UTC: ACA-1789 bf6a185a0c PASS-check-4 (peer-reported fix, re-checked by me). NEXT unchanged: poll check-claim (it claims; record at once); QUEUE-4DEC checker list; ACA-2209 de5304eb56; ACA-1100 db2a92b315; skip ACA-1715/1996. No worktree open.
+
 25 NOV 03:45 UTC: hc-legal-entity ACA-2114 trademark-setting 2c49ac5594 PASS-check-4, claim closed. NEXT: poll check-claim (it claims!); QUEUE-4DEC checker list; ACA-2209 de5304eb56; ACA-1100 db2a92b315 (oversight-8d); skip ACA-1715/1996. No worktree open.
 
 25 NOV 03:10 UTC: CLAIMED (open): hc-legal-entity ACA-2114 trademark-setting 2c49ac5594 (result name 20261125-021023-p2-hc-legal-entity--fix_aca-2114-trademark-setting-2026-11-24; verdict file hc-legal-entity--fix_aca-2114-trademark-setting-2026-11-24.PASS|RED-check-4, tip line 1). 5 files: tenancy settings.ts + generated settings.ts + i18n. Then the rest as listed below.

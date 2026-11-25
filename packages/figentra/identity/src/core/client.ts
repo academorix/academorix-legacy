@@ -45,7 +45,12 @@ export interface IdentityClient {
     authorizationParams?: Readonly<Record<string, string>>;
   }): Promise<SignInOutcome>;
   /** Emails a single-use link (15 minutes). Resolves the same whether or not the email exists. */
-  requestMagicLink(input: { email: string; callbackURL: string }): Promise<void>;
+  requestMagicLink(input: {
+    email: string;
+    callbackURL: string;
+    /** Cloudflare Turnstile token (action `magic-link`): the web sends one when the server asks; the native apps send none. */
+    turnstileToken?: string;
+  }): Promise<void>;
   /** Completes a magic link opened on this device. */
   verifyMagicLink(input: { token: string }): Promise<SignInOutcome>;
   /** Texts a one-time code (WhatsApp first, SMS fallback; Twilio Verify). Resolves the same for unknown numbers. */

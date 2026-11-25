@@ -1,6 +1,7 @@
 import type { SocialProvider } from "@academorix/identity";
 import { Envelope, Fingerprint, Smartphone } from "@gravity-ui/icons";
 import { Button, Link } from "@heroui/react";
+import type { ReactNode } from "react";
 
 import { AppleMark, GoogleMark } from "@/components/auth/social-icons";
 import { UaePassButton } from "@/components/auth/uae-pass-button";
@@ -33,6 +34,7 @@ export function MethodStep({
   onSubmitPassword,
   onPasskey,
   onSocial,
+  turnstile,
 }: {
   chosen: Chosen<Workspace>;
   plan: MethodPlan;
@@ -48,6 +50,8 @@ export function MethodStep({
   onSubmitPassword: () => void;
   onPasskey: () => void;
   onSocial: (provider: SocialProvider) => void;
+  /** The Turnstile check for the sign-in link (ACA-2170), when the server asks for one. */
+  turnstile?: ReactNode;
 }) {
   const t = useT();
   const w = chosen.workspace;
@@ -87,6 +91,7 @@ export function MethodStep({
 
       {plan.code ? (
         <>
+          {turnstile}
           <Button fullWidth isPending={busy === "code"} onPress={onCode}>
             <Envelope aria-hidden className="size-4" />
             {t("auth.signIn.magicLink")}

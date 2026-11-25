@@ -82,7 +82,12 @@ export interface BetterAuthClientLike {
       idToken?: { token: string; nonce?: string; accessToken?: string };
       additionalParams?: Record<string, string>;
     }): Result<Loose>;
-    magicLink(input: { email: string; callbackURL: string }): Result<Loose>;
+    magicLink(input: {
+      email: string;
+      callbackURL: string;
+      /** Cloudflare Turnstile token (web only; the native apps send none). */
+      turnstileToken?: string;
+    }): Result<Loose>;
   };
   magicLink: { verify(input: { query: { token: string } }): Result<Loose> };
   phoneNumber: {
@@ -297,8 +302,14 @@ export function fromBetterAuthClient(
         ),
       ),
 
-    async requestMagicLink({ email, callbackURL }) {
-      await unwrap(ba.signIn.magicLink({ email: normalizeEmail(email), callbackURL }));
+    async requestMagicLink({ email, callbackURL, turnstileToken }) {
+      await unwrap(
+        ba.signIn.magicLink({
+          email: normalizeEmail(email),
+          callbackURL,
+          ...(turnstileToken ? { turnstileToken } : {}),
+        }),
+      );
     },
 
     verifyMagicLink: async ({ token }) =>

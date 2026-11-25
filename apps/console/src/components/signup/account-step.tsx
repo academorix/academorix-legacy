@@ -1,7 +1,7 @@
 import { useTrack } from "@academorix/analytics/react";
-import { isApiError } from "@academorix/api";
+import { isApiError, stableErrorCode } from "@academorix/api";
 import { effectivePasswordPolicy, firstPasswordProblem } from "@academorix/identity";
-import { useRegisterAccount } from "@academorix/api/react";
+import { useRegisterAccount, useSignupAvailability } from "@academorix/api/react";
 import { Envelope, Key } from "@gravity-ui/icons";
 import { Button, Card, FieldError, Input, Label, TextField } from "@heroui/react";
 import { useState, type FormEvent } from "react";
@@ -14,8 +14,10 @@ import { useConsoleSession } from "@/lib/console-session";
 import { useI18n } from "@/lib/i18n";
 import { identity } from "@/lib/identity";
 import { landingUrl } from "@/lib/landing";
+import { turnstileMode, turnstileRefusalCode } from "@/lib/turnstile";
 
 import { signupCallbackURL, type PendingSignup } from "./pending";
+import { TurnstileField } from "./turnstile-field";
 import { Notice } from "@/components/platform";
 
 /*
@@ -45,6 +47,10 @@ export function AccountStep({
   const register = useRegisterAccount();
   const session = useConsoleSession();
   const track = useTrack();
+  // Cloudflare Turnstile (ACA-2170): rendered only when the server asks for it.
+  const captcha = turnstileMode(useSignupAvailability().data?.captcha);
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [turnstileReset, setTurnstileReset] = useState(0);
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
@@ -76,6 +82,8 @@ export function AccountStep({
     setSubmitted(true);
     setServerError(null);
     if (Object.keys(errors).length) return;
+    if (captcha === "unconfigured") return setServerError(t("console.turnstile.unconfigured"));
+    if (captcha === "on" && !turnstileToken) return setServerError(t("console.turnstile.required"));
     // Sign-up starts a new session: drop any other account signed in on this browser first.
     if (await identity.session().catch(() => null)) await session.signOut().catch(() => undefined);
     try {
@@ -86,6 +94,7 @@ export function AccountStep({
         lastName: lastName.trim(),
         locale: locale === "ar" ? "ar" : "en",
         callbackURL: signupCallbackURL(),
+        ...(captcha === "on" && turnstileToken ? { turnstileToken } : {}),
       });
       track("funnel_step", { step: "sign_up", surface: "console" });
       onRegistered(
@@ -94,6 +103,14 @@ export function AccountStep({
       );
       setPassword("");
     } catch (err) {
+      // The check was refused (or Cloudflare was unreachable): say so in the person's language, and
+      // ask the widget for a new token (a token is single use).
+      const refusal = turnstileRefusalCode(stableErrorCode(err));
+      if (refusal) {
+        setServerError(t.dynamic(`error.code.${refusal}`, t("console.signup.error.generic")));
+        setTurnstileReset((n) => n + 1);
+        return;
+      }
       // Server codes → the field they are about, in the person's language (field-errors.ts).
       const mapped = authErrors(err, "signUp");
       const byField: Partial<Record<Field, string>> = {};
@@ -111,6 +128,7 @@ export function AccountStep({
               ? t.dynamic(mapped.form, mapped.form)
               : t("console.signup.error.generic"),
       );
+      if (captcha === "on") setTurnstileReset((n) => n + 1);
     }
   }
 
@@ -213,6 +231,13 @@ export function AccountStep({
           )}
           {magicLink ? t("console.signup.usePassword") : t("console.signup.useMagicLink")}
         </Button>
+
+        <TurnstileField
+          action="signup"
+          mode={captcha}
+          resetKey={turnstileReset}
+          onToken={setTurnstileToken}
+        />
 
         {serverError ? (
           <Notice kind="danger" role="alert">

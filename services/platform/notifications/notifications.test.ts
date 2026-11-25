@@ -166,6 +166,33 @@ describe("intents → inbox + delivery log", () => {
     expect((await deliveries(u.userID)).find((x) => x.id === push.id)?.status).toBe("sent");
   });
 
+  it("F-1: a phone registers an Expo push token; a raw APNs / FCM token is refused", async () => {
+    const u = authAs({ tenantID: W.tenantId, grants: [grant("guardian", W.rootPath)] });
+    const refused = [
+      ["ios", "a1b2c3d4".repeat(8)], // raw APNs device token (64 hex)
+      ["android", "dQw4w9WgXcQ:APA91bHun4MxP5egoKMwt2KZFBaFUH-1RYqx"], // raw FCM token
+      ["ios", "ExponentPushToken[short]"],
+    ] as const;
+    for (const [platform, token] of refused)
+      await expect(
+        notifications.registerPushDevice(
+          { idempotencyKey: idem(), platform, token },
+          { authData: u },
+        ),
+      ).rejects.toMatchObject({ code: "invalid_argument" });
+    const accepted = [
+      ["ios", "ExponentPushToken[f1iosdevice000001]"],
+      ["android", "ExpoPushToken[f1android-device_02]"],
+    ] as const;
+    for (const [platform, token] of accepted) {
+      const r = await notifications.registerPushDevice(
+        { idempotencyKey: idem(), platform, token },
+        { authData: u },
+      );
+      expect(r.devices).toBeGreaterThanOrEqual(1);
+    }
+  });
+
   it("unregisterPushDevice revokes only the caller's own device and is idempotent", async () => {
     const u = authAs({ tenantID: W.tenantId, grants: [grant("guardian", W.rootPath)] });
     const other = authAs({ tenantID: W.tenantId, grants: [grant("guardian", W.rootPath)] });

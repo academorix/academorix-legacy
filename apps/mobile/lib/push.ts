@@ -1,16 +1,20 @@
+import Constants from "expo-constants";
 import * as Device from "expo-device";
 import * as Notifications from "expo-notifications";
 import * as SecureStore from "expo-secure-store";
 import { Platform } from "react-native";
 
+import { easProjectId, isExpoPushToken } from "./push-token";
+
 /**
  * Push notifications, behind an adapter so screens never import the native module directly.
  *
- * `expoPushAdapter` drives `expo-notifications`: the OS permission, the device token (APNs /
- * FCM — no Expo push service and no EAS project id are assumed) and a local test notification.
- * No APNs key exists yet, so nothing is sent from a server; in a dev build without a device
- * token (the simulator can't always get one) the token falls back to a clearly-marked local
- * one, so the primer and device registration still run end to end against the fixture API.
+ * `expoPushAdapter` drives `expo-notifications`: the OS permission, the Expo push token and a
+ * local test notification. The server sends through Expo's push service and accepts only Expo
+ * push tokens (F-1), so the token is `getExpoPushTokenAsync` with the EAS project id from
+ * app.json, never the raw APNs / FCM device token. In a dev build without a token (the
+ * simulator can't always get one) it falls back to a clearly-marked local one, so the primer
+ * and device registration still run end to end against the fixture API.
  */
 export type PushPermission = "granted" | "denied" | "undetermined" | "unavailable";
 
@@ -74,10 +78,13 @@ const expoPushAdapter: PushAdapter = {
   async getToken() {
     if ((await this.getPermission()) !== "granted") return null;
     try {
-      const token = await Notifications.getDevicePushTokenAsync();
-      if (typeof token.data === "string" && token.data) return token.data;
+      const projectId = easProjectId(Constants);
+      if (projectId) {
+        const token = await Notifications.getExpoPushTokenAsync({ projectId });
+        if (isExpoPushToken(token.data)) return token.data;
+      }
     } catch {
-      // No APNs/FCM registration (simulator, no push entitlement yet): fall through.
+      // No APNs/FCM registration behind the Expo token (simulator, no push entitlement): fall through.
     }
     return __DEV__ ? `local-dev-${platform}-${Device.modelId ?? "device"}` : null;
   },

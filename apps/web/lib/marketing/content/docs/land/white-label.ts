@@ -294,7 +294,7 @@ const WHITE_LABEL: PageDoc = {
             width: 1056,
             height: 2280,
             theme: "light",
-            crop: 0.66,
+            crop: 1,
             alt: "The Academorix app on a phone: Find your academy, with elite.academorix.com typed and Elite Sports Academy found, powered by Academorix",
             caption: "Today: one Academorix app, branded at sign-in.",
           },

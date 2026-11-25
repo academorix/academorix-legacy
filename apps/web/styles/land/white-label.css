@@ -315,27 +315,54 @@
     margin: 0;
   }
 
-  /* ── the places: the academy found, lifted in front of the cropped phone ── */
+  /* ── the places: the whole phone, the academy it found lifted under the found card ──
+     (ACA-2335: the lift sits after the phone's grey card, inside the phone's edges, so both read
+     in full; its crest is the one the phone shows for the same academy) */
   .wl-place-phone {
     position: relative;
     width: 372px;
     max-width: 100%;
   }
+  /* the whole phone: the box takes the phone's own height (nothing cut at its foot) */
+  .wl-place-phone > .lk-phonecrop {
+    aspect-ratio: auto;
+    overflow: visible;
+  }
   .wl-found-lift {
-    inset-inline-end: -56px;
-    bottom: 60px;
-    width: 280px;
+    top: 52%;
+    inset-inline: 28px;
   }
   .wl-found {
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 14px 16px;
+    padding: 12px 14px;
     font-size: 14px;
     line-height: 1.3;
   }
-  .wl-found .wl-crest {
+  .wl-found > span:last-child {
+    overflow-wrap: anywhere;
+  }
+  /* the crest the phone's found card draws (board LandWhiteLabelP1): the paper shield and its
+     mark on the academy's band, the band's rule under it */
+  .wl-found-crest {
+    display: inline-grid;
+    place-items: center;
     flex: none;
+    padding: 6px 12px;
+    background: color-mix(in oklab, var(--programme-aquatic) 40%, var(--ink));
+    border-block-end: 4px solid var(--programme-aquatic);
+  }
+  .wl-found-crest svg {
+    display: block;
+    width: 22px;
+    height: 25px;
+  }
+  .wl-found-crest .wl-shield {
+    fill: var(--paper);
+  }
+  .wl-found-crest .wl-mark {
+    fill: color-mix(in oklab, var(--programme-aquatic) 40%, var(--ink));
   }
 
   /* ── the brand kit: the head beside its ticked points ── */
@@ -423,9 +450,7 @@
       padding: 8px 0 0;
     }
     .wl-found-lift {
-      inset-inline-end: 0;
-      bottom: 40px;
-      width: 260px;
+      inset-inline: 22px;
     }
   }
 }

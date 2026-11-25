@@ -15,6 +15,11 @@
  *   mise exec -- node apps/web/scripts/land-shot.mjs grab <Board> --selector "<css>" [--nth n] [--frame phone|tablet|browser|stage] <area>/<name>
  *       the same for any element (a bespoke drawing, or a "Shot*" board that is a bare screen:
  *       --selector .ax --frame phone)
+ *   … grab … --drop "<css>"
+ *       leaves those elements out altogether (display none): the panel closes up around them, for a
+ *       deliberately framed part of a panel (recorded in the manifest, as --hide)
+ *   … grab … --box
+ *       records the shot in manifest-box.jsonl (a re-grab on the build box: land-live.mjs build --box)
  *   … grab … --hide "<css>"
  *       also leaves out the elements matching <css> (a comma list), inside the frame or over it;
  *       recorded in the manifest, so land-live.mjs hides them in the live markup too.
@@ -60,7 +65,9 @@ const opt = (k, d) => {
   const i = rest.indexOf(k);
   return i >= 0 ? rest[i + 1] : d;
 };
-const positional = rest.filter((a, i) => !a.startsWith("--") && !rest[i - 1]?.startsWith("--"));
+const positional = rest.filter(
+  (a, i) => !a.startsWith("--") && (!rest[i - 1]?.startsWith("--") || rest[i - 1] === "--box"),
+);
 
 /**
  * Frames the site redraws itself (components/land/kit/frames.tsx), and what to photograph inside
@@ -91,13 +98,17 @@ const HIDE =
  */
 const BLOB_DIR = process.env.LAND_BLOBS ?? resolve(CANVAS, "..", "blobs");
 const blobFile = new Map();
-try {
-  const lib = JSON.parse(readFileSync(resolve(CANVAS, "..", "assets-landing.json"), "utf8"));
-  for (const [img, addr] of Object.entries(lib))
-    blobFile.set(String(addr).split("/").pop(), join(WEB, "public", "photos", `${img}.webp`));
-} catch {
-  // no library map beside the canvas: only LAND_BLOBS is used
-}
+for (const map of [
+  join(WEB, "scripts", "land-shots-src", "photo-map.json"),
+  resolve(CANVAS, "..", "assets-landing.json"),
+])
+  try {
+    const lib = JSON.parse(readFileSync(map, "utf8"));
+    for (const [img, addr] of Object.entries(lib))
+      blobFile.set(String(addr).split("/").pop(), join(WEB, "public", "photos", `${img}.webp`));
+  } catch {
+    // no library map there: only LAND_BLOBS is used
+  }
 if (existsSync(BLOB_DIR))
   for (const name of readdirSync(BLOB_DIR))
     blobFile.set(name.replace(/\.[a-z0-9]+$/i, ""), join(BLOB_DIR, name));
@@ -200,7 +211,10 @@ if (cmd === "list") {
     el = page.locator(`[data-land-shot="${meta.i}"]`);
   }
   const hide = opt("--hide", "");
+  const drop = opt("--drop", "");
   await page.addStyleTag({ content: HIDE });
+  // --drop: parts left out of a deliberately framed panel, which closes up around them
+  if (drop) await page.addStyleTag({ content: `${drop}{display:none!important}` });
   // Lifted cards and captions that overlap the frame without being part of it, and --hide.
   const hidden = await el.evaluate((target, extra) => {
     let n = 0;
@@ -215,6 +229,17 @@ if (cmd === "list") {
   }, hide || null);
   if (hidden)
     console.error(`land-shot: ${hidden} lifted card(s), caption(s) or --hide element(s) left out`);
+  // An element inside a board's window (a panel the board crops on purpose) is photographed whole:
+  // its ancestors stop clipping, and everything around it is hidden so nothing overlaps it.
+  if (selector)
+    await el.evaluate((frame) => {
+      for (let a = frame.parentElement; a; a = a.parentElement) {
+        a.style.setProperty("overflow", "visible", "important");
+        a.style.setProperty("clip-path", "none", "important");
+      }
+      document.body.style.setProperty("visibility", "hidden", "important");
+      frame.style.setProperty("visibility", "visible", "important");
+    });
   const png = await el.screenshot({ type: "png" });
   const out = join(WEB, "public", "shots", `${target}.webp`);
   mkdirSync(dirname(out), { recursive: true });
@@ -223,7 +248,12 @@ if (cmd === "list") {
   {
     mkdirSync(join(WEB, "scripts", "land-shots-src"), { recursive: true });
     appendFileSync(
-      join(WEB, "scripts", "land-shots-src", "manifest.jsonl"),
+      join(
+        WEB,
+        "scripts",
+        "land-shots-src",
+        rest.includes("--box") ? "manifest-box.jsonl" : "manifest.jsonl",
+      ),
       JSON.stringify({
         target,
         board,
@@ -233,6 +263,7 @@ if (cmd === "list") {
         nth: opt("--nth", "0"),
         kind: meta.kind,
         ...(hide ? { hide } : {}),
+        ...(drop ? { drop } : {}),
       }) + "\n",
     );
   }

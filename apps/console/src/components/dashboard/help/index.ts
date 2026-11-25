@@ -4,6 +4,7 @@
  * an optional "Learn more" into the drawer). Content: `help.*` keys in packages/figentra/i18n.
  */
 export { GetStartedCard } from "./get-started-card";
+export { PageTipsBlock, useGetStartedTips, type PageTips } from "./page-tips";
 export { CoachMark, coachMarkKey, useCoachMark, type CoachMarkId } from "./coach-mark";
 export { FieldHelp, LabelAdornment, WithFieldHelp } from "./field-help";
 export {

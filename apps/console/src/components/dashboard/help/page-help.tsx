@@ -17,8 +17,10 @@ import { Link, useMatches } from "react-router";
 import { useDeferredCatalog, useI18n } from "@/lib/i18n";
 
 import { InlineHelp } from "../../platform/inline-help";
+import { useShellV2 } from "../../platform/page-info/shell-v2";
 import { useOptionalAssistant } from "../assistant";
 import { useOverlayPlacement } from "../drawer/sizes";
+import { PageTipsBlock, useGetStartedTips } from "./page-tips";
 import { pageUnderOverlays } from "./route-page-model";
 import {
   faqKey,
@@ -83,6 +85,10 @@ export function PageHelpButton({ page, className }: { page: PageHelpId; classNam
   const shared = useOpenPageHelp();
   const local = useHelpDrawerState();
   const title = t.dynamic(pageTitleKey(page), page);
+  // New shell: the page's "Get started" tips sit in this card (ui.md "Notices"), not on the page.
+  const v2 = useShellV2();
+  const pageTips = useGetStartedTips(page);
+  const tips = v2 ? pageTips : null;
   // The help copy is its own chunk: the ⓘ appears once it has arrived.
   const ready = useDeferredCatalog("help");
   if (!ready) return null;
@@ -90,10 +96,14 @@ export function PageHelpButton({ page, className }: { page: PageHelpId; classNam
     <>
       <InlineHelp
         className={className}
+        cue={tips?.fresh}
+        cueLabel={tips?.title}
+        extra={tips ? <PageTipsBlock tips={tips} /> : undefined}
         label={title}
         learnMore={{ onPress: () => (shared ?? local.open)({ page }) }}
         testId="page-help-button"
         whatItIs={t.dynamic(overviewKey(page, 1), "") || undefined}
+        onOpen={tips?.markSeen}
       />
       {!shared && local.target ? (
         <PageHelpDrawer isOpen={local.isOpen} target={local.target} onOpenChange={local.setOpen} />

@@ -30,7 +30,7 @@ import {
 } from "react";
 
 import { useDemoInView } from "../../kit/in-view";
-import { SceneLines, scenePath, type SceneLine } from "./map-drawing";
+import { SceneLines, SceneSpine, scenePath, type SceneLine } from "./map-drawing";
 
 interface Geometry {
   w: number;
@@ -193,12 +193,7 @@ export function TrustSceneFigure({ label, children }: { label: string; children:
       </figcaption>
       <div ref={grid} className="tr-hx-grid">
         {geo ? <SceneLines active={active} h={geo.h} id={uid} lines={geo.lines} w={geo.w} /> : null}
-        {/* one column (phones): a dot runs down the spine, the comets' grammar on a vertical line */}
-        <span aria-hidden="true" className="tr-hx-spine">
-          <svg focusable="false" preserveAspectRatio="none" viewBox="0 0 8 100">
-            <path d="M4 0V100" pathLength={100} />
-          </svg>
-        </span>
+        <SceneSpine />
         {children}
       </div>
     </figure>

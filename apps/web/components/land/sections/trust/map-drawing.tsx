@@ -277,3 +277,17 @@ export function SceneLines({
     </svg>
   );
 }
+
+/**
+ * The scene's spine in one column (phones, ACA-2317): a dot runs down it from the hub, the comets'
+ * grammar on a vertical line (`.tr-hx-spine` in styles/land/trust.css). Decorative.
+ */
+export function SceneSpine() {
+  return (
+    <span aria-hidden="true" className="tr-hx-spine">
+      <svg focusable="false" preserveAspectRatio="none" viewBox="0 0 8 100">
+        <path d="M4 0V100" pathLength={100} />
+      </svg>
+    </span>
+  );
+}

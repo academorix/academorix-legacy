@@ -50,10 +50,13 @@ export interface SeoDefaults {
 
 /** The registered company behind the brand (Organization JSON-LD `legalName`, seat and parent). */
 export interface LegalEntityCopy {
-  /** The company's legal name, e.g. "Figentra Technologies FZ-LLC". */
-  legalName: string;
-  /** City of the seat, e.g. "Ras Al Khaimah". */
-  addressLocality: string;
+  /**
+   * Not read (ACA-2173): the legal name comes from `COMPANY_FACTS.legalName` in code only. An older
+   * dataset may still carry a value here; it is ignored everywhere.
+   */
+  legalName?: string;
+  /** City of the seat; left out while the registered address is not known (ACA-2113). */
+  addressLocality?: string;
   /** ISO 3166-1 alpha-2 code of the seat's country, e.g. "AE". */
   addressCountry: string;
 }
@@ -63,7 +66,7 @@ export interface FooterCopy {
   motto: string;
   /** `{year}` is filled in. */
   copyright: string;
-  /** Small print under the copyright: the operating company, its licence and registered address. */
+  /** Small print under the copyright: the operating company (its licence and address only once known). */
   legalNotice: string;
 }
 

@@ -335,13 +335,7 @@ export function SettingField({
               className="basis-full"
               isDisabled={busy}
               isSelected={overriding}
-              label={
-                entry.source === "default" || entry.source === "plan"
-                  ? t("settings.fw.overrideDefault")
-                  : t("settings.fw.override", {
-                      source: sourceLabel(entry.source, entry.sourceRef),
-                    })
-              }
+              label={t("settings.fw.overrideDefault")}
               onChange={toggleOverride}
             />
           ) : null}

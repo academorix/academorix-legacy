@@ -127,7 +127,7 @@ export function LabelAdornment({
   return (
     <div
       ref={root}
-      className="relative [&_[data-field-label]]:w-fit [&_[data-field-label]]:max-w-[calc(100%-1.75rem)] [&_[data-slot=label]]:w-fit [&_[data-slot=label]]:max-w-[calc(100%-1.75rem)] [&_label]:w-fit [&_label]:max-w-[calc(100%-1.75rem)]"
+      className="relative [&_[data-field-label]]:w-fit [&_[data-field-label]]:max-w-[calc(100%-1.75rem)] [&_[data-slot=label]]:w-fit [&_[data-slot=label]]:max-w-[calc(100%-1.75rem)] [&_label:not([data-slot=switch-content])]:w-fit [&_label:not([data-slot=switch-content])]:max-w-[calc(100%-1.75rem)]"
     >
       {children}
       <div

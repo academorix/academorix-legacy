@@ -32,6 +32,7 @@ export function SettingSwitch({
 }) {
   return (
     <Switch
+      aria-label={typeof label === "string" ? label : undefined}
       className={clsx("w-full", className)}
       isDisabled={isDisabled}
       isSelected={isSelected}

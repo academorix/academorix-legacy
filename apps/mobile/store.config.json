@@ -2,7 +2,7 @@
   "configVersion": 0,
   "apple": {
     "version": "1.1.0",
-    "copyright": "2026 Figentra Technologies LLC",
+    "copyright": "Figentra Technologies LLC",
     "categories": ["SPORTS", "EDUCATION"],
     "release": {
       "automaticRelease": false
@@ -48,7 +48,7 @@
           "fees",
           "schedule"
         ],
-        "releaseNotes": "The first release of Academorix for families, coaches and athletes: schedules, attendance, safe pickup, invoices, documents and academy announcements in one app.",
+        "releaseNotes": "• Academy community: a members-only feed, 24-hour stories, comments and reactions for your academy. Every post has Report and Block, and your academy's moderators review reports.\n• Voice messages in conversations.\n• Fixes and performance improvements.",
         "marketingUrl": "https://academorix.com",
         "supportUrl": "https://academorix.com/contact",
         "privacyPolicyUrl": "https://academorix.com/legal/privacy"
@@ -75,7 +75,7 @@
           "جدول",
           "أكاديموريكس"
         ],
-        "releaseNotes": "الإصدار الأول من Academorix للعائلات والمدربين والرياضيين: الجداول والحضور والاستلام الآمن والفواتير والمستندات وإعلانات الأكاديمية في تطبيق واحد.",
+        "releaseNotes": "• مجتمع الأكاديمية: خلاصة للأعضاء فقط وقصص تدوم ٢٤ ساعة وتعليقات وتفاعلات داخل أكاديميتك. لكل منشور خياران «الإبلاغ» و«الحظر»، ويراجع مشرفو أكاديميتك البلاغات.\n• رسائل صوتية في المحادثات.\n• إصلاحات وتحسينات في الأداء.",
         "marketingUrl": "https://academorix.com/ar",
         "supportUrl": "https://academorix.com/ar/contact",
         "privacyPolicyUrl": "https://academorix.com/ar/legal/privacy"
@@ -99,7 +99,7 @@
           "посещаемость",
           "оплата"
         ],
-        "releaseNotes": "Первый выпуск Academorix для семей, тренеров и спортсменов: расписание, посещаемость, безопасная передача ребёнка, счета, документы и объявления академии в одном приложении.",
+        "releaseNotes": "• Сообщество академии: лента только для участников, истории на 24 часа, комментарии и реакции внутри вашей академии. У каждой публикации есть «Пожаловаться» и «Заблокировать», а жалобы рассматривают модераторы вашей академии.\n• Голосовые сообщения в переписке.\n• Исправления и улучшения производительности.",
         "marketingUrl": "https://academorix.com/ru",
         "supportUrl": "https://academorix.com/ru/contact",
         "privacyPolicyUrl": "https://academorix.com/ru/legal/privacy"

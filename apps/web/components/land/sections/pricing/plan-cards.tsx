@@ -5,12 +5,22 @@
  * period. Prices come from the pricing document (the price book, integer minor units) and are
  * formatted with the shared money formatter; allowances come from `@academorix/domain`.
  */
-import { ACADEMY_PLANS, AI_TOKEN_CREDITS_PER_MONTH, isAcademyPlanId } from "@academorix/domain";
+import {
+  ACADEMY_PLANS,
+  AI_TOKEN_CREDITS_PER_MONTH,
+  isAcademyPlanId,
+} from "@/lib/marketing/plan-facts";
 import { cn } from "@heroui/styles";
 import type { ReactNode } from "react";
 
-import type { PricingPlan, PricingPlansSection, PricingRegion } from "@/lib/marketing/content";
-import type { PlanRowKey, PricingCurrencyWords, PricingPlansLand } from "@/lib/marketing/content";
+import type {
+  PlanRowKey,
+  PricingCurrencyWords,
+  PricingPlan,
+  PricingPlansLand,
+  PricingPlansSection,
+  PricingRegion,
+} from "@/lib/marketing/content";
 import { fill } from "@/lib/marketing/copy";
 
 import { Status } from "../../kit/base";
@@ -149,7 +159,7 @@ function PlanCard({
           </>
         )}
       </div>
-      <Cta block href={plan.cta.href} track={`cta.pricing.plan.${plan.id}`} variant="outline">
+      <Cta block href={plan.cta.href} track={`cta.pricing.plan.${plan.id}`} variant="secondary">
         {plan.cta.label}
         <span className="sr-only">{fill(t.planCta, { plan: plan.name })}</span>
       </Cta>

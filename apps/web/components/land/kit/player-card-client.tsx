@@ -121,7 +121,6 @@ export function PlayerCardShell({
     raf: 0,
     sway: false,
   });
-  s.current.sway = sway;
 
   const paint = useCallback(() => {
     const el = ref.current;
@@ -136,7 +135,7 @@ export function PlayerCardShell({
   }, []);
 
   const frame = useCallback(
-    (t: number) => {
+    function frame(t: number) {
       const st = s.current;
       st.raf = 0;
       if (document.hidden) return;
@@ -161,6 +160,7 @@ export function PlayerCardShell({
 
   // The stage card sways while the stage plays; it settles back when it stops.
   useEffect(() => {
+    s.current.sway = sway;
     if (sway) kick();
     else if (!s.current.hover && !s.current.focus) {
       s.current.tx = REST.x;
@@ -293,6 +293,7 @@ export function PlayerCardShell({
           <s />
         </div>
       </div>
+      {/* states: an invisible overlay; the card answers a hover with its tilt, focus has .pc-hit:focus-visible */}
       <button
         aria-describedby={srId}
         aria-label={label}

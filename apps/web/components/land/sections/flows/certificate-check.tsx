@@ -160,7 +160,7 @@ export function CertificateCheck({
               <CertificateForm action={action} hideLabel words={f} />
             </div>
           ) : (
-            <Cta href={action} variant="outline">
+            <Cta href={action} variant="secondary">
               {f.another}
             </Cta>
           )}
@@ -184,7 +184,7 @@ export function CertificateCheck({
             ) : null}
             {rows}
           </div>
-          <Cta href={action} variant="outline">
+          <Cta href={action} variant="secondary">
             {f.another}
           </Cta>
         </>

@@ -2,8 +2,8 @@
 export const STRINGS: Record<string, string> = {
   "Connecting your own Stripe, Unifonic, Twilio or Footbar account costs nothing, and so will WhatsApp when it arrives.":
     "Подключение вашего аккаунта Stripe, Unifonic, Twilio или Footbar ничего не стоит, и так же будет с WhatsApp, когда он появится.",
-  "WhatsApp, QuickBooks, Xero, Odoo, Intercom, Zendesk, Freshdesk and Tawk.to are on the way because academies asked, and so is connecting your own Resend account. Write to hello@academorix.com with the tool you need.":
-    "WhatsApp, QuickBooks, Xero, Odoo, Intercom, Zendesk, Freshdesk и Tawk.to скоро появятся, потому что их просили академии, как и подключение вашего аккаунта Resend. Напишите на hello@academorix.com, какой инструмент нужен вам.",
+  "WhatsApp, QuickBooks, Xero, Odoo, Zendesk, Freshdesk and Tawk.to are on the way because academies asked, and so is connecting your own Resend account. Write to hello@academorix.com with the tool you need.":
+    "WhatsApp, QuickBooks, Xero, Odoo, Zendesk, Freshdesk и Tawk.to скоро появятся, потому что их просили академии, как и подключение вашего аккаунта Resend. Напишите на hello@academorix.com, какой инструмент нужен вам.",
   "Start the trial, connect Stripe and your own text accounts, and add the rest as it arrives.":
     "Начните пробный период, подключите Stripe и свои аккаунты для SMS, а остальное добавите, когда оно появится.",
   "Message families on your own WhatsApp account, billed by Meta. What it does with your data, what is coming, and the questions academies ask.":
@@ -70,8 +70,6 @@ export const STRINGS: Record<string, string> = {
   "Reach families on TikTok from the same ads app.":
     "Находите семьи в TikTok из того же рекламного приложения.",
   "Let adults sign in with their UAE PASS.": "Позвольте взрослым входить через UAE PASS.",
-  "Answer families' questions from your academy's own Intercom inbox.":
-    "Отвечайте на вопросы семей из почтового ящика Intercom вашей академии.",
   "Turn families' questions into tickets in your academy's own Zendesk.":
     "Превращайте вопросы семей в обращения в вашем Zendesk.",
   "Turn families' questions into tickets in your academy's own Freshdesk.":
@@ -157,8 +155,8 @@ export const STRINGS: Record<string, string> = {
   "Keys, a requests meter and private apps your academy builds. Included from Business, with 100,000 requests a month.":
     "Ключи, счётчик запросов и частные приложения, которые создаёт ваша академия. Входит в тариф Business: 100,000 запросов в месяц.",
   "Tell us which tool": "Расскажите, какой инструмент нужен",
-  "QuickBooks, Xero, Odoo, Google Calendar, Intercom, Zendesk, Freshdesk and Tawk.to are on the way because academies asked. Write to hello@academorix.com with the tool you need.":
-    "QuickBooks, Xero, Odoo, Google Calendar, Intercom, Zendesk, Freshdesk и Tawk.to скоро появятся, потому что их просили академии. Напишите на hello@academorix.com, какой инструмент нужен вам.",
+  "QuickBooks, Xero, Odoo, Google Calendar, Zendesk, Freshdesk and Tawk.to are on the way because academies asked. Write to hello@academorix.com with the tool you need.":
+    "QuickBooks, Xero, Odoo, Google Calendar, Zendesk, Freshdesk и Tawk.to скоро появятся, потому что их просили академии. Напишите на hello@academorix.com, какой инструмент нужен вам.",
   "Suggest an integration": "Предложить интеграцию",
   "Keep exploring the platform": "Продолжите знакомство с платформой",
   "Your tools, connected.": "Ваши инструменты, связанные.",
@@ -515,13 +513,7 @@ export const STRINGS: Record<string, string> = {
   "UAE PASS for Academorix": "UAE PASS для Academorix",
   "The Emirates ID number is never kept": "Номер Emirates ID никогда не хранится",
   "All sign-in apps": "Все приложения для входа",
-  "Intercom integration: Answer families from your own Intercom":
-    "Интеграция с Intercom: отвечайте семьям из своего Intercom",
-  "Answer families' questions from your academy's own Intercom inbox. What it does with your data, what is coming, and the questions academies ask.":
-    "Отвечайте на вопросы семей из почтового ящика Intercom вашей академии. Что он делает с вашими данными, что скоро появится и ответы на вопросы академий.",
   "Support desks · built by Academorix": "Службы поддержки · создано Academorix",
-  "Answer families from your own Intercom": "Отвечайте семьям из своего Intercom",
-  "Intercom for Academorix": "Intercom для Academorix",
   "All support desks apps": "Все приложения для служб поддержки",
   "Keep exploring support desks integrations":
     "Продолжите знакомство с интеграциями служб поддержки",
@@ -599,7 +591,6 @@ export const MARKS: Record<string, string> = {
   "Measured sessions, with a guardian's yes": "с согласия опекуна",
   "Find new families on Facebook and Instagram": "Facebook и Instagram",
   "Reach families on TikTok": "в TikTok",
-  "Answer families from your own Intercom": "своего Intercom",
   "Answer families from your own Zendesk": "своего Zendesk",
   "Answer families from your own Freshdesk": "своего Freshdesk",
   "Answer families from your own Tawk.to": "своего Tawk.to",

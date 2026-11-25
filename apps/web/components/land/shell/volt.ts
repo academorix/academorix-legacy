@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+
+import { useAfterChange } from "../util/use-after-change";
 
 /**
  * A lime closing slab (the closing band, `.lk-cta` / `.mod-cta`, or anything marked
@@ -20,30 +22,48 @@ const WATCHED = "[data-volt], [data-ld-lime-slab], .lk-cta, .mod-cta, .ig-close"
  */
 export function useOtherVolt(pathname: string, topInset = 72) {
   const [others, setOthers] = useState(true);
+  const restart = useRef<(() => void) | null>(null);
   useEffect(() => {
-    const main = document.getElementById("main");
-    if (!main) return;
-    const visible = new Set<Element>();
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries) {
-          if (e.isIntersecting) visible.add(e.target);
-          else visible.delete(e.target);
-        }
-        setOthers(visible.size > 0);
-      },
-      { rootMargin: `-${topInset}px 0px 0px 0px` },
-    );
-    const observeAll = () => main.querySelectorAll(WATCHED).forEach((el) => io.observe(el));
-    observeAll();
-    const mo = new MutationObserver(observeAll);
-    mo.observe(main, { childList: true, subtree: true });
-    const t = setTimeout(() => setOthers(visible.size > 0), 250);
-    return () => {
-      clearTimeout(t);
-      io.disconnect();
-      mo.disconnect();
+    let stop = () => {};
+    const start = () => {
+      const main = document.getElementById("main");
+      if (!main) {
+        stop = () => {};
+        return;
+      }
+      const visible = new Set<Element>();
+      const io = new IntersectionObserver(
+        (entries) => {
+          for (const e of entries) {
+            if (e.isIntersecting) visible.add(e.target);
+            else visible.delete(e.target);
+          }
+          setOthers(visible.size > 0);
+        },
+        { rootMargin: `-${topInset}px 0px 0px 0px` },
+      );
+      const observeAll = () => main.querySelectorAll(WATCHED).forEach((el) => io.observe(el));
+      observeAll();
+      const mo = new MutationObserver(observeAll);
+      mo.observe(main, { childList: true, subtree: true });
+      const t = setTimeout(() => setOthers(visible.size > 0), 250);
+      stop = () => {
+        clearTimeout(t);
+        io.disconnect();
+        mo.disconnect();
+      };
     };
-  }, [pathname, topInset]);
+    start();
+    // a route change watches the new page from scratch
+    restart.current = () => {
+      stop();
+      start();
+    };
+    return () => {
+      restart.current = null;
+      stop();
+    };
+  }, [topInset]);
+  useAfterChange(pathname, () => restart.current?.());
   return others;
 }

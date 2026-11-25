@@ -124,7 +124,7 @@ export function DemoFields({
         {plans.map((p) => (
           <p
             key={p.id}
-            className="hidden items-start gap-2 rounded-(--radius) bg-accent-soft px-3 py-2.5 text-[14px] leading-snug text-accent-soft-foreground"
+            className="hidden items-start gap-2 rounded-(--radius-lg) bg-accent-soft px-3 py-2.5 text-[14px] leading-snug text-accent-soft-foreground"
             data-plan-notice={p.id}
           >
             <CircleInfo aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
@@ -138,7 +138,7 @@ export function DemoFields({
       <div aria-live="assertive" className={listed.length || alert ? "contents" : "sr-only"}>
         {listed.length ? (
           <div
-            className="flex items-start gap-2 rounded-(--radius) bg-danger-soft px-3 py-2.5 text-[14px] leading-snug text-danger-soft-foreground"
+            className="flex items-start gap-2 rounded-(--radius-lg) bg-danger-soft px-3 py-2.5 text-[14px] leading-snug text-danger-soft-foreground"
             role="alert"
           >
             <TriangleExclamation aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
@@ -167,7 +167,7 @@ export function DemoFields({
           </div>
         ) : alert ? (
           <p
-            className="flex items-start gap-2 rounded-(--radius) bg-danger-soft px-3 py-2.5 text-[14px] leading-snug text-danger-soft-foreground"
+            className="flex items-start gap-2 rounded-(--radius-lg) bg-danger-soft px-3 py-2.5 text-[14px] leading-snug text-danger-soft-foreground"
             role="alert"
           >
             <TriangleExclamation aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
@@ -332,9 +332,10 @@ export function DemoFields({
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <Button
-          className="h-12 rounded-(--radius) px-5 text-base whitespace-nowrap shadow-[0_0_0_1.5px_var(--keyline)]"
+          className="whitespace-nowrap"
           data-volt=""
           isPending={pending}
+          size="lg"
           type="submit"
         >
           {demo.submit}

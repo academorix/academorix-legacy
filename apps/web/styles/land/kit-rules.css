@@ -44,7 +44,6 @@
   .button:not(.button--icon-only) {
     height: 40px;
     font-size: 14px;
-    border-radius: var(--radius);
   }
   .button.button--sm:not(.button--icon-only) {
     height: 32px;
@@ -63,6 +62,45 @@
   .button.button--lg svg:not([data-slot="spinner"] svg, [data-slot="link-icon"] svg) {
     width: 18px;
     height: 18px;
+  }
+  /* phones AND touch screens: a touch target is 44 px (C9, ui 5g.10). It covers the library's buttons,
+     its tabs, its Pro segment and navbar items, its select triggers, the product bar's menu rows and its close buttons (the modal, drawer and alert dialog X and the stand-alone close
+     button), on a narrow screen and on a coarse pointer whatever the width (a tablet). The shared layer
+     carries no touch height yet; delete this block when it does. */
+  @media (max-width: 767px), (pointer: coarse) {
+    .button,
+    .tabs__tab,
+    .segment__item,
+    .navbar__item,
+    .select__trigger,
+    .lk-pbar-mi,
+    .close-button,
+    .modal__close-trigger,
+    .drawer__close-trigger,
+    .alert-dialog__close-trigger {
+      min-block-size: 44px;
+    }
+    .button.button--icon-only,
+    .close-button,
+    .modal__close-trigger,
+    .drawer__close-trigger,
+    .alert-dialog__close-trigger {
+      min-inline-size: 44px;
+    }
+  }
+}
+
+/* ── 2b · controls in one row share one height (L16, ui.md notice 18 Nov) ─────────────────────────────
+   The header's row (menu items 32, small buttons 32) and the footer's row (the theme switch group 32) are
+   small controls: the language and currency pickers beside them are 32 too, not the library's 36. On touch
+   the 44 px rule above takes over for all of them. */
+@layer components {
+  @media (min-width: 768px) and (pointer: fine) {
+    .ld-header-in .select__trigger,
+    footer .select__trigger {
+      height: 32px;
+      min-height: 0;
+    }
   }
 }
 
@@ -257,6 +295,11 @@ a:is(:hover, :focus-visible) .ld-more svg {
     0 1px 1px 0 color-mix(in oklch, var(--ink) 4%, transparent),
     0 8px 16px -4px color-mix(in oklch, var(--ink) 8%, transparent),
     0 24px 48px -12px color-mix(in oklch, var(--ink) 14%, transparent);
+}
+/* A captured lifted element (a generated screen whose root is itself a lk-lift) sits in the Lift
+   component, which already has the ring and the shadow: one border only (owner, 16 Nov, H4). */
+.lk-lift .axl .lk-lift {
+  box-shadow: none;
 }
 .lk-lift .ld-phoneframe .ld-phonebody {
   padding: 0;

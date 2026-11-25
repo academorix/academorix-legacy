@@ -6,7 +6,7 @@
  * LandDataResidency). Light, no slanted lime panel. Server components.
  */
 import { Check, CircleCheck } from "@gravity-ui/icons";
-import { dataRegion } from "@academorix/domain";
+import { dataRegion, defaultDataRegion } from "@/lib/marketing/residency";
 import { cn } from "@heroui/styles";
 import type { CSSProperties } from "react";
 
@@ -25,7 +25,6 @@ import { Lift } from "../../kit/frames";
 import { Shot } from "../../kit/shot";
 import type { SectionProps } from "../types";
 import { Flag, isFlagCode } from "./flag";
-import { HOSTING_PLACES, type FlagCode } from "./geo";
 import { ResidencyHeroMap } from "./hero-map";
 import { SceneLines } from "./map-drawing";
 import { ProviderName } from "./provider-name";
@@ -35,11 +34,11 @@ const variantOf = (c: CtaRef, i: number) =>
   c.variant === "tertiary"
     ? "ghost"
     : c.variant === "secondary"
-      ? "outline"
+      ? "secondary"
       : c.variant === "primary"
         ? "primary"
         : i
-          ? "outline"
+          ? "secondary"
           : "primary";
 
 /** The label with its audience: "Security · For IT, procurement and data protection officers". */
@@ -199,20 +198,16 @@ const PIN_GEO: Record<
   }
 > = {
   uae: { x: 179.4, y: 43.7, left: 72.6, top: 63, w: 290 },
-  qa: { x: 177.4, y: 43.4, left: 72.6, top: 63, w: 290 },
   ksa: { x: 170, y: 44, ring: true, left: 44, top: 44, w: 270 },
   "se-ai": { x: 143, y: 8.7, c: [161.2, 16.2], left: 64, top: 4, w: 270 },
   "us-ai": { x: 27, y: 29, c: [103.2, 6.35], left: 14, top: 30, w: 270 },
 };
 
-/**
- * Live or coming for a data region of the registry, or for a hosting place it does not list
- * (`HOSTING_PLACES`: Google Cloud in Doha today); `undefined` for any other place.
- */
+/** Live or coming for a data region of the registry; `undefined` for any other place. */
 function regionStatus(key?: string): "live" | "coming" | "planned" | undefined {
   if (!key) return undefined;
   const r = dataRegion(key);
-  if (!r) return HOSTING_PLACES[key];
+  if (!r) return undefined;
   return r.status === "live" ? "live" : r.status === "planned" ? "planned" : "coming";
 }
 
@@ -232,7 +227,6 @@ export function ResidencyHero({ section, site }: SectionProps<ResidencyHeroSecti
   });
   const home = pins.find((p) => p.status === "live")?.geo ?? PIN_GEO.uae;
   const ring = pins.find((p) => p.status === "coming" && p.geo.ring)?.geo;
-  const arcs = pins.flatMap((p) => (p.geo.c ? [{ x: p.geo.x, y: p.geo.y, c: p.geo.c }] : []));
   return (
     <section aria-labelledby={`${id}-heading`} className="tr-hero tr-guides pb" id={id}>
       <Bars className="abs end-34 top-10 max-[899px]:hidden" size="sm" />
@@ -343,9 +337,8 @@ const SCENE = {
 /** `trustHero` — the page title, and the scene of who reads the data and who helps run it. */
 export function TrustHero({ section }: SectionProps<TrustHeroSection>) {
   const id = section.anchor ?? section._key;
-  // Academy data is hosted on Google Cloud in Doha, Qatar (DPA v1.0 §8, ACA-2108), not in the
-  // registry's default region (AWS UAE), which is the planned move.
-  const homeFlag: FlagCode = "QA";
+  const region = defaultDataRegion();
+  const homeFlag = isFlagCode(region.country) ? region.country : null;
   const [button, link] = section.ctas ?? [];
   const scene = section.scene;
   const hubY = SCENE.hub.top + SCENE.hub.h / 2;

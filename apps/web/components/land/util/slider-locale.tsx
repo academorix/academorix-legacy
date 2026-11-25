@@ -5,7 +5,7 @@ import { I18nProvider } from "react-aria-components";
 
 import { intlTag } from "@/lib/i18n/locale";
 
-import { useSiteCopy } from "../../util/site-copy";
+import { useSiteCopy } from "./site-copy";
 
 /**
  * Tells react-aria the page's locale for the sliders under it. React Aria reads the browser's

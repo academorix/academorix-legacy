@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, Copy } from "@gravity-ui/icons";
-import { buttonVariants, cn } from "@heroui/styles";
+import { Button } from "@heroui/react";
 import { useEffect, useState } from "react";
 
 /**
@@ -16,13 +16,10 @@ export function CopyButton({ text, copy, copied }: { text: string; copy: string;
     return () => window.clearTimeout(t);
   }, [done]);
   return (
-    <button
-      className={cn(
-        buttonVariants({ variant: "outline", size: "sm" }),
-        "gap-1.5 rounded-(--radius) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
-      )}
-      type="button"
-      onClick={() => {
+    <Button
+      size="sm"
+      variant="secondary"
+      onPress={() => {
         void navigator.clipboard?.writeText(text).then(
           () => setDone(true),
           () => setDone(false),
@@ -35,6 +32,6 @@ export function CopyButton({ text, copy, copied }: { text: string; copy: string;
         <Copy aria-hidden="true" className="size-3.5" />
       )}
       <span aria-live="polite">{done ? copied : copy}</span>
-    </button>
+    </Button>
   );
 }

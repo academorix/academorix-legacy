@@ -291,14 +291,17 @@ describe("the public catalogue is the price book, not a copy", () => {
 
   it("never lists an unlisted add-on and never invents an add-on price", () => {
     expect(wire.addOns.some((a) => a.launchState === "unlisted")).toBe(false);
+    const priced: { amountMinor: number | undefined; code: number }[] = [];
     for (const a of wire.addOns) {
       const src = CODE_CATALOGUE_BOOK.addOns[a.id as keyof typeof CODE_CATALOGUE_BOOK.addOns];
       for (const [plan, on] of Object.entries(a.perPlan)) {
         const code = src.perPlan[plan as (typeof ACADEMY_PLAN_IDS)[number]];
         expect(on.kind).toBe(code.kind);
-        if (code.kind === "price") expect(on.amount!.AED!.amountMinor).toBe(code.amount.AED);
+        if (code.kind === "price")
+          priced.push({ amountMinor: on.amount!.AED!.amountMinor, code: code.amount.AED });
       }
     }
+    for (const row of priced) expect(row.amountMinor).toBe(row.code);
   });
 });
 

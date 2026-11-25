@@ -1,6 +1,6 @@
 /**
  * Showcase studio (`/pricing/add-ons/showcase-studio`, boards LandAddOnShowcaseP1 / P2 and the three
- * phone parts). A Coming add-on. Its own parts:
+ * phone parts). Live on day one. Its own parts:
  *
  *   ShowcaseHero     a night stage; a light beam, then one poster composes itself in layers (the
  *                    slab, the drawn character cut-out, the name plate, the crest, the ribbon) and

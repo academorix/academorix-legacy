@@ -5,7 +5,8 @@
  * GENERATED from the design kit's `kit/pages.json` (canvas-v21-4, 15 Nov 2026, late), and MAINTAINED BY HAND
  * since 16 Nov 2026 (owner review: Shop, the System status page and the add-on topics are no longer
  * Coming, so their `coming` flags are removed here; a regeneration must keep that). Kept from the kit: `topicsProposed` (PAGE-TYPES has no
- * row for the page yet: the words are proposals) and `coming` (the topic carries the Coming chip).
+ * row for the page yet: the words are proposals) and `coming` (the topic carries the Coming chip; none today:
+ * the sport pages' "AI and analysis" topics are day one too, owner 15 Nov, so their flags are removed).
  *
  * Help: the kit's Help Centre slugs were guesses. Each is mapped to the article in `apps/docs` that
  * answers the page; a page whose subject has no article there gets no Help link
@@ -1921,7 +1922,6 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
       {
         label: "AI and analysis",
         id: "ai-and-analysis",
-        coming: true,
       },
     ],
     active: "Sports",
@@ -2007,7 +2007,6 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
       {
         label: "AI and analysis",
         id: "ai-and-analysis",
-        coming: true,
       },
     ],
     active: "Sports",
@@ -2093,7 +2092,6 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
       {
         label: "AI and analysis",
         id: "ai-and-analysis",
-        coming: true,
       },
     ],
     active: "Sports",
@@ -2179,7 +2177,6 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
       {
         label: "AI and analysis",
         id: "ai-and-analysis",
-        coming: true,
       },
     ],
     active: "Sports",
@@ -2265,7 +2262,6 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
       {
         label: "AI and analysis",
         id: "ai-and-analysis",
-        coming: true,
       },
     ],
     active: "Sports",
@@ -2351,7 +2347,6 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
       {
         label: "AI and analysis",
         id: "ai-and-analysis",
-        coming: true,
       },
     ],
     active: "Sports",
@@ -3262,7 +3257,6 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
       {
         label: "AI and analysis",
         id: "ai-and-analysis",
-        coming: true,
       },
     ],
     active: "Sports",
@@ -3348,7 +3342,6 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
       {
         label: "AI and analysis",
         id: "ai-and-analysis",
-        coming: true,
       },
     ],
     active: "Sports",
@@ -3434,7 +3427,6 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
       {
         label: "AI and analysis",
         id: "ai-and-analysis",
-        coming: true,
       },
     ],
     active: "Sports",
@@ -3520,7 +3512,6 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
       {
         label: "AI and analysis",
         id: "ai-and-analysis",
-        coming: true,
       },
     ],
     active: "Sports",

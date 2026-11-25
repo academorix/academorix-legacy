@@ -6,6 +6,9 @@
  *
  * - `<html data-motion-ready>` once this runs (never under prefers-reduced-motion): only then do
  *   the hidden start states apply, so without JavaScript every primitive shows its end state.
+ * - First window: an element with an entrance token that is already on screen when this runs was
+ *   painted settled (server render); it gets `data-in` BEFORE `data-motion-ready` and its animations
+ *   land on their end state in the same task (`settleFirstView`), so it never hides and replays.
  * - `data-in` on an element with an entrance token (`wipe land mark roll rise runner stagger fan`)
  *   once it is in view; set once, never removed (an entrance plays once). An element already
  *   scrolled past gets it at once, so nothing stays hidden above the viewport.
@@ -33,7 +36,7 @@
  */
 import { useEffect } from "react";
 
-import { startEnter } from "./enter-client";
+import { rectInFirstView, settleWhile, startEnter } from "./enter-client";
 
 const ENTRANCES = new Set([
   "wipe",
@@ -301,18 +304,62 @@ function start(): () => void {
     markHeadings();
     markCodes();
     for (const el of document.querySelectorAll("[data-motion], [data-otp]")) {
-      if (observed.has(el) || el.hasAttribute("data-in")) continue;
+      if (observed.has(el)) continue;
       const list = tokens(el);
-      if (list.includes("mark")) {
-        const marks = el.classList.contains("ld-hl") ? [el] : el.querySelectorAll(".ld-hl");
-        for (const hl of marks) {
-          if (!hl.hasAttribute("data-t")) hl.setAttribute("data-t", hl.textContent ?? "");
-        }
+      // an element that already entered (first window) is still watched for live and moment
+      if (el.hasAttribute("data-in") && !list.includes("live") && !list.includes("moment")) {
+        continue;
       }
+      prepMark(el, list);
       observed.add(el);
       io.observe(el);
     }
     pickLive();
+  };
+
+  /* A marker sweep copies its word into `data-t` (the ::after copy reads it). */
+  function prepMark(el: Element, list: string[]) {
+    if (!list.includes("mark")) return;
+    const marks = el.classList.contains("ld-hl") ? [el] : el.querySelectorAll(".ld-hl");
+    for (const hl of marks) {
+      if (!hl.hasAttribute("data-t")) hl.setAttribute("data-t", hl.textContent ?? "");
+    }
+  }
+
+  /* What is in the first window when the runtime starts was already painted in its settled state
+     (server render). Its entrance must not hide it and play: it is marked entered and the
+     animations that marking creates land on their end state in this same task, before the page is
+     painted again. A page's hero (`#hero`) is marked as a whole: its wipe, lines and rows are
+     already playing from first paint (motion.css, "first window"), and the marking only hands
+     them over. Everything below the fold keeps the hidden start state and plays once on arrival.
+     Reads first (every rect in one layout), then the writes, then one finish. */
+  const settleFirstView = () => {
+    markHeadings();
+    markCodes();
+    const entering = [...document.querySelectorAll("[data-motion], [data-otp]")].filter(
+      (el) => !el.hasAttribute("data-in") && tokens(el).some((t) => ENTRANCES.has(t)),
+    );
+    const moments = [...document.querySelectorAll('[data-motion~="moment"]:not([data-played])')];
+    const asked = [...document.querySelectorAll("[data-ld-enter]:not([data-ld-in])")];
+    const hero = (el: Element) => el.closest("#hero") !== null;
+    const enteringIn = entering.map(
+      (el) => hero(el) || rectInFirstView(el.getBoundingClientRect()),
+    );
+    const momentsIn = moments.map((el) => rectInFirstView(el.getBoundingClientRect()));
+    const askedIn = asked.map((el) => rectInFirstView(el.getBoundingClientRect()));
+    settleWhile(() => {
+      entering.forEach((el, i) => {
+        if (!enteringIn[i]) return;
+        prepMark(el, tokens(el));
+        el.setAttribute("data-in", "");
+      });
+      moments.forEach((el, i) => {
+        if (momentsIn[i]) el.setAttribute("data-played", "");
+      });
+      asked.forEach((el, i) => {
+        if (askedIn[i]) el.setAttribute("data-ld-in", "");
+      });
+    });
   };
 
   let queued = 0;
@@ -384,6 +431,8 @@ function start(): () => void {
     html.removeAttribute("data-motion-ready");
   }
 
+  // before the flag, so no hidden start state is ever computed for what is already on screen
+  settleFirstView();
   html.setAttribute("data-motion-ready", "");
   // The generic enter runtime (frames, cards, numbers; ./enter-client): same rules, same flag.
   const stopEnter = startEnter();

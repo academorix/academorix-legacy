@@ -221,13 +221,20 @@
 /* ── shadows never cut (owner review 16 Nov, W2) ───────────────────────────────────────────────────
    A clipping box that holds a framed element gives the shadow its room: `--ld-shadow-safe` is the
    safe space around a framed element (the largest shadow spread + half blur the kit paints). The
-   box clips with a clip-path that is open by the safe space on the sides and the top and straight
-   at the bottom (a stage's bottom edge is a design cut), so nothing is cut that should not be and
-   no layout box changes. `.ld-page` clips the sideways overflow of the page itself. */
+   box clips with a clip-path that is open by the safe space on every side, so nothing is cut that
+   should not be and no layout box changes. `.ld-page` clips the sideways overflow of the page itself.
+   A screen's own root (`.axl`, generated) still clips at its box where the board's content continues
+   past it (a table cut mid-row): that is a crop on purpose, and what shows past a root that is open
+   is checked by scripts/shadow-sweep.mjs ("spills"). */
 :root {
-  --ld-shadow-safe: 48px;
+  --ld-shadow-safe: 80px;
 }
-[data-ld-frame],
+[data-ld-frame] {
+  overflow: visible;
+  clip-path: inset(calc(var(--ld-shadow-safe) * -1));
+}
+/* a scene (a hero stage, the home day scene) is open at the sides and the top and straight at the
+   foot: its bottom edge is where the section's content goes on */
 .mod-hero-scene,
 .hd-scene {
   overflow: visible;
@@ -238,6 +245,156 @@
 }
 /* a section keeps no sideways page scroll but no longer cuts a shadow at its top or bottom */
 .mod-sec {
+  overflow-x: clip;
+  overflow-y: visible;
+}
+
+/* A plain split (`.mod-split-s.is-plain`: lifted cards on the page ground, "their own shadows are the
+   frame") has no tray, so nothing may cut those shadows: not the column, not the frame box (open at the
+   bottom too: a card near the foot throws its shadow below the screen) and not the screen's own root
+   (`.axl`, generated, clips at its box). The frame's clip-path is the one clip left, and it is open by
+   the safe space on every side. Measured with scripts in landing-revamp-assets/m/cutdiff.mjs. */
+.mod-split-s.is-plain {
+  overflow: visible;
+}
+.mod-split-s.is-plain [data-ld-frame] {
+  clip-path: inset(calc(var(--ld-shadow-safe) * -1));
+}
+.mod-split-s.is-plain [data-ld-frame] > .axl {
+  overflow: visible;
+}
+/* A phone stage in a hero (`.axl.ld-phone`: floating cards that sit flush with the screen's edge) lets
+   its cards' shadows out the same way: the frame is open on every side and the screen does not clip.
+   A composition that bleeds cards off its own edge on purpose (`.lm-bleed`) keeps that cut. */
+.mod-hero-scene [data-ld-frame]:has(> .axl.ld-phone) {
+  clip-path: inset(calc(var(--ld-shadow-safe) * -1));
+}
+/* the scene's own clip opens at the foot only where the phone stage is the one showing (a desktop
+   window in the same scene is cropped at the foot on purpose) */
+@media (max-width: 767px) {
+  .mod-hero-scene:has([data-ld-frame] > .axl.ld-phone) {
+    clip-path: inset(calc(var(--ld-shadow-safe) * -1));
+  }
+}
+.mod-hero-scene [data-ld-frame] > .axl.ld-phone {
+  overflow: visible;
+}
+
+/* A screen that stands bare on the page (a window or cards lifted on the page ground, nothing of the
+   board continuing past its box) must not clip the shadows of what it holds, so its root is open (the
+   frame's clip-path is open by the safe space already). A screen whose board does continue past its
+   box (a table cut mid-row) keeps the root's clip: that edge is a crop on purpose. The list is the
+   shots `scripts/shadow-sweep.mjs` found cut by their own root (`data-shot` is set by `LiveShot`); a
+   new bare screen is added here when the sweep says so, and the sweep reports a "spill" when a shot
+   listed here lets board content out. A phone stage (`.ld-phone`) is always open. */
+[data-ld-frame] > .axl.ld-phone,
+[data-ld-frame]:is(
+    [data-shot="modules/branches-extra"],
+    [data-shot="modules/branches-hero"],
+    [data-shot="modules/branches-structure"],
+    [data-shot="sports/athletics-hero"],
+    [data-shot="sports/basketball-hero"],
+    [data-shot="sports/gymnastics-hero"],
+    [data-shot="sports/handball-hero"],
+    [data-shot="sports/index-hero"],
+    [data-shot="sports/karate-hero"],
+    [data-shot="sports/padel-hero"],
+    [data-shot="sports/tennis-hero"],
+    [data-shot="sports/volleyball-hero"],
+    [data-shot="tours-grow/reports-hero"],
+    [data-shot="tours-grow/setup-assistant"],
+    [data-shot="tours-grow/setup-golive"],
+    [data-shot="tours-grow/setup-mode-3"],
+    [data-shot="tours-grow/shop-windows-asked"],
+    [data-shot="tours-grow/shop-hero"],
+    [data-shot="tours-grow/websites-domain"],
+    [data-shot="tours-grow/websites-editor-2"],
+    [data-shot="tours-run/fin-month-3"],
+    [data-shot="tours-run/fin-spend-1"],
+    [data-shot="tours-run/fin-spend-2"],
+    [data-shot="tours-run/msg-hero"]
+  )
+  > .axl {
+  overflow: visible;
+}
+
+/* Shadow fixes, group A ──────────────────────────────────────────────────────────────────────────────
+   A stage shot's wrapper (`.ld-stagebox`, kit/shot.tsx) clips at its rounded corners, which cut the
+   shadows of the windows and cards a captured scene holds. Where the page flattens the corners anyway
+   (the sports hero scene and crops: `border-radius: 0` in sports.css) the wrapper has nothing to
+   round, so it clips open by the safe space like every other frame. */
+.sp-stage .ld-stagebox,
+.sp-crop .ld-stagebox {
+  overflow: visible;
+  clip-path: inset(calc(var(--ld-shadow-safe) * -1));
+}
+/* The sports hero scene sits on the page ground: the hero keeps no sideways scroll but no longer
+   cuts a shadow at its foot (a tile near the foot throws it onto the next band), and the stage's own
+   box is open by the safe space. */
+.sp-hero {
+  overflow-x: clip;
+  overflow-y: visible;
+  /* the scene's tablet and tiles throw 56 px / 96 px shadows: the safe space here is larger */
+  --ld-shadow-safe: 140px;
+}
+.sp-hero > .sp-stage {
+  overflow: visible;
+  clip-path: inset(calc(var(--ld-shadow-safe) * -1));
+}
+/* the board's own scene box inside the screen clips at its foot too: open at the foot, still clipped
+   at the sides (the page's own stage is the one that is wider than the viewport) */
+.sp-hero .axl .sp-stage {
+  overflow-x: clip;
+  overflow-y: visible;
+}
+/* at phone width a crop is a full-bleed band: the page clips its sides, its edges let shadows out */
+@media (max-width: 767px) {
+  .sp-crop {
+    overflow: visible;
+    clip-path: inset(calc(var(--ld-shadow-safe) * -1));
+  }
+}
+/* the two sports heroes whose scene stands on the hero's foot: the screen's root lets the shadow out */
+[data-ld-frame]:is([data-shot="sports/football-hero"], [data-shot="sports/swimming-hero"]) > .axl {
+  overflow: visible;
+}
+
+/* Shadow fixes, group B ──────────────────────────────────────────────────────────────────────────────
+   A scene (the home day scene, a hero stage) is open by the safe space on every side, the foot too: the
+   shot's own root is the crop where a window runs on past its box, and a card near the foot throws its
+   shadow below it. `scripts/shadow-sweep.mjs` reports a "spill" when an open root lets content out. */
+.mod-hero-scene,
+.hd-scene {
+  clip-path: inset(calc(var(--ld-shadow-safe) * -1));
+}
+/* a screen that stands whole in a tray (the trays no longer clip) and has no board past its box: the
+   root lets its notes' shadows out (same rule as the open list above) */
+[data-ld-frame]:is([data-shot="tours-run/msg-threads-3"]) > .axl {
+  overflow: visible;
+}
+/* a card or phone that hangs below its screen's box on purpose (positioned outside the root's clip) throws a
+   shadow past the usual 80 px: the hero scenes of the grow pages and three module frames get more room */
+.tg-hero-scene {
+  --ld-shadow-safe: 160px;
+}
+[data-ld-frame]:is(
+  [data-shot="tours-run/app-roles-3"],
+  [data-shot="tours-run/app-languages"],
+  [data-shot="modules/enrolment-waitlist"]
+) {
+  --ld-shadow-safe: 160px;
+}
+/* the languages phone hangs furthest below its frame */
+[data-ld-frame][data-shot="tours-run/app-languages"] {
+  --ld-shadow-safe: 240px;
+}
+
+/* Heroes whose card or scene stands near the hero's foot: the hero keeps no sideways scroll, but no
+   longer cuts a shadow at its foot (the next band is the same page ground, the shadow falls on it).
+   Add-on heroes (`.ao-hero`), the company heroes (`.co-hx`) and the AI hero (`.aj-hero`). */
+.ao-hero,
+.aj-hero,
+.co-hx {
   overflow-x: clip;
   overflow-y: visible;
 }

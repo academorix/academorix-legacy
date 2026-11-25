@@ -8,6 +8,7 @@
  * documents (`card` and the place's `happens` and `providerRegion`); nothing is typed here.
  */
 import { Check, Xmark } from "@gravity-ui/icons";
+import { Button } from "@heroui/react";
 import { cn } from "@heroui/styles";
 import type { Ref } from "react";
 
@@ -69,15 +70,16 @@ export function PointPopover({
             {name}
           </b>
         </span>
-        <button
+        <Button
+          isIconOnly
           ref={closeRef}
           aria-label={card.close}
-          className="tm-pop-x"
-          type="button"
-          onClick={onClose}
+          size="sm"
+          variant="ghost"
+          onPress={onClose}
         >
           <Xmark aria-hidden="true" />
-        </button>
+        </Button>
       </div>
       {chip ? (
         <p>

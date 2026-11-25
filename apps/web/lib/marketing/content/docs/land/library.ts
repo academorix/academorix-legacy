@@ -24,7 +24,7 @@
  *
  * No price or count is typed here: counts (tasks, steps, items) are read from the documents.
  */
-import { TRIAL_DAYS } from "@academorix/domain";
+import { TRIAL_DAYS } from "../../../plan-facts";
 
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../site";
 import { COLLECTIONS, collectionOfHub, hubMode, itemsOf } from "../../collections";

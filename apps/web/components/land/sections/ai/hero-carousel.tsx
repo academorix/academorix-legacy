@@ -2,22 +2,26 @@
 
 /**
  * The hero's sport carousel: one session photo per sport, each dissolving into the brand's bars,
- * with one thing Academorix AI prepared for that sport on a card over the photo. Tabs name the
- * sports (arrow keys move between them) and carry the progress bar; it moves on every 6 s and pauses
- * on hover, focus, off screen, a hidden tab or the Pause button; under reduced motion it stays on
- * the first sport with manual tabs (docs/standards/ui.md, Carousels). The box never changes size.
+ * with one thing Academorix AI prepared for that sport on a card over the photo. The library Tabs
+ * name the sports (arrow keys move between them); it moves on every 6 s (a progress line in each tab shows the wait) and pauses
+ * on keyboard focus, a mouse resting over it, off screen, a hidden tab or the Pause button; under reduced motion it stays on the first sport with manual tabs
+ * (docs/standards/ui.md 5g.11, Carousels). The box never changes size.
  *
  * Only the slide shown and the next one are loaded; the first is the page's largest paint.
  */
 import { Pause, Play } from "@gravity-ui/icons";
-import { cn } from "@heroui/styles";
+import { Button, Tabs } from "@heroui/react";
 import Image from "next/image";
-import { useRef, useState, type ReactNode } from "react";
-import { Button, Tab, TabList, TabPanel, Tabs, type Key } from "react-aria-components";
+import { useCallback, useRef, useState, type ReactNode } from "react";
+import type { Key } from "react-aria-components";
 
 import { AiMark } from "../../brand/ai-mark";
+import { TabProgress, tabProgressState } from "../../util/tab-progress";
 import { useAutoplay } from "./autoplay";
 import { HeroField, type SubjectBox } from "./hero-field";
+
+/** How long a sport holds before the carousel moves on by itself. */
+const HOLD_MS = 6000;
 
 export interface HeroSlide {
   key: string;
@@ -33,8 +37,6 @@ export interface HeroSlide {
   aiBody: string;
   aiLabel: string;
 }
-
-const SLIDE_MS = 6000;
 
 export function HeroCarousel({
   slides,
@@ -69,11 +71,19 @@ export function HeroCarousel({
     return `${100 - parseFloat(x)}% ${y}`;
   };
 
-  const show = (i: number) => {
-    const n = (i + slides.length) % slides.length;
-    setIndex(n);
-    setLoaded((prev) => new Set([...prev, n, (n + 1) % slides.length]));
-  };
+  const count = slides.length;
+  const show = useCallback(
+    (i: number) => {
+      const n = (i + count) % count;
+      setIndex(n);
+      setLoaded((prev) => new Set([...prev, n, (n + 1) % count]));
+    },
+    [count],
+  );
+
+  // On its own: each tab carries a progress line that fills over HOLD_MS while the carousel may move
+  // (`auto.running`) and moves on to the next sport when it ends; a press on a tab restarts it.
+  const running = auto.running && count > 1;
 
   return (
     <section ref={root} aria-labelledby={labelledBy} className="aj-hero" id={id}>
@@ -109,29 +119,29 @@ export function HeroCarousel({
           <div className="aj-hero-text">
             {children}
             <div className="aj-sports">
-              <TabList aria-label={label} className="aj-sports-list">
-                {slides.map((s, i) => (
-                  <Tab key={s.key} className="aj-sport" id={s.key}>
-                    <span>{s.name}</span>
-                    <span aria-hidden="true" className="aj-prog">
-                      {i === index && !auto.reduced ? (
-                        <i
-                          key={`${s.key}-${index}`}
-                          data-run={auto.running ? "" : undefined}
-                          style={{ animationDuration: `${SLIDE_MS}ms` }}
-                          onAnimationEnd={() => show(index + 1)}
+              <Tabs.ListContainer className="min-w-0 flex-1">
+                <Tabs.List aria-label={label}>
+                  {slides.map((s, i) => (
+                    <Tabs.Tab key={s.key} id={s.key}>
+                      {s.name}
+                      {auto.reduced || count < 2 ? null : (
+                        <TabProgress
+                          holdMs={HOLD_MS}
+                          run={running}
+                          state={tabProgressState(i, index)}
+                          onDone={() => show(index + 1)}
                         />
-                      ) : i < index || (i === index && auto.reduced) ? (
-                        <i className="aj-prog-done" />
-                      ) : null}
-                    </span>
-                  </Tab>
-                ))}
-              </TabList>
+                      )}
+                      <Tabs.Indicator />
+                    </Tabs.Tab>
+                  ))}
+                </Tabs.List>
+              </Tabs.ListContainer>
               {auto.reduced ? null : (
                 <Button
+                  isIconOnly
                   aria-label={auto.playing ? pauseLabel : playLabel}
-                  className={cn("aj-play")}
+                  variant="ghost"
                   onPress={() => auto.setPlaying(!auto.playing)}
                 >
                   {auto.playing ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}
@@ -143,7 +153,7 @@ export function HeroCarousel({
         {/* After the tabs in the document (React Aria's order); placed over the photo. */}
         <div className="aj-hero-cards">
           {slides.map((s) => (
-            <TabPanel key={s.key} shouldForceMount className="aj-hero-card" id={s.key}>
+            <Tabs.Panel key={s.key} shouldForceMount className="aj-hero-card m-0 p-0" id={s.key}>
               <p className="aj-hero-card-moment">
                 <span aria-hidden="true" className="aj-moment-bars">
                   <i />
@@ -158,7 +168,7 @@ export function HeroCarousel({
               </p>
               <p className="aj-hero-card-body">{s.aiBody}</p>
               <p className="aj-hero-card-label">{s.aiLabel}</p>
-            </TabPanel>
+            </Tabs.Panel>
           ))}
         </div>
       </Tabs>

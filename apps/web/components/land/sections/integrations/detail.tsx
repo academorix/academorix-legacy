@@ -306,8 +306,8 @@ export function IntegrationBody({ section, site }: SectionProps<IntegrationBodyS
           </dl>
           <hr className="dt-rule" />
           {actions.map((a) => (
-            // The hero holds the page's lime action; the side panel's are outline buttons.
-            <Cta key={a.href + a.label} block href={a.href} variant="outline">
+            // The hero holds the page's lime action; the side panel's are flat secondary buttons.
+            <Cta key={a.href + a.label} block href={a.href} variant="secondary">
               {a.label}
             </Cta>
           ))}

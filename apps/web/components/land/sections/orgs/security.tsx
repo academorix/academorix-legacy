@@ -5,7 +5,7 @@
  * and where certification stands. The data region's flag comes from the registry in code.
  */
 import { Clock, Xmark } from "@gravity-ui/icons";
-import { defaultDataRegion } from "@academorix/domain";
+import { defaultDataRegion } from "@/lib/marketing/residency";
 
 import { Checks, More } from "../../kit/base";
 import type { EntSecuritySection } from "@/lib/marketing/content";

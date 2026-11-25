@@ -19,6 +19,12 @@
  *    element asks for the same.
  * 3. Big plain numbers on the page (never a price) count up when they come into view.
  *
+ * First paint: the server render and a visit with no script show the settled page, and a runtime that
+ * starts after hydration must not hide what is already on screen and play it again (a blink). So
+ * what is inside the first window when the runtime starts is marked entered at once and its
+ * entrance animations land on their end state in the same task (`settleWhile`, before the next
+ * paint); only what is below the fold gets a hidden start state and plays once on arrival.
+ *
  * The CSS is styles/land/enter.css. One IntersectionObserver plays, one prepares (900 px ahead),
  * one MutationObserver picks up what client navigation adds; the only timer is the count-up's
  * requestAnimationFrame (about 800 ms), cancelled and settled when the page tears down.
@@ -99,7 +105,43 @@ function isTick(g: SVGGeometryElement): boolean {
   }
 }
 
+/**
+ * Does a box (already read with `getBoundingClientRect`) touch the first window? A box with a size
+ * that has even one pixel in view counts, as a whole: a tall element settles entire, and its parts
+ * below the fold do not animate later. Pure: callers read every rect first, then write.
+ */
+export function rectInFirstView(r: DOMRect): boolean {
+  if (r.width === 0 || r.height === 0) return false;
+  return r.top < window.innerHeight && r.bottom > 0 && r.left < window.innerWidth && r.right > 0;
+}
+
+/**
+ * Run `write` (the attribute writes that mark elements entered) and land every finite animation
+ * that those writes created on its end state, before the next paint. The page was painted
+ * settled, so an entrance must not hide it and play again. Only animations that did not exist
+ * before the writes are touched: an animation already running (a hero's first-paint entrance, a
+ * decorative one) is left alone, and a loop (infinite) always is. One style flush before, one
+ * after, for the whole batch.
+ */
+export function settleWhile(write: () => void): void {
+  if (typeof document.getAnimations !== "function") return write();
+  const before = new Set(document.getAnimations());
+  write();
+  for (const a of document.getAnimations()) {
+    if (before.has(a)) continue;
+    if (typeof CSSAnimation !== "undefined" && !(a instanceof CSSAnimation)) continue;
+    if (a.effect?.getTiming().iterations === Infinity) continue;
+    try {
+      a.finish();
+    } catch {
+      /* an animation that cannot finish is left to play */
+    }
+  }
+}
+
 export function startEnter(): () => void {
+  /** True only for the first scan: what is in the first window enters without playing. */
+  let booting = false;
   const prepared = new WeakSet<Element>();
   const played = new WeakSet<Element>();
   const seen = new WeakSet<Element>();
@@ -516,11 +558,25 @@ export function startEnter(): () => void {
     { rootMargin: "900px 0px 900px 0px" },
   );
 
-  const observe = (el: Element, kind: "frame" | "enter" | "number") => {
-    if (watched.has(el) || el.hasAttribute("data-ld-in")) return;
+  /** Start watching an element: the one observer plays it once when it comes into view. */
+  const watch = (el: Element, kind: "frame" | "enter" | "number") => {
     watched.add(el);
     if (kind === "frame") ioPrep.observe(el);
     ioPlay.observe(el);
+  };
+  /** Already painted settled: entered at once, no replay (see `settleWhile`). */
+  const enterNow = (el: Element) => {
+    if (el.matches(FRAME)) playFrame(el as HTMLElement, true);
+    else if (counts.has(el)) playPageNumber(el, true);
+    el.setAttribute("data-ld-in", "");
+  };
+  /** The first scan only collects: what is in the first window is decided after, reads first. */
+  const bootQueue: Array<[Element, "frame" | "enter" | "number"]> = [];
+
+  const observe = (el: Element, kind: "frame" | "enter" | "number") => {
+    if (watched.has(el) || el.hasAttribute("data-ld-in")) return;
+    if (booting) bootQueue.push([el, kind]);
+    else watch(el, kind);
   };
 
   /** Is this block a card: its own surface (a shadow, or a hairline and a radius, on a fill)? */
@@ -622,7 +678,15 @@ export function startEnter(): () => void {
   });
 
   const onReady = () => {
+    booting = true;
     scanPage();
+    booting = false;
+    // reads first (one layout), then every write, then one finish: no recalc per element
+    const inView = bootQueue.map(([el]) => rectInFirstView(el.getBoundingClientRect()));
+    settleWhile(() => {
+      bootQueue.forEach(([el, kind], i) => (inView[i] ? enterNow(el) : watch(el, kind)));
+    });
+    bootQueue.length = 0;
     mo.observe(document.body, { childList: true, subtree: true });
   };
   // a beat after hydration, so the scan never sits in front of the first paint

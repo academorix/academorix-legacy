@@ -10,7 +10,6 @@ import {
   type HelpArticleDoc,
   type HelpCategory,
   type IconKey,
-  type LibraryDoc,
   type LibraryListSection,
 } from "@/lib/marketing/content";
 

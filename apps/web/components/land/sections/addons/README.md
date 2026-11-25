@@ -46,8 +46,10 @@ sitemap, the share image and the Sanity `page` type without touching the foundat
   steps down while it is on screen). Coming add-on -> no price action; the button is "Tell me when it is
   ready" (secondary), which opens the dialog (native `<dialog>`, scrim, Escape, focus back) and posts
   the address to `/api/forms/newsletter`. "Start free trial" is never lime.
-- **Status** (`shipped` / `coming`) comes from the add-on's `launchState` in the price book
-  (`statusOf` in addons-prices.ts); the content file's state is only the fallback. Never type "Coming".
+- **Status** (`shipped` / `coming`): all sixteen add-ons are Live on day one (owner, 16 Nov:
+  `OWNER_LIVE_SLUGS` in addons-prices.ts), then the Ops status record can change a page at run time
+  (`applyAddOnStatuses`); the price book's `launchState` and the content file's state are only fallbacks.
+  Never type "Coming".
 - **Prices** are never typed or copied: `capsuleOf(slug)` / `tableOf(slug)` read `ADD_ONS`, `METERS`,
   `PLAN_CATALOGUE`, `VIDEO_PACKS`; money prints "AED 79.00" (code and two decimals). A page with a
   special price shape (a meter, a pack, "price shown at checkout") gets its branch in `addons-prices.ts`.

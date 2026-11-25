@@ -11,7 +11,7 @@
  * child. Section anchors are the product bar's topics for the page (canvas-v21-4/kit/pages.json).
  * The billing currency comes from the price book; Oversight itself has no price yet ("Coming").
  */
-import { ACADEMY_PLAN_CURRENCY } from "@academorix/domain";
+import { ACADEMY_PLAN_CURRENCY } from "../../../plan-facts";
 
 import type { AnyDoc, PageDoc, ProductShot } from "../../schema";
 

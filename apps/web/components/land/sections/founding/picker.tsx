@@ -3,22 +3,33 @@
 /**
  * The application's one-from-a-list fields (country, athletes today, what the academy uses today),
  * by the picker rule (docs/standards/ui.md, "Choosing a value: one picker, chosen by case"): a
- * plain list in a popover 4px under the field; at phone width a bottom sheet over the scrim (a
- * native `<dialog>`: the page goes inert, Escape and a press on the scrim close it, focus returns
- * to the field). The same pattern as the demo form's picker, kept here so the two areas do not
- * depend on each other.
+ * HeroUI `Select` for a short list (the popover, the focus, the arrow keys, Escape and the check at
+ * the end of the chosen row are the library's). On a phone the list opens as a BOTTOM SHEET, as the
+ * standard requires ("On phones the picker opens as a bottom sheet"): the library's `Drawer` holding
+ * the same `ListBox` (the check at the end of the row), the same pattern as the pricing currency picker.
  *
- * Every state: rest, hover, focus visible, open, selected (accent tint and a check), disabled while
- * the application is on its way, and invalid (danger edge, the message under the field, icon and
- * words on one line).
+ * Every state is the library's: rest, hover, focus visible, open, selected, disabled while the
+ * application is on its way, and invalid (danger edge, the message under the field, icon and words
+ * on one line).
  */
-import { Check, ChevronDown, TriangleExclamation, Xmark } from "@gravity-ui/icons";
-import { ListBox } from "@heroui/react";
-import { cn } from "@heroui/styles";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import type { Key, Selection } from "react-aria-components";
+import { ChevronDown, TriangleExclamation } from "@gravity-ui/icons";
+import {
+  Autocomplete,
+  Button,
+  Drawer,
+  FieldError,
+  Label,
+  ListBox,
+  SearchField,
+} from "@heroui/react";
+import { useId, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 
 import type { LabeledOption } from "@/lib/marketing/content";
+
+import { matches } from "../demo/picker-match";
+
+/** A list longer than this gets the search field at the top of its popover or sheet (ui.md). */
+const SEARCH_FROM = 8;
 
 /** A field's message under it: the danger icon and the words on one line. */
 export function FieldMessage({ id, children }: { id?: string; children: ReactNode }) {
@@ -50,57 +61,20 @@ export function LabelText({ children }: { children: string }) {
   return m ? <FieldLabel label={m[1]!} optional={m[2]} /> : children;
 }
 
-const PHONE = "(max-width: 767px)";
-const keyOf = (s: Selection): string | null =>
-  s === "all" ? null : ([...s].map((k: Key) => String(k))[0] ?? null);
+const PHONE = "(max-width: 767.98px)";
 
-/** The rows of the list: 4px apart, 6px from the panel's edge, the check at the end. */
-function Options({
-  labelId,
-  options,
-  selected,
-  onSelect,
-}: {
-  labelId: string;
-  options: readonly LabeledOption[];
-  selected: string | null;
-  onSelect: (key: string) => void;
-}) {
-  return (
-    <ListBox
-      autoFocus={selected ? "first" : true}
-      aria-labelledby={labelId}
-      className="flex flex-col gap-1 p-1.5 *:mt-0!"
-      disallowEmptySelection
-      // Escape closes the list (and never clears the choice).
-      escapeKeyBehavior="none"
-      selectedKeys={selected ? [selected] : []}
-      selectionMode="single"
-      shouldFocusWrap
-      onSelectionChange={(keys) => {
-        const k = keyOf(keys);
-        if (k) onSelect(k);
-      }}
-    >
-      {options.map((o) => (
-        <ListBox.Item
-          key={o.id}
-          className={cn(
-            "min-h-10 rounded-field ps-3 text-base sm:text-[15px]",
-            "data-[selected=true]:bg-accent-soft data-[selected=true]:font-semibold data-[selected=true]:text-accent-soft-foreground",
-          )}
-          id={o.id}
-          textValue={o.label}
-        >
-          {o.label}
-          <ListBox.ItemIndicator>
-            {({ isSelected }) =>
-              isSelected ? <Check aria-hidden="true" className="size-4 text-mark" /> : null
-            }
-          </ListBox.ItemIndicator>
-        </ListBox.Item>
-      ))}
-    </ListBox>
+function subscribePhone(fn: () => void) {
+  const mq = window.matchMedia(PHONE);
+  mq.addEventListener("change", fn);
+  return () => mq.removeEventListener("change", fn);
+}
+
+/** True at phone width (the server and the first render assume a wider screen). */
+function usePhone() {
+  return useSyncExternalStore(
+    subscribePhone,
+    () => window.matchMedia(PHONE).matches,
+    () => false,
   );
 }
 
@@ -113,7 +87,6 @@ export function Picker({
   onChange,
   onBlur,
   error,
-  isRequired,
   isDisabled,
   field,
   closeLabel,
@@ -125,169 +98,169 @@ export function Picker({
   options: readonly LabeledOption[];
   value: string | null;
   onChange: (v: string) => void;
-  /** Called when the field loses focus with its list closed (the field is checked then). */
+  /** Called when the field loses focus (the field is checked then). */
   onBlur?: () => void;
   error?: string;
   isRequired?: boolean;
   isDisabled?: boolean;
   /** The form's field key (`data-field`, where focus goes when it needs attention). */
   field: string;
-  /** Accessible name of the phone sheet's close button. */
+  /** Accessible name of the sheet's close button on a phone ("Close"). */
   closeLabel: string;
 }) {
-  const id = useId();
-  const labelId = `${id}-label`;
-  const valueId = `${id}-value`;
-  const errorId = `${id}-error`;
-  const [open, setOpen] = useState<false | "popover" | "sheet">(false);
-  const [focused, setFocused] = useState(false);
-  const root = useRef<HTMLDivElement>(null);
-  const trigger = useRef<HTMLButtonElement>(null);
-  const sheet = useRef<HTMLDialogElement>(null);
-  const chosen = options.find((o) => o.id === value);
-
-  const close = (refocus: boolean) => {
-    setOpen(false);
-    if (refocus) requestAnimationFrame(() => trigger.current?.focus());
-  };
-  const choose = (key: string) => {
-    onChange(key);
-    close(true);
-  };
-
-  // The popover closes on a press outside it and on Escape (focus back on the field).
-  useEffect(() => {
-    if (open !== "popover") return;
-    const onDown = (e: PointerEvent) => {
-      if (!root.current?.contains(e.target as Node)) {
-        close(false);
-        onBlur?.();
-      }
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") close(true);
-    };
-    document.addEventListener("pointerdown", onDown);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("pointerdown", onDown);
-      document.removeEventListener("keydown", onKey);
-    };
-    // `close` only sets state and focuses the field; `onBlur` is read when the list closes.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
-
-  // The phone sheet is a native modal dialog: inert page, Escape, focus returned on close.
-  useEffect(() => {
-    const d = sheet.current;
-    if (!d) return;
-    if (open === "sheet" && !d.open) d.showModal();
-    if (open !== "sheet" && d.open) d.close();
-  }, [open]);
-
-  const show = () => {
-    if (isDisabled) return;
-    setOpen(window.matchMedia(PHONE).matches ? "sheet" : "popover");
-  };
-
-  return (
-    <div ref={root} className="flex min-w-0 flex-col gap-1.5" data-field={field}>
-      <span className="text-sm font-medium" id={labelId}>
-        <FieldLabel label={label} optional={optional} />
-      </span>
-      <div className="relative">
-        <div
-          className="input input--secondary flex min-h-10 w-full items-center py-1.5"
-          data-disabled={isDisabled ? "true" : undefined}
-          data-focused={focused || open ? "true" : undefined}
-          data-invalid={error ? "true" : undefined}
+  const phone = usePhone();
+  const [open, setOpen] = useState(false);
+  const labelId = useId();
+  const errorId = useId();
+  const valueId = useId();
+  const [query, setQuery] = useState("");
+  const shownOptions = useMemo(
+    () => (query.trim() ? options.filter((o) => matches(o.label, query)) : options),
+    [options, query],
+  );
+  const withSearch = options.length >= SEARCH_FROM;
+  if (phone) {
+    const chosen = options.find((o) => o.id === value)?.label;
+    return (
+      <div className="flex min-w-0 flex-col gap-1.5" data-field={field}>
+        <span className="text-sm font-medium" id={labelId}>
+          <FieldLabel label={label} optional={optional} />
+        </span>
+        <Button
+          aria-describedby={error ? errorId : undefined}
+          aria-invalid={error ? true : undefined}
+          aria-labelledby={`${labelId} ${valueId}`}
+          className={`min-h-11 w-full justify-between font-normal ${error ? "border border-danger" : ""}`}
+          isDisabled={isDisabled}
+          variant="secondary"
+          onPress={() => setOpen(true)}
         >
-          {/* states: the field around it (.input) carries hover, focus, invalid and disabled */}
-          <button
-            ref={trigger}
-            aria-describedby={error ? errorId : undefined}
-            aria-expanded={Boolean(open)}
-            aria-haspopup="listbox"
-            aria-invalid={error ? true : undefined}
-            aria-labelledby={`${labelId} ${valueId}`}
-            className="flex min-h-7 min-w-0 flex-1 items-center gap-2 text-start outline-none hover:text-foreground focus-visible:outline-none disabled:cursor-(--cursor-disabled)"
-            disabled={isDisabled}
-            type="button"
-            onBlur={() => {
-              setFocused(false);
-              if (!open) onBlur?.();
-            }}
-            onClick={() => (open ? close(false) : show())}
-            onFocus={(e) => setFocused(e.currentTarget.matches(":focus-visible"))}
-            onKeyDown={(e) => {
-              if ((e.key === "ArrowDown" || e.key === "ArrowUp") && !open) {
-                e.preventDefault();
-                show();
-              }
-            }}
-          >
-            <span
-              className={cn("min-w-0 flex-1 truncate", chosen ? "" : "text-field-placeholder")}
-              id={valueId}
-            >
-              {chosen?.label ?? placeholder}
-            </span>
-            <ChevronDown
-              aria-hidden="true"
-              className={cn("size-4 shrink-0 text-muted", open === "popover" && "rotate-180")}
-            />
-          </button>
-        </div>
-        {open === "popover" ? (
-          <div
-            className="absolute start-0 top-[calc(100%+4px)] z-30 flex max-h-80 w-full min-w-56 flex-col overflow-hidden rounded-(--radius-lg) bg-overlay shadow-(--overlay-shadow)"
-            onBlur={(e) => {
-              if (!root.current?.contains(e.relatedTarget as Node | null)) {
-                close(false);
-                onBlur?.();
-              }
-            }}
-          >
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-              <Options labelId={labelId} options={options} selected={value} onSelect={choose} />
-            </div>
-          </div>
-        ) : null}
+          <span className={chosen ? "" : "text-muted"} id={valueId}>
+            {chosen ?? placeholder}
+          </span>
+          <ChevronDown aria-hidden="true" className="size-4 shrink-0 text-muted" />
+        </Button>
+        {error ? <FieldMessage id={errorId}>{error}</FieldMessage> : null}
+        <Drawer.Backdrop
+          isOpen={open}
+          variant="blur"
+          onOpenChange={(o) => {
+            setOpen(o);
+            if (!o) onBlur?.();
+          }}
+        >
+          <Drawer.Content placement="bottom">
+            <Drawer.Dialog aria-labelledby={labelId} className="flex max-h-[85dvh] flex-col">
+              <Drawer.Handle />
+              <Drawer.CloseTrigger aria-label={closeLabel} />
+              <Drawer.Header>
+                <Drawer.Heading className="ld-h4 font-semibold">{label}</Drawer.Heading>
+              </Drawer.Header>
+              <Drawer.Body className="min-h-0 flex-1 overflow-y-auto p-0">
+                <ListBox
+                  aria-label={label}
+                  selectedKeys={value ? [value] : []}
+                  selectionMode="single"
+                  onSelectionChange={(keys) => {
+                    const k = keys === "all" ? undefined : [...keys][0];
+                    if (k !== undefined) {
+                      onChange(String(k));
+                      setOpen(false);
+                      onBlur?.();
+                    }
+                  }}
+                >
+                  {options.map((o) => (
+                    <ListBox.Item
+                      key={o.id}
+                      className="min-h-11 data-[selected=true]:bg-accent-soft data-[selected=true]:font-semibold"
+                      id={o.id}
+                      textValue={o.label}
+                    >
+                      {o.label}
+                      <ListBox.ItemIndicator />
+                    </ListBox.Item>
+                  ))}
+                </ListBox>
+              </Drawer.Body>
+            </Drawer.Dialog>
+          </Drawer.Content>
+        </Drawer.Backdrop>
       </div>
-      {error ? <FieldMessage id={errorId}>{error}</FieldMessage> : null}
-      <dialog
-        ref={sheet}
-        aria-labelledby={`${id}-sheet`}
-        className="inset-x-0 top-auto bottom-0 m-0 max-h-[85dvh] w-full max-w-none rounded-t-[16px] bg-overlay p-0 text-foreground shadow-(--overlay-shadow) open:flex open:flex-col"
-        onClick={(e) => {
-          // A press on the scrim (the dialog's own box, outside its content) closes it.
-          if (e.target === e.currentTarget) close(true);
+    );
+  }
+  return (
+    <div className="flex min-w-0 flex-col gap-1.5" data-field={field}>
+      <Autocomplete<object, "single">
+        allowsEmptyCollection
+        className="w-full"
+        isDisabled={isDisabled}
+        isInvalid={Boolean(error)}
+        placeholder={placeholder}
+        selectionMode="single"
+        value={value}
+        variant="secondary"
+        onBlur={onBlur}
+        onChange={(k) => {
+          if (k !== null && !Array.isArray(k)) onChange(String(k));
         }}
-        onClose={() => {
-          if (open === "sheet") close(true);
+        onOpenChange={(o) => {
+          if (o && query) setQuery("");
         }}
       >
-        {open === "sheet" ? (
-          <>
-            <div className="flex items-center gap-2 border-b border-separator py-2 ps-4 pe-2">
-              <span className="flex-1 text-base font-semibold" id={`${id}-sheet`}>
-                {label}
-              </span>
-              <button
-                aria-label={closeLabel}
-                className="grid size-11 place-items-center rounded-(--radius) hover:bg-default active:bg-surface-tertiary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-                type="button"
-                onClick={() => close(true)}
-              >
-                <Xmark aria-hidden="true" className="size-5" />
-              </button>
-            </div>
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[max(12px,env(safe-area-inset-bottom))]">
-              <Options labelId={labelId} options={options} selected={value} onSelect={choose} />
-            </div>
-          </>
+        <Label>
+          <FieldLabel label={label} optional={optional} />
+        </Label>
+        {/* tabIndex -1: a press with the mouse puts focus on the trigger, so the library gives it back there when the list closes */}
+        <Autocomplete.Trigger tabIndex={-1}>
+          <Autocomplete.Value />
+          <Autocomplete.Indicator />
+        </Autocomplete.Trigger>
+        {error ? (
+          <FieldError className="flex items-start gap-1.5 px-0 text-[13px] leading-snug font-medium">
+            <TriangleExclamation aria-hidden="true" className="mt-px size-3.5 shrink-0" />
+            <span>{error}</span>
+          </FieldError>
         ) : null}
-      </dialog>
+        <Autocomplete.Popover className="min-w-64">
+          {withSearch ? (
+            <Autocomplete.Filter filter={() => true} inputValue={query} onInputChange={setQuery}>
+              <SearchField autoFocus aria-label={label} fullWidth variant="secondary">
+                <SearchField.Group>
+                  <SearchField.SearchIcon />
+                  <SearchField.Input className="text-base sm:text-sm" placeholder={placeholder} />
+                  <SearchField.ClearButton />
+                </SearchField.Group>
+              </SearchField>
+              <ListBox
+                aria-label={label}
+                className="max-h-80 overflow-y-auto"
+                renderEmptyState={() => (
+                  <div className="px-3 py-2 text-sm text-muted" role="status">
+                    {"—"}
+                  </div>
+                )}
+              >
+                {shownOptions.map((o) => (
+                  <ListBox.Item key={o.id} id={o.id} textValue={o.label}>
+                    {o.label}
+                    <ListBox.ItemIndicator />
+                  </ListBox.Item>
+                ))}
+              </ListBox>
+            </Autocomplete.Filter>
+          ) : (
+            <ListBox aria-label={label}>
+              {options.map((o) => (
+                <ListBox.Item key={o.id} id={o.id} textValue={o.label}>
+                  {o.label}
+                  <ListBox.ItemIndicator />
+                </ListBox.Item>
+              ))}
+            </ListBox>
+          )}
+        </Autocomplete.Popover>
+      </Autocomplete>
     </div>
   );
 }

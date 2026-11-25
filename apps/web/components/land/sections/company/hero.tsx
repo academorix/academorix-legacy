@@ -11,7 +11,7 @@
  * Server component; every word is content.
  */
 import { ArrowDownToLine, Envelope, MapPin } from "@gravity-ui/icons";
-import { buttonVariants, cn } from "@heroui/styles";
+import { cn } from "@heroui/styles";
 import type { ComponentType, SVGProps } from "react";
 
 import type { Locale } from "@/lib/i18n/locale";
@@ -48,16 +48,9 @@ function HeroAction({ action }: { action: CompanyHeroAction }) {
   if (action.download) {
     // A file to save: the same look as the kit's secondary button, with the download attribute.
     return (
-      <a
-        className={cn(
-          buttonVariants({ variant: "secondary", size: "lg" }),
-          "h-12 gap-2 rounded-(--radius) px-5 text-base whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
-        )}
-        download
-        href={action.href}
-      >
+      <Cta download href={action.href} size="lg" variant="secondary">
         {label}
-      </a>
+      </Cta>
     );
   }
   return (

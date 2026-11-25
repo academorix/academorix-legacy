@@ -13,10 +13,12 @@
  * order (headings h2 → h3 → h4), so a screen reader or a search engine reads the whole story; only
  * the one being shown is visible. Each chapter has an address (`/ai#vision`) and a link in the rail.
  *
- * The pin sits under the stuck product bar (the header is not pinned on this page), so the scroll
+ * The pin sits under the stuck product bar (the header is the site's headroom header: it hides on
+ * scroll down and returns on any scroll up, as on every page), so the scroll
  * position is measured from the pin's own sticky offset. Reduced motion, short screens and high zoom
  * (where the pinned screen cannot hold a step's words) get a plain article instead (`ai.css`); the
- * scroll code stands down there. Without JavaScript only the section's opening words show.
+ * scroll code stands down there. So does a page without script (`scripting: none`): every word,
+ * every id on the same element, nothing moves.
  */
 import type { IllustrationShape } from "@academorix/brand/illustrations";
 import { cn } from "@heroui/styles";
@@ -27,8 +29,10 @@ import type { AiSceneKey } from "@/lib/marketing/content/schema/land/ai";
 
 import { Field, readPalette, type Formation } from "./field";
 import { formationsFor, type PhotoGrid } from "./formations";
+import { START } from "./motion";
 import { Scenes } from "./scenes";
 import { shapeFormation, swarm } from "./shapes";
+import { textIndexes } from "./text-index";
 
 export interface JourneyStepData {
   label: string;
@@ -251,8 +255,8 @@ export function ScrollJourney({
     };
     const hasIdle = typeof window.requestIdleCallback === "function";
     const idle = hasIdle
-      ? window.requestIdleCallback(start, { timeout: 1500 })
-      : globalThis.setTimeout(start, 400);
+      ? window.requestIdleCallback(start, { timeout: START.journeyIdleMs })
+      : globalThis.setTimeout(start, START.journeyFallbackMs);
     return () => {
       cancelled = true;
       if (hasIdle) window.cancelIdleCallback(idle as number);
@@ -340,13 +344,14 @@ export function ScrollJourney({
     return () => window.removeEventListener("hashchange", land);
   }, []);
 
+  const textAt = useMemo(() => textIndexes(chapters.map((ch) => ch.steps.length)), [chapters]);
   const scene: AiSceneKey | null = activeKey.kind === "step" ? activeKey.scene : null;
   const activeChapter = "c" in activeKey ? activeKey.c : -1;
   // The product bar lights the chapter on the pinned stage (`data-chapter` on the root, read by the
   // bar's scroll-spy); it is told the moment the chapter changes, in step with this component.
   const chapterAnchor = chapters[activeChapter]?.anchor;
   useEffect(() => {
-    window.dispatchEvent(new Event("land:journey-chapter"));
+    window.dispatchEvent(new CustomEvent("land:journey-chapter", { detail: chapterAnchor }));
   }, [chapterAnchor]);
   const jump = (href: string) => {
     const id = href.replace(/^#/, "");
@@ -358,7 +363,6 @@ export function ScrollJourney({
     document.getElementById(`${id}-title`)?.focus({ preventScroll: true });
   };
 
-  let text = 0;
   return (
     <div
       ref={track}
@@ -379,10 +383,7 @@ export function ScrollJourney({
       ))}
       <div className="sj-pin">
         <div className="sj-words">
-          <header
-            className="sj-block sj-intro"
-            data-on={activeKey.text === text++ ? "" : undefined}
-          >
+          <header className="sj-block sj-intro" data-on={activeKey.text === 0 ? "" : undefined}>
             {intro.eyebrow ? <p className="ld-eyebrow">{intro.eyebrow}</p> : null}
             {intro.title ? (
               <h2 className="ld-h2" id={`${intro.id}-heading`}>
@@ -391,9 +392,12 @@ export function ScrollJourney({
             ) : null}
             {intro.lede ? <p className="sj-lede">{intro.lede}</p> : null}
           </header>
-          {chapters.map((ch) => (
+          {chapters.map((ch, c) => (
             <section key={ch.anchor} aria-labelledby={`${ch.anchor}-title`} className="sj-chapter">
-              <div className="sj-block" data-on={activeKey.text === text++ ? "" : undefined}>
+              <div
+                className="sj-block"
+                data-on={activeKey.text === textAt.chapter[c] ? "" : undefined}
+              >
                 <p className="aj-meta">
                   <span className="sr-only">{chapterLabel} </span>
                   <span dir="ltr">{ch.number}</span>
@@ -409,7 +413,7 @@ export function ScrollJourney({
                 <article
                   key={st.scene}
                   className="sj-block sj-step"
-                  data-on={activeKey.text === text++ ? "" : undefined}
+                  data-on={activeKey.text === textAt.steps[c]?.[s] ? "" : undefined}
                 >
                   <p className="aj-meta">
                     <span className="sr-only">{stepLabel} </span>

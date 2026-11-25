@@ -81,7 +81,7 @@ export const STRINGS: Record<string, string> = {
     "Посмотрите Academorix на своих составах, площадках и расписании — 30-минутная демонстрация.",
   "Swimming academy software": "Программа для академии плавания",
   "Lanes, sets, personal bests and meets — progress measured in hundredths. Academorix speaks swimming: meets, pool and squad.":
-    "Дорожки, серии, личные рекорды и соревнования — прогресс в сотых долях секунды. Academorix говорит на языке плавания: соревнования, бассейн и группа.",
+    "Дорожки, серии, личные рекорды и соревнования — прогресс в сотых долях секунды. Academorix говорит на языке плавания: соревнования, бассейн и команда.",
   "Swimming · in the sport registry": "Плавание · в реестре видов спорта",
   "Every hundredth counts": "Важна каждая сотая",
   "Lane allocation by ability, sets for each swim session, personal bests per stroke and distance, and meet entries — with the improvement shown to the hundredth.":
@@ -213,7 +213,7 @@ export const STRINGS: Record<string, string> = {
     "Посмотрите Academorix на своих группах, площадках и расписании — 30-минутная демонстрация.",
   "Basketball academy software": "Программа для баскетбольной академии",
   "Rosters, games, a stat line per player and skill ratings. Academorix speaks basketball: games, court and roster.":
-    "Составы, игры, статистика каждого игрока и оценки навыков. Academorix говорит на языке баскетбола: игры, площадка и состав.",
+    "Составы, игры, статистика каждого игрока и оценки навыков. Academorix говорит на языке баскетбола: игры, площадка и состав команды.",
   "Basketball · in the sport registry": "Баскетбол · в реестре видов спорта",
   "Own the stat line": "Ваша статистика — ваша гордость",
   "Rosters by age group, games with a box-score stat line, practice plans and skill ratings for shooting, handling, passing, defense and rebounding.":
@@ -384,7 +384,7 @@ export const STRINGS: Record<string, string> = {
   "Levels and apparatus skills on a dedicated level card.":
     "Уровни и элементы на снарядах — на отдельной карточке уровня.",
   "Events, marks and personal bests on a PB board. Academorix speaks athletics: meets, track and squad.":
-    "Дисциплины, результаты и личные рекорды на доске рекордов. Academorix говорит на языке лёгкой атлетики: соревнования, стадион и группа.",
+    "Дисциплины, результаты и личные рекорды на доске рекордов. Academorix говорит на языке лёгкой атлетики: соревнования, беговая дорожка и состав.",
   "Athletics · in the sport registry": "Лёгкая атлетика · в реестре видов спорта",
   "Sessions, attendance, progress notes and payments, plus a PB board per athlete — track times and field marks, built on the same time-trial model swimming uses.":
     "Занятия, посещаемость, заметки о прогрессе и оплаты, а также доска рекордов для каждого спортсмена — время в беговых дисциплинах и результаты в технических, на той же модели контрольных забегов, что и в плавании.",
@@ -413,7 +413,7 @@ export const STRINGS: Record<string, string> = {
   "Yes. Meets record times and distances per event, with placings and points.":
     "Да. На соревнованиях записываются время и дистанции по каждой дисциплине, с местами и очками.",
   "Levels and apparatus skills on a dedicated level card. Academorix speaks gymnastics: competitions, gym and squad.":
-    "Уровни и элементы на снарядах — на отдельной карточке уровня. Academorix говорит на языке гимнастики: соревнования, зал и группа.",
+    "Уровни и элементы на снарядах — на отдельной карточке уровня. Academorix говорит на языке гимнастики: соревнования, зал и состав.",
   "Gymnastics · in the sport registry": "Гимнастика · в реестре видов спорта",
   "Classes, attendance, progress notes and payments, plus a level card that tracks each gymnast's level and the skills passed on floor, vault, bars and beam.":
     "Занятия, посещаемость, заметки о прогрессе и оплаты, а также карточка уровня: уровень каждой гимнастки и гимнаста и сданные элементы на вольных, опорном прыжке, брусьях и бревне.",

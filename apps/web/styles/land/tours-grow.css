@@ -197,14 +197,18 @@
   .tg-split-s {
     min-width: 0;
   }
-  .tg-split-s.is-tray {
-    overflow: hidden;
-    border-radius: 24px;
+  /* no clip on a tray (it would cut the shadows of what stands whole in it, owner W2): the screen rounds
+     its own corners to the tray's radius */
+  .tg-split-s.is-tray,
+  .tg-split-s.is-wide {
+    --tray-r: 24px;
+    border-radius: var(--tray-r);
   }
   .tg-split-s.is-wide {
     margin-top: 48px;
-    overflow: hidden;
-    border-radius: 24px;
+  }
+  :is(.tg-split-s.is-tray, .tg-split-s.is-wide) [data-ld-frame] > .axl {
+    border-radius: var(--tray-r);
   }
   .tg-stack-head {
     display: grid;
@@ -364,7 +368,7 @@
   /* ── add-on price table ──────────────────────────────────────────────────────────────────── */
   .tg-book {
     overflow-x: auto;
-    border-radius: var(--radius);
+    border-radius: var(--radius-lg);
     transition: box-shadow 140ms ease-out;
   }
   .tg-book:focus-visible {
@@ -509,7 +513,7 @@
     margin: 0;
     padding: 16px;
     overflow-x: auto;
-    border-radius: var(--radius);
+    border-radius: var(--radius-lg);
     background: var(--surface-secondary);
     font: 400 12.5px/1.6 var(--font-mono);
     white-space: pre;

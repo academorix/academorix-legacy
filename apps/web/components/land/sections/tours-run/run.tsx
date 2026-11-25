@@ -32,7 +32,7 @@ import type {
 } from "@/lib/marketing/content";
 
 import { Icon } from "../../brand/icon";
-import { Bars, Eyebrow, More, Status } from "../../kit/base";
+import { Bars, Eyebrow, More, Section, Status } from "../../kit/base";
 import { Actions, Cta } from "../../kit/cta";
 import { FamilyLockup } from "../../kit/family";
 import { Roll, WipeBars, motion } from "../../kit/motion";
@@ -83,31 +83,13 @@ function H2({ section }: { section: SectionBase & PhoneWords }) {
   );
 }
 
-/** The template's band: anchor offset under the header and the product bar, tone, guides. */
-function Band({
-  section,
-  className,
-  guides,
-  children,
-}: {
-  section: SectionBase;
-  className?: string;
-  guides?: boolean;
-  children: ReactNode;
-}) {
-  const id = section.anchor ?? section._key;
-  return (
-    <section
-      aria-label={section.title ? undefined : section.eyebrow}
-      aria-labelledby={section.title ? `${id}-heading` : undefined}
-      className={cn("ld-sec mod-sec", ANCHOR_CLASS, TONE[section.tone ?? "default"], className)}
-      id={id}
-    >
-      {guides ? <Guides /> : null}
-      <div className="ld-wrap relative">{children}</div>
-    </section>
-  );
-}
+/** The template's frame: anchor offset under the header and the product bar, tone; named by its title or, without one, its eyebrow. */
+const BAND = {
+  head: false,
+  kind: `mod-sec ${ANCHOR_CLASS}`,
+  ownHead: true,
+  wrapKind: "relative",
+} as const;
 
 /** Label and title on the start side, the lede on the far side (the boards' head in halves). */
 function Head({ section, after }: { section: SectionBase & PhoneWords; after?: ReactNode }) {
@@ -225,7 +207,7 @@ export function RunHero({ section, site }: SectionProps<RunHeroSection>) {
             )
           ) : null}
           <h1 className="mod-h1" id={`${id}-heading`}>
-            <MarkTitle mark={section.titleMark} style={section.markStyle} title={section.title} />
+            <MarkTitle mark={section.titleMark} look={section.markStyle} title={section.title} />
           </h1>
           <Words className="ld-lead text-muted" phone={section.phoneBody} text={section.body} />
           {section.ctas?.length ? (
@@ -236,7 +218,9 @@ export function RunHero({ section, site }: SectionProps<RunHeroSection>) {
                   href={c.href}
                   size="lg"
                   variant={
-                    c.variant === "tertiary" ? "ghost" : (c.variant ?? (i ? "outline" : "primary"))
+                    c.variant === "tertiary"
+                      ? "ghost"
+                      : (c.variant ?? (i ? "secondary" : "primary"))
                   }
                 >
                   {c.label}
@@ -419,7 +403,7 @@ export function RunSplit({ section, site }: SectionProps<RunSplitSection>) {
 
 export function RunFees({ section }: SectionProps<RunFeesSection>) {
   return (
-    <Band section={section}>
+    <Section {...BAND} label={section.eyebrow} section={section}>
       <Head section={section} />
       <dl className="run-fees">
         {section.items.map((it, i) => (
@@ -432,7 +416,7 @@ export function RunFees({ section }: SectionProps<RunFeesSection>) {
           </div>
         ))}
       </dl>
-    </Band>
+    </Section>
   );
 }
 
@@ -440,7 +424,7 @@ export function RunFees({ section }: SectionProps<RunFeesSection>) {
 
 export function RunList({ section, site }: SectionProps<RunListSection>) {
   return (
-    <Band section={section}>
+    <Section {...BAND} label={section.eyebrow} section={section}>
       <Head section={section} />
       <Stores className="run-stores-list" settings={site.settings} stores={section.stores} />
       <ul className="run-list" {...motion("stagger", "live")}>
@@ -459,16 +443,16 @@ export function RunList({ section, site }: SectionProps<RunListSection>) {
           );
         })}
       </ul>
-    </Band>
+    </Section>
   );
 }
 
 /* -------------------------------------------------------------------------------- closing */
 
 /** A closing action's look: lime only where the document says `primary`. */
-const LOOK: Record<NonNullable<CtaLink["variant"]>, "primary" | "outline" | "ghost"> = {
+const LOOK: Record<NonNullable<CtaLink["variant"]>, "primary" | "secondary" | "ghost"> = {
   primary: "primary",
-  secondary: "outline",
+  secondary: "secondary",
   tertiary: "ghost",
 };
 
@@ -493,7 +477,7 @@ export function RunClosing({ section }: SectionProps<RunClosingSection>) {
         <div className="flex flex-col items-start gap-5">
           {section.eyebrow ? <Eyebrow>{section.eyebrow}</Eyebrow> : null}
           <h2 className="ld-h1" id={`${id}-heading`}>
-            <MarkTitle mark={section.titleMark} style="slab" title={section.title} />
+            <MarkTitle look="slab" mark={section.titleMark} title={section.title} />
           </h2>
           {section.lede ? <p className="ld-lead text-muted">{section.lede}</p> : null}
         </div>

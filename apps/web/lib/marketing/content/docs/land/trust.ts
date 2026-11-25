@@ -15,9 +15,8 @@
  * in AGENTS.md. Nothing here claims a certification, audit or regulator approval. What could not be
  * checked stays off the page (see the trust area's hand-over notes).
  */
-import { TRIAL_DAYS } from "@academorix/domain";
-
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../site";
+import { TRIAL_DAYS } from "../../../plan-facts";
 import { price } from "../../../prices/tokens";
 import type { AnyDoc, PageDoc } from "../../schema";
 
@@ -859,8 +858,8 @@ const SECURITY: PageDoc = {
         "One approved official photo shown with a verified mark",
         "Background check, coaching licence and first aid with expiry dates",
         "Assignment warns or blocks when a credential lapses",
-        `Identity checks for adults are coming as an add-on, ${perCheck("checks.identity")} a check`,
-        `UAE background checks follow as an add-on, ${perCheck("checks.background")} a check`,
+        `Identity checks for adults are an add-on, ${perCheck("checks.identity")} a check`,
+        `UAE background checks are an add-on, ${perCheck("checks.background")} a check`,
       ],
       shot: {
         frame: "browser",
@@ -869,7 +868,7 @@ const SECURITY: PageDoc = {
         width: 1600,
         height: 842,
         alt: "Staff record of Omar Haddad, head coach at Downtown Sports Park, with his official photo approved, a valid background check and coaching licence, and first aid expiring on 22 November.",
-        caption: "Identity and background checks are Coming.",
+        caption: "Identity and background checks are an add-on.",
       },
       captionLead: "Sample staff record.",
     },

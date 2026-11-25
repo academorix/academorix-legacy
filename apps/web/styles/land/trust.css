@@ -511,7 +511,7 @@
     height: 16px;
     color: var(--muted);
     flex: none;
-    transition: transform 160ms ease-out;
+    transition: transform var(--motion-snap, 200ms) var(--ease-press, cubic-bezier(0.3, 0, 0.2, 1));
   }
   .tm-acc details[open] .tm-chev {
     transform: rotate(180deg);

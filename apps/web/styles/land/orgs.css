@@ -1220,6 +1220,9 @@
     color: var(--muted);
     flex: none;
   }
+  .en-prow-c {
+    transition: transform var(--motion-snap, 200ms) var(--ease-press, cubic-bezier(0.3, 0, 0.2, 1));
+  }
   .en-prow[open] .en-prow-c {
     transform: rotate(180deg);
   }

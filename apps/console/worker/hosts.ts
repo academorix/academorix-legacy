@@ -1,9 +1,11 @@
 // Host map (ADR 0014 §1, row 20.37), applied by the console Worker before assets, under the
 // environment's base domain (`APEX` var in wrangler.jsonc — `academorix.com` in production, the
 // staging domain once it exists, "" = no host map):
-//   console.<apex>   → 301 app.<apex> (path + query kept: old links, desktop)
-//   auth.<apex>      serves the sign-in screens only; anything else → app.
-//   app. / <slug>.   sign-in screens → auth., carrying `?workspace=<slug>` so the page stays
+//   console.<apex>   the console (owner 25 Nov: the only production console address)
+//   app.<apex>       retired: every request → 301 console.<apex>, path + query kept, nothing else
+//                    (old links, bookmarks, older desktop and phone builds)
+//   auth.<apex>      serves the sign-in screens only; anything else → console.
+//   console. / <slug>. sign-in screens → auth., carrying `?workspace=<slug>` so the page stays
 //                    branded and sign-in returns to the academy host (a hint, checked by the SPA)
 //   go.<apex>/app    → the landing's `/app` smart link (App Store / Google Play / download page)
 //   go.<apex>/<code> → the API's short-link resolver (`GET /go/:code`, notifications)
@@ -13,11 +15,24 @@
 /** Production's base domain; the Worker reads its own from `env.APEX`. */
 export const APEX = "academorix.com";
 export const authHost = (apex: string = APEX) => `auth.${apex}`;
+/** The console's own host: the only production console address (owner 25 Nov). */
+export const consoleHost = (apex: string = APEX) => `console.${apex}`;
+/** The retired console host: kept as a Custom Domain only to 301 to `console.` (appHostRedirect). */
 export const appHost = (apex: string = APEX) => `app.${apex}`;
 
 /**
+ * The retired `app.<apex>` answers every request (pages, files, API-looking paths alike) with a
+ * permanent move to the same path and query on `console.<apex>`, and does nothing else. The Worker
+ * checks it first; `console.` itself is never redirected, so the two can't loop.
+ */
+export function appHostRedirect(url: URL, apex: string = APEX): Redirect | null {
+  if (!apex || url.hostname.toLowerCase() !== appHost(apex)) return null;
+  return { status: 301, location: `https://${consoleHost(apex)}${url.pathname}${url.search}` };
+}
+
+/**
  * The share card's absolute address on the host that was asked (`og:image`, `twitter:image`).
- * `index.html` is one static file for every host (app., auth., an academy's `<slug>.` or its custom
+ * `index.html` is one static file for every host (console., auth., an academy's `<slug>.` or its custom
  * domain), so it can only hold the relative `/og.png`; scrapers (X, WhatsApp, Slack) do not run
  * scripts and ignore a relative image, which showed a blank file icon in a pasted link (ACA-2093).
  */
@@ -79,10 +94,10 @@ export function hostRedirect(url: URL, apex: string = APEX): Redirect | null {
   if (!apex) return null;
   const host = url.hostname.toLowerCase();
   const route = url.pathname.replace(/\/+$/, "") || "/";
-  const app = appHost(apex);
+  const retired = appHostRedirect(url, apex);
+  if (retired) return retired;
+  const home = consoleHost(apex);
   const auth = authHost(apex);
-  if (host === `console.${apex}`)
-    return { status: 301, location: `https://${app}${url.pathname}${url.search}` };
   if (host === `go.${apex}`)
     return route === "/app"
       ? { status: 302, location: `https://${apex}/app${url.search}` }
@@ -91,12 +106,12 @@ export function hostRedirect(url: URL, apex: string = APEX): Redirect | null {
   if (host === auth)
     return AUTH_PATHS.has(route)
       ? null
-      : { status: 302, location: `https://${app}${url.pathname}${url.search}` };
+      : { status: 302, location: `https://${home}${url.pathname}${url.search}` };
   if (!AUTH_PATHS.has(route) || !host.endsWith(`.${apex}`)) return null;
   const label = host.slice(0, -(apex.length + 1));
   if (label.includes(".")) return null;
   const q = new URLSearchParams(url.search);
-  if (host !== app) q.set("workspace", label);
+  if (host !== home) q.set("workspace", label);
   const search = q.toString();
   return {
     status: 302,
@@ -235,9 +250,9 @@ export function slugMoveRedirect(url: URL, slug: string, apex: string = APEX): R
   return { status: 301, location: `https://${slug}.${apex}${url.pathname}${url.search}` };
 }
 
-/** Where a sign-in on the auth host continues: the academy host it came from, else `app.`. */
+/** Where a sign-in on the auth host continues: the academy host it came from, else `console.`. */
 export function afterSignInOrigin(workspace: string | null, apex: string = APEX): string {
-  return `https://${workspace ? `${workspace}.${apex}` : appHost(apex)}`;
+  return `https://${workspace ? `${workspace}.${apex}` : consoleHost(apex)}`;
 }
 
 /**

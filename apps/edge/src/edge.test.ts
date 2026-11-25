@@ -232,7 +232,7 @@ test("spoofing: X-Forwarded-Host and Forwarded never choose the app; the request
 test("spoofing: hosts dressed up as ours are refused (404), never an academy domain", async () => {
   const fakes = [
     "academorix.com.evil.com",
-    "app.academorix.com.evil.com",
+    "console.academorix.com.evil.com",
     "evilacademorix.com",
     "academorix-login.com",
     "xn--cademorix-zyh.com", // Cyrillic a
@@ -309,7 +309,10 @@ test("staging has no custom domains", () => {
 test("a WebSocket upgrade (101) passes through unwrapped", async () => {
   const upgraded = { status: 101, headers: new Headers() } as unknown as Response;
   const env = { EDGE_ENV: "production", CONSOLE: { fetch: async () => upgraded } } as Env;
-  assert.equal(await handle(new Request("https://app.academorix.com/ws"), env, never), upgraded);
+  assert.equal(
+    await handle(new Request("https://console.academorix.com/ws"), env, never),
+    upgraded,
+  );
 });
 
 // --- the table covers every host on the zone ------------------------------------------------------
@@ -352,7 +355,7 @@ test("the hosts of the 23 Nov host check are all in the production table", () =>
     "pitch.academorix.com": "pitch",
     "academorix.com": "web",
     "www.academorix.com": "web",
-    "app.academorix.com": "console",
+    "console.academorix.com": "console",
   };
   for (const [host, app] of Object.entries(want))
     assert.equal((resolveHost(host, TABLES.production) as { app: string }).app, app, host);

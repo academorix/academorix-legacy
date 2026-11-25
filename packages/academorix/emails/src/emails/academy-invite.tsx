@@ -126,6 +126,6 @@ export default function AcademyInviteEmail(p: AcademyInviteEmailProps) {
 
 AcademyInviteEmail.PreviewProps = {
   code: "preview-code-0000000000000000",
-  signUpUrl: "https://app.academorix.com/sign-up?step=academy",
+  signUpUrl: "https://console.academorix.com/sign-up?step=academy",
   expiresOn: "25 November 2026",
 } satisfies AcademyInviteEmailProps;

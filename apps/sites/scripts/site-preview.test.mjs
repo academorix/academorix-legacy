@@ -92,9 +92,8 @@ test("a token is URL-safe and long enough to be a minted one; anything else is n
 });
 
 test("console origins: exactly this environment's consoles, never a site, a path or a wildcard", () => {
-  // Production: the console hosts and workspace hosts.
+  // Production: the console host and workspace hosts.
   for (const o of [
-    "https://app.academorix.com",
     "https://console.academorix.com",
     "https://falcons.academorix.com",
     "https://al-nasr-academy.academorix.com",
@@ -107,14 +106,16 @@ test("console origins: exactly this environment's consoles, never a site, a path
     "https://api.academorix.com",
     "https://auth.academorix.com",
     "https://academorix.com",
-    "https://app.academorix.com/",
-    "https://app.academorix.com/website",
-    "https://APP.academorix.com",
-    "https://app.academorix.com:8443",
-    "http://app.academorix.com",
-    "https://app.academorix.com.evil.example",
+    // The retired app. host (owner 25 Nov): it only 301s to console., so it frames nothing.
+    "https://app.academorix.com",
+    "https://console.academorix.com/",
+    "https://console.academorix.com/website",
+    "https://CONSOLE.academorix.com",
+    "https://console.academorix.com:8443",
+    "http://console.academorix.com",
+    "https://console.academorix.com.evil.example",
     "https://evil.example",
-    "https://user@app.academorix.com",
+    "https://user@console.academorix.com",
     STAGING_CONSOLE,
     "http://localhost:3200",
     "*",
@@ -124,7 +125,8 @@ test("console origins: exactly this environment's consoles, never a site, a path
     undefined,
   ])
     assert.equal(isConsoleOrigin(o, "production"), false, String(o));
-  assert.equal(isConsoleOrigin("https://app.academorix.com", "prod"), true);
+  assert.equal(isConsoleOrigin("https://console.academorix.com", "prod"), true);
+  assert.equal(isConsoleOrigin("https://app.academorix.com", "prod"), false);
   // Staging: the one staging console host. academorix.online is the staging academy-website apex
   // (25 Nov), so a site host there can never frame a preview.
   assert.equal(isConsoleOrigin(STAGING_CONSOLE, "staging"), true);
@@ -231,7 +233,7 @@ test("R1: a 200 without a valid console origin stays unframable", async () => {
     previewHtml("https://evil.example"),
     previewHtml("*"),
     previewHtml("https://falcons.sites-staging.academorix.com"),
-    previewHtml("https://app.academorix.com"), // production's console, but this is staging
+    previewHtml("https://console.academorix.com"), // production's console, but this is staging
     '<!DOCTYPE html><html lang="en"><body></body></html>',
   ]) {
     const res = await withPreviewHeaders(answer(html), "staging");

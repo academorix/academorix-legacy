@@ -626,10 +626,11 @@ function originsFor(hosts: HostSet, encoreEnvName: string, apiBaseUrl: string): 
         trustedOrigins: [`https://*.${STAGING_AWS_APEX}`],
         untrustedHosts: STAGING_AWS_DENIED_HOSTS,
       };
-    // ADR 0014 §1: `console.` 301s to `app.`; every sign-in screen lives on `auth.`.
+    // ADR 0014 §1, owner 25 Nov: `console.` is the console; the retired `app.` only 301s to it
+    // (apps/console/worker/hosts.ts). Every sign-in screen lives on `auth.`.
     case "production":
       return {
-        consoleUrl: "https://app.academorix.com",
+        consoleUrl: "https://console.academorix.com",
         authUrl: "https://auth.academorix.com",
         opsUrl: "https://ops.academorix.com",
         siteUrl: "https://academorix.com",

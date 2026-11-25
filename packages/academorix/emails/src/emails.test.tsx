@@ -441,7 +441,7 @@ describe("templates", () => {
           ...base,
           kind,
           locale,
-          preferencesUrl: "https://app.academorix.com/notifications/preferences",
+          preferencesUrl: "https://console.academorix.com/notifications/preferences",
         });
         subjects.add(`${locale}:${out.subject}`);
         // The props have nowhere to carry a name, a time, a count or the alert's text.

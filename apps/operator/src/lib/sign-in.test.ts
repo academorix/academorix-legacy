@@ -94,7 +94,7 @@ test("access follows the server's answer: roster first, then the second factor",
 });
 
 test("the security link follows the host and is absent on an unknown one", () => {
-  assert.equal(securityLink("ops.academorix.com"), "https://app.academorix.com/me/security");
+  assert.equal(securityLink("ops.academorix.com"), "https://console.academorix.com/me/security");
   assert.equal(securityLink("example.org"), null);
 });
 

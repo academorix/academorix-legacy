@@ -67,7 +67,7 @@ describe("configFor on the AWS environments", () => {
   it("prod-aws gets the production values, api.academorix.com included", () => {
     const c = configFor("production", "https://prod-aws-academorix-xt52.encr.app", "prod-aws");
     expect(c.apiBaseUrl).toBe("https://api.academorix.com");
-    expect(c.consoleUrl).toBe("https://app.academorix.com");
+    expect(c.consoleUrl).toBe("https://console.academorix.com");
     expect(c.sessionCookieDomain).toBe("academorix.com");
   });
 });
@@ -115,7 +115,7 @@ describe("configFor", () => {
   it("production: Footbar not configured until the app is registered", () => {
     const c = configFor("production", "https://prod-academorix-xt52.encr.app");
     expect(c.apiBaseUrl).toBe("https://api.academorix.com");
-    expect(c.consoleUrl).toBe("https://app.academorix.com");
+    expect(c.consoleUrl).toBe("https://console.academorix.com");
     expect(c.authUrl).toBe("https://auth.academorix.com");
     expect(c.sessionCookieDomain).toBe("academorix.com");
     expect(c.siteUrl).toBe("https://academorix.com");

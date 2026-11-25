@@ -8,6 +8,7 @@
 import { customHostRoute } from "./custom-host.ts";
 import {
   APEX,
+  appHostRedirect,
   assetCachePolicy,
   hostRedirect,
   SECURITY_HEADERS,
@@ -79,6 +80,10 @@ function secured(res: Response): Response {
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
+    // The retired app. host (owner 25 Nov): a permanent move to console., path and query kept,
+    // before anything else runs on it.
+    const retired = appHostRedirect(url, (env.APEX ?? APEX).toLowerCase());
+    if (retired) return secured(Response.redirect(retired.location, retired.status));
     // A reserved host whose own app is not attached yet (help., oversight-demo., …) is not an
     // academy: answer 404 instead of the sign-in page (ACA-2032).
     if (reservedHost(url, (env.APEX ?? APEX).toLowerCase()))

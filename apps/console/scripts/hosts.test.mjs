@@ -6,6 +6,7 @@ import { test } from "node:test";
 
 import {
   afterSignInOrigin,
+  appHostRedirect,
   assetCachePolicy,
   hostRedirect,
   RESERVED_LABELS,
@@ -19,12 +20,45 @@ import {
 
 const at = (u) => hostRedirect(new URL(u));
 
-test("console. moves permanently to app., keeping path and query", () => {
-  assert.deepEqual(at("https://console.academorix.com/teams?x=1"), {
-    status: 301,
-    location: "https://app.academorix.com/teams?x=1",
-  });
-  assert.equal(at("https://console.academorix.com/assets/a.js").status, 301);
+test("the retired app. moves permanently to console., keeping path and query (owner 25 Nov)", () => {
+  for (const [from, to] of [
+    ["https://app.academorix.com/teams?x=1", "https://console.academorix.com/teams?x=1"],
+    ["https://app.academorix.com/", "https://console.academorix.com/"],
+    [
+      "https://APP.academorix.com/sign-in?next=%2Fteams",
+      "https://console.academorix.com/sign-in?next=%2Fteams",
+    ],
+    ["https://app.academorix.com/assets/a.js", "https://console.academorix.com/assets/a.js"],
+    [
+      "https://app.academorix.com/stripe/connect/return?code=c",
+      "https://console.academorix.com/stripe/connect/return?code=c",
+    ],
+  ]) {
+    assert.deepEqual(at(from), { status: 301, location: to }, from);
+    assert.deepEqual(appHostRedirect(new URL(from)), { status: 301, location: to }, from);
+  }
+  // Only app. itself: no other host is touched by the early branch.
+  for (const u of [
+    "https://console.academorix.com/teams",
+    "https://kouta.academorix.com/teams",
+    "https://app.academorix.com.evil.example/teams",
+    "https://staging.console.academorix.com/",
+  ])
+    assert.equal(appHostRedirect(new URL(u)), null, u);
+  assert.equal(appHostRedirect(new URL("https://app.academorix.com/x"), ""), null);
+});
+
+test("console. is served with no redirect (no loop with app.)", () => {
+  for (const u of [
+    "https://console.academorix.com/",
+    "https://console.academorix.com/teams?x=1",
+    "https://console.academorix.com/assets/a.js",
+    "https://console.academorix.com/settings/pay",
+  ])
+    assert.equal(at(u), null, u);
+  // Following app.'s answer lands on a page that is served, not moved again.
+  const hop = at("https://app.academorix.com/teams?x=1");
+  assert.equal(at(hop.location), null);
 });
 
 test("auth. serves sign-in screens only", () => {
@@ -33,12 +67,12 @@ test("auth. serves sign-in screens only", () => {
   assert.equal(at("https://auth.academorix.com/assets/index.js"), null);
   assert.deepEqual(at("https://auth.academorix.com/teams"), {
     status: 302,
-    location: "https://app.academorix.com/teams",
+    location: "https://console.academorix.com/teams",
   });
 });
 
-test("sign-in on app. or an academy host goes to auth., carrying the workspace", () => {
-  assert.deepEqual(at("https://app.academorix.com/sign-in?next=%2Fteams"), {
+test("sign-in on console. or an academy host goes to auth., carrying the workspace", () => {
+  assert.deepEqual(at("https://console.academorix.com/sign-in?next=%2Fteams"), {
     status: 302,
     location: "https://auth.academorix.com/sign-in?next=%2Fteams",
   });
@@ -60,9 +94,9 @@ test("staging, nested, local and custom-domain hosts are untouched", () => {
     assert.equal(at(u), null, u);
 });
 
-test("after sign-in on auth., back to the academy host or app.", () => {
+test("after sign-in on auth., back to the academy host or console.", () => {
   assert.equal(afterSignInOrigin("kouta"), "https://kouta.academorix.com");
-  assert.equal(afterSignInOrigin(null), "https://app.academorix.com");
+  assert.equal(afterSignInOrigin(null), "https://console.academorix.com");
 });
 
 test("go. sends /app to the landing's smart link and codes to the API resolver", () => {
@@ -77,10 +111,11 @@ test("go. sends /app to the landing's smart link and codes to the API resolver",
 });
 
 test("the base domain comes from config; none = no host map", () => {
-  assert.deepEqual(hostRedirect(new URL("https://console.academorix.dev/x"), "academorix.dev"), {
+  assert.deepEqual(hostRedirect(new URL("https://app.academorix.dev/x"), "academorix.dev"), {
     status: 301,
-    location: "https://app.academorix.dev/x",
+    location: "https://console.academorix.dev/x",
   });
+  assert.equal(hostRedirect(new URL("https://console.academorix.dev/x"), "academorix.dev"), null);
   assert.deepEqual(
     hostRedirect(new URL("https://kouta.academorix.dev/sign-in"), "academorix.dev"),
     {
@@ -92,7 +127,7 @@ test("the base domain comes from config; none = no host map", () => {
     hostRedirect(new URL("https://kouta.academorix.com/sign-in"), "academorix.dev"),
     null,
   );
-  assert.equal(hostRedirect(new URL("https://console.academorix.com/x"), ""), null);
+  assert.equal(hostRedirect(new URL("https://app.academorix.com/x"), ""), null);
   assert.equal(afterSignInOrigin("kouta", "academorix.dev"), "https://kouta.academorix.dev");
 });
 
@@ -102,6 +137,7 @@ test("only page requests on a workspace host ask whether the slug moved", () => 
   assert.equal(label("https://kouta.academorix.com/assets/a.js"), null);
   for (const u of [
     "https://app.academorix.com/teams",
+    "https://console.academorix.com/teams",
     "https://auth.academorix.com/sign-in",
     "https://console.academorix.com/",
     "https://a.b.academorix.com/",
@@ -139,9 +175,12 @@ test("Stripe Connect's fixed return goes to the API with Stripe's query; other p
       location: `${api}/commerce/connect/oauth-return?code=ac_1&state=ab`,
     },
   );
-  assert.equal(stripeConnectReturn(new URL("https://app.academorix.com/settings/pay"), api), null);
   assert.equal(
-    stripeConnectReturn(new URL("https://app.academorix.com/stripe/connect/return"), undefined),
+    stripeConnectReturn(new URL("https://console.academorix.com/settings/pay"), api),
+    null,
+  );
+  assert.equal(
+    stripeConnectReturn(new URL("https://console.academorix.com/stripe/connect/return"), undefined),
     null,
   );
 });
@@ -193,8 +232,8 @@ test("the Worker's reserved labels match sign-up's RESERVED_WORKSPACE_SLUGS (ACA
 
 test("the share image is absolute on the host that was asked (ACA-2093)", () => {
   assert.equal(
-    shareImageUrl(new URL("https://app.academorix.com/teams?x=1")),
-    "https://app.academorix.com/og.png",
+    shareImageUrl(new URL("https://console.academorix.com/teams?x=1")),
+    "https://console.academorix.com/og.png",
   );
   assert.equal(
     shareImageUrl(new URL("https://elite.academorix.com/")),

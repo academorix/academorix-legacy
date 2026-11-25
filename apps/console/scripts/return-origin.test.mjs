@@ -13,19 +13,19 @@ test("a browser returns to its own origin, unmarked", () => {
 });
 
 test("the desktop app returns to the web console, marked so the page offers the way back", () => {
-  const web = "https://app.academorix.com";
+  const web = "https://console.academorix.com";
   assert.equal(
     flowReturnUrl("/settings/plan", true, "tauri://localhost", web),
-    "https://app.academorix.com/settings/plan?from=desktop",
+    "https://console.academorix.com/settings/plan?from=desktop",
   );
   assert.equal(
     flowReturnUrl("/settings/billing?checkout=done", true, "tauri://localhost", web),
-    "https://app.academorix.com/settings/billing?checkout=done&from=desktop",
+    "https://console.academorix.com/settings/billing?checkout=done&from=desktop",
   );
 });
 
 test("each environment has its web console, and a build can name its own", () => {
-  assert.equal(webConsoleOrigin("production", undefined), "https://app.academorix.com");
+  assert.equal(webConsoleOrigin("production", undefined), "https://console.academorix.com");
   assert.equal(webConsoleOrigin("staging", undefined), "https://staging.console.academorix.com");
   assert.equal(webConsoleOrigin("development", undefined), null);
   assert.equal(

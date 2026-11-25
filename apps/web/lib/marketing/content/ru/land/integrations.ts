@@ -571,6 +571,90 @@ export const STRINGS: Record<string, string> = {
   "Send academy events to your own systems, with retries and a delivery log, and read your own data through the developer API. Included from Business, with 100,000 requests a month.":
     "Отправляйте события академии в свои системы, с повторами и журналом доставки, и читайте свои данные через API для разработчиков. Входит в тариф Business: 100,000 запросов в месяц.",
   "Webhooks and API for Academorix": "Вебхуки и API для Academorix",
+  // ACA-2280: the provider page's Connectors preview, sample screens, pricing and setup.
+  "{name} in the console's Connectors: what it does and what it can access":
+    "{name} в разделе «Подключения» консоли: что делает и к чему получает доступ",
+  Connectors: "Подключения",
+  Connected: "Подключено",
+  "What it can access": "К чему есть доступ",
+  "If you disconnect": "Если отключить",
+  "What stops": "Что прекращается",
+  "Sample screens · an invented academy": "Примеры экранов · вымышленная академия",
+  "A pay page: invoice INV-2026-1163 for the Al Zaabi family, AED 310.00, with Apple Pay and card":
+    "Страница оплаты: счёт INV-2026-1163 семьи Аль Заби на AED 310.00, с Apple Pay и картой",
+  "Families pay from the link on the invoice, by card, Apple Pay or Google Pay.":
+    "Семьи платят по ссылке в счёте: картой, через Apple Pay или Google Pay.",
+  "INV-2026-1163": "INV-2026-1163",
+  "Zayd and Aisha Al Zaabi · November fees": "Зайд и Аиша Аль Заби · оплата за ноябрь",
+  "AED 310.00": "AED 310.00",
+  "Pay with Apple Pay": "Оплатить через Apple Pay",
+  "Pay by card": "Оплатить картой",
+  "Balance and payouts: AED 3,180.00 available today, one payout on the way and two paid":
+    "Баланс и выплаты: AED 3,180.00 доступно сегодня, одна выплата в пути и две выплачены",
+  "The balance is worked out from your books and checked against Stripe each night.":
+    "Баланс считается по вашим записям и каждую ночь сверяется со Stripe.",
+  "Available today": "Доступно сегодня",
+  "AED 3,180.00": "AED 3,180.00",
+  "16 Nov · On the way": "16 нояб. · В пути",
+  "AED 9,420.00": "AED 9,420.00",
+  "6 Nov · Paid": "6 нояб. · Выплачено",
+  "AED 14,860.25": "AED 14,860.25",
+  "30 Oct · Paid": "30 окт. · Выплачено",
+  "AED 8,915.50": "AED 8,915.50",
+  "Paid to AE07 •••• 3456. Payouts are automatic.":
+    "На счёт AE07 •••• 3456. Выплаты автоматические.",
+  "A refund of AED 600.00 on a paid invoice, sent to a second person because it is over AED 500.00":
+    "Возврат AED 600.00 по оплаченному счёту отправлен второму сотруднику, так как он больше AED 500.00",
+  "Refunds and disputes are handled in the console, on the invoice itself.":
+    "Возвраты и споры решаются в консоли, прямо в счёте.",
+  "Issue refund": "Оформить возврат",
+  "INV-2026-1013 · Swim Level 2, term 1": "INV-2026-1013 · Плавание, уровень 2, 1-я четверть",
+  "Paid by card ending 4242": "Оплачено картой на 4242",
+  "AED 1,350.00": "AED 1,350.00",
+  "Amount to refund": "Сумма возврата",
+  "AED 600.00": "AED 600.00",
+  "Over AED 500.00, a second person approves.": "Свыше AED 500.00 подтверждает второй сотрудник.",
+  "Send for approval": "Отправить на подтверждение",
+  "Families pay your academy directly through your own Stripe account: your academy appears on their card statements and handles VAT, refunds and disputes.":
+    "Семьи платят академии напрямую через ваш собственный аккаунт Stripe: в выписках по их картам указана ваша академия, и она сама отвечает за НДС, возвраты и споры.",
+  "Every payment lands on its invoice in Academorix, every payout lists the payments and fees it carries, and the balance is checked against Stripe each night.":
+    "Каждый платёж попадает в свой счёт в Academorix, каждая выплата показывает свои платежи и комиссии, а баланс каждую ночь сверяется со Stripe.",
+  "From invoice to payout: one family's November at an invented academy, sample data.":
+    "От счёта до выплаты: ноябрь одной семьи в вымышленной академии, пример данных.",
+  "Set up in four steps": "Настройка в четыре шага",
+  "Open Connectors and choose Stripe": "Откройте «Подключения» и выберите Stripe",
+  "Online card payments switch on once your Stripe account is connected.":
+    "Онлайн-оплата картой включается, как только аккаунт Stripe подключён.",
+  "Create an account or link yours": "Создайте аккаунт или привяжите свой",
+  "Create a new Stripe account (about ten minutes on Stripe's site) or link the one you already have.":
+    "Создайте новый аккаунт Stripe (около десяти минут на сайте Stripe) или привяжите уже существующий.",
+  "Answer what Stripe asks": "Ответьте на вопросы Stripe",
+  "Stripe may need more details or review them first. The console says what it still needs.":
+    "Stripe может запросить дополнительные данные или сначала проверить их. Консоль покажет, чего ещё не хватает.",
+  "Send invoices with a pay link": "Отправляйте счета со ссылкой на оплату",
+  "Families pay from their phone, and Stripe pays your balance out to your bank on its schedule.":
+    "Семьи платят с телефона, а Stripe переводит ваш баланс в банк по своему графику.",
+  "Connecting Stripe is free on every plan and never metered. On each family card payment, Stripe takes its card processing fee and Academorix Pay keeps a small fee, lower on larger plans.":
+    "Подключение Stripe бесплатно на любом тарифе и не тарифицируется. С каждого платежа семьи картой Stripe берёт свою комиссию за обработку, а Academorix Pay — небольшую комиссию, ниже на старших тарифах.",
+  "Both fees appear on your payout statement, each on its own line. No VAT is charged on Academorix prices.":
+    "Обе комиссии видны в выписке по выплате, каждая отдельной строкой. НДС на цены Academorix не начисляется.",
+  "Connecting is free on every plan. Each card payment carries Stripe's processing fee and the Academorix Pay fee of your plan, shown above.":
+    "Подключение бесплатно на любом тарифе. С каждого платежа картой берётся комиссия Stripe за обработку и комиссия Academorix Pay вашего тарифа, указанная выше.",
+  "Who is the seller?": "Кто продавец?",
+  "Your academy. Families pay you directly through your own Stripe account, and your academy handles VAT, refunds and disputes.":
+    "Ваша академия. Семьи платят вам напрямую через ваш аккаунт Stripe, а академия отвечает за НДС, возвраты и споры.",
+  "Where do I see payouts?": "Где видны выплаты?",
+  "In the console, with the payments and fees of each payout. Bank details, disputes and Stripe statements are in your Stripe Dashboard.":
+    "В консоли, с платежами и комиссиями каждой выплаты. Банковские реквизиты, споры и выписки Stripe — в вашей панели Stripe.",
+  "How Academorix Pay works": "Как работает Academorix Pay",
+  "Creating or linking your Stripe account on Stripe's site":
+    "Создание или привязка аккаунта Stripe на сайте Stripe",
+  "Each payment's amount, currency and reference ids":
+    "Сумма, валюта и идентификаторы каждого платежа",
+  "Invoices, the shop and Academorix Pay": "Счета, магазин и Academorix Pay",
+  Payouts: "Выплаты",
+  "To your bank, on Stripe's schedule": "В ваш банк, по графику Stripe",
+  "Coming soon. Nothing to set up yet.": "Скоро. Пока настраивать нечего.",
 };
 
 export const MARKS: Record<string, string> = {

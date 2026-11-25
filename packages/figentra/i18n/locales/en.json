@@ -27468,5 +27468,14 @@
   "setting.appearance.navigation": "Navigation",
   "setting.appearance.navigation.description": "How the rail shows the console's sections: grouped under three labels, two levels, or a workspace with your pinned pages.",
   "setting.appearance.settingsPictures": "Pictures in settings",
-  "setting.appearance.settingsPictures.description": "Show a picture of what each settings page changes, at the top of the page."
+  "setting.appearance.settingsPictures.description": "Show a picture of what each settings page changes, at the top of the page.",
+  "setting.security.turnstile.enforce": "Check that sign-up and sign-in links are asked for by a person (Turnstile)",
+  "setting.security.turnstile.enforce.description": "When on, the web sign-up and the web sign-in link need a Cloudflare Turnstile check. Turn it on only after the secret and the console's site key are set for this environment: with it on and no secret, web sign-up is refused. The mobile apps cannot send the check; they keep their per-address, per-network and platform-wide limits.",
+  "setting.security.signup.newAccountsPerHour": "New unverified accounts per hour, platform-wide",
+  "setting.security.signup.newAccountsPerHour.description": "A ceiling on password sign-ups that create an account nobody has confirmed yet (10 to 100000). Past it, sign-up asks people to try again later.",
+  "setting.security.turnstile.nativeMagicLinksPerHour": "Sign-in links per hour for the mobile apps, platform-wide",
+  "setting.security.turnstile.nativeMagicLinksPerHour.description": "The mobile apps cannot send the Turnstile check, so with the check on their sign-in link requests share this ceiling (10 to 1000000). It bounds what an attacker pretending to be an app can send.",
+  "error.code.identity_turnstile_required": "Complete the check that shows you're a person, then try again.",
+  "error.code.identity_turnstile_failed": "We couldn't confirm that check. Reload the page and try again.",
+  "error.code.identity_turnstile_unavailable": "The check that protects sign-up is unavailable right now. Try again in a few minutes."
 }

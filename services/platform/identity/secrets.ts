@@ -37,6 +37,17 @@ const twilioVerifyServiceSid = secret("TwilioVerifyServiceSid");
  * value only so Encore deploys; nothing reads it there. Never logged, returned or stored in a file.
  */
 const demoAccountPasswordSecret = secret("DemoAccountPassword");
+/**
+ * Cloudflare Turnstile secret key (the widget's server half, ACA-2170). Set per environment by a
+ * human before `security.turnstile.enforce` is switched on there; with enforcement on and no value
+ * the web sign-up is refused (fail closed). Never in a file, log or response.
+ */
+const turnstileSecretKey = secret("TurnstileSecretKey");
+
+/** The Turnstile secret key, or undefined when unset (and always under `encore test`). */
+export function turnstileSecret(): string | undefined {
+  return readAppSecret(turnstileSecretKey);
+}
 
 export function isLocal(): boolean {
   const env = appMeta().environment;

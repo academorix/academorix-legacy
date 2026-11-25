@@ -897,4 +897,69 @@ export default defineSettings("identity", {
     ui: { customPage: "dashboards" },
     surfaces: ["console"],
   },
+  // ACA-2170 (owner decision 2026-11-26): Cloudflare Turnstile in front of open sign-up. Platform
+  // scope: every environment has its own Settings database, so dev, staging and production are
+  // switched on one by one. Off until the owner has placed `TurnstileSecretKey` and the console's
+  // `VITE_TURNSTILE_SITE_KEY`; identity/turnstile.ts reads it (60 s in-process).
+  "security.turnstile.enforce": {
+    type: "boolean",
+    default: false,
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    sensitivity: "public",
+    i18n: {
+      label: "setting.security.turnstile.enforce",
+      description: "setting.security.turnstile.enforce.description",
+    },
+    keywords: ["turnstile", "captcha", "bot", "sign-up", "magic link"],
+    page: "security",
+    group: "signup",
+    order: 1,
+    surfaces: ["console"],
+  },
+  "security.signup.newAccountsPerHour": {
+    type: "integer",
+    default: 300,
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    validate: (v) =>
+      typeof v === "number" && Number.isInteger(v) && v >= 10 && v <= 100_000
+        ? null
+        : "must be a whole number from 10 to 100000",
+    sensitivity: "public",
+    i18n: {
+      label: "setting.security.signup.newAccountsPerHour",
+      description: "setting.security.signup.newAccountsPerHour.description",
+    },
+    keywords: ["sign-up", "ceiling", "unverified", "accounts"],
+    page: "security",
+    group: "signup",
+    order: 2,
+    ui: { min: 10, max: 100_000 },
+    surfaces: ["console"],
+  },
+  "security.turnstile.nativeMagicLinksPerHour": {
+    type: "integer",
+    default: 1000,
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    validate: (v) =>
+      typeof v === "number" && Number.isInteger(v) && v >= 10 && v <= 1_000_000
+        ? null
+        : "must be a whole number from 10 to 1000000",
+    sensitivity: "public",
+    i18n: {
+      label: "setting.security.turnstile.nativeMagicLinksPerHour",
+      description: "setting.security.turnstile.nativeMagicLinksPerHour.description",
+    },
+    keywords: ["turnstile", "native", "app", "magic link", "ceiling"],
+    page: "security",
+    group: "signup",
+    order: 3,
+    ui: { min: 10, max: 1_000_000 },
+    surfaces: ["console"],
+  },
 });

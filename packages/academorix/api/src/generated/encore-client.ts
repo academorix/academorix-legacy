@@ -36068,6 +36068,11 @@ export namespace identity {
         lastName: string
         locale: string
         callbackURL: string
+        /**
+         * The Cloudflare Turnstile token (action `signup`). Required while `security.turnstile.enforce`
+         * is on, ignored while it is off; never stored or logged.
+         */
+        turnstileToken?: string
     }
 
     export interface RegisterAccountResponse {
@@ -36212,6 +36217,12 @@ export namespace identity {
          * false: sign-up is invite-only (staging, production).
          */
         open: boolean
+
+        /**
+         * true while Turnstile is enforced: the sign-up and the sign-in link screens render the widget
+         * (site key `VITE_TURNSTILE_SITE_KEY`) and send its token as `turnstileToken`.
+         */
+        captcha: boolean
     }
 
     export interface SignupOutboxRequest {

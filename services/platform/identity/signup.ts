@@ -10,7 +10,7 @@ import { caller } from "../../lib/authz";
 import { envConfig } from "../../lib/env-config";
 import { coded, guard, withCode } from "../../lib/errors";
 import { clientIp, hit, type RateLimitRule } from "../../lib/rate-limit";
-import { getAuth, isTrustedCallbackURL } from "./better-auth";
+import { getAuth, isTrustedCallbackURL, isTrustedHostname } from "./better-auth";
 import { signupAttempts } from "./cache";
 import { db } from "./db";
 import { devSignInAllowed } from "./dev-sign-in";
@@ -20,6 +20,7 @@ import { devOutboxEntry, rememberLocale, sendAuthEmail } from "./mailer";
 import { getOrm } from "./orm";
 import { SIGNUP_CLOSED_MESSAGE, signupAllowed } from "./signup-gate";
 import { isLocal } from "./secrets";
+import { checkTurnstile, takeNewAccountSlot, turnstilePolicy } from "./turnstile";
 import { issueSignupNonce, NO_NONCE_COOKIE, purgeUnprovenAccess } from "./unproven-access";
 
 /*
@@ -114,6 +115,11 @@ interface RegisterAccountRequest {
   lastName: string;
   locale: string;
   callbackURL: string;
+  /**
+   * The Cloudflare Turnstile token (action `signup`). Required while `security.turnstile.enforce`
+   * is on, ignored while it is off; never stored or logged.
+   */
+  turnstileToken?: string;
 }
 
 export interface RegisterAccountResponse {
@@ -206,12 +212,20 @@ async function credentialDiffers(userUuid: string, password: string | null): Pro
 export interface SignupAvailabilityResponse {
   /** false: sign-up is closed (invite-only). True in every environment since ACA-2170. */
   open: boolean;
+  /**
+   * true while Turnstile is enforced: the sign-up and the sign-in link screens render the widget
+   * (site key `VITE_TURNSTILE_SITE_KEY`) and send its token as `turnstileToken`.
+   */
+  captcha: boolean;
 }
 
 export const signupAvailability = api(
   // Public on purpose: the sign-up screens show the invite-only message when closed (never, today).
   { expose: true, auth: false, method: "GET", path: "/signup/availability" },
-  async (): Promise<SignupAvailabilityResponse> => ({ open: signupAllowed() }),
+  async (): Promise<SignupAvailabilityResponse> => ({
+    open: signupAllowed(),
+    captcha: (await turnstilePolicy()).enforce,
+  }),
 );
 
 export const registerAccount = api(
@@ -239,6 +253,16 @@ export const registerAccount = api(
       // (created by the invite) and sign in with a link, open or closed.
       if (!signupAllowed())
         throw coded.failedPrecondition("identity_signup_closed_message", SIGNUP_CLOSED_MESSAGE);
+      // Cloudflare Turnstile (ACA-2170): asked of every caller while enforcement is on (the native
+      // apps never call this endpoint), before anything is looked up or created.
+      const policy = await turnstilePolicy();
+      await checkTurnstile({
+        token: req.turnstileToken,
+        action: "signup",
+        remoteIp: signupIp(),
+        hostAllowed: isTrustedHostname,
+        policy,
+      });
       // The password rule (Platform Minimum + breach check) runs BEFORE the existing-account
       // branch below: refusing a password only for new addresses would tell an attacker which
       // addresses already have an account. Better Auth's hook repeats it on account creation.
@@ -272,6 +296,9 @@ export const registerAccount = api(
         const claim = await issueClaim(existing.emailVerified ? null : { userId: existing.id });
         return { status: "verification_sent", email, method, claim, setCookie: NO_NONCE_COOKIE };
       }
+      // A new address: a platform-wide ceiling on new unverified accounts per hour (a password
+      // sign-up creates one now; a magic link creates its account only when the link is opened).
+      if (req.password !== null) await takeNewAccountSlot(policy);
       let binding: ClaimBinding = null;
       let setCookie: string | undefined;
       try {

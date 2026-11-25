@@ -49,6 +49,8 @@ export interface RegisterAccountInput {
   locale: SignupLanguage;
   /** Where the emailed link lands — a console URL (a trusted origin server-side). */
   callbackURL: string;
+  /** The Cloudflare Turnstile token (action `signup`); needed only while `captcha` is on. */
+  turnstileToken?: string;
 }
 
 export interface RegisterAccountResult {
@@ -409,8 +411,8 @@ export interface SignupApi {
    * `failed_precondition` there.
    */
   verifyAccount(input: { token: string }): Promise<{ token: string }>;
-  /** `GET /signup/availability` (public) — `open: false` while sign-up is invite-only. */
-  signupAvailability(): Promise<{ open: boolean }>;
+  /** `GET /signup/availability` (public) — `open: false` while sign-up is invite-only; `captcha` when Turnstile is enforced. */
+  signupAvailability(): Promise<{ open: boolean; captcha: boolean }>;
   /** `GET /signup/slug-availability` (public, rate-limited). */
   workspaceSlugAvailability(slug: string): Promise<WorkspaceSlugAvailability>;
   /** `GET /signup/data-regions` — the cell's data region and whether the choice is shown. */

@@ -54,6 +54,7 @@ import { ssoRedeemPlugin } from "./sso-redeem";
 import { securityHooksPlugin } from "./security-hooks";
 import { recordSecurityEvent } from "./security-events-store";
 import { refuseDeletedAccount } from "./account-deleted-check";
+import { turnstilePlugin } from "./turnstile";
 import {
   claimOwnVerification,
   clearOwnVerification,
@@ -168,6 +169,16 @@ export function isTrustedUrlFor(
     const suffix = o.slice(star + 4); // ".academorix.app"
     return u.protocol === `${scheme}:` && u.hostname.endsWith(suffix) && !u.port;
   });
+}
+
+/**
+ * Is `hostname` one of our own hosts (a Turnstile verdict names the host the widget ran on)? The
+ * same rule as a callback URL: a trusted origin, never an academy website or a denied host. A local
+ * run also takes bare `localhost`.
+ */
+export function isTrustedHostname(hostname: string): boolean {
+  if (isLocal() && (hostname === "localhost" || hostname === "127.0.0.1")) return true;
+  return isTrustedCallbackURL(`https://${hostname}`);
 }
 
 /** The password-reset page on the sign-in host (ADR 0014 §1: `auth.` in production). */
@@ -491,6 +502,8 @@ function create(
       }),
       ssoRedeemPlugin(),
       securityHooksPlugin(),
+      // ACA-2170: Cloudflare Turnstile on the web magic-link request (identity/turnstile.ts).
+      turnstilePlugin({ hostAllowed: isTrustedHostname }),
       // Clears the own-verification mark when a /verify-email request ends, even on a refusal.
       ownVerificationPlugin(),
       jwt({

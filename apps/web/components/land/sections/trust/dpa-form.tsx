@@ -238,7 +238,13 @@ export function DpaForm({
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         {/* loading: the spinner takes the label's place and the button keeps its size */}
-        <Button className="relative" data-volt="" isPending={pending} size="lg" type="submit">
+        <Button
+          className="relative h-(--ld-control-lg)"
+          data-volt=""
+          isPending={pending}
+          size="lg"
+          type="submit"
+        >
           <span className={cn(pending && "invisible")}>{dpa.submit}</span>
           {pending ? (
             <span className="absolute inset-0 flex items-center justify-center">

@@ -721,6 +721,18 @@
     flex: 1 1 auto;
     min-width: 0;
   }
+  /* one control height: the field and the button share --ld-control-lg (ui.md, control height) */
+  .rs-form {
+    flex-wrap: wrap;
+  }
+  .rs-form .rs-field input {
+    height: var(--ld-control-lg);
+  }
+  .rs-form .rs-note {
+    flex-basis: 100%;
+    font-size: 13px;
+    color: var(--muted);
+  }
 
   /* ------------------------------------------------------------------ article */
   .rs-read {

@@ -375,6 +375,8 @@ NONE (18 Nov, box 1 never waits): I own no code, so no branch of mine needs a tr
 
 check-4 is a check lane: it builds nothing and owns no product branch. Its only branch is `check/work-check-4-2026-11-17` (no product commits; a checkpoint commit of this page and the hand-over is on it). Its work is the answers in `/work/state/checks/results/<request>.json|.md` (outside git, about 200 files) and the hand-over `.claude/worktrees/handover/check-4.md` (sections 3, 5, 9, 12). PR state of the branches below is the build lane's and is not known to me.
 
+## 25 Nov 16:10 UTC: CLAIMED console-revamp land/console-revamp/console-stack-base-v5 9bcc93d2b2 (20261125-145346-console-revamp-base5), HIGH delta re-check after read-11 BLOCK: passwordlessOperators setting removed + regenerated files. Doing it now.
+
 ## 25 Nov 16:00 UTC: ACA-482 6664e281d (e2e rows, author check-4) and ACA-736 piece 22 18095ecdc (typed client regen, author check-4) are MY OWN lane's commits: not checked, to be dropped from my list; another checker must take them. I stopped a gate run on 482 and removed its worktree. NEXT: check-claim; ACA-1757/1544/1870/1161 only if claimed; lane re-files (console-b 2207, oversight 1100, ACA-2016 p3, ACA-1911 hr-17).
 
 ## 25 Nov 15:40 UTC: ACA-1574 6166335d3 PASS-check-4 written (read-only, YAML ok). QUEUE-4DEC (02:10Z) is stale: 2205, 2141, 2177, 2204b, 2176, 2002, 2208 green-base already have other checkers' verdicts; 2202 PASS by check-2, cash-in-till RED by check-7. NEXT: check-claim; ACA-482 6664e281d, ACA-736 22 18095ecdc, ACA-1757/1544/1870/1161 if claimed; recheck of lane re-files (ACA-2016 p3, ACA-1911 hr-17, console-b 2207, oversight 1100).

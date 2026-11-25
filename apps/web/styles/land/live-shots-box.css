@@ -352,6 +352,9 @@
   display: grid;
   gap: 16px;
 }
+.axl.axb .c2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
 .axl.axb .c3 {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
@@ -363,6 +366,9 @@
 }
 .axl.axb .p16 {
   padding: 16px;
+}
+.axl.axb .p20 {
+  padding: 20px;
 }
 .axl.axb .p24 {
   padding: 24px;
@@ -412,6 +418,9 @@
 .axl.axb .data {
   font: 600 14px/1.45 var(--font-sans);
   font-variant-numeric: tabular-nums;
+}
+.axl.axb .mono {
+  font: 400 13px/1.6 var(--font-mono);
 }
 .axl.axb .axw {
   display: inline-flex;
@@ -609,6 +618,11 @@
   width: 28px;
   height: 28px;
 }
+.axl.axb .field {
+  display: grid;
+  gap: 6px;
+}
+.axl.axb .field > span,
 .axl.axb .flabel {
   font: 600 13px/1.3 var(--font-sans);
   display: flex;
@@ -633,6 +647,9 @@
   height: 32px;
   font-size: 14px;
   padding: 0 10px;
+}
+.axl.axb .input.md {
+  height: 40px;
 }
 .axl.axb .input.area {
   height: auto;
@@ -1338,10 +1355,17 @@
 .axl.axb .segs .speed i {
   width: 0;
 }
+.axl.axb .segs .speed.done i {
+  width: 100%;
+  clip-path: none;
+}
 .axl.axb .topbar {
   background: color-mix(in oklch, var(--background) 78%, transparent);
   backdrop-filter: blur(16px) saturate(1.2);
   -webkit-backdrop-filter: blur(16px) saturate(1.2);
+}
+.axl.axb .grid.g4 {
+  gap: 4px;
 }
 .axl.axb .grid.g8 {
   gap: 8px;
@@ -1351,6 +1375,14 @@
 }
 .axl.axb .grid.g24 {
   gap: 24px;
+}
+.axl.axb .field > span.input {
+  font: 400 15px/1.3 var(--font-sans);
+  gap: 8px;
+}
+.axl.axb .field > span.hint {
+  font: 400 12.5px/1.4 var(--font-sans);
+  display: block;
 }
 .axl.axb .seg > *,
 .axl.axb .kbd {
@@ -2588,9 +2620,9 @@
   --c: 2;
 }
 @media (prefers-reduced-motion: reduce) {
-  .axl.axb:where(.lvb0, .lvb1) *,
-  .axl.axb:where(.lvb0, .lvb1) *::before,
-  .axl.axb:where(.lvb0, .lvb1) *::after {
+  .axl.axb:where(.lvb0, .lvb1, .lvb2) *,
+  .axl.axb:where(.lvb0, .lvb1, .lvb2) *::before,
+  .axl.axb:where(.lvb0, .lvb1, .lvb2) *::after {
     animation: none !important;
     transition: none !important;
   }
@@ -3037,7 +3069,7 @@
   color: var(--mark);
   flex: none;
 }
-.axl.axb:where(.lvb2, .lvb3) .lh-win .fr-browser {
+.axl.axb:where(.lvb3, .lvb4) .lh-win .fr-browser {
   box-shadow:
     0 0 0 1px color-mix(in oklch, var(--foreground) 8%, transparent),
     0 1px 1px 0 oklch(0.135 0.006 125 / 0.04),
@@ -3079,15 +3111,15 @@
   transform-origin: 0 50%;
   animation: axb-r2-barh 700ms var(--ease-burst, cubic-bezier(0.2, 0.8, 0.2, 1)) both;
 }
-.axl.axb:where(.lvb2, .lvb3, .lvb4, .lvb5) .fr-canvas .kpi-v {
+.axl.axb:where(.lvb3, .lvb4, .lvb5, .lvb6) .fr-canvas .kpi-v {
   animation: axb-r2-fig 560ms var(--ease-burst, cubic-bezier(0.2, 0.8, 0.2, 1)) 250ms both;
 }
 @media (prefers-reduced-motion: reduce) {
-  .axl.axb:where(.lvb2, .lvb3, .lvb4, .lvb5) .r2c,
-  .axl.axb:where(.lvb2, .lvb3, .lvb4, .lvb5) .chart rect,
-  .axl.axb:where(.lvb2, .lvb3, .lvb4, .lvb5) .chart .a1,
-  .axl.axb:where(.lvb2, .lvb3, .lvb4, .lvb5) .mrmr-bar i,
-  .axl.axb:where(.lvb2, .lvb3, .lvb4, .lvb5) .fr-canvas .kpi-v {
+  .axl.axb:where(.lvb3, .lvb4, .lvb5, .lvb6) .r2c,
+  .axl.axb:where(.lvb3, .lvb4, .lvb5, .lvb6) .chart rect,
+  .axl.axb:where(.lvb3, .lvb4, .lvb5, .lvb6) .chart .a1,
+  .axl.axb:where(.lvb3, .lvb4, .lvb5, .lvb6) .mrmr-bar i,
+  .axl.axb:where(.lvb3, .lvb4, .lvb5, .lvb6) .fr-canvas .kpi-v {
     animation: none;
   }
 }
@@ -3393,6 +3425,16 @@
 }
 .axl.axb .en-mini .en-crop.lk-flush-r {
   box-shadow: 0 0 0 1px color-mix(in oklch, var(--foreground) 10%, transparent);
+}
+.axl.axb .ms-app {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+  color: var(--mark);
+  flex: none;
 }
 
 @keyframes axb-lm-rise {

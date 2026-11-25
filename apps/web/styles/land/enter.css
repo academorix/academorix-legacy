@@ -430,7 +430,9 @@
   --ld-fade-to: var(--background);
   content: "";
   position: absolute;
-  inset: 0;
+  /* over the board's box and the art's reach past it (set by kit/live-shot.tsx, in board px) */
+  inset: calc(var(--ld-reach-t, 0px) * -1) calc(var(--ld-reach-r, 0px) * -1)
+    calc(var(--ld-reach-b, 0px) * -1) calc(var(--ld-reach-l, 0px) * -1);
   z-index: 60;
   border-radius: inherit;
   pointer-events: none;

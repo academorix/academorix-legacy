@@ -43,6 +43,7 @@
     "@expo-google-fonts/roboto-condensed": "catalog:",
     "@expo-google-fonts/tajawal": "catalog:",
     "@expo/metro-runtime": "catalog:",
+    "@expo/ui": "catalog:",
     "@gorhom/bottom-sheet": "catalog:",
     "@internationalized/date": "catalog:",
     "@internationalized/number": "catalog:",

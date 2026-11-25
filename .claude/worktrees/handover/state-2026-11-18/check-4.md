@@ -375,6 +375,8 @@ NONE (18 Nov, box 1 never waits): I own no code, so no branch of mine needs a tr
 
 check-4 is a check lane: it builds nothing and owns no product branch. Its only branch is `check/work-check-4-2026-11-17` (no product commits; a checkpoint commit of this page and the hand-over is on it). Its work is the answers in `/work/state/checks/results/<request>.json|.md` (outside git, about 200 files) and the hand-over `.claude/worktrees/handover/check-4.md` (sections 3, 5, 9, 12). PR state of the branches below is the build lane's and is not known to me.
 
+## 25 Nov 11:35 UTC: hc-addon-live 011cbcf7c3 PASS-check-4 (ACA-2270; sheet confirmed incl. Haiku long tier; DONE.log line added in /work/reading/DONE.log). Closed. NEXT: check-claim, ACA-1572 d22def402d, ACA-2209 de5304eb56, ACA-1100 db2a92b315.
+
 ## 25 Nov 11:10 UTC: hc-addon-live 011cbcf7c3 (ACA-2255/2270 AI price table): read + prices vs sheet + prices test 14/14 all OK; ONLY the ledger lane-test (chk.sh aiprice, monitor bsm8nubau) was pending. NEXT: if green write hc-addon-live--feat_ai-a1-price-table-2026-11-25.PASS-check-4 (tip 011cbcf7c34272c4162cbd6d7b7c1f94658f4cfa line 1) + same under ticket name from HoE (hc-addon-live--feat_ai-a1-price-table-2026-11-25), result JSON 20261125-103523-hc-addon-live, one DONE.log line, nudge hc-addon-live. Then ACA-1572 d22def402d, ACA-2209, ACA-1100.
 
 ## 25 Nov 10:40 UTC: CLAIMED hc-addon-live feat/ai-a1-price-table-2026-11-25 011cbcf7c3 (20261125-103523-hc-addon-live). Doing it now; ACA-1572 d22def402d next.

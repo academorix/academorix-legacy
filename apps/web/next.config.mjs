@@ -240,4 +240,9 @@ const nextConfig = {
   },
 };
 
+// Live review preview on box 1 (preview branch only, never pushed).
+nextConfig.allowedDevOrigins = [
+  ...(nextConfig.allowedDevOrigins ?? []),
+  "preview.academorix.online",
+];
 export default nextConfig;

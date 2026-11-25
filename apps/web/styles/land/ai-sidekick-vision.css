@@ -582,6 +582,12 @@
     scrollbar-width: thin;
   }
 
+  /* The conversation scrolls; its lines keep their own height (the approval card clips its
+   * corners, so as a flex item it would otherwise shrink to its border). */
+  .aisv-sk-log > * {
+    flex-shrink: 0;
+  }
+
   .aisv-greet {
     margin: 0;
     padding: 10px 12px;
@@ -1038,6 +1044,27 @@
 
     .aisv-sk {
       min-block-size: 300px;
+    }
+  }
+
+  /* A phone: the video is short, so its chips get smaller and the status chips stack at the end
+   * instead of wrapping across the pitch. */
+  @media (max-width: 560px) {
+    .aisv-top {
+      inset-block-start: 8px;
+      inset-inline: 8px;
+    }
+
+    .aisv-top-end {
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
+    }
+
+    .aisv-vchip {
+      gap: 5px;
+      padding: 4px 7px;
+      font-size: 10.5px;
     }
   }
 }

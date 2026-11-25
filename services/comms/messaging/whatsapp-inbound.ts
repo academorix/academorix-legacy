@@ -15,6 +15,7 @@ import { recordSystemAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { messagingOnForAcademy } from "./gate";
 import { MemberRow, MessageRow, ThreadRow } from "./entities";
+import { minorAthlete } from "./own-member";
 import { getOrm } from "./orm";
 
 /*
@@ -33,7 +34,10 @@ export async function onWhatsappInbound(msg: WhatsAppInboundV1): Promise<void> {
   // Best-effort dedupe for at-least-once delivery (the cache can evict; a repeat is harmless).
   if (await idempotencyStore.get(key).catch(() => undefined)) return;
   const intents = await withTenant(await getOrm(), { tenantID: msg.tenantId }, async (em) => {
-    const mine = await em.find(MemberRow, { userId: msg.senderUserId as never });
+    // G-1: a minor athlete's stored login is not asked about here (no caller), so it fails closed.
+    const mine = (await em.find(MemberRow, { userId: msg.senderUserId as never })).filter(
+      (m) => !minorAthlete(m),
+    );
     if (mine.length === 0) return null;
     const t = await em.findOne(
       ThreadRow,
@@ -79,13 +83,15 @@ export async function onWhatsappInbound(msg: WhatsAppInboundV1): Promise<void> {
       thread: {
         id: t.id as never,
         subject: t.subject,
-        members: members.map((x) => ({
-          userId: x.userId as never,
-          kind: x.kind as ParticipantKind,
-          name: x.name,
-          addedBy: x.addedBy as never,
-          minor: x.minor,
-        })),
+        members: members
+          .filter((x) => !minorAthlete(x))
+          .map((x) => ({
+            userId: x.userId as never,
+            kind: x.kind as ParticipantKind,
+            name: x.name,
+            addedBy: x.addedBy as never,
+            minor: x.minor,
+          })),
         athleteIds: t.athleteIds as never,
       },
       message: {

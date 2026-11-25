@@ -76,6 +76,7 @@ import {
   type Thread,
 } from "./entities";
 import { getOrm } from "./orm";
+import { lapsedAthleteMembers, myMember, myMembers, reachedMembers } from "./own-member";
 import { reportNotices } from "./report-notices";
 import { sendIntents } from "../../lib/notify-intents";
 import { editWindowMinutes, linkPreviews, pushPreviews } from "./settings-read";
@@ -707,7 +708,10 @@ async function post(
     showPreview,
   });
   // A muted member still gets the message and the stream frame, just no push / email / SMS.
-  const intents = unmutedIntents([...msgIntents, ...mIntents], members, at);
+  const gone = await lapsedAthleteMembers(members);
+  const intents = unmutedIntents([...msgIntents, ...mIntents], members, at).filter(
+    (i) => !gone.has(i.recipientUserId as string),
+  );
   return { m, intents };
 }
 
@@ -973,8 +977,7 @@ async function readable(em: Em, v: Viewer, id: string): Promise<{ t: Thread; ove
   fromPublicId("thread", id);
   const t = await em.findOne(ThreadRow, { id: id as never });
   if (!t) throw coded.notFound("messaging_conversation_not_found", "conversation not found");
-  if (await em.findOne(MemberRow, { threadId: t.id as never, userId: v.a.userID as never }))
-    return { t, oversight: false };
+  if (await myMember(em, v.a.userID, t.id, v.selfAthleteId)) return { t, oversight: false };
   if (v.canOversee) {
     await recordAudit(v.a, v.a.tenantID, {
       action: "record.viewed",
@@ -1008,7 +1011,7 @@ export const messageInbox = api(
       const ctx = v.canSend ? await contextFor(v) : null;
       let moved: { threadId: string; recipients: string[] }[] = [];
       const inbox = await withTenant(await getOrm(), a, async (em) => {
-        const mine = await em.find(MemberRow, { userId: a.userID as never });
+        const mine = await myMembers(em, a.userID, null, v.selfAthleteId);
         const threads = oversight
           ? await em.find(ThreadRow, {}, { orderBy: { lastMessageAt: "desc" }, limit: 200 })
           : mine.length
@@ -1088,10 +1091,7 @@ export const markDelivered = api(
       const a = await gatedCaller();
       if (req.threadId) fromPublicId("thread", req.threadId);
       const moved = await withTenant(await getOrm(), a, async (em) => {
-        const mine = await em.find(MemberRow, {
-          userId: a.userID as never,
-          ...(req.threadId ? { threadId: req.threadId as never } : {}),
-        });
+        const mine = await myMembers(em, a.userID, req.threadId);
         // Not a member (or no such thread) reads the same as nothing to mark.
         if (req.threadId && mine.length === 0)
           throw coded.notFound("messaging_conversation_not_found", "conversation not found");
@@ -1115,10 +1115,7 @@ export const messageThread = api(
       const v = await viewer(a);
       return withTenant(await getOrm(), a, async (em) => {
         const { t, oversight } = await readable(em, v, threadId);
-        const me = await em.findOne(MemberRow, {
-          threadId: t.id as never,
-          userId: a.userID as never,
-        });
+        const me = oversight ? null : await myMember(em, a.userID, t.id, v.selfAthleteId);
         if (me) {
           const previous = me.lastReadAt ?? null;
           me.lastReadAt = new Date();
@@ -1246,12 +1243,7 @@ async function runThreadWrite(
         threadId = t.id;
         const mems = await em.find(MemberRow, { threadId: t.id as never });
         members = mems;
-        const files_ = await attachmentsFor(
-          a,
-          fileIds,
-          t.id,
-          mems.map((m) => m.userId as string),
-        );
+        const files_ = await attachmentsFor(a, fileIds, t.id, await reachedMembers(mems));
         const r = await post(em, a, t, mems, body, files_, key ?? null, mentions ?? []);
         intents.push(...r.intents);
         await recordAudit(a, a.tenantID, {
@@ -1290,7 +1282,7 @@ async function runThreadWrite(
     kind: "message",
     threadId,
     messageId: out.messages[0]?.id,
-    recipientUserIds: members.map((m) => m.userId as string),
+    recipientUserIds: await reachedMembers(members),
     at: new Date().toISOString(),
   });
   if (out.messages[0]) await requestUnfurl(a.tenantID, out.messages[0]);
@@ -1518,12 +1510,7 @@ export const sendMessage = api(
                   a.userID,
                 );
             if (why) throw coded.failedPrecondition("messaging_api_not_allowed_now", why);
-            const att = await attachmentsFor(
-              a,
-              req.fileIds,
-              t.id,
-              mems.map((m) => m.userId as string),
-            );
+            const att = await attachmentsFor(a, req.fileIds, t.id, await reachedMembers(mems));
             const r = await post(
               em,
               a,
@@ -1547,7 +1534,7 @@ export const sendMessage = api(
         kind: "message",
         threadId,
         messageId,
-        recipientUserIds: members.map((m) => m.userId as string),
+        recipientUserIds: await reachedMembers(members),
         at: new Date().toISOString(),
       });
       await requestUnfurl(a.tenantID, out);
@@ -1625,10 +1612,7 @@ export const markThreadRead = api(
       const a = await gatedCaller();
       fromPublicId("thread", threadId);
       return withTenant(await getOrm(), a, async (em) => {
-        const me = await em.findOne(MemberRow, {
-          threadId: threadId as never,
-          userId: a.userID as never,
-        });
+        const me = await myMember(em, a.userID, threadId);
         if (!me) throw coded.notFound("messaging_conversation_not_found", "conversation not found");
         const previous = me.lastReadAt ?? null;
         me.lastReadAt = new Date();
@@ -1673,10 +1657,7 @@ export const muteThread = api(
         },
         async () =>
           withTenant(await getOrm(), a, async (em) => {
-            const me = await em.findOne(MemberRow, {
-              threadId: req.threadId as never,
-              userId: a.userID as never,
-            });
+            const me = await myMember(em, a.userID, req.threadId);
             if (!me)
               throw coded.notFound("messaging_conversation_not_found", "conversation not found");
             const why = checkCanMute(me);
@@ -1713,12 +1694,7 @@ export const hideMessage = api(
         async () =>
           withTenant(await getOrm(), a, async (em) => {
             const m = await em.findOne(MessageRow, { id: req.messageId as never });
-            const me = m
-              ? await em.findOne(MemberRow, {
-                  threadId: m.threadId as never,
-                  userId: a.userID as never,
-                })
-              : null;
+            const me = m ? await myMember(em, a.userID, m.threadId) : null;
             if (!m || !me || !live(m))
               throw coded.notFound("messaging_message_not_found", "message not found");
             const why = checkCanHide(me.kind as ParticipantKind);
@@ -1776,12 +1752,7 @@ export const reportMessage = api(
       if (why) throw coded.invalidArgument("messaging_api_invalid_input", why);
       const { m, t } = await withTenant(await getOrm(), a, async (em) => {
         const m = await em.findOne(MessageRow, { id: req.messageId as never });
-        const me = m
-          ? await em.findOne(MemberRow, {
-              threadId: m.threadId as never,
-              userId: a.userID as never,
-            })
-          : null;
+        const me = m ? await myMember(em, a.userID, m.threadId, v.selfAthleteId) : null;
         if (!m || !me || !live(m))
           throw coded.notFound("messaging_message_not_found", "message not found");
         if (m.senderUserId === a.userID)
@@ -2067,10 +2038,7 @@ function threadFlag(field: "pinnedAt" | "archivedAt", op: string) {
         { tenant: a.tenantID, actor: idempotencyActor(a), op, key: req.idempotencyKey },
         async () =>
           withTenant(await getOrm(), a, async (em) => {
-            const me = await em.findOne(MemberRow, {
-              threadId: req.threadId as never,
-              userId: a.userID as never,
-            });
+            const me = await myMember(em, a.userID, req.threadId);
             if (!me)
               throw coded.notFound("messaging_conversation_not_found", "conversation not found");
             if (req.on !== !!me[field]) me[field] = req.on ? new Date() : null;
@@ -2150,7 +2118,7 @@ export const searchMessages = api(
       }
       return withTenant(await getOrm(), a, async (em) => {
         // Load the caller's thread ids (member threads only; DSL oversight scope is NOT searchable)
-        const memberThreads = await em.find(MemberRow, { userId: a.userID as never });
+        const memberThreads = await myMembers(em, a.userID);
         const threadIds = memberThreads.map((m) => m.threadId);
         if (threadIds.length === 0) return { items: [], nextCursor: null };
         const threadUuids = `{${threadIds.map((id) => fromPublicId("thread", id as string)).join(",")}}`;

@@ -1,7 +1,5 @@
 import { isApiError } from "@academorix/api";
 
-import { errorKind } from "@/components/ui/error-kind";
-
 /**
  * Two decisions of the invite screen (`app/join/[token].tsx`), pure so they are unit-tested.
  * No React or native import.
@@ -11,7 +9,7 @@ import { errorKind } from "@/components/ui/error-kind";
  * Verdict F13: what a failed invite preview says. "This invitation is not valid" only when the
  * server says so: it answers an unknown, expired, revoked or used token with `not_found`, a
  * malformed one with `invalid_argument`, and a refusal with `permission_denied` /
- * `unauthenticated` (`forbidden` in `errorKind`). Anything else (no connection, a timeout, a
+ * `unauthenticated`. Anything else (no connection, a timeout, a
  * server error, a switched-off service) is not a verdict on the invitation: the shared
  * "Couldn't load this invitation" state with Try again.
  */
@@ -19,9 +17,13 @@ export type InvitePreviewFailure = "invalid" | "retry";
 
 export function invitePreviewFailure(error: unknown, online: boolean): InvitePreviewFailure {
   if (!online) return "retry";
-  if (isApiError(error, "invalid_argument")) return "invalid";
-  const kind = errorKind(error, online);
-  return kind === "notFound" || kind === "forbidden" ? "invalid" : "retry";
+  const verdict = [
+    "invalid_argument",
+    "not_found",
+    "permission_denied",
+    "unauthenticated",
+  ] as const;
+  return verdict.some((code) => isApiError(error, code)) ? "invalid" : "retry";
 }
 
 /**

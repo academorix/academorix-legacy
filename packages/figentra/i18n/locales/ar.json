@@ -24942,6 +24942,10 @@
   "console.care.sessionCard.bloodType": "فصيلة الدم",
   "console.care.sessionCard.notRecorded": "غير مسجلة",
   "console.care.sessionCard.lastUpdated": "آخر تحديث {date}",
+  "console.care.sessionCard.windowClosed": "انتهت فترة المناوبة لهذه الحصة، لذا أُقفلت بطاقة {first} من جديد.",
+  "console.care.sessionCard.notFilledTitle": "لا توجد بطاقة طبية بعد",
+  "console.care.sessionCard.notFilledBody": "لم يملأ وليّ أمر {first} البطاقة الطبية بعد. هذا لا يعني عدم وجود حساسية أو حالات صحية: اسأل وليّ الأمر قبل الحصة.",
+  "console.care.sessionCard.noContacts": "لا توجد جهة اتصال للطوارئ مسجّلة.",
   "console.ops.schedule.attendance.medicalCard.action": "البطاقة الطبية",
   "console.ops.schedule.attendance.medicalCard.open": "فتح البطاقة الطبية لـ{name}"
 }

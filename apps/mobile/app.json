@@ -13,18 +13,18 @@
         "ios": {
           "NSMicrophoneUsageDescription": "يُستخدَم عندما تختار تسجيل الصوت.",
           "NSSpeechRecognitionUsageDescription": "يُستخدَم عندما تختار تحويل الكلام إلى نص.",
-          "NSCameraUsageDescription": "يستخدم Academorix الكاميرا لمسح رموز الاصطحاب وتسجيل الحضور عند مكتب الأكاديمية، ولالتقاط صور الأشخاص الذين يصطحبون طفلك.",
+          "NSCameraUsageDescription": "يستخدم Academorix الكاميرا لمسح رموز الاصطحاب ورموز تسجيل الوصول عند مكتب الأكاديمية، ولالتقاط صور الأشخاص الذين يصطحبون طفلك.",
           "NSPhotoLibraryUsageDescription": "يفتح Academorix صورك لتتمكّن من إضافة صورة لأحد أشخاص الاصطحاب أو إرفاق مستند.",
           "NSCalendarsUsageDescription": "يضيف Academorix حصص طفلك ومبارياته إلى تقويمك، فقط عندما تضغط على «إضافة إلى التقويم».",
           "NSCalendarsWriteOnlyAccessUsageDescription": "يضيف Academorix حصص طفلك ومبارياته إلى تقويمك عندما تضغط على «إضافة إلى التقويم». ولا يقرأ أبدًا أحداثك الأخرى.",
-          "NSFaceIDUsageDescription": "يستخدم Academorix ميزة Face ID لفتح التطبيق وتأكيد المدفوعات، حتى تكون أنت وحدك من يستطيع الدفع أو الاطلاع على تفاصيل عائلتك.",
+          "NSFaceIDUsageDescription": "يستخدم Academorix ميزة Face ID لفتح قفل التطبيق وتأكيد المدفوعات، حتى تكون أنت وحدك من يستطيع الدفع أو الاطلاع على تفاصيل عائلتك.",
           "NFCReaderUsageDescription": "يقرأ Academorix سوار العضو أو بطاقته لتسجيل وصوله عند البوابة."
         }
       },
       "hi": {
         "ios": {
           "NSMicrophoneUsageDescription": "यह तब उपयोग होता है जब आप ऑडियो रिकॉर्ड करना चुनते हैं।",
-          "NSSpeechRecognitionUsageDescription": "यह तब उपयोग होता है जब आप बोले हुए को टेक्स्ट में बदलना चुनते हैं।",
+          "NSSpeechRecognitionUsageDescription": "यह तब उपयोग होता है जब आप बोली गई बात को टेक्स्ट में बदलना चुनते हैं।",
           "NSCameraUsageDescription": "Academorix कैमरे का उपयोग अकादमी डेस्क पर पिकअप और चेक-इन कोड स्कैन करने, और आपके बच्चे को लेने आने वाले लोगों की फ़ोटो लेने के लिए करता है।",
           "NSPhotoLibraryUsageDescription": "Academorix आपकी फ़ोटो खोलता है ताकि आप किसी पिकअप व्यक्ति की तस्वीर जोड़ सकें या कोई दस्तावेज़ संलग्न कर सकें।",
           "NSCalendarsUsageDescription": "Academorix आपके बच्चे के सत्र और मैच आपके कैलेंडर में केवल तभी जोड़ता है जब आप “कैलेंडर में जोड़ें” पर टैप करते हैं।",
@@ -62,10 +62,10 @@
           "NSMicrophoneUsageDescription": "നിങ്ങൾ ഓഡിയോ റെക്കോർഡ് ചെയ്യാൻ തിരഞ്ഞെടുക്കുമ്പോൾ ഇത് ഉപയോഗിക്കുന്നു.",
           "NSSpeechRecognitionUsageDescription": "നിങ്ങൾ സംസാരം ടെക്സ്റ്റാക്കി മാറ്റാൻ തിരഞ്ഞെടുക്കുമ്പോൾ ഇത് ഉപയോഗിക്കുന്നു.",
           "NSCameraUsageDescription": "അക്കാദമി ഡെസ്കിൽ പിക്കപ്പ്, ചെക്ക്-ഇൻ കോഡുകൾ സ്കാൻ ചെയ്യാനും നിങ്ങളുടെ കുട്ടിയെ കൊണ്ടുപോകാൻ വരുന്നവരുടെ ഫോട്ടോ എടുക്കാനും Academorix ക്യാമറ ഉപയോഗിക്കുന്നു.",
-          "NSPhotoLibraryUsageDescription": "ഒരു പിക്കപ്പ് വ്യക്തിയുടെ ചിത്രം ചേർക്കാനോ ഒരു ഡോക്യുമെന്റ് അറ്റാച്ച് ചെയ്യാനോ Academorix നിങ്ങളുടെ ഫോട്ടോകൾ തുറക്കുന്നു.",
+          "NSPhotoLibraryUsageDescription": "നിങ്ങൾക്ക് ഒരു പിക്കപ്പ് വ്യക്തിയുടെ ചിത്രം ചേർക്കാനോ ഒരു ഡോക്യുമെന്റ് അറ്റാച്ച് ചെയ്യാനോ കഴിയുന്നതിനായി Academorix നിങ്ങളുടെ ഫോട്ടോകൾ തുറക്കുന്നു.",
           "NSCalendarsUsageDescription": "നിങ്ങൾ “കലണ്ടറിൽ ചേർക്കുക” ടാപ്പ് ചെയ്യുമ്പോൾ മാത്രം Academorix നിങ്ങളുടെ കുട്ടിയുടെ സെഷനുകളും മത്സരങ്ങളും നിങ്ങളുടെ കലണ്ടറിൽ ചേർക്കുന്നു.",
           "NSCalendarsWriteOnlyAccessUsageDescription": "നിങ്ങൾ “കലണ്ടറിൽ ചേർക്കുക” ടാപ്പ് ചെയ്യുമ്പോൾ Academorix നിങ്ങളുടെ കുട്ടിയുടെ സെഷനുകളും മത്സരങ്ങളും നിങ്ങളുടെ കലണ്ടറിൽ ചേർക്കുന്നു. നിങ്ങളുടെ മറ്റ് ഇവന്റുകൾ ഇത് ഒരിക്കലും വായിക്കില്ല.",
-          "NSFaceIDUsageDescription": "ആപ്പ് അൺലോക്ക് ചെയ്യാനും പേയ്‌മെന്റുകൾ സ്ഥിരീകരിക്കാനും Academorix Face ID ഉപയോഗിക്കുന്നു, അതിനാൽ നിങ്ങൾക്ക് മാത്രമേ പണമടയ്ക്കാനോ കുടുംബത്തിന്റെ വിവരങ്ങൾ കാണാനോ കഴിയൂ.",
+          "NSFaceIDUsageDescription": "ആപ്പ് അൺലോക്ക് ചെയ്യാനും പേയ്‌മെന്റുകൾ സ്ഥിരീകരിക്കാനും Academorix Face ID ഉപയോഗിക്കുന്നു, അതുവഴി നിങ്ങൾക്ക് മാത്രമേ പണമടയ്ക്കാനോ നിങ്ങളുടെ കുടുംബത്തിന്റെ വിവരങ്ങൾ കാണാനോ കഴിയൂ.",
           "NFCReaderUsageDescription": "ഗേറ്റിൽ ചെക്ക്-ഇൻ ചെയ്യാൻ Academorix ഒരു അംഗത്തിന്റെ റിസ്റ്റ്ബാൻഡോ കാർഡോ വായിക്കുന്നു."
         }
       },
@@ -85,19 +85,19 @@
         "ios": {
           "NSMicrophoneUsageDescription": "هنگامی که ضبط صدا را انتخاب می‌کنید استفاده می‌شود.",
           "NSSpeechRecognitionUsageDescription": "هنگامی که تبدیل گفتار به متن را انتخاب می‌کنید استفاده می‌شود.",
-          "NSCameraUsageDescription": "Academorix از دوربین برای اسکن کدهای تحویل و ثبت ورود در میز آکادمی و برای گرفتن عکس از افرادی که فرزندتان را تحویل می‌گیرند استفاده می‌کند.",
+          "NSCameraUsageDescription": "Academorix از دوربین برای اسکن کدهای تحویل کودک و کدهای ثبت ورود در پیشخوان آکادمی، و برای گرفتن عکس از افرادی که فرزندتان را تحویل می‌گیرند استفاده می‌کند.",
           "NSPhotoLibraryUsageDescription": "Academorix عکس‌های شما را باز می‌کند تا بتوانید عکس یکی از افراد تحویل‌گیرنده را اضافه کنید یا سندی پیوست کنید.",
           "NSCalendarsUsageDescription": "Academorix جلسات و مسابقات فرزندتان را تنها وقتی روی «افزودن به تقویم» ضربه می‌زنید، به تقویم شما اضافه می‌کند.",
           "NSCalendarsWriteOnlyAccessUsageDescription": "Academorix وقتی روی «افزودن به تقویم» ضربه می‌زنید، جلسات و مسابقات فرزندتان را به تقویم شما اضافه می‌کند. هرگز رویدادهای دیگر شما را نمی‌خواند.",
           "NSFaceIDUsageDescription": "Academorix از Face ID برای باز کردن قفل برنامه و تأیید پرداخت‌ها استفاده می‌کند تا فقط شما بتوانید پرداخت کنید یا جزئیات خانواده‌تان را ببینید.",
-          "NFCReaderUsageDescription": "Academorix دستبند یا کارت عضو را می‌خواند تا ورودش را در دروازه ثبت کند."
+          "NFCReaderUsageDescription": "Academorix دستبند یا کارت عضو را می‌خواند تا ورودش را در گیت ثبت کند."
         }
       },
       "ru": {
         "ios": {
           "NSMicrophoneUsageDescription": "Используется, когда вы решаете записать звук.",
           "NSSpeechRecognitionUsageDescription": "Используется, когда вы решаете преобразовать речь в текст.",
-          "NSCameraUsageDescription": "Academorix использует камеру, чтобы сканировать коды для забора ребёнка и отметки прихода на стойке академии, а также фотографировать тех, кто его забирает.",
+          "NSCameraUsageDescription": "Academorix использует камеру, чтобы сканировать коды передачи ребёнка и отметки прихода на стойке академии, а также фотографировать тех, кто забирает вашего ребёнка.",
           "NSPhotoLibraryUsageDescription": "Academorix открывает ваши фото, чтобы вы могли добавить снимок человека, который забирает ребёнка, или прикрепить документ.",
           "NSCalendarsUsageDescription": "Academorix добавляет занятия и матчи вашего ребёнка в календарь, только когда вы нажимаете «Добавить в календарь».",
           "NSCalendarsWriteOnlyAccessUsageDescription": "Academorix добавляет занятия и матчи вашего ребёнка в календарь, когда вы нажимаете «Добавить в календарь». Другие ваши события он никогда не читает.",
@@ -121,7 +121,7 @@
         "ios": {
           "NSMicrophoneUsageDescription": "Utilisé lorsque vous choisissez d’enregistrer du son.",
           "NSSpeechRecognitionUsageDescription": "Utilisé lorsque vous choisissez de convertir la voix en texte.",
-          "NSCameraUsageDescription": "Academorix utilise l’appareil photo pour scanner les codes de récupération et d’arrivée à l’accueil de l’académie, et pour photographier les personnes qui viennent chercher votre enfant.",
+          "NSCameraUsageDescription": "Academorix utilise l’appareil photo pour scanner les codes de prise en charge et d’arrivée à l’accueil de l’académie, et pour photographier les personnes qui viennent chercher votre enfant.",
           "NSPhotoLibraryUsageDescription": "Academorix ouvre vos photos pour que vous puissiez ajouter la photo d’une personne chargée de venir chercher l’enfant ou joindre un document.",
           "NSCalendarsUsageDescription": "Academorix ajoute les séances et les matchs de votre enfant à votre calendrier, uniquement lorsque vous touchez « Ajouter au calendrier ».",
           "NSCalendarsWriteOnlyAccessUsageDescription": "Academorix ajoute les séances et les matchs de votre enfant à votre calendrier lorsque vous touchez « Ajouter au calendrier ». Il ne lit jamais vos autres événements.",
@@ -162,14 +162,14 @@
           "NSCalendarsUsageDescription": "Academorix fügt die Trainings und Spiele deines Kindes nur dann deinem Kalender hinzu, wenn du auf „Zum Kalender hinzufügen“ tippst.",
           "NSCalendarsWriteOnlyAccessUsageDescription": "Academorix fügt die Trainings und Spiele deines Kindes deinem Kalender hinzu, wenn du auf „Zum Kalender hinzufügen“ tippst. Deine anderen Termine liest es nie.",
           "NSFaceIDUsageDescription": "Academorix nutzt Face ID, um die App zu entsperren und Zahlungen zu bestätigen, damit nur du bezahlen oder die Daten deiner Familie sehen kannst.",
-          "NFCReaderUsageDescription": "Academorix liest das Armband oder die Karte eines Mitglieds, um es am Eingang einzuchecken."
+          "NFCReaderUsageDescription": "Academorix liest das Armband oder die Karte eines Mitglieds, um das Mitglied am Eingang einzuchecken."
         }
       },
       "tr": {
         "ios": {
           "NSMicrophoneUsageDescription": "Ses kaydetmeyi seçtiğinizde kullanılır.",
           "NSSpeechRecognitionUsageDescription": "Konuşmayı metne dönüştürmeyi seçtiğinizde kullanılır.",
-          "NSCameraUsageDescription": "Academorix, akademi masasında teslim alma ve giriş kodlarını taramak ve çocuğunuzu almaya gelen kişilerin fotoğrafını çekmek için kamerayı kullanır.",
+          "NSCameraUsageDescription": "Academorix, akademinin karşılama masasında teslim alma ve giriş kodlarını taramak ve çocuğunuzu almaya gelen kişilerin fotoğrafını çekmek için kamerayı kullanır.",
           "NSPhotoLibraryUsageDescription": "Academorix, çocuğu teslim alacak bir kişinin fotoğrafını ekleyebilmeniz veya bir belge iliştirebilmeniz için fotoğraflarınızı açar.",
           "NSCalendarsUsageDescription": "Academorix, çocuğunuzun antrenman ve maçlarını yalnızca “Takvime ekle” düğmesine dokunduğunuzda takviminize ekler.",
           "NSCalendarsWriteOnlyAccessUsageDescription": "Academorix, “Takvime ekle” düğmesine dokunduğunuzda çocuğunuzun antrenman ve maçlarını takviminize ekler. Diğer etkinliklerinizi asla okumaz.",

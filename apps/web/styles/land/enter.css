@@ -425,19 +425,23 @@
    straight line. On a live screen the fade is drawn inside the screen's root, so it fades into the
    screen's own ground (`--background` in the screen's theme); `data-fade` names the edges
    (kit/live-shot-fit.ts). The fade is a gradient of the ground token, never a fixed colour. */
-[data-ld-frame][data-fade] > .axl::after {
+[data-ld-frame][data-fade] > .axl::after,
+.mod-tray [data-ld-frame] > .axl::after {
   --ld-fade-to: var(--background);
   content: "";
   position: absolute;
   inset: 0;
   z-index: 60;
+  border-radius: inherit;
   pointer-events: none;
   background-image: var(--ld-fade-b, none), var(--ld-fade-r, none), var(--ld-fade-l, none);
 }
-[data-ld-frame][data-fade] > .axl {
+[data-ld-frame][data-fade] > .axl,
+.mod-tray [data-ld-frame] > .axl {
   --ld-fade-size: 12%;
 }
-[data-ld-frame][data-fade~="b"] > .axl::after {
+[data-ld-frame][data-fade~="b"] > .axl::after,
+.mod-tray [data-ld-frame] > .axl::after {
   --ld-fade-b: linear-gradient(
     to top,
     var(--ld-fade-to),
@@ -445,7 +449,8 @@
     transparent var(--ld-fade-size)
   );
 }
-[data-ld-frame][data-fade~="r"] > .axl::after {
+[data-ld-frame][data-fade~="r"] > .axl::after,
+.mod-tray [data-ld-frame]:not([dir="rtl"]) > .axl::after {
   --ld-fade-r: linear-gradient(
     to left,
     var(--ld-fade-to),
@@ -453,7 +458,8 @@
     transparent var(--ld-fade-size)
   );
 }
-[data-ld-frame][data-fade~="l"] > .axl::after {
+[data-ld-frame][data-fade~="l"] > .axl::after,
+.mod-tray [data-ld-frame][dir="rtl"] > .axl::after {
   --ld-fade-l: linear-gradient(
     to right,
     var(--ld-fade-to),
@@ -468,6 +474,12 @@
 :is(.mod-hero-scene, .tg-hero-scene) [data-ld-frame][data-fade] > .axl::after {
   --ld-fade-to: var(--mod-hero-ground-end, var(--background));
 }
+
+/* The three screens of a feature row sit in trays, and a board draws most of them as a window that runs
+   on past the tray at its foot and its far side (the console's direction: the right, or the left for a
+   screen captured right to left): every tray's screen fades out there, so a cut row or button never ends
+   in a straight line at the tray's edge. Where the screen ends inside the tray the fade lies on its own
+   ground and shows nothing. */
 
 /* a sample case's screen stands on the case pane, which the board draws in the secondary surface */
 .mod-case-s [data-ld-frame][data-fade] > .axl::after {

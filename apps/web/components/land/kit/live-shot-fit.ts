@@ -10,7 +10,8 @@
  *   is then open (`[data-reach]`, styles/land/enter.css).
  * - `fade`: the edges where the board itself crops the art (a console window that runs on below the
  *   hero): the crop fades into the ground around it (`--ld-fade-to`, the page background unless the
- *   host says otherwise) instead of ending in a straight line.
+ *   host says otherwise) instead of ending in a straight line. A tray's screen fades at its foot and
+ *   far side without being listed here.
  *
  * Measured at 1440 px with the box open (`.axl` overflow visible): the bounding box of everything the
  * root's own clip hid, nested clips kept. Re-measure when a shot is re-grabbed (lane land-reframe).
@@ -21,8 +22,7 @@ export type LiveShotFit = {
 };
 
 export const LIVE_SHOT_FIT: Readonly<Record<string, LiveShotFit>> = {
-  // whole art past the frame
-  // centred heroes keep the composition centred: the side reach is given on both sides
+  // whole art past the frame; centred heroes keep the composition centred: the side reach is given on both sides
   "tours-run/app-hero": { reach: [0, 56, 136, 56] },
   "tours-run/app-hero-phone": { reach: [0, 0, 138, 0] },
   "tours-run/coach-hero": { reach: [16, 59, 0, 59] },
@@ -44,9 +44,4 @@ export const LIVE_SHOT_FIT: Readonly<Record<string, LiveShotFit>> = {
   "modules/staff-expiry": { fade: ["b", "r"] },
   "modules/staff-case": { fade: ["r"] },
   "tours-run/coach-case": { fade: ["b"] },
-  "tours-run/pay-billing-1": { fade: ["b"] },
-  "tours-run/pay-billing-2": { fade: ["b"] },
-  "tours-run/msg-threads-1": { fade: ["b", "r"] },
-  "tours-run/msg-threads-2": { fade: ["b", "r"] },
-  "tours-run/msg-threads-3": { fade: ["b", "r"] },
 };

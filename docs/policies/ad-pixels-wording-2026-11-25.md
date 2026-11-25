@@ -34,14 +34,21 @@ automatic (URL-based) conversion rules off for the website, enhanced matching of
 
 ## Cookie list (additions)
 
-Set only after the Advertising yes. Names are from each vendor's public documentation and must be checked
-against the headless capture before this is published (`apps/web/README.md` lists how).
+Set only after the Advertising yes. Measured 25 Nov in headless Chromium on the landing with test ids
+(`context.cookies()` and `localStorage` after "Accept all"; with "Necessary only" nothing but our own
+consent key `academorix.landing.consent` is stored). The vendors can change these without notice: repeat
+the capture with the real ids on staging before publishing.
 
-| Cookie / storage | Set by | Purpose | Lifetime |
+| Cookie / storage | Where | Set by | Purpose |
 | --- | --- | --- | --- |
-| `_scid`, `_scid_r`, `sc_at`, `_sctr` | Snap | tells visitors apart to measure Snap ads | up to 13 months |
-| `_ttp`, `_tt_enable_cookie` | TikTok | measures TikTok ads, remembers the cookie setting | up to 13 months |
-| `bcookie`, `lidc`, `li_gc`, `UserMatchHistory`, `AnalyticsSyncHistory`, `li_sugr` | LinkedIn | measures LinkedIn ads and links the visit to a LinkedIn member who is signed in | from a session up to 6 months |
+| `_scid`, `_scid_r` (cookies); `u_sclid`, `u_sclid_r` (local storage) | our domain | Snap | tells visitors apart to measure Snap ads |
+| `_ttp` | `.tiktok.com` | TikTok | measures TikTok ads |
+| `bcookie`, `li_gc`, `lidc`, `__cf_bm` | `.linkedin.com` | LinkedIn | measures LinkedIn ads, security and load balancing |
+| `_gcl_au` (cookie); `_gcl_ls` (local storage) | our domain | Google Ads | Google's conversion measurement (already in use; check the current cookie policy lists them) |
+
+Documented by the vendors but NOT seen in the capture (a run before a real sign-in, a real id or a campaign
+click may set them): Snap `sc_at`, `_sctr`; TikTok `_tt_enable_cookie`; LinkedIn `UserMatchHistory`,
+`AnalyticsSyncHistory`, `li_sugr`. Do not list a cookie that was not seen without confirming it.
 
 Unchanged from before: `amx_ad` and `amx_gclid` (our own, 90 days, only after the yes).
 

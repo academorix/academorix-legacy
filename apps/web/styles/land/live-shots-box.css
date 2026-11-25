@@ -2695,7 +2695,8 @@
   opacity: 0.5;
   cursor: not-allowed;
 }
-.axl.axb .btn[disabled] {
+.axl.axb .btn[disabled],
+.axl.axb .btn[aria-disabled="true"] {
   opacity: 0.5;
 }
 .axl.axb
@@ -4098,7 +4099,7 @@
     animation-range: entry 28% entry 62%;
   }
 }
-.axl.axb:where(.lvb11, .lvb12, .lvb13, .lvb14, .lvb15, .lvb16, .lvb17, .lvb18, .lvb19) {
+.axl.axb:where(.lvb11, .lvb12, .lvb13, .lvb14, .lvb15, .lvb16, .lvb17, .lvb18, .lvb19, .lvb20) {
   --ink: oklch(0.135 0.006 125);
   --paper: oklch(0.985 0.008 120);
   --night: oklch(0.145 0.006 125);
@@ -4304,7 +4305,7 @@
   color: var(--accent-soft-foreground);
   box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--mark) 55%, transparent);
 }
-.axl.axb:where(.lvb11, .lvb12, .lvb14, .lvb15, .lvb16, .lvb17, .lvb18, .lvb19) .fr-window {
+.axl.axb:where(.lvb11, .lvb12, .lvb14, .lvb15, .lvb16, .lvb17, .lvb18, .lvb19, .lvb20) .fr-window {
   position: relative;
   display: flex;
   flex-direction: column;
@@ -4355,7 +4356,7 @@
   display: flex;
   flex-direction: column;
 }
-.axl.axb:where(.lvb11, .lvb12, .lvb13, .lvb14, .lvb15, .lvb16, .lvb17, .lvb18, .lvb19) {
+.axl.axb:where(.lvb11, .lvb12, .lvb13, .lvb14, .lvb15, .lvb16, .lvb17, .lvb18, .lvb19, .lvb20) {
   --vm-c: var(--volt-700);
   --vm-ink: var(--white);
   --vm-band: var(--volt-900);
@@ -4368,7 +4369,7 @@
   --vm-band: var(--ink);
   --vm-ring: var(--background);
 }
-.axl.axb:where(.lvb11, .lvb12, .lvb13, .lvb14, .lvb15, .lvb18) .sp-vm {
+.axl.axb:where(.lvb11, .lvb12, .lvb13, .lvb14, .lvb15, .lvb18, .lvb20) .sp-vm {
   position: absolute;
   inset-inline-end: -3px;
   bottom: -3px;
@@ -4385,7 +4386,7 @@
   flex: none;
   z-index: 1;
 }
-.axl.axb:where(.lvb11, .lvb12, .lvb13, .lvb14, .lvb15, .lvb18) .sp-vm .ic {
+.axl.axb:where(.lvb11, .lvb12, .lvb13, .lvb14, .lvb15, .lvb18, .lvb20) .sp-vm .ic {
   position: relative;
   z-index: 1;
   width: calc(var(--vm-s, 13px) * 0.56);
@@ -4399,7 +4400,8 @@
   .sp-vm {
   --vm-ring: var(--surface);
 }
-.axl.axb:where(.lvb11, .lvb12, .lvb13, .lvb14, .lvb15, .lvb16, .lvb17, .lvb18, .lvb19) .ld-page {
+.axl.axb:where(.lvb11, .lvb12, .lvb13, .lvb14, .lvb15, .lvb16, .lvb17, .lvb18, .lvb19, .lvb20)
+  .ld-page {
   color: var(--foreground);
 }
 .axl.axb:where(.lvb11, .lvb14, .lvb15)
@@ -4429,8 +4431,8 @@
   font-weight: 600;
   box-shadow: inset 0 -2px 0 var(--mark);
 }
-.axl.axb:where(.lvb11, .lvb12, .lvb14, .lvb15, .lvb18, .lvb19) .fr-browser.fr-tray,
-.axl.axb:where(.lvb11, .lvb12, .lvb14, .lvb15, .lvb18, .lvb19) .fr-window.fr-tray {
+.axl.axb:where(.lvb11, .lvb12, .lvb14, .lvb15, .lvb18, .lvb19, .lvb20) .fr-browser.fr-tray,
+.axl.axb:where(.lvb11, .lvb12, .lvb14, .lvb15, .lvb18, .lvb19, .lvb20) .fr-window.fr-tray {
   box-shadow:
     0 0 0 1px color-mix(in oklch, var(--foreground) 8%, transparent),
     0 1px 2px 0 oklch(0.135 0.006 125 / 0.06),
@@ -4477,7 +4479,7 @@
     0 1px 3px 0 oklch(0.135 0.006 125 / 0.08),
     0 18px 40px -16px oklch(0.135 0.006 125 / 0.26);
 }
-.axl.axb:where(.lvb12, .lvb13, .lvb18) .sp-vm:is(.l, .vm-16) .ic {
+.axl.axb:where(.lvb12, .lvb13, .lvb18, .lvb20) .sp-vm:is(.l, .vm-16) .ic {
   stroke-width: 3.8;
 }
 .axl.axb:where(.lvb12, .lvb14, .lvb15)
@@ -5245,6 +5247,61 @@
   margin-inline-end: -20px;
   padding: 24px 0 0 20px;
   border-radius: 20px 0 0 20px;
+}
+.axl.axb:where(.lvb20)
+  :is(
+    button,
+    a,
+    input,
+    select,
+    textarea,
+    label,
+    .btn,
+    .iconbtn,
+    .chip,
+    .choice,
+    .input,
+    .cbx,
+    .radio,
+    .switch,
+    .seg > *,
+    .tabs > *,
+    .ld-menu > *,
+    .ld-mlink,
+    .menu-i,
+    .nav-i,
+    .ld-more,
+    .alink,
+    .ld-faq-q,
+    .stepper > *,
+    .dt-slot,
+    .dt-day
+  ):is([disabled], [aria-disabled="true"], .is-disabled) {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.axl.axb .btn[aria-disabled="true"] {
+  opacity: 0.5;
+}
+.axl.axb:where(.rbca11-1) .fr-window {
+  border-radius: 14px;
+  box-shadow:
+    0 0 0 1px color-mix(in oklch, var(--foreground) 8%, transparent),
+    0 1px 1px 0 oklch(0.135 0.006 125 / 0.04),
+    0 4px 8px -2px oklch(0.135 0.006 125 / 0.05),
+    0 16px 32px -8px oklch(0.135 0.006 125 / 0.09),
+    0 40px 80px -24px oklch(0.135 0.006 125 / 0.13);
+}
+.axl.axb .ms-case-p {
+  position: relative;
+  overflow: hidden;
+  background: var(--surface-secondary);
+  border-inline-start: 1px solid var(--separator);
+  padding: 40px 0 0 40px;
+  min-height: 500px;
+}
+.axl.axb .ms-case-p .ms-fr {
+  border-radius: 14px 0 0 0;
 }
 
 @keyframes axb-c-grow {

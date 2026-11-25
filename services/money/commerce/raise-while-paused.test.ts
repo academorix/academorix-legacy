@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -114,6 +115,34 @@ describe("POST /commerce/admin/invoices while the academy is paused", () => {
 
   beforeAll(async () => {
     W = await makeWorld("raisep");
+    // The endpoint finds the athlete's scope through a membership (as billing.test.ts does).
+    const plan = await commerce.upsertPlan(
+      {
+        idempotencyKey: idem(),
+        name: "Monthly squad",
+        cadence: "monthly",
+        priceMinor: 45_000,
+        currency: "AED",
+        teamId: null,
+        description: "Monthly squad",
+        active: true,
+      },
+      { authData: W.owner },
+    );
+    await commerce.startMembership(
+      {
+        athleteId: W.athleteId,
+        payerUserId: W.family.userID,
+        scopeId: W.dubai.id,
+        planId: plan.id,
+        planName: "Monthly squad",
+        priceMinor: 45_000,
+        cadence: "monthly",
+        startsOn: new Date().toISOString().slice(0, 10),
+        sourceKey: `rwp-${randomBytes(6).toString("hex")}`,
+      },
+      { authData: W.owner },
+    );
   });
 
   const put = (value: boolean) =>

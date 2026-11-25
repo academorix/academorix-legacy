@@ -164,6 +164,8 @@ export interface TrustQaSection extends SectionBase {
   items: { q: string; a: string }[];
   /** `split`: the head on the start side, the answers stacked as cards on the end side (4 to 8). */
   layout?: "row" | "split";
+  /** `accordion` (with `split`): the answers fold, the first one open (`/trust/how-academies-are-verified`). */
+  variant?: "accordion";
 }
 
 /**
@@ -177,6 +179,11 @@ export interface TrustClosingSection extends SectionBase {
   primary: Cta;
   secondary?: Cta;
   fine?: string;
+  /**
+   * An example certificate with the certificate seal on the end side (ACA-2323): the picture in
+   * words (`label`) and its sample lines. Drawn by `verification/seal.tsx`.
+   */
+  seal?: { label: string; award: string; name: string; line: string; check: string };
 }
 
 /**

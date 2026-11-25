@@ -1555,6 +1555,30 @@ rest as a count ("+4"), with every name in the accessible label.
 A country or region name is preceded by its flag, from `country-flag-icons`, decorative
 (`aria-hidden`). A language is never shown with a flag (section 4, "Navigation").
 
+### Verification marks (ACA-2323)
+
+One slanted shield with four meanings (board VerifiedMarks), on the landing drawn by `VerifyMark`
+(`apps/web/components/land/sections/verification/mark.tsx`): **Verified academy** (the solid shield
+with a crest band), **Verified coach** (solid), **Identity checked** and **Guardian verified** (the
+hollow shield), and the **certificate seal** (solid, a star and two ribbon tails). Grass green with a
+white check on light, lime with an ink check on dark, a ring in the colour of the surface under it.
+
+- **MUST** A mark always shows with its name beside it (the shield alone never carries the meaning);
+  the shield itself is decorative (`aria-hidden`).
+- **MUST** The shield never mirrors in right to left (its lean is the brand's, drawn with a clip path,
+  not a transform).
+- **MUST** A mark never shows a document, a number or a method; it says what was checked, who
+  confirmed it and when.
+
+### Mark lifecycle (ACA-2323)
+
+A mark is checked, shown with its date, checked again (yearly and on each expiry) and taken down the
+day a check stops being true; it returns with its new date once fixed.
+
+- **MUST** A lapsed or expired mark is **removed, never greyed out**: families see no mark and no
+  reason; staff see that it is off and why, in words (a status chip with an icon), never colour alone.
+- **MUST** "Off" is never red or an alarm: an empty outline plus words.
+
 ### Glass, in three places only
 
 The brand kit says no glass. This is the one exception:
@@ -2389,6 +2413,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 
 | Date | Change |
 | --- | --- |
+| 25 Nov 2026 | Verification marks: one shield, four meanings, never mirrored, always named; a lapsed mark is removed, never greyed out (5e, ACA-2323) |
 | 22 Nov 2026 | Link-preview cards: absolute `og:image` per host, 1200 x 630 PNG with size and alt, one per language, smoke-checked (5g.15) |
 | 14 Nov 2026 | Stacked items never touch: 4 px between items, 6 px panel padding, selected never looks like hovered (5e) |
 | 14 Nov 2026 | Where a menu opens: one placement per kind, mega menus dock to the header, bottom sheets on phones (5e) |

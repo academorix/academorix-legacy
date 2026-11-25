@@ -19,6 +19,7 @@ import type {
 
 import { Icon } from "../../brand/icon";
 import { Checks, Eyebrow, More, Picto, Section, Title } from "../../kit/base";
+import { Stagger } from "../../kit/motion";
 import { Shot } from "../../kit/shot";
 import type { SectionProps } from "../types";
 import { DpaForm } from "./dpa-form";
@@ -57,19 +58,36 @@ function SideHead({
 
 /* ------------------------------------------------------------------------------- practices */
 
-/** `trustPractices` — the security practices as cards. */
+/**
+ * `trustPractices` (ACA-2317) — the security practices as a ledger: the head on the start side
+ * (sticky from 1000 px), the practices in two columns of hairline rows on the end side, each with a
+ * picto tile that carries the lime lean. The rows rise once, 60 ms apart, at the kit's in-view rule
+ * (`Stagger`); without the script and under reduced motion they are simply there. Same words.
+ */
 export function TrustPractices({ section }: SectionProps<TrustPracticesSection>) {
+  const id = section.anchor ?? section._key;
   return (
-    <Section section={section}>
-      <ul className="ld-fgrid">
-        {section.items.map((it) => (
-          <li key={it.title} className="ld-feat">
-            <Picto icon={it.icon} />
-            <h3 className="ld-h3">{it.title}</h3>
-            <p className="ld-small text-muted">{it.body}</p>
-          </li>
-        ))}
-      </ul>
+    <Section ownHead head={false} section={section}>
+      <div className="tr-pr">
+        <div className="tr-pr-head">
+          <SideHead
+            eyebrow={section.eyebrow}
+            id={id}
+            lede={section.lede}
+            mark={section.titleMark}
+            title={section.title}
+          />
+        </div>
+        <Stagger as="ul" className="tr-pr-list">
+          {section.items.map((it) => (
+            <li key={it.title}>
+              <Picto className="tr-pr-tile" icon={it.icon} />
+              <h3 className="tr-pr-t">{it.title}</h3>
+              <p className="tr-pr-b">{it.body}</p>
+            </li>
+          ))}
+        </Stagger>
+      </div>
     </Section>
   );
 }

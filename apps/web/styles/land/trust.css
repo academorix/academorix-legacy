@@ -1567,6 +1567,86 @@
     }
   }
 
+  /* ── /trust: "What we do, every day" as a ledger (ACA-2317) ─────────────────────────────────────
+     sections.tsx TrustPractices: the head on the start side (sticky under the header from 1000 px),
+     the practices in two columns of hairline rows; each picto tile carries the lime lean (the
+     slash motif, decorative). The rows rise once with the kit's Stagger (motion.css). */
+  .tr-pr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 40px;
+  }
+  .tr-pr-head {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+  }
+  @media (min-width: 1000px) {
+    .tr-pr {
+      grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+      gap: 64px;
+    }
+    .tr-pr-head {
+      position: sticky;
+      top: calc(var(--ld-header-h) + 32px);
+      align-self: start;
+    }
+  }
+  .tr-pr-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 40px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  @media (max-width: 640px) {
+    .tr-pr-list {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  .tr-pr-list > li {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    gap: 6px 16px;
+    padding-block: 22px;
+    border-block-start: 1px solid var(--separator);
+  }
+  .tr-pr-tile {
+    position: relative;
+    grid-row: span 2;
+    width: 44px;
+    height: 44px;
+    overflow: hidden;
+  }
+  .tr-pr-tile svg {
+    position: relative;
+    z-index: 1;
+    width: 24px;
+    height: 24px;
+  }
+  .tr-pr-tile::after {
+    content: "";
+    position: absolute;
+    inset-block: -4px;
+    inset-inline-end: -6px;
+    width: 10px;
+    background: var(--volt);
+    transform: skewX(var(--lean));
+    opacity: 0.9;
+  }
+  .tr-pr-t {
+    font: 600 18px/1.3 var(--font-sans);
+    text-wrap: balance;
+  }
+  .tr-pr-b {
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+
   /* ── the point popover (PAGE-TYPES 23): the card of a place, with what happens there, the
      provider's region and the link to the Trust page ── */
   .tm-pop,

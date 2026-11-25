@@ -34,6 +34,14 @@ const LABELS: Record<Locale, { description: string; member: string; academy: str
 
 export const labelsFor = (locale: Locale) => LABELS[locale];
 
+/**
+ * What the pass face names: the child's FIRST NAME ONLY (owner decision, 18 Nov: "pass first name only";
+ * the app's words say so too). Never the family name, never a date of birth, never a photo.
+ */
+export function passMemberName(athlete: { firstName: string }): string {
+  return athlete.firstName.trim();
+}
+
 export interface PassFace {
   passId: string;
   token: string;

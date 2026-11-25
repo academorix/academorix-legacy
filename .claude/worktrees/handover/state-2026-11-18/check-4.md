@@ -375,6 +375,8 @@ NONE (18 Nov, box 1 never waits): I own no code, so no branch of mine needs a tr
 
 check-4 is a check lane: it builds nothing and owns no product branch. Its only branch is `check/work-check-4-2026-11-17` (no product commits; a checkpoint commit of this page and the hand-over is on it). Its work is the answers in `/work/state/checks/results/<request>.json|.md` (outside git, about 200 files) and the hand-over `.claude/worktrees/handover/check-4.md` (sections 3, 5, 9, 12). PR state of the branches below is the build lane's and is not known to me.
 
+## 25 Nov 18:10 UTC: ACA-1100 8b266b5eb7 PASS-check-4 (12/12, 33/33). console-b ACA-2207 7f745d6840 RED-check-4 again (same two rounded-lg, only ar.json changed). Open: ACA-2166 skip question to HoE; ACA-482 and ACA-736 22 are own-lane builds. NEXT: check-claim; ACA-2016 p3 / ACA-1911 hr-17 re-files when they come.
+
 ## 25 Nov 17:40 UTC: hc-addon-live bedrock-fallback 1e4d477cb2 PASS-check-4 (ACA-2268 piece 4; DONE.log line added). NEXT: check-claim (queue had secrets-sync 20261125-152329), lane re-files (console-b 2207, oversight 1100, ACA-2016 p3, ACA-1911 hr-17); ACA-2166 skip question still open to HoE; ACA-482 and ACA-736 22 are own-lane builds.
 
 ## 25 Nov 17:15 UTC: CLAIMED hc-addon-live feat/ai-a1-bedrock-fallback-2026-11-25 1e4d477cb2 (20261125-152639-hc-addon-live). Doing it now.

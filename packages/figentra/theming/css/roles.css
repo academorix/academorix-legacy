@@ -949,8 +949,8 @@
   /* Sidebar: width, rhythm, and the current page marked by more than a grey fill. */
   .sidebar__provider,
   .sidebar {
-    --sidebar-width: 296px;
-    --sidebar-width-collapsed: 64px;
+    --sidebar-width: 264px;
+    --sidebar-width-collapsed: 56px;
   }
   .sidebar .sidebar__menu {
     --sidebar-menu-row-gap: calc(var(--spacing) * 1);
@@ -960,20 +960,26 @@
     min-height: calc(var(--spacing) * 11);
   }
   .sidebar .sidebar__menu-label {
-    font-size: var(--text-base);
-  }
-  .sidebar .sidebar__menu-icon svg {
-    width: calc(var(--spacing) * 5);
-    height: calc(var(--spacing) * 5);
-  }
-  :root[data-density="dense"] .sidebar .sidebar__menu-label {
     font-size: var(--text-sm);
   }
-  /* Dense rows go under 44 px only with a fine pointer on a wide screen, never on touch. */
+  .sidebar .sidebar__menu-item[data-current="true"] .sidebar__menu-label {
+    font-weight: 600;
+  }
+  .sidebar .sidebar__menu-icon svg {
+    width: calc(var(--spacing) * 4.5);
+    height: calc(var(--spacing) * 4.5);
+  }
+  /* 32px rows (28px for a section's pages) with a fine pointer on a wide screen, never on touch. */
   @media (min-width: 768px) and (pointer: fine) {
-    :root[data-density="dense"] .sidebar .sidebar__menu-item-content {
-      min-height: calc(var(--spacing) * 9);
+    .sidebar .sidebar__menu-item-content {
+      min-height: calc(var(--spacing) * 8);
     }
+    .sidebar .sidebar__menu-item[aria-level="2"] .sidebar__menu-item-content {
+      min-height: calc(var(--spacing) * 7);
+    }
+  }
+  :root[data-density="dense"] .sidebar .sidebar__menu-label {
+    font-size: var(--text-xs);
   }
   /* A fill is 1.1:1 on Paper: a 3px bar in the readable accent on the start edge, flipped in RTL. */
   .sidebar .sidebar__menu-item[data-current="true"] .sidebar__menu-item-content {

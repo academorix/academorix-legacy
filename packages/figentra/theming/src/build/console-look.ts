@@ -50,16 +50,17 @@ ${DENSE} :is([data-slot="sheet-body"], [data-density-stack]) {
 }`;
 
 /**
- * Sidebar rhythm: a wider sidebar, one type step up (14px to 16px labels, 16px to 20px icons) and a
- * real gap between rows. HeroUI Pro's defaults (2px row gap, 36px rows, 240px wide, 48px rail, 14px
- * labels) read cramped next to the content. The gap sits on the menu element itself: Pro sets
- * `--sidebar-menu-row-gap` on `.sidebar__menu`, which shadows a value set on `.sidebar`.
+ * Sidebar rhythm, to the approved rail board (Rail.dc.html): 264px wide, a 56px folded rail, 32px rows
+ * with 14px labels and 18px icons, 28px pages under a section. ui.md keeps a 4px gap between rows
+ * ("Stacked items never touch") and 44px targets on touch, so rows shrink to 32px only with a fine
+ * pointer from 768px up. The gap sits on the menu element itself: Pro sets `--sidebar-menu-row-gap`
+ * on `.sidebar__menu`, which shadows a value set on `.sidebar`.
  */
 const SIDEBAR_RULES = `/* Sidebar: width, rhythm, and the current page marked by more than a grey fill. */
 .sidebar__provider,
 .sidebar {
-  --sidebar-width: 296px;
-  --sidebar-width-collapsed: 64px;
+  --sidebar-width: 264px;
+  --sidebar-width-collapsed: 56px;
 }
 .sidebar .sidebar__menu {
   --sidebar-menu-row-gap: calc(var(--spacing) * 1);
@@ -69,20 +70,26 @@ const SIDEBAR_RULES = `/* Sidebar: width, rhythm, and the current page marked by
   min-height: calc(var(--spacing) * 11);
 }
 .sidebar .sidebar__menu-label {
-  font-size: var(--text-base);
-}
-.sidebar .sidebar__menu-icon svg {
-  width: calc(var(--spacing) * 5);
-  height: calc(var(--spacing) * 5);
-}
-:root[data-density="dense"] .sidebar .sidebar__menu-label {
   font-size: var(--text-sm);
 }
-/* Dense rows go under 44 px only with a fine pointer on a wide screen, never on touch. */
+.sidebar .sidebar__menu-item[data-current="true"] .sidebar__menu-label {
+  font-weight: 600;
+}
+.sidebar .sidebar__menu-icon svg {
+  width: calc(var(--spacing) * 4.5);
+  height: calc(var(--spacing) * 4.5);
+}
+/* 32px rows (28px for a section's pages) with a fine pointer on a wide screen, never on touch. */
 @media (min-width: 768px) and (pointer: fine) {
-  :root[data-density="dense"] .sidebar .sidebar__menu-item-content {
-    min-height: calc(var(--spacing) * 9);
+  .sidebar .sidebar__menu-item-content {
+    min-height: calc(var(--spacing) * 8);
   }
+  .sidebar .sidebar__menu-item[aria-level="2"] .sidebar__menu-item-content {
+    min-height: calc(var(--spacing) * 7);
+  }
+}
+:root[data-density="dense"] .sidebar .sidebar__menu-label {
+  font-size: var(--text-xs);
 }
 /* A fill is 1.1:1 on Paper: a 3px bar in the readable accent on the start edge, flipped in RTL. */
 .sidebar .sidebar__menu-item[data-current="true"] .sidebar__menu-item-content {

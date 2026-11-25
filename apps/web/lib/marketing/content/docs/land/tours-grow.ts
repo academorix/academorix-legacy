@@ -820,9 +820,9 @@ const REPORTS: PageDoc = {
           body: "Athletes, attendance, money collected against billed and what is overdue, for one branch or all of them.",
           shot: shot(
             "reports-dashboards-1",
-            1152,
-            900,
-            "The owner dashboard: an Assistant brief and five figures for the term, with a branch switch",
+            1600,
+            510,
+            "The owner's overview: athletes active, attendance over 30 days, collected against billed, overdue and new registrations, each with its change",
           ),
         },
         {
@@ -830,9 +830,9 @@ const REPORTS: PageDoc = {
           body: "Finance, coach and front desk each open on theirs. Editing never shows anyone more than their role may see.",
           shot: shot(
             "reports-dashboards-2",
-            1152,
-            900,
-            "The dashboard for each role: overview, finance, marketing, enrolment, analytics, coach, front desk and medical, with what is on each and what is never on it",
+            1600,
+            1204,
+            "The dashboard per role: overview, finance, marketing, enrolment, analytics, coach, front desk and medical, who each opens first for and its main button",
           ),
         },
         {
@@ -840,9 +840,9 @@ const REPORTS: PageDoc = {
           body: "Kiosk mode puts a dashboard on the reception screen, with the coaches who are on duty.",
           shot: shot(
             "reports-dashboards-3",
-            1152,
-            900,
-            "A reception wall screen in kiosk mode: sessions on now and next, today's attendance and a notice",
+            1600,
+            844,
+            "A reception wall screen in kiosk mode: sessions on now and next with the coach on duty, today's attendance and a closure notice",
           ),
         },
       ],
@@ -893,9 +893,9 @@ const REPORTS: PageDoc = {
           body: "Attendance, money, enrolment and safety counts, each with filters and a view of your own.",
           shot: shot(
             "reports-library-1",
-            1152,
-            903,
-            "The reports catalogue: reports grouped by what they answer, with the saved views of the person",
+            1600,
+            1378,
+            "The reports catalogue: starred reports, then the attendance group with each report and what it answers",
           ),
         },
         {
@@ -904,9 +904,9 @@ const REPORTS: PageDoc = {
           body: "CSV, Excel or PDF of exactly what you see. The export is recorded with who took it and how many rows.",
           shot: shot(
             "reports-library-2",
-            1152,
-            903,
-            "A report: attendance by team and month with filters, an export menu for CSV, Excel and PDF, totals and the change from the period before",
+            1059,
+            633,
+            "The export menu of a report: CSV, Excel or PDF of what you see, recorded with your name, the filters and the row count",
           ),
         },
         {
@@ -914,9 +914,9 @@ const REPORTS: PageDoc = {
           body: "Schedule a report by email to the people who need it, with the filters you chose.",
           shot: shot(
             "reports-library-3",
-            1152,
-            903,
-            "Scheduled reports: reports sent by email on a day and time to the people you choose",
+            1600,
+            1180,
+            "Scheduled reports: each report, how often it is sent and its last result, one failed with a button to send it now",
           ),
         },
       ],
@@ -935,8 +935,8 @@ const REPORTS: PageDoc = {
           shot: shot(
             "reports-next-1",
             1600,
-            982,
-            "The enrolment dashboard: open leads, the pipeline by stage, trials in the next seven days, places filled and the waiting list",
+            467,
+            "The enrolment dashboard figures: open leads, trials in the next 7 days, offers waiting for an answer, the waiting list and places left",
           ),
         },
         {
@@ -945,8 +945,8 @@ const REPORTS: PageDoc = {
           shot: shot(
             "reports-next-2",
             1600,
-            982,
-            "The marketing dashboard: new leads, trial bookings, registrations from leads, conversion and site and app visits",
+            469,
+            "The marketing dashboard figures: new leads, trial bookings, registrations from leads and conversion, each with its change",
           ),
         },
       ],
@@ -1022,7 +1022,7 @@ const REPORTS: PageDoc = {
       shot: shot(
         "reports-case",
         1600,
-        1355,
+        1505,
         "The sample scheduled reports for Elite Sports Academy: the Monday attendance report to the owner and admin",
       ),
     },

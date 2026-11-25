@@ -22342,6 +22342,7 @@
   "console.settings.users.drawer.inviteStatus.expired": "Истекло",
   "console.settings.users.drawer.inviteRow": "{role}, пригласил(а) {by}, {date}",
   "platform.help.about": "О поле «{label}»",
+  "platform.help.aboutField": "Об этом поле",
   "platform.help.changes": "Что это меняет",
   "platform.help.example": "Пример",
   "platform.help.learnMore": "Подробнее",

@@ -22342,6 +22342,7 @@
   "console.settings.users.drawer.inviteStatus.expired": "Expired",
   "console.settings.users.drawer.inviteRow": "{role}, invited by {by} on {date}",
   "platform.help.about": "About {label}",
+  "platform.help.aboutField": "About this field",
   "platform.help.changes": "What it changes",
   "platform.help.example": "Example",
   "platform.help.learnMore": "Learn more",

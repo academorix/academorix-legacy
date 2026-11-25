@@ -1,9 +1,9 @@
 /* The landing's ONE selected and hover look (ACA-2286): every menu, the sub-nav, the mega panel, the
    sidebars and the selectable lists and cards read it from here, and nowhere else.
 
-   It follows ui-console's row tokens (--row-hover, --row-selected, --row-mark-width; owned by
-   ui-console in packages/figentra/theming/css/controls*.css). Until those land, the local fallbacks
-   below hold, and the owner rules on the bar width in review:
+   It follows ui-console's row tokens (--row-hover, --row-selected, --row-mark-width and the bar's
+   --row-mark-color; owned by ui-console in packages/figentra/theming/css/controls*.css). Until
+   those land, the local fallbacks below hold, and the owner rules on the bar width in review:
    - hover: a neutral step of the text colour (about 5 %) only: no tint, no bar, no ring, no weight;
    - selected / current / open: a pale accent tint (about 10 %), the strong text colour and weight, a
      1 px ring, and a bar on the start edge only when --row-mark-width is above 0 (0 by default, so no
@@ -68,7 +68,7 @@
   ) {
   background-color: var(--ld-row-selected);
   box-shadow:
-    inset var(--ld-row-mark-x) 0 0 0 var(--mark),
+    inset var(--ld-row-mark-x) 0 0 0 var(--row-mark-color, var(--mark)),
     inset 0 0 0 1px var(--ld-row-ring);
   color: var(--foreground);
   font-weight: 600;

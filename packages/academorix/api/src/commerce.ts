@@ -1098,6 +1098,12 @@ export interface ZatcaPreview {
 
 export type DiscountDraft = Omit<Discount, "id" | "redemptions" | "createdAt">;
 
+/** A membership (fee) plan as the console manages it: the plan plus whether it can be chosen. */
+export type FeePlan = MembershipPlan & { active: boolean };
+
+/** What the fee plans form sends. The price is whole minor units in the plan's currency. */
+export type FeePlanDraft = Omit<FeePlan, "id">;
+
 export interface CommerceBulkResult {
   ok: readonly string[];
   failed: readonly { id: string; message: string }[];
@@ -1418,6 +1424,10 @@ export interface CommerceApi {
   // console: discounts & promo codes
   adminDiscounts(): Promise<readonly Discount[]>;
   upsertDiscount(input: Idempotent & DiscountDraft & { id?: DiscountId }): Promise<Discount>;
+
+  // console: fee (membership) plans — `POST /commerce/admin/plans` (discounts.manage). The list is
+  // `adminPlans` (it answers every plan, active or not, to staff who manage them).
+  upsertPlan(input: Idempotent & FeePlanDraft & { id?: Id<"plan"> }): Promise<FeePlan>;
   setDiscountsActive(
     input: Idempotent & { ids: readonly DiscountId[]; active: boolean },
   ): Promise<CommerceBulkResult>;

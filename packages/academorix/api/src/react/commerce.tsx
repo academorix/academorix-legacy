@@ -483,6 +483,8 @@ export const useUpdateCase = () => useCommerceWrite("updateCase");
 export const useAssignCases = () => useCommerceWrite("assignCases");
 export const useAdjustWallet = () => useCommerceWrite("adjustWallet");
 export const useUpsertDiscount = () => useCommerceWrite("upsertDiscount");
+/** Create or edit a fee (membership) plan; the plan list and the memberships refresh. */
+export const useUpsertPlan = () => useCommerceWrite("upsertPlan");
 export const useSetDiscountsActive = () => useCommerceWrite("setDiscountsActive");
 export const useCreatePaymentPlan = () => useCommerceWrite("createPaymentPlan");
 export const useCancelPaymentPlans = () => useCommerceWrite("cancelPaymentPlans");

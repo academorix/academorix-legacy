@@ -571,6 +571,19 @@ export const MONEY_ROUTES: HttpRoutes = {
     endpoint: "POST /commerce/admin/discounts",
     impl: (c) => (i) => wire(c.enc.commerce.upsertDiscount(w(i))),
   },
+  upsertPlan: {
+    service: "commerce",
+    endpoint: "POST /commerce/admin/plans",
+    // The contract carries a Money price; the endpoint takes flat priceMinor + currency.
+    impl: (c) => (i) => {
+      const { price, ...rest } = i;
+      return wire(
+        c.enc.commerce.upsertPlan(
+          w({ ...rest, priceMinor: price.amountMinor, currency: price.currency }),
+        ),
+      );
+    },
+  },
   setDiscountsActive: {
     service: "commerce",
     endpoint: "PUT /commerce/admin/discounts/active",

@@ -44,14 +44,21 @@ export function RegisterAthleteRoute() {
   });
   const priceText = usePriceText();
   const flow = useMemo(() => buildRegisterFlow(serverErrors, t, priceText), [t, priceText]);
-  const data = teams.data && plans.data ? { teams: teams.data, plans: plans.data } : undefined;
+  // Only plans that can still be chosen: a plan switched off on the Fee plans page stays on the
+  // memberships already on it but is no longer offered to a new registration.
+  const data =
+    teams.data && plans.data
+      ? { teams: teams.data, plans: plans.data.filter((p) => p.active) }
+      : undefined;
 
   return (
     <CreateFlow
       data={data}
       flow={flow}
       onSubmit={async (v) => {
-        const draft = toDraft(v);
+        // A restored draft may name a plan that was switched off since: it is not enrolled on it.
+        const offered = plans.data?.some((p) => p.active && p.id === v.planId) ?? false;
+        const draft = toDraft(offered ? v : { ...v, planId: null });
         try {
           const r = await create.mutateAsync({
             ...draft,

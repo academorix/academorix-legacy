@@ -42,7 +42,7 @@ const TRUST: PageDoc = {
       eyebrow: "Trust centre",
       title: "Know who sees your data",
       titleMark: "your data",
-      body: "Academies trust us with children's records. This page sets out how we protect them, where they live, who helps us run the service, and what we are working towards. Academorix is a brand of Figentra Technologies FZ-LLC.",
+      body: "Academies trust us with children's records. This page sets out how we protect them, where they live, who helps us run the service, and what we are working towards. Academorix is a brand of Figentra Technologies LLC.",
       ctas: [
         { label: "Request a DPA", href: "#dpa", variant: "secondary" },
         { label: "Guardian safety features", href: "/safety", variant: "tertiary" },
@@ -503,6 +503,18 @@ const TRUST: PageDoc = {
               location: "Not stated in our DPA",
               provider: "Expo",
             },
+            {
+              purpose: "Delivery of push notifications to Android devices, through Expo",
+              data: "Device token and notification text",
+              location: "Not stated in our DPA",
+              provider: "Google (Firebase Cloud Messaging)",
+            },
+            {
+              purpose: "Delivery of push notifications to iPhones and iPads, through Expo",
+              data: "Device token and notification text",
+              location: "Not stated in our DPA",
+              provider: "Apple (Apple Push Notification service)",
+            },
           ],
         },
         {
@@ -555,6 +567,14 @@ const TRUST: PageDoc = {
               data: "Email address, if you subscribe",
               location: "Not stated in our DPA",
               provider: "Better Stack",
+            },
+            {
+              purpose:
+                "Crash and error reports from our apps and websites, without names, email addresses or academy records",
+              data: "Crash and error reports, no personal data",
+              location: "European Union",
+              country: "EU",
+              provider: "Sentry",
             },
           ],
         },

@@ -11,8 +11,8 @@ export const STRINGS: Record<string, string> = {
   "How Academorix protects academy and family data: security, hosting, sub-processors, DPAs, SOC 2 status and responsible disclosure.":
     "Как Academorix защищает данные академий и семей: безопасность, размещение данных, субобработчики, соглашения об обработке данных, статус SOC 2 и ответственное раскрытие уязвимостей.",
   "Know who sees your data": "Знайте, кто видит ваши данные",
-  "Academies trust us with children's records. This page sets out how we protect them, where they live, who helps us run the service, and what we are working towards. Academorix is a brand of Figentra Technologies FZ-LLC.":
-    "Академии доверяют нам записи о детях. Здесь описано, как мы их защищаем, где они хранятся, кто помогает нам вести сервис и к чему мы идём. Academorix — бренд Figentra Technologies FZ-LLC.",
+  "Academies trust us with children's records. This page sets out how we protect them, where they live, who helps us run the service, and what we are working towards. Academorix is a brand of Figentra Technologies LLC.":
+    "Академии доверяют нам записи о детях. Здесь описано, как мы их защищаем, где они хранятся, кто помогает нам вести сервис и к чему мы идём. Academorix — бренд Figentra Technologies LLC.",
   "Isolated per academy": "Своя изоляция у каждой академии",
   "A map of where data lives and who touches it: the academy's records are hosted on Google Cloud in Doha, Qatar; families, coaches, medical staff, academy staff and Academorix support read them within their role; Resend, Twilio and PostHog help run the service; Anthropic and Amazon Bedrock process Assistant questions only when it is on":
     "Карта того, где живут данные и кто к ним прикасается: записи академии размещены в Google Cloud в Дохе (Катар); семьи, тренеры, медики, сотрудники академии и поддержка Academorix читают их в рамках своей роли; Resend, Twilio и PostHog помогают вести сервис; Anthropic и Amazon Bedrock обрабатывают вопросы Ассистента только когда он включён",
@@ -648,6 +648,13 @@ export const STRINGS: Record<string, string> = {
   "Optional wearables integration, only when a guardian consents":
     "Необязательная интеграция с носимыми устройствами, только с согласия опекуна",
   "Our status page (status.academorix.com)": "Наша страница статуса (status.academorix.com)",
+  "Delivery of push notifications to Android devices, through Expo":
+    "Доставка push-уведомлений на устройства Android через Expo",
+  "Delivery of push notifications to iPhones and iPads, through Expo":
+    "Доставка push-уведомлений на iPhone и iPad через Expo",
+  "Crash and error reports from our apps and websites, without names, email addresses or academy records":
+    "Отчёты о сбоях и ошибках из наших приложений и сайтов, без имён, адресов электронной почты и записей академий",
+  "Crash and error reports, no personal data": "Отчёты о сбоях и ошибках, без персональных данных",
   "Academorix AI (the Claude API), only when an academy turns it on. Not used to train AI models":
     "Academorix AI (Claude API), только когда академия его включает. Не используется для обучения моделей ИИ",
   "Academorix AI, only when an academy turns it on and only if Academorix switches to it from the Claude API":

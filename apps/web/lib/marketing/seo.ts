@@ -192,7 +192,7 @@ export function pathMetadata(
  */
 export function organizationLd(settings: SiteSettingsDoc, areaServed: readonly string[] = []) {
   const entity = legalEntityOf({
-    legalName: stegaClean(settings.legalEntity?.legalName),
+    // The name is not passed on: `legalEntityOf` takes it from the company facts only (ACA-2173).
     addressLocality: stegaClean(settings.legalEntity?.addressLocality),
     addressCountry: stegaClean(settings.legalEntity?.addressCountry),
   });
@@ -204,15 +204,16 @@ export function organizationLd(settings: SiteSettingsDoc, areaServed: readonly s
     logo: absoluteUrl("/brand/wordmark.light.svg"),
     description: stegaClean(settings.seoDefaults.organizationDescription),
     email: settings.contact.email,
+    // The city only while the registered address is known (ACA-2113: none until the new licence).
     address: {
-      addressLocality: entity.addressLocality,
+      ...(entity.addressLocality ? { addressLocality: entity.addressLocality } : {}),
       addressCountry: entity.addressCountry,
     },
     areaServed,
     sameAs: [
       ...new Set([...SOCIAL_PROFILES, ...(settings.social ?? []).map((s) => stegaClean(s.url))]),
     ],
-    // "Academorix is a brand of Figentra Technologies FZ-LLC": the company is the parent node,
+    // "Academorix is a brand of Figentra Technologies LLC": the company is the parent node,
     // and its own pages (LinkedIn, Meta) belong to it, not to the brand's `sameAs`.
     parent: { name: entity.legalName, sameAs: PARENT_COMPANY_PROFILES },
   });

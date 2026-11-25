@@ -16088,8 +16088,8 @@ export type SiteSettings = {
     address?: string;
   };
   legalEntity?: {
-    legalName: string;
-    addressLocality: string;
+    legalName?: string;
+    addressLocality?: string;
     addressCountry: string;
   };
   social?: Array<{
@@ -31913,8 +31913,8 @@ export type SITE_SETTINGS_QUERY_RESULT = {
     address?: string;
   };
   legalEntity?: {
-    legalName: string;
-    addressLocality: string;
+    legalName?: string;
+    addressLocality?: string;
     addressCountry: string;
   };
   social?: Array<{

@@ -32,13 +32,13 @@ export const LEGAL_V1: Record<"terms" | "privacy" | "dpa", LegalV1Doc> = {
     "title": "Terms of service",
     "version": "Version 1.0 · Effective 1 December 2026",
     "prevails": "If a translation differs from the English version, the English version prevails.",
-    "summary": "The agreement between Figentra Technologies FZ-LLC, which operates Academorix, and the academies that use it.",
+    "summary": "The agreement between Figentra Technologies LLC, which operates Academorix, and the academies that use it.",
     "contentsLabel": "Contents",
     "shortVersion": {
       "heading": "The short version",
       "intro": "A plain summary to help you read the rest. It is not a substitute for the full text.",
       "bullets": [
-        "These terms are a contract between your academy and Figentra Technologies FZ-LLC, which operates Academorix.",
+        "These terms are a contract between your academy and Figentra Technologies LLC, which operates Academorix.",
         "Your academy owns its data. We process athlete, family and staff data only to run the service for you.",
         "Families and athletes use the apps free of charge. The academy pays for its plan.",
         "A new academy gets a 15-day free trial. If no plan is chosen by then, its account becomes read-only and nothing is deleted.",
@@ -55,7 +55,7 @@ export const LEGAL_V1: Record<"terms" | "privacy" | "dpa", LegalV1Doc> = {
         "blocks": [
           {
             "paragraphs": [
-              "These terms of service (the “Terms”) govern access to and use of Academorix. Academorix is a brand of Figentra Technologies FZ-LLC, a free zone limited liability company registered in Ras Al Khaimah, United Arab Emirates. Its company details are in the Contact section at the end. In these Terms, “Figentra”, “we”, “us” and “our” mean Figentra Technologies FZ-LLC.",
+              "These terms of service (the “Terms”) govern access to and use of Academorix. Academorix is a brand of Figentra Technologies LLC, a limited liability company in the United Arab Emirates. Its company details are in the Contact section at the end. In these Terms, “Figentra”, “we”, “us” and “our” mean Figentra Technologies LLC.",
               "The Terms form a contract between us and the organisation that opens an Academorix account or signs an order form with us (the “Academy” or “you”). The person who accepts them confirms that they are authorised to bind the Academy.",
               "In these Terms:"
             ],
@@ -113,7 +113,7 @@ export const LEGAL_V1: Record<"terms" | "privacy" | "dpa", LegalV1Doc> = {
               "Plan fees are billed in advance, monthly or yearly, in the currency shown on the pricing page or in your Order Form: AED for academies in the UAE, SAR in Saudi Arabia and USD elsewhere.",
               "Yearly plans are billed once a year at a lower per-month price. Monthly plans can be cancelled at any time, effective at the end of the current billing month. A yearly plan can be cancelled with effect from the end of its term. Fees already paid are not refunded, except where these Terms or the law say otherwise.",
               "On Starter, Pro and Business, each active athlete above your plan's allowance is billed monthly at your plan's extra-athlete rate. An active athlete is one with an active membership in that month.",
-              "Prices exclude VAT and other taxes. Figentra Technologies FZ-LLC is not currently registered for VAT. If it registers, VAT will be added to fees where applicable and we will issue tax invoices. If the law requires you to withhold tax from a payment to us, you will pay the extra amount needed for us to receive the full fee, unless your Order Form says otherwise.",
+              "Prices exclude VAT and other taxes. Figentra Technologies LLC is not currently registered for VAT. If it registers, VAT will be added to fees where applicable and we will issue tax invoices. If the law requires you to withhold tax from a payment to us, you will pay the extra amount needed for us to receive the full fee, unless your Order Form says otherwise.",
               "Card and other online payments for plan fees are processed by Stripe. Enterprise plans can be invoiced on an annual contract, payable within 30 days of the invoice date unless the Order Form says otherwise.",
               "If a payment is overdue, we will tell you. If it is still unpaid 14 days after that notice, we may suspend paid features under section 13.",
               "We may change our prices by giving at least 30 days' notice. A new price applies from your next renewal.",
@@ -408,7 +408,7 @@ export const LEGAL_V1: Record<"terms" | "privacy" | "dpa", LegalV1Doc> = {
         "blocks": [
           {
             "paragraphs": [
-              "Figentra Technologies FZ-LLC, a free zone limited liability company registered with the Ras Al Khaimah Economic Zone (RAKEZ), licence number 47034892. Registered address: VUNE3340, Compass Building, Al Hulaila, Al Hulaila Industrial Zone-FZ, Ras Al Khaimah, United Arab Emirates.",
+              "Figentra Technologies LLC, a limited liability company in the United Arab Emirates.",
               "Legal notices: legal@academorix.com. Privacy requests: privacy@academorix.com. Security reports, including suspected unauthorised access: security@academorix.com."
             ]
           }
@@ -420,13 +420,13 @@ export const LEGAL_V1: Record<"terms" | "privacy" | "dpa", LegalV1Doc> = {
     "title": "Privacy policy",
     "version": "Version 1.0 · Effective 1 December 2026",
     "prevails": "If a translation differs from the English version, the English version prevails.",
-    "summary": "How Figentra Technologies FZ-LLC, which operates Academorix, collects, uses and protects personal data, including children's data.",
+    "summary": "How Figentra Technologies LLC, which operates Academorix, collects, uses and protects personal data, including children's data.",
     "contentsLabel": "Contents",
     "shortVersion": {
       "heading": "The short version",
       "intro": "A plain summary to help you read the rest. It is not a substitute for the full text.",
       "bullets": [
-        "Figentra Technologies FZ-LLC runs Academorix. For our website and for Academorix accounts, we decide how personal data is used: we are the controller.",
+        "Figentra Technologies LLC runs Academorix. For our website and for Academorix accounts, we decide how personal data is used: we are the controller.",
         "For athletes, families and staff inside an academy, the academy decides, and we process that data on its behalf. Ask your academy first.",
         "We collect what running an academy needs. Children's data never goes to analytics or advertising.",
         "Medical and safeguarding records are kept apart, restricted, and never used for analytics or AI.",
@@ -442,7 +442,7 @@ export const LEGAL_V1: Record<"terms" | "privacy" | "dpa", LegalV1Doc> = {
         "blocks": [
           {
             "paragraphs": [
-              "Academorix is a brand of Figentra Technologies FZ-LLC, a free zone limited liability company registered in Ras Al Khaimah, United Arab Emirates. Its company details are in the Contact section at the end. In this policy, “we”, “us” and “our” mean Figentra Technologies FZ-LLC.",
+              "Academorix is a brand of Figentra Technologies LLC, a limited liability company in the United Arab Emirates. Its company details are in the Contact section at the end. In this policy, “we”, “us” and “our” mean Figentra Technologies LLC.",
               "This policy explains how we handle personal data about visitors to academorix.com, people who contact us or book a demo, the people who hold Academorix accounts, and the athletes, families and staff whose records academies keep in Academorix.",
               "We follow the UAE Federal Decree-Law No. 45 of 2021 on the Protection of Personal Data (the UAE PDPL) and, for academies and users in Saudi Arabia, the Saudi Personal Data Protection Law issued by Royal Decree No. M/19 of 1443H, as amended, and its implementing regulations (the Saudi PDPL), as well as other data protection laws that apply."
             ]
@@ -605,12 +605,15 @@ export const LEGAL_V1: Record<"terms" | "privacy" | "dpa", LegalV1Doc> = {
               "Twilio — delivery of SMS messages and sign-in verification codes.",
               "Unifonic — delivery of SMS messages.",
               "Expo — delivery of push notifications to the mobile apps.",
+              "Google (Firebase Cloud Messaging) — delivery of push notifications to Android devices, through Expo. It receives the device token and the notification text.",
+              "Apple (Apple Push Notification service) — delivery of push notifications to iPhones and iPads, through Expo. It receives the device token and the notification text.",
               "Cloudflare — hosting and delivery of our websites, protection against attacks, and routing of traffic to the Service, including academies' own web addresses.",
               "Sanity — content management for our website. No academy data.",
               "PostHog — product analytics and masked session replay, only with consent. Hosted in the EU.",
               "Google Analytics 4 — website analytics on academorix.com only, only with consent. No academy data.",
               "Footbar — optional wearables integration, only when a guardian consents.",
               "Better Stack — our status page (status.academorix.com).",
+              "Sentry — crash and error reports from our apps and websites, without names, email addresses or academy records. Hosted in the EU.",
               "Anthropic — Academorix AI (the Claude API), only when an academy turns it on. Processed in the United States; not used to train AI models.",
               "Amazon Web Services (Amazon Bedrock) — Academorix AI, only when an academy turns it on and only if Academorix switches to it from the Claude API. Processed in the EU (Sweden)."
             ]
@@ -755,7 +758,7 @@ export const LEGAL_V1: Record<"terms" | "privacy" | "dpa", LegalV1Doc> = {
         "blocks": [
           {
             "paragraphs": [
-              "Figentra Technologies FZ-LLC, a free zone limited liability company registered with the Ras Al Khaimah Economic Zone (RAKEZ), licence number 47034892. Registered address: VUNE3340, Compass Building, Al Hulaila, Al Hulaila Industrial Zone-FZ, Ras Al Khaimah, United Arab Emirates.",
+              "Figentra Technologies LLC, a limited liability company in the United Arab Emirates.",
               "Send privacy questions and requests to privacy@academorix.com. We have not appointed a data protection officer; this address reaches the team responsible for data protection. Report a security issue to security@academorix.com."
             ]
           }
@@ -778,13 +781,13 @@ export const LEGAL_V1: Record<"terms" | "privacy" | "dpa", LegalV1Doc> = {
     "title": "Data processing agreement",
     "version": "Version 1.0 · Effective 1 December 2026",
     "prevails": "If a translation differs from the English version, the English version prevails.",
-    "summary": "The data processing terms between Figentra Technologies FZ-LLC (processor), which operates Academorix, and your academy (controller).",
+    "summary": "The data processing terms between Figentra Technologies LLC (processor), which operates Academorix, and your academy (controller).",
     "contentsLabel": "Contents",
     "shortVersion": {
       "heading": "The short version",
       "intro": "A plain summary to help you read the rest. It is not a substitute for the full text.",
       "bullets": [
-        "Your academy is the controller of its data. Figentra Technologies FZ-LLC is the processor.",
+        "Your academy is the controller of its data. Figentra Technologies LLC is the processor.",
         "We process personal data only on your documented instructions: the Terms, this DPA and your use of the Service.",
         "Our sub-processors are listed. You get 30 days' notice before a change, and you can object.",
         "Your data is hosted on Google Cloud in Doha, Qatar for now. We give you at least 14 days' written notice before we move it to another region.",
@@ -800,7 +803,7 @@ export const LEGAL_V1: Record<"terms" | "privacy" | "dpa", LegalV1Doc> = {
         "blocks": [
           {
             "paragraphs": [
-              "This Data Processing Agreement (“DPA”) forms part of the Terms of service between the Academy and Figentra Technologies FZ-LLC (“Figentra”, “we”). Academorix is a brand of Figentra Technologies FZ-LLC, a free zone limited liability company registered in Ras Al Khaimah, United Arab Emirates. Its company details are in the Contact section at the end.",
+              "This Data Processing Agreement (“DPA”) forms part of the Terms of service between the Academy and Figentra Technologies LLC (“Figentra”, “we”). Academorix is a brand of Figentra Technologies LLC, a limited liability company in the United Arab Emirates. Its company details are in the Contact section at the end.",
               "It applies whenever we process personal data on the Academy's behalf in providing the Service (“Customer Personal Data”).",
               "“Data Protection Law” means the UAE Federal Decree-Law No. 45 of 2021 on the Protection of Personal Data, the Saudi Personal Data Protection Law and its implementing regulations, and any other data protection law that applies to Customer Personal Data. Terms such as controller, processor, personal data, sensitive personal data and personal data breach have the meanings given in Data Protection Law. Capitalised terms not defined here have the meanings given in the Terms.",
               "Academies that need a countersigned copy can request one at legal@academorix.com."
@@ -1050,12 +1053,15 @@ export const LEGAL_V1: Record<"terms" | "privacy" | "dpa", LegalV1Doc> = {
               "Twilio — delivery of SMS messages and sign-in verification codes.",
               "Unifonic — delivery of SMS messages.",
               "Expo — delivery of push notifications to the mobile apps.",
+              "Google (Firebase Cloud Messaging) — delivery of push notifications to Android devices, through Expo. It receives the device token and the notification text.",
+              "Apple (Apple Push Notification service) — delivery of push notifications to iPhones and iPads, through Expo. It receives the device token and the notification text.",
               "Cloudflare — hosting and delivery of our websites, protection against attacks, and routing of traffic to the Service, including academies' own web addresses.",
               "Sanity — content management for our website. No academy data.",
               "PostHog — product analytics and masked session replay, only with consent. Hosted in the EU.",
               "Google Analytics 4 — website analytics on academorix.com only, only with consent. No academy data.",
               "Footbar — optional wearables integration, only when a guardian consents.",
               "Better Stack — our status page (status.academorix.com).",
+              "Sentry — crash and error reports from our apps and websites, without names, email addresses or academy records. Hosted in the EU.",
               "Anthropic — Academorix AI (the Claude API), only when an academy turns it on. Processed in the United States; not used to train AI models.",
               "Amazon Web Services (Amazon Bedrock) — Academorix AI, only when an academy turns it on and only if Academorix switches to it from the Claude API. Processed in the EU (Sweden)."
             ]
@@ -1073,7 +1079,7 @@ export const LEGAL_V1: Record<"terms" | "privacy" | "dpa", LegalV1Doc> = {
         "blocks": [
           {
             "paragraphs": [
-              "Figentra Technologies FZ-LLC, a free zone limited liability company registered with the Ras Al Khaimah Economic Zone (RAKEZ), licence number 47034892. Registered address: VUNE3340, Compass Building, Al Hulaila, Al Hulaila Industrial Zone-FZ, Ras Al Khaimah, United Arab Emirates.",
+              "Figentra Technologies LLC, a limited liability company in the United Arab Emirates.",
               "Legal: legal@academorix.com. Data protection: privacy@academorix.com. Security reports: security@academorix.com. We have not appointed a data protection officer."
             ]
           }

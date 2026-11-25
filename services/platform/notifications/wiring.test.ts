@@ -5,6 +5,7 @@ import { notifications } from "~encore/clients";
 import { makeWorld, type World } from "../../money/commerce/test-world";
 import { preferenceOf } from "./core";
 import { getOrm } from "./orm";
+import { fakeEmail } from "./providers/fake-email";
 import { onGuardianLinks } from "./subscriptions";
 import {
   onAward,
@@ -144,6 +145,32 @@ describe("notifications ← wearables / development / reports", () => {
     );
     expect(rows).toEqual([{ status: "skipped" }]);
   });
+
+  it("a report digest is academy mail (ACA-2163: sender class pinned)", async () => {
+    const fake = fakeEmail();
+    try {
+      await onReportDigest({
+        version: 1 as const,
+        dedupeKey: newPublicId("event"),
+        tenantId: W.tenantId,
+        scheduleId: "rsc_y",
+        recipient: { userId: W.owner.userID, name: "Olivia Owner", email: "owner@example.test" },
+        reportTitle: "Attendance",
+        scopeLabel: "Whole academy",
+        periodLabel: "Last 4 weeks",
+        highlights: [{ label: "Rate", value: "91%", tone: null }],
+        preview: { columns: ["Team", "Rate"], rows: [["U10", "91%"]] },
+        totalRows: 1,
+        reportUrl: "https://academorix.app/reports/attendance",
+        csv: null,
+        occurredAt: new Date().toISOString(),
+      });
+      expect(fake.sent()).toHaveLength(1);
+      expect(fake.sent()[0]!.sender).toBe("academy");
+    } finally {
+      fake.restore();
+    }
+  });
 });
 
 describe("weekly digest (spec 057 V.42)", () => {
@@ -167,6 +194,17 @@ describe("weekly digest (spec 057 V.42)", () => {
     const m = weekly(W.family.userID);
     expect(await onWeeklyDigest(m)).toMatchObject({ status: "skipped" });
     expect(await onWeeklyDigest(m)).toBeNull();
+  });
+
+  it("is academy mail (ACA-2163: sender class pinned)", async () => {
+    const fake = fakeEmail();
+    try {
+      await onWeeklyDigest(weekly(W.family.userID));
+      expect(fake.sent()).toHaveLength(1);
+      expect(fake.sent()[0]!.sender).toBe("academy");
+    } finally {
+      fake.restore();
+    }
   });
 
   it("is not sent to a member who turned announcement e-mails off", async () => {

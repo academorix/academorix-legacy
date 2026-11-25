@@ -22,8 +22,9 @@ test.describe("RSVP status (owner)", () => {
     await session.scrollIntoViewIfNeeded();
     await session.click();
 
-    // The session panel states who is coming: "N going · N not · N waiting".
-    const detail = page.getByRole("dialog").last();
+    // The session panel states who is coming: "N going · N not · N waiting". On a desktop window it
+    // is the docked "Session details" panel (a sheet only on a phone), so it is found by its name.
+    const detail = page.getByRole("complementary", { name: "Session details" });
     await expect(detail.getByText("RSVPs", { exact: true })).toBeVisible();
     await expect(detail.getByText(/\d+ going · \d+ not · \d+ waiting/)).toBeVisible();
   });

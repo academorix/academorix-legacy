@@ -15,7 +15,7 @@ const TRUST: PageDoc = {
   seo: {
     title: "Trust center: security, residency and privacy",
     description:
-      "How Academorix protects academy and family data: security, UAE hosting, sub-processors, DPAs, SOC 2 status and responsible disclosure.",
+      "How Academorix protects academy and family data: security, hosting, sub-processors, DPAs, SOC 2 status and responsible disclosure.",
   },
   sections: [
     {
@@ -25,7 +25,7 @@ const TRUST: PageDoc = {
       eyebrow: "Trust center",
       title: "How we look after your data",
       titleMark: "your data",
-      body: "Academies trust us with children's records. This page sets out how we protect them, where they live, who helps us run the service, and what we're working towards. We'll keep it current as we grow. Academorix is a brand of Figentra Technologies LLC.",
+      body: "Academies trust us with children's records. This page sets out how we protect them, where they live, who helps us run the service, and what we're working towards. We'll keep it current as we grow. Academorix is a brand of Figentra Technologies FZ-LLC.",
       ctas: [
         { label: "Request a DPA", href: "#dpa", variant: "primary" },
         { label: "Guardian safety features", href: "/safety", variant: "tertiary" },
@@ -60,7 +60,7 @@ const TRUST: PageDoc = {
         {
           icon: "database",
           title: "Backups and recovery",
-          body: "Data is backed up automatically in the UAE.",
+          body: "Data is backed up automatically in the same hosting region.",
         },
         {
           icon: "persons",
@@ -80,9 +80,9 @@ const TRUST: PageDoc = {
       anchor: "residency",
       tone: "muted",
       eyebrow: "Data residency",
-      title: "Your data is stored in the UAE",
-      titleMark: "in the UAE",
-      lede: "Academy records, files and backups are stored in the United Arab Emirates, in the UAE region of Amazon Web Services (AWS). If an academy turns AI on, AI requests are processed outside the UAE: by Anthropic's Claude API in the United States, or by Amazon Bedrock in the EU (Sweden) if Academorix switches to it. We tell every academy before its data moves to another region. Enterprise customers can discuss other data locations with us.",
+      title: "Your data is hosted in Doha, Qatar",
+      titleMark: "Doha, Qatar",
+      lede: "Academy records, files and backups are hosted on Google Cloud in Doha, Qatar (region me-central1). We intend to move them to Amazon Web Services in the UAE (region me-central-1), with at least 14 days' written notice. If an academy turns AI on, AI requests are processed outside the hosting region: by Anthropic's Claude API in the United States, or by Amazon Bedrock in the EU (Sweden) if Academorix switches to it. Enterprise customers can discuss other data locations with us.",
       stores: ["Athlete and family records", "Files and media", "Backups", "Audit log"],
       points: [
         {
@@ -96,7 +96,7 @@ const TRUST: PageDoc = {
           body: "Product analytics receive opaque ids only, never children's names, photos or medical notes.",
         },
       ],
-      note: "Some sub-processors, such as email delivery and analytics, process limited data outside the hosting region. They're listed below.",
+      note: "Some sub-processors, such as email delivery and analytics, process limited data to do their job. They're listed below.",
     },
     {
       _type: "subProcessors",
@@ -111,7 +111,13 @@ const TRUST: PageDoc = {
         {
           purpose: "Application hosting, databases, file storage and backups",
           data: "All academy data",
-          region: "UAE (me-central-1)",
+          region: "Doha, Qatar (me-central1)",
+          vendor: "Google Cloud",
+        },
+        {
+          purpose: "Planned hosting, after at least 14 days' written notice",
+          data: "No academy data until the move",
+          region: "UAE (me-central-1), planned",
           vendor: "Amazon Web Services (AWS)",
         },
         {
@@ -129,7 +135,7 @@ const TRUST: PageDoc = {
         {
           purpose: "Email delivery",
           data: "Recipient email address, message content",
-          region: "To be confirmed",
+          region: "Not stated in our DPA",
           vendor: "Resend",
         },
         {
@@ -169,12 +175,6 @@ const TRUST: PageDoc = {
           vendor: "Amazon Web Services (Amazon Bedrock)",
         },
         {
-          purpose: "Document reading (when an academy imports scanned documents)",
-          data: "The uploaded document",
-          region: "EU (Ireland)",
-          vendor: "Amazon Web Services (Amazon Textract)",
-        },
-        {
           purpose: "Status page",
           data: "Email address, if you subscribe to updates",
           region: "To be confirmed",
@@ -183,7 +183,7 @@ const TRUST: PageDoc = {
         {
           purpose: "Website hosting and delivery",
           data: "Website traffic, no academy data",
-          region: "Global network",
+          region: "Not stated in our DPA",
           vendor: "Cloudflare",
         },
         {

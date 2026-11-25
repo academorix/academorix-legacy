@@ -26,6 +26,7 @@ import { useSignedIn } from "@/lib/session";
 import { myStaffPhotoView, staffPhotoFailure } from "@/lib/staff-photo";
 import { useToast } from "@/lib/toast";
 import { uploadSourceFromUri } from "@/lib/upload-source";
+import { uploadsUnavailableText } from "@/lib/uploads-unavailable";
 
 /** While a sent photo is being checked (virus scan + the 256 / 1024 px copies): re-read. */
 const CHECK_POLL_MS = 4000;
@@ -102,6 +103,12 @@ function Body({ data, refetch }: { data: MyStaffPhoto; refetch: () => Promise<un
     );
 
   const fail = (e: unknown) => {
+    // No scanner here (ACA-2192): the photo can't be sent yet; say so plainly.
+    const unavailable = uploadsUnavailableText(t, e);
+    if (unavailable) {
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+      return void toast.show({ variant: "warning", label: unavailable });
+    }
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
     const { reload } = staffPhotoFailure(e);
     toast.show({

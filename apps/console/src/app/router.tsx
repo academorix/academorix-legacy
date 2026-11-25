@@ -138,6 +138,7 @@ const EventLink = named(
 const historyImportPage = () => import("@/components/dashboard/schedule/history-import");
 const ImportSessionHistory = named(historyImportPage, "ImportSessionHistoryRoute");
 const ImportAttendanceHistory = named(historyImportPage, "ImportAttendanceHistoryRoute");
+const ImportPastMatches = named(historyImportPage, "ImportPastMatchesRoute");
 const Matches = named(() => import("@/components/dashboard/schedule/matches-view"), "MatchesView");
 const NewSession = named(
   () => import("@/components/dashboard/schedule/new-session-flow"),
@@ -1073,6 +1074,7 @@ export const routes: RouteObject[] = [
               { path: "new", element: <NewSession /> },
               { path: "import-sessions", element: <ImportSessionHistory /> },
               { path: "import-attendance", element: <ImportAttendanceHistory /> },
+              { path: "import-matches", element: <ImportPastMatches /> },
             ],
           },
           {

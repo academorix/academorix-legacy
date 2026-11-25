@@ -20,6 +20,12 @@ import { fileDerive, fileQuarantined, fileUploaded, type FileUploadedV1 } from "
 import { getOrm } from "./orm";
 import { deleteObject, objectTags, putObject, type S3Target } from "./s3";
 import { assertFakesAllowed, fakeProviders } from "../../lib/provider-mode";
+import {
+  GCP_SCANNER_BY_ENV_NAME,
+  gcpScannerFor,
+  gcpScanProvider,
+  metadataIdToken,
+} from "./scan-gcp";
 
 /*
  * Virus scanning (S.62, docs/adr/0004-malware-scanning-guardduty.md).
@@ -36,6 +42,9 @@ import { assertFakesAllowed, fakeProviders } from "../../lib/provider-mode";
  *             environments; 1-day expiry) that GuardDuty
  *             protects; its `GuardDutyMalwareScanStatus` tag is the verdict, read by the sweeper,
  *             then the copy is deleted. Credentials: `ScanAwsAccessKeyId` / `ScanAwsSecretAccessKey`.
+ *   clamav    (production-gcp / staging-gcp, ACA-2103, `scan-gcp.ts`) — clamd on Cloud Run in the
+ *             environment's own project and region reads the object itself; the backend sends only
+ *             which object. Never an AWS path on Google Cloud.
  *
  * Verdicts: clean ⇒ downloadable. infected / unscannable ⇒ quarantined: the object is removed,
  * the file is never downloadable, the uploader and the academy's `audit.view` holders are
@@ -47,7 +56,7 @@ import { assertFakesAllowed, fakeProviders } from "../../lib/provider-mode";
 export type Verdict = "clean" | "infected" | "unscannable";
 
 export interface ScanProvider {
-  readonly name: "local" | "guardduty" | "fake";
+  readonly name: "local" | "guardduty" | "clamav" | "fake";
   /** A verdict now, or null while it is pending (GuardDuty: submitted, tag not written yet). */
   scan(objectKey: string): Promise<Verdict | null>;
 }
@@ -181,8 +190,66 @@ export function overrideScanProvider(impl: ScanProvider | null) {
 export function scanProvider(): ScanProvider {
   if (scanOverride) return scanOverride;
   const env = envConfig().name;
-  return env === "local" || env === "test" || fakeProviders() ? localProvider : guardDutyProvider();
+  if (env === "local" || env === "test" || fakeProviders()) return localProvider;
+  const { name, cloud } = appMeta().environment;
+  return scanProviderFor(name, cloud);
 }
+
+/**
+ * A deployed environment's provider. Google Cloud (any GCP environment, and the GCP environment
+ * names on any cloud) scans with clamd in its own region and never takes the AWS path: the
+ * GuardDuty provider and the ScanAws* secrets are not used there. Other environments keep
+ * GuardDuty, whose bucket and region come from the exact environment name.
+ */
+export function scanProviderFor(envName: string, cloud: string): ScanProvider {
+  if (cloud === "gcp" || Object.hasOwn(GCP_SCANNER_BY_ENV_NAME, envName))
+    return gcpScanProvider(() => gcpScannerFor(envName), {
+      fetch: (input, init) => fetch(input, init),
+      idToken: (audience) => metadataIdToken(audience),
+      generation: async (key) => (await careFiles.attrs(key)).version ?? null,
+    });
+  return guardDutyProvider(() => scanTarget(envName));
+}
+
+/**
+ * Whether a deployed environment has a scanner at all (ACA-2192). Google Cloud: a clamd URL for
+ * the exact environment name, in its own region. Elsewhere: the GuardDuty scan-staging bucket and
+ * both ScanAws* secrets. Fail-closed: an unknown name has none.
+ */
+export function scannerConfiguredFor(envName: string, cloud: string): boolean {
+  if (cloud === "gcp" || Object.hasOwn(GCP_SCANNER_BY_ENV_NAME, envName))
+    return gcpScannerFor(envName) !== null;
+  return scanTarget(envName) !== null;
+}
+
+let noScannerOverride = false;
+
+/**
+ * The test seam for an environment without a scanner (ACA-2192): `simulateNoScanner(true)` makes
+ * `scanAvailable()` answer false. Refuses outside `encore test` and previews.
+ */
+export function simulateNoScanner(on: boolean) {
+  if (on) assertFakesAllowed("simulateNoScanner");
+  noScannerOverride = on;
+}
+
+/**
+ * Whether this environment can scan an upload (ACA-2192). False ⇒ uploads are refused before an
+ * upload URL is issued (`files_scanning_unavailable`), so nothing is stored that would sit in
+ * `scanning` forever. Local, test and previews scan in process. Never marks anything clean.
+ */
+export function scanAvailable(): boolean {
+  if (noScannerOverride) return false;
+  if (scanOverride) return true;
+  const env = envConfig().name;
+  if (env === "local" || env === "test" || fakeProviders()) return true;
+  const { name, cloud } = appMeta().environment;
+  return scannerConfiguredFor(name, cloud);
+}
+
+/** The refusal's English words; the clients show `error.code.files_scanning_unavailable`. */
+export const SCANNING_UNAVAILABLE_MESSAGE =
+  "Uploads aren't available yet. You can carry on without one.";
 
 /** Minutes a file may wait for a verdict before the sweeper alerts. */
 export const OVERDUE_MINUTES = 15;
@@ -385,6 +452,7 @@ export async function recheckScan(
 
 export const _scan = new Subscription(fileUploaded, "files-virus-scan", {
   handler: (m) => onFileUploaded(m),
+  ackDeadline: "120s",
 });
 
 // --- sweeper -----------------------------------------------------------------------------------------
@@ -478,6 +546,94 @@ export async function sweepScans(
 export const scanSweep = api(
   { expose: false, method: "POST", path: "/internal/files/scan-sweep" },
   async (): Promise<{ settled: number; overdue: number }> => sweepScans(),
+);
+
+// --- stuck files (ACA-2192) -------------------------------------------------------------------------
+
+/** A file queued for a verdict that this environment can never give. Ids only, never a name. */
+export interface StuckScan {
+  tenantId: string;
+  fileId: string;
+  purpose: string;
+  queuedAt: string;
+}
+
+/** Most rows one call lists or refuses; call again while `more` is true. */
+const STUCK_BATCH = 200;
+
+/**
+ * Files stored before uploads were refused up front (ACA-2192) sit in `scanning` forever where no
+ * scanner is configured. They are never served (`downloadUrl` answers only a clean file). This
+ * lists them, or with `dryRun: false` refuses them: the stored object is removed, the file ends
+ * `unscannable` (never downloadable), its queue row goes and the audit log records it. Never
+ * marks anything clean. While a scanner is configured it refuses nothing: the sweeper decides
+ * those files.
+ */
+export async function refuseStuckScans(
+  opts: { dryRun?: boolean; tenantId?: string } = {},
+): Promise<{ files: StuckScan[]; refused: number; more: boolean; scannerConfigured: boolean }> {
+  const dryRun = opts.dryRun !== false;
+  const scannerConfigured = scanAvailable();
+  const rows = await withGlobal(await getOrm(), (em) =>
+    em.execute<{ object_key: string; tenant_id: string; file_id: string; queued_at: Date }[]>(
+      `SELECT object_key, tenant_id::text, file_id::text, queued_at FROM scan_queue
+        ${opts.tenantId ? "WHERE tenant_id = ?" : ""}
+        ORDER BY queued_at LIMIT ${STUCK_BATCH + 1}`,
+      opts.tenantId ? [fromPublicId("tenant", opts.tenantId)] : [],
+    ),
+  );
+  const more = rows.length > STUCK_BATCH;
+  const files: StuckScan[] = [];
+  let refused = 0;
+  for (const r of rows.slice(0, STUCK_BATCH)) {
+    const tenantId = toPublicId("tenant", r.tenant_id);
+    const fileId = toPublicId("file", r.file_id);
+    const f = await loadFile(tenantId, fileId);
+    if (f?.status !== "scanning") continue; // decided (side effects pending) or gone: the sweeper's
+    files.push({
+      tenantId,
+      fileId,
+      purpose: f.purpose,
+      queuedAt: new Date(r.queued_at).toISOString(),
+    });
+    if (dryRun || scannerConfigured) continue;
+    const marked = await withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
+      const row = await em.findOne(FileRow, { id: fileId as never });
+      if (row?.status !== "scanning") return false;
+      row.status = "unscannable";
+      row.scannedAt = new Date();
+      return true;
+    });
+    if (!marked) continue;
+    await careFiles
+      .remove(r.object_key)
+      .catch((e) => warn("files: stuck upload remove failed", { fileId, error: String(e) }));
+    await recordSystemAudit(tenantId, "Virus scan", {
+      action: "file.quarantined",
+      scopePath: "",
+      target: { type: "file", id: fileId, label: "unscannable" },
+      changes: [{ field: "scanner", after: "none", class: "internal" }],
+      dedupeKey: `file.scanned:${fileId}`,
+    });
+    await dequeueScan(r.object_key);
+    refused++;
+  }
+  return { files, refused, more, scannerConfigured };
+}
+
+/**
+ * Ops (ACA-2192): list (default) or refuse the files stuck in `scanning` where no scanner is
+ * configured. Internal only.
+ */
+export const refuseStuckScanFiles = api(
+  { expose: false, method: "POST", path: "/internal/files/scan-refuse-stuck" },
+  async (req: {
+    /** false refuses them; anything else only lists. */
+    dryRun?: boolean;
+    /** One academy only (`ten_…`); every academy when absent. */
+    tenantId?: string;
+  }): Promise<{ files: StuckScan[]; refused: number; more: boolean; scannerConfigured: boolean }> =>
+    refuseStuckScans({ dryRun: req.dryRun, tenantId: req.tenantId }),
 );
 
 export const _scanSweep = new CronJob("files-scan-sweep", {

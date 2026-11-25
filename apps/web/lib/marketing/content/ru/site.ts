@@ -370,9 +370,9 @@ export const STRINGS: Record<string, string> = {
   "Illustration: {child}'s training moves through {stages}; a card confirms {child} was collected by {by} at {time}, {method}.":
     "Иллюстрация: тренировка {child} проходит этапы {stages}; карточка подтверждает, что {child} забрал(а) {by} в {time}, {method}.",
   "{child} is collected": "{child} передан(а)",
-  "Diagram: inside the UAE hosting region sit {stores}. Only opaque ids go to product analytics; children's names, photos and medical notes never go to product analytics.":
-    "Схема: внутри региона хостинга в ОАЭ находятся {stores}. В продуктовую аналитику попадают только обезличенные идентификаторы; имена, фото и медицинские заметки детей в продуктовую аналитику никогда не попадают.",
-  "Hosting region: UAE": "Регион хостинга: ОАЭ",
+  "Diagram: inside the hosting region (Google Cloud, Doha, Qatar) sit {stores}. Only opaque ids go to product analytics; children's names, photos and medical notes never go to product analytics.":
+    "Схема: внутри региона размещения (Google Cloud, Доха, Катар) находятся {stores}. В продуктовую аналитику попадают только обезличенные идентификаторы; имена, фото и медицинские заметки детей в продуктовую аналитику никогда не попадают.",
+  "Hosting region: Doha, Qatar": "Регион размещения: Доха (Катар)",
   "No names, photos or medical notes": "Без имён, фото и медицинских заметок",
   "Live pickup": "Передача в реальном времени",
   "By {by} at {time}": "{by} в {time}",
@@ -419,8 +419,8 @@ export const STRINGS: Record<string, string> = {
   Results: "Результаты",
   "More in {hub}": "Ещё в разделе «{hub}»",
   "(opens in a new tab)": "(откроется в новой вкладке)",
-  "Academorix is a brand of Figentra Technologies LLC, United Arab Emirates.":
-    "Academorix — бренд компании Figentra Technologies LLC, ОАЭ.",
+  "Academorix is a brand of Figentra Technologies FZ-LLC, United Arab Emirates.":
+    "Academorix — бренд компании Figentra Technologies FZ-LLC, ОАЭ.",
   "Your devices": "Ваши устройства",
   "iPhone or iPad (TestFlight)": "iPhone или iPad (TestFlight)",
   "Mac (email me when it's ready)": "Mac (сообщите мне о выходе)",

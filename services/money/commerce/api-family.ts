@@ -48,7 +48,7 @@ import { userActor, writeOp } from "./op";
 import { orderWire } from "./orders";
 import { createRefund, refundView } from "./refunds";
 import { loadSettings, nextNumber } from "./settings";
-import { holds, me, read, today } from "./shared";
+import { holds, me, paymentsCaller, read, today } from "./shared";
 import { chargeAccount, chargeAccountRef } from "./api-connect";
 import { walletView } from "./wallet";
 import { customerRefOf } from "./stripe-customers";
@@ -391,7 +391,7 @@ export const myOrders = api(
   { expose: true, auth: true, method: "GET", path: "/commerce/orders" },
   async (req: { status?: Query<"status"> }): Promise<{ orders: OrderRowOutWire[] }> =>
     guard(async () => {
-      const a = me();
+      const a = await paymentsCaller();
       return {
         orders: await presentOrderRows(a, async (em) => {
           const where: Record<string, unknown> = { payerUserId: a.userID };
@@ -410,7 +410,7 @@ export const myOrders = api(
 export const order = api(
   { expose: true, auth: true, method: "GET", path: "/commerce/orders/:id" },
   async ({ id }: { id: string }): Promise<OrderViewOutWire> =>
-    guard(async () => orderDetail(me(), id)),
+    guard(async () => orderDetail(await paymentsCaller(), id)),
 );
 
 interface QuoteRequest {
@@ -688,7 +688,7 @@ export const requestRefund = api(
   },
   async (req: RequestRefundRequest): Promise<RefundOutWire> =>
     guard(async () => {
-      const a = me();
+      const a = await paymentsCaller();
       fromPublicId("order", req.orderId);
       const done = await writeOp(
         userActor(a),
@@ -733,7 +733,7 @@ export const requestReturn = api(
   { expose: true, auth: true, method: "POST", path: "/commerce/returns" },
   async (req: RequestReturnRequest): Promise<ReturnOutWire> =>
     guard(async () => {
-      const a = me();
+      const a = await paymentsCaller();
       if (!RETURN_REASONS.some((r) => r.code === req.reason))
         throw coded.invalidArgument(
           "commerce_pick_return_reason_from_list",

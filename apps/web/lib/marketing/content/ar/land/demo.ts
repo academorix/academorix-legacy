@@ -20,8 +20,8 @@ export const STRINGS: Record<string, string> = {
   "Rather try it yourself first?": "تفضّل أن تجرّبه بنفسك أولاً؟",
   "Tell us about your academy": "حدّثنا عن أكاديميتك",
   "Permission to contact you": "الإذن بالتواصل معك",
-  "We use these details only to arrange your demo, and store them in the UAE. Read the {link}.":
-    "نستخدم هذه البيانات فقط لترتيب عرضك التوضيحي، ونخزّنها في الإمارات. اقرأ {link}.",
+  "We use these details only to arrange your demo, and store them on Google Cloud in Doha, Qatar. Read the {link}.":
+    "نستخدم هذه البيانات فقط لترتيب عرضك التوضيحي، ونخزّنها على Google Cloud في الدوحة، قطر. اقرأ {link}.",
   "privacy notice": "إشعار الخصوصية",
   Reference: "الرقم المرجعي",
   "We'll email {email} to find a time that suits {academy}. Bring your questions, and your trickiest timetable.":

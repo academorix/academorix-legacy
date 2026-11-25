@@ -132,7 +132,7 @@ function Profile({ p }: { p: MedicalProfileView }) {
         </Section>
       ) : null}
 
-      {card ? <MedicalCardView card={card} /> : null}
+      {card ? <MedicalCardView card={card} heldBack={p.cardScope === "emergency"} /> : null}
 
       {p.profile && p.access.scope === "full" ? (
         <Section title={t("mobile.medical.immunisations")}>

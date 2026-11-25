@@ -16,9 +16,15 @@ import { workspaceHost } from "@/lib/workspace-host";
 export function WorkspaceLogo({
   workspace,
   size = 40,
+  initialsAsArt = false,
 }: {
   workspace: Pick<Workspace, "name" | "logoUrl" | "brandColor">;
   size?: number;
+  /**
+   * Draw the initials as the tile's artwork (generated content), not as text. For a button whose
+   * name already says the academy: the initials are part of the logo, not a label a person speaks.
+   */
+  initialsAsArt?: boolean;
 }) {
   const initials = workspace.name
     .split(/\s+/)
@@ -37,7 +43,11 @@ export function WorkspaceLogo({
   ) : (
     <span
       aria-hidden
-      className="grid shrink-0 place-items-center rounded-md font-display font-black italic"
+      className={clsx(
+        "grid shrink-0 place-items-center rounded-md font-display font-black italic",
+        initialsAsArt && "before:content-[attr(data-initials)]",
+      )}
+      data-initials={initialsAsArt ? initials : undefined}
       style={{
         width: size,
         height: size,
@@ -46,7 +56,7 @@ export function WorkspaceLogo({
         fontSize: size * 0.42,
       }}
     >
-      {initials}
+      {initialsAsArt ? null : initials}
     </span>
   );
 }

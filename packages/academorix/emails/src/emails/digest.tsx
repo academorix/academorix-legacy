@@ -1,4 +1,4 @@
-import { Link, Section, Text } from "@react-email/components";
+import { Link, Section, Text } from "../react-email";
 
 import { DARK_HOOK } from "../components/dark-mode";
 import { Layout, type Academy } from "../components/layout";

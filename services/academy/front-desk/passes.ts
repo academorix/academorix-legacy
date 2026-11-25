@@ -284,7 +284,7 @@ export const sellDayPass = api(
             if (why) throw coded.failedPrecondition("front_desk_failed_precondition", why);
             const payer = req.payerUserId ?? (await walkInPayer(em, a.tenantID));
             // Commerce owns the money: one order, submitted at once (its tax, ledger and audit).
-            const order = await commerce.createOrderEndpoint({
+            const order = await commerce.createDeskOrder({
               idempotencyKey: `${req.idempotencyKey}:order`,
               payerUserId: payer,
               scopeId: venue.branchScopeId,

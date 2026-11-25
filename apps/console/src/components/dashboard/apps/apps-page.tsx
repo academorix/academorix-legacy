@@ -55,8 +55,10 @@ import {
   type DesktopPlatform,
   type PlatformHints,
 } from "@/lib/apps-page-model";
+import { useConsoleSession } from "@/lib/console-session";
 import { isDesktop, openKiosk, openScheduleWindow } from "@/lib/desktop";
 import { useI18n } from "@/lib/i18n";
+import { stationOwner } from "@/lib/kiosk-lock";
 import { appLinkUrl, desktopDownloadUrl, phoneAppUrl } from "@/lib/landing";
 import { pathEnabled } from "@/lib/modules";
 import { APP_VERSION } from "@/lib/remote-config";
@@ -456,6 +458,8 @@ const FRONT_DESK_LINKS = {
 function FrontDeskCard({ inDesktopApp, click }: { inDesktopApp: boolean; click: Click }) {
   const { t } = useI18n();
   const navigate = useNavigate();
+  // The press that opens the station is recorded for this member in this academy (lib/kiosk-lock.ts).
+  const owner = stationOwner(useConsoleSession().me);
   const actions = frontDeskActions({ inDesktopApp, enabled: pathEnabled });
   const link = buttonVariants({ size: "sm", variant: "secondary" });
   // The station and the schedule open as windows of their own inside the desktop app.
@@ -490,7 +494,9 @@ function FrontDeskCard({ inDesktopApp, click }: { inDesktopApp: boolean; click: 
                   variant="secondary"
                   onPress={() => {
                     click(APPS_PAGE_CTA.stationWindow);
-                    openWindow(() => openKiosk((path, options) => void navigate(path, options)));
+                    openWindow(() =>
+                      openKiosk((path, options) => void navigate(path, options), owner),
+                    );
                   }}
                 >
                   <Display aria-hidden className="size-4" />

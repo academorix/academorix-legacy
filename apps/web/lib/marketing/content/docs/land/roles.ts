@@ -1450,8 +1450,8 @@ const MEDICAL_STAFF: SolutionDoc = {
           icon: "phone",
         },
         {
-          title: "Stored in the UAE",
-          body: "Personal data, health records included, is stored in the UAE.",
+          title: "Hosted in Doha, Qatar",
+          body: "Personal data, health records included, is hosted on Google Cloud in Doha, Qatar.",
           icon: "shield",
         },
       ],
@@ -1483,7 +1483,7 @@ const MEDICAL_STAFF: SolutionDoc = {
         },
         {
           q: "Where is the data stored?",
-          a: "Personal data, health records included, is stored in the UAE. Health records are never sent to Academorix AI, so its one exception, processing in the EU or the US, never applies to them.",
+          a: "Personal data, health records included, is hosted on Google Cloud in Doha, Qatar. Health records are never sent to Academorix AI, so its one exception, processing in the EU or the US, never applies to them.",
         },
       ],
     },
@@ -1845,7 +1845,7 @@ const FAMILIES: SolutionDoc = {
         },
         {
           q: "Where is our data kept?",
-          a: "Personal data is stored in the UAE. The one exception is Academorix AI: if your academy turns it on and you give consent for your child, AI requests are processed in the EU or the US.",
+          a: "Personal data is hosted on Google Cloud in Doha, Qatar. The one exception is Academorix AI: if your academy turns it on and you give consent for your child, AI requests are processed in the EU or the US.",
         },
       ],
     },
@@ -2492,7 +2492,7 @@ const SCHOOLS: SolutionDoc = {
         {
           icon: "lock",
           title: "Data protection",
-          body: "Pupil data stays minimal: first name, class and medical notes where needed. Access is logged, and personal data is stored in the UAE.",
+          body: "Pupil data stays minimal: first name, class and medical notes where needed. Access is logged, and personal data is hosted on Google Cloud in Doha, Qatar.",
         },
         {
           icon: "file",
@@ -2614,7 +2614,7 @@ const SCHOOLS: SolutionDoc = {
         },
         {
           q: "Where is pupil data stored?",
-          a: "Personal data is stored in the UAE. The one exception is Academorix AI: when an academy turns it on, AI requests are processed in the EU or the US.",
+          a: "Personal data is hosted on Google Cloud in Doha, Qatar. The one exception is Academorix AI: when an academy turns it on, AI requests are processed in the EU or the US.",
         },
         {
           q: "Do you hold any certifications?",

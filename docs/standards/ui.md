@@ -326,6 +326,7 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | No child's name or person-linked amount in a push, URL, analytics event or promotion | [5g.14](#5g14-privacy-in-the-interface) |
 | MUST | Avatars are never a likeness and never derived from personal data | [§4](#4-visual-rules) |
 | MUST | Replays and analytics masked and off on medical and safeguarding routes | [5g.14](#5g14-privacy-in-the-interface) |
+| MUST | Link previews: absolute `og:image` and `twitter:image` per host; our cards are 1200 x 630 PNG with size and alt, `summary_large_image`, one per language, smoke-checked | [5g.15](#5g15-link-preview-cards) |
 
 **Enforcement**
 
@@ -2225,6 +2226,25 @@ The PII table in AGENTS.md decides who sees what; the interface shows it.
 - **MUST** Staff show their approved official photo; families and athletes keep drawn avatars (5f).
 - **MUST** Replays and analytics are masked and off on medical and safeguarding routes.
 
+### 5g.15 Link-preview cards
+
+What X, WhatsApp, Slack and iMessage show for a pasted link (`og:image`, `twitter:image`). Scrapers run no script,
+so everything below is in the served HTML. Added 22 Nov 2026 (ACA-2093): the console's card was a relative
+address and the help centre had none, so both showed a blank file icon.
+
+- **MUST** Every public page has an `og:image` and a `twitter:image` that are absolute `https` addresses on the host
+  that was asked (the console's Worker rewrites them per host; the help centre builds them from its site URL).
+- **MUST** Our own cards are 1200 x 630 PNG, with `og:image:width`, `og:image:height` and `og:image:alt`, and
+  `twitter:card` is `summary_large_image`. The image answers 200 as `image/png`.
+- **MUST** One card per language where the app has languages (the help centre: `public/og/help-<lang>.png`,
+  drawn by `apps/docs/scripts/og-cards.mjs` from the app's own words), never one English card for all.
+- **MUST** The look is the console's card: Night ground, Volt eyebrow and edge (on the start side in right-to-left),
+  the speed bars, the place name in Barlow Condensed italic capitals (Arabic: Changa, upright, never capitals),
+  body in Barlow / Tajawal, the wordmark below; brand tokens only.
+- **MUST** No person, child, amount or document in a card; a share link's own card (`/s/<token>`) follows the
+  privacy table in AGENTS.md.
+- **MUST** The release smoke checks it (`tests/e2e/smoke/og-images.spec.ts`).
+
 ## 5h. Oversight (`apps/oversight`)
 
 The authorities' command centre is a sibling of the console and the ops console: the same stack,
@@ -2294,6 +2314,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 
 | Date | Change |
 | --- | --- |
+| 22 Nov 2026 | Link-preview cards: absolute `og:image` per host, 1200 x 630 PNG with size and alt, one per language, smoke-checked (5g.15) |
 | 14 Nov 2026 | Stacked items never touch: 4 px between items, 6 px panel padding, selected never looks like hovered (5e) |
 | 14 Nov 2026 | Where a menu opens: one placement per kind, mega menus dock to the header, bottom sheets on phones (5e) |
 | 14 Nov 2026 | 5f: owner decisions on every surface (no annotations, route drawers, KPI tiles, one rich text editor, staff photos, realistic imagery, AI that leads, flip card, the public header) |

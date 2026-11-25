@@ -4,6 +4,7 @@ import { apiAs, asArray, asString, dig, expectOk } from "../support/live/api";
 import { ELITE, app, staff } from "../support/live/personas";
 import { expect, test } from "../support/live/test";
 import { openConsole, pick, toastWith } from "../support/live/ui";
+import { picker } from "../support/ui";
 
 /*
  * J3 — the daily operations a console serves, each on the seeded Elite academy:
@@ -146,7 +147,8 @@ test.describe("front desk (Hessa)", () => {
     await openConsole(page, "/front-desk/visitors/new");
     const flow = page.getByRole("dialog", { name: "Log a visitor" });
     await flow.getByRole("textbox", { name: /^Name/ }).fill(visitor);
-    await pick(page, flow.getByRole("button", { name: /Purpose/ }), "Delivery");
+    // The picker, not the field's "About Purpose" help button.
+    await pick(page, picker(flow, /Purpose\*?$/), "Delivery");
     await flow.getByRole("textbox", { name: /Here to see/ }).fill("Hessa Al Suwaidi");
     await flow.getByRole("textbox", { name: /Going to/ }).fill("Reception");
     await flow.getByRole("button", { name: "Sign in" }).click();

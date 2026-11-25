@@ -306,7 +306,7 @@ export const STRINGS: Record<string, string> = {
   Sent: "Отправленные",
   Drafts: "Черновики",
   Archive: "Архив",
-  "notifications@academorix.com": "notifications@academorix.com",
+  "notifications@mail.academorix.com": "notifications@mail.academorix.com",
   "hello@elitesports.ae": "hello@elitesports.ae",
   "Training times for term 2 are ready. Open it to see each group's days.":
     "Время тренировок на 2-й семестр готово. Откройте письмо, чтобы увидеть дни своей группы.",
@@ -325,8 +325,8 @@ export const STRINGS: Record<string, string> = {
   "Riverside Library": "Городская библиотека",
   "Two books are due on Sunday": "Две книги нужно вернуть в воскресенье",
   "Return them at the desk or renew them online.": "Верните их на стойке или продлите онлайн.",
-  "An inbox in a mail app. The top email, Term 2 timetable, shows its sender change from Elite Sports Academy via Academorix, notifications@academorix.com, to Elite Sports Academy with a verified tick and hello@elitesports.ae.":
-    "Папка «Входящие» в почтовом приложении. Верхнее письмо «Расписание на 2-й семестр» меняет отправителя с Elite Sports Academy через Academorix, notifications@academorix.com, на Elite Sports Academy с галочкой подтверждения и hello@elitesports.ae.",
+  "An inbox in a mail app. The top email, Term 2 timetable, shows its sender change from Elite Sports Academy via Academorix, notifications@mail.academorix.com, to Elite Sports Academy with a verified tick and hello@elitesports.ae.":
+    "Папка «Входящие» в почтовом приложении. Верхнее письмо «Расписание на 2-й семестр» меняет отправителя с Elite Sports Academy через Academorix, notifications@mail.academorix.com, на Elite Sports Academy с галочкой подтверждения и hello@elitesports.ae.",
   "Open any email. See the proof.": "Откройте любое письмо. И увидите подтверждение.",
   "Every mail app can show who an email is from, who signed it and who sent it. With your own sender, all three are your domain.":
     "Любое почтовое приложение показывает, от кого письмо, кто его подписал и кто отправил. С собственным отправителем во всех трёх случаях стоит ваш домен.",
@@ -375,8 +375,8 @@ export const STRINGS: Record<string, string> = {
   "Mail goes back to the Academorix address": "Почта возвращается на адрес Academorix",
   "Nothing is held back, and owners are told.":
     "Ничего не задерживается, а владельцы получают уведомление.",
-  "The sender while a record is broken: Elite Sports Academy via Academorix, notifications@academorix.com":
-    "Отправитель, пока запись сломана: Elite Sports Academy через Academorix, notifications@academorix.com",
+  "The sender while a record is broken: Elite Sports Academy via Academorix, notifications@mail.academorix.com":
+    "Отправитель, пока запись сломана: Elite Sports Academy через Academorix, notifications@mail.academorix.com",
   "{{price:addon.email_sender.starter}} a month on Starter and Pro. Included on Business and Enterprise. Needs any plan.":
     "{{price:addon.email_sender.starter}} в месяц на Starter и Pro. Входит в Business и Enterprise. Подходит для любого тарифа.",
   "Switch it on in Apps. The price for your plan shows there. Where your plan includes it, it is already switched on.":
@@ -694,8 +694,8 @@ export const STRINGS: Record<string, string> = {
   "A refusal holds your app only. Families keep using the Academorix app meanwhile. We answer in your academy's name and send the build again.":
     "Отказ задерживает только ваше приложение. Семьи тем временем пользуются приложением Academorix. Мы отвечаем от имени вашей академии и отправляем сборку снова.",
   "Do families have to start over?": "Придётся ли семьям начинать заново?",
-  "No. They sign in with the same account. Nothing moves, and the data stays where it is, in the UAE.":
-    "Нет. Они входят с тем же аккаунтом. Ничего не переносится, данные остаются там, где были, в ОАЭ.",
+  "No. They sign in with the same account. Nothing moves, and the data stays where it is.":
+    "Нет. Они входят с тем же аккаунтом. Ничего не переносится, данные остаются там, где были.",
   "How do updates arrive?": "Как приходят обновления?",
   "Fixes and words reach your app the same day as the Academorix app, without a store review. A new icon or permission needs a new release and a new review.":
     "Исправления и тексты попадают в ваше приложение в тот же день, что и в приложение Academorix, без проверки магазином. Новый значок или разрешение требуют нового релиза и новой проверки.",

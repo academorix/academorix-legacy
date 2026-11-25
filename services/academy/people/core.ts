@@ -210,9 +210,16 @@ export async function resolveGuardian(
   };
 }
 
-/** Upsert the academy's contact record for a guardian. */
+/**
+ * Upsert the academy's contact record for a guardian. One writer per guardian at a time (an
+ * advisory lock held to the end of the transaction): two imports of the same family, or a slow
+ * first attempt and its resume, would otherwise both find nothing and both insert.
+ */
 export async function saveGuardian(em: EntityManager, tenantId: string, g: ResolvedGuardian) {
   const now = new Date();
+  await em.execute("select pg_advisory_xact_lock(hashtextextended(?, 0))", [
+    `guardian:${tenantId}:${g.userId}`,
+  ]);
   const row = await em.findOne(GuardianRow, { userId: g.userId as never });
   if (row) {
     row.firstName = g.firstName;

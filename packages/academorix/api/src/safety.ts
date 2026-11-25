@@ -22,6 +22,7 @@ import type {
   IsoDate,
   MedicalAccessDecision,
   MedicalCard,
+  MedicalCardScope,
   PickupAuthorisation,
   PickupCode,
   PickupCodeState,
@@ -156,6 +157,11 @@ export interface MedicalCardView {
   access: MedicalAccessDecision;
   /** Null when access is denied — the card never leaves the server then. */
   card: MedicalCard | null;
+  /**
+   * D6 (ACA-2107): "emergency" = conditions, medication and blood type are held back (no Medical
+   * sharing consent), not empty. Show that, never "none recorded".
+   */
+  cardScope: MedicalCardScope;
   /** Guardian may edit. */
   canEdit: boolean;
 }

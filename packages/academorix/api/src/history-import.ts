@@ -92,6 +92,14 @@ export interface HistoryImportApi {
     input: Idempotent & HistoryImportSource,
   ): Promise<SessionHistoryImportResult>;
   /**
+   * `POST /competition/matches/past` (Oryx import, MS-1d) — load past match results (external_id,
+   * team, opponent, start, home_away, our_score, their_score, venue, competition,
+   * duration_minutes). Owners, admins and branch managers; every match must be over and at most 10
+   * years old; goals or points only (no sets). Matches are filed in an "Imported matches"
+   * competition, so no live table changes. `created` holds fixture ids. Re-runs skip what is loaded.
+   */
+  importPastMatches(input: Idempotent & HistoryImportSource): Promise<SessionHistoryImportResult>;
+  /**
    * `POST /attendance/history` — marks of imported sessions (external_id, athlete, status, note).
    * Owner only; the athlete is a public id or display id on the session's team roster.
    */

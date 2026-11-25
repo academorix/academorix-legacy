@@ -4,7 +4,7 @@
  * illustrations, never an empty picture box.
  *
  * The "Who we are" wording stays in step with the legal pages and the footer's legal notice
- * (Figentra Technologies LLC, Ras Al Khaimah, UAE).
+ * (Figentra Technologies FZ-LLC, Ras Al Khaimah, UAE).
  */
 import { TRIAL_DAYS } from "@academorix/domain";
 
@@ -77,10 +77,10 @@ export const ABOUT: PageDoc = {
       company: {
         heading: "Who we are",
         paragraphs: [
-          "Academorix is a brand of Figentra Technologies LLC, a software company in the United Arab Emirates.",
+          "Academorix is a brand of Figentra Technologies FZ-LLC, a software company in the United Arab Emirates.",
         ],
         details: [
-          { label: "Company", value: "Figentra Technologies LLC" },
+          { label: "Company", value: "Figentra Technologies FZ-LLC" },
           { label: "Registered in", value: "Ras Al Khaimah, United Arab Emirates" },
         ],
       },

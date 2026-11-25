@@ -8,7 +8,7 @@
 #                          them over as few shards as they need, one per ~5 minutes of measured time;
 #                          shared foundations — services/lib, a backend package, the lockfile, the
 #                          app's config, the test runner, this file — run the full suite)
-#   pull_request into main → the FULL suite, 24 shards → "encore tests"  (the gate for merging; listed
+#   pull_request into main → the FULL suite, 9 shards → "encore tests"  (the gate for merging; listed
 #                          as required in main's ruleset, which GitHub Free does NOT enforce on this
 #                          private repo: never merge on red; skipped, green, only for notes, *.md).
 #                          The PR's own Encore preview environment (pr<N>) is Encore's, not this file's.
@@ -24,7 +24,7 @@
 #                          ENCORE_REUSE_PROOF=true (OFF by default): then the suite is skipped when
 #                          this exact tree already passed it in the merged pull request's own run
 #                          (see `changes`: same tree, the tested base contained in the head, the
-#                          run's proof artifact, all 24 shards green)
+#                          run's proof artifact, all 9 shards green)
 #   manual run   → full suite → deploy staging / dev (or deploy only: skip-tests input, for a redeploy
 #                  of a commit that already passed); env=staging-aws deploys the UAE rehearsal env ALONE
 #                  (KS, me-central-1) without STAGING_ENCORE_ENV, so staging and the frontends do not move
@@ -33,15 +33,16 @@
 #                                             already passed; docs/runbooks/incident.md §3)
 #
 # Production: the Encore environment `prod` (Encore Cloud) until the owner sets the repository variable
-# PROD_ENCORE_ENV=prod-aws (AWS me-central-1, UAE); only those two values are accepted. Until
-# api.academorix.com points at prod-aws, a prod-aws rollout is confirmed on Encore's own URL.
+# PROD_ENCORE_ENV to prod-aws (AWS me-central-1, UAE) or production-gcp (Google Cloud me-central1, Doha, the
+# interim region decided 22 Nov, ACA-2101); the guard refuses anything else.
 # Production: workflow_dispatch with env=prod only, in the GitHub Environment `production` (main only),
 # and only after the owner comments /approve on the approval issue (approve-production.yml;
 # docs/runbooks/ci.md "Production approval"). A prod rollback waits for the same approval.
 # Dev: GitHub Environment `dev` (secrets ENCORE_CLIENT_ID / ENCORE_CLIENT_SECRET, SEED_KEY; no
 # approval); dev rolls out from integrate/launch only (the job's `if`, and the environment's
 # deployment-branch rule).
-# `encore test` runs on a GitHub-hosted runner (ubuntu-latest, or vars.CI_RUNNER); the rollout job is API calls only.
+# `encore test` runs on vars.CI_TEST_RUNNER (our machines) for its first 7 shards and on GitHub-hosted ubuntu-latest
+# for the rest (ACA-2112, the `test` job below); the rollout job is API calls only.
 # docs/runbooks/ci.md explains the selection and how to read a run.
 #
 # Secrets by NAME only — ENCORE_CLIENT_ID / ENCORE_CLIENT_SECRET: an Encore OAuth client
@@ -125,7 +126,7 @@ env:
   DEV_ENCORE_ENV: ${{ vars.DEV_ENCORE_ENV }}
 
 jobs:
-  # What this run tests: `mode` is full (24 shards), affected (the files in `files`, over `shards`
+  # What this run tests: `mode` is full (FULL_SHARDS, 9 shards), affected (the files in `files`, over `shards`
   # shards), none (no backend change in the pull request), reused (push to main: this tree already
   # passed the full suite) or skipped (a deploy-only manual run). On a pull request the checkout is
   # GitHub's merge commit, so HEAD^1..HEAD is exactly what the tested tree changes on its base.
@@ -167,16 +168,16 @@ jobs:
           fi
       # OFF unless the repository variable ENCORE_REUSE_PROOF is exactly `true` (the owner turns it on,
       # docs/runbooks/ci.md §4): without it this step is skipped, no proof is ever set, and every push
-      # to main runs the full 24 shards.
+      # to main runs the full suite.
       # Push to main: was this exact tree already tested in full? GitHub returns no pull_requests for
       # a merged pull request's runs, so each pull request run records what it tested in an artifact
       # (`encore-proof`, written by "encore tests" only when it is green). Skipped only when all hold:
       #   1. the push merged a pull request into main; main before the push (github.event.before) is
       #      an ancestor of its head, and this commit's tree is the head's tree;
       #   2. a backend.yml run on that head carries an `encore-proof` with base_ref main, mode full,
-      #      24 shards and head_sha = the head, and its base_sha (the tested merge commit's first
+      #      FULL_SHARDS shards and head_sha = the head, and its base_sha (the tested merge commit's first
       #      parent) is an ancestor of the head, so the tree it tested is the head's tree;
-      #   3. that run's latest attempt has every shard number 1-24 of "encore test (n/24)" and
+      #   3. that run's latest attempt has every shard number 1-N of "encore test (n/N)" (N = FULL_SHARDS) and
       #      "encore tests" green.
       # Anything else runs the full suite again.
       # The tested-tree proof below uses the GitHub CLI; the runner box has none (ACA-1990).
@@ -191,6 +192,9 @@ jobs:
           BEFORE: ${{ github.event.before }}
         run: |
           set -euo pipefail
+          # The full suite's shard count, from the same module that plans it (ci/scripts/encore-affected.mjs).
+          full=$(node --input-type=module -e 'import { FULL_SHARDS } from "./ci/scripts/encore-affected.mjs"; console.log(FULL_SHARDS)')
+          [[ "$full" =~ ^[0-9]+$ ]] || { echo "::error::no FULL_SHARDS in ci/scripts/encore-affected.mjs"; exit 1; }
           prove() {
             [[ "$BEFORE" =~ ^[0-9a-f]{40}$ ]] && [[ ! "$BEFORE" =~ ^0+$ ]] || { echo "no previous main commit"; return 1; }
             pr=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" \
@@ -214,7 +218,7 @@ jobs:
               if ! gh api "$url" > "$dir/proof.zip" || ! unzip -oq "$dir/proof.zip" -d "$dir"; then continue; fi
               p="$dir/encore-proof.json"; [ -f "$p" ] || continue
               if [ "$(jq -r .base_ref "$p")" != main ] || [ "$(jq -r .mode "$p")" != full ] \
-                || [ "$(jq -r .shards "$p")" != 24 ] || [ "$(jq -r .head_sha "$p")" != "$head" ]; then
+                || [ "$(jq -r .shards "$p")" != "$full" ] || [ "$(jq -r .head_sha "$p")" != "$head" ]; then
                 echo "run $run: not a full run of $head into main"; continue
               fi
               base=$(jq -r .base_sha "$p")
@@ -225,16 +229,16 @@ jobs:
                 || { echo "run $run tested a merge with a base outside the head: not this tree"; continue; }
               jobs=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs?filter=latest&per_page=100" \
                 --jq '.jobs[] | "\(.name)\t\(.conclusion)"')
-              # Every shard number 1..24 green (distinct numbers, not just 24 green lines).
-              shards=$(sed -nE $'s/^encore test \\(([0-9]+)\\/24\\)\tsuccess$/\\1/p' <<<"$jobs" | sort -un | paste -sd' ' -)
+              # Every shard number 1..N green (distinct numbers, not just N green lines).
+              shards=$(sed -nE "s/^encore test \\(([0-9]+)\\/$full\\)"$'\t'"success\$/\\1/p" <<<"$jobs" | sort -un | paste -sd' ' -)
               gate=$(grep -cE $'^encore tests\tsuccess$' <<<"$jobs" || true)
-              if [ "$shards" = "$(seq 1 24 | paste -sd' ' -)" ] && [ "$gate" = 1 ]; then
+              if [ "$shards" = "$(seq 1 "$full" | paste -sd' ' -)" ] && [ "$gate" = 1 ]; then
                 echo "tree $(git rev-parse "$GITHUB_SHA^{tree}") passed the full suite in run $run (#$number)"
                 echo "proof=run $run of #$number" >> "$GITHUB_OUTPUT"
                 return 0
               fi
             done
-            echo "no backend.yml run of #$number at $head passed all 24 shards"; return 1
+            echo "no backend.yml run of #$number at $head passed all $full shards"; return 1
           }
           prove || echo "::notice::Full suite on this push: the tree's earlier full run could not be proven."
       - name: Plan
@@ -244,12 +248,14 @@ jobs:
           BASE_REF: ${{ github.base_ref }}
           SKIP: ${{ inputs.skip-tests || inputs.sha != '' }}
           PROOF: ${{ steps.reuse.outputs.proof }}
+          # The runner of the first SELF_HOSTED_SHARDS shards (encore-affected.mjs); the others run on ubuntu-latest.
+          ENCORE_SELF_RUNNER: ${{ vars.CI_TEST_RUNNER || vars.CI_RUNNER || 'ubuntu-latest' }}
         run: |
           set -euo pipefail
           plan() { node ci/scripts/encore-affected.mjs --github-output "$@"; }
           skip() {
             d="EOF_$(openssl rand -hex 12)"
-            for kv in "mode=$1" "reason=$2" "files=" "shards=0" "matrix=[]"; do
+            for kv in "mode=$1" "reason=$2" "files=" "shards=0" 'matrix={"include":[]}'; do
               printf '%s<<%s\n%s\n%s\n' "${kv%%=*}" "$d" "${kv#*=}" "$d" >> "$GITHUB_OUTPUT"
             done
             echo "### Encore tests: $1"$'\n\n'"$2" >> "$GITHUB_STEP_SUMMARY"
@@ -275,26 +281,30 @@ jobs:
             *) plan --full "$EVENT" ;;
           esac
 
-  # The shards. Full mode: the whole suite over 24 duration-balanced shards (about 115 minutes of
-  # tests, run 43200484971, against about one minute of start-up per job: checkout, install, Encore
-  # build and Postgres), so 24 shards of about 5 minutes. Affected mode: only `files`, over as many
-  # shards as their measured minutes need. Either way each shard packs the same file list by measured
-  # duration (services/scripts/test-shards.ts, weights in services/scripts/test-weights.json) and
-  # takes its own share, so the shards never overlap and never miss a file. The full shard count is
-  # FULL_SHARDS in ci/scripts/encore-affected.mjs.
+  # The shards. Full mode: the whole suite (about 115 minutes of measured tests) over FULL_SHARDS = 9
+  # duration-balanced shards of about 13 minutes. Affected mode: only `files`, over as many shards as their
+  # measured minutes need. Either way each shard packs the same file list by measured duration
+  # (services/scripts/test-shards.ts, weights in services/scripts/test-weights.json) and takes its own share,
+  # so the shards never overlap and never miss a file. Both counts live in ci/scripts/encore-affected.mjs.
+  # Runners (ACA-2112, measured on train 20i): 24 shards queued for 7 online self-hosted runners (box 2: 3, the
+  # runner box: 4; box 1's are offline), so the suite took about four waves. Now the first SELF_HOSTED_SHARDS = 7
+  # shards (one per online runner, one wave) run on vars.CI_TEST_RUNNER and the other 2 on GitHub-hosted
+  # ubuntu-latest: on 20i two shards ran past 15 minutes (2/24: 24.6, 22/24: 18.7) on a busy machine, and
+  # those 2 now run on hosted VMs. The planner writes each shard's runner into the matrix (`runner`).
   test:
     needs: changes
     if: needs.changes.outputs.shards != '0' && needs.changes.outputs.shards != ''
     # Full-mode shards are named "encore test (n/24)": the push-to-main proof above counts them.
     name: encore test ${{ needs.changes.outputs.mode == 'affected' && 'affected ' || '' }}(${{ matrix.shard }}/${{ strategy.job-total }})
-    runs-on: ${{ vars.CI_TEST_RUNNER || vars.CI_RUNNER || 'ubuntu-latest' }}
+    # Written by encore-affected.mjs: vars.CI_TEST_RUNNER's label for the first 7 shards, `ubuntu-latest` for the rest.
+    runs-on: ${{ matrix.runner }}
     # Up to 30 minutes of work after at most 25 minutes of waiting for a slot (test-slot.sh ENCORE_CI_SLOT_WAIT, 1500 s)
     # on a shared machine: 55 minutes fit the 60.
     timeout-minutes: 60
     strategy:
       fail-fast: false
-      matrix:
-        shard: ${{ fromJSON(needs.changes.outputs.matrix) }}
+      # {"include": [{"shard": 1, "runner": "<label>"}, ...]} (encore-affected.mjs).
+      matrix: ${{ fromJSON(needs.changes.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v7
       # CI never fetches the app's secrets: the app id is blanked for the tests (a linked app makes `encore test`
@@ -495,14 +505,16 @@ jobs:
   # requests into main, a red result is a red run, its own concurrency group and its own Encore
   # namespace, so its hours never hold this run (and the staging deploy) open.
 
-  # ACA-2013 (landing blocker, 20 Nov): production refuses unless the repository variable PROD_ENCORE_ENV is
-  # exactly prod-aws (AWS me-central-1, UAE). Without it CI would fall back to Encore Cloud prod in Ireland, and
-  # pilot data must never go there. First gate of every production run, before the approval issue is opened.
+  # ACA-2013 (landing blocker, 20 Nov), widened by ACA-2101 (owner, 22 Nov: "doha fine"): production refuses
+  # unless the repository variable PROD_ENCORE_ENV is exactly prod-aws (AWS me-central-1, UAE) or production-gcp
+  # (Google Cloud me-central1, Doha: the interim home until AWS UAE is ready). Without it CI would fall back to
+  # Encore Cloud prod in Ireland, and pilot data must never go there. First gate of every production run, before the approval issue is opened.
   # The owner sets the variable; agents never do.
   prod-region-guard:
     name: production region guard
     if: inputs.env == 'prod'
-    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    # ACA-2115: production runs on GitHub-hosted runners only, never on our own CI boxes.
+    runs-on: ubuntu-latest
     timeout-minutes: 2
     permissions: {}
     steps:
@@ -510,11 +522,12 @@ jobs:
         env:
           PROD_ENCORE_ENV: ${{ vars.PROD_ENCORE_ENV }}
         run: |
-          if [ "${PROD_ENCORE_ENV:-}" != "prod-aws" ]; then
-            echo "::error::Production refused: PROD_ENCORE_ENV is '${PROD_ENCORE_ENV:-unset}', not prod-aws. Pilot data must stay in the UAE (AWS me-central-1); the owner sets this repository variable (ACA-2013)."
-            exit 1
-          fi
-          echo "PROD_ENCORE_ENV=prod-aws: production targets the UAE environment."
+          case "${PROD_ENCORE_ENV:-}" in
+            prod-aws) echo "PROD_ENCORE_ENV=prod-aws: production targets AWS me-central-1 (UAE)." ;;
+            production-gcp) echo "PROD_ENCORE_ENV=production-gcp: production targets Google Cloud me-central1 (Doha), the interim region (ACA-2101)." ;;
+            *) echo "::error::Production refused: PROD_ENCORE_ENV is '${PROD_ENCORE_ENV:-unset}', not prod-aws or production-gcp. Pilot data never goes to Encore Cloud prod (Ireland); the owner sets this repository variable (ACA-2013, ACA-2101)."
+               exit 1 ;;
+          esac
 
   # Production only: the owner's /approve (asked while the tests run). Staging never waits.
   approve-production:
@@ -543,7 +556,7 @@ jobs:
       (github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/integrate/launch'))) &&
       ((inputs.env || (github.ref == 'refs/heads/integrate/launch' && 'dev' || 'staging')) != 'dev' || github.ref == 'refs/heads/integrate/launch') &&
       (inputs.env != 'prod' || needs.approve-production.result == 'success')
-    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest # ACA-2115: carries a deploy credential, so GitHub-hosted only
     timeout-minutes: 45
     environment: ${{ inputs.env == 'prod' && 'production' || (inputs.env || (github.ref == 'refs/heads/integrate/launch' && 'dev' || 'staging')) == 'dev' && 'dev' || 'staging' }}
     env:
@@ -586,15 +599,15 @@ jobs:
             case "${DEV_ENCORE_ENV:-}" in
               "") echo "::notice::DEV_ENCORE_ENV is not set (repository variable) — dev deploy skipped. See docs/runbooks/review-loop.md §4."
                   echo "ok=false" >> "$GITHUB_OUTPUT"; exit 0 ;;
-              staging|staging-aws|prod|prod-aws|production)
+              staging|staging-aws|staging-gcp|prod|prod-aws|production|production-gcp)
                   echo "::error::DEV_ENCORE_ENV=$DEV_ENCORE_ENV: dev must be its own Encore environment."; exit 1 ;;
             esac
           fi
-          # Production is `prod-aws` only (ACA-2013): never the Encore Cloud `prod` fallback (pilot data stays in the UAE).
+          # Production is `prod-aws` or `production-gcp` only (ACA-2013, ACA-2101): never the Encore Cloud `prod` fallback.
           if [ "$DEPLOY_TARGET" = prod ]; then
             case "$ENCORE_ENV" in
-              prod-aws) ;;
-              *) echo "::error::PROD_ENCORE_ENV=$ENCORE_ENV: production is prod-aws only (ACA-2013)."; exit 1 ;;
+              prod-aws|production-gcp) ;;
+              *) echo "::error::PROD_ENCORE_ENV=$ENCORE_ENV: production is prod-aws or production-gcp only (ACA-2013, ACA-2101)."; exit 1 ;;
             esac
           fi
           if [ -n "${ENCORE_CLIENT_ID:-}" ] && [ -n "${ENCORE_CLIENT_SECRET:-}" ]; then
@@ -653,7 +666,11 @@ jobs:
                 echo "::error::Encore rollout $rollout ended: $conclusion, and $HEALTH_URL never reported build $SHA within 10 minutes."
                 exit 1
               fi
-              echo "::error::Encore rollout $rollout ended: $conclusion"; exit 1
+              # Say why: Encore's rollout object as it reports it (phase statuses, error texts, names only; it
+              # carries no secret values), so a failure is diagnosable from this log (ACA-2090).
+              jq -c . <<<"$r" | head -c 6000 || true
+              echo
+              echo "::error::Encore rollout $rollout ended: $conclusion (details above; full logs on the rollout page)"; exit 1
             fi
             sleep 10
           done

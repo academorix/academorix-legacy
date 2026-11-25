@@ -1,3 +1,4 @@
+import type { IncomingMessage, ServerResponse } from "node:http";
 import { emptyAudience, type AudienceFilters, type MarketingContent } from "@academorix/domain";
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -7,7 +8,7 @@ import { authAs, grant, idem } from "../../lib/testing";
 import { runExportJob } from "../../platform/files/export-testing";
 import { sha256Hex } from "@academorix/backend-kit/token-crypto";
 import { buildTestWorld, draft, type TestWorld } from "../../academy/people/testing";
-import { unsubscribeByToken } from "./api-consent";
+import { unsubscribe, unsubscribeByToken } from "./api-consent";
 import { dispatchTenant } from "./campaigns";
 import { getOrm } from "./orm";
 
@@ -561,6 +562,32 @@ describe("campaigns (Property 1, 5, 6; 2.4–2.8)", () => {
   });
 });
 
+/** Calls a raw endpoint's handler with a bodiless request and collects the status and body. */
+async function rawCall(
+  handler: (req: IncomingMessage, resp: ServerResponse) => unknown,
+  method: string,
+  url: string,
+) {
+  const req = Object.assign((async function* () {})(), {
+    method,
+    url,
+    headers: { host: "api.test" },
+  }) as unknown as IncomingMessage;
+  const out = { status: 0, body: "" };
+  const resp = {
+    statusCode: 0,
+    setHeader() {
+      return resp;
+    },
+    end(body?: string) {
+      out.status = resp.statusCode;
+      out.body = body ?? "";
+    },
+  } as unknown as ServerResponse & { statusCode: number };
+  await handler(req, resp);
+  return out;
+}
+
 describe("unsubscribe (Property 3; 6.3)", () => {
   it("a one-click link appends an opt-out that the next evaluation honours", async () => {
     const c = await marketing.createCampaign(
@@ -592,6 +619,21 @@ describe("unsubscribe (Property 3; 6.3)", () => {
         sha256Hex(token),
         fromPublicId("campaign", c.id),
       ]),
+    );
+    // ACA-2199: a mail scanner's GET (twice) and a link preview's HEAD change nothing; other methods are refused.
+    for (const method of ["GET", "GET", "HEAD", "PUT", "DELETE"]) {
+      const r = await rawCall(unsubscribe, method, `/marketing/unsubscribe/${token}`);
+      expect(r.status).toBe(method === "GET" ? 200 : 405);
+      expect(method !== "GET" || r.body.includes(`<form method="post">`)).toBe(true);
+    }
+    const before = await marketing.personMarketingConsent(
+      { userId: guardian },
+      { authData: W.owner },
+    );
+    expect(before.channels.find((x) => x.channel === "email")?.value).not.toBe("opt_out");
+    // The page's button (and the List-Unsubscribe one-click) is the POST: that one opts out.
+    expect((await rawCall(unsubscribe, "POST", `/marketing/unsubscribe/${token}`)).status).toBe(
+      200,
     );
     expect(await unsubscribeByToken(token)).toBe("done");
     expect(await unsubscribeByToken(`${W.tenantId}.nope`)).toBe("unknown");

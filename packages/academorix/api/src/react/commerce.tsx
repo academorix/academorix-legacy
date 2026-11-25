@@ -562,6 +562,9 @@ export const useBookingPolicyVersions = (opts?: { enabled?: boolean }) => {
 export const usePublishPriceVersion = () => useCommerceWrite("publishPriceVersion");
 export const useArchivePriceVersion = () => useCommerceWrite("archivePriceVersion");
 export const useCreatePaygRate = () => useCommerceWrite("createPaygRate");
+/** Settings › Pricing: a new membership plan / session pack (discounts.manage); prices then change by version. */
+export const useCreateMembershipPlan = () => useCommerceWrite("createMembershipPlan");
+export const useCreateSessionPack = () => useCommerceWrite("createSessionPack");
 export const useArchivePaygRate = () => useCommerceWrite("archivePaygRate");
 export const usePublishCreditRule = () => useCommerceWrite("publishCreditRule");
 export const useArchiveCreditRule = () => useCommerceWrite("archiveCreditRule");

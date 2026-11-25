@@ -7,7 +7,7 @@
  * `light` / `dark` maps and `mode`.
  */
 
-import { formatOklch, toOklch, type Oklch } from "./color";
+import { contrastRatio, formatOklch, toOklch, type Oklch } from "./color";
 import { adjustStatusColours } from "./status";
 import { gate } from "./contrast";
 import { BASELINE_DECLARED } from "./baseline";
@@ -98,6 +98,33 @@ function setFamily(t: TokenMap, prefix: "accent" | "academy-accent", f: AccentFa
   }
 }
 
+/**
+ * A Colour Preset is a pair of palettes drawn for a white page and a dark page, and some (Cobalt)
+ * ship a dark accent no brighter than their light one: a 3:1 UI colour on paper is a 2.4:1 smudge on
+ * the dark ground (buttons, active edges, rings, chart lines). Two repairs, applied after the
+ * preset's own groups, before the gate:
+ * 1. dark mode: an accent under 3:1 on the page is lifted like an academy colour (`accentFamily`).
+ * 2. no academy colour set (the Academorix baseline): the second colour (`academy-*`, `mark`, `keyline`)
+ *    follows the preset, so the Academorix lime does not leak into keys, active states and charts.
+ *    An academy's own second colour is tenant-owned and stays (8.3).
+ */
+function fitPresetToGrounds(out: Record<ColorMode, TokenMap>, baselineInput: boolean): void {
+  const dark = out.dark;
+  const page = toOklch(dark.background);
+  if (contrastRatio(toOklch(dark.accent), page) < 3)
+    setFamily(dark, "accent", accentFamily(toOklch(dark.accent), "dark"));
+  if (!baselineInput) return;
+  for (const mode of MODES) {
+    const t = out[mode];
+    t["academy-accent"] = t.accent;
+    t["academy-accent-foreground"] = t["accent-foreground"];
+    t["academy-accent-soft"] = t["accent-soft"];
+    t["academy-accent-soft-foreground"] = t["accent-soft-foreground"];
+    t.mark = formatOklch(linkFor(toOklch(t.accent), mode));
+    t.keyline = t.accent;
+  }
+}
+
 /** FNV-1a, hex. Deterministic across JS engines. */
 export function stableHash(s: string): string {
   let h = 0x811c9dc5;
@@ -175,6 +202,7 @@ export function computeTheme(
           const v = preset[mode][n];
           if (v !== undefined) out[mode][n] = v;
         }
+    fitPresetToGrounds(out, baselineInput);
   }
 
   // Locked semantics, always the baseline's (2.3), a distinct field fill and a real edge, then the gate

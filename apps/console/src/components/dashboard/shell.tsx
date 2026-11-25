@@ -112,13 +112,16 @@ function AcademyHeader({ compact = false }: { compact?: boolean }) {
   }, []);
   const season = ctx.data?.seasons.find((s) => s.id === ctx.data?.activeSeasonId);
   const academy = tenant ?? ctx.data?.tenant ?? null;
+  const seasonText = season ? season.name : ctx.isPending ? "" : t("console.shell.noActiveSeason");
   return (
     <>
       <button
         ref={self}
         aria-haspopup="dialog"
+        // The name holds the words the button shows (academy, then season), so a voice command
+        // that says them finds it (WCAG 2.5.3, axe label-content-name-mismatch).
         aria-label={t("console.shell.switchAcademy", {
-          academy: academy?.name ?? t("common.academy"),
+          academy: [academy?.name ?? t("common.academy"), seasonText].filter(Boolean).join(" "),
         })}
         className={
           compact
@@ -130,7 +133,7 @@ function AcademyHeader({ compact = false }: { compact?: boolean }) {
       >
         {academy ? (
           <BrandLogo
-            fallback={<WorkspaceLogo size={compact ? 28 : 40} workspace={academy} />}
+            fallback={<WorkspaceLogo initialsAsArt size={compact ? 28 : 40} workspace={academy} />}
             size={compact ? 28 : 40}
           />
         ) : (
@@ -143,10 +146,8 @@ function AcademyHeader({ compact = false }: { compact?: boolean }) {
             <span className="bidi-name block truncate type-body font-semibold" dir="auto">
               {academy.name}
             </span>
-          )}
-          <span className="type-small block truncate text-muted">
-            {season ? season.name : ctx.isPending ? " " : t("console.shell.noActiveSeason")}
-          </span>
+          )}{" "}
+          <span className="type-small block truncate text-muted">{seasonText || " "}</span>
         </span>
         {compact ? null : (
           <ChevronsExpandVertical aria-hidden className="size-4 shrink-0 text-muted" />
@@ -240,10 +241,18 @@ function UserMenu({ onOpen }: { onOpen: () => void }) {
   const t = useT();
   if (!me) return null;
   const name = fullName(me.user);
+  const role = me.consoleRole
+    ? t.dynamic(`console.shell.role.${me.consoleRole}`, roleLabel(me.consoleRole))
+    : "";
   return (
     <Button
       aria-haspopup="dialog"
-      aria-label={t("console.shell.accountOf", { name })}
+      // The name holds the name and role the button shows beside the avatar (WCAG 2.5.3).
+      aria-label={
+        role
+          ? t("console.shell.accountOfRole", { name, role })
+          : t("console.shell.accountOf", { name })
+      }
       className="h-11 min-w-11 gap-2 px-1.5 sm:h-9 sm:min-w-9"
       data-testid="account-trigger"
       size="sm"
@@ -259,12 +268,8 @@ function UserMenu({ onOpen }: { onOpen: () => void }) {
         userId={me.user.id}
       />
       <span className="hidden text-start lg:block">
-        <span className="block type-small leading-tight font-semibold">{name}</span>
-        <span className="block type-caption leading-tight text-muted">
-          {me.consoleRole
-            ? t.dynamic(`console.shell.role.${me.consoleRole}`, roleLabel(me.consoleRole))
-            : ""}
-        </span>
+        <span className="block type-small leading-tight font-semibold">{name}</span>{" "}
+        <span className="block type-caption leading-tight text-muted">{role}</span>
       </span>
     </Button>
   );
@@ -558,24 +563,31 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
                       </GuideAnchor>
                     ) : null}
                     <GuideAnchor guideId="header.search">
-                      <Button
-                        aria-label={t("console.shell.jumpLabel")}
-                        className={
-                          lg ? "min-w-56 justify-start text-muted" : "size-11 shrink-0 sm:size-9"
-                        }
-                        isIconOnly={!lg}
-                        size="sm"
-                        variant={lg ? "secondary" : "ghost"}
-                        onPress={() => setPaletteOpen(true)}
-                      >
-                        <Magnifier aria-hidden className="size-4" />
-                        {lg ? (
-                          <>
+                      {/* The key hint sits beside the button, not inside it: it is decoration, so the
+                      button's visible words stay "Jump to…", which its name contains. */}
+                      <span className="relative inline-flex">
+                        <Button
+                          aria-label={t("console.shell.jumpLabel")}
+                          className={
+                            lg ? "min-w-56 justify-start text-muted" : "size-11 shrink-0 sm:size-9"
+                          }
+                          isIconOnly={!lg}
+                          size="sm"
+                          variant={lg ? "secondary" : "ghost"}
+                          onPress={() => setPaletteOpen(true)}
+                        >
+                          <Magnifier aria-hidden className="size-4" />
+                          {lg ? (
                             <span className="flex-1 text-start">{t("console.shell.jumpTo")}</span>
-                            <ShortcutKbd className="ms-auto" shortcut={SHORTCUTS.palette} />
-                          </>
+                          ) : null}
+                        </Button>
+                        {lg ? (
+                          <ShortcutKbd
+                            className="pointer-events-none absolute end-2 top-1/2 -translate-y-1/2"
+                            shortcut={SHORTCUTS.palette}
+                          />
                         ) : null}
-                      </Button>
+                      </span>
                     </GuideAnchor>
                     <GuideAnchor guideId="header.assistant">
                       <AssistantButton showWord={lg} wide={sm} />

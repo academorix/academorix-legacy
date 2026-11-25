@@ -55,6 +55,7 @@ import type {
   PlatformAmount,
   PlatformChip,
   PlatformIcon,
+  PlatformLine,
   PlatformMoment,
   PlatformPill,
   PlatformShopItem,
@@ -372,4 +373,43 @@ export function Moment({ moment, locale }: { moment: PlatformMoment; locale: Loc
         </span>
       );
   }
+}
+
+/**
+ * The end of a drawn line (`PlatformLine`): an amount through the money formatter, or a chip, with a
+ * lock before it when the value is closed to the viewer (the words say so too: colour and the lock
+ * are never the only signal).
+ */
+export function LineEnd({ line }: { line: PlatformLine }) {
+  if (line.amount) return <b className="pf-amt">{formatAmount(line.amount)}</b>;
+  if (!line.end) return null;
+  if (line.lock) {
+    return (
+      <span className="ld-st pf-lock">
+        <Lock aria-hidden="true" />
+        {line.end.text}
+      </span>
+    );
+  }
+  return <Pill pill={line.end} />;
+}
+
+/** Drawn lines: the words on the reading-start side, the value on the end side. */
+export function Lines({
+  lines,
+  className,
+}: {
+  lines: readonly PlatformLine[];
+  className?: string;
+}) {
+  return (
+    <span className={cn("pf-lines", className)}>
+      {lines.map((l) => (
+        <span key={l._key ?? l.label} className="pf-line">
+          <span className="min-w-0">{l.label}</span>
+          <LineEnd line={l} />
+        </span>
+      ))}
+    </span>
+  );
 }

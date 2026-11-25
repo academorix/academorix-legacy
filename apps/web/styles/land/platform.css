@@ -783,3 +783,374 @@
     transform: translateY(8px) scale(0.94);
   }
 }
+
+/* ══ The 25 Nov redesign of /product (ACA-2306): every band its own shape ════════════════════════
+   constellation hero, picture band, numbers strip, tabbed day, bento, inverse story, card and board,
+   duo, layered stack, proof strip, module index. Tokens only; logical properties. One-time motion
+   plays under `[data-run]` (set once by ./run-client through useDemoInView, never under reduced
+   motion); the day tabs are the one showcase (./day-client). */
+@layer components {
+  /* ── shared atoms ──────────────────────────────────────────────────────────────────────────────── */
+  .pf-lines {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+  }
+  .pf-line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-width: 0;
+    padding: 8px 10px;
+    border-radius: var(--radius);
+    background: var(--surface-secondary);
+    font-size: 13.5px;
+    line-height: 1.3;
+  }
+  .pf-line > .ld-st,
+  .pf-line > .pf-amt {
+    flex: none;
+  }
+  .pf-amt {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  [lang="ar"] :is(.pf-line, .pf-cap) {
+    font-family: var(--font-arabic);
+  }
+
+  /* ── 1 · constellation hero ────────────────────────────────────────────────────────────────────── */
+  .pf-ix {
+    padding-block: clamp(40px, 6vw, 88px) clamp(32px, 4vw, 56px);
+    overflow: clip;
+  }
+  .pf-ix-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    gap: 48px;
+    align-items: center;
+  }
+  .pf-ix-copy {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 24px;
+    min-width: 0;
+  }
+  .pf-replaced {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .pf-replaced s {
+    display: inline-block;
+    padding: 7px 10px;
+    border: 1px solid var(--border);
+    border-radius: 9999px;
+    color: var(--muted);
+    font: 500 13px/1 var(--font-sans);
+    text-decoration-color: var(--mark);
+    text-decoration-thickness: 2px;
+  }
+  [lang="ar"] .pf-replaced s {
+    font-family: var(--font-arabic);
+  }
+  .pf-con {
+    position: relative;
+    inline-size: 100%;
+    max-inline-size: 540px;
+    aspect-ratio: 1;
+    margin-inline: auto;
+  }
+  .pf-con-lines {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    overflow: visible;
+  }
+  .pf-ln {
+    fill: none;
+    stroke: var(--border);
+    stroke-width: 1.5;
+    vector-effect: non-scaling-stroke;
+  }
+  .pf-pulse {
+    fill: none;
+    stroke: var(--mark);
+    stroke-width: 2.5;
+    stroke-dasharray: 0.08 1;
+    stroke-dashoffset: 0;
+    vector-effect: non-scaling-stroke;
+    opacity: 0;
+  }
+  .pf-rec {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline: 25%;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 14px;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--overlay-shadow);
+    translate: 0 -50%;
+  }
+  .pf-rec-h {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .pf-rec-h b {
+    font: 600 14px/1.2 var(--font-sans);
+  }
+  .pf-ava {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: 32px;
+    block-size: 32px;
+    border-radius: 50%;
+    background: var(--accent-soft);
+    color: var(--accent-soft-foreground);
+    font: 600 12px/1 var(--font-sans);
+  }
+  .pf-nodes {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .pf-nodes > li {
+    position: absolute;
+    inset-block-start: var(--y);
+    left: var(--x);
+    z-index: 3;
+    translate: -50% -50%;
+  }
+  /* rtl-physical: the nodes mirror around the middle (the lines are symmetric) */
+  [dir="rtl"] .pf-nodes > li {
+    left: calc(100% - var(--x));
+  }
+  .pf-node {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    max-inline-size: 13rem;
+    padding-block: 7px;
+    padding-inline: 7px 12px;
+    border-radius: 9999px;
+    background: var(--surface);
+    box-shadow: var(--surface-shadow);
+    color: var(--foreground);
+    font: 600 13.5px/1.15 var(--font-sans);
+    text-decoration: none;
+    transition: box-shadow var(--motion-quick) var(--ease-press);
+  }
+  .pf-node .pf-picto {
+    border-radius: 50%;
+  }
+  .pf-node small {
+    color: var(--muted);
+    font: 500 11px/1 var(--font-mono, var(--font-sans));
+    font-variant-numeric: tabular-nums;
+  }
+  .pf-node:hover,
+  .pf-node:focus-visible {
+    box-shadow: 0 0 0 2px var(--mark);
+    outline: none;
+  }
+  [lang="ar"] .pf-node {
+    font-family: var(--font-arabic);
+  }
+
+  /* ── 2 · picture band ──────────────────────────────────────────────────────────────────────────── */
+  .ld-sec.pf-pic {
+    padding-block: clamp(40px, 5vw, 64px) 0;
+    background: var(--surface-secondary);
+  }
+  .pf-pic-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: space-between;
+    gap: 16px 40px;
+    margin-block-end: 48px;
+  }
+  .pf-pic-head .pf-lead {
+    max-width: 44ch;
+  }
+  .pf-pic-note {
+    display: inline;
+    font-size: 0.8em;
+  }
+  .pf-pic-stage {
+    position: relative;
+  }
+  .pf-pic-fr {
+    position: relative;
+  }
+  .pf-pic-lift {
+    position: absolute;
+    z-index: 2;
+    overflow: hidden;
+  }
+  .pf-pic-lift.is-top {
+    inset-block-start: -32px;
+    inset-inline-end: 6%;
+    inline-size: min(340px, 34%);
+  }
+  .pf-pic-lift.is-start {
+    inset-block-end: 16%;
+    inset-inline-start: -24px;
+    inline-size: min(320px, 32%);
+  }
+
+  /* ── 3 · numbers ───────────────────────────────────────────────────────────────────────────────── */
+  .ld-sec.pf-nums-sec {
+    padding-block: clamp(40px, 5vw, 72px);
+  }
+  .pf-nums {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    margin: 0;
+    padding: 0;
+    border-block: 1px solid var(--separator);
+    list-style: none;
+  }
+  .pf-nums > li {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+    padding: 28px 20px;
+  }
+  .pf-nums > li + li {
+    border-inline-start: 1px solid var(--separator);
+  }
+  .pf-nums strong {
+    font: italic 900 clamp(44px, 4.4vw, 64px) / 0.9 var(--font-display);
+    font-variant-numeric: tabular-nums;
+  }
+  .pf-nums span {
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.4;
+  }
+  [lang="ar"] .pf-nums span {
+    font-family: var(--font-arabic);
+  }
+
+  @media (max-width: 899px) {
+    .pf-ix-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .pf-con {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      max-inline-size: none;
+      aspect-ratio: auto;
+    }
+    .pf-con-lines {
+      display: none;
+    }
+    .pf-rec {
+      position: static;
+      grid-column: 1 / -1;
+      translate: none;
+    }
+    .pf-nodes {
+      display: contents;
+    }
+    .pf-nodes > li {
+      position: static;
+      translate: none;
+    }
+    .pf-node {
+      max-inline-size: none;
+      block-size: 100%;
+      border-radius: var(--radius-lg);
+    }
+    .pf-nums {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .pf-nums > li {
+      border-block-end: 1px solid var(--separator);
+    }
+    .pf-nums > li + li {
+      border-inline-start: 0;
+    }
+    .pf-nums > li:nth-child(even) {
+      border-inline-start: 1px solid var(--separator);
+    }
+    .pf-nums > li:last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+      border-block-end: 0;
+    }
+  }
+  @media (max-width: 767px) {
+    .pf-pic-head {
+      margin-block-end: 24px;
+    }
+    .pf-pic-stage {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .pf-pic-fr {
+      order: 2;
+    }
+    .pf-pic-lift.is-top,
+    .pf-pic-lift.is-start {
+      position: relative;
+      inset: auto;
+      inline-size: min(320px, 100%);
+    }
+    .pf-pic-lift.is-start {
+      align-self: flex-end;
+    }
+    .pf-nums > li {
+      padding: 20px 14px;
+    }
+  }
+}
+
+/* One-time motion of the redesign: under `[data-run]` only, which reduced motion never gets. */
+@media (prefers-reduced-motion: no-preference) {
+  .pf-con[data-run] .pf-pulse {
+    animation: pf-travel 900ms var(--ease-burst) both;
+    animation-delay: calc(200ms + var(--i) * 80ms);
+  }
+  .pf-con[data-run] .pf-node {
+    animation: pf-pop var(--motion-sprint) var(--ease-burst) both;
+    animation-delay: calc(200ms + var(--i, 0) * 80ms);
+  }
+}
+@keyframes pf-travel {
+  0% {
+    opacity: 1;
+    stroke-dashoffset: 0;
+  }
+  100% {
+    opacity: 0;
+    stroke-dashoffset: -1;
+  }
+}
+@keyframes pf-pop {
+  from {
+    transform: scale(0.92);
+    box-shadow: 0 0 0 2px var(--mark);
+  }
+}
+@media (max-width: 899px) {
+  .pf-con[data-run] .pf-node {
+    animation: none;
+  }
+}

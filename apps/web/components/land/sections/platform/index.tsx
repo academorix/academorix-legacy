@@ -3,17 +3,26 @@
  * (`../registry.tsx`) spreads this map; a type listed here replaces the earlier component.
  *
  * The `/product` overview (LandProductOverview boards, canvas v43): its own hero with a tile per
- * capability (`platformHero`), then `platformSays`, `platformGroup` and `platformChecklist`.
+ * capability (`platformHero`), then `platformSays`, `platformGroup` and `platformChecklist`. These
+ * stay renderable for a dataset not yet re-imported.
+ *
+ * The 25 Nov redesign (ACA-2306): every band its own shape, one academy's day and week.
  */
 import type { ComponentType } from "react";
 
 import type { SectionProps } from "../types";
 import { PlatformHero } from "./hero";
+import { PlatformIntroHero } from "./intro";
+import { PlatformNumbers } from "./numbers";
 import { PlatformChecklist, PlatformGroup, PlatformSays } from "./overview";
+import { PlatformPicture } from "./picture";
 
 export const SECTIONS: Record<string, ComponentType<SectionProps<never>>> = {
   platformHero: PlatformHero as ComponentType<SectionProps<never>>,
   platformSays: PlatformSays as ComponentType<SectionProps<never>>,
   platformGroup: PlatformGroup as ComponentType<SectionProps<never>>,
   platformChecklist: PlatformChecklist as ComponentType<SectionProps<never>>,
+  platformIntroHero: PlatformIntroHero as ComponentType<SectionProps<never>>,
+  platformPicture: PlatformPicture as ComponentType<SectionProps<never>>,
+  platformNumbers: PlatformNumbers as ComponentType<SectionProps<never>>,
 };

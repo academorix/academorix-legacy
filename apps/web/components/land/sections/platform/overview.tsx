@@ -30,7 +30,7 @@ import type { SectionProps } from "../types";
 import { Chip, ShopStrip, Tile } from "./parts";
 
 /** The numbered label over a group's title ("01 · Run the academy"), behind the lime slash. */
-function Label({ children }: { children: ReactNode }) {
+export function Label({ children }: { children: ReactNode }) {
   return (
     <p className="pf-label">
       <b>{children}</b>
@@ -39,7 +39,7 @@ function Label({ children }: { children: ReactNode }) {
 }
 
 /** The head of a band: label and title on the reading-start side, the lede on the far side. */
-function SplitHead({
+export function SplitHead({
   id,
   eyebrow,
   title,

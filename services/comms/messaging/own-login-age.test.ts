@@ -12,8 +12,9 @@ import { onWhatsappInbound } from "./whatsapp-inbound";
 /*
  * G-1 (ACA-2244 layer 3): an own login never below 13, in messaging too. A thread row of kind
  * "athlete" stored while the login was allowed (here: linked at 13, then the date of birth
- * corrected to 11) is no member: no list, read, send, read mark, file, notice, presence or
- * other act. The teen (16) in the same academy is the control; the 13th birthday opens it again.
+ * corrected to 11) is no member: no list, read, send, read mark, reaction, edit, file, notice,
+ * presence or other act. The teen (16) in the same academy is the control; the 13th birthday
+ * opens it again.
  */
 
 let w: CareWorld;
@@ -21,6 +22,8 @@ let young: AuthData;
 const youngAthlete = () => w.u10.athletes[3]!;
 let teenThread = "";
 let youngThread = "";
+let youngOwnMessage = "";
+let teenOwnMessage = "";
 
 const born = (years: number) => `${new Date().getUTCFullYear() - years}-01-01`;
 const youngParent = newPublicId("user");
@@ -100,6 +103,15 @@ beforeAll(async () => {
     );
   teenThread = (await start(w.teen.userID, "Teen")).id;
   youngThread = (await start(young.userID, "Young")).id;
+  const own = async (threadId: string, a: AuthData) =>
+    (
+      await messaging.sendMessage(
+        { idempotencyKey: idem(), threadId, body: "On my way" },
+        { authData: a },
+      )
+    ).id;
+  youngOwnMessage = await own(youngThread, young);
+  teenOwnMessage = await own(teenThread, w.teen);
   // The date of birth is corrected: the stored row stays, the login is 11.
   await age(11);
 });
@@ -186,6 +198,27 @@ describe("own login under 13 (messaging)", () => {
         ),
       ),
     ).toBe("not_found");
+  });
+
+  it("react and edit: not_found, even on the login's own earlier message", async () => {
+    const react = (messageId: string, a: AuthData) =>
+      code(
+        messaging.reactToMessage(
+          { idempotencyKey: idem(), messageId, emoji: "👍", on: true },
+          { authData: a },
+        ),
+      );
+    const edit = (messageId: string, a: AuthData) =>
+      code(
+        messaging.editMessage(
+          { idempotencyKey: idem(), messageId, body: "Running late" },
+          { authData: a },
+        ),
+      );
+    expect(await react(teenOwnMessage, w.teen)).toBe("ok");
+    expect(await react(youngOwnMessage, young)).toBe("not_found");
+    expect(await edit(teenOwnMessage, w.teen)).toBe("ok");
+    expect(await edit(youngOwnMessage, young)).toBe("not_found");
   });
 
   it("attachments: a new message's file is not granted to the login", async () => {

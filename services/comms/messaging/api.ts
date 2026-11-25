@@ -1876,7 +1876,8 @@ async function memberMessage(em: Em, a: Caller, messageId: string) {
   fromPublicId("message", messageId);
   const m = await em.findOne(MessageRow, { id: messageId as never });
   const members = m ? await em.find(MemberRow, { threadId: m.threadId as never }) : [];
-  const me = members.find((x) => x.userId === a.userID);
+  // G-1: a stored athlete login under 13 is no member here either (react, edit).
+  const me = m ? await myMember(em, a.userID, m.threadId) : null;
   if (!m || !me || !live(m))
     throw coded.notFound("messaging_message_not_found", "message not found");
   if (await em.findOne(HiddenRow, { messageId: m.id as never, userId: a.userID as never }))
@@ -1930,7 +1931,7 @@ export const reactToMessage = api(
               });
             } else if (!req.on && existing) em.remove(existing);
             await em.flush();
-            event = { threadId: m.threadId, recipients: members.map((x) => x.userId as string) };
+            event = { threadId: m.threadId, recipients: await reachedMembers(members) };
             const all = await em.find(ReactionRow, { messageId: m.id as never });
             const names = new Map(members.map((x) => [x.userId as string, x.name]));
             return {
@@ -2000,7 +2001,7 @@ export const editMessage = api(
               idempotencyKey: req.idempotencyKey,
             });
             await em.flush();
-            event = { threadId: m.threadId, recipients: members.map((x) => x.userId as string) };
+            event = { threadId: m.threadId, recipients: await reachedMembers(members) };
             const t = await em.findOneOrFail(ThreadRow, { id: m.threadId as never });
             const d = await detail(em, v, t, false, true);
             return d.messages.find((x) => x.id === m.id)!;

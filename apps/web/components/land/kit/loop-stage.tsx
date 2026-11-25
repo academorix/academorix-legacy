@@ -89,6 +89,17 @@ function arm(el: Element) {
   }
 }
 
+/**
+ * The demo's animations, the ones seen before included: a finished animation whose fill is not
+ * `forwards` (`backwards`, `none`) drops out of `getAnimations()`, yet it is still the CSS's
+ * animation and replays from its start. One the CSS has since removed (`idle`) is let go.
+ */
+function collect(el: Element, seen: Set<Animation>, scope?: string): Animation[] {
+  for (const a of finite(el, scope)) seen.add(a);
+  for (const a of seen) if (a.playState === "idle") seen.delete(a);
+  return [...seen];
+}
+
 /** Play every one again from its start (its delay included). */
 function replay(list: Animation[]) {
   for (const a of list) {
@@ -124,12 +135,13 @@ export function LoopStage({
   const demo = useDemoInView(ref);
   const { inView, running, reduced, round, markChange } = demo;
   const begun = useRef(0);
+  const seen = useRef(new Set<Animation>());
 
   // A new round plays from the start; a pause holds the place; leaving goes back to the start.
   useEffect(() => {
     const el = ref.current;
     if (!el || reduced) return;
-    const list = finite(el, scope);
+    const list = collect(el, seen.current, scope);
     if (!inView) {
       // before its first entrance the runtime owns it (a first-window hero is already playing)
       if (round === 0) return;
@@ -146,7 +158,7 @@ export function LoopStage({
     if (round !== begun.current && !list.length) {
       // the runtime has not started the demo's CSS yet: start it now (it plays from its start)
       arm(el);
-      const started = finite(el, scope);
+      const started = collect(el, seen.current, scope);
       if (started.length) {
         begun.current = round;
         markChange();
@@ -171,7 +183,7 @@ export function LoopStage({
     onStep: () => {
       const el = ref.current;
       if (!el) return;
-      const list = finite(el, scope);
+      const list = collect(el, seen.current, scope);
       if (list.some((a) => a.playState === "running")) return;
       replay(list);
     },

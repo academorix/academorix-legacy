@@ -16,7 +16,9 @@ import { EntFlag, EntLabel, EntSec } from "./parts";
 export function EntSecurity({ section }: SectionProps<EntSecuritySection>) {
   const id = section.anchor ?? section._key;
   const headingId = `${id}-heading`;
-  const country = defaultDataRegion().country;
+  // The flag of where the data is hosted today (Qatar), not of the region's planned home (ACA-2342).
+  const region = defaultDataRegion();
+  const country = region.hosting?.country ?? region.country;
   return (
     <EntSec id={id} labelledBy={headingId} raised>
       <div className="en-sec-g">

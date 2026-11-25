@@ -970,16 +970,17 @@ export function VisionDemo({
         </div>
       </aside>
 
-      {decision === "yes" && !toastGone ? (
-        <div className="aisv-toast" role="status">
-          <span aria-hidden="true" className="aisv-toast-i">
-            {CHECK}
-          </span>
-          {copy.action.toast}
-        </div>
-      ) : (
-        <div className="aisv-toast-slot" role="status" />
-      )}
+      {/* One live region that stays in the page, so the toast's words are announced when they come. */}
+      <div className="aisv-toast-slot" role="status">
+        {decision === "yes" && !toastGone ? (
+          <div className="aisv-toast">
+            <span aria-hidden="true" className="aisv-toast-i">
+              {CHECK}
+            </span>
+            {copy.action.toast}
+          </div>
+        ) : null}
+      </div>
     </div>
   );
 }

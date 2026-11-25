@@ -93,7 +93,7 @@ export function SettingsPageHeader({
           : null;
 
   const heading = (
-    <TitleWithHelp>
+    <TitleWithHelp help={help}>
       <h1 className="type-title text-[28px] leading-none italic">{title}</h1>
     </TitleWithHelp>
   );

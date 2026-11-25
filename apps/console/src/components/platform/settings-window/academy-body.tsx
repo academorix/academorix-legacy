@@ -99,7 +99,7 @@ export function AcademyBody({
                   <Link
                     aria-current={active ? "page" : undefined}
                     className={clsx(
-                      "inline-flex h-10 items-center border-b-[3px] type-small whitespace-nowrap focus-visible:outline-2 focus-visible:outline-focus",
+                      "inline-flex h-10 items-center pointer-coarse:h-11 border-b-[3px] type-small whitespace-nowrap focus-visible:outline-2 focus-visible:outline-focus",
                       active
                         ? "border-mark font-semibold"
                         : "border-transparent text-muted hover:text-foreground",

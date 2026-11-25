@@ -331,25 +331,39 @@ export function ReadOnlyNote({ children }: { children?: ReactNode }) {
 export const SaveBarHostContext = createContext<HTMLElement | null>(null);
 
 /*
- * How many fields the page's drafts have changed. `useSettingsDraft` reports its own count here, so the
- * bar can say "3 unsaved changes" without every page passing it (a page may still pass `count`).
+ * How many fields the page's drafts have changed. `useSettingsDraft` reports its own count to the store
+ * the settings window provides (one per window, so it never mixes with another screen), and the bar reads
+ * it to say "3 unsaved changes" without every page passing it (a page may still pass `count`). Without a
+ * store the bar says "Unsaved changes" with no number.
  */
-const draftCounts = new Map<symbol, number>();
-const countListeners = new Set<() => void>();
-let draftTotal = 0;
-function reportDraftCount(id: symbol, n: number) {
-  if (n > 0) draftCounts.set(id, n);
-  else draftCounts.delete(id);
-  let total = 0;
-  for (const v of draftCounts.values()) total += v;
-  if (total === draftTotal) return;
-  draftTotal = total;
-  countListeners.forEach((l) => l());
+export interface DraftCountStore {
+  report: (id: symbol, n: number) => void;
+  subscribe: (cb: () => void) => () => void;
+  total: () => number;
 }
-const subscribeCount = (cb: () => void) => {
-  countListeners.add(cb);
-  return () => void countListeners.delete(cb);
-};
+export function createDraftCountStore(): DraftCountStore {
+  const counts = new Map<symbol, number>();
+  const listeners = new Set<() => void>();
+  let total = 0;
+  return {
+    report(id, n) {
+      if (n > 0) counts.set(id, n);
+      else counts.delete(id);
+      let sum = 0;
+      for (const v of counts.values()) sum += v;
+      if (sum === total) return;
+      total = sum;
+      listeners.forEach((l) => l());
+    },
+    subscribe(cb) {
+      listeners.add(cb);
+      return () => void listeners.delete(cb);
+    },
+    total: () => total,
+  };
+}
+export const DraftCountContext = createContext<DraftCountStore | null>(null);
+const noSubscribe = () => () => {};
 
 /**
  * The contextual save bar (`.savebar`): a floating card with the slanted tick, the count of unsaved
@@ -377,9 +391,10 @@ export function ContextualSaveBar({
   const t = useT();
   const discardSpec = useDiscardSpec();
   const host = useContext(SaveBarHostContext);
+  const store = useContext(DraftCountContext);
   const reported = useSyncExternalStore(
-    subscribeCount,
-    () => draftTotal,
+    store ? store.subscribe : noSubscribe,
+    () => store?.total() ?? 0,
     () => 0,
   );
   const changes = count ?? reported;
@@ -404,7 +419,7 @@ export function ContextualSaveBar({
               aria-label={t("console.settings.kit.unsavedChanges")}
               className={clsx(
                 "flex w-full flex-wrap items-center gap-x-3 gap-y-2 rounded-surface bg-overlay py-2.5 ps-4 pe-3 text-foreground shadow-overlay",
-                !host && "fixed inset-x-4 bottom-4 z-40 mx-auto w-auto max-w-[620px]",
+                !host && "fixed inset-x-4 bottom-4 mx-auto w-auto max-w-[620px]",
               )}
               role="region"
             >
@@ -484,12 +499,13 @@ export function useSettingsDraft(key: string | null, defaults: SettingsValues) {
   const dirtyCount = Object.keys(draft).filter((k) => !same(draft[k], baseline[k])).length;
   const dirty = dirtyCount > 0;
   // The save bar's count: what this draft has changed (and none once it unmounts).
+  const counts = useContext(DraftCountContext);
   const countId = useRef<symbol>(Symbol("settings-draft"));
-  useEffect(() => reportDraftCount(countId.current, dirtyCount), [dirtyCount]);
+  useEffect(() => counts?.report(countId.current, dirtyCount), [counts, dirtyCount]);
   useEffect(() => {
     const id = countId.current;
-    return () => reportDraftCount(id, 0);
-  }, []);
+    return () => counts?.report(id, 0);
+  }, [counts]);
 
   return {
     loaded: Boolean(result) || !key,

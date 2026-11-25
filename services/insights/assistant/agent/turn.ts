@@ -19,6 +19,7 @@ import { canonicalArgs, type ConfirmBinding, type ConfirmedWrite } from "../conf
 import { approvalEditRoute } from "./approval-edit";
 import { Handles, type HandleRecord } from "./handles";
 import { GUIDE_TOOL, guideWords } from "./tools/guide";
+import { PRODUCT_TOOL_BUDGET, selectForRequest } from "./tool-cap";
 import {
   askFirstOptions,
   askFirstQuestion,
@@ -262,8 +263,11 @@ const BLOCKS_DESCRIPTION =
   "Show the answer's figures, records, timeline or next step as blocks, once, at the end. Values are references {call: tool name, path: where in that tool's result}; records are handles (r1…). Never type a number.";
 
 export function toolDefinitions(tools: readonly AgentTool[]) {
+  // Backstop (ACA-2131): the caller already chose what to offer (chat-agent.ts); a list that is
+  // still too long for the engine is cut here, so no request can exceed REQUEST_TOOL_CAP.
+  const offered = selectForRequest(tools, {}, PRODUCT_TOOL_BUDGET).kept;
   const defs = [
-    ...tools.map((t) => ({ name: t.name, description: t.description, schema: t.input })),
+    ...offered.map((t) => ({ name: t.name, description: t.description, schema: t.input })),
     { name: ASK_TOOL, description: ASK_DESCRIPTION, schema: AskUserInput as z.ZodType },
     { name: BLOCKS_TOOL, description: BLOCKS_DESCRIPTION, schema: ShowBlocksInput as z.ZodType },
   ];

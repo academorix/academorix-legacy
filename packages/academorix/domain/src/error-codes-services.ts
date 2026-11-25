@@ -557,6 +557,8 @@ export const SERVICE_ERROR_CODES = [
   "messaging_up",
   "messaging_you_cannot_report_your_own_message",
   "messaging_your_role_cannot_send_messages",
+  // money gate (payments, expenses)
+  "money_module_off",
   // reports
   "reports_api_invalid_input",
   "reports_athlete_not_found",

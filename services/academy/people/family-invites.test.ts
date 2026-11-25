@@ -1,8 +1,12 @@
 import { fromPublicId, withTenant } from "@academorix/db";
 import { SQLDatabase } from "encore.dev/storage/sqldb";
 import { beforeAll, describe, expect, it } from "vitest";
-import { iam, people } from "~encore/clients";
+import { iam, people, settings, tenancy } from "~encore/clients";
 
+import { verifyReplyTo } from "../../lib/reply-to-testing";
+import { replyToFor } from "../../platform/notifications/providers/email";
+import { envConfig } from "../../lib/env-config";
+import { fakeEmail } from "../../platform/notifications/providers/fake-email";
 import { FamilyInviteRow } from "./entities";
 import { devInviteToken } from "./invites";
 import { getOrm } from "./orm";
@@ -207,6 +211,46 @@ describe("family invites", () => {
       code: "not_found",
     });
     expect((await people.previewFamilyInvite({ token: fresh })).inviteId).toBe(inv.inviteId);
+  });
+
+  it("the invite email is academy mail: the academy sender class (ACA-2163)", async () => {
+    const r = await childOf(email());
+    const inv = (await openInvite(r.guardians[0]!.userId))!;
+    const mail = fakeEmail();
+    try {
+      await people.resendFamilyInvite(
+        { id: inv.inviteId, idempotencyKey: idem() },
+        { authData: A.frontDesk },
+      );
+      const sent = mail.sent().filter((m) => m.text.includes("/join/"));
+      expect(sent).toHaveLength(1);
+      // Dropping `sender` would send it from the root domain like a sign-in email.
+      expect(sent[0]!.sender).toBe("academy");
+      // No verified reply-to yet: none is set, so the root fallback applies.
+      expect(sent[0]!.replyTo).toBeUndefined();
+      expect(replyToFor(sent[0]!)).toBe(envConfig().email.from.account);
+    } finally {
+      mail.restore();
+    }
+  });
+
+  it("the invite email replies to the academy's verified reply-to (ACA-2163)", async () => {
+    await verifyReplyTo({ settings, tenancy }, A.owner, "office@lions.example");
+    const r = await childOf(email());
+    const inv = (await openInvite(r.guardians[0]!.userId))!;
+    const mail = fakeEmail();
+    try {
+      await people.resendFamilyInvite(
+        { id: inv.inviteId, idempotencyKey: idem() },
+        { authData: A.frontDesk },
+      );
+      const sent = mail.sent().filter((m) => m.text.includes("/join/"));
+      expect(sent).toHaveLength(1);
+      expect(sent[0]!.replyTo).toBe("office@lions.example");
+      expect(replyToFor(sent[0]!)).toBe("office@lions.example");
+    } finally {
+      mail.restore();
+    }
   });
 
   it("cross-tenant: B gets not_found for A's invites", async () => {

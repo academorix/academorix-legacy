@@ -9,7 +9,7 @@ import { safety } from "~encore/clients";
 
 import { authAs, grant, idem } from "../../lib/testing";
 import { ADULT_DECIDES_AI } from "./core";
-import { soonSession } from "../../academy/scheduling/test-world";
+import { sessionLaterToday, soonSession } from "../../academy/scheduling/test-world";
 import { CaseRow, CodeRow, ConsentRow, CredentialRow, StaffRow } from "./entities";
 import { onMedicalAccessed, runCredentialsFor } from "./internal";
 import { getOrm } from "./orm";
@@ -58,7 +58,9 @@ describe("safe pickup", () => {
     expect(ov.codes[0]!.code).toBe(`••••${issued.code.slice(-2)}`);
     expect(ov.people.map((p) => p.name)).toContain("Sara Parent"); // the guardian's own row
 
-    const eventId = await soonSession(w);
+    // Later today, not "in 20 minutes": in the last 20 minutes of the academy day that is tomorrow,
+    // and the tracker below only reads today's sessions.
+    const eventId = await sessionLaterToday(w);
     const coach = { authData: w.headCoach };
     // The desk records the arrival (the coach isn't verified yet in this world).
     await safety.advanceSession(
@@ -423,6 +425,88 @@ describe("consent center + access log", () => {
     expect((await rowsOf("photo")).map((h) => h.textVersion)).toEqual([null]);
   });
 
+  it("a yes to an older wording asks again for ai, video_analysis and skills_challenges (ACA-2125)", async () => {
+    const g = { authData: w.guardian };
+    const asCoach = { authData: w.coach };
+    const gates = {
+      ai: (ids: string[]) => safety.aiConsents({ athleteIds: ids }, asCoach),
+      video_analysis: (ids: string[]) => safety.videoConsents({ athleteIds: ids }, asCoach),
+      skills_challenges: (ids: string[]) => safety.skillsConsents({ athleteIds: ids }, asCoach),
+    } as const;
+    const current = {
+      ai: AI_CONSENT_TEXT_VERSION,
+      video_analysis: VIDEO_ANALYSIS_CONSENT_TEXT_VERSION,
+      skills_challenges: SKILLS_CHALLENGES_CONSENT_TEXT_VERSION,
+    } as const;
+    for (const kind of ["ai", "video_analysis", "skills_challenges"] as const) {
+      const id = newPublicId("athlete");
+      await safety.syncAthlete(
+        {
+          athleteId: id,
+          scopePath: w.u10.path,
+          firstName: "Lina",
+          lastName: "Again",
+          dateOfBirth: `${new Date().getUTCFullYear() - 10}-03-01`,
+          athleteUserId: null,
+          guardians: [{ userId: w.guardian.userID, name: "Sara Parent", isPrimary: true }],
+          teams: [],
+        },
+        { authData: w.owner },
+      );
+      // A child's video analysis and skills challenges also need the `video` yes.
+      await safety.setConsent(
+        { idempotencyKey: idem(), athleteId: id, kind: "video", granted: true },
+        g,
+      );
+      // The guardian's yes was given against the wording before ACA-2125.
+      await withTenant(await getOrm(), w.owner, async (em) => {
+        em.create(ConsentRow, {
+          id: newPublicId("consentEntry") as never,
+          tenantId: w.tenantId as never,
+          athleteId: id as never,
+          kind,
+          granted: true,
+          byUser: w.guardian.userID as never,
+          byName: "Sara Parent",
+          at: new Date(Date.now() - 60_000),
+          note: null,
+          textVersion: "2026-11-13.1",
+        });
+        await em.flush();
+      });
+      const rowsOf = async () =>
+        withTenant(await getOrm(), w.owner, (em) =>
+          em.find(ConsentRow, { athleteId: id as never, kind }, { orderBy: { at: "asc" } }),
+        );
+      // Paused: the gate says no, the app is told to ask again, and the old row stays.
+      expect((await gates[kind]([id])).allowed, kind).toEqual([]);
+      const centre = await safety.consentCenter({ athleteId: id }, g);
+      expect(centre.current[kind], kind).toMatchObject({
+        granted: true,
+        askAgain: true,
+        textVersion: "2026-11-13.1",
+      });
+      expect(
+        (await rowsOf()).map((r) => [r.granted, r.textVersion]),
+        kind,
+      ).toEqual([[true, "2026-11-13.1"]]);
+      // The guardian answers again on the next open: allowed again; both rows are history.
+      const again = await safety.setConsent(
+        { idempotencyKey: idem(), athleteId: id, kind, granted: true },
+        g,
+      );
+      expect(again.current[kind], kind).toMatchObject({ granted: true, askAgain: false });
+      expect((await gates[kind]([id])).allowed, kind).toEqual([id]);
+      expect(
+        (await rowsOf()).map((r) => [r.granted, r.textVersion]),
+        kind,
+      ).toEqual([
+        [true, "2026-11-13.1"],
+        [true, current[kind]],
+      ]);
+    }
+  });
+
   it("each AI decision records the wording it was given against (A9); other kinds none", async () => {
     const g = { authData: w.guardian };
     const id = newPublicId("athlete");
@@ -461,9 +545,10 @@ describe("consent center + access log", () => {
       await em.flush();
     });
     expect((await aiRows()).map((h) => h.textVersion)).toEqual([null]);
-    expect((await safety.aiConsents({ athleteIds: [id] }, { authData: w.coach })).allowed).toEqual([
-      id,
-    ]);
+    // A yes to older words is "ask again" (ACA-2125): AI is paused for the child until answered.
+    expect((await safety.aiConsents({ athleteIds: [id] }, { authData: w.coach })).allowed).toEqual(
+      [],
+    );
 
     // The same yes to the new wording is a new decision, recorded with its version.
     let rows = (await decide("ai", true)).history.filter((h) => h.kind === "ai");

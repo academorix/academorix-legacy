@@ -3,7 +3,6 @@ import { join } from "node:path";
 
 import type { Locator, Page } from "@playwright/test";
 
-import { pinClock } from "../support/clock";
 import { expect, openConsole, test } from "../support/console-test";
 import { uniqueSurname } from "../support/people";
 import { ownerApi, startedTrialSession } from "../support/trials";
@@ -116,9 +115,13 @@ async function noHorizontalScroll(page: Page) {
   expect(scroll, "no horizontal page scroll").toBeLessThanOrEqual(vw);
 }
 
-test.beforeEach(async ({ page }) => {
-  await pinClock(page);
-});
+// No pinned clock (ACA-2169). The demo world is built around the server's real "now" (eight weeks
+// back, four ahead, the oldest session kept only from this hour of the day), while the Registers
+// page asks for the 30 days before the browser's clock. A browser pinned to 28 September asked for
+// 30 August to 28 September, which holds only the seed's very first day: sessions of that day exist
+// for a run early enough in the day and not for a later one, and from the seed of 24 November on, for
+// none. The grid was empty on afternoon runs (and always, later). Nothing on these pages needs a
+// pinned date: no screenshot or assertion reads a calendar day.
 
 test.describe("console pages — owner", () => {
   for (const p of PAGES)

@@ -42,6 +42,21 @@
   `match.goalPush` and the member's "Live match alerts"; injury notices `match.live`. Only the
   scorer's own guardians get a child's name.
 
+- Announcements fan out in the background (ACA-2120, `announcement-fanout.ts`): the endpoint and the
+  scheduled-announcement cron record the announcement (`sending` / `scheduled`) and publish
+  `announcement-fanout` batches of 50 (ids and offsets only); the subscription sends each recipient
+  through `deliverIntent`. Never send an announcement inline in a request. Idempotent per recipient ×
+  channel: the inbox row (`announcement:<id>:<user>` dedupe key) is claimed before any channel, and
+  `dispatchDue` claims queued deliveries with FOR UPDATE SKIP LOCKED. Progress (feed, senders only)
+  is read from inbox + delivery rows, never a second counter. Create is idempotent per
+  (tenant, creator, Idempotency-Key) under a unique index (migration 21): only the request that
+  inserted the row publishes. Release sets `sending` BEFORE publishing (undone on a publish
+  failure). A recipient that cannot be sent to (final attempt, permanent error, or a send stalled
+  30 minutes, swept by the deliveries cron) gets a failed delivery row and the announcement ends
+  `sent_with_failures`. `dispatchDue` claims one delivery at a time (`sending`, committed) and
+  commits each outcome alone; a row left `sending` by a crash is reaped to `failed` (no automatic
+  retry). Logs and delivery rows carry an error code or name, never an ORM message.
+
 ## PII
 
 | Data                               | Table                          | Class                | Notes                                                                |
@@ -63,8 +78,8 @@
 | Suppressed email addresses         | `email_suppressions.to_hash`   | internal             | SHA-256 only (hard bounce / complaint from Resend or Amazon SES, by configuration), per academy           |
 | Match alerts (Match Day, `match-notices.ts`) | `notifications`        | internal             | goal / full time to opted-in families with no child's name; the one named push (first name) to the scorer's own guardians; injury flags to medical staff + the child's guardians, no name or detail, never broadcast |
 | "Live match alerts" choice         | settings `notifications.match.liveAlerts` (user scope) | internal | the member's own opt-in; off by default                       |
-| WhatsApp numbers                   | `whatsapp_contacts.to_hash`, `deliveries.to_hash` | internal | SHA-256 only; window + STOP state; numbers read from people per send |
-| SMS STOP state (FOLLOWUP-G)        | `sms_contacts.to_hash`, `opted_out_at` | internal | SHA-256 only; a STOP stops every SMS from that academy to the number (transactional too) until START |
+| WhatsApp numbers                   | `whatsapp_contacts.to_hash`, `deliveries.to_hash` | internal | SHA-256 only; window + STOP state; numbers read from people per send; on `account-erased` the window rows of the member's own numbers are deleted (a number also texted to another member stays; a STOP always stays), then their `deliveries.to_hash` is cleared (`member-erasure.ts`) |
+| SMS STOP state (FOLLOWUP-G)        | `sms_contacts.to_hash`, `opted_out_at` | internal | SHA-256 only; a STOP stops every SMS from that academy to the number (transactional too) until START; on `account-erased` a STOP is kept (the number may be shared with a member the delivery log doesn't show; ACA-1681, privacy ruling pending); a row after START is deleted like `whatsapp_contacts`; the hash is recorded on a delivery even when STOP skips it |
 | Family invite texts (NS11)         | `notifications` / `deliveries` (kind `announcements.family_invite`), `short_links` | internal | data: invite id, secure short link (its target holds the invite token: the credential), expiry; never in the inbox; kind-only words, never a child's name |
 | Marketing consent read model       | `marketing_consents`           | internal             | user id × channel × value; kept in step by marketing                  |
 | Short links (row 20.21)            | `short_links`, `short_link_scans` | internal          | target URL on an Academorix host only; scans are (code, UTC day) counts — no IP, UA, device or user |

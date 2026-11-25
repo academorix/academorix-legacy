@@ -6,6 +6,7 @@ import { API_URL } from "../api/support/env";
 import { scanA11y } from "../support/a11y";
 import { hasDemoPassword, mailpitAnswers } from "../support/console-auth";
 import { expect, test } from "../support/console-test";
+import { confirmOneTimeLink } from "../support/one-time-link";
 import { personas } from "../support/personas";
 
 /*
@@ -200,7 +201,9 @@ test.describe("console authentication flows (real API)", () => {
       expect(link, "a link with a token").not.toBe("");
     }).toPass({ timeout: 30_000 });
 
+    // ACA-2199: the link opens a page with one button; only pressing it signs in.
     await page.goto(link.replace(/&amp;/g, "&"));
+    await confirmOneTimeLink(page, "magic-link");
     await expect(deskDashboard(page)).toBeVisible();
   });
 

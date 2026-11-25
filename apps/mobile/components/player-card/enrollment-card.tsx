@@ -34,6 +34,7 @@ import { useIsWide } from "@/components/ui/adaptive";
 import { pickCardPhoto } from "@/lib/card-photo";
 import { discardLocal, pickImage } from "@/lib/media";
 import { uploadSourceFromUri } from "@/lib/upload-source";
+import { uploadsUnavailableText } from "@/lib/uploads-unavailable";
 import { rememberTier, seenTier } from "@/lib/card-tiers";
 import { useT } from "@/lib/i18n";
 import { useModuleOn } from "@/lib/modules";
@@ -364,6 +365,9 @@ function PhotoButton({
       photoUri = await send(r.photoUri, "card-photo");
       cutoutUri = photoUri && r.cutoutUri ? await send(r.cutoutUri, "card-cutout") : null;
     } catch (e) {
+      // No scanner here (ACA-2192): the card keeps its current portrait; say why.
+      const unavailable = uploadsUnavailableText(t, e);
+      if (unavailable) return void toast.show({ variant: "warning", label: unavailable });
       return fail(
         e instanceof Error ? e.message : t("mobile.playerCard.enrollment.photoSaveFailed"),
       );
@@ -450,7 +454,10 @@ function AvatarButton({ x, name }: { x: PlayerCardExtras; name: string }) {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       toast.show({ variant: "success", label: t("mobile.playerCard.avatar.made", { name }) });
     } catch (e) {
-      fail(e instanceof Error ? e.message : t("mobile.playerCard.avatar.failed"));
+      // No scanner here (ACA-2192): no photo can be sent yet; say why.
+      const unavailable = uploadsUnavailableText(t, e);
+      if (unavailable) toast.show({ variant: "warning", label: unavailable });
+      else fail(e instanceof Error ? e.message : t("mobile.playerCard.avatar.failed"));
     } finally {
       discardLocal(r.uri);
       setBusy(false);

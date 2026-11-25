@@ -4,9 +4,9 @@
  "totals": {
   "services": 45,
   "sourceFiles": 1546,
-  "sourceLines": 321629,
-  "testFiles": 844,
-  "testLines": 169674,
+  "sourceLines": 321636,
+  "testFiles": 845,
+  "testLines": 169728,
   "endpoints": 1983
  },
  "casts": {
@@ -18,7 +18,7 @@
   "workspaces": {
    "apps/console": {
     "asAny": 0,
-    "asNever": 59,
+    "asNever": 60,
     "asUnknownAs": 20
    },
    "apps/docs": {
@@ -63,7 +63,7 @@
    },
    "packages/academorix/api": {
     "asAny": 0,
-    "asNever": 29,
+    "asNever": 31,
     "asUnknownAs": 21
    },
    "packages/academorix/brand": {
@@ -1064,8 +1064,8 @@
    }
   },
   "people": {
-   "sourceLines": 19404,
-   "testLines": 8737,
+   "sourceLines": 19411,
+   "testLines": 8791,
    "casts": {
     "asAny": 0,
     "asNever": 407,

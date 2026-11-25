@@ -490,6 +490,7 @@
    before the cut edge, so the frame ends on a soft edge instead of a sliced row. */
 .ld-browser:is(.lk-flush-b, .lk-flush-r, .lk-flush-l) > .ld-screen {
   position: relative;
+  isolation: isolate;
 }
 .ld-browser:is(.lk-flush-b, .lk-flush-r, .lk-flush-l) > .ld-screen::after {
   --ld-fade-to: var(--background);
@@ -524,4 +525,34 @@
     color-mix(in oklab, var(--ld-fade-to) 62%, transparent) calc(var(--ld-fade-size) * 0.4),
     transparent var(--ld-fade-size)
   );
+}
+
+/* The home hero's stage is cut by the hero's foot on purpose (`.hh-stage`, home.css): the console fades
+   into the hero ground over its last stretch instead of ending in a straight line. The lifted cards
+   (`lk-lift`, z-index 3) stay in front of the fade. The stage is drawn as one layer, so the screen and
+   its fade are cut together at the stage's foot (cut separately, a fractional edge left a 1 px line of
+   the screen under the fade). */
+.hh-stage {
+  will-change: transform;
+}
+.hh-stage::after {
+  content: "";
+  position: absolute;
+  inset-inline: -200px;
+  /* one pixel past the stage's clip, so no sliver of the screen shows under a fractional edge */
+  bottom: -1px;
+  z-index: 2;
+  height: 112px;
+  pointer-events: none;
+  background-image: linear-gradient(
+    to bottom,
+    transparent,
+    color-mix(in oklab, var(--background) 62%, transparent) 60%,
+    var(--background)
+  );
+}
+@media (max-width: 767px) {
+  .hh-stage::after {
+    height: 80px;
+  }
 }

@@ -221,7 +221,7 @@ export function LandFooter({
               ))}
             </ul>
             <div className="lk-foot-prefs">
-              <LanguageSwitch />
+              <LanguageSwitch variant="secondary" />
               <CurrencyPicker id={CURRENCY_PICKER_ID} />
               <ThemeSwitch className="max-md:hidden" />
               <ThemeSwitch compact className="ms-auto md:hidden" />

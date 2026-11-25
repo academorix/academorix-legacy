@@ -127,5 +127,10 @@ describe("own login minimum age", () => {
     );
     // The academy's staff still see the child; only the child's own login is refused.
     expect(await code(people.getAthlete({ id: young }, { authData: W.owner }))).toBe("ok");
+    // Nor does it pay for the child's own bookings (commerce and the waitlist ask people).
+    const payer = (userId: string, athleteId: string) =>
+      people.payerAllowed({ tenantId: W.tenantId, userId, athleteId });
+    expect(await payer(youngLogin, young)).toEqual({ guardian: false, self: false });
+    expect(await payer(olderLogin, older)).toEqual({ guardian: false, self: true });
   });
 });

@@ -1,4 +1,4 @@
-import { ageOn } from "@academorix/domain";
+import { ownLoginAgeReached } from "../../lib/own-login";
 
 /*
  * When an athlete's own login stops reaching their record: an archived athlete keeps the login
@@ -8,18 +8,8 @@ import { ageOn } from "@academorix/domain";
  */
 export const NO_SELF_ACCESS = ["archived", "left"] as const;
 
-/**
- * The youngest age at which an athlete may sign in as themself (owner, G-1). The floor of the
- * academy setting `minor.ownLogin.minAge` and a hard check of its own: a login linked while an
- * academy allowed 8 reaches nothing until the athlete is 13.
- */
-export const OWN_LOGIN_MIN_AGE_FLOOR = 13;
-
-/** Old enough for an own login today; an unreadable date of birth is not (fails closed). */
-export const ownLoginAgeReached = (dateOfBirth: unknown, now: Date = new Date()): boolean => {
-  const age = ageOn(String(dateOfBirth ?? "").slice(0, 10), now);
-  return Number.isFinite(age) && age >= OWN_LOGIN_MIN_AGE_FLOOR;
-};
+// The floor and the age rule are shared with the services that keep a copy of the login.
+export { OWN_LOGIN_MIN_AGE_FLOOR, ownLoginAgeReached } from "../../lib/own-login";
 
 /** The athlete's own login as other services should see it: null once the athlete has left, or under 13. */
 export const selfLoginOf = (

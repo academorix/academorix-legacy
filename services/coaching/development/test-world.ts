@@ -164,7 +164,8 @@ export async function devWorld(label = "dev"): Promise<DevWorld> {
       id: u12.athletes[1]!,
       firstName: "Kid1",
       lastName: "Family1",
-      dateOfBirth: "2015-05-01",
+      // 15 today: an own login reaches nothing under 13 (G-1).
+      dateOfBirth: `${new Date().getUTCFullYear() - 15}-05-01`,
       selfUserId: athleteSelf.userID,
     },
   });

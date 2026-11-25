@@ -1003,7 +1003,8 @@ export const guardianChildrenInternal = api(
 /**
  * Billing day 1 (re-review M): may this user pay for this child's booking? `guardian`: a guardian
  * link that is active or pending (never suspended); `self`: the athlete's own login (an adult or
- * older athlete booking for themself). Ids only.
+ * older athlete booking for themself), never under 13 (G-1: a login linked earlier pays for
+ * nothing). Ids only.
  */
 export const payerAllowed = api(
   { expose: false, method: "POST", path: "/internal/people/payer-allowed" },
@@ -1027,7 +1028,7 @@ export const payerAllowed = api(
           { id: req.athleteId as never, userId: req.userId as never },
           { filters: { scope: false } },
         );
-        return { guardian: false, self: !!self };
+        return { guardian: false, self: !!self && ownLoginAgeReached(self.dateOfBirth) };
       });
     }),
 );

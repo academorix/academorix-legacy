@@ -375,6 +375,8 @@ NONE (18 Nov, box 1 never waits): I own no code, so no branch of mine needs a tr
 
 check-4 is a check lane: it builds nothing and owns no product branch. Its only branch is `check/work-check-4-2026-11-17` (no product commits; a checkpoint commit of this page and the hand-over is on it). Its work is the answers in `/work/state/checks/results/<request>.json|.md` (outside git, about 200 files) and the hand-over `.claude/worktrees/handover/check-4.md` (sections 3, 5, 9, 12). PR state of the branches below is the build lane's and is not known to me.
 
+## 25 Nov 13:15 UTC: CLAIMED console-b feat/aca-2207-coach-medical-card-console-2026-11-24 5294efe08a (20261125-130640-console-b), re-check of ACA-2207 piece 1 (earlier PASS-check-4 was on another tip). ACA-1572 gates running (chk4-walkin).
+
 ## 25 Nov 13:10 UTC: hc-addon-live credit-gate-load 617778ccc7 PASS-check-4 (ACA-2268, 3/3). Closed. NEXT: ACA-1572 d22def402d gates (diff read OK), ACA-2209 de5304eb56, ACA-1100 db2a92b315.
 
 ## 25 Nov 12:55 UTC: CLAIMED hc-addon-live test/ai-a1-credit-gate-load-2026-11-25 617778ccc7 (20261125-125227-hc-addon-live). Doing it now. ACA-1572 d22def402d: product diff read, resolveDeskPayer logic OK, gates not yet run.

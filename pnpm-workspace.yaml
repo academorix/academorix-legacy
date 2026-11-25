@@ -202,7 +202,11 @@ catalog:
   size-limit: 14.3.0
   styled-components: 6.6.0
   tailwind-merge: 3.7.0
-  tailwind-variants: 4.0.2
+  # Held at 3.x for the whole workspace (ACA-1995, ACA-2379). heroui-native (peer ^3.2.2) and @heroui-pro/react
+  # (peer >=3.3.1) pass a custom twMergeConfig at import; 4.x throws on that outside its tailwind-variants/config
+  # entry, which crashed iOS 1.1.0 at launch and kept the console Assistant from opening. 70d0e4e22 (16 Nov) moved it
+  # to 4.0.2. pnpm tailwind-variants:check fails if any HeroUI or Stackra user resolves a copy that breaks again.
+  tailwind-variants: 3.3.1
   tailwindcss: 4.3.5
   three: 0.187.0
   tsdown: 0.23.7
@@ -376,3 +380,16 @@ allowBuilds:
   "@heroui-pro/react": false
   heroui-native-pro: false
   uniwind-pro: false
+
+# The licensed HeroUI packages import tailwind-variants (Pro's text-shimmer passes a custom twMergeConfig at
+# module load), but the registry stubs pnpm resolves declare no peer for it: the real payload arrives later
+# (tools/scripts/heroui-pro-install.mjs). Without a peer they reached whatever copy pnpm hoisted into
+# node_modules/.pnpm/node_modules, which was 4.0.2 and broke the console Assistant (ACA-1995, ACA-2379). This
+# links the app's catalog copy next to them. pnpm tailwind-variants:check fails if either entry goes.
+packageExtensions:
+  "@heroui-pro/react":
+    peerDependencies:
+      tailwind-variants: ^3.3.1
+  heroui-native-pro:
+    peerDependencies:
+      tailwind-variants: ^3.3.1

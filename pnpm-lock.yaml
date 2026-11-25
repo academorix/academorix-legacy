@@ -688,8 +688,8 @@ catalogs:
       specifier: 3.7.0
       version: 3.7.0
     tailwind-variants:
-      specifier: 4.0.2
-      version: 4.0.2
+      specifier: 3.3.1
+      version: 3.3.1
     tailwindcss:
       specifier: 4.3.5
       version: 4.3.5
@@ -780,6 +780,8 @@ overrides:
   sharp@<0.35.5: ^0.35.5
   node-forge@<1.4.1: ^1.4.1
   qs@>=6.7.0 <6.16.1: ^6.16.1
+
+packageExtensionsChecksum: sha256-rfcv0j5tWaRxIx6eL9biqkD2uKr8ne2zH4X88U5d7RE=
 
 importers:
 
@@ -886,7 +888,7 @@ importers:
         version: 2.23.1(react@19.3.1)
       '@heroui-pro/react':
         specifier: 'catalog:'
-        version: 1.0.0-beta.10
+        version: 1.0.0-beta.10(tailwind-variants@3.3.1(tailwind-merge@3.7.0)(tailwindcss@4.3.5))
       '@heroui/react':
         specifier: 'catalog:'
         version: 3.2.8(@internationalized/date@3.12.4)(@react-aria/ssr@3.10.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@react-aria/utils@3.34.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@react-spectrum/provider@3.11.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-aria-components@1.22.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-aria@3.53.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)
@@ -916,7 +918,7 @@ importers:
         version: 0.33.1(react@19.3.1)
       '@stackra/ui':
         specifier: catalog:stackra
-        version: 0.33.1(f31969560cbb043aae554877893ecb2e)
+        version: 0.33.1(61a50a3272431c957250ec5b5ffb8f6e)
       '@tanstack/react-query':
         specifier: 'catalog:'
         version: 5.107.1(@types/react@19.3.0)(react@19.3.1)
@@ -1007,7 +1009,7 @@ importers:
         version: 14.3.0
       tailwind-variants:
         specifier: 'catalog:'
-        version: 4.0.2
+        version: 3.3.1(tailwind-merge@3.7.0)(tailwindcss@4.3.5)
       tailwindcss:
         specifier: 'catalog:'
         version: 4.3.5
@@ -1308,10 +1310,10 @@ importers:
         version: 58.0.8(expo@58.0.25)(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.86.3(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.1)(supports-color@10.2.2))
       heroui-native:
         specifier: 'catalog:'
-        version: 1.0.11(c0477243080166e46ebc9849d24e469a)
+        version: 1.0.11(b25a30de805a3821a9c7fbad42e2e9f4)
       heroui-native-pro:
         specifier: 'catalog:'
-        version: 1.0.0-beta.11
+        version: 1.0.0-beta.11(tailwind-variants@3.3.1(tailwind-merge@3.7.0)(tailwindcss@4.3.5))
       lucide-react-native:
         specifier: 'catalog:'
         version: 1.73.0(@types/react@19.3.0)(react-native-svg@15.16.1(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.86.3(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.1)(supports-color@10.2.2))(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.86.3(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.1)(supports-color@10.2.2))(react@19.3.1)
@@ -1377,7 +1379,7 @@ importers:
         version: 3.7.0
       tailwind-variants:
         specifier: 'catalog:'
-        version: 4.0.2
+        version: 3.3.1(tailwind-merge@3.7.0)(tailwindcss@4.3.5)
       tailwindcss:
         specifier: 'catalog:'
         version: 4.3.5
@@ -1438,7 +1440,7 @@ importers:
         version: 2.23.1(react@19.3.1)
       '@heroui-pro/react':
         specifier: 'catalog:'
-        version: 1.0.0-beta.10
+        version: 1.0.0-beta.10(tailwind-variants@3.3.1(tailwind-merge@3.7.0)(tailwindcss@4.3.5))
       '@heroui/react':
         specifier: 'catalog:'
         version: 3.2.8(@internationalized/date@3.12.4)(@react-aria/ssr@3.10.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@react-aria/utils@3.34.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@react-spectrum/provider@3.11.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-aria-components@1.22.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-aria@3.53.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)
@@ -1517,7 +1519,7 @@ importers:
         version: 2.23.1(react@19.3.1)
       '@heroui-pro/react':
         specifier: 'catalog:'
-        version: 1.0.0-beta.10
+        version: 1.0.0-beta.10(tailwind-variants@3.3.1(tailwind-merge@3.7.0)(tailwindcss@4.3.5))
       '@heroui/react':
         specifier: 'catalog:'
         version: 3.2.8(@internationalized/date@3.12.4)(@react-aria/ssr@3.10.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@react-aria/utils@3.34.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@react-spectrum/provider@3.11.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-aria-components@1.22.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-aria@3.53.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)
@@ -1727,7 +1729,7 @@ importers:
         version: 2.23.1(react@19.3.1)
       '@heroui-pro/react':
         specifier: 'catalog:'
-        version: 1.0.0-beta.10
+        version: 1.0.0-beta.10(tailwind-variants@3.3.1(tailwind-merge@3.7.0)(tailwindcss@4.3.5))
       '@heroui/react':
         specifier: 'catalog:'
         version: 3.2.8(@internationalized/date@3.12.4)(@react-aria/ssr@3.10.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@react-aria/utils@3.34.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@react-spectrum/provider@3.11.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-aria-components@1.22.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-aria@3.53.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)
@@ -1815,7 +1817,7 @@ importers:
         version: 8.5.33
       tailwind-variants:
         specifier: 'catalog:'
-        version: 4.0.2
+        version: 3.3.1(tailwind-merge@3.7.0)(tailwindcss@4.3.5)
       tailwindcss:
         specifier: 'catalog:'
         version: 4.3.5
@@ -4887,6 +4889,8 @@ packages:
 
   '@heroui-pro/react@1.0.0-beta.10':
     resolution: {integrity: sha512-3Vxf4m72WyjG1RIMtSlAn8ZNs//JtEZBUXUbki5Xo23InOdgukY/nEYGqPWLKoSIUrXx1ZH6ykNJXyhIUut1xg==}
+    peerDependencies:
+      tailwind-variants: ^3.3.1
 
   '@heroui/react@3.2.8':
     resolution: {integrity: sha512-2Zz2ghu9mvi6MN1tAFrlXx10RYQYatw9u06/Co6L88uPTZ8bNM74qK1rQ3zYoFbRZ+JQfSAdMat7NvjjcB3IhA==}
@@ -11947,6 +11951,8 @@ packages:
 
   heroui-native-pro@1.0.0-beta.11:
     resolution: {integrity: sha512-+TF5sCmDl5IS4GKFHehGw+IOxaHbTJNEuVitm8Djoyh4seQ9u1Czz3y489n9HXMVmZGml9kMwM1j9daTN+9tTg==}
+    peerDependencies:
+      tailwind-variants: ^3.3.1
 
   heroui-native@1.0.11:
     resolution: {integrity: sha512-JC7aLZPQKqyaqlkzYx/VzAygj7pNr6mBO8/8QtbUwD6lgR5KjlMSs7ImHjDIIr0H/9nF5hixxq/sqrXM5sW63A==}
@@ -20324,10 +20330,11 @@ snapshots:
     optionalDependencies:
       react: 19.3.1
 
-  '@heroui-pro/react@1.0.0-beta.10':
+  '@heroui-pro/react@1.0.0-beta.10(tailwind-variants@3.3.1(tailwind-merge@3.7.0)(tailwindcss@4.3.5))':
     dependencies:
       chalk: 5.6.2
       heroui-pro: 1.0.0-beta.14
+      tailwind-variants: 3.3.1(tailwind-merge@3.7.0)(tailwindcss@4.3.5)
 
   '@heroui/react@3.2.8(@internationalized/date@3.12.4)(@react-aria/ssr@3.10.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@react-aria/utils@3.34.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@react-spectrum/provider@3.11.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-aria-components@1.22.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-aria@3.53.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)':
     dependencies:
@@ -24999,7 +25006,7 @@ snapshots:
       - '@stackra/testing'
       - react
 
-  '@stackra/ui@0.33.1(f31969560cbb043aae554877893ecb2e)':
+  '@stackra/ui@0.33.1(61a50a3272431c957250ec5b5ffb8f6e)':
     dependencies:
       '@internationalized/date': 3.12.4
       '@stackra/config': 0.33.1(react@19.3.1)
@@ -25021,6 +25028,7 @@ snapshots:
       '@shopify/react-native-skia': 2.14.0(5b17f18801761cfc00c6390e439cfe9e)
       expo-image-picker: 58.0.10(expo@58.0.25)
       expo-video: 58.0.14(expo@58.0.25)(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.86.3(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.1)(supports-color@10.2.2))(react@19.3.1)
+      heroui-native: 1.0.11(b25a30de805a3821a9c7fbad42e2e9f4)
       lucide-react: 1.72.0(@types/react@19.3.0)(react@19.3.1)
       lucide-react-native: 1.73.0(@types/react@19.3.0)(react-native-svg@15.16.1(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.86.3(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.1)(supports-color@10.2.2))(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.86.3(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.1)(supports-color@10.2.2))(react@19.3.1)
       motion: 14.14.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -28405,10 +28413,11 @@ snapshots:
     dependencies:
       hermes-estree: 0.36.1
 
-  heroui-native-pro@1.0.0-beta.11:
+  heroui-native-pro@1.0.0-beta.11(tailwind-variants@3.3.1(tailwind-merge@3.7.0)(tailwindcss@4.3.5)):
     dependencies:
       chalk: 5.6.2
       heroui-pro: 1.0.0-beta.14
+      tailwind-variants: 3.3.1(tailwind-merge@3.7.0)(tailwindcss@4.3.5)
 
   heroui-native@1.0.11(b25a30de805a3821a9c7fbad42e2e9f4):
     dependencies:
@@ -28421,21 +28430,6 @@ snapshots:
       react-native-worklets: 0.13.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.86.3(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.86.3(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.1)(supports-color@10.2.2))(react@19.3.1)(supports-color@10.2.2)
       tailwind-merge: 3.7.0
       tailwind-variants: 3.3.1(tailwind-merge@3.7.0)(tailwindcss@4.3.5)
-    optionalDependencies:
-      '@gorhom/bottom-sheet': 5.2.14(2e43513ac5c5f8db0819c9cd23f2bc31)
-      react-native-screens: 4.30.1(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.86.3(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.1)(supports-color@10.2.2))(react@19.3.1)
-
-  heroui-native@1.0.11(c0477243080166e46ebc9849d24e469a):
-    dependencies:
-      react: 19.3.1
-      react-native: 0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.86.3(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.1)(supports-color@10.2.2)
-      react-native-gesture-handler: 3.5.0(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.86.3(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.1)(supports-color@10.2.2))(react@19.3.1)
-      react-native-reanimated: 4.7.1(react-native-worklets@0.13.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.86.3(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.86.3(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.1)(supports-color@10.2.2))(react@19.3.1)(supports-color@10.2.2))(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.86.3(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.1)(supports-color@10.2.2))(react@19.3.1)
-      react-native-safe-area-context: 5.11.1(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.86.3(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.1)(supports-color@10.2.2))(react@19.3.1)
-      react-native-svg: 15.16.1(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.86.3(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.1)(supports-color@10.2.2))(react@19.3.1)
-      react-native-worklets: 0.13.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.86.3(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.86.3(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.1)(supports-color@10.2.2))(react@19.3.1)(supports-color@10.2.2)
-      tailwind-merge: 3.7.0
-      tailwind-variants: 4.0.2
     optionalDependencies:
       '@gorhom/bottom-sheet': 5.2.14(2e43513ac5c5f8db0819c9cd23f2bc31)
       react-native-screens: 4.30.1(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.86.3(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.1)(supports-color@10.2.2))(react@19.3.1)

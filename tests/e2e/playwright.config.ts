@@ -50,8 +50,11 @@ export const CONSOLE_URL = `http://localhost:${CONSOLE_PORT}`;
 export const LANDING_URL = `http://localhost:${LANDING_PORT}`;
 
 const only = process.env.E2E_ONLY; // "console" | "landing" — start just one server; "journeys" — none
-// `playwright test --project=a11y[-rtl]` (figentra verify) needs the console server only.
-const a11yOnly = process.argv.some((a) => a.startsWith("--project=a11y"));
+// `playwright test --project=a11y[-rtl]` (figentra verify) and `--project=console-mocked` need the
+// console server only.
+const a11yOnly = process.argv.some(
+  (a) => a.startsWith("--project=a11y") || a === "--project=console-mocked",
+);
 
 /** The console in Arabic: the locale key the app reads on boot, so every page renders dir=rtl. */
 const arabicStorage = {
@@ -288,6 +291,17 @@ export default defineConfig({
         viewport: { width: 1440, height: 900 },
         locale: "ar",
         storageState: arabicStorage,
+      },
+    },
+    // The console against a mocked API and chat socket (tests/e2e/console-mocked): no backend. The
+    // Assistant renders HeroUI Pro's AI components and streams a scripted answer (ACA-1995, ACA-2379).
+    {
+      name: "console-mocked",
+      testDir: "./console-mocked",
+      use: {
+        ...devices["Desktop Chrome"],
+        baseURL: CONSOLE_URL,
+        viewport: { width: 1440, height: 900 },
       },
     },
     ...(only === "mobile-contract" ? mobileContractProjects : []),

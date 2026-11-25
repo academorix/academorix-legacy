@@ -1828,9 +1828,15 @@ const SETUP: PageDoc = {
       flip: true,
       shot: shot(
         "setup-guided",
-        1422,
-        1503,
-        "Choose how to start: import your data, start with sample data or start empty; and the set-up card on Home with 2 of 6 steps done",
+        1600,
+        1694,
+        "Choose how to start: import your data, start with sample data or start empty; and the set-up card on Home with 2 of 6 steps done, each of the six steps with its state and its button",
+      ),
+      phoneShot: shot(
+        "setup-guided-phone",
+        1359,
+        4281,
+        "Choose how to start: import your data, start with sample data or start empty; and the set-up card on Home with 2 of 6 steps done, each step with its state and its button",
       ),
     },
     {

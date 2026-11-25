@@ -280,7 +280,7 @@ export function EnterpriseForm({
         {/* loading: the spinner takes the label's place and the button keeps its size */}
         {/* the page's one lime action is the hero's "Talk to us": the form's own is the flat secondary */}
         <Button
-          className="relative"
+          className="relative h-(--ld-control-lg)"
           isPending={pending}
           size="lg"
           type="submit"

@@ -349,7 +349,7 @@ function ChoiceForm({
         <p className="ld-fine text-muted">{common.allRequired}</p>
         {/* loading: the spinner takes the label's place and the button keeps its size */}
         <Button
-          className="relative"
+          className="relative h-(--ld-control-lg)"
           isPending={pending}
           size="lg"
           type="submit"

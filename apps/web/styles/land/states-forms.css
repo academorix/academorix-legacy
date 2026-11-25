@@ -8,6 +8,13 @@
  * Only transform and opacity move, and an entrance plays once (PAGE-TYPES 8).
  */
 
+/* ── one control height on the landing (ui.md): fields and buttons that sit together share it ─ */
+:root {
+  --ld-control-sm: 36px;
+  --ld-control-md: 40px;
+  --ld-control-lg: 48px;
+}
+
 /* ── the message under a field: an icon and words ───────────────────────────────────────────── */
 .fs-note {
   display: inline-flex;

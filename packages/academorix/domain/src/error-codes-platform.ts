@@ -213,6 +213,7 @@ export const PLATFORM_ERROR_CODES = [
   "identity_not_found",
   "identity_only_person_who_created_this_key",
   "identity_owner_deletion_refused",
+  "identity_operator_factor_not_proven",
   "identity_passkey_could_not_be_verified_try",
   "identity_passkeys_are_not_set_up",
   "identity_pick_scope_inside_your_own_access",

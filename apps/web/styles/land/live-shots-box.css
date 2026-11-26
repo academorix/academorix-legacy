@@ -583,6 +583,11 @@
   font-size: 14px;
   gap: 6px;
 }
+.axl.axb .btn-lg {
+  height: 48px;
+  padding: 0 20px;
+  font-size: 16px;
+}
 .axl.axb .btn-icon {
   width: 40px;
   padding: 0;
@@ -1089,7 +1094,8 @@
   padding: 0 6px;
   font-variant-numeric: tabular-nums;
 }
-.axl.axb .list > li {
+.axl.axb .list > li,
+.axl.axb .li {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -2025,6 +2031,83 @@
 .axl.axb .fr-safe-bottom {
   padding-bottom: var(--fr-safe-bottom);
 }
+.axl.axb .fr-glass-tabbar {
+  position: absolute;
+  z-index: 18;
+  left: 20px;
+  right: 20px;
+  bottom: calc(var(--fr-safe-bottom) + var(--fr-tabbar-gap));
+  height: var(--fr-tabbar-h);
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  align-items: stretch;
+  gap: 2px;
+  padding: 4px;
+  border-radius: var(--radius-full);
+  background: color-mix(in oklch, var(--surface) 62%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(1.8);
+  backdrop-filter: blur(14px) saturate(1.8);
+  box-shadow:
+    inset 0 1px 0 0 oklch(1 0 0 / 0.75),
+    inset 0 0 0 0.5px oklch(1 0 0 / 0.4),
+    0 0 0 0.5px color-mix(in oklch, var(--foreground) 12%, transparent),
+    0 8px 24px -10px oklch(0.135 0.006 125 / 0.28);
+}
+.axl.axb:where(.dark, .dark *):not(.light) .fr-glass-tabbar,
+.axl.axb .dark .fr-glass-tabbar {
+  background: color-mix(in oklch, var(--surface) 58%, transparent);
+  box-shadow:
+    inset 0 1px 0 0 oklch(1 0 0 / 0.2),
+    inset 0 0 0 0.5px oklch(1 0 0 / 0.14),
+    0 0 0 0.5px oklch(0 0 0 / 0.4),
+    0 8px 24px -10px oklch(0 0 0 / 0.6);
+}
+.axl.axb .fr-tab {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  min-width: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  font: 600 10px/1.1 var(--font-sans);
+  color: var(--foreground);
+  white-space: nowrap;
+  cursor: var(--cursor-interactive, pointer);
+  transition:
+    background-color 140ms ease,
+    color 140ms ease,
+    transform 140ms ease;
+}
+.axl.axb .fr-tab > svg {
+  width: 26px;
+  height: 26px;
+}
+.axl.axb .fr-tab:is([aria-selected="true"], [aria-current]:not([aria-current="false"]), .on) {
+  color: var(--mark);
+  background: color-mix(in oklch, var(--accent) 18%, transparent);
+  font-weight: 700;
+}
+.axl.axb:where(.dark, .dark *):not(.light)
+  .fr-tab:is([aria-selected="true"], [aria-current]:not([aria-current="false"]), .on),
+.axl.axb .dark .fr-tab:is([aria-selected="true"], [aria-current]:not([aria-current="false"]), .on) {
+  background: color-mix(in oklch, var(--accent) 22%, transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .axl.axb .fr-tab {
+    transition: none;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .axl.axb :is(.fr-glass-tabbar, .fr-nav-btn) {
+    background: var(--surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: 0 0 0 1px var(--separator);
+  }
+}
 .axl.axb .sp-pv {
   position: relative;
   display: inline-flex;
@@ -2171,6 +2254,9 @@
 }
 .axl.axb .btn.btn-sm {
   --lg: 2px;
+}
+.axl.axb .btn.btn-lg {
+  --lg: 4px;
 }
 .axl.axb
   .btn:not(
@@ -2550,6 +2636,10 @@
     0 24px 48px -6px oklch(0.135 0.006 125 / 0.07),
     0 56px 96px -28px oklch(0.135 0.006 125 / 0.12);
 }
+.axl.axb .lk-crop {
+  position: relative;
+  overflow: hidden;
+}
 .axl.axb .lk-lift {
   position: absolute;
   z-index: 3;
@@ -2609,7 +2699,7 @@
   font-size: 12.5px;
   padding-inline: 6px 8px;
 }
-.axl.axb .lg-tile {
+.axl.axb:where(.lvb0, .lvb1) .lg-tile {
   display: inline-flex;
   align-items: center;
   height: 24px;
@@ -2746,7 +2836,7 @@
 .axl.axb .ev > * {
   min-width: 0;
 }
-.axl.axb .lg-tile {
+.axl.axb:where(.lvb0, .lvb1) .lg-tile {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -2760,7 +2850,7 @@
   color: var(--foreground);
   white-space: nowrap;
 }
-.axl.axb .lg-tile svg {
+.axl.axb:where(.lvb0, .lvb1, .lvb2) .lg-tile svg {
   width: 14px;
   height: 14px;
   flex: none;
@@ -2785,9 +2875,9 @@
   --c: 2;
 }
 @media (prefers-reduced-motion: reduce) {
-  .axl.axb:where(.lvb0, .lvb3, .lvb4, .lvb1, .lvb2, .lvb5) *,
-  .axl.axb:where(.lvb0, .lvb3, .lvb4, .lvb1, .lvb2, .lvb5) *::before,
-  .axl.axb:where(.lvb0, .lvb3, .lvb4, .lvb1, .lvb2, .lvb5) *::after {
+  .axl.axb:where(.lvb0, .lvb3, .lvb4, .lvb1, .lvb2, .lvb5, .lvb6, .lvb7) *,
+  .axl.axb:where(.lvb0, .lvb3, .lvb4, .lvb1, .lvb2, .lvb5, .lvb6, .lvb7) *::before,
+  .axl.axb:where(.lvb0, .lvb3, .lvb4, .lvb1, .lvb2, .lvb5, .lvb6, .lvb7) *::after {
     animation: none !important;
     transition: none !important;
   }
@@ -2796,7 +2886,7 @@
   :is(.count, .kbd, .avs .n, .ag-now span, .sch-hours, .ag-t, .ag-adl) {
   font-size: 12px;
 }
-.axl.axb .lg-tile {
+.axl.axb:where(.lvb0, .lvb1, .lvb2) .lg-tile {
   font-size: 13px;
 }
 .axl.axb:where(.lvb0, .lvb1, .lvb2) :is(.st-ok, .cbx.on, .hx-ck) .ic polyline {
@@ -3062,7 +3152,7 @@
 .axl.axb .stage .mp-case-pic {
   color: var(--foreground);
 }
-.axl.axb .fr-iphone .cap {
+.axl.axb:where(.lvb8, .lvb9, .lvb10, .lvb11, .lvb12) .fr-iphone .cap {
   font-size: 12.6px;
 }
 .axl.axb .mp-page {
@@ -3286,7 +3376,7 @@
   color: var(--mark);
   flex: none;
 }
-.axl.axb:where(.lvb7, .lvb8) .lh-win .fr-browser {
+.axl.axb:where(.lvb9, .lvb10) .lh-win .fr-browser {
   box-shadow:
     0 0 0 1px color-mix(in oklch, var(--foreground) 8%, transparent),
     0 1px 1px 0 oklch(0.135 0.006 125 / 0.04),
@@ -3328,15 +3418,15 @@
   transform-origin: 0 50%;
   animation: axb-r2-barh 700ms var(--ease-burst, cubic-bezier(0.2, 0.8, 0.2, 1)) both;
 }
-.axl.axb:where(.lvb7, .lvb8, .lvb9, .lvb10) .fr-canvas .kpi-v {
+.axl.axb:where(.lvb9, .lvb10, .lvb11, .lvb12) .fr-canvas .kpi-v {
   animation: axb-r2-fig 560ms var(--ease-burst, cubic-bezier(0.2, 0.8, 0.2, 1)) 250ms both;
 }
 @media (prefers-reduced-motion: reduce) {
-  .axl.axb:where(.lvb7, .lvb8, .lvb9, .lvb10) .r2c,
-  .axl.axb:where(.lvb7, .lvb8, .lvb9, .lvb10) .chart rect,
-  .axl.axb:where(.lvb7, .lvb8, .lvb9, .lvb10) .chart .a1,
-  .axl.axb:where(.lvb7, .lvb8, .lvb9, .lvb10) .mrmr-bar i,
-  .axl.axb:where(.lvb7, .lvb8, .lvb9, .lvb10) .fr-canvas .kpi-v {
+  .axl.axb:where(.lvb9, .lvb10, .lvb11, .lvb12) .r2c,
+  .axl.axb:where(.lvb9, .lvb10, .lvb11, .lvb12) .chart rect,
+  .axl.axb:where(.lvb9, .lvb10, .lvb11, .lvb12) .chart .a1,
+  .axl.axb:where(.lvb9, .lvb10, .lvb11, .lvb12) .mrmr-bar i,
+  .axl.axb:where(.lvb9, .lvb10, .lvb11, .lvb12) .fr-canvas .kpi-v {
     animation: none;
   }
 }
@@ -3365,6 +3455,130 @@
   .axl.axb .lh-chip {
     animation: none;
   }
+}
+.axl.axb .hx-scene {
+  position: relative;
+  height: 580px;
+  z-index: 1;
+}
+.axl.axb .hx-scene::before {
+  content: "";
+  position: absolute;
+  inset: -20px -60px -20px 0;
+  background: radial-gradient(
+    55% 55% at 58% 48%,
+    color-mix(in oklch, var(--accent) 20%, transparent),
+    transparent 72%
+  );
+  pointer-events: none;
+}
+.axl.axb .hx-card {
+  position: absolute;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--foreground);
+  font-size: 13px;
+  overflow: hidden;
+  box-shadow:
+    0 0 0 1px var(--border),
+    0 1px 2px color-mix(in oklch, var(--ink) 6%, transparent),
+    0 8px 16px -8px color-mix(in oklch, var(--ink) 14%, transparent),
+    0 36px 64px -28px color-mix(in oklch, var(--ink) 34%, transparent);
+}
+.axl.axb .hx-card .card-h {
+  padding: 11px 14px;
+}
+.axl.axb .hx-card .li {
+  padding: 10px 14px;
+  font-size: 13px;
+}
+.axl.axb .hx-card .li:last-child {
+  border-bottom: 0;
+}
+.axl.axb .hx-toast {
+  position: absolute;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px 10px 10px;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--foreground);
+  font-size: 13px;
+  line-height: 1.35;
+  box-shadow:
+    0 0 0 1px var(--border),
+    0 2px 4px color-mix(in oklch, var(--ink) 8%, transparent),
+    0 18px 32px -12px color-mix(in oklch, var(--ink) 34%, transparent);
+}
+.axl.axb .hx-toast .tk {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--accent);
+  color: var(--accent-foreground);
+  flex: none;
+}
+.axl.axb .hx-toast .tk .ic {
+  width: 16px;
+  height: 16px;
+  stroke-width: 3;
+}
+.axl.axb .hx-toast b {
+  display: block;
+  font-weight: 600;
+}
+.axl.axb .hx-toast span.s {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.axl.axb .hx-kv {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0;
+}
+.axl.axb .hx-kv > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 12px 14px;
+}
+.axl.axb .hx-kv > div + div {
+  border-inline-start: 1px solid var(--separator);
+}
+.axl.axb .hx-kv .v {
+  font: 700 21px/1.1 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.axl.axb .hx-row-hot {
+  background: color-mix(in oklch, var(--accent) 18%, var(--surface));
+}
+.axl.axb .hx-ph {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 14px 22px 0;
+  flex: 1;
+  background: var(--background);
+  color: var(--foreground);
+}
+.axl.axb.ld-phone .hx-scene {
+  height: var(--hs, 590px);
+}
+.axl.axb.ld-phone .hx-scene::before {
+  inset: 0;
+}
+.axl.axb .hx-card {
+  border-radius: 14px;
+  box-shadow:
+    0 0 0 1px color-mix(in oklch, var(--foreground) 8%, transparent),
+    0 1px 1px 0 oklch(0.135 0.006 125 / 0.04),
+    0 4px 8px -2px oklch(0.135 0.006 125 / 0.05),
+    0 16px 32px -8px oklch(0.135 0.006 125 / 0.09),
+    0 40px 80px -24px oklch(0.135 0.006 125 / 0.13);
 }
 .axl.axb .br-crop {
   position: relative;
@@ -3727,7 +3941,7 @@
   border-radius: var(--radius-lg);
   background: var(--surface-secondary);
 }
-.axl.axb:where(.lvb5) .light {
+.axl.axb:where(.lvb5, .lvb6, .lvb7) .light {
   color: var(--foreground);
 }
 .axl.axb:where(.lvb5) .mp-case-pic::before {
@@ -3775,6 +3989,240 @@
 .axl.axb:where(.lvb5) .sx-win,
 .axl.axb:where(.lvb5) .mp-case-pic {
   overflow: clip;
+}
+.axl.axb .fr-iphone .fr-glass-tabbar {
+  left: 14px;
+  right: 14px;
+  gap: 0;
+}
+.axl.axb .pm-page {
+  color: var(--foreground);
+}
+.axl.axb .pm-paybtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 40px;
+  border-radius: var(--radius);
+  background: var(--ink);
+  color: var(--white);
+  font: 600 14px/1 var(--font-sans);
+}
+.axl.axb:where(.lvb6, .lvb7) .lg-tile {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 12px 0 8px;
+  border-radius: var(--radius);
+  background: var(--surface-secondary);
+  box-shadow: inset 0 0 0 1px var(--border);
+  color: var(--foreground);
+  font: 700 13px/1 var(--font-sans);
+  white-space: nowrap;
+}
+.axl.axb:where(.lvb6, .lvb7) .lg-tile svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  fill: var(--lg-c, currentColor);
+}
+.axl.axb .hx-card .st,
+.axl.axb .hx-card .cap {
+  font-size: 12px;
+}
+.axl.axb .pm-phcard {
+  background: var(--surface-secondary);
+  border-radius: 20px;
+  box-shadow: inset 0 0 0 1px var(--separator);
+}
+.axl.axb .pm-phcard::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(
+    color-mix(in oklch, var(--border) 70%, transparent) 1px,
+    transparent 1.4px
+  );
+  background-size: 16px 16px;
+  opacity: 0.7;
+}
+.axl.axb .pm-phcard > div {
+  z-index: 1;
+}
+.axl.axb .hx-toast.lk-lift {
+  border-radius: 16px;
+}
+.axl.axb .pay-card {
+  position: absolute;
+  z-index: 0;
+  left: 36px;
+  top: -6px;
+  width: 660px;
+  height: 584px;
+  border-radius: 30px;
+  transform: skewX(-12deg);
+  transform-origin: 50% 100%;
+  background: color-mix(in oklch, var(--foreground) 4%, var(--background));
+  box-shadow:
+    inset 0 0 0 1px var(--separator),
+    inset 0 0 0 10px color-mix(in oklch, var(--foreground) 2%, transparent);
+  pointer-events: none;
+}
+.axl.axb .pay-card i {
+  position: absolute;
+  display: block;
+  inset-inline: 0;
+  top: 30px;
+  height: 52px;
+  background: var(--foreground);
+}
+.axl.axb .pay-card i + i {
+  inset-inline: 56px auto;
+  top: auto;
+  bottom: 30px;
+  width: 150px;
+  height: 16px;
+  border-radius: 2px;
+  background: color-mix(in oklch, var(--foreground) 22%, transparent);
+}
+.axl.axb .pay-card i + i + i {
+  inset-inline-start: 226px;
+  width: 76px;
+}
+.axl.axb .hx-scene > div[aria-hidden] {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+}
+.axl.axb.ld-phone .pay-card {
+  left: 24px;
+  top: 60px;
+  width: 400px;
+  height: 510px;
+  border-radius: 24px;
+}
+.axl.axb.ld-phone .pay-card i {
+  top: auto;
+  bottom: 40px;
+  height: 36px;
+}
+.axl.axb.ld-phone .pay-card i + i {
+  display: none;
+}
+.axl.axb .hx-kv .v {
+  font: italic 900 24px/1 var(--font-display);
+  letter-spacing: 0.005em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.axl.axb .pm-roll {
+  white-space: nowrap;
+}
+.axl.axb .pm-roll {
+  --pm-hi: var(--hi, 0);
+  --pm-lo: var(--lo, 0);
+  counter-reset: pmh var(--pm-hi) pml var(--pm-lo);
+  animation: axb-pm-count 900ms cubic-bezier(0.2, 0.7, 0.2, 1) 1000ms both;
+}
+.axl.axb .pm-roll::before {
+  content: var(--cur) counter(pmh) "," counter(pml, pm-pad3) "." var(--cc);
+}
+.axl.axb .hx-scene .hx-card {
+  animation: axb-pm-pop 380ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: calc(450ms + var(--c, 0) * 120ms);
+}
+.axl.axb .hx-scene .hx-card:first-of-type .st-ok {
+  animation: axb-pm-pulse 700ms ease-out 1900ms 1 both;
+}
+.axl.axb .pm-phcard {
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--border);
+}
+.axl.axb .pm-phcard::before {
+  content: none;
+}
+.axl.axb:where(.lvb6, .lvb7) .fr-iphone .fr-screen :is(.st, .cap) {
+  font-size: 13px;
+}
+.axl.axb .pm-roll {
+  animation: none;
+}
+.axl.axb .hx-scene .fr-tab {
+  font-size: 15.2px;
+}
+.axl.axb .hx-scene {
+  height: 724px;
+}
+.axl.axb .pay-card {
+  height: 700px;
+}
+.axl.axb.ld-phone .hx-scene {
+  height: var(--hs, 790px);
+}
+.axl.axb.ld-phone .pay-card {
+  height: 640px;
+}
+.axl.axb.ld-phone .pay-card {
+  left: 14px;
+  top: 0;
+  width: 322px;
+  transform: none;
+  border-radius: 24px;
+}
+.axl.axb.ld-phone .pay-card i {
+  top: 26px;
+  bottom: auto;
+  height: 22px;
+}
+.axl.axb.ld-phone .hx-scene .pm-phcard {
+  top: 60px !important;
+}
+.axl.axb:where(.lvb6, .lvb7)
+  .fr-iphone
+  .fr-screen
+  :is(.cap, .small, .st, .pm-paybtn, .lg-tile span) {
+  font-size: 15.2px !important;
+}
+.axl.axb .hx-scene > .pay-card {
+  animation: axb-pm-fade 520ms ease-out 200ms both;
+}
+.axl.axb .pay-card i {
+  transform-origin: 0 50%;
+  animation: axb-pm-draw 700ms cubic-bezier(0.3, 0, 0.2, 1) 500ms both;
+}
+.axl.axb .pay-card i + i {
+  animation-delay: 1250ms;
+  animation-duration: 420ms;
+}
+.axl.axb .pay-card i + i + i {
+  animation-delay: 1400ms;
+}
+.axl.axb .hx-scene .pm-phcard {
+  animation: axb-pm-wipe 560ms cubic-bezier(0.3, 0, 0.2, 1) 350ms both;
+}
+.axl.axb .hx-scene .pm-phcard .fr-iphone {
+  animation: axb-pm-rise 480ms cubic-bezier(0.2, 0.7, 0.2, 1) 750ms both;
+}
+.axl.axb .hx-scene .hx-toast {
+  animation: axb-pm-pop 380ms cubic-bezier(0.2, 0.7, 0.2, 1) 1150ms both;
+}
+.axl.axb .hx-ph :is(.cap, .small, .st, .pm-paybtn, .lg-tile span, .num) {
+  font-size: 16px !important;
+}
+.axl.axb:where(.lvb6, .lvb7)
+  .fr-iphone
+  .fr-screen
+  :is(.cap, .small, .st, .pm-paybtn, .lg-tile span) {
+  font-size: 16px !important;
+}
+.axl.axb .hx-scene .fr-tab {
+  font-size: 16px !important;
+  letter-spacing: -0.01em;
+}
+.axl.axb.ld-phone .hx-ph {
+  gap: 9px;
 }
 
 @keyframes axb-c-draw {
@@ -3922,5 +4370,63 @@
   }
   to {
     clip-path: inset(-80px -80px -80px -80px);
+  }
+}
+@keyframes axb-pm-count {
+  from {
+    --pm-hi: 0;
+    --pm-lo: 0;
+  }
+}
+@keyframes axb-pm-pop {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes axb-pm-pulse {
+  from {
+    box-shadow: 0 0 0 0 color-mix(in oklch, var(--success) 45%, transparent);
+  }
+  to {
+    box-shadow: 0 0 0 9px transparent;
+  }
+}
+@keyframes axb-pm-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes axb-pm-draw {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes axb-pm-wipe {
+  from {
+    clip-path: inset(-80px -80px 100% -80px);
+  }
+  to {
+    clip-path: inset(-80px -80px -80px -80px);
+  }
+}
+@keyframes axb-pm-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
   }
 }

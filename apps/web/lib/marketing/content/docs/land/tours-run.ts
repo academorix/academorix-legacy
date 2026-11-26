@@ -174,13 +174,13 @@ const PAYMENTS: PageDoc = {
       shot: shot(
         "pay-hero",
         1600,
-        1196,
+        1335,
         "A parent pays an invoice on a phone while the money-in ledger on the console updates: the Al Zaabi family invoice turns to Paid",
       ),
       phoneShot: shot(
         "pay-hero-phone",
         1050,
-        1713,
+        2193,
         "A parent pays an invoice on a phone and the academy ledger shows Paid",
       ),
     },

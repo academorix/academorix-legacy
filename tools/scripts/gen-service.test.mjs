@@ -6091,11 +6091,11 @@ describe("row 14.22: presets, workflows: true and event versions", () => {
     const r = goodRoot();
     for (const [rel, from, to] of edits) {
       const f = join(r, rel);
-      const text = read(f);
-      assert.ok(text.includes(from), `${rel} has ${JSON.stringify(from)}`);
-      writeFileSync(f, text.replace(from, to));
+      const src = read(f);
+      assert.ok(src.includes(from), `${rel} has ${JSON.stringify(from)}`);
+      writeFileSync(f, src.replace(from, to));
     }
-    for (const [rel, text] of Object.entries(files)) put(r, rel, text);
+    for (const [rel, content] of Object.entries(files)) put(r, rel, content);
     return { r, g: generate({ root: r, id: WIDGETS, ts }) };
   };
   const gen = (edits, files) => run(edits, files).g;
@@ -6243,14 +6243,14 @@ describe("row 14.22: presets, workflows: true and event versions", () => {
   const WF = (value = "true") => [DECL, "  generated: {", `  workflows: ${value},\n  generated: {`];
 
   test("G23 workflows: true writes the engine's two triggers into workflow-triggers.ts", () => {
-    const base = gen([], ENGINE);
+    const plain = gen([], ENGINE);
     const g = gen([WF()], ENGINE);
     assert.deepEqual(g.findings, []);
     assert.deepEqual(
       g.files.map((f) => f.name),
-      [...base.files.map((f) => f.name), "workflow-triggers.ts"],
+      [...plain.files.map((f) => f.name), "workflow-triggers.ts"],
     );
-    assert.notEqual(g.hash, base.hash);
+    assert.notEqual(g.hash, plain.hash);
     const w = text(g, "workflow-triggers.ts");
     assert.ok(w.startsWith(header(g.hash)));
     assert.equal(headerHash(w), g.hash);
@@ -6382,15 +6382,15 @@ describe("row 14.22: presets, workflows: true and event versions", () => {
   const STANDARD = `{ presets: { standard: { middlewares: ${MIDDLEWARES_LIST}, topics: { delivery: "exactly-once" }, subscriptions: { maxConcurrency: 8, retryPolicy: { maxRetries: 3 } } } } }`;
 
   test("G24 a preset fills what the declaration leaves out, its own values win, and it is hashed", () => {
-    const base = gen();
+    const plain = gen();
     const g = gen([TAKE], APP(STANDARD));
     assert.deepEqual(g.findings, []);
-    assert.equal(body(g, "encore.service.ts"), body(base, "encore.service.ts"));
+    assert.equal(body(g, "encore.service.ts"), body(plain, "encore.service.ts"));
     assert.match(text(g, "topics.ts"), /deliveryGuarantee: "exactly-once"/);
     const subs = text(g, "subscriptions.ts");
     assert.match(subs, /maxConcurrency: 4,/, "the subscription's own value wins");
     assert.match(subs, /retryPolicy: \{ maxRetries: 3 \}/);
-    assert.notEqual(g.hash, base.hash);
+    assert.notEqual(g.hash, plain.hash);
     assert.notEqual(
       gen([TAKE], APP(STANDARD.replace("maxRetries: 3", "maxRetries: 5"))).hash,
       g.hash,
@@ -6407,7 +6407,7 @@ describe("row 14.22: presets, workflows: true and event versions", () => {
   });
 
   test("G24 idempotency and audit come from a preset only to a service that writes with them", () => {
-    const base = gen();
+    const plain = gen();
     const g = gen(
       [TAKE, [DECL, IDEM_AUDIT, ""]],
       APP(
@@ -6417,9 +6417,9 @@ describe("row 14.22: presets, workflows: true and event versions", () => {
     assert.deepEqual(g.findings, []);
     assert.deepEqual(
       g.files.map((f) => f.name),
-      base.files.map((f) => f.name),
+      plain.files.map((f) => f.name),
     );
-    for (const f of base.files) assert.equal(body(g, f.name), body(base, f.name), f.name);
+    for (const f of plain.files) assert.equal(body(g, f.name), body(plain, f.name), f.name);
     // a service with no write takes neither, so no cache.ts or audit-publish.ts appears for it
     const d = { name: "reads", preset: "standard", endpoints: [{ kind: "query", name: "q" }] };
     const app = {
@@ -6498,7 +6498,7 @@ describe("row 14.22: presets, workflows: true and event versions", () => {
 
   test("G24 --all checks the app declaration once, even when no service names a preset", () => {
     const r = goodRoot();
-    for (const [rel, text] of Object.entries(APP("{ global_cors: {} }"))) put(r, rel, text);
+    for (const [rel, content] of Object.entries(APP("{ global_cors: {} }"))) put(r, rel, content);
     const res = spawnSync(
       process.execPath,
       [join(here, "gen-service.mjs"), "--all", "--check", "--root", r, "--format", "json"],

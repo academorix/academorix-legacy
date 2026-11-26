@@ -21,9 +21,10 @@
 // defineService({...})` made only of literals. It is READ with the TypeScript parser, never run.
 // From it the generator writes `encore.service.ts`, `db.ts`, `orm.ts`, `cache.ts`,
 // `audit-publish.ts`, `support-recorder.ts`, `erasure.ts` and `api.ts` (and `topics.ts`,
-// `subscriptions.ts`, `cron.ts` when the declaration generates those), each starting with a
-// GENERATED header that carries the declaration's hash, formatted by the repository's oxfmt.
-// Deterministic: no clock, no random value.
+// `subscriptions.ts`, `cron.ts`, `workflow-triggers.ts` when the declaration generates those), each
+// starting with a GENERATED header that carries the declaration's hash, formatted by the repository's
+// oxfmt. Deterministic: no clock, no random value. A declaration that names `preset` takes the
+// defaults of that preset in `services/app.declaration.ts` (`defineApp`) first.
 import { spawnSync } from "node:child_process";
 import {
   cpSync,

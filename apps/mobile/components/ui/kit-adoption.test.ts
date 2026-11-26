@@ -140,6 +140,12 @@ describe("designed empties, not bare text (4.24, audit #27)", () => {
     "../../app/wallet.tsx": "mobile.wallet.emptyCredit",
     "../../app/medical/[athleteId].tsx": "mobile.medical.noneRecorded",
     "../../app/return/[orderId].tsx": "mobile.return.noKit",
+    "../../app/footbar/session/[id].tsx": "mobile.footbar.session.noSplits",
+    "../../app/help/index.tsx": "support.help.noArticles",
+    "../../app/ai/settings.tsx": "mobile.ai.settings.noConversations",
+    "../../app/studio/lineup/[id].tsx": "mobile.studio.lineup.noSubs",
+    "../../app/private-sessions/availability.tsx": "mobile.availability.none",
+    "../../app/studio/event-map/[eventId].tsx": "console.studio.eventMap.noAthletes",
   };
   it("each listed empty message is drawn by <Empty compact>", () => {
     for (const [f, key] of Object.entries(EMPTIES)) {

@@ -21942,6 +21942,7 @@
   "ops.detail.dialog.accessRequest.title": "Demander un accès d'assistance à {name}",
   "ops.detail.dialog.credit.body": "Un crédit sur le compte de facturation Academorix de l'académie ; ses prochaines factures l'utilisent jusqu'à épuisement.",
   "ops.detail.dialog.credit.confirm": "Appliquer un crédit",
+  "ops.detail.dialog.credit.confirmAmount": "Appliquer un crédit de {amount}",
   "ops.detail.dialog.credit.title": "Appliquer un crédit à {name}",
   "ops.detail.dialog.live.body": "Met fin au mode de configuration : les familles commencent à recevoir les notifications push et les e-mails. Pour une académie créée à partir d’une invitation, elle fonctionne sur l’offre d’essai avec les paiements en ligne désactivés. Cette action est irréversible ici. Si l’académie est déjà en service, rien ne change.",
   "ops.detail.dialog.live.confirm": "Mettre en service",

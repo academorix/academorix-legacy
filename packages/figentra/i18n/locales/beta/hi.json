@@ -21941,6 +21941,7 @@
   "ops.detail.dialog.accessRequest.title": "{name} के सपोर्ट एक्सेस का अनुरोध करें",
   "ops.detail.dialog.credit.body": "अकादमी के Academorix बिलिंग अकाउंट पर क्रेडिट; इसके अगले इनवॉइस इसे इस्तेमाल करते हैं।",
   "ops.detail.dialog.credit.confirm": "क्रेडिट लगाएँ",
+  "ops.detail.dialog.credit.confirmAmount": "{amount} का क्रेडिट लगाएँ",
   "ops.detail.dialog.credit.title": "{name} को क्रेडिट दें",
   "ops.detail.dialog.live.body": "सेटअप मोड खत्म हो जाता है: परिवारों को पुश और ईमेल मिलने लगते हैं। आमंत्रण से बनी अकादमी के लिए यह ट्रायल प्लान पर चलती है और ऑनलाइन भुगतान बंद रहते हैं। इसे यहाँ से वापस नहीं किया जा सकता। अकादमी पहले से लाइव हो तो कुछ नहीं बदलता।",
   "ops.detail.dialog.live.confirm": "लाइव करें",

@@ -799,7 +799,15 @@ function ActionDialog({
               variant={danger ? "danger" : "primary"}
               onPress={confirm}
             >
-              {kind ? t(`ops.detail.dialog.${kind}.confirm`) : ""}
+              {kind === "credit" && amountMinor && currency
+                ? // The confirm names the exact amount the request carries, read by the shared parser
+                  // and printed from integer minor units with its currency (O3-d, ACA-1141).
+                  t("ops.detail.dialog.credit.confirmAmount", {
+                    amount: format.money({ amountMinor, currency }),
+                  })
+                : kind
+                  ? t(`ops.detail.dialog.${kind}.confirm`)
+                  : ""}
             </Button>
           </AlertDialog.Footer>
         </AlertDialog.Dialog>

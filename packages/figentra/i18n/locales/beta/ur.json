@@ -21942,6 +21942,7 @@
   "ops.detail.dialog.accessRequest.title": "{name} تک سپورٹ رسائی کی درخواست کریں",
   "ops.detail.dialog.credit.body": "اکیڈمی کے Academorix بلنگ اکاؤنٹ پر کریڈٹ؛ اس کے اگلے انوائس اسے استعمال کر لیتے ہیں۔",
   "ops.detail.dialog.credit.confirm": "کریڈٹ لگائیں",
+  "ops.detail.dialog.credit.confirmAmount": "{amount} کا کریڈٹ لگائیں",
   "ops.detail.dialog.credit.title": "{name} کو کریڈٹ لگائیں",
   "ops.detail.dialog.live.body": "سیٹ اپ موڈ ختم ہو جاتا ہے: خاندانوں کو پش اور ای میل ملنا شروع ہو جاتے ہیں۔ دعوت سے بنی اکیڈمی کے لیے، جو آزمائشی پلان پر چلتی ہے اور آن لائن ادائیگیاں بند ہیں۔ یہاں سے اسے واپس نہیں کیا جا سکتا۔ اگر اکیڈمی پہلے سے لائیو ہے تو کچھ نہیں بدلتا۔",
   "ops.detail.dialog.live.confirm": "لائیو کریں",

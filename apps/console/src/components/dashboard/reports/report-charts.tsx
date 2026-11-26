@@ -1,6 +1,6 @@
 import { EmptyState } from "@/components/platform/empty-state";
 import type { ReportData } from "@academorix/api";
-import { currencyExponent, formatMoney } from "@academorix/domain";
+import { formatMoney } from "@academorix/domain";
 import { BarChart } from "@heroui-pro/react/bar-chart";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
@@ -34,10 +34,9 @@ function Linked({ text, children }: { text: string; children: ReactNode }) {
 
 export function ReportChart({ data, currency }: { data: ReportData; currency: string }) {
   const t = useT();
-  const major = (minor: number) => minor / 10 ** currencyExponent(currency);
   const moneyFmt = (v: number | string) =>
     formatMoney({
-      amountMinor: Math.round(Number(v) * 10 ** currencyExponent(currency)),
+      amountMinor: Math.round(Number(v)),
       currency,
     });
 
@@ -63,14 +62,14 @@ export function ReportChart({ data, currency }: { data: ReportData; currency: st
             aria-label={t("console.ops.reports.chart.revenueLabel")}
             data={data.months.map((m) => ({
               month: formatMonth(m.month),
-              invoiced: major(m.invoicedMinor),
-              collected: major(m.collectedMinor),
+              invoiced: m.invoicedMinor,
+              collected: m.collectedMinor,
             }))}
             height={260}
           >
             <BarChart.Grid vertical={false} />
             <BarChart.XAxis dataKey="month" />
-            <BarChart.YAxis width={64} />
+            <BarChart.YAxis tickFormatter={moneyFmt} width={96} />
             <BarChart.Bar
               dataKey="invoiced"
               fill={SERIES_COLOR[0]}
@@ -107,14 +106,14 @@ export function ReportChart({ data, currency }: { data: ReportData; currency: st
           aria-label={t("console.ops.reports.chart.arrearsLabel")}
           data={data.ageing.buckets.map((b) => ({
             bucket: b.label,
-            amount: major(b.amountMinor),
+            amount: b.amountMinor,
             count: b.count,
           }))}
           height={220}
         >
           <BarChart.Grid vertical={false} />
           <BarChart.XAxis dataKey="bucket" />
-          <BarChart.YAxis width={64} />
+          <BarChart.YAxis tickFormatter={moneyFmt} width={96} />
           <BarChart.Bar
             dataKey="amount"
             fill={SERIES_COLOR[0]}

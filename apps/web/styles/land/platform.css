@@ -2642,3 +2642,31 @@
     height: 12px;
   }
 }
+
+/* ── the duo's phone answers a press (sections/platform/phone-screen-client.tsx): its button keeps the
+   drawn look, its tabs are a radio group; the chosen tab gets the mark tint as well as its weight ── */
+@layer components {
+  .pf-ps-tabs.live > .pf-ps-tab {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1cqw;
+    padding: 1.2cqw 2.6cqw;
+    border-radius: 9999px;
+    color: var(--muted);
+  }
+  .pf-ps-tabs.live > .pf-ps-tab > i {
+    inline-size: 1.8cqw;
+    block-size: 1.8cqw;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  .pf-ps-tabs.live > .pf-ps-tab.on {
+    background: color-mix(in oklch, var(--mark) 18%, transparent);
+    color: var(--foreground);
+    font-weight: 600;
+  }
+  button.pf-ps-btn {
+    inline-size: 100%;
+  }
+}

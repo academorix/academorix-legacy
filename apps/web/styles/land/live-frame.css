@@ -386,3 +386,40 @@
   outline: 2px solid var(--focus, var(--accent));
   outline-offset: 2px;
 }
+
+/* ── hand-built pictures (kit/example-picture.tsx): an option of a segment or a tab row and a row that
+   opens its detail. The picture draws the chosen look (`.on`); these add the other states (ui.md 5e):
+   a tint on hover devices, a deeper one pressed, the focus ring. ── */
+.ld-ex-opt,
+.ld-ex-row {
+  cursor: var(--cursor-interactive, pointer);
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color var(--motion-quick, 140ms) ease,
+    color var(--motion-quick, 140ms) ease,
+    box-shadow var(--motion-quick, 140ms) ease;
+}
+:where(.ld-ex-row) {
+  appearance: none;
+  margin: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+}
+@media (hover: hover) {
+  .ld-ex-opt[data-hovered]:not([data-selected]),
+  .ld-ex-row[data-hovered] {
+    box-shadow: inset 0 0 0 999px color-mix(in oklab, currentColor 8%, transparent);
+  }
+}
+.ld-ex-opt[data-pressed]:not([data-selected]),
+.ld-ex-row[data-pressed] {
+  box-shadow: inset 0 0 0 999px color-mix(in oklab, currentColor 14%, transparent);
+}
+.ld-ex-opt[data-focus-visible],
+.ld-ex-row[data-focus-visible] {
+  outline: 2px solid var(--focus, var(--accent));
+  outline-offset: 2px;
+}

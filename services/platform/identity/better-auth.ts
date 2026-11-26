@@ -550,7 +550,7 @@ function create(
           // same "sent", so nothing says whether the address is known). A verified account is
           // never counted or shut out. The per-address and per-network limits ran before this.
           if (ctx?.request && !ctx.headers?.get("origin")) {
-            const policy = await turnstilePolicy();
+            const policy = await turnstilePolicy({ whenUnknown: "default" });
             if (policy.enforce && !(await verifiedAccountExists(email)))
               if (!(await takeNativeMagicLinkSlot(policy))) return;
           }

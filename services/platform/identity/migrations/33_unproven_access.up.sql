@@ -1,7 +1,7 @@
 -- identity: an address that becomes verified by any path other than its own verification link
 -- loses every credential and session that existed before the proof (ACA-2430).
 --
--- Why: sign-up is open, so anyone can register someone else's address with a password of their
+-- Why: wherever sign-up is open, anyone can register someone else's address with a password of their
 -- own (unverified, so it cannot sign in). If the real owner later proves the address another way
 -- (a magic link, an invite, a provider, an operator), that password would still be there and
 -- would now sign in to an account that gains grants over children's data. The proof must leave

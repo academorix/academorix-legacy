@@ -233,7 +233,7 @@ export const signupAvailability = api(
   { expose: true, auth: false, method: "GET", path: "/signup/availability" },
   async (): Promise<SignupAvailabilityResponse> => ({
     open: signupAllowed(),
-    captcha: (await turnstilePolicy()).enforce,
+    captcha: (await turnstilePolicy({ whenUnknown: "default" })).enforce,
   }),
 );
 

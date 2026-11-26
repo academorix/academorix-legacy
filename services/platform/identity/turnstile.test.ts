@@ -336,6 +336,19 @@ describe("fail closed", () => {
     }
   });
 
+  it("the sign-in link with the Settings Service down takes the default (off), never locked", async () => {
+    turnstileForTest(null);
+    const down = vi.spyOn(settings, "platformValues").mockRejectedValue(new Error("settings down"));
+    try {
+      expect((await turnstilePolicy({ whenUnknown: "default" })).enforce).toBe(false);
+      // Account creation, asked in the same outage, still fails closed.
+      expect((await turnstilePolicy()).enforce).toBe(true);
+    } finally {
+      down.mockRestore();
+      turnstileForTest(null);
+    }
+  });
+
   it("a read that succeeds with nothing set is the default: off", async () => {
     turnstileForTest(null);
     const empty = vi.spyOn(settings, "platformValues").mockResolvedValue({ values: {} } as never);

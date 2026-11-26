@@ -72,7 +72,15 @@ let cache: { at: number; policy: TurnstilePolicy } | null = null;
 const boundedInt = (v: unknown, fallback: number, min: number, max: number): number =>
   typeof v === "number" && Number.isInteger(v) && v >= min && v <= max ? v : fallback;
 
-export async function turnstilePolicy(): Promise<TurnstilePolicy> {
+/**
+ * `whenUnknown`: what applies when Settings can't be read and nothing is cached yet. "enforce"
+ * (the default) fails closed, for account creation. "default" uses the setting's own default
+ * (off): the sign-in link and the availability answer, so a Settings outage never stops an
+ * existing member or an invitee signing in while enforcement is off.
+ */
+export async function turnstilePolicy(
+  opts: { whenUnknown?: "enforce" | "default" } = {},
+): Promise<TurnstilePolicy> {
   if (testing.policy) return testing.policy;
   const now = Date.now();
   if (cache && now - cache.at < POLICY_TTL_MS) return cache.policy;
@@ -97,13 +105,17 @@ export async function turnstilePolicy(): Promise<TurnstilePolicy> {
     return policy;
   } catch (e) {
     warn(
-      "turnstile policy unavailable; the last known policy applies, else enforcement on (fail closed)",
+      "turnstile policy unavailable; the last known policy applies, else enforcement on (fail closed) for sign-up and the default for the sign-in link",
       {
         error: e instanceof Error ? e.message : String(e),
       },
     );
-    // Fail closed: nothing read yet and nobody to ask means "enforce", never "open".
-    return cache?.policy ?? { ...TURNSTILE_DEFAULTS, enforce: true };
+    // Nothing read yet and nobody to ask: account creation fails closed ("enforce", never "open");
+    // the sign-in link takes the setting's default, so sign-in never depends on Settings being up.
+    if (cache) return cache.policy;
+    return opts.whenUnknown === "default"
+      ? { ...TURNSTILE_DEFAULTS }
+      : { ...TURNSTILE_DEFAULTS, enforce: true };
   }
 }
 
@@ -320,7 +332,7 @@ export function turnstilePlugin(opts: { hostAllowed: (hostname: string) => boole
             if (!ctx.request) return;
             // No Origin: treated as native, not asked (sendMagicLink counts it against the ceiling).
             if (!ctx.headers?.get("origin")) return;
-            const policy = await turnstilePolicy();
+            const policy = await turnstilePolicy({ whenUnknown: "default" });
             if (!policy.enforce) return;
             try {
               await checkTurnstile({

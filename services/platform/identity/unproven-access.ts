@@ -8,7 +8,7 @@ import { createAuthMiddleware } from "better-auth/api";
 import { db } from "./db";
 
 /*
- * Unproven access (ACA-2430). Sign-up is open in every environment, so anyone can register an
+ * Unproven access (ACA-2430). Wherever sign-up is open (the sandboxes today), anyone can register an
  * address they do not own, with a password of their own. That account is unverified and cannot
  * sign in (`requireEmailVerification`), but the credential sits in the database, waiting for the
  * real owner to prove the address by some OTHER route (a magic link, an invite, a provider, an

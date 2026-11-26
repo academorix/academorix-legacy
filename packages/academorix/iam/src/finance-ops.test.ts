@@ -6,7 +6,7 @@ import {
 } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
-import { consoleRolesWith, createConsoleAccessControl } from "./index";
+import { consoleRolesWith, createConsoleAccessControl } from "./academy";
 
 /*
  * Finance ops (expenses + payroll): iam's roles hold exactly the table the domain and the

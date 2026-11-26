@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { consoleAreaFor, consoleRoleCanOpen, grantsFromMe, isTeamScopedConsoleRole } from "./index";
+import {
+  consoleAreaFor,
+  consoleRoleCanOpen,
+  grantsFromMe,
+  isTeamScopedConsoleRole,
+} from "./academy";
 import { CONSOLE_ROLE_KEYS } from "./roles";
 
 /*

@@ -1,4 +1,4 @@
-import { definePermissions } from "../core/permissions";
+import { definePermissions } from "@academorix/iam-core";
 
 /*
  * Academorix's permission catalog — every module that exists today. Adding a feature adds

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { consoleRolesWith, roleCan } from "./index";
+import { consoleRolesWith, roleCan } from "./academy";
 
 /* Reports & analytics: operational reports for managers, money reports for finance only. */
 

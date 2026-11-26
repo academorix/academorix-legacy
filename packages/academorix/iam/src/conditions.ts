@@ -1,4 +1,9 @@
-import { defineConditions, intersects, type IamObject, type IamSubject } from "../core/conditions";
+import {
+  defineConditions,
+  intersects,
+  type IamObject,
+  type IamSubject,
+} from "@academorix/iam-core";
 
 /**
  * The Academorix caller. Relationship sets are resolved server-side from the session

@@ -87,39 +87,25 @@ const BAND = {
 const boldOf = (section: SectionBase & { look?: ModuleLook }) =>
   section.look === "bold" && "is-bold";
 
-/** Words the phone board shortens: the phone version where the section has one. */
-type PhoneWords = { phoneTitle?: string; phoneLede?: string };
-
-function H2({ section, className }: { section: SectionBase & PhoneWords; className?: string }) {
+/*
+ * Titles and ledes are the same at every width: a phone shows everything desktop says (ACA-2291),
+ * so the shorter phone versions the boards drew (`phoneTitle`, `phoneLede`, `phoneBody`) are not
+ * drawn.
+ */
+function H2({ section, className }: { section: SectionBase; className?: string }) {
   if (!section.title) return null;
   const id = section.anchor ?? section._key;
-  const title = <MarkTitle mark={section.titleMark} title={section.title} />;
   return (
     <h2 className={cn("ld-h2", className)} id={`${id}-heading`}>
-      {section.phoneTitle ? (
-        <>
-          <span className="max-md:hidden">{title}</span>
-          <span className="md:hidden">
-            <MarkTitle mark={section.titleMark} title={section.phoneTitle} />
-          </span>
-        </>
-      ) : (
-        title
-      )}
+      <MarkTitle mark={section.titleMark} title={section.title} />
     </h2>
   );
 }
 
-/** A lede (or body) with its shorter phone version, when the phone board has one. */
-function Lede({ text, phone, className }: { text?: string; phone?: string; className: string }) {
+/** A lede (or body). */
+function Lede({ text, className }: { text?: string; className: string }) {
   if (!text) return null;
-  if (!phone) return <p className={className}>{text}</p>;
-  return (
-    <>
-      <p className={cn(className, "max-md:hidden")}>{text}</p>
-      <p className={cn(className, "md:hidden")}>{phone}</p>
-    </>
-  );
+  return <p className={className}>{text}</p>;
 }
 
 /** Label, title and lede: side by side (title on the start side) or stacked. */
@@ -128,7 +114,7 @@ function ModHead({
   layout = "split",
   after,
 }: {
-  section: SectionBase & PhoneWords;
+  section: SectionBase;
   layout?: "split" | "stack" | "center";
   /** Lines under the lede (a chip, a link). */
   after?: ReactNode;
@@ -142,11 +128,7 @@ function ModHead({
       >
         {label}
         <H2 section={section} />
-        <Lede
-          className="ld-lead text-muted"
-          phone={(section as PhoneWords).phoneLede}
-          text={section.lede}
-        />
+        <Lede className="ld-lead text-muted" text={section.lede} />
         {after}
       </HeadWipe>
     );
@@ -158,11 +140,7 @@ function ModHead({
       </div>
       {section.lede || after ? (
         <div className="flex flex-col gap-4">
-          <Lede
-            className="mod-lede text-muted"
-            phone={(section as PhoneWords).phoneLede}
-            text={section.lede}
-          />
+          <Lede className="mod-lede text-muted" text={section.lede} />
           {after}
         </div>
       ) : null}
@@ -234,11 +212,7 @@ export function ModuleCards({ section, site }: SectionProps<ModuleCardsSection>)
           <HeadWipe className="mod-duo-t">
             {section.eyebrow ? <Label>{section.eyebrow}</Label> : null}
             <H2 section={section} />
-            <Lede
-              className="ld-lead text-muted"
-              phone={(section as PhoneWords).phoneLede}
-              text={section.lede}
-            />
+            <Lede className="ld-lead text-muted" text={section.lede} />
           </HeadWipe>
           {cards}
         </div>
@@ -274,12 +248,8 @@ export function ModuleSplit({ section, site }: SectionProps<ModuleSplitSection>)
           <p className="mod-pain">{section.quote}</p>
         )
       ) : null}
-      <Lede
-        className="ld-lead text-muted"
-        phone={(section as PhoneWords).phoneLede}
-        text={section.lede}
-      />
-      <Lede className="mod-p text-muted" phone={section.phoneBody} text={section.body} />
+      <Lede className="ld-lead text-muted" text={section.lede} />
+      <Lede className="mod-p text-muted" text={section.body} />
       {section.points?.length ? (
         <ul className="mod-points">
           {section.points.map((p) => (
@@ -606,11 +576,7 @@ export function ModuleFaq({ section }: SectionProps<ModuleFaqSection>) {
       <HeadWipe as="header" className="flex flex-col gap-4">
         {section.eyebrow ? <Label>{section.eyebrow}</Label> : null}
         <H2 section={section} />
-        <Lede
-          className="mod-p text-muted"
-          phone={(section as PhoneWords).phoneLede}
-          text={section.lede}
-        />
+        <Lede className="mod-p text-muted" text={section.lede} />
       </HeadWipe>
       <Faq group={section._key} items={section.items} />
     </Section>

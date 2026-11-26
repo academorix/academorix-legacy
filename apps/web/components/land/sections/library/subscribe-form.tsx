@@ -11,7 +11,7 @@
  */
 import { Button, FieldError, Input, Label, Spinner, TextField } from "@heroui/react";
 import { cn } from "@heroui/styles";
-import { useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent } from "react";
 
 import { Honeypot } from "@/components/land/util/honeypot";
 import { postForm } from "@/lib/forms/post";
@@ -30,6 +30,7 @@ export function SubscribeForm({
   list,
   server,
   showLabel,
+  showNote,
   className,
 }: {
   words: LibrarySubscribeWords;
@@ -38,8 +39,11 @@ export function SubscribeForm({
   server: FormServerCopy;
   /** Show the field's label above it (else it is for assistive technology only). */
   showLabel?: boolean;
+  /** Show the list's fine print ("One email per release…") under the form, tied to the field. */
+  showNote?: boolean;
   className?: string;
 }) {
+  const noteId = `${useId()}-note`;
   const [email, setEmail] = useState("");
   const [trap, setTrap] = useState("");
   const [state, setState] = useState<State>("idle");
@@ -122,7 +126,12 @@ export function SubscribeForm({
         onChange={setEmail}
       >
         <Label className={showLabel ? undefined : "sr-only"}>{words.label}</Label>
-        <Input dir="ltr" inputMode="email" placeholder={words.placeholder} />
+        <Input
+          aria-describedby={showNote ? noteId : undefined}
+          dir="ltr"
+          inputMode="email"
+          placeholder={words.placeholder}
+        />
         {error ? (
           <FieldError>
             <span role="alert">
@@ -137,7 +146,10 @@ export function SubscribeForm({
       <Honeypot label={words.label} value={trap} onChange={setTrap} />
       <Button
         aria-busy={sending || undefined}
-        className={cn("relative flex-none", showLabel && "min-[768px]:mt-[26px]")}
+        className={cn(
+          "relative h-(--ld-control-lg) flex-none",
+          showLabel && "min-[768px]:mt-[26px]",
+        )}
         isDisabled={sending}
         size="lg"
         type="submit"
@@ -153,6 +165,11 @@ export function SubscribeForm({
           </span>
         ) : null}
       </Button>
+      {showNote ? (
+        <p className="rs-note" id={noteId}>
+          {words.fine}
+        </p>
+      ) : null}
     </form>
   );
 }

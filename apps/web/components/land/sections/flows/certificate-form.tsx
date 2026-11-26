@@ -209,7 +209,7 @@ export function CertificateForm({
         <Description>{words.hint}</Description>
       </TextField>
       <Button
-        className="ld-cert-submit"
+        className="ld-cert-submit h-(--ld-control-lg)"
         data-volt=""
         isDisabled={blocked}
         isPending={checking || leaving}

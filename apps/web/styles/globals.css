@@ -85,6 +85,10 @@
 @import "./land/live-shots.css";
 /* Generated: the shots re-grabbed on the build box (land-live.mjs build --box), under .axl.axb. */
 @import "./land/live-shots-box.css";
+/* Phones (375 to 430 px): the landing's phone layouts, one file per area (ACA-2291). Loaded last
+   and unlayered so a phone rule wins over the desktop rule it replaces; every rule sits inside a
+   max-width 767px query. */
+@import "./land/phone/index.css";
 
 @source "../node_modules/@heroui-pro/react/dist";
 /* @academorix/analytics/web — the consent card (a workspace package: Tailwind's automatic

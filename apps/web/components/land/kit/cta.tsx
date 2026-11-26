@@ -62,6 +62,7 @@ export function Cta({
         fullWidth: block,
       }),
       "whitespace-nowrap",
+      size === "lg" && "h-(--ld-control-lg)",
       className,
     ) ?? "",
   );

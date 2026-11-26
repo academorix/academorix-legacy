@@ -1,5 +1,3 @@
-import { cn } from "@heroui/styles";
-
 import type { StudioScrollStatesSection } from "@/lib/marketing/content";
 
 import { Eyebrow, Section } from "../../kit/base";
@@ -44,22 +42,12 @@ export function StudioScrollStates({ section, doc }: SectionProps<StudioScrollSt
           </h2>
         </div>
         {section.lede ? (
-          <p
-            className={cn(
-              "ld-lead m-0 max-w-[470px] text-muted",
-              section.ledeShort && "max-[899px]:hidden",
-            )}
-          >
-            {section.lede}
-          </p>
-        ) : null}
-        {section.ledeShort ? (
-          <p className="ld-lead m-0 text-muted min-[900px]:hidden">{section.ledeShort}</p>
+          <p className={"ld-lead m-0 max-w-[470px] text-muted"}>{section.lede}</p>
         ) : null}
       </div>
       <ol className="csl-states">
         {section.states.map((s, i) => (
-          <li key={s.title} className={s.phone === false ? "max-[899px]:hidden" : undefined}>
+          <li key={s.title}>
             <figure className="csl-state">
               {i < 2 && sport ? (
                 <Stack

@@ -161,13 +161,13 @@ export function OpsHero({ section: s, site }: SectionProps<AoOpsHeroSection>) {
                 {r.legend.leave}
               </li>
             </ul>
-            {/* A phone: one row a day, compact chips, in the same order */}
+            {/* Phones and tablets: one row a day, a line per shift (who, what, when, where), in the same order */}
             <div className="ao-ops-pboard">
               <div className="ao-ops-pbh">
                 <span>
                   <b>{r.title}</b>
                   <br />
-                  <span className="s">{r.sub.split(" · ")[0]}</span>
+                  <span className="s">{r.sub}</span>
                 </span>
                 <span className="ao-ops-pcnts">
                   <span className="ao-ops-cnt">
@@ -213,7 +213,9 @@ export function OpsHero({ section: s, site }: SectionProps<AoOpsHeroSection>) {
                             style={{ "--i": i } as Vars}
                           >
                             <span className="ao-ops-av">{p.initials}</span>
+                            <b>{c.title}</b>
                             {c.time}
+                            <span className="ao-ops-pp">{c.place}</span>
                           </span>
                         );
                         return c.filled ? (
@@ -231,6 +233,20 @@ export function OpsHero({ section: s, site }: SectionProps<AoOpsHeroSection>) {
                   </div>
                 ))}
               </div>
+              {/* who the initials are, and the open-shift lane, as the wide rota shows them */}
+              <ul className="ao-ops-pkey">
+                {r.staff.map((p) => (
+                  <li key={p.name}>
+                    <span className="ao-ops-av">{p.initials}</span>
+                    <b>{p.name}</b>
+                    <small>{p.role}</small>
+                  </li>
+                ))}
+              </ul>
+              <p className="ao-ops-plane">
+                <b>{r.lane.title}</b>
+                <span>{r.lane.none}</span>
+              </p>
             </div>
           </div>
         </div>

@@ -4,7 +4,15 @@ import { ArrowRight, ArrowUpRight, ChevronDown } from "@gravity-ui/icons";
 import { Drawer } from "@heroui/react";
 import { cn } from "@heroui/styles";
 import Link from "next/link";
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type MouseEvent,
+} from "react";
 
 import type { LandCopy, NavBarTopic, NavProductBar } from "@/lib/marketing/content";
 import { fill } from "@/lib/marketing/copy";
@@ -17,6 +25,7 @@ import { FamilyLockup } from "../kit/family";
 import { OversightPictogram } from "../kit/oversight";
 import { usePagePath } from "../util/page-path";
 import { useSiteCopy } from "../util/site-copy";
+import { NAV_SCROLL_END, navScrolling, onSectionLink } from "./section-scroll";
 import { useStageTone } from "./stage-tone";
 import { useOtherVolt } from "./volt";
 
@@ -50,6 +59,7 @@ function TopicLink({
   onPick,
   menu,
   base,
+  onSection,
 }: {
   topic: NavBarTopic;
   current: boolean;
@@ -58,6 +68,8 @@ function TopicLink({
   menu?: boolean;
   /** The bar's own page, when the visitor is on a page under it: anchors then lead there. */
   base?: string;
+  /** A press on an anchor of this page: scroll to it (section-scroll.ts). */
+  onSection?: (e: MouseEvent<HTMLAnchorElement>, id: string) => void;
 }) {
   const cls = cn(menu ? "lk-pbar-mi" : "lk-pbar-t", topic.coming && "is-coming");
   const inside = (
@@ -95,7 +107,10 @@ function TopicLink({
       aria-current={current ? "location" : undefined}
       className={cls}
       href={`#${topic.id}`}
-      onClick={onPick}
+      onClick={(e) => {
+        onPick?.();
+        if (topic.id) onSection?.(e, topic.id);
+      }}
     >
       {inside}
     </a>
@@ -240,8 +255,9 @@ function Bar({
     io.observe(el);
     return () => io.disconnect();
   }, [headH]);
-  // The header shows beside a pinned bar now (headroom), and the bar carries the page's lime action:
-  // the header's steps down to outline while the bar is pinned (one lime action per view).
+  // A pinned bar tells the header (html[data-pbar-stuck]): while it is pinned the header comes back
+  // only near the top of the page, and the bar's own action shows only while the header is hidden
+  // (header.tsx useHeadroom, land.css `.lk-pbar-cta`).
   useEffect(() => {
     if (!stuck) return;
     const html = document.documentElement;
@@ -265,18 +281,14 @@ function Bar({
     let frame = 0;
     const read = () => {
       frame = 0;
-      // A topic's section lands `scroll-margin-top` (the header's height plus the bar's) under the
-      // top of the window: the line sits just below that, so the topic pressed lights at once.
+      // A sub-nav press has lit its topic already; the sections it passes on the way never light.
+      if (navScrolling()) return;
+      // A section lands just under the bar (under the bar and the header where the header shows,
+      // section-scroll.ts and the scroll margin): the line sits just below the bar's own foot,
+      // wherever the bar is, so the topic pressed lights at once and only one topic is lit.
       const main = document.getElementById("main");
-      const headerH =
-        parseFloat(
-          getComputedStyle(main ?? document.documentElement).getPropertyValue("--ld-header-h"),
-        ) || 72;
-      // The bar is 56 px (48 on a phone) high; pinned it sits under the header or at the top, so the
-      // line is its own height plus the header's (the scroll margin of a topic), whichever it does.
       const barH = navRef.current?.offsetHeight ?? 56;
-      const line =
-        (stuck ? barH : (navRef.current?.getBoundingClientRect().bottom ?? barH)) + headerH + 8;
+      const line = (navRef.current?.getBoundingClientRect().bottom ?? barH) + 8;
       // A section that already starts under the bar at the top of the page (the hero) never
       // lights: Overview is current there.
       const floor = (main ? main.getBoundingClientRect().top + window.scrollY : 0) + 64;
@@ -321,11 +333,14 @@ function Bar({
     window.addEventListener("resize", onScroll);
     // The pinned journey says when its chapter changes (the scroll alone cannot: see above).
     window.addEventListener("land:journey-chapter", onScroll);
+    // A sub-nav scroll has ended: read where it arrived (the visitor may have taken over).
+    window.addEventListener(NAV_SCROLL_END, onScroll);
     return () => {
       if (frame) cancelAnimationFrame(frame);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
       window.removeEventListener("land:journey-chapter", onScroll);
+      window.removeEventListener(NAV_SCROLL_END, onScroll);
     };
     // Read again when the bar pins or lets go: its own position moves the line.
   }, [anchorKey, stuck]);
@@ -340,7 +355,8 @@ function Bar({
         return;
       }
       const items = Array.from(list.querySelectorAll<HTMLElement>(":scope > li[data-topic]"));
-      const first = items[0]?.offsetTop ?? 0;
+      // the list's own first line (Overview's): on a narrow bar even the first topic wraps under it
+      const first = list.querySelector<HTMLElement>(":scope > li")?.offsetTop ?? 0;
       const out = items.filter((li) => li.offsetTop > first).map((li) => li.dataset.topic ?? "");
       setFolded((f) => (f.join("|") === out.join("|") ? f : out));
     };
@@ -383,6 +399,13 @@ function Bar({
       return;
     }
     setOpen((o) => (o === "siblings" ? null : "siblings"));
+  };
+
+  // A press on a topic of this page scrolls to its section and lights that topic at once (one lit
+  // topic, never the sections passed on the way; section-scroll.ts).
+  const onSection = (e: MouseEvent<HTMLAnchorElement>, topicId: string) => {
+    if (onSectionLink(e, topicId, navRef.current?.offsetHeight ?? 56))
+      setCurrent(topicId === "main" ? null : topicId);
   };
 
   const switchLabel = fill(pbar.switchLabel, { name: bar.name, group: bar.groupLabel });
@@ -471,6 +494,7 @@ function Bar({
                   aria-current={current === null ? "location" : undefined}
                   className="lk-pbar-t"
                   href="#main"
+                  onClick={(e) => onSection(e, "main")}
                 >
                   {pbar.overview}
                 </a>
@@ -483,6 +507,7 @@ function Bar({
                   coming={copy.coming}
                   current={under ? hubTopic === t.id : current === t.id}
                   topic={t}
+                  onSection={onSection}
                 />
               </li>
             ))}
@@ -535,6 +560,7 @@ function Bar({
                       current={under ? hubTopic === t.id : current === t.id}
                       topic={t}
                       onPick={() => close()}
+                      onSection={onSection}
                     />
                   </li>
                 ))}

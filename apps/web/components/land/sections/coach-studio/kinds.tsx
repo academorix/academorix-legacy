@@ -34,17 +34,7 @@ export function StudioKinds({ section }: SectionProps<StudioKindsSection>) {
           </h2>
         </div>
         {section.lede ? (
-          <p
-            className={cn(
-              "ld-lead m-0 max-w-[500px] text-muted",
-              section.ledeShort && "max-[899px]:hidden",
-            )}
-          >
-            {section.lede}
-          </p>
-        ) : null}
-        {section.ledeShort ? (
-          <p className="ld-lead m-0 text-muted min-[900px]:hidden">{section.ledeShort}</p>
+          <p className={"ld-lead m-0 max-w-[500px] text-muted"}>{section.lede}</p>
         ) : null}
       </div>
       <ul className="csl-kinds">

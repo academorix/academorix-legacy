@@ -55,13 +55,14 @@ export async function LibraryChangelogTop({
           <p className="ld-lead text-muted">{section.body}</p>
           <SubscribeForm
             showLabel
+            showNote
             className="max-w-[480px]"
             list="releases"
             server={site.settings.forms.common.server}
             words={section.subscribe}
           />
-          <span className="flex flex-wrap items-center gap-x-5 gap-y-2">
-            {kit ? (
+          {kit ? (
+            <span className="flex flex-wrap items-center gap-x-5 gap-y-2">
               <a
                 className="ld-more"
                 href={localePath(kit.changelog.rss.href, locale)}
@@ -70,9 +71,8 @@ export async function LibraryChangelogTop({
                 <BroadcastSignal aria-hidden="true" />
                 {kit.changelog.rss.label}
               </a>
-            ) : null}
-            <span className="ld-fine text-muted">{section.subscribe.fine}</span>
-          </span>
+            </span>
+          ) : null}
         </div>
         {latest && kit ? (
           <article aria-labelledby="rs-lt" className="rs-latest">

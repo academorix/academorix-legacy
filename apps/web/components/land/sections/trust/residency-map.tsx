@@ -115,7 +115,7 @@ export function ResidencyMap({
   const leaving = useRef(0);
   const restoring = useRef(false);
 
-  const { running } = useDemoInView(wrap);
+  useDemoInView(wrap);
   usePhonePin(first, PHONE, setPinned);
 
   const togglePause = () => setPaused((v) => !v);

@@ -41,7 +41,7 @@ const FOLDERS: { value: InboxFolder; labelKey: AcademorixMessageKey }[] = [
 /** The inbox: folders, category filters, inline safe actions, deep links. */
 /** Only the first screenful arrives in order: a row that mounts later, while scrolling, must not fade in. */
 function ArrivesFirst({ i, children }: { i: number; children: ReactNode }) {
-  return i < 8 ? <Rise index={Math.min(i, 6)}>{children}</Rise> : <>{children}</>;
+  return i < 8 ? <Rise index={Math.min(i, 6)}>{children}</Rise> : children;
 }
 
 export default function NotificationsInbox() {

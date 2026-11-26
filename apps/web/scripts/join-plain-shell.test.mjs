@@ -72,10 +72,7 @@ test("a token never reaches analytics or an error report: the address is masked 
 });
 
 test("the analytics provider and the help chat are not mounted on a token page", () => {
-  assert.match(
-    read("lib", "analytics.tsx"),
-    /if \(isTokenPage\(path\)\) return <>\{children\}<\/>;/,
-  );
+  assert.match(read("lib", "analytics.tsx"), /if \(isTokenPage\(path\)\) return children;/);
   assert.match(
     read("components", "land", "help-chat", "index.tsx"),
     /isTokenPage\(usePathname\(\)\) \? null/,
@@ -95,8 +92,8 @@ test("a plain GET never consumes a token: the pages never call an API with it", 
     );
   }
   // The share page only READS a public snapshot (a cached GET), it has no write.
-  const resolve = read("lib", "share", "resolve.ts");
-  assert.doesNotMatch(resolve, /method:\s*["'](POST|PUT|PATCH|DELETE)/i);
+  const resolveSrc = read("lib", "share", "resolve.ts");
+  assert.doesNotMatch(resolveSrc, /method:\s*["'](POST|PUT|PATCH|DELETE)/i);
 });
 
 test("the token addresses are noindex and send no Referer, from the server too", () => {

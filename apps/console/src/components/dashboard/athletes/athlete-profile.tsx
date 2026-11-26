@@ -53,6 +53,7 @@ import { useT } from "@/lib/i18n";
 
 import { useAssistantContext } from "../assistant";
 import { athleteEditPatch } from "./edit-patch";
+import { ProfileEventMap } from "./profile-event-map";
 
 import { KpiStrip, MetricKpi } from "../analytics";
 import type { FieldValue } from "../crud/types";
@@ -508,6 +509,13 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
         </Tabs.Panel>
         <Tabs.Panel id="performance">
           <PerformanceTab athleteId={d.athlete.id} />
+          {/* ACA-315: shot & event maps, shown only when the server answers with tagged events. */}
+          <div className="mt-6">
+            <ProfileEventMap
+              athleteId={d.athlete.id}
+              name={`${d.athlete.firstName} ${d.athlete.lastName}`}
+            />
+          </div>
         </Tabs.Panel>
         {coach ? null : (
           <Tabs.Panel id="billing">

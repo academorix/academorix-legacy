@@ -86,7 +86,7 @@ export function ResidencyHeroMap({
   const restoring = useRef(false);
   const shown = preview ?? pinned;
   const point = points.find((p) => p.key === shown);
-  const { running } = useDemoInView(mapEl);
+  useDemoInView(mapEl);
 
   usePhonePin(first, PHONE, setPinned);
 

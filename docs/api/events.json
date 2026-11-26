@@ -3,7 +3,7 @@
  "version": 1,
  "totals": {
   "topics": 122,
-  "subscriptions": 267,
+  "subscriptions": 268,
   "cronJobs": 94,
   "services": 47
  },
@@ -120,6 +120,11 @@
      "name": "safety-account-erased",
      "service": "safety",
      "source": "services/care/safety/member-erasure.ts"
+    },
+    {
+     "name": "tenancy-requirements-account-erased",
+     "service": "tenancy",
+     "source": "services/platform/tenancy/requirements.ts"
     },
     {
      "name": "tenancy-staff-photo-account-erased",

@@ -14,7 +14,7 @@ import { PayEntryRows } from "./pay-parts";
 import { BusinessVerificationRows } from "../people/verification-checks";
 import { CustomDomainsBody } from "./domains-card";
 import { WorkspaceAddressBody } from "./workspace-address-card";
-import { WebsiteEditorBody } from "./website-editor";
+import { WebsiteEditorLink } from "./website-link";
 import { PracticeAcademyPanel } from "@/components/dashboard/sandbox/practice-academy-panel";
 import { CloseAcademyBody, DataExportBody, DataRegionRows, RetentionRows } from "./privacy-cards";
 
@@ -668,8 +668,7 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
           id: "site",
           title: t("console.settings.specs.website.siteTitle"),
           helper: t("console.settings.specs.website.siteHelper"),
-          flush: true,
-          render: () => <WebsiteEditorBody />,
+          render: () => <WebsiteEditorLink />,
         },
       ],
     },

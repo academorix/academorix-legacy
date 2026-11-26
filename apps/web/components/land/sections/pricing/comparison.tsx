@@ -198,7 +198,7 @@ export function PricingComparison({
           </colgroup>
           <thead>
             <tr>
-              <th className="sticky top-(--ld-header-h) z-10 bg-background" scope="col">
+              <th className="sticky top-(--ld-stack-h) z-10 bg-background" scope="col">
                 {caption ? (
                   <span className="ld-fine font-sans! text-[13px]! font-medium! normal-case! not-italic text-muted">
                     {caption}
@@ -209,7 +209,7 @@ export function PricingComparison({
                 <th
                   key={p.id}
                   className={cn(
-                    "sticky top-(--ld-header-h) z-10 bg-background",
+                    "sticky top-(--ld-stack-h) z-10 bg-background",
                     pick(i) && "border-t-2 border-t-mark bg-surface-secondary",
                   )}
                   scope="col"

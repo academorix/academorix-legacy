@@ -266,6 +266,8 @@ export function Section({
         className,
       )}
       {...(Frame === "section" ? { "data-ld-stage": stage } : {})}
+      // the tone the top stack's glass reads over this section (shell/top-stack.tsx)
+      data-tone={Frame === "section" && toneKey === "night" ? "dark" : undefined}
       id={anchor}
     >
       {before ? (

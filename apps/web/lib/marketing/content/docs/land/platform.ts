@@ -1042,7 +1042,7 @@ const PRODUCT: PageDoc = {
           kind: "ai",
           label: "Academorix AI",
           text: "Three invoices are 14 days late.",
-          chip: { text: "Draft reminders", tone: "new" },
+          pill: { text: "Draft reminders", tone: "new" },
           body: cap("scale", "Academorix AI").body,
           link: { label: "Academorix AI", href: hrefOf("scale", "Academorix AI") },
         },

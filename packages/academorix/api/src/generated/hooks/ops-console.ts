@@ -7,7 +7,7 @@ import { useEndpointInfiniteQuery, useEndpointMutation, useEndpointQuery } from 
 import { endpointSpecs } from "../query-keys";
 
 /*
- * ops-console: hooks for 12 registry endpoint(s). Tenant and scope are never parameters
+ * ops-console: hooks for 14 registry endpoint(s). Tenant and scope are never parameters
  * (the session decides them); writes add their idempotency key and refresh what they declare.
  */
 
@@ -18,6 +18,10 @@ const E = endpointSpecs.opsConsole;
 /** `GET /support/operator/jobs` (support.operatorJobs). */
 export const useOperatorJobs = () =>
   useEndpointQuery(E.operatorJobs, {}, (api) => api.operatorJobs());
+
+/** `GET /support/operator/releases/live` (support.operatorLiveReleases). */
+export const useOperatorLiveReleases = () =>
+  useEndpointQuery(E.operatorLiveReleases, {}, (api) => api.operatorLiveReleases(), { staleTime: 60000 });
 
 /** `GET /support/operator/releases` (support.operatorReleases). */
 export const useOperatorReleases = () =>
@@ -38,6 +42,14 @@ export const useOperatorRetryDeadLetterMutation = () =>
 /** `GET /support/operator/roster` (support.operatorRoster). */
 export const useOperatorRoster = () =>
   useEndpointQuery(E.operatorRoster, {}, (api) => api.operatorRoster());
+
+/** `GET /support/operator/tenants/:id/requests` (support.operatorTenantRequests). */
+export const useOperatorTenantRequests = (params: In<"operatorTenantRequests">) =>
+  useEndpointQuery<In<"operatorTenantRequests">, Out<"operatorTenantRequests">>(E.operatorTenantRequests, params, (api, p) => api.operatorTenantRequests(p));
+
+/** `GET /support/operator/tenants/:id/requests` (support.operatorTenantRequests), page by page: `fetchNextPage()` sends the last `nextCursor`; limit ≤ 100. */
+export const useInfiniteOperatorTenantRequests = (params: Omit<NonNullable<In<"operatorTenantRequests">>, "cursor">) =>
+  useEndpointInfiniteQuery<NonNullable<In<"operatorTenantRequests">>, Out<"operatorTenantRequests">>(E.operatorTenantRequests, params, (api, p) => api.operatorTenantRequests(p));
 
 /** `GET /support/operator/tickets/:id` (support.operatorTicket). Never cached (gcTime 0). Pass null (or undefined) until ready. */
 export const useOperatorTicket = (id: In<"operatorTicket"> | null | undefined) =>

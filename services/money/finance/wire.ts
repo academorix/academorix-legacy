@@ -62,6 +62,10 @@ export interface ExpenseViewWire {
   receipt: FileRef | null;
   status: string;
   submittedByName: string;
+  /** The submitter's public user id (`usr_…`): who raised the claim, never matched by name. */
+  submittedById: string;
+  /** True when the caller submitted this claim (the server's answer, ACA-763). */
+  mine: boolean;
   submittedAt: string;
   decidedByName: string | null;
   decidedAt: string | null;

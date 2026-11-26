@@ -7,6 +7,7 @@ import {
   caseSubject,
   caseTimelineRows,
   caseTypedName,
+  consentInForce,
   consentWord,
   reasonOrNone,
   transitionCost,
@@ -57,6 +58,13 @@ describe("consentWord", () => {
     assert.equal(consentWord({ granted: true, at: "2026-01-01T00:00:00Z" }), "granted");
     assert.equal(consentWord({ granted: false, at: "2026-01-01T00:00:00Z" }), "withdrawn");
     assert.equal(consentWord({ granted: false, at: null }), "notGiven");
+  });
+  it("shows a yes to an older wording as ask again, not granted (ACA-2158)", () => {
+    const s = { granted: true, at: "2026-01-01T00:00:00Z", askAgain: true };
+    assert.equal(consentWord(s), "askAgain");
+    assert.equal(consentInForce(s), false);
+    assert.equal(consentInForce({ granted: true, askAgain: false }), true);
+    assert.equal(consentInForce({ granted: false }), false);
   });
   it("lists only granted purposes as withdrawable", () => {
     const current = { a: { granted: true }, b: { granted: false }, c: { granted: true } };

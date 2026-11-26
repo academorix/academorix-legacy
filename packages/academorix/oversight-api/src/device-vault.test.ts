@@ -1,0 +1,294 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  DEVICE_OUTBOX_STORAGE_KEY,
+  DeviceVaultError,
+  importDeviceKey,
+  openDeviceOutbox,
+  openEntry,
+  sealEntry,
+  othersOnDevice,
+  stepUpCounts,
+  sweepEntries,
+  type SealedEntry,
+  type VaultStorage,
+} from "./device-vault/index";
+import { createFixtureOversightApi } from "./fixture/index";
+import { isApiError } from "./index";
+
+/* The inspector's offline outbox, encrypted at rest (IN-7). */
+
+const NOW = new Date("2026-11-14T12:40:00Z");
+const DAY = 86_400_000;
+
+function rawKey(fill: number) {
+  return btoa(String.fromCharCode(...new Uint8Array(32).fill(fill)))
+    .replaceAll("+", "-")
+    .replaceAll("/", "_")
+    .replace(/=+$/, "");
+}
+
+const given = (officialId: string, fill: number, keyId = `dk_${officialId}`) =>
+  importDeviceKey({
+    keyId,
+    key: rawKey(fill),
+    officialId,
+    issuedAt: NOW.toISOString(),
+    expiresAt: new Date(NOW.getTime() + DAY / 2).toISOString(),
+  });
+
+function memoryStorage(): VaultStorage & { map: Map<string, string> } {
+  const map = new Map<string, string>();
+  return {
+    map,
+    getItem: (k) => map.get(k) ?? null,
+    setItem: (k, v) => void map.set(k, v),
+    removeItem: (k) => void map.delete(k),
+  };
+}
+
+const ANSWER = { inspectionId: "ins_today_3", itemId: "fence_no_gap", answer: "not_met" };
+
+async function failure(run: () => Promise<unknown>) {
+  try {
+    await run();
+  } catch (error) {
+    return error;
+  }
+  throw new Error("expected a failure");
+}
+
+describe("the device vault", () => {
+  it("seals an entry so storage holds no word of it, and opens it again", async () => {
+    const key = await given("off_1", 7);
+    const sealed = await sealEntry(key, "e1", ANSWER, NOW);
+    expect(JSON.stringify(sealed)).not.toContain("fence");
+    expect(JSON.stringify(sealed)).not.toContain("ins_today_3");
+    expect(sealed).toMatchObject({ v: 1, id: "e1", keyId: "dk_off_1", officialId: "off_1" });
+    expect(await openEntry(key, sealed)).toEqual(ANSWER);
+    // A fresh IV each time: the same entry never seals to the same bytes.
+    expect((await sealEntry(key, "e1", ANSWER, NOW)).data).not.toBe(sealed.data);
+  });
+
+  it("will not open an entry under another key, or one whose fields were changed", async () => {
+    const key = await given("off_1", 7);
+    const other = await given("off_2", 9);
+    const sealed = await sealEntry(key, "e1", ANSWER, NOW);
+    const wrong = await failure(() => openEntry(other, sealed));
+    expect(wrong).toBeInstanceOf(DeviceVaultError);
+    expect((wrong as DeviceVaultError).code).toBe("other_key");
+    // Same id, different bytes (a rotated key): the seal fails, not someone else's content.
+    const rotated = await given("off_1", 8);
+    expect(((await failure(() => openEntry(rotated, sealed))) as DeviceVaultError).code).toBe(
+      "unreadable",
+    );
+    // The sorting fields are bound into the seal.
+    const moved: SealedEntry = { ...sealed, sealedAt: new Date(NOW.getTime() + 1).toISOString() };
+    expect(((await failure(() => openEntry(key, moved))) as DeviceVaultError).code).toBe(
+      "unreadable",
+    );
+    const cut: SealedEntry = { ...sealed, data: sealed.data.slice(0, -4) };
+    expect(((await failure(() => openEntry(key, cut))) as DeviceVaultError).code).toBe(
+      "unreadable",
+    );
+  });
+
+  it("refuses a key that is not 32 bytes", async () => {
+    const short = await failure(() =>
+      importDeviceKey({
+        keyId: "k",
+        key: "AAAA",
+        officialId: "off_1",
+        issuedAt: NOW.toISOString(),
+        expiresAt: NOW.toISOString(),
+      }),
+    );
+    expect((short as DeviceVaultError).code).toBe("unreadable");
+  });
+
+  it("drops another official's entries after 14 days, never the official's own", async () => {
+    const mine = await given("off_1", 7);
+    const theirs = await given("off_2", 9);
+    const old = new Date(NOW.getTime() - 15 * DAY);
+    const recent = new Date(NOW.getTime() - 13 * DAY);
+    const entries = [
+      await sealEntry(mine, "mine-old", ANSWER, old),
+      await sealEntry(theirs, "theirs-old", ANSWER, old),
+      await sealEntry(theirs, "theirs-recent", ANSWER, recent),
+      { not: "an entry" },
+    ];
+    const { kept, dropped } = sweepEntries(entries, "off_1", NOW);
+    expect(kept.map((e) => e.id)).toEqual(["mine-old", "theirs-recent"]);
+    expect(dropped).toBe(2);
+  });
+});
+
+describe("the device outbox", () => {
+  it("keeps ciphertext only in storage and lists the official's own entries", async () => {
+    const storage = memoryStorage();
+    const key = await given("off_1", 7);
+    let clock = NOW;
+    const outbox = openDeviceOutbox(storage, key, { now: () => clock });
+    await outbox.put("answers", ANSWER);
+    clock = new Date(NOW.getTime() + 1000);
+    await outbox.put("note", { text: "Gate latch loose" });
+    const stored = storage.map.get(DEVICE_OUTBOX_STORAGE_KEY)!;
+    expect(stored).not.toContain("Gate latch");
+    expect(stored).not.toContain("fence_no_gap");
+    expect((await outbox.list()).map((e) => e.id)).toEqual(["answers", "note"]);
+
+    await outbox.put("answers", { ...ANSWER, answer: "met" });
+    const listed = await outbox.list<typeof ANSWER>();
+    expect(listed).toHaveLength(2);
+    expect(listed.find((e) => e.id === "answers")!.value.answer).toBe("met");
+
+    outbox.remove("answers");
+    outbox.remove("note");
+    expect(await outbox.list()).toEqual([]);
+    expect(storage.map.has(DEVICE_OUTBOX_STORAGE_KEY)).toBe(false);
+  });
+
+  it("leaves another official's entries sealed, then sweeps them past the age limit", async () => {
+    const storage = memoryStorage();
+    const first = await given("off_1", 7);
+    await openDeviceOutbox(storage, first, { now: () => NOW }).put("report", {
+      signature: "signed",
+    });
+
+    const second = await given("off_2", 9);
+    const soon = openDeviceOutbox(storage, second, { now: () => new Date(NOW.getTime() + DAY) });
+    expect(await soon.list()).toEqual([]);
+    expect(soon.othersWaiting()).toBe(1);
+
+    const later = openDeviceOutbox(storage, second, {
+      now: () => new Date(NOW.getTime() + 15 * DAY),
+    });
+    expect(later.othersWaiting()).toBe(0);
+    expect(storage.map.has(DEVICE_OUTBOX_STORAGE_KEY)).toBe(false);
+  });
+
+  it("drops an entry that will not open and keeps entries in memory when storage is blocked", async () => {
+    const storage = memoryStorage();
+    const key = await given("off_1", 7);
+    const outbox = openDeviceOutbox(storage, key, { now: () => NOW });
+    await outbox.put("answers", ANSWER);
+    const [entry] = JSON.parse(storage.map.get(DEVICE_OUTBOX_STORAGE_KEY)!) as SealedEntry[];
+    storage.map.set(
+      DEVICE_OUTBOX_STORAGE_KEY,
+      JSON.stringify([{ ...entry!, data: entry!.data.slice(0, -4) }]),
+    );
+    expect(await outbox.list()).toEqual([]);
+
+    const blocked: VaultStorage = {
+      getItem: () => null,
+      setItem: () => {
+        throw new Error("QuotaExceededError");
+      },
+      removeItem: () => {},
+    };
+    const memoryOnly = openDeviceOutbox(blocked, key, { now: () => NOW });
+    await memoryOnly.put("answers", ANSWER);
+    expect(memoryOnly.persisted).toBe(false);
+    expect((await memoryOnly.list()).map((e) => e.id)).toEqual(["answers"]);
+  });
+
+  it("tells the signed-in official about another official's items and when they go", async () => {
+    const storage = memoryStorage();
+    const first = await given("off_1", 7);
+    const third = await given("off_3", 5);
+    await openDeviceOutbox(storage, first, { now: () => NOW }).put("report", { s: 1 });
+    await openDeviceOutbox(storage, third, {
+      now: () => new Date(NOW.getTime() + DAY),
+    }).put("note", { s: 2 });
+
+    const second = await given("off_2", 9);
+    const outbox = openDeviceOutbox(storage, second, {
+      now: () => new Date(NOW.getTime() + 2 * DAY),
+    });
+    await outbox.put("mine", ANSWER);
+    expect(outbox.others()).toEqual({
+      count: 2,
+      officials: 2,
+      oldestSealedAt: NOW.toISOString(),
+      deletesAt: new Date(NOW.getTime() + 14 * DAY).toISOString(),
+    });
+    expect(JSON.stringify(outbox.others())).not.toContain("off_");
+    expect(othersOnDevice([], "off_2")).toEqual({
+      count: 0,
+      officials: 0,
+      oldestSealedAt: null,
+      deletesAt: null,
+    });
+  });
+
+  it("discards another official's items only inside a step-up window, keeping the official's own", async () => {
+    const storage = memoryStorage();
+    const first = await given("off_1", 7);
+    await openDeviceOutbox(storage, first, { now: () => NOW }).put("report", { s: 1 });
+    const second = await given("off_2", 9);
+    const outbox = openDeviceOutbox(storage, second, { now: () => NOW });
+    await outbox.put("mine", ANSWER);
+
+    const standard = {
+      authLevel: "standard" as const,
+      stepUpUntil: null,
+      serverNow: NOW.toISOString(),
+    };
+    const lapsed = {
+      authLevel: "elevated" as const,
+      stepUpUntil: new Date(NOW.getTime() - 1000).toISOString(),
+      serverNow: NOW.toISOString(),
+    };
+    for (const proof of [null, undefined, standard, lapsed]) {
+      expect(stepUpCounts(proof)).toBe(false);
+      const refused = await failure(async () => outbox.discardOthers(proof));
+      expect((refused as DeviceVaultError).code).toBe("step_up_required");
+    }
+    expect(outbox.othersWaiting()).toBe(1);
+
+    const elevated = {
+      authLevel: "elevated" as const,
+      stepUpUntil: new Date(NOW.getTime() + 600_000).toISOString(),
+      serverNow: NOW.toISOString(),
+    };
+    expect(outbox.discardOthers(elevated)).toBe(1);
+    expect(outbox.others().count).toBe(0);
+    expect((await outbox.list()).map((e) => e.id)).toEqual(["mine"]);
+    expect(outbox.discardOthers(elevated)).toBe(0);
+  });
+
+  it("forgets the whole outbox", async () => {
+    const storage = memoryStorage();
+    const key = await given("off_1", 7);
+    const outbox = openDeviceOutbox(storage, key, { now: () => NOW });
+    await outbox.put("answers", ANSWER);
+    outbox.forget();
+    expect(storage.map.size).toBe(0);
+  });
+});
+
+describe("getInspectorDeviceKey on sample data", () => {
+  async function signedIn(role: string) {
+    const api = createFixtureOversightApi({ latencyMs: 0, authorityId: "auth_nysa" });
+    const official = (await api.demo!.listDemoOfficials()).find((o) => o.role === role)!;
+    await api.demo!.signInAs({ officialId: official.id, idempotencyKey: `dk-${role}` });
+    return { api, official };
+  }
+
+  it("gives an inspector their own key, the same after a reload, and it seals an entry", async () => {
+    const { api, official } = await signedIn("inspector");
+    const one = await api.getInspectorDeviceKey();
+    expect(one.officialId).toBe(official.id);
+    expect(one.key).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(Date.parse(one.expiresAt)).toBeGreaterThan(Date.parse(one.issuedAt));
+    expect(await api.getInspectorDeviceKey()).toEqual(one);
+    const key = await importDeviceKey(one);
+    expect(await openEntry(key, await sealEntry(key, "e", ANSWER))).toEqual(ANSWER);
+  });
+
+  it("refuses an official who makes no visits", async () => {
+    const { api } = await signedIn("analyst");
+    const refused = await failure(() => api.getInspectorDeviceKey());
+    expect(isApiError(refused, "permission_denied")).toBe(true);
+  });
+});

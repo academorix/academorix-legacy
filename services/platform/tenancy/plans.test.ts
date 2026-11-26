@@ -1,5 +1,6 @@
 import { ACADEMY_PLANS, PLAN_STATUS_FIELD, READ_ONLY_REASON } from "@academorix/domain";
 import { withTenant } from "@academorix/db";
+import type { EntityManager } from "@mikro-orm/postgresql";
 import { beforeAll, describe, expect, it } from "vitest";
 import { tenancy } from "~encore/clients";
 
@@ -9,7 +10,8 @@ import { authAs, grant, idem, testSlug } from "../../lib/testing";
 import { onTrialReminder, trialReminderCopy } from "../notifications/trial";
 import { ScopeRow, TenantPlanRow } from "./entities";
 import { getOrm } from "./orm";
-import { dueReminder } from "./plans";
+import { dueReminder, planOf, planRecordOf, planStatusWire } from "./plans";
+import { UNKNOWN_PLAN_STATUS } from "../../lib/app-gate";
 
 /*
  * The 15-day trial (owner decision 2026-10-03): the trial record, the clock turning it
@@ -256,5 +258,58 @@ describe("POST /dev/expire-trial (local-only test hook)", () => {
     // Choosing a plan lifts it, as in the real flow.
     await tenancy.choosePlan({ idempotencyKey: idem(), plan: "pro" }, { authData: A.owner });
     expect(await tenancy.planState({ tenantId: A.tenantId })).toEqual({ readOnly: false });
+  });
+});
+
+describe("PL-5a: an unrecognised plan id is told apart from no plan record", () => {
+  // The database's check (migration 6) holds today's four ids, so a stored id becomes unknown only when the domain drops
+  // one that the check still allows; the record is read through a stand-in entity manager here.
+  const emWith = (row: Partial<{ plan: string; status: string }> | null) =>
+    ({ findOne: async () => row }) as unknown as EntityManager;
+
+  it("a record naming a plan id this build does not know is unknownPlan with no state; plan limits still see null", async () => {
+    const em = emWith({ plan: "retired_plan", status: "active" });
+    expect(await planRecordOf(em)).toEqual({ state: null, unknownPlan: true });
+    expect(await planOf(em)).toBeNull();
+    expect(planStatusWire(null, true)).toBe(UNKNOWN_PLAN_STATUS);
+  });
+
+  it("no plan record is not unknownPlan, and the plan view's status stays null", async () => {
+    const em = emWith(null);
+    expect(await planRecordOf(em)).toEqual({ state: null, unknownPlan: false });
+    expect(await planOf(em)).toBeNull();
+    expect(planStatusWire(null, false)).toBeNull();
+  });
+
+  it("a known plan keeps its state and status", async () => {
+    const r = await planRecordOf(emWith({ plan: "pro", status: "active" }));
+    expect(r).toMatchObject({ state: { plan: "pro", status: "active" }, unknownPlan: false });
+    expect(planStatusWire(r.state, r.unknownPlan)).toBe("active");
+  });
+
+  it("no plan record (provisioned by sales) answers plan null with status null on the wire", async () => {
+    const t = await tenancy.provisionTenant({
+      accountId: null,
+      accountName: "Trial nor",
+      slug: testSlug("nor"),
+      name: "Trial nor",
+      businessType: "academy",
+      brandColor: "#123456",
+      reportingCurrency: "AED",
+      sports: [],
+      flags: {},
+      scopeConfig: { enabled: ["academy", "branch", "team"] },
+    });
+    const owner = authAs({ tenantID: t.tenantId, grants: [grant("owner", t.rootPath)] });
+    expect(await tenancy.academyPlan({ authData: owner })).toMatchObject({
+      plan: null,
+      name: "Custom",
+      status: null,
+    });
+    expect(await tenancy.planLimits({ authData: owner })).toEqual({
+      plan: null,
+      status: null,
+      pinnedVersion: null,
+    });
   });
 });

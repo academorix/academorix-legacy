@@ -207,6 +207,8 @@
         "apps/web/components/land/sections/library/article-client.tsx",
         "apps/web/components/land/sections/sticky-watch.ts",
         "apps/web/components/land/shell/product-bar-client.tsx",
+        // the top stack's controller: the line under the bars for the glass tone and the scroll-spies
+        "apps/web/components/land/shell/top-stack.tsx",
         "apps/web/components/land/shell/volt.ts",
         "apps/web/components/land/sections/flows/certificate-form.tsx",
       ],

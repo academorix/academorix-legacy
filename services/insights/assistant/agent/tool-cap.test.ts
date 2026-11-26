@@ -211,10 +211,46 @@ describe("the request tool cap (ACA-2131)", () => {
     expect(pageToolNames({ kind: "athlete", route: "/people/athletes/ath_1" })).toEqual([
       "athlete_summary",
       "child_progress",
+      "send_guardian_note",
       "children",
     ]);
     // Keys that are not own properties never match (no prototype lookups from a client string).
     expect(pageToolNames({ kind: "constructor", route: "/__proto__" })).toEqual([]);
+  });
+
+  it("every write tool is kept on at least one page for each role that may use it (ACA-2159)", () => {
+    const ui = uiToolsFor({ on: true, web: false, screen: UI_ACTION_NAMES, allowed: null });
+    const guide = guideTool({ can: () => true, app: null, specialTerms: () => [] });
+    const seen = new Set<string>();
+    const roles = ["coach", "head_coach", "guardian", "athlete", "owner", "finance", "front_desk"];
+    for (const role of [...roles, "admin"]) {
+      const caller = { ...everyone, grants: [g(role)] } as typeof everyone;
+      const domain = toolsFor(caller, profileOf(caller), true, {
+        studio: true,
+        video: true,
+        videoAsk: true,
+        personas: ALL_ON,
+      });
+      // A screen that registers every UI action is the worst case for the page budget.
+      const offered = [...domain, ...ui, guide];
+      const reached = new Set<string>();
+      for (const page of pages)
+        for (const t of selectForRequest(offered, page).kept) reached.add(t.name);
+      const writes = domain.filter((t) => t.kind === "write").map((t) => t.name);
+      for (const w of writes) {
+        seen.add(w);
+        expect(reached.has(w), `${role}: ${w}`).toBe(true);
+      }
+    }
+    // The check covered every write the issue named (a role list that offers none proves nothing).
+    for (const w of [
+      "book_session",
+      "cancel_booking",
+      "goal_checkin",
+      "send_guardian_note",
+      "send_payment_reminder",
+    ])
+      expect(seen.has(w), w).toBe(true);
   });
 
   it("the drop log carries tool names and counts only", () => {

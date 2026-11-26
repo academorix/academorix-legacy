@@ -34,6 +34,7 @@ request, an action with and without a prepare step, a topic, two subscriptions a
         export: "widgetArchived",
         payload: "WidgetArchivedV1",
         typeImports: [{ from: "./events", names: ["WidgetArchivedV1"] }],
+        version: 1,
       },
     ],
     subscriptions: [

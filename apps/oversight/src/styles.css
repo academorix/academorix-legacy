@@ -1664,3 +1664,60 @@ body {
 .recharts-cartesian-axis-tick-value {
   font-size: 12px;
 }
+
+/*
+ * Toasts take the shared feedback look (ui.md "Feedback"; ACA-2043). This is the toast recipe of
+ * `@academorix/theming/roles.css`, kept here word for word (`lib/feedback.test.ts` checks it)
+ * because roles.css also brings the console's whole component layer, which Oversight does not take.
+ */
+@layer components {
+  /* Toasts: each variant tints the card with its soft pair and a start-edge bar. */
+  .toast {
+    border: 1px solid var(--border);
+    gap: 0.5rem;
+  }
+  .toast--accent {
+    --toast-tone: var(--accent);
+    --toast-soft: var(--accent-soft);
+    --toast-soft-fg: var(--accent-soft-foreground);
+  }
+  .toast--success {
+    --toast-tone: var(--success);
+    --toast-soft: var(--success-soft);
+    --toast-soft-fg: var(--success-soft-foreground);
+  }
+  .toast--warning {
+    --toast-tone: var(--warning);
+    --toast-soft: var(--warning-soft);
+    --toast-soft-fg: var(--warning-soft-foreground);
+  }
+  .toast--danger {
+    --toast-tone: var(--danger);
+    --toast-soft: var(--danger-soft);
+    --toast-soft-fg: var(--danger-soft-foreground);
+  }
+  .toast--accent,
+  .toast--success,
+  .toast--warning,
+  .toast--danger {
+    background-color: var(--toast-soft);
+    border-color: var(--toast-tone);
+    border-inline-start-width: 4px;
+  }
+  .toast--accent .toast__description,
+  .toast--success .toast__description,
+  .toast--warning .toast__description,
+  .toast--danger .toast__description {
+    color: var(--toast-soft-fg);
+  }
+  @media (hover: none) {
+    .toast[data-frontmost="true"] .toast__close-button {
+      pointer-events: auto;
+      opacity: 1;
+    }
+  }
+  .toast__close-button:focus-visible {
+    pointer-events: auto;
+    opacity: 1;
+  }
+}

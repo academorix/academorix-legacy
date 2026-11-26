@@ -5,6 +5,7 @@ import { frameCopy, type EmailLocale } from "../i18n";
 import { color, font } from "../tokens";
 import { useBrand, useRtl } from "./brand";
 import { DARK_HOOK } from "./dark-mode";
+import { FRAME, TITLE_SIZE } from "./frame";
 
 /*
  * Body parts of the one email design (docs/EMAILS.md "The design"): a bold italic heading, short
@@ -17,21 +18,24 @@ import { DARK_HOOK } from "./dark-mode";
 /** Corner radius of the boxes inside the card (note, who row, summary) and of the button. */
 const BOX_RADIUS = 12;
 
-/** The heading: the product's bold italic display style; upright in Arabic, which has no italic. */
+/**
+ * The heading: the product's bold italic display style; upright in Arabic, which has no italic.
+ * 24 px on a phone (the inline default), 28 px from the desktop card's width (`frame.ts`).
+ */
 export function Title({ children }: { children: ReactNode }) {
   const rtl = useRtl();
   return (
     <Heading
       as="h1"
-      className={DARK_HOOK.text}
+      className={`${DARK_HOOK.text} ${FRAME.title}`}
       style={{
         margin: "0 0 12px",
         // The heading font where the reader has it; otherwise the system's bold italic.
         fontFamily: rtl ? font.arabic : font.display,
         fontWeight: 800,
         fontStyle: rtl ? "normal" : "italic",
-        fontSize: 28,
-        lineHeight: "34px",
+        fontSize: TITLE_SIZE.phone.size,
+        lineHeight: `${TITLE_SIZE.phone.line}px`,
         color: color.graphite,
       }}
     >
@@ -110,35 +114,57 @@ export function Cta({ href, children }: { href: string; children: ReactNode }) {
   );
 }
 
+/** A path segment shown as words: lower-case letters and hyphens, never a token or an id. */
+const WORD_SEGMENT = /^[a-z][a-z-]{0,23}$/;
+
 /**
- * A plain text link under a button, for clients that strip buttons. Used where the link is the
- * whole point of the email (account links, invites). #14: it reads as words (`label`), never the
- * long raw token URL; the plain-text part still carries the address. Token links get no UTM or
- * click tracking.
+ * Pure: the address as a reader can check it, host and leading path
+ * ("ops.academorix.com/sign-in/link"). The query and the fragment are never shown (they carry the
+ * token), and the path stops at the first segment that is not a plain word
+ * ("academorix.com/join/…"). Null when it is not an http(s) address.
  */
-export function LinkFallback({
-  href,
-  label,
-  locale,
-}: {
-  href: string;
-  label: string;
-  locale?: EmailLocale;
-}) {
+export function shortLink(href: string): string | null {
+  try {
+    const u = new URL(href);
+    if (u.protocol !== "https:" && u.protocol !== "http:") return null;
+    const segments = u.pathname.split("/").filter(Boolean);
+    const words: string[] = [];
+    for (const s of segments) {
+      if (!WORD_SEGMENT.test(s) || words.length === 4) break;
+      words.push(s);
+    }
+    const shown = [u.hostname.replace(/^www\./, ""), ...words].join("/");
+    return words.length < segments.length ? `${shown}/…` : shown;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The fallback under a button, for clients that strip buttons: one small line, "Button not
+ * working? Open" and the address's host and path as the link (docs/standards/ui.md 5g.12
+ * "Email"). It never repeats the button's words and never shows the token (#14); the plain-text
+ * part still carries the whole address. Token links get no UTM or click tracking.
+ */
+export function LinkFallback({ href, locale }: { href: string; locale?: EmailLocale }) {
   const t = frameCopy(locale);
   const brand = useBrand();
+  const short = shortLink(href);
   return (
     <Text
       className={DARK_HOOK.muted}
-      style={{ margin: "10px 0 0", fontSize: 13, lineHeight: "20px", color: color.muted }}
+      style={{ margin: "10px 0 16px", fontSize: 13, lineHeight: "20px", color: color.muted }}
     >
       {t.buttonFallback}{" "}
       <Link
         className={DARK_HOOK.link}
         href={href}
-        style={{ color: brand.link, textDecoration: "underline", fontWeight: 600 }}
+        // An address reads left to right inside Arabic mail.
+        dir={short ? "ltr" : undefined}
+        // It moves to its own line when it does not fit, and breaks only when it is longer than one.
+        style={{ color: brand.link, textDecoration: "underline", overflowWrap: "anywhere" }}
       >
-        {label}
+        {short ?? t.linkWord}
       </Link>
     </Text>
   );

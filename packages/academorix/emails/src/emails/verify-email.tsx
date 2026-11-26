@@ -62,7 +62,7 @@ export default function VerifyEmail(p: VerifyEmailProps) {
       <Paragraph>{t.greeting(personName(p.firstName))}</Paragraph>
       <Paragraph>{t.body}</Paragraph>
       <Cta href={p.url}>{t.cta}</Cta>
-      <LinkFallback locale={p.locale} href={p.url} label={t.cta} />
+      <LinkFallback locale={p.locale} href={p.url} />
       <Note>{t.note}</Note>
     </Layout>
   );

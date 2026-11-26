@@ -11,6 +11,7 @@
 import { render } from "./react-email";
 import { createElement, type ReactElement } from "react";
 
+import { FRAME } from "./components/frame";
 import type { Academy } from "./components/layout";
 import type { EmailLocale } from "./i18n";
 
@@ -398,10 +399,16 @@ export async function renderEmail<K extends EmailTemplateName>(
   const element = createElement(component, props);
   const [html, text] = await Promise.all([
     render(element),
-    // Headings keep their case (html-to-text upper-cases h1 by default — wrong for names).
+    // Headings keep their case (html-to-text upper-cases h1 by default — wrong for names). The
+    // frame's header is branding: the plain text starts with the message (a one-time code first).
     render(element, {
       plainText: true,
-      htmlToTextOptions: { selectors: [{ selector: "h1", options: { uppercase: false } }] },
+      htmlToTextOptions: {
+        selectors: [
+          { selector: "h1", options: { uppercase: false } },
+          { selector: `.${FRAME.head}`, format: "skip" },
+        ],
+      },
     }),
   ]);
   return { subject: SUBJECTS[name](props), html, text };

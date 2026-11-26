@@ -17,7 +17,8 @@ import {
 } from "./index";
 import { oklchToHex, parseOklch } from "./oklch";
 import { color, dark, DARK_TOKEN_SOURCE, TOKEN_SOURCE } from "./tokens";
-import { DARK_HOOK } from "./components/dark-mode";
+import { ACADEMORIX_ICON } from "./components/layout";
+import { shortLink } from "./components/parts";
 
 describe("brand tokens", () => {
   it("match @academorix/brand/tokens.css (light)", () => {
@@ -102,11 +103,11 @@ describe("templates", () => {
     it(`${name} uses the ${PLATFORM.includes(name) ? "Academorix" : "academy"} frame`, async () => {
       const out = await renderEmail(name, preview(name));
       const platform = PLATFORM.includes(name);
-      // The Academorix band carries the wordmark image; an academy's carries its name.
-      expect(out.html.includes(`class="${DARK_HOOK.headerLocked}"`)).toBe(platform);
-      expect(out.html.includes(`class="${DARK_HOOK.header}"`)).toBe(!platform);
-      // The wordmark image is Academorix's band only; an academy's mail signs off in words.
-      expect(out.html.includes("wordmark-en-dark-2x.png")).toBe(platform);
+      // Academorix's header carries the app icon; an academy's its crest and name. No band.
+      expect(out.html.includes(ACADEMORIX_ICON)).toBe(platform);
+      expect(out.html).not.toContain("wordmark-");
+      expect(out.html).not.toContain("ax-header");
+      // An academy's mail signs off in words.
       expect(out.text.includes("by ACADEMORIX")).toBe(!platform);
     });
   }
@@ -184,9 +185,9 @@ describe("templates", () => {
         expect(out.html).not.toMatch(
           /<a [^>]*href="(?!https:\/\/academorix\.com\/(ar\/)?legal\/privacy)/,
         );
-        // No image but the wordmark in the band (nothing that could act as a tracking pixel).
+        // No image but the app icon in the header (nothing that could act as a tracking pixel).
         const imgs = [...out.html.matchAll(/<img [^>]*src="([^"]+)"/g)].map((m) => m[1]);
-        expect(imgs.every((src) => src!.includes("/brand/email/wordmark-"))).toBe(true);
+        expect(imgs).toEqual([ACADEMORIX_ICON]);
       }
       expect(subjects.size).toBe(kinds.length);
     }
@@ -471,14 +472,32 @@ describe("templates", () => {
 });
 
 describe("links and names", () => {
-  it("the fallback link reads as words, never the raw token URL (#14)", async () => {
+  it("the fallback link is the host and path, never the raw token URL (#14) or the button again", async () => {
     const p = preview("staff-invite");
     const { html, text } = await renderEmail("staff-invite", p);
-    expect(html).toContain(">Accept the invite</a>");
+    expect(html).toContain("Button not working? Open");
+    expect(html).toMatch(/dir="ltr"[^>]*>console\.academorix\.com\/invite\/accept<\/a>/);
     expect(html).not.toContain(`>${p.acceptUrl}<`);
+    expect(html).not.toMatch(/<a [^>]*>[^<]*token=/);
+    // The button's words appear once: on the button.
+    expect(html.match(/>Accept the invite</g)).toHaveLength(1);
     expect(html).not.toMatch(/utm_/);
     // The plain-text part still spells the address out.
     expect(text).toContain(p.acceptUrl);
+  });
+
+  it("the fallback link shows only words of the path: no token, query or fragment", () => {
+    expect(shortLink("https://ops.academorix.com/sign-in/link#t=abc")).toBe(
+      "ops.academorix.com/sign-in/link",
+    );
+    expect(shortLink("https://api.academorix.com/api/auth/magic-link/verify?token=x")).toBe(
+      "api.academorix.com/api/auth/magic-link/verify",
+    );
+    expect(shortLink("https://www.academorix.com/join/Xk29fQ7aLm")).toBe("academorix.com/join/…");
+    expect(shortLink("https://academorix.com/join/0f3e9a1b2c4d")).toBe("academorix.com/join/…");
+    expect(shortLink("https://console.academorix.com/")).toBe("console.academorix.com");
+    expect(shortLink("mailto:a@b.c")).toBeNull();
+    expect(shortLink("not a url")).toBeNull();
   });
 
   it("an inviter without a name is someone at the academy, never part of their address", async () => {

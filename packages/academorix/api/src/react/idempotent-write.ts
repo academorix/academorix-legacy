@@ -1,4 +1,9 @@
-import { useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import {
+  useMutation,
+  useQueryClient,
+  type NetworkMode,
+  type QueryClient,
+} from "@tanstack/react-query";
 
 import type { AcademorixClient } from "../client";
 import { newIdempotencyKey } from "../idempotency";
@@ -37,6 +42,11 @@ export interface IdempotentWriteOptions<K extends keyof AcademorixClient> {
   /** `0` for a write whose answer must never be kept once unused. */
   gcTime?: number;
   /**
+   * TanStack's `networkMode` for the write ("always" tries it while the browser thinks it is offline
+   * instead of pausing it). Omitted = the library's default, as before.
+   */
+  networkMode?: NetworkMode;
+  /**
    * Extra mutation options passed through (optimistic `onMutate` and `onError`). An `onSettled` here
    * runs after the roots are refreshed, never instead of it; `mutationFn` is the hook's own.
    */
@@ -51,11 +61,12 @@ export function idempotentWriteOptions<K extends keyof AcademorixClient>(
   api: AcademorixClient,
   qc: Pick<QueryClient, "invalidateQueries">,
   method: K,
-  { roots, gcTime, options }: IdempotentWriteOptions<K>,
+  { roots, gcTime, networkMode, options }: IdempotentWriteOptions<K>,
 ) {
   return {
     ...options,
     ...(gcTime !== undefined ? { gcTime } : {}),
+    ...(networkMode !== undefined ? { networkMode } : {}),
     mutationFn: (input: WriteInput<K>): Promise<Result<K>> => {
       const full = { ...input, idempotencyKey: input.idempotencyKey ?? newIdempotencyKey() };
       return (api[method] as unknown as (a: Arg<K>) => Promise<Result<K>>)(full as Arg<K>);

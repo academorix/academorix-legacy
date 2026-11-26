@@ -235,6 +235,10 @@ Column key: fit = exact / partial / none. Effort S (under half a day), M (1-2 da
 - **Table**: exact fit for standings (#15) only. The register, load rows and speed bands are not tabular enough.
   Note the Table is horizontal-scroll and can virtualise; the app has zero virtualised lists (#19).
 - **EmptyState**: already adopted (`ui/empty.tsx`); remaining work is ~20 inline text empties (#27) and a compact variant.
+  Update (ACA-314, 2026-11-26): the compact variant exists; seven more inline empties moved to `<Empty compact>` (tours, skills,
+  AI usage, emoji search, wallet credit, medical immunisations, kit return), guarded in `components/ui/kit-adoption.test.ts`.
+  A second pass moved six more (Footbar splits, help articles, saved AI conversations, line-up bench, coach availability,
+  event-map squad), same guard.
 - **Area/bar/line/radial/pie charts**: rings map to `ProgressCircle` (already installed in effect), splits to stacked
   `BarChart`, sparklines to `LineChart`. All charts need `victory-native` and Skia canvases; RTL axes are physical
   (existing code already documents "rtl-physical" for time series), and we must keep the spoken summaries.
@@ -284,6 +288,17 @@ Runner-up: pay CTA to `SlideButton` pilot (#36), gated on an a11y fallback.
 
 Open work: `REMAINING-TASKS.md` row 4.34 (step 0 is done). The file sets below are the reference for that row.
 
+Status (26 Nov 2026, checked against the code): A and D are in (Pro charts in `viz/trend-chart` and `wearables/splits-chart`, chips on Pro
+`ToggleButton`, attendance on `ToggleButtonGroup`, goal and form dates on Pro `DatePicker` /
+`DateTimePicker`, goal amounts on `NumberField`, the pay pilots `slide-to-pay-button` /
+`hold-to-pay-button`, `MorphConfirmButton` on the undo actions). B's `day-strip` is on
+`ToggleButtonGroup` and the coach schedule pages days with Pro `SwipeableTabs` (`schedule/swipeable-days`). C: `Empty` has its compact variant, `Pill` and `Card` render HeroUI `Chip` /
+`Card`, the assess sheet is a native formSheet route, and no RN `Modal` sheet is left (only the
+full-screen QR camera, #28c). Guarded in `components/ui/kit-adoption.test.ts` (no new RN `Modal`,
+no community date picker). Nothing in the four streams is left in code. Money text fields
+(`pay-split`, `refund`) stay on `FormField` with `parseMinor`: `NumberField` holds a floating-point
+major-unit value, which the money rule forbids, and the fields already read the amount back (F58).
+
 Every file appears in exactly one stream. Where a route file needs a change from two streams, one stream owns the route and
 the other changes only its component file. All streams start after step 0 (dependencies).
 
@@ -329,6 +344,16 @@ Conflict notes: `app/safety/verify/[eventId].tsx` is shared by C (empties) and D
 component's props stable.
 
 Suggested order: step 0, then A/B/C/D in parallel; D's SlideButton and B's Agenda pilots land last and behind a flag.
+
+## 8a. Kit adoption guard (FS-3)
+
+Labelled text fields use `ui/form-field.tsx` (`FormField`) and toggle rows use `ui/switch-row.tsx`
+(`SwitchRow`). `components/ui/kit-adoption.test.ts` fails when a file outside `components/ui` draws
+HeroUI's raw `TextField` or `Switch` and is not on its allow-list. The list holds the copies left
+today, each with its reason (the date picker field, the community tag row, the coach availability
+day row, the staff photo "where" row), and may only shrink: move a file to the kit and drop it from
+the list in the same change. A pattern the kit cannot draw is added to the kit (and to
+`docs/standards/ui.md`) first, never as a new local copy.
 
 ## 9. Things Pro lacks that we still need custom
 

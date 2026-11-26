@@ -174,13 +174,13 @@ const PAYMENTS: PageDoc = {
       shot: shot(
         "pay-hero",
         1600,
-        1196,
+        1320,
         "A parent pays an invoice on a phone while the money-in ledger on the console updates: the Al Zaabi family invoice turns to Paid",
       ),
       phoneShot: shot(
         "pay-hero-phone",
         1050,
-        1713,
+        2070,
         "A parent pays an invoice on a phone and the academy ledger shows Paid",
       ),
     },
@@ -240,7 +240,14 @@ const PAYMENTS: PageDoc = {
           shot: shot(
             "pay-billing-1",
             1600,
-            1118,
+            1469,
+            "The family invoice for Fatima Al Zaabi with both children, the sibling rule, the VAT line, a part payment and the amount still to pay",
+          ),
+          // phones: the card alone with a narrow margin, so it reads larger in one column
+          phoneShot: shot(
+            "pay-billing-1-phone",
+            1600,
+            1600,
             "The family invoice for Fatima Al Zaabi with both children, the sibling rule, the VAT line, a part payment and the amount still to pay",
           ),
         },
@@ -250,7 +257,14 @@ const PAYMENTS: PageDoc = {
           shot: shot(
             "pay-billing-2",
             1600,
-            1118,
+            2057,
+            "The secure pay page for the invoice with Apple Pay and a card form",
+          ),
+          // phones: the card alone with a narrow margin, so it reads larger in one column
+          phoneShot: shot(
+            "pay-billing-2-phone",
+            1600,
+            2800,
             "The secure pay page for the invoice with Apple Pay and a card form",
           ),
         },
@@ -1270,8 +1284,8 @@ const MESSAGING: PageDoc = {
           body: "The rule adds her to the thread and says so, so the child, the coach and the family all know. Nobody at the academy can remove her.",
           shot: shot(
             "msg-threads-1",
-            1152,
-            1203,
+            1600,
+            1802,
             "Holiday training plan thread: a notice says the guardian is copied",
           ),
         },
@@ -1280,8 +1294,8 @@ const MESSAGING: PageDoc = {
           body: "Families can report a message. The safeguarding lead reads any thread, and every read is logged with a name, a time and a reason.",
           shot: shot(
             "msg-threads-2",
-            1152,
-            1203,
+            1600,
+            2265,
             "Safeguarding oversight on a thread: the read is logged with a name and a time",
           ),
         },
@@ -1291,7 +1305,7 @@ const MESSAGING: PageDoc = {
           shot: shot(
             "msg-threads-3",
             1152,
-            1203,
+            1803,
             "A staff thread with an athlete under 18 on a phone: the guardian is copied and a notice says so",
           ),
         },

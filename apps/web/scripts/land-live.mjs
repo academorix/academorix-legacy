@@ -44,13 +44,33 @@
  *   page's outline. A rule that names the heading's tag gets `div:where([data-axl-h="h<n>"])` in
  *   its place (the same specificity as the tag), and the browser's own heading look (size, weight,
  *   margins) is restated for those divs at zero specificity, so the screen looks the same.
- * - Elements a grab hid with `--hide` (the manifest's `hide`) are hidden here too.
+ * - Elements a grab hid with `--hide` (the manifest's `hide`) are hidden here too; the ones it
+ *   dropped with `--drop` (`drop`) are left out of the markup and the measured size; the inline
+ *   styles it set with `--set` (`set`: a window's zoom, offset or size) are written the same way.
  * - Keyframes are renamed `axl-<name>`. @font-face is left out: the site serves the same families
  *   (styles/fonts.css). Boards that ask Google Fonts get the site's own @fontsource files instead,
  *   so nothing is requested from outside while the boards are measured.
  * - The stylesheet is NOT in a cascade layer: the site's `.dark` tokens (theming theme.css) are
  *   unlayered, and Tailwind utilities / HeroUI component classes share names with canvas classes
  *   (`grid`, `border`, `chip` …); unlayered rules scoped under `.axl` win over all of them.
+ *
+ * Box shots (25 Nov): the build box has the newer site canvas but not every board the manifest
+ * names, so a full build there would drop the shots it cannot reach. A shot re-grabbed on the box is
+ * recorded in `scripts/land-shots-src/manifest-box.jsonl` (`land-shot.mjs grab --box …`) and built
+ * with `build --box`, which writes only those modules and their own stylesheet
+ * (`styles/land/live-shots-box.css`, every rule under `.axl.axb`, scopes `lvb<n>`, keyframes `axb-*`):
+ * nothing of a main shot changes, and no main rule is written for them. The full build skips the
+ * box targets and keeps their modules and pictures. `scripts/land-shots-src/photo-map.json` maps
+ * photo library ids (`img-NNN` -> canvas blob address) for canvases with no `assets-landing.json`.
+ *
+ *   mise exec -- node apps/web/scripts/land-live.mjs build --box
+ *
+ * Rebuilt boards (25 Nov): a board the box does not have can be rebuilt from its generated shots
+ * into `scripts/land-shots-src/boards/<Board>.dc.html` (`land-shot.mjs rebuild <Board>`); a grab
+ * from it records that folder repo-relative as its canvas. Such a folder has no brand.css /
+ * land.css: they are read (and served to the board page) from LAND_SITE_CANVAS, else LAND_CANVAS,
+ * else the box's site canvas. Pictures are also looked up in public/shots/_blob, and the full build
+ * keeps the files a rebuilt board names.
  *
  * Run from the repository root. Needs the Playwright browsers the e2e tests use.
  */
@@ -68,7 +88,7 @@ import {
   statSync,
   writeFileSync,
 } from "node:fs";
-import { dirname, extname, join, resolve } from "node:path";
+import { dirname, extname, isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 
@@ -79,18 +99,45 @@ const REPO = resolve(WEB, "../..");
 const DEFAULT_CANVAS =
   "/Users/akouta/Projects/figentra/academorix-landing-design/canvas-v21-4/project";
 const SRC_DIR = join(WEB, "scripts", "land-shots-src");
-const MANIFEST = join(SRC_DIR, "manifest.jsonl");
+const MANIFEST_MAIN = join(SRC_DIR, "manifest.jsonl");
+/** Shots re-grabbed from the canvas on the build box (see "Box shots" in the header). */
+const MANIFEST_BOX = join(SRC_DIR, "manifest-box.jsonl");
+/** Photo library ids the canvas folders on the box have no `assets-landing.json` for. */
+const PHOTO_MAP = join(SRC_DIR, "photo-map.json");
 const OUT_MODULES = join(WEB, "lib", "marketing", "live-shots");
-const OUT_CSS = join(WEB, "styles", "land", "live-shots.css");
+const OUT_GENERATED = join(OUT_MODULES, "generated");
+const OUT_CSS_MAIN = join(WEB, "styles", "land", "live-shots.css");
+const OUT_CSS_BOX = join(WEB, "styles", "land", "live-shots-box.css");
 const OUT_BLOBS = join(WEB, "public", "shots", "_blob");
-const SCOPE = "axl";
+/** Boards rebuilt from their generated shots (land-board-rebuild.mjs). */
+const REBUILT = join(SRC_DIR, "boards");
+/** A canvas folder named relative to the repository (a rebuilt board's) or absolute. */
+const canvasPath = (c) => (isAbsolute(c) ? c : resolve(REPO, c));
+/** Where a canvas folder with no brand.css / land.css of its own (the rebuilt boards) takes them. */
+const SITE_CANVAS = [
+  process.env.LAND_SITE_CANVAS,
+  process.env.LAND_CANVAS,
+  "/work/reference/design/academorix-canvases/academorix-site-canvas/project",
+]
+  .filter(Boolean)
+  .map(canvasPath)
+  .find((c) => existsSync(join(c, "land.css")));
 
 const [cmd = "build", ...rest] = process.argv.slice(2);
+const BOX = rest.includes("--box");
+const MANIFEST = BOX ? MANIFEST_BOX : MANIFEST_MAIN;
+const OUT_CSS = BOX ? OUT_CSS_BOX : OUT_CSS_MAIN;
+// A box shot's root is `.axl.axb`: its rules never reach a main shot, and it keeps `.axl` for the kit's rules.
+const SCOPE = BOX ? "axl.axb" : "axl";
+const KF_PREFIX = BOX ? "axb" : "axl";
+const SCOPE_ID = BOX ? "lvb" : "lvs";
 const opt = (k, d) => {
   const i = rest.indexOf(k);
   return i >= 0 ? rest[i + 1] : d;
 };
-const positional = rest.filter((a, i) => !a.startsWith("--") && !rest[i - 1]?.startsWith("--"));
+const positional = rest.filter(
+  (a, i) => !a.startsWith("--") && (!rest[i - 1]?.startsWith("--") || rest[i - 1] === "--box"),
+);
 
 if (cmd === "add") {
   const [boardArg, ...more] = positional;
@@ -116,6 +163,8 @@ if (cmd === "add") {
     nth: opt("--nth", "0"),
     kind: opt("--frame", selector ? "stage" : null),
     ...(opt("--hide", "") ? { hide: opt("--hide", "") } : {}),
+    ...(opt("--drop", "") ? { drop: opt("--drop", "") } : {}),
+    ...(opt("--set", "") ? { set: opt("--set", "") } : {}),
   };
   mkdirSync(SRC_DIR, { recursive: true });
   appendFileSync(MANIFEST, JSON.stringify(line) + "\n");
@@ -139,17 +188,25 @@ if (!existsSync(MANIFEST)) {
   console.error(`no manifest at ${MANIFEST}: grab a frame with land-shot.mjs first`);
   process.exit(1);
 }
-const entries = new Map();
-for (const line of readFileSync(MANIFEST, "utf8").split("\n")) {
-  if (!line.trim()) continue;
-  try {
-    const e = JSON.parse(line);
-    entries.delete(e.target);
-    entries.set(e.target, e);
-  } catch {
-    console.error(`land-live: unreadable manifest line skipped: ${line.slice(0, 120)}`);
+const readManifest = (file) => {
+  const out = new Map();
+  if (!existsSync(file)) return out;
+  for (const line of readFileSync(file, "utf8").split("\n")) {
+    if (!line.trim()) continue;
+    try {
+      const e = JSON.parse(line);
+      out.delete(e.target);
+      out.set(e.target, e);
+    } catch {
+      console.error(`land-live: unreadable manifest line skipped: ${line.slice(0, 120)}`);
+    }
   }
-}
+  return out;
+};
+const entries = readManifest(MANIFEST);
+/** Targets the box build owns: the full build neither captures them nor removes their files. */
+const boxTargets = new Set(readManifest(MANIFEST_BOX).keys());
+if (!BOX) for (const t of boxTargets) entries.delete(t);
 const problems = [];
 const warn = (msg) => {
   problems.push(msg);
@@ -157,6 +214,7 @@ const warn = (msg) => {
 };
 const shots = [];
 for (const e of entries.values()) {
+  e.canvas = canvasPath(e.canvas);
   let file = join(e.canvas, `${e.board}.dc.html`);
   if (!existsSync(file)) {
     // A capture made from a temporary copy of the canvas (since deleted): take the same board from
@@ -625,18 +683,31 @@ for (const s of shots) {
   if (!boardsOf.has(k)) boardsOf.set(k, { canvas: s.canvas, board: s.board, shots: [] });
   boardsOf.get(k).shots.push(s);
 }
+/** A canvas's own brand.css / land.css, else the site canvas's (a rebuilt board's folder has none). */
+const sheetPath = (canvas, file) => {
+  const own = join(canvas, file);
+  if (existsSync(own)) return own;
+  return SITE_CANVAS && existsSync(join(SITE_CANVAS, file)) ? join(SITE_CANVAS, file) : own;
+};
 const sheetId = (canvas, file) => {
-  const p = join(canvas, file);
+  const p = sheetPath(canvas, file);
   return existsSync(p) ? `${file}#${readFileSync(p, "utf8").length.toString(36)}` : null;
 };
+const sheetsRead = new Set();
 for (const file of ["brand.css", "land.css"])
   for (const c of canvases) {
-    const p = join(c, file);
+    const p = sheetPath(c, file);
+    if (sheetsRead.has(p)) continue;
+    sheetsRead.add(p);
     if (existsSync(p)) addSheet(readFileSync(p, "utf8"), sheetId(c, file));
     else warn(`${c} has no ${file}`);
   }
 for (const { canvas, board } of boardsOf.values()) {
-  const html = readFileSync(join(canvas, `${board}.dc.html`), "utf8");
+  // comments left out: a rebuilt board's header names its style element in words
+  const html = readFileSync(join(canvas, `${board}.dc.html`), "utf8").replace(
+    /<!--[\s\S]*?-->/g,
+    "",
+  );
   const blocks = [...html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)].map((m) => m[1]);
   addSheet(blocks.join("\n"), `${canvas}/${board}`);
 }
@@ -664,10 +735,13 @@ const blobDirs = [
   ...(process.env.LAND_BLOBS ?? "").split(":").filter(Boolean),
   ...canvases.map((c) => resolve(c, "..", "blobs")),
   ...siblings("blobs"),
+  // the site's own copies, last: a rebuilt board names its pictures by the ids they were copied under
+  OUT_BLOBS,
 ];
 const blobFile = new Map();
 const libraryBlob = new Map(); // id -> site path of the photo library copy
 const libraries = [
+  PHOTO_MAP,
   ...canvases.map((c) => resolve(c, "..", "assets-landing.json")),
   ...siblings("assets-landing.json"),
 ];
@@ -704,6 +778,33 @@ for (const m of readFileSync(join(WEB, "styles", "fonts.css"), "utf8").matchAll(
 }
 
 /* ── the boards ─────────────────────────────────────────────────────────────────────────── */
+/**
+ * A grab's `set` ("<selector>{prop:value;…}" blocks): declarations written on the matching
+ * elements as important inline styles, so the captured markup carries them; `undoSet` puts the
+ * board back for its next shot. Kept in step with land-shot.mjs.
+ */
+function applySet(text) {
+  window.__lvSet = [];
+  for (const [, sel, body] of text.matchAll(/([^{}]+)\{([^}]*)\}/g))
+    for (const e of document.querySelectorAll(sel.trim()))
+      for (const decl of body.split(";")) {
+        const i = decl.indexOf(":");
+        if (i < 0) continue;
+        const prop = decl.slice(0, i).trim();
+        window.__lvSet.push([
+          e,
+          prop,
+          e.style.getPropertyValue(prop),
+          e.style.getPropertyPriority(prop),
+        ]);
+        e.style.setProperty(prop, decl.slice(i + 1).trim(), "important");
+      }
+}
+function undoSet() {
+  for (const [e, prop, value, prio] of (window.__lvSet ?? []).reverse())
+    e.style.setProperty(prop, value, prio);
+  window.__lvSet = [];
+}
 /** Kept in step with land-shot.mjs (DEVICES, STAGES, frames()): the same index finds the same frame. */
 const DEVICES = [
   [".fr-browser .fr-view, .ld-browser .ld-screen", "browser"],
@@ -714,7 +815,9 @@ const DEVICES = [
 ];
 const STAGES = ".fr-stage, .ld-shot > .ld-detail, .ld-detail";
 /** Hardware the site's frames draw themselves: hidden as in the pictures. */
-const HIDE_VISIBILITY = ".ld-corner,.fr-corner,.fr-island,.fr-sbar,.fr-homeind,.fr-btns";
+const HIDE_VISIBILITY = ".ld-corner,.fr-corner";
+/** A device's own hardware: hidden in a device frame (the site draws it), kept in a stage (a phone drawn whole). */
+const HIDE_HARDWARE = ".fr-island,.fr-sbar,.fr-homeind,.fr-btns";
 const HIDE_DISPLAY = ".device>.ld-sbar";
 
 const browser = await chromium.launch();
@@ -725,9 +828,15 @@ for (const { canvas, board, shots: boardShots } of boardsOf.values()) {
   const probe = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   await probe.route(/^https?:/, (r) => r.abort());
   await probe.goto(url);
+  // the board's root; a rebuilt board has one per shot, stacked: the size of them all
   const size = await probe.evaluate(() => {
-    const b = document.querySelector(".ax")?.getBoundingClientRect();
-    return b ? { w: Math.ceil(b.width), h: Math.ceil(b.height) } : null;
+    const boxes = [...document.querySelectorAll(".ax")].map((e) => e.getBoundingClientRect());
+    if (!boxes.length) return null;
+    const top = Math.min(...boxes.map((b) => b.top));
+    return {
+      w: Math.ceil(Math.max(...boxes.map((b) => b.width))),
+      h: Math.ceil(Math.max(...boxes.map((b) => b.bottom)) - top),
+    };
   });
   await probe.close();
   if (!size) {
@@ -738,6 +847,16 @@ for (const { canvas, board, shots: boardShots } of boardsOf.values()) {
     viewport: { width: size.w, height: Math.min(size.h, 1200) },
   });
   const missing = new Set();
+  // a rebuilt board: the canvas stylesheets from the site canvas, photo library copies from the site
+  if (canvas === REBUILT) {
+    for (const sheet of ["brand.css", "land.css"])
+      await page.route(`file://${REBUILT}/${sheet}`, (route) =>
+        route.fulfill({ path: sheetPath(canvas, sheet) }),
+      );
+    await page.route(/^file:\/\/\/photos\//, (route) =>
+      route.fulfill({ path: join(WEB, "public", new URL(route.request().url()).pathname) }),
+    );
+  }
   await page.route(/^https?:|\/_blob\//, (route) => {
     const u = route.request().url();
     if (u.startsWith("https://fonts.googleapis.com/"))
@@ -784,16 +903,39 @@ for (const { canvas, board, shots: boardShots } of boardsOf.values()) {
   );
   for (const s of boardShots) {
     const prefix = `lv-${s.target.replace("/", "-")}-`;
+    // `set`: the re-framing of a board window (its zoom, offset, size, or a colour), as inline styles
+    if (s.set) await page.evaluate(applySet, s.set);
+    // `drop`: parts left out of a deliberately framed panel; the panel closes up around them
+    // (display none while measured and captured, put back for the board's next shot)
+    if (s.drop)
+      await page.evaluate((sel) => {
+        for (const e of document.querySelectorAll(sel)) {
+          e.dataset.lvDrop = e.style.getPropertyValue("display");
+          e.style.setProperty("display", "none", "important");
+        }
+      }, s.drop);
     const res = await page.evaluate(extract, {
       selector: s.selector,
       nth: Number(s.nth ?? 0),
       index: s.selector ? null : String(s.index),
       tests: testList,
       prefix,
-      hideVisibility: s.hide ? `${HIDE_VISIBILITY},${s.hide}` : HIDE_VISIBILITY,
-      hideDisplay: HIDE_DISPLAY,
+      hideVisibility: [
+        HIDE_VISIBILITY,
+        ...(s.kind === "stage" ? [] : [HIDE_HARDWARE]),
+        ...(s.hide ? [s.hide] : []),
+      ].join(","),
+      hideDisplay: s.drop ? `${HIDE_DISPLAY},[data-lv-drop]` : HIDE_DISPLAY,
       inherited: [...INHERITED],
     });
+    if (s.drop)
+      await page.evaluate((sel) => {
+        for (const e of document.querySelectorAll(sel)) {
+          e.style.setProperty("display", e.dataset.lvDrop ?? "");
+          delete e.dataset.lvDrop;
+        }
+      }, s.drop);
+    if (s.set) await page.evaluate(undoSet);
     if (res.error) {
       warn(`${s.target}: ${res.error}; left as a picture`);
       continue;
@@ -1061,7 +1203,7 @@ for (const r of results)
 const scopeIds = new Map(); // source -> class
 const scopeOf = (sources) => {
   const cls = [...sources].map((s) => {
-    if (!scopeIds.has(s)) scopeIds.set(s, `lvs${scopeIds.size}`);
+    if (!scopeIds.has(s)) scopeIds.set(s, `${SCOPE_ID}${scopeIds.size}`);
     return `.${scopeIds.get(s)}`;
   });
   return `:where(${cls.join(",")})`;
@@ -1129,6 +1271,7 @@ for (const r of [...rules.values()].sort((a, b) => a.order - b.order)) {
 // the scope classes each shot's root carries
 for (const s of results) {
   s.rootClass = [
+    ...(BOX ? ["axb"] : []),
     ...s.rootClasses,
     ...[...scopeIds.entries()]
       .filter(([src]) => s.sources.has(src) || src === `${s.canvas}/${s.board}`)
@@ -1175,7 +1318,10 @@ for (const id of blobsUsed.keys()) {
   const raster = [".png", ".jpg", ".jpeg", ".webp", ".avif", ".gif"].includes(ext);
   const big = statSync(src).size > 100_000;
   let name;
-  if (raster && big) {
+  if (resolve(dirname(src)) === OUT_BLOBS) {
+    // already the site's copy (a rebuilt board's picture): kept as it is
+    name = src.slice(OUT_BLOBS.length + 1);
+  } else if (raster && big) {
     name = `${id}.webp`;
     await sharp(src)
       .resize({ width: 1600, withoutEnlargement: true })
@@ -1188,7 +1334,30 @@ for (const id of blobsUsed.keys()) {
   keepBlobFiles.add(name);
   blobsUsed.set(id, `/shots/_blob/${name}`);
 }
-for (const f of readdirSync(OUT_BLOBS)) if (!keepBlobFiles.has(f)) rmSync(join(OUT_BLOBS, f));
+// The other build's pictures stay: the box build removes nothing, the full build keeps what the
+// box shots and their stylesheet name.
+if (!BOX) {
+  for (const t of boxTargets) {
+    const f = join(OUT_GENERATED, `${t}.ts`);
+    if (existsSync(f))
+      for (const m of readFileSync(f, "utf8").matchAll(/\/shots\/_blob\/([\w.-]+)/g))
+        keepBlobFiles.add(m[1]);
+  }
+  if (existsSync(OUT_CSS_BOX))
+    for (const m of readFileSync(OUT_CSS_BOX, "utf8").matchAll(/\/shots\/_blob\/([\w.-]+)/g))
+      keepBlobFiles.add(m[1]);
+  // the pictures of the rebuilt boards (named `/_blob/<id>`, the file is `<id>.<ext>`)
+  if (existsSync(REBUILT)) {
+    const ids = new Set();
+    for (const f of readdirSync(REBUILT))
+      if (f.endsWith(".dc.html"))
+        for (const m of readFileSync(join(REBUILT, f), "utf8").matchAll(/\/_blob\/([a-f0-9]+)/g))
+          ids.add(m[1]);
+    for (const f of readdirSync(OUT_BLOBS))
+      if (ids.has(f.replace(/\.[a-z0-9]+$/i, ""))) keepBlobFiles.add(f);
+  }
+  for (const f of readdirSync(OUT_BLOBS)) if (!keepBlobFiles.has(f)) rmSync(join(OUT_BLOBS, f));
+}
 /** Large inline pictures (data: URIs of 1 KB or more) become files too: the stylesheet loads on every page. */
 const DATA_URI = /data:image\/(svg\+xml|png|jpeg|webp|gif)(;base64)?,([A-Za-z0-9+/=%._~!*'()-]+)/g;
 const externalize = (text) =>
@@ -1219,7 +1388,7 @@ const SITE_FAMILIES = new Set([
 const GENERIC =
   /^(ui-[\w-]+|system-ui|sans-serif|serif|monospace|cursive|fantasy|inherit|initial|unset|-apple-system|blinkmacsystemfont|menlo|consolas|monaco|sfmono-regular|"sfmono-regular")$/i;
 const unknownFonts = new Set();
-const kfName = (name) => `${SCOPE}-${name}`;
+const kfName = (name) => `${KF_PREFIX}-${name}`;
 const declText = (d) => {
   let v = rewriteBlobs(d.value);
   if (KF_PROPS.test(d.prop))
@@ -1290,7 +1459,7 @@ ${HEADING_UA}
 ${keepRoot.length ? `.${SCOPE} .dark,.${SCOPE} .light{${keepRoot.map((p) => `${p}:inherit`).join(";")}}\n` : ""}`;
 const header = `/* GENERATED by apps/web/scripts/land-live.mjs: do not edit by hand.
    Regenerate (from the repository root, after any land-shot grab):
-     LAND_BLOBS=<canvas>/blobs mise exec -- node apps/web/scripts/land-live.mjs build
+     LAND_BLOBS=<canvas>/blobs mise exec -- node apps/web/scripts/land-live.mjs build${BOX ? " --box" : ""}
    The design canvas's console rules used by the live product frames (components/land/kit/live-shot),
    scoped under .${SCOPE} (the board's .ax). Not in a cascade layer on purpose: see the script's header. */
 /* Tailwind must not read the generated markup as utility class names (\`grid\`, \`border\` …). */
@@ -1300,7 +1469,19 @@ const header = `/* GENERATED by apps/web/scripts/land-live.mjs: do not edit by h
 writeFileSync(OUT_CSS, hueSafeMixes(`${header}${reset}${css}\n`));
 
 /* ── the modules ────────────────────────────────────────────────────────────────────────── */
-rmSync(OUT_MODULES, { recursive: true, force: true });
+// The full build replaces every module but the box shots'; the box build replaces its own only.
+const listGenerated = (dir = OUT_GENERATED, base = "") =>
+  existsSync(dir)
+    ? readdirSync(dir, { withFileTypes: true }).flatMap((d) =>
+        d.isDirectory()
+          ? listGenerated(join(dir, d.name), `${base}${d.name}/`)
+          : d.name.endsWith(".ts")
+            ? [`${base}${d.name.slice(0, -3)}`]
+            : [],
+      )
+    : [];
+for (const t of listGenerated())
+  if (BOX ? entries.has(t) : !boxTargets.has(t)) rmSync(join(OUT_GENERATED, `${t}.ts`));
 mkdirSync(OUT_MODULES, { recursive: true });
 const sizes = [];
 for (const s of shotsOut) {
@@ -1329,7 +1510,8 @@ export default shot;
 `,
   );
 }
-const targets = shotsOut.map((s) => s.target).sort();
+const targets = listGenerated().sort();
+const builtTargets = shotsOut.map((s) => s.target).sort();
 writeFileSync(
   join(OUT_MODULES, "index.ts"),
   `// GENERATED by apps/web/scripts/land-live.mjs: do not edit. Regenerate with
@@ -1360,14 +1542,21 @@ ${targets.map((t) => `  ${JSON.stringify(t)}: () => import(${JSON.stringify(`./g
 `,
 );
 
-// The generated modules follow the repository's formatting (a later `pnpm format` changes nothing).
+// The generated modules and the stylesheet follow the repository's formatting (a later `pnpm format` changes nothing).
 {
   const bin = join(REPO, "node_modules", ".bin", "oxfmt");
+  const fmtConfig =
+    [".oxfmtrc.jsonc", ".oxfmtrc.json"].map((f) => join(REPO, f)).find(existsSync) ??
+    join(REPO, ".oxfmtrc.jsonc");
   const run = existsSync(bin)
-    ? spawnSync(bin, ["-c", join(REPO, ".oxfmtrc.json"), OUT_MODULES.replace(`${REPO}/`, "")], {
-        cwd: REPO,
-        encoding: "utf8",
-      })
+    ? spawnSync(
+        bin,
+        ["-c", fmtConfig, ...[OUT_MODULES, OUT_CSS].map((p) => p.replace(`${REPO}/`, ""))],
+        {
+          cwd: REPO,
+          encoding: "utf8",
+        },
+      )
     : null;
   if (!run || run.status !== 0)
     warn(`the generated modules were not formatted (${run?.stderr?.trim() || "no oxfmt"})`);
@@ -1379,7 +1568,7 @@ const gz = gzipSync(readFileSync(OUT_CSS)).length;
 sizes.sort((a, b) => a - b);
 console.log(
   [
-    `live shots: ${shotsOut.length} of ${entries.size} manifest targets (${targets.join(", ")})`,
+    `live shots: ${shotsOut.length} of ${entries.size} manifest targets (${builtTargets.join(", ")})`,
     `stylesheet: ${OUT_CSS.replace(REPO + "/", "")} ${(raw / 1024).toFixed(1)} KB raw, ${(gz / 1024).toFixed(1)} KB gzip, ${outRules.length} rules, ${usedKeyframes.size} keyframes, ${scopeIds.size} board scopes`,
     sizes.length
       ? `markup per shot: median ${(sizes[sizes.length >> 1] / 1024).toFixed(1)} KB, largest ${(sizes.at(-1) / 1024).toFixed(1)} KB`

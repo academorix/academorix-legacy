@@ -1637,3 +1637,68 @@
   top: 648px !important;
   left: 240px !important; /* rtl-physical: product mockup annotation placed against the picture, not reading order */
 }
+
+/* "Tell families once" (ACA-2293): the screen's cards were placed by pixel in a 700 x 740 box, so
+   the gaps between them ran far wider than the cards. Here they stack as one group: content-sized
+   heights, one gap, one shared width and edge, the group centred beside the words. (The drawer's
+   overlapping pair is meant to overlap and keeps its own placement.) */
+.mod-split-s.is-plain .mm-schedule-families .lm-split-s {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: stretch;
+  gap: 16px;
+  min-height: 0;
+  padding-inline: 24px;
+}
+.mod-split-s.is-plain .mm-schedule-families .lm-split-s > .lm-sc {
+  position: static;
+  inline-size: 100% !important; /* the shot's own inline width per card */
+  max-inline-size: 560px;
+  margin-inline: auto;
+}
+
+/* "Pitches, cover and match days" (ACA-2274): the facility board is a 780 px timetable with an
+   hour every 80 px, too small to read as one of three. It takes the whole first row and the
+   ratio guard and the call-up share the second, the group held to about the board's own size
+   (about 1.15x) so neither the board nor the two cards beside each other are zoomed past their
+   design. */
+.mod-figs.is-wideTwo:has(> .mod-figure > .mm-schedule-spaces-1) {
+  max-inline-size: 920px;
+  margin-inline: auto;
+}
+
+/* The phone composition of "Tell families once" (ACA-2293): the same stack as the wide one (one
+   edge, one gap, centred in its box) instead of two cards set 10 px apart by pixel. */
+.mod-split-s.is-plain .mm-schedule-families-phone .lm-split-s {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 16px;
+  min-height: 0;
+}
+.mod-split-s.is-plain .mm-schedule-families-phone .lm-split-s > .lm-sc {
+  position: static;
+  inline-size: 100% !important; /* one shared edge for both cards */
+}
+
+/* "At the door" (ACA-2275): the desk list is a whole 520 px card and the visitor log a whole 880 px
+   table, so the log takes the wider column (5 to 7 instead of 7 to 5) and both show at about their
+   own size, neither cut nor zoomed past its design. Below 1280 px the two would shrink to half
+   size side by side, so they stack: the log across the row, the list held near its own width. */
+@media (min-width: 1280px) {
+  .mod-figs.is-two:has(> .mod-figure > .mm-front-desk-door-3) {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  }
+}
+@media (min-width: 768px) and (max-width: 1279px) {
+  .mod-figs.is-two:has(> .mod-figure > .mm-front-desk-door-3) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mod-figs.is-two > .mod-figure:has(> .mm-front-desk-door-1) {
+    max-inline-size: 560px;
+  }
+  .mod-figs.is-two > .mod-figure:has(> .mm-front-desk-door-3) {
+    max-inline-size: 960px;
+  }
+}

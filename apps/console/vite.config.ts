@@ -177,7 +177,7 @@ function ariaLocales(): Plugin {
  * only: the map and its worker both import `maplibre-gl-shared.mjs` (~500 KB raw). Built with
  * `?worker&url`, the worker is a separate bundle with its own copy of that shared code (~140 KiB
  * gzip twice). Emitted here as a chunk, it imports the same `maplibre-shared` chunk the map uses
- * (see manualChunks), and MapLibre starts it as a module worker. Dev keeps Vite's `?worker&url`.
+ * (see `output.codeSplitting`), and MapLibre starts it as a module worker. Dev keeps Vite's `?worker&url`.
  */
 function maplibreWorker(): Plugin {
   const ID = "virtual:maplibre-worker-url";
@@ -291,6 +291,8 @@ export default defineConfig(({ mode }) => {
       encoreClientBinds(),
       ariaLocales(),
       maplibreWorker(),
+      // The route-section map is built once per build; watch mode rebuilds it (ACA-2021).
+      { name: "route-sections-reset", buildStart: () => sectionChunk.reset() },
       react(),
       // After consoleCatalogs: the Website editor's strings leave the catalogues for a lazy part.
       catalogParts(fileURLToPath(new URL("../../packages/figentra/i18n/locales", import.meta.url))),
@@ -355,16 +357,26 @@ export default defineConfig(({ mode }) => {
     resolve: {
       // Structure Wave D: workspace packages resolve to src/ (docs/plans/structure-v2.md).
       conditions: ["academorix-source", ...defaultClientConditions],
-      alias: {
-        "@": fileURLToPath(new URL("./src", import.meta.url)),
-        ...(tailwindVariants ? { "tailwind-variants": tailwindVariants } : {}),
+      alias: [
+        { find: "@", replacement: fileURLToPath(new URL("./src", import.meta.url)) },
+        // Exact match: `tailwind-variants/lite` and `/config` keep their own files (ACA-2021); a
+        // string key would also rewrite them to `dist/index.js/<sub>`.
+        ...(tailwindVariants
+          ? [{ find: /^tailwind-variants$/, replacement: tailwindVariants }]
+          : []),
         // Pro's CodeBlock (pulled in by ChatTool) wants the optional `shiki` peer; the console
         // renders no highlighted code, so it gets a stub and plain text (src/lib/no-shiki.ts).
-        shiki: fileURLToPath(new URL("./src/lib/no-shiki.ts", import.meta.url)),
+        {
+          find: "shiki",
+          replacement: fileURLToPath(new URL("./src/lib/no-shiki.ts", import.meta.url)),
+        },
         // `qs` (Refine's URL parsing) is the only browser importer of `side-channel`, which links
         // object-inspect, get-intrinsic and ten more modules for an `assert` error qs never raises.
-        "side-channel": fileURLToPath(new URL("./src/lib/side-channel-lite.cjs", import.meta.url)),
-      },
+        {
+          find: "side-channel",
+          replacement: fileURLToPath(new URL("./src/lib/side-channel-lite.cjs", import.meta.url)),
+        },
+      ],
       // @academorix/api carries its own dev copies of react / react-query: one instance only,
       // so its hooks share the console's QueryClientProvider.
       // @academorix/forms and /analytics carry dev copies of HeroUI + @internationalized/date:

@@ -35104,6 +35104,15 @@ export namespace iam {
         dryRun: boolean
     }
 
+    /**
+     * The public part of the invite's academy, for the invite page's brand panel and heading.
+     */
+    export interface InviteAcademyWire {
+        id: string
+        slug: string
+        name: string
+    }
+
     export interface ListGrantsRequest {
         subjectUserId?: string
         /**
@@ -35199,10 +35208,12 @@ export namespace iam {
             this.createGrant = this.createGrant.bind(this)
             this.createStaffInvite = this.createStaffInvite.bind(this)
             this.deleteCustomRole = this.deleteCustomRole.bind(this)
+            this.exchangeStaffInvite = this.exchangeStaffInvite.bind(this)
             this.getGrant = this.getGrant.bind(this)
             this.importStaffInvites = this.importStaffInvites.bind(this)
             this.listCustomRoles = this.listCustomRoles.bind(this)
             this.listGrants = this.listGrants.bind(this)
+            this.pendingStaffInvite = this.pendingStaffInvite.bind(this)
             this.revokeGrant = this.revokeGrant.bind(this)
             this.revokeStaffInvite = this.revokeStaffInvite.bind(this)
             this.staffInvites = this.staffInvites.bind(this)
@@ -35211,12 +35222,13 @@ export namespace iam {
         }
 
         /**
-         * `POST /iam/invites/accept` — the signed-in invitee accepts. Their account email must be the
-         * invited one. Any mismatch, spent or unknown token answers not_found (no existence leak).
+         * `POST /iam/invites/accept` — the signed-in invitee accepts the invite this browser opened (the
+         * httpOnly cookie from `exchange`; no token in the body). Their account email must be the
+         * invited one. Any mismatch, spent, expired or missing invite answers not_found (no existence leak).
          */
         public async acceptStaffInvite(params: {
     idempotencyKey: string
-    token: string
+    cookie?: string
 }): Promise<{
     tenantId: string
     role: string
@@ -35224,16 +35236,12 @@ export namespace iam {
 }> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
+                cookie:            params.cookie,
                 "idempotency-key": params.idempotencyKey,
             })
 
-            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
-            const body: Record<string, any> = {
-                token: params.token,
-            }
-
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/iam/invites/accept`, JSON.stringify(body), {headers})
+            const resp = await this.baseClient.callTypedAPI("POST", `/iam/invites/accept`, undefined, {headers})
             return await resp.json() as {
     tenantId: string
     role: string
@@ -35348,6 +35356,35 @@ export namespace iam {
         }
 
         /**
+         * `POST /iam/invites/exchange` — the invite link, read once. No sign-in: the invitee may not have
+         * a session yet. Takes the emailed code (`/i/<code>`) or, for a link sent before ACA-2144, the
+         * long token; spends it (single-use) and answers an httpOnly, Secure, SameSite=Lax cookie that
+         * holds the pending invite for an hour (never past the invite's own expiry). The body carries the
+         * academy's public name only: never the code, token or marker. An unknown, spent, expired or
+         * revoked code answers the same `not_found`; attempts are limited per address and per code.
+         */
+        public async exchangeStaffInvite(params: {
+    code?: string
+    token?: string
+}): Promise<{
+    setCookie?: string
+    academy: InviteAcademyWire | null
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/iam/invites/exchange`, JSON.stringify(params))
+
+            //Populate the return object from the JSON body and received headers
+            const rtn = await resp.json() as {
+    setCookie?: string
+    academy: InviteAcademyWire | null
+}
+            if (!BROWSER) {
+                rtn.setCookie = mustBeSet("Header `set-cookie`", resp.headers.getSetCookie()[0])
+            }
+            return rtn
+        }
+
+        /**
          * One grant. notFound outside the caller's tenant or granted paths.
          */
         public async getGrant(id: string): Promise<GrantWire> {
@@ -35407,6 +35444,29 @@ export namespace iam {
             return await resp.json() as {
     items: GrantWire[]
     nextCursor: string | null
+}
+        }
+
+        /**
+         * `GET /iam/invites/pending` — whether this browser holds an opened invite (the httpOnly cookie
+         * from `exchange`), and its academy's public name. No sign-in; nothing about the invitee leaves.
+         */
+        public async pendingStaffInvite(params: {
+    cookie?: string
+}): Promise<{
+    pending: boolean
+    academy: InviteAcademyWire | null
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                cookie: params.cookie,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/iam/invites/pending`, undefined, {headers})
+            return await resp.json() as {
+    pending: boolean
+    academy: InviteAcademyWire | null
 }
         }
 
@@ -37879,6 +37939,12 @@ export namespace notifications {
          * Deliveries of this kind in the last 30 days.
          */
         sent30d: number
+
+        /**
+         * Spec 051 §52 (ACA-379): whether the academy sends its own wording for this template, in any
+         * language or channel: "published" (live), "draft" (saved, not live yet) or "standard".
+         */
+        copy: TemplateCopyState
     }
 
     export interface NotificationWire {
@@ -38041,6 +38107,8 @@ export namespace notifications {
         testNumber: string
         idempotencyKey: string
     }
+
+    export type TemplateCopyState = "standard" | "draft" | "published"
 
     export interface TemplateCopyWire {
         key: string

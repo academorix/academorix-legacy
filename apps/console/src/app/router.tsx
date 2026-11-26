@@ -363,6 +363,7 @@ const authStatus = () => import("@/routes/auth-status");
 const SessionExpired = named(authStatus, "SessionExpiredPage");
 const SignedOut = named(authStatus, "SignedOutPage");
 const InviteAccept = named(authStatus, "InviteAcceptPage");
+const InviteLink = named(authStatus, "InviteLinkPage");
 const Handoff = named(authStatus, "HandoffPage");
 const CustomHost = named(authStatus, "CustomHostPage");
 const DesktopAuthorize = named(() => import("@/routes/desktop-authorize"), "default");
@@ -791,6 +792,9 @@ export const routes: RouteObject[] = [
       { path: "signed-out", element: fullPage("mobile.me.signedOut", <SignedOut />) },
       // A staff invite link (public landing; accepting needs the session).
       { path: "invite/accept", element: fullPage("auth.invite.docTitle", <InviteAccept />) },
+      // The emailed invite link (ACA-2144). Boot takes the code out of the address bar first;
+      // this only catches one followed inside the app.
+      { path: "i/:code", element: fullPage("auth.invite.docTitle", <InviteLink />) },
       // "Open in console" from the mobile app (public; the one-time token signs in, row 4.39).
       { path: "handoff", element: fullPage("auth.handoff.docTitle", <Handoff />) },
       // An academy's custom domain signing in by PKCE redirect (public; needs the session).

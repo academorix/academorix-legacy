@@ -27,6 +27,36 @@ describe("scrubMessage", () => {
   });
 });
 
+describe("ACA-2144: invite links and tokens", () => {
+  it("redacts an invite token and an invite link's code from a message", () => {
+    const token = "ten_fakefakefakefakefakefakefa.fake-invite-token";
+    const out = scrubMessage(`accept failed for ${token} after /i/K7QM-4XPA`);
+    expect(out).not.toContain("fake-invite-token");
+    expect(out).not.toContain("K7QM");
+    expect(out).toContain(REDACTED);
+  });
+
+  it("drops the token from a URL and the code from an invite link", () => {
+    expect(
+      scrubUrl(
+        "https://console.academorix.com/invite/accept?token=ten_fakefakefakefakefakefakefa.x",
+      ),
+    ).toBe("https://console.academorix.com/invite/accept");
+    expect(scrubUrl("https://console.academorix.com/i/K7QM-4XPA")).toBe(
+      "https://console.academorix.com/i/:id",
+    );
+  });
+
+  it("navigation breadcrumbs keep neither", () => {
+    const crumb = scrubBreadcrumb({
+      category: "navigation",
+      data: { from: "/i/K7QM-4XPA", to: "/sign-in?next=%2Finvite%2Faccept%3Ftoken%3Dten_a.b" },
+    });
+    expect(JSON.stringify(crumb)).not.toContain("K7QM");
+    expect(JSON.stringify(crumb)).not.toContain("token");
+  });
+});
+
 describe("scrubUrl", () => {
   it("keeps the origin, normalises the path, drops query and fragment", () => {
     expect(scrubUrl("https://console.academorix.com/players/ath_1/edit?name=Sam#top")).toBe(

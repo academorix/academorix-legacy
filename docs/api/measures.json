@@ -3,11 +3,11 @@
  "version": 1,
  "totals": {
   "services": 45,
-  "sourceFiles": 1581,
-  "sourceLines": 330553,
-  "testFiles": 904,
-  "testLines": 183924,
-  "endpoints": 2010
+  "sourceFiles": 1582,
+  "sourceLines": 330977,
+  "testFiles": 905,
+  "testLines": 184226,
+  "endpoints": 2012
  },
  "casts": {
   "services": {
@@ -129,7 +129,7 @@
    "packages/figentra/i18n": {
     "asAny": 0,
     "asNever": 0,
-    "asUnknownAs": 2
+    "asUnknownAs": 3
    },
    "packages/figentra/iam": {
     "asAny": 0,
@@ -176,19 +176,19 @@
  "ceremony": {
   "apiError": 356,
   "can": 370,
-  "coded": 3360,
+  "coded": 3358,
   "defineEndpoint": 0,
-  "fromPublicId": 1425,
-  "guard": 1704,
+  "fromPublicId": 1426,
+  "guard": 1706,
   "idempotent": 491,
   "recordAudit": 462,
   "recordSystemAudit": 54,
   "requirePermission": 287,
   "tenantCaller": 919,
-  "withTenant": 1427
+  "withTenant": 1429
  },
  "handlers": {
-  "endpoints": 2010,
+  "endpoints": 2012,
   "unmeasured": 0,
   "median": 32,
   "p90": 88,
@@ -255,8 +255,8 @@
   },
   "cache.ts": {
    "files": 45,
-   "lines": 1078,
-   "sharedLines": 180,
+   "lines": 1093,
+   "sharedLines": 181,
    "sharedShare": 38
   },
   "db.ts": {
@@ -803,8 +803,8 @@
    }
   },
   "iam": {
-   "sourceLines": 3500,
-   "testLines": 2599,
+   "sourceLines": 3888,
+   "testLines": 2877,
    "casts": {
     "asAny": 0,
     "asNever": 46,
@@ -813,22 +813,22 @@
    "ceremony": {
     "apiError": 0,
     "can": 4,
-    "coded": 42,
+    "coded": 40,
     "defineEndpoint": 0,
-    "fromPublicId": 51,
-    "guard": 28,
+    "fromPublicId": 52,
+    "guard": 30,
     "idempotent": 8,
     "recordAudit": 12,
     "recordSystemAudit": 0,
     "requirePermission": 14,
     "tenantCaller": 25,
-    "withTenant": 30
+    "withTenant": 32
    },
    "handlers": {
-    "endpoints": 33,
+    "endpoints": 35,
     "median": 27,
     "p90": 85,
-    "max": 188
+    "max": 186
    }
   },
   "identity": {
@@ -977,8 +977,8 @@
    }
   },
   "notifications": {
-   "sourceLines": 17051,
-   "testLines": 10972,
+   "sourceLines": 17087,
+   "testLines": 10996,
    "casts": {
     "asAny": 0,
     "asNever": 51,

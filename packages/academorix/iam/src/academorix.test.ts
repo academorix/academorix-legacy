@@ -18,7 +18,7 @@ import {
   tenancyPermissionCheck,
   type AcademorixGrant,
   type AcademorixSubject,
-} from "./index";
+} from "./academy";
 
 const NOW = new Date("2026-09-28T09:00:00Z");
 

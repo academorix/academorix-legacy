@@ -1,4 +1,4 @@
-import type { AccessMessages, ResourcePolicy } from "../refine/access-control";
+import type { AccessMessages, ResourcePolicy } from "@academorix/iam-core/refine";
 import type { AcademorixPermission } from "./permissions";
 import type { AcademorixRole } from "./roles";
 

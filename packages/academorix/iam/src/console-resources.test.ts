@@ -1,4 +1,4 @@
-import { consoleRolesWith, createConsoleAccessControl } from "./index";
+import { consoleRolesWith, createConsoleAccessControl } from "./academy";
 import {
   COMMERCE_PERMISSIONS,
   type CommercePermission,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { consoleRolesWith, roleCan } from "./index";
+import { consoleRolesWith, roleCan } from "./academy";
 
 /* Messaging, documents & e-signature, medical (agent-care). Restricted keys are never implied. */
 

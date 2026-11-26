@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { consoleRolesWith, roleCan, tenancyPermissionCheck, type AcademorixGrant } from "./index";
+import { consoleRolesWith, roleCan, tenancyPermissionCheck, type AcademorixGrant } from "./academy";
 
 /* Front desk (M9): who runs the desk, who checks in at the gate, who sees the inbox. */
 

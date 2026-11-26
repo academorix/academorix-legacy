@@ -10,7 +10,7 @@ import {
   resolvePermissions,
   validateApiKeyPermissions,
   type AcademorixGrant,
-} from "./index";
+} from "./academy";
 
 /* Scoped API keys (row 20.30): a key never holds more than its creator, inside its scope. */
 

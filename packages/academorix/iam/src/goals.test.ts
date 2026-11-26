@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { consoleRolesWith, roleCan, roleMayHave } from "./index";
+import { consoleRolesWith, roleCan, roleMayHave } from "./academy";
 
 /* Goals: coaches manage their teams' goals, athletes and guardians see and propose. */
 

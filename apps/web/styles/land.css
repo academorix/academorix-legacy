@@ -91,16 +91,17 @@
    Cards sit on the ground as surface + a border hairline (in dark also a faint top edge). In dark the
    brand's lifted surfaces (brand 1.1, approved) are one step lighter than Night for the card and its
    edge, so a card reads without a band behind it.
-   --ld-frame-ground is the ground under every product picture (ACA-2304, owner recommendation 26 Nov):
-   the tray ring around a window, the mat, bleed or stage a screen sits on, and the kit's Stage. It is
-   the page's own ground, never white and never the grey Surface secondary, so a picture reads as part
-   of the page in light and dark; the app screen inside keeps its own colours. The overrides for the
-   generated frames are in styles/land/frame-grounds.css. */
+   --ld-frame-ground is the ground under every product picture (ACA-2304; owner, 26 Nov: "all screens
+   should have white background like the others"): the tray ring around a window, the mat, bleed or
+   stage a screen sits on, and the kit's Stage. It is the Surface (white in light, the dark Surface in
+   dark), the same on every page, never the grey Surface secondary and never the page's Paper / Night;
+   the app screen inside keeps its own colours. The overrides for the generated frames are in
+   styles/land/frame-grounds.css, the one edge around a picture in styles/land/frame-edge.css. */
 :root,
 .light,
 [data-theme="light"] {
   --ld-band: var(--background);
-  --ld-frame-ground: var(--background);
+  --ld-frame-ground: var(--surface);
   --ld-lift-edge: 0 0 0 0 transparent;
   --surface-shadow:
     0 0 0 1px var(--border), var(--ld-lift-edge),
@@ -109,7 +110,7 @@
 .dark,
 [data-theme="dark"] {
   --ld-band: var(--background);
-  --ld-frame-ground: var(--background);
+  --ld-frame-ground: var(--surface);
   --ld-lift-edge: inset 0 1px 0 0 color-mix(in oklch, var(--chalk) 9%, transparent);
   --surface-shadow: 0 0 0 1px var(--border), var(--ld-lift-edge);
 }

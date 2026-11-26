@@ -28987,5 +28987,8 @@
   "mobile.walletTicket.state.used": "Использован",
   "mobile.walletTicket.state.valid": "Действителен",
   "mobile.walletTicket.unavailable.body": "Ваша академия ещё не включила билеты. Бронирование сохранено.",
-  "mobile.walletTicket.unavailable.title": "Билеты пока недоступны"
+  "mobile.walletTicket.unavailable.title": "Билеты пока недоступны",
+  "setting.privacy.website.staffPhoto": "Показывать моё фото на сайте академии",
+  "setting.privacy.website.staffPhoto.description": "Публичный сайт академии показывает ваше утверждённое фото сотрудника, только пока этот параметр включён. Его можно выключить в любой момент.",
+  "settingGroup.websitePhoto": "Публичный сайт"
 }

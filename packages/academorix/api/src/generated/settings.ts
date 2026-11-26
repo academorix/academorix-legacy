@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "270m1j";
+export const SETTINGS_REGISTRY_FINGERPRINT = "15nurtg";
 
 export type SettingKey =
   | "ai.academy.features"
@@ -275,6 +275,7 @@ export type SettingKey =
   | "privacy.dataExport.linkHours"
   | "privacy.leaderboards"
   | "privacy.profile.visibility"
+  | "privacy.website.staffPhoto"
   | "privateSessions.cancelHoursBefore"
   | "privateSessions.noShowFee"
   | "reception.checkin.requireCode"
@@ -602,6 +603,7 @@ export interface SettingValues {
   "privacy.dataExport.linkHours": number;
   "privacy.leaderboards": boolean;
   "privacy.profile.visibility": "private" | "team" | "academy";
+  "privacy.website.staffPhoto": boolean;
   "privateSessions.cancelHoursBefore": number;
   "privateSessions.noShowFee": "full" | "none";
   "reception.checkin.requireCode": boolean;
@@ -10826,6 +10828,42 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": true,
     "operatorOnly": false
   },
+  "privacy.website.staffPhoto": {
+    "key": "privacy.website.staffPhoto",
+    "module": "marketing",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.privacy.website.staffPhoto",
+    "description": "setting.privacy.website.staffPhoto.description",
+    "keywords": [
+      "website",
+      "photo",
+      "consent",
+      "privacy",
+      "public"
+    ],
+    "page": "privacy",
+    "group": "websitePhoto",
+    "order": 1,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "mobile"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": true,
+    "operatorOnly": false
+  },
   "privateSessions.cancelHoursBefore": {
     "key": "privateSessions.cancelHoursBefore",
     "module": "scheduling",
@@ -13881,6 +13919,12 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
           "skills.leaderboard.showNames",
           "skills.clips.retentionDays"
         ]
+      },
+      {
+        "id": "websitePhoto",
+        "keys": [
+          "privacy.website.staffPhoto"
+        ]
       }
     ]
   },
@@ -14657,6 +14701,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.privacy.leaderboards.description",
   "setting.privacy.profile.visibility",
   "setting.privacy.profile.visibility.description",
+  "setting.privacy.website.staffPhoto",
+  "setting.privacy.website.staffPhoto.description",
   "setting.privateSessions.cancelHoursBefore",
   "setting.privateSessions.cancelHoursBefore.description",
   "setting.privateSessions.noShowFee",

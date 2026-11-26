@@ -28987,5 +28987,8 @@
   "mobile.walletTicket.state.used": "Used",
   "mobile.walletTicket.state.valid": "Valid",
   "mobile.walletTicket.unavailable.body": "Your academy has not turned on tickets. Your booking is still saved.",
-  "mobile.walletTicket.unavailable.title": "Tickets are not available yet"
+  "mobile.walletTicket.unavailable.title": "Tickets are not available yet",
+  "setting.privacy.website.staffPhoto": "Show my photo on the academy website",
+  "setting.privacy.website.staffPhoto.description": "The academy's public website shows your approved staff photo only while this is on. You can turn it off at any time.",
+  "settingGroup.websitePhoto": "Public website"
 }

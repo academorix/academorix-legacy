@@ -353,7 +353,19 @@ describe("a stream under child-safety review is evidence", () => {
     expect((await community.liveSession({ liveId: live.id }, as(W.otherGuardian))).paused).toBe(
       false,
     );
+    // ACA-988: resuming is not "Close review". The stream stays in the lead's queue, still under
+    // review, with nothing to resume and no review to close while it runs.
+    expect((await rowOf(live.id)).reviewClosedAt).toBeNull();
+    const running = await queueItem(W.dsl, live.id);
+    expect(running).toBeDefined();
+    expect(running?.actions).not.toContain("approve");
+    expect(running?.actions).not.toContain("close");
     await community.endLiveSession({ idempotencyKey: idem(), liveId: live.id }, as(W.headCoach));
+    // Ended, it is kept as evidence (no deletion window) and offers "Close review".
+    const ended = await rowOf(live.id);
+    expect(ended.reviewClosedAt).toBeNull();
+    expect(ended.replayUntil).toBeNull();
+    expect((await queueItem(W.dsl, live.id))?.actions).toContain("close");
     const viewer = await community.liveSession({ liveId: live.id }, as(W.otherGuardian));
     expect(viewer.playback).toBeNull();
     expect(viewer.replayUntil).toBeNull();
@@ -361,6 +373,14 @@ describe("a stream under child-safety review is evidence", () => {
     expect(
       (await community.liveSessions(as(W.otherGuardian))).sessions.map((s) => s.id),
     ).not.toContain(live.id);
+    // The lead closes the review: it leaves the queue and the 30-day window starts.
+    await decide(W.dsl, live.id, "close", "Reviewed");
+    const closed = await rowOf(live.id);
+    expect(closed.reviewClosedAt).not.toBeNull();
+    expect(
+      Math.round((closed.replayUntil!.getTime() - closed.reviewClosedAt!.getTime()) / 86_400_000),
+    ).toBe(30);
+    expect(await queueItem(W.dsl, live.id)).toBeUndefined();
 
     const other = await start(W.headCoach, W.u10.path, { cameraExcludesConfirmed: true });
     await report(W.guardian, other.id);

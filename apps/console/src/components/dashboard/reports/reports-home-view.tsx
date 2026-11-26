@@ -14,7 +14,10 @@ import {
 } from "@academorix/api/react";
 import type { Id, ReportScheduleId, SavedReportId, ScheduleCadence } from "@academorix/domain";
 import {
+  ArrowDownToLine,
   ArrowRight,
+  ArrowRightArrowLeft,
+  Calculator,
   ChartColumn,
   ChartLine,
   CircleDollar,
@@ -30,6 +33,7 @@ import {
   Star,
   StarFill,
   ArrowRotateRight,
+  Ticket,
 } from "@gravity-ui/icons";
 import { Button, Card, Chip, SearchField } from "@heroui/react";
 import { Fragment, useState, type ComponentType, type ReactNode, type SVGProps } from "react";
@@ -95,6 +99,10 @@ const ICONS: Record<string, Icon> = {
   revenue: ChartLine,
   arrears: Clock,
   pnl: CircleDollar,
+  sessionFunding: Ticket,
+  budgets: Calculator,
+  ledgerExport: ArrowDownToLine,
+  currencies: ArrowRightArrowLeft,
 };
 const GROUP_OF: Record<string, ReportGroupId> = {
   attendance: "attendance",
@@ -108,6 +116,10 @@ const GROUP_OF: Record<string, ReportGroupId> = {
   revenue: "money",
   arrears: "money",
   pnl: "money",
+  sessionFunding: "money",
+  budgets: "money",
+  ledgerExport: "money",
+  currencies: "money",
 };
 const iconOf = (key: string): Icon => ICONS[key] ?? ChartColumn;
 
@@ -250,6 +262,35 @@ function useReportEntries(catalog: ReturnType<typeof useReportCatalog>["data"]):
     t("console.ops.reports.home.pnlTitle"),
     t("console.ops.reports.home.pnlDescription"),
     "/finance/overview",
+    can.finance,
+  );
+  // R1-77 (ACA-848): the finance reports, one tab each on /reports/finance.
+  add(
+    "sessionFunding",
+    t("console.reports.finance.tab.sessions"),
+    t("console.reports.finance.index.sessions"),
+    "/reports/finance?tab=sessions",
+    can.finance,
+  );
+  add(
+    "budgets",
+    t("console.reports.finance.tab.budgets"),
+    t("console.reports.finance.index.budgets"),
+    "/reports/finance?tab=budgets",
+    can.finance,
+  );
+  add(
+    "ledgerExport",
+    t("console.reports.finance.tab.ledger"),
+    t("console.reports.finance.index.ledger"),
+    "/reports/finance?tab=ledger",
+    can.finance,
+  );
+  add(
+    "currencies",
+    t("console.reports.finance.tab.currencies"),
+    t("console.reports.finance.index.currencies"),
+    "/reports/finance?tab=currencies",
     can.finance,
   );
   return out;

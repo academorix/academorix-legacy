@@ -80,14 +80,25 @@ import { driveFallbacks, startFallbackIn, registerFallbackHops } from "./workflo
  */
 
 /**
- * The console origin notification links point at: production, local dev, or this environment's
- * own console (env-config: `app.academorix.online` on staging, the workers.dev console on dev and
- * in a preview).
+ * The console origin notification links point at: local dev, or this environment's own console
+ * from the one host map (ADR 0014 §1, env-config `consoleUrl`: `console.academorix.com` in
+ * production, the staging console on staging, the workers.dev console on dev and in a preview).
+ * The same source identity's account emails use (`mailer.ts` `consolePage`).
  */
 export const APP_URL = ((): string => {
   const env = appMeta().environment;
   if (env.cloud === "local") return "http://localhost:3200";
-  return env.type === "production" ? "https://console.academorix.com" : envConfig().consoleUrl;
+  return envConfig().consoleUrl;
+})();
+
+/**
+ * The sign-in host (ADR 0014 §1: `auth.` in production serves every sign-in screen), for the
+ * sign-in, forgot-password and reset links in notification emails (identity's `authPage`).
+ */
+export const AUTH_URL = ((): string => {
+  const env = appMeta().environment;
+  if (env.cloud === "local") return "http://localhost:3200";
+  return envConfig().authUrl;
 })();
 
 /**
@@ -1210,7 +1221,7 @@ export async function emailFor(
           .replace("T", " ")
           .slice(0, 16),
         reviewUrl: `${APP_URL}/settings/security`,
-        resetUrl: `${APP_URL}/forgot-password`,
+        resetUrl: `${AUTH_URL}/forgot-password`,
       });
     default:
       return renderEmail("announcement", {

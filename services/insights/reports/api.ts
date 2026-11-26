@@ -19,6 +19,7 @@ import { iam, identity, reports } from "~encore/clients";
 import { consoleRoleOf } from "../../lib/audit";
 import type { AuthData } from "../../lib/auth-data";
 import { can, tenantCaller, toIamGrants } from "../../lib/authz";
+import { envConfig } from "../../lib/env-config";
 import { guard, coded } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import {
@@ -78,7 +79,11 @@ import type {
 
 export type Caller = AuthData & { tenantID: string };
 type Em = Parameters<Parameters<typeof withTenant>[2]>[0];
-export const CONSOLE = "https://console.academorix.com";
+/**
+ * The console origin report emails link to: this environment's own console (ADR 0014 §1 host
+ * map, env-config `consoleUrl`), so a staging digest never points at production.
+ */
+export const CONSOLE = envConfig().consoleUrl;
 
 export const rootOf = (a: Caller) =>
   [...a.grantedPaths].sort((x, y) => x.split(".").length - y.split(".").length)[0] ?? "";

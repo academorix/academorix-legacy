@@ -9,6 +9,7 @@ import { getLibrary, getNavigation, getSiteSettings } from "@/lib/marketing/cont
 import { organizationId, websiteLd } from "@/lib/marketing/ld";
 import { organizationLd, pricingCountries } from "@/lib/marketing/seo";
 import { SITE_NAME, SITE_URL } from "@/lib/marketing/site";
+import { manifestPath } from "@/lib/marketing/web-app";
 import { visualEditingEnabled } from "@/lib/sanity/fetch";
 
 import { MotionRuntime } from "../kit/motion";
@@ -95,6 +96,13 @@ export async function RootShell({ locale, children }: { locale: Locale; children
   const headerNav = { ...nav, productBar: undefined };
   return (
     <html suppressHydrationWarning dir={meta.dir} lang={meta.htmlLang}>
+      <head>
+        {/* The page's one manifest link (metadata sets `manifest: null`). Browsers fetch a
+            manifest without cookies unless told otherwise; behind Cloudflare Access (previews)
+            that request is sent to the login page and fails CORS. Same origin and no Access in
+            production, so the credentials mode changes nothing there. */}
+        <link crossOrigin="use-credentials" href={manifestPath(locale)} rel="manifest" />
+      </head>
       {/* Browser extensions (Grammarly and similar) add attributes to <body> before React
           hydrates; this only silences attribute mismatches on this one element. */}
       <body

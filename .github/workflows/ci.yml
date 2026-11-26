@@ -165,10 +165,11 @@ jobs:
           c=2; [ "$(nproc)" -ge 8 ] && c=6
           scope=(); [ "$AFFECTED" = true ] && scope=(--affected)
           pnpm turbo run lint typecheck build --concurrency="$c" "${scope[@]}"
-      - name: Repository checks (ci/scripts tests; no hand-drawn illustration in a shared package; unique migration numbers)
+      - name: Repository checks (ci/scripts tests; tailwind-variants per HeroUI user; no hand-drawn illustration in a shared package; unique migration numbers)
         # ci/scripts is not a workspace, so turbo never runs its tests; the apps run the
-        # illustration check in their own lint, the shared packages here.
-        run: pnpm ci:scripts:test && pnpm illustrations:check && pnpm migrations:check
+        # illustration check in their own lint, the shared packages here. tailwind-variants:check
+        # resolves the copy every HeroUI / Stackra user loads, as Metro and Vite do (ACA-1995, ACA-2379).
+        run: pnpm ci:scripts:test && pnpm tailwind-variants:check && pnpm illustrations:check && pnpm migrations:check
       - name: Test (the Encore suite runs in backend.yml)
         env:
           AFFECTED: ${{ steps.scope.outputs.affected }}

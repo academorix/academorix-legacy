@@ -190,20 +190,20 @@ export function statusWire(r: Row | null): ConnectStatusWire {
 }
 
 /**
- * The status with the payout bank and schedule of this response (never stored). `read` says why
+ * The status with the payout bank and schedule of this response (never stored). `state` says why
  * they are null when they are: by default `read` with details, `not_read` without.
  */
 export function withPayout(
   w: ConnectStatusWire,
   p: PayoutDetails | null,
-  read: PayoutRead = p ? "read" : "not_read",
+  state: PayoutRead = p ? "read" : "not_read",
 ): ConnectStatusWire {
   return {
     ...w,
     payoutBank: p?.bank ?? null,
     payoutSchedule: p?.schedule ?? null,
     payoutBanks: p?.banks ?? [],
-    payoutRead: w.connected ? read : "not_read",
+    payoutRead: w.connected ? state : "not_read",
   };
 }
 

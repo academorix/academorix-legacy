@@ -146,6 +146,11 @@ export interface BuyPackRequest extends Idem {
   id: string;
   /** The child the credits are for (ath_…). */
   athleteId: string;
+  /**
+   * A promotion code (spec 058 E.35): applied when it targets session packs, else the purchase is
+   * refused with the reason (unknown, expired, used up, other items). Redeemed once, on the order.
+   */
+  promoCode?: string | null;
 }
 
 export interface BuyPackResult {
@@ -153,6 +158,8 @@ export interface BuyPackResult {
   invoiceId: string | null;
   amountMinor: number;
   currency: string;
+  /** What the promotion code took off (0 when none was given). */
+  promotionMinor: number;
 }
 
 /**
@@ -205,6 +212,7 @@ export const buyPack = api(
               lines: [{ productId: req.id, quantity: 1, athleteId: req.athleteId }],
               submit: true,
               note: "Session pack from the app",
+              promoCode: req.promoCode?.trim() || null,
             },
             issuer,
             settings,
@@ -217,6 +225,9 @@ export const buyPack = api(
             changes: [
               { field: "productId", after: req.id, class: "public" },
               { field: "totalMinor", after: o.totalMinor, class: "public" },
+              ...(o.promoCode
+                ? [{ field: "promoCode", after: o.promoCode, class: "public" as const }]
+                : []),
             ],
           });
           return {
@@ -224,6 +235,7 @@ export const buyPack = api(
             invoiceId: o.invoiceId ?? null,
             amountMinor: o.totalMinor,
             currency: o.currency,
+            promotionMinor: o.promoCode ? o.discountMinor : 0,
           };
         },
       );

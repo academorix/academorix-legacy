@@ -23,6 +23,8 @@ describe("pluralCategory", () => {
     1011,
     1102,
     10_000,
+    1_000_000,
+    2_000_000,
     0.5,
     1.5,
     2.25,
@@ -30,7 +32,26 @@ describe("pluralCategory", () => {
     -3,
   ];
 
-  for (const locale of ["en", "en-AE", "ar", "ar-AE", "ru", "ru-RU"])
+  for (const locale of [
+    "en",
+    "en-AE",
+    "ar",
+    "ar-AE",
+    "ru",
+    "ru-RU",
+    "hi",
+    "ur",
+    "bn",
+    "ml",
+    "fil",
+    "fa",
+    "zh-Hans",
+    "fr",
+    "es",
+    "pt-BR",
+    "de",
+    "tr",
+  ])
     it(`matches Intl.PluralRules (cardinal) for ${locale}`, () => {
       const real = new NATIVE(locale);
       for (const n of numbers) expect([n, pluralCategory(locale, n)]).toEqual([n, real.select(n)]);

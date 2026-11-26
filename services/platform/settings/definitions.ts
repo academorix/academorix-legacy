@@ -10,6 +10,7 @@ import config from "../config/settings";
 import facilities from "../../academy/facilities/settings-definitions";
 import development from "../../coaching/development/settings-definitions";
 import finance from "../../money/finance/settings-definitions";
+import forms from "../forms/settings-definitions";
 import frontdesk from "../../academy/front-desk/settings-definitions";
 import identity from "../identity/settings";
 import marketing from "../../comms/marketing/settings-definitions";
@@ -22,6 +23,7 @@ import studio from "../../coaching/studio/settings-definitions";
 import support from "../support/settings";
 import tenancy from "../tenancy/settings";
 import videoAnalysis from "../../coaching/video-analysis/settings-definitions";
+import workforce from "../../academy/workforce/settings-definitions";
 
 /*
  * Every module's Definitions File (spec 049). Data and pure validators only — no Encore
@@ -55,4 +57,7 @@ export const DEFINITION_FILES: readonly DefinitionsFile[] = [
   safety,
   calendar,
   videoAnalysis,
+  // sites.forms.botCheck (ACA-1059).
+  forms,
+  workforce,
 ];

@@ -39,18 +39,53 @@
 | `trial_candidates.guardian` (name, email, phone)                           | PII                         | `leads.manage` staff only — a coach gets `guardian: null`                            |
 | `trial_candidates.video_consent` (granted, guardian / trialist, who recorded it, when, text version) | PII (a decision)              | `leads.manage` staff and the team's coaches see the state; `leads.manage` / `registrations.review` record it (video.trialDay) after showing consent text B10 (`docs/policies/ai-consent-texts.md`), and a grant must name its current version (`trial-video-v1`, else failed_precondition); a refusal publishes `trial-video-consent-changed` and video-analysis deletes the trialist's clips and stats |
 
-Retention and erasure of children's records follow the academy's policy (not built yet): archive
-keeps history; hard deletion needs the DPO decision.
+## Retention (what is true today)
 
-RLS bypass: application code never sets `app.bypass_rls`. The only exceptions are two SQL functions
-that set the bypass transaction-local, return tenant ids only (no athlete or contact data) and turn it
-off before they return; the caller then visits each tenant under its own RLS context:
-`athletes_owing_facts_tenants()` (migration 18, `people-facts-sweep` cron) and
-`people_tenants_of_user(uuid, text)` (migration 19, member erasure below; it also pins its
-`search_path`, and sees guardians, links, athlete logins, invites, registrations, waitlist entries and
-offers).
+No time-based retention runs in people: nothing here deletes a row because it is old, and there
+is no academy retention setting yet. The rules that do run:
 
-Member erasure (`member-erasure.ts`, subscription `people-account-erased` on identity's
+- **Archive** (`athletes.ts` `changeStatus`) is a status, not a deletion: it ends the athlete's
+  active enrollments and keeps the athlete, guardians, links, consents, documents and the
+  append-only `athlete_status_changes` / `lead_activities` histories. Reactivating brings them
+  back.
+- **Member erasure** (below) anonymises one person's contact copies in every academy; the
+  academy's record stays.
+- **Tenant erasure** (`erasure.ts`, `docs/policies/tenant-erasure.md`) hard-deletes every
+  people table of that academy, the append-only histories included, plus its global
+  `sweep_schedule` and `family_invite_inbox` rows. This is the only path that removes
+  children's records.
+- Deletions a person or the flow asks for: a removed guardian link, a deleted document,
+  used or revoked invites' inbox rows, a tenant's `sweep_schedule` row once nothing is due.
+- Trial video: people only records the consent and the trial's outcome; video-analysis owns
+  the clips' purge (`trial-video.ts`).
+
+Deleting an archived child's record after a period needs the DPO decision and an academy policy;
+until both exist, do not promise a retention period for people data anywhere (UI, help, policy
+text). Build it as a setting plus a sweep here, and update this section.
+
+## Session settings (who sets what)
+
+- `app.tenant_id`, `app.user_id` and the confined `role`: set transaction-local by
+  `withTenant` / `withGlobal` in `@academorix/db`, never by code in this service.
+- `app.bypass_rls`: no TypeScript in this service (or `@academorix/db`) sets it. It is set
+  (a) by migrations for backfills (migration 18 sets it session-wide around its backfill and
+  clears it), (b) by tests (`migrations.test.ts`), and (c) inside two SQL functions that set it
+  transaction-local, return tenant ids only (no athlete or contact data) and turn it off before
+  they return; application code calls them through `withGlobal`, then visits each tenant under
+  its own RLS context: `athletes_owing_facts_tenants()` (migration 18, `people-facts-sweep`
+  cron, `core.ts` `tenantsOwingFacts`) and `people_tenants_of_user(uuid, text)` (migration 19,
+  member erasure below; it also pins its `search_path`, and sees guardians, links, athlete
+  logins, invites, registrations, waitlist entries and offers). A new caller of either, or a
+  third such function, is a review item.
+- `app.erasing`: set transaction-local by application code, the shared tenant-erasure core
+  (`services/lib/tenant-erasure.ts`, inside `withTenant`) when people's `erasure.ts` runs. The
+  append-only triggers on `athlete_status_changes` and `lead_activities` (migration 10) admit a
+  DELETE only while it is on and the row's tenant is the transaction's. Nothing else in people
+  may set it.
+
+## Member erasure
+
+`member-erasure.ts` (subscription `people-account-erased` on identity's
 `account-erased`, DPIA C8): in every academy the user appears in (guardian, guardian link, athlete
 login, invite, registration), clears the guardian's phone, email and name copy, the same copy in
 `registrations.guardian`, the invite address (unused invites are revoked), `athletes.user_id` and the

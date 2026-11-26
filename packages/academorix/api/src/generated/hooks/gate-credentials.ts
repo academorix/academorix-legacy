@@ -3,7 +3,7 @@
 // Regenerate with `pnpm gen:hooks`; `pnpm gen:hooks:check` fails on drift.
 
 import type { AcademorixClient } from "../../client";
-import { useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
+import { type EndpointMutationOptions, useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
 import { endpointSpecs } from "../query-keys";
 
 /*
@@ -20,9 +20,9 @@ export const useAccessCredentials = (params?: In<"accessCredentials">, enabled =
   useEndpointQuery<NonNullable<In<"accessCredentials">>, Out<"accessCredentials">>(E.accessCredentials, params ?? {}, (api, p) => api.accessCredentials(p), { enabled });
 
 /** `PUT /attendance/credentials/:id/report-lost` (attendance.reportCredentialLost); the idempotency key is added here. Refreshes: gateCredentials. */
-export const useReportAccessCredentialLostMutation = () =>
-  useEndpointMutation(E.reportAccessCredentialLost, (api, input: In<"reportAccessCredentialLost">) => api.reportAccessCredentialLost(input));
+export const useReportAccessCredentialLostMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.reportAccessCredentialLost, (api, input: In<"reportAccessCredentialLost">) => api.reportAccessCredentialLost(input), options);
 
 /** `PUT /attendance/credentials/:id/revoke` (attendance.revokeCredential); the idempotency key is added here. Refreshes: gateCredentials. */
-export const useRevokeAccessCredentialMutation = () =>
-  useEndpointMutation(E.revokeAccessCredential, (api, input: In<"revokeAccessCredential">) => api.revokeAccessCredential(input));
+export const useRevokeAccessCredentialMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.revokeAccessCredential, (api, input: In<"revokeAccessCredential">) => api.revokeAccessCredential(input), options);

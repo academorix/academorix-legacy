@@ -61,12 +61,11 @@ import { TurnstileField } from "@/components/signup/turnstile-field";
 // Desktop app only: its screen and its words load with it.
 const DesktopBrowserSignIn = lazy(() => import("@/components/auth/desktop-browser-sign-in"));
 
-// Local development only: the seed accounts' drawer. The import sits behind `import.meta.env.DEV`,
-// which the build replaces with `false`, so a production bundle holds neither the drawer nor a
-// seed email (`scripts/dev-tools-guard.test.mjs`).
-const DevTools = import.meta.env.DEV
-  ? lazy(() => import("@/components/dev/dev-tools-drawer"))
-  : null;
+// Dev tools (development, staging and preview builds; never production): the seed accounts'
+// drawer. The import sits behind `__DEV_TOOLS__`, which vite.config.ts defines as `false` in a
+// production build, so that bundle holds neither the drawer nor its strings
+// (`scripts/dev-tools-guard.test.mjs`, `scripts/no-dev-tools-in-prod.mjs`).
+const DevTools = __DEV_TOOLS__ ? lazy(() => import("@/components/dev/dev-tools-drawer")) : null;
 
 /*
  * Workspace-style sign-in (identifier first), in the Auth Frame (spec 044). Each step is a
@@ -750,6 +749,12 @@ function WebSignInPage() {
               onPick={(address) => {
                 setEmail(address);
                 void identify(address);
+              }}
+              onSignedIn={() => {
+                // "Sign in now" set the session cookie: open the console with a full load, as
+                // after a typed code, so its session starts from the new cookie.
+                clearDeviceStationSignOutNote();
+                window.location.assign(afterSignInUrl(next) ?? next);
               }}
             />
           </Suspense>

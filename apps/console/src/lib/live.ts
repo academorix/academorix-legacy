@@ -62,6 +62,10 @@ export function createLive() {
       // Per-tab academy (ADR 0014 §5): two hosts, two academies, one session.
       tenantHint: hostTenantHint,
       localDevelopment,
+      // Dev tools (R1-07): a development, staging or preview browser build may list the seed
+      // accounts and sign one in; the API answers only on a test environment behind Cloudflare
+      // Access. Off in production (compiled out), in the desktop app and in a support session.
+      devTools: __DEV_TOOLS__ && !desktop && !readSupportToken(),
       // Maintenance (spec 042): only the config calls go out until the platform is back.
       blocked: maintenanceBlock,
       ...(services ? { services } : {}),

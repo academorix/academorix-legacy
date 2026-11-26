@@ -109,7 +109,7 @@ export const PRODUCT_BAR_DEFAULTS = {
  * The one-line job of the pages that have no product-bar entry of their own, and of every role,
  * organisation and sport (PAGE-TYPES section 12: the table of excerpts, word for word). The menus
  * print them under each item and the previous / next cards under each sibling. The founding line
- * carries tokens the server fills from the price book (`{plan}` `{price}` `{months}` `{places}`).
+ * carries tokens the server fills from the founding offer's terms (`{plan}` `{months}` `{places}`).
  */
 export const BRIEFS: Readonly<Record<string, string>> = {
   "/solutions/academy-owners":
@@ -140,7 +140,7 @@ export const BRIEFS: Readonly<Record<string, string>> = {
   "/sports#your-sport": "A universal card and board for the sport you teach.",
   "/pricing": "Every plan, with its limits and what it includes.",
   "/pricing/add-ons": "Everything extra, priced once and the same everywhere.",
-  "/founding": "{plan} at {price} a month for {months} months, for the first {places} academies.",
+  "/founding": "{months} months free on {plan} for the first {places} academies, no card needed.",
   "/resources": "Everything we publish, in one place.",
   "/resources?type=articles": "Notes from academies and our team",
   "/resources?type=playbooks": "How to run a term, step by step",

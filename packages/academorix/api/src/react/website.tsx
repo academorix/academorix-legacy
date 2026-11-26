@@ -25,6 +25,7 @@ import { marketingKeys } from "./marketing";
  *   usePublishSiteV2()     the site and a staged brand together; the answer reports each half
  *   useRevertSiteV2()      back to the classic site (live and as the draft)
  *   useUnpublishSite()     take the website offline
+ *   useAttachSiteShareImage()  an uploaded share image's public address (either editor)
  *   useSiteReferences(k)   which records of a kind the published site names (the chips)
  *   useSitePreview()       a short-lived preview token for the iframe: minted on mount, renewed
  *                          before it expires, ended on unmount (and at sign-out:
@@ -110,6 +111,19 @@ export const useRevertSiteV2 = () => {
       api.revertSiteV2(withIdempotencyKey(input)),
     onSuccess: (view: SiteEditorV2View) => qc.setQueryData(websiteKeys.editor, view),
     onSettled: () => qc.invalidateQueries({ queryKey: marketingKeys.all }),
+  });
+};
+
+/**
+ * The share image (ACA-712): attach an uploaded `site_share_image` file to the academy and get
+ * its public address back for `seo.ogImage`. Changes nothing for visitors until the site is
+ * published, so it refreshes no query.
+ */
+export const useAttachSiteShareImage = () => {
+  const api = useApi();
+  return useMutation({
+    mutationFn: (input: { fileId: string; idempotencyKey?: string }) =>
+      api.attachSiteShareImage(withIdempotencyKey(input)),
   });
 };
 

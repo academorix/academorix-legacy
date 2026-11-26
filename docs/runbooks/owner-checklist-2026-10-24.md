@@ -87,7 +87,7 @@ In dependency order. A step only depends on steps above it.
 | 29 | Console click-through QA at desktop + 375 px (+ 5 pages in Arabic), or reply "agents may run Playwright on staging" and export the smoke account in the ci-box shell | staging.console.academorix.com | 45 min | ACA-527 / ACA-46 |
 | 30 | Monitoring (recommend YES): Better Stack alerts after 2 failed checks from 2 regions, prod by email + phone, you on call for launch week, add the 3 staging monitors | betterstack.com | 20 min | ACA-527 / ACA-8 |
 | 31 | Pilot agreement: confirm clauses 4.1 / 4.3 / 4.6 in `docs/legal/pilot-agreement.md`, then countersign with each pilot academy | repo; each academy | 30 min per academy | ACA-522 / ACA-12 |
-| 32 | Release sign-off, last: confirm backups / PITR in `docs/releases/v1.0.0.md`, sign go / no-go in `docs/standards/release-smoke-checklist.md`, tag `v1.0.0` at the prod sha (or reply "agent may tag v1.0.0 at <sha>") | repo | 30 min | ACA-527 / ACA-356 |
+| 32 | Release sign-off, last: confirm backups / PITR in `docs/release/v1.0.0.md`, sign go / no-go in `docs/standards/release-smoke-checklist.md`, tag `v1.0.0` at the prod sha (or reply "agent may tag v1.0.0 at <sha>") | repo | 30 min | ACA-527 / ACA-356 |
 
 ### 7. Marketing launch (2 Nov)
 

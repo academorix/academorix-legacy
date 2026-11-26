@@ -22,11 +22,13 @@ import {
   noticeRole,
   toastTimeout,
 } from "../src/components/platform/feedback-rules.ts";
+import { FEEDBACK_MAX_VISIBLE, FEEDBACK_MS } from "../../../packages/academorix/ui/src/feedback.ts";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const notify = read("../src/components/platform/notify.ts");
 const notice = read("../src/components/platform/notice.tsx");
 const providers = read("../src/app/providers.tsx");
+const sharedNotify = read("../../../packages/academorix/ui/src/web/notify.tsx");
 const desktopMenu = read("../src/components/dashboard/desktop-menu.tsx");
 const lookRules = read("../../../packages/figentra/theming/src/build/console-look.ts");
 const roles = read("../../../packages/figentra/theming/css/roles.css");
@@ -42,6 +44,10 @@ describe("toast durations", () => {
     assert.equal(toastTimeout("success"), 4000);
     assert.equal(toastTimeout("info"), 4000);
     assert.equal(toastTimeout("warning"), 6000);
+  });
+
+  it("the console's defaults are the shared feedback defaults", () => {
+    assert.deepEqual({ ...TOAST_MS }, { ...FEEDBACK_MS });
   });
 
   it("danger stays until it is closed (timeout 0)", () => {
@@ -74,10 +80,12 @@ describe("the toast region", () => {
   it("sits at the bottom and shows at most three toasts", () => {
     assert.equal(TOAST_PLACEMENT, "bottom");
     assert.equal(TOAST_MAX_VISIBLE, 3);
-    const region = providers.match(/<Toast\.Provider\b[^>]*\/>/g);
-    assert.equal(region?.length, 1, "providers.tsx mounts exactly one Toast.Provider");
-    assert.match(region[0], /maxVisibleToasts=\{TOAST_MAX_VISIBLE\}/);
-    assert.match(region[0], /placement=\{TOAST_PLACEMENT\}/);
+    // The region is the shared one (ACA-2041): `NotifyRegion` of @academorix/ui/web.
+    assert.equal(providers.match(/<NotifyRegion\b[^>]*\/>/g)?.length, 1, "one NotifyRegion");
+    assert.doesNotMatch(providers, /Toast\.Provider/);
+    assert.equal(FEEDBACK_MAX_VISIBLE.web, TOAST_MAX_VISIBLE);
+    assert.match(sharedNotify, /maxVisibleToasts=\{NOTIFY_MAX_VISIBLE\}/);
+    assert.match(sharedNotify, new RegExp(`placement="${TOAST_PLACEMENT}"`));
   });
 });
 

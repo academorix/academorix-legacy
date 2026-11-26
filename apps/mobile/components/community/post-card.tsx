@@ -58,7 +58,6 @@ export function HeldNotice({ post }: { post: CommunityPostView }) {
       tone="warning"
       icon={false}
       compact
-      radius="lg"
       bordered={false}
       role="none"
       header={<Pill label={t("mobile.community.hold.chip")} tone="warning" />}

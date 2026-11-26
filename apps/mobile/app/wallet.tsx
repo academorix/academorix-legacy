@@ -149,7 +149,7 @@ function WalletHead({ w }: { w: WalletView }) {
         <Section title={t("mobile.wallet.sectionCredit")}>
           {lots.length === 0 ? (
             <Card>
-              <Text className="font-body text-sm text-muted">{t("mobile.wallet.emptyCredit")}</Text>
+              <Empty compact pictogram="payment" title={t("mobile.wallet.emptyCredit")} />
             </Card>
           ) : (
             <Card className="p-0">

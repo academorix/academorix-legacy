@@ -19,7 +19,8 @@
  *   addon.<addon>.<plan>.unit          its price per unit (employee, check) on that plan
  *   meter.<meter>                      a usage price per `per` units (meter keys carry dots)
  *   pack.<pack>                        a prepaid pack (video_10h, sidekick_500, sms_ae_500 ...)
- *   founding.<offer>.month|list|saving the founding offer's price, its list price, the difference
+ *   founding.<offer>.month|list        the founding offer's monthly price during the offer (0 while
+ *                                      it is free: never print it) and its plan's list price
  *   example.<line>                     a line of the best-price example month
  *
  * Own domain is a priced add-on on every plan (owner, 15 Nov 2026) and the price book still
@@ -37,7 +38,7 @@ export const PRICE_KEY = new RegExp(
     `|addon\\.[a-z_]+\\.${PLAN}(?:\\.(?:setup|unit))?` +
     `|meter\\.[a-z_]+(?:\\.[a-z_]+)*` +
     `|pack\\.[a-z0-9_]+` +
-    `|founding\\.[a-z0-9_]+\\.(?:month|list|saving)` +
+    `|founding\\.[a-z0-9_]+\\.(?:month|list)` +
     `|example\\.[a-z_]+)$`,
 );
 

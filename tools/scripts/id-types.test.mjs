@@ -152,10 +152,11 @@ test("the committed file is the generator's output for the real ids.ts", () => {
   assert.equal(readFileSync(out, "utf8"), build(readFileSync(real, "utf8")));
 });
 
-test("the real table parses and its only shared prefix is the known one", () => {
+test("the real table parses and no two kinds share a prefix", () => {
   const real = join(root, SOURCE_PATH);
   if (!existsSync(real)) return;
   const entries = parseIdPrefix(readFileSync(real, "utf8"));
   assert.ok(entries.length > 200);
   assert.deepEqual(sharedPrefixes(entries), KNOWN_SHARED_PREFIXES);
+  assert.deepEqual(sharedPrefixes(entries), {});
 });

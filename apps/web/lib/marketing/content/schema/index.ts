@@ -294,8 +294,8 @@ export interface NavBarLink {
   href: string;
   coming?: boolean;
   /**
-   * One line for the previous / next cards. May carry the founding offer's `{plan}` `{price}`
-   * `{months}` `{places}` tokens (filled on the server from the price book).
+   * One line for the previous / next cards. May carry the founding offer's `{plan}` `{months}`
+   * `{places}` tokens (filled on the server from the offer's terms).
    */
   brief?: string;
 }

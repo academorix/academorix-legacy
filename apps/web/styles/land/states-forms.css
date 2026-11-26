@@ -429,6 +429,8 @@
   block-size: 16px;
   color: var(--muted);
 }
+/* A hand-built button has the library Button's corner (var(--radius), 4 px), never the 6 px card corner
+   (follow-up 58, WEB-T30). */
 .fs-clear {
   display: inline-flex;
   align-items: center;
@@ -436,7 +438,7 @@
   block-size: 40px;
   padding-inline: 14px;
   border: 0;
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius);
   background: var(--default);
   color: var(--foreground);
   font: 500 14px/1 var(--font-sans);

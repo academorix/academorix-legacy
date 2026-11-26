@@ -100,7 +100,16 @@ function storedLocale(): AcademorixLocale {
 }
 
 /** Catalogs whose text is not Latin script; every other catalog (and pseudo-locale) is Latin. */
-const CATALOG_SCRIPT: Readonly<Record<string, Script>> = { ar: "arabic", ru: "cyrillic" };
+const CATALOG_SCRIPT: Readonly<Record<string, Script>> = {
+  ar: "arabic",
+  ur: "arabic",
+  fa: "arabic",
+  ru: "cyrillic",
+  hi: "complex",
+  bn: "complex",
+  ml: "complex",
+  "zh-Hans": "complex",
+};
 
 /** The writing system of a locale's text (pseudo-locales use the English catalog → Latin). */
 export function scriptOf(locale: AcademorixLocale): Script {

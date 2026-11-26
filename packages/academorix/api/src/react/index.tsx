@@ -93,6 +93,15 @@ export const useDemoAccounts = () => {
     staleTime: Infinity,
   });
 };
+/**
+ * Dev tools "Sign in now" (test environments only): signs a seed account in. The response sets
+ * the session cookie, so the caller loads the app afresh on success (nothing to invalidate). No
+ * idempotency key: each call is its own sign-in, audited server-side as `auth.dev_sign_in`.
+ */
+export const useDevSeedSignIn = () => {
+  const api = useApi();
+  return useMutation({ mutationFn: (email: string) => api.devSeedSignIn({ email }) });
+};
 export const useTenantContext = () => {
   const api = useApi();
   return useQuery({
@@ -470,6 +479,8 @@ export * from "./wearables";
 export * from "./video";
 // --- player highlight reels (video.highlights: coach approval queue, the family's reels) ------
 export * from "./highlights";
+// --- saved clips (FA-12a: the member's own list of reels and team clips) --------------------
+export * from "./saved-clips";
 // --- trial-day assessment from video (video.trialDay: registration reviewers only) ----------
 export * from "./trial-video";
 

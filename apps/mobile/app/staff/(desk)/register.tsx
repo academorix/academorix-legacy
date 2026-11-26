@@ -18,6 +18,7 @@ import { Eyebrow, Title } from "@/components/ui/typography";
 import {
   EMPTY_REGISTER_DRAFT,
   quickAddBody,
+  QUICK_ADD_WRITE,
   REGISTER_STEPS,
   stepIssues,
   type RegisterDraft,
@@ -49,7 +50,7 @@ export default function DeskRegisterScreen() {
   const { t } = useI18n();
   const { toast } = useToast();
   const allowed = useCan("athletes.create");
-  const add = useQuickAddAthlete();
+  const add = useQuickAddAthlete(QUICK_ADD_WRITE);
   const online = useIsOnline();
   const [step, setStep] = useState<RegisterStep>("child");
   const [draft, setDraft] = useState<RegisterDraft>(EMPTY_REGISTER_DRAFT);

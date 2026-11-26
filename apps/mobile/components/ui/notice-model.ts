@@ -73,13 +73,14 @@ export const noticeTone = (tone: NoticeTone) => ({
   iconColor: TONE[tone].iconColor,
 });
 
-const RADIUS = { md: "rounded-md", lg: "rounded-lg" } as const;
+/** `xl` is the family's corner (the Surface corner, ui.md "Feedback"); `md` and `lg` stay for a note that must sit tighter. */
+const RADIUS = { md: "rounded-md", lg: "rounded-lg", xl: "rounded-xl" } as const;
 
 export type NoticeBoxInput = {
   tone: NoticeTone;
   /** Tighter padding and a smaller icon, for a note inside a card or a form. */
   compact?: boolean;
-  radius?: "md" | "lg";
+  radius?: "md" | "lg" | "xl";
   /** A hairline in the tone colour. Default true. */
   bordered?: boolean;
   /** Something sits above or below the row, so the box spaces its parts. */
@@ -90,7 +91,7 @@ export type NoticeBoxInput = {
 export function noticeBoxClass({
   tone,
   compact = false,
-  radius = "md",
+  radius = "xl",
   bordered = true,
   spaced = false,
 }: NoticeBoxInput): string {

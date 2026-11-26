@@ -237,6 +237,25 @@ export interface CloseVisitInput extends Idempotent {
   representativeNote?: string;
 }
 
+/**
+ * The key the signed-in inspector's device seals its outbox with (IN-7). The server keeps one key
+ * per official and gives it only to that official's own session; the device holds it in memory
+ * only (never in storage, a cache, a log or the outbox itself) and asks again after a reload.
+ * Every entry the device keeps is AES-256-GCM sealed under it and bound to the official, so an
+ * outbox read without the session is ciphertext (`@academorix/oversight-api/device-vault`).
+ */
+export interface InspectorDeviceKey {
+  /** Names the key: a sealed entry carries it, so a later key can tell the entry is not its own. */
+  keyId: string;
+  /** 32 random bytes as base64url (AES-256-GCM). Never kept on the device. */
+  key: string;
+  /** The official it was given to: every sealed entry is bound to this id. */
+  officialId: string;
+  issuedAt: IsoDateTime;
+  /** After it the device asks again; the same `keyId` is answered while the key is not rotated. */
+  expiresAt: IsoDateTime;
+}
+
 /** The device's check of a photo before it is kept. */
 export interface PhotoCheck {
   fileName: string;
@@ -403,6 +422,11 @@ export interface FieldApi {
   ): Promise<{ sentAt: IsoDateTime }>;
   /** The inspector app's home: the caller's own day. Needs `can.conductInspections`. */
   getInspectorHome(): Promise<InspectorHome>;
+  /**
+   * The key the caller's device seals its outbox with. Needs `can.conductInspections`; the
+   * caller's own key only. Never cached on the client (`gcTime: 0`).
+   */
+  getInspectorDeviceKey(): Promise<InspectorDeviceKey>;
   /** A visit's checklist. */
   getVisitChecklist(query: { inspectionId: string }): Promise<VisitChecklist>;
   /** Records the arrival. `failed_precondition` with reason `not_today` or `already_started`. */

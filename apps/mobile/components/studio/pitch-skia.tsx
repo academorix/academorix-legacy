@@ -59,7 +59,7 @@ export function RealisticPitchSkia({ surfaceId }: { surfaceId: string | null }) 
             key={`l${i}`}
             path={m.path}
             color={paint.line}
-            style="stroke"
+            style={STROKE}
             strokeWidth={g.lineWidth}
             strokeCap="round"
           >
@@ -92,6 +92,9 @@ export function RealisticPitchSkia({ surfaceId }: { surfaceId: string | null }) 
     </Group>
   );
 }
+
+/** Skia paint style: strokes the outline instead of filling it. */
+const STROKE = "stroke" as const;
 
 function Goal({ goal }: { goal: GoalGeometry }) {
   const dir = goal.side === "home" ? -1 : 1;
@@ -156,7 +159,7 @@ function Hoop({ goal }: { goal: GoalGeometry }) {
         cy={goal.y}
         r={0.225}
         color={REALISTIC_FIXTURE.hoop}
-        style="stroke"
+        style={STROKE}
         strokeWidth={0.06}
       />
     </Group>

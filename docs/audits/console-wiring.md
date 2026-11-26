@@ -37,7 +37,8 @@ module that is **off** on staging, and every one of those is wired in code.
 
 ## Gaps
 
-Open work from this audit is in `REMAINING-TASKS.md`: 3.18 (staging smoke per module before a flag flips; `staff` / `coaches`
+Open work from this audit is in `REMAINING-TASKS.md`: 3.18 (the staging smoke per module before a flag flips is
+`tests/e2e/smoke/modules.spec.ts`, procedure in `docs/standards/release-smoke-checklist.md`; `staff` / `coaches`
 on for the pilot, the stale `flags.ts` note, the Users invite card), 7.3 (global ID links wait on the residency
 decision), 20.19 (operator usage counts), and the coming-soon settings pages: 20.32 (billing), 7.10 (privacy),
 20.27 (domains), 20.29–20.30 (API keys, webhooks), 12.33 (units and ID formats). Sample data and marketing

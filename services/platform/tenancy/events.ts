@@ -192,11 +192,13 @@ export const staffChanged = new Topic<StaffChangedV1>("staff-changed", {
 export interface TrialReminderV1 {
   version: 1;
   tenantId: string;
-  /** The trial day reached: 10 or 14 (@academorix/domain TRIAL_REMINDER_DAYS). */
+  /** The trial day reached: five days before the end and the day before it (10 and 14 of 15; `reminderDaysFor`). */
   day: number;
   /** Whole days left before the academy turns read-only. */
   daysLeft: number;
   trialEndsAt: string;
+  /** The trial length in force when it was sent (the catalogue's); absent = @academorix/domain TRIAL_DAYS. */
+  trialDays?: number;
   recipientUserIds: string[];
   occurredAt: string;
 }

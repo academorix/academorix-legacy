@@ -152,7 +152,7 @@ Paths are relative to the repo root. `c/` = `services/money/commerce/`, `d/` =
 | Id | Scenario | State | Evidence / what is missing | Task |
 | --- | --- | --- | --- | --- |
 | R-53 | Mid-month enrollment: full or prorated charge **and entitlement** | **partial** | Money: `prorateFirstPeriod`. **Missing:** units | E.9 |
-| R-54 | Academy cancels a session: release; make-up, credit or refund by policy | **partial** | `session-changed` cancelled exists; `make_up` money-credit source exists (`c/wallet.ts`). **Missing:** release, make-up units | E.15, E.36 |
+| R-54 | Academy cancels a session: release; make-up by policy; PAYG money always back (no refund option) | **partial** | `session-changed` cancelled exists; `make_up` money-credit source exists (`c/wallet.ts`). **Missing:** release, make-up units | E.15, E.36 |
 | R-55 | Player absence: no automatic refund unless policy gives make-up / credit | **partial** | No automatic refunds today; make-up credit is manual (money). **Missing:** the policy rule | E.15, E.36 |
 | R-56 | Extra attendance: require authorization, flag or block | **missing** | — | E.16 |
 | R-57 | Family: separate child wallets; optional family invoice / discount | **partial** | Sibling rule (`siblingDiscountBps`), payer-level money wallet. **Missing:** per-child units, a family invoice | E.23, E.34 |

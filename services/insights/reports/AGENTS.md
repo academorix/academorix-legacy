@@ -8,13 +8,18 @@
 - `schedule_index` is global by design (ids + times, no PII); everything else is RLS FORCE.
 - `academyRollupFigures` (internal, BL 2.12) answers counts and integer minor units for the
   caller's academy only — tenancy's organization roll-up. Never add a name, payer or number to it.
+- Account erasure (`identity.account-erased`, ACA-2104, `member-erasure.ts`): the member's
+  `rpt_people` row (name → "Deleted user", e-mail → ""), their saved reports' `owner_name`, and an
+  adult athlete's own `rpt_athletes` row (name, photo; link from safety's `memberErasureLinks`) are
+  masked and marked `erased_at`. Every writer of those rows skips a marked row, so a late event
+  never writes the name back. Audit `reports_member.erased`: counts only.
 
 ## PII
 
 | Data                         | Table                               | Class    | Notes                                    |
 | ---------------------------- | ----------------------------------- | -------- | ---------------------------------------- |
-| Athlete names                | `rpt_athletes`                      | pii      | read model; report rows                  |
-| Staff / payer names + e-mail | `rpt_people`                        | pii      | recipients, arrears payer names          |
+| Athlete names                | `rpt_athletes`                      | pii      | read model; report rows; an adult athlete's own row masked on account erasure |
+| Staff / payer names + e-mail | `rpt_people`                        | pii      | recipients, arrears payer names; masked on account erasure |
 | Register marks + RSVPs       | `rpt_marks`                         | internal | attendance analytics                     |
 | Invoices, amounts due        | `rpt_invoices`                      | internal | finance-restricted                       |
 | Collections                  | `rpt_collections`                   | internal | finance-restricted                       |

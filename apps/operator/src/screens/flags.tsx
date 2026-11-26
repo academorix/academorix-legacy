@@ -5,6 +5,8 @@ import {
   type FlagDefinition,
   type OperatorFlag,
 } from "@academorix/api";
+import { useReasonRule } from "@/components/reason-rule";
+import { reasonOkFor } from "@/lib/reason-rule";
 import {
   useOperatorFlags,
   useOperatorUserFlags,
@@ -224,7 +226,8 @@ function FlagDialog({ flag, onClose }: { flag: OperatorFlag | null; onClose: () 
               : // A text flag may be set to nothing where its shape allows it (the check says).
                 text
             : undefined;
-  const reasonOk = reason.trim().length >= 10;
+  const rule = useReasonRule();
+  const reasonOk = reasonOkFor(rule, reason);
   // What a text flag takes (a model id, a token cap, a domain list): said before it is typed and
   // checked before it is sent. The server refuses a bad value with the same sentence.
   const def: FlagDefinition | undefined = flag
@@ -290,9 +293,9 @@ function FlagDialog({ flag, onClose }: { flag: OperatorFlag | null; onClose: () 
               onChange={setReason}
             >
               <Label>{t("ops.tenants.reason")}</Label>
-              <TextArea maxLength={500} rows={3} />
+              <TextArea maxLength={rule.max} rows={3} />
               <Description>{t("ops.tenants.reasonHint")}</Description>
-              <FieldError>{t("ops.detail.reasonShort")}</FieldError>
+              <FieldError>{t("ops.detail.reasonShort", { min: rule.min })}</FieldError>
             </TextField>
             <ActionError error={set.error} />
           </AlertDialog.Body>
@@ -333,7 +336,8 @@ function UserFlagDialog({ onClose }: { onClose: () => void }) {
   const current = useOperatorUserFlags(userId);
   const set = useSetUserFlag();
   const idOk = /^usr_[A-Za-z0-9]+$/.test(typed.trim());
-  const reasonOk = reason.trim().length >= 10;
+  const rule = useReasonRule();
+  const reasonOk = reasonOkFor(rule, reason);
   const has = (k: string | null) => !!current.data?.overrides.some((o) => o.key === k);
   const value =
     pick === "on" ? true : pick === "off" ? false : pick === "default" ? null : undefined;
@@ -442,9 +446,9 @@ function UserFlagDialog({ onClose }: { onClose: () => void }) {
                   onChange={setReason}
                 >
                   <Label>{t("ops.tenants.reason")}</Label>
-                  <TextArea maxLength={500} rows={3} />
+                  <TextArea maxLength={rule.max} rows={3} />
                   <Description>{t("ops.tenants.reasonHint")}</Description>
-                  <FieldError>{t("ops.detail.reasonShort")}</FieldError>
+                  <FieldError>{t("ops.detail.reasonShort", { min: rule.min })}</FieldError>
                 </TextField>
               </>
             ) : null}

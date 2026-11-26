@@ -1,9 +1,15 @@
-import { StructKeyspace, expireInHours, expireInMinutes } from "encore.dev/storage/cache";
+import {
+  IntKeyspace,
+  StructKeyspace,
+  expireInHours,
+  expireInMinutes,
+} from "encore.dev/storage/cache";
 
 import { cluster } from "../../lib/cache-cluster";
 
 import type { IdempotencyKey, IdempotencyRecord } from "../../lib/idempotency";
 import type { JobInputKey, JobInputRecord } from "../../lib/queued-jobs";
+import type { RateLimitKey } from "../../lib/rate-limit";
 
 export interface GrantsCacheKey {
   tenant: string;
@@ -31,4 +37,13 @@ export const idempotencyStore = new StructKeyspace<IdempotencyKey, IdempotencyRe
 export const jobInputs = new StructKeyspace<JobInputKey, JobInputRecord>(cluster, {
   keyPattern: "iam/job-input/:tenant/:job",
   defaultExpiry: expireInHours(24),
+});
+
+/**
+ * ACA-2144: attempts to open an invite link (per address, per code) and pending-invite reads,
+ * as salted hashes only (`lib/rate-limit.ts`). The longest window is an hour.
+ */
+export const inviteOpenHits = new IntKeyspace<RateLimitKey>(cluster, {
+  keyPattern: "iam/invite-open/:bucket/:key/:window",
+  defaultExpiry: expireInMinutes(70),
 });

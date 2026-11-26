@@ -1,6 +1,8 @@
 import { expect, test as setup, type Page } from "@playwright/test";
 
 import { ConsoleSignIn } from "../support/console-auth";
+import { ConsoleReadiness } from "../support/console-ready";
+import { GATE_HOP_MS, SETUP_TIMEOUT_MS, STEP_MS } from "../support/console-ready-policy";
 import { markWhatsNewSeen, resetLocale, setToursAutoplay } from "../support/tours";
 import { personas, storageStatePath, type ConsolePersona } from "../support/personas";
 
@@ -14,21 +16,23 @@ import { personas, storageStatePath, type ConsolePersona } from "../support/pers
  * would cover every page under test. "Finish later" is recorded server-side (the summary stops
  * saying `autoOpen`), so doing it once here keeps every later test on the page it asked for.
  */
-async function putOffJourneys(page: Page) {
+async function putOffJourneys(page: Page, who: string) {
+  // The summary's answer is the readiness signal, on the setup's own budget (ACA-2236).
+  const ready = new ConsoleReadiness(page, who);
   const later = page.getByRole("button", { name: "Finish later" });
   for (let i = 0; i < 3; i++) {
-    const summary = page.waitForResponse((r) => r.url().includes("/onboarding/summary"));
-    await page.goto("/");
-    await summary;
+    await ready.loadHome();
     const opened = await page
-      .waitForURL(/\/onboarding\//, { timeout: 3_000 })
+      .waitForURL(/\/onboarding\//, { timeout: GATE_HOP_MS })
       .then(() => true)
       .catch(() => false);
     if (!opened) break;
-    await later.click();
-    await page.waitForURL((u) => !u.pathname.startsWith("/onboarding"));
+    await later.click({ timeout: STEP_MS });
+    await page.waitForURL((u) => !u.pathname.startsWith("/onboarding"), { timeout: STEP_MS });
   }
-  await expect(page.getByRole("complementary", { name: "Console navigation" })).toBeVisible();
+  await expect(page.getByRole("complementary", { name: "Console navigation" })).toBeVisible({
+    timeout: STEP_MS,
+  });
 }
 
 for (const key of [
@@ -37,6 +41,7 @@ for (const key of [
   "consoleCoach",
 ] as const satisfies readonly ConsolePersona[]) {
   setup(`sign in as ${key}`, async ({ page }) => {
+    setup.setTimeout(SETUP_TIMEOUT_MS);
     await new ConsoleSignIn(page).signIn(personas[key].email);
     // Before the first full load: a saved Arabic choice would hydrate into localStorage, land in
     // the storage state and be uploaded back to the account.
@@ -45,7 +50,7 @@ for (const key of [
       localStorage.removeItem("academorix.console.locale");
       localStorage.removeItem("academorix.console.digits");
     });
-    await putOffJourneys(page);
+    await putOffJourneys(page, key);
     await setToursAutoplay(page.request, false);
     await markWhatsNewSeen(page.request);
     // Again: the reload above uploads the browser's English default as the account's choice, and

@@ -37,7 +37,7 @@ function MarkedTitle({ title, mark }: { title: string; mark?: string }) {
 
 const VARIANT: Record<string, CtaVariant> = {
   primary: "primary",
-  secondary: "outline",
+  secondary: "secondary",
   tertiary: "ghost",
 };
 
@@ -109,7 +109,7 @@ export function PlatformHero({ section, site }: SectionProps<PlatformHeroSection
                       key={c.href + c.label}
                       href={c.href}
                       size="lg"
-                      variant={VARIANT[c.variant ?? (i ? "secondary" : "primary")] ?? "outline"}
+                      variant={VARIANT[c.variant ?? (i ? "secondary" : "primary")] ?? "secondary"}
                     >
                       {c.label}
                     </Cta>

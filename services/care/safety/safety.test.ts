@@ -13,7 +13,7 @@ import { sessionLaterToday, soonSession } from "../../academy/scheduling/test-wo
 import { CaseRow, CodeRow, ConsentRow, CredentialRow, StaffRow } from "./entities";
 import { onMedicalAccessed, runCredentialsFor } from "./internal";
 import { getOrm } from "./orm";
-import { careWorld, code, dutyCoach, inYears, type CareWorld } from "./test-world";
+import { careWorld, code, dutyCoach, inYears, settled, type CareWorld } from "./test-world";
 
 /* Ported from the retired fixture adapter's safety tests, against the real handlers + Postgres. */
 
@@ -975,7 +975,8 @@ describe("emergency broadcast + roll-call", () => {
       },
       { authData: w.owner },
     );
-    expect(b.rollCall.total).toBeGreaterThanOrEqual(2);
+    // The hand-off runs in a job after the request answers: wait for it, then read the roll-call.
+    expect((await settled(w, b.id)).rollCall.total).toBeGreaterThanOrEqual(2);
     const mine = await safety.myEmergencyAlerts({ authData: w.guardian });
     expect(mine.alerts[0]!.athleteNames).toEqual(["Adam"]);
     await safety.acknowledgeEmergency(

@@ -40,6 +40,8 @@ export function InfoButton({
   description,
   className,
   testId,
+  cue,
+  cueLabel,
 }: {
   /** What the help is about: names the button ("About <label>"). */
   label: string;
@@ -49,15 +51,19 @@ export function InfoButton({
   description?: string;
   className?: string;
   testId?: string;
+  /** Something new waits in the card (page tips): a `mark` dot, and `cueLabel` joins the name. */
+  cue?: boolean;
+  cueLabel?: string;
 }) {
   const { t } = useI18n();
+  const base = name ?? t("platform.help.about", { label });
   return (
     <Button
       isIconOnly
       aria-description={description}
-      aria-label={name ?? t("platform.help.about", { label })}
+      aria-label={cue && cueLabel ? `${base}, ${cueLabel}` : base}
       className={clsx(
-        "inline-flex size-5 min-h-0 min-w-5 shrink-0 rounded-control p-0 align-middle text-muted",
+        "relative inline-flex size-5 min-h-0 min-w-5 shrink-0 rounded-control p-0 align-middle text-muted",
         className,
       )}
       data-testid={testId}
@@ -65,6 +71,13 @@ export function InfoButton({
       variant="ghost"
     >
       <CircleInfo aria-hidden className="size-4" />
+      {cue ? (
+        <span
+          aria-hidden
+          className="absolute -end-0.5 -top-0.5 size-2 rounded-full bg-mark"
+          data-testid="info-button-cue"
+        />
+      ) : null}
     </Button>
   );
 }
@@ -79,7 +92,15 @@ export function InlineHelp({
   example,
   learnMore,
   extra,
+  cue,
+  cueLabel,
+  onOpen,
 }: InlineHelpContent & {
+  /** A dot on the button and words in its name: something new waits in the card. */
+  cue?: boolean;
+  cueLabel?: string;
+  /** Called each time the card opens. */
+  onOpen?: () => void;
   /** The field's or section's visible label — names the button and titles the card. */
   label: string;
   /**
@@ -97,9 +118,17 @@ export function InlineHelp({
   const [isOpen, setOpen] = useState(false);
   const names = helpButtonNames({ label, about: t("platform.help.about", { label }), buttonName });
   return (
-    <Popover isOpen={isOpen} onOpenChange={setOpen}>
+    <Popover
+      isOpen={isOpen}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (next) onOpen?.();
+      }}
+    >
       <InfoButton
         className={className}
+        cue={cue}
+        cueLabel={cueLabel}
         description={names.description}
         label={label}
         name={names.name}

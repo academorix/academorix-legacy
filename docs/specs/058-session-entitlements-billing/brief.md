@@ -141,7 +141,8 @@ selector; the default is 1.
 
 **Booking-policy versions** (`policy_versions`, append-only, academy- or scope-level, effective
 dated): the cancellation window (hours), the late-cancel outcome, the no-show outcome, the
-academy-cancel outcome (release / make-up lot / refund), the reservation hold TTL, the funding
+academy-cancel outcome (release / make-up lot; PAYG money always comes back, it is not a policy
+choice), the reservation hold TTL, the funding
 order and `parent_override`, the extra policy, and the unpaid-PAYG rule (block / permit). Defaults
 come from settings keys (`settings.ts` → `pnpm settings:gen`); the versioned row is what a booking
 references. Policies live in commerce because a booking must reference an immutable version.
@@ -245,13 +246,21 @@ directly on attendance (`consume_direct`); SOW §9 says "optionally reserve".
 ### 5.4 Cancellation, no-show and academy cancellation
 
 - **Cancel in policy** (before the locked deadline) releases the reservation (`release:<bookingId>`,
-  so a retry restores once, AC-05). PAYG money returns per policy, to the wallet by default or to
-  the card through the existing refund flow.
+  so a retry restores once, AC-05). PAYG money follows the units: an unpaid invoice is voided, a
+  paid one comes back as wallet credit, a part-paid one is both (what was paid to the wallet, the
+  unpaid rest credited so nobody chases it). A walk-in visitor's payment comes back the way it was
+  paid, as a held staff refund. A card refund of a PAYG session stays a staff action through the
+  refund screens; a cancel never sends one by itself.
 - **Late cancel or no-show** applies the **published policy version locked on the booking**, and
   only that (AC-07): forfeit the units (`forfeit`), or for PAYG keep the charge. It is never a
   second charge; the forfeit key equals the booking key.
-- **Academy cancels the session** (`session-changed` cancelled): release every reservation.
-  Depending on the policy, also grant a `make_up` lot (with its own expiry) or refund PAYG.
+- **Academy cancels the session** (`session-changed` cancelled): release every reservation and
+  give every PAYG charge back the same way as a timely cancel, whatever the policy and however
+  late: the family did not cancel, so the forfeit rule never applies. The policy only decides
+  whether a `make_up` lot (with its own expiry) is also granted. A PAYG booking draws no units,
+  so it earns no make-up lot. There is no "refund" option: money is not a policy choice, and a
+  stored policy version that still holds the old `refund` value is read as `release` (what it
+  already did).
 - **Reservation expiry.** At session end a reservation waits for its attendance outcome. When the
   register is submitted, an absent mark applies the no-show policy and an excused mark applies the
   excused rule (release by default). If no register exists 24 h after the end, the reservation goes

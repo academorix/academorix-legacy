@@ -18,18 +18,25 @@
  * - The scroll listener exists only while the track is near the window (IntersectionObserver); out
  *   of range the value rests at 0 (below) or 1 (above), so nothing is left half done.
  *
+ * - Reduced motion is the kit's one reading of it (`useReducedMotion`, components/land/kit/in-view):
+ *   under it, and before hydration, nothing is written and the finished picture shows. A scrub has no
+ *   duration of its own (the scroll is the clock); anything that eases in its stylesheet uses the
+ *   motion tokens (`--motion-*`, `--ease-*`, ui.md 5g.11).
+ * - Its observer is not the in-view rule (ACA-2385): it only switches the scroll listener on near the
+ *   window, it starts nothing.
+ *
  * (The `/ai` journey keeps its own loop: its pin also moves a canvas and the words.)
  */
 import { useEffect, type RefObject } from "react";
 
-const QUERY = "(prefers-reduced-motion: reduce)";
+import { useReducedMotion } from "./in-view";
 
 export function useScrollScrub(track: RefObject<HTMLElement | null>, prop = "--sp") {
+  const reduced = useReducedMotion();
   useEffect(() => {
     const el = track.current;
-    if (!el) return;
+    if (!el || reduced) return;
     const pin = el.querySelector<HTMLElement>("[data-scrub-pin]");
-    const mq = window.matchMedia(QUERY);
     let raf = 0;
     let run = 1;
     let stick = 0;
@@ -65,7 +72,7 @@ export function useScrollScrub(track: RefObject<HTMLElement | null>, prop = "--s
     const io = new IntersectionObserver(
       ([e]) => {
         near = Boolean(e?.isIntersecting);
-        listen(near && !mq.matches);
+        listen(near);
         // Out of range: rest at the end it is past (above the window: 1), or the start (below: 0).
         if (!near) write(e && e.boundingClientRect.top < 0 ? 1 : 0);
         else ask();
@@ -74,35 +81,22 @@ export function useScrollScrub(track: RefObject<HTMLElement | null>, prop = "--s
       { rootMargin: "100% 0px 100% 0px" },
     );
     const ro = new ResizeObserver(onResize);
-    const apply = () => {
-      if (mq.matches) {
-        el.removeAttribute("data-scrub");
-        el.style.removeProperty(prop);
-        listen(false);
-        return;
-      }
-      el.setAttribute("data-scrub", "");
-      measure();
-      listen(near);
-      ask();
-    };
 
+    el.setAttribute("data-scrub", "");
     measure();
-    apply();
+    ask();
     io.observe(el);
     ro.observe(el);
     if (pin) ro.observe(pin);
     window.addEventListener("resize", onResize);
-    mq.addEventListener("change", apply);
     return () => {
       if (raf) cancelAnimationFrame(raf);
       listen(false);
       io.disconnect();
       ro.disconnect();
       window.removeEventListener("resize", onResize);
-      mq.removeEventListener("change", apply);
       el.removeAttribute("data-scrub");
       el.style.removeProperty(prop);
     };
-  }, [track, prop]);
+  }, [track, prop, reduced]);
 }

@@ -4,6 +4,7 @@ import { api, type Header, type Query } from "encore.dev/api";
 
 import { coded, guard } from "../../lib/errors";
 import { catalogueWire, type CatalogueWire } from "./catalogue-wire";
+import { billingCatalogueAt } from "./billing-catalogue";
 import { catalogueInForce } from "./catalogue-resolver";
 import { limited } from "./limit";
 import { PUBLIC_RULE } from "./limit-rule";
@@ -182,10 +183,11 @@ export const publicWebsiteCatalogue = api(
       await limited(PUBLIC_RULE);
       const now = new Date();
       const { book, meta } = await catalogueInForce(now);
+      const { versions } = await billingCatalogueAt(now);
       // Places left: only a number the founding count returns (tenancy), never a guess.
       const left: Record<string, number | null> = {};
       for (const key of Object.keys(book.foundingOffers)) left[key] = await placesLeftOf(key);
-      return { ...catalogueWire(book, meta, left, now), cacheControl: CACHE };
+      return { ...catalogueWire(book, meta, left, now, versions), cacheControl: CACHE };
     }),
 );
 

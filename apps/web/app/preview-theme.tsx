@@ -1,16 +1,20 @@
 "use client";
 
-import { useTheme } from "next-themes";
-import { useEffect } from "react";
+import { useSyncExternalStore } from "react";
 
-import { previewThemeFromSearch } from "@/lib/preview-theme";
+import { previewThemeFromSearch, type PreviewTheme } from "@/lib/preview-theme";
 
-/** Applies `?theme=light|dark` when the Ops page preview frames this page (lib/preview-theme.ts). */
-export function PreviewTheme() {
-  const { setTheme } = useTheme();
-  useEffect(() => {
-    const asked = previewThemeFromSearch(window.location.search, window.self !== window.top);
-    if (asked) setTheme(asked);
-  }, [setTheme]);
-  return null;
+const never = () => () => {};
+const read = (): PreviewTheme | null =>
+  previewThemeFromSearch(window.location.search, window.self !== window.top);
+
+/**
+ * The theme the Ops page preview asks for (`?theme=light|dark` while this page is framed), else
+ * null. It is handed to next-themes as `forcedTheme`, which paints it and NEVER writes it to
+ * storage (the theme setter would save it as the choice of whoever opens the frame; see
+ * lib/preview-theme.ts). The server snapshot is null, so the markup matches on hydration; the
+ * frame then switches once on the client.
+ */
+export function usePreviewTheme(): PreviewTheme | null {
+  return useSyncExternalStore(never, read, () => null);
 }

@@ -1,15 +1,17 @@
 "use client";
 
 import { ArrowUpRightFromSquare, ChevronDown, MapPin } from "@gravity-ui/icons";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useRef, useState, type CSSProperties } from "react";
 
 import type { HomeAcademySite, HomeWebsitesSection } from "@/lib/marketing/content";
 
 import { BrowserFrame } from "../../kit/frames";
+import { useDemoInView, useLoop } from "../../kit/in-view";
 
-/** The frame changes academy every 4 s, three times (board LandHomeV3P4), then rests on the first. */
+/** The frame changes academy every 4 s while on screen (board LandHomeV3P4; ACA-2384), the first
+ * change 1.2 s after it comes into view. */
 const STEP_MS = 4000;
-const CHANGES = 3;
+const FIRST_MS = 1200;
 
 const fill = (s: string, v: Record<string, string>) =>
   s.replace(/\{(\w+)\}/g, (_, k: string) => v[k] ?? "");
@@ -109,9 +111,11 @@ function Site({ a, words }: { a: HomeAcademySite; words: HomeWebsitesSection["wo
 
 /**
  * The academy-website frame. Three invented academies are stacked; the next one is revealed from the
- * start edge (a clip, 500 ms) every 4 s, three times, and the address in the bar changes with it; then
- * it rests on the first academy. It waits while the pointer or focus is on it, off screen and in a
- * hidden tab; with reduced motion it shows the first academy and never moves.
+ * start edge (a wipe, transform only) and the address in the bar changes with it: the crest, colours,
+ * typeface and address go round 1.2 s after the frame comes into view, then every 4 s, for as long as
+ * it is on screen (the landing's loop rule, kit/in-view.ts, ACA-2384). It pauses while the pointer or
+ * focus is on it and in a hidden tab; off screen it goes back to the first academy, so it starts its
+ * round again on return. With reduced motion it shows the first academy and never moves.
  */
 export function AcademyFrame({
   academies,
@@ -122,66 +126,43 @@ export function AcademyFrame({
   words: HomeWebsitesSection["words"];
   alt: string;
 }) {
+  const first = () => academies.map((_, i) => (i === 0 ? 1 : 0));
   const [index, setIndex] = useState(0);
   const [changes, setChanges] = useState(0);
-  const [z, setZ] = useState<number[]>(() => academies.map((_, i) => (i === 0 ? 1 : 0)));
-  const [held, setHeld] = useState(false);
-  const [seen, setSeen] = useState(false);
-  const [hidden, setHidden] = useState(false);
-  const [reduced, setReduced] = useState(true);
+  const [z, setZ] = useState<number[]>(first);
   const box = useRef<HTMLDivElement>(null);
+  const demo = useDemoInView(box, {
+    onLeave: () => {
+      setIndex(0);
+      setChanges(0);
+      setZ(first());
+    },
+  });
 
-  useEffect(() => {
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const sync = () => setReduced(mq.matches);
-    sync();
-    mq.addEventListener("change", sync);
-    const vis = () => setHidden(document.hidden);
-    document.addEventListener("visibilitychange", vis);
-    const io = new IntersectionObserver((es) => setSeen(Boolean(es[0]?.isIntersecting)), {
-      threshold: 0.4,
-    });
-    if (box.current) io.observe(box.current);
-    return () => {
-      mq.removeEventListener("change", sync);
-      document.removeEventListener("visibilitychange", vis);
-      io.disconnect();
-    };
-  }, []);
-
-  useEffect(() => {
-    if (reduced || held || hidden || !seen || changes >= CHANGES) return;
-    const t = window.setTimeout(() => {
+  useLoop(demo, {
+    first: FIRST_MS,
+    every: STEP_MS,
+    onStep: () => {
       const next = (index + 1) % academies.length;
       setZ((prev) => prev.map((v, i) => (i === next ? Math.max(...prev) + 1 : v)));
       setIndex(next);
       setChanges((c) => c + 1);
-    }, STEP_MS);
-    return () => window.clearTimeout(t);
-  }, [reduced, held, hidden, seen, changes, index, academies.length]);
+    },
+  });
 
-  const current = academies[index];
+  const shown = demo.reduced ? 0 : index;
+  const current = academies[shown];
   if (!current) return null;
   return (
-    <div
-      ref={box}
-      aria-label={alt}
-      className="h3w-frame"
-      role="img"
-      tabIndex={0}
-      onBlur={() => setHeld(false)}
-      onFocus={() => setHeld(true)}
-      onPointerEnter={() => setHeld(true)}
-      onPointerLeave={() => setHeld(false)}
-    >
+    <div ref={box} aria-label={alt} className="h3w-frame" role="img" tabIndex={0}>
       <BrowserFrame bar="address" theme="light" url={current.host}>
         <div aria-hidden="true" className="h3w-view">
           {academies.map((a, i) => (
             <div
               key={a.key}
               className="h3w-pg"
-              data-enter={i === index && changes > 0 ? "" : undefined}
-              style={{ zIndex: z[i] ?? 0 }}
+              data-enter={i === shown && changes > 0 && !demo.reduced ? "" : undefined}
+              style={{ zIndex: demo.reduced ? (i === 0 ? 1 : 0) : (z[i] ?? 0) }}
             >
               <Site a={a} words={words} />
             </div>

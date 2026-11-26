@@ -1,4 +1,5 @@
 import { formatBps } from "@/components/dashboard/format";
+import { academyToday } from "../datetime";
 import type { ExpenseStatus, FinanceOpsPermission, PayRunStatus } from "@academorix/domain";
 import { roleCan } from "@academorix/iam";
 import { CircleCheck, CircleInfo, CircleXmark, Clock, CreditCard } from "@gravity-ui/icons";
@@ -99,10 +100,16 @@ export function useMonthLabel() {
 
 export const percentBps = formatBps;
 
-/** "2026-09" for today, and the n previous months. */
-export function recentMonths(n: number, from = new Date()): string[] {
+/**
+ * "2026-09" for this month, and the n previous months. This month is the academy's (ACA-1213): a
+ * UTC month turns over up to a day early or late for the academy. `from` names another start month.
+ */
+export function recentMonths(n: number, from?: Date): string[] {
+  const [y, m] = from
+    ? [from.getUTCFullYear(), from.getUTCMonth() + 1]
+    : academyToday().split("-").map(Number);
   return Array.from({ length: n }, (_, i) => {
-    const d = new Date(Date.UTC(from.getUTCFullYear(), from.getUTCMonth() - i, 1));
+    const d = new Date(Date.UTC(y!, m! - 1 - i, 1));
     return d.toISOString().slice(0, 7);
   });
 }

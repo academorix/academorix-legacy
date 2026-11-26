@@ -1,5 +1,7 @@
 import {
   useAcceptStaffInvite,
+  useExchangeStaffInvite,
+  usePendingStaffInvite,
   useSignupAvailability,
   useSwitchTenant,
 } from "@academorix/api/react";
@@ -7,7 +9,7 @@ import { ArrowRight, CircleCheck, Clock } from "@gravity-ui/icons";
 import { Button, Card, Spinner } from "@heroui/react";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router";
+import { Navigate, useNavigate, useParams, useSearchParams } from "react-router";
 
 import { AuthFrame } from "@/components/auth/auth-frame";
 import { authErrors } from "@/components/auth/field-errors";
@@ -16,7 +18,15 @@ import { expiredSessionEmail, safeNext } from "@/lib/console-session";
 import { useI18n } from "@/lib/i18n";
 import { identity } from "@/lib/identity";
 import { readHandoff } from "@/lib/console-handoff";
-import { forgetInvite, invitePath, rememberInvite } from "@/lib/invite-flow";
+import {
+  dropHeldInvite,
+  forgetInvite,
+  heldInvite,
+  holdInvite,
+  INVITE_PATH,
+  rememberInvite,
+  setInviteAcademySlug,
+} from "@/lib/invite-flow";
 
 /*
  * Spec 044 Requirement 9 — the two places a session ends:
@@ -85,24 +95,30 @@ export function SignedOutPage() {
 }
 
 /**
- * `/invite/accept?token=…` — the landing of a staff invite link. The academy's branding comes
- * from the bootstrap (the token is a hint, never shown or sent anywhere else). Signed out: sign
- * in (or create the account) and come back here. Signed in: accept — the server checks that the
- * account's email is the invited one and answers the same "not found" for every other failure.
+ * `/invite/accept` — a staff invite (ACA-2144). The emailed link (`/i/<code>`, or an older
+ * `?token=` link) was read once at boot and taken out of the address bar (lib/invite-flow.ts);
+ * here one press exchanges it for an httpOnly pending-invite cookie, and from then on the
+ * server reads the invite from that cookie. The press is deliberate: a mail scanner that opens
+ * links can't spend the single-use code. The academy's name and brand come from the server's
+ * answer. Signed out: sign in (or create the account) and come back here; `next` is the bare
+ * path, never the invite. Signed in: accept — the server checks that the account's email is the
+ * invited one and answers the same "not found" for every other failure.
  */
 export function InviteAcceptPage() {
   const { t } = useI18n();
   const navigate = useNavigate();
-  const [params] = useSearchParams();
-  const token = params.get("token") ?? "";
-  const academy = useAuthAcademy();
+  // Read once: the link's code (memory only) until it is exchanged.
+  const [link, setLink] = useState(heldInvite);
+  const pending = usePendingStaffInvite();
+  const open = useExchangeStaffInvite();
   const accept = useAcceptStaffInvite();
   // Invite-only sign-up: the invitee's account already exists (created with the invite), so they
   // sign in with a link to the invited address; "Create an account" would only hit a closed page.
   const signupClosed = useSignupAvailability().data?.open === false;
   const enter = useSwitchTenant();
-  // Kept while they sign in or create an account, so every way back lands here.
-  useEffect(() => rememberInvite(token), [token]);
+  const invite = pending.data?.pending ? pending.data : null;
+  setInviteAcademySlug(invite?.academy?.slug ?? null);
+  const academy = useAuthAcademy();
   // A brand-new invitee's session has no academy (no console `me`): ask identity directly.
   const session = useQuery({
     queryKey: ["invite-accept", "session"],
@@ -112,14 +128,48 @@ export function InviteAcceptPage() {
   const signedIn = Boolean(session.data);
   const [error, setError] = useState<string | null>(null);
   const [verifyPending, setVerifyPending] = useState(false);
-  const back = invitePath(token);
-  const target = `/sign-in?next=${encodeURIComponent(back)}`;
-  const name = academy?.name ?? t("auth.invite.thisAcademy");
+  // Signing in comes back to the bare page; the browser's cookie carries the invite.
+  const target = `/sign-in?next=${encodeURIComponent(INVITE_PATH)}`;
+  const name = invite?.academy?.name ?? academy?.name ?? t("auth.invite.thisAcademy");
+
+  // Kept while they sign in or create an account, so every way back lands here.
+  useEffect(() => {
+    if (link || invite) rememberInvite();
+  }, [link, invite]);
+
+  const refused = (err: unknown) => {
+    const m = authErrors(err, "invite");
+    const key = m.fields.invite ?? m.form ?? "auth.invite.error";
+    setError(t.dynamic(key, key));
+  };
+
+  const onOpen = () => {
+    if (!link) return;
+    setError(null);
+    open.mutate(link, {
+      onSuccess: async () => {
+        // The cookie is set: read the opened invite before letting go of the link.
+        await pending.refetch();
+        dropHeldInvite();
+        setLink(null);
+      },
+      onError: async (err) => {
+        // Spent: maybe by this browser a moment ago (a second click on the email link).
+        dropHeldInvite();
+        setLink(null);
+        const again = await pending.refetch();
+        if (!again.data?.pending) {
+          forgetInvite();
+          refused(err);
+        }
+      },
+    });
+  };
 
   const onAccept = () => {
     setError(null);
     accept.mutate(
-      { token },
+      {},
       {
         onSuccess: async (r) => {
           forgetInvite();
@@ -131,41 +181,66 @@ export function InviteAcceptPage() {
           window.location.assign("/");
         },
         onError: (err) => {
-          // Refused (spent, expired, wrong account): drop the stored copy; the URL still has it.
           forgetInvite();
-          const m = authErrors(err, "invite");
-          const key = m.fields.invite ?? m.form ?? "auth.invite.error";
-          setError(t.dynamic(key, key));
+          refused(err);
         },
       },
     );
   };
 
+  // Nothing to show yet: the first pending read.
+  const loading = !link && !invite && !error && (pending.isPending || pending.isFetching);
+  // No link in memory and no opened invite in this browser: a reload before opening, a spent or
+  // expired link, or a page opened by hand.
+  const gone = !link && !invite && !loading && !verifyPending;
+
   return (
     <AuthFrame context="signin" docTitle={t("auth.invite.docTitle")}>
       <Card className="space-y-4 p-5" data-testid="invite-accept">
         <div className="space-y-1">
-          <h1 className="type-h3">{t("auth.invite.title", { name })}</h1>
-          <p className="type-small text-muted">
-            {verifyPending
-              ? t("auth.invite.verifyEmail", { name })
-              : signedIn
-                ? t("auth.invite.bodyIn")
-                : t(signupClosed ? "auth.invite.bodyOutClosed" : "auth.invite.bodyOut")}
-          </p>
+          <h1 className="type-h3">
+            {link && !invite
+              ? t("auth.invite.openTitle")
+              : gone
+                ? t("auth.invite.goneTitle")
+                : t("auth.invite.title", { name })}
+          </h1>
+          {gone && error ? null : (
+            <p className="type-small text-muted">
+              {verifyPending
+                ? t("auth.invite.verifyEmail", { name })
+                : link && !invite
+                  ? t("auth.invite.openBody")
+                  : gone
+                    ? t("auth.invite.gone")
+                    : signedIn
+                      ? t("auth.invite.bodyIn")
+                      : t(signupClosed ? "auth.invite.bodyOutClosed" : "auth.invite.bodyOut")}
+            </p>
+          )}
         </div>
         {error ? (
           <p className="type-small text-danger" data-testid="invite-error" role="alert">
             {error}
           </p>
         ) : null}
-        {error ? (
+        {loading ? (
+          <div className="flex justify-center py-2">
+            <Spinner size="sm" aria-label={t("auth.invite.docTitle")} />
+          </div>
+        ) : null}
+        {error || gone ? (
           // A dead end always has a way out.
           <Button fullWidth variant="secondary" onPress={() => window.location.assign("/")}>
             {t("auth.customHost.goToApp")}
           </Button>
         ) : null}
-        {verifyPending ? null : signedIn ? (
+        {verifyPending || loading || gone ? null : link && !invite ? (
+          <Button fullWidth isPending={open.isPending} onPress={onOpen} data-testid="invite-open">
+            {t("auth.invite.open")}
+            <ArrowRight aria-hidden className="size-4 rtl:-scale-x-100" />
+          </Button>
+        ) : signedIn ? (
           <Button fullWidth isPending={accept.isPending || enter.isPending} onPress={onAccept}>
             {t("auth.invite.accept")}
           </Button>
@@ -179,7 +254,7 @@ export function InviteAcceptPage() {
               <Button
                 fullWidth
                 variant="secondary"
-                onPress={() => void navigate(`/sign-up?invite=${encodeURIComponent(token)}`)}
+                onPress={() => void navigate("/sign-up?invite=1")}
               >
                 {t("auth.invite.signUp")}
               </Button>
@@ -189,6 +264,20 @@ export function InviteAcceptPage() {
       </Card>
     </AuthFrame>
   );
+}
+
+/**
+ * `/i/<code>` reached inside the app (a pasted link while the console is open): hold the code in
+ * memory and show the invite page at its bare path. A link opened from an email never renders
+ * this: boot takes the code out of the address bar first (lib/invite-capture.ts).
+ */
+export function InviteLinkPage() {
+  const { code } = useParams();
+  const [to] = useState(() => {
+    if (code) holdInvite({ code });
+    return INVITE_PATH;
+  });
+  return <Navigate to={to} replace />;
 }
 
 /*

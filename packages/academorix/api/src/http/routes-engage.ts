@@ -614,6 +614,8 @@ export const ENGAGE_ROUTES: HttpRoutes = {
           idempotencyKey: i.idempotencyKey,
           method: i.method,
           reference: i.reference,
+          paymentMethodId: i.paymentMethodId ?? null,
+          payerConsented: i.payerConsented ?? false,
         }),
       ),
   },

@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { FieldNote } from "@/components/land/kit/form-states";
 import type { Locale } from "@/lib/i18n/locale";
-import { stripeLocale } from "@/lib/pay/state";
+import { cardStep, stripeLocale } from "@/lib/pay/state";
 
 import { PayNotice } from "./pay-notice";
 
@@ -26,6 +26,12 @@ export interface PayFormLabels {
   notSetUpTitle: string;
   notSetUpBody: string;
   failed: string;
+  /** The confirmation call threw (offline, script error): it may have gone through, so no word of paid or failed. */
+  confirmUnknown: string;
+  /** Stripe.js or the intent did not arrive (offline, blocked, service down): said with a retry. */
+  loadFailedTitle: string;
+  loadFailedBody: string;
+  retry: string;
   secure: string;
 }
 
@@ -80,50 +86,63 @@ export function PayForm({
   const mountRef = useRef<HTMLDivElement>(null);
   const [scriptReady, setScriptReady] = useState(false);
   const [ready, setReady] = useState<{ stripe: StripeJs; elements: StripeElements } | null>(null);
-  const [unavailable, setUnavailable] = useState(!PUBLISHABLE_KEY);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [error, setError] = useState<string | null>(declined ? labels.failed : null);
   const [pending, setPending] = useState(false);
+  const errRef = useRef<HTMLDivElement>(null);
+  // Set once the payer pressed Pay: only then does a new error take focus (a decline on load does not).
+  const answered = useRef(false);
+
+  // The notice that appears after a press takes focus, so a keyboard or screen-reader user lands on it.
+  useEffect(() => {
+    if (error && answered.current) errRef.current?.focus();
+  }, [error]);
 
   useEffect(() => {
     if (!scriptReady || !PUBLISHABLE_KEY || !window.Stripe || !mountRef.current) return;
     let cancelled = false;
     let destroy: (() => void) | null = null;
     void (async () => {
-      const res = await fetch(`/api/pay/${encodeURIComponent(token)}/intent`, {
-        method: "POST",
-      }).catch(() => null);
-      const intent = res?.ok
-        ? ((await res.json()) as { clientSecret: string; stripeAccountId: string | null })
-        : null;
-      if (cancelled || !mountRef.current || !window.Stripe) return;
-      if (!intent) {
-        setUnavailable(true);
-        return;
-      }
-      const stripe = window.Stripe(
-        PUBLISHABLE_KEY,
-        intent.stripeAccountId ? { stripeAccount: intent.stripeAccountId } : undefined,
-      );
-      const elements = stripe.elements({
-        clientSecret: intent.clientSecret,
-        locale: stripeLocale(locale),
-        appearance: {
-          // Read once at mount: a re-mount on theme toggle would ask for a second intent.
-          theme: document.documentElement.classList.contains("dark") ? "night" : "stripe",
-          variables: {
-            colorPrimary: tokenColor("--volt"),
-            colorText: tokenColor("--foreground"),
-            colorDanger: tokenColor("--danger"),
-            borderRadius: getComputedStyle(document.documentElement)
-              .getPropertyValue("--radius")
-              .trim(),
+      // Any throw (network, bad JSON, Stripe.js) ends in the retry notice, never a skeleton that stays.
+      try {
+        const res = await fetch(`/api/pay/${encodeURIComponent(token)}/intent`, {
+          method: "POST",
+        }).catch(() => null);
+        const intent = res?.ok
+          ? ((await res.json()) as { clientSecret: string; stripeAccountId: string | null })
+          : null;
+        if (cancelled || !mountRef.current || !window.Stripe) return;
+        if (!intent) {
+          setLoadFailed(true);
+          return;
+        }
+        const stripe = window.Stripe(
+          PUBLISHABLE_KEY,
+          intent.stripeAccountId ? { stripeAccount: intent.stripeAccountId } : undefined,
+        );
+        const elements = stripe.elements({
+          clientSecret: intent.clientSecret,
+          locale: stripeLocale(locale),
+          appearance: {
+            // Read once at mount: a re-mount on theme toggle would ask for a second intent.
+            theme: document.documentElement.classList.contains("dark") ? "night" : "stripe",
+            variables: {
+              colorPrimary: tokenColor("--volt"),
+              colorText: tokenColor("--foreground"),
+              colorDanger: tokenColor("--danger"),
+              borderRadius: getComputedStyle(document.documentElement)
+                .getPropertyValue("--radius")
+                .trim(),
+            },
           },
-        },
-      });
-      const element = elements.create("payment");
-      element.mount(mountRef.current);
-      destroy = () => element.destroy();
-      setReady({ stripe, elements });
+        });
+        const element = elements.create("payment");
+        element.mount(mountRef.current);
+        destroy = () => element.destroy();
+        setReady({ stripe, elements });
+      } catch {
+        if (!cancelled) setLoadFailed(true);
+      }
     })();
     return () => {
       cancelled = true;
@@ -134,22 +153,54 @@ export function PayForm({
 
   async function pay() {
     if (!ready) return;
+    answered.current = true;
     setPending(true);
     setError(null);
     // On success Stripe redirects back here with `redirect_status`; it returns only on failure.
-    const { error: failure } = await ready.stripe.confirmPayment({
-      elements: ready.elements,
-      confirmParams: { return_url: `${window.location.origin}${window.location.pathname}` },
-    });
-    setPending(false);
-    if (failure) setError(failure.message ?? labels.failed);
+    try {
+      const { error: failure } = await ready.stripe.confirmPayment({
+        elements: ready.elements,
+        confirmParams: { return_url: `${window.location.origin}${window.location.pathname}` },
+      });
+      if (failure) setError(failure.message ?? labels.failed);
+    } catch {
+      // The call may have reached Stripe before it threw, so the page claims neither paid nor failed.
+      setError(labels.confirmUnknown);
+    } finally {
+      setPending(false);
+    }
   }
 
-  if (unavailable)
+  const step = cardStep({
+    configured: Boolean(PUBLISHABLE_KEY),
+    failed: loadFailed,
+    mounted: ready !== null,
+  });
+
+  if (step === "notSetUp")
     return (
       <PayNotice tone="notSetUp" title={labels.notSetUpTitle}>
         {labels.notSetUpBody}
       </PayNotice>
+    );
+
+  if (step === "loadFailed")
+    return (
+      <div className="pay-form">
+        <PayNotice tone="error" title={labels.loadFailedTitle}>
+          {labels.loadFailedBody}
+        </PayNotice>
+        {/* A reload asks for a fresh intent and loads Stripe.js again: the same path as the first visit. */}
+        <Button
+          className="self-start rounded-(--radius)"
+          autoFocus
+          size="md"
+          variant="outline"
+          onPress={() => window.location.reload()}
+        >
+          {labels.retry}
+        </Button>
+      </div>
     );
 
   return (
@@ -157,9 +208,10 @@ export function PayForm({
       <Script
         src="https://js.stripe.com/v3/"
         strategy="afterInteractive"
+        onError={() => setLoadFailed(true)}
         onReady={() => setScriptReady(true)}
       />
-      {ready ? null : (
+      {step === "ready" ? null : (
         <div aria-busy="true" aria-label={labels.loading} className="pay-load" role="status">
           <Skeleton className="h-11 rounded-(--radius)" />
           <Skeleton className="h-11 rounded-(--radius)" />
@@ -167,13 +219,13 @@ export function PayForm({
       )}
       <div ref={mountRef} aria-label={labels.cardLabel} role="group" />
       {/* The live region exists before its words do, so a decline is announced when it arrives. */}
-      <div aria-live="assertive" className="pay-err" role="alert">
+      <div ref={errRef} aria-live="assertive" className="pay-err" role="alert" tabIndex={-1}>
         {error ? <FieldNote>{error}</FieldNote> : null}
       </div>
       <Button
         className="pay-go h-12 w-full rounded-(--radius) text-base shadow-[0_0_0_1.5px_var(--keyline)]"
         data-volt=""
-        isDisabled={!ready}
+        isDisabled={step !== "ready"}
         isPending={pending}
         size="lg"
         onPress={() => void pay()}

@@ -107,7 +107,9 @@ export function Hero({ section, site }: SectionProps<HeroSection>) {
                   href={c.href}
                   size="lg"
                   variant={
-                    c.variant === "tertiary" ? "ghost" : (c.variant ?? (i ? "outline" : "primary"))
+                    c.variant === "tertiary"
+                      ? "ghost"
+                      : (c.variant ?? (i ? "secondary" : "primary"))
                   }
                 >
                   {c.label}
@@ -318,7 +320,7 @@ export function FaqBlock({ section }: SectionProps<FaqSection>) {
  * `cta` — the closing band (board LandCtaBand; the kit's cta snippets), the last section before the
  * footer: words on the start side (eyebrow, a display line with one word on the lime slab, one
  * sentence), the actions on the end side (the page's one lime action, then the second as an
- * outline button, or a quiet link when the second action is `variant: "tertiary"`, as Oversight's
+ * flat secondary button, or a quiet link when the second action is `variant: "tertiary"`, as Oversight's
  * "How Oversight handles data") with the fine print under them (a fact only), the small speed bars
  * in the corner and a hairline texture on the lean. Light by default; `tone: "night"` draws it on
  * night (dark pages, or a page with no other dark band). Stacked on a phone. "Start free trial" is
@@ -351,7 +353,7 @@ export function CtaBand({ section }: SectionProps<CtaSection>) {
           {section.secondary?.variant === "tertiary" ? (
             <More href={section.secondary.href}>{section.secondary.label}</More>
           ) : section.secondary ? (
-            <Cta block href={section.secondary.href} size="lg" variant="outline">
+            <Cta block href={section.secondary.href} size="lg" variant="secondary">
               {section.secondary.label}
             </Cta>
           ) : null}
@@ -431,7 +433,13 @@ export function Prose({ section }: SectionProps<ProseSection>) {
 export function Table({ section }: SectionProps<TableSection>) {
   return (
     <Section section={section}>
-      <div className="overflow-x-auto rounded-(--radius-lg) bg-surface shadow-(--surface-shadow)">
+      {/* a keyboard stop with a name, so the sideways scroll on a phone is reachable (ACA-2264) */}
+      <div
+        aria-label={section.caption}
+        className="ld-scroll-x overflow-x-auto rounded-(--radius-lg) bg-surface shadow-(--surface-shadow)"
+        role="region"
+        tabIndex={0}
+      >
         <table className="ld-compare min-w-[640px] [&_td]:text-start [&_th]:text-start">
           <caption className="sr-only">{section.caption}</caption>
           <thead>
@@ -495,7 +503,13 @@ export function Verdict({
 export function Comparison({ section, site }: SectionProps<ComparisonSection>) {
   return (
     <Section section={section}>
-      <div className="overflow-x-auto rounded-(--radius-lg) bg-surface shadow-(--surface-shadow)">
+      {/* a keyboard stop with a name, so the sideways scroll on a phone is reachable (ACA-2264) */}
+      <div
+        aria-label={section.title}
+        className="ld-scroll-x overflow-x-auto rounded-(--radius-lg) bg-surface shadow-(--surface-shadow)"
+        role="region"
+        tabIndex={0}
+      >
         <table className="ld-compare min-w-[640px]">
           <caption className="sr-only">{section.title}</caption>
           <thead>

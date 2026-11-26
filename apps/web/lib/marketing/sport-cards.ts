@@ -26,7 +26,10 @@ import {
 } from "@academorix/domain";
 import type { PictogramName } from "@academorix/brand/pictograms";
 
+import { DEFAULT_LOCALE, type Locale } from "../i18n/locale";
+
 import type { PatternKey } from "./content/schema";
+import { siteTerminology } from "./sport-terms";
 
 export { TIER_LABEL, formatSwimTime, type CardLayout } from "@academorix/domain";
 
@@ -305,14 +308,21 @@ export const SPORT_CARDS: readonly SportCard[] = [
     inRegistry: true,
     athlete: { firstName: "Maya", group: "Saturday Group" },
     season: "This term",
-    position: SPORTS.generic.terminology.position,
+    position: siteTerminology("generic", DEFAULT_LOCALE).position,
     delta: 2,
     ...generic,
   },
 ];
 
-export function sportCard(slug: string): SportCard {
-  return SPORT_CARDS.find((c) => c.slug === slug) ?? SPORT_CARDS[SPORT_CARDS.length - 1]!;
+/**
+ * The demo card for a sport. The universal card's position word follows the page language
+ * (`sport-terms.ts`: Arabic and Russian words for `ar` and `ru`, English for every other locale).
+ */
+export function sportCard(slug: string, locale: Locale = DEFAULT_LOCALE): SportCard {
+  const card = SPORT_CARDS.find((c) => c.slug === slug) ?? SPORT_CARDS[SPORT_CARDS.length - 1]!;
+  return card.slug === "generic" && card.layout === "rating"
+    ? { ...card, position: siteTerminology("generic", locale).position }
+    : card;
 }
 
 /** Pictogram and surface pattern for a registry sport key (falls back to the generic card). */

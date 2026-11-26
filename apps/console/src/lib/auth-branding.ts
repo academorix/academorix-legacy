@@ -1,8 +1,7 @@
 import { useBootstrapConfig } from "@academorix/api/react";
 import { useMemo } from "react";
 
-import { inviteHint } from "@/components/config-gate";
-
+import { inviteAcademySlug } from "./invite-flow";
 import { APP_VERSION } from "./remote-config"; // the semver bootstrap expects, not the build label
 import { currentCustomDomainHint, currentWorkspaceHint } from "./workspace-host";
 
@@ -33,12 +32,13 @@ const HEX = /^#[0-9a-f]{6}$/i;
 
 /** The Academy Context for this page, or null. */
 export function useAuthAcademy(): AuthAcademy | null {
-  const workspace = currentWorkspaceHint();
+  // An opened staff invite brands by its academy's public slug, which the server answered
+  // (ACA-2144); the invite itself is never a hint.
+  const workspace = currentWorkspaceHint() ?? inviteAcademySlug();
   const host = currentCustomDomainHint();
-  const invite = inviteHint();
   const input = useMemo(
-    () => ({ platform: "web" as const, version: APP_VERSION, hint: { workspace, invite, host } }),
-    [workspace, invite, host],
+    () => ({ platform: "web" as const, version: APP_VERSION, hint: { workspace, host } }),
+    [workspace, host],
   );
   const a = useBootstrapConfig(input).data?.academy;
   return useMemo(() => {

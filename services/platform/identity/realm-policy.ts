@@ -42,7 +42,7 @@ export async function realmPolicyOf(kind: string, id: string): Promise<SignInPol
     // Never fail open: an authority's defaults are its strictest; an organization's could be
     // looser than what it saved, so its hosts wait for tenancy instead.
     if (kind === "authority") return defaultSignInPolicy("authority");
-    throw new Error("realm_policy_unavailable");
+    throw new Error("realm_policy_unavailable", { cause: e });
   }
 }
 

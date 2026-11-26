@@ -60,7 +60,10 @@ export interface DeskPickupOption {
 export interface ArrivalRow {
   athleteId: Id<"athlete">;
   name: string;
+  /** Sent only while the child's Photos consent stands; null otherwise. */
   photoUrl: string | null;
+  /** The child's Photos consent stands (row 7.8): the desk shows the photo only when true. */
+  photoConsent: boolean;
   state: ArrivalState;
   /** "station": the only arrival is a name search at the check-in station, not seen by staff. */
   source?: "desk" | "station";
@@ -401,8 +404,18 @@ export interface FrontDeskApi {
     input: Idempotent & { kind: "cash_in" | "cash_out"; amountMinor: number; note: string },
   ): Promise<TillSession>;
   /** Settles an order's amount due on the caller's open till; returns the receipt. */
+  /**
+   * `card_on_file` (ACA-2442) charges the payer's saved card (`paymentMethodId`) with their
+   * consent (`payerConsented`); the receipt names the card (brand + last 4) as a card line.
+   */
   takeTillPayment(
-    input: Idempotent & { orderId: string; method: TillPaymentMethod; reference: string },
+    input: Idempotent & {
+      orderId: string;
+      method: TillPaymentMethod;
+      reference: string;
+      paymentMethodId?: string | null;
+      payerConsented?: boolean;
+    },
   ): Promise<TillMovement>;
   closeTill(
     input: Idempotent & { countedMinor: number; reason?: string | null },

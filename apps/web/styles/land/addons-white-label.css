@@ -1488,7 +1488,8 @@
     animation: ao-wl-fill2 15s linear 6.1s infinite forwards;
   }
 
-  /* the wall: five surfaces re-skin one after another, once, the line fading out of each */
+  /* the wall: five surfaces re-skin one after another, the line fading out of each; the kit's
+     LoopStage (white-label/index.tsx) replays it while on screen (ACA-2384) */
   :root[data-motion-ready] .ao-wl-night:not([data-in]) :is(*, *::before, *::after) {
     animation-play-state: paused;
   }

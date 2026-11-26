@@ -12,7 +12,9 @@
  *   WhiteWall     night stage, "One switch, every surface": five surfaces (invoice, sign-in page,
  *                 email, website widget, certificate) start in Academorix's own presentation with a
  *                 Powered by Academorix line and re-skin to the academy look one after another,
- *                 1 s apart; the line fades out of each. Plays once when it comes into view.
+ *                 1 s apart; the line fades out of each. Loops while on screen (`LoopStage`:
+ *                 pauses on hover, focus, a hidden tab; restarts on return; settled under reduced
+ *                 motion).
  *   WhiteChanges  what changes, and what never changes.
  *
  * "What you need", price by plan, questions, related and the closing band are the shared ones.
@@ -32,6 +34,7 @@ import type {
 
 import { Wordmark } from "../../../brand/wordmark";
 import { Head, Marked } from "../../../kit/base";
+import { LoopStage } from "../../../kit/loop-stage";
 import type { SectionProps } from "../../types";
 import { AoCrest } from "../brand/crest";
 import { AddOnHeroShell } from "../shared/hero";
@@ -172,7 +175,7 @@ function Surface({
   wd,
   delay,
   poweredBy,
-  draw,
+  renderSkin,
   className,
 }: {
   alt: string;
@@ -185,7 +188,7 @@ function Surface({
   /** When it re-skins, in seconds from the section arriving. */
   delay: number;
   poweredBy: string;
-  draw: Draw;
+  renderSkin: Draw;
   className?: string;
 }) {
   return (
@@ -205,8 +208,8 @@ function Surface({
         }
       >
         <div aria-hidden="true" className="contents">
-          <span className="ao-wl-sa">{draw("eo", poweredBy)}</span>
-          <span className="ao-wl-sb">{draw("e", poweredBy)}</span>
+          <span className="ao-wl-sa">{renderSkin("eo", poweredBy)}</span>
+          <span className="ao-wl-sb">{renderSkin("e", poweredBy)}</span>
         </div>
       </div>
       <figcaption>
@@ -228,13 +231,13 @@ function Wall({ w, poweredBy }: { w: AoWallSurfaces; poweredBy: string }) {
   );
   const pw = (show: boolean) => (show ? <span className="ao-wl-pw">{poweredBy}</span> : null);
   return (
-    <div className="ao-wl-wall">
+    <LoopStage className="ao-wl-wall" every={9500}>
       <div className="ao-wl-col">
         <Surface
           alt={inv.alt}
           caption={inv.caption}
           delay={1.2}
-          draw={(skin) => (
+          renderSkin={(skin) => (
             <span className={cn("ao-wl-sf ao-wl-invoice", `ao-wl-k-${skin}`)}>
               <span className="ao-wl-band2">
                 {brand(skin, 40)}
@@ -290,7 +293,7 @@ function Wall({ w, poweredBy }: { w: AoWallSurfaces; poweredBy: string }) {
           alt={si.alt}
           caption={si.caption}
           delay={2.2}
-          draw={(skin) => (
+          renderSkin={(skin) => (
             <span className={cn("ao-wl-sf ao-wl-signin", `ao-wl-k-${skin}`)}>
               <span className="ao-wl-card">
                 <span className="ao-wl-brand">
@@ -314,7 +317,7 @@ function Wall({ w, poweredBy }: { w: AoWallSurfaces; poweredBy: string }) {
           alt={wi.alt}
           caption={wi.caption}
           delay={4.2}
-          draw={(skin) => (
+          renderSkin={(skin) => (
             <span className={cn("ao-wl-sf ao-wl-widget", `ao-wl-k-${skin}`)}>
               <span className="ao-wl-card">
                 <b className="ao-wl-h2">{wi.title}</b>
@@ -348,7 +351,7 @@ function Wall({ w, poweredBy }: { w: AoWallSurfaces; poweredBy: string }) {
           alt={em.alt}
           caption={em.caption}
           delay={3.2}
-          draw={(skin) => (
+          renderSkin={(skin) => (
             <span className={cn("ao-wl-sf ao-wl-email", `ao-wl-k-${skin}`)}>
               <span className="ao-wl-mh">
                 <span className="ao-wl-from">
@@ -381,7 +384,7 @@ function Wall({ w, poweredBy }: { w: AoWallSurfaces; poweredBy: string }) {
           alt={ce.alt}
           caption={ce.caption}
           delay={5.2}
-          draw={(skin) => (
+          renderSkin={(skin) => (
             <span className={cn("ao-wl-sf ao-wl-cert", `ao-wl-k-${skin}`)}>
               <span className="ao-wl-frame">
                 {brand(skin, 40)}
@@ -404,7 +407,7 @@ function Wall({ w, poweredBy }: { w: AoWallSurfaces; poweredBy: string }) {
           wd={57}
         />
       </div>
-    </div>
+    </LoopStage>
   );
 }
 

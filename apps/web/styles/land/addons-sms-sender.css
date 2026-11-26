@@ -102,9 +102,11 @@
   grid-row: 4;
   position: relative;
   z-index: 2;
-  inline-size: 318px;
-  /* the whole phone at true proportions (about 1 : 2.17), never cut by the stage (owner, 16 Nov, A1) */
-  block-size: 690px;
+  inline-size: min(318px, 100%);
+  /* the whole phone at true proportions (1 : 2.17) and never wider than its column (owner, 16 Nov, A1) */
+  aspect-ratio: var(--ao-phone-ratio);
+  min-block-size: 0;
+  block-size: auto;
   margin-inline: auto;
   padding: 9px;
   border-radius: 46px;
@@ -569,6 +571,7 @@
     inset-inline-start: 50%;
     inline-size: 372px;
     block-size: 800px;
+    aspect-ratio: auto;
     margin: 0;
     margin-inline-start: -186px;
     padding: 11px;
@@ -1548,6 +1551,7 @@
   --link: var(--ink);
   --accent: var(--ink);
   --accent-foreground: var(--volt);
+  --key-edge: var(--ink);
   --mo-hl-ink: var(--ink);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -1593,8 +1597,10 @@
 .ao-sa-phone {
   grid-row: 5;
   position: relative;
-  inline-size: 304px;
-  block-size: 640px;
+  inline-size: min(304px, 100%);
+  aspect-ratio: var(--ao-phone-ratio);
+  min-block-size: 0;
+  block-size: auto;
   box-sizing: border-box;
   padding: 12px;
   border-radius: 50px;
@@ -1607,7 +1613,7 @@
 }
 .ao-sa-scr {
   position: relative;
-  block-size: 640px;
+  block-size: 100%;
   overflow: hidden;
   border-radius: 40px;
   background: linear-gradient(172deg, var(--graphite), var(--ink));
@@ -2180,6 +2186,9 @@
     font-size: 40px;
   }
   .ao-sa-phone {
+    inline-size: 304px;
+    block-size: 640px;
+    aspect-ratio: auto;
     position: absolute;
     inset-block-start: 332px;
     inset-inline-start: calc(50% - 200px);
@@ -2836,66 +2845,19 @@
 .ao-va-card-t b {
   font: 600 20px/1.3 var(--font-sans);
 }
-.ao-va-tabs {
-  display: inline-flex;
-  margin: 0;
-  min-inline-size: 0;
-  padding: 4px;
-  gap: 4px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--surface-secondary);
-  box-shadow: inset 0 0 0 1px var(--separator);
-}
-.ao-va-tabwrap {
-  position: relative;
-  display: inline-flex;
-}
-.ao-va-radio {
-  position: absolute;
-  inset: 0;
-  inline-size: 100%;
-  block-size: 100%;
-  margin: 0;
-  opacity: 0;
-  cursor: pointer;
-}
-.ao-va-tab {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  block-size: 32px;
-  padding: 0 14px 0 11px;
-  border-radius: 999px;
-  font: 600 13px/1 var(--font-sans);
-  color: var(--muted);
-  pointer-events: none;
-}
-.ao-va-tab .ic {
-  inline-size: 16px;
-  block-size: 16px;
-}
-.ao-va-radio:checked + .ao-va-tab {
-  background: var(--foreground);
-  color: var(--background);
-}
-.ao-va-radio:focus-visible + .ao-va-tab {
-  outline: 2px solid var(--volt);
-  outline-offset: 2px;
-}
 /* the sport switch: Football is the default; Basketball swaps the words and the map */
 .ao-va-sport .bb,
 .ao-va-sport .pbb {
   display: none;
 }
-.ao-va-sport:has(input[value="basketball"]:checked) .bb {
+.ao-va-sport[data-sport="basketball"] .bb {
   display: inline;
 }
-.ao-va-sport:has(input[value="basketball"]:checked) .pbb {
+.ao-va-sport[data-sport="basketball"] .pbb {
   display: block;
 }
-.ao-va-sport:has(input[value="basketball"]:checked) .fb,
-.ao-va-sport:has(input[value="basketball"]:checked) .pfb {
+.ao-va-sport[data-sport="basketball"] .fb,
+.ao-va-sport[data-sport="basketball"] .pfb {
   display: none;
 }
 .ao-va-tracks {

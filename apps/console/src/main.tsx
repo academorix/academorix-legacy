@@ -1,3 +1,6 @@
+// ACA-2144: FIRST, before the router, analytics or error reporting read the address, an invite
+// link's code is taken out of the address bar and held in memory (lib/invite-flow.ts).
+import "./lib/invite-capture";
 import "@fontsource/barlow/400.css";
 import "@fontsource/barlow/500.css";
 import "@fontsource/barlow/600.css";

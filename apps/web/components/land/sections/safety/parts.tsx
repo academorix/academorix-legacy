@@ -13,11 +13,13 @@ import { sanityLoader, urlFor } from "@/lib/sanity/image";
 import { Cap, Eyebrow, Picto, Section, Title, type TitleSize } from "../../kit/base";
 import { Lift } from "../../kit/frames";
 import { LiveShot, liveShotKey } from "../../kit/live-shot";
+import { motion } from "../../kit/motion";
 import { Shot } from "../../kit/shot";
 
 /**
  * Proof points of a safety section (the board's `lr-pts`): an icon on its pale tile spanning two
- * lines, the point's title (an h3 under the section's h2) and one or two sentences.
+ * lines, the point's title (an h3 under the section's h2) and one or two sentences. The points
+ * rise in 60 ms apart once the list is in view (ACA-2302; settled under reduced motion).
  */
 export function Points({
   items,
@@ -28,7 +30,7 @@ export function Points({
 }) {
   if (!items.length) return null;
   return (
-    <ul className={cn("flex flex-col gap-5 self-stretch", className)}>
+    <ul className={cn("flex flex-col gap-5 self-stretch", className)} {...motion("stagger")}>
       {items.map((p) => (
         <li
           key={p.title}
@@ -66,10 +68,12 @@ function LiftScreen({ shot }: { shot: ProductShot }) {
  * (PAGE-TYPES section 7 item 6) with one element lifted in front of it (`lift`, on the reading-start
  * side in the hero, the end side in the rows); a console screen sits in its tray, cut where the
  * board cuts it (the shot's `flush`). `width` is the board's drawn width; it narrows with the
- * column. The caption goes under the frame.
+ * column. `phoneShot` is the same screen composed for a phone (one column, fewer columns of a
+ * table), drawn instead below 768 px so its words stay readable. The caption goes under the frame.
  */
 export function SafetyShot({
   shot,
+  phoneShot,
   settings,
   width,
   lift,
@@ -79,6 +83,7 @@ export function SafetyShot({
   className,
 }: {
   shot: ProductShot;
+  phoneShot?: ProductShot;
   settings: SiteSettingsDoc;
   width?: number;
   lift?: ProductShot;
@@ -94,11 +99,21 @@ export function SafetyShot({
       <div className="relative">
         <Shot
           caption={false}
+          className={cn(phoneShot && "max-md:hidden")}
           priority={priority}
           shot={shot}
           sizes={phone ? "360px" : `(max-width: 899px) 92vw, ${max}px`}
           words={settings.land.status}
         />
+        {phoneShot ? (
+          <Shot
+            caption={false}
+            className="md:hidden"
+            shot={phoneShot}
+            sizes="92vw"
+            words={settings.land.status}
+          />
+        ) : null}
         {lift ? (
           <Lift
             className={cn("sf-lift", liftSide === "start" ? "sf-lift-start" : "sf-lift-end")}

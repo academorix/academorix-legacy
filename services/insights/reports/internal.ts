@@ -59,19 +59,27 @@ async function upsert<T extends object>(
   return em.create(entity as never, { ...where, ...data } as never) as T;
 }
 
+/**
+ * Upsert one athlete row, unless the athlete's own account was erased (`erased_at`, ACA-2104):
+ * then the masked name and the cleared photo stay, whatever a late or redelivered event carries.
+ */
+async function upsertAthlete(
+  em: Em,
+  tenantId: string,
+  id: string,
+  data: { name: string; photoUrl?: string | null },
+) {
+  const row = await em.findOne(RptAthleteRow, { id: id as never });
+  if (row?.erasedAt) return;
+  await upsert(em, RptAthleteRow, { id }, { tenantId, ...data, updatedAt: new Date() });
+}
+
 // --- apply: events --------------------------------------------------------------------------------
 
 export async function applyAthleteRegistered(em: Em, m: AthleteRegisteredV1) {
-  await upsert(
-    em,
-    RptAthleteRow,
-    { id: m.athleteId },
-    {
-      tenantId: m.tenantId,
-      name: `${m.athlete.firstName} ${m.athlete.lastName}`,
-      updatedAt: new Date(),
-    },
-  );
+  await upsertAthlete(em, m.tenantId, m.athleteId, {
+    name: `${m.athlete.firstName} ${m.athlete.lastName}`,
+  });
   if (m.enrollment)
     await upsert(
       em,
@@ -496,6 +504,9 @@ export async function applyPerson(
   p: { userId: string; name: string; email: string },
 ) {
   fromPublicId("user", p.userId);
+  // An erased member (ACA-2104) keeps the masked name and no e-mail, whatever a late event says.
+  const row = await em.findOne(RptPersonRow, { userId: p.userId as never });
+  if (row?.erasedAt) return;
   await upsert(
     em,
     RptPersonRow,
@@ -546,17 +557,10 @@ export const syncAthlete = api(
     guard(async () => {
       fromPublicId("athlete", req.id);
       await inTenant(req.tenantId, async (em) => {
-        await upsert(
-          em,
-          RptAthleteRow,
-          { id: req.id },
-          {
-            tenantId: req.tenantId,
-            name: req.name,
-            photoUrl: req.photoUrl,
-            updatedAt: new Date(),
-          },
-        );
+        await upsertAthlete(em, req.tenantId, req.id, {
+          name: req.name,
+          photoUrl: req.photoUrl,
+        });
         await em.flush();
       });
       return { ok: true };

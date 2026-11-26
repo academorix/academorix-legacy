@@ -4,11 +4,14 @@ import { Sheet } from "@heroui-pro/react/sheet";
 import { clsx } from "clsx";
 import {
   cloneElement,
+  createContext,
+  useContext,
   useCallback,
   useEffect,
   useId,
   useRef,
   useState,
+  type CSSProperties,
   type ReactElement,
   type ReactNode,
 } from "react";
@@ -60,6 +63,12 @@ const SCRIM =
   "bg-background/55 backdrop-blur-[6px] " +
   "[@media(prefers-reduced-transparency:reduce)]:bg-background " +
   "[@media(prefers-reduced-transparency:reduce)]:backdrop-blur-none";
+
+/**
+ * A stacked layer tells the layer below how wide it is, so the one behind can keep at least
+ * 1.5rem showing beside it at any width (ui.md "Stacked drawer": the drawer underneath steps back).
+ */
+const ChildWidthContext = createContext<((width: number | null) => void) | null>(null);
 
 /** The Sheet's transition (TRANSITIONS.DURATION = 0.5s) plus a frame. */
 const EXIT_MS = 520;
@@ -211,6 +220,9 @@ export function OverlaySheet({
 
   // A stacked child is open: this layer recedes.
   const [stackedOpen, setStackedOpen] = useState(false);
+  // The width of the stacked layer above, while it is open (side drawers only).
+  const [childWidth, setChildWidth] = useState<number | null>(null);
+  const reportWidth = useContext(ChildWidthContext);
 
   // Phones (R1-15): peek, half, full; a form (or a focus sheet) rests only at full. A layer that
   // replaces the second (the third deep) carries Back.
@@ -263,6 +275,18 @@ export function OverlaySheet({
   const total = (width ?? 0) + (showPreview ? previewWidth : 0);
   // Lower levels peek out ~24px per level behind a stacked layer.
   const peek = 24 * depth;
+  const side = !bottom && !page;
+  const ownWidth = full ? null : total;
+  useEffect(() => {
+    if (!reportWidth || !nested || !side || !isOpen) return;
+    reportWidth(ownWidth);
+    return () => reportWidth(null);
+  }, [reportWidth, nested, side, isOpen, ownWidth]);
+  // Covered by a stacked layer: never narrower than it, so the 1.5rem step back stays visible.
+  const coveredWidth = stackedOpen && childWidth ? Math.max(total, childWidth) : total;
+  // +1 when docked to the right (the step back moves toward the left), -1 when docked left.
+  const dir = placement === "left" ? -1 : 1;
+  const back = stackedOpen && side;
 
   return (
     <Root
@@ -299,6 +323,15 @@ export function OverlaySheet({
               : page
                 ? "h-dvh w-screen max-w-none"
                 : "h-[calc(100dvh-1rem)] max-w-[calc(100vw-1rem)]",
+            // The layer behind steps back (Stackra's layer model): 1.5rem toward the page and a
+            // little smaller from the page-facing edge. It replaces the Sheet's own nested push.
+            // Reduced motion keeps the offset and drops only the movement.
+            // The transition stays on every side layer (not only while covered), so the layer
+            // behind also eases forward again while the top layer slides out.
+            side &&
+              "motion-safe:[transition-property:transform,translate,scale]! motion-safe:duration-500 " +
+                "motion-safe:ease-[cubic-bezier(.32,.72,0,1)] motion-reduce:[transition:none]!",
+            back && "[transform:none]! translate-x-[calc(-1.5rem*var(--drawer-dir))] scale-[.97]",
           )}
           data-overlay-floating={bottom || page ? undefined : ""}
           style={
@@ -306,20 +339,30 @@ export function OverlaySheet({
               ? undefined
               : page
                 ? undefined
-                : {
+                : ({
                     width: full
                       ? "calc(100vw - 1rem)"
-                      : `min(${total}px, calc(100vw - ${peek}px - 1rem))`,
-                  }
+                      : `min(${coveredWidth}px, calc(100vw - ${peek}px - 1rem))`,
+                    "--drawer-dir": dir,
+                    transformOrigin: placement === "left" ? "right center" : "left center",
+                  } as CSSProperties)
           }
         >
           <Sheet.Dialog
             aria-label={ariaLabel}
             className={clsx(
-              "flex h-full flex-row shadow-overlay transition-[filter,opacity] duration-500",
+              "flex h-full flex-row shadow-overlay transition-[filter] duration-500 motion-reduce:transition-none",
               page && "shadow-none",
-              // A layer below the active one: dimmed, not interactive (spec 056 §10).
-              stackedOpen && "pointer-events-none opacity-70 brightness-[.86] saturate-[.8]",
+              // The stacked layer on top: a floating shadow on its page-facing edge (black mix, dark
+              // in light and dark themes alike; never --foreground, which is chalk in dark), so it
+              // never meets the drawer behind at a hard seam.
+              nested &&
+                side &&
+                !stackedOpen &&
+                "[box-shadow:var(--overlay-shadow),calc(-1rem*var(--drawer-dir))_0_2.5rem_-0.75rem_color-mix(in_oklab,black_35%,transparent)]",
+              // A layer below the active one: dimmed (never see-through, so the scrim behind does
+              // not wash it white), not interactive (spec 056 §10).
+              stackedOpen && "pointer-events-none brightness-[.9]",
             )}
             inert={stackedOpen || undefined}
             data-overlay-depth={depth}
@@ -339,7 +382,7 @@ export function OverlaySheet({
               className={clsx("relative flex min-h-0 min-w-0 flex-col", !showPreview && "flex-1")}
               style={showPreview ? { width: `${width}px`, flexShrink: 0 } : undefined}
             >
-              {resizable ? (
+              {resizable && !stackedOpen ? (
                 <ResizeHandle
                   fallback={drawerWidth.fallback}
                   side={placement === "left" ? "left" : "right"}
@@ -375,7 +418,9 @@ export function OverlaySheet({
                 <CloseBridgeSlot capture={captureClose} />
                 <LayerProvider layer={layer}>
                   <StackedOverlayProvider depth={depth} onAnyOpenChange={setStackedOpen}>
-                    {children}
+                    <ChildWidthContext.Provider value={side ? setChildWidth : null}>
+                      {children}
+                    </ChildWidthContext.Provider>
                   </StackedOverlayProvider>
                 </LayerProvider>
               </div>

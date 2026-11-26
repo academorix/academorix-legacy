@@ -1,0 +1,126 @@
+# deploy-plan: prints which deployable units a change reaches and what would deploy for each.
+#
+# REPORT ONLY. It deploys nothing, uses no secret, no environment and no repository variable but
+# CI_RUNNER, and never replaces or calls backend.yml or frontends.yml: those still do every real
+# deploy. Every step after the install is continue-on-error, so this workflow can only inform, never block.
+# The secrets step is the offline names check (tools/runway/src/secrets.mjs): it reads no vault and no
+# value; the online check (--online) is never run here. The last step is the shadow comparison
+# (tools/runway/src/shadow.mjs): the plan against the units the real workflows' path filters would start
+# for the same change.
+# It reads the runway.yaml beside each unit (ci/scripts/check-runway.mjs checks them, and
+# ci/scripts/deploy-plan.mjs turns the changed files into a plan for the job summary).
+# Switching the real deploys over to these files would mean frontends.yml and backend.yml read the
+# plan instead of their own path filters: details in docs/plans/deploy-units-report-2026-11-16.md.
+name: deploy-plan
+
+on:
+  pull_request:
+    branches: [main, "integrate/**"]
+  push:
+    branches: [main, "integrate/**"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-plan-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  plan:
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      # Not .github/actions/setup: that action runs a frozen install of the whole workspace, whose
+      # HeroUI Pro and Uniwind Pro installers need licence tokens this workflow does not have.
+      # The scripts need only the root project's `yaml` dependency, so install just that project
+      # (--filter .) with install scripts off (no installer, no lefthook): no workspace package is
+      # fetched and no token is read. No package cache either: the root install is small.
+      - uses: pnpm/action-setup@v4 # reads packageManager from package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install the root project only
+        run: pnpm install --frozen-lockfile --filter . --ignore-scripts
+      - name: Check the runway files
+        continue-on-error: true
+        run: |
+          set +e
+          node ci/scripts/check-runway.mjs > "$RUNNER_TEMP/runway-check.txt" 2>&1
+          status=$?
+          cat "$RUNNER_TEMP/runway-check.txt"
+          {
+            echo "## Runway check"
+            echo
+            echo '```'
+            cat "$RUNNER_TEMP/runway-check.txt"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
+      # Offline only: names declared in the runway files against the code. No INFISICAL_TOKEN, no network.
+      - name: Check the secret names (offline)
+        continue-on-error: true
+        run: |
+          set +e
+          node tools/runway/bin/runway.mjs secrets-check > "$RUNNER_TEMP/runway-secrets.txt" 2>&1
+          status=$?
+          cat "$RUNNER_TEMP/runway-secrets.txt"
+          {
+            echo "## Runway secret names (offline)"
+            echo
+            echo '```'
+            cat "$RUNNER_TEMP/runway-secrets.txt"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
+      - name: Print the deploy plan
+        continue-on-error: true
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          PUSH_HEAD: ${{ github.sha }}
+          # Branch names are passed through the environment, never pasted into the script.
+          PR_BRANCH: ${{ github.head_ref }}
+          PUSH_BRANCH: ${{ github.ref_name }}
+        run: |
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            base="$PR_BASE"; head="$PR_HEAD"; ref="$PR_BRANCH"
+          else
+            base="$PUSH_BEFORE"; head="$PUSH_HEAD"; ref="$PUSH_BRANCH"
+            # A new branch has an all-zero "before": compare with the commit's first parent.
+            if [ -z "$base" ] || [ "$base" = "0000000000000000000000000000000000000000" ]; then
+              base="$(git rev-parse "$head^1" 2>/dev/null || echo "$head")"
+            fi
+          fi
+          node ci/scripts/deploy-plan.mjs --base "$base" --head "$head" --ref "$ref" \
+            --event "$EVENT_NAME" --format markdown >> "$GITHUB_STEP_SUMMARY"
+      # Shadow: what the real workflows' path filters start for this change, against the plan above.
+      # Report only, like the plan: it never blocks and changes no deploy.
+      - name: Compare the plan with the real workflows
+        continue-on-error: true
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          PUSH_HEAD: ${{ github.sha }}
+          # Branch names are passed through the environment, never pasted into the script.
+          PR_BRANCH: ${{ github.head_ref }}
+          PUSH_BRANCH: ${{ github.ref_name }}
+        run: |
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            base="$PR_BASE"; head="$PR_HEAD"; ref="$PR_BRANCH"
+          else
+            base="$PUSH_BEFORE"; head="$PUSH_HEAD"; ref="$PUSH_BRANCH"
+            # A new branch has an all-zero "before": compare with the commit's first parent.
+            if [ -z "$base" ] || [ "$base" = "0000000000000000000000000000000000000000" ]; then
+              base="$(git rev-parse "$head^1" 2>/dev/null || echo "$head")"
+            fi
+          fi
+          node tools/runway/bin/runway.mjs shadow --base "$base" --head "$head" --ref "$ref" \
+            --event "$EVENT_NAME" --format markdown >> "$GITHUB_STEP_SUMMARY"

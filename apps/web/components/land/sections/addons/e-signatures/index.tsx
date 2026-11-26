@@ -4,7 +4,9 @@
  *
  *   SignHero    a centred warm-paper stage: one participation waiver. It rises, the signature draws
  *               itself along the line, a round seal ("Signed 14 Nov, 16:32. Locked.") presses in, the
- *               padlock closes on the edge and the edge turns to a solid keyline. Plays once, rests.
+ *               padlock closes on the edge and the edge turns to a solid keyline. Loops while on screen
+ *               (`LoopStage`: pauses on hover, focus, a hidden tab; restarts on return), resting
+ *               on the locked waiver between plays.
  *   SignRecord  a Night stage: the audit trail as a thread (sent, signed, fingerprint, device,
  *               locked) beside the consent form as the guardian sees it in the family app. Static.
  *
@@ -16,6 +18,7 @@ import { Check, File, Lock, LockOpen } from "@gravity-ui/icons";
 import type { AoSignHeroSection, AoSignRecordSection } from "@/lib/marketing/content";
 
 import { Chip, Head } from "../../../kit/base";
+import { LoopStage } from "../../../kit/loop-stage";
 import type { SectionProps } from "../../types";
 import { AddOnHeroShell } from "../shared/hero";
 import { SignMark } from "./sign-mark";
@@ -24,7 +27,7 @@ export function SignHero({ section: s, site }: SectionProps<AoSignHeroSection>) 
   const d = s.doc;
   return (
     <AddOnHeroShell className="ao-es-hero ao-panel" section={s} site={site}>
-      <div aria-label={s.alt} className="ao-es-doc" role="img">
+      <LoopStage aria-label={s.alt} className="ao-es-doc" every={6500} role="img">
         <div aria-hidden="true" className="contents">
           <div className="ao-es-sheet">
             <div className="ao-es-dh">
@@ -64,7 +67,7 @@ export function SignHero({ section: s, site }: SectionProps<AoSignHeroSection>) 
             <Lock className="shut" />
           </div>
         </div>
-      </div>
+      </LoopStage>
     </AddOnHeroShell>
   );
 }

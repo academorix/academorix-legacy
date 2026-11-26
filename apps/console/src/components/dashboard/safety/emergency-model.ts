@@ -62,10 +62,16 @@ export function alertState(b: {
   closedAt: string | null;
   notifiedAt?: string | null;
   handoffCompletedAt?: string | null;
+  handoffRequestedAt?: string | null;
+  handoffGaveUpAt?: string | null;
   discardedAt?: string | null;
 }): AlertState {
   // Discarded only ever applies to an alert nobody was told about (the server refuses otherwise).
   if (b.discardedAt && !b.notifiedAt) return "discarded";
+  // Asked for, the job is delivering and nobody is reached yet: "Sending to N" (0 of N), not "Not
+  // sent". Once the sweeper gave up it is "Not sent" again (Send again asks afresh).
+  if (b.notifiedAt === null && !b.closedAt && b.handoffRequestedAt && !b.handoffGaveUpAt)
+    return "sending";
   if (b.notifiedAt === null && !b.closedAt) return "not_sent";
   if (b.closedAt) return "closed";
   // Live for those already told; the rest are still being handed off (or need Send again).

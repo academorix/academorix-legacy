@@ -8,7 +8,7 @@ import {
   injuryStatus,
   injuryTimeline,
   cardForScope,
-  MEDICAL_SHARING_HELD,
+  hasEmergencyAlert,
   medicalProfileAccess,
   profileForScope,
   validateClearance,
@@ -260,11 +260,6 @@ const toEntry = (e: InjuryEntryEntity): InjuryEntry => ({
   recordedAt: iso(e.recordedAt)!,
 });
 
-const hasAlert = (c: Card | null) =>
-  !!c &&
-  (c.conditions.length > 0 ||
-    c.allergies.some((x) => x.severity === "severe" || x.severity === "anaphylaxis"));
-
 export interface Record_ {
   card: Card | null;
   clearances: Clearance[];
@@ -320,8 +315,10 @@ export async function publishStatus(
   cause: "clearance" | "injury" | "card" | "profile",
   day = today(),
 ) {
-  const r = await withTenant(await getOrm(), { tenantID: tenantId }, (em) => load(em, [athleteId]));
-  const rec = r.get(athleteId)!;
+  const { rec, plan } = await withTenant(await getOrm(), { tenantID: tenantId }, async (em) => ({
+    rec: (await load(em, [athleteId])).get(athleteId)!,
+    plan: (await em.findOne(ProfileRow, { athleteId: athleteId as never }))?.emergencyPlan ?? null,
+  }));
   const s = statusOf(rec, day);
   await medicalStatusChanged.publish({
     version: 1,
@@ -332,7 +329,8 @@ export async function publishStatus(
     statusNote: s.status.note,
     clearance: s.clearance,
     clearanceExpiresOn: s.expiresOn,
-    hasAlert: hasAlert(rec.card),
+    // ACA-2151 (D6): emergency information only — never a condition or medication.
+    hasAlert: hasEmergencyAlert(rec.card, plan),
     cause,
     occurredAt: new Date().toISOString(),
   });
@@ -444,9 +442,8 @@ const shownScope = (d: MedicalProfileDecision): "full" | "emergency" | "none" =>
 const accessWire = (d: MedicalProfileDecision) => ({
   allowed: d.allowed,
   basis: d.basis,
-  // D6: say why part of the card is held back.
-  reason:
-    d.allowed && d.cardScope === "emergency" ? `${d.reason}. ${MEDICAL_SHARING_HELD}` : d.reason,
+  // D6: what is held back is `cardScope` (the clients word it in the reader's language).
+  reason: d.reason,
   eventId: d.eventId,
   window: d.window ? { ...d.window } : null,
 });

@@ -1,12 +1,14 @@
 import { uuidv7, withGlobal, withTenant } from "@academorix/db";
 import {
+  FOUNDING_OFFERS,
   foundingOffer,
   offerGrantRefusal,
-  type FoundingOfferKey,
+  type FoundingOffer,
   type OfferGrantRefusal,
 } from "@academorix/domain";
 import { coded } from "../../lib/errors";
 
+import { billingCatalogue } from "./billing-catalogue";
 import { db } from "./db";
 import { TenantPlanRow, TenantRow } from "./entities";
 import { getOrm } from "./orm";
@@ -68,8 +70,12 @@ export async function offersHeld(
 }
 
 /** The operator's sentence for a refusal: the rule, not only "no". */
-export function offerRefusalMessage(key: string, refusal: OfferGrantRefusal): string {
-  const o = foundingOffer(key);
+export function offerRefusalMessage(
+  key: string,
+  refusal: OfferGrantRefusal,
+  offers: Readonly<Record<string, FoundingOffer>> = FOUNDING_OFFERS,
+): string {
+  const o = foundingOffer(key, offers);
   if (refusal === "unknown_offer" || !o) return "unknown founding offer";
   if (refusal === "offer_closed")
     return `The ${key} offer could be granted until ${o.grantableUntil.slice(0, 10)} (end of day, Gulf Standard Time). It is closed now.`;
@@ -82,14 +88,16 @@ export async function assertGrantable(
   key: string,
   now: Date,
   exclude: { inviteId?: string | null; tenantId?: string | null } = {},
-): Promise<FoundingOfferKey> {
-  const refusal = offerGrantRefusal(key, await offersHeld(tx, key, exclude), now);
+): Promise<string> {
+  // The cap and the deadline are the catalogue's (the stored version in force, else the code's).
+  const { foundingOffers } = await billingCatalogue(now);
+  const refusal = offerGrantRefusal(key, await offersHeld(tx, key, exclude), now, foundingOffers);
   if (refusal)
     throw coded.failedPrecondition(
       "tenancy_founding_grants_failed_precondition",
-      offerRefusalMessage(key, refusal),
+      offerRefusalMessage(key, refusal, foundingOffers),
     );
-  return key as FoundingOfferKey;
+  return key;
 }
 
 /** Record a grant (redemption: `inviteId`; operator: `tenantId`). Returns the grant id. */

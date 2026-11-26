@@ -24,8 +24,12 @@ export interface BookingPolicy {
   excused: UnitOutcome;
   /** Spec 058 E.36: a released excused absence also earns a make-up lot (off by default). */
   excusedMakeUp: boolean;
-  /** On an academy cancellation units always come back; `make_up` also grants a make-up lot. */
-  academyCancel: "release" | "make_up" | "refund";
+  /**
+   * On an academy cancellation units always come back and PAYG money is always given back
+   * (`paygMoneyOnCancel`); `make_up` also grants a make-up lot. There is no refund option: money
+   * is not a policy choice here.
+   */
+  academyCancel: "release" | "make_up";
   /** `booking.holdMinutes`: a reserve not confirmed by then is released by the sweeper. */
   holdMinutes: number;
   /** `credits.expiryDays`: default validity of a pack or make-up lot. */
@@ -98,11 +102,13 @@ export function attendanceOutcome(
   return mark === "absent" ? p.noShow : p.excused;
 }
 
-/** An academy cancellation: every reservation is released; the policy may add a make-up lot or a PAYG refund. */
+/**
+ * An academy cancellation: every reservation is released and PAYG money is given back whatever
+ * the policy says; the policy may add a make-up lot.
+ */
 export const academyCancelOutcome = (p: BookingPolicy) => ({
   release: true as const,
   makeUp: p.academyCancel === "make_up",
-  refund: p.academyCancel === "refund",
 });
 
 /** The spec 049 settings keys an academy edits (row 15.16 E.8); the rest are policy-only terms. */
@@ -126,7 +132,9 @@ export const BOOKING_POLICY_LIMITS = {
 
 export const EXTRAS_MODES: readonly ExtrasMode[] = ["preauthorized", "review", "strict"];
 const UNIT_OUTCOMES: readonly UnitOutcome[] = ["release", "forfeit"];
-const ACADEMY_CANCEL: readonly BookingPolicy["academyCancel"][] = ["release", "make_up", "refund"];
+const ACADEMY_CANCEL: readonly BookingPolicy["academyCancel"][] = ["release", "make_up"];
+/** The `academyCancel` value removed in ACA-2201; only stored policy versions can still hold it. */
+const LEGACY_REFUND = "refund";
 
 const intIn = (v: unknown, k: keyof typeof BOOKING_POLICY_LIMITS): boolean =>
   Number.isInteger(v) &&
@@ -151,7 +159,12 @@ export function bookingPolicy(
     noShow: pick("noShow", oneOf(UNIT_OUTCOMES)),
     excused: pick("excused", oneOf(UNIT_OUTCOMES)),
     excusedMakeUp: pick("excusedMakeUp", (v) => typeof v === "boolean"),
-    academyCancel: pick("academyCancel", oneOf(ACADEMY_CANCEL)),
+    academyCancel:
+      // The removed `refund` option (ACA-2201) already behaved as `release` (units back, PAYG
+      // money back, no make-up lot). Versions and bookings stored with it keep that behaviour.
+      terms.academyCancel === LEGACY_REFUND
+        ? "release"
+        : pick("academyCancel", oneOf(ACADEMY_CANCEL)),
     holdMinutes: pick("holdMinutes", (v) => intIn(v, "holdMinutes")),
     creditExpiryDays: pick("creditExpiryDays", (v) => intIn(v, "creditExpiryDays")),
     parentOverride: pick("parentOverride", (v) => typeof v === "boolean"),

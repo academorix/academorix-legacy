@@ -2,10 +2,12 @@
  * "What groups get" (`entLevel`, anchor `organizations`; LandEnterprise v2 P1–P2 / PhoneP2–P3): the
  * organization level and the rules under it, as cards. Each card's top holds a part of a screen at
  * real size, cut by the card (the sample group's names and staff photos), then a title, a status
- * chip where the board has one, and a sentence.
+ * chip where the board has one, and a sentence. A card with no screen draws the place its words
+ * name instead (a flag, the place, the provider).
  */
 import type { EntLevelSection } from "@/lib/marketing/content";
 
+import { CountryFlag } from "../../kit/country-flag";
 import type { SectionProps } from "../types";
 import { EntChip, EntLabel, EntPart, EntSec } from "./parts";
 
@@ -27,7 +29,19 @@ export function EntLevel({ section, site }: SectionProps<EntLevelSection>) {
           {section.cards.map((card) => (
             <li key={card.title} className="en-card">
               <div className="en-mini">
-                <EntPart crop={card.crop} shot={card.shot} />
+                {card.shot ? (
+                  <EntPart crop={card.crop} shot={card.shot} />
+                ) : card.place ? (
+                  <p className="en-place">
+                    <CountryFlag
+                      className="h-8 w-12 rounded-md"
+                      code={card.place.country}
+                      size="md"
+                    />
+                    <b className="ld-h4">{card.place.place}</b>
+                    <span className="en-place-w">{card.place.where}</span>
+                  </p>
+                ) : null}
               </div>
               <div className="en-card-b">
                 <div className="en-card-t">

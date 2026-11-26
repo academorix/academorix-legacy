@@ -1123,11 +1123,13 @@ export const CAPABILITY_FLAGS = {
   /**
    * The one switch for the editable price catalogue (website service, `catalogue-resolver.ts`):
    * OFF, billing, Stripe and the public catalogue read the code price book; ON, they read the
-   * current approved catalogue version. Global; one flag so a site price and a charged price can
-   * never differ. Billing's own readers are not rewired yet: do not turn it on in production
-   * (see services/platform/website/README.md, "Before the flag").
+   * approved catalogue versions (the code stays the seed and the fallback). Global; one flag so a
+   * site price and a charged price can never differ. Billing's readers (tenancy) take the stored
+   * catalogue since ACA-1543: on in staging and production, where it changes nothing until an
+   * operator imports a version (the import equals the code, proved by the parity test in
+   * `billing-catalogue.test.ts`) and a second operator approves a change.
    */
-  "billing.catalogue.fromRecord": offEverywhere("Billing: price catalogue from the record", false),
+  "billing.catalogue.fromRecord": onFromLaunch("Billing: price catalogue from the record", false),
   /** Client UI tools: AI drives the interface through a typed registry (ADR 0037, §6). */
   "ai.uiTools": onInStagingOnly("Academorix AI: drives the interface (UI tools)", true),
   /** AI guides composed from guide anchors (§15; ADR 0037 addendum). */

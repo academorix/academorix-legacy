@@ -15,7 +15,11 @@ export interface Values {
   country: string | null;
   sports: string[];
   message: string;
+  /** Preferred time (`DEMO_TIMES` id), or none. */
+  time: string | null;
   consent: boolean;
+  /** Marketing opt-in: false until the visitor ticks it. */
+  marketing: boolean;
 }
 
 /** The fields that can need attention, in the order the form shows them. */
@@ -43,7 +47,9 @@ export const EMPTY: Values = {
   country: null,
   sports: [],
   message: "",
+  time: null,
   consent: false,
+  marketing: false,
 };
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;

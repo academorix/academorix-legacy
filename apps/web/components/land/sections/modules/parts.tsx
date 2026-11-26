@@ -138,18 +138,18 @@ export function Label({ children, note }: { children: ReactNode; note?: string }
 export function MarkTitle({
   title,
   mark,
-  style = "ink",
+  look = "ink",
 }: {
   title: string;
   mark?: string;
-  style?: ModuleMarkStyle;
+  look?: ModuleMarkStyle;
 }) {
   const i = mark ? title.indexOf(mark) : -1;
   if (!mark || i < 0) return title;
   return (
     <>
       {title.slice(0, i)}
-      <span className={style === "slab" ? "ld-hl" : "text-mark"}>{mark}</span>
+      <span className={look === "slab" ? "ld-hl" : "text-mark"}>{mark}</span>
       {title.slice(i + mark.length)}
     </>
   );
@@ -271,11 +271,8 @@ export function Figure({
   const st = figure.status && figure.status !== "shipped" ? figure.status : null;
   return (
     <figure
-      className={cn(
-        "mod-figure",
-        figure.anchor && ANCHOR_CLASS,
-        figure.phoneHide && "max-md:hidden",
-      )}
+      // every figure shows on phones too (ACA-2291: a phone loses nothing); `phoneHide` is not read
+      className={cn("mod-figure", figure.anchor && ANCHOR_CLASS)}
       id={figure.anchor}
     >
       {figure.board ? (

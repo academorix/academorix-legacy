@@ -161,15 +161,16 @@ export function structureProblems(raw: unknown): string[] {
 }
 
 /**
- * Whether billing (tenancy) already reads plan prices, the founding offer and the trial from the
- * resolver. FALSE today: tenancy charges plan prices from `PRICE_BOOK_VERSIONS`
- * (`@academorix/domain` price-books), the founding offer and its lock from `FOUNDING_OFFERS`, and
- * the trial from `TRIAL_DAYS`. Until it is true, `chargedFromCodeProblems` keeps those parts of a
- * version equal to what is charged, so a site price and a charged price can never differ even if
- * the flag is turned on. Flip it in the same change that rewires those readers (README, "Before
- * the flag").
+ * Whether billing (tenancy) reads plan prices, the founding offer and the trial from the stored
+ * catalogue: TRUE since ACA-1543 (move 1). Tenancy takes them from `billingCatalogueFrom`
+ * (@academorix/domain), made of the approved versions this service hands over
+ * (`billing-catalogue.ts`), with the code's price books, `FOUNDING_OFFERS` and trial as the seed and
+ * the fallback. With it true, `chargedFromCodeProblems` no longer pins a version's plan prices,
+ * founding terms and trial length to the code, because billing charges what the version says (the
+ * rest of the trial is still enforced from the code). It stays a parameter so the guard (and its
+ * tests) can still be run in the old mode.
  */
-export const BILLING_READS_RESOLVER = false;
+export const BILLING_READS_RESOLVER = true;
 
 /**
  * Parts of a version that billing still takes from the code, so a version may not change them yet
@@ -181,8 +182,20 @@ export function chargedFromCodeProblems(
   at: Date = new Date(),
   readsResolver: boolean = BILLING_READS_RESOLVER,
 ): string[] {
-  if (readsResolver) return [];
   const out: string[] = [];
+  if (readsResolver) {
+    // Billing reads the trial's length only; the rest of the trial (plan, card, hold, hard stop,
+    // allowances) is still enforced from the code by other readers.
+    const { days, ...rest } = book.trial;
+    if (!Number.isInteger(days) || days < 1 || days > 90)
+      out.push("charged: the trial's length must be a whole number of days from 1 to 90");
+    const { days: _codeDays, ...codeRest } = CODE_CATALOGUE_BOOK.trial;
+    if (!sameJson(rest, codeRest))
+      out.push(
+        "charged: only the trial's length may differ from the code; the rest is enforced from the code",
+      );
+    return out;
+  }
   const v = priceBookVersionAt(at).version;
   for (const plan of ACADEMY_PLAN_IDS)
     for (const currency of CATALOGUE_CURRENCIES) {

@@ -3,8 +3,8 @@
  "version": 1,
  "totals": {
   "topics": 122,
-  "subscriptions": 262,
-  "cronJobs": 91,
+  "subscriptions": 263,
+  "cronJobs": 94,
   "services": 45
  },
  "topics": [
@@ -110,6 +110,11 @@
      "name": "people-account-erased",
      "service": "people",
      "source": "services/academy/people/member-erasure.ts"
+    },
+    {
+     "name": "reports-account-erased",
+     "service": "reports",
+     "source": "services/insights/reports/member-erasure.ts"
     },
     {
      "name": "safety-account-erased",
@@ -3353,6 +3358,13 @@
    "source": "services/comms/marketing/website-leads.ts"
   },
   {
+   "name": "medical-alert-flag-republish",
+   "service": "medical",
+   "schedule": "15 * * * *",
+   "every": null,
+   "source": "services/care/medical/jobs.ts"
+  },
+  {
    "name": "medical-clearance-lifecycle",
    "service": "medical",
    "schedule": "30 4 * * *",
@@ -3416,6 +3428,13 @@
    "source": "services/platform/ocr/jobs.ts"
   },
   {
+   "name": "ops-bootstrap",
+   "service": "support",
+   "schedule": null,
+   "every": "10m",
+   "source": "services/platform/support/jobs.ts"
+  },
+  {
    "name": "people-enrollment-sweep",
    "service": "people",
    "schedule": null,
@@ -3463,6 +3482,13 @@
    "schedule": null,
    "every": "5m",
    "source": "services/care/safety/emergency-heartbeat.ts"
+  },
+  {
+   "name": "safety-emergency-sweep",
+   "service": "safety",
+   "schedule": null,
+   "every": "1m",
+   "source": "services/care/safety/emergency-sweeper.ts"
   },
   {
    "name": "safety-late-pickups",

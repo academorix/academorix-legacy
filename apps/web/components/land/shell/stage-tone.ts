@@ -13,11 +13,11 @@ export type StageTone = "dark" | "light" | null;
  */
 export function useStageTone(ref: RefObject<HTMLElement | null>, active: boolean): StageTone {
   const [tone, setTone] = useState<StageTone>(null);
+  // Resting again forgets the tone while rendering (React re-renders at once), so a bar that pins a
+  // second time never starts on the old stage's tone.
+  if (!active && tone !== null) setTone(null);
   useEffect(() => {
-    if (!active) {
-      setTone(null);
-      return;
-    }
+    if (!active) return;
     let frame = 0;
     const read = () => {
       frame = 0;
@@ -26,7 +26,15 @@ export function useStageTone(ref: RefObject<HTMLElement | null>, active: boolean
       const box = bar.getBoundingClientRect();
       const under = document
         .elementsFromPoint(window.innerWidth / 2, Math.max(1, box.top + box.height / 2))
-        .find((el) => !bar.contains(el) && el !== document.documentElement && el !== document.body);
+        .find(
+          (el) =>
+            !bar.contains(el) &&
+            el !== document.documentElement &&
+            el !== document.body &&
+            // The other bar (header or product bar) is never the stage: while both pass over the
+            // same line, each reads the page under them (ACA-2301).
+            !el.closest(".ld-header, .lk-pbar"),
+        );
       // The tone belongs to the stage (the section or panel), never to a product frame drawn
       // inside it: a light frame in a Night panel must not turn the header light. A direct child
       // of main that is not a section (a `div.ov-next`) is its own stage.

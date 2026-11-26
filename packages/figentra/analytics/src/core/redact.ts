@@ -41,8 +41,11 @@ export function scrubLabel(value: string): string {
 /** `/players/ath_12?tab=medical#x` → `/players/:id`. Emails and long numbers become `:id` too. */
 export function normalizePath(value: string): string {
   const path = value.split(/[?#]/)[0] ?? "";
-  const segments = path.split("/").map((s) => {
+  const raw = path.split("/");
+  const segments = raw.map((s, i) => {
     if (!s) return s;
+    // ACA-2144: the staff invite link `/i/<code>` — the code is a credential, never a label.
+    if (i === 2 && raw[0] === "" && raw[1]?.toLowerCase() === "i") return ":id";
     let seg = s;
     try {
       seg = decodeURIComponent(s);

@@ -2,8 +2,9 @@
    Ported from the boards LandAddOnOwnWhatsAppP1 / P2 and the phone parts. Every class is `.ao-wa-`;
    tokens only; logical properties. Imported from styles/land/addons-brand.css.
 
-   Motion (PAGE-TYPES 8 and 13, the Landing Motion Lab's timings): the chat plays once when the hero is
-   in view (`data-in`, set once by the kit's runtime) and rests with every message shown; the one slow loop
+   Motion (PAGE-TYPES 8 and 13, the Landing Motion Lab's timings): the chat plays when the hero is
+   in view (`data-in`, set once by the kit's runtime) and rests with every message shown, then the kit's
+   LoopStage (whatsapp-number/index.tsx) replays it while on screen (ACA-2384); the one slow loop
    is a ring on the business tick, only while the profile row is the live moment on screen. The template
    board is scrubbed by scroll (animation-timeline: view()), both ways; it exists only where scroll
    timelines do. Only transform, opacity and clip-path move; the integer counters are registered custom
@@ -114,8 +115,11 @@
   position: relative;
   z-index: 1;
   inline-size: min(340px, 100%);
-  /* the whole phone at true proportions (about 1 : 2.17), never cut by the stage (owner, 16 Nov, A1) */
-  block-size: 740px;
+  /* the whole phone at true proportions (1 : 2.17) at every width, never cut by the stage (owner,
+     16 Nov, A1): the height follows the width, so a phone narrower than 340 px is not stretched */
+  aspect-ratio: var(--ao-phone-ratio);
+  min-block-size: 0;
+  block-size: auto;
   justify-self: center;
   box-sizing: border-box;
   margin-block-start: 26px;
@@ -407,6 +411,7 @@
     inset-inline-start: calc(var(--ao-x) + 96px);
     inline-size: 372px;
     block-size: 808px;
+    aspect-ratio: auto;
     margin: 0;
     border-radius: 58px;
   }

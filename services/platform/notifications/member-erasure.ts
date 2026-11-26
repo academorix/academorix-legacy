@@ -4,28 +4,42 @@ import { error as logError } from "encore.dev/log";
 
 import { accountErased, type AccountErasedV1 } from "../identity/events";
 import { recordSystemAudit } from "./audit-publish";
+import { ERASED } from "./contact-members";
 import { knownTenants } from "./core";
 import { getOrm } from "./orm";
 
 /*
  * One member's account erased (`identity.account-erased`, DPIA C8), in every academy:
+ *   MARKED   the member as erased (`erased_members`: user id and time). From then on nothing is
+ *            sent to them: the dispatcher, the digest sender and the WhatsApp fallback skip them,
+ *            and a delivery written for them keeps no number hash or provider message id (the
+ *            `deliveries_forget_erased` trigger, migration 23);
+ *   LOCKED   their delivery rows first (FOR UPDATE), so a send in flight finishes before this
+ *            and what it wrote is cleared below (the queued-delivery race, ACA-2211);
+ *   CANCELLED their deliveries not yet sent (queued, claimed, or failed with a retry due): skipped
+ *            with "recipient erased";
  *   DELETED  their push device tokens (`push_devices`: Expo tokens and browser subscriptions),
  *            the read-model copy of their marketing consents (`marketing_consents`; the ledger of
  *            decisions is marketing's own append-only record and stays);
- *            the per-number contact rows of the numbers their SMS / WhatsApp went to
- *            (`sms_contacts` after a START; `whatsapp_contacts`: the 24-hour window), found
- *            through their deliveries' `to_hash` before it is cleared, unless the row carries a
- *            STOP or the hash is also on another member's delivery in that academy (a shared
- *            number: its window belongs to that member as well);
- *   KEPT     every STOP (`opted_out_at` set, SMS or WhatsApp). A number can be shared with a
- *            member who has no delivery carrying its hash yet (never texted, or added later), so
- *            the delivery log cannot prove a STOP was the erased member's alone, and dropping it
- *            would text someone who said STOP (ACA-1681). Whether erasure may ever drop a STOP
- *            waits for a privacy ruling; and the inbox and the delivery log rows (titles may
- *            name a child; the delivery log is the academy's record): reported for a decision,
- *            not changed here;
- *   CLEARED  the SHA-256 of the number or address a message went to (`deliveries.to_hash`) on
- *            their deliveries — the delivery rows themselves stay (the academy's delivery log).
+ *            the per-number contact rows of the numbers they were texted at (`sms_contacts`
+ *            after a START; `whatsapp_contacts`: the 24-hour window), found through their
+ *            deliveries' `to_hash` and their `contact_members` links (a WhatsApp send that fell
+ *            back to email, a test send to themself) before both go, on either channel, unless
+ *            the row carries a STOP or the hash is also another member's (their delivery or
+ *            link) in that academy: a shared number's window belongs to that member as well;
+ *            their `contact_members` links;
+ *   KEPT     every STOP (`opted_out_at` set, SMS or WhatsApp) and every email suppression
+ *            (`email_suppressions.to_hash`, a hard bounce or complaint): a suppression is the
+ *            record that the number or address must not be messaged, a number can be shared with
+ *            a member the delivery log doesn't show, and dropping it would message someone who
+ *            said STOP (ACA-1681). Whether erasure may ever drop one waits for the privacy
+ *            ruling (ACA-2203); and the inbox and the delivery log rows (titles may name a child;
+ *            the delivery log is the academy's record): reported for a decision, not changed here;
+ *   CLEARED  on their deliveries, the SHA-256 of the number or address a message went to
+ *            (`to_hash`) and the provider's message id (`provider_ref`, outside the inbox; it
+ *            finds the number or address at the provider) — the delivery rows themselves stay.
+ * Not reached: a lead's WhatsApp window (lead messages): leads have no account, so no link to a
+ * member is kept for them.
  * Idempotent: a redelivery changes nothing. Counts only are logged on failure, never values.
  * Where something changed, one `notifications_member.erased` audit event (ids and counts only) is
  * published inside the academy's transaction, before it commits, with a stable dedupeKey: a failed
@@ -34,11 +48,23 @@ import { getOrm } from "./orm";
 export async function onAccountErased(msg: AccountErasedV1): Promise<{
   devices: number;
   hashes: number;
+  providerRefs: number;
+  cancelled: number;
   consents: number;
   smsContacts: number;
   whatsappContacts: number;
+  contactLinks: number;
 }> {
-  const out = { devices: 0, hashes: 0, consents: 0, smsContacts: 0, whatsappContacts: 0 };
+  const out = {
+    devices: 0,
+    hashes: 0,
+    providerRefs: 0,
+    cancelled: 0,
+    consents: 0,
+    smsContacts: 0,
+    whatsappContacts: 0,
+    contactLinks: 0,
+  };
   if (msg.version !== 1) return out;
   const u = fromPublicId("user", msg.userId);
   const orm = await getOrm();
@@ -46,22 +72,41 @@ export async function onAccountErased(msg: AccountErasedV1): Promise<{
     try {
       await withTenant(orm, { tenantID }, async (em) => {
         const t = fromPublicId("tenant", tenantID);
-        const n = async (sql: string, params: string[] = [t, u]): Promise<number> =>
+        const n = async (sql: string, params: unknown[] = [t, u]): Promise<number> =>
           (
             await em.execute<{ n: number }[]>(
               `WITH d AS (${sql} RETURNING 1) SELECT count(*)::int AS n FROM d`,
               params,
             )
           )[0]?.n ?? 0;
+        // The mark first (a send committing after this transaction sees it), then the lock (a send
+        // in flight commits first, and its hash is cleared below).
+        await em.execute(
+          `INSERT INTO erased_members (tenant_id, user_id, erased_at) VALUES (?::uuid, ?::uuid, now())
+           ON CONFLICT (tenant_id, user_id) DO NOTHING`,
+          [t, u],
+        );
+        await em.execute(
+          `SELECT 1 FROM deliveries WHERE tenant_id = ?::uuid AND recipient_user_id = ?::uuid ORDER BY id FOR UPDATE`,
+          [t, u],
+        );
+        const cancelled = await n(
+          `UPDATE deliveries
+              SET status = 'skipped', last_error = ?, next_retry_at = NULL, updated_at = now(),
+                  attempts = attempts || jsonb_build_array(jsonb_build_object(
+                    'at', to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
+                    'status', 'skipped', 'error', ?::text))
+            WHERE tenant_id = ?::uuid AND recipient_user_id = ?::uuid
+              AND (status IN ('queued', 'sending') OR (status = 'failed' AND next_retry_at IS NOT NULL))`,
+          [ERASED, ERASED, t, u],
+        );
         const devices = await n(
           `DELETE FROM push_devices WHERE tenant_id = ?::uuid AND user_id = ?::uuid`,
         );
         const consents = await n(
           `DELETE FROM marketing_consents WHERE tenant_id = ?::uuid AND user_id = ?::uuid`,
         );
-        out.devices += devices;
-        out.consents += consents;
-        // Before the hashes are cleared: they are the only link from the member to these rows.
+        // Before the hashes and links go: they are the only way from the member to these rows.
         const contacts = (table: "sms_contacts" | "whatsapp_contacts") =>
           n(
             `DELETE FROM ${table} c
@@ -70,23 +115,52 @@ export async function onAccountErased(msg: AccountErasedV1): Promise<{
                 AND c.to_hash IN (
                   SELECT d.to_hash FROM deliveries d
                    WHERE d.tenant_id = c.tenant_id AND d.recipient_user_id = ?::uuid
-                     AND d.channel IN ('sms', 'whatsapp') AND d.to_hash IS NOT NULL)
+                     AND d.channel IN ('sms', 'whatsapp') AND d.to_hash IS NOT NULL
+                  UNION
+                  SELECT l.to_hash FROM contact_members l
+                   WHERE l.tenant_id = c.tenant_id AND l.user_id = ?::uuid)
                 AND NOT EXISTS (
                   SELECT 1 FROM deliveries o
                    WHERE o.tenant_id = c.tenant_id AND o.to_hash = c.to_hash
-                     AND o.recipient_user_id <> ?::uuid)`,
-            [t, u, u],
+                     AND o.recipient_user_id <> ?::uuid)
+                AND NOT EXISTS (
+                  SELECT 1 FROM contact_members o
+                   WHERE o.tenant_id = c.tenant_id AND o.to_hash = c.to_hash
+                     AND o.user_id <> ?::uuid)`,
+            [t, u, u, u, u],
           );
         const smsContacts = await contacts("sms_contacts");
         const whatsappContacts = await contacts("whatsapp_contacts");
-        out.smsContacts += smsContacts;
-        out.whatsappContacts += whatsappContacts;
+        const contactLinks = await n(
+          `DELETE FROM contact_members WHERE tenant_id = ?::uuid AND user_id = ?::uuid`,
+        );
         const hashes = await n(
           `UPDATE deliveries SET to_hash = NULL
             WHERE tenant_id = ?::uuid AND recipient_user_id = ?::uuid AND to_hash IS NOT NULL`,
         );
+        const providerRefs = await n(
+          `UPDATE deliveries SET provider_ref = NULL
+            WHERE tenant_id = ?::uuid AND recipient_user_id = ?::uuid
+              AND channel <> 'in_app' AND provider_ref IS NOT NULL`,
+        );
+        out.devices += devices;
+        out.consents += consents;
+        out.cancelled += cancelled;
+        out.smsContacts += smsContacts;
+        out.whatsappContacts += whatsappContacts;
+        out.contactLinks += contactLinks;
         out.hashes += hashes;
-        if (devices + consents + hashes + smsContacts + whatsappContacts > 0)
+        out.providerRefs += providerRefs;
+        const changed =
+          devices +
+          consents +
+          cancelled +
+          hashes +
+          providerRefs +
+          smsContacts +
+          whatsappContacts +
+          contactLinks;
+        if (changed > 0)
           await recordSystemAudit(tenantID, "Account erasure", {
             action: "notifications_member.erased",
             scopePath: "",
@@ -97,6 +171,9 @@ export async function onAccountErased(msg: AccountErasedV1): Promise<{
               { field: "deliveryHashesCleared", after: hashes, class: "internal" },
               { field: "smsContactsDeleted", after: smsContacts, class: "internal" },
               { field: "whatsappContactsDeleted", after: whatsappContacts, class: "internal" },
+              { field: "deliveryProviderRefsCleared", after: providerRefs, class: "internal" },
+              { field: "deliveriesCancelled", after: cancelled, class: "internal" },
+              { field: "contactLinksDeleted", after: contactLinks, class: "internal" },
             ],
             dedupeKey: `notifications.erased:${tenantID}:${msg.userId}`,
           });

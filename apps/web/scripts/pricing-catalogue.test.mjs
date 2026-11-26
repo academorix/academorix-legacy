@@ -192,7 +192,7 @@ test("the AI page's credits table and plan answer name every plan's credits", ()
 });
 
 test("a Studio table without a Gulf amount shows USD, never a converted or zero price", async () => {
-  const { priceIn } = await import("../components/land/util/pricing-math.ts");
+  const { priceIn } = await import("../components/land/sections/pricing/pricing-math.ts");
   const table = { AED: 249_00, SAR: 249_00, USD: 68_00 };
   assert.deepEqual(priceIn(table, "BHD"), priceIn(table, "USD"));
   assert.equal(priceIn({ ...table, BHD: 25_000 }, "BHD").amountMinor, 25_000);

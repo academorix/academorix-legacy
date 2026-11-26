@@ -5,6 +5,7 @@ import {
 } from "@academorix/domain";
 import { renderEmail, type EmailLocale } from "@academorix/emails";
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
+import { sha256Hex } from "@academorix/backend-kit/token-crypto";
 import { api } from "encore.dev/api";
 import { people } from "~encore/clients";
 
@@ -21,6 +22,7 @@ import {
   rememberTenant,
   smsCallbackUrl,
 } from "./core";
+import { linkContact } from "./contact-members";
 import { PushDeviceRow } from "./entities";
 import { getOrm } from "./orm";
 import { smsProvider } from "./providers/registry";
@@ -269,6 +271,9 @@ export async function testOne(
     ).phones[0]?.phone;
     if (!phone)
       return { channel, status: "skipped" as const, note: "No mobile number on your profile" };
+    // No delivery row carries this number: the link lets the caller's erasure find a START /
+    // STOP row a reply to the test leaves (ACA-2211).
+    await linkContact(em, "sms", sha256Hex(phone), userId);
     try {
       await smsProvider(cfg.provider).send(
         {

@@ -1,4 +1,4 @@
-import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
+import { createHmac, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 
 import { toPublicId, uuidv7 } from "@academorix/db";
 import { normalizeEmail } from "@academorix/identity";
@@ -21,6 +21,7 @@ import { db } from "./db";
 import { sendAuthEmail } from "./mailer";
 import { authSecret } from "./secrets";
 import { CODE_SIGN_IN_PATH } from "./sign-in-code-rule";
+import { codeHash, same, sha256, verifyEmailCode } from "./verify-email-code";
 
 /*
  * Passwordless sign-in to Ops (owner decision 2026-11-13: "link or manual code"; no password in
@@ -134,23 +135,14 @@ const FAIL_CLOSED_RULES: ReadonlySet<RateLimitRule> = new Set([
   OPERATOR_SIGN_IN_LIMITS.attemptIp,
 ]);
 
-const sha256 = (v: string) => createHash("sha256").update(v).digest("base64url");
 /**
- * The code's hash: an HMAC keyed with the Better Auth secret, over its request id and the code (a
- * code means nothing outside its row). Six digits are only a million values, so a plain or merely
- * salted SHA-256 would give the code back in seconds to anyone who read the table (ID-D12
- * follow-ups 13, 108; the typed console code is kept the same way, sign-in-code.ts). A row written
- * before this change no longer matches: it lived ten minutes, and the operator asks again.
+ * The key of the code's hash (verify-email-code.ts `codeHash`): the Better Auth secret. Six digits
+ * are only a million values, so a plain or merely salted SHA-256 would give the code back in
+ * seconds to anyone who read the table (ID-D12 follow-ups 13, 108; the typed console code is kept
+ * the same way, sign-in-code.ts). A row written before this change no longer matches: it lived ten
+ * minutes, and the operator asks again.
  */
-const codeHash = (requestId: string, code: string) =>
-  createHmac("sha256", authSecret() ?? "academorix-local-operator-code-key")
-    .update(`operator-sign-in-code\n${requestId}:${code}`)
-    .digest("base64url");
-const same = (a: string, b: string) => {
-  const x = Buffer.from(a);
-  const y = Buffer.from(b);
-  return x.length === y.length && timingSafeEqual(x, y);
-};
+const codeKey = () => authSecret() ?? "academorix-local-operator-code-key";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /** A SHA-256 in base64url: what the browser sends as its challenge. */
@@ -260,7 +252,7 @@ export async function issueOperatorSignIn(input: {
     WHERE user_id = ${user.id} AND used_at IS NULL`;
   await db.exec`
     INSERT INTO operator_sign_in_requests (id, user_id, link_hash, code_hash, challenge, created_at, expires_at)
-    VALUES (${id}, ${user.id}, ${sha256(token)}, ${codeHash(id, code)}, ${input.challenge}, ${now},
+    VALUES (${id}, ${user.id}, ${sha256(token)}, ${codeHash(id, code, codeKey())}, ${input.challenge}, ${now},
             ${new Date(now.getTime() + OPERATOR_LINK_TTL_MS)})`;
   // Housekeeping: lapsed rows are useless; keep the table small.
   await db.exec`DELETE FROM operator_sign_in_requests WHERE expires_at < now() - interval '1 hour'`;
@@ -325,17 +317,20 @@ export async function redeemOperatorCode(
     WHERE u.email = ${email} AND r.used_at IS NULL AND r.expires_at > now()
       AND r.challenge = ${sha256(verifier)}
     ORDER BY r.created_at DESC LIMIT 1`;
-  // The same work with or without a row, so the answer's timing says nothing about the address.
-  const expected = row ? row.code_hash : codeHash("none", "000000");
-  const ok = same(codeHash(row?.id ?? "none", code), expected) && !!row;
-  if (!row) return { refusal: "invalid" };
-  if (!ok) {
-    await countMiss(row.id);
-    return {
-      refusal: row.attempts + 1 >= OPERATOR_CODE_MAX_ATTEMPTS ? "void" : "invalid",
-    };
+  // The rules (browser binding, tries, constant-time compare, equal work without a row) are pure.
+  const verdict = verifyEmailCode({
+    row,
+    code,
+    verifier,
+    key: codeKey(),
+    now: new Date(),
+    maxAttempts: OPERATOR_CODE_MAX_ATTEMPTS,
+  });
+  if (!verdict.ok) {
+    if (verdict.countMissOn) await countMiss(verdict.countMissOn);
+    return { refusal: verdict.refusal };
   }
-  const userId = await consumeRow(row.id);
+  const userId = await consumeRow(verdict.requestId);
   return userId ? { userId } : { refusal: "invalid" };
 }
 

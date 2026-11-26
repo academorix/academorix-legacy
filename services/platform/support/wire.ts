@@ -307,8 +307,9 @@ export interface HelpArticleWire {
 export interface HelpWire {
   route: string;
   articles: HelpArticleWire[];
+  /** The Help Centre; "" while `support.helpCentre.url` is unset (ACA-2124): show no link. */
   helpCentreUrl: string;
-  /** Help Centre search, shown when `articles` is empty (criterion 6.6). */
+  /** Help Centre search, shown when `articles` is empty (criterion 6.6); "" = none, as above. */
   searchUrl: string;
 }
 

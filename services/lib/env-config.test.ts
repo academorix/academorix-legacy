@@ -54,7 +54,10 @@ describe("configFor on the AWS environments", () => {
     // Its own registrable domain: never widened onto production's.
     expect(c.sessionCookieDomain).toBe("academorix.online");
     expect(c.passkeyRpId).toBe("academorix.online");
-    expect(c.trustedOrigins).toEqual(["https://*.academorix.online"]);
+    expect(c.trustedOrigins).toEqual([
+      "https://*.academorix.online",
+      "https://ace.academorix.online", // the seeded demo academy's 3-letter slug, named exactly
+    ]);
     expect(c.untrustedHosts).toEqual(["360.academorix.online", "pitch.academorix.online"]);
     expect(c.sites).toMatchObject({ apex: "sites.academorix.online", domainTarget: "" });
     expect(c.signIn.google).toBe(configFor("staging", own, "staging").signIn.google);
@@ -144,6 +147,15 @@ describe("configFor", () => {
       expect(c.footbar.redirectUri).toBe("http://127.0.0.1:4000/integrations/footbar/callback");
       expect(c.calendar.google).toBe("academorix-local-google");
     }
+  });
+});
+
+describe("sign-up gate (owner decision 23 Nov, ACA-2170)", () => {
+  it("public sign-up is open in every environment, production and staging included", () => {
+    for (const name of ["local", "test", "staging", "production"] as const)
+      expect(configFor(name, API).signupOpen, name).toBe(true);
+    expect(configFor("staging", API, "staging-aws").signupOpen).toBe(true);
+    expect(configFor("production", API, "prod-aws").signupOpen).toBe(true);
   });
 });
 

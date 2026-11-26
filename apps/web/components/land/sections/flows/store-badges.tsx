@@ -3,14 +3,18 @@
  * same logic): each opens its store listing when the build has one (`STORE_URLS`), else the public
  * beta (`TESTING_URLS`), else `/download`, the beta sign-up form. Styled in-house, the same look as
  * the `/download` page's buttons: the official badges need the stores' artwork.
+ *
+ * Android (owner, 25 Nov 2026): the Google Play build is in review, so that badge is never a link:
+ * the store's name with the word "In review".
  */
 import { LogoApple, LogoGooglePlay } from "@gravity-ui/icons";
-import { buttonVariants, cn } from "@heroui/styles";
+import { cn } from "@heroui/styles";
 import type { ReactNode } from "react";
 
 import { localePath, type Locale } from "@/lib/i18n/locale";
 import type { UiLabels } from "@/lib/marketing/content";
 import { APP_LINKS, DOWNLOAD_HREF, STORE_URLS } from "@/lib/marketing/site";
+import { inReviewWord } from "@/lib/marketing/status-words";
 
 function Badge({
   href,
@@ -51,17 +55,36 @@ function Badge({
   );
 }
 
+/** A store whose app is not on sale yet: the badge's picture, no link, no press state. */
+function PendingBadge({ icon, line, name }: { icon: ReactNode; line: string; name: string }) {
+  return (
+    <span
+      className="inline-flex h-12 min-w-[156px] cursor-default items-center gap-2.5 rounded-(--radius) bg-night px-3.5 text-chalk ring-1 ring-chalk/15"
+      data-status="review"
+    >
+      {icon}
+      <span className="flex flex-col text-start leading-tight">
+        <span className="text-[10px] font-semibold">{line}</span>
+        <span className="text-base font-semibold">{name}</span>
+      </span>
+    </span>
+  );
+}
+
 export function FlowStoreBadges({
   labels,
   locale,
   className,
   newTabLabel = "(opens in a new tab)",
+  inReview,
 }: {
   labels: UiLabels["store"];
   locale: Locale;
   className?: string;
   /** `labels.library.opensInNewTab`, in the page's language. */
   newTabLabel?: string;
+  /** `settings.land.status.review`; the table in `inReviewWord` answers while the field is missing. */
+  inReview?: string;
 }) {
   const download = localePath(DOWNLOAD_HREF, locale);
   return (
@@ -75,38 +98,11 @@ export function FlowStoreBadges({
         newTab={newTabLabel}
         track="flow.store.app-store"
       />
-      <Badge
-        href={APP_LINKS.googlePlay ?? download}
+      <PendingBadge
         icon={<LogoGooglePlay aria-hidden="true" className="size-5" />}
-        label={STORE_URLS.googlePlay ? labels.playLabel : labels.playBetaLabel}
-        line={labels.playLine}
+        line={inReviewWord(inReview, locale)}
         name={labels.googlePlay}
-        newTab={newTabLabel}
-        track="flow.store.google-play"
       />
     </div>
-  );
-}
-
-/**
- * The app's own scheme (`academorix://…`) as the page's main action: for in-app browsers that do
- * not hand a universal link over. A plain link (never prefetched), no Referer.
- */
-export function OpenInApp({ href, children }: { href: string; children: ReactNode }) {
-  return (
-    <a
-      className={String(
-        cn(
-          buttonVariants({ variant: "primary", size: "lg" }),
-          "h-12 rounded-(--radius) px-5 text-base whitespace-nowrap shadow-[0_0_0_1.5px_var(--keyline)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
-        ) ?? "",
-      )}
-      data-cta="flow.open-in-app"
-      data-volt=""
-      href={href}
-      rel="noreferrer"
-    >
-      {children}
-    </a>
   );
 }

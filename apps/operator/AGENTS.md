@@ -52,6 +52,22 @@ Read ADR-0015 (`docs/adr/0015-ops-console.md`) and `docs/standards/ui.md` first.
    stamps it) or by one assertion with the new passkey (a registration alone upgrades nothing). Every sign-out
    goes through `lib/session.ts` `endSession` (server, then the cache, then `/sign-in`).
 9. The dashboard shows only what the operator API returns; a number it does not give is not invented.
+10. Website screens (`screens/website/**`), what differs from the other Ops screens and why:
+    - A finished write raises a success toast (`toastDone`). A failed write shows the server's reason in
+      place (`WriteError`: under the form or in the dialog body) and raises the danger toast once per
+      failure (`toastFailed`), so a failure under a long form is not missed. This is the one place a
+      result is shown twice: the toast says it, the inline text keeps it.
+    - A link out of Ops is `ExternalLink` (`content-parts.tsx`): new tab, `rel="noopener noreferrer"`, the
+      arrow mark and "(opens in a new tab)" in the name. Never a bare `target="_blank"` or `window.open`
+      without the words (`lib/website/screen-rules.test.ts` holds this).
+    - A notice in a page, section or dialog is `StatusNote` (or HeroUI `Alert` when it must be a
+      `role="alert"` with a list or an action inside); never a div tinted with a `-soft` background. A
+      `-soft` tint is for chips and for the removed and added lines of a diff only.
+    - Loading, empty, error and confirm dialogs use the shared `Loading`, `Empty`, `LoadError` and
+      `ReasonDialog` (`@/ui`) where they fit. `FrameEmpty`, `FrameError`, `QueryGate` and `ActionDialog`
+      (`screens/website/ui.tsx`) stay for what the shared ones cannot say (a title with a sentence, "what
+      did not load", the server's line, a Health link, an optional or absent reason, a step-up note, the
+      Website words). A new Website screen uses them and does not add a third set.
 
 ## PII
 
@@ -67,3 +83,4 @@ Read ADR-0015 (`docs/adr/0015-ops-console.md`) and `docs/standards/ui.md` first.
 | Operator roster + trail (ACA-505): operator names, user ids, capabilities, action reasons | support `operator_roster*`, `operator_tenant_log` | roster `roster` only; platform-wide actions (flags, banner, releases) have no academy |
 | Website control (Ops > Website): promotion words and schedules, price catalogue versions, page / provider statuses, redirects, approval reasons, operator ids in the activity trail | `services/platform/website` (`/website/operator/*`), content from the content engine | roster `website` (writes; reads are open to every operator); no member, child or payment data; reasons are free text — never paste member or child data; catalogue prices are integer minor units; every write is audited server-side; the page keeps nothing in storage |
 | Academy invites (invite-only sign-up): founder email, operator note, issuing operator id, state, expiry | support → tenancy `academy_invites` (read, issue, revoke) | roster `support` only; the code is shown once on issue and never stored, logged, cached (`gcTime: 0`) or put in a URL; the note is free text — never paste member or child data |
+| Ops assistant (ACA-1048): the operator's question, the chosen academy's name / status / plan / trial end, the AI reply and suggested actions | support `POST /support/operator/assistant` → ai `generatePlatform` (operator bucket, no tools) | every operator (flag `ai.operator.assist`); a question naming health, injury or safeguarding is refused before any model call; PII is redacted before the model; nothing is stored (page state only, the call is metered as counts); a suggestion runs only on the operator's confirm, through the action's own endpoint (reason, roster capability, step-up, audit) |

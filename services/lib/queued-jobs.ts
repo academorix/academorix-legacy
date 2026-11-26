@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 
 import {
+  errorCodeOf,
   importRowsSummary,
   JOB_CONFLICT_FIELD,
   JOB_HEARTBEAT_MS,
@@ -110,7 +111,14 @@ export interface JobsPort {
     service?: string | null;
     dedupeKey?: string | null;
     lockKey?: string | null;
-  }): Promise<{ jobId: string; conflict?: JobConflict }>;
+    idempotencyKey?: string | null;
+  }): Promise<{ jobId: string; conflict?: JobConflict; replayed?: boolean }>;
+  /** The job a caller's idempotency key opened (a producer that replays asks before any work). */
+  findJobByIdempotencyKey?(req: {
+    kind: BackgroundJobKind;
+    idempotencyKey: string;
+    dedupeKey?: string | null;
+  }): Promise<{ jobId: string | null }>;
   updateBackgroundJob(req: {
     jobId: string;
     done?: number;
@@ -122,6 +130,7 @@ export interface JobsPort {
     fileId?: string | null;
     attempt?: number;
     resumable?: boolean;
+    releaseIdempotencyKey?: boolean;
   }): Promise<unknown>;
 }
 
@@ -322,6 +331,7 @@ async function finish(
     fileId?: string | null;
     attempt?: number;
     resumable?: boolean;
+    releaseIdempotencyKey?: boolean;
   },
 ): Promise<"closed" | "superseded" | "unknown"> {
   const answer = await jobs.updateBackgroundJob({ jobId, ...patch }).catch((e: unknown) => {
@@ -407,8 +417,36 @@ export interface QueueJobInput {
   dedupeKey?: string | null;
   /** V3: the scope this job holds exclusively while it runs (e.g. `importAthletes:<scope>`). */
   lockKey?: string | null;
+  /**
+   * The client's idempotency key: the same key is the same job for good (a durable unique key in
+   * notifications), so a replay answers the first job's id even when the response cache is gone.
+   */
+  idempotencyKey?: string | null;
   /** `(m) => <service>JobRequested.publish(m)` — the topic stays in the service's own file. */
   publish: (m: JobRequestedV1) => Promise<unknown>;
+}
+
+/** The stored form of a client's idempotency key: a hash with the caller (fixed length, no key). */
+export function jobIdempotencyKey(actor: Pick<AuthData, "userID">, key: string): string {
+  return createHash("sha256").update(`${actor.userID}\n${key}`).digest("hex");
+}
+
+/** The job this caller's idempotency key already opened, or null (also null without the port). */
+export async function jobOfIdempotencyKey(o: {
+  jobs: JobsPort;
+  actor: Pick<AuthData, "userID">;
+  kind: BackgroundJobKind;
+  idempotencyKey: string;
+  /** The request's content key: the same idempotency key for a different one answers a conflict. */
+  dedupeKey?: string | null;
+}): Promise<string | null> {
+  if (!o.jobs.findJobByIdempotencyKey) return null;
+  const r = await o.jobs.findJobByIdempotencyKey({
+    kind: o.kind,
+    idempotencyKey: jobIdempotencyKey(o.actor, o.idempotencyKey),
+    dedupeKey: o.dedupeKey ?? null,
+  });
+  return r.jobId;
 }
 
 /** Open the job, stash its input and hand it to the service's worker. Answers the job id. */
@@ -421,9 +459,12 @@ export async function queueJob(o: QueueJobInput): Promise<string> {
     service: o.service,
     dedupeKey: o.dedupeKey ?? null,
     lockKey: o.lockKey ?? null,
+    idempotencyKey: o.idempotencyKey ? jobIdempotencyKey(o.actor, o.idempotencyKey) : null,
   });
   if (started.conflict) throw jobConflictError(started.conflict);
   const jobId = started.jobId;
+  // A replay: the first call already stashed the input and published the work.
+  if (started.replayed) return jobId;
   try {
     await o.store.set(
       { tenant: o.actor.tenantID, job: jobId },
@@ -436,6 +477,8 @@ export async function queueJob(o: QueueJobInput): Promise<string> {
       status: "failed",
       error: "It couldn't be queued. Try again.",
       resumable: false,
+      // The client's retry with the same key must open a new job, not get this dead one back.
+      releaseIdempotencyKey: o.idempotencyKey ? true : undefined,
     });
     throw e;
   }
@@ -557,6 +600,9 @@ export async function resumeQueuedJob(o: {
 const EXPORT_MAX_BYTES = 50 * 1024 * 1024;
 const SCAN_POLL_MS = 2_000;
 const SCAN_WAIT_MS = 3 * 60_000;
+/** What a finished-too-early export reads when the environment has no virus scanner (ACA-2223). */
+export const EXPORT_SCANNING_UNAVAILABLE =
+  "Exports aren't available yet: files can't be checked for viruses here, so none is made.";
 
 /**
  * Store an export's file (purpose `export`: its uploader — the member who started the job — is
@@ -576,13 +622,21 @@ export async function storeExportFile(
   const bytes = Buffer.from(file.content, "utf8");
   if (bytes.length > EXPORT_MAX_BYTES)
     throw new JobFailure("The file is too large. Pick a shorter period or fewer rows.");
-  const stored = await files.storeGenerated({
-    purpose: "export",
-    ownerId: jobId,
-    name: file.filename,
-    mime: file.contentType,
-    base64: bytes.toString("base64"),
-  });
+  const stored = await files
+    .storeGenerated({
+      purpose: "export",
+      ownerId: jobId,
+      name: file.filename,
+      mime: file.contentType,
+      base64: bytes.toString("base64"),
+    })
+    .catch((e: unknown) => {
+      // ACA-2223: no virus scanner here, so nothing is stored. Say so in the job's own words, not
+      // the upload sentence ("Uploads aren't available yet"), and do not retry.
+      if (e instanceof APIError && errorCodeOf(e.details) === "files_scanning_unavailable")
+        throw new JobFailure(EXPORT_SCANNING_UNAVAILABLE);
+      throw e;
+    });
   const fileId = stored.file.id;
   let status = stored.file.status;
   const until = Date.now() + SCAN_WAIT_MS;

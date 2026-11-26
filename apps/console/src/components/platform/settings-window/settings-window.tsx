@@ -2,12 +2,21 @@ import { Modal } from "@heroui/react";
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router";
 
+import { PageHelpProvider } from "@/components/dashboard/help/page-help";
 import { navItemById } from "@/components/dashboard/nav";
-import { SaveBarHostContext } from "@/components/dashboard/settings/kit";
+import {
+  createDraftCountStore,
+  DraftCountContext,
+  SaveBarHostContext,
+} from "@/components/dashboard/settings/kit";
 import { lastRoute } from "@/components/dashboard/settings/last-route";
 import { settingsHref } from "@/components/dashboard/settings/registry";
 import { SettingsScopeProvider } from "@/components/dashboard/settings/scope";
-import { settingsItemIdOf } from "@/components/dashboard/settings/settings-page-header";
+import {
+  SettingsHeaderHostContext,
+  settingsItemIdOf,
+  type SettingsHeaderHost,
+} from "@/components/dashboard/settings/settings-page-header";
 import {
   FRAMEWORK_PAGES,
   SALES_SECTIONS,
@@ -45,6 +54,11 @@ import { YouBody } from "./you-body";
  * `/me/security` and `/me/notifications` open "Your settings" on that page, and `/settings/you/<page>`
  * is the new address of the You pages. A row's address adds `#<row>` (the found row).
  *
+ * The window has its own page-help drawer (ACA-2373): "Learn more" in a page header, a page's ⓘ
+ * and a field's "Learn more" open it as an overlay OF this dialog. The console's drawer belongs to
+ * the shell, outside the dialog, so the dialog's focus trap would take focus back from it. The drawer's "Ask the
+ * assistant" footer is hidden here for the same reason: that panel is the shell's too.
+ *
  * Under the old shell this file is never loaded: the router picks `SettingsLayout` with the flag off.
  */
 
@@ -64,7 +78,15 @@ function Window({ backdrop }: { backdrop: ReactNode }) {
   const access = useSettingsAccess();
   const modulesVersion = useLiveModulesVersion();
   const [query, setQuery] = useState("");
+  // The save bar's count of changed fields belongs to this window, not to the app.
+  const [draftCounts] = useState(createDraftCountStore);
   const [saveHost, setSaveHost] = useState<HTMLElement | null>(null);
+  const [titleHost, setTitleHost] = useState<HTMLElement | null>(null);
+  const [actionsHost, setActionsHost] = useState<HTMLElement | null>(null);
+  const headerHost = useMemo<SettingsHeaderHost>(
+    () => ({ title: titleHost, actions: actionsHost }),
+    [titleHost, actionsHost],
+  );
   const body = useRef<HTMLDivElement | null>(null);
   const found = useFoundRow(body);
 
@@ -148,53 +170,83 @@ function Window({ backdrop }: { backdrop: ReactNode }) {
             className="h-[min(48rem,92dvh)] max-w-6xl overflow-hidden p-0 max-sm:h-dvh max-sm:max-w-none max-sm:rounded-none"
             data-testid="settings-window"
           >
-            <Modal.CloseTrigger aria-label={t("settingsWindow.close")} />
-            {/* The save bar of an Academy page draws here, over the window, never under the scrim. */}
-            <div
-              ref={setSaveHost}
-              className="shrink-0 empty:hidden [&>[role=region]]:static!"
-              data-testid="settings-save-bar-host"
-            />
-            <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-              <aside className="flex max-h-[45%] w-full shrink-0 flex-col gap-3 border-separator bg-surface p-3 max-md:border-b md:max-h-none md:w-72 md:border-e">
-                <h2 className="type-h3 px-1 pt-1">{t("settingsWindow.title")}</h2>
-                <SettingsNav
-                  academyAllowed={access.academy}
-                  activeItem={activeItem}
-                  activePage={activePage}
-                  hits={hits}
-                  kind={kind}
-                  pages={pages}
-                  query={query}
-                  onKind={onKind}
-                  onQuery={setQuery}
-                />
-              </aside>
-              <SaveBarHostContext.Provider value={saveHost}>
-                <div
-                  ref={body}
-                  className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto pb-6"
-                  data-testid="settings-window-body"
-                >
-                  {kind === "you" && address.window === "you" ? (
-                    <YouBody page={address.page} />
-                  ) : (
-                    <AcademyBody activeItem={activeItem} canOpen={canOpen} page={page} />
-                  )}
-                </div>
-              </SaveBarHostContext.Provider>
-            </div>
-            <p aria-live="polite" className="sr-only" role="status">
-              {found
-                ? t("settingsWindow.found", {
-                    label: found,
-                    section: t.dynamic(
-                      `settingsWindow.page.${kind === "you" ? "you." : ""}${activePage ?? ""}`,
-                      activePage ?? "",
-                    ),
-                  })
-                : ""}
-            </p>
+            <PageHelpProvider askAssistant={false}>
+              <div className="flex min-h-0 flex-1 flex-col md:flex-row">
+                <aside className="flex max-h-[45%] w-full shrink-0 flex-col gap-3 border-separator bg-surface p-3 max-md:border-b md:max-h-none md:w-72 md:border-e">
+                  <h2 className="type-h3 px-1 pt-1">{t("settingsWindow.title")}</h2>
+                  <SettingsNav
+                    academyAllowed={access.academy}
+                    activeItem={activeItem}
+                    activePage={activePage}
+                    hits={hits}
+                    kind={kind}
+                    pages={pages}
+                    query={query}
+                    onKind={onKind}
+                    onQuery={setQuery}
+                  />
+                </aside>
+                <DraftCountContext.Provider value={draftCounts}>
+                  <SaveBarHostContext.Provider value={saveHost}>
+                    <SettingsHeaderHostContext.Provider value={headerHost}>
+                      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+                        {/* One header row (the board): the crumb over the page's title and its "i", the page's
+                          actions, then the close button last. Pages hand their title and actions to the hosts. */}
+                        <div className="flex shrink-0 items-start gap-3 px-4 pt-5 pb-4 sm:px-7 sm:pt-6">
+                          <div className="flex min-w-0 flex-1 flex-col gap-1">
+                            <span className="type-small text-muted" data-testid="settings-crumb">
+                              {t(
+                                kind === "you"
+                                  ? "settingsWindow.switch.you"
+                                  : "settingsWindow.switch.academy",
+                              )}
+                            </span>
+                            <div ref={setTitleHost} className="min-w-0 empty:hidden" />
+                          </div>
+                          <div
+                            ref={setActionsHost}
+                            className="flex shrink-0 flex-wrap items-center gap-2 empty:hidden"
+                          />
+                          <Modal.CloseTrigger
+                            aria-label={t("settingsWindow.close")}
+                            className="static size-9 shrink-0 pointer-coarse:size-11"
+                          />
+                        </div>
+                        <div
+                          ref={body}
+                          className="flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pb-4 sm:px-7"
+                          data-testid="settings-window-body"
+                        >
+                          {kind === "you" && address.window === "you" ? (
+                            <YouBody page={address.page} />
+                          ) : (
+                            <AcademyBody activeItem={activeItem} canOpen={canOpen} page={page} />
+                          )}
+                          {/* The save bar of an Academy page floats here, at the foot of the body, never
+                            under the scrim and never pushing the layout. */}
+                          <div
+                            ref={setSaveHost}
+                            className="sticky bottom-4 mt-auto flex w-[min(38.75rem,100%)] shrink-0 flex-col self-center empty:hidden"
+                            data-testid="settings-save-bar-host"
+                          />
+                        </div>
+                      </div>
+                    </SettingsHeaderHostContext.Provider>
+                  </SaveBarHostContext.Provider>
+                </DraftCountContext.Provider>
+              </div>
+              <p aria-live="polite" className="sr-only" role="status">
+                {found
+                  ? t("settingsWindow.found", {
+                      label: found,
+                      section: t.dynamic(
+                        `settingsWindow.page.${kind === "you" ? "you." : ""}${activePage ?? ""}`,
+                        activePage ?? "",
+                      ),
+                    })
+                  : ""}
+              </p>
+            </PageHelpProvider>
           </Modal.Dialog>
         </Modal.Container>
       </Modal.Backdrop>

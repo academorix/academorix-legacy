@@ -17,19 +17,46 @@ import type {
 } from "@/lib/marketing/content";
 
 import { Icon } from "../../brand/icon";
-import { Checks, More, Picto, Status } from "../../kit/base";
+import { Checks, More, Picto, Section, Status } from "../../kit/base";
+import { shotForLocale } from "../../kit/live-shot-variants";
 import { motion, Roll } from "../../kit/motion";
 import { Rail } from "../../kit/rail";
 import type { SectionProps } from "../types";
-import { Band, Chip, GrowH2, GrowHead, GrowLabel, LivePic, sectionId, Tile } from "./parts";
+import { BAND, Chip, GrowH2, GrowHead, GrowLabel, LivePic, sectionId, Tile } from "./parts";
 
 /* --------------------------------------------------------------------------------- case */
 
 export function GrowCase({ section, site }: SectionProps<GrowCaseSection>) {
   const id = sectionId(section);
   const settings = site.settings;
+  // With sample figures the card is a report: the figures as whole cards above the screen, whose
+  // own figure row (a captured crop) is moved out of sight in CSS.
+  // Without `stats` (a document from before the field) the card keeps its earlier two columns.
+  const stats = section.stats?.length ? section.stats : null;
+  const head = (
+    <>
+      {section.cardLabel ? <GrowLabel settings={settings}>{section.cardLabel}</GrowLabel> : null}
+      {section.sample ? (
+        <Status className="self-start" kind="sample">
+          {section.sample}
+        </Status>
+      ) : null}
+      <h3
+        className={section.caseStyle === "display" ? "tg-case-h" : "mod-case-h"}
+        id={`${id}-case`}
+      >
+        {section.caseTitle}
+      </h3>
+      {section.body ? <p className="ld-small text-muted">{section.body}</p> : null}
+    </>
+  );
   return (
-    <Band label={section.caseTitle} section={section} wrapClassName="flex flex-col gap-8">
+    <Section
+      {...BAND}
+      label={section.caseTitle}
+      section={section}
+      wrapClassName="flex flex-col gap-8"
+    >
       {section.title ? (
         <header className="flex max-w-[720px] flex-col gap-4">
           <GrowLabel note={section.eyebrowNote} settings={settings}>
@@ -38,23 +65,12 @@ export function GrowCase({ section, site }: SectionProps<GrowCaseSection>) {
           <GrowH2 section={section} />
         </header>
       ) : null}
-      <article aria-labelledby={`${id}-case`} className="mod-case tg-case">
+      <article
+        aria-labelledby={`${id}-case`}
+        className={cn("mod-case tg-case", stats && "is-report")}
+      >
         <div className="mod-case-t">
-          {section.cardLabel ? (
-            <GrowLabel settings={settings}>{section.cardLabel}</GrowLabel>
-          ) : null}
-          {section.sample ? (
-            <Status className="self-start" kind="sample">
-              {section.sample}
-            </Status>
-          ) : null}
-          <h3
-            className={section.caseStyle === "display" ? "tg-case-h" : "mod-case-h"}
-            id={`${id}-case`}
-          >
-            {section.caseTitle}
-          </h3>
-          {section.body ? <p className="ld-small text-muted">{section.body}</p> : null}
+          {head}
           <dl className="tg-case-dl">
             {section.rows.map((r) => (
               <div key={r.term + r.text}>
@@ -65,10 +81,26 @@ export function GrowCase({ section, site }: SectionProps<GrowCaseSection>) {
           </dl>
         </div>
         <div className="mod-case-s">
-          <LivePic shot={section.shot} sizes="(max-width: 767px) 94vw, 700px" />
+          {stats ? (
+            <dl className="tg-case-stats">
+              {stats.map((st) => (
+                <div key={st.label}>
+                  <dt>{st.label}</dt>
+                  <dd className="tg-case-stat-v">{st.value}</dd>
+                  {st.note ? <dd className="tg-case-stat-n">{st.note}</dd> : null}
+                </div>
+              ))}
+            </dl>
+          ) : null}
+          <div className={stats ? "tg-case-pic" : undefined}>
+            <LivePic
+              shot={shotForLocale(section.shot, site.locale)}
+              sizes="(max-width: 767px) 94vw, 700px"
+            />
+          </div>
         </div>
       </article>
-    </Band>
+    </Section>
   );
 }
 
@@ -76,7 +108,7 @@ export function GrowCase({ section, site }: SectionProps<GrowCaseSection>) {
 
 export function GrowSteps({ section, site }: SectionProps<GrowStepsSection>) {
   return (
-    <Band section={section}>
+    <Section {...BAND} section={section}>
       <GrowHead section={section} settings={site.settings} />
       <ol className="tg-flow" {...motion("stagger")}>
         {section.items.map((it, i) => (
@@ -89,7 +121,7 @@ export function GrowSteps({ section, site }: SectionProps<GrowStepsSection>) {
           </li>
         ))}
       </ol>
-    </Band>
+    </Section>
   );
 }
 
@@ -121,7 +153,7 @@ export function GrowPrices({ section, site }: SectionProps<GrowPricesSection>) {
   const plans = rest.slice(0, -1);
   const statusHead = rest.at(-1);
   return (
-    <Band section={section}>
+    <Section {...BAND} section={section}>
       <GrowHead section={section} settings={site.settings} />
       <div
         aria-labelledby={`${id}-heading`}
@@ -177,7 +209,7 @@ export function GrowPrices({ section, site }: SectionProps<GrowPricesSection>) {
           ))}
         </div>
       ) : null}
-    </Band>
+    </Section>
   );
 }
 
@@ -190,7 +222,7 @@ export function GrowPrices({ section, site }: SectionProps<GrowPricesSection>) {
  */
 export function GrowPlans({ section, site }: SectionProps<GrowPlansSection>) {
   return (
-    <Band section={section}>
+    <Section {...BAND} section={section}>
       <GrowHead layout="split" section={section} settings={site.settings} />
       <dl className="tg-plans" {...motion("stagger")}>
         {section.plans.map((p) => (
@@ -217,7 +249,7 @@ export function GrowPlans({ section, site }: SectionProps<GrowPlansSection>) {
           ))}
         </ul>
       ) : null}
-    </Band>
+    </Section>
   );
 }
 
@@ -226,7 +258,7 @@ export function GrowPlans({ section, site }: SectionProps<GrowPlansSection>) {
 export function GrowProviders({ section, site }: SectionProps<GrowProvidersSection>) {
   const settings = site.settings;
   return (
-    <Band section={section}>
+    <Section {...BAND} section={section}>
       <GrowHead section={section} settings={settings} />
       <ul className="tg-ww" {...motion("stagger")}>
         {section.rows.map((r) => (
@@ -253,7 +285,7 @@ export function GrowProviders({ section, site }: SectionProps<GrowProvidersSecti
           <More href={section.link.href}>{section.link.label}</More>
         </p>
       ) : null}
-    </Band>
+    </Section>
   );
 }
 
@@ -263,7 +295,7 @@ export function GrowCards({ section, site }: SectionProps<GrowCardsSection>) {
   const settings = site.settings;
   const v = section.variant;
   return (
-    <Band section={section}>
+    <Section {...BAND} section={section}>
       <GrowHead section={section} settings={settings} />
       {v === "shots" && section.rail ? (
         <Rail
@@ -327,6 +359,6 @@ export function GrowCards({ section, site }: SectionProps<GrowCardsSection>) {
           ))}
         </ul>
       )}
-    </Band>
+    </Section>
   );
 }

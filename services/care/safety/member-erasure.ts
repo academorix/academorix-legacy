@@ -1,4 +1,4 @@
-import { fromPublicId, toPublicId, tryFromPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, toPublicId, tryFromPublicId, withGlobal, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 import { Subscription } from "encore.dev/pubsub";
 import { error as logError } from "encore.dev/log";
@@ -142,6 +142,13 @@ export const _accountErased = new Subscription(accountErased, "safety-account-er
  * after the unlink by `erased_login_user_id`) and the guardian links (kept after an erasure).
  * Only the user id comes from the caller; nothing else is trusted. Ids and ages only, never a
  * name.
+ *
+ * Callers: medical's erasure handler only (`care/medical/member-erasure.ts`). Encore does not tell
+ * an endpoint which service called it, so the allow-list is kept in the source by
+ * `member-erasure-callers.test.ts`: a second caller fails CI until it is argued for there.
+ * The academies come from `safety_tenants_of_user()` (migration 10: tenant ids only, one bypass
+ * statement), so only the few academies that link the user are entered under RLS, not every
+ * known academy on every call.
  */
 export interface MemberErasureLinksWire {
   tenants: {
@@ -162,7 +169,12 @@ export const memberErasureLinks = api(
       const u = fromPublicId("user", req.userId);
       const orm = await getOrm();
       const tenants: MemberErasureLinksWire["tenants"] = [];
-      for (const tenantID of await knownTenants()) {
+      const linked = await withGlobal(orm, (em) =>
+        em.execute<{ safety_tenants_of_user: string }[]>(`SELECT safety_tenants_of_user(?::uuid)`, [
+          u,
+        ]),
+      );
+      for (const tenantID of linked.map((r) => toPublicId("tenant", r.safety_tenants_of_user))) {
         const t = fromPublicId("tenant", tenantID);
         const found = await withTenant(orm, { tenantID }, async (em) => ({
           self: await em.execute<{ id: string; date_of_birth: string }[]>(

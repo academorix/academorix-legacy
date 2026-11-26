@@ -257,27 +257,18 @@ function CardBody({
           {block.actions.map((a, i) => (
             <span
               key={a}
-              className={cn(
-                "csl-mbtn",
-                i === block.actions!.length - 1 && "csl-mbtn-main",
-                block.kind === "draft" &&
-                  i > 0 &&
-                  i < block.actions!.length - 1 &&
-                  "max-[899px]:hidden",
-              )}
+              className={cn("csl-mbtn", i === block.actions!.length - 1 && "csl-mbtn-main")}
             >
               {a}
             </span>
           ))}
         </p>
       ) : null}
-      {block.cap ? <p className="ld-fine m-0 text-muted max-[899px]:hidden">{block.cap}</p> : null}
+      {block.cap ? <p className="ld-fine m-0 text-muted">{block.cap}</p> : null}
       {block.note ? <p className="ld-small m-0 text-muted">{block.note}</p> : null}
     </>
   );
 }
-
-const ONLY = { desktop: "max-[899px]:hidden", phone: "min-[900px]:hidden" } as const;
 
 /** One block beside a lifted layer. */
 export function Block({
@@ -289,19 +280,20 @@ export function Block({
   locale: Locale;
   words?: StudioLayerWords;
 }) {
-  const only = block.only ? ONLY[block.only] : undefined;
+  // A phone shows every block desktop shows (ACA-2291): a desktop block draws at every width, and the
+  // shorter copy a phone board drew (`only: "phone"`) is never drawn.
+  if (block.only === "phone") return null;
   if (block.kind === "chips")
     return (
       <LayerChips
         chips={block.chips ?? []}
-        className={only}
         icon={block.chipIcon}
         title={block.title}
         words={words}
       />
     );
   return (
-    <div className={cn(block.kind === "draft" ? "csl-draft" : "csl-card", only)}>
+    <div className={block.kind === "draft" ? "csl-draft" : "csl-card"}>
       <CardBody block={block} locale={locale} words={words} />
     </div>
   );

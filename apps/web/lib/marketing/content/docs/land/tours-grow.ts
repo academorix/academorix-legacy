@@ -28,7 +28,7 @@ import {
   type AcademyPlanId,
   type AddOnId,
   type AddOnOnPlan,
-} from "@academorix/domain";
+} from "../../../plan-facts";
 
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../site";
 import { price } from "../../../prices/tokens";
@@ -330,6 +330,7 @@ const WEBSITES: PageDoc = {
       groups: [
         {
           title: "Made from your records",
+          icon: "database",
           items: [
             { text: "Programme cards with ages, times, place and fee" },
             { text: "Timetable read from Schedule" },
@@ -341,6 +342,7 @@ const WEBSITES: PageDoc = {
         },
         {
           title: "Looks and languages",
+          icon: "globe",
           items: [
             { text: "Four starter templates, three looks" },
             { text: "Your crest and colours, checked for contrast" },
@@ -352,6 +354,7 @@ const WEBSITES: PageDoc = {
         },
         {
           title: "Forms and widgets",
+          icon: "file",
           items: [
             { text: "Trial booking form on the site" },
             { text: "Registration form with your own questions" },
@@ -363,6 +366,7 @@ const WEBSITES: PageDoc = {
         },
         {
           title: "Safe for children",
+          icon: "shield",
           items: [
             { text: "No child identifiable without consent" },
             { text: "Scores hidden for under-9s" },
@@ -469,7 +473,7 @@ const MARKETING: PageDoc = {
       phoneShot: shot(
         "marketing-hero-phone",
         1050,
-        1683,
+        1443,
         "The Autumn term offer campaign with its audience and consent count, and the email on a phone",
       ),
     },
@@ -486,9 +490,9 @@ const MARKETING: PageDoc = {
           body: "Teams, branches, ages and programmes in. People under 18 and anyone without a yes are never counted.",
           shot: shot(
             "marketing-campaigns-1",
-            1152,
-            900,
-            "The audience builder: five saved audiences with their rules, how many people match and which campaign uses each",
+            1600,
+            562,
+            "The audience builder: five saved audiences with their rules and how many people each one matches",
           ),
         },
         {
@@ -496,9 +500,9 @@ const MARKETING: PageDoc = {
           body: "Email, text and push in one place, with a preview and a test sent only to you.",
           shot: shot(
             "marketing-campaigns-2",
-            1152,
-            900,
-            "The campaign composer: an email, a text with its cost in message parts and a push, with a phone preview and a test to yourself",
+            1600,
+            1131,
+            "The text part of a campaign: the allowance left this month, the English text with its opt-out line, and the cost in message parts for each language",
           ),
         },
         {
@@ -506,9 +510,9 @@ const MARKETING: PageDoc = {
           body: "Reach by channel, then the registrations and payments that followed within 14 days.",
           shot: shot(
             "marketing-campaigns-3",
-            1152,
-            900,
-            "The results of a sent campaign: recipients, delivered, opened, clicked, unsubscribed and registrations that followed within 14 days",
+            1600,
+            673,
+            "From delivery to results for a sent campaign: delivered, opened, clicked, then the registrations and purchases that followed within 14 days",
           ),
         },
       ],
@@ -561,8 +565,8 @@ const MARKETING: PageDoc = {
           shot: shot(
             "marketing-journeys-1",
             1600,
-            982,
-            "Automations: a journey for trials not converted, with a trigger, a wait, the checks before every message and a push and email",
+            1214,
+            "Automations: the trial follow-up journey with its trigger, a two-day wait, the checks before every message and a push and email",
           ),
         },
         {
@@ -571,7 +575,7 @@ const MARKETING: PageDoc = {
           shot: shot(
             "marketing-journeys-2",
             1600,
-            982,
+            698,
             "Referrals and rewards: families who referred a friend and the rewards given",
           ),
         },
@@ -590,9 +594,9 @@ const MARKETING: PageDoc = {
           body: "Plan posts and see each channel next to your enquiries.",
           shot: shot(
             "marketing-next-1",
-            1152,
-            903,
-            "Social: Instagram, Facebook and other channels with followers, reach and engagement for the academy",
+            1563,
+            825,
+            "From a post to a trial: visits from social, trials booked and registrations, with visits for Instagram, Facebook and TikTok",
           ),
         },
         {
@@ -600,9 +604,9 @@ const MARKETING: PageDoc = {
           body: "Cookieless visit counts, from the first visit to a paid member.",
           shot: shot(
             "marketing-next-2",
-            1152,
-            903,
-            "Website analytics: visits, trial bookings, registrations and purchases from the academy website",
+            1600,
+            766,
+            "Website and sign-up totals: 4,820 visits, 16 trial bookings, 9 registrations and 7 purchases",
           ),
         },
         {
@@ -610,9 +614,9 @@ const MARKETING: PageDoc = {
           body: "Connect your ad accounts and see cost per registration, with only families who said yes to ads in an audience.",
           shot: shot(
             "marketing-next-3",
-            1152,
-            903,
-            "The Ads app: spend, trial bookings, registrations and cost per registration per ad platform",
+            1600,
+            649,
+            "The Ads audience: 214 guardians and adult athletes who said yes to ads, when it was last sent to Meta and Google, and the 104 left out",
           ),
         },
       ],
@@ -686,6 +690,7 @@ const MARKETING: PageDoc = {
       groups: [
         {
           title: "Send with consent",
+          icon: "check",
           items: [
             { text: "Every yes and no kept on the record" },
             { text: "Adults and guardians only, never a child" },
@@ -697,6 +702,7 @@ const MARKETING: PageDoc = {
         },
         {
           title: "Reach people where they are",
+          icon: "mail",
           items: [
             { text: "Email, push and text from one composer" },
             { text: "Preview and a test sent only to you" },
@@ -708,6 +714,7 @@ const MARKETING: PageDoc = {
         },
         {
           title: "Grow and measure",
+          icon: "chartLine",
           items: [
             { text: "Saved audiences you reuse" },
             { text: "Automations: trigger, wait, send" },
@@ -719,6 +726,7 @@ const MARKETING: PageDoc = {
         },
         {
           title: "Social, ads and reviews",
+          icon: "megaphone",
           items: [
             { text: "Posting to your social channels from Academorix" },
             { text: "The Ads app and hashed audiences" },
@@ -748,6 +756,12 @@ const MARKETING: PageDoc = {
           text: "Reach by channel, then registrations and payments within 14 days",
         },
         { term: "Never", text: "A child's name in a message, or a send without a yes" },
+      ],
+      stats: [
+        { label: "Recipients", value: "655", note: "people" },
+        { label: "Delivered", value: "1,194", note: "98% of 1,213 sent" },
+        { label: "Opened", value: "342", note: "35% of email and push" },
+        { label: "Clicked", value: "112", note: "9% of delivered" },
       ],
       shot: shot(
         "marketing-case",
@@ -820,9 +834,9 @@ const REPORTS: PageDoc = {
           body: "Athletes, attendance, money collected against billed and what is overdue, for one branch or all of them.",
           shot: shot(
             "reports-dashboards-1",
-            1152,
-            900,
-            "The owner dashboard: an Assistant brief and five figures for the term, with a branch switch",
+            1600,
+            510,
+            "The owner's overview: athletes active, attendance over 30 days, collected against billed, overdue and new registrations, each with its change",
           ),
         },
         {
@@ -830,9 +844,9 @@ const REPORTS: PageDoc = {
           body: "Finance, coach and front desk each open on theirs. Editing never shows anyone more than their role may see.",
           shot: shot(
             "reports-dashboards-2",
-            1152,
-            900,
-            "The dashboard for each role: overview, finance, marketing, enrolment, analytics, coach, front desk and medical, with what is on each and what is never on it",
+            1600,
+            1204,
+            "The dashboard per role: overview, finance, marketing, enrolment, analytics, coach, front desk and medical, who each opens first for and its main button",
           ),
         },
         {
@@ -840,9 +854,9 @@ const REPORTS: PageDoc = {
           body: "Kiosk mode puts a dashboard on the reception screen, with the coaches who are on duty.",
           shot: shot(
             "reports-dashboards-3",
-            1152,
-            900,
-            "A reception wall screen in kiosk mode: sessions on now and next, today's attendance and a notice",
+            1600,
+            844,
+            "A reception wall screen in kiosk mode: sessions on now and next with the coach on duty, today's attendance and a closure notice",
           ),
         },
       ],
@@ -893,9 +907,9 @@ const REPORTS: PageDoc = {
           body: "Attendance, money, enrolment and safety counts, each with filters and a view of your own.",
           shot: shot(
             "reports-library-1",
-            1152,
-            903,
-            "The reports catalogue: reports grouped by what they answer, with the saved views of the person",
+            1600,
+            1378,
+            "The reports catalogue: starred reports, then the attendance group with each report and what it answers",
           ),
         },
         {
@@ -904,9 +918,9 @@ const REPORTS: PageDoc = {
           body: "CSV, Excel or PDF of exactly what you see. The export is recorded with who took it and how many rows.",
           shot: shot(
             "reports-library-2",
-            1152,
-            903,
-            "A report: attendance by team and month with filters, an export menu for CSV, Excel and PDF, totals and the change from the period before",
+            1059,
+            633,
+            "The export menu of a report: CSV, Excel or PDF of what you see, recorded with your name, the filters and the row count",
           ),
         },
         {
@@ -914,9 +928,9 @@ const REPORTS: PageDoc = {
           body: "Schedule a report by email to the people who need it, with the filters you chose.",
           shot: shot(
             "reports-library-3",
-            1152,
-            903,
-            "Scheduled reports: reports sent by email on a day and time to the people you choose",
+            1600,
+            1180,
+            "Scheduled reports: each report, how often it is sent and its last result, one failed with a button to send it now",
           ),
         },
       ],
@@ -935,8 +949,8 @@ const REPORTS: PageDoc = {
           shot: shot(
             "reports-next-1",
             1600,
-            982,
-            "The enrolment dashboard: open leads, the pipeline by stage, trials in the next seven days, places filled and the waiting list",
+            467,
+            "The enrolment dashboard figures: open leads, trials in the next 7 days, offers waiting for an answer, the waiting list and places left",
           ),
         },
         {
@@ -945,8 +959,8 @@ const REPORTS: PageDoc = {
           shot: shot(
             "reports-next-2",
             1600,
-            982,
-            "The marketing dashboard: new leads, trial bookings, registrations from leads, conversion and site and app visits",
+            469,
+            "The marketing dashboard figures: new leads, trial bookings, registrations from leads and conversion, each with its change",
           ),
         },
       ],
@@ -960,6 +974,7 @@ const REPORTS: PageDoc = {
       groups: [
         {
           title: "Dashboards",
+          icon: "chart",
           items: [
             { text: "A dashboard for each role, with defaults" },
             { text: "Owner overview with a branch switch and safety counts" },
@@ -971,6 +986,7 @@ const REPORTS: PageDoc = {
         },
         {
           title: "Reports",
+          icon: "file",
           items: [
             { text: "A reports index with filters and saved views" },
             { text: "Full reports", plan: PLUS("pro") },
@@ -982,6 +998,7 @@ const REPORTS: PageDoc = {
         },
         {
           title: "Read it your way",
+          icon: "eye",
           items: [
             { text: "A weekly digest for families, coaches and owners" },
             { text: "A term review for each athlete" },
@@ -993,6 +1010,7 @@ const REPORTS: PageDoc = {
         },
         {
           title: "Dashboards and budgets",
+          icon: "layers",
           items: [
             { text: "Enrolment dashboard" },
             { text: "Marketing dashboard" },
@@ -1022,7 +1040,7 @@ const REPORTS: PageDoc = {
       shot: shot(
         "reports-case",
         1600,
-        1355,
+        1505,
         "The sample scheduled reports for Elite Sports Academy: the Monday attendance report to the owner and admin",
       ),
     },
@@ -1693,9 +1711,9 @@ const SETUP: PageDoc = {
           body: "Your column on the left, our field on the right. Names that agree match by themselves, and dates are read day first or month first, as you say.",
           shot: shot(
             "setup-import-1",
-            1152,
-            1323,
-            "Import step 2 of 5: your columns on the left, our fields on the right, each marked Matched, Check or Left out, with a day-first or month-first question",
+            1600,
+            1839,
+            "Import step 2 of 5: six columns of the athletes workbook, each with its sample, our field and Matched, Check or Left out, a day-first or month-first question, and Back or Check the rows",
           ),
         },
         {
@@ -1703,9 +1721,9 @@ const SETUP: PageDoc = {
           body: "Every row is checked and nothing is written. Fix a row in place, or download the rows to fix. An athlete under 18 needs a guardian.",
           shot: shot(
             "setup-import-2",
-            1152,
-            1323,
-            "Import step 3 of 5: the problems found, such as a birth date in the future, athletes under 18 with no guardian and an unknown team, with a button to add 145 athletes and a progress bar",
+            1600,
+            1245,
+            "Import step 3 of 5: four problems found (a birth date in the future, athletes under 18 with no guardian, an unknown team and likely duplicates), each with its fix, the rows to fix to download, a button to add 145 athletes and its progress bar",
           ),
         },
         {
@@ -1713,9 +1731,9 @@ const SETUP: PageDoc = {
           body: "Export to CSV, Excel or PDF, or print the same view. The file says it holds personal data, so you keep it somewhere safe.",
           shot: shot(
             "setup-import-3",
-            1152,
-            1323,
-            "The export dialog: this view, the selected rows or everything; as shown or all you may see; CSV, Excel or PDF",
+            1452,
+            1284,
+            "The export dialog: this view, the selected rows or everything; as shown or all you may see; CSV, Excel or PDF; a note that the file holds personal data, and Start export",
           ),
         },
       ],
@@ -1732,6 +1750,7 @@ const SETUP: PageDoc = {
       groups: [
         {
           title: "Bring in",
+          icon: "database",
           note: "Lists you already keep",
           items: [
             { text: "Athletes, guardians, staff and teams from one workbook" },
@@ -1744,6 +1763,7 @@ const SETUP: PageDoc = {
         },
         {
           title: "Check first",
+          icon: "search",
           note: "Nothing is written yet",
           items: [
             { text: "A dry run that lists every problem per row" },
@@ -1758,6 +1778,7 @@ const SETUP: PageDoc = {
         },
         {
           title: "Stay quiet",
+          icon: "clock",
           note: "Until you go live",
           items: [
             { text: "Family invitations held, then sent at go live" },
@@ -1770,6 +1791,7 @@ const SETUP: PageDoc = {
         },
         {
           title: "Take it back",
+          icon: "key",
           note: "Your data stays yours",
           items: [
             { text: "Export any list to CSV, Excel or PDF" },
@@ -1828,9 +1850,15 @@ const SETUP: PageDoc = {
       flip: true,
       shot: shot(
         "setup-guided",
-        1422,
-        1503,
-        "Choose how to start: import your data, start with sample data or start empty; and the set-up card on Home with 2 of 6 steps done",
+        1600,
+        1694,
+        "Choose how to start: import your data, start with sample data or start empty; and the set-up card on Home with 2 of 6 steps done, each of the six steps with its state and its button",
+      ),
+      phoneShot: shot(
+        "setup-guided-phone",
+        1359,
+        4281,
+        "Choose how to start: import your data, start with sample data or start empty; and the set-up card on Home with 2 of 6 steps done, each step with its state and its button",
       ),
     },
     {
@@ -2387,6 +2415,7 @@ const SHOP: PageDoc = {
       groups: [
         {
           title: "Catalogue",
+          icon: "tag",
           items: [
             { text: "Items with photos, sizes and a code" },
             { text: "Kit sets for a team" },
@@ -2398,6 +2427,7 @@ const SHOP: PageDoc = {
         },
         {
           title: "Orders and pick-up",
+          icon: "qr",
           items: [
             { text: "Collect at the desk with a one-time code" },
             { text: "Handed out at training, with who collected" },
@@ -2409,6 +2439,7 @@ const SHOP: PageDoc = {
         },
         {
           title: "Money",
+          icon: "wallet",
           items: [
             { text: "Wallet credit first, then card" },
             { text: "Or added to the family's next invoice" },
@@ -2420,6 +2451,7 @@ const SHOP: PageDoc = {
         },
         {
           title: "Not in the first version",
+          icon: "clock",
           items: [{ text: "Delivery by courier" }, { text: "Outside sellers on your shop" }],
         },
       ],

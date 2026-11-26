@@ -3,6 +3,13 @@
 # step is the one-time `infra/platform/scripts/bootstrap.sh`, and the only human click per release is
 # the production approval (`approve-production`).
 #
+# PAUSED (ACA-2133, CTO ruling 23 Nov): paused until ACA-96 (AWS UAE): the OIDC bootstrap and the
+# me-central-1 launch block. The KS account has no GitHub OIDC provider or CI roles yet, so every push,
+# nightly and same-repo PR diff run failed, and a run that is always red hides a real one. Until then
+# only `workflow_dispatch` and the no-cloud `test` job on pull requests run; the `diff` job is off.
+# Restore the push and schedule triggers (commented out below) and the `diff` job's `if` when the
+# bootstrap has run (ACA-96).
+#
 #   pull_request       → test (typecheck, template tests, cdk synth with placeholders; no AWS)
 #                        → diff (same-repo PRs): `cdk diff` of every stack against what is deployed,
 #                          posted as one sticky PR comment (read-only plan role)
@@ -16,9 +23,9 @@
 #   workflow_dispatch  → action=deploy (the same as a push; `restart` rolls the services) or drift
 #
 # AWS access is GitHub OIDC only, to fixed role names made by AcademorixInfraCi (no stored keys).
-# The repository uses GitHub's immutable OIDC subject; the deploy roles also pin job_workflow_ref to
-# THIS file on main (runbook §3 has the one-time sub customisation):
-#   academorix-infra-plan               PRs and main; read-only (diff, drift, discovery, secret metadata)
+# The repository uses GitHub's immutable OIDC subject; every role also pins job_workflow_ref to THIS
+# file (the deploy roles on main; runbook §3 has the one-time sub customisation):
+#   academorix-infra-plan               this file on PRs and main; read-only (diff, drift, discovery, secret metadata)
 #   academorix-infra-deploy-staging     Environment `staging`, this workflow on main
 #   academorix-infra-deploy-production  Environment `production`, this workflow on main
 #
@@ -44,14 +51,15 @@ on:
       - services/**/bucket.ts
       - services/platform/files/scan.ts
       - .github/workflows/infra-platform.yml
-  push:
-    branches: [main]
-    paths:
-      - infra/platform/**
-      - services/platform/files/scan.ts
-      - .github/workflows/infra-platform.yml
-  schedule:
-    - cron: "23 1 * * *" # 05:23 UAE
+  # Paused until ACA-96 (see the header); restore when the AWS bootstrap has run:
+  # push:
+  #   branches: [main]
+  #   paths:
+  #     - infra/platform/**
+  #     - services/platform/files/scan.ts
+  #     - .github/workflows/infra-platform.yml
+  # schedule:
+  #   - cron: "23 1 * * *" # 05:23 UAE
   workflow_dispatch:
     inputs:
       action:
@@ -117,7 +125,9 @@ jobs:
   diff:
     name: diff (posted on the PR)
     needs: [test]
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    # Paused until ACA-96 (see the header): `academorix-infra-plan` can't be assumed yet ("No OpenIDConnect
+    # provider found"). Restore by dropping `false &&` when the bootstrap has run.
+    if: false && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:

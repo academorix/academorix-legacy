@@ -15,6 +15,7 @@ import { warn } from "encore.dev/log";
 import { createHmac } from "node:crypto";
 import { files, iam, notifications, scheduling } from "~encore/clients";
 import { coded } from "../../lib/errors";
+import { ownLoginOf } from "../../lib/own-login";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can } from "../../lib/authz";
@@ -134,9 +135,10 @@ export async function childIdsOf(em: Em, userId: string): Promise<Set<string>> {
   return new Set(rows.map((r) => r.athleteId as string));
 }
 
+/** The caller's own athlete record; none under 13 (G-1), even for a login stored earlier. */
 export async function selfAthleteOf(em: Em, userId: string): Promise<string | null> {
   const x = await em.findOne(AthleteRow, { athleteUserId: userId as never });
-  return x ? x.id : null;
+  return x && ownLoginOf(x.athleteUserId, x.dateOfBirth) ? x.id : null;
 }
 
 export async function isGuardianOf(em: Em, userId: string, athleteId: string): Promise<boolean> {

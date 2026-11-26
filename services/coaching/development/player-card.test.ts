@@ -163,7 +163,7 @@ describe("player card extras", () => {
 // Ported from the retired fixture adapter's player-card tests (cases the tests above don't pin).
 describe("player card: older athletes, consent withdrawal, the athlete's own photo", () => {
   it("an athlete above the age shows numbers and can't change their own card photo", async () => {
-    const self = W.u12.athletes[1]!; // born 2015, older than the hide-numbers age
+    const self = W.u12.athletes[1]!; // 15, older than the hide-numbers age
     const x = await development.playerCardExtras({ athleteId: self }, { authData: W.athleteSelf });
     expect(x.numbersHidden).toBe(false);
     expect(

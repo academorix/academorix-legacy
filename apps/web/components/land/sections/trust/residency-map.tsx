@@ -73,7 +73,6 @@ export function ResidencyMap({
   map,
   places,
   stores,
-  listId,
 }: {
   map: TrustResidencyMap;
   places: readonly ResolvedPlace[];

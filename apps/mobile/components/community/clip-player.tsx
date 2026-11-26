@@ -1,6 +1,7 @@
 import { communityKeys } from "@academorix/api/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEvent } from "expo";
+import type * as ExpoVideo from "expo-video";
 import { router, useIsFocused } from "expo-router";
 import { expoVideo } from "@/lib/community-native";
 import { Maximize2, Pause, Play, Volume2, VolumeX } from "lucide-react-native";
@@ -14,8 +15,8 @@ import { useI18n } from "@/lib/i18n";
 import { useReducedMotion } from "@/lib/motion";
 
 // Read only on a binary that has the native module (callers check `expoVideo` first).
-const VideoView = expoVideo?.VideoView as typeof import("expo-video").VideoView;
-const useVideoPlayer = expoVideo?.useVideoPlayer as typeof import("expo-video").useVideoPlayer;
+const VideoView = expoVideo?.VideoView as typeof ExpoVideo.VideoView;
+const useVideoPlayer = expoVideo?.useVideoPlayer as typeof ExpoVideo.useVideoPlayer;
 
 /**
  * Plays a signed HLS URL (Cloudflare Stream, ADR 0035) with `expo-video`. Autoplays muted while

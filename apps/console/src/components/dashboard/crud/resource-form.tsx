@@ -229,7 +229,7 @@ export function Field<V extends FormValues>({
     <WithFieldHelp help={f.help} label={f.label}>
       <FieldControl
         error={error}
-        field={f as unknown as FieldDef<any>}
+        field={f as unknown as FieldDef}
         slots={{
           // Every select / multiselect is a picker (pickers/): select-style trigger, search in the popover for long lists, sections, chips.
           select: ({ options }) =>

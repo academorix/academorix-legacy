@@ -173,13 +173,13 @@ test("mapped CSV lines lead back to the file's rows, across line breaks in cells
     { key: "note", label: "Note" },
   ];
   const mapping = { name: 1, note: 0 };
-  const rows = [
+  const fileRows = [
     ["Note", "Name"],
     ["one\ntwo", "A"],
     ["", "B"],
   ];
-  const csv = applyMapping(rows, fields, mapping);
-  const lines = mappedLineRows(rows, fields, mapping);
+  const csv = applyMapping(fileRows, fields, mapping);
+  const lines = mappedLineRows(fileRows, fields, mapping);
   // B sits on line 4 of the mapped CSV (the note above it spans two lines).
   assert.deepEqual(
     [...lines],

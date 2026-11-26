@@ -956,12 +956,12 @@ export const removeFacilityBlock = api(
         async () => {
           const orm = await getOrm();
           const b = await withScope(orm, a, async (em) => {
-            const b = await em.findOne(BlockRow, { id: req.blockId as never, removedAt: null });
-            if (!b) throw coded.notFound("facilities_block_not_found", "block not found");
-            requirePermission(a, "facilities.manage", b.scopePath);
-            b.removedAt = new Date();
+            const block = await em.findOne(BlockRow, { id: req.blockId as never, removedAt: null });
+            if (!block) throw coded.notFound("facilities_block_not_found", "block not found");
+            requirePermission(a, "facilities.manage", block.scopePath);
+            block.removedAt = new Date();
             await em.flush();
-            return b;
+            return block;
           });
           await publishOccupancy(a, [b]);
           await recordAudit(a, a.tenantID, {
@@ -1231,7 +1231,7 @@ async function createBooking(
       customer.kind === "member" &&
       !!p.quote &&
       p.quote.totalMinor + p.depositMinor > 0;
-    const row = em.create(BookingRow, {
+    const created = em.create(BookingRow, {
       id: newPublicId("facilityBooking"),
       tenantId: a.tenantID as never,
       scopeId: p.r.branchScopeId as never,
@@ -1267,7 +1267,7 @@ async function createBooking(
       depositNote: null,
     });
     await em.flush();
-    return { row, view: bookingView(c, row, a), label: labelOf(c, p.r) };
+    return { row: created, view: bookingView(c, created, a), label: labelOf(c, p.r) };
   });
   await afterCreate(a, row, label);
   return view;
@@ -1399,13 +1399,13 @@ async function cancelBooking(
 ): Promise<BookingViewWire> {
   const orm = await getOrm();
   const { b, changed, view } = await withTenant(orm, a, async (em) => {
-    const b = await em.findOne(BookingRow, { id: bookingId as never });
-    if (!b) throw coded.notFound("facilities_booking_not_found", "booking not found");
-    const c = await loadCtx(em, a, b.startsAt, b.endsAt);
-    mayCancel(b, c);
-    const changed = cancelRow(b, reason);
+    const booking = await em.findOne(BookingRow, { id: bookingId as never });
+    if (!booking) throw coded.notFound("facilities_booking_not_found", "booking not found");
+    const c = await loadCtx(em, a, booking.startsAt, booking.endsAt);
+    mayCancel(booking, c);
+    const cancelled = cancelRow(booking, reason);
     await em.flush();
-    return { b, changed, view: bookingView(c, b, a) };
+    return { b: booking, changed: cancelled, view: bookingView(c, booking, a) };
   });
   if (changed) {
     await publishOccupancy(a, [b]);

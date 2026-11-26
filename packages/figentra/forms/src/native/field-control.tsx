@@ -17,7 +17,7 @@ export interface NativeChipProps {
 }
 
 export interface NativeFieldSlotProps {
-  field: FieldDef<any>;
+  field: FieldDef<never>;
   value: NativeFieldValue;
   error?: string;
   onChange: (v: NativeFieldValue) => void;
@@ -68,7 +68,7 @@ const KEYBOARD = {
 } as const;
 
 export interface NativeFieldControlProps {
-  field: FieldDef<any>;
+  field: FieldDef<never>;
   value: NativeFieldValue;
   error?: string;
   onChange: (v: NativeFieldValue) => void;

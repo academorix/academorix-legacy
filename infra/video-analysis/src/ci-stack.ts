@@ -156,7 +156,7 @@ export class VideoCiStack extends Stack {
         }),
       );
       this.roles[stage] = r;
-      new CfnOutput(this, `CiRoleArn-${stage}`, { value: r.roleArn });
+      void new CfnOutput(this, `CiRoleArn-${stage}`, { value: r.roleArn });
     }
   }
 }

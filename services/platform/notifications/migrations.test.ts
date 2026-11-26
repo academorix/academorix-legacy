@@ -15,14 +15,13 @@ describe("notifications migrations", () => {
   it("every tenant-owned table has RLS enabled + forced with a tenant policy", async () => {
     const s = await rlsState(await getOrm());
     expect(s.size).toBeGreaterThan(0);
-    for (const [t, st] of s)
-      if (!GLOBAL.includes(t))
-        expect(st, t).toMatchObject({
-          enabled: true,
-          forced: true,
-          has_policy: true,
-          has_tenant_id: true,
-        });
+    for (const [t, st] of [...s].filter(([name]) => !GLOBAL.includes(name)))
+      expect(st, t).toMatchObject({
+        enabled: true,
+        forced: true,
+        has_policy: true,
+        has_tenant_id: true,
+      });
   });
 
   it("the global-by-design tables are exactly the known list", async () => {

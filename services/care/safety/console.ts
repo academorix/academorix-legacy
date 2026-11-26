@@ -82,7 +82,6 @@ import {
   CredentialRow,
   DirectoryRow,
   IncidentRow,
-  PickupEventRow,
   RecipientRow,
   StaffRow,
   type Case,
@@ -98,7 +97,6 @@ import {
   consentSet,
   credentialRow,
   credentialsOf,
-  pickupEventView,
   ratioFor,
   teamNameMap,
 } from "./views";
@@ -106,7 +104,6 @@ import { UniqueConstraintViolationException, raw, type InferEntity } from "@mikr
 import type {
   AdminAccessLogRowWire,
   AdminPickupEventWire,
-  AdminPickupEventsResponseWire,
   ConsentReportWire,
   CredentialBoardWire,
   CredentialRowWire,

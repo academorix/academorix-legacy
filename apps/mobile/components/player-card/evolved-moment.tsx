@@ -54,8 +54,8 @@ export function EvolvedMoment({
       );
       banner.value = withDelay(180, withSpring(1, { damping: 16, stiffness: 160 }));
     }
-    const t = setTimeout(() => onDone?.(), 1200);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => onDone?.(), 1200);
+    return () => clearTimeout(timer);
     // Play once per evolution.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);

@@ -1,5 +1,4 @@
 import type { EventSummary } from "@academorix/api";
-import { sport } from "@academorix/domain";
 import { router } from "expo-router";
 import { PressableFeedback } from "heroui-native";
 import { MapPin, Repeat } from "lucide-react-native";

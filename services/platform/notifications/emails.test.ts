@@ -302,7 +302,8 @@ describe("emailFor", () => {
           expect(all, `${key} ${who.locale}`).not.toContain(secret);
         expect(all, key).toContain(academy.name);
         expect(out.html, key).not.toContain("/notifications/preferences");
-        if (who.locale === "en") expect(out.subject).toBe(subject);
+        // Only the English subject is pinned; the Arabic one is translated.
+        expect(out.subject).toBe(who.locale === "en" ? subject : out.subject);
       }
     }
   });

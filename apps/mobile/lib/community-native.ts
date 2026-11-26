@@ -1,4 +1,5 @@
 import { requireOptionalNativeModule } from "expo";
+import type * as ExpoVideo from "expo-video";
 
 /*
  * The community needs native code this binary may not have: `expo-video` (clips, live) arrived
@@ -9,6 +10,6 @@ import { requireOptionalNativeModule } from "expo";
 export const communityNativeReady = (): boolean => requireOptionalNativeModule("ExpoVideo") != null;
 
 /** `expo-video`, or null on a binary without it. Loaded only after the check. */
-export const expoVideo: typeof import("expo-video") | null = communityNativeReady()
-  ? (require("expo-video") as typeof import("expo-video"))
+export const expoVideo: typeof ExpoVideo | null = communityNativeReady()
+  ? (require("expo-video") as typeof ExpoVideo)
   : null;

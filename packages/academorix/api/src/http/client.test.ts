@@ -306,8 +306,10 @@ describe("createHttpClient — no fixture, ever", () => {
   it("the person registry is switched off by default", async () => {
     const { api, calls } = client(() => json({}));
     expect(DEFAULT_HTTP_SERVICES).not.toContain("person-registry");
-    for (const [name, route] of Object.entries(HTTP_ROUTES))
-      if (route?.service === "person-registry") expect(api.backing[name]).toBe("off");
+    for (const [name] of Object.entries(HTTP_ROUTES).filter(
+      ([, route]) => route?.service === "person-registry",
+    ))
+      expect(api.backing[name]).toBe("off");
     const err = await api.myAcademorixIds().catch((e: unknown) => e);
     expect(err).toBeInstanceOf(NotAvailableError);
     expect((err as NotAvailableError).service).toBe("person-registry");

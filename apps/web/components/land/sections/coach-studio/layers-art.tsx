@@ -137,11 +137,39 @@ const BOARDS: Record<StudioBoardKey, Board> = {
   basketball: {
     viewBox: "0 0 800 850",
     ghost: (
-      <>
+      <g className="s-wood">
+        <rect className="cs-line" x="50" y="50" width="1400" height="750" />
+        <path className="cs-line" d="M750 50 L750 800" />
+        <circle className="cs-line" cx="750" cy="425" r="90" />
+        <rect className="cs-line" x="50" y="302.5" width="290" height="245" />
+        <circle className="cs-line" cx="340" cy="425" r="90" />
+        <circle className="sf-rim" cx="128.8" cy="425" r="11.2" />
+        <path className="sf-board" d="M110 380 L110 470" />
+        <path className="cs-line" d="M50 95 L199.5 95" />
+        <path className="cs-line" d="M50 755 L199.5 755" />
+        <path className="cs-line" d="M199.5 95 A337.5 337.5 0 0 1 199.5 755" />
+        <path className="cs-line" d="M128.8 362.5 A62.5 62.5 0 0 1 128.8 487.5" />
+      </g>
+    ),
+    layers: {
+      surface: (_p, _u) => (
         <g className="s-wood">
+          <rect className="sf-out" x="0" y="0" width="800" height="850" />
+          <rect className="sf-in" x="50" y="50" width="1400" height="750" />
+          <rect className="sf-plank" x="50" y="50" width="1400" height="37.5" />
+          <rect className="sf-plank" x="50" y="125" width="1400" height="37.5" />
+          <rect className="sf-plank" x="50" y="200" width="1400" height="37.5" />
+          <rect className="sf-plank" x="50" y="275" width="1400" height="37.5" />
+          <rect className="sf-plank" x="50" y="350" width="1400" height="37.5" />
+          <rect className="sf-plank" x="50" y="425" width="1400" height="37.5" />
+          <rect className="sf-plank" x="50" y="500" width="1400" height="37.5" />
+          <rect className="sf-plank" x="50" y="575" width="1400" height="37.5" />
+          <rect className="sf-plank" x="50" y="650" width="1400" height="37.5" />
+          <rect className="sf-plank" x="50" y="725" width="1400" height="37.5" />
           <rect className="cs-line" x="50" y="50" width="1400" height="750" />
           <path className="cs-line" d="M750 50 L750 800" />
           <circle className="cs-line" cx="750" cy="425" r="90" />
+          <rect className="sf-key" x="50" y="302.5" width="290" height="245" />
           <rect className="cs-line" x="50" y="302.5" width="290" height="245" />
           <circle className="cs-line" cx="340" cy="425" r="90" />
           <circle className="sf-rim" cx="128.8" cy="425" r="11.2" />
@@ -151,38 +179,6 @@ const BOARDS: Record<StudioBoardKey, Board> = {
           <path className="cs-line" d="M199.5 95 A337.5 337.5 0 0 1 199.5 755" />
           <path className="cs-line" d="M128.8 362.5 A62.5 62.5 0 0 1 128.8 487.5" />
         </g>
-      </>
-    ),
-    layers: {
-      surface: (_p, _u) => (
-        <>
-          <g className="s-wood">
-            <rect className="sf-out" x="0" y="0" width="800" height="850" />
-            <rect className="sf-in" x="50" y="50" width="1400" height="750" />
-            <rect className="sf-plank" x="50" y="50" width="1400" height="37.5" />
-            <rect className="sf-plank" x="50" y="125" width="1400" height="37.5" />
-            <rect className="sf-plank" x="50" y="200" width="1400" height="37.5" />
-            <rect className="sf-plank" x="50" y="275" width="1400" height="37.5" />
-            <rect className="sf-plank" x="50" y="350" width="1400" height="37.5" />
-            <rect className="sf-plank" x="50" y="425" width="1400" height="37.5" />
-            <rect className="sf-plank" x="50" y="500" width="1400" height="37.5" />
-            <rect className="sf-plank" x="50" y="575" width="1400" height="37.5" />
-            <rect className="sf-plank" x="50" y="650" width="1400" height="37.5" />
-            <rect className="sf-plank" x="50" y="725" width="1400" height="37.5" />
-            <rect className="cs-line" x="50" y="50" width="1400" height="750" />
-            <path className="cs-line" d="M750 50 L750 800" />
-            <circle className="cs-line" cx="750" cy="425" r="90" />
-            <rect className="sf-key" x="50" y="302.5" width="290" height="245" />
-            <rect className="cs-line" x="50" y="302.5" width="290" height="245" />
-            <circle className="cs-line" cx="340" cy="425" r="90" />
-            <circle className="sf-rim" cx="128.8" cy="425" r="11.2" />
-            <path className="sf-board" d="M110 380 L110 470" />
-            <path className="cs-line" d="M50 95 L199.5 95" />
-            <path className="cs-line" d="M50 755 L199.5 755" />
-            <path className="cs-line" d="M199.5 95 A337.5 337.5 0 0 1 199.5 755" />
-            <path className="cs-line" d="M128.8 362.5 A62.5 62.5 0 0 1 128.8 487.5" />
-          </g>
-        </>
       ),
       zones: (p, _u) => (
         <>
@@ -429,8 +425,21 @@ const BOARDS: Record<StudioBoardKey, Board> = {
   volleyball: {
     viewBox: "0 0 1064 600",
     ghost: (
-      <>
+      <g className="s-vb">
+        <rect className="cs-line" x="146.3" y="107.1" width="771.4" height="385.7" />
+        <path className="cs-line" d="M403.4 107.1 L403.4 492.9" />
+        <path className="cs-line" d="M660.6 107.1 L660.6 492.9" />
+        <path className="sf-net" d="M532 81.4 L532 518.6" />
+        <circle className="sf-post" cx="532" cy="68.6" r="9.4" />
+        <circle className="sf-post" cx="532" cy="531.4" r="9.4" />
+      </g>
+    ),
+    layers: {
+      surface: (_p, _u) => (
         <g className="s-vb">
+          <rect className="sf-out" x="0" y="0" width="1064" height="600" />
+          <rect className="sf-in" x="146.3" y="107.1" width="771.4" height="385.7" />
+          <rect className="sf-key" x="403.4" y="107.1" width="257.1" height="385.7" />
           <rect className="cs-line" x="146.3" y="107.1" width="771.4" height="385.7" />
           <path className="cs-line" d="M403.4 107.1 L403.4 492.9" />
           <path className="cs-line" d="M660.6 107.1 L660.6 492.9" />
@@ -438,23 +447,6 @@ const BOARDS: Record<StudioBoardKey, Board> = {
           <circle className="sf-post" cx="532" cy="68.6" r="9.4" />
           <circle className="sf-post" cx="532" cy="531.4" r="9.4" />
         </g>
-      </>
-    ),
-    layers: {
-      surface: (_p, _u) => (
-        <>
-          <g className="s-vb">
-            <rect className="sf-out" x="0" y="0" width="1064" height="600" />
-            <rect className="sf-in" x="146.3" y="107.1" width="771.4" height="385.7" />
-            <rect className="sf-key" x="403.4" y="107.1" width="257.1" height="385.7" />
-            <rect className="cs-line" x="146.3" y="107.1" width="771.4" height="385.7" />
-            <path className="cs-line" d="M403.4 107.1 L403.4 492.9" />
-            <path className="cs-line" d="M660.6 107.1 L660.6 492.9" />
-            <path className="sf-net" d="M532 81.4 L532 518.6" />
-            <circle className="sf-post" cx="532" cy="68.6" r="9.4" />
-            <circle className="sf-post" cx="532" cy="531.4" r="9.4" />
-          </g>
-        </>
       ),
       zones: (p, _u) => (
         <>
@@ -739,90 +731,84 @@ const BOARDS: Record<StudioBoardKey, Board> = {
     ),
     layers: {
       surface: (_p, _u) => (
-        <>
-          <g className="p-team">
-            <rect className="cs-runoff" x="0" y="0" width="1064" height="600" />
-            <rect className="cs-grass" x="97.2" y="26.0" width="869.7" height="548.0" />
-            <rect className="cs-stripe" x="97.2" y="26.0" width="72.5" height="548.0" />
-            <rect className="cs-stripe" x="242.1" y="26.0" width="72.5" height="548.0" />
-            <rect className="cs-stripe" x="387.1" y="26.0" width="72.5" height="548.0" />
-            <rect className="cs-stripe" x="532.0" y="26.0" width="72.5" height="548.0" />
-            <rect className="cs-stripe" x="676.9" y="26.0" width="72.5" height="548.0" />
-            <rect className="cs-stripe" x="821.9" y="26.0" width="72.5" height="548.0" />
-            <rect className="cs-line" x="97.2" y="26.0" width="869.7" height="548.0" />
-            <path className="cs-line" d="M532.0 26.0 L532.0 574.0" />
-            <rect className="cs-line" x="97.2" y="121.3" width="154.9" height="357.4" />
-            <rect className="cs-line" x="812.0" y="121.3" width="154.9" height="357.4" />
-            <rect className="cs-line" x="97.2" y="228.5" width="47.7" height="143.0" />
-            <rect className="cs-line" x="919.2" y="228.5" width="47.7" height="143.0" />
-            <rect className="cs-goal" x="79.3" y="270.2" width="17.9" height="59.6" />
-            <rect className="cs-goal" x="966.8" y="270.2" width="17.9" height="59.6" />
-            <circle className="cs-line" cx="532.0" cy="300.0" r="76.2" />
-            <circle className="cs-dot" cx="532.0" cy="300.0" r="2.5" />
-            <circle className="cs-dot" cx="204.4" cy="300.0" r="2.5" />
-            <circle className="cs-dot" cx="859.6" cy="300.0" r="2.5" />
-          </g>
-        </>
+        <g className="p-team">
+          <rect className="cs-runoff" x="0" y="0" width="1064" height="600" />
+          <rect className="cs-grass" x="97.2" y="26.0" width="869.7" height="548.0" />
+          <rect className="cs-stripe" x="97.2" y="26.0" width="72.5" height="548.0" />
+          <rect className="cs-stripe" x="242.1" y="26.0" width="72.5" height="548.0" />
+          <rect className="cs-stripe" x="387.1" y="26.0" width="72.5" height="548.0" />
+          <rect className="cs-stripe" x="532.0" y="26.0" width="72.5" height="548.0" />
+          <rect className="cs-stripe" x="676.9" y="26.0" width="72.5" height="548.0" />
+          <rect className="cs-stripe" x="821.9" y="26.0" width="72.5" height="548.0" />
+          <rect className="cs-line" x="97.2" y="26.0" width="869.7" height="548.0" />
+          <path className="cs-line" d="M532.0 26.0 L532.0 574.0" />
+          <rect className="cs-line" x="97.2" y="121.3" width="154.9" height="357.4" />
+          <rect className="cs-line" x="812.0" y="121.3" width="154.9" height="357.4" />
+          <rect className="cs-line" x="97.2" y="228.5" width="47.7" height="143.0" />
+          <rect className="cs-line" x="919.2" y="228.5" width="47.7" height="143.0" />
+          <rect className="cs-goal" x="79.3" y="270.2" width="17.9" height="59.6" />
+          <rect className="cs-goal" x="966.8" y="270.2" width="17.9" height="59.6" />
+          <circle className="cs-line" cx="532.0" cy="300.0" r="76.2" />
+          <circle className="cs-dot" cx="532.0" cy="300.0" r="2.5" />
+          <circle className="cs-dot" cx="204.4" cy="300.0" r="2.5" />
+          <circle className="cs-dot" cx="859.6" cy="300.0" r="2.5" />
+        </g>
       ),
       zones: (p, _u) => (
-        <>
-          <g className="p-team">
-            <rect className="cs-third" x="97.2" y="26" width="289.9" height="548" />
-            <rect className="cs-third" x="676.9" y="26" width="290" height="548" />
-            <rect className="cs-zone" x="353.3" y="121.3" width="357.4" height="357.4" />
-            <path className="cs-cone" d="M353.3 110.1L362.3 128.0H344.3z" />
-            <path className="cs-cone" d="M710.7 110.1L719.7 128.0H701.7z" />
-            <path className="cs-cone" d="M353.3 467.5L362.3 485.4H344.3z" />
-            <path className="cs-cone" d="M710.7 467.5L719.7 485.4H701.7z" />
-            <path className="cs-dim" d="M353.3 500 V512 M710.7 500 V512 M353.3 506 H710.7" />
-            <Pill x={470} y={516} mark>
-              {p[0]}
-            </Pill>
-          </g>
-        </>
+        <g className="p-team">
+          <rect className="cs-third" x="97.2" y="26" width="289.9" height="548" />
+          <rect className="cs-third" x="676.9" y="26" width="290" height="548" />
+          <rect className="cs-zone" x="353.3" y="121.3" width="357.4" height="357.4" />
+          <path className="cs-cone" d="M353.3 110.1L362.3 128.0H344.3z" />
+          <path className="cs-cone" d="M710.7 110.1L719.7 128.0H701.7z" />
+          <path className="cs-cone" d="M353.3 467.5L362.3 485.4H344.3z" />
+          <path className="cs-cone" d="M710.7 467.5L719.7 485.4H701.7z" />
+          <path className="cs-dim" d="M353.3 500 V512 M710.7 500 V512 M353.3 506 H710.7" />
+          <Pill x={470} y={516} mark>
+            {p[0]}
+          </Pill>
+        </g>
       ),
       players: (p, _u) => (
-        <>
-          <g className="p-team">
-            <circle className="cs-them" cx="406.9" cy="300.0" r="20.8" />
-            <text className="cs-num" x="406.9" y="300.0">
-              B1
-            </text>
-            <circle className="cs-them" cx="490.3" cy="157.1" r="20.8" />
-            <text className="cs-num" x="490.3" y="157.1">
-              B2
-            </text>
-            <circle className="cs-them" cx="490.3" cy="442.9" r="20.8" />
-            <text className="cs-num" x="490.3" y="442.9">
-              B3
-            </text>
-            <circle className="cs-them" cx="597.5" cy="311.9" r="20.8" />
-            <text className="cs-num" x="597.5" y="311.9">
-              B4
-            </text>
-            <circle className="cs-us" cx="454.6" cy="264.3" r="20.8" />
-            <text className="cs-num" x="454.6" y="264.3">
-              2
-            </text>
-            <rect className="cs-sel" x="436.1" y="311.3" width="60.8" height="60.8" rx="3" />
-            <circle className="cs-us" cx="466.5" cy="341.7" r="20.8" />
-            <text className="cs-num" x="466.5" y="341.7">
-              4
-            </text>
-            <circle className="cs-us" cx="585.6" cy="192.8" r="20.8" />
-            <text className="cs-num" x="585.6" y="192.8">
-              6
-            </text>
-            <circle className="cs-us" cx="585.6" cy="395.3" r="20.8" />
-            <text className="cs-num" x="585.6" y="395.3">
-              8
-            </text>
-            <circle className="cs-ball" cx="426.0" cy="300.0" r="9.6" />
-            <Pill x={392} y={384}>
-              {p[0]}
-            </Pill>
-          </g>
-        </>
+        <g className="p-team">
+          <circle className="cs-them" cx="406.9" cy="300.0" r="20.8" />
+          <text className="cs-num" x="406.9" y="300.0">
+            B1
+          </text>
+          <circle className="cs-them" cx="490.3" cy="157.1" r="20.8" />
+          <text className="cs-num" x="490.3" y="157.1">
+            B2
+          </text>
+          <circle className="cs-them" cx="490.3" cy="442.9" r="20.8" />
+          <text className="cs-num" x="490.3" y="442.9">
+            B3
+          </text>
+          <circle className="cs-them" cx="597.5" cy="311.9" r="20.8" />
+          <text className="cs-num" x="597.5" y="311.9">
+            B4
+          </text>
+          <circle className="cs-us" cx="454.6" cy="264.3" r="20.8" />
+          <text className="cs-num" x="454.6" y="264.3">
+            2
+          </text>
+          <rect className="cs-sel" x="436.1" y="311.3" width="60.8" height="60.8" rx="3" />
+          <circle className="cs-us" cx="466.5" cy="341.7" r="20.8" />
+          <text className="cs-num" x="466.5" y="341.7">
+            4
+          </text>
+          <circle className="cs-us" cx="585.6" cy="192.8" r="20.8" />
+          <text className="cs-num" x="585.6" y="192.8">
+            6
+          </text>
+          <circle className="cs-us" cx="585.6" cy="395.3" r="20.8" />
+          <text className="cs-num" x="585.6" y="395.3">
+            8
+          </text>
+          <circle className="cs-ball" cx="426.0" cy="300.0" r="9.6" />
+          <Pill x={392} y={384}>
+            {p[0]}
+          </Pill>
+        </g>
       ),
       runs: (_p, u) => (
         <>
@@ -902,191 +888,228 @@ const BOARDS: Record<StudioBoardKey, Board> = {
         </>
       ),
       setPieces: (p, u) => (
-        <>
-          <g className="p-team">
-            <defs>
-              <marker
-                id={`${u}-fb5w`}
-                viewBox="0 0 10 10"
-                refX="8"
-                refY="5"
-                markerWidth="6"
-                markerHeight="6"
-                orient="auto-start-reverse"
-              >
-                <path className="cs-mk-w" d="M0 0L10 5L0 10z" />
-              </marker>
-              <marker
-                id={`${u}-fb5a`}
-                viewBox="0 0 10 10"
-                refX="8"
-                refY="5"
-                markerWidth="6"
-                markerHeight="6"
-                orient="auto-start-reverse"
-              >
-                <path className="cs-mk-a" d="M0 0L10 5L0 10z" />
-              </marker>
-            </defs>
-            <circle className="cs-ball" cx="960" cy="34" r="9.6" />
-            <path
-              className="cs-pass"
-              d="M954 40 C 930 140, 920 210, 930 262"
-              markerEnd={`url(#${u}-fb5w)`}
-            />
-            <circle className="cs-us" cx="830" cy="196" r="20.8" />
-            <text className="cs-num" x="830" y="196">
-              6
+        <g className="p-team">
+          <defs>
+            <marker
+              id={`${u}-fb5w`}
+              viewBox="0 0 10 10"
+              refX="8"
+              refY="5"
+              markerWidth="6"
+              markerHeight="6"
+              orient="auto-start-reverse"
+            >
+              <path className="cs-mk-w" d="M0 0L10 5L0 10z" />
+            </marker>
+            <marker
+              id={`${u}-fb5a`}
+              viewBox="0 0 10 10"
+              refX="8"
+              refY="5"
+              markerWidth="6"
+              markerHeight="6"
+              orient="auto-start-reverse"
+            >
+              <path className="cs-mk-a" d="M0 0L10 5L0 10z" />
+            </marker>
+          </defs>
+          <circle className="cs-ball" cx="960" cy="34" r="9.6" />
+          <path
+            className="cs-pass"
+            d="M954 40 C 930 140, 920 210, 930 262"
+            markerEnd={`url(#${u}-fb5w)`}
+          />
+          <circle className="cs-us" cx="830" cy="196" r="20.8" />
+          <text className="cs-num" x="830" y="196">
+            6
+          </text>
+          <path className="cs-run" d="M852.4 192 L916 258" markerEnd={`url(#${u}-fb5a)`} />
+          <g>
+            <circle className="cs-sb" cx="879.0" cy="207.0" r="14.4" />
+            <text className="cs-sbt" x="879.0" y="207.0">
+              1
             </text>
-            <path className="cs-run" d="M852.4 192 L916 258" markerEnd={`url(#${u}-fb5a)`} />
-            <g>
-              <circle className="cs-sb" cx="879.0" cy="207.0" r="14.4" />
-              <text className="cs-sbt" x="879.0" y="207.0">
-                1
-              </text>
-            </g>
-            <circle className="cs-us" cx="790" cy="330" r="20.8" />
-            <text className="cs-num" x="790" y="330">
-              9
-            </text>
-            <path className="cs-run" d="M812.4 326 L900 304" markerEnd={`url(#${u}-fb5a)`} />
-            <g>
-              <circle className="cs-sb" cx="851.0" cy="297.0" r="14.4" />
-              <text className="cs-sbt" x="851.0" y="297.0">
-                2
-              </text>
-            </g>
-            <circle className="cs-us" cx="740" cy="440" r="20.8" />
-            <text className="cs-num" x="740" y="440">
-              4
-            </text>
-            <path className="cs-run" d="M762.4 436 L846 376" markerEnd={`url(#${u}-fb5a)`} />
-            <g>
-              <circle className="cs-sb" cx="799.0" cy="388.0" r="14.4" />
-              <text className="cs-sbt" x="799.0" y="388.0">
-                3
-              </text>
-            </g>
-            <Pill x={720} y={516}>
-              {p[0]}
-            </Pill>
           </g>
-        </>
+          <circle className="cs-us" cx="790" cy="330" r="20.8" />
+          <text className="cs-num" x="790" y="330">
+            9
+          </text>
+          <path className="cs-run" d="M812.4 326 L900 304" markerEnd={`url(#${u}-fb5a)`} />
+          <g>
+            <circle className="cs-sb" cx="851.0" cy="297.0" r="14.4" />
+            <text className="cs-sbt" x="851.0" y="297.0">
+              2
+            </text>
+          </g>
+          <circle className="cs-us" cx="740" cy="440" r="20.8" />
+          <text className="cs-num" x="740" y="440">
+            4
+          </text>
+          <path className="cs-run" d="M762.4 436 L846 376" markerEnd={`url(#${u}-fb5a)`} />
+          <g>
+            <circle className="cs-sb" cx="799.0" cy="388.0" r="14.4" />
+            <text className="cs-sbt" x="799.0" y="388.0">
+              3
+            </text>
+          </g>
+          <Pill x={720} y={516}>
+            {p[0]}
+          </Pill>
+        </g>
       ),
       comments: (p, _u) => (
-        <>
-          <g className="p-team">
-            <g>
-              <circle className="cx-pin" cx="710.7" cy="100" r="20.8" />
-              <text className="cx-pint" x="710.7" y="100">
-                1
-              </text>
-            </g>
-            <Pill x={740} y={88}>
-              {p[0]}
-            </Pill>
-            <g>
-              <circle className="cx-pin" cx="440" cy="356" r="20.8" />
-              <text className="cx-pint" x="440" y="356">
-                2
-              </text>
-            </g>
-            <Pill x={150} y={420}>
-              {p[1]}
-            </Pill>
-            <g>
-              <circle className="cx-pin" cx="902" cy="302" r="20.8" />
-              <text className="cx-pint" x="902" y="302">
-                3
-              </text>
-            </g>
+        <g className="p-team">
+          <g>
+            <circle className="cx-pin" cx="710.7" cy="100" r="20.8" />
+            <text className="cx-pint" x="710.7" y="100">
+              1
+            </text>
           </g>
-        </>
+          <Pill x={740} y={88}>
+            {p[0]}
+          </Pill>
+          <g>
+            <circle className="cx-pin" cx="440" cy="356" r="20.8" />
+            <text className="cx-pint" x="440" y="356">
+              2
+            </text>
+          </g>
+          <Pill x={150} y={420}>
+            {p[1]}
+          </Pill>
+          <g>
+            <circle className="cx-pin" cx="902" cy="302" r="20.8" />
+            <text className="cx-pint" x="902" y="302">
+              3
+            </text>
+          </g>
+        </g>
       ),
       ai: (p, _u) => (
-        <>
-          <g className="p-team">
-            <rect
-              x="548"
-              y="40"
-              width="404"
-              height="520"
-              rx="10"
-              style={{
-                fill: "color-mix(in oklab,var(--volt) 9%,transparent)",
-                stroke: "var(--volt)",
-                strokeWidth: "2",
-                strokeDasharray: "9 7",
-              }}
-            />
-            <rect
-              className="cs-goal"
-              x="938"
-              y="160"
-              width="14"
-              height="40"
-              style={{ stroke: "var(--volt)" }}
-            />
-            <rect
-              className="cs-goal"
-              x="938"
-              y="400"
-              width="14"
-              height="40"
-              style={{ stroke: "var(--volt)" }}
-            />
-            <rect
-              className="cs-goal"
-              x="548"
-              y="160"
-              width="14"
-              height="40"
-              style={{ stroke: "var(--volt)" }}
-            />
-            <rect
-              className="cs-goal"
-              x="548"
-              y="400"
-              width="14"
-              height="40"
-              style={{ stroke: "var(--volt)" }}
-            />
-            <circle className="cs-dring" cx="640" cy="170" r="22.4" />
-            <circle className="cs-dring" cx="640" cy="430" r="22.4" />
-            <circle className="cs-dring" cx="720" cy="300" r="22.4" />
-            <circle className="cs-dring" cx="820" cy="200" r="22.4" />
-            <circle className="cs-dring" cx="820" cy="400" r="22.4" />
-            <circle className="cs-dring" cx="880" cy="300" r="22.4" />
-            <Pill x={590} y={500} mark>
-              {p[0]}
-            </Pill>
-          </g>
-        </>
+        <g className="p-team">
+          <rect
+            x="548"
+            y="40"
+            width="404"
+            height="520"
+            rx="10"
+            style={{
+              fill: "color-mix(in oklab,var(--volt) 9%,transparent)",
+              stroke: "var(--volt)",
+              strokeWidth: "2",
+              strokeDasharray: "9 7",
+            }}
+          />
+          <rect
+            className="cs-goal"
+            x="938"
+            y="160"
+            width="14"
+            height="40"
+            style={{ stroke: "var(--volt)" }}
+          />
+          <rect
+            className="cs-goal"
+            x="938"
+            y="400"
+            width="14"
+            height="40"
+            style={{ stroke: "var(--volt)" }}
+          />
+          <rect
+            className="cs-goal"
+            x="548"
+            y="160"
+            width="14"
+            height="40"
+            style={{ stroke: "var(--volt)" }}
+          />
+          <rect
+            className="cs-goal"
+            x="548"
+            y="400"
+            width="14"
+            height="40"
+            style={{ stroke: "var(--volt)" }}
+          />
+          <circle className="cs-dring" cx="640" cy="170" r="22.4" />
+          <circle className="cs-dring" cx="640" cy="430" r="22.4" />
+          <circle className="cs-dring" cx="720" cy="300" r="22.4" />
+          <circle className="cs-dring" cx="820" cy="200" r="22.4" />
+          <circle className="cs-dring" cx="820" cy="400" r="22.4" />
+          <circle className="cs-dring" cx="880" cy="300" r="22.4" />
+          <Pill x={590} y={500} mark>
+            {p[0]}
+          </Pill>
+        </g>
       ),
     },
   },
   handball: {
     viewBox: "0 0 1064 600",
     ghost: (
-      <>
+      <g className="s-hb">
+        <path
+          className="cs-line"
+          d="M37.1 114.4 A148.5 148.5 0 0 1 185.6 262.9 L185.6 337.1 A148.5 148.5 0 0 1 37.1 485.6"
+        />
+        <path
+          className="sf-dash"
+          d="M37.1 40.2 A222.7 222.7 0 0 1 259.8 262.9 L259.8 337.1 A222.7 222.7 0 0 1 37.1 559.8"
+        />
+        <path className="cs-line" d="M210.3 287.6 L210.3 312.4" />
+        <path className="cs-line" d="M136.1 296.3 L136.1 303.7" />
+        <rect className="cs-goal" x="12.4" y="262.9" width="24.7" height="74.2" />
+        <path
+          className="cs-line"
+          d="M1026.9 114.4 A148.5 148.5 0 0 0 878.4 262.9 L878.4 337.1 A148.5 148.5 0 0 0 1026.9 485.6"
+        />
+        <path
+          className="sf-dash"
+          d="M1026.9 40.2 A222.7 222.7 0 0 0 804.2 262.9 L804.2 337.1 A222.7 222.7 0 0 0 1026.9 559.8"
+        />
+        <path className="cs-line" d="M853.7 287.6 L853.7 312.4" />
+        <path className="cs-line" d="M927.9 296.3 L927.9 303.7" />
+        <rect className="cs-goal" x="1026.9" y="262.9" width="24.7" height="74.2" />
+        <rect className="cs-line" x="37.1" y="52.6" width="989.8" height="494.9" />
+        <path className="cs-line" d="M532 52.6 L532 547.4" />
+      </g>
+    ),
+    layers: {
+      surface: (_p, u) => (
         <g className="s-hb">
+          <rect className="sf-out" x="0" y="0" width="1064" height="600" />
+          <rect className="sf-in" x="37.1" y="52.6" width="989.8" height="494.9" />
+          <clipPath id={`${u}-hc37`}>
+            <rect x="37.1" y="52.6" width="989.8" height="494.9" />
+          </clipPath>
+          <path
+            className="sf-key"
+            d="M37.1 114.4 A148.5 148.5 0 0 1 185.6 262.9 L185.6 337.1 A148.5 148.5 0 0 1 37.1 485.6 Z"
+          />
           <path
             className="cs-line"
             d="M37.1 114.4 A148.5 148.5 0 0 1 185.6 262.9 L185.6 337.1 A148.5 148.5 0 0 1 37.1 485.6"
           />
           <path
             className="sf-dash"
+            clipPath={`url(#${u}-hc37)`}
             d="M37.1 40.2 A222.7 222.7 0 0 1 259.8 262.9 L259.8 337.1 A222.7 222.7 0 0 1 37.1 559.8"
           />
           <path className="cs-line" d="M210.3 287.6 L210.3 312.4" />
           <path className="cs-line" d="M136.1 296.3 L136.1 303.7" />
           <rect className="cs-goal" x="12.4" y="262.9" width="24.7" height="74.2" />
           <path
+            className="sf-key"
+            d="M1026.9 114.4 A148.5 148.5 0 0 0 878.4 262.9 L878.4 337.1 A148.5 148.5 0 0 0 1026.9 485.6 Z"
+          />
+          <path
             className="cs-line"
             d="M1026.9 114.4 A148.5 148.5 0 0 0 878.4 262.9 L878.4 337.1 A148.5 148.5 0 0 0 1026.9 485.6"
           />
           <path
             className="sf-dash"
+            clipPath={`url(#${u}-hc37)`}
             d="M1026.9 40.2 A222.7 222.7 0 0 0 804.2 262.9 L804.2 337.1 A222.7 222.7 0 0 0 1026.9 559.8"
           />
           <path className="cs-line" d="M853.7 287.6 L853.7 312.4" />
@@ -1095,53 +1118,6 @@ const BOARDS: Record<StudioBoardKey, Board> = {
           <rect className="cs-line" x="37.1" y="52.6" width="989.8" height="494.9" />
           <path className="cs-line" d="M532 52.6 L532 547.4" />
         </g>
-      </>
-    ),
-    layers: {
-      surface: (_p, u) => (
-        <>
-          <g className="s-hb">
-            <rect className="sf-out" x="0" y="0" width="1064" height="600" />
-            <rect className="sf-in" x="37.1" y="52.6" width="989.8" height="494.9" />
-            <clipPath id={`${u}-hc37`}>
-              <rect x="37.1" y="52.6" width="989.8" height="494.9" />
-            </clipPath>
-            <path
-              className="sf-key"
-              d="M37.1 114.4 A148.5 148.5 0 0 1 185.6 262.9 L185.6 337.1 A148.5 148.5 0 0 1 37.1 485.6 Z"
-            />
-            <path
-              className="cs-line"
-              d="M37.1 114.4 A148.5 148.5 0 0 1 185.6 262.9 L185.6 337.1 A148.5 148.5 0 0 1 37.1 485.6"
-            />
-            <path
-              className="sf-dash"
-              clipPath={`url(#${u}-hc37)`}
-              d="M37.1 40.2 A222.7 222.7 0 0 1 259.8 262.9 L259.8 337.1 A222.7 222.7 0 0 1 37.1 559.8"
-            />
-            <path className="cs-line" d="M210.3 287.6 L210.3 312.4" />
-            <path className="cs-line" d="M136.1 296.3 L136.1 303.7" />
-            <rect className="cs-goal" x="12.4" y="262.9" width="24.7" height="74.2" />
-            <path
-              className="sf-key"
-              d="M1026.9 114.4 A148.5 148.5 0 0 0 878.4 262.9 L878.4 337.1 A148.5 148.5 0 0 0 1026.9 485.6 Z"
-            />
-            <path
-              className="cs-line"
-              d="M1026.9 114.4 A148.5 148.5 0 0 0 878.4 262.9 L878.4 337.1 A148.5 148.5 0 0 0 1026.9 485.6"
-            />
-            <path
-              className="sf-dash"
-              clipPath={`url(#${u}-hc37)`}
-              d="M1026.9 40.2 A222.7 222.7 0 0 0 804.2 262.9 L804.2 337.1 A222.7 222.7 0 0 0 1026.9 559.8"
-            />
-            <path className="cs-line" d="M853.7 287.6 L853.7 312.4" />
-            <path className="cs-line" d="M927.9 296.3 L927.9 303.7" />
-            <rect className="cs-goal" x="1026.9" y="262.9" width="24.7" height="74.2" />
-            <rect className="cs-line" x="37.1" y="52.6" width="989.8" height="494.9" />
-            <path className="cs-line" d="M532 52.6 L532 547.4" />
-          </g>
-        </>
       ),
       zones: (p, _u) => (
         <>
@@ -1397,8 +1373,23 @@ const BOARDS: Record<StudioBoardKey, Board> = {
   tennis: {
     viewBox: "0 0 1064 600",
     ghost: (
-      <>
+      <g className="s-tn">
+        <rect className="cs-line" x="134" y="116.3" width="796.1" height="367.4" />
+        <path className="cs-line" d="M134 162.2 L930 162.2" />
+        <path className="cs-line" d="M134 437.8 L930 437.8" />
+        <path className="cs-line" d="M317.7 162.2 L317.7 437.8" />
+        <path className="cs-line" d="M746.3 162.2 L746.3 437.8" />
+        <path className="cs-line" d="M317.7 300 L746.3 300" />
+        <path className="cs-line" d="M134 300 L142.3 300" />
+        <path className="cs-line" d="M921.7 300 L930 300" />
+        <path className="sf-net" d="M532 86.2 L532 513.8" />
+      </g>
+    ),
+    layers: {
+      surface: (_p, _u) => (
         <g className="s-tn">
+          <rect className="sf-out" x="0" y="0" width="1064" height="600" />
+          <rect className="sf-in" x="134" y="116.3" width="796.1" height="367.4" />
           <rect className="cs-line" x="134" y="116.3" width="796.1" height="367.4" />
           <path className="cs-line" d="M134 162.2 L930 162.2" />
           <path className="cs-line" d="M134 437.8 L930 437.8" />
@@ -1409,25 +1400,6 @@ const BOARDS: Record<StudioBoardKey, Board> = {
           <path className="cs-line" d="M921.7 300 L930 300" />
           <path className="sf-net" d="M532 86.2 L532 513.8" />
         </g>
-      </>
-    ),
-    layers: {
-      surface: (_p, _u) => (
-        <>
-          <g className="s-tn">
-            <rect className="sf-out" x="0" y="0" width="1064" height="600" />
-            <rect className="sf-in" x="134" y="116.3" width="796.1" height="367.4" />
-            <rect className="cs-line" x="134" y="116.3" width="796.1" height="367.4" />
-            <path className="cs-line" d="M134 162.2 L930 162.2" />
-            <path className="cs-line" d="M134 437.8 L930 437.8" />
-            <path className="cs-line" d="M317.7 162.2 L317.7 437.8" />
-            <path className="cs-line" d="M746.3 162.2 L746.3 437.8" />
-            <path className="cs-line" d="M317.7 300 L746.3 300" />
-            <path className="cs-line" d="M134 300 L142.3 300" />
-            <path className="cs-line" d="M921.7 300 L930 300" />
-            <path className="sf-net" d="M532 86.2 L532 513.8" />
-          </g>
-        </>
       ),
       zones: (p, _u) => (
         <>
@@ -1608,8 +1580,27 @@ const BOARDS: Record<StudioBoardKey, Board> = {
   padel: {
     viewBox: "0 0 1064 600",
     ghost: (
-      <>
+      <g className="s-pd">
+        <rect className="cs-line" x="70.5" y="69.2" width="923.1" height="461.5" />
+        <path className="cs-line" d="M211.2 69.2 L211.2 530.8" />
+        <path className="cs-line" d="M852.8 69.2 L852.8 530.8" />
+        <path className="cs-line" d="M211.2 300 L852.8 300" />
+        <path className="sf-net" d="M532 46.2 L532 553.8" />
+        <path className="sf-glass" d="M70.5 53.1 L255.1 53.1" />
+        <path className="sf-glass" d="M70.5 546.9 L255.1 546.9" />
+        <path className="sf-glass" d="M808.9 53.1 L993.5 53.1" />
+        <path className="sf-glass" d="M808.9 546.9 L993.5 546.9" />
+        <path className="sf-glass" d="M54.3 53.1 L54.3 546.9" />
+        <path className="sf-glass" d="M1009.7 53.1 L1009.7 546.9" />
+        <path className="sf-mesh" d="M255.1 53.1 L808.9 53.1" />
+        <path className="sf-mesh" d="M255.1 546.9 L808.9 546.9" />
+      </g>
+    ),
+    layers: {
+      surface: (_p, _u) => (
         <g className="s-pd">
+          <rect className="sf-out" x="0" y="0" width="1064" height="600" />
+          <rect className="sf-in" x="70.5" y="69.2" width="923.1" height="461.5" />
           <rect className="cs-line" x="70.5" y="69.2" width="923.1" height="461.5" />
           <path className="cs-line" d="M211.2 69.2 L211.2 530.8" />
           <path className="cs-line" d="M852.8 69.2 L852.8 530.8" />
@@ -1624,29 +1615,6 @@ const BOARDS: Record<StudioBoardKey, Board> = {
           <path className="sf-mesh" d="M255.1 53.1 L808.9 53.1" />
           <path className="sf-mesh" d="M255.1 546.9 L808.9 546.9" />
         </g>
-      </>
-    ),
-    layers: {
-      surface: (_p, _u) => (
-        <>
-          <g className="s-pd">
-            <rect className="sf-out" x="0" y="0" width="1064" height="600" />
-            <rect className="sf-in" x="70.5" y="69.2" width="923.1" height="461.5" />
-            <rect className="cs-line" x="70.5" y="69.2" width="923.1" height="461.5" />
-            <path className="cs-line" d="M211.2 69.2 L211.2 530.8" />
-            <path className="cs-line" d="M852.8 69.2 L852.8 530.8" />
-            <path className="cs-line" d="M211.2 300 L852.8 300" />
-            <path className="sf-net" d="M532 46.2 L532 553.8" />
-            <path className="sf-glass" d="M70.5 53.1 L255.1 53.1" />
-            <path className="sf-glass" d="M70.5 546.9 L255.1 546.9" />
-            <path className="sf-glass" d="M808.9 53.1 L993.5 53.1" />
-            <path className="sf-glass" d="M808.9 546.9 L993.5 546.9" />
-            <path className="sf-glass" d="M54.3 53.1 L54.3 546.9" />
-            <path className="sf-glass" d="M1009.7 53.1 L1009.7 546.9" />
-            <path className="sf-mesh" d="M255.1 53.1 L808.9 53.1" />
-            <path className="sf-mesh" d="M255.1 546.9 L808.9 546.9" />
-          </g>
-        </>
       ),
       zones: (p, _u) => (
         <>

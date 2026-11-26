@@ -283,7 +283,7 @@ describe("console structure", () => {
     // them asynchronously (and unordered), so moving the shared branch could relocate a grant
     // a later test gives at it.
     const st = await tenancy.adminStructure({ authData: A.owner });
-    const { scopeId: branchId } = await tenancy.upsertBranch(
+    const { scopeId: branchIdInner } = await tenancy.upsertBranch(
       {
         idempotencyKey: idem(),
         organizationScopeId: st.organizations[0]!.organization.scopeId,
@@ -302,7 +302,7 @@ describe("console structure", () => {
       { authData: A.owner },
     );
     const board = await tenancy.moveBranchToRegion(
-      { idempotencyKey: idem(), branchId, regionId: region.id },
+      { idempotencyKey: idem(), branchId: branchIdInner, regionId: region.id },
       { authData: A.owner },
     );
     expect(board.regions.find((r) => r.node.id === region.id)?.branchCount).toBe(1);
@@ -315,10 +315,10 @@ describe("console structure", () => {
       ),
     ).toBe("failed_precondition");
     const back = await tenancy.moveBranchToRegion(
-      { idempotencyKey: idem(), branchId, regionId: null },
+      { idempotencyKey: idem(), branchId: branchIdInner, regionId: null },
       { authData: A.owner },
     );
-    expect(back.unassigned.map((b) => b.scopeId)).toContain(branchId);
+    expect(back.unassigned.map((b) => b.scopeId)).toContain(branchIdInner);
     const archived = await tenancy.archiveRegion(
       { idempotencyKey: idem(), regionId: region.id },
       { authData: A.owner },

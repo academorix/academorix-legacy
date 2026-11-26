@@ -1,6 +1,6 @@
 import type { AiPermissionId, GuideManifestEntry } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
-import { z } from "zod";
+import { type z } from "zod";
 
 import { Handles } from "./handles";
 import { GUIDE_EMPTY, guideTool, guideWords } from "./tools/guide";

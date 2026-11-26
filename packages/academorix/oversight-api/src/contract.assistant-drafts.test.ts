@@ -210,7 +210,8 @@ describe.each(AUTHORITIES)("the Assistant's drafted actions (%s)", (authorityId)
     expect(reminder.draft.send!.sentAt).toBeNull();
     await signInAs("chairman");
     const theirs = await ask(api, { questionId: "draft_inspection_brief" });
-    if (theirs.kind === "draft") expect(theirs.draft.send!.sentAt).toBeNull();
+    const theirSentAt = theirs.kind === "draft" ? theirs.draft.send!.sentAt : null;
+    expect(theirSentAt).toBeNull();
 
     await api.demo!.resetDemoData({ idempotencyKey: key() });
     await signInAs("head_of_licensing");
@@ -310,16 +311,21 @@ describe.each(AUTHORITIES)("the Assistant's drafted actions (%s)", (authorityId)
       kinds.reminder!.push(reminder.kind);
       const summary = await ask(api, { questionId: "draft_case_summary" });
       kinds.summary!.push(summary.kind);
-      for (const a of [brief, reminder, summary])
-        if (a.kind === "refusal") expect(a.reason).toMatch(/^outside_(reach|role)$/);
+      const reasons = [brief, reminder, summary].flatMap((a) =>
+        a.kind === "refusal" ? [a.reason] : [],
+      );
+      for (const reason of reasons) expect(reason).toMatch(/^outside_(reach|role)$/);
       // A draft that was refused cannot be sent either: the same answer as an unknown id.
       for (const [draftId, a] of [
         ["inspection_brief", brief],
         ["first_aid_reminder", reminder],
       ] as const) {
         const send = () => api.sendAssistantDraft({ draftId, idempotencyKey: key() });
-        if (a.kind === "draft") expect((await send()).draftId).toBe(draftId);
-        else expect(isApiError(await failure(send), "not_found")).toBe(true);
+        const outcome =
+          a.kind === "draft"
+            ? (await send()).draftId
+            : isApiError(await failure(send), "not_found");
+        expect(outcome).toBe(a.kind === "draft" ? draftId : true);
       }
       // The decision is refused whoever asks; the summary is offered only where it can be given.
       const decision = await ask(api, { text: "Should we fine them?" });

@@ -105,9 +105,11 @@ describe("the codes", () => {
   });
 
   it("are a proposal, `oversight_<reason>`, for every other reason", () => {
-    for (const reason of OVERSIGHT_REASONS)
-      if (!(reason in PLATFORM_REASON_CODES) && !(reason in SIGN_IN_SESSION_REASON_CODES))
-        expect(OVERSIGHT_REASON_CODES[reason]).toBe(`oversight_${reason}`);
+    const proposed = OVERSIGHT_REASONS.filter(
+      (reason) => !(reason in PLATFORM_REASON_CODES) && !(reason in SIGN_IN_SESSION_REASON_CODES),
+    );
+    for (const reason of proposed)
+      expect(OVERSIGHT_REASON_CODES[reason]).toBe(`oversight_${reason}`);
     expect(OVERSIGHT_PROPOSED_CODES.length).toBe(
       OVERSIGHT_REASONS.length -
         Object.keys(PLATFORM_REASON_CODES).length -

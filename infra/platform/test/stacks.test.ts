@@ -223,20 +223,19 @@ describe("encryption and bucket hygiene", () => {
   });
 
   it("every bucket except the access-log sinks logs its access", () => {
-    for (const s of templates)
-      for (const [id, b] of resources(s.tpl, "AWS::S3::Bucket")) {
-        if (id.startsWith("AccessLogs")) {
-          expect(
-            b.Properties.BucketEncryption.ServerSideEncryptionConfiguration[0]
-              .ServerSideEncryptionByDefault.SSEAlgorithm,
-          ).toBe("AES256");
-          continue;
-        }
+    for (const s of templates) {
+      const buckets = resources(s.tpl, "AWS::S3::Bucket");
+      for (const [, b] of buckets.filter(([key]) => key.startsWith("AccessLogs")))
+        expect(
+          b.Properties.BucketEncryption.ServerSideEncryptionConfiguration[0]
+            .ServerSideEncryptionByDefault.SSEAlgorithm,
+        ).toBe("AES256");
+      for (const [id, b] of buckets.filter(([key]) => !key.startsWith("AccessLogs")))
         expect(
           b.Properties.LoggingConfiguration?.DestinationBucketName,
           `${s.name}/${id}`,
         ).toBeDefined();
-      }
+    }
   });
 
   it("data buckets use the stack's KMS key", () => {
@@ -262,10 +261,11 @@ describe("encryption and bucket hygiene", () => {
         expect(c.Properties.AtRestEncryptionEnabled).toBe(true);
         expect(c.Properties.KmsKeyId).toBeDefined();
       }
-      for (const [id, sec] of resources(s.tpl, "AWS::SecretsManager::Secret"))
-        // The one exception: ECR reads the pull-through credential itself, with the AWS-managed key.
-        if (sec.Properties.Name !== secretNames.dockerHub)
-          expect(sec.Properties.KmsKeyId, `${s.name}/${id}`).toBeDefined();
+      // The one exception: ECR reads the pull-through credential itself, with the AWS-managed key.
+      for (const [id, sec] of resources(s.tpl, "AWS::SecretsManager::Secret").filter(
+        ([, candidate]) => candidate.Properties.Name !== secretNames.dockerHub,
+      ))
+        expect(sec.Properties.KmsKeyId, `${s.name}/${id}`).toBeDefined();
       for (const [, topic] of resources(s.tpl, "AWS::SNS::Topic"))
         expect(topic.Properties.KmsMasterKeyId).toBeDefined();
       for (const [id, lg] of resources(s.tpl, "AWS::Logs::LogGroup"))
@@ -421,18 +421,18 @@ describe("no secret values in templates", () => {
   });
 
   it("no output exposes a secret", () => {
-    for (const s of templates)
-      for (const [id, out] of Object.entries(
-        (s.tpl.toJSON().Outputs ?? {}) as Record<string, any>,
-      )) {
-        const v = JSON.stringify(out.Value);
+    for (const s of templates) {
+      const outputs = Object.entries((s.tpl.toJSON().Outputs ?? {}) as Record<string, any>).map(
+        ([id, out]) => [id, JSON.stringify(out.Value)] as const,
+      );
+      for (const [id, v] of outputs)
         expect(v, `${s.name} output ${id}`).not.toMatch(/resolve:secretsmanager|SecretString/);
-        // A secret may cross stacks by ARN (Ref), never by value.
-        if (/Secret|Password|Token|Key/.test(id))
-          expect(v, id).toMatch(
-            /^\{"Ref":"[A-Za-z0-9]+"\}$|^\{"Fn::GetAtt":\["[A-Za-z0-9]+","Arn"\]\}$|^"academorix\/[a-z0-9/,-]+"$/,
-          );
-      }
+      // A secret may cross stacks by ARN (Ref), never by value.
+      for (const [id, v] of outputs.filter(([key]) => /Secret|Password|Token|Key/.test(key)))
+        expect(v, id).toMatch(
+          /^\{"Ref":"[A-Za-z0-9]+"\}$|^\{"Fn::GetAtt":\["[A-Za-z0-9]+","Arn"\]\}$|^"academorix\/[a-z0-9/,-]+"$/,
+        );
+    }
   });
 
   it("containers get credentials only as ECS secrets, never as plain environment", () => {
@@ -980,9 +980,9 @@ describe("review fixes (#887)", () => {
     expect(enc.Condition.StringEquals["aws:SourceArn"]).toBe(
       `arn:aws:cloudtrail:me-central-1:${DEFAULT_ACCOUNT}:trail/academorix-account-trail`,
     );
-    const describe = st.find((s) => s.Sid === "CloudTrailDescribeKey");
-    expect(describe.Action).toBe("kms:DescribeKey");
-    expect(describe.Condition.StringEquals["aws:SourceArn"]).toContain(
+    const describeKey = st.find((s) => s.Sid === "CloudTrailDescribeKey");
+    expect(describeKey.Action).toBe("kms:DescribeKey");
+    expect(describeKey.Condition.StringEquals["aws:SourceArn"]).toContain(
       "trail/academorix-account-trail",
     );
   });
@@ -1342,10 +1342,10 @@ describe("permissions boundary and the CloudFormation execution policy (#887 re-
     // and every stack name starts with "Academorix".
     for (const s of templates) {
       expect(s.name.startsWith("Academorix")).toBe(true);
-      for (const [id, r] of resources(s.tpl, "AWS::IAM::Role")) {
-        const name = r.Properties.RoleName as string | undefined;
-        if (name) expect(name, `${s.name}/${id}`).toMatch(/^academorix-/);
-      }
+      for (const [id, r] of resources(s.tpl, "AWS::IAM::Role").filter(
+        ([, res]) => res.Properties.RoleName,
+      ))
+        expect(r.Properties.RoleName as string, `${s.name}/${id}`).toMatch(/^academorix-/);
     }
     expect(pass.NotResource).toEqual([
       "arn:aws:iam::ACCOUNT_ID:role/Academorix*",
@@ -1361,16 +1361,20 @@ describe("permissions boundary and the CloudFormation execution policy (#887 re-
 
 describe("ECR repository creation template (#887 re-review blocker)", () => {
   it("a template that tags or encrypts with KMS always names a role ECR can assume, scoped to docker-hub/*", () => {
-    let templatesSeen = 0;
-    for (const s of templates)
-      for (const [id, tpl] of resources(s.tpl, "AWS::ECR::RepositoryCreationTemplate")) {
-        templatesSeen++;
-        const needsRole =
-          (tpl.Properties.ResourceTags?.length ?? 0) > 0 ||
-          tpl.Properties.EncryptionConfiguration?.EncryptionType === "KMS";
-        if (needsRole) expect(tpl.Properties.CustomRoleArn, `${s.name}/${id}`).toBeDefined();
-      }
-    expect(templatesSeen).toBe(1);
+    const seen = templates.flatMap((s) =>
+      resources(s.tpl, "AWS::ECR::RepositoryCreationTemplate").map(([id, found]) => ({
+        label: `${s.name}/${id}`,
+        found,
+      })),
+    );
+    const needingRole = seen.filter(
+      ({ found }) =>
+        (found.Properties.ResourceTags?.length ?? 0) > 0 ||
+        found.Properties.EncryptionConfiguration?.EncryptionType === "KMS",
+    );
+    for (const { label, found } of needingRole)
+      expect(found.Properties.CustomRoleArn, label).toBeDefined();
+    expect(seen.length).toBe(1);
     // Before the owner fills the Docker Hub credential there is no rule, template or role: only the secret.
     const bare = synth();
     const bareReg = bare.t(bare.registry);

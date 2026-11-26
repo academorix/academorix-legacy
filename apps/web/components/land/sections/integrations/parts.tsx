@@ -3,7 +3,7 @@
  * heading with its marked words, a provider's status chip, the provider card, the previous / next
  * pair and the closing band.
  */
-import { ArrowLeft, ArrowRight } from "@gravity-ui/icons";
+import { ArrowRight } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
 import Link from "next/link";
 import type { ReactNode } from "react";

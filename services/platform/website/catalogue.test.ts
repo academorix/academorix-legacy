@@ -4,7 +4,7 @@ import {
   PACK_IDS,
   PRICING_CATALOGUE_VERSION,
   PRICING_DECIDED_ON,
-  ACADEMY_PLAN_IDS,
+  type ACADEMY_PLAN_IDS,
   CATALOGUE_CURRENCIES,
   priceBookVersionAt,
   quotedMonthlyMinor,

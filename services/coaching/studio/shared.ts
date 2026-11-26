@@ -67,13 +67,13 @@ export const isAcademyEditor = (a: AuthData) => can(a, "studio.academy.edit", nu
 
 /** Every active team, keyed by id (scheduling's read model: name, sport, path, roster). */
 export async function teams(): Promise<Map<string, TeamInfo>> {
-  const { teams } = await scheduling.teamsInfo({});
-  return new Map(teams.map((t) => [t.id, t]));
+  const { teams: teamsInner2 } = await scheduling.teamsInfo({});
+  return new Map(teamsInner2.map((t) => [t.id, t]));
 }
 
 export async function teamOr404(a: AuthData, teamId: string): Promise<TeamInfo> {
-  const { teams } = await scheduling.teamsInfo({ teamIds: [teamId] });
-  const t = teams[0];
+  const { teams: teamsInner } = await scheduling.teamsInfo({ teamIds: [teamId] });
+  const t = teamsInner[0];
   if (!t || !canReadTeam(a, t)) throw coded.notFound("studio_team_not_found", "team not found");
   return t;
 }

@@ -147,7 +147,6 @@ export function ResourceDrawer({
   primary,
   secondary,
   footerStart,
-  footerEnd,
   hideCancel,
   cancelLabel,
   bodyClassName,

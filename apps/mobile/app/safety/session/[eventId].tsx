@@ -28,7 +28,7 @@ import { CheckField } from "@/components/ui/check-field";
 import { Icon } from "@/components/ui/icon";
 import { Pill, type Tone } from "@/components/ui/pill";
 import { QueryState, Screen } from "@/components/ui/screen";
-import { Card, Section } from "@/components/ui/section";
+import { Section } from "@/components/ui/section";
 import { Eyebrow, Title } from "@/components/ui/typography";
 import { timeRange } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";

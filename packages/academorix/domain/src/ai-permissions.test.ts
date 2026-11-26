@@ -47,14 +47,13 @@ describe("the permission catalogue", () => {
 
   it("every UI action maps to a permission or to the never-list, never both", () => {
     expect(new Set(AI_UI_ACTIONS.map((a) => a.id)).size).toBe(AI_UI_ACTIONS.length);
-    for (const a of AI_UI_ACTIONS) {
-      if (a.tier === "never") {
-        expect(a.permission).toBeNull();
-        expect(AI_NEVER).toContain(a.never);
-      } else {
-        expect(a.never).toBeNull();
-        expect(isAiPermissionId(a.permission)).toBe(true);
-      }
+    for (const a of AI_UI_ACTIONS.filter((x) => x.tier === "never")) {
+      expect(a.permission).toBeNull();
+      expect(AI_NEVER).toContain(a.never);
+    }
+    for (const a of AI_UI_ACTIONS.filter((x) => x.tier !== "never")) {
+      expect(a.never).toBeNull();
+      expect(isAiPermissionId(a.permission)).toBe(true);
     }
   });
 

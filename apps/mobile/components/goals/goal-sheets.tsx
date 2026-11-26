@@ -17,7 +17,7 @@ import {
 import * as Haptics from "@/lib/haptics";
 import { Image } from "expo-image";
 import { router } from "expo-router";
-import { Button, Input, Label, TextArea, TextField } from "heroui-native";
+import { Button, Label, TextArea, TextField } from "heroui-native";
 import { NumberField } from "heroui-native-pro";
 import { Camera, ImagePlus, Trash2 } from "lucide-react-native";
 import { useRef, useState, type ReactNode } from "react";

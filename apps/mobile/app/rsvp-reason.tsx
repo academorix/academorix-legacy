@@ -57,7 +57,7 @@ function RsvpReasonForm({
 }) {
   const { t } = useI18n();
   const q = useEvent(eventId);
-  const { respond, isPending } = useRsvpAction();
+  useRsvpAction();
 
   // Find the athlete's RSVP to get the first name
   const rsvp = q.data?.rsvps.find((r) => r.athleteId === athleteId);

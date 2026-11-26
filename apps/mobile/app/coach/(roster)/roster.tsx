@@ -1,6 +1,5 @@
 import type { TeamSummary } from "@academorix/api";
 import { useMyTeams } from "@academorix/api/react";
-import { sport } from "@academorix/domain";
 import { router, Stack } from "expo-router";
 import { PressableFeedback } from "heroui-native";
 import { ChevronRight, MapPin, SearchX } from "lucide-react-native";

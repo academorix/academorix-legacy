@@ -109,8 +109,8 @@ describe.each(AUTHORITIES)("evidence (%s)", (authorityId) => {
     expect(list.items.filter((r) => r.overTarget).length).toBeGreaterThan(0);
     // Nothing of the queue counts children or could hold one.
     expect(JSON.stringify(list)).not.toMatch(/"kind":"(value|suppressed)"/);
-    for (const r of list.items)
-      if (r.context) expect(OVERSIGHT_TEXT_KEYS.evidenceText).toContain(r.context.key);
+    for (const context of list.items.flatMap((r) => (r.context ? [r.context] : [])))
+      expect(OVERSIGHT_TEXT_KEYS.evidenceText).toContain(context.key);
   });
 
   it("filters, pages and refuses what it does not know", async () => {

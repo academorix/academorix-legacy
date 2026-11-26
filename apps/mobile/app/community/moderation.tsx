@@ -10,7 +10,6 @@ import { MediaCarousel } from "@/components/community/media";
 import { ModerationActions } from "@/components/community/moderation-actions";
 import { AuthorAvatar } from "@/components/community/post-card";
 import { Empty } from "@/components/ui/empty";
-import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
 import { ListScreen, QueryState } from "@/components/ui/screen";
 import { relativeFromNow } from "@/lib/format";

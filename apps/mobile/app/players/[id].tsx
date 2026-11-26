@@ -47,108 +47,106 @@ export default function PlayerDetail() {
       {(d) => {
         const name = `${d.athlete.firstName} ${d.athlete.lastName}`;
         return (
-          <>
-            <Screen onRefresh={q.refetch}>
-              <Stack.Screen options={{ title: name }} />
-              <Header d={d} />
-              {d.athlete.medicalNotes ? <MedicalNote note={d.athlete.medicalNotes} /> : null}
-              {/* Academorix AI, coach view only. Only kind/id/name reach it. */}
-              {d.canEditAttributes ? (
-                <AiCard
-                  topic="coach.player-summary"
-                  title={t("mobile.players.detail.glance", { name: d.athlete.firstName })}
-                  description={t("mobile.players.detail.aiDescription")}
-                  record={{ kind: "athlete", id: d.athlete.id, label: name }}
-                />
-              ) : null}
-
-              <Section title={t("mobile.players.detail.progress")}>
-                <View className="gap-4">
-                  {d.enrollments.map((en) => (
-                    <View key={en.id} className="gap-2">
-                      <EnrollmentCard detail={d} enrollment={en} />
-                      {d.canEditAttributes ? (
-                        <Button
-                          variant="secondary"
-                          onPress={() =>
-                            router.push({
-                              pathname: "/assess",
-                              params: { athleteId: d.athlete.id, enrollmentId: en.id },
-                            })
-                          }
-                          accessibilityLabel={t("mobile.players.detail.assessLabel", {
-                            name,
-                            team: en.team.name,
-                          })}
-                        >
-                          <Icon as={SlidersHorizontal} size={16} />
-                          <Button.Label className="font-body-semibold">
-                            {t("mobile.players.detail.assessButton", { team: en.team.name })}
-                          </Button.Label>
-                        </Button>
-                      ) : null}
-                    </View>
-                  ))}
-                  {d.enrollments.length === 0 ? (
-                    <Text className="px-1 font-body text-muted">
-                      {t("mobile.players.detail.notEnrolled")}
-                    </Text>
-                  ) : null}
-                </View>
-              </Section>
-
-              {/* Goals: a guardian cheers (and proposes for under-12s); a coach decides. */}
-              <ProfileGoalsSection athleteId={d.athlete.id} />
-
-              {/* Coach notes: staff write on their teams; the family reads what was shared. */}
-              <AthleteNotesSection
-                athleteId={d.athlete.id}
-                teams={d.enrollments.map((en) => ({ id: en.team.id, name: en.team.name }))}
+          <Screen onRefresh={q.refetch}>
+            <Stack.Screen options={{ title: name }} />
+            <Header d={d} />
+            {d.athlete.medicalNotes ? <MedicalNote note={d.athlete.medicalNotes} /> : null}
+            {/* Academorix AI, coach view only. Only kind/id/name reach it. */}
+            {d.canEditAttributes ? (
+              <AiCard
+                topic="coach.player-summary"
+                title={t("mobile.players.detail.glance", { name: d.athlete.firstName })}
+                description={t("mobile.players.detail.aiDescription")}
+                record={{ kind: "athlete", id: d.athlete.id, label: name }}
               />
+            ) : null}
 
-              {/* Footbar link status + sessions; connecting stays on the Progress tab. */}
-              <FootbarCard athleteId={d.athlete.id} primary={false} hideUnlessLinked />
-              <EligibilityCard eligibility={d.eligibility} />
-              <DocumentsSection
-                athleteId={d.athlete.id}
-                firstName={d.athlete.firstName}
-                documents={d.documents}
-                canAdd={d.can.addDocument}
-                primary={d.can.addDocument}
-              />
-              <ConsentsSection
-                athleteId={d.athlete.id}
-                firstName={d.athlete.firstName}
-                consents={d.consents}
-                editable={d.can.editConsents}
-              />
-              <GuardiansSection
-                athleteId={d.athlete.id}
-                guardians={d.guardians}
-                meId={me.user.id}
-                canEditPreferences={d.can.editPreferences}
-              />
-              <CareerTimeline athleteId={d.athlete.id} />
-              <Recent d={d} />
-              {d.canEditAttributes && moduleOn("raiseConcern") ? (
-                <Button
-                  variant="danger-soft"
-                  onPress={() =>
-                    router.push({
-                      pathname: "/safety/concern",
-                      params: { athleteId: d.athlete.id },
-                    })
-                  }
-                  accessibilityLabel={t("mobile.players.detail.concernedLabel", { name })}
-                >
-                  <Icon as={MessageSquareWarning} size={16} color="danger" />
-                  <Button.Label className="font-body-semibold">
-                    {t("mobile.players.detail.concerned")}
-                  </Button.Label>
-                </Button>
-              ) : null}
-            </Screen>
-          </>
+            <Section title={t("mobile.players.detail.progress")}>
+              <View className="gap-4">
+                {d.enrollments.map((en) => (
+                  <View key={en.id} className="gap-2">
+                    <EnrollmentCard detail={d} enrollment={en} />
+                    {d.canEditAttributes ? (
+                      <Button
+                        variant="secondary"
+                        onPress={() =>
+                          router.push({
+                            pathname: "/assess",
+                            params: { athleteId: d.athlete.id, enrollmentId: en.id },
+                          })
+                        }
+                        accessibilityLabel={t("mobile.players.detail.assessLabel", {
+                          name,
+                          team: en.team.name,
+                        })}
+                      >
+                        <Icon as={SlidersHorizontal} size={16} />
+                        <Button.Label className="font-body-semibold">
+                          {t("mobile.players.detail.assessButton", { team: en.team.name })}
+                        </Button.Label>
+                      </Button>
+                    ) : null}
+                  </View>
+                ))}
+                {d.enrollments.length === 0 ? (
+                  <Text className="px-1 font-body text-muted">
+                    {t("mobile.players.detail.notEnrolled")}
+                  </Text>
+                ) : null}
+              </View>
+            </Section>
+
+            {/* Goals: a guardian cheers (and proposes for under-12s); a coach decides. */}
+            <ProfileGoalsSection athleteId={d.athlete.id} />
+
+            {/* Coach notes: staff write on their teams; the family reads what was shared. */}
+            <AthleteNotesSection
+              athleteId={d.athlete.id}
+              teams={d.enrollments.map((en) => ({ id: en.team.id, name: en.team.name }))}
+            />
+
+            {/* Footbar link status + sessions; connecting stays on the Progress tab. */}
+            <FootbarCard athleteId={d.athlete.id} primary={false} hideUnlessLinked />
+            <EligibilityCard eligibility={d.eligibility} />
+            <DocumentsSection
+              athleteId={d.athlete.id}
+              firstName={d.athlete.firstName}
+              documents={d.documents}
+              canAdd={d.can.addDocument}
+              primary={d.can.addDocument}
+            />
+            <ConsentsSection
+              athleteId={d.athlete.id}
+              firstName={d.athlete.firstName}
+              consents={d.consents}
+              editable={d.can.editConsents}
+            />
+            <GuardiansSection
+              athleteId={d.athlete.id}
+              guardians={d.guardians}
+              meId={me.user.id}
+              canEditPreferences={d.can.editPreferences}
+            />
+            <CareerTimeline athleteId={d.athlete.id} />
+            <Recent d={d} />
+            {d.canEditAttributes && moduleOn("raiseConcern") ? (
+              <Button
+                variant="danger-soft"
+                onPress={() =>
+                  router.push({
+                    pathname: "/safety/concern",
+                    params: { athleteId: d.athlete.id },
+                  })
+                }
+                accessibilityLabel={t("mobile.players.detail.concernedLabel", { name })}
+              >
+                <Icon as={MessageSquareWarning} size={16} color="danger" />
+                <Button.Label className="font-body-semibold">
+                  {t("mobile.players.detail.concerned")}
+                </Button.Label>
+              </Button>
+            ) : null}
+          </Screen>
         );
       }}
     </QueryState>

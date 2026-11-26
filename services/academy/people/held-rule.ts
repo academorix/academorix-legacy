@@ -1,4 +1,4 @@
-import log from "encore.dev/log";
+import { warn } from "encore.dev/log";
 import { tenancy } from "~encore/clients";
 
 import { shouldHoldInvites } from "./held-policy";
@@ -15,7 +15,7 @@ export async function holdWhileNotLive(tenantId: string): Promise<boolean> {
     const t = (await tenancy.tenantSummaries({ ids: [tenantId] })).tenants[0];
     return shouldHoldInvites(t);
   } catch (e) {
-    log.warn("go-live state unreadable; family invites held", {
+    warn("go-live state unreadable; family invites held", {
       error: e instanceof Error ? e.message : String(e),
     });
     return true;

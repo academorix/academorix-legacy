@@ -13,7 +13,7 @@ import {
 } from "@academorix/domain";
 import { withGlobal, withTenant } from "@academorix/db";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
-import log from "encore.dev/log";
+import { warn } from "encore.dev/log";
 import { emailLocale, renderEmail } from "@academorix/emails";
 import { config, iam, identity, notifications } from "~encore/clients";
 
@@ -439,9 +439,7 @@ export async function foundAcademy(
   });
   // A lost ad conversion never fails a sign-up that has already happened.
   if (conversion)
-    await academySignedUp
-      .publish(conversion)
-      .catch(() => log.warn("academy-signed-up not published"));
+    await academySignedUp.publish(conversion).catch(() => warn("academy-signed-up not published"));
 
   await sendWelcome({
     tenantId: t.tenantId,
@@ -502,9 +500,9 @@ export async function sendWelcome(
       idempotencyKey: `academy-welcome-${input.tenantId}`,
     });
     if (r.status === "sent") return true;
-    log.warn("academy welcome email not sent", { tenant: input.tenantId, status: r.status });
+    warn("academy welcome email not sent", { tenant: input.tenantId, status: r.status });
   } catch (e) {
-    log.warn("academy welcome email failed", {
+    warn("academy welcome email failed", {
       tenant: input.tenantId,
       error: e instanceof Error ? e.constructor.name : "error",
     });

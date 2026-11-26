@@ -57,7 +57,7 @@ function GoLive({ go, phone }: { go: EntTimelineSection["goLive"]; phone?: boole
 function Note({ step }: { step: EntTimelineStep }) {
   const p = step.provider;
   const i = p ? step.note.indexOf("{provider}") : -1;
-  if (!p || i < 0) return <>{step.note}</>;
+  if (!p || i < 0) return step.note;
   const marks = PROVIDER_MARKS as Record<string, ProviderMark | undefined>;
   return (
     <>

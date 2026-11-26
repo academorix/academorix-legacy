@@ -1,4 +1,5 @@
 import { fromPublicId, withTenant } from "@academorix/db";
+import { warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 
 import { handleTenantErasure, type TenantErasureResult } from "../../lib/tenant-erasure";
@@ -11,7 +12,8 @@ import { brandAssets, careFiles, variantKey } from "./bucket";
 import { VARIANTS } from "./derive";
 import { getOrm } from "./orm";
 import { SKILL_CLIP_PURPOSE } from "./skill-clip-purpose";
-import { removePrefix, videoJobsPrefix } from "./video-job-files";
+import { REMOVING_STATUS, withStorageRetry } from "./storage-retry";
+import { videoJobsPrefix } from "./video-job-files";
 import { FAKE_PART_BYTES, MATCH_VIDEO_PURPOSE, videoStorage } from "./video-storage";
 
 /*
@@ -21,34 +23,73 @@ import { FAKE_PART_BYTES, MATCH_VIDEO_PURPOSE, videoStorage } from "./video-stor
  * promoted there — then every tenant-owned row and the global `scan_queue` keys. Keys come from
  * the academy's own rows (read inside withTenant); the one listing is the academy's own
  * `<tenant uuid>/video-jobs/` prefix, where AWS Batch video jobs write outputs that have no row
- * (video-job-files.ts). A missing object on a redelivery is ignored, so the whole pass is
- * idempotent. `requested` / `cancelled` change nothing.
+ * (video-job-files.ts). `requested` / `cancelled` change nothing.
+ *
+ * No storage call runs inside an open transaction (F34, ACA-1700): a short transaction reads the
+ * keys and marks every row `removing` (no URL is signed for it any more); the bucket deletes run
+ * with no transaction open, each retried (storage-retry.ts), an object already gone counting as
+ * removed; only then does handleTenantErasure drop the rows. A delete that still fails is
+ * counted, every other key is still tried, and the run throws: the rows stay (`removing`), no
+ * receipt is sent, and the redelivery finds the same keys again. So no row is dropped while its
+ * object is still in the bucket, and the whole pass stays idempotent.
  */
+interface KeyRow {
+  object_key: string;
+  purpose: string;
+  size_bytes: number;
+}
+
+/** Thrown when a bucket delete still fails after its retries; the subscription redelivers. */
+export class ErasureStorageIncomplete extends Error {
+  constructor(readonly failed: number) {
+    super(`files erasure: ${failed} object deletion(s) failed; the redelivery retries them`);
+    this.name = "ErasureStorageIncomplete";
+  }
+}
+
 async function removeObjects(tenantId: string): Promise<number> {
   const orm = await getOrm();
-  const keys = await withTenant(orm, { tenantID: tenantId }, async (em) => {
-    const rows = await em.execute<{ object_key: string; purpose: string; size_bytes: number }[]>(
+  const uuid = fromPublicId("tenant", tenantId);
+  const rows = await withTenant(orm, { tenantID: tenantId }, async (em) => {
+    const found = await em.execute<KeyRow[]>(
       `SELECT object_key, purpose, size_bytes FROM files WHERE tenant_id = ?::uuid`,
-      [fromPublicId("tenant", tenantId)],
+      [uuid],
     );
-    return rows;
+    if (found.length)
+      await em.execute(`UPDATE files SET status = ? WHERE tenant_id = ?::uuid`, [
+        REMOVING_STATUS,
+        uuid,
+      ]);
+    return found;
   });
-  for (const row of keys) {
+  let failed = 0;
+  const attempt = (op: () => Promise<unknown>) =>
+    withStorageRetry(op).catch(() => {
+      failed++;
+    });
+  for (const row of rows) {
     const key = row.object_key;
     // A match video (video analysis) is stored in parts.
     if (row.purpose === MATCH_VIDEO_PURPOSE || row.purpose === SKILL_CLIP_PURPOSE)
-      await videoStorage()
-        .remove(key, Number(row.size_bytes), FAKE_PART_BYTES)
-        .catch(() => undefined);
-    await careFiles.remove(key).catch(() => undefined);
-    for (const v of VARIANTS) await careFiles.remove(variantKey(key, v)).catch(() => undefined);
+      await attempt(() => videoStorage().remove(key, Number(row.size_bytes), FAKE_PART_BYTES));
+    await attempt(() => careFiles.remove(key));
+    for (const v of VARIANTS) await attempt(() => careFiles.remove(variantKey(key, v)));
     // A promoted brand logo is copied under the same key in the public bucket.
-    await brandAssets.remove(key).catch(() => undefined);
-    for (const v of VARIANTS) await brandAssets.remove(variantKey(key, v)).catch(() => undefined);
+    await attempt(() => brandAssets.remove(key));
+    for (const v of VARIANTS) await attempt(() => brandAssets.remove(variantKey(key, v)));
   }
   // Video job outputs (results, any clip) have no files row: the academy's whole prefix goes.
-  const jobObjects = await removePrefix(videoJobsPrefix(tenantId));
-  return keys.length + jobObjects;
+  let jobObjects = 0;
+  for await (const entry of careFiles.list({ prefix: videoJobsPrefix(tenantId) })) {
+    await attempt(() => careFiles.remove(entry.name));
+    jobObjects++;
+  }
+  if (failed) {
+    // Counts only: no key, name or person.
+    warn("files: tenant erasure left objects for the redelivery", { tenantId, failed });
+    throw new ErasureStorageIncomplete(failed);
+  }
+  return rows.length + jobObjects;
 }
 
 export async function onTenantErasure(

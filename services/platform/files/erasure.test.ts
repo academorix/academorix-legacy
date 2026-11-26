@@ -1,10 +1,10 @@
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import type { MikroORM } from "@mikro-orm/postgresql";
-import { beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import type { TenantErasureRequestedV1 } from "../../platform/tenancy/events";
 import { careFiles } from "./bucket";
-import { onTenantErasure } from "./erasure";
+import { ErasureStorageIncomplete, onTenantErasure } from "./erasure";
 import { getOrm } from "./orm";
 
 /*
@@ -79,5 +79,49 @@ describe("files tenant erasure", () => {
     expect(await count(A)).toBe(0);
     expect(await count(B)).toBe(1);
     await careFiles.remove(bKey);
+  });
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+const statuses = async (tenantId: string) =>
+  withTenant(orm, { tenantID: tenantId }, async (em) =>
+    (await em.execute<{ status: string }[]>(`SELECT status FROM files`)).map((r) => r.status),
+  );
+
+describe("files tenant erasure keeps storage out of transactions (ACA-1700)", () => {
+  it("a delete that keeps failing keeps the rows (removing) and the redelivery finishes", async () => {
+    const C = newPublicId("tenant");
+    await seed(C);
+    const uuid = fromPublicId("tenant", C);
+    const remove = careFiles.remove.bind(careFiles);
+    vi.spyOn(careFiles, "remove").mockImplementation(async (key: string) => {
+      if (key.startsWith(uuid)) throw new Error("bucket unavailable");
+      return remove(key);
+    });
+    await expect(onTenantErasure(msg(C, "due"))).rejects.toBeInstanceOf(ErasureStorageIncomplete);
+    // No row dropped while its object may still be in the bucket; none is served meanwhile.
+    expect(await statuses(C)).toEqual(["removing"]);
+    vi.restoreAllMocks();
+    await onTenantErasure(msg(C, "due"));
+    expect(await count(C)).toBe(0);
+  });
+
+  it("the rows are committed as removing before the bucket is called", async () => {
+    const D = newPublicId("tenant");
+    await seed(D);
+    const uuid = fromPublicId("tenant", D);
+    const seen: string[][] = [];
+    const remove = careFiles.remove.bind(careFiles);
+    vi.spyOn(careFiles, "remove").mockImplementation(async (key: string) => {
+      if (key.startsWith(uuid)) seen.push(await statuses(D));
+      return remove(key);
+    });
+    await onTenantErasure(msg(D, "due"));
+    expect(seen.length).toBeGreaterThan(0);
+    for (const s of seen) expect(s).toEqual(["removing"]);
+    expect(await count(D)).toBe(0);
   });
 });

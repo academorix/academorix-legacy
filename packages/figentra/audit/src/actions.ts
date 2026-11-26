@@ -1451,6 +1451,9 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "report.exported": a("Report exported (CSV)", "reports", "report", "export", "access"),
   "report.saved": a("Saved report changed", "reports", "report", "update"),
   "report_schedule.saved": a("Report schedule changed", "reports", "report_schedule", "update"),
+  // A member's account erased: reports' directory row, saved-report owner name and an adult
+  // athlete's own row masked (services/insights/reports/member-erasure.ts, ACA-2104); counts only.
+  "reports_member.erased": a("Member's name in reports erased", "reports", "user", "delete"),
   // messaging (M10) — safeguarding evidence: kept with the thread's retention
   "message_thread.created": a(
     "Message thread started",

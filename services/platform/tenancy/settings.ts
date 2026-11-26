@@ -1,4 +1,11 @@
-import { DEFAULT_TRADEMARKS, validateTrademarks } from "@academorix/domain";
+import {
+  DEFAULT_TRADEMARKS,
+  RETENTION_WINDOW_KEYS,
+  RETENTION_WINDOWS,
+  retentionWindowProblem,
+  type RetentionWindowKey,
+  validateTrademarks,
+} from "@academorix/domain";
 import { defineSettings } from "@academorix/settings";
 
 import {
@@ -612,7 +619,31 @@ export default defineSettings("tenancy", {
     ui: { control: "number", min: 13, max: 120, unit: "setting.unit.months" },
     surfaces: ["console"],
   },
+  // HARDCODED-SCAN-PLAN move 8 (ACA-1547): the fixed day-count windows (grace periods, 30 and 90
+  // day purges) an operator can set. Defaults, bounds and what each one covers: `RETENTION_WINDOWS`
+  // in @academorix/domain, which the services' fallback and the privacy notice read too.
+  ...Object.fromEntries(RETENTION_WINDOW_KEYS.map((key, i) => [key, retentionWindow(key, 10 + i)])),
 });
+
+function retentionWindow(key: RetentionWindowKey, order: number) {
+  const w = RETENTION_WINDOWS[key];
+  return {
+    type: "integer",
+    default: w.default,
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    validate: (v: unknown) => retentionWindowProblem(key, v),
+    sensitivity: "public",
+    i18n: { label: `setting.${key}`, description: `setting.${key}.description` },
+    keywords: ["retention", "delete", "purge", "days", "privacy"],
+    page: "platform",
+    group: "retention",
+    order,
+    ui: { control: "number", min: w.min, max: w.max, unit: "setting.unit.days" },
+    surfaces: ["console"],
+  } as const;
+}
 
 function creditCap(channel: "ai" | "sms" | "whatsapp" | "video", order: number) {
   return {

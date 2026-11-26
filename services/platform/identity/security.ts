@@ -13,6 +13,7 @@ import { unusedBackupCodes } from "./backup-codes";
 import { idempotencyStore } from "./cache";
 import { db } from "./db";
 import { laterOf, recoveryEnrolUntilOf } from "./member-recovery-store";
+import { SECOND_FACTOR_REQUIRED } from "./member-factor-rule";
 import { getOrm } from "./orm";
 import {
   graceStart,
@@ -362,6 +363,13 @@ export const CHALLENGE = /^[\w.-]*passkey[\w.-]*=[^;\s,]+$/;
 
 function failed(e: unknown): never {
   const status = (e as { statusCode?: number; status?: unknown }).statusCode;
+  // ACA-2437: the account already has a second factor and this session proved none. The app opens
+  // "Confirm it's you" (step-up, or a passkey sign-in) and tries again.
+  if (status === 403 && (e as { body?: { code?: unknown } }).body?.code === SECOND_FACTOR_REQUIRED)
+    throw coded.permissionDenied(
+      "identity_second_factor_required",
+      "confirm it's you first: use your authenticator, or sign in again with your passkey",
+    );
   if (status === 401)
     throw coded.unauthenticated(
       "identity_sign_in_again_to_add_passkey",

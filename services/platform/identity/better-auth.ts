@@ -76,6 +76,7 @@ import { devSeedSignInPlugin } from "./dev-seed-sign-in";
 import { desktopWindowGuardPlugin } from "./desktop-window-guard";
 import { testEnvAllowed } from "../../lib/test-env-only";
 import { operatorSignInPlugin } from "./operator-sign-in";
+import { memberFactorGuardPlugin } from "./member-factor-guard";
 import { ssoRedeemPlugin } from "./sso-redeem";
 import { securityHooksPlugin } from "./security-hooks";
 import { FACTOR_LOCKOUT, TOTP_POLICY } from "./backup-code-rule";
@@ -561,6 +562,10 @@ function create(
         limits,
         clientIp: (headers) => headers?.get(CLIENT_IP_HEADER)?.trim() || "unknown",
       }),
+      // ACA-2437: for every member, once the account has a second factor, adding or removing a passkey and the
+      // authenticator routes need a session that proved one (SECOND_FACTOR_REQUIRED until "Confirm it's you").
+      // After the operator guard, which judges an operator's enrolment first.
+      memberFactorGuardPlugin(),
       ssoRedeemPlugin(),
       securityHooksPlugin(),
       // CTO 27 Nov 2026: a locked session can't change the account (session-lock-plugin.ts).
@@ -598,6 +603,8 @@ function create(
       // identity.operatorSignIn is on (verdict SI-3, ON by default with a kill switch; ACA-777, ACA-1976), and then judges an
       // existing factor (a session that proved one) and a fresh session. An account that has a
       // password is still asked for it.
+      // ACA-2437: once an account has a factor, member-factor-guard.ts asks every member for a
+      // session that proved one before a passkey or authenticator change.
       // ACA-2707: Better Auth makes no backup codes of its own (it would store them encrypted, not
       // hashed): identity keeps them in its own table and answers every backup-code route itself
       // (backup-codes-plugin.ts, below). The lockout is the one backup codes share (backup-code-rule.ts).

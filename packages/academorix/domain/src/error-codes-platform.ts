@@ -249,6 +249,7 @@ export const PLATFORM_ERROR_CODES = [
   "identity_pick_scope_inside_your_own_access",
   "identity_preferred_name_has_characters_that_cannot",
   "identity_preferred_name_is_at_most_characters",
+  "identity_second_factor_required",
   "identity_session_ended",
   "identity_session_has_ended_sign_in_again",
   "identity_sign_in_again_to_add_passkey",

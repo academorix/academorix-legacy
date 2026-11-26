@@ -549,6 +549,8 @@ export const enterGrant = api(
           key: req.idempotencyKey,
         },
         async () => {
+          // idem-sweep: checked. operatorWith authorises above; a replay re-checks the grant and
+          // the session after the helper (below) before it mints a token.
           const g = await anyGrantPrivileged(req.id);
           if (!g) throw coded.notFound("support_grant_not_found", "support grant not found");
           if (effectiveStatus(g.status, g.expiresAt) !== "active")

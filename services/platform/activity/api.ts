@@ -370,6 +370,7 @@ export const addComment = api(
           key: req.idempotencyKey,
         },
         async () => {
+          // idem-sweep: checked. The read check runs above; the not-found is the parent's existence.
           const mentions = await resolveMentions(body, a.userID, { type, id: req.entityId });
           const id = newPublicId("activityComment");
           const orm = await getOrm();
@@ -455,17 +456,28 @@ export const addComment = api(
     }),
 );
 
+/**
+ * The comment, once the caller may read its thread (the read check may ask the record's owner,
+ * a board). A write calls it in front of the idempotency helper (C-37), so a replay is
+ * authorised too.
+ */
+async function readableComment(a: AuthData & { tenantID: string }, id: string): Promise<Comment> {
+  fromPublicId("activityComment", id);
+  const record = await withTenant(await getOrm(), a, (em) =>
+    em.findOne(CommentRow, { id: id as never }),
+  );
+  if (!record) throw coded.notFound("activity_comment_not_found", "comment not found");
+  await readerOf(a, record.entityType, record.entityId);
+  return record;
+}
+
 async function inComment<T>(
   a: AuthData & { tenantID: string },
   id: string,
   fn: (em: EntityManager, row: Comment) => Promise<T>,
 ): Promise<T> {
-  fromPublicId("activityComment", id);
+  await readableComment(a, id);
   const orm = await getOrm();
-  // Read the thread's record first: the read check may ask the record's owner (a board).
-  const record = await withTenant(orm, a, (em) => em.findOne(CommentRow, { id: id as never }));
-  if (!record) throw coded.notFound("activity_comment_not_found", "comment not found");
-  await readerOf(a, record.entityType, record.entityId);
   return withTenant(orm, a, async (em) => {
     const row = await em.findOne(CommentRow, { id: id as never });
     if (!row) throw coded.notFound("activity_comment_not_found", "comment not found");
@@ -483,6 +495,14 @@ export const editComment = api(
     guard(async () => {
       const a = tenantCaller();
       const body = cleanBody(req.body);
+      // Authorise before the helper (C-37): a replay never runs the callback. The author of a
+      // comment never changes, so the check holds for the write below.
+      const held = await readableComment(a, req.id);
+      if (held.authorUserId !== a.userID)
+        throw coded.permissionDenied(
+          "activity_only_author_can_edit_comment",
+          "Only the author can edit a comment",
+        );
       return idempotent(
         idempotencyStore,
         {
@@ -493,11 +513,6 @@ export const editComment = api(
         },
         async () => {
           const { wire, saved, added } = await inComment(a, req.id, async (em, row) => {
-            if (row.authorUserId !== a.userID)
-              throw coded.permissionDenied(
-                "activity_only_author_can_edit_comment",
-                "Only the author can edit a comment",
-              );
             if (row.deletedAt)
               throw coded.failedPrecondition(
                 "activity_this_comment_was_deleted",
@@ -561,6 +576,14 @@ export const setCommentState = api(
       if (!(STATE_ACTIONS as readonly string[]).includes(req.action))
         throw coded.invalidArgument("activity_unknown_action", "unknown action");
       const action = req.action as StateAction;
+      // Authorise before the helper (C-37): a replay never runs the callback. The author never
+      // changes and the moderator check reads the caller's own grants.
+      const held = await readableComment(a, req.id);
+      if (action === "delete" && held.authorUserId !== a.userID && !moderator(a))
+        throw coded.permissionDenied(
+          "activity_only_author_or_admin_can_delete",
+          "Only the author or an admin can delete it",
+        );
       return idempotent(
         idempotencyStore,
         {
@@ -580,11 +603,6 @@ export const setCommentState = api(
             const now = new Date();
             let didChange = false;
             if (action === "delete") {
-              if (row.authorUserId !== a.userID && !moderator(a))
-                throw coded.permissionDenied(
-                  "activity_only_author_or_admin_can_delete",
-                  "Only the author or an admin can delete it",
-                );
               row.deletedAt = now;
               row.body = "";
               row.mentions = [];

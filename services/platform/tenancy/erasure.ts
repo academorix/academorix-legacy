@@ -191,6 +191,7 @@ export const cancelClosing = api(
           key: req.idempotencyKey,
         },
         async () => {
+          // idem-sweep: checked. Authorised above; the not-found is the academy's own existence.
           const orm = await getOrm();
           const { t, closingAt } = await withGlobal(orm, async (em) => {
             // Locked so a concurrent erasureSweep can't flip it to `erasing` underneath us.

@@ -396,6 +396,8 @@ export const retryBackgroundJob = api(
           key: req.idempotencyKey,
         },
         async () => {
+          // idem-sweep: checked. The job is the caller's own (userId = caller), which never changes
+          // hands; the not-found is its existence.
           const now = new Date();
           const out = await withTenant(await getOrm(), a, async (em) => {
             const job = await em.findOne(

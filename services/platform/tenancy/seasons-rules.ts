@@ -289,6 +289,8 @@ export const upsertRegistrationWindow = api(
           key: req.idempotencyKey,
         },
         async () => {
+          // idem-sweep: checked. Authorised above (academy-wide); the not-found is the row's own
+          // existence in this academy.
           const x = await read(a, (_em, x) => x);
           const s = x.seasons.find((z) => z.id === req.seasonId);
           if (!s) throw coded.notFound("tenancy_season_not_found", "season not found");
@@ -412,6 +414,8 @@ export const upsertAgeRule = api(
           key: req.idempotencyKey,
         },
         async () => {
+          // idem-sweep: checked. Authorised above (academy-wide); the not-found is the row's own
+          // existence in this academy.
           const x = await read(a, (_em, x) => x);
           const s = x.seasons.find((z) => z.id === req.seasonId);
           if (!s) throw coded.notFound("tenancy_season_not_found", "season not found");

@@ -263,6 +263,54 @@ export async function inviteStaffAs(
   const role = req.role as InviteRole;
   const teamIds = [...new Set(req.teamIds ?? [])];
   for (const t of teamIds) fromPublicId("team", t);
+  // Authorise before the helper (C-37): a replay never runs the callback.
+  const root = await tenancy.rootScope();
+  requirePermission(a, "iam.grants.manage", root.path);
+  let customName: string | null = null;
+  // The academy's business type sets the grantable roles (decision D-1): a gym has no
+  // head coach. The tenant comes from AuthData, never the request.
+  if (custom) {
+    const cr = await loadCustomRole(a, customRoleIdOf(req.role));
+    customName = cr.name;
+    refuseAbove(a, cr.permissions, root.path);
+  } else {
+    const profile = (await tenancy.academyProfile({ tenantId: a.tenantID })).academy;
+    if (!businessTypeOf(profile?.businessType ?? "academy").defaultRoles.includes(role))
+      throw coded.invalidArgument(
+        "iam_this_role_is_not_available",
+        "This role isn't available for your type of business",
+      );
+  }
+  // No escalation (as for a direct grant): a role that carries a restricted permission, such
+  // as medical staff's clinical records, is invited only by someone who holds it themself.
+  const over = escalationsOf(a, role, root);
+  if (over.length) throw coded.permissionDenied("iam_you_cannot_give", `you can't give ${over[0]}`);
+  // No team chosen (the team is optional): the role is held academy-wide until an
+  // admin narrows it to teams, the same scope front desk gets.
+  let scopes: { id: string; path: string; type: string }[];
+  if (role === "branch_manager") {
+    // A branch manager runs their branches, never the whole academy: the invite names a node
+    // inside the inviter's own grants and the role is granted only there.
+    if (!req.scopeId)
+      throw coded.invalidArgument(
+        "iam_choose_branch_this_branch_manager_will",
+        "Choose the branch this branch manager will run",
+      );
+    const node = await tenancy.resolveScope({ scopeId: req.scopeId }).catch(() => null);
+    if (!node || node.id === root.id || scopeWithinGrants(a, node.path) === null)
+      throw coded.notFound("iam_branch_not_found", "branch not found");
+    scopes = [node];
+  } else if (!TEAM_ROLES.includes(role) || teamIds.length === 0) {
+    scopes = [root];
+  } else {
+    scopes = await Promise.all(
+      teamIds.map((t) =>
+        tenancy.resolveScope({ scopeId: toPublicId("scope", fromPublicId("team", t)) }),
+      ),
+    );
+  }
+  if (TEAM_ROLES.includes(role) && teamIds.length > 0 && scopes.some((s) => s.type !== "team"))
+    throw coded.invalidArgument("iam_that_is_not_team", "That isn't a team");
   return idempotent(
     idempotencyStore,
     {
@@ -272,54 +320,6 @@ export async function inviteStaffAs(
       key: idempotencyKey,
     },
     async () => {
-      const root = await tenancy.rootScope();
-      requirePermission(a, "iam.grants.manage", root.path);
-      let customName: string | null = null;
-      // The academy's business type sets the grantable roles (decision D-1): a gym has no
-      // head coach. The tenant comes from AuthData, never the request.
-      if (custom) {
-        const cr = await loadCustomRole(a, customRoleIdOf(req.role));
-        customName = cr.name;
-        refuseAbove(a, cr.permissions, root.path);
-      } else {
-        const profile = (await tenancy.academyProfile({ tenantId: a.tenantID })).academy;
-        if (!businessTypeOf(profile?.businessType ?? "academy").defaultRoles.includes(role))
-          throw coded.invalidArgument(
-            "iam_this_role_is_not_available",
-            "This role isn't available for your type of business",
-          );
-      }
-      // No escalation (as for a direct grant): a role that carries a restricted permission, such
-      // as medical staff's clinical records, is invited only by someone who holds it themself.
-      const over = escalationsOf(a, role, root);
-      if (over.length)
-        throw coded.permissionDenied("iam_you_cannot_give", `you can't give ${over[0]}`);
-      // No team chosen (the team is optional): the role is held academy-wide until an
-      // admin narrows it to teams, the same scope front desk gets.
-      let scopes: { id: string; path: string; type: string }[];
-      if (role === "branch_manager") {
-        // A branch manager runs their branches, never the whole academy: the invite names a node
-        // inside the inviter's own grants and the role is granted only there.
-        if (!req.scopeId)
-          throw coded.invalidArgument(
-            "iam_choose_branch_this_branch_manager_will",
-            "Choose the branch this branch manager will run",
-          );
-        const node = await tenancy.resolveScope({ scopeId: req.scopeId }).catch(() => null);
-        if (!node || node.id === root.id || scopeWithinGrants(a, node.path) === null)
-          throw coded.notFound("iam_branch_not_found", "branch not found");
-        scopes = [node];
-      } else if (!TEAM_ROLES.includes(role) || teamIds.length === 0) {
-        scopes = [root];
-      } else {
-        scopes = await Promise.all(
-          teamIds.map((t) =>
-            tenancy.resolveScope({ scopeId: toPublicId("scope", fromPublicId("team", t)) }),
-          ),
-        );
-      }
-      if (TEAM_ROLES.includes(role) && teamIds.length > 0 && scopes.some((s) => s.type !== "team"))
-        throw coded.invalidArgument("iam_that_is_not_team", "That isn't a team");
       // Invite-only sign-up: the invitee needs an account to accept. Create one for the address
       // (passwordless, unverified, and no email of its own: the invite email is the one that
       // matters; they sign in with a link to this address). An existing account is reused.
@@ -431,6 +431,9 @@ export const revokeStaffInvite = api(
     guard(async () => {
       const a = tenantCaller();
       fromPublicId("staffInvite", req.inviteId);
+      // Authorise before the helper (C-37): a replay never runs the callback.
+      const root = await tenancy.rootScope();
+      requirePermission(a, "iam.grants.manage", root.path);
       return idempotent(
         idempotencyStore,
         {
@@ -440,8 +443,7 @@ export const revokeStaffInvite = api(
           key: req.idempotencyKey,
         },
         async () => {
-          const root = await tenancy.rootScope();
-          requirePermission(a, "iam.grants.manage", root.path);
+          // idem-sweep: checked. Authorised above; the not-found is the invite's own existence.
           const row = await withTenant(await getOrm(), a, async (em) => {
             const tenantUuid = fromPublicId("tenant", a.tenantID);
             const rows = await em.execute<InviteRow[]>(
@@ -529,6 +531,8 @@ export const acceptStaffInvite = api(
           key: req.idempotencyKey,
         },
         async () => {
+          // idem-sweep: checked. The token is the authority and this write spends it, so a check
+          // in front of the helper would refuse the invitee's own retry; the replay is their own.
           const me = await identity.me();
           const orm = await getOrm();
           const bound: AuthData & { tenantID: string } = { ...a, tenantID: tenantId };

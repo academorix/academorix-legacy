@@ -5,6 +5,11 @@
 - `accounts` and `tenants` are the global registry (no RLS): a tenant row IS the tenant.
   `custom_domain_index` (hostname → tenant) is global routing data too; every read of it is
   confirmed against the tenant-owned `custom_domains` row under withTenant.
+- Custom domains are a platform mechanism and stay here when the products separate (lead ruling
+  19 Nov, move-window decision 7, PL-8k / ACA-1026): `domains.ts`, `domain-connect.ts`, the health
+  and erasure jobs and both tables. A product that serves hosts (Sites today) is a client: it calls
+  `domain-lookup.ts` (`verifiedDomainTenant`, `verifiedDomainsOf`) and never reads the tables;
+  `site-host.test.ts` holds that line for `site-host.ts`.
   `tenants.previous_slug` (old slug, 90 days after a workspace address change) is routing data
   too: the console Worker 301s the old host via `GET /public/tenancy/slug-moves/:slug`.
   Every other table is tenant-owned (RLS ENABLE + FORCE). `business_entities` is account-owned:

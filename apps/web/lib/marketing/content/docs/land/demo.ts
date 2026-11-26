@@ -10,7 +10,12 @@
  * confirmed, change and cancel pages) waits for the self-hosted scheduler; until it exists the
  * page keeps the boards' own fallback, today's email flow.
  *
- * Under the booking band (ACA-2344 design): how the call is spent (`demoCall`).
+ * Under the booking band (ACA-2344 design): how the call is spent (`demoCall`), who is on it
+ * (`featureGrid`), questions before booking (`faq`) and what stays true after it (`linkGrid`). Only
+ * facts the site already states; the privacy answer is the form's privacy line (`HOSTED`). Not
+ * shipped until the owner confirms them: a third "In English or Arabic" card and "Is the demo free?".
+ * The answer about changing or cancelling the time follows today's email flow; it names the confirmation email's
+ * change and cancel links once the scheduler exists.
  */
 import { TRIAL_DAYS } from "../../../plan-facts";
 
@@ -23,6 +28,10 @@ const NEXT = [
   "We email you to find a time that suits you.",
   "On the call, we show Academorix with your own questions in mind.",
 ];
+
+/** Where the demo details are kept: the form's privacy line and the FAQ answer say it alike. */
+const HOSTED =
+  "We use these details only to arrange your demo, and store them on Google Cloud in Doha, Qatar";
 
 const DEMO: PageDoc = {
   _type: "page",
@@ -67,8 +76,7 @@ const DEMO: PageDoc = {
         trial: { label: `Start ${TRIAL_DAYS}-day free trial`, href: START_TRIAL_HREF },
         formTitle: "Tell us about your academy",
         consentName: "Permission to contact you",
-        privacy:
-          "We use these details only to arrange your demo, and store them on Google Cloud in Doha, Qatar. Read the {link}.",
+        privacy: `${HOSTED}. Read the {link}.`,
         privacyLink: { label: "privacy notice", href: "/legal/privacy" },
         flag: "Flag of Qatar",
         done: {
@@ -154,6 +162,86 @@ const DEMO: PageDoc = {
           minutes: 10,
           title: "Questions and a price",
           body: "What it would cost for your size, and how you would move over.",
+        },
+      ],
+    },
+    {
+      _type: "featureGrid",
+      _key: "meet",
+      anchor: "who-is-on-the-call",
+      title: "Who is on the call",
+      columns: 2,
+      items: [
+        {
+          title: "One person from our team",
+          body: "They have read your answers and set up the walkthrough with your sports before the call.",
+          pictogram: "coach",
+        },
+        {
+          title: "Anyone from your academy",
+          body: "Bring the people who run it with you: an owner, an admin or a head coach. One link works for everyone.",
+          pictogram: "programme-team",
+        },
+      ],
+    },
+    {
+      _type: "faq",
+      _key: "faq",
+      anchor: "before-you-book",
+      title: "Before you book",
+      items: [
+        {
+          q: "Can I try it without a call?",
+          a: `Yes. Start a ${TRIAL_DAYS}-day free trial and set it up yourself. You can still book a demo later.`,
+        },
+        {
+          q: "Do I need to prepare anything?",
+          a: "No. If you have one, a timetable or a fee list helps us show your own week.",
+        },
+        {
+          q: "Can I change or cancel the time?",
+          a: "Yes. Reply to our email and we'll move the call or cancel it, whichever you need.",
+        },
+        {
+          q: "Where are my details kept?",
+          a: `${HOSTED}, as the privacy notice explains.`,
+        },
+        {
+          q: "We run more than one academy.",
+          a: "Say so in the form. The Enterprise page explains how groups and federations work in one organization.",
+        },
+      ],
+    },
+    {
+      _type: "linkGrid",
+      _key: "after",
+      anchor: "after-the-call",
+      title: "What stays true after the call",
+      columns: 4,
+      items: [
+        {
+          title: "Stored in Doha, Qatar",
+          body: "Your demo details, on Google Cloud. Read the privacy notice.",
+          href: "/legal/privacy",
+          pictogram: "venue",
+        },
+        {
+          title: "A DPA when you need one",
+          body: "Request our data processing agreement on the Trust page.",
+          href: "/trust#dpa",
+          pictogram: "report",
+        },
+        {
+          title: "Guardian safety built in",
+          body: "Pickup, medical cards and access logs, in every plan.",
+          href: "/safety",
+          pictogram: "guardian",
+        },
+        {
+          title: `${TRIAL_DAYS}-day free trial`,
+          body: "Try it yourself, before or after the call.",
+          href: START_TRIAL_HREF,
+          pictogram: "next",
         },
       ],
     },

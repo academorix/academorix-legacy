@@ -81,6 +81,41 @@ export const STRINGS: Record<string, string> = {
   "Questions and a price": "Вопросы и цена",
   "What it would cost for your size, and how you would move over.":
     "Сколько это будет стоить для академии вашего размера и как перейти.",
+  "Who is on the call": "Кто будет на звонке",
+  "One person from our team": "Один человек из нашей команды",
+  "They have read your answers and set up the walkthrough with your sports before the call.":
+    "Он заранее читает ваши ответы и готовит показ с вашими видами спорта.",
+  "Anyone from your academy": "Любой из вашей академии",
+  "Bring the people who run it with you: an owner, an admin or a head coach. One link works for everyone.":
+    "Позовите тех, кто управляет ею вместе с вами: владельца, администратора или главного тренера. Одна ссылка работает для всех.",
+  "Before you book": "Перед записью",
+  "Can I try it without a call?": "Можно попробовать без звонка?",
+  "Yes. Start a 15-day free trial and set it up yourself. You can still book a demo later.":
+    "Да. Начните 15-дневный бесплатный период и настройте всё сами. Записаться на демо можно и позже.",
+  "Do I need to prepare anything?": "Нужно ли что-то подготовить?",
+  "No. If you have one, a timetable or a fee list helps us show your own week.":
+    "Нет. Если есть расписание или прайс-лист, с ними мы покажем именно вашу неделю.",
+  "Can I change or cancel the time?": "Можно перенести или отменить звонок?",
+  "Yes. Reply to our email and we'll move the call or cancel it, whichever you need.":
+    "Да. Ответьте на наше письмо, и мы перенесём или отменим звонок, как вам нужно.",
+  "Where are my details kept?": "Где хранятся мои данные?",
+  "We use these details only to arrange your demo, and store them on Google Cloud in Doha, Qatar, as the privacy notice explains.":
+    "Мы используем эти данные только для организации демо и храним их в Google Cloud в Дохе, Катар, как сказано в уведомлении о конфиденциальности.",
+  "We run more than one academy.": "У нас несколько академий.",
+  "Say so in the form. The Enterprise page explains how groups and federations work in one organization.":
+    "Укажите это в форме. На странице Enterprise рассказано, как группы и федерации работают в одной организации.",
+  "What stays true after the call": "Что остаётся в силе после звонка",
+  "Stored in Doha, Qatar": "Хранение в Дохе, Катар",
+  "Your demo details, on Google Cloud. Read the privacy notice.":
+    "Данные для демо в Google Cloud. Прочитайте уведомление о конфиденциальности.",
+  "A DPA when you need one": "DPA, когда он нужен",
+  "Request our data processing agreement on the Trust page.":
+    "Запросите соглашение об обработке данных в Центре доверия.",
+  "Guardian safety built in": "Безопасность детей встроена",
+  "Pickup, medical cards and access logs, in every plan.":
+    "Передача детей, медицинские карты и журналы доступа, в каждом тарифе.",
+  "15-day free trial": "15-дневный бесплатный период",
+  "Try it yourself, before or after the call.": "Попробуйте сами, до звонка или после.",
 };
 
 /** English title → the translated word painted on the lime slab (a substring of the translated title). */

@@ -34,6 +34,7 @@ import {
   bedrockRegionRefused,
 } from "./bedrock-policy";
 import { inferenceGeoFrom, type InferenceGeo } from "./inference-geo";
+import { providerHealth, type ProviderHealth } from "./provider-health";
 import {
   AI_MODEL_UNAVAILABLE,
   AI_REFUSED,
@@ -1531,5 +1532,91 @@ export const checkModels = api(
       for (const provider of selectableProviders(AI_PROVIDERS, await bedrockAllowed()))
         results.push(await checkProviderModel(provider));
       return { results };
+    }),
+);
+
+export interface ProviderHealthLine {
+  provider: string;
+  /** The model id calls use now (operator flag, else the default). */
+  model: string;
+  /** Bedrock: the Region calls run in; null for the Claude API or a refused Region. */
+  region: string | null;
+  configured: boolean;
+  /** Whether the operator flag lets calls use it (always true for the Claude API). */
+  allowed: boolean;
+  /** One word for the Ops screen (provider-health.ts). */
+  health: ProviderHealth;
+  /** The last recorded outcome for this provider + model ("unknown" before any). */
+  status: ModelStatus;
+  /** The provider's HTTP status at that outcome (0: never called); null before any. */
+  httpStatus: number | null;
+  /** When that outcome was recorded (ISO); null before any. */
+  checkedAt: string | null;
+}
+
+export interface ProviderHealthWire {
+  /** The platform kill switch `ai.engine`. */
+  engineOn: boolean;
+  providers: ProviderHealthLine[];
+}
+
+/**
+ * Platform Operators only: the health line per provider for Ops > System health (AI-D10,
+ * ACA-1389). Reads what is recorded (the last real call or model check, kept 30 days) and the
+ * flags; never calls a provider, so it is safe to read every minute and in tests. Carries
+ * provider / model / status / time only — never a key, a secret's value or the provider's text.
+ */
+export const providerHealthLines = api(
+  {
+    expose: true,
+    auth: true,
+    method: "GET",
+    path: "/ai/operator/providers",
+    tags: ["operator-system"],
+  },
+  async (): Promise<ProviderHealthWire> =>
+    guard(async () => {
+      const a = getAuthData() as AuthData | null;
+      if (!a?.operator || a.actingFor)
+        throw coded.permissionDenied("ai_platform_operators_only", "platform operators only");
+      if (!operatorFactorSatisfied(a))
+        throw coded.permissionDenied("ai_operator_factor_required", OPERATOR_FACTOR_REQUIRED);
+      const [engineOn, allowBedrock] = await Promise.all([platformAiOn(), bedrockAllowed()]);
+      const region = bedrockRegionFrom(
+        (await flags.capabilityText({ key: "ai.bedrock.region" })).value,
+      );
+      const now = new Date();
+      const providers = await Promise.all(
+        [...AI_PROVIDERS].sort().map(async (provider): Promise<ProviderHealthLine> => {
+          const model = await modelIdFor(provider);
+          const allowed = provider !== "bedrock" || allowBedrock;
+          const configured = providerConfigured(provider);
+          const refused =
+            provider === "bedrock" && (bedrockModelFrom(model) === null || region === null);
+          const saved = await modelStatusStore.get({ provider, model }).catch(() => undefined);
+          const status: ModelStatus = refused ? "not_callable" : (saved?.status ?? "unknown");
+          const checkedAt = saved?.checkedAt ?? null;
+          return {
+            provider,
+            model,
+            region: provider === "bedrock" ? region : null,
+            configured,
+            allowed,
+            health: providerHealth({
+              engineOn,
+              allowed,
+              configured,
+              status,
+              // A refused Bedrock model or Region fails without any call.
+              checkedAt: refused ? now.toISOString() : checkedAt,
+              now,
+            }),
+            status,
+            httpStatus: refused ? 0 : (saved?.httpStatus ?? null),
+            checkedAt,
+          };
+        }),
+      );
+      return { engineOn, providers };
     }),
 );

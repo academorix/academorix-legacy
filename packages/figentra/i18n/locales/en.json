@@ -20442,6 +20442,7 @@
   "setting.modules.teams": "Teams",
   "setting.modules.trials": "Trials",
   "setting.modules.wearables": "Wearables (Footbar)",
+  "setting.modules.workforce": "Workforce (duty rota, swaps, leave, clocking)",
   "setting.notifications.delivery": "Delivery",
   "setting.notifications.delivery.description": "Get notifications as they happen, or in one daily summary.",
   "setting.notifications.digestAt": "Daily summary time",

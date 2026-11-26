@@ -20442,6 +20442,7 @@
   "setting.modules.teams": "الفرق",
   "setting.modules.trials": "التجارب",
   "setting.modules.wearables": "الأجهزة القابلة للارتداء (Footbar)",
+  "setting.modules.workforce": "فريق العمل (جدول المناوبات، التبديل، الإجازات، تسجيل الحضور)",
   "setting.notifications.delivery": "طريقة التسليم",
   "setting.notifications.delivery.description": "استلم الإشعارات فور حدوثها، أو في ملخص يومي واحد.",
   "setting.notifications.digestAt": "وقت الملخص اليومي",

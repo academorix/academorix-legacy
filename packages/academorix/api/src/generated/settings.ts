@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "cwnj2w";
+export const SETTINGS_REGISTRY_FINGERPRINT = "cujt08";
 
 export type SettingKey =
   | "ai.academy.features"
@@ -218,6 +218,7 @@ export type SettingKey =
   | "modules.teams"
   | "modules.trials"
   | "modules.wearables"
+  | "modules.workforce"
   | "notifications.delivery"
   | "notifications.digestAt"
   | "notifications.familyInvites.sms"
@@ -343,7 +344,14 @@ export type SettingKey =
   | "ui.dismissals"
   | "ui.onboardingChecklist.dismissed"
   | "ui.supportNotice.dismissed"
-  | "units.system";
+  | "units.system"
+  | "workforce.clock.earlyMinutes"
+  | "workforce.clock.graceMinutes"
+  | "workforce.clock.missingLocation"
+  | "workforce.clock.placeRadiusMeters"
+  | "workforce.leave.noticeDays"
+  | "workforce.rota.branchManagersSeeAll"
+  | "workforce.swaps.needApproval";
 
 export interface SettingValues {
   "ai.academy.features": unknown;
@@ -555,6 +563,7 @@ export interface SettingValues {
   "modules.teams": boolean;
   "modules.trials": boolean;
   "modules.wearables": boolean;
+  "modules.workforce": boolean;
   "notifications.delivery": "instant" | "digest";
   "notifications.digestAt": string;
   "notifications.familyInvites.sms": boolean;
@@ -681,6 +690,13 @@ export interface SettingValues {
   "ui.onboardingChecklist.dismissed": boolean;
   "ui.supportNotice.dismissed": string[];
   "units.system": "metric" | "imperial";
+  "workforce.clock.earlyMinutes": number;
+  "workforce.clock.graceMinutes": number;
+  "workforce.clock.missingLocation": "refuse" | "flag";
+  "workforce.clock.placeRadiusMeters": number;
+  "workforce.leave.noticeDays": number;
+  "workforce.rota.branchManagersSeeAll": boolean;
+  "workforce.swaps.needApproval": boolean;
 }
 
 export type SettingValue<K extends SettingKey> = SettingValues[K];
@@ -8595,6 +8611,42 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": true
   },
+  "modules.workforce": {
+    "key": "modules.workforce",
+    "module": "config",
+    "type": "boolean",
+    "default": true,
+    "scopes": [
+      "platform",
+      "tenant",
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.modules.workforce",
+    "description": null,
+    "keywords": [
+      "module",
+      "flag",
+      "workforce"
+    ],
+    "page": "modules",
+    "group": "catalogue",
+    "order": 0,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
   "notifications.delivery": {
     "key": "notifications.delivery",
     "module": "notifications",
@@ -13435,6 +13487,278 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "stricterOnly": null,
     "perTenantUser": false,
     "operatorOnly": false
+  },
+  "workforce.clock.earlyMinutes": {
+    "key": "workforce.clock.earlyMinutes",
+    "module": "workforce",
+    "type": "integer",
+    "default": 30,
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.workforce.clock.earlyMinutes",
+    "description": "setting.workforce.clock.earlyMinutes.description",
+    "keywords": [
+      "clock",
+      "early",
+      "shift",
+      "workforce"
+    ],
+    "page": "workforce",
+    "group": "clock",
+    "order": 2,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 0,
+    "max": 240,
+    "unit": "setting.unit.minutes",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "workforce.clock.graceMinutes": {
+    "key": "workforce.clock.graceMinutes",
+    "module": "workforce",
+    "type": "integer",
+    "default": 15,
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.workforce.clock.graceMinutes",
+    "description": "setting.workforce.clock.graceMinutes.description",
+    "keywords": [
+      "clock",
+      "late",
+      "grace",
+      "shift",
+      "workforce"
+    ],
+    "page": "workforce",
+    "group": "clock",
+    "order": 1,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 0,
+    "max": 120,
+    "unit": "setting.unit.minutes",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "workforce.clock.missingLocation": {
+    "key": "workforce.clock.missingLocation",
+    "module": "workforce",
+    "type": "enum",
+    "default": "flag",
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.workforce.clock.missingLocation",
+    "description": "setting.workforce.clock.missingLocation.description",
+    "keywords": [
+      "clock",
+      "location",
+      "gps",
+      "place",
+      "refuse",
+      "flag",
+      "workforce"
+    ],
+    "page": "workforce",
+    "group": "clock",
+    "order": 4,
+    "control": "select",
+    "customPage": null,
+    "options": [
+      {
+        "id": "refuse",
+        "i18n": "setting.option.workforceMissingLocation.refuse"
+      },
+      {
+        "id": "flag",
+        "i18n": "setting.option.workforceMissingLocation.flag"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": "rank",
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "workforce.clock.placeRadiusMeters": {
+    "key": "workforce.clock.placeRadiusMeters",
+    "module": "workforce",
+    "type": "integer",
+    "default": 150,
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.workforce.clock.placeRadiusMeters",
+    "description": "setting.workforce.clock.placeRadiusMeters.description",
+    "keywords": [
+      "clock",
+      "place",
+      "radius",
+      "venue",
+      "distance",
+      "workforce"
+    ],
+    "page": "workforce",
+    "group": "clock",
+    "order": 3,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 50,
+    "max": 1000,
+    "unit": "setting.unit.meters",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "workforce.leave.noticeDays": {
+    "key": "workforce.leave.noticeDays",
+    "module": "workforce",
+    "type": "integer",
+    "default": 0,
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.workforce.leave.noticeDays",
+    "description": "setting.workforce.leave.noticeDays.description",
+    "keywords": [
+      "leave",
+      "notice",
+      "holiday",
+      "workforce"
+    ],
+    "page": "workforce",
+    "group": "leave",
+    "order": 1,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 0,
+    "max": 60,
+    "unit": "setting.unit.days",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "workforce.rota.branchManagersSeeAll": {
+    "key": "workforce.rota.branchManagersSeeAll",
+    "module": "workforce",
+    "type": "boolean",
+    "default": true,
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.workforce.rota.branchManagersSeeAll",
+    "description": "setting.workforce.rota.branchManagersSeeAll.description",
+    "keywords": [
+      "rota",
+      "branch",
+      "manager",
+      "venue",
+      "scope",
+      "reach",
+      "workforce"
+    ],
+    "page": "workforce",
+    "group": "rota",
+    "order": 1,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": true,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "workforce.swaps.needApproval": {
+    "key": "workforce.swaps.needApproval",
+    "module": "workforce",
+    "type": "boolean",
+    "default": true,
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.workforce.swaps.needApproval",
+    "description": "setting.workforce.swaps.needApproval.description",
+    "keywords": [
+      "shift",
+      "swap",
+      "cover",
+      "approval",
+      "rota",
+      "workforce"
+    ],
+    "page": "workforce",
+    "group": "swaps",
+    "order": 1,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
   }
 };
 
@@ -13975,7 +14299,8 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
           "modules.studio",
           "modules.teams",
           "modules.trials",
-          "modules.wearables"
+          "modules.wearables",
+          "modules.workforce"
         ]
       }
     ]
@@ -14443,6 +14768,38 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         ]
       }
     ]
+  },
+  {
+    "id": "workforce",
+    "groups": [
+      {
+        "id": "clock",
+        "keys": [
+          "workforce.clock.graceMinutes",
+          "workforce.clock.earlyMinutes",
+          "workforce.clock.placeRadiusMeters",
+          "workforce.clock.missingLocation"
+        ]
+      },
+      {
+        "id": "leave",
+        "keys": [
+          "workforce.leave.noticeDays"
+        ]
+      },
+      {
+        "id": "rota",
+        "keys": [
+          "workforce.rota.branchManagersSeeAll"
+        ]
+      },
+      {
+        "id": "swaps",
+        "keys": [
+          "workforce.swaps.needApproval"
+        ]
+      }
+    ]
   }
 ];
 
@@ -14801,6 +15158,7 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.modules.teams",
   "setting.modules.trials",
   "setting.modules.wearables",
+  "setting.modules.workforce",
   "setting.notifications.delivery",
   "setting.notifications.delivery.description",
   "setting.notifications.digestAt",
@@ -14988,6 +15346,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.weekday.tue",
   "setting.option.weekday.wed",
   "setting.option.weeklyDigest.off",
+  "setting.option.workforceMissingLocation.flag",
+  "setting.option.workforceMissingLocation.refuse",
   "setting.pages.billing",
   "setting.pages.calendar",
   "setting.pages.description",
@@ -15177,11 +15537,26 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.unit.credits",
   "setting.unit.days",
   "setting.unit.hours",
+  "setting.unit.meters",
   "setting.unit.minorUnits",
   "setting.unit.minutes",
   "setting.unit.months",
   "setting.unit.sessions",
   "setting.unit.years",
   "setting.units.system",
-  "setting.units.system.description"
+  "setting.units.system.description",
+  "setting.workforce.clock.earlyMinutes",
+  "setting.workforce.clock.earlyMinutes.description",
+  "setting.workforce.clock.graceMinutes",
+  "setting.workforce.clock.graceMinutes.description",
+  "setting.workforce.clock.missingLocation",
+  "setting.workforce.clock.missingLocation.description",
+  "setting.workforce.clock.placeRadiusMeters",
+  "setting.workforce.clock.placeRadiusMeters.description",
+  "setting.workforce.leave.noticeDays",
+  "setting.workforce.leave.noticeDays.description",
+  "setting.workforce.rota.branchManagersSeeAll",
+  "setting.workforce.rota.branchManagersSeeAll.description",
+  "setting.workforce.swaps.needApproval",
+  "setting.workforce.swaps.needApproval.description"
 ];

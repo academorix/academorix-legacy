@@ -20442,6 +20442,7 @@
   "setting.modules.teams": "Команды",
   "setting.modules.trials": "Пробные занятия",
   "setting.modules.wearables": "Носимые устройства (Footbar)",
+  "setting.modules.workforce": "Персонал (график смен, обмены, отпуска, отметки прихода)",
   "setting.notifications.delivery": "Доставка",
   "setting.notifications.delivery.description": "Получайте уведомления сразу или одной ежедневной сводкой.",
   "setting.notifications.digestAt": "Время ежедневной сводки",

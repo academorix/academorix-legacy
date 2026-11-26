@@ -53,13 +53,11 @@ pnpm verify                                   # all workspaces
 pnpm --filter @academorix/mobile typecheck    # the app
 ```
 
-**CI is the gate, not the laptop.** `git push` runs a light pre-push (`ci/scripts/pre-push.mjs`):
-typecheck and unit tests of the affected workspaces, plus the Encore tests nearest the change (the
-changed tests, `x.test.ts` and the importers of a changed `x.ts`, the changed services' tests while
-they fit under 20 files); `FULL_TESTS=1 git push` runs everything. It takes the machine's heavy-job
-lock itself (`tools/scripts/heavy.sh`, re-entrant; push bare, no wrapper). backend.yml (gate check
+**CI is the gate, not the laptop.** There is no pre-push hook (lefthook runs only pre-commit and
+commit-msg): typecheck and tests run on the testbed (the `check` lane) and in CI. A heavy job on the
+build box goes through `box-heavy -- <command>` (it waits for a free slot). backend.yml (gate check
 "encore tests") runs the Encore tests a pull request into integrate/** reaches
-(`ci/scripts/encore-affected.mjs`, shared with the hook) and the whole suite in 24 shards on pull
+(`ci/scripts/encore-affected.mjs`) and the whole suite in 24 shards on pull
 requests into main and every push to main and integrate/**; ci.yml's "verify" checks the affected
 workspaces on pull requests into integrate/** and everything otherwise (docs/runbooks/ci.md). Agents push, then wait with
 `gh pr checks <n> --watch`; never start or re-run a CI run themselves.

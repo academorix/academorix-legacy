@@ -6,6 +6,7 @@ import type {
   ThreadSummary,
 } from "@academorix/api";
 import {
+  useEditMessage,
   useMessageContacts,
   useMessageInbox,
   useMe,
@@ -59,6 +60,14 @@ import { useMediaQuery } from "../crud/use-media-query";
 import { OverlayForm, OverlaySheet, ResourceDrawer } from "../drawer";
 import { PageShell, ViewSwitcher } from "../layout";
 import { StaffAvatar } from "../staff-avatar";
+import {
+  ComposerMode,
+  MessageMenu,
+  ReactionChips,
+  ReplyQuoteLine,
+  ThreadListActions,
+  useToggleReaction,
+} from "./message-actions";
 import { DeliveryTicks, LinkCard, MessageAttachments, MessageBubble } from "./message-parts";
 import {
   avatarRoleOf,
@@ -786,7 +795,15 @@ function Conversation({
   // The moment this thread was opened: an oversight read is logged with who and when.
   const [openedAt] = useState(() => new Date());
   const send = useSendMessage();
+  const edit = useEditMessage();
+  const reactions = useToggleReaction();
   const report = useReportMessage();
+  // The next send answers a message (a quote) or rewrites the caller's own (the original is kept).
+  const [mode, setMode] = useState<
+    { kind: "reply"; m: MessageView } | { kind: "edit"; m: MessageView } | null
+  >(null);
+  // Members act on messages; an oversight read and a thread they can't post in only read.
+  const canAct = !t.oversight && t.postBlocked === null;
   const typing = useThreadTyping(t.id);
   // Who else has this conversation open now; an oversight read joins no room.
   const presence = useThreadPresence(t.id, !t.oversight);
@@ -833,10 +850,30 @@ function Conversation({
     time: new Intl.DateTimeFormat(formatLocale, { timeStyle: "short" }).format(openedAt),
   })}`;
 
+  const clearComposer = () => {
+    setMode(null);
+    setBody("");
+    setChips([]);
+    setIsEmpty(true);
+  };
+
   const submit = async () => {
     try {
+      if (mode?.kind === "edit") {
+        await edit.mutateAsync({ messageId: mode.m.id, body });
+        clearComposer();
+        typing.setTyping(false);
+        return;
+      }
       const mentions = mentionTargets(chips, body, t.members, myUserId);
-      await send.mutateAsync({ threadId: t.id, body, attachments: files, mentions });
+      await send.mutateAsync({
+        threadId: t.id,
+        body,
+        attachments: files,
+        mentions,
+        ...(mode?.kind === "reply" ? { replyToMessageId: mode.m.id } : {}),
+      });
+      setMode(null);
       setBody("");
       setChips([]);
       setIsEmpty(true);
@@ -911,6 +948,7 @@ function Conversation({
               <span className="type-small text-muted">{t.members.length}</span>
             </Button>
             {t.canMute ? <MuteMenu t={t} /> : null}
+            {t.oversight ? null : <ThreadListActions t={t} />}
           </div>
         </header>
         {t.oversight || t.involvesMinor || onlineNames.length || t.notice ? (
@@ -958,7 +996,7 @@ function Conversation({
                 mine={m.mine}
                 sentAt={m.sentAt}
                 footer={
-                  m.mine || m.reportCount || (m.canReport && !m.reportedByMe) ? (
+                  m.mine || m.reportCount || (m.canReport && !m.reportedByMe) || canAct ? (
                     <>
                       {m.mine ? (
                         <DeliveryTicks delivery={m.delivery} summary={m.receiptSummary} />
@@ -974,10 +1012,35 @@ function Conversation({
                           {tr("console.care.care.messages.report")}
                         </Button>
                       ) : null}
+                      {canAct ? (
+                        <MessageMenu
+                          m={m}
+                          onEdit={() => {
+                            setMode({ kind: "edit", m });
+                            setBody(m.body);
+                            setChips([]);
+                            setIsEmpty(m.body.trim() === "");
+                            setFiles([]);
+                            setAttaching(false);
+                          }}
+                          onReact={(emoji) =>
+                            void reactions.toggle(
+                              m.id,
+                              emoji,
+                              !m.reactions.some((r) => r.emoji === emoji && r.mine),
+                            )
+                          }
+                          onReply={() => {
+                            if (mode?.kind === "edit") clearComposer();
+                            setMode({ kind: "reply", m });
+                          }}
+                        />
+                      ) : null}
                     </>
                   ) : null
                 }
               >
+                {m.replyTo ? <ReplyQuoteLine quote={m.replyTo} /> : null}
                 {m.body ? (
                   <p className="whitespace-pre-wrap type-small" dir="auto">
                     {m.body}
@@ -987,6 +1050,11 @@ function Conversation({
                 {m.links.map((l) => (
                   <LinkCard key={l.url} link={l} />
                 ))}
+                <ReactionChips
+                  disabled={!canAct || reactions.isPending}
+                  reactions={m.reactions}
+                  onToggle={(emoji, on) => void reactions.toggle(m.id, emoji, on)}
+                />
                 {t.oversight && m.revisions.length > 0 ? <EditHistory m={m} /> : null}
               </MessageBubble>
             </li>
@@ -1009,7 +1077,8 @@ function Conversation({
         ) : null}
         {t.postBlocked === null ? (
           <footer className="sticky bottom-0 space-y-2 border-t border-border bg-surface px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:px-5">
-            {attaching ? (
+            {mode ? <ComposerMode mode={mode} onCancel={clearComposer} /> : null}
+            {attaching && mode?.kind !== "edit" ? (
               <FileDropzone
                 multiple
                 purpose="message"
@@ -1051,6 +1120,7 @@ function Conversation({
                 isIconOnly
                 aria-expanded={attaching}
                 aria-label={tr("console.care.care.messages.attachFile")}
+                isDisabled={mode?.kind === "edit"}
                 size="sm"
                 variant="secondary"
                 onPress={() => setAttaching((v) => !v)}
@@ -1059,13 +1129,21 @@ function Conversation({
               </Button>
               <Button
                 isDisabled={
-                  !canSend({ isEmpty, files: files.length, uploading, sending: send.isPending }) ||
-                  body.length > MAX_MESSAGE_LENGTH
+                  (mode?.kind === "edit"
+                    ? isEmpty || edit.isPending || body === mode.m.body
+                    : !canSend({
+                        isEmpty,
+                        files: files.length,
+                        uploading,
+                        sending: send.isPending,
+                      })) || body.length > MAX_MESSAGE_LENGTH
                 }
                 variant="primary"
                 onPress={() => void submit()}
               >
-                {tr("console.care.care.messages.send")}
+                {mode?.kind === "edit"
+                  ? tr("console.care.care.messages.saveEdit")
+                  : tr("console.care.care.messages.send")}
                 <ArrowRight aria-hidden className="size-4 rtl:-scale-x-100" />
               </Button>
             </div>

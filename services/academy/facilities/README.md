@@ -63,7 +63,9 @@ Write rules (`venues.ts`):
   content. History is append-only and nothing is lost; the duplicate is harmless and visible in the version list.
 - **The version list** reads up to 100 full models to count each one's spaces (manage-only, history of one venue): a
   column with the count would need a migration; left until a venue has a long history.
-- **Version note** (publish): trimmed, 160 characters, refused when it holds an email address or a phone number.
+- **Version note** (publish): trimmed, 160 characters, refused when it holds an email address or a phone number. The
+  guard is best effort, so the field is classed `personal` (`field-classes.ts`, the AGENTS.md PII table) and is read only
+  in the `facilities.manage` version list.
 
 Live state (`venue-live.ts`, `venue-live-state.ts`, pure): `venueLive` (`GET /facilities/venues/:venueId/live`,
 `facilities.view`) answers what is on each drawn space at a moment. **L2: a free-text title never reaches the wire.** A

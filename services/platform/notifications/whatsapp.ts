@@ -71,8 +71,9 @@ async function applyStatus(
 }
 
 /**
- * An inbound message opens the 24-hour window; STOP / START switch WhatsApp off / on for every
- * academy that has messaged this number (each confirms once, in its own name).
+ * An inbound message opens the 24-hour window; STOP switches WhatsApp off for the number in every
+ * academy (an upsert, so a deleted row cannot lose it) and START switches it on again where the
+ * academy holds the number; each academy that held it confirms a STOP once, in its own name.
  * shortcut: visits every known academy (RLS-safe, one withTenant each); upgrade to a hash →
  * tenants index owned by a platform-level table if inbound volume or academy count grows.
  */
@@ -89,18 +90,12 @@ async function applyInbound(
   let latest: { tenantId: string; at: number } | null = null;
   for (const tenantId of await knownTenants()) {
     const hit = await withTenant(orm, { tenantID: tenantId }, (em) =>
-      em.execute<{ to_hash: string; last_outbound_at: Date | null }[]>(
-        `UPDATE whatsapp_contacts
-            SET last_inbound_at = ?,
-                opted_out_at = CASE WHEN ? THEN ?::timestamptz WHEN ? THEN NULL ELSE opted_out_at END
-          WHERE to_hash = ? AND tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
-          RETURNING to_hash, last_outbound_at`,
-        [now.toISOString(), stop, now.toISOString(), start, hash],
-      ),
+      stop ? recordWhatsAppStop(em, hash, now) : touchWhatsAppContact(em, hash, start, now),
     );
     const at = hit[0]?.last_outbound_at ? new Date(hit[0].last_outbound_at).getTime() : 0;
     if (hit.length > 0 && !stop && !start && (!latest || at > latest.at)) latest = { tenantId, at };
-    if (hit.length === 0 || !stop) continue;
+    // A STOP is recorded in every academy; only an academy that held the number confirms it.
+    if (!stop || !hit[0]?.held) continue;
     const locale = /[؀-ۿ]/.test(ev.text) ? "ar" : /[а-яё]/i.test(ev.text) ? "ru" : "en";
     try {
       // The person just wrote: the window is open, a session text is allowed.
@@ -120,6 +115,51 @@ async function applyInbound(
     }
   }
   if (latest) await relayInbound(latest.tenantId, hash, ev, now);
+}
+
+type ContactHit = { to_hash: string; last_outbound_at: Date | null; held?: boolean }[];
+type TenantEm = Parameters<Parameters<typeof withTenant>[2]>[0];
+
+/** Inside withTenant: a plain reply (or START) opens the window for a number this academy already holds. */
+function touchWhatsAppContact(em: TenantEm, hash: string, start: boolean, now: Date) {
+  return em.execute<ContactHit>(
+    `UPDATE whatsapp_contacts
+        SET last_inbound_at = ?,
+            opted_out_at = CASE WHEN ? THEN NULL ELSE opted_out_at END
+      WHERE to_hash = ? AND tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+      RETURNING to_hash, last_outbound_at`,
+    [now.toISOString(), start, hash],
+  );
+}
+
+/**
+ * Inside withTenant: STOP is an upsert, as the SMS STOP is (webhooks.ts recordSmsStop), so it holds
+ * even when this academy's `whatsapp_contacts` row is gone (a member's erasure deletes it, and the
+ * number may still belong to a co-holder such as the other guardian). It is written for every
+ * academy, held or not: the number is a person's, the sending number is shared, and a later
+ * message to any co-holder must be refused. `held` says whether this academy had the number
+ * before the STOP (a contact row or a WhatsApp delivery to its hash): only then it confirms.
+ * An existing row keeps `last_outbound_at`.
+ */
+function recordWhatsAppStop(em: TenantEm, hash: string, now: Date) {
+  return em.execute<ContactHit>(
+    `WITH held AS (
+       SELECT (EXISTS (SELECT 1 FROM whatsapp_contacts c
+                        WHERE c.to_hash = ?::text AND c.tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
+            OR EXISTS (SELECT 1 FROM deliveries d
+                        WHERE d.channel = 'whatsapp' AND d.to_hash = ?::text AND d.tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)) AS held
+     ), stopped AS (
+       INSERT INTO whatsapp_contacts (tenant_id, to_hash, last_inbound_at, opted_out_at)
+       SELECT t.tenant_id, ?::text, ?::timestamptz, ?::timestamptz
+         FROM (SELECT NULLIF(current_setting('app.tenant_id', true), '')::uuid AS tenant_id) t
+        WHERE t.tenant_id IS NOT NULL
+       ON CONFLICT (tenant_id, to_hash)
+       DO UPDATE SET last_inbound_at = EXCLUDED.last_inbound_at, opted_out_at = EXCLUDED.opted_out_at
+       RETURNING to_hash, last_outbound_at
+     )
+     SELECT stopped.to_hash, stopped.last_outbound_at, held.held FROM stopped CROSS JOIN held`,
+    [hash, hash, hash, now.toISOString(), now.toISOString()],
+  );
 }
 
 /** Hand a plain reply to messaging, as the person we last messaged on that number. */

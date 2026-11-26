@@ -8,7 +8,18 @@ import { useEffect, useState } from "react";
  * Copies `text` to the clipboard. The button keeps its size; after a copy it says `copied` with a
  * tick for two seconds (read out through the live region).
  */
-export function CopyButton({ text, copy, copied }: { text: string; copy: string; copied: string }) {
+export function CopyButton({
+  text,
+  copy,
+  copied,
+  label,
+}: {
+  text: string;
+  copy: string;
+  copied: string;
+  /** A name that says what is copied ("Copy legal@academorix.com"), when "Copy" alone is unclear. */
+  label?: string;
+}) {
   const [done, setDone] = useState(false);
   useEffect(() => {
     if (!done) return;
@@ -17,6 +28,7 @@ export function CopyButton({ text, copy, copied }: { text: string; copy: string;
   }, [done]);
   return (
     <Button
+      aria-label={label}
       size="sm"
       variant="secondary"
       onPress={() => {

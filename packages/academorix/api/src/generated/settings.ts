@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "cwnj2w";
+export const SETTINGS_REGISTRY_FINGERPRINT = "1aat5k5";
 
 export type SettingKey =
   | "ai.academy.features"
@@ -140,6 +140,9 @@ export type SettingKey =
   | "invoicing.numbering.orderPrefix"
   | "invoicing.numbering.receiptPrefix"
   | "invoicing.numbering.sequence"
+  | "legal.foundingAgreement.path"
+  | "legal.foundingAgreement.sha256"
+  | "legal.foundingAgreement.version"
   | "locale.calendar"
   | "locale.dateFormat"
   | "locale.numberFormat"
@@ -477,6 +480,9 @@ export interface SettingValues {
   "invoicing.numbering.orderPrefix": string;
   "invoicing.numbering.receiptPrefix": string;
   "invoicing.numbering.sequence": "tenant" | "entity" | "node";
+  "legal.foundingAgreement.path": string;
+  "legal.foundingAgreement.sha256": string;
+  "legal.foundingAgreement.version": string;
   "locale.calendar": "gregory" | "islamic-umalqura";
   "locale.dateFormat": "locale" | "d-mon-y" | "dmy" | "mdy" | "ymd";
   "locale.numberFormat": "locale" | "comma-dot" | "dot-comma" | "space-comma";
@@ -5742,6 +5748,116 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "stricterOnly": null,
     "perTenantUser": false,
     "operatorOnly": false
+  },
+  "legal.foundingAgreement.path": {
+    "key": "legal.foundingAgreement.path",
+    "module": "tenancy",
+    "type": "string",
+    "default": "",
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.legal.foundingAgreement.path",
+    "description": "setting.legal.foundingAgreement.path.description",
+    "keywords": [
+      "founding",
+      "agreement",
+      "order form",
+      "legal",
+      "link",
+      "path"
+    ],
+    "page": "platform",
+    "group": "legal",
+    "order": 3,
+    "control": "text",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "legal.foundingAgreement.sha256": {
+    "key": "legal.foundingAgreement.sha256",
+    "module": "tenancy",
+    "type": "string",
+    "default": "",
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.legal.foundingAgreement.sha256",
+    "description": "setting.legal.foundingAgreement.sha256.description",
+    "keywords": [
+      "founding",
+      "agreement",
+      "order form",
+      "legal",
+      "hash",
+      "sha256"
+    ],
+    "page": "platform",
+    "group": "legal",
+    "order": 2,
+    "control": "text",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "legal.foundingAgreement.version": {
+    "key": "legal.foundingAgreement.version",
+    "module": "tenancy",
+    "type": "string",
+    "default": "",
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.legal.foundingAgreement.version",
+    "description": "setting.legal.foundingAgreement.version.description",
+    "keywords": [
+      "founding",
+      "agreement",
+      "order form",
+      "legal",
+      "version"
+    ],
+    "page": "platform",
+    "group": "legal",
+    "order": 1,
+    "control": "text",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
   },
   "locale.calendar": {
     "key": "locale.calendar",
@@ -14163,6 +14279,14 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         ]
       },
       {
+        "id": "legal",
+        "keys": [
+          "legal.foundingAgreement.version",
+          "legal.foundingAgreement.sha256",
+          "legal.foundingAgreement.path"
+        ]
+      },
+      {
         "id": "operators",
         "keys": [
           "ops.reason.minLength",
@@ -14719,6 +14843,12 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.invoicing.numbering.receiptPrefix.description",
   "setting.invoicing.numbering.sequence",
   "setting.invoicing.numbering.sequence.description",
+  "setting.legal.foundingAgreement.path",
+  "setting.legal.foundingAgreement.path.description",
+  "setting.legal.foundingAgreement.sha256",
+  "setting.legal.foundingAgreement.sha256.description",
+  "setting.legal.foundingAgreement.version",
+  "setting.legal.foundingAgreement.version.description",
   "setting.locale.calendar",
   "setting.locale.calendar.description",
   "setting.locale.dateFormat",

@@ -23905,6 +23905,8 @@
   "error.code.wallet_athlete_not_found": "Спортсмен не найден.",
   "error.code.wallet_pass_id_invalid": "Идентификатор пропуска недействителен.",
   "error.code.wallet_pass_not_found": "Пропуск не найден.",
+  "error.code.wallet_kind_unsupported": "Такой вид пропуска недоступен.",
+  "error.code.wallet_staff_only": "Служебное удостоверение выдаётся только сотрудникам.",
   "console.settings.roles.custom.title": "Свои роли",
   "console.settings.roles.custom.helper": "Роли, которые вы задаёте для своей академии из групп разрешений. Они никогда не включают медицинский доступ, защиту детей, раскрытие журнала аудита, надзор за сообщениями и управление доступом.",
   "console.settings.roles.custom.create": "Создать роль",

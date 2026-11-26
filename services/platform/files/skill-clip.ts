@@ -14,6 +14,7 @@ import { SKILL_CLIP_PURPOSE } from "./skill-clip-purpose";
 import {
   completeStoredUpload,
   dropVideoRows,
+  insertPendingUpload,
   removePending,
   objectRef,
   removeVideoObjects,
@@ -89,7 +90,7 @@ export const requestSkillClipUpload = api(
       // A pending clip for the same attempt is replaced, its uploaded parts with it; before the
       // new row's transaction, so no storage call runs inside it (F34).
       await removePending(a, req.ownerId, SKILL_CLIP_PURPOSE);
-      const f = await withTenant(await getOrm(), a, async (em) => {
+      const f = await insertPendingUpload(a, req.ownerId, SKILL_CLIP_PURPOSE, async (em) => {
         if (allowance !== null) assertStorageRoom(allowance, await storedBytes(em), req.sizeBytes);
         return em.create(FileRow, {
           id: id as never,

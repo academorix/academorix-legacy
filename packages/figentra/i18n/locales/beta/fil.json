@@ -744,6 +744,7 @@
   "mobile.ai.error.notFound": "Hindi available sa iyo ang talaang iyon.",
   "mobile.ai.error.off": "Naka-off ang Academorix AI para sa akademya mo. Maaari itong i-on ng owner o admin sa assistant ng console.",
   "mobile.ai.error.rate": "Masyadong maraming kahilingan ngayon. Maghintay ng isang minuto at subukan ulit.",
+  "mobile.ai.error.budget": "Mas maraming trabaho ang kailangan ng tanong na ito kaysa sa kayang ibigay ng isang sagot. Subukan ang mas tiyak na tanong.",
   "mobile.ai.error.refused": "Hindi matutulungan ng Academorix AI ang kahilingang iyon.",
   "mobile.ai.error.unavailable": "Hindi available ngayon ang Academorix AI. Pakisubukan ulit mamaya.",
   "mobile.ai.feedback.down": "Hindi nakatulong",

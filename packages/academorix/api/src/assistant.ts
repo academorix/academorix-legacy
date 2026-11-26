@@ -259,6 +259,12 @@ export const AI_CONSENT_MISSING_MESSAGE =
   "Academorix AI isn't allowed for this athlete: a guardian (or the athlete, from 18) can allow it in the Consent Centre";
 /** The platform kill switch (`ai.engine`) is off. */
 export const AI_PLATFORM_OFF_MESSAGE = "Academorix AI is not available right now";
+/**
+ * One question used its step or token budget (`ai.agent.turnTokenCap`; the engine's
+ * `TURN_BUDGET_SPENT`, the assistant loop's `TURN_BUDGET`). Not a rate limit: waiting doesn't
+ * help, a narrower question does (ACA-2435).
+ */
+export const AI_TURN_BUDGET_MESSAGE = "This question used its AI budget";
 
 /** Why the engine didn't answer — one id per message the apps show (and the fix they offer). */
 export type AiFailure =
@@ -266,6 +272,8 @@ export type AiFailure =
   | "notConfigured"
   | "cap"
   | "rate"
+  /** One question needed more steps or tokens than its budget: "try a narrower question". */
+  | "budget"
   | "denied"
   | "notFound"
   /** The model can't be called right now, or the platform switch is off: "try again later". */
@@ -286,6 +294,13 @@ export function aiFailure(code: string, message: string): AiFailure {
   if (code === "failed_precondition" && message === AI_CONSENT_MISSING_MESSAGE) return "noConsent";
   if (code === "failed_precondition" && message === AI_REFUSED_MESSAGE) return "refused";
   if (code === "failed_precondition" && /not configured/.test(message)) return "notConfigured";
+  // The budget stop: `resource_exhausted` from the engine or the loop, `unavailable` when the
+  // loop ran out of steps without an answer. Matched on the exact message only.
+  if (
+    (code === "resource_exhausted" || code === "unavailable") &&
+    message === AI_TURN_BUDGET_MESSAGE
+  )
+    return "budget";
   if (code === "resource_exhausted") return message === AI_CAP_MESSAGE ? "cap" : "rate";
   if (code === "invalid_argument" && /safeguarding or medical/.test(message)) return "denied";
   if (code === "not_found") return "notFound";

@@ -3,7 +3,9 @@ import { describe, expect, it } from "vitest";
 import {
   AI_CAP_MESSAGE,
   AI_OFF_MESSAGE,
+  AI_TURN_BUDGET_MESSAGE,
   aiFailure,
+  aiFailureOf,
   aiNotForRole,
   assistantLocale,
   ASSISTANT_DENIED_KINDS,
@@ -11,6 +13,7 @@ import {
   isDeniedAssistantKind,
   sanitizeAssistantContext,
 } from "./assistant";
+import { ApiError } from "./errors";
 
 describe("assistant context guardrails", () => {
   it("never passes safeguarding or medical records", () => {
@@ -112,11 +115,27 @@ describe("assistant failures and locale", () => {
     ).toBe("notConfigured");
     expect(aiFailure("resource_exhausted", AI_CAP_MESSAGE)).toBe("cap");
     expect(aiFailure("resource_exhausted", "too many attempts; try again later")).toBe("rate");
+    expect(aiFailure("resource_exhausted", AI_TURN_BUDGET_MESSAGE)).toBe("budget");
     expect(
       aiFailure("invalid_argument", "The assistant never receives safeguarding or medical records"),
     ).toBe("denied");
     expect(aiFailure("not_found", "athlete not found")).toBe("notFound");
     expect(aiFailure("unavailable", "x")).toBe("generic");
+  });
+
+  it("tells the question's budget apart from a rate limit (ACA-2435)", () => {
+    // The engine's TURN_BUDGET_SPENT and the loop's TURN_BUDGET, word for word.
+    expect(AI_TURN_BUDGET_MESSAGE).toBe("This question used its AI budget");
+    expect(aiFailure("resource_exhausted", "This question used its AI budget")).toBe("budget");
+    // The loop ran out of steps without an answer.
+    expect(aiFailure("unavailable", AI_TURN_BUDGET_MESSAGE)).toBe("budget");
+    // Only the exact message: anything else stays what it was.
+    expect(aiFailure("resource_exhausted", `${AI_TURN_BUDGET_MESSAGE}.`)).toBe("rate");
+    expect(aiFailure("resource_exhausted", "this question used its ai budget")).toBe("rate");
+    expect(aiFailure("resource_exhausted", AI_CAP_MESSAGE)).toBe("cap");
+    expect(aiFailure("failed_precondition", AI_TURN_BUDGET_MESSAGE)).toBe("generic");
+    expect(aiFailureOf(new ApiError("resource_exhausted", AI_TURN_BUDGET_MESSAGE))).toBe("budget");
+    expect(aiFailureOf(new Error(AI_TURN_BUDGET_MESSAGE))).toBe("generic");
   });
 
   it("answers in the app's catalog language", () => {

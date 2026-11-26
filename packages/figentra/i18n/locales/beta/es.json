@@ -744,6 +744,7 @@
   "mobile.ai.error.notFound": "Ese registro no está disponible para ti.",
   "mobile.ai.error.off": "Academorix AI está desactivada para tu academia. Un propietario o administrador puede activarla en el asistente de la consola.",
   "mobile.ai.error.rate": "Demasiadas solicitudes ahora mismo. Espera un minuto e inténtalo de nuevo.",
+  "mobile.ai.error.budget": "Esta pregunta necesitaba más trabajo del que permite una sola respuesta. Prueba con una pregunta más concreta.",
   "mobile.ai.error.refused": "Academorix AI no puede ayudar con esa solicitud.",
   "mobile.ai.error.unavailable": "Academorix AI no está disponible en este momento. Inténtalo de nuevo más tarde.",
   "mobile.ai.feedback.down": "No es útil",

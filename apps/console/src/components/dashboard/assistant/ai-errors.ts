@@ -13,6 +13,7 @@ export const AI_FAILURE_KEY: Record<AiFailure, AcademorixMessageKey> = {
   notConfigured: "console.assistant.error.notConfigured",
   cap: "console.assistant.error.cap",
   rate: "console.assistant.error.rate",
+  budget: "console.assistant.error.budget",
   denied: "console.assistant.error.denied",
   notFound: "console.assistant.error.notFound",
   unavailable: "console.assistant.error.unavailable",

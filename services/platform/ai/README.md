@@ -37,7 +37,9 @@ Model routing and caching (plan item 8, every flag off by default): `tier: "smal
 `ai.routing.smallModel` is on (`routing.ts`), else on the main model; a Haiku-class model gets no
 `fallbacks`. With `ai.promptCaching` on, a step's last tool, system blocks and last message carry
 `cache_control` (≤ 4 breakpoints, `step-call.ts` `assembleStep`); cache reads count at a tenth of
-the question's budget. `cachedContext` on a step (≤ 120 000 characters, redacted) is reference
+the question's budget. A provider without a prompt cache (Bedrock reports no cache reads) is sent
+the whole conversation again each step, so a loop step that re-sent the previous step's input
+counts that part at a tenth too (`turnBudgetOf`, ACA-2435): the budget is the same on every provider. `cachedContext` on a step (≤ 120 000 characters, redacted) is reference
 text the engine adds as a labelled system block after the product's instructions (the
 assistant's public help corpus, item 7).
 

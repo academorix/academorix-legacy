@@ -29,6 +29,7 @@ export const FAILURE_KEY: Record<AiFailure, AcademorixMessageKey> = {
   notConfigured: "mobile.ai.error.notConfigured",
   cap: "mobile.ai.error.cap",
   rate: "mobile.ai.error.rate",
+  budget: "mobile.ai.error.budget",
   denied: "mobile.ai.error.denied",
   notFound: "mobile.ai.error.notFound",
   unavailable: "mobile.ai.error.unavailable",
@@ -50,7 +51,7 @@ export function AiResult({ state, onRetry }: { state: AiRunState; onRetry: () =>
     return (
       <View accessibilityLiveRegion="polite" className="gap-2 py-1">
         <Text className="font-body text-sm text-foreground">{t(FAILURE_KEY[state.failure])}</Text>
-        {state.failure === "generic" || state.failure === "rate" ? (
+        {state.failure === "generic" || state.failure === "rate" || state.failure === "budget" ? (
           <Button
             size="sm"
             variant="secondary"

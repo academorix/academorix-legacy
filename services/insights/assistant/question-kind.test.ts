@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { classifyWithModel, helpByKind, parseQuestionKind } from "./question-kind";
+import { CLASSIFY_SYSTEM, classifyWithModel, helpByKind, parseQuestionKind } from "./question-kind";
 
 /* Help vs records on the small model, with the local guess as the fallback. */
 
@@ -8,6 +8,7 @@ describe("question kind", () => {
   it("accepts only the one word", () => {
     expect(parseQuestionKind(" Help.")).toBe("help");
     expect(parseQuestionKind("RECORDS")).toBe("records");
+    expect(parseQuestionKind("Task")).toBe("task");
     expect(parseQuestionKind("I think it is help")).toBeNull();
     expect(parseQuestionKind(undefined)).toBeNull();
   });
@@ -23,5 +24,11 @@ describe("question kind", () => {
     expect(helpByKind("Who missed training?", null)).toBe(false);
     expect(helpByKind("Who missed training?", "help")).toBe(true);
     expect(helpByKind("How do I invite a family?", "records")).toBe(false);
+  });
+
+  it("sends no help block with a drafting request (ACA-2435)", () => {
+    expect(helpByKind("Draft a welcome message", "task")).toBe(false);
+    expect(helpByKind("Draft a welcome message", null)).toBe(false);
+    expect(CLASSIFY_SYSTEM).toMatch(/"task" if it asks you to write or draft something/);
   });
 });

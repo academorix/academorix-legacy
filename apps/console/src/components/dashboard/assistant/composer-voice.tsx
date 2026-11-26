@@ -1,17 +1,31 @@
+import { assistantLocale, type AssistantLocale } from "@academorix/api";
+import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { Microphone, Stop } from "@gravity-ui/icons";
-import { Button } from "@heroui/react";
+import { Button, Spinner } from "@heroui/react";
 import { useEffect, useRef, useState } from "react";
 
 import { notify } from "@/components/platform/notify";
 import { useT } from "@/lib/i18n";
 
-import { onDeviceSpeech } from "./composer-model";
+import {
+  dictationProblem,
+  onDeviceSpeech,
+  onDeviceSpeechPacks,
+  speechOptions,
+  speechPlan,
+  type DictationProblem,
+} from "./composer-model";
 
 /*
  * Dictation in the composer: the browser's own speech recognition, run ON THE DEVICE
  * (`processLocally`), so no audio goes anywhere; only the typed-out words land in the box, to be
  * read and sent by the person. Offered only when the browser can do that and `ai.dictation` is on
  * for the person (the caller checks both); otherwise nothing is shown.
+ *
+ * On-device recognition needs the language's pack (ACA-2435). Where the browser can check for it
+ * (`SpeechRecognition.available`), the button hides when the device can't do the language, and a
+ * press first fetches a missing pack (`install`, on the device too) with a "Downloading speech for
+ * <language>…" state, then listens. A browser without that check keeps the plain path.
  */
 
 interface Recognition {
@@ -24,13 +38,29 @@ interface Recognition {
         results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }>;
       }) => void)
     | null;
-  onerror: (() => void) | null;
+  /** The error event's `error` is a code such as "not-allowed" or "no-speech". */
+  addEventListener(type: "error", listener: (e: { error?: unknown }) => void): void;
   onend: (() => void) | null;
   start(): void;
   stop(): void;
 }
 
 export const dictationSupported = () => typeof window !== "undefined" && onDeviceSpeech(window);
+
+const LANGUAGE_KEY: Record<AssistantLocale, AcademorixMessageKey> = {
+  en: "console.assistant.settings.language.en",
+  ar: "console.assistant.settings.language.ar",
+  ru: "console.assistant.settings.language.ru",
+};
+
+const PROBLEM_KEY: Record<DictationProblem, AcademorixMessageKey> = {
+  blocked: "console.assistant.dictation.blocked",
+  language: "console.assistant.dictation.language",
+  noSpeech: "console.assistant.dictation.noSpeech",
+  failed: "console.assistant.dictation.failed",
+};
+
+type Phase = "idle" | "downloading" | "listening";
 
 export function DictationButton({
   lang,
@@ -42,15 +72,41 @@ export function DictationButton({
   onText: (text: string) => void;
 }) {
   const t = useT();
-  const [listening, setListening] = useState(false);
+  const [phase, setPhase] = useState<Phase>("idle");
+  const [hidden, setHidden] = useState(false);
   const rec = useRef<Recognition | null>(null);
-  useEffect(() => () => rec.current?.stop(), []);
+  const live = useRef(true);
+  const language = t(LANGUAGE_KEY[assistantLocale(lang)]);
 
-  const toggle = () => {
-    if (listening) {
+  useEffect(() => {
+    live.current = true;
+    return () => {
+      live.current = false;
       rec.current?.stop();
-      return;
-    }
+    };
+  }, []);
+
+  // Hide the button when this device can't recognise the language on the device at all.
+  useEffect(() => {
+    const packs = onDeviceSpeechPacks(window);
+    if (!packs) return;
+    let current = true;
+    packs.available(speechOptions(lang)).then(
+      (answer) => {
+        if (current) setHidden(speechPlan(answer, true) === "hide");
+      },
+      () => undefined,
+    );
+    return () => {
+      current = false;
+    };
+  }, [lang]);
+
+  const tell = (problem: DictationProblem | null) => {
+    if (problem) notify.danger(t(PROBLEM_KEY[problem], { language }));
+  };
+
+  const listen = () => {
     const w = window as unknown as Record<string, new () => Recognition>;
     const R = w.SpeechRecognition ?? w.webkitSpeechRecognition;
     if (!R) return;
@@ -67,33 +123,78 @@ export function DictationButton({
         .trim();
       if (said) onText(said);
     };
-    r.onerror = () => notify.danger(t("console.assistant.dictation.failed"));
-    r.onend = () => setListening(false);
+    r.addEventListener("error", (e) => tell(dictationProblem(e?.error)));
+    r.onend = () => {
+      if (live.current) setPhase("idle");
+    };
     rec.current = r;
     try {
       r.start();
-      setListening(true);
+      setPhase("listening");
     } catch {
-      notify.danger(t("console.assistant.dictation.failed"));
+      tell("failed");
     }
   };
 
+  const press = async () => {
+    if (phase === "listening") {
+      rec.current?.stop();
+      return;
+    }
+    if (phase === "downloading") return;
+    const packs = onDeviceSpeechPacks(window);
+    if (packs) {
+      const options = speechOptions(lang);
+      // A failed check keeps today's path (start, and the error says why).
+      const answer = await packs.available(options).catch(() => undefined);
+      if (!live.current) return;
+      const plan = speechPlan(answer, !!packs.install);
+      if (plan === "hide") {
+        setHidden(true);
+        tell("language");
+        return;
+      }
+      if (plan === "install" && packs.install) {
+        setPhase("downloading");
+        notify.info(t("console.assistant.dictation.downloading", { language }));
+        const ok = await packs.install(options).then(
+          (r) => r !== false,
+          () => false,
+        );
+        if (!live.current) return;
+        setPhase("idle");
+        if (!ok) {
+          tell("failed");
+          return;
+        }
+      }
+    }
+    listen();
+  };
+
+  if (hidden) return null;
+  const listening = phase === "listening";
+  const downloading = phase === "downloading";
   const Icon = listening ? Stop : Microphone;
   return (
     <Button
       isIconOnly
-      aria-label={t(
-        listening ? "console.assistant.dictation.stop" : "console.assistant.dictation.start",
-      )}
+      aria-busy={downloading || undefined}
+      aria-label={
+        downloading
+          ? t("console.assistant.dictation.downloading", { language })
+          : t(listening ? "console.assistant.dictation.stop" : "console.assistant.dictation.start")
+      }
       aria-pressed={listening}
       className="min-h-11 min-w-11 sm:min-h-8 sm:min-w-8"
       data-testid="assistant-dictation"
       isDisabled={isDisabled}
+      isPending={downloading}
       size="sm"
       variant={listening ? "secondary" : "ghost"}
-      onPress={toggle}
+      onPress={() => void press()}
     >
-      <Icon aria-hidden className="size-4" />
+      {downloading ? <Spinner aria-hidden size="sm" /> : <Icon aria-hidden className="size-4" />}
     </Button>
   );
 }

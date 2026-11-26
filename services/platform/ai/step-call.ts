@@ -449,6 +449,50 @@ export function budgetTokens(u: StepUsage): number {
   return u.inputTokens - read + Math.ceil(read / 10) + u.outputTokens;
 }
 
+/** One metered step of a question, as `ai_usage` holds it (`turn_id`, `step`, token counts). */
+export interface MeteredStep {
+  step: number;
+  inputTokens: number;
+  outputTokens: number;
+  cacheReadTokens: number;
+}
+
+/**
+ * The question's budget so far from its metered steps (C17, ACA-2435). Each step counts as
+ * `budgetTokens` does, with one addition for a provider without a prompt cache (Bedrock reports
+ * no cache reads): the loop sends the whole conversation again on every step, so a step that
+ * reports no cache reads and re-sent at least the previous step's input counts that repeated part
+ * as a cache read (a tenth), exactly as the same step on a provider with a cache would. Only
+ * consecutive loop steps share a prompt: step 0 (a side task such as the help classifier) is never
+ * the previous step, and a smaller step (the title call) re-sent nothing. Pure.
+ */
+export function turnBudgetOf(rows: readonly MeteredStep[]): TurnBudget | undefined {
+  if (!rows.length) return undefined;
+  const ordered = [...rows].sort((a, b) => a.step - b.step);
+  let tokens = 0;
+  let prev: MeteredStep | undefined;
+  for (const r of ordered) {
+    const resent =
+      r.cacheReadTokens <= 0 &&
+      prev !== undefined &&
+      prev.step >= 1 &&
+      r.step === prev.step + 1 &&
+      prev.inputTokens > 0 &&
+      r.inputTokens >= prev.inputTokens
+        ? prev.inputTokens
+        : 0;
+    tokens += budgetTokens({
+      inputTokens: r.inputTokens,
+      outputTokens: r.outputTokens,
+      cacheReadTokens: r.cacheReadTokens > 0 ? r.cacheReadTokens : resent,
+      cacheWriteTokens: 0,
+      serverToolUses: 0,
+    });
+    prev = r;
+  }
+  return { steps: ordered[ordered.length - 1]!.step, tokens };
+}
+
 // --- web mode (item 11) ---------------------------------------------------------------------------
 
 /**

@@ -17,8 +17,9 @@ import { promptSecurityFor } from "./security-prompt";
 /*
  * The console's one toast helper (spec 051 D11, plan §82), over HeroUI's toast queue.
  * Durations from the feedback rules (`feedback-rules.ts`, ui.md 5g.8): success / info 4 s,
- * warning 6 s, danger stays until dismissed. One way to report a failed request:
- * `notify.apiError(err)`, worded like ErrorState.
+ * warning 6 s, a toast with an action 8 s, danger stays until dismissed; Ops can set the times and
+ * the member's "Keep messages on screen longer" doubles them (`FeedbackSettingsSync`). One way to
+ * report a failed request: `notify.apiError(err)`, worded like ErrorState.
  *
  * Toast copy for API errors needs the catalog outside React: `NotifyBridge` (mounted once in
  * app/providers.tsx) hands `notify` the current translator.
@@ -49,7 +50,7 @@ export function setNotifyTranslator(t: Translate): void {
 
 const options = (kind: ToastKind, o?: NotifyOptions) => ({
   description: o?.description,
-  timeout: toastTimeout(kind, o),
+  timeout: toastTimeout(kind, { timeout: o?.timeout, hasAction: Boolean(o?.action) }),
   actionProps: o?.action
     ? { children: o.action.label, onPress: o.action.onPress, variant: "secondary" as const }
     : undefined,

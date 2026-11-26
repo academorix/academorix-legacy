@@ -255,7 +255,7 @@ export function FinanceOverviewView() {
                   >
                     <BarChart.Grid vertical={false} />
                     <BarChart.XAxis dataKey="month" />
-                    <BarChart.YAxis tickFormatter={(v: number) => m(v)} width={96} />
+                    <BarChart.YAxis tickFormatter={(v: number) => m(Math.round(v))} width={96} />
                     {SERIES.map((s) => (
                       <BarChart.Bar
                         key={s.key}

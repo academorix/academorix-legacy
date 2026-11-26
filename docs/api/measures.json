@@ -3,11 +3,11 @@
  "version": 1,
  "totals": {
   "services": 45,
-  "sourceFiles": 1562,
-  "sourceLines": 326203,
-  "testFiles": 869,
-  "testLines": 175954,
-  "endpoints": 2001
+  "sourceFiles": 1563,
+  "sourceLines": 326306,
+  "testFiles": 870,
+  "testLines": 176096,
+  "endpoints": 2002
  },
  "casts": {
   "services": {
@@ -188,7 +188,7 @@
   "withTenant": 1422
  },
  "handlers": {
-  "endpoints": 2001,
+  "endpoints": 2002,
   "unmeasured": 0,
   "median": 32,
   "p90": 88,
@@ -832,8 +832,8 @@
    }
   },
   "identity": {
-   "sourceLines": 15465,
-   "testLines": 10663,
+   "sourceLines": 15568,
+   "testLines": 10797,
    "casts": {
     "asAny": 0,
     "asNever": 12,
@@ -854,9 +854,9 @@
     "withTenant": 8
    },
    "handlers": {
-    "endpoints": 103,
+    "endpoints": 104,
     "median": 21,
-    "p90": 60,
+    "p90": 64,
     "max": 106
    }
   },
@@ -1413,7 +1413,7 @@
   },
   "tenancy": {
    "sourceLines": 36947,
-   "testLines": 17126,
+   "testLines": 17127,
    "casts": {
     "asAny": 0,
     "asNever": 131,
@@ -1647,7 +1647,7 @@
   },
   "@lib": {
    "sourceLines": 10389,
-   "testLines": 5261,
+   "testLines": 5268,
    "casts": {
     "asAny": 0,
     "asNever": 0,

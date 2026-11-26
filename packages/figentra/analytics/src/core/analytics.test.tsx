@@ -4,9 +4,12 @@ import { describe, expect, it, vi } from "vitest";
 import { debugAdapter } from "../adapters/debug";
 import { ga4Adapter } from "../adapters/ga4";
 import { googleAdsAdapter } from "../adapters/google-ads";
+import { linkedInInsightAdapter } from "../adapters/linkedin-insight";
 import { metaPixelAdapter } from "../adapters/meta-pixel";
 import { posthogNativeAdapter, type PostHogNativeLike } from "../adapters/posthog-native";
 import { posthogWebAdapter, scrubPostHogUrls } from "../adapters/posthog-web";
+import { snapPixelAdapter } from "../adapters/snap-pixel";
+import { tiktokPixelAdapter } from "../adapters/tiktok-pixel";
 import { AnalyticsProvider } from "../react/context";
 import { Trackable } from "../web/trackable";
 import { CatalogError, defineEvents, p } from "./catalog";
@@ -685,6 +688,106 @@ describe("advertising consent + ad pixels (row 20.16)", () => {
       ["track", "PageView"],
       ["track", "Lead"],
     ]);
+  });
+
+  it("Snap Pixel: nothing before consent, then PAGE_VIEW + SIGN_UP with no user data, and nothing after a withdrawal", () => {
+    const win = {} as Window & { snaptr?: ((...a: unknown[]) => void) & { queue?: unknown[] } };
+    const consent = createConsentStore();
+    const a = createAnalytics({
+      catalog: ACADEMORIX_EVENTS,
+      adapters: [
+        snapPixelAdapter({
+          pixelId: "snap-1",
+          conversion: (e) => (signUpLead(e) ? "SIGN_UP" : null),
+          win,
+          loadScript: false,
+        }),
+      ],
+      consent,
+    });
+    a.page("/pricing");
+    a.track("funnel_step", { step: "sign_up_started", surface: "landing" });
+    expect(win.snaptr).toBeUndefined();
+    consent.dispatch({ type: "save", analytics: true, replay: false, advertising: false });
+    a.page("/pricing");
+    expect(win.snaptr).toBeUndefined();
+    consent.dispatch({ type: "accept_all" });
+    a.page("/pricing");
+    a.track("funnel_step", { step: "sign_up_started", surface: "landing" }, { dedupeId: "evt-1" });
+    a.track("click", { target: "hero" });
+    expect(win.snaptr?.queue).toEqual([
+      ["init", "snap-1", {}],
+      ["track", "PAGE_VIEW"],
+      ["track", "SIGN_UP", { client_dedup_id: "evt-1" }],
+    ]);
+    consent.dispatch({ type: "reject_all" });
+    a.track("funnel_step", { step: "sign_up_started", surface: "landing" });
+    expect(win.snaptr?.queue).toHaveLength(3);
+  });
+
+  it("TikTok Pixel: consent held until the yes, page + ClickButton only, revoked on withdrawal", () => {
+    const win = {} as Window & { ttq?: unknown[] & Record<string, unknown> };
+    const consent = createConsentStore();
+    const a = createAnalytics({
+      catalog: ACADEMORIX_EVENTS,
+      adapters: [
+        tiktokPixelAdapter({
+          pixelId: "TT1",
+          conversion: (e) => (signUpLead(e) ? "ClickButton" : null),
+          win,
+          loadScript: false,
+        }),
+      ],
+      consent,
+    });
+    a.page("/pricing");
+    expect(win.ttq).toBeUndefined();
+    consent.dispatch({ type: "accept_all" });
+    a.page("/pricing");
+    a.track("funnel_step", { step: "sign_up_started", surface: "landing" });
+    a.track("click", { target: "hero" });
+    expect([...(win.ttq ?? [])]).toEqual([
+      ["holdConsent"],
+      ["grantConsent"],
+      ["page"],
+      ["track", "ClickButton"],
+    ]);
+    consent.dispatch({ type: "reject_all" });
+    a.track("funnel_step", { step: "sign_up_started", surface: "landing" });
+    expect(win.ttq?.at(-1)).toEqual(["revokeConsent"]);
+    expect(win.ttq).toHaveLength(5);
+  });
+
+  it("LinkedIn Insight: partner id set only after the yes, the mapped conversion with no properties", () => {
+    const win = {} as Window & {
+      _linkedin_data_partner_ids?: string[];
+      lintrk?: ((...a: unknown[]) => void) & { q?: unknown[] };
+    };
+    const consent = createConsentStore();
+    const a = createAnalytics({
+      catalog: ACADEMORIX_EVENTS,
+      adapters: [
+        linkedInInsightAdapter({
+          partnerId: "999",
+          conversion: (e) => (signUpLead(e) ? 4242 : null),
+          win,
+          loadScript: false,
+        }),
+      ],
+      consent,
+    });
+    a.page("/pricing");
+    a.track("funnel_step", { step: "sign_up_started", surface: "landing" });
+    expect(win._linkedin_data_partner_ids).toBeUndefined();
+    consent.dispatch({ type: "accept_all" });
+    a.page("/pricing");
+    a.track("funnel_step", { step: "sign_up_started", surface: "landing" });
+    a.track("click", { target: "hero" });
+    expect(win._linkedin_data_partner_ids).toEqual(["999"]);
+    expect(win.lintrk?.q).toEqual([["track", { conversion_id: 4242 }]]);
+    consent.dispatch({ type: "reject_all" });
+    a.track("funnel_step", { step: "sign_up_started", surface: "landing" });
+    expect(win.lintrk?.q).toHaveLength(1);
   });
 
   it("Google Ads: ad storage denied by default, conversion sent only after advertising yes", () => {

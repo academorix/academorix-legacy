@@ -493,6 +493,62 @@ html[data-head="hide"] {
     z-index: 1;
     border-block-end: 1px solid var(--separator);
   }
+  /* Page change (ui.md 5g.3 "Landing navigation", shell/page-nav.tsx): a link to another page
+     cross-fades the main content only, 160 ms (2 x --motion-instant). The old page fades out where it
+     was seen, the new one in at its top; nothing slides or scales. The top stack and the stuck bar are
+     captured on their own while a transition runs, above the fading page, and swap at once; the rest
+     of the page (the root) swaps at once too. Reduced motion starts no transition (page-nav.tsx), and
+     the tokens are 0 ms there anyway. Browsers without View Transitions swap the page. */
+  html:active-view-transition .ld-stack {
+    view-transition-name: ld-top;
+  }
+  html:active-view-transition .lk-pbar:not([aria-hidden]) {
+    view-transition-name: ld-subnav;
+  }
+  ::view-transition-group(root),
+  ::view-transition-old(root),
+  ::view-transition-new(root),
+  ::view-transition-group(ld-top),
+  ::view-transition-new(ld-top),
+  ::view-transition-group(ld-subnav),
+  ::view-transition-new(ld-subnav) {
+    animation: none;
+  }
+  ::view-transition-old(ld-top),
+  ::view-transition-old(ld-subnav) {
+    display: none;
+  }
+  ::view-transition-group(.ld-page-out),
+  ::view-transition-group(.ld-page-in) {
+    animation: none;
+  }
+  ::view-transition-old(.ld-page-out) {
+    animation: ld-page-out calc(var(--motion-instant) * 2) var(--ease-enter) both;
+  }
+  ::view-transition-new(.ld-page-in) {
+    animation: ld-page-in calc(var(--motion-instant) * 2) var(--ease-enter) both;
+  }
+  @keyframes ld-page-out {
+    to {
+      opacity: 0;
+    }
+  }
+  @keyframes ld-page-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    ::view-transition-old(.ld-page-out),
+    ::view-transition-new(.ld-page-in) {
+      animation: none;
+    }
+  }
+  /* The new page's heading takes focus after a page change so a screen reader announces it; it is
+     not a control, so it draws no ring. */
+  #main h1[data-page-heading]:focus {
+    outline: none;
+  }
   /* Header and hero are one surface (PAGE-TYPES section 11): at the top of the page the header has
      the hero's ground (a hero on another ground sets --ld-ground), no line, no blur and no glass; the
      box is the same, so nothing shifts when the page scrolls and it takes its glass. */

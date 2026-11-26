@@ -31,6 +31,19 @@ function tokenPx(name: string, fallback: number) {
 
 let finish: (() => void) | null = null;
 
+/** End a running sub-nav scroll at once (a page change starts the new page at its top). */
+export function endNavScroll() {
+  finish?.();
+}
+
+/**
+ * The height of the bar that stays stuck under the header while the page scrolls (the product bar,
+ * an add-on page's navigation once it shows), else 0. A section reached by a link lands below it.
+ */
+export function stuckStackHeight(): number {
+  return document.querySelector<HTMLElement>(".lk-pbar:not([aria-hidden])")?.offsetHeight ?? 0;
+}
+
 /** Whether a sub-nav scroll is running (the header's headroom and the scroll-spies hold still). */
 export function navScrolling() {
   return document.documentElement.hasAttribute("data-nav-scroll");

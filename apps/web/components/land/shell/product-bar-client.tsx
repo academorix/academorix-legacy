@@ -3,7 +3,7 @@
 import { ArrowRight, ArrowUpRight, ChevronDown } from "@gravity-ui/icons";
 import { Drawer } from "@heroui/react";
 import { cn } from "@heroui/styles";
-import Link from "next/link";
+import Link from "@/components/land/kit/page-link";
 import {
   useCallback,
   useEffect,
@@ -267,6 +267,12 @@ function Bar({
     io.observe(el);
     return () => io.disconnect();
   }, [stackH]);
+  // A page change puts the new page at its top before its first paint (page-nav.tsx): read the
+  // bar's place again in that commit, so it is at rest on that paint, never pinned and then let go.
+  useLayoutEffect(() => {
+    const el = sentinel.current;
+    if (el) setStuck(el.getBoundingClientRect().top < stackH - 0.5);
+  }, [pathname, stackH]);
   // The slide between "under the header" and "at the top" animates only once the bar has settled
   // in its pinned place, so the move into it is never a transition.
   const [settled, setSettled] = useState(false);

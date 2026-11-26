@@ -6,9 +6,6 @@
 //
 // Id format (same as ids.ts `isId` / `parseId`): `<prefix>_<rest>`, rest not empty.
 // Prefixes hold no underscore, so the text before the first `_` is the longest prefix.
-//
-// Shared prefixes (kept as ids.ts has them; the reverse map names the first kind):
-//   vtk: videoTrackPath, videoTrialTrack
 
 declare const publicIdBrand: unique symbol;
 
@@ -478,7 +475,7 @@ export const ID_KIND_PREFIX: Readonly<Record<IdKind, string>> = {
   videoTrialClip: "vtc",
   videoTrialMetric: "vtm",
   videoTrialSession: "vts",
-  videoTrialTrack: "vtk",
+  videoTrialTrack: "vtt",
   visitor: "vis",
   waitlistEntry: "wle",
   walletPass: "wps",
@@ -714,6 +711,7 @@ export const ID_PREFIX_KIND: Readonly<Record<string, IdKind>> = {
   vtk: "videoTrackPath",
   vtm: "videoTrialMetric",
   vts: "videoTrialSession",
+  vtt: "videoTrialTrack",
   wcg: "creditGrant",
   wch: "websiteChange",
   wcv: "catalogueVersion",

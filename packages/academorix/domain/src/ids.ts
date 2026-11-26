@@ -457,7 +457,7 @@ export const ID_PREFIX = {
   /** Video: one trial session's footage (a trial slot's video, its status and raw retention). */
   videoTrialSession: "vts",
   /** Video: one tracked person in trial footage (bib number, the trialist staff linked). */
-  videoTrialTrack: "vtk",
+  videoTrialTrack: "vtt",
   /** Video: one per-track metric from a trial session's analysis, with its confidence. */
   videoTrialMetric: "vtm",
   /** Video: one trialist's assessment from a trial session (their clips; purged per retention). */

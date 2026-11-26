@@ -90,3 +90,8 @@ export async function restoreResendProvider() {
       ),
   );
 }
+
+/** Every test-only chip and provider key starts with this; seed assertions skip such keys. */
+export const TEST_KEY_PREFIX = "zz-test-";
+export const isTestKey = (key: string): boolean =>
+  key.replace(/^\//, "").startsWith(TEST_KEY_PREFIX);

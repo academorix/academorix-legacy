@@ -40,11 +40,12 @@ describe("provider catalogue", () => {
     expect(status("google_calendar")).toBe("live");
     expect(status("resend")).toBe("live");
     expect(status("resend_byo")).toBe("coming");
-    expect(status("intercom")).toBe("coming");
   });
 
-  it("Intercom is never a subprocessor or an Academorix provider; Stripe and Cloudflare are left to the operator (no code fact)", () => {
-    expect(SUBPROCESSOR_FROM_CODE.intercom).toMatchObject({ value: false, lock: "never" });
+  it("there is no intercom provider (owner: Intercom is out); Stripe and Cloudflare are left to the operator (no code fact)", () => {
+    expect(PROVIDERS.some((p) => p.key === "intercom")).toBe(false);
+    expect(SUBPROCESSOR_FROM_CODE.intercom).toBeUndefined();
+    expect(OWNER_STATUS.intercom).toBeUndefined();
     expect(SUBPROCESSOR_FROM_CODE.stripe).toBeUndefined();
     expect(SUBPROCESSOR_FROM_CODE.cloudflare).toBeUndefined();
   });

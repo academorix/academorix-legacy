@@ -1867,9 +1867,11 @@ interface Claimed {
  * for. `deliveryId` names one row to retry whatever its schedule; otherwise a row is due when it
  * is queued (not a digest) and its time has come, or failed and its retry is due.
  *
- * The claim time is the database's clock (`now()`), the same clock the reaper's cutoff is taken
- * on, so a dispatcher whose clock runs behind never makes a fresh claim look interrupted
- * (ACA-1157). `now` only decides what is due.
+ * The claim time is the database's clock, the same clock the reaper's cutoff is taken on, so a
+ * dispatcher whose clock runs behind never makes a fresh claim look interrupted (ACA-1157). It is
+ * `clock_timestamp()`, the moment the row is taken, not `now()` (the transaction's start) nor the
+ * run's start time, so the reaper's stuck window counts from the claim itself (ACA-2187). `now`
+ * only decides what is due.
  */
 async function claimDue(
   tenantId: string,
@@ -1904,7 +1906,7 @@ async function claimDue(
          SELECT id, status, send_at FROM deliveries
           WHERE tenant_id = ?::uuid AND ${due}
           ORDER BY send_at ASC LIMIT ? FOR UPDATE SKIP LOCKED)
-       UPDATE deliveries d SET status = 'sending', updated_at = now(), provider_call_at = NULL
+       UPDATE deliveries d SET status = 'sending', updated_at = clock_timestamp(), provider_call_at = NULL
          FROM due WHERE d.id = due.id
        RETURNING d.id::text AS id, due.status AS prior, due.send_at AS send_at`,
       params,
@@ -2038,7 +2040,7 @@ async function releaseClaim(
   try {
     await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
       em.execute(
-        `UPDATE deliveries SET status = ?, updated_at = now()
+        `UPDATE deliveries SET status = ?, updated_at = clock_timestamp()
           WHERE tenant_id = ?::uuid AND id = ?::uuid AND status = 'sending'
             AND provider_call_at IS NULL`,
         [prior, fromPublicId("tenant", tenantId), fromPublicId("delivery", deliveryId)],
@@ -2117,7 +2119,8 @@ async function markProviderCall(tenantId: string, deliveryId: string, now: Date)
  * whoever is on call is paged by the log alert. Returns how many rows were touched.
  */
 export async function reapInterruptedDeliveries(tenantId: string): Promise<number> {
-  // Both the claim time and this cutoff are the database's clock (ACA-1157).
+  // Both the claim time and this cutoff are the database's clock (ACA-1157); the claim stamps
+  // clock_timestamp(), so a cutoff taken later never sees a fresh claim as stale (ACA-2187).
   const minutes = await sendingStuckMinutes();
   const tenant = fromPublicId("tenant", tenantId);
   const stale = `updated_at < now() - make_interval(mins => ?::int)`;

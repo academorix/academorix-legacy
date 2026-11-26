@@ -345,7 +345,7 @@ export function DemoFields({
 
       {booking.marketing ? (
         // ACA-2153: a separate, optional opt-in, unticked until the visitor ticks it.
-        <div className="flex flex-col gap-1" data-field="marketing">
+        <div className="-mt-3 flex flex-col gap-0.5" data-field="marketing">
           <Checkbox
             aria-describedby={`${formId}-marketing-hint`}
             isDisabled={pending}
@@ -358,10 +358,12 @@ export function DemoFields({
               <Checkbox.Control className="mt-0.5">
                 <Checkbox.Indicator />
               </Checkbox.Control>
-              <LabelText>{booking.marketing.label}</LabelText>
+              <span>
+                <LabelText>{booking.marketing.label}</LabelText>
+              </span>
             </Checkbox.Content>
           </Checkbox>
-          <span className="ps-7 text-[13px] text-muted" id={`${formId}-marketing-hint`}>
+          <span className="-mt-2.5 ps-7 text-[13px] text-muted" id={`${formId}-marketing-hint`}>
             {booking.marketing.hint}
           </span>
         </div>

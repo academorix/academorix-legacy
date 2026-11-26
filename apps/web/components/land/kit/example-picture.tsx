@@ -12,6 +12,7 @@
  * - `useExampleState(first)`: a part's own state (a tab, a switch, an open row) that resets when idle.
  * - `PictureChoice`: a segment or a row of tabs (a React Aria radio group); each option keeps the
  *   picture's look (`itemClassName`, `on` when chosen) and gets every state (`.ld-ex-opt`).
+ * - `PictureOpen`: a row (or a card) as a button that opens its detail in the box's drawer.
  * - `usePicture()`: the box's `note()` and `touch()` for a part with its own control, and `detail()`
  *   to open a row's detail: a small drawer at the end of the box (a dialog with its title, a close
  *   button that takes the focus, Escape closes it, the focus goes back to the row). It closes by
@@ -288,5 +289,35 @@ function PictureDrawer({
         <div className="ld-ex-dbody">{body}</div>
       </div>
     </>
+  );
+}
+
+/**
+ * A row of the picture as a button: a press opens its detail (`detail`, which may be drawn on the
+ * server) in the box's drawer. Its name is "Details: <title>"; it keeps the row's look
+ * (`className`) and gets the states of `.ld-ex-row`.
+ */
+export function PictureOpen({
+  title,
+  detail,
+  className,
+  children,
+}: {
+  title: string;
+  detail: ReactNode;
+  className?: string;
+  children: ReactNode;
+}) {
+  const words = useExampleWords();
+  const { detail: open } = useContext(Ctx);
+  return (
+    <Button
+      aria-haspopup="dialog"
+      aria-label={`${words.details}: ${title}`}
+      className={cn("ld-ex-row", className) ?? ""}
+      onPress={() => open({ title, body: detail })}
+    >
+      {children}
+    </Button>
   );
 }

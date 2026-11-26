@@ -175,3 +175,127 @@ test("the assistant's help corpus is current with these articles", () => {
   );
   assert.equal(r.status, 0, `${r.stderr}${r.stdout}`);
 });
+
+// ACA-2265: the home steps down one heading level at a time, and the language button's accessible
+// name starts with its visible text.
+test("help home has a section heading and the language button names itself with its visible text", () => {
+  const copy = readFileSync(join(app, "lib", "copy.ts"), "utf8");
+  assert.equal(
+    (copy.match(/^\s+browseTitle: "[^"]+",$/gm) ?? []).length,
+    3,
+    "browseTitle in en, ar and ru",
+  );
+  assert.equal(
+    (copy.match(/^\s+chooseLanguage: "[^"]+",$/gm) ?? []).length,
+    3,
+    "chooseLanguage in en, ar and ru",
+  );
+  const page = readFileSync(join(app, "app", "[lang]", "[[...slug]]", "page.tsx"), "utf8");
+  assert.match(page, /\{home && <h2 className="sr-only">\{copy\.browseTitle\}<\/h2>\}/);
+  const select = readFileSync(join(app, "components", "language-select.tsx"), "utf8");
+  assert.match(select, /`\$\{current\}: \$\{choose\}`/, "label = visible name first");
+  const layout = readFileSync(join(app, "app", "[lang]", "layout.tsx"), "utf8");
+  assert.match(layout, /sidebar=\{\{ footer: <SidebarFoot copy=\{copy\} \/> \}\}/);
+});
+
+// ACA-2350: the language and theme switchers are the help centre's own controls in the sidebar foot,
+// in the site's field look at one control height, with ONE selected look (ACA-2286) and no ledge.
+test("help switchers share the field look, one selected look, and sit in the sidebar foot", () => {
+  const style = readFileSync(join(app, "components", "switcher-style.ts"), "utf8");
+  assert.match(style, /bg-\(--field-background\) shadow-\[inset_0_0_0_1px_var\(--field-border\)\]/);
+  assert.match(
+    style,
+    /LANGUAGE_BUTTON = `help-row [^`]*h-11 [^`]*md:h-10/,
+    "44 px touch, 40 px from md",
+  );
+  assert.match(
+    style,
+    /THEME_GROUP = `[^`]*grid w-full grid-cols-3/,
+    "three equal parts, no empty side",
+  );
+  assert.doesNotMatch(style, /key-edge|ledge-/, "a switcher never takes the ledge (ui.md 5g.4)");
+  const css = readFileSync(join(app, "styles", "globals.css"), "utf8");
+  assert.match(
+    css,
+    /\.help-row:is\(\[aria-checked="true"\], \[aria-current="true"\], \[aria-selected="true"\]\)/,
+  );
+  assert.match(css, /--help-row-selected: var\(--row-selected,/);
+  const theme = readFileSync(join(app, "components", "theme-switch.tsx"), "utf8");
+  assert.match(theme, /role="radiogroup"/);
+  assert.match(theme, /aria-checked=\{on\}/);
+  assert.match(theme, /\{copy\[id\]\}/, "each choice shows its word, not only an icon");
+  const select = readFileSync(join(app, "components", "language-select.tsx"), "utf8");
+  assert.match(select, /aria-current=\{on \? "true" : undefined\}/);
+  const layout = readFileSync(join(app, "app", "[lang]", "layout.tsx"), "utf8");
+  assert.match(layout, /themeSwitch=\{\{ enabled: false \}\}/);
+  assert.match(layout, /i18n=\{false\}/);
+  const copy = readFileSync(join(app, "lib", "copy.ts"), "utf8");
+  assert.equal(
+    (
+      copy.match(
+        /^\s+theme: \{ label: "[^"]+", light: "[^"]+", dark: "[^"]+", system: "[^"]+" \},$/gm,
+      ) ?? []
+    ).length,
+    3,
+  );
+  const ui = readFileSync(join(root, "docs", "standards", "ui.md"), "utf8");
+  assert.match(ui, /\*\*The ledge\*\*[\s\S]{0,200}belongs to the Primary/);
+});
+
+// ACA-2351 (first piece): every home section card carries a guide frame; one is a video placeholder.
+test("help home cards each carry a guide frame, with one video placeholder", () => {
+  const home = readFileSync(join(content, "index.mdx"), "utf8");
+  const cards = (home.match(/<Card\n/g) ?? []).length;
+  assert.equal((home.match(/<GuideFrame name="/g) ?? []).length, cards, "a frame in every card");
+  assert.equal((home.match(/<GuideFrame [^>]*\bvideo\b/g) ?? []).length, 1);
+  const frame = readFileSync(join(app, "components", "guide-frame.tsx"), "utf8");
+  assert.match(frame, /help-frame/);
+  assert.match(
+    readFileSync(join(app, "styles", "globals.css"), "utf8"),
+    /\.help-frame \{[^}]*aspect-ratio: 16 \/ 9/,
+  );
+  assert.doesNotMatch(frame, /<text/, "no words drawn in the picture");
+  assert.match(readFileSync(join(app, "components", "mdx.tsx"), "utf8"), /GuideFrame: /);
+});
+
+// ACA-2351: the visual list (lib/guides.ts) names real guides and real brand illustrations, and
+// every page type carries a frame: home lists, section pages, article leads and steps, search.
+test("the guide visual list names real guides and drawings, and every page type shows frames", () => {
+  const guides = readFileSync(join(app, "lib", "guides.ts"), "utf8");
+  const listed = [...guides.matchAll(/"(\/[a-z-]+\/[a-z-]+)"/g)].map((m) => m[1]);
+  assert.ok(listed.length > 20, "the list names guides");
+  for (const path of listed)
+    assert.ok(paths.has(path), `lib/guides.ts names ${path}, not an article`);
+  const art = readFileSync(
+    join(root, "packages", "academorix", "brand", "illustrations.ts"),
+    "utf8",
+  );
+  for (const [, name] of guides.matchAll(/picture: "([a-z-]+)"/g))
+    assert.match(art, new RegExp(`^  "?${name}"?: `, "m"), `${name} is not a brand illustration`);
+  const sections = readdirSync(content).filter((n) => statSync(join(content, n)).isDirectory());
+  for (const s of sections)
+    assert.match(guides, new RegExp(`"?${s}"?: \\{ picture`), `${s} has a picture`);
+  const page = readFileSync(join(app, "app", "[lang]", "[[...slug]]", "page.tsx"), "utf8");
+  assert.match(page, /SectionPage/);
+  assert.match(page, /size="lead"/);
+  assert.match(
+    readFileSync(join(app, "components", "help-home.tsx"), "utf8"),
+    /POPULAR[\s\S]*newGuides/,
+  );
+  assert.match(readFileSync(join(app, "components", "mdx.tsx"), "utf8"), /size="step"/);
+  for (const f of ["search-dialog.tsx", "search-page.tsx"])
+    assert.match(readFileSync(join(app, "components", f), "utf8"), /size="thumb"/, f);
+  const copy = readFileSync(join(app, "lib", "copy.ts"), "utf8");
+  assert.equal((copy.match(/popular: "/g) ?? []).length, 3, "Popular in en, ar and ru");
+  assert.equal((copy.match(/videoSoon: "/g) ?? []).length, 3, "video label in en, ar and ru");
+});
+
+test("the guide frame's play icon and browser bar never mirror in right to left", () => {
+  const frame = readFileSync(join(app, "components", "guide-frame.tsx"), "utf8");
+  const play = frame.match(/<PlayIcon[^>]*>/)?.[0] ?? "";
+  assert.ok(play, "guide-frame.tsx renders a PlayIcon");
+  assert.doesNotMatch(play, /rtl:|scale-x/, "play is non-directional (ui.md 5g.1)");
+  assert.match(frame, /className="help-frame-bar" dir="ltr"/, "the frame bar stays left to right");
+  const css = readFileSync(join(app, "styles", "globals.css"), "utf8");
+  assert.match(css, /\.help-frame-bar \{[^}]*direction: ltr;/, "the frame bar CSS keeps ltr");
+});

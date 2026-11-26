@@ -1,7 +1,7 @@
 import { createHash, createHmac, generateKeyPairSync, randomBytes } from "node:crypto";
 
 import { fromPublicId } from "@academorix/db";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { identity, support } from "~encore/clients";
 
 import { consume } from "../../lib/rate-limit";
@@ -21,8 +21,11 @@ import {
   FACTOR_BOUND_PATHS,
   factorBoundDecision,
   freshEnough,
+  operatorSignInGate,
   operatorSignInPlugin,
   enrolmentDecisionFor,
+  passwordlessFactorDecision,
+  PASSWORDLESS_TWO_FACTOR_PATHS,
   issueOperatorSignIn,
   OPERATOR_CODE_MAX_ATTEMPTS,
   OPERATOR_RESEND_SECONDS,
@@ -39,6 +42,11 @@ import {
  * asked; single use, ten minutes, five wrong tries; no roster disclosure; the session it makes
  * has no operator authority until a second factor is proved; a first factor can be enrolled
  * only by an invited operator, and enrolling it upgrades that same session.
+ *
+ * The feature ships dark behind the platform flag `identity.operatorSignIn` (ACA-777):
+ * operator-sign-in-flag.test.ts proves the off state on the real default; here it is switched on
+ * in this process only (`operatorSignInGate`). With it on, an account with no password manages
+ * two-step only when it is on the Ops roster (verdict SI-3).
  */
 
 const OPS = "http://localhost:3300";
@@ -187,7 +195,13 @@ describe("passwordless Ops sign-in", () => {
         WHERE user_id = ${uuid} AND used_at IS NULL AND expires_at > now()`
     )?.n ?? 0;
 
+  const realGate = operatorSignInGate.read;
+  afterAll(() => {
+    operatorSignInGate.read = realGate;
+  });
+
   beforeAll(async () => {
+    operatorSignInGate.read = async () => true;
     op = await account("opsin", "Olga Operator");
     member = await account("opmem", "Mona Member");
     await support.ensurePreviewOperator({ userId: op.userId });
@@ -508,7 +522,7 @@ describe("passwordless Ops sign-in", () => {
     };
 
     /** First-time passwordless enrolment, end to end: the session that turned it on counts it. */
-    async function enrolled(label: string, operator = false) {
+    async function enrolled(label: string, operator = true) {
       const who = await account(label, "Pat Passwordless");
       // An operator invited to the roster (seven days to enrol), like one added by email.
       if (operator) await support.devAddOperator({ userId: who.userId, capabilities: ["support"] });
@@ -529,43 +543,99 @@ describe("passwordless Ops sign-in", () => {
       return { ...who, secret, proved };
     }
 
-    it("first-time passwordless enrolment works end to end and counts for that session", async () => {
-      for (const [label, operator] of [
-        ["pwless1", false],
-        ["pwless1op", true],
-      ] as const) {
-        const who = await enrolled(label, operator);
-        expect(await factorOf(who.proved)).toBe("totp");
-      }
+    it("first-time passwordless enrolment works end to end for an invited operator and counts for that session", async () => {
+      const who = await enrolled("pwless1op", true);
+      expect(await factorOf(who.proved)).toBe("totp");
     });
 
-    for (const operator of [false, true])
-      it(`a session that proved no factor is refused every factor-bound route (${operator ? "operator" : "member"})`, async () => {
-        const who = await enrolled(operator ? "pwless2op" : "pwless2", operator);
-        const plain = await plainSession(who.uuid);
-        for (const [route, body] of [
-          ["getTOTPURI", {}],
-          ["generateBackupCodes", {}],
-          ["disableTwoFactor", {}],
-          ["enableTwoFactor", {}],
-        ] as const) {
-          const r = await call(route, body, plain.headers);
-          expect(r.status, route).toBe(403);
-          // An operator's re-key and secret read meet the enrolment guard first; both refuse.
-          const code = await errorCode(r);
-          expect(
-            (route === "enableTwoFactor" || route === "getTOTPURI") && operator
-              ? code === "OPERATOR_ENROLMENT_NOT_INVITED" || code === "SECOND_FACTOR_REQUIRED"
-              : code === "SECOND_FACTOR_REQUIRED",
-            `${route}: ${code}`,
-          ).toBe(true);
-        }
-        // `view-backup-codes` has no HTTP route in Better Auth 1.7 (server-only); it is listed anyway.
-        expect(FACTOR_BOUND_PATHS).toContain("/two-factor/view-backup-codes");
-        // Nothing changed: two-step is still on, and the session that proved it may read the secret.
-        const proved = new Headers({ authorization: `Bearer ${who.proved}` });
-        expect((await call("getTOTPURI", {}, proved)).status).toBe(200);
-      });
+    it("SI-3: an account with no password that is not on the roster manages no two-step at all", async () => {
+      const who = await account("si3mem", "Mo Member");
+      const plain = await plainSession(who.uuid);
+      expect(PASSWORDLESS_TWO_FACTOR_PATHS).toEqual(
+        expect.arrayContaining([
+          "/two-factor/enable",
+          "/two-factor/disable",
+          "/two-factor/get-totp-uri",
+          "/two-factor/generate-backup-codes",
+        ]),
+      );
+      expect(PASSWORDLESS_TWO_FACTOR_PATHS).not.toContain("/two-factor/verify-totp");
+      for (const route of [
+        "enableTwoFactor",
+        "getTOTPURI",
+        "generateBackupCodes",
+        "disableTwoFactor",
+      ] as const) {
+        const r = await call(route, {}, plain.headers);
+        expect(r.status, route).toBe(403);
+        expect(await errorCode(r), route).toBe("OPERATOR_PASSWORDLESS_ROSTER_ONLY");
+      }
+      const row = await db.queryRow<{ n: number }>`
+        SELECT count(*)::int AS n FROM "twoFactor" WHERE "userId" = ${who.uuid}`;
+      expect(row?.n ?? 0).toBe(0);
+    });
+
+    it("SI-3: with the flag off, an invited operator with no password is refused two-step too", async () => {
+      const who = await account("si3off", "Otto Off");
+      await support.devAddOperator({ userId: who.userId, capabilities: ["support"] });
+      const before = operatorSignInGate.read;
+      try {
+        operatorSignInGate.read = async () => false;
+        const r = await call("enableTwoFactor", {}, (await plainSession(who.uuid)).headers);
+        expect(r.status).toBe(403);
+        expect(await errorCode(r)).toBe("OPERATOR_PASSWORDLESS_ROSTER_ONLY");
+        // An unreadable flag is not on.
+        operatorSignInGate.read = async () => "unknown";
+        const u = await call("enableTwoFactor", {}, (await plainSession(who.uuid)).headers);
+        expect(await errorCode(u)).toBe("OPERATOR_PASSWORDLESS_ROSTER_ONLY");
+      } finally {
+        operatorSignInGate.read = before;
+      }
+      // Flag on: the same operator turns it on with no password.
+      expect(
+        (await call("enableTwoFactor", {}, (await plainSession(who.uuid)).headers)).status,
+      ).toBe(200);
+    });
+
+    it("passwordlessFactorDecision: a password always; without one, the roster and the flag", () => {
+      for (const [hasPassword, onRoster, flagOn, want] of [
+        [true, false, false, true],
+        [false, true, true, true],
+        [false, true, false, false],
+        [false, false, true, false],
+        [false, false, false, false],
+      ] as const)
+        expect(passwordlessFactorDecision({ hasPassword, onRoster, flagOn })).toBe(want);
+    });
+
+    // An operator only: a member with no password never gets an authenticator (SI-3, above).
+    it("a session that proved no factor is refused every factor-bound route (operator)", async () => {
+      const operator = true;
+      const who = await enrolled("pwless2op", operator);
+      const plain = await plainSession(who.uuid);
+      for (const [route, body] of [
+        ["getTOTPURI", {}],
+        ["generateBackupCodes", {}],
+        ["disableTwoFactor", {}],
+        ["enableTwoFactor", {}],
+      ] as const) {
+        const r = await call(route, body, plain.headers);
+        expect(r.status, route).toBe(403);
+        // An operator's re-key and secret read meet the enrolment guard first; both refuse.
+        const code = await errorCode(r);
+        expect(
+          (route === "enableTwoFactor" || route === "getTOTPURI") && operator
+            ? code === "OPERATOR_ENROLMENT_NOT_INVITED" || code === "SECOND_FACTOR_REQUIRED"
+            : code === "SECOND_FACTOR_REQUIRED",
+          `${route}: ${code}`,
+        ).toBe(true);
+      }
+      // `view-backup-codes` has no HTTP route in Better Auth 1.7 (server-only); it is listed anyway.
+      expect(FACTOR_BOUND_PATHS).toContain("/two-factor/view-backup-codes");
+      // Nothing changed: two-step is still on, and the session that proved it may read the secret.
+      const proved = new Headers({ authorization: `Bearer ${who.proved}` });
+      expect((await call("getTOTPURI", {}, proved)).status).toBe(200);
+    });
 
     it("an emailed-code session plus a code for an authenticator already on stays without a factor", async () => {
       const who = await enrolled("pwless3op", true);
@@ -684,8 +754,9 @@ describe("passwordless Ops sign-in", () => {
       expect((await addPasskey((await plainSession(first.uuid)).headers)).userId).toBe(first.uuid);
       expect(await passkeysOf(first.uuid)).toBe(1);
 
-      // An authenticator is on: a plain (emailed-link) session may not add or remove a passkey.
-      const who = await enrolled("pkmember");
+      // A factor (that first passkey) is on: a plain (emailed-link) session may not add or remove one.
+      // (A member with no password cannot turn on an authenticator at all: SI-3.)
+      const who = first;
       const plain = await plainSession(who.uuid);
       const options = await call("generatePasskeyRegistrationOptions", undefined, plain.headers);
       expect(options.status).toBe(403);
@@ -694,14 +765,18 @@ describe("passwordless Ops sign-in", () => {
       expect(remove.status).toBe(403);
       expect(await errorCode(remove)).toBe("SECOND_FACTOR_REQUIRED");
 
-      // The session that proved the authenticator (what the console's settings use after a sign-in
-      // with password + code, or with a passkey) adds one and removes it.
-      const proved = new Headers({ authorization: `Bearer ${who.proved}` });
+      // A session that proved the passkey (the session hook records "passkey" after
+      // /passkey/verify-authentication) adds one and removes it.
+      const provedSession = await plainSession(who.uuid);
+      await db.exec`
+        UPDATE session SET "secondFactor" = 'passkey', "secondFactorAt" = now()
+        WHERE token = ${provedSession.token}`;
+      const proved = provedSession.headers;
       const added = await addPasskey(proved);
       expect(added.userId).toBe(who.uuid);
-      expect(await passkeysOf(who.uuid)).toBe(1);
+      expect(await passkeysOf(who.uuid)).toBe(2);
       expect((await call("deletePasskey", { id: added.id }, proved)).status).toBe(200);
-      expect(await passkeysOf(who.uuid)).toBe(0);
+      expect(await passkeysOf(who.uuid)).toBe(1);
     });
 
     it("an operator whose window lapsed with a set-up never confirmed can neither read its secret nor finish it", async () => {
@@ -743,7 +818,9 @@ describe("passwordless Ops sign-in", () => {
     });
 
     it("with no password, turning two-step on needs a fresh session", async () => {
+      // An invited operator (SI-3: the only account with no password that may turn it on).
       const who = await account("pwstale", "Sam Stale");
+      await support.devAddOperator({ userId: who.userId, capabilities: ["support"] });
       const stale = await plainSession(who.uuid);
       await db.exec`
         UPDATE session SET "createdAt" = now() - interval '2 days' WHERE token = ${stale.token}`;
@@ -1031,13 +1108,14 @@ describe("passwordless Ops sign-in", () => {
         SELECT u."twoFactorEnabled" AS on, t.secret, t."backupCodes" AS codes
         FROM "user" u JOIN "twoFactor" t ON t."userId" = u.id WHERE u.id = ${target.uuid}`;
       expect(row).toEqual({ on: true, secret: "sentinel-secret", codes: "sentinel-codes" });
-      // A single valid session still works: the member's own Bearer alone is not refused by our guard.
+      // A single session is judged on its own: the member's own Bearer alone is not refused by the
+      // factor guard (it has no factor); with no password it meets SI-3 instead.
       const alone = await call(
         "disableTwoFactor",
         {},
         new Headers({ authorization: `Bearer ${mine.token}` }),
       );
-      expect(alone.status).not.toBe(403);
+      expect(await errorCode(alone)).toBe("OPERATOR_PASSWORDLESS_ROSTER_ONLY");
     });
 
     it("(ACA-2438) an email-only operator session cannot change the account, by cookie, Bearer or both", async () => {
@@ -1232,14 +1310,15 @@ describe("passwordless Ops sign-in", () => {
     expect((await support.isOperator({ userId: invited.userId })).enrolUntil).toBeNull();
   });
 
-  it("a member who is not an operator enrols as before, and a wrong code upgrades nothing", async () => {
+  it("a member with no password who is not an operator cannot turn two-step on (SI-3), and a code upgrades nothing", async () => {
     const email = member.email;
     const session = await getAuth().$context.then((c) =>
       c.internalAdapter.createSession(member.uuid),
     );
     const headers = new Headers({ authorization: `Bearer ${session!.token}` });
     const enable = await call("enableTwoFactor", {}, headers);
-    expect(enable.status, email).toBe(200);
+    expect(enable.status, email).toBe(403);
+    expect(await errorCode(enable)).toBe("OPERATOR_PASSWORDLESS_ROSTER_ONLY");
     const wrong = await call("verifyTOTP", { code: "000000" }, headers);
     expect(wrong.status).toBeGreaterThanOrEqual(400);
     const row = await db.queryRow<{ f: string | null }>`

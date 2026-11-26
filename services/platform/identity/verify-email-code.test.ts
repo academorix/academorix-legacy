@@ -35,11 +35,13 @@ const browser = () => {
 };
 const asker = browser();
 const CODE = "482913";
+/** A test key (never a real secret): the route passes the Better Auth secret. */
+const KEY = "test-only-code-key";
 const row = (over: Partial<Row> = {}): Row => {
   const id = over.id ?? "0193f0a0-0000-7000-8000-000000000001";
   return {
     id,
-    code_hash: codeHash(id, CODE),
+    code_hash: codeHash(id, CODE, KEY),
     challenge: asker.challenge,
     attempts: 0,
     expires_at: new Date(now.getTime() + 10 * 60_000),
@@ -48,7 +50,7 @@ const row = (over: Partial<Row> = {}): Row => {
   };
 };
 const verify = (r: Row | null, code: string, verifier = asker.verifier, at = now) =>
-  verifyEmailCode({ row: r, code, verifier, now: at, maxAttempts: MAX });
+  verifyEmailCode({ row: r, code, verifier, now: at, maxAttempts: MAX, key: KEY });
 const refused = { ok: false, refusal: "invalid", countMissOn: null };
 
 beforeEach(() => {
@@ -72,9 +74,17 @@ describe("verifyEmailCode", () => {
 
   it("the code of another request does not work on this one (the hash is salted with the row)", () => {
     const other = "0193f0a0-0000-7000-8000-000000000002";
-    expect(codeHash(other, CODE)).not.toBe(codeHash(row().id, CODE));
-    const r = row({ code_hash: codeHash(other, CODE) });
+    expect(codeHash(other, CODE, KEY)).not.toBe(codeHash(row().id, CODE, KEY));
+    const r = row({ code_hash: codeHash(other, CODE, KEY) });
     expect(verify(r, CODE)).toMatchObject({ ok: false, refusal: "invalid", countMissOn: r.id });
+  });
+
+  it("the hash is keyed: a plain or salted SHA-256 of the code, or another key, proves nothing", () => {
+    const r = row();
+    expect(r.code_hash).not.toBe(sha(`${r.id}:${CODE}`));
+    expect(codeHash(r.id, CODE, "another-key")).not.toBe(r.code_hash);
+    const plain = row({ code_hash: sha(`${r.id}:${CODE}`) });
+    expect(verify(plain, CODE)).toMatchObject({ ok: false, countMissOn: plain.id });
   });
 
   it("counts the tries: four wrong codes are invalid, the fifth voids the row", () => {

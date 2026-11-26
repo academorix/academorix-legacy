@@ -62,6 +62,8 @@ export function stampClientIp(headers: IncomingHttpHeaders): void {
 }
 
 const FIFTEEN_MIN = 15 * 60_000;
+const HOUR = 60 * 60_000;
+const DAY = 24 * HOUR;
 
 /**
  * Per-address limits on Better Auth's email routes, on top of its per-network limiter: a
@@ -76,6 +78,10 @@ export type AddressRule = RateLimitRule & {
 export const AUTH_EMAIL_LIMITS: Record<string, AddressRule> = {
   "/sign-in/email": { bucket: "auth-signin-email", max: 10, windowMs: FIFTEEN_MIN },
   "/sign-in/magic-link": { bucket: "auth-magic-email", max: 5, windowMs: FIFTEEN_MIN },
+  // The typed code from the same mail (`/sign-in/email-otp`) has NO per-address rule, on purpose (CN-7, the lead's
+  // ruling of 19 Nov): a stranger who posts junk codes for an address must never lock that address out of its code.
+  // Its tries are counted per browser-bound code instead (sign-in-code.ts `CODE_TRIES_PER_BROWSER`), and only after
+  // the F46 check, so a try without the asking browser's cookie costs nobody anything.
   "/sign-up/email": { bucket: "auth-signup-email", max: 5, windowMs: FIFTEEN_MIN },
   "/request-password-reset": { bucket: "auth-reset-email", max: 5, windowMs: FIFTEEN_MIN },
   "/forget-password": { bucket: "auth-reset-email", max: 5, windowMs: FIFTEEN_MIN },
@@ -140,7 +146,7 @@ export function addressKeyFor(rule: AddressRule, body: Record<string, unknown>):
 }
 
 /** The backend's stable 429 body (answered with `Retry-After`). */
-const tooManyBody = () => ({
+export const tooManyBody = () => ({
   code: "resource_exhausted",
   message: RATE_LIMITED,
   details: RATE_LIMITED_DETAILS,
@@ -201,9 +207,6 @@ export function emailRateLimitPlugin(
     },
   };
 }
-
-const HOUR = 60 * 60_000;
-const DAY = 24 * HOUR;
 
 /**
  * Per-user caps on `/phone-number/send-otp` for a signed-in caller (ACA-2221). A session may ask for a code to ANY

@@ -2,6 +2,7 @@ import { api } from "encore.dev/api";
 import { info } from "encore.dev/log";
 
 import { db } from "./db";
+import { codeBrowserIdentifier, codeIdentifier } from "./sign-in-code-rule";
 
 /*
  * Sign-in residue (ACA-1450, ID-D12 follow-ups 13, 108, 122, 128, 131).
@@ -12,6 +13,8 @@ import { db } from "./db";
  *   - `reset-password:<token>`    value = the user id;
  *   - `delete-account-<token>`    value = the user id;
  *   - `phone-number-otp-<number>` the number in the identifier;
+ *   - `sign-in-otp-<email>` and `sign-in-code-browser:<email>` (the typed code and its browser
+ *     binding, sign-in-code.ts) the plain address in the identifier;
  *   - two-factor trust / attempt rows keyed by user id.
  * The Ops request rows (`operator_sign_in_requests`, migration 27: user id, link hash, code hash,
  * challenge) are swept only when the same flow writes again, and the account erase anonymises the
@@ -65,19 +68,24 @@ export interface ResidueOwner {
 
 /**
  * Delete the account's sign-in residue inside the erase transaction `tx`: `verification` rows that
- * carry its id (reset, delete-account, two-factor trust), its address (magic links) or its number
- * (phone codes), and its Ops request rows. A magic-link value is JSON written by Better Auth; the
- * CASE keeps the cast away from every other row's value.
+ * carry its id (reset, delete-account, two-factor trust), its address (magic links, the typed code
+ * and the code's browser binding) or its number (phone codes), and its Ops request rows. A
+ * magic-link value is JSON written by Better Auth; the CASE keeps the cast away from every other
+ * row's value (and from a magic-link value that is not an object).
  */
 export async function eraseSignInResidue(tx: Tx, owner: ResidueOwner): Promise<void> {
   const email = owner.email?.trim().toLowerCase() || null;
   const phoneIdentifier = owner.phoneNumber ? `phone-number-otp-${owner.phoneNumber}` : null;
+  const codeRow = email ? codeIdentifier(email) : null;
+  const codeBrowserRow = email ? codeBrowserIdentifier(email) : null;
   await tx.exec`
     DELETE FROM verification
     WHERE value = ${owner.id}
        OR (${email}::text IS NOT NULL
-           AND CASE WHEN identifier LIKE 'magic-link:%'
+           AND CASE WHEN identifier LIKE 'magic-link:%' AND left(value, 1) = '{'
                     THEN lower(value::jsonb ->> 'email') END = ${email}::text)
+       OR (${codeRow}::text IS NOT NULL
+           AND identifier IN (${codeRow}::text, ${codeBrowserRow}::text))
        OR (${phoneIdentifier}::text IS NOT NULL AND identifier = ${phoneIdentifier}::text)`;
   await tx.exec`DELETE FROM operator_sign_in_requests WHERE user_id = ${owner.id}`;
 }

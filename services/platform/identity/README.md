@@ -72,7 +72,10 @@ every page to Sign-in & security. API keys and Impersonation Sessions are not ga
 the email and phone routes (`AUTH_EMAIL_LIMITS` in `auth-rate-limit.ts`) to Better Auth's per-network one,
 whose `X-Retry-After` is mirrored as `Retry-After`. The per-address count runs in a `before` hook on the
 body Better Auth parsed, so a form-encoded sign-in or sign-up counts like JSON; a phone route keys only on
-an E.164 number and refuses anything else (ACA-2197). The phone-number password reset
+an E.164 number and refuses anything else (ACA-2197). The typed sign-in code (`/sign-in/email-otp`) has no
+per-address rule (CN-7): its tries are counted per browser-bound code (`CODE_TRIES_PER_BROWSER`, 10 per 15 minutes,
+fail-closed) only after the F46 browser check passes, so junk codes posted for an address never lock it out.
+The phone-number password reset
 (`/phone-number/request-password-reset`, `/phone-number/reset-password`) is switched off: no client
 uses it, and reset is by email (`password-reset.ts`). A signed-in caller of `/phone-number/send-otp`
 (attaching or changing their own number, or any number: each is a paid Twilio send) is also capped per user:

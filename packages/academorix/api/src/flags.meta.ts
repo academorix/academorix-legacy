@@ -300,6 +300,12 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     expires: "2027-03-31",
     reason: "off until the CRM secrets exist and sales wants the hand-off",
   },
+  "identity.operatorSignIn": {
+    owner: "platform",
+    permanent: true,
+    reason:
+      "operator kill switch for passwordless Ops sign-in, on from day 1 (owner rule 20 Nov: all features on)",
+  },
   "collaboration.liveBoards": {
     owner: "coaching",
     permanent: true,

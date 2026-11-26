@@ -5,12 +5,14 @@ import { describe, expect, it } from "vitest";
 
 import { testSlug } from "../../lib/testing";
 import { db } from "./db";
+import { codeBrowserIdentifier, codeIdentifier } from "./sign-in-code-rule";
 import { eraseSignInResidue, purgeSignInResidue } from "./sign-in-residue";
 
 /*
  * ACA-1450 (ID-D12 follow-ups 13, 108, 122, 128, 131): Better Auth's one-time rows and the Ops
  * request rows do not outlive their expiry by more than a day, and the account erase takes the
- * erased account's rows at once — by id, by address (magic link, any case) and by number.
+ * erased account's rows at once — by id, by address (magic link in any case, the typed code and
+ * its browser binding) and by number.
  */
 
 const minutesFromNow = (m: number) => new Date(Date.now() + m * 60_000);
@@ -96,6 +98,18 @@ describe("sign-in residue (ACA-1450)", () => {
       "123456:0",
       minutesFromNow(5),
     );
+    // The typed code and its browser binding name the address in their identifier.
+    const byCode = await verificationRow(codeIdentifier(u.email), "hash:0", minutesFromNow(10));
+    const byCodeBrowser = await verificationRow(
+      codeBrowserIdentifier(u.email),
+      "browser-hash",
+      minutesFromNow(10),
+    );
+    const othersCode = await verificationRow(
+      codeIdentifier(other.email),
+      "hash:0",
+      minutesFromNow(10),
+    );
     // Another person's magic link whose address merely contains this one stays.
     const othersLink = await verificationRow(
       `magic-link:${testSlug("o")}`,
@@ -124,10 +138,13 @@ describe("sign-in residue (ACA-1450)", () => {
     expect(await exists(byId)).toBe(false);
     expect(await exists(byAddress)).toBe(false);
     expect(await exists(byNumber)).toBe(false);
+    expect(await exists(byCode)).toBe(false);
+    expect(await exists(byCodeBrowser)).toBe(false);
     expect(await operatorRequestExists(ops)).toBe(false);
 
     expect(await exists(othersLink)).toBe(true);
     expect(await exists(othersReset)).toBe(true);
+    expect(await exists(othersCode)).toBe(true);
     expect(await exists(plain)).toBe(true);
     expect(await operatorRequestExists(othersOps)).toBe(true);
   });

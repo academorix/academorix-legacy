@@ -4,7 +4,7 @@
  "totals": {
   "topics": 122,
   "subscriptions": 263,
-  "cronJobs": 93,
+  "cronJobs": 94,
   "services": 45
  },
  "topics": [
@@ -3426,6 +3426,13 @@
    "schedule": "45 3 * * *",
    "every": null,
    "source": "services/platform/ocr/jobs.ts"
+  },
+  {
+   "name": "ops-bootstrap",
+   "service": "support",
+   "schedule": null,
+   "every": "10m",
+   "source": "services/platform/support/jobs.ts"
   },
   {
    "name": "people-enrollment-sweep",

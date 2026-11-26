@@ -35,7 +35,10 @@ Read ADR-0015 (`docs/adr/0015-ops-console.md`) and `docs/standards/ui.md` first.
    tab's verifier; another browser gets "type the code there". A code is sent once (`lib/submit-guard.ts`); a
    closed passkey prompt falls back to the emailed code. The roster and second-factor decisions stay server-side (`lib/access.ts` only
    presents `GET /support/session`). Never store, log or put a password, code, token or invite code in
-   storage, a URL or a query key.
+   storage, a URL or a query key. The emailed code, the link, the invite by email and an operator with no password
+   turning two-step on all sit behind the platform flag `identity.operatorSignIn` (ACA-777; ON everywhere from day 1,
+   ACA-1976, a platform kill switch): with it off the three `operator-sign-in` routes answer 404, the invite answers `support_operator_invite_is_off`, a password
+   is no longer refused from this origin, and a passkey still signs in.
 8. Second-factor enrolment (`components/two-step-setup.tsx`) uses the identity client only
    (`/api/auth/two-factor/*`, `/api/auth/passkey/*`). The TOTP secret, its link and the backup codes stay
    in component state: never storage, a URL, a log, a query key or an analytics event. The QR code is drawn

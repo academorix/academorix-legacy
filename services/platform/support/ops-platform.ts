@@ -9,7 +9,7 @@ import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
 import { OperatorRosterChangeRow, OperatorRosterRow, OperatorTenantLogRow } from "./entities";
 import { capabilitiesOf, operatorWith } from "./authority";
-import { reopenEnrolment, rosterAdd, rosterRemove } from "./internal";
+import { operatorSignInOn, reopenEnrolment, rosterAdd, rosterRemove } from "./internal";
 import { rosterOf } from "./operator";
 import { logOperatorAction, operatorFor } from "./operator-console";
 import { getOrm } from "./orm";
@@ -205,6 +205,13 @@ export const inviteOperator = api(
   ): Promise<{ userId: string; capabilities: string[]; enrolUntil: string | null }> =>
     guard(async () => {
       const a = await operatorWith("roster", { stepUp: true });
+      // The invite is the first half of passwordless Ops sign-in (platform flag
+      // identity.operatorSignIn, ON by default, a kill switch; ACA-777, ACA-1976): refused while it is off.
+      if (!(await operatorSignInOn()))
+        throw coded.failedPrecondition(
+          "support_operator_invite_is_off",
+          "inviting an operator by email is not switched on yet",
+        );
       const reason = await operatorReason(req.reason);
       const email = (req.email ?? "").trim().toLowerCase();
       const name = (req.name ?? "").trim();

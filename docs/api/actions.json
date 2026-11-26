@@ -66365,9 +66365,9 @@
     "default": false
    },
    "input": {
-    "type": "{ resourceId: string; name?: string; capacity?: number | null; }",
-    "fields": 3,
-    "hash": "fd2028106a0d"
+    "type": "{ resourceId: string; name?: string; capacity?: number | null; /** Where the space is on the map (a venue's published pin); null clears it. */ location?: { lat: number; lng: number } | null; }",
+    "fields": 4,
+    "hash": "cd453c1e648a"
    },
    "output": {
     "type": "ResourceWire",

@@ -23975,7 +23975,7 @@
      "status"
     ]
    },
-   "source": "services/money/commerce/api-billing.ts:1196"
+   "source": "services/money/commerce/api-billing.ts:1197"
   },
   {
    "service": "commerce",
@@ -24576,7 +24576,7 @@
     ],
     "name": "AdminInvoiceRowWire"
    },
-   "source": "services/money/commerce/api-billing.ts:1321"
+   "source": "services/money/commerce/api-billing.ts:1322"
   },
   {
    "service": "commerce",
@@ -24872,7 +24872,7 @@
     ],
     "name": "AdminInvoiceRowWire"
    },
-   "source": "services/money/commerce/api-billing.ts:1007"
+   "source": "services/money/commerce/api-billing.ts:1008"
   },
   {
    "service": "commerce",
@@ -24945,7 +24945,7 @@
     ],
     "name": "BulkResultWire"
    },
-   "source": "services/money/commerce/api-billing.ts:1240"
+   "source": "services/money/commerce/api-billing.ts:1241"
   },
   {
    "service": "commerce",
@@ -25029,7 +25029,7 @@
     ],
     "name": "BulkResultWire"
    },
-   "source": "services/money/commerce/api-billing.ts:1145"
+   "source": "services/money/commerce/api-billing.ts:1146"
   },
   {
    "service": "commerce",
@@ -25343,7 +25343,7 @@
      "invoices"
     ]
    },
-   "source": "services/money/commerce/api-billing.ts:957"
+   "source": "services/money/commerce/api-billing.ts:958"
   },
   {
    "service": "commerce",
@@ -25694,7 +25694,7 @@
     ],
     "name": "AdminInvoiceRowWire"
    },
-   "source": "services/money/commerce/api-billing.ts:1056"
+   "source": "services/money/commerce/api-billing.ts:1057"
   },
   {
    "service": "commerce",
@@ -34209,7 +34209,7 @@
      "payers"
     ]
    },
-   "source": "services/money/commerce/api-billing.ts:1459"
+   "source": "services/money/commerce/api-billing.ts:1460"
   },
   {
    "service": "commerce",
@@ -42850,7 +42850,7 @@
     ],
     "name": "CardSetupWire"
    },
-   "source": "services/money/commerce/api-billing.ts:1388"
+   "source": "services/money/commerce/api-billing.ts:1389"
   },
   {
    "service": "commerce",
@@ -111319,7 +111319,7 @@
     ],
     "name": "VenueModelWire"
    },
-   "source": "services/academy/facilities/venues.ts:580"
+   "source": "services/academy/facilities/venues.ts:585"
   },
   {
    "service": "facilities",
@@ -113277,7 +113277,7 @@
      "removed"
     ]
    },
-   "source": "services/platform/files/exports.ts:96"
+   "source": "services/platform/files/exports.ts:109"
   },
   {
    "service": "files",
@@ -114502,7 +114502,7 @@
      "expiresAt"
     ]
    },
-   "source": "services/platform/files/video-job-files.ts:59"
+   "source": "services/platform/files/video-job-files.ts:91"
   },
   {
    "service": "files",
@@ -114549,7 +114549,7 @@
      "removed"
     ]
    },
-   "source": "services/platform/files/video-job-files.ts:145"
+   "source": "services/platform/files/video-job-files.ts:177"
   },
   {
    "service": "files",
@@ -114627,7 +114627,7 @@
      "expiresAt"
     ]
    },
-   "source": "services/platform/files/video-job-files.ts:99"
+   "source": "services/platform/files/video-job-files.ts:131"
   },
   {
    "service": "files",
@@ -114678,7 +114678,7 @@
      "result"
     ]
    },
-   "source": "services/platform/files/video-job-files.ts:122"
+   "source": "services/platform/files/video-job-files.ts:154"
   },
   {
    "service": "files",
@@ -255097,7 +255097,7 @@
      "labels"
     ]
    },
-   "source": "services/academy/scheduling/internal.ts:1078"
+   "source": "services/academy/scheduling/internal.ts:1092"
   },
   {
    "service": "scheduling",
@@ -255170,7 +255170,7 @@
      "lineupId"
     ]
    },
-   "source": "services/academy/scheduling/internal.ts:1028"
+   "source": "services/academy/scheduling/internal.ts:1042"
   },
   {
    "service": "scheduling",
@@ -256469,6 +256469,28 @@
      "required": false,
      "schema": {
       "type": "number",
+      "nullable": true
+     }
+    },
+    {
+     "name": "location",
+     "wireName": "location",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "object",
+      "properties": {
+       "lat": {
+        "type": "number"
+       },
+       "lng": {
+        "type": "number"
+       }
+      },
+      "required": [
+       "lat",
+       "lng"
+      ],
       "nullable": true
      }
     }

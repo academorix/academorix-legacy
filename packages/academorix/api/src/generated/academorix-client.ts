@@ -970,7 +970,7 @@ export const CONTRACT_METHODS = {
   resetAiHints: { part: "AssistantApi", service: "assistant", endpoint: "POST /assistant/hints/reset", encore: ["assistant.resetAiHints"], idempotent: true, resource: null, sensitive: false },
   resetOperatorFactor: { part: "SupportApi", service: "support", endpoint: "PUT /support/operator/roster/:userId/reset-factor", encore: ["support.resetOperatorFactor"], idempotent: true, resource: null, sensitive: false },
   resetPassword: { part: "SignupApi", service: "identity", endpoint: "POST /identity/password/reset", encore: ["identity.resetPassword"], idempotent: false, resource: null, sensitive: false },
-  resetSetting: { part: "SettingsFrameworkApi", service: "settings", endpoint: "DELETE /settings/values", encore: ["settings.resetValue"], idempotent: true, resource: null, sensitive: false },
+  resetSetting: { part: "SettingsFrameworkApi", service: "settings", endpoint: "DELETE /settings/values + POST /settings/values/reset", encore: ["settings.resetValue", "settings.resetValueWithReason"], idempotent: true, resource: null, sensitive: false },
   resolutionCase: { part: "CommerceApi", service: "commerce", endpoint: "GET /commerce/cases/:id", encore: ["commerce.resolutionCase"], idempotent: false, resource: null, sensitive: false },
   resolveCountryReview: { part: "SupportApi", service: "support", endpoint: "POST /support/operator/tenants/:id/billing-review", encore: ["support.resolveCountryReview"], idempotent: true, resource: null, sensitive: false },
   resolveEntitlementExceptions: { part: "SessionUnitsApi", service: "commerce", endpoint: "POST /commerce/admin/exceptions/resolve", encore: ["commerce.resolveEntitlementExceptions"], idempotent: true, resource: null, sensitive: false },

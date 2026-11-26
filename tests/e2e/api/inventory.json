@@ -267582,7 +267582,7 @@
     ],
     "name": "HelpWire"
    },
-   "source": "services/platform/support/help.ts:47"
+   "source": "services/platform/support/help.ts:48"
   },
   {
    "service": "support",
@@ -273880,7 +273880,7 @@
     ],
     "name": "SupportTicketWire"
    },
-   "source": "services/platform/support/help.ts:83"
+   "source": "services/platform/support/help.ts:77"
   },
   {
    "service": "tenancy",

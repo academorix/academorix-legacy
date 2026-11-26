@@ -27,6 +27,7 @@ export interface SupportSettings {
   chatwootBaseUrl: string;
   /** The Chatwoot website inbox's public token; "" = not configured. */
   chatwootWebsiteToken: string;
+  /** The Help Centre address; "" = not set (the default, ACA-2124): no Help Centre links. */
   helpCentreUrl: string;
   mailbox: string;
 }
@@ -57,7 +58,7 @@ export async function supportSettings(tenantId: string | null): Promise<SupportS
     intercomRegion: region === "us" || region === "au" ? region : "eu",
     chatwootBaseUrl: String((await v("support.chatwoot.baseUrl")) ?? "").replace(/\/+$/, ""),
     chatwootWebsiteToken: String((await v("support.chatwoot.websiteToken")) ?? ""),
-    helpCentreUrl: String(await v("support.helpCentre.url")),
+    helpCentreUrl: String((await v("support.helpCentre.url")) ?? ""),
     mailbox: String(await v("support.mailbox")),
   };
 }

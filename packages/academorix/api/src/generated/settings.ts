@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "157v6rz";
+export const SETTINGS_REGISTRY_FINGERPRINT = "192w97v";
 
 export type SettingKey =
   | "ai.academy.features"
@@ -12157,7 +12157,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "key": "support.helpCentre.url",
     "module": "support",
     "type": "string",
-    "default": "https://help.academorix.com",
+    "default": "",
     "scopes": [
       "platform"
     ],

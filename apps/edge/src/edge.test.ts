@@ -513,8 +513,20 @@ test("edge logging is off in every wrangler block: no log keeps a full URL (?cod
     assert.equal(b.logpush, undefined, `${name}: no Logpush`);
     assert.equal(b.tail_consumers, undefined, `${name}: no tail Worker`);
   }
-  const src = readFileSync(join(import.meta.dirname, "index.ts"), "utf8");
-  assert.doesNotMatch(src, /console\.(log|info|warn|error|debug)\(/, "the Worker writes no log");
+  // Every source file on the request path (index.ts, table.ts, owned.ts and any added later), not
+  // only the entry point: a log in a helper is a log of the Worker (ACA-2152 item 3).
+  const sources = readdirSync(import.meta.dirname).filter(
+    (f) => f.endsWith(".ts") && !f.endsWith(".test.ts") && !f.endsWith(".d.ts"),
+  );
+  assert.ok(sources.includes("index.ts") && sources.includes("table.ts"), "the Worker's sources");
+  for (const file of sources) {
+    const src = readFileSync(join(import.meta.dirname, file), "utf8");
+    assert.doesNotMatch(
+      src,
+      /\bconsole\s*\.\s*(log|info|warn|error|debug|trace|dir|table|assert)\s*\(/,
+      `${file}: the Worker writes no log`,
+    );
+  }
 });
 
 test("the edge app folder is on disk where the tests look", () => {

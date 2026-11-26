@@ -1,5 +1,6 @@
 import { ADD_ONS, PLAN_FEATURE_FIELD, isAcademyPlanId, type AddOnId } from "@academorix/domain";
 import { APIError } from "encore.dev/api";
+import { warn as logWarn } from "encore.dev/log";
 
 import { withCode } from "./errors";
 
@@ -29,6 +30,58 @@ export interface AppSources {
   purchased?: (app: AddOnId) => Promise<boolean>;
   trial?: (app: AddOnId) => Promise<boolean>;
   operatorGrant?: (app: AddOnId) => Promise<boolean>;
+}
+
+/**
+ * The academy's add-ons as tenancy's list answers them (`tenancy.academyAddOnsInternal`: one entry
+ * per catalogue add-on, `active` only while a stretch is running, `source` the word that started
+ * it). Only these three fields are read; the rest of the wire is ignored.
+ */
+export interface HoldingsAnswer {
+  addOns: readonly { id: string; active: boolean; source: string | null }[];
+}
+
+/** Which holding sources open an app through which seam (P21): a contract is a paid order form. */
+const PURCHASE_SOURCES: readonly string[] = ["purchase", "contract"];
+const TRIAL_SOURCES: readonly string[] = ["trial"];
+const GRANT_SOURCES: readonly string[] = ["operator"];
+
+/**
+ * The three seams from one read of the academy's add-ons (P21, ADR 0047 section 5): a RUNNING add-on
+ * started by a purchase or an order form opens `purchased`, a trial opens `trial`, an operator's grant
+ * opens `operatorGrant`. The reader is passed in like `readPlan` (lib never calls `~encore/clients`):
+ * the service writes `sourcesFromHoldings(() => tenancy.academyAddOnsInternal({ tenantId }))`. It is
+ * read at most once per gate call, only when the plan did not already admit the app. A reader that
+ * throws, or an answer that is not a list, closes every seam (never admits on a doubt) and is
+ * logged without values. The gate's own order is unchanged: an app that is not launched or unknown
+ * is refused before any seam is asked, so a holding cannot open it.
+ */
+export function sourcesFromHoldings(
+  read: () => Promise<HoldingsAnswer>,
+): Pick<AppSources, "purchased" | "trial" | "operatorGrant"> {
+  let held: Promise<ReadonlyMap<string, string | null>> | null = null;
+  const holdings = (): Promise<ReadonlyMap<string, string | null>> =>
+    (held ??= read().then((a) => {
+      if (!a || !Array.isArray(a.addOns)) throw new Error("not a list");
+      return new Map(a.addOns.filter((x) => x.active === true).map((x) => [x.id, x.source]));
+    }));
+  const has = (sources: readonly string[]) => async (app: AddOnId) => {
+    try {
+      const source = (await holdings()).get(app);
+      return source !== undefined && source !== null && sources.includes(source);
+    } catch (e: unknown) {
+      logWarn("app gate: the academy's add-ons could not be read; no seam opens the app", {
+        app,
+        error: e instanceof Error ? e.name : "unknown",
+      });
+      return false;
+    }
+  };
+  return {
+    purchased: has(PURCHASE_SOURCES),
+    trial: has(TRIAL_SOURCES),
+    operatorGrant: has(GRANT_SOURCES),
+  };
 }
 
 export type AppGateAnswer =

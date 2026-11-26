@@ -7,9 +7,9 @@ import { useSyncExternalStore, type ComponentPropsWithoutRef } from "react";
  * The page's inverse stage, the product section (PAGE-TYPES 18): a panel in the opposite tone of
  * the page. Night on a light page, Paper on a dark page. The theme lives on `<html>` (next-themes,
  * `attribute="class"`), so a stage cannot know it on the server: it is drawn Night first, and once
- * mounted it reads the class and turns to Paper when the page is dark. The class it takes (`.dark`
- * or `.light`) is the one the header's stage-tone detection (shell/stage-tone.ts) already reads, so
- * the stuck header follows the stage under it. Layout (the panel, 24 px around it, 24 px corners)
+ * mounted it reads the class and turns to Paper when the page is dark. It declares its tone
+ * (`data-tone`), which the top stack's glass reads (shell/top-stack.tsx), so the stuck header and
+ * sub-nav follow the stage under them. Layout (the panel, 24 px around it, 24 px corners)
  * is `[data-ld-stage]` in styles/land.css.
  */
 function subscribe(onChange: () => void) {
@@ -38,6 +38,7 @@ export function InverseStage({
       {...rest}
       className={cn("ld-band", dark ? "light" : "dark", className)}
       data-ld-stage="inverse"
+      data-tone={dark ? "light" : "dark"}
     >
       {children}
     </section>

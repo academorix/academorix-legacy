@@ -203,3 +203,22 @@ describe("collectMentions", () => {
     expect(collectMentions("@AxB", [m("ab", "A.B")])).toEqual([]);
   });
 });
+
+describe("collectMentions, the sender's own name (lead F67)", () => {
+  const sam = m("sam", "Sam");
+  const samLee = m("sam-lee", "Sam Lee");
+
+  it("a sender whose name starts with another member's name never notifies that member", () => {
+    // Sam Lee writes "@Sam Lee": the sender's own name is the longest match, then dropped.
+    expect(collectMentions("Hi @Sam Lee", [sam, samLee], "sam-lee")).toEqual([]);
+  });
+
+  it("the shorter member is still named when the text really says only that name", () => {
+    expect(collectMentions("Hi @Sam", [sam, samLee], "sam-lee")).toEqual(["sam"]);
+    expect(collectMentions("Hi @Sam and @Sam Lee", [sam, samLee], "sam-lee")).toEqual(["sam"]);
+  });
+
+  it("without a sender id nothing is dropped", () => {
+    expect(collectMentions("Hi @Sam Lee", [sam, samLee])).toEqual(["sam-lee"]);
+  });
+});

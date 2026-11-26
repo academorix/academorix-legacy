@@ -1385,7 +1385,7 @@ export function pushData(
     persona: notificationPersona(n.category as Parameters<typeof notificationPersona>[0]),
   };
 }
-registerFallbackHops(fallbackAfterAsyncFailure);
+registerFallbackHops(fallbackAfterAsyncFailure, (em) => takeAfterSend(em));
 
 const attempt = async (
   em: EntityManager,
@@ -1666,7 +1666,9 @@ type TextNotice = Pick<NotificationE, "category" | "kind"> | null;
 /**
  * SMS through the academy's provider (the SMS port). Not configured / not verified / paused ⇒
  * skipped. A BYO authentication failure pauses the channel and tells the admin who set it up
- * (7.7); nothing more is sent on SMS until it is verified again. Over the managed monthly
+ * (7.7); nothing more is sent on SMS until it is verified again. The admin's notice is a send of
+ * its own, so it is never made here, inside the send's transaction (ACA-2272): it is handed to
+ * `afterSend` and the caller makes it once that transaction is over. Over the managed monthly
  * allowance ⇒ skipped, except a never-metered notice (safety, check-in; quota.ts).
  */
 async function attemptSms(
@@ -1714,7 +1716,8 @@ async function attemptSms(
     if (!(e instanceof ProviderError)) return { status: "failed", error: `${cfg.provider}:error` };
     if (e.code === "AUTH" && cfg.accountModel === "byo") {
       await setSmsStatus(em, "paused", e.providerCode);
-      await notifyProviderPaused(tenantId, cfg.updatedBy, cfg.provider);
+      const { updatedBy, provider: name } = cfg;
+      afterSend(em, () => notifyProviderPaused(tenantId, updatedBy, name));
     }
     if (e.code === "RECIPIENT_INVALID") return { status: "bounced", error: e.providerCode };
     return { status: "failed", error: e.providerCode };
@@ -1753,6 +1756,33 @@ async function attemptWhatsApp(
   // Kept apart from the row: an email fallback hop replaces `to_hash` (ACA-2211).
   await linkContact(em, "whatsapp", r.toHash, dl.recipientUserId);
   return r.outcome;
+}
+
+/**
+ * Work a send hands on until its transaction is over (ACA-2272). A send runs holding its row lock,
+ * its database connection and its send slot; a notice made from there (`deliverIntent`) needs a
+ * connection and a send of its own, so a burst of sends failing together (a BYO provider refusing
+ * the academy's credentials fails every one of them) could hold every connection while each waits
+ * for one more. Kept per transaction (`em`), taken by the caller once the send is recorded.
+ */
+const pendingAfterSend = new WeakMap<EntityManager, Array<() => Promise<void>>>();
+
+function afterSend(em: EntityManager, task: () => Promise<void>): void {
+  const tasks = pendingAfterSend.get(em);
+  if (tasks) tasks.push(task);
+  else pendingAfterSend.set(em, [task]);
+}
+
+/**
+ * Take what the sends in this transaction handed on; the caller runs the returned function after
+ * the transaction is over (never inside it). Each task reports its own failure (it never throws).
+ */
+export function takeAfterSend(em: EntityManager): () => Promise<void> {
+  const tasks = pendingAfterSend.get(em) ?? [];
+  pendingAfterSend.delete(em);
+  return async () => {
+    for (const task of tasks) await task();
+  };
 }
 
 async function notifyProviderPaused(
@@ -1965,6 +1995,7 @@ export async function dispatchDue(
       // Set right before the send is attempted: until then a failure of this row's transaction
       // means nothing could have reached a provider, so the claim is handed back (ACA-1157).
       let reached = false;
+      let afterCommit = null as (() => Promise<void>) | null;
       try {
         const sent = await withTenant(orm, { tenantID: tenantId }, async (em) => {
           // Locked for the send (ACA-2211): a member erasure waits for it, then clears what it
@@ -2016,9 +2047,12 @@ export async function dispatchDue(
             now,
           );
           await em.flush();
+          afterCommit = takeAfterSend(em);
           return true;
         });
         if (sent) n++;
+        // Committed and the connection given back: now the notices the send handed on (ACA-2272).
+        if (afterCommit) await afterCommit();
       } catch (e) {
         if (!reached) {
           // Nothing was attempted (the row or its notice could not be read, or the safeguarding
@@ -2191,7 +2225,8 @@ export function digestText(
 /** Send every digest whose time has come: one message per recipient × channel × send time. */
 export async function sendDigests(tenantId: string, now = new Date()): Promise<number> {
   const orm = await getOrm();
-  return withTenant(orm, { tenantID: tenantId }, async (em) => {
+  let afterCommit = null as (() => Promise<void>) | null;
+  const digests = await withTenant(orm, { tenantID: tenantId }, async (em) => {
     // Locked (ACA-2211): a member erasure that cancels these rows first is waited for and its
     // rows drop out; one that comes later waits for this send and then clears what it wrote.
     const due = await em.find(
@@ -2309,8 +2344,12 @@ export async function sendDigests(tenantId: string, now = new Date()): Promise<n
       sent++;
     }
     await em.flush();
+    afterCommit = takeAfterSend(em);
     return sent;
   });
+  // Committed: the notices a digest's send handed on (ACA-2272).
+  if (afterCommit) await afterCommit();
+  return digests;
 }
 
 export async function knownTenants(): Promise<string[]> {

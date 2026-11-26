@@ -6,7 +6,7 @@ import {
   type ActionDef,
 } from "@/components/platform/actions";
 import { useOnline } from "@/components/platform/page-states";
-import type { IncidentView } from "@academorix/api";
+import { ApiError, stableErrorCode, type IncidentView } from "@academorix/api";
 import {
   useAdminIncidentReporting,
   useAdminIncidents,
@@ -154,6 +154,36 @@ const columns = (t: Translate, labels: Labels): readonly ResourceColumn<Incident
   },
 ];
 
+/** The advance confirm: the next stage by name, or, on the last stage, cleared and who is told. */
+function confirmBody(t: Translate, i: IncidentView): string {
+  const status = i.rtp?.status;
+  if (status?.clearsOnAdvance)
+    return t("console.care.safety.incidents.advanceBodyClears", { name: i.athleteName });
+  const next = RTP_STAGES.find((s) => s.stage === status?.nextStage);
+  return next
+    ? t("console.care.safety.incidents.advanceBodyTo", { stage: stageLabel(t, next) })
+    : t("console.care.safety.incidents.advanceBody");
+}
+
+/**
+ * The server refused a stale advance (`safety_rtp_already_moved`): the same refusal in the
+ * member's language, naming the stage the plan is at now (the `rtpStage` detail), or null for any
+ * other failure.
+ */
+function staleAdvance(t: Translate, e: unknown): ApiError | null {
+  if (stableErrorCode(e) !== "safety_rtp_already_moved") return null;
+  const now = e instanceof ApiError ? e.details.find((d) => d.field === "rtpStage")?.message : "";
+  const stage = RTP_STAGES.find((s) => s.stage === now);
+  const message =
+    now === "cleared"
+      ? t("console.care.safety.incidents.staleAdvanceCleared")
+      : stage
+        ? t("console.care.safety.incidents.staleAdvance", { stage: stageLabel(t, stage) })
+        : t("error.code.safety_rtp_already_moved");
+  // Shown as the refusal's own words (the list has already reloaded on the failed write).
+  return new ApiError("failed_precondition", message);
+}
+
 /**
  * The action system (R1-11) for incidents, declared once for the row menu, the record drawer and
  * the command centre. Moving a return-to-play stage can clear an athlete to play and tells the
@@ -185,17 +215,21 @@ function useIncidentActions(declare = true): {
           : null,
       confirm: ([i]) => ({
         title: t("console.care.safety.incidents.advanceTitle", { name: i!.athleteName }),
-        // Names the stage the athlete moves to; on the last stage the plain text says they are cleared.
-        body: RTP_STAGES[(i!.rtp?.status.index ?? 0) + 1]
-          ? t("console.care.safety.incidents.advanceBodyTo", {
-              stage: stageLabel(t, RTP_STAGES[(i!.rtp?.status.index ?? 0) + 1]!),
-            })
-          : t("console.care.safety.incidents.advanceBody"),
+        // Lead ruling 20 Nov (CN-24): name the stage the athlete moves to; on the last stage say
+        // they are cleared and who is told. Both come from the server's status, not a count here.
+        body: confirmBody(t, i!),
         confirmLabel: t("console.care.safety.incidents.advanceStage"),
         tone: "default",
       }),
       run: async ([i]) => {
-        const r = await advance.mutateAsync({ incidentId: i!.id });
+        let r: IncidentView;
+        try {
+          // The stage confirmed from: if another coach moved the plan meanwhile, the server
+          // refuses instead of skipping a stage (the list reloads either way).
+          r = await advance.mutateAsync({ incidentId: i!.id, fromStage: i!.rtp?.status.current });
+        } catch (e) {
+          throw staleAdvance(t, e) ?? e;
+        }
         notify.success(
           r.rtp?.status.cleared
             ? t("console.care.safety.incidents.athleteCleared", { name: i!.athleteName })

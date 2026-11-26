@@ -90,6 +90,8 @@ const copy = bilingual({
     greeting: (n: string) => (n ? `नमस्ते ${n},` : "नमस्ते,"),
     intro:
       "आपकी अकादमी बन गई है और आपका 15-दिन का ट्रायल शुरू हो गया है। जब तक आप इसे लाइव नहीं करते, परिवारों को कुछ नहीं दिखता, इसलिए आराम से करें। शुरू करने के तीन चरण:",
+    introFounding: (date: string) =>
+      `आपकी अकादमी एक संस्थापक अकादमी के रूप में बन गई है: ${date} तक मुफ़्त, कार्ड की ज़रूरत नहीं। जब तक आप इसे लाइव नहीं करते, परिवारों को कुछ नहीं दिखता, इसलिए आराम से करें। शुरू करने के तीन चरण:`,
     steps: {
       setup: "सेटअप पूरा करें और लाइव करें",
       import: "अपने खिलाड़ियों और परिवारों को इम्पोर्ट करें",
@@ -106,6 +108,8 @@ const copy = bilingual({
     greeting: (n: string) => (n ? `السلام علیکم ${n}،` : "السلام علیکم،"),
     intro:
       "آپ کی اکیڈمی بن گئی ہے اور آپ کا 15 دن کا ٹرائل شروع ہو گیا ہے۔ جب تک آپ اسے لائیو نہیں کرتے، خاندانوں کو کچھ نظر نہیں آتا، اس لیے آرام سے کریں۔ شروع کرنے کے تین مراحل:",
+    introFounding: (date: string) =>
+      `آپ کی اکیڈمی بانی اکیڈمی کے طور پر بن گئی ہے: ${date} تک مفت، کارڈ کی ضرورت نہیں۔ جب تک آپ اسے لائیو نہیں کرتے، خاندانوں کو کچھ نظر نہیں آتا، اس لیے آرام سے کریں۔ شروع کرنے کے تین مراحل:`,
     steps: {
       setup: "سیٹ اپ مکمل کریں اور لائیو کریں",
       import: "اپنے کھلاڑی اور خاندان امپورٹ کریں",
@@ -122,6 +126,8 @@ const copy = bilingual({
     greeting: (n: string) => (n ? `নমস্কার ${n},` : "নমস্কার,"),
     intro:
       "আপনার একাডেমি তৈরি হয়েছে এবং আপনার 15 দিনের ট্রায়াল শুরু হয়েছে। আপনি লাইভ না করা পর্যন্ত পরিবারগুলো কিছুই দেখতে পায় না, তাই সময় নিন। শুরু করার তিনটি ধাপ:",
+    introFounding: (date: string) =>
+      `আপনার একাডেমি একটি প্রতিষ্ঠাতা একাডেমি হিসেবে তৈরি হয়েছে: ${date} পর্যন্ত ফ্রি, কোনো কার্ড লাগবে না। আপনি লাইভ না করা পর্যন্ত পরিবারগুলো কিছুই দেখতে পায় না, তাই সময় নিন। শুরু করার তিনটি ধাপ:`,
     steps: {
       setup: "সেটআপ শেষ করে লাইভ করুন",
       import: "আপনার খেলোয়াড় ও পরিবারদের ইমপোর্ট করুন",
@@ -138,6 +144,8 @@ const copy = bilingual({
     greeting: (n: string) => (n ? `നമസ്കാരം ${n},` : "നമസ്കാരം,"),
     intro:
       "നിങ്ങളുടെ അക്കാദമി സൃഷ്ടിച്ചു, 15 ദിവസത്തെ ട്രയൽ ആരംഭിച്ചു. നിങ്ങൾ ലൈവ് ആക്കുന്നതുവരെ കുടുംബങ്ങൾ ഒന്നും കാണില്ല, അതിനാൽ സമയമെടുക്കാം. ആരംഭിക്കാൻ മൂന്ന് ഘട്ടങ്ങൾ:",
+    introFounding: (date: string) =>
+      `നിങ്ങളുടെ അക്കാദമി ഒരു സ്ഥാപക അക്കാദമിയായി സൃഷ്ടിച്ചു: ${date} വരെ സൗജന്യം, കാർഡ് ആവശ്യമില്ല. നിങ്ങൾ ലൈവ് ആക്കുന്നതുവരെ കുടുംബങ്ങൾ ഒന്നും കാണില്ല, അതിനാൽ സമയമെടുക്കാം. ആരംഭിക്കാൻ മൂന്ന് ഘട്ടങ്ങൾ:`,
     steps: {
       setup: "സജ്ജീകരണം പൂർത്തിയാക്കി ലൈവ് ആക്കുക",
       import: "നിങ്ങളുടെ കായികതാരങ്ങളെയും കുടുംബങ്ങളെയും ഇമ്പോർട്ട് ചെയ്യുക",
@@ -154,6 +162,8 @@ const copy = bilingual({
     greeting: (n: string) => (n ? `Kumusta, ${n}!` : "Kumusta!"),
     intro:
       "Nagawa na ang iyong academy at nagsimula na ang iyong 15-araw na trial. Walang makikita ang mga pamilya hangga't hindi mo ito ginagawang live, kaya maglaan ng oras. Tatlong hakbang para magsimula:",
+    introFounding: (date: string) =>
+      `Nagawa na ang iyong academy bilang founding academy: libre hanggang ${date}, walang kailangang card. Walang makikita ang mga pamilya hangga't hindi mo ito ginagawang live, kaya maglaan ng oras. Tatlong hakbang para magsimula:`,
     steps: {
       setup: "Tapusin ang setup at mag-live",
       import: "I-import ang iyong mga atleta at pamilya",
@@ -170,6 +180,8 @@ const copy = bilingual({
     greeting: (n: string) => (n ? `سلام ${n}،` : "سلام،"),
     intro:
       "آکادمی شما ساخته شد و دوره آزمایشی ۱۵ روزه شما آغاز شده است. تا وقتی آن را فعال نکنید، خانواده‌ها چیزی نمی‌بینند؛ پس با خیال راحت پیش بروید. سه گام برای شروع:",
+    introFounding: (date: string) =>
+      `آکادمی شما به‌عنوان آکادمی مؤسس ساخته شد: تا ${date} رایگان، بدون نیاز به کارت. تا وقتی آن را فعال نکنید، خانواده‌ها چیزی نمی‌بینند؛ پس با خیال راحت پیش بروید. سه گام برای شروع:`,
     steps: {
       setup: "راه‌اندازی را کامل و آکادمی را فعال کنید",
       import: "ورزشکاران و خانواده‌هایتان را وارد کنید",
@@ -186,6 +198,8 @@ const copy = bilingual({
     greeting: (n: string) => (n ? `${n}，你好：` : "你好："),
     intro:
       "你的学院已创建，15 天试用期已开始。在你将其设为上线之前，家庭看不到任何内容，所以不必着急。开始的三个步骤：",
+    introFounding: (date: string) =>
+      `你的学院已作为创始学院创建：${date} 前免费，无需银行卡。在你将其设为上线之前，家庭看不到任何内容，所以不必着急。开始的三个步骤：`,
     steps: {
       setup: "完成设置并上线",
       import: "导入你的运动员和家庭",
@@ -202,6 +216,8 @@ const copy = bilingual({
     greeting: (n: string) => (n ? `Bonjour ${n},` : "Bonjour,"),
     intro:
       "Votre académie est créée et votre essai de 15 jours a commencé. Les familles ne voient rien tant que vous ne la mettez pas en ligne : prenez votre temps. Trois étapes pour commencer :",
+    introFounding: (date: string) =>
+      `Votre académie est créée en tant qu'académie fondatrice : gratuite jusqu'au ${date}, sans carte. Les familles ne voient rien tant que vous ne la mettez pas en ligne : prenez votre temps. Trois étapes pour commencer :`,
     steps: {
       setup: "Terminer la configuration et mettre en ligne",
       import: "Importer vos athlètes et vos familles",
@@ -218,6 +234,8 @@ const copy = bilingual({
     greeting: (n: string) => (n ? `Hola, ${n}:` : "Hola:"),
     intro:
       "Tu academia está creada y tu prueba de 15 días ha comenzado. Las familias no ven nada hasta que la publiques, así que tómate tu tiempo. Tres pasos para empezar:",
+    introFounding: (date: string) =>
+      `Tu academia está creada como academia fundadora: gratis hasta el ${date}, sin tarjeta. Las familias no ven nada hasta que la publiques, así que tómate tu tiempo. Tres pasos para empezar:`,
     steps: {
       setup: "Termina la configuración y publícala",
       import: "Importa a tus deportistas y familias",
@@ -234,6 +252,8 @@ const copy = bilingual({
     greeting: (n: string) => (n ? `Olá, ${n},` : "Olá,"),
     intro:
       "Sua academia foi criada e seu teste de 15 dias começou. As famílias não veem nada até você publicá-la, então vá com calma. Três passos para começar:",
+    introFounding: (date: string) =>
+      `Sua academia foi criada como academia fundadora: grátis até ${date}, sem cartão. As famílias não veem nada até você publicá-la, então vá com calma. Três passos para começar:`,
     steps: {
       setup: "Conclua a configuração e publique",
       import: "Importe seus atletas e famílias",
@@ -250,6 +270,8 @@ const copy = bilingual({
     greeting: (n: string) => (n ? `Hallo ${n},` : "Hallo,"),
     intro:
       "Ihre Akademie ist angelegt und Ihre 15-tägige Testphase hat begonnen. Familien sehen nichts, bis Sie sie live schalten – lassen Sie sich also Zeit. Drei Schritte zum Start:",
+    introFounding: (date: string) =>
+      `Ihre Akademie ist als Gründungsakademie angelegt: kostenlos bis ${date}, keine Karte nötig. Familien sehen nichts, bis Sie sie live schalten – lassen Sie sich also Zeit. Drei Schritte zum Start:`,
     steps: {
       setup: "Einrichtung abschließen und live schalten",
       import: "Athletinnen, Athleten und Familien importieren",
@@ -266,6 +288,8 @@ const copy = bilingual({
     greeting: (n: string) => (n ? `Merhaba ${n},` : "Merhaba,"),
     intro:
       "Akademiniz oluşturuldu ve 15 günlük deneme süreniz başladı. Siz yayına alana kadar aileler hiçbir şey görmez, acele etmeyin. Başlamak için üç adım:",
+    introFounding: (date: string) =>
+      `Akademiniz kurucu akademi olarak oluşturuldu: ${date} tarihine kadar ücretsiz, kart gerekmez. Siz yayına alana kadar aileler hiçbir şey görmez, acele etmeyin. Başlamak için üç adım:`,
     steps: {
       setup: "Kurulumu tamamlayın ve yayına alın",
       import: "Sporcularınızı ve ailelerinizi içe aktarın",

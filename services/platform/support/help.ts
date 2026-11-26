@@ -10,6 +10,7 @@ import { announce, recordChange } from "../../lib/realtime/changes";
 import { recordChanged } from "../live/events";
 import { idempotencyStore } from "./cache";
 import { SupportTicketRow } from "./entities";
+import { helpLinks } from "./help-links";
 import { helpFor, helpPersonasOf } from "./help-topics";
 import { getOrm } from "./orm";
 import { refuseInsideSession, rootPathOf } from "./policy";
@@ -50,21 +51,14 @@ export const help = api(
     guard(async () => {
       const a = caller();
       const settings = await supportSettings(a.tenantID);
-      const base = settings.helpCentreUrl.replace(/\/+$/, "");
       const lang: "en" | "ar" | "ru" =
         req.locale === "ar" ? "ar" : req.locale === "ru" ? "ru" : "en";
       const route = (req.route ?? "/").slice(0, 512);
-      return {
-        route,
-        articles: (await helpFor(route, lang, helpPersonasOf(a.grants))).map((x) => ({
-          id: x.id,
-          title: x.title,
-          summary: x.summary,
-          url: x.href ?? `${base}/${lang}/articles/${x.id}`,
-        })),
-        helpCentreUrl: `${base}/${lang}`,
-        searchUrl: `${base}/${lang}/search`,
-      };
+      // No Help Centre address (the default, ACA-2124): no links and no article list.
+      const entries = settings.helpCentreUrl.trim()
+        ? await helpFor(route, lang, helpPersonasOf(a.grants))
+        : [];
+      return helpLinks(settings.helpCentreUrl, lang, route, entries);
     }),
 );
 

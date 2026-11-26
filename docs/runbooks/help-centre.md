@@ -50,9 +50,11 @@ secret: every page is prerendered at build and served from the Worker's own stat
    Custom Domain `help.academorix.com` (or add it by hand as in step 3, on `academorix-docs`).
    - Check: `https://help.academorix.com/robots.txt` allows crawling and names the sitemap;
      `https://help.academorix.com/sitemap.xml` lists the English articles.
-   - The in-app **Help** panel already links here: the academy setting `support.helpCentre.url`
-     defaults to `https://help.academorix.com`, and its `/<lang>/articles/<id>` and `/<lang>/search`
-     links land on the right pages (`apps/docs/lib/article-ids.mjs`).
+   - Turn on the in-app **Help** links: the platform setting `support.helpCentre.url` is empty by
+     default (ACA-2124: until the Help Centre serves this host, the console and the phone app show
+     no Help Centre link and no article list). Once the checks above pass, set it to
+     `https://help.academorix.com` (operator, platform scope); its `/<lang>/articles/<id>` and
+     `/<lang>/search` links land on the right pages (`apps/docs/lib/article-ids.mjs`).
 6. **Search engines (optional).** Google Search Console → the `academorix.com` domain property
    (verified by DNS) → **Sitemaps** → add `https://help.academorix.com/sitemap.xml`. Same in Bing
    Webmaster Tools.

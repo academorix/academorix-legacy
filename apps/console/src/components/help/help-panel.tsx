@@ -392,74 +392,78 @@ function HelpHome({
   const { pathname } = useLocation();
   const help = useHelpForRoute(pathname, locale, { enabled });
   const data = help.data;
+  // No Help Centre address set (the default, ACA-2124): no articles, search or Help Centre link.
+  const noCentre = data !== undefined && !data.helpCentreUrl;
 
   return (
     <div className="space-y-8">
       <ThisPage onClose={onClose} />
-      <section aria-labelledby="help-articles" className="space-y-2">
-        <h3 className="type-label text-muted" id="help-articles">
-          {t("support.help.articles")}
-        </h3>
-        {help.isError && !help.data ? (
-          <ErrorNote error={help.error} onRetry={() => void help.refetch()} />
-        ) : help.isPending ? (
-          <RowsSkeleton label={t("support.help.articles")} rows={3} />
-        ) : data && data.articles.length > 0 ? (
-          <ul className="space-y-1">
-            {data.articles.map((a) => (
-              <li key={a.id}>
+      {noCentre ? null : (
+        <section aria-labelledby="help-articles" className="space-y-2">
+          <h3 className="type-label text-muted" id="help-articles">
+            {t("support.help.articles")}
+          </h3>
+          {help.isError && !help.data ? (
+            <ErrorNote error={help.error} onRetry={() => void help.refetch()} />
+          ) : help.isPending ? (
+            <RowsSkeleton label={t("support.help.articles")} rows={3} />
+          ) : data && data.articles.length > 0 ? (
+            <ul className="space-y-1">
+              {data.articles.map((a) => (
+                <li key={a.id}>
+                  <a
+                    className="type-body flex min-h-11 items-center gap-2 rounded-control px-2 hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus sm:min-h-9"
+                    href={a.url}
+                    rel={EXTERNAL}
+                    target="_blank"
+                  >
+                    <BookOpen aria-hidden className="size-4 shrink-0 text-muted" />
+                    <span className="min-w-0 flex-1 py-1.5" dir="auto">
+                      <span className="block">{a.title}</span>
+                      {a.summary ? (
+                        <span className="type-caption line-clamp-2 block text-muted">
+                          {a.summary}
+                        </span>
+                      ) : null}
+                    </span>
+                    <ArrowUpRightFromSquare
+                      aria-hidden
+                      className="size-3.5 shrink-0 text-muted rtl:-scale-x-100"
+                    />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            // No articles for this page (or help couldn't load): the Help Centre search instead.
+            <div className="space-y-2 rounded-surface border border-separator p-3">
+              <p className="type-small text-muted">{t("support.help.noArticles")}</p>
+              {data?.searchUrl ? (
                 <a
-                  className="type-body flex min-h-11 items-center gap-2 rounded-control px-2 hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus sm:min-h-9"
-                  href={a.url}
+                  className="inline-flex min-h-11 items-center gap-2 type-small font-semibold underline-offset-4 hover:underline sm:min-h-9"
+                  href={data.searchUrl}
                   rel={EXTERNAL}
                   target="_blank"
                 >
-                  <BookOpen aria-hidden className="size-4 shrink-0 text-muted" />
-                  <span className="min-w-0 flex-1 py-1.5" dir="auto">
-                    <span className="block">{a.title}</span>
-                    {a.summary ? (
-                      <span className="type-caption line-clamp-2 block text-muted">
-                        {a.summary}
-                      </span>
-                    ) : null}
-                  </span>
-                  <ArrowUpRightFromSquare
-                    aria-hidden
-                    className="size-3.5 shrink-0 text-muted rtl:-scale-x-100"
-                  />
+                  <Magnifier aria-hidden className="size-4" />
+                  {t("support.help.searchCentre")}
                 </a>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          // No articles for this page (or help couldn't load): the Help Centre search instead.
-          <div className="space-y-2 rounded-surface border border-separator p-3">
-            <p className="type-small text-muted">{t("support.help.noArticles")}</p>
-            {data ? (
-              <a
-                className="inline-flex min-h-11 items-center gap-2 type-small font-semibold underline-offset-4 hover:underline sm:min-h-9"
-                href={data.searchUrl}
-                rel={EXTERNAL}
-                target="_blank"
-              >
-                <Magnifier aria-hidden className="size-4" />
-                {t("support.help.searchCentre")}
-              </a>
-            ) : null}
-          </div>
-        )}
-        {data ? (
-          <a
-            className="inline-flex min-h-11 items-center gap-2 type-small font-semibold underline-offset-4 hover:underline sm:min-h-9"
-            href={data.helpCentreUrl}
-            rel={EXTERNAL}
-            target="_blank"
-          >
-            <ArrowUpRightFromSquare aria-hidden className="size-4 rtl:-scale-x-100" />
-            {t("support.help.centre")}
-          </a>
-        ) : null}
-      </section>
+              ) : null}
+            </div>
+          )}
+          {data?.helpCentreUrl ? (
+            <a
+              className="inline-flex min-h-11 items-center gap-2 type-small font-semibold underline-offset-4 hover:underline sm:min-h-9"
+              href={data.helpCentreUrl}
+              rel={EXTERNAL}
+              target="_blank"
+            >
+              <ArrowUpRightFromSquare aria-hidden className="size-4 rtl:-scale-x-100" />
+              {t("support.help.centre")}
+            </a>
+          ) : null}
+        </section>
+      )}
 
       <section aria-label={t("support.help.actions")} className="flex flex-col gap-3">
         <ActionCard

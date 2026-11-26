@@ -481,6 +481,7 @@ export function workflowTriggers(d) {
   const n = workflowNames(d.name);
   const X = WORKFLOW_EXPORTS;
   const engine = WORKFLOW_ENGINE.export;
+  const width = Math.max(n.topic.length, n.cron.length);
   const im = imports();
   im.add("encore.dev/api", "api");
   im.add("encore.dev/cron", "CronJob");
@@ -490,9 +491,9 @@ export function workflowTriggers(d) {
   return join(
     im.render(),
     blockComment(
-      `Durable workflows (BL 14.15): the engine's two triggers, written for \`workflows: true\`. The engine\nis \`${engine}()\` in ${WORKFLOW_ENGINE.file}.\n\n  ${n.topic}  topic and subscription: a poke when a request could not drive its own run\n  ${n.cron}  cron, every ${w.every}: timers, retries, crashed-worker leases, outbox leftovers`,
+      `Durable workflows (BL 14.15): the engine's two triggers, written for \`workflows: true\`. The engine\nis \`${engine}()\` in ${WORKFLOW_ENGINE.file}.\n\n  ${n.topic.padEnd(width)}  topic and subscription: a poke when a request could not drive its own run\n  ${n.cron.padEnd(width)}  cron, every ${w.every}: timers, retries, crashed-worker leases, outbox leftovers`,
     ),
-    `${docComment(`\`${n.topic}\`: a poke for this service's workflow engine. No payload beyond the time; a lost poke only delays the work to the cron.`)}\nexport interface ${X.payload} {\n  version: 1;\n  at: string;\n}`,
+    `${docComment(`\`${n.topic}\`: a poke for this service's workflow engine. No payload beyond\nthe time; a lost poke only delays the work to the cron.`)}\nexport interface ${X.payload} {\n  version: 1;\n  at: string;\n}`,
     `/** @internal-job — only ${d.name} publishes and subscribes. */\nexport const ${X.topic} = new Topic<${X.payload}>(${q(n.topic)}, {\n  deliveryGuarantee: "at-least-once",\n});`,
     `export const ${X.subscription} = new Subscription(${X.topic}, ${q(n.subscription)}, {\n  handler: async () => {\n    await (await ${engine}()).tickUntilIdle();\n  },\n  maxConcurrency: ${Number(w.maxConcurrency)},\n});`,
     `/** Internal: the workflow sweeper — runs every due step, timer, timeout and retry. */\nexport const ${X.endpoint} = api(\n  { expose: false, method: "POST", path: ${q(n.path)} },\n  async (): Promise<{ handled: number }> => ({\n    handled: await (await ${engine}()).tickUntilIdle(),\n  }),\n);`,

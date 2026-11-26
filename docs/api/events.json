@@ -543,7 +543,7 @@
     {
      "name": "reports-job-resume",
      "service": "reports",
-     "source": "services/insights/reports/api.ts"
+     "source": "services/insights/reports/endpoints.ts"
     },
     {
      "name": "tenancy-job-resume",
@@ -2005,7 +2005,7 @@
     {
      "name": "reports-jobs",
      "service": "reports",
-     "source": "services/insights/reports/api.ts"
+     "source": "services/insights/reports/endpoints.ts"
     }
    ]
   },

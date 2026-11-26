@@ -546,10 +546,12 @@ function create(
       }),
       // rpID is the console's registrable domain, not the API host (baseURL) — see envConfig.
       passkey({ rpName: "Academorix", rpID: envConfig().passkeyRpId }),
-      // allowPasswordless: an account with no password (an operator signs in to Ops with a
-      // passkey or an email link) can still turn two-step verification on; an account that has
-      // a password is still asked for it. For an operator and any account with no password,
-      // operator-sign-in.ts decides first (an existing factor needs a session that proved one).
+      // allowPasswordless lets an account with no password enable, disable or regenerate two-step
+      // verification with a session alone. It is on ONLY because operator-sign-in.ts refuses every
+      // such account on those routes unless it is on the Ops roster AND the platform flag
+      // identity.operatorSignIn is on (verdict SI-3, OFF everywhere; ACA-777), and then judges an
+      // existing factor (a session that proved one) and a fresh session. An account that has a
+      // password is still asked for it.
       twoFactor({ issuer: "Academorix", allowPasswordless: true }),
       magicLink({
         expiresIn: 15 * 60,

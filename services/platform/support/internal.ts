@@ -1,12 +1,15 @@
 import { fromPublicId, newPublicId, withGlobal } from "@academorix/db";
 import { appMeta } from "encore.dev";
 import { api } from "encore.dev/api";
+import { warn } from "encore.dev/log";
 import { getAuthData } from "~encore/auth";
+import { config } from "~encore/clients";
 
 import type { ActingFor } from "../../lib/auth-data";
 import { caller } from "../../lib/authz";
 import { localDevOnly } from "@academorix/backend-kit/dev-only";
 import { coded, guard } from "../../lib/errors";
+import { OPERATOR_SIGN_IN_FLAG } from "../../lib/operator-sign-in-flag";
 import { recordAudit } from "./audit-publish";
 import {
   AccountGrantRow,
@@ -283,6 +286,40 @@ export async function assertRosterAuthority(): Promise<string | null> {
 
 /** How long an invited (or reset) operator may enrol a first second factor. */
 export const OPERATOR_ENROL_WINDOW_MS = 7 * 86_400_000;
+
+/** A successful flag read is reused for this long, so the invite is not one config call per request. */
+const FLAG_CACHE_MS = 5_000;
+let flagCache: { on: boolean; at: number } | null = null;
+
+/**
+ * Whether passwordless Ops sign-in is switched on (platform flag `identity.operatorSignIn`, OFF
+ * everywhere; ACA-777), read per call. Inviting an operator by email (an account with no password)
+ * is the first half of it, so `inviteOperator` is refused while it is off. Fails closed: an
+ * unreadable flag store, or the config answering its defaults, means off and is never remembered.
+ * The 7-day enrolment window is NOT gated: identity's enrolment guard stays on whatever the flag
+ * says, so an operator added or reset with it off still needs the window to set up a first factor.
+ */
+async function readOperatorSignInFlag(): Promise<boolean> {
+  if (flagCache && Date.now() - flagCache.at < FLAG_CACHE_MS) return flagCache.on;
+  try {
+    const answer = await config.platformCapabilityFlag({ key: OPERATOR_SIGN_IN_FLAG });
+    // The config endpoint answers its catalogue default with source "defaults" when its store is
+    // unreadable (it does not throw): that is not a reading. Off here, and never remembered.
+    if (answer.source !== "store") return false;
+    flagCache = { on: answer.on, at: Date.now() };
+    return answer.on;
+  } catch (e) {
+    warn("support: operator sign-in flag unreadable; treating it as off", {
+      error: e instanceof Error ? e.message : String(e),
+    });
+    return false;
+  }
+}
+
+/** Where the flag is read; a test switches the feature on in its own process by replacing `read`. */
+export const operatorSignInGate = { read: readOperatorSignInFlag };
+
+export const operatorSignInOn = (): Promise<boolean> => operatorSignInGate.read();
 
 /**
  * Put an operator back in "invited, not yet enrolled" (after a roster holder reset their

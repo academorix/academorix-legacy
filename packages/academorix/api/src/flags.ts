@@ -405,6 +405,23 @@ export const ANTHROPIC_MODEL_ID = "^claude-[a-z0-9]+(?:[.-][a-z0-9]+){0,11}$";
  * contacted, so the flag refuses it at the door too.
  */
 export const BEDROCK_MODEL_ID = "^zai\\.glm-5$";
+/**
+ * The web search domains `ai.webSearch.allowedDomains` starts with (ACA-1423, AI-D25): the
+ * rule-makers' and federations' sites for the sports Academorix serves, plus the WHO. Operators
+ * edit the list in Ops; the format still caps it at 20 plain hostnames.
+ */
+export const WEB_SEARCH_SEED_DOMAINS = [
+  "theifab.com",
+  "fifa.com",
+  "the-afc.com",
+  "uaefa.ae",
+  "fiba.basketball",
+  "worldathletics.org",
+  "worldaquatics.com",
+  "itftennis.com",
+  "padelfip.com",
+  "who.int",
+].join(", ");
 /** AI capability keys on a switch list (`parseCapabilitySwitches` in @academorix/domain). */
 export const CAPABILITY_KEY = "^[a-z][a-z0-9.-]{0,59}$";
 
@@ -1035,14 +1052,19 @@ export const CAPABILITY_FLAGS = {
   /**
    * The public domains web search may open, a comma list ("fifa.com, uefa.com"). Empty = web
    * search stays off even with `ai.webSearch` on. Plain hostnames only (no scheme, path, IP or
-   * localhost; anything else is ignored), at most 20. Global only. Left empty at launch (the owner
-   * has not named the domains), so web search stays off even though `ai.webSearch` is on.
+   * localhost; anything else is ignored), at most 20. Global only, editable by operators. Seeded
+   * with the rule-makers' and federations' sites (ACA-1423, AI-D25: the CTO's decision of 26 Nov on
+   * the owner's "apply all recommendations"); web questions still run in the no-record mode only.
    */
   "ai.webSearch.allowedDomains": {
     label: "Academorix AI: web search domains (comma list)",
     kind: "capability",
     type: "string",
-    default: { development: "", staging: "", production: "" },
+    default: {
+      development: WEB_SEARCH_SEED_DOMAINS,
+      staging: WEB_SEARCH_SEED_DOMAINS,
+      production: WEB_SEARCH_SEED_DOMAINS,
+    },
     format: { kind: "domains", max: 20 },
     tenantOverridable: false,
     userOverridable: false,

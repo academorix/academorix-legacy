@@ -20,6 +20,7 @@ import { PlatformIntroHero } from "./intro";
 import { PlatformNumbers } from "./numbers";
 import { PlatformChecklist, PlatformGroup, PlatformSays } from "./overview";
 import { PlatformPicture } from "./picture";
+import { PlatformStack } from "./stack";
 import { PlatformStory } from "./story";
 
 export const SECTIONS: Record<string, ComponentType<SectionProps<never>>> = {
@@ -35,4 +36,5 @@ export const SECTIONS: Record<string, ComponentType<SectionProps<never>>> = {
   platformStory: PlatformStory as ComponentType<SectionProps<never>>,
   platformCoaching: PlatformCoaching as ComponentType<SectionProps<never>>,
   platformDuo: PlatformDuo as ComponentType<SectionProps<never>>,
+  platformStack: PlatformStack as ComponentType<SectionProps<never>>,
 };

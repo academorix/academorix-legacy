@@ -452,6 +452,9 @@ Writing to the dataset is a deploy, so it runs only through `.github/workflows/c
    stops unless the file is byte for byte the approved one (sha256), runs `sanity dataset import … --replace`, then
    fetches each id back and fails unless the dataset holds exactly the file's content. The GROQ webhook
    revalidates the pages.
+4. If the import job fails, do not use "Re-run failed jobs": a re-run would import on the earlier `/approve`, so the
+   import job stops on any run attempt after the first. Start a new content-import run (step 1); it plans again and
+   needs a fresh `/approve` (ACA-2150).
 
 `--replace` discards Studio edits made to those documents since the last import: compare the live document first
 if anyone edits content in the Studio. The token is the `production` environment secret `SANITY_WRITE_TOKEN`

@@ -80,7 +80,14 @@ function Lead({ row }: { row: BoardRow }) {
     return (
       // a 28 px head inside a scaled product screen, drawn as the captured screens draw it
       // eslint-disable-next-line @next/next/no-img-element
-      <img alt="" className="av" decoding="async" loading="lazy" src={`/cast/${row.head}.webp`} />
+      <img
+        alt=""
+        aria-hidden="true"
+        className="av"
+        decoding="async"
+        loading="lazy"
+        src={`/cast/${row.head}.webp`}
+      />
     );
   return (
     <span aria-hidden="true" className="hhb-ini">

@@ -20,8 +20,8 @@ import {
  *   list      a search field first (native name, translated name, English name, code), a
  *             "Suggested" group (current, academy, device), then "All languages"
  *   row       native name first (own `lang` and `dir`), the reader's name muted and smaller
- *   current   the library's check at the inline-end edge (the accent, lime) and a slanted lime
- *             bar at the inline-start edge: the only lime in the list
+ *   current   the check at the inline-end edge (the readable accent, `text-mark`) and a slanted
+ *             lime bar at the inline-start edge: the only lime fill in the list
  *   no flags, no regions, no "beta"; 40 px rows, at most 8 rows then it scrolls, 300 px wide
  *
  * Controlled: the app owns the choice (`value`, `onChange`) and where it is saved (the member;
@@ -67,17 +67,17 @@ export interface LanguageSwitcherProps {
 }
 
 const TRIGGER_CLASS: Record<NonNullable<LanguageSwitcherProps["variant"]>, string> = {
-  header: "",
+  header: "gap-2",
   footer:
     "h-auto min-h-11 gap-2 border-0 bg-transparent px-0 text-muted shadow-none hover:text-foreground sm:min-h-0",
-  row: "w-full justify-between",
+  row: "w-full justify-between gap-2",
 };
 
 function GroupLabel({ children }: { children: string }) {
   // The boards' section label: a lime slash, then small uppercase tracked text.
   return (
     <Header className="flex items-center gap-1.5 px-3 pt-2 pb-1 text-xs font-medium tracking-widest text-muted uppercase">
-      <span aria-hidden className="text-accent">
+      <span aria-hidden className="text-mark">
         /
       </span>
       {children}
@@ -111,7 +111,8 @@ function Row({
         />
       ) : null}
       <span className="flex min-w-0 flex-1 flex-col ps-1">
-        <span className="type-body truncate" dir={row.dir} lang={row.code}>
+        {/* Shrunk to its text, so a name in the other direction still sits at the list's start. */}
+        <span className="type-body max-w-full self-start truncate" dir={row.dir} lang={row.code}>
           {row.native}
         </span>
         {row.translated ? (
@@ -119,8 +120,9 @@ function Row({
         ) : null}
       </span>
       {row.current ? (
-        // The lime check at the inline-end edge (the accent), drawn on both copies of the current row.
-        <Check aria-hidden className="size-4 shrink-0 text-accent" />
+        // The check at the inline-end edge in the readable accent (`text-mark`: lime is never an icon
+        // on a light surface, ui.md 4), drawn on both copies of the current row.
+        <Check aria-hidden className="size-4 shrink-0 text-mark" />
       ) : null}
     </ListBox.Item>
   );

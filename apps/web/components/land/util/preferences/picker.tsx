@@ -17,7 +17,7 @@ export interface PickerOption {
   detail?: string;
   /** BCP 47 language of `label` (a language's own name), so screen readers pronounce it. */
   lang?: string;
-  /** A small mark after the label (a language's "Beta" chip). */
+  /** A small mark after the label. */
   chip?: ReactNode;
   /** Plain-text name for type-ahead and the accessible name of the row. */
   textValue: string;

@@ -25,6 +25,7 @@
     "@academorix/domain": "workspace:^",
     "@academorix/emails": "workspace:^",
     "@academorix/forms": "workspace:^",
+    "@academorix/i18n": "workspace:^",
     "@academorix/theming": "workspace:^",
     "@fontsource/barlow": "catalog:",
     "@fontsource/barlow-condensed": "catalog:",

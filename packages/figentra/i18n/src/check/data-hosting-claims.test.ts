@@ -145,11 +145,13 @@ const HOSTING_KEYS = [
   "console.signup.academy.regionHint",
 ] as const;
 
-describe("the beta catalogues fall back to English for hosting texts (ACA-2125)", () => {
-  const dir = join(ROOT, "packages/figentra/i18n/locales/beta");
-  const files = readdirSync(dir).filter((f) => f.endsWith(".json"));
+describe("the twelve newer catalogues fall back to English for hosting texts (ACA-2125)", () => {
+  // The twelve languages moved out of locales/beta/ into locales/<code>.json (ACA-2062).
+  const NEWER = ["bn", "de", "es", "fa", "fil", "fr", "hi", "ml", "pt-BR", "tr", "ur", "zh-Hans"];
+  const dir = join(ROOT, "packages/figentra/i18n/locales");
+  const files = readdirSync(dir).filter((f) => NEWER.includes(f.replace(/\.json$/, "")));
 
-  it("finds the twelve beta catalogues", () => {
+  it("finds the twelve newer catalogues", () => {
     expect(files.length).toBe(12);
   });
 

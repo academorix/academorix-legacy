@@ -10,6 +10,7 @@ import {
   officeReach,
   policyWith,
 } from "./auth-test-kit";
+import { collectMembers } from "./fixture/access";
 import {
   AUTHORITY_SIGN_IN_POLICY,
   lifetimesOf,
@@ -80,7 +81,7 @@ describe.each(AUTHORITIES)("the authority principal and the members (%s)", (auth
     const t = makeAuth(authorityId);
     const me = await t.signInAs("head_of_licensing");
     const view = await t.api.getAccess();
-    const analyst = view.officials.find((o) => o.role === "analyst")!;
+    const analyst = (await collectMembers(t.api)).find((o) => o.role === "analyst")!;
     const offices = view.invite.offices.map((o) => o.officeId);
     const changed = await t.api.updateOfficial({
       officialId: analyst.official.id,
@@ -164,7 +165,7 @@ describe.each(AUTHORITIES)("the authority principal and the members (%s)", (auth
       idempotencyKey: key(),
     });
     expect(invited.admin).toBe(true);
-    // An area or a sport limit on an invitation is not offered in the sample: refused.
+    // An area the authority does not have is refused (areas it has are `contract.members.test.ts`).
     const area = await apiFailure(() =>
       t.api.inviteOfficial({
         email: `other.person@${invite.emailDomains[0]}`,
@@ -177,9 +178,7 @@ describe.each(AUTHORITIES)("the authority principal and the members (%s)", (auth
     );
     expect(area.details.map((d) => d.field)).toContain("reach");
     // The last administrator stays one: take administration off everyone else, then the last.
-    const people = (await t.api.getAccess()).officials.filter(
-      (o) => o.admin && o.status === "active",
-    );
+    const people = (await collectMembers(t.api)).filter((o) => o.admin && o.status === "active");
     const me = (await t.api.getAuthorityPrincipal()).authority;
     expect(me.admin).toBe(true);
     for (const other of people.filter((o) => !o.isYou))
@@ -189,11 +188,10 @@ describe.each(AUTHORITIES)("the authority principal and the members (%s)", (auth
         idempotencyKey: key(),
       });
     expect(
-      (await t.api.getAccess()).officials.filter((o) => o.admin && o.status === "active"),
+      (await collectMembers(t.api)).filter((o) => o.admin && o.status === "active"),
     ).toHaveLength(1);
     await t.api.updateOfficial({
-      officialId: (await t.api.getAccess()).officials.find((o) => o.role === "analyst")!.official
-        .id,
+      officialId: (await collectMembers(t.api)).find((o) => o.role === "analyst")!.official.id,
       admin: true,
       idempotencyKey: key(),
     });
@@ -202,15 +200,14 @@ describe.each(AUTHORITIES)("the authority principal and the members (%s)", (auth
   it("refuses the sign-in of a suspended member, and lifts it only when an administrator does", async () => {
     const t = makeAuth(authorityId);
     await t.signInAs("head_of_licensing");
-    const analyst = (await t.api.getAccess()).officials.find((o) => o.role === "analyst")!;
+    const analyst = (await collectMembers(t.api)).find((o) => o.role === "analyst")!;
     await t.api.updateOfficial({
       officialId: analyst.official.id,
       suspended: true,
       idempotencyKey: key(),
     });
     expect(
-      (await t.api.getAccess()).officials.find((o) => o.official.id === analyst.official.id)!
-        .status,
+      (await collectMembers(t.api)).find((o) => o.official.id === analyst.official.id)!.status,
     ).toBe("suspended");
     // The provider says it is them: they are no official while suspended.
     await t.api.signOut({ idempotencyKey: key() });
@@ -243,7 +240,7 @@ describe.each(AUTHORITIES)("the security log (%s)", (authorityId) => {
       idempotencyKey: key(),
     });
     await t.api.setProvisioning({ enabled: true, idempotencyKey: key() });
-    const analyst = (await t.api.getAccess()).officials.find((o) => o.role === "analyst")!;
+    const analyst = (await collectMembers(t.api)).find((o) => o.role === "analyst")!;
     await t.api.updateOfficial({
       officialId: analyst.official.id,
       suspended: true,
@@ -270,6 +267,53 @@ describe.each(AUTHORITIES)("the security log (%s)", (authorityId) => {
     expect((await t.api.listSecurityEvents({ limit: 2 })).items).toHaveLength(2);
     await t.signInAs("analyst");
     expect((await apiFailure(() => t.api.listSecurityEvents())).code).toBe("permission_denied");
+  });
+
+  it("pages by cursor: every event once, the total from the first page, a made-up cursor refused", async () => {
+    const t = makeAuth(authorityId);
+    await t.signInAs("head_of_licensing");
+    await t.api.changeDirectoryDomain({
+      action: "add",
+      domain: "paged.example.org",
+      idempotencyKey: key(),
+    });
+    await t.api.setProvisioning({ enabled: false, idempotencyKey: key() });
+    await t.api.setProvisioning({ enabled: true, idempotencyKey: key() });
+    const whole = await t.api.listSecurityEvents({ limit: 100 });
+    expect(whole.total).toBe(whole.items.length);
+    expect(whole.total).toBeGreaterThanOrEqual(3);
+    expect(whole.nextCursor).toBeUndefined();
+    const seen: string[] = [];
+    let cursor: string | undefined;
+    let pages = 0;
+    do {
+      const page = await t.api.listSecurityEvents({ limit: 2, ...(cursor ? { cursor } : {}) });
+      expect(page.total).toBe(whole.total);
+      expect(page.items.length).toBeLessThanOrEqual(2);
+      seen.push(...page.items.map((e) => e.id));
+      cursor = page.nextCursor;
+      pages++;
+    } while (cursor);
+    expect(seen).toEqual(whole.items.map((e) => e.id));
+    expect(pages).toBe(Math.ceil(whole.total / 2));
+    expect(
+      (await apiFailure(() => t.api.listSecurityEvents({ cursor: "not-a-cursor" }))).code,
+    ).toBe("invalid_argument");
+  });
+
+  it("labels the events a session makes with the device label, never an address", async () => {
+    const t = makeAuth(authorityId);
+    await t.signInAs("head_of_licensing");
+    const other = (await t.api.listMySessions()).find((s) => !s.current)!;
+    await t.api.revokeSession({ token: other.id, idempotencyKey: key() });
+    const { items } = await t.api.listSecurityEvents();
+    const own = items.find((e) => e.action === "session.revoked");
+    expect(own?.device).toMatchObject({ kind: expect.any(String), browser: expect.any(String) });
+    // A change of a setting has no device, and no event carries an address.
+    expect(items.filter((e) => e.action === "sso.domain.changed").every((e) => !e.device)).toBe(
+      true,
+    );
+    expect(JSON.stringify(items)).not.toMatch(/\d+\.\d+\.\d+\.\d+|@/);
   });
 
   it("records every revoke and sign-out as session.revoked", async () => {

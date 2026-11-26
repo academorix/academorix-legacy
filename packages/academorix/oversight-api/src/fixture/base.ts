@@ -88,6 +88,7 @@ const NOTHING = {
   delegateApprovals: false,
   viewAudit: false,
   manageSettings: false,
+  administrator: false,
   draftStandards: false,
   approveStandards: false,
   reviewEvidence: false,
@@ -96,6 +97,9 @@ const NOTHING = {
   managePlan: false,
   sitOnAppeals: false,
   logCalls: false,
+  reviewVisits: false,
+  planMysteryVisits: false,
+  decideClosures: false,
 };
 
 /** What each role may do. The server's table: a screen reads the answers, never this. */
@@ -112,6 +116,7 @@ export const ROLE_CAPABILITIES: Record<OfficialRole, Capabilities> = {
       "standards",
       "cases",
       "requests",
+      "approvals",
       "safeguarding",
       "reports",
       "assistant",
@@ -143,6 +148,7 @@ export const ROLE_CAPABILITIES: Record<OfficialRole, Capabilities> = {
       "inspections",
       "cases",
       "requests",
+      "approvals",
       "safeguarding",
       "participation",
       "reports",
@@ -168,6 +174,7 @@ export const ROLE_CAPABILITIES: Record<OfficialRole, Capabilities> = {
     delegateApprovals: true,
     viewAudit: false,
     manageSettings: true,
+    administrator: true,
     draftStandards: true,
     approveStandards: false,
     reviewEvidence: true,
@@ -176,6 +183,10 @@ export const ROLE_CAPABILITIES: Record<OfficialRole, Capabilities> = {
     managePlan: false,
     sitOnAppeals: false,
     logCalls: false,
+    // The supervisor right, the restricted mystery right and the licensing officer's closure decision.
+    reviewVisits: true,
+    planMysteryVisits: true,
+    decideClosures: true,
   },
   inspector: {
     ...NOTHING,
@@ -188,6 +199,7 @@ export const ROLE_CAPABILITIES: Record<OfficialRole, Capabilities> = {
       "evidence",
       "inspections",
       "cases",
+      "approvals",
       "assistant",
     ),
     useAssistant: true,
@@ -225,6 +237,7 @@ export const ROLE_CAPABILITIES: Record<OfficialRole, Capabilities> = {
       "academies",
       "map",
       "standards",
+      "approvals",
       "participation",
       "reports",
       "assistant",
@@ -245,7 +258,15 @@ export const ROLE_CAPABILITIES: Record<OfficialRole, Capabilities> = {
   // capability to change anything; the approval chains and the audit log in Settings.
   auditor: {
     ...NOTHING,
-    sections: sections("audit", "standards", "inspections", "cases", "reports", "settings"),
+    sections: sections(
+      "audit",
+      "standards",
+      "inspections",
+      "cases",
+      "approvals",
+      "reports",
+      "settings",
+    ),
     viewAccess: true,
     viewAudit: true,
   },

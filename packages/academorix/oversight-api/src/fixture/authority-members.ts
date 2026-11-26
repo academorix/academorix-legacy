@@ -1,3 +1,4 @@
+import type { Page } from "../contracts/common";
 import type {
   AuthApi,
   AuthorityPrincipalView,
@@ -7,6 +8,8 @@ import type {
 import { ApiError } from "../core/errors";
 import { isAdministrator } from "./access";
 import { adminOf } from "./admin-state";
+import { currentSession } from "./auth-data";
+import { decodeCursor, encodeCursor } from "./paging";
 import type { FixtureRuntime } from "./runtime";
 
 /*
@@ -32,12 +35,23 @@ const ACTION_OF: Readonly<Record<string, SecurityAction>> = {
   turned_off_provisioning: "sso.scim.disabled",
   ran_provisioning_sync: "sso.sync.ran",
   invited_official: "authority.member.invited",
+  resent_invitation: "authority.member.invited",
   changed_official: "authority.member.changed",
   suspended_official: "authority.member.changed",
   lifted_suspension: "authority.member.changed",
   removal_requested: "authority.member.removed",
   withdrew_invitation: "authority.member.removed",
 };
+
+/** The events a person's own session makes: the ones that can say which device it was. */
+const DEVICE_ACTIONS: ReadonlySet<SecurityAction> = new Set([
+  "sign_in.succeeded",
+  "passkey.added",
+  "passkey.removed",
+  "session.revoked",
+  "session.signed_out_everywhere",
+  "step_up.succeeded",
+]);
 
 type Calls = Pick<AuthApi, "getAuthorityPrincipal" | "listSecurityEvents">;
 
@@ -62,12 +76,14 @@ export function authorityMembersFixture(rt: FixtureRuntime): Calls {
       }),
 
     listSecurityEvents: (input) =>
-      rt.read("listSecurityEvents", () => {
+      rt.read("listSecurityEvents", (): Page<SecurityEvent> => {
         const { world, official } = rt.caller();
         if (!isAdministrator(rt, official))
           throw new ApiError("permission_denied", "Only an administrator reads the security log.");
         const limit = Math.min(Math.max(Math.trunc(input?.limit ?? 50), 1), 100);
-        const items: SecurityEvent[] = [];
+        // The device of this session: the demo knows no other, so only what this official did is labelled.
+        const device = currentSession(rt)?.device;
+        const all: SecurityEvent[] = [];
         for (const line of [...adminOf(rt).auditLog].reverse()) {
           const action = ACTION_OF[line.what.key];
           if (!action) continue;
@@ -77,16 +93,21 @@ export function authorityMembersFixture(rt: FixtureRuntime): Calls {
               (e): e is [string, number] => typeof e[1] === "number",
             ),
           );
-          items.push({
+          all.push({
             id: `sev_${line.id}`,
             at: world.at(line.at),
             action,
             actor: who ? { id: who.id, role: who.role } : null,
             ...(Object.keys(counts).length ? { counts } : {}),
+            ...(device && who?.id === official.id && DEVICE_ACTIONS.has(action) ? { device } : {}),
           });
-          if (items.length >= limit) break;
         }
-        return { items };
+        const start = decodeCursor(input?.cursor, all.length);
+        return {
+          items: all.slice(start, start + limit),
+          total: all.length,
+          ...(start + limit < all.length ? { nextCursor: encodeCursor(start + limit) } : {}),
+        };
       }),
   };
 }

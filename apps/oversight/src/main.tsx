@@ -17,12 +17,38 @@ import { createRoot } from "react-dom/client";
 
 import { App } from "./app";
 import { loadApi } from "./lib/backend";
+import { mustStop } from "./lib/config-failure";
+import { installGlobalErrorReporting } from "./lib/error-reporting";
+import { buildId, config, configProblems, isDemo } from "./lib/mode";
+import { registerWorker } from "./lib/pwa";
+import { announceUpdate } from "./lib/update-ready";
 
-// The client of this build (the fixture is its own chunk, loaded here only in fixture mode).
-const api = await loadApi();
+// Faults nobody caught reach the one reporter (a no-op until one is wired, `lib/error-reporting.ts`).
+installGlobalErrorReporting(window);
 
-createRoot(document.getElementById("root")!).render(
-  <StrictMode>
-    <App api={api} />
-  </StrictMode>,
-);
+if (mustStop(configProblems, config.mode)) {
+  // A wrong setting of this build (production: any; demo: an unknown mode word) says which one and stops.
+  const { showConfigFailure } = await import("./config-failure");
+  await showConfigFailure(configProblems);
+} else {
+  // The demo's simulated device proofs (a signature and a handshake code anyone can write): their own chunk,
+  // loaded here only in a demo build, so a production build holds none (`src/demo/device-proofs.ts`).
+  if (isDemo) await import("./demo/device-proofs");
+  // The client of this build (the fixture is its own chunk, loaded here only in a demo build).
+  const api = await loadApi();
+
+  createRoot(document.getElementById("root")!).render(
+    <StrictMode>
+      <App api={api} />
+    </StrictMode>,
+  );
+
+  // The offline worker (production build only; `lib/pwa.ts`): after the first paint, never in its way.
+  void registerWorker({
+    production: !isDemo && !import.meta.env.DEV,
+    buildId,
+    navigator,
+    secure: window.isSecureContext,
+    onUpdateReady: announceUpdate,
+  });
+}

@@ -101,7 +101,10 @@ export function useAuthCall<K extends Call>(
 export const useAuthorityPrincipal = (enabled = true) =>
   useOversightRead("session", "getAuthorityPrincipal", undefined, { enabled });
 
-/** The authority's security log (administrators): ids, actions and words only. */
+/**
+ * The authority's security log (administrators): ids, actions and words only. One page; a screen that
+ * lists it reads it with `useOversightInfiniteList("session", "listSecurityEvents", ...)` (cursor paging).
+ */
 export const useSecurityEvents = (limit?: number, enabled = true) =>
   useOversightRead("session", "listSecurityEvents", limit === undefined ? undefined : { limit }, {
     enabled,
@@ -144,9 +147,13 @@ export function useSessionExpiry(
   const active = Boolean(session.data);
   useEffect(() => {
     if (!active) return undefined;
-    setNow(Date.now());
+    // The clock is read at once when a session appears, then every `tickMs`.
+    const first = setTimeout(() => setNow(Date.now()), 0);
     const id = setInterval(() => setNow(Date.now()), tickMs);
-    return () => clearInterval(id);
+    return () => {
+      clearTimeout(first);
+      clearInterval(id);
+    };
   }, [active, tickMs]);
   if (!session.data) return null;
   return sessionExpiry(session.data.auth, now, session.dataUpdatedAt, { warnSeconds });

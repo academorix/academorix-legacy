@@ -271,8 +271,33 @@ function Shell({
   );
 }
 
+/**
+ * A list that can't load: the feedback family's neutral notice (owner, 19 Nov): the card with one
+ * fine edge all round, the theme's corners, flat, an icon AND words; never a one-sided bar or a
+ * grey band. Not an alert (only a danger notice is announced), so it stays a plain paragraph.
+ */
 function Unavailable({ ctx }: { ctx: V2Ctx }) {
-  return <p className="v2-unavailable v2-muted">{ctx.v2.unavailable}</p>;
+  return (
+    <p className="v2-notice v2-unavailable">
+      <svg
+        aria-hidden="true"
+        className="v2-notice-ic"
+        fill="none"
+        focusable="false"
+        height="16"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="2"
+        viewBox="0 0 24 24"
+        width="16"
+      >
+        <circle cx="12" cy="12" r="10" />
+        <path d="M12 16v-4M12 8h.01" />
+      </svg>
+      <span>{ctx.v2.unavailable}</span>
+    </p>
+  );
 }
 
 /** A sport's name in the visited language, from the registry; null for a key it doesn't know. */

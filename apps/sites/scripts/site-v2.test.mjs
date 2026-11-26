@@ -381,3 +381,38 @@ test("the v2 stylesheet: under budget, logical properties only, 44 px targets", 
     true,
   );
 });
+
+test("the notice takes the feedback family's look: one fine edge, flat, an icon and words", () => {
+  const css = read("public", "v2", "site.css").replace(/\/\*[\s\S]*?\*\//g, "");
+  const rule = (sel) => {
+    const at = css.indexOf(`${sel} {`);
+    assert.ok(at >= 0, sel);
+    return css.slice(at, css.indexOf("}", at));
+  };
+  const notice = rule(".v2-notice");
+  assert.match(notice, /border: 1px solid var\(--v2-line\)/);
+  assert.match(notice, /border-radius: var\(--v2-radius\)/);
+  assert.match(notice, /background: var\(--v2-ground\)/);
+  assert.match(notice, /box-shadow: none/);
+  // Never a one-sided bar, a dashed edge or a grey band.
+  for (const [, sel, decl] of css.matchAll(
+    /([^{}]*\.v2-(?:notice|unavailable)[^{}]*)\{([^}]*)\}/g,
+  )) {
+    assert.doesNotMatch(
+      decl,
+      /border-(?:inline|block)-(?:start|end)\s*:|border-(?:top|bottom)\s*:|dashed|--v2-ground-2/,
+      sel.trim(),
+    );
+  }
+  assert.match(rule(".v2-notice-ic"), /width: 16px/);
+  // The markup carries the icon (hidden from readers) AND the words; a list that can't load is no alert.
+  const src = read("components", "v2", "site.tsx");
+  const unavailable = src.slice(
+    src.indexOf("function Unavailable"),
+    src.indexOf("function Unavailable") + 900,
+  );
+  assert.match(unavailable, /className="v2-notice v2-unavailable"/);
+  assert.match(unavailable, /aria-hidden="true"[\s\S]*className="v2-notice-ic"/);
+  assert.match(unavailable, /<span>\{ctx\.v2\.unavailable\}<\/span>/);
+  assert.doesNotMatch(unavailable, /role="alert"/);
+});

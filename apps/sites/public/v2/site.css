@@ -849,10 +849,28 @@ html[data-site="v2"] .v2-footer a {
   font-size: 15px;
   color: rgba(255, 255, 255, 0.78);
 }
-.v2-unavailable {
-  padding: 18px;
-  border: 1px dashed var(--v2-line);
+/* notices: the feedback family (owner, 19 Nov): ONE fine edge all round, the theme's corners,
+   flat, an icon AND words; never a one-sided bar or a grey band. The neutral notice is the card
+   (the page ground with the line edge); its icon is muted, its words are ink. */
+.v2-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--v2-line);
   border-radius: var(--v2-radius);
+  background: var(--v2-ground);
+  box-shadow: none;
+  color: var(--v2-ink);
+  font-size: 15px;
+}
+.v2-notice-ic {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-block-start: 3px;
+  color: var(--v2-muted);
 }
 
 /* not found: the academy's own frame around one line and a way home */

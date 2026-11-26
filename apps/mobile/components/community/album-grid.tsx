@@ -50,7 +50,7 @@ export function AlbumGrid({
   if (total === 0)
     return (
       <Empty
-        pictogram="camera"
+        pictogram="programme-community"
         title={t("mobile.community.album.emptyTitle")}
         description={t("mobile.community.album.emptyBody", { space: spaceLabel })}
         testID="community.album.empty"
@@ -73,7 +73,7 @@ export function AlbumGrid({
           <View className="items-center py-4">
             <ActivityIndicator accessibilityLabel={t("mobile.community.album.loadingMore")} />
           </View>
-        ) : null
+        ) : undefined
       }
       renderItem={({ item, index }) => {
         const label = t("mobile.community.album.photo", {

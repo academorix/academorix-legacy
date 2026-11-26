@@ -67,7 +67,7 @@ Every email is a React Email template in `packages/academorix/emails/src/emails/
 
 One design for every email (owner decision 2026-11-11, from the staff-invite concept). The
 academy leads in its own colour; Academorix is a small signature. Academorix's own mail uses the
-same frame in Academorix's colours (night band and volt bars; the main button is chalk on ink with a lime keyline, so clients that recolour emails in dark mode keep it readable.
+same frame in Academorix's colours (night band and volt bars; the main button is chalk on ink with a lime keyline, so clients that recolour emails in dark mode keep it readable).
 
 - **Hero band** in the sender's colour: the academy crest on a tile, its name and, where the
   caller has one, a short second line (`Academy.subtitle`, a city or a branch). At the end edge,

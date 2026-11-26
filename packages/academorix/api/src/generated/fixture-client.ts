@@ -287,6 +287,7 @@ export function createFixtureClient(
     closeSkillChallenge: (...args) => run("closeSkillChallenge", args),
     closeSupportTicket: (...args) => run("closeSupportTicket", args),
     closeTill: (...args) => run("closeTill", args),
+    closureCertificate: (...args) => run("closureCertificate", args),
     coachNotes: (...args) => run("coachNotes", args),
     coachToday: (...args) => run("coachToday", args),
     commerceSettings: (...args) => run("commerceSettings", args),

@@ -411,6 +411,7 @@ export const CONTRACT_METHODS = {
   closeSkillChallenge: { part: "SkillsApi", service: "video-analysis", endpoint: "POST /video/skills/challenges/:id/close", encore: ["video_analysis.closeSkillChallenge"], idempotent: true, resource: null, sensitive: false },
   closeSupportTicket: { part: "SupportApi", service: "support", endpoint: "PUT /support/tickets/:id/close", encore: ["support.closeTicket"], idempotent: true, resource: null, sensitive: false },
   closeTill: { part: "FrontDeskApi", service: "frontdesk", endpoint: "POST /front-desk/till/close", encore: ["frontdesk.closeTill"], idempotent: true, resource: null, sensitive: false },
+  closureCertificate: { part: "TenancyApi", service: "tenancy", endpoint: "GET /tenancy/close/certificate", encore: ["tenancy.closureCertificate"], idempotent: false, resource: "academyClosure", sensitive: false },
   coachNotes: { part: "CoachNotesApi", service: "development", endpoint: "GET /development/notes", encore: ["development.coachNotes"], idempotent: false, resource: "coachNotes", sensitive: false },
   coachToday: { part: "CoreApi", service: "scheduling", endpoint: "GET /events?view=coach (+ registers)", encore: ["scheduling.events"], idempotent: false, resource: null, sensitive: false },
   commerceSettings: { part: "CommerceApi", service: "commerce", endpoint: "GET /commerce/admin/settings", encore: ["commerce.commerceSettings"], idempotent: false, resource: null, sensitive: false },

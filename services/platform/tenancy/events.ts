@@ -360,6 +360,28 @@ export const tenantErasureHandled = new Topic<TenantErasureHandledV1>("tenant-er
   deliveryGuarantee: "at-least-once",
 });
 
+/**
+ * `tenancy.erasure-certificate-issued` v1 (ACA-854): an erased academy's certificate of erasure was
+ * made. Identity emails the owner recorded at closing a signed link to it (never an attachment).
+ * Ids and dates only.
+ */
+export interface ErasureCertificateIssuedV1 {
+  version: 1;
+  dedupeKey: string;
+  tenantId: string;
+  /** The user who held the owner role when closing started. */
+  ownerUserId: string;
+  fileId: string;
+  /** When the certificate is deleted (erasure + retention.audit.years). */
+  keptUntil: string;
+  occurredAt: string;
+}
+
+export const erasureCertificateIssued = new Topic<ErasureCertificateIssuedV1>(
+  "erasure-certificate-issued",
+  { deliveryGuarantee: "at-least-once" },
+);
+
 // --- custom domains (domains.ts, ADR-0014 §4 / §7) ----------------------------------------------
 
 /**

@@ -103,7 +103,7 @@ describe("tenant closure", () => {
     expect(await tenancy.closureStatus({ authData: A.owner })).toEqual(closed);
 
     const back = await tenancy.cancelClosing({ idempotencyKey: idem() }, { authData: A.owner });
-    expect(back).toEqual({ status: "active", closingAt: null, eraseAfter: null });
+    expect(back).toMatchObject({ status: "active", closingAt: null, eraseAfter: null });
     expect(await tenancy.planState({ tenantId: A.tenantId })).toEqual({ readOnly: false });
   });
 

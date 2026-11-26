@@ -6,7 +6,7 @@
   "accountDeletion.deleteButton": "Hesabı sil",
   "accountDeletion.deleting": "Siliniyor…",
   "accountDeletion.error": "Hesap silinemedi. Tekrar deneyin.",
-  "accountDeletion.explanation": "Hesabınız silinecek. Bir daha giriş yapamayacaksınız. Verileriniz 30 gün sonra silinir.",
+  "accountDeletion.explanation": "Hesabınız silinecek. Bir daha giriş yapamayacaksınız. Verileriniz {period} sonra silinir.",
   "accountDeletion.openConsole": "Konsolda aç",
   "accountDeletion.ownerRefused": "Bir akademinin sahibisiniz. Önce konsoldan sahipliği devredin, ardından hesabınızı silin.",
   "accountDeletion.placeholder": "DELETE",

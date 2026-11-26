@@ -3,16 +3,16 @@
  "version": 1,
  "totals": {
   "services": 47,
-  "sourceFiles": 1794,
-  "sourceLines": 361113,
-  "testFiles": 992,
-  "testLines": 211597,
-  "endpoints": 2106
+  "sourceFiles": 1806,
+  "sourceLines": 362075,
+  "testFiles": 995,
+  "testLines": 212033,
+  "endpoints": 2112
  },
  "casts": {
   "services": {
    "asAny": 4,
-   "asNever": 3479,
+   "asNever": 3487,
    "asUnknownAs": 85
   },
   "workspaces": {
@@ -190,20 +190,20 @@
  },
  "ceremony": {
   "apiError": 362,
-  "can": 401,
-  "coded": 3611,
+  "can": 402,
+  "coded": 3617,
   "defineEndpoint": 0,
-  "fromPublicId": 1481,
-  "guard": 1794,
+  "fromPublicId": 1492,
+  "guard": 1800,
   "idempotent": 541,
   "recordAudit": 496,
   "recordSystemAudit": 61,
-  "requirePermission": 317,
-  "tenantCaller": 961,
-  "withTenant": 1529
+  "requirePermission": 316,
+  "tenantCaller": 962,
+  "withTenant": 1533
  },
  "handlers": {
-  "endpoints": 2106,
+  "endpoints": 2112,
   "unmeasured": 0,
   "median": 31,
   "p90": 90,
@@ -288,15 +288,15 @@
   },
   "erasure.test.ts": {
    "files": 42,
-   "lines": 4045,
-   "sharedLines": 1722,
-   "sharedShare": 55
+   "lines": 4106,
+   "sharedLines": 1730,
+   "sharedShare": 54
   },
   "erasure.ts": {
    "files": 42,
-   "lines": 2287,
-   "sharedLines": 531,
-   "sharedShare": 42
+   "lines": 2432,
+   "sharedLines": 546,
+   "sharedShare": 40
   },
   "isolation.test.ts": {
    "files": 42,
@@ -383,7 +383,7 @@
    }
   },
   "assistant": {
-   "sourceLines": 18922,
+   "sourceLines": 18954,
    "testLines": 11533,
    "casts": {
     "asAny": 0,
@@ -702,8 +702,8 @@
    }
   },
   "files": {
-   "sourceLines": 5245,
-   "testLines": 4869,
+   "sourceLines": 5514,
+   "testLines": 5049,
    "casts": {
     "asAny": 0,
     "asNever": 57,
@@ -712,19 +712,19 @@
    "ceremony": {
     "apiError": 0,
     "can": 11,
-    "coded": 55,
+    "coded": 58,
     "defineEndpoint": 0,
-    "fromPublicId": 46,
-    "guard": 26,
+    "fromPublicId": 54,
+    "guard": 29,
     "idempotent": 1,
     "recordAudit": 2,
     "recordSystemAudit": 3,
     "requirePermission": 0,
     "tenantCaller": 19,
-    "withTenant": 42
+    "withTenant": 46
    },
    "handlers": {
-    "endpoints": 38,
+    "endpoints": 41,
     "median": 21,
     "p90": 76,
     "max": 146
@@ -847,7 +847,7 @@
    }
   },
   "identity": {
-   "sourceLines": 19085,
+   "sourceLines": 19159,
    "testLines": 15162,
    "casts": {
     "asAny": 0,
@@ -859,7 +859,7 @@
     "can": 0,
     "coded": 167,
     "defineEndpoint": 0,
-    "fromPublicId": 54,
+    "fromPublicId": 55,
     "guard": 88,
     "idempotent": 12,
     "recordAudit": 6,
@@ -871,7 +871,7 @@
    "handlers": {
     "endpoints": 110,
     "median": 20,
-    "p90": 69,
+    "p90": 70,
     "max": 130
    }
   },
@@ -905,7 +905,7 @@
    }
   },
   "marketing": {
-   "sourceLines": 11630,
+   "sourceLines": 11640,
    "testLines": 7063,
    "casts": {
     "asAny": 2,
@@ -1021,7 +1021,7 @@
    }
   },
   "ocr": {
-   "sourceLines": 1402,
+   "sourceLines": 1413,
    "testLines": 912,
    "casts": {
     "asAny": 0,
@@ -1456,36 +1456,36 @@
    }
   },
   "tenancy": {
-   "sourceLines": 41255,
-   "testLines": 19348,
+   "sourceLines": 41741,
+   "testLines": 19560,
    "casts": {
     "asAny": 0,
-    "asNever": 138,
+    "asNever": 146,
     "asUnknownAs": 3
    },
    "ceremony": {
     "apiError": 34,
-    "can": 31,
-    "coded": 448,
+    "can": 32,
+    "coded": 451,
     "defineEndpoint": 0,
-    "fromPublicId": 226,
-    "guard": 224,
+    "fromPublicId": 228,
+    "guard": 227,
     "idempotent": 74,
     "recordAudit": 67,
     "recordSystemAudit": 5,
-    "requirePermission": 73,
-    "tenantCaller": 133,
+    "requirePermission": 72,
+    "tenantCaller": 134,
     "withTenant": 222
    },
    "handlers": {
-    "endpoints": 245,
+    "endpoints": 248,
     "median": 32,
     "p90": 88,
     "max": 366
    }
   },
   "verification": {
-   "sourceLines": 3469,
+   "sourceLines": 3483,
    "testLines": 2092,
    "casts": {
     "asAny": 0,
@@ -1719,8 +1719,8 @@
    }
   },
   "@lib": {
-   "sourceLines": 12353,
-   "testLines": 6896,
+   "sourceLines": 12419,
+   "testLines": 6940,
    "casts": {
     "asAny": 0,
     "asNever": 0,

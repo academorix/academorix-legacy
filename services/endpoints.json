@@ -1319,6 +1319,13 @@
     "invalidates": ["academyClosure"],
     "idempotent": true
   },
+  "tenancy.closureCertificate": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/tenancy/close/certificate",
+    "resource": "academyClosure"
+  },
   "tenancy.closureStatus": {
     "expose": true,
     "auth": true,

@@ -425,7 +425,7 @@ export type Regions = {
   details?: Array<{
     label: string;
     value: string;
-    flag?: "AE" | "SA";
+    flag?: "AE" | "SA" | "QA";
     _type: "aboutRegionDetail";
     _key: string;
   }>;
@@ -780,6 +780,7 @@ export type Form = {
   privacyNote: string;
   privacy: LinkRef;
   close: string;
+  noMatches: string;
 };
 
 export type Success = {
@@ -1486,7 +1487,7 @@ export type ResidencyHeroMap = {
     name: string;
     body: string;
     chip?: string;
-    flag?: "AE" | "SA" | "US" | "EU";
+    flag?: "AE" | "QA" | "SA" | "US" | "EU";
     happens?: string;
     providerRegion?: string;
     facts?: Array<string>;
@@ -1498,7 +1499,7 @@ export type ResidencyHeroMap = {
   legend: Array<{
     key?: string;
     name: string;
-    flag?: "AE" | "SA" | "US" | "EU";
+    flag?: "AE" | "QA" | "SA" | "US" | "EU";
     chip?: string;
     body?: string;
     _type: "residencyLegendLine";
@@ -1874,7 +1875,7 @@ export type Kit = {
       | "list"
       | "accessible"
       | "download";
-    status?: "shipped" | "beta" | "coming";
+    file?: "full" | "logos" | "pictures";
     _type: "companyHeroKitFile";
     _key: string;
   }>;
@@ -1967,6 +1968,21 @@ export type PressFactsContact = {
   heading: string;
   body: string;
   email: string;
+};
+
+export type Pictograms = {
+  title: string;
+  items: Array<{
+    name: string;
+    label: string;
+    _type: "pressPictogram";
+    _key: string;
+  }>;
+};
+
+export type AiMark = {
+  title: string;
+  body: string;
 };
 
 export type DownloadHubLead = {
@@ -8428,6 +8444,155 @@ export type DownloadHub = {
   art?: DownloadHubArt;
 };
 
+export type PressDrawings = {
+  _type: "pressDrawings";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  drawings: Array<{
+    name: string;
+    label: string;
+    _type: "pressDrawing";
+    _key: string;
+  }>;
+  pictograms: Pictograms;
+  aiMark: AiMark;
+};
+
+export type PressSlash = {
+  _type: "pressSlash";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  label: string;
+  patterns: Array<{
+    pattern: "slash-field" | "lanes" | "tick-rows" | "programme-field";
+    title: string;
+    body: string;
+    _type: "pressPatternTile";
+    _key: string;
+  }>;
+};
+
+export type PressType = {
+  _type: "pressType";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  rows: Array<{
+    face: "display" | "sans" | "endorse" | "arabic" | "cyrillic";
+    role: string;
+    sample: string;
+    sampleBody?: string;
+    _type: "pressTypeRow";
+    _key: string;
+  }>;
+  linkLabel: string;
+};
+
+export type PressColours = {
+  _type: "pressColours";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  swatches: Array<{
+    colour:
+      | "volt"
+      | "grass-volt"
+      | "night"
+      | "graphite"
+      | "chalk"
+      | "paper"
+      | "volt-100"
+      | "volt-300"
+      | "volt-900";
+    name: string;
+    role: string;
+    _type: "pressSwatch";
+    _key: string;
+  }>;
+  scaleLabel: string;
+  scale: Array<{
+    colour:
+      | "volt"
+      | "grass-volt"
+      | "night"
+      | "graphite"
+      | "chalk"
+      | "paper"
+      | "volt-100"
+      | "volt-300"
+      | "volt-900";
+    label: string;
+    _type: "pressScaleStep";
+    _key: string;
+  }>;
+  pairs: Array<{
+    fg:
+      | "volt"
+      | "grass-volt"
+      | "night"
+      | "graphite"
+      | "chalk"
+      | "paper"
+      | "volt-100"
+      | "volt-300"
+      | "volt-900";
+    bg:
+      | "volt"
+      | "grass-volt"
+      | "night"
+      | "graphite"
+      | "chalk"
+      | "paper"
+      | "volt-100"
+      | "volt-300"
+      | "volt-900";
+    label: string;
+    _type: "pressContrastPair";
+    _key: string;
+  }>;
+  pass: string;
+  fail: string;
+  copy: string;
+  copied: string;
+};
+
+export type PressGuide = {
+  _type: "pressGuide";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  jumpLabel: string;
+  jump: Array<{
+    label: string;
+    href: string;
+    _type: "pressAnchor";
+    _key: string;
+  }>;
+  parts: Array<{
+    label: string;
+    href: string;
+    _type: "pressAnchor";
+    _key: string;
+  }>;
+};
+
 export type PressFacts = {
   _type: "pressFacts";
   eyebrow?: string;
@@ -8439,7 +8604,7 @@ export type PressFacts = {
   facts: Array<{
     label: string;
     value: string;
-    flag?: "AE" | "SA";
+    flag?: "AE" | "SA" | "QA";
     _type: "pressFact";
     _key: string;
   }>;
@@ -8563,10 +8728,10 @@ export type PressDownloads = {
       | "accessible"
       | "download";
     format: string;
-    href?: string;
+    file?: "full" | "logos" | "pictures";
+    href: string;
     linkLabel?: string;
     download?: boolean;
-    status?: "shipped" | "beta" | "coming";
     _type: "pressDownload";
     _key: string;
   }>;
@@ -9044,6 +9209,7 @@ export type CompanyHero = {
     _key: string;
   }>;
   note?: string;
+  noteFile?: "full" | "logos" | "pictures";
   bottom?: "tight" | "short";
   mission?: Mission;
   values?: Values;
@@ -9266,7 +9432,7 @@ export type AiConsent = {
   }>;
   whereLabel: string;
   regions: Array<{
-    flag: "ae" | "us" | "eu";
+    flag: "qa" | "ae" | "us" | "eu";
     name: string;
     body: string;
     kind: "stored" | "processed";
@@ -9507,7 +9673,7 @@ export type RegionCells = {
     name: string;
     chip: string;
     status?: "live" | "coming";
-    flag?: "AE" | "SA" | "US" | "EU";
+    flag?: "AE" | "QA" | "SA" | "US" | "EU";
     body: string;
     points: Array<string>;
     _type: "regionCell";
@@ -9720,7 +9886,7 @@ export type SubProcessorTable = {
       purpose: string;
       data: string;
       location: string;
-      country?: "AE" | "SA" | "US" | "EU";
+      country?: "AE" | "QA" | "SA" | "US" | "EU";
       provider: string;
       _type: "subProcessorRow";
       _key: string;
@@ -12231,7 +12397,7 @@ export type FoundingBenefits = {
       | "heart";
     title: string;
     body: string;
-    uae?: boolean;
+    hostingFlag?: boolean;
     _type: "foundingBenefit";
     _key: string;
   }>;
@@ -17039,6 +17205,7 @@ export type Legal = {
   slug: Slug;
   summary: string;
   updated: string;
+  translationFinal?: Array<string>;
   seo: Seo;
   translationPending?: boolean;
   sections: Array<
@@ -17633,6 +17800,21 @@ export type Legal = {
     | ({
         _key: string;
       } & PressFacts)
+    | ({
+        _key: string;
+      } & PressGuide)
+    | ({
+        _key: string;
+      } & PressColours)
+    | ({
+        _key: string;
+      } & PressType)
+    | ({
+        _key: string;
+      } & PressSlash)
+    | ({
+        _key: string;
+      } & PressDrawings)
     | ({
         _key: string;
       } & DownloadHub)
@@ -18532,6 +18714,21 @@ export type Resource = {
     | ({
         _key: string;
       } & PressFacts)
+    | ({
+        _key: string;
+      } & PressGuide)
+    | ({
+        _key: string;
+      } & PressColours)
+    | ({
+        _key: string;
+      } & PressType)
+    | ({
+        _key: string;
+      } & PressSlash)
+    | ({
+        _key: string;
+      } & PressDrawings)
     | ({
         _key: string;
       } & DownloadHub)
@@ -19466,6 +19663,21 @@ export type Solution = {
     | ({
         _key: string;
       } & PressFacts)
+    | ({
+        _key: string;
+      } & PressGuide)
+    | ({
+        _key: string;
+      } & PressColours)
+    | ({
+        _key: string;
+      } & PressType)
+    | ({
+        _key: string;
+      } & PressSlash)
+    | ({
+        _key: string;
+      } & PressDrawings)
     | ({
         _key: string;
       } & DownloadHub)
@@ -20405,6 +20617,21 @@ export type Sport = {
       } & PressFacts)
     | ({
         _key: string;
+      } & PressGuide)
+    | ({
+        _key: string;
+      } & PressColours)
+    | ({
+        _key: string;
+      } & PressType)
+    | ({
+        _key: string;
+      } & PressSlash)
+    | ({
+        _key: string;
+      } & PressDrawings)
+    | ({
+        _key: string;
       } & DownloadHub)
     | ({
         _key: string;
@@ -21303,6 +21530,21 @@ export type Page = {
       } & PressFacts)
     | ({
         _key: string;
+      } & PressGuide)
+    | ({
+        _key: string;
+      } & PressColours)
+    | ({
+        _key: string;
+      } & PressType)
+    | ({
+        _key: string;
+      } & PressSlash)
+    | ({
+        _key: string;
+      } & PressDrawings)
+    | ({
+        _key: string;
       } & DownloadHub)
     | ({
         _key: string;
@@ -21810,6 +22052,8 @@ export type AllSanitySchemaTypes =
   | Donts
   | Boilerplate
   | PressFactsContact
+  | Pictograms
+  | AiMark
   | DownloadHubLead
   | Devices
   | Phone
@@ -22216,6 +22460,11 @@ export type AllSanitySchemaTypes =
   | DownloadStart
   | DownloadFiles
   | DownloadHub
+  | PressDrawings
+  | PressSlash
+  | PressType
+  | PressColours
+  | PressGuide
   | PressFacts
   | PressPictures
   | PressLogos
@@ -22480,6 +22729,7 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
         slug: string;
         summary: string;
         updated: string;
+        translationFinal?: Array<string>;
         seo: Seo;
         translationPending?: boolean;
         sections: Array<
@@ -23058,16 +23308,31 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & PlayerCard)
           | ({
               _key: string;
+            } & PressColours)
+          | ({
+              _key: string;
             } & PressDownloads)
           | ({
               _key: string;
+            } & PressDrawings)
+          | ({
+              _key: string;
             } & PressFacts)
+          | ({
+              _key: string;
+            } & PressGuide)
           | ({
               _key: string;
             } & PressLogos)
           | ({
               _key: string;
             } & PressPictures)
+          | ({
+              _key: string;
+            } & PressSlash)
+          | ({
+              _key: string;
+            } & PressType)
           | ({
               _key: string;
             } & PricingAddOns)
@@ -23955,16 +24220,31 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & PlayerCard)
           | ({
               _key: string;
+            } & PressColours)
+          | ({
+              _key: string;
             } & PressDownloads)
           | ({
               _key: string;
+            } & PressDrawings)
+          | ({
+              _key: string;
             } & PressFacts)
+          | ({
+              _key: string;
+            } & PressGuide)
           | ({
               _key: string;
             } & PressLogos)
           | ({
               _key: string;
             } & PressPictures)
+          | ({
+              _key: string;
+            } & PressSlash)
+          | ({
+              _key: string;
+            } & PressType)
           | ({
               _key: string;
             } & PricingAddOns)
@@ -24853,16 +25133,31 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & PlayerCard)
           | ({
               _key: string;
+            } & PressColours)
+          | ({
+              _key: string;
             } & PressDownloads)
           | ({
               _key: string;
+            } & PressDrawings)
+          | ({
+              _key: string;
             } & PressFacts)
+          | ({
+              _key: string;
+            } & PressGuide)
           | ({
               _key: string;
             } & PressLogos)
           | ({
               _key: string;
             } & PressPictures)
+          | ({
+              _key: string;
+            } & PressSlash)
+          | ({
+              _key: string;
+            } & PressType)
           | ({
               _key: string;
             } & PricingAddOns)
@@ -25786,16 +26081,31 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & PlayerCard)
           | ({
               _key: string;
+            } & PressColours)
+          | ({
+              _key: string;
             } & PressDownloads)
           | ({
               _key: string;
+            } & PressDrawings)
+          | ({
+              _key: string;
             } & PressFacts)
+          | ({
+              _key: string;
+            } & PressGuide)
           | ({
               _key: string;
             } & PressLogos)
           | ({
               _key: string;
             } & PressPictures)
+          | ({
+              _key: string;
+            } & PressSlash)
+          | ({
+              _key: string;
+            } & PressType)
           | ({
               _key: string;
             } & PricingAddOns)
@@ -26722,16 +27032,31 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & PlayerCard)
           | ({
               _key: string;
+            } & PressColours)
+          | ({
+              _key: string;
             } & PressDownloads)
           | ({
               _key: string;
+            } & PressDrawings)
+          | ({
+              _key: string;
             } & PressFacts)
+          | ({
+              _key: string;
+            } & PressGuide)
           | ({
               _key: string;
             } & PressLogos)
           | ({
               _key: string;
             } & PressPictures)
+          | ({
+              _key: string;
+            } & PressSlash)
+          | ({
+              _key: string;
+            } & PressType)
           | ({
               _key: string;
             } & PricingAddOns)
@@ -27052,6 +27377,7 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
         slug: string;
         summary: string;
         updated: string;
+        translationFinal?: Array<string>;
         seo: Seo;
         translationPending?: boolean;
         sections: Array<
@@ -27630,16 +27956,31 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & PlayerCard)
           | ({
               _key: string;
+            } & PressColours)
+          | ({
+              _key: string;
             } & PressDownloads)
           | ({
               _key: string;
+            } & PressDrawings)
+          | ({
+              _key: string;
             } & PressFacts)
+          | ({
+              _key: string;
+            } & PressGuide)
           | ({
               _key: string;
             } & PressLogos)
           | ({
               _key: string;
             } & PressPictures)
+          | ({
+              _key: string;
+            } & PressSlash)
+          | ({
+              _key: string;
+            } & PressType)
           | ({
               _key: string;
             } & PricingAddOns)
@@ -28527,16 +28868,31 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & PlayerCard)
           | ({
               _key: string;
+            } & PressColours)
+          | ({
+              _key: string;
             } & PressDownloads)
           | ({
               _key: string;
+            } & PressDrawings)
+          | ({
+              _key: string;
             } & PressFacts)
+          | ({
+              _key: string;
+            } & PressGuide)
           | ({
               _key: string;
             } & PressLogos)
           | ({
               _key: string;
             } & PressPictures)
+          | ({
+              _key: string;
+            } & PressSlash)
+          | ({
+              _key: string;
+            } & PressType)
           | ({
               _key: string;
             } & PricingAddOns)
@@ -29425,16 +29781,31 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & PlayerCard)
           | ({
               _key: string;
+            } & PressColours)
+          | ({
+              _key: string;
             } & PressDownloads)
           | ({
               _key: string;
+            } & PressDrawings)
+          | ({
+              _key: string;
             } & PressFacts)
+          | ({
+              _key: string;
+            } & PressGuide)
           | ({
               _key: string;
             } & PressLogos)
           | ({
               _key: string;
             } & PressPictures)
+          | ({
+              _key: string;
+            } & PressSlash)
+          | ({
+              _key: string;
+            } & PressType)
           | ({
               _key: string;
             } & PricingAddOns)
@@ -30358,16 +30729,31 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & PlayerCard)
           | ({
               _key: string;
+            } & PressColours)
+          | ({
+              _key: string;
             } & PressDownloads)
           | ({
               _key: string;
+            } & PressDrawings)
+          | ({
+              _key: string;
             } & PressFacts)
+          | ({
+              _key: string;
+            } & PressGuide)
           | ({
               _key: string;
             } & PressLogos)
           | ({
               _key: string;
             } & PressPictures)
+          | ({
+              _key: string;
+            } & PressSlash)
+          | ({
+              _key: string;
+            } & PressType)
           | ({
               _key: string;
             } & PricingAddOns)
@@ -31294,16 +31680,31 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & PlayerCard)
           | ({
               _key: string;
+            } & PressColours)
+          | ({
+              _key: string;
             } & PressDownloads)
           | ({
               _key: string;
+            } & PressDrawings)
+          | ({
+              _key: string;
             } & PressFacts)
+          | ({
+              _key: string;
+            } & PressGuide)
           | ({
               _key: string;
             } & PressLogos)
           | ({
               _key: string;
             } & PressPictures)
+          | ({
+              _key: string;
+            } & PressSlash)
+          | ({
+              _key: string;
+            } & PressType)
           | ({
               _key: string;
             } & PricingAddOns)

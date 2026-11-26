@@ -15,7 +15,12 @@ import {
   typed,
   typedList,
 } from "../../helpers";
-import { COMPANY_ICON_KEYS } from "../../../../web/lib/marketing/content/schema/land/company";
+import {
+  COMPANY_ICON_KEYS,
+  PRESS_COLOURS,
+  PRESS_PATTERNS,
+  PRESS_TYPE_FACES,
+} from "../../../../web/lib/marketing/content/schema/land/company";
 import { ICONS, SHIP_STATUSES } from "../../lists";
 
 const FLAGS = ["AE", "SA", "QA"];
@@ -435,6 +440,128 @@ export const pressFacts = defineSection("pressFacts", "Press kit: facts and boil
   ),
 ]);
 
+const pressAnchors = (name: string, description: string) =>
+  objList(
+    name,
+    "pressAnchor",
+    [str("label", { required: true }), str("href", { required: true })],
+    {
+      required: true,
+      max: 12,
+      description,
+      preview: { select: { title: "label", subtitle: "href" } },
+    },
+  );
+
+const pressColour = (name: string, description?: string) =>
+  str(name, { required: true, list: [...PRESS_COLOURS], description });
+
+export const pressGuide = defineSection("pressGuide", "Press kit: the brand guide (head)", [
+  str("jumpLabel", { required: true, description: 'The jump bar\'s label ("On this page").' }),
+  pressAnchors("jump", "Every part of the page, in order (#anchor)."),
+  pressAnchors("parts", "The guide's own parts, numbered on the page."),
+]);
+
+export const pressColours = defineSection("pressColours", "Press kit: colours", [
+  objList(
+    "swatches",
+    "pressSwatch",
+    [
+      pressColour("colour", "Values are read from tokens.css."),
+      str("name", { required: true }),
+      str("role", { required: true }),
+    ],
+    { required: true, max: 9, preview: { select: { title: "name", subtitle: "colour" } } },
+  ),
+  str("scaleLabel", { required: true, description: "The scale's accessible name." }),
+  objList("scale", "pressScaleStep", [pressColour("colour"), str("label", { required: true })], {
+    required: true,
+    max: 7,
+    preview: { select: { title: "label", subtitle: "colour" } },
+  }),
+  objList(
+    "pairs",
+    "pressContrastPair",
+    [
+      pressColour("fg", "The text."),
+      pressColour("bg", "The ground."),
+      str("label", { required: true }),
+    ],
+    { required: true, max: 6, preview: { select: { title: "label" } } },
+  ),
+  str("pass", { required: true, description: 'After a ratio that meets AA ("text").' }),
+  str("fail", { required: true, description: 'After a ratio under AA ("never text").' }),
+  str("copy", { required: true, description: '"Copy HEX".' }),
+  str("copied", { required: true, description: '"Copied".' }),
+]);
+
+export const pressType = defineSection("pressType", "Press kit: type", [
+  objList(
+    "rows",
+    "pressTypeRow",
+    [
+      str("face", {
+        required: true,
+        list: [...PRESS_TYPE_FACES],
+        description: "Families, weights and licence come from the brand files.",
+      }),
+      str("role", { required: true }),
+      text("sample", { required: true, rows: 2, description: "**word** is set bold." }),
+      text("sampleBody", { rows: 2, description: "A second line at reading size." }),
+    ],
+    { required: true, max: 6, preview: { select: { title: "role", subtitle: "face" } } },
+  ),
+  str("linkLabel", { required: true, description: '"Get it from Google Fonts".' }),
+]);
+
+export const pressSlash = defineSection("pressSlash", "Press kit: the slash", [
+  str("label", { required: true, description: "The stage's accessible name." }),
+  objList(
+    "patterns",
+    "pressPatternTile",
+    [
+      str("pattern", { required: true, list: [...PRESS_PATTERNS] }),
+      str("title", { required: true }),
+      str("body", { required: true }),
+    ],
+    { required: true, max: 4, preview: { select: { title: "title", subtitle: "pattern" } } },
+  ),
+]);
+
+export const pressDrawings = defineSection("pressDrawings", "Press kit: drawings", [
+  objList(
+    "drawings",
+    "pressDrawing",
+    [
+      str("name", { required: true, description: "A drawing of @academorix/brand/illustrations." }),
+      str("label", { required: true }),
+    ],
+    { required: true, max: 12, preview: { select: { title: "label", subtitle: "name" } } },
+  ),
+  obj(
+    "pictograms",
+    [
+      str("title", { required: true }),
+      objList(
+        "items",
+        "pressPictogram",
+        [
+          str("name", {
+            required: true,
+            description: "A pictogram of @academorix/brand/pictograms.",
+          }),
+          str("label", { required: true }),
+        ],
+        { required: true, max: 16, preview: { select: { title: "label", subtitle: "name" } } },
+      ),
+    ],
+    { required: true },
+  ),
+  obj("aiMark", [str("title", { required: true }), text("body", { required: true, rows: 2 })], {
+    required: true,
+  }),
+]);
+
 export const SECTIONS: ReturnType<typeof defineSection>[] = [
   companyHero,
   companyFacts,
@@ -448,4 +575,9 @@ export const SECTIONS: ReturnType<typeof defineSection>[] = [
   pressLogos,
   pressPictures,
   pressFacts,
+  pressGuide,
+  pressColours,
+  pressType,
+  pressSlash,
+  pressDrawings,
 ];

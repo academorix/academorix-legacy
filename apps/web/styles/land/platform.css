@@ -1460,6 +1460,25 @@
     min-height: var(--kb-h);
     contain: size;
   }
+  /*
+   * A chip longer than the row (Arabic "Reminder sent") drops under the avatar whole, never cut; in
+   * a narrower column its words wrap inside the chip (11 px radius reads as the pill on one line).
+   */
+  .pf-bt-board .kb-facts {
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+  .pf-bt-board .kb-facts .ld-st {
+    flex: 0 1 auto;
+    max-width: 100%;
+    height: auto;
+    min-height: 22px;
+    padding-block: 4px;
+    border-radius: 11px;
+    overflow: visible;
+    line-height: 1.2;
+    white-space: normal;
+  }
   .pf-bt-moment {
     display: grid;
     gap: 8px;

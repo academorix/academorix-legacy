@@ -784,11 +784,11 @@ const CONTACT: PageDoc = {
       anchor: "where",
       layout: "place",
       eyebrow: "Where we are",
-      title: "From Ras Al Khaimah to the Gulf's academies",
-      titleMark: "Khaimah",
+      title: "From the Emirates to the Gulf's academies",
+      titleMark: "Emirates",
       place: {
-        title: "Ras Al Khaimah, United Arab Emirates",
-        body: "Figentra Technologies FZ-LLC. Visits by appointment.",
+        title: "United Arab Emirates",
+        body: "Figentra Technologies LLC. Visits by appointment.",
         zone: "GMT+4",
       },
       items: [

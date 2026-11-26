@@ -1,5 +1,5 @@
 /**
- * Where we are, drawn (ACA-2339): a plate of the coast at Ras Al Khaimah in brand tokens only (the
+ * Where we are, drawn (ACA-2339): a plate of the Emirates coast in brand tokens only (the
  * water on the lean, the land, a light grid, the lime slash and the pin), so it follows light and
  * dark with no second file, no map tiles and no third party. It replaces the small grey map.
  *

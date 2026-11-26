@@ -129,8 +129,8 @@ export const STRINGS: Record<string, string> = {
     "Персональные данные размещены в Google Cloud в Дохе (Катар), перенос в ОАЭ запланирован. Единственное исключение: обработка ИИ в ЕС или США.",
   "Personal data is hosted on Google Cloud in Doha, Qatar, moving to the UAE {{opensOn:uae}}. AI processing in the EU or US is the one exception.":
     "Персональные данные размещены в Google Cloud в Дохе (Катар), перенос в ОАЭ {{opensOn:uae}}. Единственное исключение: обработка ИИ в ЕС или США.",
-  "Academorix is a brand of Figentra Technologies FZ-LLC, Ras Al Khaimah, United Arab Emirates.":
-    "Academorix — бренд компании Figentra Technologies FZ-LLC, Рас-эль-Хайма, ОАЭ.",
+  "Academorix is a brand of Figentra Technologies LLC, United Arab Emirates.":
+    "Academorix — бренд компании Figentra Technologies LLC, ОАЭ.",
   "About us": "О нас",
   "We care about craft, accessibility and getting the details right for families. Small team, one product, in English, Arabic and Russian.":
     "Нам важны мастерство, доступность и точность в деталях для семей. Небольшая команда, один продукт, на английском, арабском и русском.",
@@ -456,8 +456,6 @@ export const STRINGS: Record<string, string> = {
   "Web, desktop, phone": "Веб, компьютер, телефон",
   QA: "QA",
   "Four promises shape every screen": "Четыре обещания определяют каждый экран",
-  Licence: "Лицензия",
-  "RAKEZ licence 47034892": "Лицензия RAKEZ № 47034892",
   // Contact page revamp (ACA-2339).
   "Tell us who you are and we'll show you who to talk to. A person on our team reads every message.":
     "Расскажите, кто вы, и мы покажем, к кому обратиться. Каждое сообщение читает человек из нашей команды.",
@@ -495,9 +493,9 @@ export const STRINGS: Record<string, string> = {
   "Always here": "Всегда здесь",
   "Safety and privacy, whatever you asked":
     "Безопасность и конфиденциальность, о чём бы вы ни спросили",
-  "From Ras Al Khaimah to the Gulf's academies": "Из Рас-эль-Хаймы к академиям Залива",
-  "Figentra Technologies FZ-LLC. Visits by appointment.":
-    "Figentra Technologies FZ-LLC. Визиты по предварительной записи.",
+  "From the Emirates to the Gulf's academies": "Из Эмиратов к академиям Залива",
+  "Figentra Technologies LLC. Visits by appointment.":
+    "Figentra Technologies LLC. Визиты по предварительной записи.",
   "GMT+4": "GMT+4",
   "When we reply": "Когда мы отвечаем",
   "Within one working day. Our working week is Sunday to Thursday.":
@@ -614,7 +612,7 @@ export const STRINGS: Record<string, string> = {
 /** English title → the translated word painted on the lime slab (a substring of the translated title). */
 export const MARKS: Record<string, string> = {
   "Safety and privacy, whatever you asked": "о чём бы",
-  "From Ras Al Khaimah to the Gulf's academies": "Рас-эль-Хаймы",
+  "From the Emirates to the Gulf's academies": "Эмиратов",
   "Building with our first academies in the Gulf": "Заливе",
   "As parents, we felt it first": "родители",
   "One academy, five tools and a group chat": "групповой чат",

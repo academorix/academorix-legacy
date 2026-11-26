@@ -225,8 +225,12 @@ describe("item 5: weekly-frequency allowances", () => {
     expect(grants.map((g) => g.units)).toEqual([first.units, renewal.units]);
     // The week across the boundary: the two cycles' shares add up to at most 2 (Mon + Wed).
     const cut = first.weeks.at(-1)!;
-    if (cut.to < addDaysIso(cut.from, 6))
-      expect(cut.units + renewal.weeks[0]!.units).toBeLessThanOrEqual(2);
+    const cutsTheWeek = cut.to < addDaysIso(cut.from, 6);
+    // When the renewal falls on a Monday no week is cut, so each side is whole weeks and the check is on each side.
+    const boundaryWeek = cutsTheWeek
+      ? cut.units + renewal.weeks[0]!.units
+      : Math.max(cut.units, renewal.weeks[0]!.units);
+    expect(boundaryWeek).toBeLessThanOrEqual(2);
     // Whole renewal month: never more than 2 a week for the weeks whose Monday it holds, plus the
     // allowed days left in a cut first week.
     expect(renewal.units).toBeLessThanOrEqual(2 * 5);
@@ -905,10 +909,14 @@ describe("item 8: the plans and packs that fit a child, priced as the family see
     expect(ids).toContain(fits);
     expect(ids).not.toContain(tooYoung);
     expect(ids).not.toContain(otherTeam);
-    const plan = r.plans.find((x) => x.id === fits)!;
-    expect(plan.price).toMatchObject({ vatIncluded: true, amountMinor: 42_000, vatMinor: 2_000 });
-    expect(plan.joiningToday.working).toMatch(/ of \d+ days: \d+ of 8 sessions/);
-    expect(plan.joiningToday.familyPrice.totalMinor).toBeLessThanOrEqual(42_000);
+    const offered = r.plans.find((x) => x.id === fits)!;
+    expect(offered.price).toMatchObject({
+      vatIncluded: true,
+      amountMinor: 42_000,
+      vatMinor: 2_000,
+    });
+    expect(offered.joiningToday.working).toMatch(/ of \d+ days: \d+ of 8 sessions/);
+    expect(offered.joiningToday.familyPrice.totalMinor).toBeLessThanOrEqual(42_000);
     expect(r.packs.find((x) => x.name === "5 sessions")).toMatchObject({
       credits: 5,
       price: { amountMinor: 26_250, vatMinor: 1_250 },

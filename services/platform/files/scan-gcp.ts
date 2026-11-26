@@ -137,9 +137,32 @@ export async function metadataIdToken(
 export interface GcpScanDeps {
   fetch: typeof fetch;
   idToken: (audience: string) => Promise<string>;
-  /** The object's generation, so the scanner reads exactly the uploaded version; null if unknown. */
+  /**
+   * The object's generation, so the scanner reads exactly the uploaded version; null if unknown.
+   * In production this is Encore's `bucket.attrs(key).version`: on GCS the Encore runtime sets it to
+   * the object's `generation` (runtimes/core/src/objects/gcs/bucket.rs, `attrs()`:
+   * `version: Some(obj.generation.to_string())`), confirmed for ACA-2150.
+   */
   generation: (objectKey: string) => Promise<string | null>;
 }
+
+/** A GCS generation as the scanner accepts it: a positive decimal int64 (infra/gcp-app/scan/image/lib.mjs). */
+export const GCS_GENERATION = /^[1-9][0-9]{0,19}$/;
+
+/**
+ * The scanner's origin: both the ID token's audience and the base of `/scan` (ACA-2150). Cloud Run
+ * checks the audience against the service URL, so a trailing slash or path in the configured URL
+ * must not change it. Throws on a URL that does not parse (fail-closed: the file stays scanning).
+ */
+export function scannerOrigin(url: string): string {
+  const u = new URL(url);
+  if (u.protocol !== "https:") throw new Error("virus scan: the scan service URL is not https");
+  return u.origin;
+}
+
+/** The overdue-scan alert's "what to check" on Google Cloud (ACA-2150; GuardDuty has its own). */
+export const GCP_OVERDUE_CHECK =
+  "the scan service URL for this exact environment is set in GCP_SCANNER_BY_ENV_NAME (services/platform/files/scan-gcp.ts) and in the environment's own region; academorix-scan on Cloud Run is up with fresh signatures (it answers 503 while starting or when signatures are older than 24 h); Encore's service account holds run.invoker on it; the scanner's service account may read the uploads bucket (objectViewer); runbook docs/runbooks/gcp-infra.md";
 
 /** clamd on Cloud Run, in the environment's own project and region. */
 export function gcpScanProvider(scanner: () => GcpScanner | null, deps: GcpScanDeps): ScanProvider {
@@ -148,11 +171,19 @@ export function gcpScanProvider(scanner: () => GcpScanner | null, deps: GcpScanD
     async scan(objectKey) {
       const s = scanner();
       if (!s) throw new Error(GCP_NOT_CONFIGURED);
-      const token = await deps.idToken(s.url);
-      const generation = await deps.generation(objectKey);
+      const origin = scannerOrigin(s.url);
+      const token = await deps.idToken(origin);
+      const reported = await deps.generation(objectKey);
+      const generation = reported && GCS_GENERATION.test(reported) ? reported : null;
+      // Without a generation the scanner reads the object's current version: a small time-of-check
+      // gap, so it is logged (never the key: it names the tenant and file).
+      if (!generation)
+        warn("files: no object generation for the scan; the scanner reads the current version", {
+          reported: reported === null ? "absent" : "malformed",
+        });
       let res: Response;
       try {
-        res = await deps.fetch(`${s.url.replace(/\/+$/, "")}/scan`, {
+        res = await deps.fetch(`${origin}/scan`, {
           method: "POST",
           headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
           // Which object only: never the bytes.

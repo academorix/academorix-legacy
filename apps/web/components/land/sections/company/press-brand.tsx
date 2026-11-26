@@ -1,0 +1,109 @@
+/**
+ * The press kit's brand guide (ACA-2340): the guide is this page's own sections, under
+ * `#brand-guide`, so a journalist sees the brand without opening a file.
+ *
+ * - `pressColours` — each brand colour on its swatch with HEX, RGB and OKLCH (converted from the
+ *   token by `lib/marketing/brand-palette.ts`, never typed) and a copy button; the lime scale; and
+ *   text-on-ground pairs, each ratio computed and judged against WCAG AA in words and a mark.
+ *
+ * Server components (the copy buttons are the client islands); every word is content. Brand
+ * colours are the brand's own fixed values (a swatch is the same in light and dark), drawn from the
+ * token's OKLCH text.
+ */
+import { CircleCheck, CircleXmark } from "@gravity-ui/icons";
+import { cn } from "@heroui/styles";
+
+import {
+  BRAND_OKLCH,
+  pairContrast,
+  paletteEntry,
+  type BrandColour,
+} from "@/lib/marketing/brand-palette";
+import type { PressColoursSection } from "@/lib/marketing/content";
+
+import { Section } from "../../kit/base";
+import { Stagger } from "../../kit/motion";
+import type { SectionProps } from "../types";
+import { CopyButton } from "./copy-button";
+
+/** The ink that reads best on a brand ground: graphite or chalk, whichever contrasts more. */
+function inkOn(ground: BrandColour): BrandColour {
+  return pairContrast("graphite", ground).ratio >= pairContrast("chalk", ground).ratio
+    ? "graphite"
+    : "chalk";
+}
+
+/** A brand ground and its ink, as inline colours (the token's own OKLCH text). */
+const paint = (ground: BrandColour, ink: BrandColour = inkOn(ground)) => ({
+  background: BRAND_OKLCH[ground],
+  color: BRAND_OKLCH[ink],
+});
+
+export function PressColours({ section }: SectionProps<PressColoursSection>) {
+  return (
+    <Section section={section}>
+      <Stagger as="ul" className="co-swatches">
+        {section.swatches.map((s) => {
+          const e = paletteEntry(s.colour);
+          return (
+            <li key={s.colour} className="co-sw">
+              <span aria-hidden="true" className="co-sw-chip" style={paint(s.colour)}>
+                Aa
+              </span>
+              <div className="co-sw-body">
+                <h3 className="co-sw-name">
+                  {s.name}
+                  <code dir="ltr">{e.token}</code>
+                </h3>
+                <p className="ld-small text-muted">{s.role}</p>
+                <dl className="co-sw-vals" dir="ltr">
+                  <dt>HEX</dt>
+                  <dd>{e.hex}</dd>
+                  <dt>RGB</dt>
+                  <dd>{e.rgb.join(" ")}</dd>
+                  <dt>OKLCH</dt>
+                  <dd>{e.oklchText}</dd>
+                </dl>
+                <CopyButton
+                  context={s.name}
+                  copied={section.copied}
+                  copy={section.copy}
+                  text={e.hex}
+                />
+              </div>
+            </li>
+          );
+        })}
+      </Stagger>
+      <ol aria-label={section.scaleLabel} className="co-scale" dir="ltr">
+        {section.scale.map((s) => (
+          <li key={s.colour} style={paint(s.colour)}>
+            <span>{s.label}</span>
+            <span>{paletteEntry(s.colour).hex}</span>
+          </li>
+        ))}
+      </ol>
+      <ul className="co-pairs">
+        {section.pairs.map((p) => {
+          const { ratio, aa } = pairContrast(p.fg, p.bg);
+          const Icon = aa ? CircleCheck : CircleXmark;
+          return (
+            <li key={`${p.fg}-${p.bg}`} className="co-pair">
+              <span aria-hidden="true" className="co-pair-demo" style={paint(p.bg, p.fg)}>
+                Aa
+              </span>
+              <span className="flex min-w-0 flex-col gap-0.5">
+                <b className="font-semibold">{p.label}</b>
+                <span className={cn("co-verdict", aa ? "is-ok" : "is-no")}>
+                  <Icon aria-hidden="true" className="size-3.5 flex-none" />
+                  <span dir="ltr">{ratio.toFixed(1)}:1</span>
+                  <span>· {aa ? section.pass : section.fail}</span>
+                </span>
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </Section>
+  );
+}

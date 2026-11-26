@@ -190,6 +190,7 @@ export const RENDERABLE_SECTION_TYPE_LIST = [
   "platformGroup",
   "platformHero",
   "platformSays",
+  "pressColours",
   "pressDownloads",
   "pressFacts",
   "pressLogos",

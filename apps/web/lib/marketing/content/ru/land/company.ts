@@ -288,9 +288,36 @@ export const STRINGS: Record<string, string> = {
     "Словесный знак никогда не бывает уже {px} пкс на экране или {mm} мм в печати. Если меньше, используйте символ.",
   "Stretch, recolour or put the logo on a busy photo":
     "Не растягивайте и не перекрашивайте логотип, не помещайте его на пёструю фотографию",
+  // Press kit brand guide: colours (ACA-2340).
+  Colours: "Цвета",
+  "Lime on night, ink on paper": "Лайм на ночи, графит на бумаге",
+  "Lime is our signature. Use it for marks and fills, never for text on white.":
+    "Лайм — наш фирменный цвет. Он для знаков и заливок, но никогда не для текста на белом.",
+  Volt: "Вольт",
+  "Signature lime: marks, fills, the highlighted word":
+    "Фирменный лайм: знаки, заливки, выделенное слово",
+  "Grass volt": "Травяной вольт",
+  "The mark and links on light grounds": "Знак и ссылки на светлом фоне",
+  "The dark ground": "Тёмный фон",
+  Graphite: "Графит",
+  "Text on light grounds": "Текст на светлом фоне",
+  Chalk: "Мел",
+  "Text on dark grounds": "Текст на тёмном фоне",
+  "The light ground": "Светлый фон",
+  "The lime scale, light to dark": "Шкала лайма, от светлого к тёмному",
+  "500 volt": "500 вольт",
+  "700 grass": "700 травяной",
+  "Graphite on volt": "Графит на вольте",
+  "Volt on night": "Вольт на ночи",
+  "Grass volt on paper": "Травяной вольт на бумаге",
+  "Volt on paper": "Вольт на бумаге",
+  "fine for text": "подходит для текста",
+  "never for text": "никогда для текста",
+  "Copy HEX": "Скопировать HEX",
 };
 
 /** English title → the translated word painted on the lime slab (a substring of the translated title). */
 export const MARKS: Record<string, string> = {
   "Building with our first academies in the Gulf": "Заливе",
+  "Lime on night, ink on paper": "Лайм",
 };

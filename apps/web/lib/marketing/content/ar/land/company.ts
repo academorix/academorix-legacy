@@ -283,9 +283,36 @@ export const STRINGS: Record<string, string> = {
     "لا يقل عرض الشعار النصي عن {px} بكسل على الشاشة أو {mm} مم في الطباعة. أصغر من ذلك، استخدم الرمز.",
   "Stretch, recolour or put the logo on a busy photo":
     "لا تمدّد الشعار ولا تغيّر ألوانه ولا تضعه على صورة مزدحمة",
+  // Press kit brand guide: colours (ACA-2340).
+  Colours: "الألوان",
+  "Lime on night, ink on paper": "الليموني على الليلي، والحبر على الورقي",
+  "Lime is our signature. Use it for marks and fills, never for text on white.":
+    "الليموني توقيعنا. استخدمه للعلامات والمساحات الملوّنة، ولا تستخدمه أبداً للنص على الأبيض.",
+  Volt: "فولت",
+  "Signature lime: marks, fills, the highlighted word":
+    "الليموني المميز: العلامات والمساحات والكلمة المبرزة",
+  "Grass volt": "فولت العشبي",
+  "The mark and links on light grounds": "الرمز والروابط على الخلفيات الفاتحة",
+  "The dark ground": "الخلفية الداكنة",
+  Graphite: "غرافيت",
+  "Text on light grounds": "النص على الخلفيات الفاتحة",
+  Chalk: "طباشيري",
+  "Text on dark grounds": "النص على الخلفيات الداكنة",
+  "The light ground": "الخلفية الفاتحة",
+  "The lime scale, light to dark": "درجات الليموني، من الفاتح إلى الداكن",
+  "500 volt": "500 فولت",
+  "700 grass": "700 عشبي",
+  "Graphite on volt": "غرافيت على فولت",
+  "Volt on night": "فولت على الليلي",
+  "Grass volt on paper": "فولت العشبي على الورقي",
+  "Volt on paper": "فولت على الورقي",
+  "fine for text": "مناسب للنص",
+  "never for text": "لا يُستخدم للنص أبداً",
+  "Copy HEX": "انسخ HEX",
 };
 
 /** English title → the translated word painted on the lime slab (a substring of the translated title). */
 export const MARKS: Record<string, string> = {
   "Building with our first academies in the Gulf": "الخليج",
+  "Lime on night, ink on paper": "الليموني",
 };

@@ -357,6 +357,155 @@
     font: 500 12px / 1.35 var(--font-sans);
   }
 
+  /* ── the brand guide: colours (ACA-2340). A swatch is the brand's fixed colour in both themes;
+     the keyline lets paper read on a light page and night on a dark one. ── */
+  .co-swatches {
+    display: grid;
+    gap: 16px;
+    grid-template-columns: minmax(0, 1fr);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  @media (min-width: 560px) {
+    .co-swatches {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 900px) {
+    .co-swatches {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  .co-sw {
+    display: grid;
+    min-width: 0;
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--surface-shadow);
+    transition: box-shadow var(--motion-quick, 160ms) ease-out;
+  }
+  .co-sw:hover {
+    box-shadow:
+      var(--surface-shadow),
+      0 0 0 1px var(--border);
+  }
+  .co-sw-chip {
+    display: flex;
+    align-items: flex-end;
+    height: 112px;
+    padding: 10px 12px;
+    box-shadow: inset 0 -1px 0 color-mix(in oklch, var(--foreground) 12%, transparent);
+    font: 600 13px / 1 var(--font-sans);
+  }
+  .co-sw-body {
+    display: grid;
+    gap: 8px;
+    justify-items: start;
+    min-width: 0;
+    padding: 16px;
+  }
+  .co-sw-name {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 4px 8px;
+    width: 100%;
+    margin: 0;
+    font: 600 17px / 1.25 var(--font-sans);
+  }
+  .co-sw-name code,
+  .co-spec-code {
+    color: var(--muted);
+    font: 500 12px / 1.6 var(--font-mono);
+  }
+  .co-sw-vals {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 2px 12px;
+    margin: 0;
+    font: 400 13px / 1.55 var(--font-mono);
+  }
+  .co-sw-vals dt {
+    color: var(--muted);
+  }
+  .co-sw-vals dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  .co-scale {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    margin: 24px 0 0;
+    padding: 0;
+    overflow: hidden;
+    list-style: none;
+    border-radius: var(--radius-lg);
+    box-shadow: 0 0 0 1px color-mix(in oklch, var(--foreground) 10%, transparent);
+  }
+  .co-scale li {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    padding: 28px 10px 10px;
+    font: 500 12px / 1.4 var(--font-mono);
+    overflow-wrap: anywhere;
+  }
+  .co-pairs {
+    display: grid;
+    gap: 12px;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+    margin: 16px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .co-pair {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    padding: 10px;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--surface-shadow);
+    font-size: 14px;
+  }
+  .co-pair-demo {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 64px;
+    height: 44px;
+    border-radius: var(--radius);
+    box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--foreground) 10%, transparent);
+    font: 800 20px / 1 var(--font-display);
+  }
+  .co-verdict {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    font-weight: 600;
+  }
+  .co-verdict.is-ok svg {
+    color: var(--mark);
+  }
+  .co-verdict.is-no svg {
+    color: var(--danger);
+  }
+  @media (max-width: 559px) {
+    .co-scale {
+      grid-template-columns: 1fr;
+    }
+    .co-scale li {
+      flex-direction: row;
+      justify-content: space-between;
+      padding: 14px 12px;
+    }
+  }
+
   /* the story's pull line: always a dark tile (the class `dark` on it), its line in display type */
   .ld-co-pull {
     position: relative;

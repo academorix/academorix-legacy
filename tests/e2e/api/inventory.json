@@ -107036,7 +107036,7 @@
     ],
     "name": "VenueModelWire"
    },
-   "source": "services/academy/facilities/venues.ts:381"
+   "source": "services/academy/facilities/venues.ts:382"
   },
   {
    "service": "facilities",
@@ -107522,7 +107522,7 @@
     ],
     "name": "VenueModelWire"
    },
-   "source": "services/academy/facilities/venues.ts:489"
+   "source": "services/academy/facilities/venues.ts:490"
   },
   {
    "service": "facilities",
@@ -107678,7 +107678,7 @@
     ],
     "name": "VenueModelWire"
    },
-   "source": "services/academy/facilities/venues.ts:579"
+   "source": "services/academy/facilities/venues.ts:580"
   },
   {
    "service": "facilities",
@@ -107756,7 +107756,7 @@
      "items"
     ]
    },
-   "source": "services/academy/facilities/venues.ts:327"
+   "source": "services/academy/facilities/venues.ts:328"
   },
   {
    "service": "facilities",
@@ -233897,7 +233897,7 @@
      "reference"
     ]
    },
-   "source": "services/care/safety/coach.ts:1250"
+   "source": "services/care/safety/coach.ts:1288"
   },
   {
    "service": "safety",
@@ -235126,7 +235126,7 @@
      "rosters"
     ]
    },
-   "source": "services/care/safety/coach.ts:349"
+   "source": "services/care/safety/coach.ts:353"
   },
   {
    "service": "safety",
@@ -236382,6 +236382,13 @@
             },
             "nextEligibleAt": {
              "type": "string"
+            },
+            "nextStage": {
+             "type": "string",
+             "nullable": true
+            },
+            "clearsOnAdvance": {
+             "type": "boolean"
             }
            },
            "required": [
@@ -236390,7 +236397,9 @@
             "canAdvance",
             "blockedReason",
             "cleared",
-            "nextEligibleAt"
+            "nextEligibleAt",
+            "nextStage",
+            "clearsOnAdvance"
            ]
           }
          },
@@ -236870,7 +236879,7 @@
      "teamName"
     ]
    },
-   "source": "services/care/safety/coach.ts:384"
+   "source": "services/care/safety/coach.ts:388"
   },
   {
    "service": "safety",
@@ -236971,7 +236980,7 @@
     ],
     "name": "ConcernReceiptWire"
    },
-   "source": "services/care/safety/coach.ts:1121"
+   "source": "services/care/safety/coach.ts:1159"
   },
   {
    "service": "safety",
@@ -239355,7 +239364,7 @@
     ],
     "name": "EmergencyBroadcastWire"
    },
-   "source": "services/care/safety/coach.ts:1347"
+   "source": "services/care/safety/coach.ts:1385"
   },
   {
    "service": "safety",
@@ -240483,6 +240492,13 @@
          },
          "nextEligibleAt": {
           "type": "string"
+         },
+         "nextStage": {
+          "type": "string",
+          "nullable": true
+         },
+         "clearsOnAdvance": {
+          "type": "boolean"
          }
         },
         "required": [
@@ -240491,7 +240507,9 @@
          "canAdvance",
          "blockedReason",
          "cleared",
-         "nextEligibleAt"
+         "nextEligibleAt",
+         "nextStage",
+         "clearsOnAdvance"
         ]
        }
       },
@@ -240817,6 +240835,13 @@
          },
          "nextEligibleAt": {
           "type": "string"
+         },
+         "nextStage": {
+          "type": "string",
+          "nullable": true
+         },
+         "clearsOnAdvance": {
+          "type": "boolean"
          }
         },
         "required": [
@@ -240825,7 +240850,9 @@
          "canAdvance",
          "blockedReason",
          "cleared",
-         "nextEligibleAt"
+         "nextEligibleAt",
+         "nextStage",
+         "clearsOnAdvance"
         ]
        }
       },
@@ -240910,6 +240937,15 @@
      "wireName": "incidentId",
      "in": "path",
      "required": true,
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "fromStage",
+     "wireName": "fromStage",
+     "in": "body",
+     "required": false,
      "schema": {
       "type": "string"
      }
@@ -241077,6 +241113,13 @@
          },
          "nextEligibleAt": {
           "type": "string"
+         },
+         "nextStage": {
+          "type": "string",
+          "nullable": true
+         },
+         "clearsOnAdvance": {
+          "type": "boolean"
          }
         },
         "required": [
@@ -241085,7 +241128,9 @@
          "canAdvance",
          "blockedReason",
          "cleared",
-         "nextEligibleAt"
+         "nextEligibleAt",
+         "nextStage",
+         "clearsOnAdvance"
         ]
        }
       },
@@ -241135,7 +241180,7 @@
     ],
     "name": "IncidentWire"
    },
-   "source": "services/care/safety/coach.ts:1059"
+   "source": "services/care/safety/coach.ts:1069"
   },
   {
    "service": "safety",
@@ -241356,6 +241401,13 @@
          },
          "nextEligibleAt": {
           "type": "string"
+         },
+         "nextStage": {
+          "type": "string",
+          "nullable": true
+         },
+         "clearsOnAdvance": {
+          "type": "boolean"
          }
         },
         "required": [
@@ -241364,7 +241416,9 @@
          "canAdvance",
          "blockedReason",
          "cleared",
-         "nextEligibleAt"
+         "nextEligibleAt",
+         "nextStage",
+         "clearsOnAdvance"
         ]
        }
       },
@@ -241610,6 +241664,13 @@
             },
             "nextEligibleAt": {
              "type": "string"
+            },
+            "nextStage": {
+             "type": "string",
+             "nullable": true
+            },
+            "clearsOnAdvance": {
+             "type": "boolean"
             }
            },
            "required": [
@@ -241618,7 +241679,9 @@
             "canAdvance",
             "blockedReason",
             "cleared",
-            "nextEligibleAt"
+            "nextEligibleAt",
+            "nextStage",
+            "clearsOnAdvance"
            ]
           }
          },
@@ -241969,6 +242032,13 @@
          },
          "nextEligibleAt": {
           "type": "string"
+         },
+         "nextStage": {
+          "type": "string",
+          "nullable": true
+         },
+         "clearsOnAdvance": {
+          "type": "boolean"
          }
         },
         "required": [
@@ -241977,7 +242047,9 @@
          "canAdvance",
          "blockedReason",
          "cleared",
-         "nextEligibleAt"
+         "nextEligibleAt",
+         "nextStage",
+         "clearsOnAdvance"
         ]
        }
       },
@@ -242027,7 +242099,7 @@
     ],
     "name": "IncidentWire"
    },
-   "source": "services/care/safety/coach.ts:908"
+   "source": "services/care/safety/coach.ts:912"
   },
   {
    "service": "safety",
@@ -242996,7 +243068,7 @@
     ],
     "name": "VerifyPickupResultWire"
    },
-   "source": "services/care/safety/coach.ts:667"
+   "source": "services/care/safety/coach.ts:671"
   },
   {
    "service": "safety",
@@ -243650,7 +243722,7 @@
      "expiresAt"
     ]
    },
-   "source": "services/care/safety/coach.ts:433"
+   "source": "services/care/safety/coach.ts:437"
   },
   {
    "service": "safety",
@@ -244074,7 +244146,7 @@
     ],
     "name": "SessionSafetyWire"
    },
-   "source": "services/care/safety/coach.ts:528"
+   "source": "services/care/safety/coach.ts:532"
   },
   {
    "service": "safety",
@@ -244450,7 +244522,7 @@
     ],
     "name": "SessionSafetyWire"
    },
-   "source": "services/care/safety/coach.ts:325"
+   "source": "services/care/safety/coach.ts:329"
   },
   {
    "service": "safety",

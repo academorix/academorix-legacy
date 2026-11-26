@@ -12118,6 +12118,15 @@ export namespace safety {
             blockedReason: string | null
             cleared: boolean
             nextEligibleAt: string
+            /**
+             * The stage the next advance moves to; null when it is the last advance or the plan is done.
+             */
+            nextStage: string | null
+
+            /**
+             * The next advance completes the protocol and clears the athlete to play.
+             */
+            clearsOnAdvance: boolean
         }
     }
 
@@ -12506,14 +12515,25 @@ export namespace safety {
 
         public async advanceRtp(incidentId: string, params: {
     idempotencyKey: string
+    /**
+     * The stage the caller saw in progress when they confirmed (CN-24). When the plan has moved
+     * since, the advance is refused (`aborted`, `safety_rtp_already_moved`, naming where the plan
+     * is now) instead of skipping a stage. Older clients that send none keep the plain advance.
+     */
+    fromStage?: string
 }): Promise<IncidentWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
             })
 
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                fromStage: params.fromStage,
+            }
+
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("PUT", `/safety/incidents/${encodeURIComponent(incidentId)}/rtp`, undefined, {headers})
+            const resp = await this.baseClient.callTypedAPI("PUT", `/safety/incidents/${encodeURIComponent(incidentId)}/rtp`, JSON.stringify(body), {headers})
             return await resp.json() as IncidentWire
         }
 

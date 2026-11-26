@@ -58120,7 +58120,7 @@
    },
    "output": {
     "type": null,
-    "hash": "57c0511126de"
+    "hash": "33d44c5febf0"
    },
    "source": "services/care/safety/console.ts"
   },
@@ -58209,13 +58209,13 @@
     "default": false
    },
    "input": {
-    "type": "{ idempotencyKey: Header<\"Idempotency-Key\">; incidentId: string; }",
-    "fields": 2,
-    "hash": "a278c4cf2337"
+    "type": "{ idempotencyKey: Header<\"Idempotency-Key\">; incidentId: string; /** * The stage the caller saw in progress when they confirmed (CN-24). When the plan has moved * since, the advance is refused (`aborted`, `safety_rtp_already_moved`, naming where the plan * is now) instead of skipping a stage. Older clients that send none keep the plain advance. */ fromStage?: string; }",
+    "fields": 3,
+    "hash": "4db6b1b41735"
    },
    "output": {
     "type": "IncidentWire",
-    "hash": "f10ad3613443"
+    "hash": "c7da38b647e7"
    },
    "source": "services/care/safety/coach.ts"
   },
@@ -59060,7 +59060,7 @@
    },
    "output": {
     "type": "IncidentWire",
-    "hash": "f10ad3613443"
+    "hash": "c7da38b647e7"
    },
    "source": "services/care/safety/family.ts"
   },
@@ -59148,7 +59148,7 @@
    },
    "output": {
     "type": null,
-    "hash": "57c0511126de"
+    "hash": "33d44c5febf0"
    },
    "source": "services/care/safety/family.ts"
   },
@@ -60015,7 +60015,7 @@
    },
    "output": {
     "type": "IncidentWire",
-    "hash": "f10ad3613443"
+    "hash": "c7da38b647e7"
    },
    "source": "services/care/safety/console.ts"
   },
@@ -60103,7 +60103,7 @@
    },
    "output": {
     "type": "IncidentWire",
-    "hash": "f10ad3613443"
+    "hash": "c7da38b647e7"
    },
    "source": "services/care/safety/coach.ts"
   },
@@ -61044,7 +61044,7 @@
    },
    "output": {
     "type": "IncidentWire",
-    "hash": "f10ad3613443"
+    "hash": "c7da38b647e7"
    },
    "source": "services/care/safety/family.ts"
   },

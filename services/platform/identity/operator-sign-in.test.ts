@@ -30,6 +30,7 @@ import {
   OPERATOR_CODE_MAX_ATTEMPTS,
   OPERATOR_RESEND_SECONDS,
   OPERATOR_SIGN_IN_LIMITS,
+  operatorLimitKey,
   redeemOperatorCode,
   redeemOperatorLink,
   bearerSessionToken,
@@ -355,6 +356,29 @@ describe("passwordless Ops sign-in", () => {
     expect(
       (await consume(signupAttempts, OPERATOR_SIGN_IN_LIMITS.requestEmail, email)).allowed,
     ).toBe(false);
+  });
+
+  it("a stranger's requests and wrong codes from another network do not use up the operator's allowance (CN-7, CN-8)", async () => {
+    const email = `${testSlug("net")}@example.test`;
+    const stranger = operatorLimitKey(email, "203.0.113.9");
+    const operator = operatorLimitKey(email, "198.51.100.4");
+    expect(stranger).not.toBe(operator);
+    // The stranger burns the whole per-address-and-network allowance for the request and the typed code...
+    for (const rule of [
+      OPERATOR_SIGN_IN_LIMITS.cooldown,
+      OPERATOR_SIGN_IN_LIMITS.requestEmail,
+      OPERATOR_SIGN_IN_LIMITS.attemptEmail,
+    ]) {
+      for (let i = 0; i < rule.max; i++) await consume(signupAttempts, rule, stranger);
+      expect((await consume(signupAttempts, rule, stranger)).allowed, rule.bucket).toBe(false);
+      // ... and the operator, from their own network, is untouched.
+      expect((await consume(signupAttempts, rule, operator)).allowed, rule.bucket).toBe(true);
+    }
+    // The same network is still limited (nothing was removed), and an unknown network falls back to the address.
+    expect(operatorLimitKey(email, "unknown")).toBe(email);
+    // The generous cap across networks is per address alone.
+    const all = OPERATOR_SIGN_IN_LIMITS.requestEmailAll;
+    expect(all.max).toBeGreaterThan(OPERATOR_SIGN_IN_LIMITS.requestEmail.max);
   });
 
   // --- the session it makes -------------------------------------------------------------------

@@ -121,9 +121,19 @@ export const OPERATOR_CODE_MAX_ATTEMPTS = 5;
 const REQUEST_FLOOR_MS = 700;
 
 const MIN = 60_000;
+/*
+ * The limits are counted per ADDRESS AND NETWORK, not per address alone (lead rulings CN-7 and CN-8): a stranger who
+ * posts requests or wrong codes for an operator's address from their own network must not use up the operator's
+ * allowance, or anyone could lock an operator out of Ops. `requestEmail` and `attemptEmail` and `cooldown` are keyed
+ * by `operatorLimitKey(email, ip)`. Nothing is removed: a wrong code is still counted per code (the row's own
+ * OPERATOR_CODE_MAX_ATTEMPTS, so guessing a code is bounded wherever it comes from), a network is still capped
+ * (`requestIp`, `attemptIp`), and the mail one address can be sent is still capped across networks
+ * (`requestEmailAll`, generous: only a spread of many networks reaches it).
+ */
 export const OPERATOR_SIGN_IN_LIMITS = {
   cooldown: { bucket: "ops-signin-cooldown", max: 1, windowMs: OPERATOR_RESEND_SECONDS * 1000 },
   requestEmail: { bucket: "ops-signin-request-email", max: 5, windowMs: 15 * MIN },
+  requestEmailAll: { bucket: "ops-signin-request-email-all", max: 30, windowMs: 60 * MIN },
   requestIp: { bucket: "ops-signin-request-ip", max: 20, windowMs: 15 * MIN },
   attemptEmail: { bucket: "ops-signin-attempt-email", max: 10, windowMs: 15 * MIN },
   attemptIp: { bucket: "ops-signin-attempt-ip", max: 30, windowMs: 15 * MIN },
@@ -143,6 +153,10 @@ const FAIL_CLOSED_RULES: ReadonlySet<RateLimitRule> = new Set([
  * minutes, and the operator asks again.
  */
 const codeKey = () => authSecret() ?? "academorix-local-operator-code-key";
+
+/** The counter key of one address from one network ("unknown" network: the address alone, as before). */
+export const operatorLimitKey = (email: string, ip: string): string =>
+  ip === "unknown" ? email : `${email}|${ip}`;
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /** A SHA-256 in base64url: what the browser sends as its challenge. */
@@ -748,9 +762,11 @@ export function operatorSignInPlugin(opts: {
             });
           const ip = opts.clientIp(c.headers);
           if (ip !== "unknown") await take(OPERATOR_SIGN_IN_LIMITS.requestIp, ip);
-          // Per address, known or not: a refusal says nothing about the roster.
-          await take(OPERATOR_SIGN_IN_LIMITS.cooldown, email);
-          await take(OPERATOR_SIGN_IN_LIMITS.requestEmail, email);
+          // Per address AND network, known or not (a refusal says nothing about the roster, and a stranger's
+          // requests do not use up the operator's own allowance), plus the generous cap across networks.
+          await take(OPERATOR_SIGN_IN_LIMITS.cooldown, operatorLimitKey(email, ip));
+          await take(OPERATOR_SIGN_IN_LIMITS.requestEmail, operatorLimitKey(email, ip));
+          await take(OPERATOR_SIGN_IN_LIMITS.requestEmailAll, email);
           const work = issueOperatorSignIn({
             email,
             challenge: c.body.challenge,
@@ -804,7 +820,9 @@ export function operatorSignInPlugin(opts: {
           const code = c.body.code.replace(/\s+/g, "");
           const ip = opts.clientIp(c.headers);
           if (ip !== "unknown") await take(OPERATOR_SIGN_IN_LIMITS.attemptIp, ip);
-          await take(OPERATOR_SIGN_IN_LIMITS.attemptEmail, email);
+          // Per address AND network: a stranger's wrong codes do not lock the operator out (the code itself still
+          // counts its own wrong tries, OPERATOR_CODE_MAX_ATTEMPTS, wherever they come from).
+          await take(OPERATOR_SIGN_IN_LIMITS.attemptEmail, operatorLimitKey(email, ip));
           if (!/^\d{6}$/.test(code)) throw refused("invalid");
           return signIn(c, await redeemOperatorCode(email, code, c.body.verifier));
         },

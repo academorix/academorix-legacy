@@ -142,7 +142,11 @@
   --space-18: 72px;
   --space-20: 80px;
   --radius: 0.25rem;
-  --radius-sm: 2px;
+  /* THEME-R (ACA-1014, lead ruling 19 Nov): `--radius-sm` is the control corner, the same as
+     `--radius` and as @academorix/theming roles.css, so a raw `var(--radius-sm)` and `rounded-sm` agree.
+     The 2 px corner is the mark role: `--radius-mark` (speed bars, dots, checkboxes, tracks). */
+  --radius-mark: 2px;
+  --radius-sm: var(--radius);
   --radius-lg: 6px;
   --radius-full: 9999px;
   --radius-app-tile: 22.5%;

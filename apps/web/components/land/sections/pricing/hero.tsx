@@ -59,7 +59,7 @@ export async function PricingHero({ section, doc, site }: SectionProps<PricingHe
                     ) : null}
                     {c.href && i < crumbs.length - 1 ? (
                       <Link
-                        className="rounded-(--radius-sm) transition-colors duration-150 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                        className="rounded-(--radius-mark) transition-colors duration-150 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
                         href={c.href}
                       >
                         {c.label}

@@ -33,6 +33,10 @@ stages, the Arabic body face, and no top-line highlight on the dark `--surface-s
 kit is read-only and lives outside this repo; nothing here references it at runtime. To update,
 copy the kit's files over these and run `pnpm exec oxfmt`.
 
+Local change to carry into the kit (ACA-1014, lead ruling 19 Nov 2026): `--radius-sm` is
+`var(--radius)` (the control corner, as in `@academorix/theming` roles.css) and the 2 px corner is
+`--radius-mark`. Re-apply it after copying the kit until the kit itself says so.
+
 `pictograms.ts` also exports `UI_PICTOGRAMS` — the kit's filled, navigation/status and UI
 pictograms (`filled-*`, `ui-*`). They stay out of `PICTOGRAMS` because they use
 `polyline`/`polygon` and per-shape fills the native renderer does not draw yet; the 13

@@ -13,7 +13,7 @@ import { COPY, UI_TRANSLATIONS } from "@/lib/copy";
 import { i18n, isLang, LANG_META, LANGS, langPath } from "@/lib/i18n";
 import { LANDING_URL, SITE_URL, STATUS_URL } from "@/lib/site";
 import { shareImage } from "@/lib/seo";
-import { source } from "@/lib/source";
+import { helpTree } from "@/lib/catalog";
 import { DEFAULT_THEME } from "@/lib/theme";
 
 /** One root layout per language: a static `<html lang dir>`; any other segment is a 404. */
@@ -103,7 +103,7 @@ export default async function LangLayout({ children, params }: Props) {
             }}
             sidebar={{ footer: <SidebarFoot copy={copy} /> }}
             themeSwitch={{ enabled: false }}
-            tree={source.getPageTree(lang)}
+            tree={helpTree(lang)}
           >
             {children}
           </DocsLayout>

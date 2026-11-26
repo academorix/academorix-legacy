@@ -7,57 +7,174 @@
  * on GitHub-hosted runners (ubuntu-*, macos-*, windows-*), which are fresh for every job.
  *
  * A job "can reach production" when its `environment` can resolve to a production environment
- * (any name containing "production"), when it references a production-only secret
- * (secrets.*PROD*), when its `if` runs it only for production (inputs.env == 'prod'), or when it is
- * a job of the shared approval workflow (approve-production.yml).
+ * (any name containing "production", in any case, or a name built from an input, a variable or any
+ * other expression whose value isn't a literal, ACA-2148), when it references a production-only
+ * secret (secrets.*PROD*), when its `if` runs it only for production (inputs.env == 'prod', either
+ * way round), or when it is a job of the shared approval workflow (approve-production.yml).
  *
- * A job that references a deploy credential (ENCORE_CLIENT_ID / ENCORE_CLIENT_SECRET,
- * CLOUDFLARE_API_TOKEN, EXPO_TOKEN, any SANITY_*TOKEN, any AWS key or deploy role, or Google Workload
- * Identity Federation: google-github-actions/auth with workload_identity_provider / service_account,
- * ACA-2103) must be GitHub-hosted on every path, whatever its environment: staging and production
- * share these credentials' reach.
+ * A job that HOLDS A CREDENTIAL must be GitHub-hosted on every path, whatever its environment:
+ * staging and production share these credentials' reach. It holds one when the job, or the
+ * workflow-level `env:` every job inherits (ACA-2148), references
+ *   - a deploy credential: ENCORE_CLIENT_ID / ENCORE_CLIENT_SECRET, CLOUDFLARE_API_TOKEN, EXPO_TOKEN,
+ *     any SANITY_*TOKEN, any AWS key or deploy role (role-to-assume, configure-aws-credentials), or
+ *     Google Cloud credentials (google-github-actions/auth, workload_identity_provider,
+ *     workloadIdentityPools, credentials_json; ACA-2103), in any case or quoting;
+ *   - secrets it can't name: `secrets['X']` is read as secrets.X; `toJSON(secrets)`, `secrets[<expr>]`
+ *     or `secrets: inherit` hand over every secret;
+ *   - OIDC (ACA-2148): `id-token: write` (job or workflow permissions, or `write-all`; a workflow with
+ *     no permissions block at all counts too), the vault-secrets action, another vault/OIDC login
+ *     action, or a raw ACTIONS_ID_TOKEN_REQUEST_* call;
+ *   - any of the above inside a local composite action it uses (.github/actions/<name>/action.yml,
+ *     followed through nested local actions);
+ *   - or it is a job of a local reusable workflow whose caller hands it one (secrets, inherit or
+ *     id-token: write).
+ * A job that calls an EXTERNAL reusable workflow (owner/repo/.github/workflows/x.yml@ref) is refused
+ * when it hands that workflow a credential or is production-only: its runners can't be checked here.
  *
  * Its `runs-on` must then be GitHub-hosted on every path:
  *   - a literal hosted label;
  *   - `${{ matrix.<key> }}` whose matrix values are all hosted labels;
  *   - or `${{ <cond> && '<hosted>' || <anything> }}` where the job's environment is written
- *     `${{ <cond> && '<…production…>' || … }}` with the SAME condition: the production branch of
- *     the environment and the hosted branch of the runner are one and the same.
+ *     `${{ <cond> && '<…production…>' || … }}` with the SAME condition (a comparison may be written
+ *     either way round): the production branch of the environment and the hosted branch of the runner
+ *     are one and the same. This only covers a production environment, never a held credential.
  * Anything naming a self-hosted label (academorix-ci, self-hosted) or a runner variable
- * (vars.CI_RUNNER, vars.CI_TEST_RUNNER, vars.APPROVAL_RUNNER) on a production path fails.
+ * (vars.CI_RUNNER, vars.CI_TEST_RUNNER, vars.APPROVAL_RUNNER, vars.RUN_JOBS_RUNNER) on such a path fails.
+ *
+ * One exception, by name (SELF_HOSTED_OIDC): ci.yml `verify` keeps `id-token: write` on the box runner
+ * because a push trades that token, audience `turbo-cache` only, for a Turbo cache write token. It
+ * holds nothing else; any other credential in it, or a token for another audience, still fails. Every
+ * cloud role trusts only its own workflow file (job_workflow_ref; ACA-2148 pins academorix-infra-plan).
  *
  * Usage: node ci/scripts/prod-jobs-hosted.mjs   (exit 1 and one line per violation)
  */
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
 
 export const HOSTED = /^(ubuntu|macos|windows)-[A-Za-z0-9.-]+$/;
-const SELF = /academorix-ci|self-hosted|vars\.(CI_RUNNER|CI_TEST_RUNNER|APPROVAL_RUNNER)\b/;
-const PROD_SECRET = /secrets\.[A-Z0-9_]*PROD[A-Z0-9_]*/;
-/** Deploy credentials: their holder can deploy, so they never sit on our own boxes (ACA-2115). */
-export const DEPLOY_CREDENTIAL =
-  /secrets\.(ENCORE_CLIENT_ID|ENCORE_CLIENT_SECRET|CLOUDFLARE_API_TOKEN|EXPO_TOKEN|SANITY_[A-Z0-9_]*TOKEN|[A-Z0-9_]*AWS[A-Z0-9_]*)\b|role-to-assume|workload_identity_provider|google-github-actions\/auth@/;
+const SELF =
+  /academorix-ci|self-hosted|vars\.(CI_RUNNER|CI_TEST_RUNNER|APPROVAL_RUNNER|RUN_JOBS_RUNNER)\b/;
+const PROD_SECRET = /secrets\.[A-Z0-9_]*PROD[A-Z0-9_]*/i;
+/** Deploy credentials: their holder can deploy, so they never sit on our own boxes (ACA-2115, ACA-2148). */
+export const DEPLOY_CREDENTIAL = new RegExp(
+  [
+    String.raw`secrets\.(ENCORE_CLIENT_ID|ENCORE_CLIENT_SECRET|CLOUDFLARE_API_TOKEN|EXPO_TOKEN|SANITY_[A-Z0-9_]*TOKEN|[A-Z0-9_]*AWS[A-Z0-9_]*)\b`,
+    "role-to-assume",
+    String.raw`aws-actions/configure-aws-credentials\b`,
+    "workload_identity_provider",
+    "workloadIdentityPools",
+    "credentials_json",
+    String.raw`google-github-actions/auth\b`,
+  ].join("|"),
+  "i",
+);
+/** OIDC logins and vault reads: a token minted for this job (ACA-2148). */
+export const OIDC_CREDENTIAL =
+  /\.github\/actions\/vault-secrets\b|infisical\/secrets-action\b|hashicorp\/vault-action\b|azure\/login\b|ACTIONS_ID_TOKEN_REQUEST_(URL|TOKEN)\b|getIDToken\s*\(/i;
+const OIDC_RAW = /ACTIONS_ID_TOKEN_REQUEST_(URL|TOKEN)\b/gi;
 const APPROVAL_WORKFLOW = "approve-production.yml";
-const PROD_ONLY_IF = /inputs\.env\s*==\s*'prod'/;
 
-const norm = (s) => s.replace(/\s+/g, " ").trim();
+/**
+ * Jobs that may hold `id-token: write` on a box runner, each for one OIDC audience only. Nothing
+ * else they hold is excused.
+ */
+export const SELF_HOSTED_OIDC = [{ file: "ci.yml", job: "verify", audience: "turbo-cache" }];
+
+const norm = (s) => String(s).replace(/\s+/g, " ").trim();
 const inner = (s) => {
   const m = /^\$\{\{([\s\S]*)\}\}$/.exec(String(s).trim());
   return m ? norm(m[1]) : null;
 };
 
-/** The condition that selects production in an environment expression, "always", or null. */
+/** A condition in one canonical form: whitespace folded, `'lit' == x` read as `x == 'lit'`. */
+export function canon(cond) {
+  return norm(cond).replace(/('[^']*')\s*(==|!=)\s*([A-Za-z_][\w.-]*)/g, "$3 $2 $1");
+}
+
+/** Splits `expr` on a top-level operator (`||` or `&&`), outside parentheses and string literals. */
+function splitTop(expr, op) {
+  const parts = [];
+  let depth = 0;
+  let quoted = false;
+  let start = 0;
+  for (let i = 0; i < expr.length; i++) {
+    const ch = expr[i];
+    if (ch === "'") quoted = !quoted;
+    else if (quoted) continue;
+    else if (ch === "(") depth++;
+    else if (ch === ")") depth--;
+    else if (depth === 0 && expr.startsWith(op, i)) {
+      parts.push(expr.slice(start, i).trim());
+      start = i + op.length;
+      i += op.length - 1;
+    }
+  }
+  parts.push(expr.slice(start).trim());
+  return parts;
+}
+
+/** `( … )` wrapping the whole expression, or null. */
+function unwrap(expr) {
+  if (!expr.startsWith("(") || !expr.endsWith(")")) return null;
+  let depth = 0;
+  let quoted = false;
+  for (let i = 0; i < expr.length; i++) {
+    const ch = expr[i];
+    if (ch === "'") quoted = !quoted;
+    else if (quoted) continue;
+    else if (ch === "(") depth++;
+    else if (ch === ")" && --depth === 0 && i < expr.length - 1) return null;
+  }
+  return expr.slice(1, -1).trim();
+}
+
+/**
+ * The production condition of an environment expression's VALUE: null (never production),
+ * "always" (production, or a value it can't read: an input, a variable, a function), or the one
+ * condition under which it is production (`<cond> && '<…production…>' || …`).
+ */
+function expressionProduction(expr) {
+  let found = null; // the condition of the only production branch
+  let branches = 0;
+  for (const part of splitTop(expr, "||")) {
+    const ands = splitTop(part, "&&");
+    const value = ands.at(-1);
+    const cond = ands.length > 1 ? ands.slice(0, -1).join(" && ") : null;
+    const lit = /^'([^']*)'$/.exec(value);
+    let r;
+    if (lit) r = /production/i.test(lit[1]) ? "always" : null;
+    else {
+      const sub = unwrap(value);
+      r = sub == null ? "always" : expressionProduction(sub);
+    }
+    if (r == null) continue;
+    // Only a literal production branch keeps its own condition; anything else is production always.
+    if (!lit || !cond) return "always";
+    branches++;
+    found = canon(cond);
+  }
+  if (!branches) return null;
+  return branches === 1 ? found : "always";
+}
+
+/** The condition that selects production in an environment (name or expression), "always", or null. */
 export function productionCondition(env) {
   if (env == null) return null;
   const name = typeof env === "object" ? env.name : env;
-  if (name == null || !/production/.test(String(name))) return null;
-  const expr = inner(name);
-  if (!expr) return "always";
-  // `<cond> && '<…production…>' || …`: the production branch has its own condition.
-  const m = /^(.*?) && '([^']*production[^']*)'/.exec(expr);
-  return m ? norm(m[1]) : "always";
+  if (name == null) return null;
+  const s = String(name);
+  if (!s.includes("${{")) return /production/i.test(s) ? "always" : null;
+  const expr = inner(s);
+  // Text around an expression (`${{ inputs.target }}-deploy`): its value can't be read.
+  if (expr == null) return "always";
+  return expressionProduction(expr);
+}
+
+/** True when an `if:` runs the job only for production (inputs.env == 'prod', either way round). */
+export function productionOnlyIf(cond) {
+  return /\b(github\.event\.)?inputs\.env == 'prod(uction)?'/.test(canon(cond ?? ""));
 }
 
 /** Why `runsOn` can resolve to a non-hosted runner on the production path, or null if it can't. */
@@ -84,7 +201,7 @@ export function runsOnProblem(runsOn, job, prodCond) {
   }
   // `<cond> && '<hosted>' || …` with the environment's own production condition.
   const c = /^(.*?) && '([^']+)' \|\| /.exec(expr);
-  if (c && prodCond && prodCond !== "always" && norm(c[1]) === prodCond && HOSTED.test(c[2]))
+  if (c && prodCond && prodCond !== "always" && canon(c[1]) === prodCond && HOSTED.test(c[2]))
     return null;
   if (SELF.test(expr)) return `runs-on ${s} can resolve to a self-hosted runner`;
   const literals = [...expr.matchAll(/'([^']*)'/g)].map((x) => x[1]);
@@ -93,30 +210,136 @@ export function runsOnProblem(runsOn, job, prodCond) {
   return literals.every((l) => HOSTED.test(l)) ? null : `runs-on ${s}`;
 }
 
+/** `secrets['X']` read as `secrets.X`, so a bracket can't hide a credential's name. */
+const namedSecrets = (text) => text.replace(/secrets\s*\[\s*'([^']*)'\s*\]/gi, "secrets.$1");
+
+/** An expression that reaches secrets without naming one: toJSON(secrets), secrets[<expr>], … */
+function everySecret(text) {
+  for (const m of text.matchAll(/\$\{\{([\s\S]*?)\}\}/g)) {
+    // Outside string literals, and not a property (`needs.secrets.result`, `steps.secrets.outputs`).
+    const code = m[1].replace(/\\[nrt]/g, " ").replace(/'[^']*'/g, "''");
+    if (/(?<![\w.-])secrets\b(?!\s*\.\s*[A-Za-z_])/i.test(code)) return true;
+  }
+  return false;
+}
+
+/** True when a permissions value grants `id-token: write`. */
+function idTokenWrite(p) {
+  if (p === "write-all") return true;
+  return p != null && typeof p === "object" && String(p["id-token"]).trim() === "write";
+}
+
+/** The local composite actions (by folder name) and the credential each one holds, or null. */
+export function loadActions(actionsDir) {
+  const raw = {};
+  if (existsSync(actionsDir))
+    for (const name of readdirSync(actionsDir)) {
+      for (const f of ["action.yml", "action.yaml"]) {
+        const p = join(actionsDir, name, f);
+        if (!existsSync(p)) continue;
+        // Only what the action RUNS: its description may name a credential it doesn't hold.
+        raw[name] = parse(readFileSync(p, "utf8"))?.runs ?? {};
+        break;
+      }
+    }
+  const memo = {};
+  const resolve = (name, seen) => {
+    if (name in memo) return memo[name];
+    if (!(name in raw) || seen.has(name)) return null;
+    seen.add(name);
+    const text = namedSecrets(JSON.stringify(raw[name]));
+    let held = DEPLOY_CREDENTIAL.exec(text)?.[0] ?? OIDC_CREDENTIAL.exec(text)?.[0] ?? null;
+    if (!held)
+      for (const u of localActions(raw[name])) {
+        const via = resolve(u, seen);
+        if (via) {
+          held = `${via} via ./.github/actions/${u}`;
+          break;
+        }
+      }
+    memo[name] = held;
+    return held;
+  };
+  return Object.fromEntries(Object.keys(raw).map((n) => [n, resolve(n, new Set())]));
+}
+
+/** The local actions (`./.github/actions/<name>`) a job or composite uses, by folder name. */
+function localActions(node) {
+  return [...JSON.stringify(node).matchAll(/"uses":"\.\/\.github\/actions\/([^/"@]+)\/?"/g)].map(
+    (m) => m[1],
+  );
+}
+
+/**
+ * The credential a job holds (see the header), or null. `oidcAudience` excuses this job's own
+ * `id-token: write` and raw token requests, when every token it requests is for that audience only.
+ */
+export function heldCredential(wf, job, actions = {}, oidcAudience = null) {
+  let text = namedSecrets(JSON.stringify({ env: wf.env ?? null, job }));
+  let excuseToken = false;
+  if (oidcAudience) {
+    const audiences = [...text.matchAll(/audience=([A-Za-z0-9._:-]+)/g)].map((m) => m[1]);
+    excuseToken = audiences.length > 0 && audiences.every((a) => a === oidcAudience);
+    if (excuseToken) text = text.replace(OIDC_RAW, "");
+  }
+  const named = DEPLOY_CREDENTIAL.exec(text)?.[0] ?? OIDC_CREDENTIAL.exec(text)?.[0];
+  if (named) return named;
+  if (job.secrets === "inherit") return "secrets: inherit";
+  if (everySecret(text)) return "every secret (an expression over secrets)";
+  const perms = "permissions" in job ? job.permissions : wf.permissions;
+  if (perms === undefined) return "id-token (no permissions block: the default token)";
+  if (!excuseToken && idTokenWrite(perms)) return "id-token: write";
+  for (const name of localActions(job))
+    if (actions[name]) return `${actions[name]} via ./.github/actions/${name}`;
+  return null;
+}
+
+const LOCAL_WORKFLOW = /^\.\/\.github\/workflows\/([^/@]+\.ya?ml)$/;
+
 /** Every violation in the workflows folder, as "<file> job <id>: <why>". */
-export function check(dir) {
+export function check(dir, actionsDir = join(dir, "..", "actions")) {
   const out = [];
-  for (const file of readdirSync(dir)
+  const actions = loadActions(actionsDir);
+  const workflows = readdirSync(dir)
     .filter((f) => /\.ya?ml$/.test(f))
-    .sort()) {
-    const wf = parse(readFileSync(join(dir, file), "utf8")) ?? {};
-    for (const [id, job] of Object.entries(wf.jobs ?? {})) {
-      if (!job || typeof job !== "object") continue;
-      if (job.uses) continue; // a reusable workflow call: its own jobs are checked in their file
+    .sort()
+    .map((file) => [file, parse(readFileSync(join(dir, file), "utf8")) ?? {}]);
+  const jobs = (wf) =>
+    Object.entries(wf.jobs ?? {}).filter(([, job]) => job && typeof job === "object");
+
+  // Reusable workflow calls: what a caller hands a local workflow's jobs; external calls refused.
+  const handed = {};
+  for (const [file, wf] of workflows)
+    for (const [id, job] of jobs(wf)) {
+      if (typeof job.uses !== "string") continue;
+      const held = heldCredential(wf, job, actions);
+      const local = LOCAL_WORKFLOW.exec(job.uses.trim());
+      if (local) {
+        if (held) handed[local[1]] ??= `${held} handed over by ${file} job ${id}`;
+        continue;
+      }
+      if (held || productionOnlyIf(job.if))
+        out.push(
+          `${file} job ${id}: calls the external reusable workflow ${job.uses}, whose runners can't be checked here (${held ?? "production only"})`,
+        );
+    }
+
+  for (const [file, wf] of workflows)
+    for (const [id, job] of jobs(wf)) {
+      if (job.uses) continue; // a reusable workflow call: handled above
+      const text = namedSecrets(JSON.stringify({ env: wf.env ?? null, job }));
       const prodCond =
         productionCondition(job.environment) ??
-        (file === APPROVAL_WORKFLOW ||
-        PROD_SECRET.test(JSON.stringify(job)) ||
-        PROD_ONLY_IF.test(String(job.if ?? ""))
+        (file === APPROVAL_WORKFLOW || PROD_SECRET.test(text) || productionOnlyIf(job.if)
           ? "always"
           : null);
-      const credential = DEPLOY_CREDENTIAL.exec(JSON.stringify(job))?.[0];
+      const audience = SELF_HOSTED_OIDC.find((e) => e.file === file && e.job === id)?.audience;
+      const credential = heldCredential(wf, job, actions, audience) ?? handed[file] ?? null;
       if (!prodCond && !credential) continue;
-      // A deploy credential needs a hosted runner on EVERY path, not only the production branch.
+      // A credential needs a hosted runner on EVERY path, not only the production branch.
       const why = runsOnProblem(job["runs-on"], job, credential ? "always" : prodCond);
       if (why) out.push(`${file} job ${id}: ${why}${credential ? ` (holds ${credential})` : ""}`);
     }
-  }
   return out;
 }
 
